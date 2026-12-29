@@ -11,9 +11,7 @@ export const docs = defineDocs({
   dir: 'content/docs',
   docs: {
     async: true,
-    mdxOptions: docsMdxOptions((plugins) => {
-      return plugins;
-    }),
+    mdxOptions: docsMdxOptions(),
     postprocess: DOCS_POSTPROCESS,
   },
 });

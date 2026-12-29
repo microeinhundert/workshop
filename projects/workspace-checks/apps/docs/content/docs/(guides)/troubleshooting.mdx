@@ -9,61 +9,81 @@ An error with exit code `2` means that nothing was checked. Find the message bel
 
 ### Cannot use import statement outside a module
 
-<include lang="text">../../../examples/troubleshooting/commonjs.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/commonjs.txt
+</include>
 
-Your root `package.json` says `"type": "commonjs"`, which `npm init` writes. Node.js then refuses the `import` in the configuration. Change it:
+Your root `package.json` says `"type": "commonjs"`, which `npm init` writes. Node.js then refuses the `import` in the configuration.
 
-```bash
-npm pkg set type=module
-```
-
-If you have CommonJS files at the root, rename them to `.cjs`, or keep the setting and [use a JSON configuration](/docs/configuration#use-json-instead).
+**Fix:** run `npm pkg set type=module`. If you have CommonJS files at the root, rename them to `.cjs`, or keep the setting and [use a JSON configuration](/docs/configuration#use-json-instead).
 
 ### No configuration was found
 
-<include lang="text">../../../examples/troubleshooting/no-configuration.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/no-configuration.txt
+</include>
 
-The message names the folder it searched. Create the file there, or name yours with `--config`.
+The message names the folder it searched.
+
+**Fix:** create the file there, or name yours with `--config`.
 
 ### No folder holds the package.json looked for
 
-<include lang="text">../../../examples/troubleshooting/no-workspaces.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/no-workspaces.txt
+</include>
 
-No `package.json` from your folder up to the root of the git repository has `workspaces`. Add them to the root one:
+No `package.json` from your folder up to the root of the git repository has `workspaces`.
 
-```bash
-npm pkg set "workspaces[0]=packages/*"
-```
+**Fix:** add them to the root one, as `npm pkg set "workspaces[0]=packages/*"` does.
 
 ### The options do not decode
 
-<include lang="text">../../../examples/troubleshooting/unknown-option.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/unknown-option.txt
+</include>
 
-`Expected no excess property` means that a name is misspelt or does not exist. The line below it says which one: here, `skipp` instead of `skip`. [Built-in Checks](/docs/reference/checks) lists the options of each Check.
+`Expected no excess property` means that a name is misspelt or does not exist. The line below it says which one: here, `skipp` instead of `skip`.
+
+**Fix:** correct it; [Built-in Checks](/docs/reference/checks) lists the options of each Check.
 
 ### Both configuration files exist
 
-<include lang="text">../../../examples/troubleshooting/both-configurations.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/both-configurations.txt
+</include>
 
-Delete the one you do not use.
+**Fix:** delete the one you do not use.
 
 ### No entry has the id
 
-<include lang="text">../../../examples/troubleshooting/unknown-check.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/unknown-check.txt
+</include>
 
-`--check` takes the `id` of an entry, which can differ from its `use`. The fix lists the ids you have.
+`--check` takes the `id` of an entry, which can differ from its `use`.
+
+**Fix:** pass one of the ids the message lists.
 
 ### The baseline does not hold a baseline
 
-<include lang="text">../../../examples/troubleshooting/bad-baseline.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/bad-baseline.txt
+</include>
 
-This is often a merge conflict. Take either side of the file, then run `npx workspace-checks baseline sync`.
+This is often a merge conflict.
+
+**Fix:** take either side of the file, then run `npx workspace-checks baseline sync`.
 
 ### Unsupported line of the Codex configuration
 
-<include lang="text">../../../examples/troubleshooting/codex-line.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/codex-line.txt
+</include>
 
-[`mcp-parity`](/docs/built-in-checks/code-and-tools#mcp-parity) reads a Codex file that holds MCP servers and nothing else. Move the line to your personal Codex configuration, or remove the entry.
+[`mcp-parity`](/docs/built-in-checks/code-and-tools#mcp-parity) reads a Codex file that holds MCP servers and nothing else.
+
+**Fix:** move the line to your personal Codex configuration, or remove the entry.
 
 ## A Check reports files that are not yours
 

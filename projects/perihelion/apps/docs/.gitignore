@@ -2,6 +2,7 @@ dist/
 
 .react-router/
 
-# The reference pages the build generates from the stage's client and command line (`src/app/generate-pages.ts`), in their own
-# sidebar tab.
+# The pages the build generates (`src/app/generate-pages.ts`): the reference from the stage's client and command line, in its own
+# sidebar tab, and the Glossary page from the project's GLOSSARY.md.
 content/docs/reference/
+content/docs/(guides)/glossary.mdx

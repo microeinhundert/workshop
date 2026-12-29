@@ -55,7 +55,7 @@ export const DEMO_BAND: DocsBand = {
 export const INSTALL: DocsInstall = {
   command: 'npm install --save-dev @microeinhundert/workspace-checks@0.2.2',
   guide: {
-    label: 'Read the getting started guide',
+    label: 'Set it up step by step',
     to: `${DOCS_ROUTE}/getting-started`,
   },
   title: 'Install',
@@ -88,7 +88,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
     title: 'Check your repository',
   },
   {
-    anchor: 'make-it-yours',
+    anchor: 'make-it-your-own',
     lead: 'Pick the Checks you need, and write the ones only you need.',
     pages: [
       {
@@ -107,7 +107,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
         to: `${DOCS_ROUTE}/extending`,
       },
     ],
-    title: 'Make it yours',
+    title: 'Make it your own',
   },
 ];
 

@@ -54,7 +54,7 @@ export const DEMO_BAND: DocsBand = {
 export const INSTALL: DocsInstall = {
   command: 'npm run unreal:build --workspace=@microeinhundert/perihelion-stage',
   guide: {
-    label: 'See what it needs and what comes next',
+    label: 'Set it up step by step',
     to: `${DOCS_ROUTE}/getting-started`,
   },
   title: 'Install',
@@ -115,14 +115,14 @@ export const READING_PATHS: readonly ReadingPath[] = [
  */
 export const MORE_LINKS: readonly DocsLink[] = [
   {
-    description: 'The routes, the form of a request, the refusals and the state over WebSocket.',
-    title: 'Remote Control',
+    description: 'The one form every request has, from a program, a shell or TypeScript.',
+    title: 'Write a request',
     to: `${DOCS_ROUTE}/remote-control/requests`,
   },
   {
-    description: 'The typed client for TypeScript, and the command line for a shell.',
-    title: 'From code and the shell',
-    to: `${DOCS_ROUTE}/clients/client`,
+    description: 'What a message means and how to fix it.',
+    title: 'Troubleshooting',
+    to: `${DOCS_ROUTE}/troubleshooting`,
   },
   {
     description: 'Every command with every field, its range and what it does.',

@@ -21,7 +21,7 @@ layer(builtSiteLayer)('The Perihelion site built for GitHub Pages', (it) => {
       assert.include(html, 'SetFixtures');
       assert.includeMembers(
         [...referencedUrls(html)],
-        Array.map(['docs', 'docs/getting-started', 'docs/lights/heads', 'docs/lights/lasers', 'docs/lights/transport-and-views', 'docs/remote-control/requests', 'docs/clients/client', 'docs/reference/set-transport'], below),
+        Array.map(['docs', 'docs/getting-started', 'docs/lights/heads', 'docs/lights/lasers', 'docs/lights/transport-and-views', 'docs/remote-control/requests', 'docs/troubleshooting','docs/reference/set-transport'], below),
       );
     });
   });

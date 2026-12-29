@@ -10,7 +10,7 @@ description: What an entry can hold beside its options, how to limit it to a fol
 - **`permissions`** holds the rules Claude Code enforces. [Commands, files and the sandbox](/docs/policies/permissions) is about them.
 - **`policies`** holds an entry for each check. [Choose your Policies](/docs/policies) helps you find them.
 
-The [reference](/docs/reference/configuration) lists the other keys. If you prefer JSON, write the same object into `harness.config.json`. A misspelt key is an error in both, never ignored.
+[Configuration](/docs/reference/configuration) in the API reference lists every key with its type. If you prefer JSON, write the same object into `harness.config.json`. A misspelt key is an error in both, never ignored.
 
 After a change, run `npx harness-kit settings sync` and commit `.claude/settings.json` with the configuration.
 

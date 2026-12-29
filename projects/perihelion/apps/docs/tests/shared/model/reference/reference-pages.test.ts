@@ -311,7 +311,7 @@ layer(WrittenReference.layer, {
       const printedCommandLine = yield* PrintedCommandLine;
       const { pages } = yield* WrittenReference;
       const fixtures = yield* textOf(pages, 'set-fixtures.mdx');
-      const commandLine = yield* textOf(pages, 'command-line.mdx');
+      const commandLine = yield* textOf(pages, 'cli.mdx');
 
       const missing = Array.filter(Array.drop(printedCommandLine.commands, 1), ({ path }) => {
         return !pipe(commandLine, String.includes(`\n## \`${Array.lastNonEmpty(Array.prepend(path, ''))}\`\n`));

@@ -11,6 +11,12 @@ Before you explore or change an area, read its glossary and the ADRs that touch 
 
 Whatever names a domain concept (an issue's title, a proposal, a hypothesis, a test's name, code) uses the term as the glossary defines it, never a synonym it rules out. A concept the glossary lacks is a sign: either the word is not the project's, or the glossary has a gap, which the `domain-modeling` skill closes.
 
+**A project with a docs site publishes its glossary**: the site's Glossary page has every term of the "Language" section, and a page of the docs links a term where it first uses it. So write an entry for a reader of the docs, without an ADR, a source path or the names of the code:
+
+- **The first paragraph of an entry is published.** What only a contributor needs stands below it, after a blank line, and stays off the page.
+- **`_In the docs_: left out`**, on the line after `_Avoid_`, keeps a term off the page that only contributors use, or that the docs mostly write in another sense, as "release" in "GitHub Release".
+- **`_In the docs_: with a capital`** links a term only where it is written with its capital inside a sentence, for one that is an ordinary word too.
+
 ## ADRs
 
 - **Only an essential decision has one**: its reasoning keeps you from a specific mistake that the code, a Check or a comment would not. Name that mistake before you write one. A decision that only tells what was chosen, or that the code or a Check already holds, gets none.
