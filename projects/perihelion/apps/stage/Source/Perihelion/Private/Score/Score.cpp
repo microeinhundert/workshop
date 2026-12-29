@@ -166,20 +166,27 @@ namespace Perihelion::Score
 		}
 
 		/**
+		 * A cue the act does not fire: it keeps the length it runs for in the acts that do, for a desk that fires it.
+		 */
+		FEffectCue Unfired(const double DurationSeconds)
+		{
+			return FEffectCue{.DurationSeconds = DurationSeconds, .Elapsed = -1.0};
+		}
+
+		/**
 		 * The special effects the score fires at a moment, with the devices' channels they program.
 		 */
 		FEffectsState EffectsAt(const FShowClock& Clock)
 		{
-			FEffectsState Effects;
+			FEffectsState Effects{.Flames = Unfired(FlameSeconds), .Sparks = Unfired(SparkSeconds), .Jets = Unfired(JetSeconds)};
 			uint8 BlastJets = 0;
 
 			if (IsFlameAct(Clock.Act))
 			{
 				const double PhraseStart = Clock.Phrase * BeatsPerPhrase * 60.0 / Tempo;
-				const double Elapsed = Clock.Seconds - PhraseStart;
 				Effects.Flames = EffectAt(Clock.Seconds, PhraseStart, FlameSeconds);
 				Effects.Sparks = EffectAt(Clock.Seconds, PhraseStart, SparkSeconds);
-				Effects.FlameLevel = Envelope::Fade(Elapsed, 0.0, FlameRiseSeconds) * (1.0 - Envelope::Fade(Elapsed, FlameFadeStartSeconds, FlameFadeEndSeconds));
+				Effects.FlameLevel = FlameLevelAt(Effects.Flames.Elapsed);
 			}
 
 			if (IsFinaleAct(Clock.Act))
@@ -214,6 +221,11 @@ namespace Perihelion::Score
 		static const TStaticArray<FAnswerCue, 12> Answers = MakeAnswerCues();
 
 		return MakeArrayView(Answers.GetData(), Answers.Num());
+	}
+
+	double FlameLevelAt(const double Elapsed)
+	{
+		return Envelope::Fade(Elapsed, 0.0, FlameRiseSeconds) * (1.0 - Envelope::Fade(Elapsed, FlameFadeStartSeconds, FlameFadeEndSeconds));
 	}
 
 	FShowClock ClockAt(const double Seconds)
