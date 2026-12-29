@@ -21,7 +21,7 @@ Fix: Fix these issues, then end the turn again; `npm run lint` in /work/app chec
 You need Node.js 26 or newer on macOS or Linux, Claude Code, and a project that uses npm, pnpm or bun. Install the package as a development dependency:
 
 ```sh
-npm install --save-dev @microeinhundert/harness-kit
+npm install --save-dev @microeinhundert/harness-kit@2.0.0
 ```
 
 1. Create `harness.config.ts` at the root of the repository:

@@ -6,6 +6,7 @@ import type { UserConfig } from 'vite-plus';
 import { docsSitePlugin } from '#src/app/vite/docs-site-plugin.ts';
 import { environmentBasePath, repositoryRootOf, siteLocation } from '#src/app/vite/site-location.ts';
 import { sourceRecordPlugin } from '#src/app/vite/source-record-plugin.ts';
+import type { DocsProfile } from '#src/shared/model/contribution.ts';
 
 /**
  * The module of a project's docs app that exports its contribution, below the app's folder.
@@ -41,6 +42,10 @@ interface DocsSiteOptions {
    */
   readonly framework?: boolean;
   /**
+   * What the project says of its docs, which names the npm package they document.
+   */
+  readonly profile: DocsProfile;
+  /**
    * The folder whose `package.json` names the repository the pages link;
    * the repository's root, four folders above the app's, when omitted.
    */
@@ -57,12 +62,13 @@ interface DocsSiteOptions {
  * route it and tell the shell's app which project it builds, and the stylesheet alias. A
  * project's `vite.config.ts` adds its lint and test configuration.
  */
-export const docsSiteConfig = ({ basePath = environmentBasePath(), directory, framework = true, repositoryRoot = repositoryRootOf(directory), root = directory }: DocsSiteOptions): UserConfig => {
+export const docsSiteConfig = ({ basePath = environmentBasePath(), directory, framework = true, profile, repositoryRoot = repositoryRootOf(directory), root = directory }: DocsSiteOptions): UserConfig => {
   const location = siteLocation(directory, basePath);
 
   const site = docsSitePlugin({
     contributionModule: `${directory}/${CONTRIBUTION_MODULE}`,
     location,
+    profile,
     repositoryRoot,
   });
 

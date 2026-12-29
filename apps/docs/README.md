@@ -14,10 +14,10 @@ To add docs to a project, add a private workspace at `projects/<project>/apps/do
 | File                                    | Content                                                                                                                                                                              |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `content/docs/`                         | The MDX pages, with one `meta.json` in each folder for the sidebar.                                                                                                                  |
-| `src/app/contribution.ts`               | The default export, the `DocsContribution` of the project: its profile, pages, MDX components, landing page and social card.                                                         |
+| `src/app/contribution.ts`               | The default export, the `DocsContribution` of the project: its profile (with `package`, if the docs document an npm package), pages, MDX components, landing page and social card.   |
 | A module with the `defineDocs` call     | `defineDocs` with a literal `dir: 'content/docs'` and `async: true`. fumadocs-mdx reads both from the source text and rejects a spread.                                              |
 | `src/app/contribution.css`              | The look of the project: its colours (`@theme`), the styles of its own components, and an `@source` for the folders that Tailwind must scan.                                         |
-| `vite.config.ts`                        | `defineConfig(({ mode }) => docsContributionConfig({ directory: import.meta.dirname, exemptions, mode }))`.                                                                          |
+| `vite.config.ts`                        | `defineConfig(({ mode }) => docsContributionConfig({ directory: import.meta.dirname, exemptions, mode, profile }))`.                                                                 |
 | `react-router.config.ts`                | `docsRouterConfig({ directory: import.meta.dirname, profile })`.                                                                                                                     |
 | `src/app/virtual.d.ts`, `tsconfig.json` | `/// <reference types="@microeinhundert/docs/virtual-docs-site" />`, and a `tsconfig.json` that excludes `src/app/**/+types`.                                                        |
 | `package.json`, `turbo.json`            | A `build` script that generates the pages of the project (if any) and runs `react-router build`. The turbo tasks `build`, `test` and `test:coverage` list `DOCS_BASE_PATH` in `env`. |
@@ -69,6 +69,22 @@ List the files of the stories in the `inputs` of `build` in the `turbo.json` of 
 - **The base path.** GitHub Pages serves the site of a repository below its name. Thus every URL starts with a base path that only the deployment knows. `DOCS_BASE_PATH` is that value. The default is `/`. The `site` script reads it as `PAGES_BASE_PATH` and passes it to the builds.
 - **For coding agents**, every sub-site has `llms.txt`, `llms-full.txt` and the Markdown of each page at `markdown/<page URL>.md`. No page links to an outside AI tool.
 - **The assembler**, `npm run -s assemble --prefix apps/docs -- <out>`, writes the deployment into `<out>`. **It replaces that folder.** It skips a project without built pages. If no project has built pages, it fails.
+
+### The released version
+
+The docs of a package describe the version that npm's `latest` names. The `package` of the profile names the package. A page reads the version as `RELEASE` (`{ package, version }`) from `virtual:docs-site`. For a project without a package it is `undefined`.
+
+- **Deployment.** The `site` script runs `node src/app/cli.ts released` before it assembles. This command asks the registry (`npm_config_registry`) for `latest` and its commit, and builds the docs from that commit.
+- **No release.** A package is left out of the site if it has no `latest`, or if its `latest` is a prerelease. A staged version is not `latest` until it is approved.
+- **No answer.** If the registry does not answer, or records no commit, the deployment stops and names the package.
+- **Drift.** `npm run -s docs-drift --prefix apps/docs` compares the site online with npm. It fails and names each sub-site that describes another version. The workflow `docs-drift.yml` runs it each day.
+- **Install commands** name the version exactly. The `version` script of the package writes it into the files and folders that the docs app's `stamp-version` script lists:
+
+  ```sh
+  node ../../../../apps/docs/src/app/cli.ts stamp @acme/widgets content examples src
+  ```
+
+  Write the command without a version, and the script adds it. `versionMentionsIn(profile, paths)` of `@microeinhundert/docs/testing` reports each install command that names no version or another one.
 
 ### Another part of the site
 

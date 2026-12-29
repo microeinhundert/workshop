@@ -14,7 +14,7 @@ This package is a configurable kit of checks for a whole monorepo with npm works
 You need Node.js 26 or newer on macOS or Linux, git, and a repository whose root `package.json` declares npm-style `workspaces`. Install the package as a development dependency:
 
 ```sh
-npm install --save-dev @microeinhundert/workspace-checks
+npm install --save-dev @microeinhundert/workspace-checks@0.2.2
 ```
 
 1. Create `workspace-checks.config.ts` at the root of the repository. The monorepo of this example has shared workspaces in `apps/` and `packages/`, named `@acme/<name>`. Its projects are in `projects/<project>/`, with workspaces named `@acme/<project>-<name>`:

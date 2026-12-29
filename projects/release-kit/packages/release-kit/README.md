@@ -10,7 +10,7 @@ This package releases the targets of a Project from GitHub Actions: npm packages
 You need macOS or Linux, and a repository that uses npm workspaces and Changesets. Install the package as a development dependency and check that it runs:
 
 ```sh
-npm install --save-dev @microeinhundert/release-kit
+npm install --save-dev @microeinhundert/release-kit@0.4.1
 npx release-kit --version
 ```
 

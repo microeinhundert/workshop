@@ -1,0 +1,39 @@
+name: 'Docs: drift'
+
+# Checks every day that the docs online describe the versions npm's `latest` names (apps/docs/AGENTS.md#releasing-the-site):
+# the shell's `drift` command reads the list of releases the deployment wrote (`releases.json`) and asks the registry
+# for each package's `latest`, and the run fails, naming each sub-site that drifted and what to do, where one describes
+# another version. A release of a followed package releases the docs by itself; this check notices when that did not
+# happen. The workflow names no project: the deployment lists them.
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  drift:
+    name: Docs describe npm's latest
+    # The schedule always runs on the default branch; a run started by hand on another branch does nothing.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      DO_NOT_TRACK: '1'
+      TURBO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Compare the docs online with npm's latest
+        run: npm run -s docs-drift --prefix apps/docs

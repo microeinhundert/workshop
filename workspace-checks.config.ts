@@ -171,7 +171,7 @@ export default defineConfig({
       },
       {
         file: 'apps/docs/release.config.ts',
-        projects: ['harness-kit', 'perihelion', 'release-kit'],
+        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents and bundles the workspaces whose stories the site shows, by their package names.",
       },
       {
@@ -364,8 +364,8 @@ export default defineConfig({
         allowedIn: [],
         name: 'rebuild-plan',
       },
-      // One technology in its spellings, since a name is matched in its case: no project uses it, and the vendored
-      // skill lists it among others.
+      // One technology in its spellings, since a name is matched in its case:
+      // no project uses it, and the vendored skill lists it among others.
       {
         allowedIn: ['.agents/skills/impeccable/'],
         name: 'three.js',

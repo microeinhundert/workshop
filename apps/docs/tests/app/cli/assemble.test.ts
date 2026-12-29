@@ -6,6 +6,7 @@ import { Array, ConfigProvider, Effect, FileSystem, Path, Predicate } from 'effe
 import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
 import { assemble, assembleDeployment, documentedProjects } from '#src/app/cli/assemble.ts';
 import { PAGES_ORIGIN } from '#src/app/vite/site-location.ts';
+import { decodeDeployedReleases } from '#src/shared/model/covered-release.ts';
 import { builtApp, FIXTURE_BASE, fixtureWorkspace, writeApp } from '#tests/helpers/fixture-workspace.ts';
 
 layer(NodeServices.layer)('The docs assembler', (it) => {
@@ -61,6 +62,37 @@ layer(NodeServices.layer)('The docs assembler', (it) => {
       assert.include(sitemap, `<sitemap><loc>${PAGES_ORIGIN}/fixture-base/alpha/sitemap.xml</loc></sitemap>`);
       assert.include(sitemap, `<sitemap><loc>${PAGES_ORIGIN}/fixture-base/beta/sitemap.xml</loc></sitemap>`);
       assert.include(notFound, 'href="/fixture-base/"');
+    });
+  });
+
+  it.effect('lists the release each sub-site describes at the root, leaving out a project that publishes no package', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const { out, root } = yield* fixtureWorkspace([
+        {
+          ...builtApp('alpha', 'Alpha'),
+          release: {
+            package: '@acme/alpha',
+            version: '1.4.0',
+          },
+        },
+        builtApp('beta', 'Beta'),
+      ]);
+
+      yield* assemble(root, out, FIXTURE_BASE);
+
+      const text = yield* fileSystem.readFileString(path.join(out, 'releases.json'));
+      const releases = yield* decodeDeployedReleases(text);
+
+      assert.deepStrictEqual(releases, [
+        {
+          package: '@acme/alpha',
+          project: 'alpha',
+          version: '1.4.0',
+        },
+      ]);
     });
   });
 

@@ -20,11 +20,12 @@
     "./vite": "./src/app/vite.ts"
   },
   "scripts": {
-    "assemble": "node src/app/cli.ts",
+    "assemble": "node src/app/cli.ts assemble",
+    "docs-drift": "node src/app/cli.ts drift",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
-    "site": "DOCS_BASE_PATH=\"$PAGES_BASE_PATH\" turbo run build --cwd=../.. --filter=...@microeinhundert/docs --filter='./apps/*' --output-logs=new-only --ui=stream && DOCS_BASE_PATH=\"$PAGES_BASE_PATH\" node src/app/cli.ts dist/site",
+    "site": "DOCS_BASE_PATH=\"$PAGES_BASE_PATH\" turbo run build --cwd=../.. --filter=...@microeinhundert/docs --filter='./apps/*' --output-logs=new-only --ui=stream && DOCS_BASE_PATH=\"$PAGES_BASE_PATH\" node src/app/cli.ts released && DOCS_BASE_PATH=\"$PAGES_BASE_PATH\" node src/app/cli.ts assemble dist/site",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
