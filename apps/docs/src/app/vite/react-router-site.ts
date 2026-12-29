@@ -1,16 +1,18 @@
 import { NodeServices } from '@effect/platform-node';
 import { storyIds } from '@microeinhundert/storybook/stories';
 import type { Config } from '@react-router/dev/config';
-import { Array, Effect, FileSystem, Path, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
+import { coveredRelease } from '#src/app/vite/covered-release.ts';
 import { checkEmbeddedStories } from '#src/app/vite/embedded-stories.ts';
 import { removeLeakedTypings } from '#src/app/vite/leaked-typings.ts';
 import { layOutForPages } from '#src/app/vite/pages-layout.ts';
 import { prerenderPaths } from '#src/app/vite/prerender-paths.ts';
-import { environmentBasePath, siteLocation } from '#src/app/vite/site-location.ts';
+import { environmentBasePath, repositoryRootOf, siteLocation } from '#src/app/vite/site-location.ts';
 import { takeRecordedSources } from '#src/app/vite/source-record-plugin.ts';
 import type { DocsProfile } from '#src/shared/model/contribution.ts';
-import { encodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/project-metadata.ts';
+import type { CoveredRelease } from '#src/shared/model/covered-release.ts';
+import { encodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
@@ -57,19 +59,37 @@ const contentFiles = Effect.fn('contentFiles')(function* (directory: string) {
 });
 
 /**
- * Writes what the landing page of the documented projects lists the project by, beside the folder of the pages.
+ * What the landing page of the documented projects lists a project by, with the release its docs cover where they
+ * cover one.
  */
-const writeProjectMetadata = Effect.fn('writeProjectMetadata')(function* (buildDirectory: string, project: string, profile: DocsProfile) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const text = yield* encodeProjectMetadata({
+const metadataOf = (project: string, profile: DocsProfile, covered: Option.Option<CoveredRelease>): ProjectMetadata => {
+  const metadata: ProjectMetadata = {
     description: profile.description,
     project,
     title: profile.title,
-  });
+  };
 
-  yield* fileSystem.writeFileString(path.join(buildDirectory, PROJECT_METADATA_FILE), `${text}\n`);
+  if (Option.isNone(covered)) {
+    return metadata;
+  }
+
+  return {
+    ...metadata,
+    release: covered.value,
+  };
+};
+
+/**
+ * Writes what the landing page of the documented projects lists the project by, beside the folder of the pages: with
+ * the release the docs cover, read from the checkout of the app at `directory`.
+ */
+const writeProjectMetadata = Effect.fn('writeProjectMetadata')(function* (directory: string, project: string, profile: DocsProfile) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const covered = yield* coveredRelease(repositoryRootOf(directory), profile);
+  const text = yield* encodeProjectMetadata(metadataOf(project, profile, covered));
+
+  yield* fileSystem.writeFileString(path.join(directory, 'dist', PROJECT_METADATA_FILE), `${text}\n`);
 });
 
 /**
@@ -89,7 +109,7 @@ export const docsBuildEnd = ({ basePath, directory, profile }: Required<DocsRout
       Effect.andThen(takeRecordedSources(directory, `${buildDirectory}/${SOURCE_HASHES_FILE}`)),
       Effect.andThen(layOutForPages(buildDirectory, location.base)),
       Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
-      Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)),
+      Effect.andThen(writeProjectMetadata(directory, location.project, profile)),
       Effect.provide(NodeServices.layer),
       Effect.runPromise,
     );

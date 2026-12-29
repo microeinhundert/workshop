@@ -3,6 +3,8 @@ import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effe
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
+import { PROFILE } from '#src/shared/model/profile.ts';
+
 /**
  * Where a house rule does not apply in this package beyond the layout of a docs contribution, with its reason.
  */
@@ -62,5 +64,6 @@ export default defineConfig(({ mode }) => {
     directory: import.meta.dirname,
     exemptions: PACKAGE_EXEMPTIONS,
     mode,
+    profile: PROFILE,
   });
 });

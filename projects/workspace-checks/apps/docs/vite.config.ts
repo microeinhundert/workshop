@@ -1,6 +1,8 @@
 import { docsContributionConfig } from '@microeinhundert/docs/vite';
 import { defineConfig } from 'vite-plus';
 
+import { PROFILE } from '#src/shared/model/profile.ts';
+
 // Everything a docs contribution shares (the lint exemptions its layout needs, the test run, the page generator its
 // setup runs) is `docsContributionConfig`'s; this project adds one exemption of its own.
 export default defineConfig(({ mode }) => {
@@ -17,5 +19,6 @@ export default defineConfig(({ mode }) => {
       },
     ],
     mode,
+    profile: PROFILE,
   });
 });

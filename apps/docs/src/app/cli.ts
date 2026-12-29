@@ -1,9 +1,10 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { workspaceRoot } from '@microeinhundert/workspaces';
-import { Array, Console, Effect, Path } from 'effect';
-import { Argument, Command } from 'effect/cli';
+import { Effect } from 'effect';
+import { Command } from 'effect/cli';
 
-import { assembleDeployment } from '#src/app/cli/assemble.ts';
+import { assembleCommand } from '#src/app/cli/assemble-command.ts';
+import { driftCommand } from '#src/app/cli/drift-command.ts';
+import { releasedCommand } from '#src/app/cli/released-command.ts';
 
 /**
  * Version the command line reports; the package is private and unversioned.
@@ -11,33 +12,14 @@ import { assembleDeployment } from '#src/app/cli/assemble.ts';
 const VERSION = '0.0.0';
 
 /**
- * Assembles the deployment of the workspace this package belongs to into the given folder.
+ * The deployment's steps: `released` builds each package's docs from its latest release, `assemble` puts the site
+ * together, and `drift` checks the site online against npm.
  */
-const assembleFromWorkspace = Effect.fn('assembleFromWorkspace')(function* (out: string) {
-  const path = yield* Path.Path;
-  const root = yield* workspaceRoot(import.meta.dirname);
-  const paths = yield* assembleDeployment(root, path.resolve(out));
-
-  yield* Console.log(`assembled ${paths.length} site(s) into ${out}: ${Array.join(paths, ', ')}`);
-});
+const docsCommand = Command.make('docs').pipe(Command.withDescription('Build, assemble and check the deployment of the docs'), Command.withSubcommands([releasedCommand, assembleCommand, driftCommand]));
 
 /**
- * `assemble <out>`: copies every project's built docs into `<out>/<project>/` and every other part of the site to its
- * path, and writes the pages beside them that list, index and map them.
+ * Runs the step named on the command line, on Node's file system and processes.
  */
-const assembleCommand = Command.make(
-  'assemble',
-  {
-    out: Argument.String('out').pipe(Argument.withDescription('The folder to write the deployment into, replaced if it exists')),
-  },
-  ({ out }) => {
-    return assembleFromWorkspace(out);
-  },
-).pipe(Command.withDescription("Assemble the projects' built docs (projects/*/apps/docs/dist/pages) into one deployment for GitHub Pages"));
-
-/**
- * Assembles the deployment named on the command line, on Node's file system and processes.
- */
-Command.run(assembleCommand, {
+Command.run(docsCommand, {
   version: VERSION,
 }).pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain());

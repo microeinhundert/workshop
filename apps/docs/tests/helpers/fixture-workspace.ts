@@ -1,6 +1,7 @@
 import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Effect, Path } from 'effect';
+import { Effect, Path, Struct } from 'effect';
 
+import type { CoveredRelease } from '#src/shared/model/covered-release.ts';
 import { encodeProjectMetadata } from '#src/shared/model/project-metadata.ts';
 
 /**
@@ -9,13 +10,15 @@ import { encodeProjectMetadata } from '#src/shared/model/project-metadata.ts';
 export const FIXTURE_BASE = '/fixture-base/';
 
 /**
- * A project's docs app in a fixture workspace: what its build leaves behind, or less.
+ * A project's docs app in a fixture workspace: what its build leaves behind, or less, and the release its pages
+ * describe, where its project publishes a package.
  */
 export interface FixtureApp {
   readonly description: string;
   readonly metadata: boolean;
   readonly pages: boolean;
   readonly project: string;
+  readonly release?: CoveredRelease;
   readonly title: string;
 }
 
@@ -38,11 +41,7 @@ export const writeApp = Effect.fn('writeApp')(function* (root: string, app: Fixt
 
   const metadata: FileTree = app.metadata
     ? {
-        [`${folder}/dist/project.json`]: yield* encodeProjectMetadata({
-          description: app.description,
-          project: app.project,
-          title: app.title,
-        }),
+        [`${folder}/dist/project.json`]: yield* encodeProjectMetadata(Struct.pick(app, ['description', 'project', 'release', 'title'])),
       }
     : {};
 

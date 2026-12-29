@@ -4,6 +4,7 @@ import type { UserConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { docsContributionConfig } from '#src/app/vite/vite-contribution.ts';
+import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
 
 /**
  * The folder of a project's docs app in a repository that does not exist.
@@ -36,6 +37,7 @@ describe('the Vite configuration of a docs contribution', () => {
         directory: DIRECTORY,
         exemptions: [PROJECT_EXEMPTION],
         mode: 'test',
+        profile: PROFILE,
       }),
     );
 
@@ -47,6 +49,7 @@ describe('the Vite configuration of a docs contribution', () => {
     const { test } = docsContributionConfig({
       directory: DIRECTORY,
       mode: 'test',
+      profile: PROFILE,
     });
 
     assert.match(String(test?.globalSetup), /\/src\/app\/vite\/generated-pages-setup\.ts$/u);
@@ -59,11 +62,13 @@ describe('the Vite configuration of a docs contribution', () => {
     const test = docsContributionConfig({
       directory: DIRECTORY,
       mode: 'test',
+      profile: PROFILE,
     });
 
     const build = docsContributionConfig({
       directory: DIRECTORY,
       mode: 'production',
+      profile: PROFILE,
     });
 
     assert.lengthOf(Option.getOrThrow(Option.fromUndefinedOr(test.plugins)), 3);

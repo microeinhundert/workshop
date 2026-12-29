@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
 import { CONTRIBUTION_STYLES, docsSiteConfig } from '#src/app/vite/vite-site.ts';
+import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
 
 /**
  * The folder of a project's docs app in a repository that does not exist.
@@ -13,6 +14,7 @@ describe('the Vite configuration of a docs app', () => {
     const config = docsSiteConfig({
       basePath: '/fixture-base/',
       directory: DIRECTORY,
+      profile: PROFILE,
     });
 
     assert.strictEqual(config.base, '/fixture-base/alpha/');
@@ -23,6 +25,7 @@ describe('the Vite configuration of a docs app', () => {
     const config = docsSiteConfig({
       basePath: '/fixture-base/',
       directory: DIRECTORY,
+      profile: PROFILE,
     });
 
     assert.deepStrictEqual(config.resolve?.alias, {
@@ -34,12 +37,14 @@ describe('the Vite configuration of a docs app', () => {
     const build = docsSiteConfig({
       basePath: '/fixture-base/',
       directory: DIRECTORY,
+      profile: PROFILE,
     });
 
     const test = docsSiteConfig({
       basePath: '/fixture-base/',
       directory: DIRECTORY,
       framework: false,
+      profile: PROFILE,
       root: '/work/repo/apps/docs',
     });
 
