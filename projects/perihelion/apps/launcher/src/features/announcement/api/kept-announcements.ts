@@ -4,6 +4,7 @@ import { Array, ByteSize, DateTime, Effect, FileSystem, Function, Number, Option
 
 import { AnnouncementNotKept } from '#src/features/announcement/model/announcement-failures.ts';
 import { AnnouncementPart, type AnnouncementSounds } from '#src/features/announcement/model/announcement.ts';
+import { soundLength } from '#src/features/announcement/model/wav-file.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
@@ -121,6 +122,21 @@ export const isKept = Effect.fn('isKept')(function* (id: AnnouncementId) {
   const marked = yield* absentWhenMissing(markUsed(folder));
 
   return Option.isSome(marked);
+}, orNotKept);
+
+/**
+ * How long a part of a kept announcement lasts, none where it is not kept. Read off the size of its file,
+ * so nothing of the sound is read.
+ */
+export const keptLength = Effect.fn('keptLength')(function* (id: AnnouncementId, part: AnnouncementPart) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const folder = yield* folderOf(id);
+  const file = yield* fileOf(folder, part);
+  const info = yield* absentWhenMissing(fileSystem.stat(file));
+
+  return Option.map(info, ({ size }) => {
+    return soundLength(ByteSize.toNumberUnsafe(size));
+  });
 }, orNotKept);
 
 /**

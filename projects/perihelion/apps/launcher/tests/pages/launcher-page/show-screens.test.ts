@@ -163,6 +163,14 @@ describe('runningScreen', () => {
       voice: 'silent',
       words: 'It plays without its voice this time.',
     },
+    {
+      voice: 'tooLong',
+      words: 'The name is too long to say, so the voice welcomes without it.',
+    },
+    {
+      voice: 'unsayable',
+      words: 'The voice cannot say this name, so it welcomes without it.',
+    },
   ])('says of a voice that is $voice what there is to say', ({ voice, words }) => {
     const screen = screenOfRun(openingHalf(true), {
       ...PLAYED,

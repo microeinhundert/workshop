@@ -172,6 +172,8 @@ const VOICE_WORDS = LookupTable.make<VoiceState, string>({
   preparing: 'Its voice is still getting ready.',
   ready: 'Watch it in the Stage’s window.',
   silent: 'It plays without its voice this time.',
+  tooLong: 'The name is too long to say, so the voice welcomes without it.',
+  unsayable: 'The voice cannot say this name, so it welcomes without it.',
 });
 
 /**

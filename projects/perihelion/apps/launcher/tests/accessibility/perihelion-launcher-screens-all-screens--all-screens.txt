@@ -14,6 +14,8 @@
   - figure "A playing Opening"
   - figure "An Opening whose voice gets ready"
   - figure "An Opening without its voice"
+  - figure "An Opening whose name is too long to say"
+  - figure "An Opening whose name the voice cannot say"
   - figure "A paused Opening"
   - figure "A playing Show"
   - figure "A paused Show"

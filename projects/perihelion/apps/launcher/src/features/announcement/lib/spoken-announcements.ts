@@ -6,11 +6,11 @@ import { Digest } from 'effect/crypto';
 import { serveAnnouncements } from '#src/features/announcement/api/announcement-server.ts';
 import { readKept } from '#src/features/announcement/api/kept-announcements.ts';
 import { beginShow, endShows, expectShow, isWantedBy, noShows } from '#src/features/announcement/lib/begun-shows.ts';
-import { bring, idOf, logFailure } from '#src/features/announcement/lib/made-announcements.ts';
-import { voiceTeller } from '#src/features/announcement/lib/voice-telling.ts';
+import { bring, idOf, logFailure, servedFor } from '#src/features/announcement/lib/made-announcements.ts';
+import { type TellVoice, voiceTeller } from '#src/features/announcement/lib/voice-telling.ts';
 import type { AnnouncedArtist } from '#src/features/announcement/model/announced-artist.ts';
 import type { AnnouncementNotKept } from '#src/features/announcement/model/announcement-failures.ts';
-import { type AnnouncementPart, type AnnouncementWords, announcementWords } from '#src/features/announcement/model/announcement.ts';
+import { type AnnouncementPart, type AnnouncementWords, announcementWords, type MadeAnnouncement, unsaidName } from '#src/features/announcement/model/announcement.ts';
 import { type AnnouncedShow, Announcements } from '#src/features/announcement/model/announcements.ts';
 import { AnnouncerVoice } from '#src/features/announcement/model/announcer-voice.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
@@ -23,12 +23,13 @@ const PORT_VARIABLE = 'PERIHELION_ANNOUNCEMENTS_PORT';
 /**
  * What the announcements are made and kept with.
  */
-type AnnouncementServices = AnnouncerVoice | FileSystem.FileSystem | LauncherFolder | Path.Path;
+type AnnouncementServices = AnnouncerVoice | Digest.Digest | FileSystem.FileSystem | LauncherFolder | Path.Path;
 
 /**
- * Finds a part of an announcement: where it is being made, once it is, and otherwise at once.
+ * Finds a part of an announcement: where it is being made, once it is, and otherwise at once. Where its welcome is
+ * longer than the Stage is given, both parts are those of the generic words.
  */
-const findIn = (making: FiberMap.FiberMap<AnnouncementId, boolean>) => {
+const findIn = (making: FiberMap.FiberMap<AnnouncementId, MadeAnnouncement>) => {
   return Effect.fnUntraced(
     function* (id: AnnouncementId, part: AnnouncementPart) {
       const running = yield* FiberMap.get(making, id);
@@ -37,7 +38,10 @@ const findIn = (making: FiberMap.FiberMap<AnnouncementId, boolean>) => {
         yield* Fiber.await(running.value);
       }
 
-      return yield* readKept(id, part);
+      // The generic words, where the welcome that was asked for came out too long.
+      const served = yield* servedFor(id);
+
+      return yield* readKept(served, part);
     },
     Effect.catchTag('AnnouncementNotKept', (failure: AnnouncementNotKept) => {
       return Effect.as(logFailure(failure), Option.none<Uint8Array>());
@@ -64,7 +68,7 @@ const servedTo = Effect.fnUntraced(
  * other, since the voice needs much memory; closing the scope breaks off the one that is being made.
  */
 const makeInBackground = Effect.gen(function* () {
-  const making = yield* FiberMap.make<AnnouncementId, boolean, never>();
+  const making = yield* FiberMap.make<AnnouncementId, MadeAnnouncement, never>();
   const run = yield* FiberMap.runtime(making)<AnnouncementServices>();
   const shows = yield* noShows;
 
@@ -103,7 +107,7 @@ const makeInBackground = Effect.gen(function* () {
  * What a Show is announced with: the making of announcements, and what tells how the voice is.
  */
 interface Announcer extends Pick<Effect.Success<typeof makeInBackground>, 'shows' | 'start'> {
-  readonly tell: (making: Fiber.Fiber<boolean>) => void;
+  readonly tell: TellVoice;
 }
 
 /**
@@ -118,7 +122,7 @@ const announceWith = ({ shows, start, tell }: Announcer) => {
     yield* beginShow(shows, id, {
       ...show,
       onBegun: () => {
-        tell(making);
+        tell(making, unsaidName(artist));
       },
     });
 
@@ -130,7 +134,7 @@ const announceWith = ({ shows, start, tell }: Announcer) => {
  * Opens the announcements for the scope.
  */
 const openAnnouncements = Effect.gen(function* () {
-  const services = yield* Effect.map(Effect.context<AnnouncementServices | Digest.Digest>(), Context.pick(AnnouncerVoice, Digest.Digest, FileSystem.FileSystem, LauncherFolder, Path.Path));
+  const services = yield* Effect.map(Effect.context<AnnouncementServices>(), Context.pick(AnnouncerVoice, Digest.Digest, FileSystem.FileSystem, LauncherFolder, Path.Path));
   const { making, shows, start } = yield* makeInBackground;
   const starts = yield* Semaphore.make(1);
   const find = findIn(making);

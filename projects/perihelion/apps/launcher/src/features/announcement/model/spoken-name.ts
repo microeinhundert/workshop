@@ -21,7 +21,9 @@ const REWRITTEN = HashMap.make(['Ø', 'O'], ['Đ', 'D'], ['Ł', 'L'], ['ß', 'ss
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 
 /**
- * The most a name may weigh: about five seconds of speech, which is what the Opening has room for.
+ * The most a name may weigh, a first guess by its letters at what the voice has time to say. It lets more through
+ * than the Opening has room for: measured, a welcome passes five seconds from a weight of about 45 on. What holds the
+ * room is the length of the welcome once it is spoken (`LONGEST_WELCOME`).
  */
 const MOST_WEIGHT = 64;
 

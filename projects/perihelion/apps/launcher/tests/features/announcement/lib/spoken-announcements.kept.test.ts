@@ -102,9 +102,13 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       yield* fileSystem.makeDirectory(kept);
       yield* fileSystem.writeFileString(path.join(kept, 'notes.txt'), 'mine');
 
-      // Three of them fit into the room, and the first is asked for again before the fourth comes.
+      // Three of them fit into the room, and the first is asked for again before the fourth comes. The room is taken by
+      // the greeting: a welcome of that size would be far too long to be served.
       const { value } = yield* announcing(folder, announceAll(['One', 'Two', 'Three', 'One', 'Four']), (words) => {
-        return Effect.succeed(soundsOf(words, ByteSize.toNumberUnsafe(ByteSize.mebibytes(5))));
+        return Effect.succeed({
+          ...soundsOf(words),
+          greeting: soundsOf(words, ByteSize.toNumberUnsafe(ByteSize.mebibytes(10))).greeting,
+        });
       });
 
       const [one, , three, , four] = value;

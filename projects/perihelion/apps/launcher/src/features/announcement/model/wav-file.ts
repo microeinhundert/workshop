@@ -1,4 +1,4 @@
-import { Array, Number } from 'effect';
+import { Array, Duration, Number } from 'effect';
 
 import { VOICE_RATE } from '#src/features/announcement/model/dry-voice.ts';
 
@@ -70,6 +70,13 @@ const longFields = (dataBytes: number): readonly HeaderField[] => {
       value: dataBytes,
     },
   ];
+};
+
+/**
+ * How long the sound of a file that {@link wavFile} wrote lasts, by the size of the file in bytes.
+ */
+export const soundLength = (fileBytes: number): Duration.Duration => {
+  return Duration.seconds(Number.max(fileBytes - HEADER_BYTES, 0) / SAMPLE_BYTES / VOICE_RATE);
 };
 
 /**

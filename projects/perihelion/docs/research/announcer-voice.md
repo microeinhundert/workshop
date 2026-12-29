@@ -80,7 +80,25 @@ The sentence is "Ladies and gentlemen, please welcome to the stage... Daft Punk.
 - **The files, pinned.** From [`gradium/phonon-31m-en`](https://huggingface.co/gradium/phonon-31m-en) at `a924866d9e6e2ad91fc3c797d3ef28587f021026`: `model.q8.gguf`, `tokenizer.json`, `config.json` and `LICENSE`. From [`gradium/phonon-voices`](https://huggingface.co/gradium/phonon-voices) at `6eb682034a8b7ddf8b0cc14664975b93f1bcb403`: `voices/xO8xQo3BrB8FuI6J.safetensors`, which is Vyrmathrax. From npm: `phonon-tts` 0.10.2. The hashes are in `voice-files.ts` of the Launcher.
 - **What it asks of the model.** `duration_delta=0.15`, a temperature of 0.3 and always the same seed, as the owner heard it.
 - **What it does to the sound.** It cuts the silence before and after the words, evens them out with a light compressor (3 to 1 above -20 dB) and brings each part to one peak, -1 dB. All three are part of what the owner heard. The voice is not lowered, and no room is added.
-- **Two files, one for each of the Stage's moments (measured).** "Ladies and gentlemen." lasts 1.45 s, "Please welcome... Daft Punk!" 2.86 s and "Welcome to Perihelion." 1.72 s. Each took 0.5 to 0.9 s to make.
+- **Two files, one for each of the Stage's moments (measured).** "Ladies and gentlemen." lasts 1.45 s, "Please welcome... Daft Punk!" 2.86 s and "Welcome to Perihelion." 1.72 s as the model gives them. Each took 0.5 to 0.9 s to make.
+- **How long the files are that the Stage gets (measured, 29 December 2026, the Launcher's own thread of the voice on the M-series Mac this is built on).** A file is the words with 0.12 s before and after them. "Ladies and gentlemen." is 1.59 s and "Welcome to Perihelion." 1.85 s. A whole announcement, both files, took 1.7 to 2.9 s from the start of a program to its end, the model's loading included. The welcome by the weight the Launcher gives a name (a letter, a space or a sign 1, a digit 4):
+
+  | Name                                                             | Weight | Welcome, s |
+  | ---------------------------------------------------------------- | ------ | ---------- |
+  | Daft Punk                                                        | 9      | 2.99       |
+  | Vyrmathrax                                                       | 10     | 3.27       |
+  | The Chemical Brothers                                            | 21     | 3.29       |
+  | Godspeed You Black Emperor                                       | 26     | 3.74       |
+  | Kruder and Dorfmeister with Fila Brazillia                       | 42     | 4.50       |
+  | Sharon Jones and the Dap Kings with the Budos Band               | 50     | 5.58       |
+  | Blink 182 and Sum 41 with Maroon 5                               | 52     | 6.70       |
+  | The Presidents of the United States of America and Lips          | 55     | 5.30       |
+  | Wolfgang Amadeus Mozart Philharmonic Orchestra of Vienna         | 56     | 6.34       |
+  | King Gizzard and the Lizard Wizard with Unknown Mortal Orchestra | 64     | 5.94       |
+  | 1234567890123456                                                 | 64     | 9.22       |
+
+  The Opening has room for 5 s. A welcome passes that from a weight of about 45 on, so the weight of 64 the fields allow is no bound on it, and a digit takes longer than the 4 letters it is weighed as: sixteen of them take 7.4 s beyond "Please welcome". The Launcher therefore measures each welcome and serves the generic words in place of one that is longer.
+
 - **Letters the model does not know.** Its vocabulary holds the letters a to z and some thirty with an accent. Any other, `ë`, `ß` or a capital `Ö` among them, reaches it as single bytes, which it reads as something else. So the Launcher writes such a letter as one the model knows before it asks.
 
 ## The voice

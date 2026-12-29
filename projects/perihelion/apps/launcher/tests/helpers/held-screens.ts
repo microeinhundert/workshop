@@ -187,6 +187,14 @@ export const HELD_SCREENS: readonly HeldScreen[] = Array.flatten([
       state: opening(true, 'silent'),
     },
     {
+      name: 'an Opening whose name is too long to say',
+      state: opening(true, 'tooLong'),
+    },
+    {
+      name: 'an Opening whose name the voice cannot say',
+      state: opening(true, 'unsayable'),
+    },
+    {
       name: 'a paused Opening',
       state: opening(false, 'ready'),
     },

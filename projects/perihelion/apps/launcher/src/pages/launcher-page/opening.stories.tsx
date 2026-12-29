@@ -297,6 +297,44 @@ WithoutVoice.test('fits the smallest window', SMALLEST_WINDOW, fits);
 WithoutVoice.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
+ * The same where the welcome for the name came out longer than the Opening has room for. The voice says the generic
+ * words, and the poster says why.
+ */
+export const NameTooLongToSay = meta.story({
+  args: {
+    screen: 'an Opening whose name is too long to say',
+  },
+  name: 'Name too long to say',
+  tags: ['picture'],
+});
+
+NameTooLongToSay.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+NameTooLongToSay.test('fits the largest window', LARGEST_WINDOW, fits);
+
+NameTooLongToSay.test('says why the artist is welcomed without the name', async ({ canvas }) => {
+  await expect(canvas.getByText('The name is too long to say, so the voice welcomes without it.')).toBeVisible();
+});
+
+/**
+ * The same where the voice cannot say the name at all and nobody wrote how it is said.
+ */
+export const NameTheVoiceCannotSay = meta.story({
+  args: {
+    screen: 'an Opening whose name the voice cannot say',
+  },
+  name: 'Name the voice cannot say',
+});
+
+NameTheVoiceCannotSay.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+NameTheVoiceCannotSay.test('fits the largest window', LARGEST_WINDOW, fits);
+
+NameTheVoiceCannotSay.test('says why the artist is welcomed without the name', async ({ canvas }) => {
+  await expect(canvas.getByText('The voice cannot say this name, so it welcomes without it.')).toBeVisible();
+});
+
+/**
  * The Opening rests, and its light is turned down. It goes on from here, or the Show goes back to its beginning.
  */
 export const Paused = meta.story({

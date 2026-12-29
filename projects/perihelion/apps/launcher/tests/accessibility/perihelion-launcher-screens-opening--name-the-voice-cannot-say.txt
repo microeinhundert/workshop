@@ -1,0 +1,15 @@
+- main:
+  - button "Stage 10.20.30"
+  - status
+  - status
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - progressbar "Opening playing"
+  - paragraph: The Show begins at 0:00.
+  - paragraph: The voice cannot say this name, so it welcomes without it.
+  - status
+  - heading "Opening playing" [level=1]
+  - text: 0:11
+  - button "Close the Stage"
+  - button "Skip"
+  - button "Pause"
