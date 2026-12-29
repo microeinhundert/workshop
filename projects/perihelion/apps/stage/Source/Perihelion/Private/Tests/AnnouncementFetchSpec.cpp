@@ -145,6 +145,9 @@ void FAnnouncementFetchSpec::Define()
 			TArray<uint8> Long = VoiceFile();
 			Long.AddZeroed(SoundClips::LongestWavBytes + 4 * 1024 * 1024 - Long.Num());
 			Launcher->Serve(GreetingPath(), Long);
+			// The stand-in may still be sending as the stage ends the request, and the engine's server then says that
+			// its send failed: in one run of some hundred.
+			AddExpectedMessagePlain(TEXT("socket_send_failure"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, -1);
 			const TOptional<AnnouncementFetch::FOutcome> Outcome = Fetched(Id, EPart::Greeting);
 
 			if (TestTrue(TEXT("It ends in an error"), Outcome && Outcome->HasError()))
