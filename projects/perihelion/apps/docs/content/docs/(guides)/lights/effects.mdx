@@ -26,24 +26,15 @@ This fires them 61.25 seconds into the Show, for 1.9 seconds:
 </Tab>
 <Tab value="Shell">
 
-`set-show` has no flag for `DurationSeconds`, which the flames need at this moment. `--flames-at` fires them [where the Show does](#give-it-a-length).
+`set-show` has no flag for `DurationSeconds`: `--flames-at 61.25` fires the flames for as long as the Show's own firing runs.
 
 </Tab>
 </Tabs>
 
+- **`StartSeconds`** alone is enough to fire an effect.
+- **`DurationSeconds`** is how long it runs. Without it, it runs as long as the Show's own.
+
 `FlameLevel` sets how bright the fireballs are. They light the Stage, and the heads dim while they burn.
-
-## Give it a length
-
-`DurationSeconds` is how long an effect runs. Leave it out and the effect runs as long as the Show's own, but only where the Show has one:
-
-| Effect                                 | `StartSeconds` alone fires it |
-| -------------------------------------- | ----------------------------- |
-| `Flames`, `Sparks`                     | From 0 to 15 and 45 to 60     |
-| `Jets`, with a `JetMask`               | From 60 to 90                 |
-| `SmokeColumns`, `SmokeBed`, `Confetti` | At any moment                 |
-
-At every other moment, give `DurationSeconds` too, or nothing fires.
 
 ## Fire the sparks
 
