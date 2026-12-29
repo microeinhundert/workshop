@@ -3,6 +3,7 @@ import { FreeSpace } from '@microeinhundert/updates/installing';
 import { Layer, type Option } from 'effect';
 import { Socket } from 'effect/socket';
 
+import { stageWithServed } from '#src/app/lib/stage-with-served.ts';
 import { startedStageLayer } from '#src/app/lib/started-stage.ts';
 import { threadedVoiceLayer, type VoicePlace } from '#src/features/announcement/api/threaded-voice.ts';
 import { spokenAnnouncementsLayer } from '#src/features/announcement/lib/spoken-announcements.ts';
@@ -21,14 +22,6 @@ const stageControlLayer = unrealStageControlLayer.pipe(Layer.provide(Socket.laye
  * What keeps the Launcher current.
  */
 const launcherUpdateLayer = launcherUpdateLayerNoDeps.pipe(Layer.provide(FreeSpace.layer));
-
-/**
- * The control of a Stage together with what serves that Stage, which the control is built on: the Stage closes before
- * what serves it, so that it never asks for something that is gone.
- */
-export const stageWithServed = <Stage, StageError, Served, ServedError, ServedNeeds, Needs>(stageLayer: Layer.Layer<Stage, StageError, Needs | Served>, servedLayer: Layer.Layer<Served, ServedError, ServedNeeds>) => {
-  return stageLayer.pipe(Layer.provideMerge(servedLayer));
-};
 
 /**
  * The services of the Launcher: an installation that downloads the Stage from the source, the control of the Stage it

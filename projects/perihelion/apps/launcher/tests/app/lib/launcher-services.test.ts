@@ -4,7 +4,8 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { InstallState, VersionSource } from '@microeinhundert/updates';
 import { Array, Context, Effect, Function, Layer, Option, Ref, Schema, Stream, String } from 'effect';
 
-import { launcherServices, stageWithServed } from '#src/app/lib/launcher-services.ts';
+import { launcherServices } from '#src/app/lib/launcher-services.ts';
+import { stageWithServed } from '#src/app/lib/stage-with-served.ts';
 import { LauncherOpening } from '#src/features/launcher-update/model/launcher-opening.ts';
 import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.ts';
 import { OpeningSetting } from '#src/features/opening/model/opening-setting.ts';
