@@ -24,8 +24,8 @@ addEventListener('unhandledrejection', ({ reason }) => {
   reportFault(reason);
 });
 
-// The page as it was rendered comes to life, as React Router's own entry does it. What its error boundaries catch is
-// told of here.
+// The page as it was rendered comes to life, as React Router's own
+// entry does it. What its error boundaries catch is told of here.
 startTransition(() => {
   hydrateRoot(
     document,

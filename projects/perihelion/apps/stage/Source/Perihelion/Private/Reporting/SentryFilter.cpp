@@ -56,8 +56,7 @@ namespace Perihelion
 		}, this);
 
 		sentry_options_set_before_transaction(&Options, [](const sentry_value_t Transaction, void* const Filter) {
-			// The start is the only trace, and one that goes on with the Launcher's gets no operation from the
-			// plugin.
+			// The start is the only trace, and one that goes on with the Launcher's gets no operation from the plugin.
 			const sentry_value_t Trace = sentry_value_get_by_key(sentry_value_get_by_key(Transaction, "contexts"), "trace");
 			sentry_value_set_by_key(Trace, "op", sentry_value_new_string(StartOperation));
 

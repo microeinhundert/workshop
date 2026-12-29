@@ -14,9 +14,9 @@ import { RELEASE_KIT_RULES } from './tooling/lint/release-kit-rules.ts';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // The bin checks the platform and Node version before it loads anything else, on whatever Node starts it, so it may
-    // not import Effect or a module that does; the committed stand-in that npm links before the build, and the kit
-    // launcher it runs, are held to the same rules.
+    // The bin checks the platform and Node version before it loads anything else, on whatever
+    // Node starts it, so it may not import Effect or a module that does; the committed stand-in
+    // that npm links before the build, and the kit launcher it runs, are held to the same rules.
     files: ['src/app/bin.ts', 'src/app/supported-environment.ts', 'bin/release-kit.mjs', 'bin/kit-launcher.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
@@ -76,19 +76,19 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
 const RUNTIME_DEPENDENCIES = Record.keys(manifest.dependencies);
 
 export default defineConfig({
-  // The shared preset with release-kit's own rules (the `release-kit` plugin in `tooling/lint/`) and this package's
-  // exemptions.
+  // The shared preset with release-kit's own rules (the `release-kit`
+  // plugin in `tooling/lint/`) and this package's exemptions.
   lint: houseLint(PACKAGE_EXEMPTIONS, withRulePlugins(HOUSE_PRESET, [RELEASE_KIT_RULES])),
   pack: {
-    // The workspace packages release-kit uses are devDependencies, which `vp pack` bundles, code and declarations,
-    // without being told, since they are not published; Effect, `@effect/platform-node` and the Changesets packages
-    // stay the published package's dependencies. `onlyImport` fails the build where the bundle or a declaration would
-    // import any package but a dependency.
+    // The workspace packages release-kit uses are devDependencies, which `vp pack` bundles, code and
+    // declarations, without being told, since they are not published; Effect, `@effect/platform-node`
+    // and the Changesets packages stay the published package's dependencies. `onlyImport` fails the
+    // build where the bundle or a declaration would import any package but a dependency.
     deps: {
       onlyImport: RUNTIME_DEPENDENCIES,
     },
-    // The library's declarations beside its bundle (`release-kit.d.mts`), emitted from `tsconfig.declarations.json`,
-    // whose program is `src/` alone.
+    // The library's declarations beside its bundle (`release-kit.d.mts`),
+    // emitted from `tsconfig.declarations.json`, whose program is `src/` alone.
     dts: {
       tsconfig: 'tsconfig.declarations.json',
     },
@@ -101,14 +101,14 @@ export default defineConfig({
   },
   test: {
     chaiConfig: HOUSE_CHAI_CONFIG,
-    // The bin's entry modules run only in the bin (`tests/app/cli.test.ts` runs it). The settings are the house ones
-    // but `include`, which each project names below.
+    // The bin's entry modules run only in the bin (`tests/app/cli.test.ts` runs it).
+    // The settings are the house ones but `include`, which each project names below.
     coverage: {
       ...HOUSE_COVERAGE,
       exclude: ['src/app/bin.ts', 'src/app/cli.ts'],
     },
-    // The model checks run `everystate` for up to a minute each; `npm run test:models` runs them
-    // (`model-checks.config.ts`).
+    // The model checks run `everystate` for up to a minute each;
+    // `npm run test:models` runs them (`model-checks.config.ts`).
     exclude: [...configDefaults.exclude, 'tests/**/*.model.test.ts'],
     // Builds a bundle that is missing or stale, under the build lock, and hands the tests what is wrong with it
     // (`tests/helpers/bundle-freshness.ts`); every bin the run spawns keeps its compile cache in a folder of the run's

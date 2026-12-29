@@ -30,8 +30,8 @@ const systemErrorFields = (references: References, node: ESTree.CallExpression |
 };
 
 /**
- * Whether an expression names a parameter of a function: what the function was given, as the `catch` of a
- * `Effect.tryPromise` is given what was thrown.
+ * Whether an expression names a parameter of a function: what the function was
+ * given, as the `catch` of a `Effect.tryPromise` is given what was thrown.
  */
 const isParameter = (references: References, expression: ESTree.Node): boolean => {
   return Option.exists(resolveExpressionBinding(references.sourceCode, expression), ({ defs }) => {
@@ -67,8 +67,8 @@ const unknownTagBesideCause = (references: References, fields: ESTree.ObjectExpr
  * missing file from a missing permission as it can for a call of `FileSystem`. `systemFailure` of
  * `@microeinhundert/effect-kit` reads the tag from the code.
  *
- * Left alone: a failure without a `cause`, and one whose `cause` the code builds itself or holds in a `const`, since it
- * knows their kind; a `cause` that is spread is not seen.
+ * Left alone: a failure without a `cause`, and one whose `cause` the code builds itself
+ * or holds in a `const`, since it knows their kind; a `cause` that is spread is not seen.
  */
 export const noUnknownSystemErrorTag = defineRule({
   create: (context) => {

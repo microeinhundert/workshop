@@ -13,8 +13,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The dust that shows in the beams near a camera: how much of it the air holds, how it drifts, and which lights it is
- * held against.
+ * The dust that shows in the beams near a camera: how much of it the
+ * air holds, how it drifts, and which lights it is held against.
  */
 BEGIN_DEFINE_SPEC(FMotesSpec, "Perihelion.Motes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

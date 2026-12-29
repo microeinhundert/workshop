@@ -23,10 +23,10 @@ const setup = Effect.fn('setup')(function* (flags: { readonly config: string }) 
 });
 
 /**
- * `setup`: run once by a repository admin, with `GITHUB_TOKEN` set to an admin's token (`gh auth token`) and
- * `GITHUB_REPOSITORY` naming the repository, it makes the GitHub settings the workflow token cannot (the lanes'
- * environments, immutable releases, stale lane instances deleted) and names the missing secrets; a second run changes
- * nothing.
+ * `setup`: run once by a repository admin, with `GITHUB_TOKEN` set to an admin's token
+ * (`gh auth token`) and `GITHUB_REPOSITORY` naming the repository, it makes the GitHub
+ * settings the workflow token cannot (the lanes' environments, immutable releases, stale
+ * lane instances deleted) and names the missing secrets; a second run changes nothing.
  */
 export const setupCommand = Command.make(
   'setup',

@@ -15,8 +15,8 @@ import { GitHub } from '#src/shared/api/github.ts';
 import { type GitHubRelease, wholeAsset } from '#src/shared/model/github-records.ts';
 
 /**
- * What `attach` is asked for: the configuration, the names `--file` chose, none for every file a person attaches, and
- * the version.
+ * What `attach` is asked for: the configuration, the names `--file`
+ * chose, none for every file a person attaches, and the version.
  */
 interface AttachRequest {
   readonly config: string;
@@ -58,8 +58,8 @@ interface ChosenFiles {
 }
 
 /**
- * Says which version is attached to and what it lacks, then each chosen file its draft has already. Answers with the
- * names of the chosen files it lacks.
+ * Says which version is attached to and what it lacks, then each chosen file
+ * its draft has already. Answers with the names of the chosen files it lacks.
  */
 const lackingFiles = Effect.fnUntraced(function* ({ names, release }: ChosenFiles, { files }: ObservedFilesVersion, commit: string) {
   const gitHub = yield* GitHub;
@@ -120,10 +120,10 @@ const attachLacking = Effect.fn('attachLacking')(function* (checkedOut: CheckedO
 }, Effect.scoped);
 
 /**
- * `attach`: attaches the files of a version that a person builds to its draft GitHub Release, from a checkout of the
- * released commit, and has the release workflow publish the version once it has every file ({@link finishVersion}).
- * Everything that can be checked is checked before the first upload, and a file that is there already is kept, so the
- * command is run again after whatever cut it off.
+ * `attach`: attaches the files of a version that a person builds to its draft GitHub Release, from a
+ * checkout of the released commit, and has the release workflow publish the version once it has every
+ * file ({@link finishVersion}). Everything that can be checked is checked before the first upload,
+ * and a file that is there already is kept, so the command is run again after whatever cut it off.
  */
 export const attachFiles = Effect.fn('attachFiles')(function* ({ config, files, reference }: AttachRequest) {
   const checkedOut = yield* checkedOutVersion(config, reference);

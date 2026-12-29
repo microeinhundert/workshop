@@ -4,8 +4,8 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { packageReferences, referencePath } from '../../shared/lib/references.ts';
 
 /**
- * The dotted name an expression spells when it is an identifier or a non-computed member chain of identifiers, such as
- * `Number.MAX_SAFE_INTEGER`.
+ * The dotted name an expression spells when it is an identifier or a
+ * non-computed member chain of identifiers, such as `Number.MAX_SAFE_INTEGER`.
  */
 const expressionName = (expression: ESTree.Expression): Option.Option<string> => {
   return Match.value(expression).pipe(
@@ -84,9 +84,9 @@ const declarationOf = (statement: ESTree.ModuleDeclaration | ESTree.Statement): 
 const EFFECT_EXPORTS = await import('effect');
 
 /**
- * What an initializer that names a member of one of Effect's modules (`Duration.minute`) is missing: the module and the
- * member, when the installed Effect does not export that member. Only a module that `effect` exports is checked, so a
- * path through anything else is never reported.
+ * What an initializer that names a member of one of Effect's modules (`Duration.minute`) is
+ * missing: the module and the member, when the installed Effect does not export that member. Only
+ * a module that `effect` exports is checked, so a path through anything else is never reported.
  */
 interface MissingExport {
   readonly member: string;
@@ -94,8 +94,8 @@ interface MissingExport {
 }
 
 /**
- * Whether the installed Effect exports a module (a namespace object, not a function such as `pipe`) of that name but no
- * member of that name from it.
+ * Whether the installed Effect exports a module (a namespace object, not a
+ * function such as `pipe`) of that name but no member of that name from it.
  */
 const isMissing = ({ member, module }: MissingExport): boolean => {
   return Array.some(Record.toEntries(EFFECT_EXPORTS), ([name, exported]) => {
@@ -126,9 +126,9 @@ const missingExport = (context: Context, initializer: ESTree.Expression): Option
 };
 
 /**
- * Reports a constant that only names another symbol: as a rename of it, or, where the symbol is a member of an Effect
- * module that the installed Effect does not export, as missing, since "use it directly" would send the author to a name
- * that does not exist.
+ * Reports a constant that only names another symbol: as a rename of it, or, where the
+ * symbol is a member of an Effect module that the installed Effect does not export, as
+ * missing, since "use it directly" would send the author to a name that does not exist.
  */
 const reportAlias = (context: Context, declarator: ESTree.VariableDeclarator, target: string): void => {
   const missing = Option.flatMap(Option.fromNullishOr(declarator.init), (initializer) => {
@@ -158,8 +158,8 @@ const reportAlias = (context: Context, declarator: ESTree.VariableDeclarator, ta
 };
 
 /**
- * Reports a constant of the module whose initializer only names another symbol, unless it is a member of a CSS module
- * import or carries a type annotation.
+ * Reports a constant of the module whose initializer only names another symbol,
+ * unless it is a member of a CSS module import or carries a type annotation.
  */
 const reportConstants = (context: Context, styles: readonly string[], declaration: ESTree.VariableDeclaration): void => {
   Array.forEach(declaration.declarations, (declarator) => {
@@ -206,8 +206,8 @@ const reportTypeAlias = (context: Context, declaration: ESTree.TSTypeAliasDeclar
 };
 
 /**
- * The words an import may not bind under their own name, so a renaming import of one resolves a clash with the
- * language.
+ * The words an import may not bind under their own name, so a
+ * renaming import of one resolves a clash with the language.
  */
 const RESERVED_WORDS: readonly string[] = [
   'break',
@@ -259,8 +259,8 @@ const RESERVED_WORDS: readonly string[] = [
 ];
 
 /**
- * Reports an import specifier that binds its export under another name, unless the name is a keyword, which no
- * binding can take.
+ * Reports an import specifier that binds its export under another
+ * name, unless the name is a keyword, which no binding can take.
  */
 const reportImports = (context: Context, declaration: ESTree.ImportDeclaration): void => {
   Array.forEach(declaration.specifiers ?? [], (specifier) => {

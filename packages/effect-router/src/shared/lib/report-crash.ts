@@ -3,8 +3,8 @@ import { Array, Cause, type Effect, ErrorReporter, Schema } from 'effect';
 import { RouteInputInvalid } from '#src/shared/model/route-failures.ts';
 
 /**
- * Whether a defect is refused input: Effect counts a failure as a defect where a crash happened beside it, and a
- * handler may make it one.
+ * Whether a defect is refused input: Effect counts a failure as a defect
+ * where a crash happened beside it, and a handler may make it one.
  */
 const isInputInvalid = Schema.is(RouteInputInvalid);
 

@@ -20,11 +20,11 @@ export const DOCS_POSTPROCESS = {
 };
 
 /**
- * The `mdxOptions` of a project's `defineDocs` collection (fumadocs-mdx reads `dir` and `async` from the source text,
- * so the project writes those literals and cannot spread options): code blocks highlighted in themes that keep WCAG
- * AA contrast, a `text` block shown as written, an `npm` code block turned into tabs for the package managers, the
- * cells of a table labelled for where it is narrow and their code and names broken where a reader would, and the
- * project's remark plugins.
+ * The `mdxOptions` of a project's `defineDocs` collection (fumadocs-mdx reads `dir` and `async` from
+ * the source text, so the project writes those literals and cannot spread options): code blocks
+ * highlighted in themes that keep WCAG AA contrast, a `text` block shown as written, an `npm` code
+ * block turned into tabs for the package managers, the cells of a table labelled for where it is
+ * narrow and their code and names broken where a reader would, and the project's remark plugins.
  */
 export const docsMdxOptions = (remarkPlugins: RemarkPlugins) => {
   return applyMdxPreset({

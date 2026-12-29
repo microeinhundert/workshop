@@ -130,8 +130,8 @@ const linkedErrorsOf = (cause: unknown): readonly unknown[] => {
 };
 
 /**
- * The exceptions of an error and the causes it links to, the deepest cause first and the error itself last with the
- * mechanism, as Sentry reads a chain.
+ * The exceptions of an error and the causes it links to, the deepest cause
+ * first and the error itself last with the mechanism, as Sentry reads a chain.
  */
 export const exceptionChainOf = (cause: unknown, mechanism: SentryMechanism): readonly SentryException[] => {
   const exceptions = Array.map(linkedErrorsOf(cause), exceptionOf);

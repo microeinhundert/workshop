@@ -9,8 +9,8 @@ import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, type M
 const PRIMITIVE_MAP = '.agents/skills/effect/references/primitive-map.md';
 
 /**
- * A command that only reads: one `grep`, `find` or `sed -n`, with no pipe, redirect, chaining, command substitution or
- * `find` action that writes or runs something.
+ * A command that only reads: one `grep`, `find` or `sed -n`, with no pipe, redirect,
+ * chaining, command substitution or `find` action that writes or runs something.
  */
 export const READ_ONLY_COMMAND = /^(?:grep|find|sed -n) (?!.*(?:[|;&`]|\$\(|\s[<>]))(?!.*\s-(?:delete|exec|execdir|ok|okdir|fprint\w*)\b).*$/u;
 
@@ -148,8 +148,8 @@ const moduleFinding = Effect.fnUntraced(function* (root: string, specifier: stri
 });
 
 /**
- * The finding of a specifier of the map that is no module specifier, names a package that is not installed or does not
- * export it, or a module without a source file.
+ * The finding of a specifier of the map that is no module specifier, names a package
+ * that is not installed or does not export it, or a module without a source file.
  */
 const specifierFinding = (root: string, specifier: string) => {
   return Option.match(parseSpecifier(specifier), {
@@ -233,10 +233,10 @@ const mapFindings = Effect.fnUntraced(function* (context: CheckContext) {
 });
 
 /**
- * Builds the `primitive-map` Check: every module the Effect playbook's primitive map names exists in the installed
- * packages and is exported, every `node_modules/` path it names exists, every task lists its modules in the form the
- * check reads, and every command it shows is a single read-only `grep`, `find` or `sed -n`, so the map fails when an
- * Effect upgrade renames or removes a module.
+ * Builds the `primitive-map` Check: every module the Effect playbook's primitive map names exists
+ * in the installed packages and is exported, every `node_modules/` path it names exists, every task
+ * lists its modules in the form the check reads, and every command it shows is a single read-only
+ * `grep`, `find` or `sed -n`, so the map fails when an Effect upgrade renames or removes a module.
  */
 export const PRIMITIVE_MAP_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

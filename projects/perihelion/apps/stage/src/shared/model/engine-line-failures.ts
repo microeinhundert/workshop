@@ -2,8 +2,8 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * An engine run waited longer than the engine line lets it for its turn, behind the engine runs of other checkouts of
- * this host.
+ * An engine run waited longer than the engine line lets it for its
+ * turn, behind the engine runs of other checkouts of this host.
  */
 export class EngineLineBusy extends Schema.TaggedError<
   EngineLineBusy,

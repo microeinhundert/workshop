@@ -50,8 +50,8 @@ const allStatuses = (configured: readonly GitHubIssueStatus[]) => {
 };
 
 /**
- * The status an issue in the given state with the given labels has: the first configured status it matches, or `Open`
- * or `Closed`.
+ * The status an issue in the given state with the given labels has:
+ * the first configured status it matches, or `Open` or `Closed`.
  */
 export const statusOf = (configured: readonly GitHubIssueStatus[], state: GitHubIssueState, labels: readonly string[]): IssueStatus => {
   const status = Array.findFirst(allStatuses(configured), (candidate) => {
@@ -79,8 +79,8 @@ export const findStatus = (configured: readonly GitHubIssueStatus[], name: strin
 };
 
 /**
- * The labels an issue carries after a transition to the given status: its labels without those of any configured
- * status, with those of the target status.
+ * The labels an issue carries after a transition to the given status: its labels
+ * without those of any configured status, with those of the target status.
  */
 export const labelsAfter = (configured: readonly GitHubIssueStatus[], target: GitHubIssueStatus, current: readonly string[]) => {
   const statusLabels = Array.flatMap(configured, (status) => {

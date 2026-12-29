@@ -6,8 +6,8 @@ import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { RunFilesUnwritable } from '#src/shared/model/stage-failures.ts';
 
 /**
- * How many runs keep their files, about 300 KB each and up to 2.5 MB for all the Automation tests: enough to look back
- * over a day's sitting.
+ * How many runs keep their files, about 300 KB each and up to 2.5 MB for
+ * all the Automation tests: enough to look back over a day's sitting.
  */
 const RUNS_KEPT = 50;
 
@@ -20,8 +20,8 @@ export interface RunFiles {
 }
 
 /**
- * The name of a run's file: the run's own part, which holds the moment it started, and the ending of its log or its
- * result file.
+ * The name of a run's file: the run's own part, which holds the
+ * moment it started, and the ending of its log or its result file.
  */
 const RUN_FILE = /^([a-z0-9-]+-(\d{4}\.\d{2}\.\d{2}-\d{2}\.\d{2}\.\d{2})-\d+)\.(?:log|result\.json)$/u;
 
@@ -57,16 +57,16 @@ const decodeResultFile = Schema.decodeEffect(ResultFile);
 const encodeResultFile = Schema.encodeEffect(ResultFile);
 
 /**
- * The kind of a run as the names of its files begin: its title without its article, in lower-case words joined by
- * dashes (`capture`, `generator`).
+ * The kind of a run as the names of its files begin: its title without its
+ * article, in lower-case words joined by dashes (`capture`, `generator`).
  */
 const kindOf = (title: string) => {
   return pipe(title, String.toLowerCase, String.replace(/^the /u, ''), String.replaceAll(/[^a-z0-9]+/gu, '-'));
 };
 
 /**
- * A moment as the names of a run's files hold it, in UTC to the second, as the engine names the backups of its logs:
- * `2026.12.22-00.36.12`.
+ * A moment as the names of a run's files hold it, in UTC to the second,
+ * as the engine names the backups of its logs: `2026.12.22-00.36.12`.
  */
 const stampOf = (moment: DateTime.Utc) => {
   return pipe(DateTime.formatIso(moment), String.slice(0, 19), String.replaceAll('-', '.'), String.replace('T', '-'), String.replaceAll(':', '.'));
@@ -145,13 +145,13 @@ const pruneRunFiles = Effect.fnUntraced(function* (folder: string) {
 }, Effect.ignore());
 
 /**
- * The log and the result file a run gives itself in the checkout's `Saved/Logs/Runs`, named after its kind, the moment
- * it starts and the process of the command line that starts it (`capture-2026.12.22-00.36.12-4711.log`,
- * with `.result.json` beside it), so that no other run writes them, whichever checkout started it, and the commands
- * read the run's own rather than the last one in the engine's shared log folders, which every checkout's runs write to
- * and which the engine rotates as a run starts. Makes the folder first, since the engine writes a crash's result file
- * without making one, and removes the files of the runs before the last fifty. Fails with `RunFilesUnwritable`, naming
- * the folder, where it cannot be made.
+ * The log and the result file a run gives itself in the checkout's `Saved/Logs/Runs`, named after its kind,
+ * the moment it starts and the process of the command line that starts it
+ * (`capture-2026.12.22-00.36.12-4711.log`, with `.result.json` beside it), so that no other run writes them,
+ * whichever checkout started it, and the commands read the run's own rather than the last one in the engine's
+ * shared log folders, which every checkout's runs write to and which the engine rotates as a run starts. Makes
+ * the folder first, since the engine writes a crash's result file without making one, and removes the files of
+ * the runs before the last fifty. Fails with `RunFilesUnwritable`, naming the folder, where it cannot be made.
  */
 export const runFilesOf = Effect.fn('runFilesOf')(function* (run: EngineRun) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -193,9 +193,9 @@ export const writingInto = (run: EngineRun, files: RunFiles): EngineRun => {
 };
 
 /**
- * Takes the markers out of a result file that has been read, nearly all of its 55 KB (one lists every console variable
- * set): nothing reads them there, and the run's log holds each as a `UE_RUN` line. A file that cannot be written again
- * stays as the engine wrote it, and fails no run.
+ * Takes the markers out of a result file that has been read, nearly all of its 55 KB (one lists
+ * every console variable set): nothing reads them there, and the run's log holds each as a `UE_RUN`
+ * line. A file that cannot be written again stays as the engine wrote it, and fails no run.
  */
 export const dropMarkers = Effect.fn('dropMarkers')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -6,8 +6,8 @@ import { sessionStartTime, START_LINES } from '#src/features/scoped-check/model/
 import { type StopInput, stoppingTranscript } from '#src/features/session/lib/stop-check.ts';
 
 /**
- * When the agent of a transcript started, from its first lines, streamed so that a long transcript is not read whole;
- * none when the transcript cannot be read or does not tell.
+ * When the agent of a transcript started, from its first lines, streamed so that a long
+ * transcript is not read whole; none when the transcript cannot be read or does not tell.
  */
 const transcriptStart = Effect.fnUntraced(function* (transcript: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -18,9 +18,9 @@ const transcriptStart = Effect.fnUntraced(function* (transcript: string) {
 });
 
 /**
- * The diff base of a stop: the commit the first of the given ways finds in the folder, `session-start` read from the
- * transcript of the agent that stops (`stoppingTranscript`), so that a subagent answers for no commit from before it
- * started; none when no way finds one.
+ * The diff base of a stop: the commit the first of the given ways finds in the folder,
+ * `session-start` read from the transcript of the agent that stops (`stoppingTranscript`), so
+ * that a subagent answers for no commit from before it started; none when no way finds one.
  */
 export const stopDiffBase = Effect.fnUntraced(function* (root: string, bases: readonly DiffBase[], input: StopInput) {
   const start = yield* pipe(stoppingTranscript(input), Option.map(transcriptStart), Effect.transposeOption, Effect.map(Option.flatten));

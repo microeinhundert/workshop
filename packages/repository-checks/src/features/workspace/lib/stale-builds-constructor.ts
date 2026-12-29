@@ -1,8 +1,8 @@
 import { checkConstructor, type CheckContext, type Finding, NoOptionsSchema } from '@microeinhundert/workspace-checks';
 import type { Workspace } from '@microeinhundert/workspaces';
-import { Array, Effect, Function, Option, Path, pipe } from 'effect';
+import { Array, Effect, Function, Option, Path, pipe, Predicate, String } from 'effect';
 
-import { BUILD_STEP, decodeTurbo, type StepDeparture, stepDepartures, type SteppedKit } from '#src/features/workspace/lib/stale-builds.ts';
+import { BUILD_SCRIPT, decodeTurbo, type StepDeparture, stepDepartures, type SteppedKit } from '#src/features/workspace/lib/stale-builds.ts';
 
 /**
  * The `turbo.json` a workspace without one stands for: no task of it names a build.
@@ -10,14 +10,23 @@ import { BUILD_STEP, decodeTurbo, type StepDeparture, stepDepartures, type Stepp
 const NO_TASKS = '{}';
 
 /**
- * The workspaces that hold a step to build themselves where they are stale.
+ * The workspaces that hold a script to build themselves where they are stale.
  */
-const kitsOf = ({ trackedPaths, untrackedPaths, workspaces }: CheckContext) => {
-  const paths = Array.appendAll(trackedPaths, untrackedPaths);
-
-  return Array.filter(workspaces, ({ folder }) => {
-    return Array.contains(paths, `${folder}/${BUILD_STEP}`);
+const kitsOf = ({ workspaces }: CheckContext) => {
+  return Array.filter(workspaces, ({ manifest }) => {
+    return Predicate.isNotUndefined(manifest.scripts?.[BUILD_SCRIPT]);
   });
+};
+
+/**
+ * The command that runs a kit's script from the folder of a workspace, the kit's own included.
+ */
+const buildStep = (fromWorkspace: string): string => {
+  if (String.isEmpty(fromWorkspace)) {
+    return `npm run -s ${BUILD_SCRIPT}`;
+  }
+
+  return `npm run -s ${BUILD_SCRIPT} --prefix ${fromWorkspace}`;
 };
 
 /**
@@ -55,8 +64,8 @@ const departureFinding = (folder: string, departure: StepDeparture): Finding => 
 };
 
 /**
- * The findings of a workspace's `turbo.json`: the file itself where it cannot be read, else the scripts whose `pre`
- * script does not agree with it on the kits they read.
+ * The findings of a workspace's `turbo.json`: the file itself where it cannot be read,
+ * else the scripts whose `pre` script does not agree with it on the kits they read.
  */
 const turboFindings = (workspace: Workspace, text: string, kits: readonly SteppedKit[]): readonly Finding[] => {
   const { folder } = workspace;
@@ -82,11 +91,11 @@ const turboFindings = (workspace: Workspace, text: string, kits: readonly Steppe
 
 /**
  * Builds the `stale-builds` Check: where a workspace's `turbo.json` says that a script reads the build of a kit that
- * can rebuild itself (one with a {@link BUILD_STEP}), its own build included, the `pre` script of that script runs the
- * kit's step. turbo builds the kit first; `npm run lint` in the folder knows nothing of it, and would report valid code
- * as an error for the types of the old build, as `npm run build` would write pages from it. It reports each script
- * without the step, and each with a step for a build its `turbo.json` does not say it reads, a missing file included,
- * since turbo then does not build the kit first and the step builds it inside the task, unseen by turbo.
+ * can rebuild itself (one with a {@link BUILD_SCRIPT}), its own build included, the `pre` script of that script runs
+ * the kit's step. turbo builds the kit first; `npm run lint` in the folder knows nothing of it, and would report valid
+ * code as an error for the types of the old build, as `npm run build` would write pages from it. It reports each
+ * script without the step, and each with a step for a build its `turbo.json` does not say it reads, a missing file
+ * included, since turbo then does not build the kit first and the step builds it inside the task, unseen by turbo.
  */
 export const STALE_BUILDS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {
@@ -113,7 +122,7 @@ export const STALE_BUILDS_CONSTRUCTOR = checkConstructor({
           const steppedKits = Array.map(kits, ({ folder, name }): SteppedKit => {
             return {
               name,
-              step: `node ${path.join(path.relative(workspace.folder, folder), BUILD_STEP)}`,
+              step: buildStep(path.relative(workspace.folder, folder)),
             };
           });
 

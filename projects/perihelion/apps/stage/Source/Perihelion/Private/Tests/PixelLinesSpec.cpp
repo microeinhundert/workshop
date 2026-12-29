@@ -9,8 +9,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The pixel lines against the design sheet (`projects/perihelion/docs/design-sheet.md`, decision 25): where their tubes
- * hang, what a pattern shows along a line and the light it gives.
+ * The pixel lines against the design sheet (`projects/perihelion/docs/design-sheet/roof-lights.md#decision-25`): where
+ * their tubes hang, what a pattern shows along a line and the light it gives.
  */
 BEGIN_DEFINE_SPEC(FPixelLinesSpec, "Perihelion.PixelLines", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

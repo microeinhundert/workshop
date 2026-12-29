@@ -11,14 +11,14 @@ namespace
 	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionFogHistory, Log, All);
 
 	/**
-	 * How much of the light may change from one frame to the next for the haze to count as steady: a hundredth, under
-	 * what an eye tells.
+	 * How much of the light may change from one frame to the next for
+	 * the haze to count as steady: a hundredth, under what an eye tells.
 	 */
 	constexpr double SteadyShare = 0.01;
 
 	/**
-	 * How many frames the sample count is raised for at the start of a run. One draws with every pipeline; two more
-	 * leave room for a first frame the renderer drops.
+	 * How many frames the sample count is raised for at the start of a run. One draws
+	 * with every pipeline; two more leave room for a first frame the renderer drops.
 	 */
 	constexpr uint64 WarmFrames = 3;
 }

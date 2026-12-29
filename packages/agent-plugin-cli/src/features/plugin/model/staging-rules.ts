@@ -11,8 +11,8 @@ const isFile = (entry: PackageEntry): entry is FileEntry => {
 };
 
 /**
- * Why an entry cannot be staged: a symbolic link would ship what lies outside the plugin, a special file has no bytes
- * to copy.
+ * Why an entry cannot be staged: a symbolic link would ship what
+ * lies outside the plugin, a special file has no bytes to copy.
  */
 const unstageableMessage = (entry: PackageEntry) => {
   if (entry.type !== 'symlink') {
@@ -23,9 +23,9 @@ const unstageableMessage = (entry: PackageEntry) => {
 };
 
 /**
- * The files a release is made of: every regular file a platform packages, in path order. A package that holds a
- * symbolic link or a special file is refused, whatever the platform does with links: the release must not depend on
- * what lies outside the plugin.
+ * The files a release is made of: every regular file a platform packages, in path order.
+ * A package that holds a symbolic link or a special file is refused, whatever the
+ * platform does with links: the release must not depend on what lies outside the plugin.
  */
 export const requireStagedFiles = (snapshot: PluginSnapshot): Result.Result<readonly FileEntry[], ValidationFailed> => {
   const unstageable = Array.findFirst(snapshot.entries, (entry) => {

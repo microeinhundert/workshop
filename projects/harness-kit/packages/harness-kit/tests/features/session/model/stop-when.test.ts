@@ -20,8 +20,8 @@ type Files = { readonly [Name in string]: string };
 type Options = { readonly [Name in string]: Schema.Json };
 
 /**
- * The references check's answer, with the given options, to a stop of a session with no Touch whose final reply holds a
- * bare `#12`, in a clone where the given files changed.
+ * The references check's answer, with the given options, to a stop of a session with no
+ * Touch whose final reply holds a bare `#12`, in a clone where the given files changed.
  */
 const referencesAnswer = Effect.fnUntraced(function* (options: Options, files: Files) {
   const { root } = yield* clonedRepository();

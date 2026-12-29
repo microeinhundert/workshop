@@ -10,16 +10,16 @@ import type { StateEntryRefused } from '#src/features/session/model/session-fail
 import { shownLines } from '#src/shared/model/printed-text.ts';
 
 /**
- * The ways a session-start check can fail that it reports as a reason: a file or command that could not be read or
- * run, a command a signal ended, a project whose package manager the kit cannot name, and a folder of the kit's state
- * it may not use.
+ * The ways a session-start check can fail that it reports as a reason: a file or
+ * command that could not be read or run, a command a signal ended, a project whose
+ * package manager the kit cannot name, and a folder of the kit's state it may not use.
  */
 type SessionCheckFailure = PackageManagerFailure | PlatformError.PlatformError | ProcessSignalled | StateEntryRefused;
 
 /**
- * The checkout the session works in: the root of the git working copy the payload's `cwd` lies in (the worktree
- * itself for an agent in a linked worktree, not the checkout `CLAUDE_PROJECT_DIR` names), or that `cwd` itself when it
- * is inside no working copy.
+ * The checkout the session works in: the root of the git working copy the payload's
+ * `cwd` lies in (the worktree itself for an agent in a linked worktree, not the checkout
+ * `CLAUDE_PROJECT_DIR` names), or that `cwd` itself when it is inside no working copy.
  */
 export const sessionCheckoutRoot = Effect.fn('sessionCheckoutRoot')(function* (input: HookInput) {
   const checkout = yield* findCheckout(input.cwd);
@@ -33,8 +33,8 @@ export const sessionCheckoutRoot = Effect.fn('sessionCheckoutRoot')(function* (i
 });
 
 /**
- * The reason a check could not finish when a signal ended one of its commands: the signal and what the command printed
- * before it, if anything.
+ * The reason a check could not finish when a signal ended one of its
+ * commands: the signal and what the command printed before it, if anything.
  */
 const signalledReason = (cause: ProcessSignalled) => {
   const printed = String.trim(String.concat(cause.stdout, cause.stderr));
@@ -62,8 +62,8 @@ export interface SessionStartCheck<Requirements> {
 }
 
 /**
- * The Decision for the contexts of a session-start check: a `Context` with all of them as paragraphs, or `Allow` when
- * there are none.
+ * The Decision for the contexts of a session-start check: a `Context`
+ * with all of them as paragraphs, or `Allow` when there are none.
  */
 export const sessionStartDecision = (contexts: readonly string[]) => {
   return Option.match(paragraphs(contexts), {

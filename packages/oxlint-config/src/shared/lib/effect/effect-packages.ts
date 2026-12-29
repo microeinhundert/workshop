@@ -1,7 +1,7 @@
 /**
  * An Effect package whose `dual` helpers the generated helper tables list for `house/prefer-pipe`: the name it is
- * imported from and the prefix its helpers have in those tables (`Command.map` of `@effect/ui` is
- * `@effect/ui/Command.map`; those of `effect` have none).
+ * imported from and the prefix its helpers have in those tables (`AnthropicConfig.withClientTransform` of
+ * `@effect/ai-anthropic` is `@effect/ai-anthropic/AnthropicConfig.withClientTransform`; those of `effect` have none).
  */
 export interface HelperPackage {
   readonly name: string;
@@ -24,10 +24,6 @@ export const HELPER_PACKAGES: readonly HelperPackage[] = [
   {
     name: '@effect/platform-node',
     prefix: '@effect/platform-node/',
-  },
-  {
-    name: '@effect/ui',
-    prefix: '@effect/ui/',
   },
 ];
 

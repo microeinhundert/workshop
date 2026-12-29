@@ -62,7 +62,7 @@ describe('comment wrap', () => {
   });
 
   describe('rewrapLines', () => {
-    it('fills a paragraph again, breaking before the word that would pass the width', () => {
+    it('balances a paragraph over as few lines as the width allows', () => {
       const lines = rewrapLines([doc(words(30, 5)), doc('tail.')]);
 
       assert.deepStrictEqual(
@@ -72,13 +72,13 @@ describe('comment wrap', () => {
         Array.map(lines, Function.constTrue),
       );
 
-      assert.deepStrictEqual(lines, [` * ${words(19, 5)}`, ` * ${words(11, 5)} tail.`]);
+      assert.deepStrictEqual(lines, [` * ${words(16, 5)}`, ` * ${words(14, 5)} tail.`]);
     });
 
     it('keeps the paragraphs and blocks around the one it fills', () => {
       const lines = rewrapLines([doc('Before.'), doc(''), doc(words(30, 5)), doc(''), doc('```ts'), doc(words(30, 5)), doc('```')]);
 
-      assert.deepStrictEqual(lines, [' * Before.', ' *', ` * ${words(19, 5)}`, ` * ${words(11, 5)}`, ' *', ' * ```ts', ` * ${words(30, 5)}`, ' * ```']);
+      assert.deepStrictEqual(lines, [' * Before.', ' *', ` * ${words(15, 5)}`, ` * ${words(15, 5)}`, ' *', ' * ```ts', ` * ${words(30, 5)}`, ' * ```']);
     });
 
     it('leaves a paragraph within the width as it is, even where its neighbour is filled again', () => {
@@ -90,7 +90,29 @@ describe('comment wrap', () => {
     it('keeps a list item as one, its continuation indented under the text', () => {
       const lines = rewrapLines([doc(`- ${words(30, 5)}`), doc('  tail of the item.'), doc('- Next item.')]);
 
-      assert.deepStrictEqual(lines, [` * - ${words(19, 5)}`, ` *   ${words(11, 5)} tail of the item.`, ' * - Next item.']);
+      assert.deepStrictEqual(lines, [` * - ${words(17, 5)}`, ` *   ${words(13, 5)} tail of the item.`, ' * - Next item.']);
+    });
+
+    it('starts no line with a word that would open a list item, a tag or markup', () => {
+      const lines = rewrapLines([doc(`${words(12, 5)} - ${words(11, 5)} @tag 2. #1 ${words(6, 5)}`)]);
+
+      assert.isFalse(
+        Array.some(lines, (line) => {
+          return /^ \* (?:-|@|2\.|#)/u.test(line);
+        }),
+      );
+    });
+
+    it('leaves a paragraph alone that it balanced before', () => {
+      const lines = rewrapLines([doc(words(19, 5)), doc('tail.')]);
+
+      const again = rewrapLines(
+        Array.map(lines, (line) => {
+          return doc(String.slice(line, 3));
+        }),
+      );
+
+      assert.deepStrictEqual(again, lines);
     });
 
     it('keeps a backtick span and an inline tag whole', () => {
@@ -125,7 +147,7 @@ describe('comment wrap', () => {
         },
       ]);
 
-      assert.deepStrictEqual(lines, [`  // ${words(19, 5)}`, `  // ${words(11, 5)}`]);
+      assert.deepStrictEqual(lines, [`  // ${words(15, 5)}`, `  // ${words(15, 5)}`]);
     });
   });
 });

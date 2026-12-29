@@ -1,22 +1,8 @@
 # The commands of the linter Presets
 
-How nine linters check files named on their command line, and the command each linter Preset of harness-kit 3.0 runs. Everything was read and measured on 27 December 2026, and which exit codes say findings on the day after.
+Why each linter Preset of harness-kit 3.0 (`LINTER_PRESETS`) runs the command it does: how nine linters check files named on their command line. Everything was read and measured on 27 December 2026, and which exit codes say findings on the day after.
 
-**The command of each Preset.** `{files}` stands for the changed files, each an argument of its own. No command runs through a shell, so `*` in an argument reaches the tool as it is written.
-
-| Preset       | Command                                                                                     | Marker file                                   | Finding shape |
-| ------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------- |
-| `biome`      | `node_modules/.bin/biome lint --files-ignore-unknown=true --no-errors-on-unmatched {files}` | `biome.json`, or another name Biome reads     | none          |
-| `clang-tidy` | `clang-tidy --quiet --use-color=false --warnings-as-errors=* {files}`                       | `.clang-tidy`                                 | `clang-tidy`  |
-| `eslint`     | `node_modules/.bin/eslint --no-warn-ignored {files}`                                        | none, see below                               | none          |
-| `go-vet`     | `go vet ./...`                                                                              | `go.mod`                                      | none          |
-| `oxlint`     | `node_modules/.bin/oxlint --no-error-on-unmatched-pattern {files}`                          | none, see below                               | none          |
-| `rubocop`    | `rubocop --force-exclusion {files}`                                                         | `.rubocop.yml`, or another name RuboCop reads | none          |
-| `ruff`       | `ruff check --no-fix --no-fix-only --force-exclude {files}`                                 | none, see below                               | none          |
-| `standardrb` | `standardrb --no-fix --force-exclusion {files}`                                             | `.standard.yml`                               | none          |
-| `tsc`        | `node_modules/.bin/tsc --noEmit --pretty false`                                             | `tsconfig.json`                               | `tsc`         |
-
-**How each tool exits with its command above.** Each passes with 0.
+**How each tool exits with its Preset's command.** Each passes with 0.
 
 | Preset       | Findings                              | Usage or configuration error | Every named file passed over | No file named          |
 | ------------ | ------------------------------------- | ---------------------------- | ---------------------------- | ---------------------- |
@@ -35,16 +21,6 @@ How nine linters check files named on their command line, and the command each l
 - **`bundle exec` ends with Bundler's own code where it cannot start the gem's program** ([`errors.rb`](https://github.com/ruby/rubygems/blob/v4.1.4/lib/bundler/errors.rb), [`exec.rb`](https://github.com/ruby/rubygems/blob/v4.1.4/lib/bundler/cli/exec.rb)): 7 for a gem that is not installed (`GemNotFound`), 10 for no `Gemfile` (`GemfileNotFound`), 127 for a program that no gem of the bundle has, with the words "Install missing gem executables with `bundle install`", and 126 for one that is not executable. A fresh worktree of a project whose gems lie in its own folder ends so.
 - **Biome's launcher ends with 128 and the number of the signal** that ended the program it started ([`biome`](https://github.com/biomejs/biome/blob/%40biomejs/biome%402.6.12/packages/%40biomejs/biome/bin/biome)), as a shell does.
 - **RuboCop ends with 128 and the signal's number when it is interrupted** ([`cli.rb`](https://github.com/rubocop/rubocop/blob/v1.93.0/lib/rubocop/cli.rb)).
-
-## What a builder has to know first
-
-- **clang-tidy repeats a finding less often than expected, but it does repeat it.** One invocation over several units prints a header's finding once, as long as every unit reaches the header by the same path. It prints the finding again, line for line, where the units include it by different relative paths (`../include/shared.h` and `../../include/shared.h`), and once per invocation where the kit runs in batches or a project runs `run-clang-tidy`. The shape is needed for these cases.
-- **clang-tidy exits with 0 on warnings**, and every check reports a warning unless the project says otherwise. Without `--warnings-as-errors=*` the Preset would pass on almost every finding.
-- **The kit's task prefix pattern eats the position of a clang-tidy finding.** `TASK_PREFIX` in `stop-command/model/output-bound.ts`, `/^[^\s:()]+(?::[^\s:()]+)+: /u`, was run on `include/shared.h:4:10: error: use nullptr [modernize-use-nullptr]` and leaves `error: use nullptr [modernize-use-nullptr]`. Two findings with the same text in two files then look the same. A shape of the form `file:line:col:` has to be tried on the whole line first, and the prefix read off only where that fails, or the prefix must not end in two numbers.
-- **Biome and Oxlint print how long they took**, and `go vet` prints the findings of one package in no fixed order. The kit's block is once for each state, and the state holds the report (`failedObjection` in `stop-command/model/check-report.ts`), so the same findings can block twice. The state of a linter is better taken without the lines that hold a duration, and with the lines sorted.
-- **The Ruby and Python tools lint a named file that the configuration excludes**, unless they are told not to. The formatter Presets `rubocop`, `ruff` and `standardrb` pass the same flag, `--force-exclusion` or `--force-exclude`.
-- **A bare `@name` is a response file to `tsc`**: `tsc @args.ts` looks for a file `args.ts` with more arguments (measured), while clang-tidy, ESLint and Oxlint take `@name` as the file it names (measured). The kit passes a path that starts with `@` behind `./` to every linter.
-- **Three projects can hold a fix setting that would change files**: `fix = true` and `fix-only = true` for Ruff, `fix: true` for Standard. Their commands above turn it off. RuboCop has no such flag, see its section.
 
 ## Versions
 
@@ -110,7 +86,7 @@ A finding whose notes name the unit it was reached from is still one finding. Tw
 
 ## Recorded output of clang-tidy
 
-Recorded with Homebrew LLVM 23.1.7 on macOS. The output is verbatim, but for `<root>`, which stands for the absolute path of the project's folder.
+Recorded with Homebrew LLVM 23.1.7 on macOS. The output is verbatim, but for `<root>`, which stands for the absolute path of the project's folder. What a test reads stands only in the kit's `packages/harness-kit/tests/helpers/clang-tidy-output.ts`, by the heading of its recording.
 
 The project of the first four recordings:
 
@@ -157,20 +133,7 @@ The comment line with each file's name is not part of the file, so `return 0;` i
 
 ### Two sources in one invocation
 
-`clang-tidy --quiet --use-color=false --warnings-as-errors=* src/first.cpp src/second.cpp` exits with 1. On stdout:
-
-```text
-include/shared.h:4:10: error: use nullptr [modernize-use-nullptr,-warnings-as-errors]
-    4 |   return 0;
-      |          ^
-      |          nullptr
-src/second.cpp:4:14: error: use nullptr [modernize-use-nullptr,-warnings-as-errors]
-    4 |   int *own = 0;
-      |              ^
-      |              nullptr
-```
-
-On stderr:
+`clang-tidy --quiet --use-color=false --warnings-as-errors=* src/first.cpp src/second.cpp` exits with 1 and prints each finding once on stdout, the header's too. On stderr:
 
 ```text
 [1/2] Processing file <root>/src/first.cpp.
@@ -179,68 +142,11 @@ On stderr:
 
 ### The same sources in two invocations
 
-Each exits with 1. The output of the first, then of the second, all on stdout; stderr is empty:
-
-```text
-include/shared.h:4:10: error: use nullptr [modernize-use-nullptr,-warnings-as-errors]
-    4 |   return 0;
-      |          ^
-      |          nullptr
-include/shared.h:4:10: error: use nullptr [modernize-use-nullptr,-warnings-as-errors]
-    4 |   return 0;
-      |          ^
-      |          nullptr
-src/second.cpp:4:14: error: use nullptr [modernize-use-nullptr,-warnings-as-errors]
-    4 |   int *own = 0;
-      |              ^
-      |              nullptr
-```
-
-### Without `--warnings-as-errors=*`
-
-`clang-tidy src/first.cpp src/second.cpp`, without `--quiet` as well, exits with 0. On stdout:
-
-```text
-include/shared.h:4:10: warning: use nullptr [modernize-use-nullptr]
-    4 |   return 0;
-      |          ^
-      |          nullptr
-src/second.cpp:4:14: warning: use nullptr [modernize-use-nullptr]
-    4 |   int *own = 0;
-      |              ^
-      |              nullptr
-```
-
-On stderr:
-
-```text
-[1/2] Processing file <root>/src/first.cpp.
-1 warning generated.
-[2/2] Processing file <root>/src/second.cpp.
-3 warnings generated.
-```
+Each exits with 1 and prints the header's finding, all on stdout; stderr is empty.
 
 ### A named file that does not exist
 
-`clang-tidy --quiet src/first.cpp src/gone.cpp` exits with 1 and still checks the other file. On stdout:
-
-```text
-error: no input files [clang-diagnostic-error]
-error: no such file or directory: '<root>/src/gone.cpp' [clang-diagnostic-error]
-error: unable to handle compilation, expected exactly one compiler job in '' [clang-diagnostic-error]
-include/shared.h:4:10: warning: use nullptr [modernize-use-nullptr]
-    4 |   return 0;
-      |          ^
-      |          nullptr
-```
-
-On stderr:
-
-```text
-[1/2] Processing file <root>/src/first.cpp.
-[2/2] Processing file <root>/src/gone.cpp.
-Error while processing <root>/src/gone.cpp.
-```
+`clang-tidy --quiet src/first.cpp src/gone.cpp` exits with 1 and still checks the other file. stdout holds three `[clang-diagnostic-error]` lines without a place, one of them `error: no such file or directory: '<root>/src/gone.cpp'`.
 
 ### No compile database
 
@@ -276,84 +182,15 @@ Error while processing <root>/src/second.cpp.
 
 ### An empty compile database
 
-The same files with a `compile_commands.json` of `[]`. `clang-tidy --quiet --use-color=false --warnings-as-errors=* src/first.cpp src/second.cpp` exits with 0. stdout is empty; on stderr:
-
-```text
-Skipping <root>/src/first.cpp. Compile command not found.
-Skipping <root>/src/second.cpp. Compile command not found.
-```
+The same files with a `compile_commands.json` of `[]`. `clang-tidy --quiet --use-color=false --warnings-as-errors=* src/first.cpp src/second.cpp` exits with 0. stdout is empty; stderr names each skipped source.
 
 ### A header reached by two relative paths
 
-`src/first.cpp` includes `../include/shared.h` and `src/deep/second.cpp` includes `../../include/shared.h`; the compile commands have no include path. One invocation over both exits with 1 and prints on stdout:
-
-```text
-src/../include/shared.h:4:10: error: use nullptr [modernize-use-nullptr,-warnings-as-errors]
-    4 |   return 0;
-      |          ^
-      |          nullptr
-src/../include/shared.h:4:10: error: use nullptr [modernize-use-nullptr,-warnings-as-errors]
-    4 |   return 0;
-      |          ^
-      |          nullptr
-```
+`src/first.cpp` includes `../include/shared.h` and `src/deep/second.cpp` includes `../../include/shared.h`; the compile commands have no include path. One invocation over both exits with 1 and prints the one finding twice on stdout, line for line.
 
 ### Notes and aliases
 
-A second project, with the checks `clang-analyzer-core.DivideZero`, `readability-magic-numbers` and `cppcoreguidelines-avoid-magic-numbers`. Its header divides by a macro that is zero, and both sources call it. `src/first.cpp` and `src/second.cpp` in one invocation print on stdout:
-
-```text
-include/shared.h:8:14: error: Division by zero [clang-analyzer-core.DivideZero,-warnings-as-errors]
-    8 |     return n / d;
-      |              ^
-src/first.cpp:3:22: note: Calling 'divide'
-    3 | int first() { return divide(5); }
-      |                      ^~~~~~~~~
-include/shared.h:6:3: note: 'd' initialized to 0
-    6 |   int d = ZERO;
-      |   ^~~~~
-include/shared.h:7:7: note: 'n' is > 3
-    7 |   if (n > 3)
-      |       ^
-include/shared.h:7:3: note: Taking true branch
-    7 |   if (n > 3)
-      |   ^
-include/shared.h:8:14: note: Division by zero
-    8 |     return n / d;
-      |            ~~^~~
-src/first.cpp:3:29: error: 5 is a magic number; consider replacing it with a named constant [cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers,-warnings-as-errors]
-    3 | int first() { return divide(5); }
-      |                             ^
-src/second.cpp:3:30: error: 6 is a magic number; consider replacing it with a named constant [cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers,-warnings-as-errors]
-    3 | int second() { return divide(6); }
-      |                              ^
-```
-
-`src/second.cpp` in an invocation of its own prints the division again, with its own call in the first note:
-
-```text
-include/shared.h:8:14: error: Division by zero [clang-analyzer-core.DivideZero,-warnings-as-errors]
-    8 |     return n / d;
-      |              ^
-src/second.cpp:3:23: note: Calling 'divide'
-    3 | int second() { return divide(6); }
-      |                       ^~~~~~~~~
-include/shared.h:6:3: note: 'd' initialized to 0
-    6 |   int d = ZERO;
-      |   ^~~~~
-include/shared.h:7:7: note: 'n' is > 3
-    7 |   if (n > 3)
-      |       ^
-include/shared.h:7:3: note: Taking true branch
-    7 |   if (n > 3)
-      |   ^
-include/shared.h:8:14: note: Division by zero
-    8 |     return n / d;
-      |            ~~^~~
-src/second.cpp:3:30: error: 6 is a magic number; consider replacing it with a named constant [cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers,-warnings-as-errors]
-    3 | int second() { return divide(6); }
-      |                              ^
-```
+A second project, with the checks `clang-analyzer-core.DivideZero`, `readability-magic-numbers` and `cppcoreguidelines-avoid-magic-numbers`. Its header divides by a macro that is zero, and both sources call it. `src/first.cpp` and `src/second.cpp` in one invocation print the division once, with the call of the first in its notes. `src/second.cpp` in an invocation of its own prints it again, with its own call in the first note.
 
 ## ESLint
 
@@ -371,7 +208,8 @@ src/second.cpp:3:30: error: 6 is a magic number; consider replacing it with a na
 
 - **Command.** `go vet [build flags] [-vettool prog] [vet flags] [packages]` reports. It changes a source only with `-fix` ([`vet.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/go/internal/vet/vet.go)), and leaves `go.mod` alone, since the default is `-mod=readonly` or `-mod=vendor` ([module reference](https://go.dev/ref/mod#build-commands)).
 - **Why it takes no file list.** It takes packages. Named files "must all be in one directory" ([`pkg.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/go/internal/load/pkg.go)), so changed files of two packages would fail.
-- **Exit codes.** "Vet's exit code is non-zero for erroneous invocation of the tool or if a problem was reported, and 0 otherwise" ([`doc.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/vet/doc.go)). In the source it is 1 for a finding and for "no packages to vet" (`vet.go`), and 2 for an unknown flag ([`vetflag.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/go/internal/vet/vetflag.go)). Up to Go 1.19 a finding ends with 2: `go vet` set that status for what a check printed ([`exec.go`](https://github.com/golang/go/blob/go1.19/src/cmd/go/internal/work/exec.go)), which [1.20](https://github.com/golang/go/blob/go1.20/src/cmd/go/internal/work/exec.go) no longer does. So 2 cannot be read as trouble alone.
+- **Exit codes.** "Vet's exit code is non-zero for erroneous invocation of the tool or if a problem was reported, and 0 otherwise" ([`doc.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/vet/doc.go)). In the source it is 1 for a finding and for "no packages to vet" (`vet.go`), and 2 for an unknown flag ([`vetflag.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/go/internal/vet/vetflag.go)).
+  - Up to Go 1.19 a finding ends with 2: `go vet` set that status for what a check printed ([`exec.go`](https://github.com/golang/go/blob/go1.19/src/cmd/go/internal/work/exec.go)), which [1.20](https://github.com/golang/go/blob/go1.20/src/cmd/go/internal/work/exec.go) no longer does. So 2 cannot be read as trouble alone.
 - **Marker file.** `go.mod`, which the formatter Preset `gofmt` has no need of. `./...` in a folder that belongs to no module fails with "directory prefix . does not contain main module or its selected dependencies", or in a workspace "modules listed in go.work" ([`load.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/go/internal/modload/load.go)). A repository with only a `go.work` at its root scopes the linter to each module, or writes it out.
 - **Repeats.** The tool runs "only once for each source file", among other reasons to avoid "duplicate reporting of diagnostics" (`vet.go`).
 - **Form of a finding.** `file:line:col: message` on stderr, without the name of the check. A related place follows on a line of its own, its message behind a tab (`printJSONDiagnostic` in `vet.go`). The findings of a package are printed by walking a Go map, whose order changes from run to run (`printJSONDiagnostics`).
@@ -406,7 +244,8 @@ src/second.cpp:3:30: error: 6 is a magic number; consider replacing it with a na
 ## Standard Ruby
 
 - **Command.** `standardrb file…` corrects with `--fix`, `--fix-unsafely` or `fix: true` in `.standard.yml`. `--no-fix`, "Do not automatically fix failures", overrides the file ([README](https://github.com/standardrb/standard/blob/v1.57.0/README.md), [`merges_settings.rb`](https://github.com/standardrb/standard/blob/v1.57.0/lib/standard/merges_settings.rb)).
-- **A named file it excludes.** Standard hands every flag it does not know to RuboCop's option parser and runs RuboCop's own runner (`merges_settings.rb`, [`runners/rubocop.rb`](https://github.com/standardrb/standard/blob/v1.57.0/lib/standard/runners/rubocop.rb)). Its `ignore` list and its default one (`bin/*`, `db/schema.rb`, `vendor/**/*` and others) become RuboCop's `Exclude` ([`configures_ignored_paths.rb`](https://github.com/standardrb/standard/blob/v1.57.0/lib/standard/creates_config_store/configures_ignored_paths.rb)). So `--force-exclusion` works as it does for RuboCop, whose 1.91.0, the version Standard asks for, has it too. Standard's README does not name the flag: this is read from the source.
+- **A named file it excludes.** Standard hands every flag it does not know to RuboCop's option parser and runs RuboCop's own runner (`merges_settings.rb`, [`runners/rubocop.rb`](https://github.com/standardrb/standard/blob/v1.57.0/lib/standard/runners/rubocop.rb)). Its `ignore` list and its default one (`bin/*`, `db/schema.rb`, `vendor/**/*` and others) become RuboCop's `Exclude` ([`configures_ignored_paths.rb`](https://github.com/standardrb/standard/blob/v1.57.0/lib/standard/creates_config_store/configures_ignored_paths.rb)).
+  - So `--force-exclusion` works as it does for RuboCop, whose 1.91.0, the version Standard asks for, has it too. Standard's README does not name the flag: this is read from the source.
 - **Exit codes.** The README says only that it exits with 0 where the code complies. In the source the exit code is that of RuboCop's runner, 0 or 1. An invalid option is an exception that nothing catches, which ends a Ruby program with 1, so an error is not told from a finding.
 - **Marker file.** `.standard.yml`, as for the formatter. Standard needs none, so a project without it is skipped until it replaces `whenFile`.
 - **Form of a finding.** `standard: Use Ruby Standard Style (…)` once, then a line for each finding, `file:line:col: message`, indented by two spaces, and a hint to run `standardrb --fix` ([`formatter.rb`](https://github.com/standardrb/standard/blob/v1.57.0/lib/standard/formatter.rb)).

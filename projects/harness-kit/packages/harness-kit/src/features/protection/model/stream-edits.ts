@@ -3,8 +3,8 @@ import { type ArgumentGrammar, argumentGrammar, optionsNamed, type ParsedOption,
 import { Array, Function, Option, pipe, type Predicate, String } from 'effect';
 
 /**
- * A program that may run as a stream editor: how its arguments read, the option that makes it edit in place, and
- * whether its options make it a filter where none does.
+ * A program that may run as a stream editor: how its arguments read, the option that
+ * makes it edit in place, and whether its options make it a filter where none does.
  */
 interface StreamEditor {
   readonly filters: Predicate.Predicate<readonly ParsedOption[]>;
@@ -31,8 +31,8 @@ const AWK_IN_PLACE_LIBRARIES = ['inplace', 'inplace.awk'];
 const AWK_ASSIGNMENT = /^[A-Z_a-z]\w*=/u;
 
 /**
- * `awk` and its kin, whose program always reads its input line by line; `gawk` edits in place with the library
- * `inplace` (`-i inplace`, `--include=inplace`).
+ * `awk` and its kin, whose program always reads its input line by line; `gawk`
+ * edits in place with the library `inplace` (`-i inplace`, `--include=inplace`).
  */
 const AWK: StreamEditor = {
   filters: Function.constTrue,
@@ -100,9 +100,9 @@ interface Interpreter {
 }
 
 /**
- * An interpreter that edits in place with `-i` (`-pi`, `-i.bak`) and is a filter with one of its loop options. With
- * none it runs a program of its own, which may write any file. The first operand is its script, and the words after it
- * are the script's.
+ * An interpreter that edits in place with `-i` (`-pi`, `-i.bak`) and is a filter with
+ * one of its loop options. With none it runs a program of its own, which may write
+ * any file. The first operand is its script, and the words after it are the script's.
  */
 const interpreter = ({ loopOptions, ownValue, programOptions, valueOptions }: Interpreter): StreamEditor => {
   return {
@@ -124,10 +124,10 @@ const interpreter = ({ loopOptions, ownValue, programOptions, valueOptions }: In
 };
 
 /**
- * `perl`, whose `-a` and `-F` turn its loop on by themselves. Its own words carry a hexadecimal record separator that
- * ends the word (`-0xFF`), the Unicode and debugging flags (`-CSD`, `-Dx`), a debugger (`-d:Trace`, `-dt:Trace`), a
- * backup suffix (`-i.bak`), a setting (`-V:version`) and a folder (`-xsrc`), as `Perl_moreswitches` in its `perl.c`
- * reads them.
+ * `perl`, whose `-a` and `-F` turn its loop on by themselves. Its own words carry a
+ * hexadecimal record separator that ends the word (`-0xFF`), the Unicode and debugging flags
+ * (`-CSD`, `-Dx`), a debugger (`-d:Trace`, `-dt:Trace`), a backup suffix (`-i.bak`), a setting
+ * (`-V:version`) and a folder (`-xsrc`), as `Perl_moreswitches` in its `perl.c` reads them.
  */
 const PERL = interpreter({
   loopOptions: ['-F', '-a', '-n', '-p'],
@@ -137,9 +137,9 @@ const PERL = interpreter({
 });
 
 /**
- * `ruby`, whose `-a` and `-F` leave its loop off, and whose `-E` names an encoding, no program. Its own words carry a
- * one-letter encoding (`-Kn`), a warning (`-W:no-deprecated`), a backup suffix (`-i.bak`) and a folder (`-xsrc`), as
- * `proc_options` in its `ruby.c` reads them.
+ * `ruby`, whose `-a` and `-F` leave its loop off, and whose `-E` names an encoding, no program.
+ * Its own words carry a one-letter encoding (`-Kn`), a warning (`-W:no-deprecated`), a backup
+ * suffix (`-i.bak`) and a folder (`-xsrc`), as `proc_options` in its `ruby.c` reads them.
  */
 const RUBY = interpreter({
   loopOptions: ['-n', '-p'],
@@ -163,10 +163,10 @@ const STREAM_EDITORS = LookupTable.make<'awk' | 'gawk' | 'gsed' | 'mawk' | 'nawk
 });
 
 /**
- * Whether a program, by its name without a folder, only filters, as its arguments say: it reads files, or its standard
- * input, and writes what it makes of them to its standard output. Not one that edits in place, one that is no stream
- * editor, nor `perl` and `ruby` where they run a program of their own. A file the program's text itself names (the `w`
- * of `sed`, a `print > "file"` of `awk`) is not read.
+ * Whether a program, by its name without a folder, only filters, as its arguments say: it reads files,
+ * or its standard input, and writes what it makes of them to its standard output. Not one that edits
+ * in place, one that is no stream editor, nor `perl` and `ruby` where they run a program of their own.
+ * A file the program's text itself names (the `w` of `sed`, a `print > "file"` of `awk`) is not read.
  */
 export const filtersOnly = (program: string, args: readonly string[]) => {
   return Option.exists(STREAM_EDITORS.lookup(program), ({ filters, grammar, inPlace }) => {
@@ -177,10 +177,10 @@ export const filtersOnly = (program: string, args: readonly string[]) => {
 };
 
 /**
- * Whether a program, by its name without a folder, edits files in place and writes no other, as its arguments say: it
- * is a stream editor with its in-place option, whose files are those of {@link filesInPlace}. Not `perl` or `ruby`
- * where they run a program of their own (`perl -i fix.pl`). A file the program's text itself names is not read here
- * either.
+ * Whether a program, by its name without a folder, edits files in place and writes no
+ * other, as its arguments say: it is a stream editor with its in-place option, whose files
+ * are those of {@link filesInPlace}. Not `perl` or `ruby` where they run a program of their
+ * own (`perl -i fix.pl`). A file the program's text itself names is not read here either.
  */
 export const editsInPlaceOnly = (program: string, args: readonly string[]) => {
   return Option.exists(STREAM_EDITORS.lookup(program), ({ filters, grammar, inPlace }) => {

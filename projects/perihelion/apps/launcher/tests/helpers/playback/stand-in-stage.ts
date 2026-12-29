@@ -3,8 +3,8 @@ import { Array, Duration, Effect, Function, Match, Option, Ref, Schedule, Schema
 import { Socket, type SocketServer } from 'effect/socket';
 
 /**
- * What a client sends that the stand-in reads: the name of a message, and of a wrapped request its id and the function
- * it calls with its command.
+ * What a client sends that the stand-in reads: the name of a message, and
+ * of a wrapped request its id and the function it calls with its command.
  */
 const Message = Schema.fromJsonString(
   Schema.Struct({
@@ -75,8 +75,8 @@ const decodeFlashes = Schema.decodeUnknownEffect(
 const PUSH_INTERVAL = Duration.millis(100);
 
 /**
- * What a stand-in stage holds: every connection, those that subscribed, its state by the fields on the wire, and the
- * version of the API it names.
+ * What a stand-in stage holds: every connection, those that subscribed, its
+ * state by the fields on the wire, and the version of the API it names.
  */
 interface StandInState {
   readonly connections: Ref.Ref<readonly Socket.Writer[]>;

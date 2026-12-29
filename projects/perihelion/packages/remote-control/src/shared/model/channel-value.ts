@@ -19,8 +19,8 @@ interface Programmed {
 }
 
 /**
- * Whether what a command sets a channel to is one the stage takes, or why not: values beside a phaser, or neither of
- * them and no swing.
+ * Whether what a command sets a channel to is one the stage takes, or
+ * why not: values beside a phaser, or neither of them and no swing.
  */
 export const programmedRefusal = ({ phaser, swing, values }: Programmed) => {
   if (Predicate.isNotUndefined(values) && Predicate.isNotUndefined(phaser)) {
@@ -80,8 +80,8 @@ const programmedNumbers = <Measure extends Schema.Top>({ measure, swing }: Swung
 };
 
 /**
- * What a channel of whole numbers takes in place of a single value: there is nothing between two gobos, so its spread
- * is stepped and its phaser snaps.
+ * What a channel of whole numbers takes in place of a single value: there is
+ * nothing between two gobos, so its spread is stepped and its phaser snaps.
  */
 const programmedCounts = <Measure extends Schema.Top>(measure: Measure) => {
   return Schema.Struct({

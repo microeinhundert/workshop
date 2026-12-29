@@ -24,8 +24,8 @@ const standInProblem = (root: string, sources: readonly string[]) => {
 const BUILT_AT = 1_700_000_000;
 
 /**
- * A package with one source file and a bundle built from it, the hashes of what it was built from beside it, as
- * `npm run build` leaves them.
+ * A package with one source file and a bundle built from it, the hashes
+ * of what it was built from beside it, as `npm run build` leaves them.
  */
 const builtPackage = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -13,8 +13,8 @@ import { staleOnce } from '#tests/helpers/stale-reads.ts';
 import { inJob, SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
 
 /**
- * The writes of a rejection of a version whose files wait: npm's Deployment and the files' closed, the draft deleted;
- * `release-kit reject` frees the version on npm first.
+ * The writes of a rejection of a version whose files wait: npm's Deployment and the
+ * files' closed, the draft deleted; `release-kit reject` frees the version on npm first.
  */
 const REJECTION_WRITES = 3;
 

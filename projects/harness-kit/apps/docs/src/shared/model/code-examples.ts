@@ -47,9 +47,9 @@ type FenceScan = Option.Option<string>;
 const NO_FENCE: FenceScan = Option.none();
 
 /**
- * The scan one line further, with the language of the block the line opens, if it opens one: a fence line outside a
- * block opens one with its language, a fence of the same kind and at least the same length with nothing after it closes
- * the open one, and any other line leaves the scan as it is.
+ * The scan one line further, with the language of the block the line opens, if it opens one: a fence
+ * line outside a block opens one with its language, a fence of the same kind and at least the same
+ * length with nothing after it closes the open one, and any other line leaves the scan as it is.
  */
 const scanLine = (scan: FenceScan, line: string): readonly [FenceScan, readonly string[]] => {
   const groups = FENCE_LINE.exec(line)?.groups;
@@ -89,8 +89,8 @@ const includeLanguage = (attributes: string, file: string): readonly string[] =>
 };
 
 /**
- * The language of every code block of a page, fenced or embedded with `<include>` (fenced first): an empty string for a
- * block that names none.
+ * The language of every code block of a page, fenced or embedded with
+ * `<include>` (fenced first): an empty string for a block that names none.
  */
 export const codeBlockLanguages = (text: string): readonly string[] => {
   const [, scanned] = Array.mapAccum(String.split(text, '\n'), NO_FENCE, scanLine);
@@ -127,8 +127,8 @@ export const blocksWithoutKnownLanguage = (text: string): readonly string[] => {
 };
 
 /**
- * The languages of code a page must not write inline: TypeScript, JavaScript and JSON, which a page embeds from a
- * file the type check covers instead.
+ * The languages of code a page must not write inline: TypeScript, JavaScript
+ * and JSON, which a page embeds from a file the type check covers instead.
  */
 const CHECKED_LANGUAGES = ['javascript', 'js', 'json', 'jsonc', 'jsx', 'ts', 'tsx', 'typescript'];
 

@@ -73,8 +73,8 @@ const isUndeclared = (context: Context, identifier: ESTree.IdentifierReference):
 };
 
 /**
- * Whether a `typeof` comparison probes a name that no binding declares (`typeof process`, `typeof Bun`), which only
- * `typeof` can do without throwing.
+ * Whether a `typeof` comparison probes a name that no binding declares
+ * (`typeof process`, `typeof Bun`), which only `typeof` can do without throwing.
  */
 const probesUndeclared = (context: Context, node: ESTree.BinaryExpression): boolean => {
   return Match.value(node.left).pipe(

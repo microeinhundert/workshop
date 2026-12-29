@@ -34,8 +34,8 @@ namespace Perihelion::ScreenMaterials
 			constexpr double Tile = 0.5;
 
 			/**
-			 * How far apart the diodes sit, metres: 22 across a tile (22.7 mm, 44 a metre), so a tile's edge falls
-			 * between two diodes.
+			 * How far apart the diodes sit, metres: 22 across a tile (22.7
+			 * mm, 44 a metre), so a tile's edge falls between two diodes.
 			 */
 			constexpr double Pitch = Tile / 22.0;
 
@@ -61,8 +61,8 @@ namespace Perihelion::ScreenMaterials
 		}
 
 		/**
-		 * How far apart the wall's panels may be calibrated, as a share of their light: a freshly calibrated touring
-		 * wall's 3%.
+		 * How far apart the wall's panels may be calibrated, as a share
+		 * of their light: a freshly calibrated touring wall's 3%.
 		 */
 		constexpr double PanelCalibrationSpread = 0.03;
 
@@ -77,8 +77,8 @@ namespace Perihelion::ScreenMaterials
 		constexpr double CanopyDotsPerMetre = 6.0;
 
 		/**
-		 * The settings of a screen: opaque and lit, so its face catches the stage's light, its content emitted on top;
-		 * its meshes are not Nanite.
+		 * The settings of a screen: opaque and lit, so its face catches the
+		 * stage's light, its content emitted on top; its meshes are not Nanite.
 		 */
 		FMaterialSettings ScreenSettings()
 		{
@@ -96,8 +96,8 @@ namespace Perihelion::ScreenMaterials
 		}
 
 		/**
-		 * A light source whose content one function of `StageScreens.ush` computes from the given inputs, emitted at
-		 * `Nits` on a black face.
+		 * A light source whose content one function of `StageScreens.ush`
+		 * computes from the given inputs, emitted at `Nits` on a black face.
 		 */
 		TValueOrError<void, FString> BuildContentScreen(FMaterialGraph& Graph, const TCHAR* Function, const TConstArrayView<TPair<FName, FGraphValue>> Inputs, const float Nits)
 		{
@@ -150,8 +150,8 @@ namespace Perihelion::ScreenMaterials
 			const FGraphValue Pitch = Graph.Scalar(TEXT("DiodePitch"), WallPanel::Pitch);
 			const FGraphValue LensRadius = Graph.Scalar(TEXT("LensRadius"), WallPanel::LensRadius);
 
-			// The face of the panel in metres, across and down from its top left corner (the meshes lay an LED face out
-			// so), so a wall starts and ends on a whole tile.
+			// The face of the panel in metres, across and down from its top left corner (the
+			// meshes lay an LED face out so), so a wall starts and ends on a whole tile.
 			const FGraphValue Face = Graph.TextureCoordinate(SurfaceGraph::MetresChannel);
 			const FGraphValue Cell = Face / Pitch;
 			const FGraphValue Footprint = CyclesPerPixel(Graph, Cell);
@@ -231,8 +231,8 @@ namespace Perihelion::ScreenMaterials
 		}
 
 		/**
-		 * The LED strips: the act's two colours mixed, lifted by a fifth with every kick. They are the kick's one home
-		 * on the stage: nothing else follows it.
+		 * The LED strips: the act's two colours mixed, lifted by a fifth with every
+		 * kick. They are the kick's one home on the stage: nothing else follows it.
 		 */
 		TValueOrError<void, FString> BuildStrip(FMaterialGraph& Graph)
 		{
@@ -256,10 +256,10 @@ namespace Perihelion::ScreenMaterials
 		constexpr double StrobeCellRadius = 0.0022;
 
 		/**
-		 * The face of a strobe: a bar of twelve white segments behind a clear pane, between two black plates of colour
-		 * cells. What it gives is the instance's own (`StrobeField::FaceDataFloats`): the bar's level, the plates'
-		 * colour by theirs and which segments burn. From afar the segments and the cells merge to their mean, so the
-		 * face gives the same light at any distance.
+		 * The face of a strobe: a bar of twelve white segments behind a clear pane, between two black
+		 * plates of colour cells. What it gives is the instance's own (`StrobeField::FaceDataFloats`):
+		 * the bar's level, the plates' colour by theirs and which segments burn. From afar the segments
+		 * and the cells merge to their mean, so the face gives the same light at any distance.
 		 */
 		TValueOrError<void, FString> BuildStrobeFace(FMaterialGraph& Graph)
 		{
@@ -285,8 +285,8 @@ namespace Perihelion::ScreenMaterials
 			const FGraphValue Cells = Face.Z();
 			const FGraphValue Phosphor = Graph.Mask(Face, false, false, false, true);
 
-			// Dark, the segments' phosphor is a pale yellow behind their pane and the plates' lenses are specks on
-			// black.
+			// Dark, the segments' phosphor is a pale yellow behind
+			// their pane and the plates' lenses are specks on black.
 			const FGraphValue Black = Graph.Colour(TEXT("BaseColor"), FLinearColor(ScreenLuminance::BlackFaceAlbedo, ScreenLuminance::BlackFaceAlbedo, ScreenLuminance::BlackFaceAlbedo));
 			const FGraphValue Board = Graph.Lerp(Black, Graph.Colour(TEXT("LensColor"), FLinearColor(0.09f, 0.09f, 0.09f)), Graph.Saturate(Cells));
 			Graph.Connect(MP_BaseColor, Graph.Lerp(Board, Graph.Colour(TEXT("PhosphorColor"), FLinearColor(0.42f, 0.36f, 0.14f)), Phosphor));
@@ -303,10 +303,10 @@ namespace Perihelion::ScreenMaterials
 		}
 
 		/**
-		 * The diffuser of a pixel line's tubes: opal, so that a pixel is a soft bead of light from near and a line of
-		 * light from afar. The pixels are the desk's, which the lines' part writes into a texture; where a tube carries
-		 * the screens' picture the material reads the LED wall's rectangle of `ScreenAtlas`, at the tube's place under
-		 * the roof.
+		 * The diffuser of a pixel line's tubes: opal, so that a pixel is a soft bead of light
+		 * from near and a line of light from afar. The pixels are the desk's, which the lines'
+		 * part writes into a texture; where a tube carries the screens' picture the material
+		 * reads the LED wall's rectangle of `ScreenAtlas`, at the tube's place under the roof.
 		 */
 		TValueOrError<void, FString> BuildPixelTubeFace(FGeneratorContext& Context, FMaterialGraph& Graph)
 		{
@@ -344,8 +344,8 @@ namespace Perihelion::ScreenMaterials
 		}
 
 		/**
-		 * The exit signs: the escape pictogram and its arrow in white on green, lit from inside at one level whatever
-		 * the show does.
+		 * The exit signs: the escape pictogram and its arrow in white on
+		 * green, lit from inside at one level whatever the show does.
 		 */
 		TValueOrError<void, FString> BuildExitSign(FGeneratorContext& Context, FMaterialGraph& Graph)
 		{

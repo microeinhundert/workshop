@@ -2,13 +2,14 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { AnswerRecord, provideBuilt } from '@microeinhundert/effect-kit';
 import { commandRuns, temporaryDirectory } from '@microeinhundert/test-kit';
+import { png } from '@microeinhundert/test-kit/images';
 import { Array, Effect, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
 
 import { reportCommand } from '#src/app/cli/report-command.ts';
 import { PullRequestComments } from '#src/features/pull-request/api/github-pull-request-comments.ts';
 import { REPORT_MARKER } from '#src/features/report/model/report-comment.ts';
 import { writeManifest } from '#src/features/results/api/results-folder.ts';
-import type { Manifest } from '#src/features/results/model/manifest.ts';
+import type { CasesManifest } from '#src/features/results/model/manifest.ts';
 import { fakeGitHubCli, REPORTER } from '#tests/helpers/fake-github-cli.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 
@@ -20,7 +21,7 @@ const report = commandRuns(reportCommand);
 /**
  * A run of one passed case with a recording.
  */
-const MANIFEST: Manifest = {
+const MANIFEST: CasesManifest = {
   cases: [
     {
       explanation: Option.none(),
@@ -59,6 +60,39 @@ const resultsFolder = Effect.fnUntraced(function* () {
  * The services the `report` command posts through, on GitHub CLI.
  */
 const reportServices = provideBuilt(Layer.mergeAll(AnswerRecord.layer, PullRequestComments.layerNoDeps));
+
+/**
+ * Posts the report of a run whose case failed with a screenshot of these bytes:
+ * gives the calls about the "Artifacts" tab and the comment.
+ */
+const reportWithScreenshot = Effect.fnUntraced(function* (screenshot: Uint8Array) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const gh = yield* fakeGitHubCli([]);
+  const results = yield* temporaryDirectory({});
+
+  yield* fileSystem.writeFile(path.join(results, 'open-library.png'), screenshot);
+
+  yield* writeManifest(results, {
+    ...MANIFEST,
+    cases: Array.map(MANIFEST.cases, (result) => {
+      return {
+        ...result,
+        screenshot: Option.some('open-library.png'),
+        verdict: 'failed',
+      };
+    }),
+  });
+
+  yield* report(['--results', results, '--pr', '7']).pipe(reportServices, gh.provide);
+
+  const received = yield* gh.calls;
+
+  return {
+    artifactCalls: Array.filter(received, String.includes('/artifacts/')),
+    comment: yield* gh.comment,
+  };
+});
 
 layer(NodeServices.layer)('Report command', (it) => {
   it.effect('renders the report to a local file without calling GitHub', () => {
@@ -119,6 +153,43 @@ layer(NodeServices.layer)('Report command', (it) => {
           return pipe(call, String.startsWith('api --method POST repos/{owner}/{repo}/issues/7/comments '));
         }),
       );
+    });
+  });
+
+  it.effect('shows the screenshots of a run in the pull request, and says so in the report', () => {
+    return Effect.gen(function* () {
+      const picture = png({
+        height: 2,
+        width: 2,
+      });
+
+      const { artifactCalls, comment } = yield* reportWithScreenshot(picture);
+
+      assert.deepStrictEqual(artifactCalls, ['api --method PUT --header X-GitHub-Api-Version: 2026-03-10 repos/{owner}/{repo}/pulls/7/artifacts/browser-tests --silent --input -']);
+      assert.include(comment, 'in the "Artifacts" tab of this pull request');
+    });
+  });
+
+  it.effect('posts the report without the screenshots where one is no picture', () => {
+    return Effect.gen(function* () {
+      const { artifactCalls, comment } = yield* reportWithScreenshot(new TextEncoder().encode('GH_TOKEN=secret'));
+
+      assert.deepStrictEqual(artifactCalls, []);
+      assert.include(comment, REPORT_MARKER);
+      assert.notInclude(comment, '**Screenshot:**');
+    });
+  });
+
+  it.effect('removes the screenshots of an earlier run where this one has none', () => {
+    return Effect.gen(function* () {
+      const gh = yield* fakeGitHubCli([]);
+      const results = yield* resultsFolder();
+
+      yield* report(['--results', results, '--pr', '7']).pipe(reportServices, gh.provide);
+
+      const received = yield* gh.calls;
+
+      assert.include(received, 'api --method DELETE --header X-GitHub-Api-Version: 2026-03-10 repos/{owner}/{repo}/pulls/7/artifacts/browser-tests --silent');
     });
   });
 

@@ -59,8 +59,8 @@ const unownedGithub = fakeGh({
 });
 
 /**
- * A message of the page, from the configuration it shows, in a repository on the branch of every case whose `gh` is the
- * given stand-in.
+ * A message of the page, from the configuration it shows, in a repository
+ * on the branch of every case whose `gh` is the given stand-in.
  */
 const handOffMessage = (gh: string, files: { readonly [File in string]: string }, message: Pick<RepositoryMessage, 'commits' | 'steps' | 'text'>): RepositoryMessage => {
   return {
@@ -77,8 +77,8 @@ const handOffMessage = (gh: string, files: { readonly [File in string]: string }
 };
 
 /**
- * The messages the hand-off checks of the stop checks page write, each from a repository whose `gh` is a stand-in that
- * answers as GitHub would: one message for each check.
+ * The messages the hand-off checks of the stop checks page write, each from a repository
+ * whose `gh` is a stand-in that answers as GitHub would: one message for each check.
  */
 const handOffMessages = Effect.fn('handOffMessages')(function* () {
   const empty = yield* emptyGithub;

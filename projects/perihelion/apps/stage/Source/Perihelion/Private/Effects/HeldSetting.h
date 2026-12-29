@@ -5,8 +5,8 @@
 class IConsoleVariable;
 
 /**
- * A console variable of the renderer that the effects hold at a value of their own for some frames and then give back
- * as they found it.
+ * A console variable of the renderer that the effects hold at a value
+ * of their own for some frames and then give back as they found it.
  *
  * It is written at a priority below every setting a person makes for a run (`--set` of a capture, the command line, the
  * console, a bench's variant), so theirs stands, whether it was made before or while the value is held.
@@ -35,8 +35,8 @@ public:
 	IConsoleVariable* Variable() const;
 
 	/**
-	 * Whether whoever runs this game chose the variable: at the console, as a bench's variant does, or on the command
-	 * line, as a capture's `--set` does.
+	 * Whether whoever runs this game chose the variable: at the console, as a
+	 * bench's variant does, or on the command line, as a capture's `--set` does.
 	 */
 	bool IsChosenForRun() const;
 

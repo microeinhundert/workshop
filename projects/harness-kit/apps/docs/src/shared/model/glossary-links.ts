@@ -10,9 +10,9 @@ import { GLOSSARY_FILE, GLOSSARY_PATH, termAnchor } from '#src/shared/model/glos
 export const GLOSSARY_TERMS = ['Adapter', 'Decision', 'Finding shape', 'Formatter', 'Gate', 'Linter', 'Package manager', 'Policy', 'Project', 'Preset', 'Stack', 'Touch'];
 
 /**
- * A node of a page's Markdown syntax tree (mdast with MDX), as far as linking terms reads it. Its children are replaced
- * in place: fumadocs keys what it knows of a node (the source of an embedded example, which the Markdown for agents
- * reads) by the node itself, so a node is never copied.
+ * A node of a page's Markdown syntax tree (mdast with MDX), as far as linking terms reads it. Its
+ * children are replaced in place: fumadocs keys what it knows of a node (the source of an embedded
+ * example, which the Markdown for agents reads) by the node itself, so a node is never copied.
  */
 export interface MarkdownNode {
   children?: readonly MarkdownNode[];
@@ -194,8 +194,8 @@ const linkTextNode = (node: MarkdownNode, terms: readonly string[]): Linked => {
 };
 
 /**
- * A node's children with the first use of each remaining term linked by `link`, in document order, replaced in place;
- * and the terms still to link.
+ * A node's children with the first use of each remaining term linked by
+ * `link`, in document order, replaced in place; and the terms still to link.
  */
 const linkChildren = (node: MarkdownNode, terms: readonly string[], link: (child: MarkdownNode, terms: readonly string[]) => Linked): Linked => {
   const [remaining, linked] = Array.mapAccum(node.children ?? [], terms, (left, child): readonly [readonly string[], readonly MarkdownNode[]] => {
@@ -229,9 +229,9 @@ const linkNode = (node: MarkdownNode, terms: readonly string[]): Linked => {
 };
 
 /**
- * A page's syntax tree with the first use of each term in its prose linked to the term's entry on the Glossary page:
- * not in headings, code, links or cards, and not where the term is part of a longer word or a hyphenated name. The
- * tree is changed in place, as a remark plugin changes it.
+ * A page's syntax tree with the first use of each term in its prose linked to the term's entry on
+ * the Glossary page: not in headings, code, links or cards, and not where the term is part of a
+ * longer word or a hyphenated name. The tree is changed in place, as a remark plugin changes it.
  */
 export const linkFirstUses = (tree: MarkdownNode, terms: readonly string[]): MarkdownNode => {
   linkNode(tree, terms);

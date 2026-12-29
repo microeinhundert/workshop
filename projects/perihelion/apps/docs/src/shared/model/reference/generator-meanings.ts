@@ -5,8 +5,8 @@ import type { StageWord } from '@microeinhundert/perihelion-remote-control/stage
 import { Array, Option, pipe, String } from 'effect';
 
 /**
- * What a generator draws with the settings it shares with others, and what the two settings of its own do, each left
- * out where it does not read it.
+ * What a generator draws with the settings it shares with others, and what
+ * the two settings of its own do, each left out where it does not read it.
  */
 interface GeneratorMeaning {
   readonly draws: string;
@@ -15,8 +15,8 @@ interface GeneratorMeaning {
 }
 
 /**
- * What each generator draws, by the client's word, so a generator the client adds fails the type check until it has a
- * meaning here.
+ * What each generator draws, by the client's word, so a generator
+ * the client adds fails the type check until it has a meaning here.
  */
 const GENERATORS = LookupTable.make<ScreenGenerator, GeneratorMeaning>({
   aurora: {
@@ -179,8 +179,8 @@ const GENERATORS = LookupTable.make<ScreenGenerator, GeneratorMeaning>({
 });
 
 /**
- * The parameters of a layer whose value hangs on its generator where they are left out, in the order a reader meets
- * them.
+ * The parameters of a layer whose value hangs on its generator
+ * where they are left out, in the order a reader meets them.
  */
 export const GENERATOR_OWNED: readonly Exclude<keyof GeneratorDefaults, 'generator'>[] = ['count', 'beats', 'density', 'width', 'softness', 'distortion', 'detail', 'first', 'second', 'glow'];
 
@@ -233,8 +233,8 @@ const defaultsTable = (words: readonly StageWord[], parameters: typeof GENERATOR
 const PARAMETERS_A_TABLE = 5;
 
 /**
- * The generators as tables: what each draws, then what a layer of it has for the parameters it leaves out. None for
- * words that are no generators.
+ * The generators as tables: what each draws, then what a layer of it has
+ * for the parameters it leaves out. None for words that are no generators.
  */
 export const generatorTables = (words: readonly StageWord[]) => {
   return Option.map(drawingRows(words), (rows) => {

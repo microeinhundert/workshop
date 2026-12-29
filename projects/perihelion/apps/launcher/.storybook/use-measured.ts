@@ -9,8 +9,8 @@ interface Measured<Value> {
 }
 
 /**
- * Measures an element once it is laid out, and again whenever its size or the window's changes. `measure` stays the
- * same function for as long as it measures the same.
+ * Measures an element once it is laid out, and again whenever its size or the window's
+ * changes. `measure` stays the same function for as long as it measures the same.
  */
 export const useMeasured = <Value>(initial: Value, measure: (element: HTMLDivElement) => Value): Measured<Value> => {
   const [value, setValue] = useState(initial);

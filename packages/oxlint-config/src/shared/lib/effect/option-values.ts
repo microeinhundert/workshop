@@ -5,8 +5,8 @@ import { isReferenceTo, type References } from '../references.ts';
 import { unwrapSyntax } from '../typed-wrappers.ts';
 
 /**
- * The functions of `effect`'s `Option` module that return an `Option` of their argument, so that passing one by
- * reference returns an `Option` for each element.
+ * The functions of `effect`'s `Option` module that return an `Option` of their
+ * argument, so that passing one by reference returns an `Option` for each element.
  */
 export const OPTION_FUNCTIONS: readonly string[] = ['Option.asVoid', 'Option.flatten', 'Option.fromIterable', 'Option.fromNullOr', 'Option.fromNullishOr', 'Option.fromUndefinedOr', 'Option.getFailure', 'Option.getSuccess', 'Option.none', 'Option.some'];
 
@@ -21,8 +21,8 @@ const OPTION_LIFTS: readonly string[] = ['Option.liftNullishOr', 'Option.liftThr
 const OPTION_VALUES: readonly string[] = ['Option.Do', 'Option.void'];
 
 /**
- * The functions of `effect`'s `Option` module that produce an `Option` when called, less the dual ones of
- * {@link DATA_FIRST_ARITIES}.
+ * The functions of `effect`'s `Option` module that produce an `Option`
+ * when called, less the dual ones of {@link DATA_FIRST_ARITIES}.
  */
 const OPTION_CONSTRUCTORS: readonly string[] = [...OPTION_FUNCTIONS, 'Option.all', 'Option.firstSomeOf', 'Option.gen', 'Option.productMany'];
 
@@ -80,8 +80,8 @@ const returnsOption = (references: References, call: ESTree.CallExpression): boo
 };
 
 /**
- * Whether a call returns a function that returns an `Option`: a lift into `Option`, or a dual `Option` function in its
- * data-last form.
+ * Whether a call returns a function that returns an `Option`: a lift
+ * into `Option`, or a dual `Option` function in its data-last form.
  */
 export const returnsOptionFunction = (references: References, call: ESTree.CallExpression): boolean => {
   return (

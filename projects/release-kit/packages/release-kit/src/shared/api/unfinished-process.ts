@@ -4,8 +4,8 @@ import { Function, Match } from 'effect';
 import type { RunPlace } from '#src/shared/api/run-place.ts';
 
 /**
- * The command a process failure is worded for: the command line, without quotes, and what to install where it could
- * not start.
+ * The command a process failure is worded for: the command line,
+ * without quotes, and what to install where it could not start.
  */
 interface UnfinishedCommand {
   /**
@@ -47,9 +47,9 @@ const machineFix = (tool: string, reason: ProcessUnfinished['reason']) => {
 };
 
 /**
- * The fix of a command that did not run to its end in a job: one that had not ended after its deadline, that a signal
- * ended (the runner out of memory, a cancelled job) or that was lost after it started needs a rerun; one that could not
- * start needs the tool.
+ * The fix of a command that did not run to its end in a job: one that had not ended
+ * after its deadline, that a signal ended (the runner out of memory, a cancelled job) or
+ * that was lost after it started needs a rerun; one that could not start needs the tool.
  */
 const jobFix = ({ timedOut = HANGING_FIX, tool }: UnfinishedCommand, reason: ProcessUnfinished['reason']) => {
   return Match.value(reason).pipe(

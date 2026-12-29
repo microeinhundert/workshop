@@ -33,8 +33,8 @@ const answer = (request: HttpServerRequest.HttpServerRequest) => {
 };
 
 /**
- * The fixture site, served on the port of `PORT` until the process is stopped: the start command of the tests of
- * `check`.
+ * The fixture site, served on the port of `PORT` until the
+ * process is stopped: the start command of the tests of `check`.
  */
 const site = HttpRouter.serve(HttpRouter.add('GET', '*', answer), {
   disableListenLog: true,

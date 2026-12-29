@@ -10,8 +10,8 @@ namespace Perihelion::SurfaceLayout
 	namespace
 	{
 		/**
-		 * The cosine of 45°, the steepest a triangle of a round piece may face along its axis and still be laid out as
-		 * its side: beyond it, it is a cap's.
+		 * The cosine of 45°, the steepest a triangle of a round piece may face along
+		 * its axis and still be laid out as its side: beyond it, it is a cap's.
 		 */
 		constexpr double CapCosine = 0.70710678118654752;
 

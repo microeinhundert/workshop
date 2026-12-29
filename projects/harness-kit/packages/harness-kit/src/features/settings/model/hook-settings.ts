@@ -19,8 +19,8 @@ const HookHandlerSchema = Schema.StructWithRest(
 );
 
 /**
- * One entry of an event in Claude Code's settings: the handlers it runs, for the tools its `matcher` names (every tool
- * without one).
+ * One entry of an event in Claude Code's settings: the handlers it
+ * runs, for the tools its `matcher` names (every tool without one).
  */
 const HookGroupSchema = Schema.StructWithRest(
   Schema.Struct({
@@ -41,8 +41,8 @@ type HookGroup = typeof HookGroupSchema.Type;
 type HookGroups = typeof SettingsFileSchema.Type.hooks;
 
 /**
- * The `permissions` of a settings file: the deny and ask rules `settings sync` owns, beside `allow`, `defaultMode` and
- * any other field, which are kept as they are.
+ * The `permissions` of a settings file: the deny and ask rules `settings sync` owns,
+ * beside `allow`, `defaultMode` and any other field, which are kept as they are.
  */
 const PermissionsFieldSchema = Schema.StructWithRest(
   Schema.Struct({
@@ -53,9 +53,9 @@ const PermissionsFieldSchema = Schema.StructWithRest(
 );
 
 /**
- * A settings file that holds hook entries, `.claude/settings.json` or a plugin's `hooks/hooks.json`: the entries of
- * each event under `hooks`, the permission rules under `permissions` and the sandbox under `sandbox`, beside any other
- * field, which is kept as it is.
+ * A settings file that holds hook entries, `.claude/settings.json` or a plugin's
+ * `hooks/hooks.json`: the entries of each event under `hooks`, the permission rules under
+ * `permissions` and the sandbox under `sandbox`, beside any other field, which is kept as it is.
  */
 export const SettingsFileSchema = Schema.StructWithRest(
   Schema.Struct({
@@ -85,8 +85,8 @@ export interface HookBin {
  */
 export interface HookTarget {
   /**
-   * The kit's bundled bin: as the project's package manager lays out the installed package, or as the configuration's
-   * `hookBin` names it.
+   * The kit's bundled bin: as the project's package manager lays out the
+   * installed package, or as the configuration's `hookBin` names it.
    */
   readonly bin: HookBin;
   /**
@@ -95,8 +95,8 @@ export interface HookTarget {
    */
   readonly checksInstall: boolean;
   /**
-   * The configuration to pass with `--config`, relative to the folder the settings belong to, when the hook cannot find
-   * it on its own.
+   * The configuration to pass with `--config`, relative to the folder
+   * the settings belong to, when the hook cannot find it on its own.
    */
   readonly config: Option.Option<string>;
   /**
@@ -108,16 +108,16 @@ export interface HookTarget {
    */
   readonly root: string;
   /**
-   * The option of the install command that names the folder to install (`--prefix`), so the install a hook names
-   * works from any folder.
+   * The option of the install command that names the folder to install
+   * (`--prefix`), so the install a hook names works from any folder.
    */
   readonly rootOption: string;
   readonly runtime: string;
 }
 
 /**
- * The Node program the hook entries run when the configuration's `hookRuntime` names none: `node` from the `PATH`,
- * written bare and without a test that it exists.
+ * The Node program the hook entries run when the configuration's `hookRuntime` names
+ * none: `node` from the `PATH`, written bare and without a test that it exists.
  */
 export const DEFAULT_RUNTIME = 'node';
 
@@ -127,8 +127,8 @@ export const DEFAULT_RUNTIME = 'node';
 const DEFAULT_INSTALL = 'npm ci';
 
 /**
- * The option of npm's install that names the folder to install, which a hook names when nothing tells the project's
- * own.
+ * The option of npm's install that names the folder to install,
+ * which a hook names when nothing tells the project's own.
  */
 const DEFAULT_ROOT_OPTION = '--prefix';
 
@@ -164,8 +164,8 @@ export const PROJECT_TARGET: HookTarget = {
 };
 
 /**
- * The hook entries of a plugin's `hooks/hooks.json`, which pass the plugin's configuration, at the given path relative
- * to the plugin's root.
+ * The hook entries of a plugin's `hooks/hooks.json`, which pass the
+ * plugin's configuration, at the given path relative to the plugin's root.
  */
 export const pluginTarget = (config: string): HookTarget => {
   return {
@@ -186,10 +186,10 @@ export const pluginTarget = (config: string): HookTarget => {
 const OWN_MARKERS = ['harness-kit/dist/cli.mjs', NOT_BUILT];
 
 /**
- * The Node options a hook runs the bin with. `--min-semi-space-size=16` starts V8's young generation at 16 MB, so the
- * few megabytes a warm hook allocates while it loads the bundle need no garbage collection (about six scavenges
- * otherwise); a V8 option set from inside the process comes too late for the heap. `tests/app/cli.startup.test.ts` runs
- * the bin with the same options.
+ * The Node options a hook runs the bin with. `--min-semi-space-size=16` starts V8's young
+ * generation at 16 MB, so the few megabytes a warm hook allocates while it loads the bundle need
+ * no garbage collection (about six scavenges otherwise); a V8 option set from inside the process
+ * comes too late for the heap. `tests/app/cli.startup.test.ts` runs the bin with the same options.
  */
 export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
 
@@ -224,8 +224,8 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
 type HookedPolicy = Pick<Policy, 'events' | 'failMode' | 'timeout' | 'tools'>;
 
 /**
- * The `matcher` of an event's entry: the tools of its Policies on a tool event, none (every tool) when one of them runs
- * for every tool or the event has no tool.
+ * The `matcher` of an event's entry: the tools of its Policies on a tool event,
+ * none (every tool) when one of them runs for every tool or the event has no tool.
  */
 const matcherOf = (event: HookEvent, policies: readonly Pick<Policy, 'tools'>[]) => {
   if (!Array.contains(TOOL_EVENTS, event)) {
@@ -244,10 +244,10 @@ const matcherOf = (event: HookEvent, policies: readonly Pick<Policy, 'tools'>[])
 };
 
 /**
- * How long, in seconds, Claude Code lets the kit's hook for each event run, unless a Policy of the event needs longer:
- * a minute at a session start, which may sync a code index, and ten seconds elsewhere, as the repository's hooks had
- * before the kit. Claude Code lets a call through when its hook runs out of time, so the entry must outlast the kit's
- * own answer.
+ * How long, in seconds, Claude Code lets the kit's hook for each event run, unless a Policy of
+ * the event needs longer: a minute at a session start, which may sync a code index, and ten
+ * seconds elsewhere, as the repository's hooks had before the kit. Claude Code lets a call
+ * through when its hook runs out of time, so the entry must outlast the kit's own answer.
  */
 const EVENT_TIMEOUTS = LookupTable.make<HookEvent, number>({
   PostToolUse: 10,
@@ -353,8 +353,8 @@ const groupsIn = (groups: NonNullable<HookGroups>, event: string) => {
 };
 
 /**
- * An event's entries with the kit's wanted entry in place of its own first one, or after every other when it had
- * none; without any of the kit's when it wants none.
+ * An event's entries with the kit's wanted entry in place of its own first one, or
+ * after every other when it had none; without any of the kit's when it wants none.
  */
 const syncedGroups = (groups: readonly HookGroup[], wanted: Option.Option<HookGroup>) => {
   const place = Option.getOrElse(Array.findFirstIndex(groups, isOwnGroup), Function.constant(groups.length));
@@ -400,9 +400,9 @@ const wantedFor = (target: HookTarget, policies: readonly HookedPolicy[]) => {
 };
 
 /**
- * The settings with the kit's hook entries synced to the given Policies: an entry for each event at least one of them
- * runs for (matching their tools on a tool event), none for any other; every other setting and every entry of another
- * tool is kept, and the kit's entry keeps its place.
+ * The settings with the kit's hook entries synced to the given Policies: an entry for each event
+ * at least one of them runs for (matching their tools on a tool event), none for any other; every
+ * other setting and every entry of another tool is kept, and the kit's entry keeps its place.
  */
 export const syncHooks = (settings: SettingsFile, target: HookTarget, policies: readonly HookedPolicy[]): SettingsFile => {
   const hooks = syncedEvents(settings.hooks ?? {}, wantedFor(target, policies));

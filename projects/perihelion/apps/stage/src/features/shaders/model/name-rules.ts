@@ -16,8 +16,8 @@ const PASCAL_CASE = /^b?[A-Z][A-Za-z\d]*$/u;
 const NAME_WORDS = /[A-Z]+(?![a-z])\d*|[A-Z][a-z\d]*/gu;
 
 /**
- * The words that names shorten, each with the whole word. The engine's and HLSL's own (`Tan`, `Cos`, `Erf`, `Mip`) are
- * the names of what they are.
+ * The words that names shorten, each with the whole word. The engine's and
+ * HLSL's own (`Tan`, `Cos`, `Erf`, `Mip`) are the names of what they are.
  */
 const SHORTENED_WORDS = LookupTable.make({
   Cm: 'Centimetres',

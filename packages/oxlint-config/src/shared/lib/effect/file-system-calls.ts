@@ -20,8 +20,8 @@ export const isFileSystemService = (node: ESTree.Node): boolean => {
 };
 
 /**
- * The method a node calls on the `fileSystem` service (`fileSystem.readDirectory` of `fileSystem.readDirectory(f)`),
- * none where it calls none.
+ * The method a node calls on the `fileSystem` service (`fileSystem.readDirectory`
+ * of `fileSystem.readDirectory(f)`), none where it calls none.
  */
 export const fileSystemCallee = (node: ESTree.Node): Option.Option<ESTree.MemberExpression> => {
   const call = unwrapSyntax(node);

@@ -13,9 +13,9 @@ const URL_CLASS = ['URL'];
 const PARSING_METHODS = ['URL.canParse', 'URL.parse'];
 
 /**
- * Bans parsing or building a `URL` with the platform's constructor, `URL.parse` or `URL.canParse`. The constructor
- * throws on an invalid address; `Url.fromString` and `Url.make` of `effect/http` return the failure as a `Result`
- * instead, and `UrlParams` builds the query.
+ * Bans parsing or building a `URL` with the platform's constructor, `URL.parse` or
+ * `URL.canParse`. The constructor throws on an invalid address; `Url.fromString` and `Url.make`
+ * of `effect/http` return the failure as a `Result` instead, and `UrlParams` builds the query.
  */
 export const noUrlConstructor = defineRule({
   create: (context) => {

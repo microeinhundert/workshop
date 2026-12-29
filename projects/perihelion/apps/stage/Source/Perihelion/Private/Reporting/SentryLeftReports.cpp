@@ -74,8 +74,8 @@ namespace Perihelion
 			const FString Path = FPaths::Combine(Left, Name);
 			TArray<uint8> Envelope;
 
-			// It is off the disk before it is read, so that a report that ends this start does not end the next one
-			// too.
+			// It is off the disk before it is read, so that a report
+			// that ends this start does not end the next one too.
 			if (FFileHelper::LoadFileToArray(Envelope, *Path) && Files.Delete(*Path, false, true, true))
 			{
 				if (const TOptional<TArray<uint8>> Cleaned = Cleaner.CleanEnvelope(Envelope))

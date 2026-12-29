@@ -40,8 +40,8 @@ const labelAt = (heads: readonly string[], column: number) => {
 };
 
 /**
- * A row with its cells labelled from the heads of their columns. The tree holds line breaks between two cells, which
- * count for no column.
+ * A row with its cells labelled from the heads of their columns. The
+ * tree holds line breaks between two cells, which count for no column.
  */
 const labelledRow = (heads: readonly string[], row: HtmlNode) => {
   const cells = Array.filter(row.children ?? [], isElement('td'));
@@ -106,8 +106,8 @@ const labelledTables = (node: HtmlNode): HtmlNode => {
 };
 
 /**
- * A rehype plugin that writes the head of its column on every table cell (`data-label`) that does not name its row or
- * read as a sentence, which `app.css` shows beside the cell in a narrow table, where a row stands as a record of its
- * own.
+ * A rehype plugin that writes the head of its column on every table cell
+ * (`data-label`) that does not name its row or read as a sentence, which `app.css`
+ * shows beside the cell in a narrow table, where a row stands as a record of its own.
  */
 export const rehypeCellLabels = Function.constant(labelledTables);

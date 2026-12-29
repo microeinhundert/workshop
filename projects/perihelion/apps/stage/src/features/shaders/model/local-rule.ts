@@ -21,8 +21,8 @@ const WRITES = ['=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', ...STEPS];
 const WRITING_FUNCTIONS = ['frexp', 'modf', 'sincos'];
 
 /**
- * The index after one step into what a name holds, a member or an element; the index itself where none is taken there,
- * nor past a bracket that nothing closes.
+ * The index after one step into what a name holds, a member or an element; the
+ * index itself where none is taken there, nor past a bracket that nothing closes.
  */
 const afterStep = (source: SourceText, index: number) => {
   return Match.value(tokenAt(source, index).text).pipe(
@@ -125,8 +125,8 @@ const isWritable = (source: SourceText, { index, qualifiers, role }: DeclaredNam
 };
 
 /**
- * Whether an HLSL text holds its functions whole: a text of the C++ that returns nothing goes on in the one the C++
- * puts behind it, which may write what this one declares.
+ * Whether an HLSL text holds its functions whole: a text of the C++ that returns nothing
+ * goes on in the one the C++ puts behind it, which may write what this one declares.
  */
 const isWhole = ({ source, text }: ShaderReading) => {
   return (

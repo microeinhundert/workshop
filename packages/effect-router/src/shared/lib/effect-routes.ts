@@ -73,8 +73,8 @@ type CaughtError = Parameters<NonNullable<ServerBuild['entry']['module']['handle
  */
 const withReportedErrors = <Services>(build: ServerBuild, host: RouteHost<Services>): ServerBuild => {
   /**
-   * Reports an error no handler of the package ended with. One of a request whose visitor has left, or of a program
-   * that ends, says only that its handler was interrupted.
+   * Reports an error no handler of the package ended with. One of a request whose visitor
+   * has left, or of a program that ends, says only that its handler was interrupted.
    */
   const handleError = (...[error, { request }]: CaughtError) => {
     if (isRouteErrorResponse(error) || request.signal.aborted || host.closing.aborted) {
@@ -128,14 +128,14 @@ interface EffectRoutes<Services> {
    */
   readonly live: <Event extends RouteSchema>(event: Event, handle: (args: RouteArgs) => Stream.Stream<Event['Type'], never, Services>) => (args: RouteArgs) => Promise<Response>;
   /**
-   * One entry of a route's `middleware`: it answers the request itself, or passes on what the rest of the chain
-   * answers, which it runs at most once.
+   * One entry of a route's `middleware`: it answers the request itself, or
+   * passes on what the rest of the chain answers, which it runs at most once.
    */
   readonly middleware: (handle: (args: RouteArgs, next: Effect.Effect<Response>) => Effect.Effect<Response, RouteControl, Services>) => (args: RouteArgs, next: () => Promise<Response>) => Promise<Response>;
   /**
-   * Answers requests with the routes of a server build, run with the services of the program that asks. Ask once, in
-   * the program's scope: when that closes, the handlers and streams still running are interrupted before the program's
-   * services are released.
+   * Answers requests with the routes of a server build, run with the services of the
+   * program that asks. Ask once, in the program's scope: when that closes, the handlers
+   * and streams still running are interrupted before the program's services are released.
    */
   readonly requestHandler: (build: ServerBuild) => Effect.Effect<(request: Request) => Promise<Response>, never, Scope.Scope | Services>;
 }

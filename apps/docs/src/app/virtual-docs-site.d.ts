@@ -36,14 +36,14 @@ declare module 'virtual:docs-site' {
   export const SITE_BASE: string;
 
   /**
-   * The absolute URL the sub-site is served at, which a page's canonical URL, its Open Graph tags and the
-   * files for agents start with.
+   * The absolute URL the sub-site is served at, which a page's canonical
+   * URL, its Open Graph tags and the files for agents start with.
    */
   export const SITE_URL: string;
 
   /**
-   * The path of the repository's Storybook on the site the sub-site is served by, where a page loads a story from. A
-   * preview of the sub-site alone has nothing there.
+   * The path of the repository's Storybook on the site the sub-site is served by, where
+   * a page loads a story from. A preview of the sub-site alone has nothing there.
    */
   export const STORYBOOK_BASE: string;
 
@@ -53,8 +53,8 @@ declare module 'virtual:docs-site' {
   export const STORYBOOK_URL: string;
 
   /**
-   * The web page of the repository the root manifest names in its `repository` field, which every page links;
-   * `undefined` where it names none.
+   * The web page of the repository the root manifest names in its `repository`
+   * field, which every page links; `undefined` where it names none.
    */
   export const REPOSITORY_URL: string | undefined;
 

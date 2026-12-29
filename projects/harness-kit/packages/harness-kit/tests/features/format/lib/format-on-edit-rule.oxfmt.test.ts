@@ -23,8 +23,8 @@ const VITE_PLUS = {
 };
 
 /**
- * What the project's Policies did after an edit of `app.ts` under the given formatters, in a project that has oxfmt and
- * `vp` installed and holds the given files.
+ * What the project's Policies did after an edit of `app.ts` under the given formatters,
+ * in a project that has oxfmt and `vp` installed and holds the given files.
  */
 const afterEditWith = (formatters: Parameters<typeof formatConfig>[0], files: FileTree) => {
   return afterEdit(

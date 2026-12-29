@@ -22,8 +22,8 @@ namespace Perihelion::SmokeMachines
 		};
 
 		/**
-		 * The fan-driven generator: 1,680 cubic metres of air an hour through a mouth 25 cm across, which its 2.6 kW
-		 * warm by 4.6 kelvin.
+		 * The fan-driven generator: 1,680 cubic metres of air an hour
+		 * through a mouth 25 cm across, which its 2.6 kW warm by 4.6 kelvin.
 		 */
 		constexpr FPersonality FanGenerator = {
 			.OutletDiameterMetres = 0.25,

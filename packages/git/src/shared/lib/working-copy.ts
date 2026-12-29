@@ -15,9 +15,9 @@ const NUL = '\u0000';
 const decodeCount = Schema.decodeOption(DigitsNumberSchema);
 
 /**
- * How many commits a range of revisions has (`['main..topic']`, `['topic', '--not', '--remotes']`). A git that exits 0
- * and prints anything but a count, as a wrapper of that name might, fails with `GitFailed` as one that refuses does:
- * read as 0, it would say that nothing is there.
+ * How many commits a range of revisions has (`['main..topic']`, `['topic', '--not', '--remotes']`).
+ * A git that exits 0 and prints anything but a count, as a wrapper of that name might, fails with
+ * `GitFailed` as one that refuses does: read as 0, it would say that nothing is there.
  */
 export const commitCount = Effect.fn('commitCount')(function* (root: string, range: readonly string[], deadline: Duration.Duration) {
   const args = ['rev-list', '--count', ...range];
@@ -52,8 +52,8 @@ export const headCommit = (root: string, deadline: Duration.Duration) => {
 };
 
 /**
- * The commit a ref names (a branch, a tag, a commit, `origin/main`), which is one even where it starts with a dash,
- * never an option; none when it names no commit.
+ * The commit a ref names (a branch, a tag, a commit, `origin/main`), which is one
+ * even where it starts with a dash, never an option; none when it names no commit.
  */
 export const verifyCommit = Effect.fn('verifyCommit')(function* (root: string, ref: string, deadline: Duration.Duration) {
   const commit = yield* gitRead(root, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`], deadline);
@@ -94,9 +94,9 @@ export interface ChangedPaths {
 }
 
 /**
- * The paths that differ between a commit and another (the working tree, when none is given) as
- * `git diff --name-only -z` lists them, relative to the repository's root unless `relative` is set. A commit that
- * starts with a dash is one, never an option.
+ * The paths that differ between a commit and another (the working tree, when none is
+ * given) as `git diff --name-only -z` lists them, relative to the repository's root
+ * unless `relative` is set. A commit that starts with a dash is one, never an option.
  */
 export const changedPaths = Effect.fn('changedPaths')(function* (root: string, comparison: ChangedPaths, deadline: Duration.Duration) {
   const args = [
@@ -125,8 +125,8 @@ export const originUrl = Effect.fn('originUrl')(function* (root: string, deadlin
 });
 
 /**
- * Whether git ignores a path of the working copy (`git check-ignore`): false for a path it does not ignore; fails with
- * `GitFailed` where git cannot tell (no working copy).
+ * Whether git ignores a path of the working copy (`git check-ignore`): false for a path
+ * it does not ignore; fails with `GitFailed` where git cannot tell (no working copy).
  */
 export const isIgnored = Effect.fn('isIgnored')(function* (root: string, path: string, deadline: Duration.Duration) {
   const ignored = yield* gitFind(root, ['check-ignore', '--quiet', '--', path], deadline);
@@ -135,9 +135,9 @@ export const isIgnored = Effect.fn('isIgnored')(function* (root: string, path: s
 });
 
 /**
- * The paths git ignores among some of the working copy, as they are given (`git check-ignore --stdin -z`, which quotes
- * no name): none where it ignores none of them; fails with `GitFailed` where git cannot tell (no working copy, a path
- * beyond a link).
+ * The paths git ignores among some of the working copy, as they are given
+ * (`git check-ignore --stdin -z`, which quotes no name): none where it ignores none of them;
+ * fails with `GitFailed` where git cannot tell (no working copy, a path beyond a link).
  */
 export const ignoredPaths = Effect.fn('ignoredPaths')(function* (root: string, paths: readonly string[], deadline: Duration.Duration) {
   const args = ['check-ignore', '--stdin', '-z'];

@@ -80,11 +80,10 @@ const dependentsIn = (workspaces: readonly Workspace[]) => {
 };
 
 /**
- * The workspaces whose changes reach a target's artifact, by package name: its own workspace and every workspace it
- * ships with, including bundled workspaces and their transitive dependencies. For an assembler with
- * `includeDependents` (a docs shell), also every workspace that depends
- * on it, transitively, and what those ship with. Only workspaces of the repository feed; none when the repository does
- * not have the target's workspace.
+ * The workspaces whose changes reach a target's artifact, by package name: its own workspace and every workspace
+ * it ships with, including bundled workspaces and their transitive dependencies. For an assembler with
+ * `includeDependents` (a docs shell), also every workspace that depends on it, transitively, and what those ship
+ * with. Only workspaces of the repository feed; none when the repository does not have the target's workspace.
  */
 export const feedingWorkspaces = (workspaces: readonly Workspace[], target: Pick<Target, 'bundles' | 'includeDependents' | 'workspace'>): readonly Workspace[] => {
   if (Option.isNone(named(workspaces, target.workspace))) {

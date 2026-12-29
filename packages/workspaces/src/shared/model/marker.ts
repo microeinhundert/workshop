@@ -18,9 +18,9 @@ export const isMarkerName = (marker: string) => {
 };
 
 /**
- * Whether a text carries a marker: one of its lines starts `// @<marker>`, and the name ends there (the line ends, or
- * goes on with anything but a further character of a name, as in `// @node-only: <why>`). A marker quoted inside a
- * line does not count.
+ * Whether a text carries a marker: one of its lines starts `// @<marker>`, and the
+ * name ends there (the line ends, or goes on with anything but a further character of
+ * a name, as in `// @node-only: <why>`). A marker quoted inside a line does not count.
  */
 export const carriesMarker = (text: string, marker: string) => {
   const start = `// @${marker}`;

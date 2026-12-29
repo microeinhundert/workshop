@@ -102,8 +102,8 @@ const isCountingBuilder = (context: Context, references: References, call: ESTre
 };
 
 /**
- * Whether an expression is `Array.from({ length: … })`, `Array.range(…)` or `Array.makeBy(count, () => …)`, an array
- * made only to be counted.
+ * Whether an expression is `Array.from({ length: … })`, `Array.range(…)`
+ * or `Array.makeBy(count, () => …)`, an array made only to be counted.
  */
 const isCountingArray = (context: Context, references: References, node: ESTree.Node | undefined): boolean => {
   return Option.fromUndefinedOr(node).pipe(
@@ -119,8 +119,8 @@ const isCountingArray = (context: Context, references: References, node: ESTree.
 };
 
 /**
- * Whether a call is `Effect.forEach(callback, …)` of a callback that ignores its element, the data-last form that a
- * pipe applies to its value.
+ * Whether a call is `Effect.forEach(callback, …)` of a callback that
+ * ignores its element, the data-last form that a pipe applies to its value.
  */
 const isForEachStep = (context: Context, references: References, step: ESTree.Node): boolean => {
   if (step.type !== 'CallExpression' || !isReferenceTo(references, step.callee, FOR_EACH)) {
@@ -131,9 +131,9 @@ const isForEachStep = (context: Context, references: References, step: ESTree.No
 };
 
 /**
- * Whether a call is `pipe(Array.from({ length: … }), Effect.forEach(() => …), …)`: the counting array first, then
- * straight after it a `forEach` step of a callback that ignores its element (a step between them, such as
- * `Array.take`, can change the count).
+ * Whether a call is `pipe(Array.from({ length: … }), Effect.forEach(() => …), …)`: the
+ * counting array first, then straight after it a `forEach` step of a callback that
+ * ignores its element (a step between them, such as `Array.take`, can change the count).
  */
 const isPipedReplication = (context: Context, references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {

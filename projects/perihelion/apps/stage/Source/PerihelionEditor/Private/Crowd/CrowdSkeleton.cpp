@@ -32,8 +32,8 @@ namespace Perihelion::CrowdSkeleton
 			return MakeError(FString::Printf(TEXT("The cast's bones do not make the skeleton %s."), *Skeleton.GetPathName()));
 		}
 
-		// The bones are complete: the skeleton's GUID derives from them now, before the mirror table and the clips copy
-		// it.
+		// The bones are complete: the skeleton's GUID derives from
+		// them now, before the mirror table and the clips copy it.
 		FGeneratorContext::Stabilise(Skeleton);
 
 		UBlendProfile* const Arms = Skeleton.CreateNewBlendProfile(ArmsMask);

@@ -102,8 +102,8 @@ const isThrownArgument = (references: References, call: ESTree.CallExpression, a
 };
 
 /**
- * Whether an expression stands where a function of a thrown value does: one of the {@link THROWN_OPTIONS} or of the
- * {@link THROWN_ARGUMENTS}.
+ * Whether an expression stands where a function of a thrown value does:
+ * one of the {@link THROWN_OPTIONS} or of the {@link THROWN_ARGUMENTS}.
  */
 const isThrownHandler = (references: References, node: ESTree.Node): boolean => {
   const handler = outermostTypedWrapper(node);

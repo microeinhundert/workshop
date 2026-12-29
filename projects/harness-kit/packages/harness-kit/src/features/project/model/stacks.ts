@@ -1,8 +1,8 @@
 import { Array, Function, Option, pipe, Predicate, Record, Result, Schema, SchemaTransformation } from 'effect';
 
 /**
- * A marker of a stack: a file a folder holds, such as `Gemfile`, or that a folder up to `depth` levels below it holds
- * (`depth` 0, the default, is the folder alone).
+ * A marker of a stack: a file a folder holds, such as `Gemfile`, or that a folder up
+ * to `depth` levels below it holds (`depth` 0, the default, is the folder alone).
  */
 const DetectRuleSchema = Schema.Struct({
   depth: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
@@ -130,8 +130,8 @@ export const StacksSchema = Schema.Union([
 ]);
 
 /**
- * Where a Policy entry runs, from its `stack` or `whenFile`: the markers that find its root, and how messages name it
- * (`stack node`, `file pnpm-lock.yaml`).
+ * Where a Policy entry runs, from its `stack` or `whenFile`: the markers that
+ * find its root, and how messages name it (`stack node`, `file pnpm-lock.yaml`).
  */
 export interface PolicyScope {
   readonly detect: readonly DetectRule[];

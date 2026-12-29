@@ -22,12 +22,12 @@ const Commit = Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/u));
 const isCommit = Schema.is(Commit);
 
 /**
- * What the registry says a package's released version is, which is what an install of the package gets: the version
- * npm's `latest` dist-tag names (`Released`), with the commit npm records it was published from where it records one;
- * none where the registry holds no such package, no `latest` or a `latest` that is a prerelease (`Unreleased`); or the
- * registry could not be asked (`RegistryUnreachable`), with why, so that nothing shows a version it could not check. A
- * version staged and not yet approved, one under another dist-tag and a higher one the registry also serves are never
- * the released one.
+ * What the registry says a package's released version is, which is what an install of the package gets:
+ * the version npm's `latest` dist-tag names (`Released`), with the commit npm records it was published
+ * from where it records one; none where the registry holds no such package, no `latest` or a `latest`
+ * that is a prerelease (`Unreleased`); or the registry could not be asked (`RegistryUnreachable`), with
+ * why, so that nothing shows a version it could not check. A version staged and not yet approved, one
+ * under another dist-tag and a higher one the registry also serves are never the released one.
  */
 export const ReleasedVersion = Schema.TaggedUnion({
   RegistryUnreachable: {
@@ -60,8 +60,8 @@ export const TaggedManifest = Schema.Struct({
 export type TaggedManifest = typeof TaggedManifest.Type;
 
 /**
- * The released version that the manifest of `latest` names: its version and commit where the version is a release,
- * none where it is a prerelease.
+ * The released version that the manifest of `latest` names: its version and
+ * commit where the version is a release, none where it is a prerelease.
  */
 export const releasedVersionOf = (manifest: TaggedManifest): ReleasedVersion => {
   if (!isStableVersion(manifest.version)) {

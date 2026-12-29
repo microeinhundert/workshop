@@ -14,10 +14,10 @@ import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // The coverage check and the instruction measurement run as local scripts, and an external call's or the keep-awake
-    // command's failure goes back to the hook or command that made the call in the same process; none crosses a wire,
-    // so their causes may encode.
-    files: ['src/features/power/model/power-failures.ts', 'src/shared/model/protocol-failures.ts', 'tooling/coverage-matrix/coverage-matrix-failures.ts', 'tooling/instruction-count/measurement-failures.ts'],
+    // The instruction measurement runs as a local script, and an external call's or
+    // the keep-awake command's failure goes back to the hook or command that made
+    // the call in the same process; none crosses a wire, so their causes may encode.
+    files: ['src/features/power/model/power-failures.ts', 'src/shared/model/protocol-failures.ts', 'tooling/instruction-count/measurement-failures.ts'],
     rules: {
       'house/no-encoded-failure-cause': 'off',
     },
@@ -53,29 +53,29 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The `/effect` exports are the pinned Effect itself, all of it, so that a custom policy has every module of the
-    // copy the bin runs on. Its cost is paid once, in `vp pack`, which bundles the modules into shared chunks: nothing
-    // loads the barrel's modules one by one.
+    // The `/effect` exports are the pinned Effect itself, all of it, so that a custom policy
+    // has every module of the copy the bin runs on. Its cost is paid once, in `vp pack`, which
+    // bundles the modules into shared chunks: nothing loads the barrel's modules one by one.
     files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts'],
     rules: {
       'oxc/no-barrel-file': 'off',
     },
   },
   {
-    // The bin checks the platform and Node version before it loads anything else, on whatever Node starts it, so
-    // neither it nor its check may import Effect or a module that does: they read Node's `process` global and use the
-    // language's own arrays, strings, numbers and comparisons. Only once the check has passed does the bin turn on
-    // Node's compile cache and registers its resolution of the bundle's chunks (`bundle-resolution.ts`), which only
-    // `node:module` offers, through `process.getBuiltinModule`, since an old Node fails to link a static import of an
-    // export it lacks before any code runs.
+    // The bin checks the platform and Node version before it loads anything else, on whatever Node starts
+    // it, so neither it nor its check may import Effect or a module that does: they read Node's `process`
+    // global and use the language's own arrays, strings, numbers and comparisons. Only once the check has
+    // passed does the bin turn on Node's compile cache and registers its resolution of the bundle's chunks
+    // (`bundle-resolution.ts`), which only `node:module` offers, through `process.getBuiltinModule`, since
+    // an old Node fails to link a static import of an export it lacks before any code runs.
     files: ['src/app/bin.ts', 'src/app/bundle-resolution.ts', 'src/app/supported-environment.ts'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {
-    // Vitest's global setup gives every worker, and every git a test spawns, the run's own empty global git
-    // configuration through the environment the workers inherit, which only Node's `process` sets; it runs in Vitest's
-    // own process, before any test, as an entry point of its own that provides its platform layer and hands Vitest the
-    // promise it awaits.
+    // Vitest's global setup gives every worker, and every git a test spawns, the run's own
+    // empty global git configuration through the environment the workers inherit, which only
+    // Node's `process` sets; it runs in Vitest's own process, before any test, as an entry
+    // point of its own that provides its platform layer and hands Vitest the promise it awaits.
     files: ['tests/helpers/git-config-isolation.ts'],
     rules: {
       'eslint/no-restricted-properties': 'off',
@@ -91,10 +91,10 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The `harness-kit` command npm links is a committed stand-in for the bundled bin, since `npm ci` links executables
-    // before the `prepare` script builds `dist/`: it may import nothing but a Node builtin, which exists before the
-    // install, and runs on whatever Node starts it, so it and the kit launcher beside it are held to the same rules as
-    // the bin's own check.
+    // The `harness-kit` command npm links is a committed stand-in for the bundled bin, since
+    // `npm ci` links executables before the `prepare` script builds `dist/`: it may import nothing
+    // but a Node builtin, which exists before the install, and runs on whatever Node starts it, so
+    // it and the kit launcher beside it are held to the same rules as the bin's own check.
     files: ['bin/harness-kit.mjs', 'bin/kit-launcher.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
@@ -107,9 +107,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {
-    // `checkedRegExp` compiles the regular expressions of the configuration, whose texts `RegExpTextSchema` refuses at
-    // decoding unless they compile, and `compilesAsRegExp` is that check: the one place a pattern from configuration
-    // becomes a `RegExp`.
+    // `checkedRegExp` compiles the regular expressions of the configuration, whose texts
+    // `RegExpTextSchema` refuses at decoding unless they compile, and `compilesAsRegExp`
+    // is that check: the one place a pattern from configuration becomes a `RegExp`.
     files: ['src/shared/model/regexp-text.ts'],
     rules: {
       'house/no-unchecked-dynamic-regexp': 'off',
@@ -130,7 +130,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The kit answers the hooks of Claude Code and of no other agent (ADR 0008).
+    // The kit answers the hooks of Claude Code and of no other agent.
     files: ['src/**'],
     rules: {
       'house/vendor-module-name': [
@@ -142,9 +142,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Each lists what the kit offers, one vendor beside the next, or tells the reader which there are to choose from:
-    // the adapters, the presets of permissions, the package managers with their lockfiles, and the ways to install a
-    // tool that a preset names.
+    // Each lists what the kit offers, one vendor beside the next, or tells the reader which
+    // there are to choose from: the adapters, the presets of permissions, the package
+    // managers with their lockfiles, and the ways to install a tool that a preset names.
     files: [
       'src/features/config/model/config-adapters.ts',
       'src/features/package-manager/model/package-manager.ts',
@@ -165,8 +165,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
 const RUNTIME_DEPENDENCIES = Record.keys(manifest.dependencies);
 
 /**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
- * the kit's own plugin and this package's exemptions.
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config`
+ * with its house rules, the kit's own plugin and this package's exemptions.
  */
 const PACKAGE_LINT = houseLint(PACKAGE_EXEMPTIONS, {
   ...HOUSE_PRESET,
@@ -179,12 +179,12 @@ export default defineConfig({
     // The shell parser's chunk boundary (what must stay out of the hook path, and what to do when a check names it) is
     // described in `tooling/pack/shell-syntax-chunk.ts` (`BOUNDARY_ADVICE`).
     //
-    // Every entry in one run: Effect and the kit go into chunks the entries share, so a configuration that imports
-    // `@microeinhundert/harness-kit/effect` loads the copy the bin already loaded. Dependencies are bundled too, since
-    // loading Effect unbundled from node_modules alone takes longer than a hook's startup budget, and so are the
-    // workspace packages the kit uses (`@microeinhundert/harness-kit-shell-syntax`, `@microeinhundert/effect-kit`,
-    // `@microeinhundert/git`, `@microeinhundert/kit-foundation`, `@microeinhundert/workspaces`), which are not
-    // published.
+    // Every entry in one run: Effect and the kit go into chunks the entries share, so a configuration that
+    // imports `@microeinhundert/harness-kit/effect` loads the copy the bin already loaded. Dependencies
+    // are bundled too, since loading Effect unbundled from node_modules alone takes longer than a hook's
+    // startup budget, and so are the workspace packages the kit uses
+    // (`@microeinhundert/harness-kit-shell-syntax`, `@microeinhundert/effect-kit`, `@microeinhundert/git`,
+    // `@microeinhundert/kit-foundation`, `@microeinhundert/workspaces`), which are not published.
     deps: {
       alwaysBundle: [/.*/u],
       // The declarations carry the types of the workspace packages too, as `vp pack` does for every devDependency
@@ -208,9 +208,9 @@ export default defineConfig({
     entry: PACKAGE_ENTRIES,
     format: 'esm',
     inputOptions: {
-      // An entry chunk may export more than its entry module, which the `shell-syntax` group below needs (Rolldown
-      // allows only this or `false` with `includeDependenciesRecursively: false`); set here, Rolldown stops warning
-      // that it set it implicitly on every build.
+      // An entry chunk may export more than its entry module, which the `shell-syntax` group below
+      // needs (Rolldown allows only this or `false` with `includeDependenciesRecursively: false`);
+      // set here, Rolldown stops warning that it set it implicitly on every build.
       preserveEntrySignatures: 'allow-extension',
     },
     // Node parses less: a warm hook runs in about 130 ms minified against about 170 ms without.
@@ -221,8 +221,7 @@ export default defineConfig({
           {
             // The shell parser and the kit's modules that only read a command with it, in one chunk off the hook path,
             // which a Bash call loads as one file with the rule or Policy that reads its command; left to the automatic
-            // chunking, the modules the rules share split into a chunk each, every one a file more on a Bash call
-            // (projects/harness-kit/packages/harness-kit/docs/bin.md#a-hook-call-loads-only-what-answering-it-needs).
+            // chunking, the modules the rules share split into a chunk each, every one a file more on a Bash call.
             // Their Effect dependencies stay in the chunks the hook path already loads.
             includeDependenciesRecursively: false,
             name: 'shell-syntax',

@@ -11,5 +11,5 @@
   - Viewport: `SceneCaptureToolset`'s `CaptureActiveEditorView` with `{"mode": "Lit", "options": {"width": 1280, "height": 720}}` answers a PNG; `options` also takes `screenPercentage` and `visualizationSubMode` (such as a Nanite view).
   - Python: `PythonScriptingTools`'s `read_me` first, then `execute_python` with `{"script": {"language": "Python", "content": "unreal.SystemLibrary.get_engine_version()"}}`, which answers the value of the last expression; `print` goes to `LogPython`.
 - **Retry while it starts.** During startup the tools answer "Not run: the Unreal Editor is running a slow task"; wait and call again.
-- **Look, measure and try, never keep.** What a tool changes in the editor stays out of the repository: a change meant to last goes into the C++ (ADR 0034).
+- **Look, measure and try, never keep.** What a tool changes in the editor stays out of the repository: a change meant to last goes into the C++.
 - **The EULA.** Data sent through the plugin is Licensed Technology under the Unreal Engine EULA; send it nothing that may not become that.

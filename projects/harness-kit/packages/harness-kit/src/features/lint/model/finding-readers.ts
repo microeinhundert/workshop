@@ -34,8 +34,8 @@ interface UncheckedFiles {
 }
 
 /**
- * Reads the findings a linter of one finding shape prints, and tells which are the same one, so that the agent reads
- * each of them once.
+ * Reads the findings a linter of one finding shape prints, and tells
+ * which are the same one, so that the agent reads each of them once.
  */
 export interface FindingReader {
   /**
@@ -47,8 +47,8 @@ export interface FindingReader {
    */
   readonly identity: (line: PrintedLine) => Option.Option<string>;
   /**
-   * What is said after the first line of a finding that stands for the given number of repeats; none where a repeat
-   * adds nothing.
+   * What is said after the first line of a finding that stands for
+   * the given number of repeats; none where a repeat adds nothing.
    */
   readonly mark: (repeats: number) => Option.Option<string>;
   /**
@@ -56,8 +56,8 @@ export interface FindingReader {
    */
   readonly shows: string;
   /**
-   * How the linter says that it left a file unchecked where its exit code does not; none for one that always fails
-   * then.
+   * How the linter says that it left a file unchecked where its
+   * exit code does not; none for one that always fails then.
    */
   readonly unchecked: Option.Option<UncheckedFiles>;
 }
@@ -83,8 +83,8 @@ const CLANG_TIDY_FINDING = /^\S.*?:\d+:\d+: (?:error|warning): .+ \[[^\]\s]+\]$/
 const CLANG_TIDY_CONTINUATION = /^(?:\s+\S|(?:\S.*?:\d+:\d+: )?note: )/u;
 
 /**
- * What clang-tidy says of a source it passes over, its compile database being empty; it exits with 0 all the same, and
- * no option of it changes that.
+ * What clang-tidy says of a source it passes over, its compile database being
+ * empty; it exits with 0 all the same, and no option of it changes that.
  */
 const CLANG_TIDY_SKIPPED = /^Skipping .+\. Compile command not found\.$/u;
 
@@ -107,7 +107,9 @@ export const FINDING_READERS = LookupTable.make<FindingReaderName, FindingReader
     continues: (body) => {
       return CLANG_TIDY_CONTINUATION.test(body);
     },
-    // The whole line, its task included: the same relative path in the folders of two tasks is two files.
+    // The whole line, its task included: the same relative path in the folders of two tasks is two files. The notes
+    // below are not compared, since a finding of a header names in them the unit it was reached from. One invocation
+    // repeats a header's finding only where its units include it by different relative paths; several always do.
     identity: ({ body, task }) => {
       return pipe(
         Option.liftPredicate(body, (text) => {

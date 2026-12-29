@@ -9,8 +9,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * An SVG on a face, as the shaders' own text draws it. Most pictures are held against the same shape written another
- * way, which the standard says looks alike.
+ * An SVG on a face, as the shaders' own text draws it. Most pictures are held
+ * against the same shape written another way, which the standard says looks alike.
  */
 BEGIN_DEFINE_SPEC(FScreenDrawingSpec, "Perihelion.ScreenDrawing", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -235,8 +235,8 @@ static bool IsEvenRound(const TConstArrayView<FLinearColor> Picture, const int32
 }
 
 /**
- * An effect with the first seed whose picture is as a Spec needs it; where none of those tried is, it fails and gives
- * the effect as it is.
+ * An effect with the first seed whose picture is as a Spec needs it;
+ * where none of those tried is, it fails and gives the effect as it is.
  */
 Perihelion::FScreenEffect Seeded(const Perihelion::FScreenEffect& Effect, const TCHAR* const Needed, const TFunctionRef<bool(const Perihelion::FScreenEffect& Tried)>& Suits)
 {
@@ -431,8 +431,8 @@ void FScreenDrawingSpec::Define()
 
 			for (const FReference& Reference : Case.References)
 			{
-				// Chrome's pixel is a square and a texel's a disc a little larger, so an edge differs by some
-				// hundredths.
+				// Chrome's pixel is a square and a texel's a disc a
+				// little larger, so an edge differs by some hundredths.
 				const FLinearColor Light = At(Picture, Reference.Across, Reference.Down);
 
 				if (!Light.Equals(Reference.Light, 0.045f))
@@ -1019,8 +1019,8 @@ void FScreenDrawingSpec::Define()
 		It(TEXT("tears a drawing upright in a Glitch at 90 degrees, its colours apart along the slices"), [this]() {
 			const FScreenEffect Glitch = {.Kind = EScreenEffect::Glitch, .Amount = 1.0, .Angle = 90.0, .Size = 0.25};
 			TestMovesAlike(Throwing(Glitch));
-			// A level edge all across: a slice that is thrown up or down shows it higher or lower, each colour by
-			// itself.
+			// A level edge all across: a slice that is thrown up or
+			// down shows it higher or lower, each colour by itself.
 			const FScreenLayer Level = LayerOf(TEXT("<rect fill=\"#fff\" y=\"32\" width=\"64\" height=\"32\"/>"));
 			const FScreenEffect Upright = Seeded(Glitch, TEXT("throws a level edge up or down in eight columns, with red and blue apart in four"), [&Level](const FScreenEffect& Tried) {
 				const TArray<FLinearColor> Picture = PictureOf(With(Level, Tried));
@@ -1128,7 +1128,8 @@ void FScreenDrawingSpec::Define()
 				TestEqual(FString::Printf(TEXT("%s: texels between two edges off their step"), What), Astray, 0);
 			}
 
-			// Three fifths of white lies near the edge between two steps, and where the drawing ends its light does not fall.
+			// Three fifths of white lies near the edge between two
+			// steps, and where the drawing ends its light does not fall.
 			const FScreenLayer Flat = LayerOf(TEXT("<rect fill=\"#cbcbcb\" x=\"16.5\" y=\"16.5\" width=\"32\" height=\"32\"/>"));
 			const TArray<FLinearColor> Stepped = PictureOf(With(Flat, Posterise));
 			const TArray<FLinearColor> Smooth = PictureOf(Flat);

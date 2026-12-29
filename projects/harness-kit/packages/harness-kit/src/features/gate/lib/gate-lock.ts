@@ -8,8 +8,8 @@ import type { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { pidOf, type RunId, runnerPidOf } from '#src/features/gate/model/gate-run-id.ts';
 
 /**
- * How old a clearing mutex must be before a waiter breaks it: clearing takes milliseconds, so a mutex this old was left
- * by a runner killed while it cleared.
+ * How old a clearing mutex must be before a waiter breaks it: clearing takes
+ * milliseconds, so a mutex this old was left by a runner killed while it cleared.
  */
 const MUTEX_STALE_AGE = Duration.seconds(10);
 
@@ -67,9 +67,9 @@ const isUnreadable = (lock: string) => {
 };
 
 /**
- * Under the mutex: whether the lock still cannot be read and has stood for {@link MUTEX_STALE_AGE}. A live holder may
- * name itself in a form this kit does not read, so only an entry that names no run and is as old as a dead clearer's
- * mutex counts as left behind.
+ * Under the mutex: whether the lock still cannot be read and has stood for
+ * {@link MUTEX_STALE_AGE}. A live holder may name itself in a form this kit does not read, so
+ * only an entry that names no run and is as old as a dead clearer's mutex counts as left behind.
  */
 const stillUnreadable = Effect.fnUntraced(function* (lock: string) {
   if (!(yield* isUnreadable(lock))) {
@@ -93,10 +93,10 @@ const breakDeadMutex = Effect.fnUntraced(function* (mutex: string) {
 });
 
 /**
- * Clears a stale lock: takes the mutex (`<lock>.clearing`), so two waiters never both remove a lock, checks again that
- * the lock is stale and removes it only then, then releases the mutex. True when it held the mutex; false when another
- * waiter does, after breaking a mutex a dead clearer left. It runs uninterruptibly, so a stopped runner never leaves
- * the mutex behind.
+ * Clears a stale lock: takes the mutex (`<lock>.clearing`), so two waiters never both remove a
+ * lock, checks again that the lock is stale and removes it only then, then releases the mutex.
+ * True when it held the mutex; false when another waiter does, after breaking a mutex a dead
+ * clearer left. It runs uninterruptibly, so a stopped runner never leaves the mutex behind.
  */
 const clearStale = Effect.fnUntraced(function* <Requirements>(lock: string, stale: Effect.Effect<boolean, GateFailed | PlatformError.PlatformError, Requirements>) {
   const mutex = `${lock}.clearing`;
@@ -156,9 +156,9 @@ const afterHeld = Effect.fnUntraced(function* (wait: LockWait, announced: Ref.Re
 });
 
 /**
- * One step after the lock was found held by an entry that names no run: the run sleeps the first time, and on a later
- * try clears the entry when it is still unreadable and has stood for {@link MUTEX_STALE_AGE}; otherwise it sleeps
- * again. True to try again, false once the deadline passed.
+ * One step after the lock was found held by an entry that names no run: the run sleeps the first time,
+ * and on a later try clears the entry when it is still unreadable and has stood for
+ * {@link MUTEX_STALE_AGE}; otherwise it sleeps again. True to try again, false once the deadline passed.
  */
 const afterUnreadable = Effect.fnUntraced(function* (wait: LockWait, unreadable: Ref.Ref<boolean>) {
   if ((yield* Ref.getAndSet(unreadable, true)) && (yield* clearStale(wait.lock, stillUnreadable(wait.lock))) && !(yield* isUnreadable(wait.lock))) {
@@ -169,8 +169,8 @@ const afterUnreadable = Effect.fnUntraced(function* (wait: LockWait, unreadable:
 });
 
 /**
- * What a run waiting for a lock remembers between tries: whether it announced a holder, and whether the lock could not
- * be read on its last try.
+ * What a run waiting for a lock remembers between tries: whether it announced
+ * a holder, and whether the lock could not be read on its last try.
  */
 interface LockWatch {
   readonly announced: Ref.Ref<boolean>;

@@ -9,10 +9,10 @@ import { unshippedPackages } from '#src/features/workspace/lib/release-targets.t
 const FIX = 'Mark the package `"private": true` in its package.json, or ship it: name it as the `workspace` of a target in a release.config.ts of its project.';
 
 /**
- * Builds the `release-targets` Check: every workspace in a project's folder is `private`, or a target of a
- * `release.config.ts` in the same project's folder ships it, since the boundary checks count a package that is not
- * private as published (ADR 0031). It reports each package that is neither, by its folder. A layout without projects
- * has nothing to report.
+ * Builds the `release-targets` Check: every workspace in a project's folder is `private`,
+ * or a target of a `release.config.ts` in the same project's folder ships it, since the
+ * boundary checks count a package that is not private as published. It reports each
+ * package that is neither, by its folder. A layout without projects has nothing to report.
  */
 export const RELEASE_TARGETS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

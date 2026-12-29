@@ -6,8 +6,8 @@
 namespace Perihelion
 {
 	/**
-	 * The desk's screen presets: stacks of layers under names, which whatever names one shows. The Director stores and
-	 * removes them.
+	 * The desk's screen presets: stacks of layers under names, which
+	 * whatever names one shows. The Director stores and removes them.
 	 */
 	class FScreenPresets
 	{
@@ -33,8 +33,8 @@ namespace Perihelion
 		void Harden(const FPerihelionColorPreset& Removed);
 
 		/**
-		 * Gives the colours of a layer or an override that follow it that: its palette's, and those of its drawing's
-		 * elements.
+		 * Gives the colours of a layer or an override that follow it
+		 * that: its palette's, and those of its drawing's elements.
 		 */
 		static void Harden(FPerihelionScreenLayerParameters& Layer, const FPerihelionColorPreset& Removed);
 

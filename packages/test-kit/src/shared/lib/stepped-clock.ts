@@ -15,10 +15,10 @@ interface ClockReadings {
 }
 
 /**
- * A clock that reads what the given functions say, for a test in which the time of day jumps forward and no time goes
- * by, or in which time goes by as it is read. `TestClock` does neither: it moves both readings forward together, and
- * only a step back (`TestClock.setTime`) moves the time of day alone. Nothing that sleeps on this clock wakes, unless
- * it is given another clock's sleep.
+ * A clock that reads what the given functions say, for a test in which the time of day jumps
+ * forward and no time goes by, or in which time goes by as it is read. `TestClock` does neither: it
+ * moves both readings forward together, and only a step back (`TestClock.setTime`) moves the time
+ * of day alone. Nothing that sleeps on this clock wakes, unless it is given another clock's sleep.
  */
 export const steppedClock = ({ monotonic, wall }: ClockReadings, sleep: Clock.Clock['sleep'] = Function.constant(Effect.never)): Clock.Clock => {
   /**
@@ -45,9 +45,9 @@ export const steppedClock = ({ monotonic, wall }: ClockReadings, sleep: Clock.Cl
 const WALL_STEP = Duration.hours(1);
 
 /**
- * Runs an effect on its own clock, whose time goes by and whose sleeps wake as before, while the time of day jumps an
- * hour ahead each time it is read, as it does once where a machine's clock is set: what measures time by the time of
- * day finds hours gone by.
+ * Runs an effect on its own clock, whose time goes by and whose sleeps wake as before,
+ * while the time of day jumps an hour ahead each time it is read, as it does once where
+ * a machine's clock is set: what measures time by the time of day finds hours gone by.
  */
 export const withRunawayWall = <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => {
   return Clock.clockWith((clock) => {

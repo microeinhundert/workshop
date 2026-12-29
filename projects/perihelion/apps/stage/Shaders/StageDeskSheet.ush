@@ -4,8 +4,8 @@
 #include "/Project/Perihelion/ShowState.ush"
 
 /**
- * The picture of a show desk's screens in the booth, too small to read from the hall: what tells it is a desk at work
- * is its layout and what moves in it.
+ * The picture of a show desk's screens in the booth, too small to read from the
+ * hall: what tells it is a desk at work is its layout and what moves in it.
  */
 
 /**

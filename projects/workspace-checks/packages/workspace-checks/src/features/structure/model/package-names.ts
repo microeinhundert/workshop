@@ -4,8 +4,8 @@ import type { Layout, Naming } from '#src/features/config/model/repository-descr
 import { projectOf } from '#src/features/structure/model/project-folder.ts';
 
 /**
- * The naming rule of a repository that gives none: no scope, and a project's package named after the project and its
- * folder.
+ * The naming rule of a repository that gives none: no scope, and
+ * a project's package named after the project and its folder.
  */
 const UNSCOPED: Naming = {
   projectPackage: '{scope}{project}-{name}',
@@ -25,8 +25,8 @@ export const namingOf = (naming: Naming | undefined): Naming => {
 };
 
 /**
- * What a project's package name holds around its own name: the text before `{name}` and the text after it, the scope
- * and the project filled in.
+ * What a project's package name holds around its own name: the text before
+ * `{name}` and the text after it, the scope and the project filled in.
  */
 interface ProjectPackageFrame {
   readonly after: string;
@@ -86,8 +86,8 @@ export const expectedNames = (naming: Naming, layout: Layout, folder: string): r
 };
 
 /**
- * Whether a package name starts as a project's package does before its own name; never for a name pattern that puts
- * nothing before it.
+ * Whether a package name starts as a project's package does before
+ * its own name; never for a name pattern that puts nothing before it.
  */
 const startsAsProjectPackage = (naming: Naming, name: string, project: string): boolean => {
   const { before } = projectPackageFrame(naming, project);

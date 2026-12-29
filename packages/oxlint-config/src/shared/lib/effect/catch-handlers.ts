@@ -8,8 +8,8 @@ import { resolveVariable } from '../scope.ts';
 import { staticKeyName } from '../static-name.ts';
 
 /**
- * The calls whose `catch` option receives what the wrapped code threw or rejected with, an `unknown` by their
- * signature.
+ * The calls whose `catch` option receives what the wrapped code
+ * threw or rejected with, an `unknown` by their signature.
  */
 const CATCHING_CALLS = ['Effect.try', 'Effect.tryPromise'];
 
@@ -79,10 +79,10 @@ const isPromiseCatchCallback = (references: References, node: ESTree.Node): bool
 };
 
 /**
- * Whether a function is a handler of the `catch` option of `Effect.try` or `Effect.tryPromise`: written there, or named
- * and used nowhere else; or the callback of a promise's `.catch(…)`, whatever its parameter is named. Its one parameter
- * is `unknown` by the signature of those calls, and the handler is where that value becomes a domain failure, so it is
- * not input left unparsed.
+ * Whether a function is a handler of the `catch` option of `Effect.try` or `Effect.tryPromise`:
+ * written there, or named and used nowhere else; or the callback of a promise's `.catch(…)`,
+ * whatever its parameter is named. Its one parameter is `unknown` by the signature of those calls,
+ * and the handler is where that value becomes a domain failure, so it is not input left unparsed.
  */
 export const isCatchHandler = (references: References, fn: ESTree.Node): boolean => {
   if (isCatchOptionValue(references, fn) || isPromiseCatchCallback(references, fn)) {

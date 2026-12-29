@@ -41,9 +41,9 @@ const annotatesSignature = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Requires an `Extract<Union, { … }>` written in a function's parameter or result annotation to name its member as a
- * module-level alias instead: the formatter breaks the inline object type over several lines, and
- * `max-lines-per-function` counts them.
+ * Requires an `Extract<Union, { … }>` written in a function's parameter or result
+ * annotation to name its member as a module-level alias instead: the formatter breaks
+ * the inline object type over several lines, and `max-lines-per-function` counts them.
  */
 export const noInlineExtract = defineRule({
   create: (context) => {

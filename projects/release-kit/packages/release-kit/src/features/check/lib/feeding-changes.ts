@@ -51,8 +51,8 @@ const readChange = (git: GitPort, root: string, base: string) => {
 };
 
 /**
- * Where the changes are counted from: the repository's root, the commit the counting starts at and the files changed
- * since.
+ * Where the changes are counted from: the repository's root, the
+ * commit the counting starts at and the files changed since.
  */
 interface CountedChanges {
   readonly base: string;
@@ -155,8 +155,8 @@ export const withoutDependencyUpdates = Effect.fn('withoutDependencyUpdates')(fu
 });
 
 /**
- * The changes at hand and what is pending beside them: the changed files, without what versioning wrote, and the
- * pending changesets.
+ * The changes at hand and what is pending beside them: the changed
+ * files, without what versioning wrote, and the pending changesets.
  */
 interface ChangesAtHand {
   readonly changed: readonly string[];
@@ -164,9 +164,9 @@ interface ChangesAtHand {
 }
 
 /**
- * The files one empty changeset was added with, counted from the given commit: those changed up to the commit since
- * that added it; every changed file for one not committed yet, added with the changes at hand; none for one committed
- * before, which an earlier change was added with.
+ * The files one empty changeset was added with, counted from the given commit: those changed up
+ * to the commit since that added it; every changed file for one not committed yet, added with
+ * the changes at hand; none for one committed before, which an earlier change was added with.
  */
 const addedWith = (git: GitPort, counted: CountedChanges) => {
   return Effect.fnUntraced(function* (changeset: PendingChangeset) {

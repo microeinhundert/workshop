@@ -24,8 +24,8 @@ export type ValueRead = Result.Result<StageValue, StageFieldFailure>;
 export type ReadValue = (nodes: NamedNodes) => ValueRead;
 
 /**
- * The names the stage's C++ may give a field of the client: its name in Pascal case, with the `b` of a `bool` before
- * it.
+ * The names the stage's C++ may give a field of the client:
+ * its name in Pascal case, with the `b` of a `bool` before it.
  */
 const wireNamesOf = (name: string) => {
   const pascal = String.capitalize(name);
@@ -60,8 +60,8 @@ export const requireHeldNode = (name: string, wireName: string, holder: WireNode
 };
 
 /**
- * The node a field's value is written by, and whether it sits in an object that repeats the field's name, which a node
- * that takes that one key alone is.
+ * The node a field's value is written by, and whether it sits in an object that
+ * repeats the field's name, which a node that takes that one key alone is.
  */
 const requireWritten = (name: string, wireName: string, holder: WireNode) => {
   return Result.gen(function* () {
@@ -114,8 +114,8 @@ const wireValue = (value: Schema.Json, words: readonly StageWord[]): Schema.Json
 };
 
 /**
- * A field of the client by its name, as its schema's document says it, with the object of the wire that holds the
- * field of its name.
+ * A field of the client by its name, as its schema's document says
+ * it, with the object of the wire that holds the field of its name.
  */
 interface HeldNode {
   readonly holder: WireNode;

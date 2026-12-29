@@ -18,9 +18,9 @@ export const isConfigRelative = (file: string): boolean => {
 };
 
 /**
- * Where a declared path starts from: the folder of the configuration file that declares it (none for an entry built
- * alone), and the folder a path with no rule of its own starts from, which also stands in for a missing configuration
- * folder.
+ * Where a declared path starts from: the folder of the configuration file that
+ * declares it (none for an entry built alone), and the folder a path with no rule
+ * of its own starts from, which also stands in for a missing configuration folder.
  */
 export interface PathBase {
   readonly configFolder: Option.Option<string>;
@@ -80,8 +80,8 @@ const isSameFolderName = (central: string, local: string) => {
 };
 
 /**
- * The folders of the configuration files that declare an overridden entry: the extended one's and the local one's,
- * each none when the loader does not know it.
+ * The folders of the configuration files that declare an overridden entry: the
+ * extended one's and the local one's, each none when the loader does not know it.
  */
 export interface DeclaringFolders {
   readonly central: Option.Option<string>;
@@ -122,9 +122,9 @@ export const relativeFileLoosenings = (options: OverriddenOptions, folders: Decl
 const COMPARISON_ROOT = '/';
 
 /**
- * Resolvers for the paths of an overridden entry: each side resolves a `./` or `../` path against the folder of the
- * configuration file that writes it (the comparison root where the loader does not know it), and any other path against
- * the comparison root.
+ * Resolvers for the paths of an overridden entry: each side resolves a `./` or `../`
+ * path against the folder of the configuration file that writes it (the comparison root
+ * where the loader does not know it), and any other path against the comparison root.
  */
 export const looseningResolvers = Effect.fnUntraced(function* (folders: DeclaringFolders) {
   const path = yield* Path.Path;

@@ -23,9 +23,9 @@ const defaultText = (check: ReferenceCheck, option: string) => {
 };
 
 /**
- * One constructor's section: its name as the heading, then the table of its options with their types, defaults and
- * descriptions, an object's keys each in a row of its own after it (`skillsLock.file`), or the sentence that it takes
- * none.
+ * One constructor's section: its name as the heading, then the table of its
+ * options with their types, defaults and descriptions, an object's keys each in a
+ * row of its own after it (`skillsLock.file`), or the sentence that it takes none.
  */
 const checkSection = (check: ReferenceCheck) => {
   const options = Record.toEntries(propertiesOf(keywordsOf(check.options)));
@@ -47,8 +47,8 @@ const checkSection = (check: ReferenceCheck) => {
 };
 
 /**
- * The built-in Checks reference: every constructor an entry's `use` may name, with the options it takes, generated from
- * the Schema each constructor decodes its options with.
+ * The built-in Checks reference: every constructor an entry's `use` may name, with the
+ * options it takes, generated from the Schema each constructor decodes its options with.
  */
 export const checksPage = Effect.fn('checksPage')(function* (reference: WorkspaceChecksReference) {
   const header = yield* frontMatter('Built-in Checks', "Every built-in constructor an entry's use names, with its options, generated from workspace-checks' code.");

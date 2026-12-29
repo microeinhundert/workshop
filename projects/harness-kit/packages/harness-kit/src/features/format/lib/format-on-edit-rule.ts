@@ -21,8 +21,8 @@ import { PolicyRoot, type PolicyServices } from '#src/features/project/model/pol
 import { regularFileWithin } from '#src/shared/api/folder-files.ts';
 
 /**
- * The absolute path of the file an editing call changed, read from the call's folder; none for another call or an
- * empty path.
+ * The absolute path of the file an editing call changed, read
+ * from the call's folder; none for another call or an empty path.
  */
 const editedPath = Effect.fnUntraced(function* (input: HookInput) {
   const path = yield* Path.Path;
@@ -40,8 +40,8 @@ const editedPath = Effect.fnUntraced(function* (input: HookInput) {
 });
 
 /**
- * The first formatter that takes the file: its glob matches the file's path relative to the folder, and the folder
- * holds its `whenFile`, if it names one.
+ * The first formatter that takes the file: its glob matches the file's path
+ * relative to the folder, and the folder holds its `whenFile`, if it names one.
  */
 const chosenFormatter = (formatters: readonly ProjectTool[], root: string, relative: string) => {
   return Effect.findFirst(formatters, (formatter) => {
@@ -54,8 +54,8 @@ const chosenFormatter = (formatters: readonly ProjectTool[], root: string, relat
 };
 
 /**
- * The files a call changed that a formatter takes, each with the first formatter that takes it: regular files inside
- * the given folder only.
+ * The files a call changed that a formatter takes, each with the first
+ * formatter that takes it: regular files inside the given folder only.
  */
 const takenFiles = (formatters: readonly ProjectTool[], root: string) => {
   return Effect.fnUntraced(function* (files: readonly string[]) {
@@ -132,9 +132,9 @@ const formatAll = Effect.fnUntraced(function* (taken: readonly TakenFile[], run:
 });
 
 /**
- * Formats the file an editing call changed in the folder the Policy works in for it (`folderForFile`), so a linked
- * worktree's file is formatted by the worktree's own formatter and configuration; a file no formatter takes there is
- * left alone without a word.
+ * Formats the file an editing call changed in the folder the Policy works in for it
+ * (`folderForFile`), so a linked worktree's file is formatted by the worktree's own
+ * formatter and configuration; a file no formatter takes there is left alone without a word.
  */
 const formatEdited = (formatters: readonly ProjectTool[], deadline: Duration.Duration) => {
   return Effect.fnUntraced(function* (input: HookInput) {
@@ -157,8 +157,8 @@ const formatEdited = (formatters: readonly ProjectTool[], deadline: Duration.Dur
 };
 
 /**
- * Formats the files a `Bash` call wrote (`writtenSince`) in the checkout it ran in: none past `shellWritesLimit`, where
- * a skip note names the count (`skipNote`).
+ * Formats the files a `Bash` call wrote (`writtenSince`) in the checkout it ran in:
+ * none past `shellWritesLimit`, where a skip note names the count (`skipNote`).
  */
 const formatWritten = (formatters: readonly ProjectTool[], options: FormatOnEditOptions, entry: ConstructedEntry) => {
   const deadline = Duration.millis(options.deadlineMillis);
@@ -195,16 +195,16 @@ const formatWritten = (formatters: readonly ProjectTool[], options: FormatOnEdit
 };
 
 /**
- * What {@link formatOnEditRuleWith} does after a Verdict: what a rule does after one, with the git reads it asks in its
- * context.
+ * What {@link formatOnEditRuleWith} does after a Verdict: what a
+ * rule does after one, with the git reads it asks in its context.
  */
 type RuleAfterVerdictReadingGit = (input: HookInput, verdict: Verdict) => Effect.Effect<void, Error, ConstructorServices | GitReads | PolicyServices>;
 
 /**
- * The format-on-edit Policy's work after a Verdict for the given options (`format-on-edit-constructor.ts`), leaving the
- * `GitReads` it asks which files a `Bash` call wrote to its context: it formats the edited file once the call is
- * answered, so `harness-kit explain` formats nothing. With `shellWrites` it marks the working copy before a `Bash` call
- * and formats the files the call wrote after it.
+ * The format-on-edit Policy's work after a Verdict for the given options (`format-on-edit-constructor.ts`),
+ * leaving the `GitReads` it asks which files a `Bash` call wrote to its context: it formats the edited file
+ * once the call is answered, so `harness-kit explain` formats nothing. With `shellWrites` it marks the
+ * working copy before a `Bash` call and formats the files the call wrote after it.
  */
 export const formatOnEditRuleWith = (options: FormatOnEditOptions, entry: ConstructedEntry): RuleAfterVerdictReadingGit => {
   const formatters = Array.map(options.formatters, formatterOf);
@@ -226,8 +226,8 @@ export const formatOnEditRuleWith = (options: FormatOnEditOptions, entry: Constr
 };
 
 /**
- * The format-on-edit Policy's work after a Verdict ({@link formatOnEditRuleWith}), on the git reads of the process
- * spawner and file system the Policies are given.
+ * The format-on-edit Policy's work after a Verdict ({@link formatOnEditRuleWith}),
+ * on the git reads of the process spawner and file system the Policies are given.
  */
 export const formatOnEditRule = (options: FormatOnEditOptions, entry: ConstructedEntry): RuleAfterVerdict => {
   const rule = formatOnEditRuleWith(options, entry);

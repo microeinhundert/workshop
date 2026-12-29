@@ -31,8 +31,8 @@ export const shaderReports = (files: StageFiles) => {
 };
 
 /**
- * What the check finds in the statements of a material's HLSL, each as `<line> <rule>: <message>`, its first statement
- * on line 1.
+ * What the check finds in the statements of a material's HLSL, each
+ * as `<line> <rule>: <message>`, its first statement on line 1.
  */
 export const statementReports = (statements: string) => {
   const findings = findingsIn({
@@ -50,8 +50,8 @@ export const statementReports = (statements: string) => {
 const HEAD = '#pragma once\n\n/**\n * The bars.\n */\n\n';
 
 /**
- * What the check finds in the declarations of a shader with a sound head, each as `<line> <rule>: <message>`, its first
- * declaration on line 1.
+ * What the check finds in the declarations of a shader with a sound head,
+ * each as `<line> <rule>: <message>`, its first declaration on line 1.
  */
 export const declarationReports = (declarations: string, file = 'Shaders/StageBar.ush') => {
   const above = Array.length(String.split(HEAD, '\n')) - 1;

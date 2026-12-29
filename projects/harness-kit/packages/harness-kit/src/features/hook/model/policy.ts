@@ -19,8 +19,8 @@ export const PolicyIdSchema = Schema.NonEmptyString.annotate({
 export type PolicyId = typeof PolicyIdSchema.Type;
 
 /**
- * What a Policy's hook call answers when the Policy fails, dies or runs out of time: `open` lets the call through,
- * `closed` refuses it.
+ * What a Policy's hook call answers when the Policy fails, dies or
+ * runs out of time: `open` lets the call through, `closed` refuses it.
  */
 export const FailModeSchema = Schema.Literals(['closed', 'open']).annotate({
   description: "What the Policy's hook call answers when the Policy fails, dies or runs out of time: `open` lets the call through, `closed` refuses it.",
@@ -36,10 +36,10 @@ export type FailMode = typeof FailModeSchema.Type;
  *
  * - `env`: an environment variable that, set to anything but nothing or `0` in the environment the session started
  *   with, lets through what the Policy refuses. A `NAME=value` prefix in a screened command is never read.
- * - `allowFile`: a file of the user's (`~/` names the home folder, `$CLAUDE_CONFIG_DIR/` the Claude Code configuration
- *   folder, `~/.claude` without the variable) that lets through what the Policy refuses while one of its lines is the
- *   Policy's id; `#` starts a comment, and a line naming no Policy changes nothing. A file inside the project is never
- *   read, since the agent could write it.
+ * - `allowFile`: a file of the user's (`~/` names the home folder, `$CLAUDE_CONFIG_DIR/` the Claude
+ *   Code configuration folder, `~/.claude` without the variable) that lets through what the Policy
+ *   refuses while one of its lines is the Policy's id; `#` starts a comment, and a line naming no
+ *   Policy changes nothing. A file inside the project is never read, since the agent could write it.
  */
 export const PolicyOverrideSchema = Schema.Struct({
   allowFile: Schema.NonEmptyString.annotate({
@@ -89,8 +89,8 @@ export interface Policy<Requirements = never> {
    */
   readonly afterVerdict?: (input: HookInput, verdict: Verdict) => Effect.Effect<void, Error, Requirements>;
   /**
-   * The agent types it runs for (the payload's `agent_type`, which only subagents and `--agent` main threads have);
-   * every agent and the main session when absent.
+   * The agent types it runs for (the payload's `agent_type`, which only subagents
+   * and `--agent` main threads have); every agent and the main session when absent.
    */
   readonly agentTypes?: readonly string[];
   /**
@@ -103,15 +103,15 @@ export interface Policy<Requirements = never> {
   readonly failMode: FailMode;
   readonly id: PolicyId;
   /**
-   * Set on a Policy that runs at `harness-kit settings sync` rather than on a hook event (its `events` are none): the
-   * sync runs it as at a session start in the project's root and prints the context it gives, and `settings check`
-   * runs it as a dry run (`DryRun`), failing on what it reports out of date (`reportedDrift`) and printing any other
-   * context it gives as a warning.
+   * Set on a Policy that runs at `harness-kit settings sync` rather than on a hook event (its
+   * `events` are none): the sync runs it as at a session start in the project's root and prints
+   * the context it gives, and `settings check` runs it as a dry run (`DryRun`), failing on what it
+   * reports out of date (`reportedDrift`) and printing any other context it gives as a warning.
    */
   readonly onSettingsSync?: boolean;
   /**
-   * How a person may loosen it (an environment variable, a user-level allow file); a refusal it lets through becomes a
-   * note in the hook's output.
+   * How a person may loosen it (an environment variable, a user-level allow
+   * file); a refusal it lets through becomes a note in the hook's output.
    */
   readonly override?: PolicyOverride;
   /**
@@ -124,14 +124,14 @@ export interface Policy<Requirements = never> {
    */
   readonly run: (input: HookInput) => Effect.Effect<Decision, Error, Requirements>;
   /**
-   * How long a run may take. At the timeout `run` is interrupted and its finalizers run before the call is answered,
-   * so a process it starts carries `forceKillAfter`.
+   * How long a run may take. At the timeout `run` is interrupted and its finalizers
+   * run before the call is answered, so a process it starts carries `forceKillAfter`.
    */
   readonly timeout: Duration.Duration;
   /**
-   * The tools it runs for on `PreToolUse`, `PostToolUse` and `PostToolUseFailure`, each an exact name (`Bash`) or a
-   * name with `*` for any run of characters (`mcp__tracker__*`, `mcp__*__createIssue`); every tool when absent. Events
-   * without a tool ignore it.
+   * The tools it runs for on `PreToolUse`, `PostToolUse` and `PostToolUseFailure`, each an
+   * exact name (`Bash`) or a name with `*` for any run of characters (`mcp__tracker__*`,
+   * `mcp__*__createIssue`); every tool when absent. Events without a tool ignore it.
    */
   readonly tools?: readonly string[];
 }
@@ -192,8 +192,8 @@ const runsForAgent = (input: HookInput) => {
 };
 
 /**
- * Whether a Policy runs for the given hook call: it names the call's event, and its tools and agent types, where it
- * has them, name the call's.
+ * Whether a Policy runs for the given hook call: it names the call's event,
+ * and its tools and agent types, where it has them, name the call's.
  */
 export const appliesTo = <Requirements>(policy: Policy<Requirements>, input: HookInput) => {
   return Predicate.and(runsForEvent(input), Predicate.and(runsForTool(input), runsForAgent(input)))(policy);

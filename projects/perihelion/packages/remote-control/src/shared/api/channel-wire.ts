@@ -35,8 +35,8 @@ const isAlone = ({ phaser, swing, values = [] }: Written) => {
 };
 
 /**
- * What a channel is set to by what the wire writes for it: none for a channel left out, whose object is empty, and the
- * value itself for one value alone.
+ * What a channel is set to by what the wire writes for it: none for a channel
+ * left out, whose object is empty, and the value itself for one value alone.
  */
 const readChannel = (written: Written): Option.Option<unknown> => {
   if (!isWritten(written)) {
@@ -51,9 +51,9 @@ const readChannel = (written: Written): Option.Option<unknown> => {
 };
 
 /**
- * A channel of a command as Remote Control reads it, by its fields, decoded to what the client sets it to: a single
- * value, which is written as a list of one, or its fields. The schema of the client checks both ways, so what the stage
- * refuses is not written.
+ * A channel of a command as Remote Control reads it, by its fields, decoded to what the
+ * client sets it to: a single value, which is written as a list of one, or its fields.
+ * The schema of the client checks both ways, so what the stage refuses is not written.
  */
 const channelField = <Value, Encoded>(written: Schema.Codec<Written, Encoded>, channel: Schema.Codec<Value, unknown>) => {
   const given = Schema.optionalKey(written).pipe(

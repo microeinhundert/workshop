@@ -1,8 +1,8 @@
 import { RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
 
 /**
- * The failure of a request to Remote Control at the host and port, for the reason given, with the command that starts
- * the stage.
+ * The failure of a request to Remote Control at the host and port,
+ * for the reason given, with the command that starts the stage.
  */
 export const unreachableAt = (host: string, port: number) => {
   return (reason: string) => {

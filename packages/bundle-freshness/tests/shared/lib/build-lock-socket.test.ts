@@ -12,8 +12,8 @@ import { bindName, bindRefusal, socketName, underSocketMutex } from '#src/shared
 import { canBindAbstractSocketNames } from '#tests/helpers/abstract-socket-names.ts';
 
 /**
- * How long a holder that was ended may take to let go of the mutex: the system does it when the process ends, so a few
- * seconds are for a loaded machine.
+ * How long a holder that was ended may take to let go of the mutex: the system
+ * does it when the process ends, so a few seconds are for a loaded machine.
  */
 const RELEASED_WITHIN = Duration.seconds(5);
 
@@ -46,8 +46,8 @@ const nested = Effect.fn('nested')(function* (root: string) {
 });
 
 /**
- * Starts a process that holds the mutex of the checkout until it is ended, and waits until it does. Gives the fiber of
- * the process: interrupting it ends the process.
+ * Starts a process that holds the mutex of the checkout until it is ended, and waits
+ * until it does. Gives the fiber of the process: interrupting it ends the process.
  */
 const startHolder = Effect.fn('startHolder')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;

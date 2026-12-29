@@ -54,8 +54,8 @@ const answerLater = (answer: Deferred.Deferred<void>) => {
 };
 
 /**
- * A run that starts after a moment, holds the event loop and then goes on for a while, as a long reading in steps does;
- * once the loop is free it gives the other run its answer.
+ * A run that starts after a moment, holds the event loop and then goes on for a while, as
+ * a long reading in steps does; once the loop is free it gives the other run its answer.
  */
 const busy = (answer: Deferred.Deferred<void>) => {
   return () => {

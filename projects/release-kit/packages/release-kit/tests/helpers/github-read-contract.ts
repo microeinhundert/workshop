@@ -210,8 +210,8 @@ const assetCase = (asset: KnownAsset): GitHubCase => {
 };
 
 /**
- * The cases of a repository's known environments: each with its reviewers, wait timer and ref policies, and the ref
- * policies of each read on their own.
+ * The cases of a repository's known environments: each with its reviewers,
+ * wait timer and ref policies, and the ref policies of each read on their own.
  */
 const environmentCases = (settings: WorldSettings): readonly GitHubCase[] => {
   return [

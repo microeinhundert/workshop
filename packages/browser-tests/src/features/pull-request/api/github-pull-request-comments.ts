@@ -81,8 +81,8 @@ const listComments = Effect.fnUntraced(function* (pullRequest: number) {
 const reporterLogin = Effect.map(gh(['api', 'user', '--jq', '.login']), String.trim);
 
 /**
- * Pull request comments through GitHub's CLI, which authenticates with `GH_TOKEN` or the user's own login and
- * resolves the repository from the checkout.
+ * Pull request comments through GitHub's CLI, which authenticates with `GH_TOKEN`
+ * or the user's own login and resolves the repository from the checkout.
  */
 const make = Effect.gen(function* () {
   const platform = yield* Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path));

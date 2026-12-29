@@ -2,13 +2,15 @@
 
 - Status: accepted
 - Date: 2026-12-18
-- Issues: #2220 (#2221 to #2227); narrows the role of [0011](0011-shell-syntax-is-hand-written-on-effect-process.md)
+- Issues: #2220 (#2221 to #2227)
 
 ## Context
 
-harness-kit 1.x screened every Bash call itself. Its shell parser (ADR 0011) fed a rule engine for commands (`command-policy`), file guards that worked out every write a shell line could make, through interpreters, evaluated text and failed `cd`s, and asked about whatever they could not resolve (`self-protection`, `protected-paths`, `allowed-paths`, `generated-paths`, `hook-bypass`), and nine git, agent and forge guards (`branch-name`, `push-target`, `stash-safety`, `stage-scope`, `commit-subject`, `merge-method`, `readonly-agents`, `branch-switch`, `forge-guard`). That was a third of the kit's code and most of its maintenance, and it ran on every Bash call.
+harness-kit 1.x screened every Bash call itself. Its shell parser fed a rule engine for commands (`command-policy`), file guards that worked out every write a shell line could make, through interpreters, evaluated text and failed `cd`s, and asked about whatever they could not resolve (`self-protection`, `protected-paths`, `allowed-paths`, `generated-paths`, `hook-bypass`), and nine git, agent and forge guards (`branch-name`, `push-target`, `stash-safety`, `stage-scope`, `commit-subject`, `merge-method`, `readonly-agents`, `branch-switch`, `forge-guard`). That was a third of the kit's code and most of its maintenance, and it ran on every Bash call.
 
-Claude Code now does that work natively. Permission rules (`permissions.deny` and `ask`) refuse or ask about tools, commands and paths before any hook runs, deny before ask before allow whatever file a rule comes from. The sandbox confines the shell's writes and network to what it allows, whatever the command line looks like. Auto mode's classifier judges commands a text rule cannot read. A forge's branch protection and CI judge what reaches the shared branches. Anthropic's current guidance is to rely on these and keep hooks for what only a hook can do. A guard that duplicates them adds a second, weaker opinion: a hand-written parser, however careful, is one more thing an agent can get around, and every gap in it became a permission prompt for the user.
+Claude Code now does that work natively. Permission rules (`permissions.deny` and `ask`) refuse or ask about tools, commands and paths before any hook runs, deny before ask before allow whatever file a rule comes from. The sandbox confines the shell's writes and network to what it allows, whatever the command line looks like. Auto mode's classifier judges commands a text rule cannot read. A forge's branch protection and CI judge what reaches the shared branches.
+
+Anthropic's current guidance is to rely on these and keep hooks for what only a hook can do. A guard that duplicates them adds a second, weaker opinion: a hand-written parser, however careful, is one more thing an agent can get around, and every gap in it became a permission prompt for the user.
 
 ## Decision
 
@@ -30,7 +32,7 @@ harness-kit 2.0 screens no command itself.
 
 ## Consequences
 
-- A Bash rule matches a command's text only: `sh -c 'git clean -fd'` and `git -C . clean -fd` do not match `Bash(git clean *)`. The presets say so; auto mode's classifier, the sandbox, branch protection and CI cover those forms. The reference harness's context-aware cases (a production context, a branch's name, a push past a pull request's head) are waived in the coverage matrix with this ADR as the reason.
+- A Bash rule matches a command's text only: `sh -c 'git clean -fd'` and `git -C . clean -fd` do not match `Bash(git clean *)`. The presets say so; auto mode's classifier, the sandbox, branch protection and CI cover those forms. Cases that need context (a production cluster, a branch's name, a push past a pull request's head) are left out on purpose.
 - A configuration that names a removed constructor no longer loads; `harness-kit config check` names it. The docs' "From 1.x to 2.0" guide maps each removed Policy to its replacement.
 - A repository that ran an allow-list of commands for an agent type (the 1.x `command-policy` with `agentTypes`) has no native equivalent per agent; it writes the agent's tools in the agent's own definition instead.
 - The kit's source shrinks by about a third (458 modules to 350), and the commands it reads are no longer a security boundary: a command the parser misreads costs at most a `new-file` check, never a guard.

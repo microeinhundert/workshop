@@ -35,9 +35,9 @@ const appendTo = (fileSystem: FileSystem.FileSystem, variable: Option.Option<str
 };
 
 /**
- * Writes an annotation of a level that fails nothing as GitHub Actions' workflow command on standard error, which the
- * runner reads as it reads standard output, so that standard output stays the command's own (the plan's JSON); inside
- * a job and outside one alike.
+ * Writes an annotation of a level that fails nothing as GitHub Actions' workflow command
+ * on standard error, which the runner reads as it reads standard output, so that standard
+ * output stays the command's own (the plan's JSON); inside a job and outside one alike.
  */
 const commandOf = (level: Exclude<Annotation['level'], 'error'>) => {
   return (message: string) => {
@@ -76,9 +76,9 @@ const make = Effect.gen(function* () {
       return Console.error(workflowCommand(annotation));
     },
     /**
-     * Writes a notice, an annotation of the job that fails nothing, as GitHub Actions' `::notice::` workflow command on
-     * standard error, which the runner reads as it reads standard output, so that standard output stays the command's
-     * own (the plan's JSON).
+     * Writes a notice, an annotation of the job that fails nothing, as GitHub Actions'
+     * `::notice::` workflow command on standard error, which the runner reads as it reads
+     * standard output, so that standard output stays the command's own (the plan's JSON).
      */
     notice: commandOf('notice'),
     /**
@@ -100,9 +100,9 @@ const make = Effect.gen(function* () {
 });
 
 /**
- * The CI runner a stage reports its job outputs, summary, notices, warnings and annotations to. Only this service knows
- * the CI system, so the rest of release-kit stays CI-neutral. `Runner.layerNoDeps` is GitHub Actions' runner; a test
- * gives one over its own state with `Runner.of`.
+ * The CI runner a stage reports its job outputs, summary, notices, warnings and annotations to. Only
+ * this service knows the CI system, so the rest of release-kit stays CI-neutral. `Runner.layerNoDeps`
+ * is GitHub Actions' runner; a test gives one over its own state with `Runner.of`.
  */
 export class Runner extends Context.Service<Runner>()('@microeinhundert/release-kit/shared/api/runner', {
   make,

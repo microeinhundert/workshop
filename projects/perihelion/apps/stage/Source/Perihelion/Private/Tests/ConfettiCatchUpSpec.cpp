@@ -6,8 +6,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * How the confetti catches up with a late moment: what one frame works out of the fall, and when a capture may be
- * taken.
+ * How the confetti catches up with a late moment: what one
+ * frame works out of the fall, and when a capture may be taken.
  */
 BEGIN_DEFINE_SPEC(FConfettiCatchUpSpec, "Perihelion.ConfettiCatchUp", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

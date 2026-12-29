@@ -45,8 +45,8 @@ const isExported = (variable: Variable): boolean => {
 };
 
 /**
- * Whether a call passes on the parameters of a function as they are, in order and no others: the combinator can then
- * take them as the arguments `Effect.fn` hands it.
+ * Whether a call passes on the parameters of a function as they are, in order and no
+ * others: the combinator can then take them as the arguments `Effect.fn` hands it.
  */
 const forwardsParameters = ({ params }: InspectedFunction, { arguments: passed }: ESTree.CallExpression): boolean => {
   if (params.length !== passed.length) {
@@ -63,8 +63,8 @@ const forwardsParameters = ({ params }: InspectedFunction, { arguments: passed }
 };
 
 /**
- * Whether a call calls a `const` of this module that holds an `Effect.fn` function and that nothing else calls:
- * `chainConfig(file)`.
+ * Whether a call calls a `const` of this module that holds an
+ * `Effect.fn` function and that nothing else calls: `chainConfig(file)`.
  */
 const callsEffectFnBinding = ({ context, references }: Inspection, node: ESTree.Expression, wrapper: InspectedFunction): boolean => {
   const call = unwrapSyntax(node);
@@ -89,8 +89,8 @@ const callsEffectFnBinding = ({ context, references }: Inspection, node: ESTree.
 };
 
 /**
- * Whether a pipe ends in running the effect (`Effect.runPromise`), which makes the function a boundary that returns the
- * run's result, not an effect.
+ * Whether a pipe ends in running the effect (`Effect.runPromise`), which
+ * makes the function a boundary that returns the run's result, not an effect.
  */
 const endsInRun = (references: References, steps: readonly ESTree.Node[]): boolean => {
   return Option.exists(Array.last(steps), (last) => {
@@ -137,11 +137,11 @@ const reportWrapper = (inspection: Inspection, node: InspectedFunction) => {
 };
 
 /**
- * Rejects a function whose only statement returns `<constant>(…).pipe(…)` of a constant of its module that holds an
- * `Effect.fn` function that nothing else calls: the wrapper hides the operation's span under another name and puts the
- * piped combinator outside it. `Effect.fn` takes the combinator as an extra argument after its generator
- * (`Effect.fn('name')(function* …, Effect.timeout(limit))`), which receives the effect first and then the function's
- * arguments.
+ * Rejects a function whose only statement returns `<constant>(…).pipe(…)` of a constant of its module
+ * that holds an `Effect.fn` function that nothing else calls: the wrapper hides the operation's span
+ * under another name and puts the piped combinator outside it. `Effect.fn` takes the combinator as an
+ * extra argument after its generator (`Effect.fn('name')(function* …, Effect.timeout(limit))`), which
+ * receives the effect first and then the function's arguments.
  */
 export const noEffectFnPipeWrapper = defineRule({
   create: (context) => {

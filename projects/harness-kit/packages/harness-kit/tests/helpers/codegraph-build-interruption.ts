@@ -8,8 +8,8 @@ import { TestClock } from 'effect/testing';
 export const PAUSE = Duration.seconds(1);
 
 /**
- * The file system in context, with `open`, the claim of a build log, pausing for {@link PAUSE} on the test clock after
- * it did its work.
+ * The file system in context, with `open`, the claim of a build log,
+ * pausing for {@link PAUSE} on the test clock after it did its work.
  */
 export const pausingOpen = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -23,8 +23,8 @@ export const pausingOpen = Effect.gen(function* () {
 });
 
 /**
- * The file system in context, with `readDirectory`, the listing of the build logs, pausing for {@link PAUSE} on the
- * test clock after it did its work.
+ * The file system in context, with `readDirectory`, the listing of the build
+ * logs, pausing for {@link PAUSE} on the test clock after it did its work.
  */
 export const pausingListing = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -38,8 +38,8 @@ export const pausingListing = Effect.gen(function* () {
 });
 
 /**
- * Runs the effect until it pauses for {@link PAUSE} on the test clock, interrupts it during that pause, lets the pause
- * end, and waits for the interruption to finish.
+ * Runs the effect until it pauses for {@link PAUSE} on the test clock, interrupts it
+ * during that pause, lets the pause end, and waits for the interruption to finish.
  */
 export const interruptedWhilePaused = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
   const running = yield* forkUntilSleeping(effect, PAUSE);

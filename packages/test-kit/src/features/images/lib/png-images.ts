@@ -96,8 +96,8 @@ const noisyScanlines = (width: number, height: number) => {
 };
 
 /**
- * Real PNG bytes with controlled dimensions, color or RGB noise, compressed size and, optionally, an embedded ICC
- * profile.
+ * Real PNG bytes with controlled dimensions, color or RGB noise,
+ * compressed size and, optionally, an embedded ICC profile.
  */
 export const png = ({ alpha, color = 96, compression = 6, height = 384, icc, noise = false, width = 512 }: PngOptions = {}): Uint8Array<ArrayBuffer> => {
   const rows = noise

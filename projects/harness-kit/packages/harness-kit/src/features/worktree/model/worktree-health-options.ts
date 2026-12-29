@@ -49,9 +49,9 @@ const LowDiskSchema = Schema.NonEmptyString.annotate({
 );
 
 /**
- * The options of the worktree-health Policy, as a configuration writes them. Each option's meaning and default are on
- * the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and
- * the docs site's option tables render.
+ * The options of the worktree-health Policy, as a configuration writes them. Each option's
+ * meaning and default are on the option itself, its `description` annotation and decoding
+ * default, which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const WorktreeHealthOptionsSchema = Schema.Struct({
   deadlineMillis: MillisSchema.annotate({

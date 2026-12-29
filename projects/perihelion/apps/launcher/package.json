@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "The Launcher, a desktop app that downloads the Perihelion Stage when it is first opened, keeps it current, starts and stops it, and plays its Show.",
+  "bin": {
+    "launcher": "src/app/cli.ts"
+  },
   "type": "module",
   "main": "./dist/server/index.js",
   "imports": {

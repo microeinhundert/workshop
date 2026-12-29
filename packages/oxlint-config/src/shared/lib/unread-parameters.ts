@@ -4,8 +4,8 @@ import type { SourceCode } from 'vite-plus/lint/plugins';
 import type { FunctionLike } from './node-types.ts';
 
 /**
- * Whether a function never reads what it is given: it takes no parameter, or reads none of those it takes
- * (`(_error) => …`), a destructured one included.
+ * Whether a function never reads what it is given: it takes no parameter, or
+ * reads none of those it takes (`(_error) => …`), a destructured one included.
  */
 export const readsNoParameter = (sourceCode: SourceCode, fn: FunctionLike): boolean => {
   return pipe(

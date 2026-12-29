@@ -92,9 +92,9 @@ const promotionInto = (observed: ObservedNpmTarget, lanes: readonly NpmLane[], s
 };
 
 /**
- * Adds a lane's promotion ({@link promotionInto}) to the promotions so far: without approval it is deployed in the
- * run, and settles there for the lanes after it; with approval it awaits a manual run's sign-off, listed on every run
- * until it is given.
+ * Adds a lane's promotion ({@link promotionInto}) to the promotions so far: without
+ * approval it is deployed in the run, and settles there for the lanes after it; with
+ * approval it awaits a manual run's sign-off, listed on every run until it is given.
  */
 const promoteInto = (observed: ObservedNpmTarget, lanes: readonly NpmLane[]) => {
   return (sofar: PromotionsSoFar, lane: NpmLane): PromotionsSoFar => {
@@ -134,8 +134,8 @@ const chainedLanes = (config: ReleaseConfig, lanes: readonly NpmLane[]) => {
 };
 
 /**
- * The promotions of an observed npm target along its `after` chains ({@link promoteInto}), lane by lane from the head
- * of each chain, given the versions the run settles before.
+ * The promotions of an observed npm target along its `after` chains ({@link promoteInto}),
+ * lane by lane from the head of each chain, given the versions the run settles before.
  */
 export const promotions = (config: ReleaseConfig, observed: ObservedNpmTarget, settled: readonly LaneSettled[]): Promotions => {
   return Option.match(npmTargetOf(config, observed.workspace), {

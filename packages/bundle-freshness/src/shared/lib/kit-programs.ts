@@ -11,8 +11,8 @@ import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 import { withBuildFailureReport } from '#src/shared/model/pack-failures.ts';
 
 /**
- * The services a kit's build, `pretest` step and test setup run with: the Node platform and the digest the hashes of
- * the sources are taken with.
+ * The services a kit's build, `pretest` step and test setup run with: the
+ * Node platform and the digest the hashes of the sources are taken with.
  */
 export const KIT_SERVICES = Layer.merge(NodeServices.layer, Digest.layerWebCrypto);
 
@@ -27,9 +27,9 @@ type KitServices = Layer.Success<typeof KIT_SERVICES>;
 export type FurtherCheck<Failure> = (root: string) => Effect.Effect<Option.Option<string>, Failure, KitServices>;
 
 /**
- * Runs a kit's tooling program (its build or its `pretest` step) as a process's main program: a failure of a build
- * step is reported once with its fix (`withBuildFailureReport`), a layer that cannot be built is reported too, and
- * Effect's own report stays off.
+ * Runs a kit's tooling program (its build or its `pretest` step) as a process's main program:
+ * a failure of a build step is reported once with its fix (`withBuildFailureReport`), a layer
+ * that cannot be built is reported too, and Effect's own report stays off.
  */
 export const runKitProgram = <Failure>(program: Effect.Effect<unknown, Failure, KitServices>) => {
   program.pipe(
@@ -65,8 +65,8 @@ export const runPackBuild = (toolingFolder: string, config: BundleConfig) => {
 };
 
 /**
- * What a kit's `pretest` step is told: the kit's name, the command that builds it and the check of its own on what the
- * build wrote.
+ * What a kit's `pretest` step is told: the kit's name, the command
+ * that builds it and the check of its own on what the build wrote.
  */
 export interface KitPretest<Failure = never> {
   readonly build: BuildCommand;
@@ -75,9 +75,9 @@ export interface KitPretest<Failure = never> {
 }
 
 /**
- * A kit's `pretest` step (`tooling/pack/build-if-stale.ts`) as a program: `buildIfStale` in the kit's package folder. A
- * kit's module is `runKitProgram(pretestProgram(import.meta.dirname, BUNDLE, { ... }))`, with its own wrapper around
- * the program where it needs one.
+ * A kit's `pretest` step (`tooling/pack/build-if-stale.ts`) as a program: `buildIfStale` in the kit's
+ * package folder. A kit's module is `runKitProgram(pretestProgram(import.meta.dirname, BUNDLE, { ... }))`,
+ * with its own wrapper around the program where it needs one.
  */
 export const pretestProgram = <Failure = never>(toolingFolder: string, config: BundleConfig, step: KitPretest<Failure>) => {
   return Effect.flatMap(packageRootOf(toolingFolder), (packageRoot) => {

@@ -5,8 +5,8 @@ import type { FunctionLike } from '../node-types.ts';
 import { effectModuleImport } from './effect-module-imports.ts';
 
 /**
- * What the rule reports about a function: the helper that replaces it and the value the function returns, none for an
- * empty body.
+ * What the rule reports about a function: the helper that replaces
+ * it and the value the function returns, none for an empty body.
  */
 export interface Reported {
   readonly helper: string;
@@ -14,9 +14,9 @@ export interface Reported {
 }
 
 /**
- * The helpers reported but never fixed: `Function.constant([])` and `Function.constant({})` hand every caller one
- * shared array or object where the function made a fresh one per call, which a caller may mutate, so only a person can
- * tell whether the change is safe.
+ * The helpers reported but never fixed: `Function.constant([])` and `Function.constant({})`
+ * hand every caller one shared array or object where the function made a fresh one per
+ * call, which a caller may mutate, so only a person can tell whether the change is safe.
  */
 const SHARED_VALUE_HELPERS: readonly string[] = ['Function.constant([])', 'Function.constant({})'];
 
@@ -39,8 +39,7 @@ const replacementText = (context: Context, { helper, returned }: Reported, name:
 /**
  * The fix that writes the helper in place of the function and adds the import of `Function` it needs; none for a shared
  * array or object (`SHARED_VALUE_HELPERS`), for a function holding a comment, which the fix would drop, and where the
- * name `Function` is bound to something else where the function is or imported as a type only
- * (`effectModuleImport`).
+ * name `Function` is bound to something else where the function is or imported as a type only (`effectModuleImport`).
  */
 export const functionConstantFix = (context: Context, node: FunctionLike, reported: Reported) => {
   return (fixer: Fixer) => {

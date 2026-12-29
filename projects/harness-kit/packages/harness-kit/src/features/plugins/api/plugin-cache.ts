@@ -9,8 +9,8 @@ import { pluginVersion } from '#src/features/plugins/model/plugin-version.ts';
 const ORPHAN_MARKER = '.orphaned_at';
 
 /**
- * The plain versions among the folders of a plugin in the cache, without the folders that hold an orphan marker; none
- * when the cache folder cannot be read.
+ * The plain versions among the folders of a plugin in the cache, without the
+ * folders that hold an orphan marker; none when the cache folder cannot be read.
  */
 export const cachedVersions = Effect.fn('cachedVersions')(function* (cacheFolder: string) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -31,8 +31,8 @@ const signatureOf = (source: SourceText, { head, scope }: Reading, name: string)
 };
 
 /**
- * Whether a function's body is the definition of what a header declares: one of a `.cpp` in a named namespace, or in
- * none, that is not kept to the file.
+ * Whether a function's body is the definition of what a header declares: one
+ * of a `.cpp` in a named namespace, or in none, that is not kept to the file.
  */
 const definesHeader = (source: SourceText, { first, head, scope }: Reading) => {
   if (!source.isImplementation || scope.isOwn || !opensBlock(source, head)) {
@@ -43,8 +43,8 @@ const definesHeader = (source: SourceText, { first, head, scope }: Reading) => {
 };
 
 /**
- * The function a reading declares as a declaration found, none where it defines one declared elsewhere: a name
- * qualified by its type or namespace, or a header's.
+ * The function a reading declares as a declaration found, none where it defines one
+ * declared elsewhere: a name qualified by its type or namespace, or a header's.
  */
 const functionFound = (source: SourceText, reading: Reading, { isDefinition, name }: DeclaredName): readonly Found[] => {
   if (isDefinition || definesHeader(source, reading)) {
@@ -55,8 +55,8 @@ const functionFound = (source: SourceText, reading: Reading, { isDefinition, nam
 };
 
 /**
- * A function with the types and named functions of its body, or a variable with constructor arguments, which reads the
- * same.
+ * A function with the types and named functions of its body, or
+ * a variable with constructor arguments, which reads the same.
  */
 export const functionStatement = (walk: Walk, reading: Reading, declared: DeclaredName): Statement => {
   const { source } = walk;

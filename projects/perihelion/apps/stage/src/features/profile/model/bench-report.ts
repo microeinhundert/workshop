@@ -58,9 +58,9 @@ const missingRounds = (report: GpuReport, { rounds, variants }: BenchRequest) =>
 };
 
 /**
- * The report of a bench from what its profile holds, each variant named by its settings. Fails with `BenchIncomplete`,
- * naming each variant with fewer rounds than it was to run, since its median would then stand for another stretch of
- * the run than the others'.
+ * The report of a bench from what its profile holds, each variant named by its settings.
+ * Fails with `BenchIncomplete`, naming each variant with fewer rounds than it was to run,
+ * since its median would then stand for another stretch of the run than the others'.
  */
 export const requireBenchReport = (profile: string, report: GpuReport, request: BenchRequest): Result.Result<BenchReport, BenchIncomplete> => {
   const missing = missingRounds(report, request);

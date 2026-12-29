@@ -12,9 +12,9 @@ import { spokenList } from '#src/shared/model/spoken-list.ts';
 const MOST_SHOWN = 10;
 
 /**
- * The Generator's own error where it ends because a material does not compile (`MaterialAssetWriter.cpp`), as the step
- * runs or as what it made is saved, which tells such a run from one that failed for another reason after the engine had
- * warned of a material.
+ * The Generator's own error where it ends because a material does not compile
+ * (`MaterialAssetWriter.cpp`), as the step runs or as what it made is saved, which tells such
+ * a run from one that failed for another reason after the engine had warned of a material.
  */
 const GENERATOR_FAILURE = /LogPerihelionGenerate: Error: The step \w+ (?:failed|could not save): The material [^\n]+ does not compile for /u;
 
@@ -33,14 +33,14 @@ const isGeneratorFailure = (text: string) => {
 const MATERIAL_ERRORS = /(?:Failed to compile Material|The material) [^\n]*?\.(?<material>\w+)\)? (?:for platform \w+, Default Material will be used in game\.|does not compile for \w+: ?)(?<errors>[\s\S]*?)(?=\n\[\d{4}\.\d{2}\.\d{2}-|$)/gu;
 
 /**
- * Where the next error of a material starts: the line that names the shader it stands in, or what the engine says of a
- * job that ended without an error.
+ * Where the next error of a material starts: the line that names the shader
+ * it stands in, or what the engine says of a job that ended without an error.
  */
 const NEXT_ERROR = /\n(?=[^\n]+: Shader [^\n]+, Permutation \d+, VF |Internal Error!)/u;
 
 /**
- * The shader, the permutation and the vertex factory an error names, in which alone the same error differs from one
- * shader, or one material, to the next.
+ * The shader, the permutation and the vertex factory an error names, in which
+ * alone the same error differs from one shader, or one material, to the next.
  */
 const SHADER_OF_ERROR = /: Shader [^\n]+, Permutation \d+, VF [^\n]+:(?=\n)/u;
 
@@ -58,8 +58,8 @@ interface MaterialError {
 const isUntold = String.startsWith('Internal Error!');
 
 /**
- * The errors of one material: without the jobs that ended without a word, which say nothing beside an error of the
- * compiler's, unless there is nothing else.
+ * The errors of one material: without the jobs that ended without a word, which
+ * say nothing beside an error of the compiler's, unless there is nothing else.
  */
 const errorsOf = (text: string) => {
   const errors = pipe(withoutDumpLines(text), String.split(NEXT_ERROR), Array.map(String.trim));
@@ -152,8 +152,8 @@ const isInMany = (alike: readonly [MaterialError, ...MaterialError[]]) => {
 };
 
 /**
- * What ends a message that leaves out errors, or materials of one: how many errors it leaves out, and where the log is;
- * nothing where it holds them all.
+ * What ends a message that leaves out errors, or materials of one: how many
+ * errors it leaves out, and where the log is; nothing where it holds them all.
  */
 const restInWords = (errors: readonly (readonly [MaterialError, ...MaterialError[]])[], log: string) => {
   if (errors.length > MOST_SHOWN) {
@@ -168,9 +168,9 @@ const restInWords = (errors: readonly (readonly [MaterialError, ...MaterialError
 };
 
 /**
- * The failure that tells some errors: names the material, or each of several, with every error once, however many
- * shaders, permutations and materials it is in, and says how many more there are, and where the log is, where they are
- * too many to show.
+ * The failure that tells some errors: names the material, or each of several, with
+ * every error once, however many shaders, permutations and materials it is in, and
+ * says how many more there are, and where the log is, where they are too many to show.
  */
 const brokenBy = (found: readonly [MaterialError, ...MaterialError[]], log: string) => {
   const materials = materialsOf(found);

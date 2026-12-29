@@ -8,8 +8,8 @@
 #include "PerihelionScreenLayer.generated.h"
 
 /**
- * One layer of the screens' content: a generator under a name. A parameter left out takes the generator's own default
- * (`ScreenDefaults::LayerOf`).
+ * One layer of the screens' content: a generator under a name. A parameter
+ * left out takes the generator's own default (`ScreenDefaults::LayerOf`).
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionScreenLayer : public FPerihelionScreenLayerParameters

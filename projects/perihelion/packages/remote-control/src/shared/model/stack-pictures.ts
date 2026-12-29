@@ -11,8 +11,8 @@ import type { ScreenMask, ScreenMaskChange } from '#src/shared/model/screen-mask
 const COLOUR_PARTS = 3;
 
 /**
- * How many places the colour of a posterised layer is asked for at: its own and two beside it, which say how wide the
- * edge between two steps is.
+ * How many places the colour of a posterised layer is asked for at: its
+ * own and two beside it, which say how wide the edge between two steps is.
  */
 const STEP_PLACES = 3;
 
@@ -57,8 +57,8 @@ const echoesOf = (effects: readonly ScreenEffect[]) => {
 };
 
 /**
- * How many pictures a layer with some effects draws. Several that part its colours, or several that posterise it, count
- * once.
+ * How many pictures a layer with some effects draws. Several that
+ * part its colours, or several that posterise it, count once.
  */
 const picturesWith = (effects: readonly ScreenEffect[]) => {
   const parts = Array.some(effects, isParting) ? COLOUR_PARTS : 1;
@@ -79,8 +79,8 @@ const shownEffects = (own: readonly ScreenEffect[] = [], changed: readonly Scree
 };
 
 /**
- * How many pictures the mask of a layer draws, an override's laid over it: none where neither names a drawing. A glitch
- * parts nothing of a mask, which has no colours.
+ * How many pictures the mask of a layer draws, an override's laid over it: none where
+ * neither names a drawing. A glitch parts nothing of a mask, which has no colours.
  */
 const maskPictures = (own?: ScreenMask, changed?: ScreenMaskChange) => {
   if (Predicate.isUndefined(changed?.drawing ?? own?.drawing)) {

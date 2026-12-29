@@ -51,8 +51,8 @@ namespace Perihelion::ConfettiCannonMesh
 		const FVector Tank(0.0, -0.215, -0.13);
 
 		/**
-		 * One barrel along +z from its breech at the origin: its tube, open at the muzzle, the bands that hold it and
-		 * the flange its hose is bolted to.
+		 * One barrel along +z from its breech at the origin: its tube, open at the
+		 * muzzle, the bands that hold it and the flange its hose is bolted to.
 		 */
 		FPlanModel Barrel()
 		{
@@ -109,8 +109,8 @@ namespace Perihelion::ConfettiCannonMesh
 		}
 
 		/**
-		 * The open frame under the tubes: two side plates cut out in the middle, the bars between them, and a hand
-		 * wheel on each pivot.
+		 * The open frame under the tubes: two side plates cut out in the
+		 * middle, the bars between them, and a hand wheel on each pivot.
 		 */
 		void AddFrame(FPlanModel& Model)
 		{
@@ -164,8 +164,8 @@ namespace Perihelion::ConfettiCannonMesh
 		}
 
 		/**
-		 * The hoses to the breeches, the lead for power and data up to the truss and along it, and the safety wire
-		 * round a chord.
+		 * The hoses to the breeches, the lead for power and data up to
+		 * the truss and along it, and the safety wire round a chord.
 		 */
 		void AddLines(FPlanModel& Model)
 		{

@@ -16,9 +16,9 @@ export interface GateStore {
 }
 
 /**
- * The files of one run: its runner's process id (`.pid`, written first), its command's process group id (`.group`,
- * written by the command's shell before the command runs), its command's output (`.log`) and its finish record
- * (`.exit`, written last).
+ * The files of one run: its runner's process id (`.pid`, written first), its command's
+ * process group id (`.group`, written by the command's shell before the command runs),
+ * its command's output (`.log`) and its finish record (`.exit`, written last).
  */
 export interface RunFiles {
   readonly exit: string;
@@ -63,8 +63,8 @@ const baseFolders = Effect.gen(function* () {
 });
 
 /**
- * The gate store, its folders created owner-only and checked, each before the next: a folder that is a symbolic link
- * or owned by another user fails with `StateEntryRefused`.
+ * The gate store, its folders created owner-only and checked, each before the next: a
+ * folder that is a symbolic link or owned by another user fails with `StateEntryRefused`.
  */
 export const openStore = Effect.fn('openStore')(function* () {
   const path = yield* Path.Path;
@@ -166,8 +166,8 @@ export const readHolder = Effect.fn('readHolder')(function* (lock: string) {
 });
 
 /**
- * Removes a lock, a mutex (a folder) or a file, never following a symbolic link; one that is gone already is no
- * failure.
+ * Removes a lock, a mutex (a folder) or a file, never following
+ * a symbolic link; one that is gone already is no failure.
  */
 export const removeEntry = Effect.fn('removeEntry')(function* (entry: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -198,8 +198,8 @@ export const takeMutex = Effect.fn('takeMutex')(function* (mutex: string) {
 });
 
 /**
- * How long ago an entry of the store (a clearing mutex, a lock) was made, by its modification time; none when it is
- * gone or cannot be read.
+ * How long ago an entry of the store (a clearing mutex, a lock) was made,
+ * by its modification time; none when it is gone or cannot be read.
  */
 export const entryAge = Effect.fn('entryAge')(function* (mutex: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -229,9 +229,9 @@ const DEFAULT_POLL = Duration.seconds(5);
 const POLL_VARIABLE = 'HARNESS_KIT_GATE_POLL_MILLIS';
 
 /**
- * How long a waiting run and `gate await` sleep between looks: `HARNESS_KIT_GATE_POLL_MILLIS`, a whole number of
- * milliseconds above 0, else 5 seconds. Any other value fails with `GateFailed` naming it, so a typo neither slows
- * every wait to the default nor makes a wait spin.
+ * How long a waiting run and `gate await` sleep between looks: `HARNESS_KIT_GATE_POLL_MILLIS`, a
+ * whole number of milliseconds above 0, else 5 seconds. Any other value fails with `GateFailed`
+ * naming it, so a typo neither slows every wait to the default nor makes a wait spin.
  */
 export const pollInterval = Config.schema(Schema.Int.check(Schema.isGreaterThan(0)), POLL_VARIABLE).pipe(
   Config.map(Duration.millis),

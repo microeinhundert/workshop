@@ -10,8 +10,8 @@ import { ParseResult } from '#src/features/syntax/model/parse-result.ts';
 const ParseResultJson = Schema.fromJsonString(ParseResult);
 
 /**
- * A parse result encoded to JSON text and decoded back; the effect needs no services, which the recursive codec would
- * otherwise leak into its requirements.
+ * A parse result encoded to JSON text and decoded back; the effect needs no
+ * services, which the recursive codec would otherwise leak into its requirements.
  */
 const roundTrip = Effect.fn('roundTrip')(function* (result: ParseResult) {
   const json = yield* Schema.encodeEffect(ParseResultJson)(result);

@@ -195,8 +195,8 @@ const SECRETS_REFUSED: WorldSettings = {
 };
 
 /**
- * The read that tells whether the run's token may list the live repository's secrets: the listing itself, none where
- * the run names no repository.
+ * The read that tells whether the run's token may list the live repository's
+ * secrets: the listing itself, none where the run names no repository.
  */
 const secretsProbe = Effect.map(repositoryProbe, (request) => {
   return Option.map(request, HttpClientRequest.appendUrl('/actions/secrets'));

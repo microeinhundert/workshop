@@ -13,8 +13,8 @@ export const RuleArea = Schema.Literals(['effect', 'effect-ban', 'effect-prefer'
 export const RuleLevel = Schema.Literals(['error', 'off']);
 
 /**
- * A new rule as the registry names it: its name, the level its entry enables it at and, for a rule that is not an
- * error, why.
+ * A new rule as the registry names it: its name, the level its
+ * entry enables it at and, for a rule that is not an error, why.
  */
 export interface NewRule {
   readonly level: typeof RuleLevel.Type;
@@ -23,9 +23,9 @@ export interface NewRule {
 }
 
 /**
- * The registries an area's rules are filed in, in the order a new rule takes the first with room for it. An area that
- * outgrew the line limit of one module is split by concern, one part for each; every other area is the one registry
- * named after it.
+ * The registries an area's rules are filed in, in the order a new rule takes the
+ * first with room for it. An area that outgrew the line limit of one module is split
+ * by concern, one part for each; every other area is the one registry named after it.
  */
 const AREA_PARTS: { readonly [Area in typeof RuleArea.Type]: readonly string[] } = {
   effect: ['effect'],
@@ -70,8 +70,8 @@ const countedLines = (source: string): number => {
 };
 
 /**
- * A line that imports a rule module of `src/app/lint/` from a registry (`import { noThrow } from '../no-throw.ts';`),
- * with the module's path.
+ * A line that imports a rule module of `src/app/lint/` from a registry
+ * (`import { noThrow } from '../no-throw.ts';`), with the module's path.
  */
 const RULE_IMPORT = /^import \{ \w+ \} from '(?<key>\.\.\/[^/']+\.ts)';$/u;
 
@@ -125,8 +125,8 @@ const entryLines = ({ level, name, note }: NewRule): readonly string[] => {
 };
 
 /**
- * Where the lines a pattern reads, ordered by their key, take a new key: the index of the first such line whose key
- * sorts after it.
+ * Where the lines a pattern reads, ordered by their key, take a new
+ * key: the index of the first such line whose key sorts after it.
  */
 const firstAfter = (lines: readonly string[], pattern: RegExp, key: string): Option.Option<number> => {
   return Array.findFirstIndex(lines, (line) => {
@@ -144,8 +144,8 @@ const firstAfter = (lines: readonly string[], pattern: RegExp, key: string): Opt
 };
 
 /**
- * Where a rule's entry goes in the lines of a registry: before the first entry named after it, else before the line
- * that closes the table.
+ * Where a rule's entry goes in the lines of a registry: before the first
+ * entry named after it, else before the line that closes the table.
  */
 const entryIndex = (lines: readonly string[], name: string): number => {
   return pipe(
@@ -160,8 +160,8 @@ const entryIndex = (lines: readonly string[], name: string): number => {
 };
 
 /**
- * Where a rule's import goes in the lines of a registry: before the first rule module imported after it, else after the
- * last rule module imported, else after the first line.
+ * Where a rule's import goes in the lines of a registry: before the first rule module
+ * imported after it, else after the last rule module imported, else after the first line.
  */
 const importIndex = (lines: readonly string[], name: string): number => {
   return pipe(

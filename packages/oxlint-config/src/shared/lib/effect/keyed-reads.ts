@@ -16,8 +16,8 @@ import { pipeCall } from './pipe-calls.ts';
 const KEYED_READERS = ['Object.hasOwn', 'Predicate.hasProperty', 'Record.get', 'Record.has', 'Struct.get'];
 
 /**
- * The functions that list the keys, values or entries of an object, which a table is read through when it is iterated
- * and not read by key.
+ * The functions that list the keys, values or entries of an object,
+ * which a table is read through when it is iterated and not read by key.
  */
 const ITERATORS = ['Object.entries', 'Object.keys', 'Object.values', 'Record.keys', 'Record.toEntries', 'Record.values', 'Struct.keys'];
 
@@ -29,8 +29,8 @@ const isKeyedReaderCall = (references: References, node: ESTree.Node): boolean =
 };
 
 /**
- * Whether a member access is written to: assigned, updated or deleted (`seen[key] = true`, `counts[key]++`,
- * `delete seen[key]`).
+ * Whether a member access is written to: assigned, updated or
+ * deleted (`seen[key] = true`, `counts[key]++`, `delete seen[key]`).
  */
 const isWriteTarget = (member: ESTree.MemberExpression): boolean => {
   return Match.value(member.parent).pipe(
@@ -90,8 +90,8 @@ const isInTest = (use: ESTree.Node): boolean => {
 };
 
 /**
- * The pattern a value is destructured by: the `{ [key]: value }` of `const { [key]: value } = TABLE` or of an
- * assignment.
+ * The pattern a value is destructured by: the `{ [key]: value }`
+ * of `const { [key]: value } = TABLE` or of an assignment.
  */
 const destructuringPattern = (use: ESTree.Node): Option.Option<ESTree.Node> => {
   return Match.value(use.parent).pipe(
@@ -131,8 +131,8 @@ const isComputedDestructuring = (use: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a callee is a keyed reader (`Record.get(table, key)`) or a call of one that returns the function to apply to
- * the value (`Record.get(key)(table)`).
+ * Whether a callee is a keyed reader (`Record.get(table, key)`) or a call of one
+ * that returns the function to apply to the value (`Record.get(key)(table)`).
  */
 const isReaderCallee = (references: References, callee: ESTree.Node): boolean => {
   return isReferenceTo(references, callee, KEYED_READERS) || isKeyedReaderCall(references, callee);
@@ -146,8 +146,8 @@ const isReaderCallArgument = (references: References, call: ESTree.CallExpressio
 };
 
 /**
- * Whether a use of a value is the value a `pipe` passes to one of its steps that is a keyed reader call:
- * `pipe(TABLE, Record.get(key))`.
+ * Whether a use of a value is the value a `pipe` passes to one of its
+ * steps that is a keyed reader call: `pipe(TABLE, Record.get(key))`.
  */
 const isPipedToReader = (references: References, call: ESTree.CallExpression, use: ESTree.Node): boolean => {
   return pipeCall(references, call).pipe(
@@ -201,9 +201,9 @@ const isListed = (references: References, use: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a use of a value reads it by a key that is not a literal: a computed member (`TABLE[key]`), a keyed reader
- * (`Record.get(TABLE, key)`, `pipe(TABLE, Record.get(key))`), an `in` test (`key in TABLE`) or a computed destructuring
- * (`const { [key]: value } = TABLE`).
+ * Whether a use of a value reads it by a key that is not a literal: a computed member
+ * (`TABLE[key]`), a keyed reader (`Record.get(TABLE, key)`, `pipe(TABLE, Record.get(key))`), an
+ * `in` test (`key in TABLE`) or a computed destructuring (`const { [key]: value } = TABLE`).
  */
 export const isKeyedUse = (sourceCode: SourceCode, use: ESTree.Node): boolean => {
   const references = packageAndGlobalReferences(sourceCode, 'effect');

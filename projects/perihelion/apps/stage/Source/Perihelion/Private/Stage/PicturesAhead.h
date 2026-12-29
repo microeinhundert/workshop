@@ -7,10 +7,10 @@
 namespace Perihelion
 {
 	/**
-	 * The light of the held pictures over the show's steps to come, as they run on if no command changes them, over the
-	 * show's own pictures as they stand when it is made. It draws a step once, however many looks ahead ask for it, so
-	 * a look that another overtakes leaves what it drew to that one. It has copies of all it reads, so any thread may
-	 * ask, one at a time.
+	 * The light of the held pictures over the show's steps to come, as they run on if no command
+	 * changes them, over the show's own pictures as they stand when it is made. It draws a step
+	 * once, however many looks ahead ask for it, so a look that another overtakes leaves what it
+	 * drew to that one. It has copies of all it reads, so any thread may ask, one at a time.
 	 */
 	class FPicturesAhead : public FNoncopyable
 	{
@@ -21,14 +21,14 @@ namespace Perihelion
 		FPicturesAhead(FProgrammer InProgrammer, const FShowState& InState, int32 InFirst, double InRate);
 
 		/**
-		 * Whether it serves a look ahead from a step: one that lies no further on than one look reaches, since the
-		 * show's own pictures move on.
+		 * Whether it serves a look ahead from a step: one that lies no further
+		 * on than one look reaches, since the show's own pictures move on.
 		 */
 		bool Serves(int32 Step) const;
 
 		/**
-		 * The light of the LED panels at a step, for a look that ends with another, or none once the look has been
-		 * overtaken.
+		 * The light of the LED panels at a step, for a look that ends
+		 * with another, or none once the look has been overtaken.
 		 */
 		TOptional<FPanelsLight> At(int32 Step, int32 Last, const std::atomic<bool>& bIsOvertaken);
 

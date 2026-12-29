@@ -1,8 +1,8 @@
 import { Effect, FileSystem, Path, Predicate, Record, Schema } from 'effect';
 
 /**
- * The files of a fixture directory, by path relative to its root: a string is written as it is, any other JSON value as
- * a manifest.
+ * The files of a fixture directory, by path relative to its root: a
+ * string is written as it is, any other JSON value as a manifest.
  */
 export type FileTree = { readonly [File in string]: Schema.Json };
 

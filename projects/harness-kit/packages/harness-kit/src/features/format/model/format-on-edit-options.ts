@@ -31,14 +31,14 @@ const FormatterCommandSchema = Schema.NonEmptyArray(
  * A formatter a configuration writes out:
  *
  * - `glob`: the edited files it takes, one glob or several, relative to the folder the Policy works in.
- * - `whenFile`: a file of that folder without which it is skipped (`.standard.yml`), or several, of which the folder
- *   must hold one.
+ * - `whenFile`: a file of that folder without which it is skipped
+ *   (`.standard.yml`), or several, of which the folder must hold one.
  * - `run`: the command, a program and its arguments, with `{file}` for the edited file's absolute path. A program
  *   with a `/` is a path relative to the folder (`node_modules/.bin/prettier`), any other is found on `PATH`.
- * - `wrapIf`: a prefix put before the command where a file is in the folder (`{ "file": "Gemfile.lock", "prefix":
- *   ["bundle", "exec"] }`).
- * - `missingHint`: what the note says to do when the program is not installed; `{install}` stands for the project's
- *   install command.
+ * - `wrapIf`: a prefix put before the command where a file is in the
+ *   folder (`{ "file": "Gemfile.lock", "prefix": ["bundle", "exec"] }`).
+ * - `missingHint`: what the note says to do when the program is not
+ *   installed; `{install}` stands for the project's install command.
  */
 const CustomFormatterSchema = Schema.Struct({
   ...writtenToolFields('formatter'),
@@ -71,9 +71,9 @@ const PresetFormatterSchema = Schema.Struct({
 const DEFAULT_DEADLINE = Duration.seconds(10);
 
 /**
- * The options of `format-on-edit`, as a configuration writes them. Each option's meaning and default are on the option
- * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
- * site's option tables render.
+ * The options of `format-on-edit`, as a configuration writes them. Each option's meaning
+ * and default are on the option itself, its `description` annotation and decoding default,
+ * which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const FormatOnEditOptionsSchema = Schema.Struct({
   deadlineMillis: Schema.Int.check(Schema.isGreaterThan(0))
@@ -100,8 +100,8 @@ export const FormatOnEditOptionsSchema = Schema.Struct({
 export type FormatOnEditOptions = typeof FormatOnEditOptionsSchema.Type;
 
 /**
- * How many formatter deadlines the Policy's timeout holds with `shellWrites`, where a call's files are formatted
- * {@link SHELL_WRITES_CONCURRENCY} at a time.
+ * How many formatter deadlines the Policy's timeout holds with `shellWrites`,
+ * where a call's files are formatted {@link SHELL_WRITES_CONCURRENCY} at a time.
  */
 const SHELL_WRITES_DEADLINES = 3;
 
@@ -122,9 +122,9 @@ const deadlinesHeld = (options: FormatOnEditOptions) => {
 };
 
 /**
- * The Policy's timeout for the given options: the deadline (three with `shellWrites`) and the cleanup after it (an
- * interrupted formatter's grace, its kill and the note), so the Policy, not the dispatcher, says why the formatter did
- * not finish.
+ * The Policy's timeout for the given options: the deadline (three with `shellWrites`)
+ * and the cleanup after it (an interrupted formatter's grace, its kill and the note),
+ * so the Policy, not the dispatcher, says why the formatter did not finish.
  */
 export const formatTimeout = (options: FormatOnEditOptions): Duration.Duration => {
   return Duration.sum(Duration.times(Duration.millis(options.deadlineMillis), deadlinesHeld(options)), COMMAND_CLEANUP_ALLOWANCE);

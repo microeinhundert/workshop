@@ -49,8 +49,8 @@ public:
 	void LightMotes(Perihelion::Motes::FMoteLights& Crossing) const;
 
 	/**
-	 * The stretches of light the last frame showed, by their places in the reach texture; none while the lasers are
-	 * hidden.
+	 * The stretches of light the last frame showed, by their places
+	 * in the reach texture; none while the lasers are hidden.
 	 */
 	TConstArrayView<Perihelion::LaserBeams::FBeamLine> LitLines() const;
 
@@ -73,7 +73,8 @@ private:
 	TObjectPtr<UInstancedStaticMeshComponent> Beams;
 
 	/**
-	 * The instances' transforms and custom data as last set, kept so a frame allocates nothing and sets only what changed.
+	 * The instances' transforms and custom data as last set, kept
+	 * so a frame allocates nothing and sets only what changed.
 	 */
 	TArray<FTransform> InstanceTransforms;
 	TArray<float> InstanceData;

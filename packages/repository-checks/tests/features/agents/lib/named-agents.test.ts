@@ -85,7 +85,7 @@ describe('Named agents', () => {
       line: 'The data comes to the page by the `loader`, and the `loader` answers with a 404.',
     },
     {
-      line: 'Load the `effect-ui` skill, or go by the `tdd` skill.',
+      line: 'Load the `codebase-design` skill, or go by the `tdd` skill.',
     },
     {
       line: 'A file whose `builder` names a runner is built there.',

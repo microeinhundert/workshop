@@ -4,8 +4,8 @@ import { Effect, FileSystem, Function, Option, Path, String } from 'effect';
 import type { HandOverPlaces } from '#src/features/app-update/api/hand-over-record.ts';
 
 /**
- * The path of an app or a folder without any link on the way, as the Mac lists the processes that run from it, or the
- * path itself where nothing is there any more.
+ * The path of an app or a folder without any link on the way, as the Mac lists the
+ * processes that run from it, or the path itself where nothing is there any more.
  */
 export const plainPath = Effect.fnUntraced(function* (place: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -44,8 +44,8 @@ export const appsAt = Effect.fnUntraced(function* ({ aside, bundle, staged }: Ha
 });
 
 /**
- * Moves the old app from where it waits into the place, where nothing is. The folder of the place is not made where it
- * is gone, as that of a volume is that is not there.
+ * Moves the old app from where it waits into the place, where nothing is. The folder
+ * of the place is not made where it is gone, as that of a volume is that is not there.
  */
 export const putBack = Effect.fn('putBack')(function* ({ aside, bundle }: HandOverPlaces) {
   const fileSystem = yield* FileSystem.FileSystem;

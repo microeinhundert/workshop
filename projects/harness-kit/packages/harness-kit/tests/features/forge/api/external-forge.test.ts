@@ -8,8 +8,8 @@ import { Forge } from '#src/features/forge/model/forge.ts';
 import { fixtureExecutable, fixtureRecord } from '#tests/helpers/fixture-executables.ts';
 
 /**
- * A forge executable that logs each operation it runs to the file `calls` of its folder and answers from the file
- * `<operation>.json` there.
+ * A forge executable that logs each operation it runs to the file `calls`
+ * of its folder and answers from the file `<operation>.json` there.
  */
 const FORGE_SCRIPT = unindent`
   cat > /dev/null

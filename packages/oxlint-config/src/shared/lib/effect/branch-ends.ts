@@ -8,8 +8,8 @@ import { returnedExpressions } from '../returned-expressions.ts';
 import { constantValue } from './blind-functions.ts';
 
 /**
- * The functions of `effect` that give what one of the functions they are given last returns: the cases of a `Match`,
- * and the `match` of a value with a few forms.
+ * The functions of `effect` that give what one of the functions they are given last
+ * returns: the cases of a `Match`, and the `match` of a value with a few forms.
  */
 const BRANCHING = /^(?:Match\.(?:discriminator\w*|literals\w*|not|orElse|tag\w*|typeTags|valueTags|when\w*)|(?:Array|Boolean|DateTime|Duration|Exit|Option|Ordering|Result|UndefinedOr)\.match)$/u;
 
@@ -38,8 +38,8 @@ export const endWith = (node: ESTree.Node): End => {
 };
 
 /**
- * What a call of a function gives: what it returns where the file shows it, what a `Function.constant(…)` holds, or
- * the function itself, called.
+ * What a call of a function gives: what it returns where the file shows
+ * it, what a `Function.constant(…)` holds, or the function itself, called.
  */
 const functionEnds = (references: References, given: ESTree.Node): readonly End[] => {
   const written = writtenValue(references.sourceCode, given);

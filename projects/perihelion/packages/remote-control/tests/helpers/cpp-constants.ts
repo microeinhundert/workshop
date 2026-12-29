@@ -229,8 +229,8 @@ const requireHead = (text: string, arrays: Dictionary<ArrayDefinition>) => {
 };
 
 /**
- * The numbers of `LaserPersonalities::ShowLaser`, the laser projector the guard ranges a laser's figure by, from
- * `LaserPersonality.h`.
+ * The numbers of `LaserPersonalities::ShowLaser`, the laser projector
+ * the guard ranges a laser's figure by, from `LaserPersonality.h`.
  */
 const requireLaser = (text: string) => {
   return Result.map(requireBody(LASER_PERSONALITY_FILE, text, 'inline constexpr FLaserPersonality ShowLaser'), (laser) => {
@@ -239,8 +239,8 @@ const requireLaser = (text: string) => {
 };
 
 /**
- * Everything the stage's C++ defines that the guard's ranges name, failing where the moving head or the laser projector
- * is not found.
+ * Everything the stage's C++ defines that the guard's ranges name,
+ * failing where the moving head or the laser projector is not found.
  */
 export const requireDefinitions = (sources: StageSources) => {
   const arrays = merged(
@@ -301,8 +301,8 @@ const requireResolved = (name: string, file: string, names: Dictionary<Expressio
 };
 
 /**
- * Resolves a name by its definition, the bindings of a function of `CommandRanges.cpp` (a truss's `Count`) before the
- * definitions.
+ * Resolves a name by its definition, the bindings of a function of
+ * `CommandRanges.cpp` (a truss's `Count`) before the definitions.
  */
 export const resolverOf = (definitions: Definitions, bindings: Dictionary<string> = {}): Resolve => {
   const names = Struct.assign(definitions.names, heldIn(COMMAND_RANGES_FILE, bindings));

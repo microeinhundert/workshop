@@ -21,8 +21,8 @@ const VALUES: readonly (Schema.Json | undefined)[] = [
 ];
 
 /**
- * A value that is neither an array nor an object. Its type is checked with the package: a guard that left the readonly
- * array in what remains would not compile here.
+ * A value that is neither an array nor an object. Its type is checked with the package:
+ * a guard that left the readonly array in what remains would not compile here.
  */
 const plainOf = (value: Schema.Json | undefined): Option.Option<boolean | null | number | string | undefined> => {
   if (isJsonArray(value) || isJsonObject(value)) {

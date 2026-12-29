@@ -15,13 +15,6 @@ const SCOPE_ERROR = {
   messageId: 'redundantTestScope',
 };
 
-/**
- * The diagnostic each rejected test host of a Scene or Story file reports.
- */
-const HOST_ERROR = {
-  messageId: 'redundantTestHost',
-};
-
 ruleTester.run('house/no-redundant-test-services', noRedundantTestServices, {
   invalid: [
     {
@@ -158,26 +151,6 @@ ruleTester.run('house/no-redundant-test-services', noRedundantTestServices, {
       errors: [SCOPE_ERROR],
     },
     {
-      code: "import { layer } from '@effect/vitest'; layer(TestHost.layer())('scenes', (it) => { it.effect('opens', () => open); });",
-      errors: [HOST_ERROR],
-      filename: 'tests/ui/sheet.scene.test.ts',
-    },
-    {
-      code: "import { it } from '@effect/vitest'; it.layer(TestHost.layer())('stories', (it) => { it.effect('opens', () => open); });",
-      errors: [HOST_ERROR],
-      filename: 'tests/ui/sheet.story.test.ts',
-    },
-    {
-      code: "import { layer } from '@effect/vitest'; const HostLayer = TestHost.layer().pipe(Layer.provideMerge(Rpc.layer)); layer(HostLayer)('scenes', (it) => { it.effect('opens', () => open); });",
-      errors: [HOST_ERROR],
-      filename: 'tests/ui/sheet.scene.test.ts',
-    },
-    {
-      code: "import { layer } from '@effect/vitest'; layer(TestHost.layer(), { excludeTestServices: false })('scenes', (it) => { it.effect('opens', () => open); });",
-      errors: [HOST_ERROR],
-      filename: 'tests/ui/sheet.scene.test.ts',
-    },
-    {
       code: "import { layer } from '@effect/vitest'; layer(Service.layer, { excludeTestServices: false })('plays', (it) => { it.effect('ticks', () => Effect.provide(tick, TestClock.layer())); });",
       errors: [SERVICE_ERROR],
     },
@@ -205,14 +178,6 @@ ruleTester.run('house/no-redundant-test-services', noRedundantTestServices, {
     "import { it } from '@effect/vitest'; it.live.prop('ticks', [Schema.String], () => Effect.provide(tick, TestClock.layer()));",
     "import { layer } from '@effect/vitest'; layer(Service.layer, { excludeTestServices: true })('plays', (it) => { it.live('ticks', () => Effect.provide(tick, TestClock.layer())); });",
     {
-      code: "import { layer } from '@effect/vitest'; const HostLayer = Database.layer; layer(HostLayer)('scenes', (it) => { it.effect('opens', () => open); });",
-      filename: 'tests/ui/sheet.scene.test.ts',
-    },
-    {
-      code: "import { layer } from '@effect/vitest'; import { HostLayer } from './host.ts'; layer(HostLayer)('scenes', (it) => { it.effect('opens', () => open); });",
-      filename: 'tests/ui/sheet.scene.test.ts',
-    },
-    {
       code: "import { layer } from '@effect/vitest'; layer(Service.layer, { excludeTestServices: true })('plays', (it) => { it.effect('ticks', () => Effect.provide(tick, TestClock.layer())); });",
     },
     {
@@ -220,7 +185,6 @@ ruleTester.run('house/no-redundant-test-services', noRedundantTestServices, {
     },
     'const lines = TestConsole.logLines;',
     'const adjusted = TestClock.adjust(Duration.seconds(1));',
-    'const host = TestHost.layer();',
     "import { it, layer } from '@effect/vitest'; it.live('opens', () => { return Effect.gen(function* () { yield* open; }); });",
     "import { it, layer } from '@effect/vitest'; it.effect('follows', () => { return Effect.gen(function* () { yield* Effect.scoped(follow); assert.isTrue(done); }); });",
     "import { it, layer } from '@effect/vitest'; it('renders', () => { return render.pipe(Effect.scoped, Effect.runPromise); });",
@@ -243,13 +207,5 @@ ruleTester.run('house/no-redundant-test-services', noRedundantTestServices, {
     "import { effect } from '@effect/vitest'; effect.prop('opens', [Schema.String]);",
     "import { it } from '@effect/vitest'; it.effect('opens', () => { const run = () => { return open.pipe(Effect.scoped); }; return run(); });",
     "import { it } from '@effect/vitest'; it.effect('opens', Effect.fn(function* () { yield* open; }));",
-    {
-      code: "import { layer } from '@effect/vitest'; layer(TestHost.layer())('plays', (it) => { it.effect('opens', () => open); });",
-      filename: 'tests/ui/sheet.play.test.ts',
-    },
-    {
-      code: "import { layer } from '@effect/vitest'; layer(Database.layer)('scenes', (it) => { it.effect('opens', () => open); });",
-      filename: 'tests/ui/sheet.scene.test.ts',
-    },
   ],
 });

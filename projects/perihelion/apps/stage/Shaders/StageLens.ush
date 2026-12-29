@@ -11,9 +11,9 @@
  * behind the output lens as the viewer moves, so the lens has depth and a steep view loses the core behind the group's
  * edge, while the source's reflection between the lenses moves the other way.
  *
- * How bright each part is, its size and its depth are estimates, chosen by eye on captures: no maker publishes them. A
- * photograph of the unit's lit face from the side at a known exposure, with its dimmer and zoom noted, would replace
- * them, and `RigLights::LensScatter` with them.
+ * How bright each part is, its size and its depth are estimates, chosen by eye on captures: no
+ * maker publishes them. A photograph of the unit's lit face from the side at a known exposure,
+ * with its dimmer and zoom noted, would replace them, and `RigLights::LensScatter` with them.
  */
 
 /**
@@ -53,8 +53,8 @@ float StageLensDust(float2 Across, float Footprint)
 }
 
 /**
- * Whether a point lies inside a round edge of a radius, 1 inside and 0 outside, over a soft step no narrower than a
- * pixel's `Footprint`.
+ * Whether a point lies inside a round edge of a radius, 1 inside and
+ * 0 outside, over a soft step no narrower than a pixel's `Footprint`.
  */
 float StageLensInside(float Out, float Radius, float Soft, float Footprint)
 {
@@ -63,8 +63,8 @@ float StageLensInside(float Out, float Radius, float Soft, float Footprint)
 }
 
 /**
- * A small bright spot's light over the lens's own: a Gaussian that holds its share of the light, no narrower than a
- * pixel.
+ * A small bright spot's light over the lens's own: a Gaussian
+ * that holds its share of the light, no narrower than a pixel.
  */
 float StageLensSpot(float2 At, float Radius, float Footprint)
 {
@@ -85,8 +85,8 @@ float StageLensGlow(float2 Across, float3 Toward, float Radius, float Footprint,
 		return 0.0;
 	}
 
-	// Refraction at the front glass bends the view toward the axis, so what lies behind it seems a third nearer than
-	// the centimetres the depths below are given in.
+	// Refraction at the front glass bends the view toward the axis, so what lies behind
+	// it seems a third nearer than the centimetres the depths below are given in.
 	const float2 Slope = -Toward.xy / (1.5 * Toward.z * Radius);
 	const float SineOff = max(0.0, sqrt(saturate(1.0 - Toward.z * Toward.z)) - FieldSine);
 	const float ToGroup = length(Across + 6.0 * Slope);

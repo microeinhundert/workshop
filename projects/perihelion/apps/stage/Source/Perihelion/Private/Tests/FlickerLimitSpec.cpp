@@ -29,8 +29,8 @@ namespace
 	using FProgram = TFunctionRef<FFlickerLimit::FSource(int32 Source, double Seconds)>;
 
 	/**
-	 * A source of the room as it flashes evenly at a rate from a moment on, for a quarter of the time at most, so that
-	 * the desk's steps see it dark between.
+	 * A source of the room as it flashes evenly at a rate from a moment on, for a
+	 * quarter of the time at most, so that the desk's steps see it dark between.
 	 */
 	FFlickerLimit::FSource Flashing(const double Rate, const double From, const double Seconds)
 	{
@@ -189,8 +189,8 @@ namespace
 }
 
 /**
- * The limit on flicker by itself: what it leaves of a room that asks for more than ITU-R BT.1702-3 allows, and what it
- * lets pass.
+ * The limit on flicker by itself: what it leaves of a room that
+ * asks for more than ITU-R BT.1702-3 allows, and what it lets pass.
  */
 BEGIN_DEFINE_SPEC(FFlickerLimitSpec, "Perihelion.FlickerLimit", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FFlickerLimitSpec)

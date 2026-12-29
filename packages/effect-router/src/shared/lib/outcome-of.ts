@@ -5,9 +5,9 @@ import { outcomeDone, outcomeFailed, type RouteOutcome } from '#src/shared/model
 import type { RouteSchema } from '#src/shared/model/route-schema.ts';
 
 /**
- * Makes what turns the failures a route declares into data its component reads: an effect that fails with one succeeds
- * with a failed outcome, encoded by the schema, and one that gives a value with a done outcome. The control failures
- * pass through. Make it once, in a module constant.
+ * Makes what turns the failures a route declares into data its component reads: an effect that
+ * fails with one succeeds with a failed outcome, encoded by the schema, and one that gives a value
+ * with a done outcome. The control failures pass through. Make it once, in a module constant.
  */
 export const outcomeOf = <Failure extends RouteSchema>(failure: Failure) => {
   const isDeclared = Schema.is(failure);

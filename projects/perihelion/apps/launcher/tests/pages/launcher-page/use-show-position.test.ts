@@ -19,8 +19,8 @@ interface Said {
 }
 
 /**
- * Props of {@link Showing}: what the Stage says, what asks it to go somewhere, and what is told of what moves the Show
- * each time the page has changed.
+ * Props of {@link Showing}: what the Stage says, what asks it to go somewhere,
+ * and what is told of what moves the Show each time the page has changed.
  */
 interface ShowingProps extends Said {
   readonly move: (transport: Transport) => Promise<void>;
@@ -102,9 +102,9 @@ const moved = ({ hold, release }: ShowPosition, moment: number) => {
 const settled = Effect.sleep(Duration.millis(20));
 
 /**
- * Mounts the component for as long as the test runs, with a Stage that answers a command only when the test says so:
- * gives what moves the Show now, what makes the Stage say something, what it was asked so far, and what answers the
- * oldest command that waits.
+ * Mounts the component for as long as the test runs, with a Stage that answers a command
+ * only when the test says so: gives what moves the Show now, what makes the Stage say
+ * something, what it was asked so far, and what answers the oldest command that waits.
  */
 const mounted = Effect.gen(function* () {
   const asked = MutableRef.make<readonly Asked[]>([]);

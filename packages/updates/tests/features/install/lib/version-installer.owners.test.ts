@@ -137,8 +137,8 @@ const crashingUpdate = Effect.gen(function* () {
 const LOG_CRASH = 'the log is full';
 
 /**
- * How an installation without a source ends before and after a retry where its owner crashes on hearing of each
- * failure, and the crashes that were reported meanwhile.
+ * How an installation without a source ends before and after a retry where its owner
+ * crashes on hearing of each failure, and the crashes that were reported meanwhile.
  */
 const crashingOwner = Effect.gen(function* () {
   const folder = yield* temporaryDirectory();

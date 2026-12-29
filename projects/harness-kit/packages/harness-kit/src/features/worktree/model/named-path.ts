@@ -3,8 +3,8 @@ import { Array, Option, pipe, String } from 'effect';
 import { resolvedPath } from '#src/shared/model/resolved-path.ts';
 
 /**
- * A path a word of a command names: the path, absolute and normalised, and what the word holds before it (`--out=` of
- * `--out=/repo/dist`).
+ * A path a word of a command names: the path, absolute and normalised,
+ * and what the word holds before it (`--out=` of `--out=/repo/dist`).
  */
 interface NamedPath {
   readonly path: string;
@@ -23,8 +23,8 @@ const VALUE_PREFIX = /^(-[^=]*=|-[A-Za-z]|[A-Za-z_][A-Za-z0-9_]*=)(.*)$/su;
 const WHITESPACE = /\s/u;
 
 /**
- * A word split into what it holds in front of a value ({@link VALUE_PREFIX}) and the value; an empty prefix for any
- * other word.
+ * A word split into what it holds in front of a value
+ * ({@link VALUE_PREFIX}) and the value; an empty prefix for any other word.
  */
 const optionSplit = (word: string) => {
   const split = pipe(
@@ -52,10 +52,10 @@ const optionSplit = (word: string) => {
 };
 
 /**
- * The path the value of a word names, behind what it holds in front ({@link VALUE_PREFIX}): an absolute path, or a
- * relative one that climbs with `..` against the folder the command runs in, the only relative paths that can leave
- * it; none for any other word, a word with whitespace, which is text rather than a path, and a climbing path whose
- * folder is unknown.
+ * The path the value of a word names, behind what it holds in front ({@link VALUE_PREFIX}):
+ * an absolute path, or a relative one that climbs with `..` against the folder the command
+ * runs in, the only relative paths that can leave it; none for any other word, a word with
+ * whitespace, which is text rather than a path, and a climbing path whose folder is unknown.
  */
 export const namedPath = (word: string, folder: Option.Option<string>): Option.Option<NamedPath> => {
   const { prefix, value } = optionSplit(word);

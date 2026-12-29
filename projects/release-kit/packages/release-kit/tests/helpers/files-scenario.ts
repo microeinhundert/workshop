@@ -36,10 +36,10 @@ const publication = ({ targets }: ReleaseConfigInput) => {
 };
 
 /**
- * A repository of workspaces under `packages/`, with `@acme/widgets` (manifest at the given version, with the scripts
- * its release files are built with, a changelog and its `schema.json`; private unless the configuration releases it to
- * npm), the package `@acme/gadgets` at 2.0.0 and the given release configuration at its root: the path of the
- * configuration file.
+ * A repository of workspaces under `packages/`, with `@acme/widgets` (manifest at the given
+ * version, with the scripts its release files are built with, a changelog and its `schema.json`;
+ * private unless the configuration releases it to npm), the package `@acme/gadgets` at 2.0.0 and
+ * the given release configuration at its root: the path of the configuration file.
  */
 export const filesRepository = Effect.fn('filesRepository')(function* (version: string, config: ReleaseConfigInput = FILES_CONFIG) {
   const path = yield* Path.Path;

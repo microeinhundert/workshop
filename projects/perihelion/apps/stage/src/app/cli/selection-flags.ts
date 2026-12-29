@@ -7,8 +7,8 @@ import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 
 /**
- * The rules of a selection of LED panels as their flags give them, each none where it is not given, written as the
- * client's selection with only those given.
+ * The rules of a selection of LED panels as their flags give them, each none
+ * where it is not given, written as the client's selection with only those given.
  */
 const PanelRules = Schema.Struct({
   blocks: given(SelectionCount),

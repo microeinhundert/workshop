@@ -17,9 +17,9 @@ const ancestors = (directory: string): readonly string[] => {
 };
 
 /**
- * The package a file belongs to: its nearest ancestor directory that holds a `package.json`. It is found from the
- * file's own path, never from the working directory, because Oxlint runs from the repository root, a package or an
- * editor, and lints files of several packages in one run.
+ * The package a file belongs to: its nearest ancestor directory that holds a `package.json`. It
+ * is found from the file's own path, never from the working directory, because Oxlint runs from
+ * the repository root, a package or an editor, and lints files of several packages in one run.
  */
 export const packageRoot = (filename: string): Option.Option<string> => {
   return Array.findFirst(ancestors(parse(filename).dir), (directory) => {

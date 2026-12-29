@@ -69,8 +69,8 @@ namespace Perihelion::StrobeMesh
 		}
 
 		/**
-		 * The head looking straight down: a flat housing with a raised rim round its face, cooling fins over its back
-		 * and two fans among them, and the plugs at its rear.
+		 * The head looking straight down: a flat housing with a raised rim round its face,
+		 * cooling fins over its back and two fans among them, and the plugs at its rear.
 		 */
 		FPlanModel Head()
 		{
@@ -133,8 +133,8 @@ namespace Perihelion::StrobeMesh
 		}
 
 		/**
-		 * The two clamps between the crossbar and the beam: a jaw hooked over each edge of the lower flange, the block
-		 * between them and the bolt through the crossbar.
+		 * The two clamps between the crossbar and the beam: a jaw hooked over each edge
+		 * of the lower flange, the block between them and the bolt through the crossbar.
 		 */
 		void AddClamps(FPlanModel& Model)
 		{

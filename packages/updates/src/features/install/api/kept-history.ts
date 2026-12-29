@@ -21,9 +21,9 @@ const decodeHistory = Schema.decodeEffect(HistoryText);
 const encodeHistory = Schema.encodeEffect(HistoryText);
 
 /**
- * What is known of the Versions of an installation. Nothing is where there is no file, since the Versions an app
- * installed before it kept a history have none, nor where the file cannot be read, which is a line in the log: the
- * Versions are used all the same.
+ * What is known of the Versions of an installation. Nothing is where there is no file,
+ * since the Versions an app installed before it kept a history have none, nor where the
+ * file cannot be read, which is a line in the log: the Versions are used all the same.
  */
 export const readHistory = Effect.fn('readHistory')(
   function* () {
@@ -47,8 +47,8 @@ export const readHistory = Effect.fn('readHistory')(
 );
 
 /**
- * Keeps what is known of the Versions of an installation, and says whether it could. Nobody is kept from the product
- * because it could not, so that is a line in the log.
+ * Keeps what is known of the Versions of an installation, and says whether it could.
+ * Nobody is kept from the product because it could not, so that is a line in the log.
  */
 export const keepHistory = Effect.fn('keepHistory')(
   function* (known: VersionHistory) {

@@ -38,8 +38,8 @@ const make = Effect.gen(function* () {
 });
 
 /**
- * The packing of release files. `Archiver.layerNoDeps` is the system's `tar` (`src/shared/api/archiver-cli.ts`); tests
- * run against its fake (`tests/helpers/fake-archiver.ts`).
+ * The packing of release files. `Archiver.layerNoDeps` is the system's `tar`
+ * (`src/shared/api/archiver-cli.ts`); tests run against its fake (`tests/helpers/fake-archiver.ts`).
  */
 export class Archiver extends Context.Service<Archiver, ArchiverPort>()('@microeinhundert/release-kit/shared/api/archiver', {
   make,

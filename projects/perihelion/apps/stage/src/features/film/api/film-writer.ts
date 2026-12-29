@@ -7,19 +7,21 @@ import type { Film } from '#src/features/film/model/film.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
 /**
- * How long writing a film may take before it is stopped: a minute of the show at 1920 × 1080 takes about one on the
- * M2 Max.
+ * How long writing a film may take before it is stopped: a minute
+ * of the show at 1920 × 1080 takes about one on the M2 Max.
  */
 const FILM_DEADLINE = Duration.minutes(10);
 
 /**
- * The program that writes a film with the Mac's own encoder (AVFoundation), below the stage's root.
+ * The program that writes a film with the Mac's own encoder (AVFoundation), below the stage's
+ * root. Xcode's Swift runs it, so nothing is installed for it: `ffmpeg` would be one more tool
+ * to install, and `avconvert`, the only film tool macOS brings, reads films and no pictures.
  */
 const WRITER = 'tooling/film/WriteFilm.swift';
 
 /**
- * The command that writes a film of the named frames, run in their folder so that thousands of names fit one command
- * line.
+ * The command that writes a film of the named frames, run in
+ * their folder so that thousands of names fit one command line.
  */
 const writerCommand = Effect.fnUntraced(function* ({ bitRate, file, folder, frameRate }: Film, frames: readonly string[]) {
   const path = yield* Path.Path;
@@ -46,8 +48,8 @@ const nextStep = ({ reason }: ProcessUnfinished) => {
 };
 
 /**
- * The failure of a writer that did not run to an exit code: why, what it printed before a signal ended it, and what it
- * needs where it could not be started.
+ * The failure of a writer that did not run to an exit code: why, what it printed
+ * before a signal ended it, and what it needs where it could not be started.
  */
 const unfinishedWriter = ({ file }: Film) => {
   return (failure: ProcessUnfinished) => {

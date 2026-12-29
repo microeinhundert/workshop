@@ -3,8 +3,8 @@ import { Effect, Schema } from 'effect';
 import { ConsumptionPointSchema, ListedPlaceSchema, RetiredNameSchema } from '#src/features/structure/model/name-lists.ts';
 
 /**
- * Where a repository's projects sit: the folder that holds one folder per project, and the globs of the workspaces
- * inside a project's folder.
+ * Where a repository's projects sit: the folder that holds one folder per
+ * project, and the globs of the workspaces inside a project's folder.
  */
 const ProjectsLayoutSchema = Schema.Struct({
   folder: Schema.NonEmptyString.annotate({
@@ -18,8 +18,8 @@ const ProjectsLayoutSchema = Schema.Struct({
 });
 
 /**
- * Where a repository's workspaces sit: the globs of the shared ones, and where the projects are, if the repository has
- * projects.
+ * Where a repository's workspaces sit: the globs of the shared
+ * ones, and where the projects are, if the repository has projects.
  */
 export const LayoutSchema = Schema.Struct({
   projects: ProjectsLayoutSchema.annotate({

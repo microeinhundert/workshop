@@ -6,13 +6,13 @@ import type { Product } from '#src/features/version-list/model/product.ts';
 import type { Version } from '#src/features/version-list/model/version.ts';
 
 /**
- * The record of an installed Version: a file in its folder, written once the Version is whole, that says of it what the
- * Version list did.
+ * The record of an installed Version: a file in its folder, written
+ * once the Version is whole, that says of it what the Version list did.
  */
 export interface VersionRecord<Listed extends Version> {
   /**
-   * The Version a folder says it holds, none where its record is missing or of another shape, as one a later app wrote
-   * may be.
+   * The Version a folder says it holds, none where its record is
+   * missing or of another shape, as one a later app wrote may be.
    */
   readonly read: (folder: string) => Effect.Effect<Option.Option<Listed>, never, FileSystem.FileSystem | Path.Path>;
   /**

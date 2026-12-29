@@ -73,8 +73,8 @@ ruleTester.run('house/prefer-function-constant', preferFunctionConstant, {
     },
     rejected("import { value } from './value.ts';\nconst f = () => null;", 'Function.constNull', "import { value } from './value.ts';\nimport { Function } from 'effect';\nconst f = Function.constNull;"),
     rejected('#!/usr/bin/env node\nconst f = () => true;', 'Function.constTrue', `#!/usr/bin/env node\n${FUNCTION_IMPORT}const f = Function.constTrue;`),
-    // No fix where it would drop a comment, or where the name `Function` means something else where the function is,
-    // or where an import of it is a type.
+    // No fix where it would drop a comment, or where the name `Function` means
+    // something else where the function is, or where an import of it is a type.
     rejected('const f = () => {\n// Always on.\nreturn true;\n};', 'Function.constTrue', null),
     rejected('const Function = 1;\nconst f = () => true;', 'Function.constTrue', null),
     rejected("import { Function } from 'effect';\nconst g = (Function) => () => true;", 'Function.constTrue', null),

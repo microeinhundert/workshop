@@ -22,8 +22,8 @@ const runAt = (root: string, args: readonly string[]) => {
 };
 
 /**
- * Runs the command tree as `runAt` does, expecting it to fail, and gives the text the command line prints for the
- * failure.
+ * Runs the command tree as `runAt` does, expecting it to fail,
+ * and gives the text the command line prints for the failure.
  */
 const failureAt = (root: string, args: readonly string[]) => {
   return runAt(root, args).pipe(

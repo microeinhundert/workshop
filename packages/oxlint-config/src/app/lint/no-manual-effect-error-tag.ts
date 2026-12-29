@@ -31,9 +31,9 @@ const tagReader = (context: Context, references: References) => {
 };
 
 /**
- * Requires Effect's tagged error handlers instead of branching on `_tag` inside a broad catch handler, or on a reason
- * with `Predicate.isTagged(error.reason, …)`. The handler is a function written in the call, or a local function the
- * call takes by name (`Effect.catchIf(isTimeout, …)`).
+ * Requires Effect's tagged error handlers instead of branching on `_tag` inside a broad catch
+ * handler, or on a reason with `Predicate.isTagged(error.reason, …)`. The handler is a function
+ * written in the call, or a local function the call takes by name (`Effect.catchIf(isTimeout, …)`).
  */
 export const noManualEffectErrorTag = defineRule({
   create: (context) => {

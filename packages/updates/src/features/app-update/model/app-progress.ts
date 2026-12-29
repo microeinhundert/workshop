@@ -74,8 +74,8 @@ const isQuiet = Predicate.or(AppUpdateState.guards.Checking, AppUpdateState.guar
  * What is told of an update, the first of these that is so:
  *
  * 1. The app cannot be replaced where it is, also over a Version that is there, which could not take its place.
- * 2. A newer Version is there, for as long as a still newer one is looked for and fetched: a person can have it at
- *    once, and nothing of the rest is theirs to wait for.
+ * 2. A newer Version is there, for as long as a still newer one is looked for and fetched:
+ *    a person can have it at once, and nothing of the rest is theirs to wait for.
  * 3. A newer Version is on its way.
  * 4. The last one was set aside.
  */

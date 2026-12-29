@@ -55,8 +55,8 @@ export interface KindedLine {
 }
 
 /**
- * A paragraph of a comment: its first line and the lines that continue it, such as the lines of one list item, or of
- * one paragraph or tag.
+ * A paragraph of a comment: its first line and the lines that continue
+ * it, such as the lines of one list item, or of one paragraph or tag.
  */
 export interface Unit {
   /**
@@ -89,10 +89,32 @@ const ALIGNED = /\S {2,}\S/u;
 const MARKUP = /^[|#<>]/u;
 
 /**
- * The words of a text: runs of characters without a space, where a backtick span and an inline tag (`{@link a b}`)
- * count as one word.
+ * The words of a text: runs of characters without a space, where a
+ * backtick span and an inline tag (`{@link a b}`) count as one word.
  */
 const WORD = /(?:`[^`]*`|\{@[^}]*\}|[^\s`{]|[`{])+/gu;
+
+/**
+ * A word that opens a line of another kind where it comes first: the marker of a list item, markup, a tag or a fence.
+ */
+const OPENER = /^(?:(?:[-*+]|\d+[.)])$|[|#<>@]|```)/u;
+
+/**
+ * The words of a text as a fill may set them: a word that would open
+ * a line of another kind stays on the line of the word before it.
+ */
+export const fillWords = (words: readonly string[]): readonly string[] => {
+  if (!Array.isReadonlyArrayNonEmpty(words)) {
+    return [];
+  }
+
+  return Array.map(
+    Array.groupWith(words, (word) => {
+      return OPENER.test(word);
+    }),
+    Array.join(' '),
+  );
+};
 
 /**
  * The words of a text.
@@ -230,8 +252,8 @@ const headOf = ({ index, kind, line }: KindedLine): Head => {
 };
 
 /**
- * Whether a line continues the unit that a head opens: plain text after plain text or a tag, or text indented under the
- * marker of a list item.
+ * Whether a line continues the unit that a head opens: plain text after
+ * plain text or a tag, or text indented under the marker of a list item.
  */
 const continues = (head: Head, { kind, line }: KindedLine): boolean => {
   return Match.value(kind).pipe(

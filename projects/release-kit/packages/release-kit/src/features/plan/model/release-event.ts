@@ -24,8 +24,8 @@ const LaneDeployInputSchema = Schema.Struct({
  *   not released (the registry lacks it), so that no job stages or publishes it again; its `deploy`
  *   ({@link LaneDeployInputSchema}) deploys a release to the lane it names, and releases nothing else; its `dryRun`
  *   plans, verifies and builds, and runs each kind's dry check, writing nothing;
- * - `pull_request`, a pull request opened, pushed to or reopened, by its number and head branch, which starts the
- *   `pull_request` lanes.
+ * - `pull_request`, a pull request opened, pushed to or reopened, by
+ *   its number and head branch, which starts the `pull_request` lanes.
  */
 export const ReleaseEventSchema = Schema.TaggedUnion({
   dispatch: {

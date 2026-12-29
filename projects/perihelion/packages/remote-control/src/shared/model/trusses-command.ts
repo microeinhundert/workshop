@@ -32,9 +32,9 @@ export const RailParameters = Schema.Struct({
 export type RailParameters = typeof RailParameters.Type;
 
 /**
- * Where a Flown batten hangs, each field left out where it is not programmed: its centre's height in metres, its tilt
- * in degrees, and how far it has come down toward the audience, 0 (flown out) to 1 (low trim). The Fixtures it carries
- * move with it.
+ * Where a Flown batten hangs, each field left out where it is not programmed: its
+ * centre's height in metres, its tilt in degrees, and how far it has come down toward
+ * the audience, 0 (flown out) to 1 (low trim). The Fixtures it carries move with it.
  */
 export const FlownParameters = Schema.Struct({
   ...RailParameters.fields,

@@ -71,8 +71,8 @@ const markWriteFault = (answer: Effect.Effect<never, PlatformError.PlatformError
 };
 
 /**
- * Runs the effect on the real file system with the given fault, and on a session state built on that file system, which
- * claims the marks.
+ * Runs the effect on the real file system with the given fault, and on
+ * a session state built on that file system, which claims the marks.
  */
 const withFault = (fault: Fault) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {

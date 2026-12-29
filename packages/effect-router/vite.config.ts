@@ -6,8 +6,8 @@ import { defineConfig } from 'vite-plus';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // React calls an effect hook outside any program: the hook starts the program that follows the route, with what it
-    // needs, and interrupts it when the component leaves.
+    // React calls an effect hook outside any program: the hook starts the program that
+    // follows the route, with what it needs, and interrupts it when the component leaves.
     files: ['src/shared/ui/use-followed.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',

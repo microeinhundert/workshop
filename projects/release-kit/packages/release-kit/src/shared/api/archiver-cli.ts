@@ -17,8 +17,8 @@ const PACK_TIMEOUT = Duration.minutes(30);
 const VERSION_TIMEOUT = Duration.seconds(30);
 
 /**
- * The system's own `tar`, tried before any other on the path, since only macOS's own keeps the extended attributes a
- * signature can be stored in.
+ * The system's own `tar`, tried before any other on the path, since only
+ * macOS's own keeps the extended attributes a signature can be stored in.
  */
 const SYSTEM_TAR = '/usr/bin/tar';
 
@@ -165,8 +165,8 @@ const findTar = Effect.fnUntraced(function* (spawner: Spawner) {
 });
 
 /**
- * An entry's name as `tar` reads it as a file: one that starts with `-` would be an option, and one that starts with
- * `@` an archive to merge.
+ * An entry's name as `tar` reads it as a file: one that starts with `-`
+ * would be an option, and one that starts with `@` an archive to merge.
  */
 const asOperand = (name: string) => {
   if (/^[-@]/u.test(name)) {
@@ -177,8 +177,8 @@ const asOperand = (name: string) => {
 };
 
 /**
- * The failure of a `tar` that exited with another code than 0: one too old and a full disk by their lines, anything
- * else as printed.
+ * The failure of a `tar` that exited with another code than 0: one
+ * too old and a full disk by their lines, anything else as printed.
  */
 const packingFailure = (line: readonly string[], file: string, run: ProcessRun) => {
   if (Option.isSome(printedLine(run, LACKS_PLAIN_HOLES))) {

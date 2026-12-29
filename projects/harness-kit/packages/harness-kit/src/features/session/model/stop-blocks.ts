@@ -5,8 +5,8 @@
 export const MAX_BLOCKS = 3;
 
 /**
- * What an objection to a new state does to the stop: `blocks` it, `gives-up` on it with a note, or `lets-go` of it
- * without a word, since the note was given.
+ * What an objection to a new state does to the stop: `blocks` it, `gives-up` on
+ * it with a note, or `lets-go` of it without a word, since the note was given.
  */
 export type BlockAnswer = 'blocks' | 'gives-up' | 'lets-go';
 

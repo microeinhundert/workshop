@@ -122,8 +122,8 @@ const extendLimit = (limits: RateLimits, [key, until]: readonly [RateLimitKey, D
 };
 
 /**
- * The limits after a response: those `X-Sentry-Rate-Limits` names, or for a 429 without it, every category for its
- * `Retry-After`.
+ * The limits after a response: those `X-Sentry-Rate-Limits` names,
+ * or for a 429 without it, every category for its `Retry-After`.
  */
 export const updateRateLimits = (limits: RateLimits, response: RateLimitResponse): RateLimits => {
   if (Option.isSome(response.rateLimits)) {
@@ -155,8 +155,8 @@ export const updateRateLimits = (limits: RateLimits, response: RateLimitResponse
 };
 
 /**
- * Whether Sentry still refuses a category at a reading of the monotonic clock, by its own limit or one on every
- * category.
+ * Whether Sentry still refuses a category at a reading of the
+ * monotonic clock, by its own limit or one on every category.
  */
 export const isRateLimited = (limits: RateLimits, category: SentryDataCategory, now: Duration.Duration) => {
   return pipe(

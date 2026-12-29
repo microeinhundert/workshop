@@ -26,8 +26,8 @@ const declaredWorkspaces = (targets: readonly TargetWorkspace[]) => {
 };
 
 /**
- * The workspaces with files the given Deployments name and none says are released, though no target of the
- * configuration releases files of them any more.
+ * The workspaces with files the given Deployments name and none says are released,
+ * though no target of the configuration releases files of them any more.
  */
 const removedWorkspaces = (targets: readonly TargetWorkspace[], deployments: readonly Deployment[]) => {
   const recorded = Array.filterMap(deployments, (deployment) => {

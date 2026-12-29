@@ -23,8 +23,8 @@ const LOCKFILES = LookupTable.make<SupportedPackageManager, FileTree>({
 });
 
 /**
- * Writes a checkout of the given package manager below `root`: a `package.json` and the manager's lockfile, plus the
- * given files.
+ * Writes a checkout of the given package manager below `root`: a
+ * `package.json` and the manager's lockfile, plus the given files.
  */
 export const writeManagerCheckout = (root: string, manager: SupportedPackageManager, files: FileTree = {}) => {
   return writeFiles(
@@ -42,8 +42,8 @@ export const writeManagerCheckout = (root: string, manager: SupportedPackageMana
 };
 
 /**
- * A temporary checkout of the given package manager, removed with the scope: a `package.json` and the manager's
- * lockfile, plus the given files; nothing is installed.
+ * A temporary checkout of the given package manager, removed with the scope: a
+ * `package.json` and the manager's lockfile, plus the given files; nothing is installed.
  */
 export const managerCheckout = Effect.fnUntraced(function* (manager: SupportedPackageManager, files: FileTree = {}) {
   const root = yield* temporaryDirectory();

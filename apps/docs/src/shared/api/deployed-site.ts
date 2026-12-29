@@ -29,8 +29,8 @@ const listIn = Effect.fn('listIn')(
 );
 
 /**
- * The list of the releases the site describes, read from its answer: a failure naming the address for an answer
- * without it or one that cannot be read.
+ * The list of the releases the site describes, read from its answer: a failure
+ * naming the address for an answer without it or one that cannot be read.
  */
 const listOf = (address: string, response: HttpClientResponse.HttpClientResponse) => {
   return HttpClientResponse.matchStatus(response, {
@@ -51,9 +51,9 @@ const listOf = (address: string, response: HttpClientResponse.HttpClientResponse
 };
 
 /**
- * The releases the sub-sites of the deployment served at `site` (its address, without a slash at its end) describe, as
- * its `releases.json` lists them. Fails with `DeploymentUnreadable` where the site does not answer in time, has no such
- * list or one that cannot be read.
+ * The releases the sub-sites of the deployment served at `site` (its address, without a slash
+ * at its end) describe, as its `releases.json` lists them. Fails with `DeploymentUnreadable`
+ * where the site does not answer in time, has no such list or one that cannot be read.
  */
 export const deployedReleasesAt = Effect.fn('deployedReleasesAt')(function* (site: string) {
   const httpClient = yield* HttpClient.HttpClient;

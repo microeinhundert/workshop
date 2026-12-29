@@ -18,8 +18,8 @@ export const BAGGAGE_HEADER = 'baggage';
 const SENTRY_TRACE_PATTERN = /^[ \t]*([0-9a-f]{32})-([0-9a-f]{16})(?:-([01]))?[ \t]*$/u;
 
 /**
- * What a `sentry-trace` header names: the trace and the span to continue, and the decision of the service before,
- * `none` when it left the decision to this one.
+ * What a `sentry-trace` header names: the trace and the span to continue, and the
+ * decision of the service before, `none` when it left the decision to this one.
  */
 interface SentryTraceHeader {
   readonly sampled: Option.Option<boolean>;

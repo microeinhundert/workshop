@@ -98,8 +98,8 @@ const twins = (base: string): readonly string[] => {
 };
 
 /**
- * The paths a written module path may stand for: itself, its source twin, itself with each extension, and the index of
- * the folder it names.
+ * The paths a written module path may stand for: itself, its source twin,
+ * itself with each extension, and the index of the folder it names.
  */
 const candidates = (base: string): readonly string[] => {
   return [
@@ -143,8 +143,8 @@ const withSegment = (segments: readonly string[], segment: string): readonly str
 };
 
 /**
- * The path of a relative one written in a folder, with its `.` and `..` segments resolved (the paths are the
- * repository's, always `/` separated).
+ * The path of a relative one written in a folder, with its `.` and `..`
+ * segments resolved (the paths are the repository's, always `/` separated).
  */
 const joinPath = (folder: string, relative: string): string => {
   return pipe(`${folder}/${relative}`, String.split('/'), Array.reduce(Array.empty<string>(), withSegment), Array.join('/'));
@@ -184,8 +184,8 @@ const starSubstitution = (prefix: string, suffix: string, specifier: string): Op
 };
 
 /**
- * What a `*` of a subpath key stands for in a specifier, or none when the key does not match it. An exact key matches
- * with nothing substituted.
+ * What a `*` of a subpath key stands for in a specifier, or none when the
+ * key does not match it. An exact key matches with nothing substituted.
  */
 const substitutionOf = (key: string, specifier: string): Option.Option<string> => {
   if (key === specifier) {

@@ -12,8 +12,8 @@ import { cutOffAfter, factsOf, summaryOf, uncut, widgetsRepository, writesOf } f
 const FLAT = widgetsChangeset('flat-widgets', 'minor', 'Widgets fold flat.');
 
 /**
- * A world whose release pull request a first run opened, after which its changesets left `.changeset/` without it, as
- * a cleanup merged into the default branch would.
+ * A world whose release pull request a first run opened, after which its changesets
+ * left `.changeset/` without it, as a cleanup merged into the default branch would.
  */
 const staleWorld = Effect.fnUntraced(function* (configFile: string) {
   const world = yield* pendingWorld([FLAT]);

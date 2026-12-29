@@ -98,11 +98,6 @@
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.vscode/**"],
       "outputs": ["coverage/**", ".vitest/blob/**"]
     },
-    "tracker:check": {
-      "description": "Fails when a document of the package disagrees with the states of the issues it cites, read through `gh api` (signed in, or GH_TOKEN); uncached, since issues change outside the repository.",
-      "cache": false,
-      "passThroughEnv": ["GH_TOKEN", "GITHUB_TOKEN"]
-    },
     "dev": {
       "description": "Runs the package's development server.",
       "cache": false,

@@ -13,8 +13,8 @@ import { type ListedEntry, staleEntries, type StaleQuestion } from '#src/feature
 export const SWEEP_AGE = Duration.days(14);
 
 /**
- * How many entries (sessions' state, gate runs) one sweep removes at most, so what starts with it stays short where
- * much has piled up; the next sweeps take the rest.
+ * How many entries (sessions' state, gate runs) one sweep removes at most, so what
+ * starts with it stays short where much has piled up; the next sweeps take the rest.
  */
 export const SWEEP_LIMIT = 32;
 
@@ -29,8 +29,8 @@ export const SWEEP_CONCURRENCY = 16;
 const SHARED_FOLDERS = [CHECKED_MARKS];
 
 /**
- * The time an entry was last modified, in epoch milliseconds, read without following a symbolic link; none when the
- * entry is gone, cannot be read or has no such time.
+ * The time an entry was last modified, in epoch milliseconds, read without following
+ * a symbolic link; none when the entry is gone, cannot be read or has no such time.
  */
 const modifiedAt = Effect.fnUntraced(function* (entry: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -59,9 +59,9 @@ const isOwnFolder = Effect.fnUntraced(function* (entry: string) {
 });
 
 /**
- * The times a folder and everything directly in it were last modified, so one entry written inside dates the whole
- * folder. None at all where the folder cannot be listed or one of the times cannot be read: such an entry may have been
- * written a moment ago.
+ * The times a folder and everything directly in it were last modified, so one entry
+ * written inside dates the whole folder. None at all where the folder cannot be listed
+ * or one of the times cannot be read: such an entry may have been written a moment ago.
  */
 const writtenTimes = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -167,8 +167,8 @@ const takeFolder = Effect.fnUntraced(function* (parent: string, name: string, ta
 });
 
 /**
- * Whether a folder is stale by its times as they stand now ({@link listedFolder}): a session that wrote it since the
- * sweep's listing has dated it anew.
+ * Whether a folder is stale by its times as they stand now ({@link listedFolder}):
+ * a session that wrote it since the sweep's listing has dated it anew.
  */
 const isStale = Effect.fnUntraced(function* (parent: string, name: string, measure: Measure) {
   const listed = yield* listedFolder(parent, name);
@@ -225,10 +225,10 @@ const removeFolder = Effect.fnUntraced(function* (parent: string, folder: TakenF
  * removed it. One being removed is removed, and so is one that was stale when it was set aside ({@link isStale}); any
  * other is put back under its session's name with everything it holds (`putBack`).
  *
- * The age of a folder set aside is measured at the time its name tells, never at a later one: no session writes a
- * folder set aside, and moving entries out of it only dates it later, so every sweep that asks gets the same answer,
- * however long after. One without a time in its name, which only an older kit set aside, is measured at the sweep's
- * own.
+ * The age of a folder set aside is measured at the time its name tells, never at a later
+ * one: no session writes a folder set aside, and moving entries out of it only dates it
+ * later, so every sweep that asks gets the same answer, however long after. One without
+ * a time in its name, which only an older kit set aside, is measured at the sweep's own.
  */
 const settleFolder = Effect.fnUntraced(function* (parent: string, folder: TakenFolder, measure: Measure) {
   const path = yield* Path.Path;
@@ -250,9 +250,9 @@ const settleFolder = Effect.fnUntraced(function* (parent: string, folder: TakenF
 });
 
 /**
- * The folder a sweep settles for a name of its listing: one an earlier sweep left as it is, and a session's folder once
- * it is set aside ({@link takeFolder}). None where the session has written it since the listing, so that it stays in
- * its place, or where another sweep took it first.
+ * The folder a sweep settles for a name of its listing: one an earlier sweep left as it is, and a
+ * session's folder once it is set aside ({@link takeFolder}). None where the session has written
+ * it since the listing, so that it stays in its place, or where another sweep took it first.
  */
 const folderToSettle = Effect.fnUntraced(function* (parent: string, name: string, measure: Measure) {
   const left = readSetAsideName(name);
@@ -285,12 +285,12 @@ const folderToSettle = Effect.fnUntraced(function* (parent: string, name: string
 });
 
 /**
- * Sweeps one folder of a folder; whether it removed it. A folder this sweep takes, or an earlier one left
- * ({@link folderToSettle}), is removed or put back ({@link settleFolder}): one a session wrote meanwhile keeps
- * everything it held, and one another sweep took first is left to that sweep. Where the session has made a new folder
- * by the time its old one is put back, what the old one held is moved into the new one, which keeps what it holds. A
- * folder that cannot be set aside, put back or removed is kept, with a line in the debug log, and never fails the
- * sweep.
+ * Sweeps one folder of a folder; whether it removed it. A folder this sweep takes, or an earlier
+ * one left ({@link folderToSettle}), is removed or put back ({@link settleFolder}): one a session
+ * wrote meanwhile keeps everything it held, and one another sweep took first is left to that
+ * sweep. Where the session has made a new folder by the time its old one is put back, what the
+ * old one held is moved into the new one, which keeps what it holds. A folder that cannot be set
+ * aside, put back or removed is kept, with a line in the debug log, and never fails the sweep.
  */
 const sweepFolder = Effect.fnUntraced(
   function* (parent: string, name: string, measure: Measure) {

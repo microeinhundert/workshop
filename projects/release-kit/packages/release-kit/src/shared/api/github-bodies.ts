@@ -11,8 +11,8 @@ const RepositoryBodySchema = Schema.Struct({
 });
 
 /**
- * A git reference (`GET /git/ref/tags/<name>`): the object it points at, a commit for a lightweight tag, a tag object
- * for an annotated one.
+ * A git reference (`GET /git/ref/tags/<name>`): the object it points at,
+ * a commit for a lightweight tag, a tag object for an annotated one.
  */
 export const RefBodySchema = Schema.Struct({
   object: Schema.Struct({
@@ -31,8 +31,8 @@ const TagObjectBodySchema = Schema.Struct({
 });
 
 /**
- * A release asset as the REST API answers it, its state any text: GitHub documents `uploaded` and `open` and names
- * `starter` for an upload that broke off.
+ * A release asset as the REST API answers it, its state any text: GitHub documents
+ * `uploaded` and `open` and names `starter` for an upload that broke off.
  */
 const AssetBodySchema = Schema.Struct({
   created_at: Schema.DateTimeUtcFromString,
@@ -171,8 +171,8 @@ export const decodeStatuses = HttpClientResponse.schemaBodyJson(Schema.Array(Sta
 export const decodeAsset = HttpClientResponse.schemaBodyJson(AssetBodySchema);
 
 /**
- * Reads a Deployment's payload as release-kit's (its target, version, run and handle), none for a Deployment another
- * tool made.
+ * Reads a Deployment's payload as release-kit's (its target,
+ * version, run and handle), none for a Deployment another tool made.
  */
 export const decodePayload = Schema.decodeUnknownOption(DeploymentPayloadSchema);
 

@@ -108,9 +108,9 @@ export const PICTURE_PHASE = Schema.Array(Degrees)
   .pipe(Schema.optionalKey);
 
 /**
- * A phaser through steps: a channel's walk through them, over and over, in time with the show's clock, so a jump, a
- * pause and the rate of the transport move it with the show. Its phases spread over the places of a selection unless
- * it is given others.
+ * A phaser through steps: a channel's walk through them, over and over, in time with
+ * the show's clock, so a jump, a pause and the rate of the transport move it with the
+ * show. Its phases spread over the places of a selection unless it is given others.
  */
 export const phaserThrough = <Step extends Schema.Top>(step: Step, phases = SPREAD_PHASES) => {
   return Schema.Struct({

@@ -132,9 +132,9 @@ const testsFirstArgument = (leaf: Argument, parameter: string): boolean => {
 };
 
 /**
- * The alternatives of a predicate: the leaves joined with `||`, each of which makes a call data-first on its own. A
- * `&&` conjunction is a leaf of its own that proves nothing, since one of its operands alone does not make a call
- * data-first (`isStream(args[0]) && isStream(args[1])`).
+ * The alternatives of a predicate: the leaves joined with `||`, each of which makes a call
+ * data-first on its own. A `&&` conjunction is a leaf of its own that proves nothing, since one of
+ * its operands alone does not make a call data-first (`isStream(args[0]) && isStream(args[1])`).
  */
 const leavesOf = (expression: Argument): readonly Argument[] => {
   return Match.value(expression).pipe(
@@ -155,8 +155,8 @@ const leavesOf = (expression: Argument): readonly Argument[] => {
 };
 
 /**
- * The expression a function returns: its body, or the argument of the return statement that starts its block, whatever
- * follows it.
+ * The expression a function returns: its body, or the argument of
+ * the return statement that starts its block, whatever follows it.
  */
 export const leadingReturn = (predicate: WrittenFunction): Option.Option<Argument> => {
   return Match.value(predicate.body).pipe(
@@ -179,8 +179,8 @@ export const leadingReturn = (predicate: WrittenFunction): Option.Option<Argumen
 };
 
 /**
- * What the alternatives of a predicate prove: the fewest arguments of any `args.length >= N` and whether `isX(args[0])`
- * is one of them.
+ * What the alternatives of a predicate prove: the fewest arguments of
+ * any `args.length >= N` and whether `isX(args[0])` is one of them.
  */
 const proofOfLeaves = (leaves: readonly Argument[], parameter: string): DualProof => {
   return {

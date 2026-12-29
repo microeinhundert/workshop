@@ -10,8 +10,8 @@ class ISceneViewExtension;
 class UTextureRenderTarget2D;
 
 /**
- * Draws the screens' content into the atlas (`ScreenAtlas.h`) before anything else of a frame, so all that shows it or
- * is lit by it reads the picture of the same moment.
+ * Draws the screens' content into the atlas (`ScreenAtlas.h`) before anything else of
+ * a frame, so all that shows it or is lit by it reads the picture of the same moment.
  */
 UCLASS(MinimalAPI)
 class UPerihelionScreenCanvas : public UActorComponent
@@ -20,8 +20,8 @@ class UPerihelionScreenCanvas : public UActorComponent
 
 public:
 	/**
-	 * Draws what the screens show from the next frame on; nothing, with an error in the log, where the Generator has
-	 * not written the atlas.
+	 * Draws what the screens show from the next frame on; nothing, with
+	 * an error in the log, where the Generator has not written the atlas.
 	 */
 	void Show(Perihelion::FScreenDrawing&& Drawing);
 

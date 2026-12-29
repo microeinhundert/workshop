@@ -70,8 +70,8 @@ export const Layout = ({ children }: LayoutProps): ReactElement => {
 };
 
 /**
- * What stands in place of a page that could not be shown, with the way back to the Launcher's own. It is composed as
- * every other failure is.
+ * What stands in place of a page that could not be shown, with the way
+ * back to the Launcher's own. It is composed as every other failure is.
  */
 export const ErrorBoundary = (): ReactElement => {
   const factsAnchor = useId();

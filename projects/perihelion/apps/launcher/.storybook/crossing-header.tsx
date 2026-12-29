@@ -27,8 +27,8 @@ const Crossing = ({ label, look, onPress }: CrossingProps): ReactElement => {
 };
 
 /**
- * The header as a person goes to the page about reports and back: the line that opens the page is only there while the
- * page is not.
+ * The header as a person goes to the page about reports and back:
+ * the line that opens the page is only there while the page is not.
  */
 export const CrossingHeader = ({ notice }: CrossingHeaderProps): ReactElement => {
   const [isPageShown, setIsPageShown] = useState(false);

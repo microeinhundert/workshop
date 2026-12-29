@@ -16,8 +16,8 @@ const CHUNK_ENDING = '.mjs';
 export const RETIREMENT = Duration.hours(1);
 
 /**
- * Removes the chunks of the folder of retired chunks that retired longer than {@link RETIREMENT} ago, and succeeds
- * where there is no such folder.
+ * Removes the chunks of the folder of retired chunks that retired longer
+ * than {@link RETIREMENT} ago, and succeeds where there is no such folder.
  */
 const dropExpiredChunks = Effect.fn('dropExpiredChunks')(function* (retired: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -52,9 +52,9 @@ const dropExpiredChunks = Effect.fn('dropExpiredChunks')(function* (retired: str
 });
 
 /**
- * Keeps a chunk of the build in the target in the folder of retired chunks, as a hard link of its file whose time of
- * writing is set to now, which its age is counted from; one of the same name retired before is replaced, so a chunk
- * that comes back and goes again is kept anew.
+ * Keeps a chunk of the build in the target in the folder of retired chunks, as a hard link of
+ * its file whose time of writing is set to now, which its age is counted from; one of the same
+ * name retired before is replaced, so a chunk that comes back and goes again is kept anew.
  */
 const retireChunk = Effect.fn('retireChunk')(function* (target: string, retired: string, name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -76,6 +76,11 @@ const retireChunk = Effect.fn('retireChunk')(function* (target: string, retired:
  * demand, and a bin that started on the previous build and loads one after the swap finds it there
  * (`retiredChunkLoading`, #1357). The expired chunks go first, so a chunk retired now is never among them. Entries keep
  * their names from build to build and never retire, and a build that replaces no chunk, or no build, makes no folder.
+ *
+ * Loading every chunk at the start would undo the gain of loading on demand, and versioned folders behind
+ * a link named `dist` would break `npm pack` and turbo's cache, which keep the link and not what it points
+ * at. What stays open is a swap in the first milliseconds of a hook, before its configuration has loaded
+ * the kit's entries by their fixed names: the hook then fails with a message that names the rebuild.
  */
 const retireChunks = Effect.fn('retireChunks')(function* (staging: string, target: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -112,10 +117,10 @@ const retireChunks = Effect.fn('retireChunks')(function* (staging: string, targe
 });
 
 /**
- * Runs a build into a sibling folder of its target and swaps it in once it has passed and the build still holds its
- * lock (`buildInStaging` of `@microeinhundert/bundle-freshness`); between that check and the swap, the chunks of the
- * previous build that the new one lacks retire beside the target (`retireChunks`), for a bin that still runs on the
- * previous build.
+ * Runs a build into a sibling folder of its target and swaps it in once it has passed and the
+ * build still holds its lock (`buildInStaging` of `@microeinhundert/bundle-freshness`);
+ * between that check and the swap, the chunks of the previous build that the new one lacks
+ * retire beside the target (`retireChunks`), for a bin that still runs on the previous build.
  */
 export const buildKitInStaging = Effect.fn('buildKitInStaging')(function* <Failure, Services>(target: string, build: (staging: string) => Effect.Effect<void, Failure, Services>) {
   yield* buildInStaging(target, build, {

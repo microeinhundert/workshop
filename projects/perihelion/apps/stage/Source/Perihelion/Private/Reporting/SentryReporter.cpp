@@ -54,8 +54,8 @@ namespace Perihelion
 		constexpr const TCHAR* StartName = TEXT("Stage start");
 
 		/**
-		 * Sets up Sentry's plugin: what it collects by itself, and that it collects none of what tells of the person or
-		 * the machine.
+		 * Sets up Sentry's plugin: what it collects by itself, and that
+		 * it collects none of what tells of the person or the machine.
 		 */
 		void Configure(USentrySettings& Plugin, const FSentryRunSettings& Settings)
 		{
@@ -161,8 +161,8 @@ namespace Perihelion
 				const double Offset = FDateTime::UtcNow().ToUnixTimestampDecimal() - FPlatformTime::Seconds();
 
 				/**
-				 * A moment of the engine's clock, which counts from an arbitrary one, as a trace counts it: in
-				 * microseconds from 1970.
+				 * A moment of the engine's clock, which counts from an arbitrary
+				 * one, as a trace counts it: in microseconds from 1970.
 				 */
 				const auto Microseconds = [Offset](const double Seconds) {
 					return static_cast<int64>((Seconds + Offset) * 1'000'000.0);

@@ -157,9 +157,9 @@ const problemsOf = (runs: readonly Option.Option<LintProblem>[]) => {
 };
 
 /**
- * Runs a linter on the changed files it takes, a list too long for one command line in several runs, one after another
- * and all of them while there is time, and answers what they object to. A linter whose program is not installed objects
- * to that alone.
+ * Runs a linter on the changed files it takes, a list too long for one command line
+ * in several runs, one after another and all of them while there is time, and answers
+ * what they object to. A linter whose program is not installed objects to that alone.
  */
 export const lintWith = Effect.fnUntraced(
   function* (stop: LintStop, { files, linter }: PlannedLinter) {

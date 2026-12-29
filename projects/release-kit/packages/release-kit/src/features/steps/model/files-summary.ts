@@ -6,8 +6,8 @@ import { pagesTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { RecordedFile, ReleaseAsset } from '#src/shared/model/github-records.ts';
 
 /**
- * A release of files the release job drafted, with the files the version is made of and every one its draft then
- * carried.
+ * A release of files the release job drafted, with the files
+ * the version is made of and every one its draft then carried.
  */
 export interface DraftedFiles {
   readonly assets: readonly ReleaseAsset[];
@@ -50,9 +50,9 @@ const withAssets = (line: string, files: readonly RecordedFile[], assets: readon
 };
 
 /**
- * What happens next to a release of files the release job made ready: the job itself publishes it with the site of the
- * same workspace, or the deploy job does, or it waits for the files a person attaches, for npm to publish the version,
- * or for both.
+ * What happens next to a release of files the release job made ready: the job itself
+ * publishes it with the site of the same workspace, or the deploy job does, or it
+ * waits for the files a person attaches, for npm to publish the version, or for both.
  */
 const nextOf = (config: ReleaseConfig, { awaited, npmPublished, workspace }: FileRelease) => {
   if (Option.isSome(pagesTargetOf(config, workspace))) {
@@ -108,8 +108,8 @@ export const publishedLine = ({ assets, publication }: PublishedFiles) => {
 };
 
 /**
- * The line of a rejected version of files whose draft a deploy job deleted, or whose Deployment alone it still had to
- * close.
+ * The line of a rejected version of files whose draft a deploy
+ * job deleted, or whose Deployment alone it still had to close.
  */
 export const givenUpLine = (rejection: FileRejection) => {
   return `- ${rejection.workspace} ${rejection.version}: rejected; no draft GitHub Release is left on ${rejection.tag}, its files deleted with it and the tag kept.`;

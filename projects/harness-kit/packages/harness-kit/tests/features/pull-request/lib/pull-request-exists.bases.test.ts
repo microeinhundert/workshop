@@ -32,8 +32,8 @@ const epicChild = Effect.fnUntraced(function* (mergedByStaging: boolean) {
 });
 
 /**
- * The PR-exists answer for a touched worktree copy with one commit of its own, cut from `feature/hap-1-x`, on a forge
- * with the given pull requests.
+ * The PR-exists answer for a touched worktree copy with one commit of its
+ * own, cut from `feature/hap-1-x`, on a forge with the given pull requests.
  */
 const copyOf = Effect.fnUntraced(function* (copy: string, pullRequests: { readonly [head: string]: PullRequest }) {
   const { root } = yield* sharedBranches;

@@ -45,8 +45,8 @@ const brokenShadersIn = (log: string) => {
 };
 
 /**
- * Fails with `GlobalShadersNotCompiled` where the engine's output, which the run itself has written, holds no shader of
- * one of the types, or cannot be read.
+ * Fails with `GlobalShadersNotCompiled` where the engine's output, which the run
+ * itself has written, holds no shader of one of the types, or cannot be read.
  */
 const checkCooked = Effect.fnUntraced(function* (folder: string, types: readonly string[]) {
   const missing = yield* typesMissingFrom(folder, types).pipe(

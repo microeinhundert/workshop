@@ -6,9 +6,9 @@ import { GlobSchema } from '#src/shared/model/glob-match.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
- * The options of `new-file`, as a configuration writes them. Each option's meaning and default are on the option
- * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
- * site's option tables render.
+ * The options of `new-file`, as a configuration writes them. Each option's meaning and
+ * default are on the option itself, its `description` annotation and decoding default,
+ * which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const NewFileOptionsSchema = Schema.Struct({
   exemptTrackedByGit: Schema.Boolean.annotate({

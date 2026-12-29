@@ -86,9 +86,9 @@ export const fileGroups = (files: readonly ReleaseFile[]): readonly FileGroup[] 
 };
 
 /**
- * Builds and hands over the files of one release: each group's script run once in the workspace's folder, then each of
- * its files made ready and written into a folder of its own. A packed file is removed once it is written, so that the
- * runner's disk holds each only once.
+ * Builds and hands over the files of one release: each group's script run once in the
+ * workspace's folder, then each of its files made ready and written into a folder of its own.
+ * A packed file is removed once it is written, so that the runner's disk holds each only once.
  */
 const buildRelease = Effect.fn('buildRelease')(function* ({ root, targets }: Pick<ReleasedProject, 'root' | 'targets'>, release: FileRelease, out: string) {
   const path = yield* Path.Path;

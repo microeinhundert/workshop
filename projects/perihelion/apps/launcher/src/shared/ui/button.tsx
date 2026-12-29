@@ -19,8 +19,8 @@ export type ButtonLook = 'main' | 'other' | 'quiet' | 'slab';
 export type ButtonSize = 'normal' | 'small';
 
 /**
- * Props of {@link ButtonCommand}: what it says and does, how it looks, whether a command is under way, and what holds
- * the element.
+ * Props of {@link ButtonCommand}: what it says and does, how it
+ * looks, whether a command is under way, and what holds the element.
  */
 interface ButtonCommandProps {
   readonly buttonRef: Ref<HTMLButtonElement>;
@@ -32,14 +32,14 @@ interface ButtonCommandProps {
 }
 
 /**
- * A button that starts a command. While that is under way it keeps its place and the focus, says that it takes no
- * press, and takes none.
+ * A button that starts a command. While that is under way it keeps its
+ * place and the focus, says that it takes no press, and takes none.
  */
 export const ButtonCommand = ({ buttonRef, isBusy, label, look, onPress, size }: ButtonCommandProps): ReactElement => {
   return (
     <Button
-      // Not the library's `isPending`: it reads the name out again, from an image that stays at the top of the page for
-      // seconds and has no name once the button is gone.
+      // Not the library's `isPending`: it reads the name out again, from an image that
+      // stays at the top of the page for seconds and has no name once the button is gone.
       aria-disabled={isBusy}
       className="button"
       data-look={look}

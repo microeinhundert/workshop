@@ -31,8 +31,8 @@ const FACE = {
 };
 
 /**
- * What a screen is made of. The lines of one text have the distance its type gives them, and what is in one group
- * belongs together, nearer than what is in two.
+ * What a screen is made of. The lines of one text have the distance its type gives
+ * them, and what is in one group belongs together, nearer than what is in two.
  */
 const PARTS = {
   blocks: '.poster-title, .status, .button, .notice, .lead, .fact, .note, .title, .facts-caption',
@@ -45,8 +45,8 @@ const PARTS = {
 const LEAST_MARGIN = 25;
 
 /**
- * The least distance in a window this high, from what the smallest one needs and what the normal one does: in step with
- * the window where it is higher.
+ * The least distance in a window this high, from what the smallest one needs
+ * and what the normal one does: in step with the window where it is higher.
  */
 const leastAt = ({ height }: WindowSize, smallest: number, normal: number): number => {
   if (height > 720) {
@@ -106,8 +106,8 @@ const leastBeside = (one: Box, other: Box): number => {
 };
 
 /**
- * What to say of two things that stand too near, none where there is room, or where they are neither beside nor above
- * each other.
+ * What to say of two things that stand too near, none where there
+ * is room, or where they are neither beside nor above each other.
  */
 const nearness = (size: WindowSize, one: Box, other: Box): Option.Option<string> => {
   const beside = Number.max(other.left - one.right, one.left - other.right);

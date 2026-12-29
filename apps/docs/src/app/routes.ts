@@ -3,9 +3,9 @@ import { index, route, type RouteConfig } from '@react-router/dev/routes';
 import { SEARCH_INDEX_PATH, SOCIAL_CARD_PATH } from '#src/shared/model/site-paths.ts';
 
 /**
- * The routes of the site, by module path relative to `src/app/`: the landing page, the docs pages, the exported search
- * index, the social card, the files for agents (`llms.txt`, `llms-full.txt` and each page's Markdown)
- * and the page for any other path.
+ * The routes of the site, by module path relative to `src/app/`: the landing page, the
+ * docs pages, the exported search index, the social card, the files for agents
+ * (`llms.txt`, `llms-full.txt` and each page's Markdown) and the page for any other path.
  */
 const ROUTES: RouteConfig = [
   index('../pages/home-page/home-page.tsx'),

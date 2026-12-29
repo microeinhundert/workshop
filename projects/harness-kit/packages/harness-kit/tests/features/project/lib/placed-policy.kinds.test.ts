@@ -43,8 +43,8 @@ const workingFolder = (id: string, scope: { readonly [Key in string]: Schema.Jso
 };
 
 /**
- * What the Policies of the configuration in the repository at the given root give a Bash call when the session works in
- * the given folder: the context, or the denial.
+ * What the Policies of the configuration in the repository at the given root give a
+ * Bash call when the session works in the given folder: the context, or the denial.
  */
 const answerIn = Effect.fnUntraced(function* (root: string, sessionFolder: string) {
   const list = yield* configuredPolicies(STAND_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root));
@@ -54,8 +54,8 @@ const answerIn = Effect.fnUntraced(function* (root: string, sessionFolder: strin
 });
 
 /**
- * What the Policies of the configuration in the repository at the given root say at a session start, where a
- * configuration that does not load names its error.
+ * What the Policies of the configuration in the repository at the given root say
+ * at a session start, where a configuration that does not load names its error.
  */
 const noticeIn = Effect.fnUntraced(function* (root: string) {
   const list = yield* configuredPolicies(STAND_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root));

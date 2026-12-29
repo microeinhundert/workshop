@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * A control of the stage's flash warning, by the word its command line takes (`-PerihelionWarning=`): the button that
- * starts the show, or the switch that softens the flashes.
+ * A control of the stage's flash warning, by the word its command line takes
+ * (`-PerihelionWarning=`): the button that starts the show, or the switch that softens the flashes.
  */
 export const FlashWarningControl = Schema.Literals(['start', 'choice']);
 

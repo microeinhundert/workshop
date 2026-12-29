@@ -26,8 +26,8 @@ const refusalText = (refusal: { readonly fix: string; readonly reason: string })
 };
 
 /**
- * The given texts as paragraphs of one text, or none when there are none; how one part of a Verdict, or a whole
- * Verdict printed as plain text, joins several texts.
+ * The given texts as paragraphs of one text, or none when there are none; how one
+ * part of a Verdict, or a whole Verdict printed as plain text, joins several texts.
  */
 export const paragraphs = (texts: readonly string[]) => {
   return Option.map(Option.liftPredicate(texts, Array.isReadonlyArrayNonEmpty), Array.join(PARAGRAPH_BREAK));
@@ -45,9 +45,9 @@ const questions = (decisions: readonly Decision[]) => {
 };
 
 /**
- * Merges the Decisions of the Policies that ran for one hook call, given in the order the Policies are configured: the
- * first deny wins, every block-stop reason and every question is joined, and the context of every Policy is
- * concatenated. Allows add nothing.
+ * Merges the Decisions of the Policies that ran for one hook call, given in the order the
+ * Policies are configured: the first deny wins, every block-stop reason and every question
+ * is joined, and the context of every Policy is concatenated. Allows add nothing.
  */
 export const mergeDecisions = (decisions: readonly Decision[]): Verdict => {
   return {

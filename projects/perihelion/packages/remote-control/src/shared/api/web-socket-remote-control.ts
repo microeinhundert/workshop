@@ -18,9 +18,9 @@ import { type StageFunction, STORE_DRAWINGS_MESSAGE } from '#src/shared/model/st
 const STORE_DRAWINGS_FUNCTION: StageFunction = 'SetScreenDrawings';
 
 /**
- * A request as Remote Control's WebSocket server takes it: an `http` message that wraps the route, the verb, the id the
- * answer comes back with and the body, or the stage's own message for the call that stores drawings, with the same
- * parameters and an answer of the same form.
+ * A request as Remote Control's WebSocket server takes it: an `http` message that wraps the
+ * route, the verb, the id the answer comes back with and the body, or the stage's own message
+ * for the call that stores drawings, with the same parameters and an answer of the same form.
  */
 const WrappedRequest = Schema.fromJsonString(
   Schema.Struct({
@@ -35,8 +35,8 @@ const WrappedRequest = Schema.fromJsonString(
 );
 
 /**
- * An answer of Remote Control's WebSocket server to a wrapped request: the request's id, the status and the body,
- * `null` or left out where it is empty.
+ * An answer of Remote Control's WebSocket server to a wrapped request: the
+ * request's id, the status and the body, `null` or left out where it is empty.
  */
 const WrappedAnswer = Schema.fromJsonString(
   Schema.Struct({
@@ -115,8 +115,8 @@ interface Connection {
 }
 
 /**
- * Settles the request a frame answers, if it answers one; any other frame is a message the server pushed on its own,
- * published to the subscribers of the moment.
+ * Settles the request a frame answers, if it answers one; any other frame is a
+ * message the server pushed on its own, published to the subscribers of the moment.
  */
 const settle = (connection: Connection, frame: Uint8Array) => {
   const text = FRAME_DECODER.decode(frame);
@@ -163,8 +163,8 @@ const callsStoreDrawings = Schema.is(
 );
 
 /**
- * The name of the message that carries a request: the stage's own for the call that stores drawings, which the stage
- * refuses in any other, and `http` otherwise.
+ * The name of the message that carries a request: the stage's own for the call that
+ * stores drawings, which the stage refuses in any other, and `http` otherwise.
  */
 const messageNameOf = ({ body }: RemoteRequest) => {
   if (Option.exists(body, callsStoreDrawings)) {

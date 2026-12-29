@@ -3,8 +3,8 @@ import { Array, Effect, FileSystem } from 'effect';
 import { textFiles } from '#src/shared/api/text-files.ts';
 
 /**
- * The problems `problemsOf` finds in the text files the given paths name (a file, or the files below a folder), in
- * order, each with its file.
+ * The problems `problemsOf` finds in the text files the given paths name
+ * (a file, or the files below a folder), in order, each with its file.
  */
 export const problemsInTextFiles = Effect.fn('problemsInTextFiles')(function* (folders: readonly string[], problemsOf: (text: string) => readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;

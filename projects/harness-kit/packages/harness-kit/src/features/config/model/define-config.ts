@@ -26,18 +26,18 @@ export type PolicyEntryInput = BuiltInEntryInput<(typeof BUILT_IN_CONSTRUCTORS)[
 export type ConfigEntryInput = PolicyEntryInput | typeof CustomPolicySchema.Encoded;
 
 /**
- * A harness configuration as `defineConfig` types it: as written (`HarnessConfigInput`), with each entry typed by
- * {@link ConfigEntryInput}.
+ * A harness configuration as `defineConfig` types it: as written
+ * (`HarnessConfigInput`), with each entry typed by {@link ConfigEntryInput}.
  */
 export type ConfigInput = Omit<HarnessConfigInput, 'policies'> & {
   readonly policies: readonly ConfigEntryInput[];
 };
 
 /**
- * Types a harness configuration where it is written: `export default defineConfig({ policies: [ … ] })` in
- * `harness.config.ts`. An entry's `options` are typed by the options Schema of the constructor its `use` names, so the
- * editor completes them and the type check refuses a wrong shape (`disableEnvs: ['HUSKY=0']`) before the hook loads
- * the configuration, which decodes it again.
+ * Types a harness configuration where it is written: `export default defineConfig({ policies: [ … ] })`
+ * in `harness.config.ts`. An entry's `options` are typed by the options Schema of the constructor its
+ * `use` names, so the editor completes them and the type check refuses a wrong shape
+ * (`disableEnvs: ['HUSKY=0']`) before the hook loads the configuration, which decodes it again.
  */
 export const defineConfig = (config: ConfigInput): ConfigInput => {
   return config;

@@ -2,8 +2,8 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Option, Predicate, Schema, String } from 'effect';
 
 /**
- * What a subject is of: a commit, which git may have written itself, or a pull request, whose title becomes the subject
- * of a commit on `main`.
+ * What a subject is of: a commit, which git may have written itself, or
+ * a pull request, whose title becomes the subject of a commit on `main`.
  */
 export type SubjectKind = 'commit' | 'title';
 
@@ -13,8 +13,8 @@ export type SubjectKind = 'commit' | 'title';
 const TYPES: readonly string[] = ['feat', 'fix', 'docs', 'style', 'refactor', 'perf', 'test', 'build', 'ci', 'chore', 'revert'];
 
 /**
- * The start of a subject git writes itself: a merge, a revert, the revert of a revert, and the commits a later
- * `git rebase --autosquash` folds into another.
+ * The start of a subject git writes itself: a merge, a revert, the revert of a
+ * revert, and the commits a later `git rebase --autosquash` folds into another.
  */
 const GIT_FORM = /^(?:Merge |(?:Reapply|Revert) "|(?:amend|fixup|squash)! )/u;
 
@@ -90,9 +90,9 @@ const descriptionFault = ({ colon, description }: SubjectParts) => {
 };
 
 /**
- * Everything that is wrong with a subject, a sentence each, in the order of its parts, and nothing for one that follows
- * Conventional Commits with a scope of the given ones or none. A form git writes itself is right for a commit and wrong
- * for a title.
+ * Everything that is wrong with a subject, a sentence each, in the order of its parts,
+ * and nothing for one that follows Conventional Commits with a scope of the given ones
+ * or none. A form git writes itself is right for a commit and wrong for a title.
  */
 export const subjectFaults = (subject: string, kind: SubjectKind, scopes: readonly string[]): readonly string[] => {
   if (GIT_FORM.test(subject)) {

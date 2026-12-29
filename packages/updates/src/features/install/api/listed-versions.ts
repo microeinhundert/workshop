@@ -24,8 +24,8 @@ const MOST_REDIRECTS = 5;
 const MOST_LIST_BYTES = ByteSize.mebibytes(4);
 
 /**
- * The status of an answer that holds the part of a file that was asked for. A server that knows no ranges answers with
- * the whole file and 200.
+ * The status of an answer that holds the part of a file that was asked
+ * for. A server that knows no ranges answers with the whole file and 200.
  */
 const PARTIAL_CONTENT = 206;
 
@@ -50,8 +50,8 @@ const faulty = (message: string) => {
 };
 
 /**
- * Fails where a request goes to an address the source may not lead to. Of the address it names the origin alone, since
- * the rest may hold a token.
+ * Fails where a request goes to an address the source may not lead to. Of
+ * the address it names the origin alone, since the rest may hold a token.
  */
 const checkRequest = Effect.fnUntraced(function* (list: URL, { url }: HttpClientRequest.HttpClientRequest) {
   const address = yield* Effect.mapError(Effect.fromResult(Url.fromString(url)), unreachable);
@@ -183,8 +183,8 @@ export interface ArchiveRest {
 }
 
 /**
- * The byte an answer starts at: the one that was asked for where the server says that it answers from there, 0 where it
- * answers with the whole archive.
+ * The byte an answer starts at: the one that was asked for where the server
+ * says that it answers from there, 0 where it answers with the whole archive.
  */
 const startOf = Effect.fnUntraced(function* ({ headers, status }: HttpClientResponse.HttpClientResponse, asked: number) {
   if (status !== PARTIAL_CONTENT) {

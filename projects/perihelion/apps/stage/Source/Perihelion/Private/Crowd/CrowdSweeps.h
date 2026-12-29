@@ -73,8 +73,8 @@ namespace Perihelion::CrowdSweeps
 	{
 	public:
 		/**
-		 * Plays every track through all it can do: the show's loop, and the desk holding the crowd's energy anywhere
-		 * from none to all.
+		 * Plays every track through all it can do: the show's loop, and
+		 * the desk holding the crowd's energy anywhere from none to all.
 		 */
 		FSweeps(const UPerihelionCrowd& Crowd, const CrowdContacts::FBodies& Bodies);
 
@@ -87,8 +87,8 @@ namespace Perihelion::CrowdSweeps
 		}
 
 		/**
-		 * That sweep where a person stands, in Unreal's world but for where they stand on the floor: turned, as tall
-		 * and as broad as they are, and as high as their feet.
+		 * That sweep where a person stands, in Unreal's world but for where they stand on
+		 * the floor: turned, as tall and as broad as they are, and as high as their feet.
 		 */
 		FSweep Standing(int32 Track, int32 Body, const FTransform& Placement) const;
 
@@ -121,8 +121,8 @@ namespace Perihelion::CrowdSweeps
 	};
 
 	/**
-	 * How deep the sweeps of two people lie in each other, the second standing at an offset from the first,
-	 * centimetres.
+	 * How deep the sweeps of two people lie in each other, the
+	 * second standing at an offset from the first, centimetres.
 	 */
 	FOverlap Overlap(const FSweep& First, const FSweep& Second, const FVector2f& Offset);
 }

@@ -94,9 +94,9 @@ const definitionProblem = (call: ESTree.CallExpression, typeCall: ESTree.CallExp
 };
 
 /**
- * Keeps every service defined one way: a service the module implements infers its shape from the `make` it passes
- * (`Context.Service<Self>()(id, { make })`), and a port or a value provided from outside names its shape with an
- * interface (`Context.Service<Self, Port>()(id)`).
+ * Keeps every service defined one way: a service the module implements infers its shape from the
+ * `make` it passes (`Context.Service<Self>()(id, { make })`), and a port or a value provided
+ * from outside names its shape with an interface (`Context.Service<Self, Port>()(id)`).
  */
 export const consistentServiceDefinition = defineRule({
   create: (context) => {

@@ -40,8 +40,8 @@ const lineOf = (failure: string, reason: string) => {
   };
 };
 
-// A test console per case, so each reads only what its own run logged; the clock is the real one, for the server's
-// sake.
+// A test console per case, so each reads only what its own run
+// logged; the clock is the real one, for the server's sake.
 layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
   buildPerTest: true,
   excludeTestServices: true,

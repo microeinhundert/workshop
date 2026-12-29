@@ -9,10 +9,10 @@ import { BUNDLED_PACKAGES } from '#tooling/bundled-packages.ts';
 const OWN_SOURCES: readonly string[] = ['src', 'vite.config.ts', 'tsconfig.declarations.json', 'package.json'];
 
 /**
- * What the freshness guard (`@microeinhundert/bundle-freshness`) is told of the kit's bundle: the workspace packages
- * the build bundles into the kit, by name (the devDependencies `src/` imports, which `vp pack` bundles since they are
- * not dependencies), the bundle's entry, which the bundled-bin tests run, and what to do about a bundle that is missing
- * or built from other sources.
+ * What the freshness guard (`@microeinhundert/bundle-freshness`) is told of the kit's bundle: the
+ * workspace packages the build bundles into the kit, by name (the devDependencies `src/` imports,
+ * which `vp pack` bundles since they are not dependencies), the bundle's entry, which the
+ * bundled-bin tests run, and what to do about a bundle that is missing or built from other sources.
  */
 export const BUNDLE: BundleConfig = {
   buildAdvice: 'and the bundled-bin tests run the bundle, so run `npm run build` in projects/workspace-checks/packages/workspace-checks first (`npm run test` and turbo build it before the tests).',

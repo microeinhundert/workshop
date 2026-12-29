@@ -8,14 +8,14 @@ import { ChildProcess } from 'effect/process';
 import { runModule } from '#tests/helpers/ending-module.ts';
 
 /**
- * How much a stand-in bin writes before it ends: more than a pipe holds, so a write that has not flushed when the
- * process exits would be cut off.
+ * How much a stand-in bin writes before it ends: more than a pipe holds,
+ * so a write that has not flushed when the process exits would be cut off.
  */
 const OUTPUT_LENGTH = 1_000_000;
 
 /**
- * A module that stands in for a tool's bin: it keeps a timer running, as a configuration module might, writes more than
- * a pipe holds and ends with code 3.
+ * A module that stands in for a tool's bin: it keeps a timer running, as a
+ * configuration module might, writes more than a pipe holds and ends with code 3.
  */
 const binModule = (processExit: string) => {
   return unindent`
@@ -28,8 +28,8 @@ const binModule = (processExit: string) => {
 };
 
 /**
- * Runs a shell script in a folder of its own, with the path of a failing program that writes much to each stream in
- * `PROGRAM`: what it printed.
+ * Runs a shell script in a folder of its own, with the path of a failing
+ * program that writes much to each stream in `PROGRAM`: what it printed.
  */
 const runScript = Effect.fnUntraced(function* (script: string) {
   const path = yield* Path.Path;
@@ -78,8 +78,8 @@ layer(NodeServices.layer)('Process exit', (it) => {
 
   it.effect('gives a slow reader of each stream all of what a failing program wrote, then ends with its code', () => {
     return Effect.gen(function* () {
-      // Each reader takes one byte before it pauses, so its pause starts with the program's writing and not with the
-      // program's start, which a busy machine delays.
+      // Each reader takes one byte before it pauses, so its pause starts with the
+      // program's writing and not with the program's start, which a busy machine delays.
       const run = yield* runScript(unindent`
         slowly() { { dd bs=1 count=1 2> /dev/null; sleep 0.1; cat; } | wc -c; }
         {

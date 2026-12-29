@@ -21,10 +21,10 @@ const ROOT_MANIFEST = {
 };
 
 /**
- * A staged git repository in a temporary folder, removed with the test's scope, holding the given files and a root
- * manifest, in which `@microeinhundert/workspace-checks` resolves to this package's build (an ignored
- * `node_modules` link), so that a `workspace-checks.config.ts` there imports it, and Effect through its `./effect`,
- * as a configuration in a repository does.
+ * A staged git repository in a temporary folder, removed with the test's scope, holding the
+ * given files and a root manifest, in which `@microeinhundert/workspace-checks` resolves to
+ * this package's build (an ignored `node_modules` link), so that a `workspace-checks.config.ts`
+ * there imports it, and Effect through its `./effect`, as a configuration in a repository does.
  */
 export const binRepository = Effect.fnUntraced(function* (files: FileTree, extras: RepositoryExtras = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -75,8 +75,8 @@ export const packageRoot = Effect.gen(function* () {
 });
 
 /**
- * How Node starts the bin beside the test's own environment: the variables it gets (one given as `undefined` is left
- * out) and the Node options that come before the bin.
+ * How Node starts the bin beside the test's own environment: the variables it gets (one
+ * given as `undefined` is left out) and the Node options that come before the bin.
  */
 export interface BinLaunch {
   readonly env: { readonly [Name in string]: string | undefined };
@@ -144,9 +144,9 @@ export const runBin = Effect.fnUntraced(function* (cwd: string, args: readonly s
   return yield* runBinFile(
     {
       ...launch,
-      // The run's own compile-cache folder (`tests/helpers/compile-cache-isolation.ts`), not the package's
-      // `node_modules/.cache`, kept on although `test:coverage` turns the compile cache off for its own process; a
-      // launch may name another.
+      // The run's own compile-cache folder (`tests/helpers/compile-cache-isolation.ts`),
+      // not the package's `node_modules/.cache`, kept on although `test:coverage` turns
+      // the compile cache off for its own process; a launch may name another.
       env: Struct.assign(
         {
           NODE_COMPILE_CACHE: inject('compileCache'),

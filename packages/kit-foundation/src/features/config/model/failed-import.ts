@@ -2,8 +2,8 @@ import { thrownError } from '@microeinhundert/effect-kit';
 import { Array, Option, pipe, Predicate, String } from 'effect';
 
 /**
- * An import of the configuration that Node refused because the module it names does not export the name: the module
- * as the import wrote it and the missing name.
+ * An import of the configuration that Node refused because the module it names does
+ * not export the name: the module as the import wrote it and the missing name.
  */
 export interface MissingExport {
   readonly module: string;
@@ -16,8 +16,8 @@ export interface MissingExport {
 const MISSING_EXPORT = /^The requested module '(?<module>[^']+)' does not provide an export named '(?<name>[^']+)'$/u;
 
 /**
- * The import a load failure refused for a missing export, where `cause` is Node's `SyntaxError` for one; none for any
- * other failure.
+ * The import a load failure refused for a missing export, where
+ * `cause` is Node's `SyntaxError` for one; none for any other failure.
  */
 export const missingExport = (cause: unknown): Option.Option<MissingExport> => {
   return pipe(
@@ -41,9 +41,9 @@ export const missingExport = (cause: unknown): Option.Option<MissingExport> => {
 };
 
 /**
- * The texts of the failures a swapped bundle causes: V8's report of reading `bind` of an `undefined` export, which only
- * a chunk that lacks what its importer expects leaves (a bug in a configuration reads other properties, or a `null`),
- * and Effect's `Fiber.runLoop: Not a valid effect`.
+ * The texts of the failures a swapped bundle causes: V8's report of reading `bind` of an `undefined`
+ * export, which only a chunk that lacks what its importer expects leaves (a bug in a configuration
+ * reads other properties, or a `null`), and Effect's `Fiber.runLoop: Not a valid effect`.
  */
 const SWAPPED_BUNDLE_MARKS = ["Cannot read properties of undefined (reading 'bind')", 'Fiber.runLoop: Not a valid effect'];
 

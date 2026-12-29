@@ -23,16 +23,16 @@ const CHECKOUT_FIX = 'Run release-kit in a git checkout of the repository with i
 const failedAs = gitCommandFailed(refusedWords(CHECKOUT_FIX));
 
 /**
- * Runs a shared git read in the checkout with the spawner the adapter was built with, its failure worded as
- * {@link failedAs} says.
+ * Runs a shared git read in the checkout with the spawner the adapter
+ * was built with, its failure worded as {@link failedAs} says.
  */
 const onSpawner = <Success>(spawner: Spawner, read: Effect.Effect<Success, GitFailed, ChildProcessSpawner.ChildProcessSpawner>) => {
   return read.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(failedAs));
 };
 
 /**
- * `GitPort.mergeBase`: `git merge-base <revision> HEAD`, telling histories with no commit in common from a revision the
- * checkout lacks.
+ * `GitPort.mergeBase`: `git merge-base <revision> HEAD`, telling
+ * histories with no commit in common from a revision the checkout lacks.
  */
 const mergeBaseRead = (spawner: Spawner) => {
   return Effect.fn('Git.mergeBase')(function* (root: string, revision: string) {
@@ -107,8 +107,8 @@ const addedWith = (spawner: Spawner) => {
 };
 
 /**
- * `GitPort.fileAt`: the path listed at the revision (`git ls-tree`), then its text (`git cat-file blob`); an unlisted
- * path is none, a failed listing fails.
+ * `GitPort.fileAt`: the path listed at the revision (`git ls-tree`), then its
+ * text (`git cat-file blob`); an unlisted path is none, a failed listing fails.
  */
 const fileAt = (spawner: Spawner) => {
   return Effect.fn('Git.fileAt')(function* (root: string, revision: string, path: string) {
@@ -125,8 +125,8 @@ const fileAt = (spawner: Spawner) => {
 };
 
 /**
- * `GitPort.nearestTag`: `git describe --tags --abbrev=0 --match <pattern> HEAD`, none where it finds no tag in a
- * checkout with a commit.
+ * `GitPort.nearestTag`: `git describe --tags --abbrev=0 --match <pattern> HEAD`,
+ * none where it finds no tag in a checkout with a commit.
  */
 const nearestTag = (spawner: Spawner) => {
   return Effect.fn('Git.nearestTag')(function* (root: string, pattern: string) {
@@ -154,8 +154,8 @@ const failedOnMachine = gitCommandFailed(refusedWords('Run release-kit in a git 
 const decodeCommit = Schema.decodeUnknownEffect(Schema.Tuple([Schema.NonEmptyString, Schema.DateTimeUtcFromString]));
 
 /**
- * The failure of a checkout whose commit `git log` printed in another form than it was asked for, which a setting of
- * the person's git has it do.
+ * The failure of a checkout whose commit `git log` printed in another form
+ * than it was asked for, which a setting of the person's git has it do.
  */
 const unreadableCommit = (root: string) => {
   return ({ message }: Schema.SchemaError) => {
@@ -256,9 +256,9 @@ const unchangedFiles = (spawner: Spawner) => {
 };
 
 /**
- * git's reads of the checkout's history (merge base, changed paths, the changes a file was added with, a file at a
- * revision, the nearest tag) and of its working tree, through its command line in the repository's root. They reach no
- * remote, so nothing is retried.
+ * git's reads of the checkout's history (merge base, changed paths, the changes a file
+ * was added with, a file at a revision, the nearest tag) and of its working tree, through
+ * its command line in the repository's root. They reach no remote, so nothing is retried.
  */
 export const gitReads = (spawner: Spawner): Pick<GitPort, 'addedWith' | 'changedPaths' | 'fileAt' | 'mergeBase' | 'nearestTag' | 'unchangedFiles' | 'workingTree'> => {
   return {

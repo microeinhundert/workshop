@@ -9,9 +9,9 @@ import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
 import { VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
- * What the record of a change says: which app is changed, by the whole path a person opens it from, and to which
- * Version. It is on people's machines and is read by the old app and the new one, whichever is opened: a change to it
- * may only add what an older app can pass over.
+ * What the record of a change says: which app is changed, by the whole path a person opens it
+ * from, and to which Version. It is on people's machines and is read by the old app and the
+ * new one, whichever is opened: a change to it may only add what an older app can pass over.
  */
 export const HandOverRecord = Schema.Struct({
   bundle: Schema.String.check(
@@ -96,8 +96,8 @@ const asideFolder = Effect.gen(function* () {
 });
 
 /**
- * Where the apps of a change lie, for a product whose app has a name. The old one waits under that name: a person who
- * misses it finds it with a search.
+ * Where the apps of a change lie, for a product whose app has a name. The old
+ * one waits under that name: a person who misses it finds it with a search.
  */
 export const handOverPlaces = Effect.fnUntraced(function* (name: string, { bundle, version }: HandOverRecord) {
   const path = yield* Path.Path;
@@ -185,8 +185,8 @@ const readAt = Effect.fnUntraced(function* (stage: HandOverStage) {
  * The change that has begun, none where there is none. The stages are looked at in their order, so that a record which
  * is renamed meanwhile is found at the next, and the last one it is found at counts.
  *
- * A record that says nothing readable is removed with a line in the log. The apps stay where they are: nothing is moved
- * or removed on the word of such a record.
+ * A record that says nothing readable is removed with a line in the log. The apps
+ * stay where they are: nothing is moved or removed on the word of such a record.
  */
 export const findHandOver = Effect.fn('findHandOver')(function* () {
   const records = yield* Effect.forEach(HandOverStage.literals, readAt, {
@@ -227,8 +227,8 @@ export const claimRecord = Effect.fn('claimRecord')(function* (from: HandOverSta
 });
 
 /**
- * Makes way for the old app where it is to wait, and writes the record of the change that begins, in the place of what
- * an earlier one has left of either.
+ * Makes way for the old app where it is to wait, and writes the record of the
+ * change that begins, in the place of what an earlier one has left of either.
  */
 export const beginRecord = Effect.fn('beginRecord')(function* (record: HandOverRecord) {
   const fileSystem = yield* FileSystem.FileSystem;

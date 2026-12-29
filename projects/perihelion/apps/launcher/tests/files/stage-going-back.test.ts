@@ -50,8 +50,8 @@ const packagedStandIn = Effect.fnUntraced(function* ({ habit, port, version }: O
 });
 
 /**
- * A launcher with a Stage that serves, installed before there was a history, and a newer one of this habit that is
- * ready, at the same port. It is closed.
+ * A launcher with a Stage that serves, installed before there was a history,
+ * and a newer one of this habit that is ready, at the same port. It is closed.
  */
 const readyLauncher = Effect.fnUntraced(function* (habit: StandInHabit) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -86,8 +86,8 @@ const readyLauncher = Effect.fnUntraced(function* (habit: StandInHabit) {
 });
 
 /**
- * Starts the installed Stage once as the button does, until it runs or is lost, and closes it: every state on the way
- * there.
+ * Starts the installed Stage once as the button does, until it
+ * runs or is lost, and closes it: every state on the way there.
  */
 const startedOnce = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, { starter }: VersionInstall) {
   const stageControl = yield* controlAt(endpoint);

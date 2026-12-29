@@ -4,8 +4,8 @@ import { endLine } from '#src/features/codegraph/model/codegraph-build.ts';
 import { commandSpan, shellWord, shownName } from '#src/shared/model/printed-text.ts';
 
 /**
- * How the agent runs CodeGraph's command line: through the project's package manager (`npx`, `pnpm exec`, `bunx`), or,
- * where it is not known, as `codegraph` run by it.
+ * How the agent runs CodeGraph's command line: through the project's package manager
+ * (`npx`, `pnpm exec`, `bunx`), or, where it is not known, as `codegraph` run by it.
  */
 const codegraphCommand = (exec: Option.Option<string>) => {
   return Option.match(exec, {
@@ -56,8 +56,8 @@ interface UnsyncedWording {
 }
 
 /**
- * The session context when the index of the repository at `root` could not be synced, for the given reason, worded as
- * `wording` says.
+ * The session context when the index of the repository at `root` could
+ * not be synced, for the given reason, worded as `wording` says.
  */
 export const unsyncedContext = (root: string, reason: string, { ask, exec }: UnsyncedWording) => {
   const codegraph = codegraphCommand(exec);
@@ -114,9 +114,9 @@ export const staleLockIndexContext = (root: string, reason: string, exec: string
 };
 
 /**
- * The context of a call of `codegraph_explore` let through although the sync of the index of the checkout at `root` was
- * turned away by the lock of the running process `pid` ({@link heldBy}); the lock is not for the agent to remove, and
- * the next call syncs again.
+ * The context of a call of `codegraph_explore` let through although the sync of the index
+ * of the checkout at `root` was turned away by the lock of the running process `pid`
+ * ({@link heldBy}); the lock is not for the agent to remove, and the next call syncs again.
  */
 export const lockedIndexContext = (root: string, pid: number) => {
   return `CodeGraph did not sync its index of ${shownName(root)}: it is ${heldBy(pid)}. codegraph_explore answers from the index as its last sync left it; the lock is not for you to remove, and the next call syncs again.`;
@@ -153,8 +153,8 @@ interface BuildingWording {
 }
 
 /**
- * The session context while CodeGraph builds the index of the checkout at `root` in the background, its output in the
- * log at `log`, worded as `wording` says.
+ * The session context while CodeGraph builds the index of the checkout at `root`
+ * in the background, its output in the log at `log`, worded as `wording` says.
  */
 export const buildingContext = (root: string, log: string, { ask, exec, started }: BuildingWording) => {
   const codegraph = codegraphCommand(Option.some(exec));

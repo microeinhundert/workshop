@@ -31,9 +31,9 @@ const CHAI_EQUIVALENTS: {
 };
 
 /**
- * Keeps one spelling for each assertion: a helper of `@effect/vitest/utils` that Chai's `assert` (re-exported by
- * `@effect/vitest`) checks identically is imported as that `assert` method, so the helpers left are the ones for Effect
- * data and the narrowing `assertTrue`.
+ * Keeps one spelling for each assertion: a helper of `@effect/vitest/utils` that Chai's
+ * `assert` (re-exported by `@effect/vitest`) checks identically is imported as that `assert`
+ * method, so the helpers left are the ones for Effect data and the narrowing `assertTrue`.
  */
 export const preferChaiAssert = defineRule({
   create: (context) => {

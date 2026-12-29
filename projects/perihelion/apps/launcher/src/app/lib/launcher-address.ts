@@ -21,7 +21,7 @@ const LAUNCHER_ORIGIN = `${LAUNCHER_SCHEME}://${LAUNCHER_HOST}`;
 export const LAUNCHER_PAGE = `${LAUNCHER_ORIGIN}/`;
 
 /**
- * Whether an address is one of the Launcher's own. It is compared as text, since Node gives an address of a scheme it
- * does not know no origin of its own.
+ * Whether an address is one of the Launcher's own. It is compared as text, since
+ * Node gives an address of a scheme it does not know no origin of its own.
  */
 export const isLauncherAddress = String.startsWith(LAUNCHER_PAGE);

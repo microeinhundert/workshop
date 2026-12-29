@@ -6,13 +6,13 @@ import { builtInConstructor } from '#src/features/config/lib/built-in-constructo
 import { ShellEditsOptionsSchema } from '#src/features/shell-edits/model/shell-edits-options.ts';
 
 /**
- * The constructor `shell-edits`: `{ "use": "shell-edits", "id": "shell-edits" }` marks the working copy before a Bash
- * call and, after it, tells the agent which tracked files the call changed through code (a program of `editors`, such
- * as `python3`, `node` or `sed`, or a redirection onto the file), with the step to edit them with the Edit and Write
- * tools instead. Where the line does not tell what wrote a file, it says that the program may have changed it. It reads
- * what the working copy shows: a file git ignores or does not track (a build's outputs, an install) is never named, nor
- * what a formatter, git or a package manager changed on a line without an editor, or with a stream editor that only
- * filters. It refuses nothing, and fails open.
+ * The constructor `shell-edits`: `{ "use": "shell-edits", "id": "shell-edits" }` marks the working copy before
+ * a Bash call and, after it, tells the agent which tracked files the call changed through code (a program of
+ * `editors`, such as `python3`, `node` or `sed`, or a redirection onto the file), with the step to edit them
+ * with the Edit and Write tools instead. Where the line does not tell what wrote a file, it says that the
+ * program may have changed it. It reads what the working copy shows: a file git ignores or does not track (a
+ * build's outputs, an install) is never named, nor what a formatter, git or a package manager changed on a
+ * line without an editor, or with a stream editor that only filters. It refuses nothing, and fails open.
  */
 export const SHELL_EDITS_CONSTRUCTOR = builtInConstructor({
   afterVerdict: ({ shellEditsMark }, _options, entry) => {

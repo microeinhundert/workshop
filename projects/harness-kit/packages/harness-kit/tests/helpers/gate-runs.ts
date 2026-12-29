@@ -12,8 +12,8 @@ import { GateNameSchema } from '#src/features/gate/model/gate.ts';
 import { CommandExited } from '#src/shared/model/command-failures.ts';
 
 /**
- * The services a gate run needs; a suite that runs on the real clock (`excludeTestServices`) adds `TestConsole.layer`
- * to read what the runs printed.
+ * The services a gate run needs; a suite that runs on the real clock
+ * (`excludeTestServices`) adds `TestConsole.layer` to read what the runs printed.
  */
 export const GATE_SERVICES = Layer.merge(NodeServices.layer, Digest.layerWebCrypto);
 
@@ -39,8 +39,8 @@ export const inGateStore = (store: string) => {
 };
 
 /**
- * A run of `sh -c` with the given script as gate `test` in the given folder, a minute's time limit, not exclusive,
- * with the given changes.
+ * A run of `sh -c` with the given script as gate `test` in the given
+ * folder, a minute's time limit, not exclusive, with the given changes.
  */
 export const shellGate = (cwd: string, script: string, changes: Partial<GateRequest> = {}): GateRequest => {
   return {
@@ -74,8 +74,8 @@ export const runFilesNamed = Effect.fn('runFilesNamed')(function* (store: string
 });
 
 /**
- * The path of the first file of the gate's runs with the given suffix; fails while there is none, also before the
- * store's `runs/` exists.
+ * The path of the first file of the gate's runs with the given suffix;
+ * fails while there is none, also before the store's `runs/` exists.
  */
 const firstRunFile = Effect.fn('firstRunFile')(function* (store: string, name: string, suffix: string) {
   const files = yield* runFilesNamed(store, name, suffix).pipe(
@@ -94,9 +94,9 @@ const firstRunFile = Effect.fn('firstRunFile')(function* (store: string, name: s
 const RUN_FILE_WAIT = Duration.seconds(10);
 
 /**
- * The path of the first file of the gate's runs with the given suffix, once a run has written it: looks every 50
- * milliseconds, so a test waits for what a loaded machine writes late instead of sleeping a fixed time, and fails
- * naming the file after {@link RUN_FILE_WAIT}.
+ * The path of the first file of the gate's runs with the given suffix, once a run has written
+ * it: looks every 50 milliseconds, so a test waits for what a loaded machine writes late
+ * instead of sleeping a fixed time, and fails naming the file after {@link RUN_FILE_WAIT}.
  */
 export const awaitRunFile = Effect.fn('awaitRunFile')(function* (store: string, name: string, suffix: string) {
   return yield* firstRunFile(store, name, suffix).pipe(
@@ -166,8 +166,8 @@ export const groupOfRun = Effect.fn('groupOfRun')(function* (store: string, name
 });
 
 /**
- * The process group of the test's own process, which lives while the test runs: a group a dead runner's command could
- * have left behind.
+ * The process group of the test's own process, which lives while the
+ * test runs: a group a dead runner's command could have left behind.
  */
 export const ownGroup = Effect.gen(function* () {
   const run = yield* runProcess(

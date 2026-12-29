@@ -55,8 +55,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * What is left to a drawing's paths, all of them together: what bounds the time and the memory they take before any
-	 * is drawn. Below 0 once one has asked for more.
+	 * What is left to a drawing's paths, all of them together: what bounds the time and
+	 * the memory they take before any is drawn. Below 0 once one has asked for more.
 	 */
 	struct FSvgLineBudget
 	{

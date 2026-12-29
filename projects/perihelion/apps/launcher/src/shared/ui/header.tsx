@@ -3,8 +3,8 @@ import type { ReactElement, ReactNode } from 'react';
 import '#src/shared/ui/header.css';
 
 /**
- * Props of {@link Header}: what goes on, the step on from there, what holds on every screen, and the way to a page of
- * its own.
+ * Props of {@link Header}: what goes on, the step on from there,
+ * what holds on every screen, and the way to a page of its own.
  */
 interface HeaderProps {
   readonly link: ReactNode;

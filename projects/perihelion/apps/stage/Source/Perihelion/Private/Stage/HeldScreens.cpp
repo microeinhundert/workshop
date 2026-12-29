@@ -18,8 +18,8 @@ namespace Perihelion
 		constexpr double LoopBeats = ActCount * Score::BeatsPerAct;
 
 		/**
-		 * How far before its command a moment still counts as the command's, beats: the desk samples the show in steps,
-		 * and the one a command falls in may start before it.
+		 * How far before its command a moment still counts as the command's, beats: the desk
+		 * samples the show in steps, and the one a command falls in may start before it.
 		 */
 		constexpr double CommandSlack = 0.25;
 
@@ -81,8 +81,8 @@ namespace Perihelion
 			return 1.0;
 		}
 
-		// The show begins again after its last beat, so a moment before the command is one a whole show later, by when
-		// the use has come in.
+		// The show begins again after its last beat, so a moment before the
+		// command is one a whole show later, by when the use has come in.
 		double Since = FMath::Fmod(Beat - AskedAt + LoopBeats, LoopBeats);
 		Since = Since > LoopBeats - CommandSlack ? 0.0 : Since;
 		const double Gone = Since - WaitFrom(AskedAt, Asked.Crossing.Start);

@@ -25,8 +25,8 @@ const settingsFile = Effect.gen(function* () {
 });
 
 /**
- * A file system whose every text write stores the first characters of the text and then fails, as a write killed half
- * way does.
+ * A file system whose every text write stores the first characters
+ * of the text and then fails, as a write killed half way does.
  */
 const cutShort = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
   return FileSystem.FileSystem.of({
@@ -183,8 +183,8 @@ layer(NodeServices.layer)('Settings file', (it) => {
         },
       };
 
-      // Live clock: a broken resolution loops on real file system calls, which the test clock cannot interrupt,
-      // so only a real deadline ends it with a failure.
+      // Live clock: a broken resolution loops on real file system calls, which the
+      // test clock cannot interrupt, so only a real deadline ends it with a failure.
       const failure = yield* writeSettings(linked, none.settings, none).pipe(Effect.provideService(FileSystem.FileSystem, looping), Effect.timeout(Duration.seconds(5)), TestClock.withLive, Effect.flip);
 
       assert.strictEqual(failure._tag, 'SettingsUnreadable');

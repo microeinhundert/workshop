@@ -10,8 +10,8 @@ import { commandScripts, commandWords, redirectionWords } from '#src/features/sy
 const COMMAND_COST = 300;
 
 /**
- * What a word, an assignment or a redirection of a command costs beside its characters: read as a text and as a value,
- * taken apart and kept.
+ * What a word, an assignment or a redirection of a command costs beside
+ * its characters: read as a text and as a value, taken apart and kept.
  */
 const WORD_COST = 100;
 
@@ -116,9 +116,9 @@ export const simpleCommandCost = ({ assignments, redirections, span, words }: Si
 };
 
 /**
- * What a compound command costs beside the commands it nests and what each shell reads of it (`redirectionsCost`),
- * which cost their own: the words it holds itself, the items of a `for`, the patterns of a `case`, and each script it
- * may run; for the definition of a function, its text.
+ * What a compound command costs beside the commands it nests and what each shell reads of it
+ * (`redirectionsCost`), which cost their own: the words it holds itself, the items of a `for`, the
+ * patterns of a `case`, and each script it may run; for the definition of a function, its text.
  */
 export const compoundCost = (command: Exclude<Command, SimpleCommand>) => {
   return Match.value(command).pipe(

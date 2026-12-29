@@ -13,8 +13,8 @@ import { claudeConfigFolder } from '#src/shared/lib/claude-config-folder.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
- * The plugin when a newer version lies beside it in the cache or in the marketplace's checkout: the newest of them, the
- * cache's when both name the same version.
+ * The plugin when a newer version lies beside it in the cache or in the marketplace's
+ * checkout: the newest of them, the cache's when both name the same version.
  */
 const staleness = Effect.fnUntraced(function* (config: string, plugin: InstalledPlugin) {
   const folders = yield* cachedVersions(plugin.cacheFolder);
@@ -73,8 +73,8 @@ const uncheckedPlugins = (root: string, reason: string): string => {
 };
 
 /**
- * The plugin-freshness Policy's rule for the given options: at a session start, names each checked plugin older than
- * the newest version beside it.
+ * The plugin-freshness Policy's rule for the given options: at a session
+ * start, names each checked plugin older than the newest version beside it.
  */
 export const pluginFreshnessRule = (options: PluginFreshnessOptions): RuleRun => {
   const settings = pluginFreshnessSettings(options);

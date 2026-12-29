@@ -10,8 +10,8 @@ import { boxesIn, intentionsIn, namedIn } from '#src/features/tracker/model/trac
 const QUIET = Duration.days(1);
 
 /**
- * What an issue is judged by beside itself: the issues it was made to wait for, none where they are all open, the pull
- * requests that are open or were merged, and the time.
+ * What an issue is judged by beside itself: the issues it was made to wait for, none
+ * where they are all open, the pull requests that are open or were merged, and the time.
  */
 interface Surroundings {
   readonly blockers: readonly Blocker[];
@@ -122,8 +122,8 @@ const droppedReason = (blockers: readonly Blocker[]) => {
 };
 
 /**
- * That all the issue waits for is closed, but one of them with boxes nobody ticked. One that was simply finished is no
- * reason: the issue is then ready to be worked on.
+ * That all the issue waits for is closed, but one of them with boxes nobody ticked.
+ * One that was simply finished is no reason: the issue is then ready to be worked on.
  */
 const unfinishedReason = (blockers: readonly Blocker[]) => {
   const unfinished = Array.flatMap(blockers, ({ body, isDropped, number }) => {
@@ -167,14 +167,14 @@ export const staleReasons = (issue: OpenIssue, { blockers, now, pullRequests }: 
 };
 
 /**
- * What a line of a terminal cannot hold as it is: control characters, invisible ones that turn a text around, and the
- * separators of lines.
+ * What a line of a terminal cannot hold as it is: control characters,
+ * invisible ones that turn a text around, and the separators of lines.
  */
 const UNPRINTABLE = /(?:(?!\u200D)[\p{Cc}\p{Cf}\u2028\u2029])+/gu;
 
 /**
- * An issue with its reasons as lines to print. Its title is a stranger's text, so nothing in it reaches the terminal
- * but what can be read.
+ * An issue with its reasons as lines to print. Its title is a stranger's
+ * text, so nothing in it reaches the terminal but what can be read.
  */
 export const staleLines = ({ number, title }: OpenIssue, reasons: readonly string[]) => {
   const readable = String.trim(String.replaceAll(title, UNPRINTABLE, ' '));

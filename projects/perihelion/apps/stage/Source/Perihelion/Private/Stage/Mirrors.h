@@ -10,16 +10,16 @@
 #include "Stage/ColorPresets.h"
 
 /**
- * Between the Remote Control commands and the show model they mirror field for field: holding a command's fields in the
- * programmer, and laying what the programmer holds over playback's state. Each function writes every mirror to the
- * model's field of the same name, and counts the model's fields, so a field added to or removed from the model stops
- * the build here until its mirror follows.
+ * Between the Remote Control commands and the show model they mirror field for field: holding a
+ * command's fields in the programmer, and laying what the programmer holds over playback's state. Each
+ * function writes every mirror to the model's field of the same name, and counts the model's fields,
+ * so a field added to or removed from the model stops the build here until its mirror follows.
  */
 namespace Perihelion::Mirrors
 {
 	/**
-	 * Holds the fields a command sets over what was held, as Remote Control's guard let them through (`CommandRanges`);
-	 * a field the command leaves out keeps what was held.
+	 * Holds the fields a command sets over what was held, as Remote Control's guard let
+	 * them through (`CommandRanges`); a field the command leaves out keeps what was held.
 	 */
 	void Hold(FPerihelionShowParameters& Held, const FPerihelionShowParameters& Command);
 

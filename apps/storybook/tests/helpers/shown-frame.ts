@@ -40,8 +40,8 @@ const drawn = (element: Element): Drawn => {
 };
 
 /**
- * How both halves of an opened Storybook are drawn: the window round the stories, by its list of them, and the docs
- * page inside it, by its title.
+ * How both halves of an opened Storybook are drawn: the window round the
+ * stories, by its list of them, and the docs page inside it, by its title.
  */
 export const halvesOf = Effect.fn('halvesOf')(function* (page: Page) {
   const preview = yield* previewOf(page);
@@ -107,8 +107,8 @@ export const storyWindowOf = (page: Page) => {
 };
 
 /**
- * The heights of a story's box on a docs page and of the window its story is drawn in, in CSS pixels, once the box is
- * as high as expected, or after three seconds.
+ * The heights of a story's box on a docs page and of the window its story is drawn
+ * in, in CSS pixels, once the box is as high as expected, or after three seconds.
  */
 export const storyBoxOf = Effect.fn('storyBoxOf')(function* (preview: Frame, story: string, height: number) {
   const frame = yield* storyFrameOf(preview, story);
@@ -171,8 +171,8 @@ export const entryColorsOf = (page: Page, entry: string) => {
 };
 
 /**
- * What the reader may set about the frame round a story: how wide the list is, in CSS pixels, and whether the panel is
- * open.
+ * What the reader may set about the frame round a story: how wide
+ * the list is, in CSS pixels, and whether the panel is open.
  */
 export interface Layout {
   readonly isPanelOpen: boolean;

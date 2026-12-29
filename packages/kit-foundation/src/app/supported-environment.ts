@@ -13,8 +13,8 @@ export interface SupportedPlatform {
 }
 
 /**
- * Where a tool runs: its name, the platforms it runs on and the oldest major version of Node; the tool's package
- * manifest names the same in `os` and `engines.node`.
+ * Where a tool runs: its name, the platforms it runs on and the oldest major version
+ * of Node; the tool's package manifest names the same in `os` and `engines.node`.
  */
 export interface SupportedEnvironment {
   readonly minimumNodeMajor: number;

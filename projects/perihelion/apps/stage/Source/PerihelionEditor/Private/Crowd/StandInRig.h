@@ -14,8 +14,8 @@ namespace Perihelion
 	class FGeneratorContext;
 
 	/**
-	 * The bones the stand-ins' motions move, by their indices in the mannequins' skeleton; left side first in every
-	 * pair.
+	 * The bones the stand-ins' motions move, by their indices in
+	 * the mannequins' skeleton; left side first in every pair.
 	 */
 	struct FStandInRig
 	{
@@ -121,8 +121,8 @@ namespace Perihelion
 		FVector Left = FVector::RightVector;
 
 		/**
-		 * The axes of a rig's reference pose: forward midway between the ways its two feet point, left from the
-		 * right shoulder to the left.
+		 * The axes of a rig's reference pose: forward midway between the
+		 * ways its two feet point, left from the right shoulder to the left.
 		 */
 		static FBodyAxes Of(const FPoseBuilder& Rest, const FStandInRig& Rig);
 
@@ -136,8 +136,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * Each hand's rotation in its own frame (fingers, palm) in the reference pose, left first, so a hand can be turned
-	 * to point its fingers and palm.
+	 * Each hand's rotation in its own frame (fingers, palm) in the reference
+	 * pose, left first, so a hand can be turned to point its fingers and palm.
 	 */
 	void HandFrames(const FPoseBuilder& Rest, const FStandInRig& Rig, const FBodyAxes& Axes, FQuat (&Out)[2]);
 
@@ -158,8 +158,8 @@ namespace Perihelion
 		double Roll = 0.0;
 
 		/**
-		 * How much more the little finger closes than that, to go round the edge of what the others lie behind,
-		 * degrees.
+		 * How much more the little finger closes than that, to go
+		 * round the edge of what the others lie behind, degrees.
 		 */
 		double Little = 0.0;
 
@@ -169,14 +169,14 @@ namespace Perihelion
 		double Index = 0.0;
 
 		/**
-		 * How far the fingers spread, degrees from each to the next: 0 lays them side by side, as a hand that nobody
-		 * thinks about holds them, and 8 is a hand flung open.
+		 * How far the fingers spread, degrees from each to the next: 0 lays them side by
+		 * side, as a hand that nobody thinks about holds them, and 8 is a hand flung open.
 		 */
 		double Spread = 0.0;
 
 		/**
-		 * How much farther the little finger lies from the others, to go round the edge of what they lie behind,
-		 * degrees.
+		 * How much farther the little finger lies from the others,
+		 * to go round the edge of what they lie behind, degrees.
 		 */
 		double LittleAside = 0.0;
 
@@ -197,8 +197,8 @@ namespace Perihelion
 	FGrip Between(const FGrip& From, const FGrip& To, double Share);
 
 	/**
-	 * How a hand holds a phone (`CrowdAssets::PhoneInHand`): three fingers flat behind it, the little finger round one
-	 * edge and the thumb over the other.
+	 * How a hand holds a phone (`CrowdAssets::PhoneInHand`): three fingers flat
+	 * behind it, the little finger round one edge and the thumb over the other.
 	 */
 	inline constexpr FGrip PhoneGrip{.Curl = 0.0, .Little = 18.0, .Spread = 3.0, .LittleAside = 11.0, .Thumb = 18.0, .ThumbLift = 24.0};
 
@@ -239,9 +239,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * Brings a hand to its aim: the arm's chain reaches the target by the engine's two-bone IK, the hand turns to the
-	 * fingers' and palm's directions from its frame at rest (`HandFrames`), and its fingers take
-	 * their grip.
+	 * Brings a hand to its aim: the arm's chain reaches the target by the engine's two-bone IK, the hand turns to
+	 * the fingers' and palm's directions from its frame at rest (`HandFrames`), and its fingers take their grip.
 	 */
 	void AimHand(FPoseBuilder& Pose, const FStandInRig& Rig, int32 Side, const FHandAim& Aim, const FQuat& HandRest);
 

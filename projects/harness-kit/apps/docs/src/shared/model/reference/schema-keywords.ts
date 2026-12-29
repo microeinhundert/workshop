@@ -42,8 +42,8 @@ export const typesOf = (keywords: Keywords): readonly string[] => {
 };
 
 /**
- * Whether a JSON Schema takes no value at all (`{ "not": {} }`): a property no value may have, such as the one a
- * union's other alternative writes.
+ * Whether a JSON Schema takes no value at all (`{ "not": {} }`): a property
+ * no value may have, such as the one a union's other alternative writes.
  */
 export const isNever = (schema: Schema.Json) => {
   return pipe(Option.fromUndefinedOr(keywordsOf(schema).not), Option.filter(isJsonObject), Option.exists(Record.isEmptyRecord));

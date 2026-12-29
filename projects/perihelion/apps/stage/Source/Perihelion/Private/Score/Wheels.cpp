@@ -30,8 +30,8 @@ namespace Perihelion::Score
 		constexpr int32 Shards = 5;
 
 		/**
-		 * How fast a breakup turns, degrees a second: half a minute for a turn, and whole turns over the score's
-		 * 90 s, so it meets itself at the loop.
+		 * How fast a breakup turns, degrees a second: half a minute for a turn,
+		 * and whole turns over the score's 90 s, so it meets itself at the loop.
 		 */
 		constexpr double GoboTurn = 12.0;
 
@@ -61,8 +61,8 @@ namespace Perihelion::Score
 		constexpr double BreakdownIn = 26.0;
 
 		/**
-		 * The beats the flown banks take them out at, front bank first: each as it goes dark in the build's first
-		 * phrase.
+		 * The beats the flown banks take them out at, front bank
+		 * first: each as it goes dark in the build's first phrase.
 		 */
 		constexpr double BreakdownOut[FlownBankCount] = {70.0, 70.0, 65.5, 66.5};
 
@@ -117,8 +117,7 @@ namespace Perihelion::Score
 		constexpr double ApronOut = 160.0;
 
 		/**
-		 * A slow turn at a beat, degrees, one way on every second carrier or head, so no two neighbours turn
-		 * together.
+		 * A slow turn at a beat, degrees, one way on every second carrier or head, so no two neighbours turn together.
 		 */
 		double TurnOf(const double Beat, const double Speed, const int32 Neighbour)
 		{
@@ -145,9 +144,9 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * How far the frost of the rails' centre washes is in at a beat, 0 to 1. It is out only for the iris, the
-		 * last cue of acts 2 and 5 (beats 88 to 96 of each half of the show, its heads dark from beat 80), which
-		 * closes the washes to a hard beam.
+		 * How far the frost of the rails' centre washes is in at a beat, 0 to 1. It is out
+		 * only for the iris, the last cue of acts 2 and 5 (beats 88 to 96 of each half of
+		 * the show, its heads dark from beat 80), which closes the washes to a hard beam.
 		 */
 		double WashFrost(const double Beat)
 		{
@@ -157,8 +156,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * What the flown banks hold: a breakup, but frost on the rear banks' centre pairs, which wash the floor
-		 * under them.
+		 * What the flown banks hold: a breakup, but frost on the
+		 * rear banks' centre pairs, which wash the floor under them.
 		 */
 		FWheels FlownWheels(const double Beat, const FRigFixture& Fixture, const int32 Bank)
 		{
@@ -175,8 +174,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * What the rear truss holds: breakups in the breakdown and the finale, but not in the heads that light the
-		 * jets, and the prism in the drop.
+		 * What the rear truss holds: breakups in the breakdown and the finale,
+		 * but not in the heads that light the jets, and the prism in the drop.
 		 */
 		FWheels RearTrussWheels(const double Beat, const FRigFixture& Fixture)
 		{

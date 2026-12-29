@@ -18,8 +18,8 @@ const VitePlusPinsOptionsSchema = Schema.Struct({
 });
 
 /**
- * The manifests the check reads: the root's, read from its `package.json`, and every workspace's, each with its folder
- * relative to the root (`.` for the root).
+ * The manifests the check reads: the root's, read from its `package.json`, and
+ * every workspace's, each with its folder relative to the root (`.` for the root).
  */
 const contextManifests = Effect.fnUntraced(function* (context: CheckContext) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -56,10 +56,10 @@ const notInstalledFinding = (file: string, root: string): Finding => {
 };
 
 /**
- * The `vite-plus-pins` constructor: its Check reports every manifest whose `vite` alias, `vitest` override or
- * `@vitest/coverage-v8` differs from what the installed vite-plus pins, and a root without the `vite` and `vitest`
- * overrides, each naming the spec to set. Where the vite-plus manifest is missing it reports that alone, with the
- * install to run.
+ * The `vite-plus-pins` constructor: its Check reports every manifest whose `vite` alias,
+ * `vitest` override or `@vitest/coverage-v8` differs from what the installed vite-plus
+ * pins, and a root without the `vite` and `vitest` overrides, each naming the spec to set.
+ * Where the vite-plus manifest is missing it reports that alone, with the install to run.
  */
 export const VITE_PLUS_PINS_CONSTRUCTOR = checkConstructor({
   make: (options, entry) => {

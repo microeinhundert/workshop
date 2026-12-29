@@ -181,9 +181,9 @@ export const requireStrobeEntry = (target: StrobeTarget, parameters: StrobeEntry
 const isPixelLineEntry = Schema.is(PixelLineEntry);
 
 /**
- * The entry of `setPixelLines` that programs the stretch the flags name with the parameters: of one line, or of every
- * line where they name none. Fails with `ProgrammerTargetUnnamed` where the stretch holds the middle of no tube, which
- * the stage refuses.
+ * The entry of `setPixelLines` that programs the stretch the flags name with the parameters:
+ * of one line, or of every line where they name none. Fails with `ProgrammerTargetUnnamed`
+ * where the stretch holds the middle of no tube, which the stage refuses.
  */
 export const requirePixelLineEntry = (target: PixelLineTarget, parameters: PixelLineEntry['parameters']): Result.Result<PixelLineEntry, ProgrammerTargetUnnamed> => {
   return Result.liftPredicate(
@@ -227,9 +227,9 @@ const requireRailCommand = (index: RailIndex, parameters: FlownParameters): Resu
 };
 
 /**
- * The command of `setTrusses` that programs the Rail or the Flown batten the flags name with the parameters. Fails
- * with `ProgrammerTargetUnnamed` where the flags name neither or both, and with `RailTravelRefused` where they give a
- * Rail a travel, which the stage refuses.
+ * The command of `setTrusses` that programs the Rail or the Flown batten the flags name with
+ * the parameters. Fails with `ProgrammerTargetUnnamed` where the flags name neither or both,
+ * and with `RailTravelRefused` where they give a Rail a travel, which the stage refuses.
  */
 export const requireTrussesCommand = (target: TrussTarget, parameters: FlownParameters): Result.Result<TrussesCommand, ProgrammerTargetUnnamed | RailTravelRefused> => {
   if (Option.isSome(target.rail) && Option.isNone(target.flown)) {

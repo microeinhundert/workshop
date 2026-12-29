@@ -3,8 +3,8 @@ import { Array, Option, pipe, String } from 'effect';
 import { linksAsText } from '#src/features/agents/lib/instruction-sentences.ts';
 
 /**
- * The name of one agent the prose calls an agent: a backticked one before "agent" or "subagent", or the one `--agent`
- * starts.
+ * The name of one agent the prose calls an agent: a backticked
+ * one before "agent" or "subagent", or the one `--agent` starts.
  */
 const CALLED_AGENT = /`([a-z][a-z\d-]*)` (?:sub)?agent\b|--agent ([a-z][a-z\d-]*)/gu;
 
@@ -74,9 +74,9 @@ const doers = (text: string): readonly string[] => {
  * The agents a line of prose names. A backticked word is an agent's name where the prose calls it an agent, or where it
  * both has the form of one, a doer, and stands in an agent's place: work is handed to it, or it does the work.
  *
- * Three forms are missed, since nothing in the sentence tells them from code: a name that is no doer ("through a
- * `scout`"), one without an article ("run `mapper`") and a bracket after an article and its noun ("an agent that reads
- * the code (`mapper`)").
+ * Three forms are missed, since nothing in the sentence tells them from code: a name
+ * that is no doer ("through a `scout`"), one without an article ("run `mapper`") and a
+ * bracket after an article and its noun ("an agent that reads the code (`mapper`)").
  */
 export const namedAgents = (line: string): readonly string[] => {
   const text = linksAsText(line);

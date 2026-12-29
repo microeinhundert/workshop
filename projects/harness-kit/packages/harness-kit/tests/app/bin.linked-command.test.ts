@@ -44,9 +44,9 @@ const runBin = (bin: string, args: readonly string[]) => {
 };
 
 /**
- * A package laid out as the kit is in its repository, with a bin source that answers from a module it imports by the
- * package's own name: the import reaches `src/` only under the export condition the stand-in adds when it runs the
- * source, and `dist/entry.mjs` is never there.
+ * A package laid out as the kit is in its repository, with a bin source that answers from a
+ * module it imports by the package's own name: the import reaches `src/` only under the export
+ * condition the stand-in adds when it runs the source, and `dist/entry.mjs` is never there.
  */
 const SOURCE_PACKAGE = {
   // JSON as text, since the order of an export's conditions is what Node matches them in: `default` comes last.

@@ -152,8 +152,8 @@ const LIMIT_HEADERS = {
 };
 
 /**
- * The guard's ranges with the headers whose constants they name, the headers of the commands' structs, and the tables
- * of the screens' generators and effects.
+ * The guard's ranges with the headers whose constants they name, the headers of
+ * the commands' structs, and the tables of the screens' generators and effects.
  */
 const sourceTexts = Effect.all(
   {

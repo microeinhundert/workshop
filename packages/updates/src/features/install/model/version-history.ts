@@ -74,8 +74,8 @@ export const hasWorked = ({ working }: VersionHistory, version: VersionNumber) =
 };
 
 /**
- * The Versions that were tried and did not start. That one has worked weighs more than that it did not start, should a
- * file say both.
+ * The Versions that were tried and did not start. That one has worked
+ * weighs more than that it did not start, should a file say both.
  */
 export const refusedOf = ({ refused, working }: VersionHistory) => {
   return Array.difference(refused, working);
@@ -126,8 +126,8 @@ export const withWorking = (history: VersionHistory, version: VersionNumber): Ve
 };
 
 /**
- * The history once a Version did not start. One that has worked is not refused: what keeps it from starting now is not
- * the Version.
+ * The history once a Version did not start. One that has worked is
+ * not refused: what keeps it from starting now is not the Version.
  */
 export const withRefused = (history: VersionHistory, version: VersionNumber): VersionHistory => {
   if (hasWorked(history, version) || isRefused(history, version)) {

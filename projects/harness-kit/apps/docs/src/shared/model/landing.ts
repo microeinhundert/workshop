@@ -49,8 +49,8 @@ export const DEMO_BAND: DocsBand = {
 };
 
 /**
- * The command that installs the kit, and the guide to read first: the package comes from the npm registry, so the
- * command needs no configuration.
+ * The command that installs the kit, and the guide to read first: the package
+ * comes from the npm registry, so the command needs no configuration.
  */
 export const INSTALL: DocsInstall = {
   command: 'npm install --save-dev @microeinhundert/harness-kit@2.0.0',

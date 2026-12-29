@@ -127,8 +127,8 @@ const isDocumentation = (nodes: readonly ESTree.Node[]): boolean => {
 };
 
 /**
- * Whether a string says what the code works with, and not the path of a module, a name to choose a vendor by or
- * documentation.
+ * Whether a string says what the code works with, and not the path
+ * of a module, a name to choose a vendor by or documentation.
  */
 export const isWorkedWith = ({ node, text }: VendorMention): boolean => {
   if (BARE_NAME.test(text) && !Array.contains(VENDOR_PROGRAMS, text)) {
@@ -161,8 +161,8 @@ const declaredNodes = (declaration: ESTree.Declaration): readonly ESTree.Node[] 
 };
 
 /**
- * The names a statement exports of its own module; none for a re-export, whose path says where they come from, and for
- * a destructuring.
+ * The names a statement exports of its own module; none for a re-export,
+ * whose path says where they come from, and for a destructuring.
  */
 export const exportedNames = ({ declaration, source, specifiers }: ESTree.ExportNamedDeclaration): readonly VendorMention[] => {
   if (Predicate.isNotNull(source)) {

@@ -18,10 +18,10 @@ The stage is built with the engine's own system for each job (ADR 0038); the des
 
 ## Measurements and the desk's words
 
-- **Design measurements** are written in the stage plan's frame (metres; across the stage, up, toward the audience), as the design sheet of [`docs/design-sheet.md`](../design-sheet.md) gives them, and pass through `Perihelion::StageSpace` once (ADR 0035); angles are degrees.
+- **Design measurements** are written in the stage plan's frame (metres; across the stage, up, toward the audience), as the design sheet of [`docs/design-sheet.md`](../design-sheet.md) gives them, and pass through `Perihelion::StageSpace` once; angles are degrees.
 - **The show in a desk's words.** A fixture has pan and tilt (degrees), dimmer (0 to 1), colour (linear), zoom (beam angle, degrees) and strobe; a rail and a flown batten have a height and a roll; a laser bank has a pattern.
 
 ## Assets
 
-- **No Blueprints and no hand-edited assets.** Everything under `Content/` is written by the Generator from C++ (ADR 0034), so a change is a reviewable diff and a fresh checkout rebuilds the same stage. A Blueprint subclass, a material graph drawn in the editor or a level saved by hand is a review finding.
+- **No Blueprints and no hand-edited assets.** Everything under `Content/` is written by the Generator from C++ and never committed, so a change is a reviewable diff and a fresh checkout rebuilds the same stage. A Blueprint subclass, a material graph drawn in the editor or a level saved by hand is a review finding.
 - **The Generator is reproducible**: the same source writes the same assets, with stable GUIDs, so regenerating is never a change.

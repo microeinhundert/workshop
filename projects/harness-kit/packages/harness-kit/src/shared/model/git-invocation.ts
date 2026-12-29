@@ -7,8 +7,8 @@ import { Array, Option } from 'effect';
 const VALUE_OPTIONS = ['-C', '-c', '--config-env', '--git-dir', '--namespace', '--super-prefix', '--work-tree'];
 
 /**
- * How git's arguments read up to the subcommand: its global options, a short one with its value attached
- * (`-c<setting>`).
+ * How git's arguments read up to the subcommand: its global
+ * options, a short one with its value attached (`-c<setting>`).
  */
 const GLOBAL_GRAMMAR = argumentGrammar(VALUE_OPTIONS, {
   attached: true,
@@ -29,8 +29,8 @@ export interface GitInvocation {
    */
   readonly args: readonly string[];
   /**
-   * The settings its `-c <name>=<value>`, `-c<name>=<value>` and `--config-env[=]<name>=<variable>` give it, each as
-   * written after the option (`core.hooksPath=.husky`).
+   * The settings its `-c <name>=<value>`, `-c<name>=<value>` and `--config-env[=]<name>=<variable>`
+   * give it, each as written after the option (`core.hooksPath=.husky`).
    */
   readonly configs: readonly string[];
   /**
@@ -53,8 +53,8 @@ const settingsOf = (options: readonly ParsedOption[]) => {
 };
 
 /**
- * A git command's arguments (the words after `git`) read past its global options: the subcommand, its arguments, the
- * global options and the settings they give.
+ * A git command's arguments (the words after `git`) read past its global options:
+ * the subcommand, its arguments, the global options and the settings they give.
  */
 export const gitInvocation = (args: readonly string[]): GitInvocation => {
   const read = readArguments(args, GLOBAL_GRAMMAR);

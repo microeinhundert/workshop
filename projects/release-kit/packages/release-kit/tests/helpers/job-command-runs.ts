@@ -17,8 +17,8 @@ import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 const releaseKit = commandRuns(releaseKitCommand);
 
 /**
- * A git repository of one npm workspace named `@acme/widgets` whose manifest names `acme/widgets`, at 1.0.0, with the
- * given release configuration at its root, committed.
+ * A git repository of one npm workspace named `@acme/widgets` whose manifest names
+ * `acme/widgets`, at 1.0.0, with the given release configuration at its root, committed.
  */
 const repositoryWith = Effect.fn('repositoryWith')(function* (config: Schema.Json) {
   return yield* committedRepository({

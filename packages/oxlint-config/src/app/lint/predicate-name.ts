@@ -6,8 +6,8 @@ import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
- * The verbs of a predicate's name that do not end in the `s` of the third person: `are` and `have` say something of
- * several things at once.
+ * The verbs of a predicate's name that do not end in the `s` of the third
+ * person: `are` and `have` say something of several things at once.
  */
 const VERBS = HashSet.make('are', 'can', 'have', 'may', 'should');
 
@@ -29,9 +29,9 @@ const firstWord = (name: string): Option.Option<string> => {
 };
 
 /**
- * The first word after the `use` of a hook's name, in lower case and an acronym as one word (`String.kebabCase`: `url`
- * of `useURLReady`); none for a name that is no hook's, such as `usesTabs`. As for React, a capital or a digit after
- * `use` makes a hook's name.
+ * The first word after the `use` of a hook's name, in lower case and an acronym as one
+ * word (`String.kebabCase`: `url` of `useURLReady`); none for a name that is no hook's,
+ * such as `usesTabs`. As for React, a capital or a digit after `use` makes a hook's name.
  */
 const hookWord = (name: string): Option.Option<string> => {
   const match = String.match(name, /^use([A-Z0-9].*)$/u);

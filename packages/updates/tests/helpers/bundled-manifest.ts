@@ -5,8 +5,8 @@ import { type AppFacts, AppManifest } from '#src/shared/api/app-manifest.ts';
 import { ManifestBroken } from '#src/shared/model/manifest-failures.ts';
 
 /**
- * What the `Info.plist` of a stand-in holds: JSON, which any machine reads, where that of a real app has a form only a
- * Mac does.
+ * What the `Info.plist` of a stand-in holds: JSON, which any machine
+ * reads, where that of a real app has a form only a Mac does.
  */
 const ManifestText = Schema.fromJsonString(
   Schema.Struct({

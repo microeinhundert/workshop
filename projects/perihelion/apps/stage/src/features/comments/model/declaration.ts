@@ -39,8 +39,8 @@ export interface TextRange {
 }
 
 /**
- * What a file declares, and the stretches of it that are code to run: the bodies of its functions and the values of its
- * variables.
+ * What a file declares, and the stretches of it that are code to
+ * run: the bodies of its functions and the values of its variables.
  */
 export interface Outline {
   readonly bodies: readonly TextRange[];
@@ -119,8 +119,8 @@ interface Block {
 }
 
 /**
- * The reading of a file: its text, and the reader of the statements of a block inside the one under way, which the
- * readers of namespaces and types call.
+ * The reading of a file: its text, and the reader of the statements of a block
+ * inside the one under way, which the readers of namespaces and types call.
  */
 export interface Walk {
   readonly readBlock: (block: Block) => Statement;

@@ -18,8 +18,8 @@ const EFFECT = 'effect';
 const RUN_PREFIX = 'Effect.run';
 
 /**
- * Whether a reference to a function runs it: as the callee of a call, or as a step of a `pipe`, rather than handed on
- * to compose (`flow(read, Effect.runPromise)`).
+ * Whether a reference to a function runs it: as the callee of a call, or as a step
+ * of a `pipe`, rather than handed on to compose (`flow(read, Effect.runPromise)`).
  */
 const isRunning = (effect: References, node: ESTree.Node): boolean => {
   return Match.value(node.parent).pipe(
@@ -54,8 +54,8 @@ const isSuiteBody = (references: References, boundary: ESTree.Node): boolean => 
 };
 
 /**
- * Whether a node runs an `Effect.run*` function as the module loads: outside every function, or directly in the body
- * of a suite.
+ * Whether a node runs an `Effect.run*` function as the module loads:
+ * outside every function, or directly in the body of a suite.
  */
 const isLoadTimeRun = (references: References, effect: References, node: ESTree.Node): boolean => {
   if (!isReferenceStartingWith(effect, node, RUN_PREFIX) || !isRunning(effect, node)) {

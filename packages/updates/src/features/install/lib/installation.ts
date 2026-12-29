@@ -14,8 +14,8 @@ import type { Version, VersionNumber } from '#src/features/version-list/model/ve
  */
 export interface Installation {
   /**
-   * The highest number of a Version list that was accepted since the installation was opened, 0 before the first. The
-   * disk has the one of every opening.
+   * The highest number of a Version list that was accepted since the installation
+   * was opened, 0 before the first. The disk has the one of every opening.
    */
   readonly acceptedSequence: Ref.Ref<number>;
   /**
@@ -48,8 +48,8 @@ const tellInstalled = ({ state }: Installation, { version }: InstalledVersion) =
 };
 
 /**
- * Keeps what a change of the library makes known of its Versions, and tells the app which of them it refuses. What is
- * on the disk already is not written again.
+ * Keeps what a change of the library makes known of its Versions, and tells the
+ * app which of them it refuses. What is on the disk already is not written again.
  */
 const keepChange = Effect.fnUntraced(function* (installation: Installation, before: VersionLibrary, after: VersionLibrary) {
   if (before.isHistoryKept && after.history === before.history) {
@@ -110,8 +110,8 @@ export const changeLibrary = (installation: Installation, change: (library: Vers
 };
 
 /**
- * Shows the installed Versions, of which there is one at least. The next one can be started before anyone is told of
- * it.
+ * Shows the installed Versions, of which there is one at least.
+ * The next one can be started before anyone is told of it.
  */
 export const showInstalled = Effect.fnUntraced(function* (installation: Installation, installed: readonly InstalledVersion[]) {
   const library = yield* changeLibrary(installation, (before) => {

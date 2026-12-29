@@ -7,9 +7,9 @@ import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 
 /**
- * What a newer Launcher looks like as it arrives, with what there is to know of it open. It has the place that says how
- * far a newer Stage is, and shares it where both are newer: the notice says one of them at a glance, and beside it each
- * has a part of its own.
+ * What a newer Launcher looks like as it arrives, with what there is to know of it open.
+ * It has the place that says how far a newer Stage is, and shares it where both are newer:
+ * the notice says one of them at a glance, and beside it each has a part of its own.
  *
  * What is open lies over part of the name. The name is a picture, and whoever opened the notice reads the notice: so it
  * may be covered until the pointer leaves, Escape or a press elsewhere. Whatever else is read or pressed stays free.
@@ -67,8 +67,8 @@ NewerLauncherReady.test('takes one press, and none while the restart is under wa
 });
 
 /**
- * A Stage that runs closes with the restart, which stands beside the button. A newer Stage arrives meanwhile, and what
- * can be done comes first.
+ * A Stage that runs closes with the restart, which stands beside the button.
+ * A newer Stage arrives meanwhile, and what can be done comes first.
  */
 export const BothAtOnce = meta.story({
   args: {
@@ -120,8 +120,8 @@ NewerLauncherSetAside.test('fits the smallest window', SMALLEST_WINDOW, fits);
 NewerLauncherSetAside.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * macOS did not let the newer one into the place of the Launcher, which stays as it is. The same one is not tried
- * again.
+ * macOS did not let the newer one into the place of the Launcher,
+ * which stays as it is. The same one is not tried again.
  */
 export const NewerLauncherNotPutInPlace = meta.story({
   args: {

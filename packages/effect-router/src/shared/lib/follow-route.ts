@@ -36,8 +36,8 @@ const valuesOf = Effect.fnUntraced(function* <Event extends RouteSchema>(event: 
 }, Stream.unwrap);
 
 /**
- * Logs that a live route sent what the page cannot read, without what it sent: the page and the program that serves it
- * do not fit together.
+ * Logs that a live route sent what the page cannot read, without what
+ * it sent: the page and the program that serves it do not fit together.
  */
 const logUnreadable = ({ _tag }: Ndjson.NdjsonError | Schema.SchemaError) => {
   return Effect.logWarning('live_route_unreadable').pipe(
@@ -76,8 +76,8 @@ const logCrash = (cause: Cause.Cause<RouteUnread>) => {
 };
 
 /**
- * Follows a live route for as long as it runs: hands on each value, and asks the route again a second after it ended,
- * broke off or crashed the follower.
+ * Follows a live route for as long as it runs: hands on each value, and asks
+ * the route again a second after it ended, broke off or crashed the follower.
  */
 export const followRoute = <Event extends RouteSchema>(event: Event, url: string, { onLost, onValue }: RouteFollower<Event['Type']>): Effect.Effect<void, never, HttpClient.HttpClient> => {
   const read = Stream.runForEach(valuesOf(event, url), (value) => {

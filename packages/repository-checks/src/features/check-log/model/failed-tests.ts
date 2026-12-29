@@ -6,8 +6,8 @@ import { isCodeLimit, isVitestLimit } from '#src/features/check-log/model/limits
 import { loggedErrors } from '#src/features/check-log/model/logged-errors.ts';
 
 /**
- * Why a test failed: it ran into the limit Vitest gives it or its hook, into one the code sets itself for something it
- * waits for, or for another reason.
+ * Why a test failed: it ran into the limit Vitest gives it or its hook, into
+ * one the code sets itself for something it waits for, or for another reason.
  */
 export type FailureKind = 'code-limit' | 'other' | 'vitest-limit';
 
@@ -46,20 +46,20 @@ const CONTROLS = /[^\P{C}\n\t]/gu;
 const FAILED_TASKS = /^\s*Failed:\s+(?<tasks>\S.*)$/mu;
 
 /**
- * The line that names a failed test, with the name of its Vitest project where the package has several: between two
- * spaces on a coloured ground, or between bars.
+ * The line that names a failed test, with the name of its Vitest project where the
+ * package has several: between two spaces on a coloured ground, or between bars.
  */
 const FAILED_TEST = /^\s*FAIL\s+(?:(?<project>\|[^|]+\||\S.*?(?=\s\s))\s+)?(?<file>\S+) > (?<name>\S.*?)\s*$/u;
 
 /**
- * Vitest's count over the errors of what failed: the tests, and the suites, which a hook of theirs or a file that does
- * not load fails.
+ * Vitest's count over the errors of what failed: the tests, and the
+ * suites, which a hook of theirs or a file that does not load fails.
  */
 const FAILED_COUNT = /⎯ Failed (?:Suites|Tests) (?<count>\d+) ⎯/u;
 
 /**
- * What fails a run beside its tests and suites: every other heading of Vitest's, such as `Unhandled Errors`, its count
- * of errors, and an error it meets while it ends.
+ * What fails a run beside its tests and suites: every other heading of Vitest's, such
+ * as `Unhandled Errors`, its count of errors, and an error it meets while it ends.
  */
 const BEYOND_TESTS = /⎯ (?!Failed (?:Suites|Tests) )[A-Z][\w ]*⎯|^\s*Errors\s+\d|^ERROR: |^error during close\b/u;
 

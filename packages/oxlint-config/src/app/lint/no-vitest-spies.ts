@@ -31,8 +31,8 @@ const MOCK_METHODS = HashSet.make('mockClear', 'mockImplementation', 'mockImplem
 const MOCKING_EXPORTS = HashSet.make('Mock', 'MockInstance', 'Mocked', 'MockedFunction', 'MockedObject', 'vi', 'vitest');
 
 /**
- * Whether a member read starts from Vitest's `vi` or `vitest`, imported under any name, read from a namespace import
- * or used as a global, and names one of the spy members.
+ * Whether a member read starts from Vitest's `vi` or `vitest`, imported under any name,
+ * read from a namespace import or used as a global, and names one of the spy members.
  */
 const isViSpyMember = (references: References, node: ESTree.MemberExpression): boolean => {
   const startsFromVitest = isReferenceTo(references, node.object, VITEST_OBJECTS);
@@ -81,8 +81,8 @@ const isMockingExport: Predicate.Predicate<ESTree.ImportSpecifier> = (node) => {
 const isMockingImport: Predicate.Predicate<ESTree.ImportSpecifier> = pipe(isFromVitest, Predicate.and(isMockingExport));
 
 /**
- * The message a member read earns: a spy member of `vi`, a method or record only a mock has, or none for any other
- * member.
+ * The message a member read earns: a spy member of `vi`, a method
+ * or record only a mock has, or none for any other member.
  */
 const mockingMemberMessage = (references: References, node: ESTree.MemberExpression): Option.Option<'mockMethod' | 'vitestSpy'> => {
   if (isViSpyMember(references, node)) {
@@ -144,7 +144,7 @@ export const noVitestSpies = defineRule({
         'Do not import Vitest’s mocking (`vi`, `MockInstance` and the like). Script a double as Effect state (`scriptedEffect` for a port that returns an Effect, `scriptedOperation` for a Promise or plain port, `scriptedFetch`, `scriptedBucket`) or provide a layer.',
       mockMethod: 'This is the API of a Vitest mock. Script the double as Effect state (`answerNext`, `answerAlways`) and read its calls with `recordedCalls`.',
       vitestSpy:
-        'A test cannot stub a browser global. Take it through a layer seam that reads it from a thunk, as `Clipboard.layerFrom(() => navigator.clipboard)` does, and pass a scripted thunk in the test (`docs/conventions/test-doubles.md#browser-globals`). Otherwise do not spy or stub with Vitest: script the double as Effect state (`scriptedEffect` for a port that returns an Effect, `scriptedOperation` for a Promise or plain port, `scriptedFetch`, `scriptedBucket`) or provide a layer (`Layer.succeed(Service, …)`).',
+        'A test cannot stub a browser global. Take it through a layer seam that reads it from a thunk, as `Clipboard.layerFrom(() => navigator.clipboard)` does, and pass a scripted thunk in the test (`docs/conventions/tests.md#browser-globals`). Otherwise do not spy or stub with Vitest: script the double as Effect state (`scriptedEffect` for a port that returns an Effect, `scriptedOperation` for a Promise or plain port, `scriptedFetch`, `scriptedBucket`) or provide a layer (`Layer.succeed(Service, …)`).',
     },
     type: 'problem',
   },

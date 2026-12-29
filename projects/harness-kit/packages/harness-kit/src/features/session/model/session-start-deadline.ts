@@ -19,7 +19,7 @@ export const sessionStartTimeout = (deadline: Duration.Duration): Duration.Durat
 };
 
 /**
- * The Policy timeout of a session-start check with the default deadline: 9 seconds, within the 10 seconds Claude Code
- * usually gives a session-start hook.
+ * The Policy timeout of a session-start check with the default deadline: 9
+ * seconds, within the 10 seconds Claude Code usually gives a session-start hook.
  */
 export const SESSION_START_TIMEOUT: Duration.Duration = sessionStartTimeout(SESSION_START_DEADLINE);

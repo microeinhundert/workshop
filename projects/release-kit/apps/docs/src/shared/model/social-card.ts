@@ -9,8 +9,8 @@ import { PROFILE } from '#src/shared/model/profile.ts';
 export const SOCIAL_CARD_ALT = `${PROFILE.title}: releases from GitHub Actions, into lanes`;
 
 /**
- * The social card as SVG, in the site's dark theme: the name, what it is, and two lanes with a release promoted from
- * one into the other.
+ * The social card as SVG, in the site's dark theme: the name, what it
+ * is, and two lanes with a release promoted from one into the other.
  */
 export const SOCIAL_CARD_SVG = unindent`
   <svg xmlns="http://www.w3.org/2000/svg" width="${SOCIAL_CARD_WIDTH}" height="${SOCIAL_CARD_HEIGHT}" viewBox="0 0 ${SOCIAL_CARD_WIDTH} ${SOCIAL_CARD_HEIGHT}">

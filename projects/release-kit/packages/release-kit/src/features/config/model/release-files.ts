@@ -50,8 +50,8 @@ const pathNames = (path: string) => {
 };
 
 /**
- * Whether a path may lead outside the folder it is relative to: it is absolute, or climbs with `..`, which no path in
- * the workspace needs.
+ * Whether a path may lead outside the folder it is relative to: it is
+ * absolute, or climbs with `..`, which no path in the workspace needs.
  */
 const mayLeaveFolder = (path: string) => {
   return pipe(path, String.startsWith('/')) || Array.contains(pathNames(path), '..');
@@ -107,16 +107,16 @@ const FilePathSchema = Schema.String.annotate({
 );
 
 /**
- * A name as the disks of macOS and Windows compare it, which take upper and lower case, and the ways to write one
- * letter, for one name.
+ * A name as the disks of macOS and Windows compare it, which take upper
+ * and lower case, and the ways to write one letter, for one name.
  */
 export const comparableName = (name: string) => {
   return pipe(name, String.normalize('NFC'), String.toLowerCase);
 };
 
 /**
- * The first name several entries of an archive go by where it is unpacked, their own name without the folders before
- * it; none where each has a name of its own.
+ * The first name several entries of an archive go by where it is unpacked, their
+ * own name without the folders before it; none where each has a name of its own.
  */
 export const sharedEntryName = (paths: readonly string[]) => {
   const names = Array.map(paths, (path) => {
@@ -154,8 +154,8 @@ const PackSchema = Schema.Array(WorkspacePathSchema)
   );
 
 /**
- * The runner a file is built on: its label, or all the labels it must have. A plain array with a check, as
- * {@link PackSchema} is.
+ * The runner a file is built on: its label, or all the labels it
+ * must have. A plain array with a check, as {@link PackSchema} is.
  */
 const RunsOnSchema = Schema.Union([
   Schema.NonEmptyString,
@@ -231,8 +231,8 @@ const isReleaseFile = (written: typeof WrittenFileSchema.Type): written is Relea
  * - `builder`: where it is built, by the workflow's build job when absent.
  * - `buildScript`: the script of the workspace's manifest that builds it.
  *
- * Both of `file` and `pack`, or neither, is refused in one message, where a union of the two forms would report what
- * each of them lacks.
+ * Both of `file` and `pack`, or neither, is refused in one message,
+ * where a union of the two forms would report what each of them lacks.
  */
 export const ReleaseFileSchema = WrittenFileSchema.pipe(
   Schema.refine(isReleaseFile, {

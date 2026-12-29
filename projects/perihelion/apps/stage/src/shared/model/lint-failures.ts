@@ -2,8 +2,8 @@ import { Schema, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * clang-tidy cannot analyse the C++: Homebrew's LLVM, which carries it, is not installed, or its version is not the
- * LLVM the workspace pins.
+ * clang-tidy cannot analyse the C++: Homebrew's LLVM, which carries it,
+ * is not installed, or its version is not the LLVM the workspace pins.
  */
 export class ClangTidyUnusable extends Schema.TaggedError<
   ClangTidyUnusable,
@@ -93,8 +93,8 @@ export class LintLimitExceeded extends Schema.TaggedError<
   units: Schema.Int,
 }) {
   /**
-   * What a person reads when the command stops: the message, which counts the units, says why those and gives the
-   * command that checks them all.
+   * What a person reads when the command stops: the message, which counts
+   * the units, says why those and gives the command that checks them all.
    */
   override get [CliError.userMessage]() {
     return this.message;
@@ -113,8 +113,8 @@ const withPrinted = (message: string, output: string) => {
 };
 
 /**
- * A Homebrew root cannot be searched for clang-tidy: a folder on the way to a place it may be installed in cannot be
- * read, as the platform's reason says.
+ * A Homebrew root cannot be searched for clang-tidy: a folder on the way to a
+ * place it may be installed in cannot be read, as the platform's reason says.
  */
 export class ClangTidyUnsearchable extends Schema.TaggedError<
   ClangTidyUnsearchable,
@@ -147,8 +147,8 @@ export class ClangTidyNotRunnable extends Schema.TaggedError<
   output: Schema.String,
 }) {
   /**
-   * What a person reads when the command stops: the message, which names the binary and why it does not run, and the
-   * last lines clang-tidy printed below it.
+   * What a person reads when the command stops: the message, which names the binary
+   * and why it does not run, and the last lines clang-tidy printed below it.
    */
   override get [CliError.userMessage]() {
     return withPrinted(this.message, this.output);
@@ -171,8 +171,8 @@ export class ClangTidyFailed extends Schema.TaggedError<
   output: Schema.String,
 }) {
   /**
-   * What a person reads when the command stops: the message, which names the file and why, and the last lines
-   * clang-tidy printed below it.
+   * What a person reads when the command stops: the message, which names
+   * the file and why, and the last lines clang-tidy printed below it.
    */
   override get [CliError.userMessage]() {
     return withPrinted(this.message, this.output);
@@ -239,9 +239,9 @@ export class AnalysisDatabaseUnwritable extends Schema.TaggedError<
 }
 
 /**
- * clang-tidy did not finish some of the project's translation units, or refused to apply their fixes: every finding it
- * made in the units it finished, a refused unit's included, is printed above, and the message names each unit, relative
- * to the project, and why.
+ * clang-tidy did not finish some of the project's translation units, or refused to apply
+ * their fixes: every finding it made in the units it finished, a refused unit's included,
+ * is printed above, and the message names each unit, relative to the project, and why.
  */
 export class LintUnitsFailed extends Schema.TaggedError<
   LintUnitsFailed,

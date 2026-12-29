@@ -13,9 +13,9 @@ import { heldNotice, trainNotice } from '#src/features/plan/model/plan-notices.t
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 
 /**
- * The versions of a target whose GitHub Release is published in the version's lane ({@link requireVersionLane}), though
- * no Deployment may say so yet, or at all: a run cut off between the publication and the last status, or the person who
- * published the draft, has given it the latest badge.
+ * The versions of a target whose GitHub Release is published in the version's lane
+ * ({@link requireVersionLane}), though no Deployment may say so yet, or at all: a run cut off between the
+ * publication and the last status, or the person who published the draft, has given it the latest badge.
  */
 const publishedInLane = ({ config, lane, target }: FilesInLane) => {
   return Array.filterMap(target.versions, (observed) => {
@@ -30,9 +30,9 @@ const publishedInLane = ({ config, lane, target }: FilesInLane) => {
 };
 
 /**
- * The newest version the lane has, where it is newer than a version, which then takes neither its place nor the latest
- * badge: the lane's intended release, one published and still to be recorded ({@link publishedInLane}), or one released
- * without files.
+ * The newest version the lane has, where it is newer than a version, which then takes
+ * neither its place nor the latest badge: the lane's intended release, one published
+ * and still to be recorded ({@link publishedInLane}), or one released without files.
  */
 const newerReleased = (version: FilesInLane) => {
   const intended = Option.toArray(intendedFiles(version.target.deployments, historyOf(version)));
@@ -88,8 +88,8 @@ const isLeftBehind = ({ deployment, npmPublished, releases }: ObservedFilesVersi
 };
 
 /**
- * The plan of a rejected version: a notice, and what is left of it cleared ({@link isLeftBehind}). A published GitHub
- * Release stays.
+ * The plan of a rejected version: a notice, and what is left of it
+ * cleared ({@link isLeftBehind}). A published GitHub Release stays.
  */
 const planRejected = (version: FilesInLane): FilePlan => {
   const notes = onlyNoting(`${labelOf(version)} was rejected, so its files are never released.`);
@@ -116,9 +116,9 @@ const knowsFiles = ({ commit, observed }: FilesInLane) => {
 };
 
 /**
- * The plan of a version whose GitHub Release is published with every file: its publication finished, with a notice
- * where nobody knows whether its commit declared more ({@link knowsFiles}). One a person published before npm had the
- * version waits for npm.
+ * The plan of a version whose GitHub Release is published with every file: its
+ * publication finished, with a notice where nobody knows whether its commit declared more
+ * ({@link knowsFiles}). One a person published before npm had the version waits for npm.
  */
 const planComplete = (version: FilesInLane): FilePlan => {
   if (!opensGate(version.observed)) {
@@ -181,9 +181,9 @@ const planDraft = (version: FilesInLane): Option.Option<FilePlan> => {
 };
 
 /**
- * The plan of a version still to be settled, where it is no longer up to the run to build it: nothing where a
- * Deployment says it is released, {@link planRejected}, {@link planPublished}, or {@link planDraft}. None where the
- * version is unfinished.
+ * The plan of a version still to be settled, where it is no longer up to the run to
+ * build it: nothing where a Deployment says it is released, {@link planRejected},
+ * {@link planPublished}, or {@link planDraft}. None where the version is unfinished.
  */
 const planSettled = (version: FilesInLane): Option.Option<FilePlan> => {
   const { observed, target } = version;
@@ -204,8 +204,8 @@ const planSettled = (version: FilesInLane): Option.Option<FilePlan> => {
 };
 
 /**
- * Why a version without a tag is not released yet: the pending changesets bump its workspace, or its Project is in a
- * prerelease train.
+ * Why a version without a tag is not released yet: the pending changesets
+ * bump its workspace, or its Project is in a prerelease train.
  */
 const heldBack = (version: FilesInLane, bumped: readonly string[]) => {
   const { config, observed, target } = version;
@@ -225,8 +225,8 @@ const heldBack = (version: FilesInLane, bumped: readonly string[]) => {
 };
 
 /**
- * The release of a target's manifest version from the run's commit, with the files its draft lacks and whether that
- * draft is there.
+ * The release of a target's manifest version from the run's commit,
+ * with the files its draft lacks and whether that draft is there.
  */
 const releasing = (version: FilesInLane): FilePlan => {
   const { files, releases, tag } = version.observed;

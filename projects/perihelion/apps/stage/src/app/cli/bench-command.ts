@@ -26,15 +26,15 @@ interface BenchFlags extends PlacementFlags {
 }
 
 /**
- * The seconds a variant runs in a round: long enough for a few frames, and short enough that the GPU's drift falls on
- * every variant alike.
+ * The seconds a variant runs in a round: long enough for a few frames,
+ * and short enough that the GPU's drift falls on every variant alike.
  */
 const VariantSeconds = Schema.Finite.check(between(0.5, 60));
 
 /**
- * Runs a bench and reads what it left in its profile and its log. An earlier profile of the name goes first, so that
- * what is read is the run's own: all in the run's turn, since every bench of the name in the checkout writes the same
- * file.
+ * Runs a bench and reads what it left in its profile and its log. An earlier
+ * profile of the name goes first, so that what is read is the run's own: all in the
+ * run's turn, since every bench of the name in the checkout writes the same file.
  */
 const takeBench = Effect.fnUntraced(function* (run: EngineRun, file: string, request: BenchRequest) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -48,8 +48,8 @@ const takeBench = Effect.fnUntraced(function* (run: EngineRun, file: string, req
 });
 
 /**
- * Compares variants of the stage's settings in one run of the built game, which alternates them round after round, and
- * prints what the frames of each took.
+ * Compares variants of the stage's settings in one run of the built game, which
+ * alternates them round after round, and prints what the frames of each took.
  */
 const bench = Effect.fn('bench')(function* (flags: BenchFlags) {
   const path = yield* Path.Path;

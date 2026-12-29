@@ -21,8 +21,8 @@ const SkillsLockSchema = Schema.fromJsonString(
 const decodeSkillsLock = Schema.decodeOption(SkillsLockSchema);
 
 /**
- * The folders of the vendored skills that a `skills-lock.json` names (`.agents/skills/<name>/`), each with its
- * trailing slash; none for a lock that does not decode.
+ * The folders of the vendored skills that a `skills-lock.json` names (`.agents/skills/<name>/`),
+ * each with its trailing slash; none for a lock that does not decode.
  */
 const vendoredSkillFolders = (lock: string): readonly string[] => {
   return pipe(
@@ -39,8 +39,8 @@ const vendoredSkillFolders = (lock: string): readonly string[] => {
 };
 
 /**
- * The files that are the repository's own to change: all but those in the folders of the skills `skills-lock.json`
- * vendors.
+ * The files that are the repository's own to change: all but
+ * those in the folders of the skills `skills-lock.json` vendors.
  */
 export const ownFiles = (files: readonly TextFile[]): readonly TextFile[] => {
   const vendored = pipe(

@@ -17,8 +17,8 @@ const NpmLogo = (): ReactElement => {
 };
 
 /**
- * The link to the package's page on npm, which every layout shows beside its GitHub link and in the same style; no link
- * where npm has no page for the project.
+ * The link to the package's page on npm, which every layout shows beside its GitHub
+ * link and in the same style; no link where npm has no page for the project.
  */
 export const npmLinks = (release: CoveredRelease | undefined): readonly LinkItemType[] => {
   return Option.all({

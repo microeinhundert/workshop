@@ -18,8 +18,8 @@ interface SpanName {
 }
 
 /**
- * The span name of `Effect.fn('Owner.name')(…)`, written as a string or a template literal without expressions, when
- * the expression is such a call.
+ * The span name of `Effect.fn('Owner.name')(…)`, written as a string or a
+ * template literal without expressions, when the expression is such a call.
  */
 const spanName = (references: References, value: ESTree.Node | null | undefined): Option.Option<SpanName> => {
   if (value?.type !== 'CallExpression' || value.callee.type !== 'CallExpression' || !isReferenceTo(references, value.callee.callee, ['Effect.fn'])) {
@@ -52,8 +52,8 @@ interface WrittenKey {
 }
 
 /**
- * The name a key defines: a plain or string-literal key (`publish`, `'publish'`), or a `#private` field's name without
- * its `#`; none for a computed key that reads a variable.
+ * The name a key defines: a plain or string-literal key (`publish`, `'publish'`), or a
+ * `#private` field's name without its `#`; none for a computed key that reads a variable.
  */
 const keyName = ({ computed, key }: WrittenKey): Option.Option<string> => {
   return Match.value(key).pipe(
@@ -70,8 +70,8 @@ const keyName = ({ computed, key }: WrittenKey): Option.Option<string> => {
 };
 
 /**
- * The name an assignment target defines: a variable's name, or the member a member target writes (`this.publish`,
- * `bus['publish']`, `this.#publish`).
+ * The name an assignment target defines: a variable's name, or the member a
+ * member target writes (`this.publish`, `bus['publish']`, `this.#publish`).
  */
 const targetName = (target: ESTree.Node): Option.Option<string> => {
   return Match.value(target).pipe(
@@ -140,8 +140,8 @@ const isGeneratorVariable = (variable: Variable): boolean => {
 };
 
 /**
- * Whether an argument is a generator: written in place, or a name bound to a `function*` declaration or to a `const`
- * holding a generator function.
+ * Whether an argument is a generator: written in place, or a name bound to
+ * a `function*` declaration or to a `const` holding a generator function.
  */
 const isGenerator = (references: References, argument: ESTree.Node): boolean => {
   if (isGeneratorFunction(argument)) {
@@ -178,17 +178,17 @@ const isAnonymousEffectFn = (references: References, call: ESTree.CallExpression
 };
 
 /**
- * Whether an argument of `Effect.fn` is a function, written in place or held by a `const` of the file: a body, not a
- * span name.
+ * Whether an argument of `Effect.fn` is a function, written in
+ * place or held by a `const` of the file: a body, not a span name.
  */
 const isBody = (references: References, argument: ESTree.Node): boolean => {
   return isRuntimeFunction(writtenValue(references.sourceCode, argument));
 };
 
 /**
- * The span name of a curried `Effect.fn(name)(…)` that is no string literal: a template with an expression, a `+` or a
- * name. An `Effect.fn` that is not called again was given its body, not a span name, and so was one given a function
- * and called at once (`Effect.fn(() => effect)()`).
+ * The span name of a curried `Effect.fn(name)(…)` that is no string literal: a template with an
+ * expression, a `+` or a name. An `Effect.fn` that is not called again was given its body, not a
+ * span name, and so was one given a function and called at once (`Effect.fn(() => effect)()`).
  */
 const assembledSpanName = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   if (call.parent.type !== 'CallExpression' || call.parent.callee !== call || !isReferenceTo(references, call.callee, ['Effect.fn'])) {
@@ -224,12 +224,12 @@ const checkConstructor = (context: Context, references: References, call: ESTree
 };
 
 /**
- * Requires the span name of `Effect.fn('Owner.name')` to end in the name of the constant, property, class member
- * (`#private` fields included) or assignment target it defines, as Effect's guide asks, so that a trace and a stack
- * frame name the same function, and to be written out as a string literal, since a name put together at run time cannot
- * be checked against the function. An `Effect.fn` given its generator directly, without a span name, is reported too:
- * it pays for a stack frame and opens no span, so it is either `Effect.fnUntraced` or a named
- * `Effect.fn('Owner.name')`.
+ * Requires the span name of `Effect.fn('Owner.name')` to end in the name of the constant, property,
+ * class member (`#private` fields included) or assignment target it defines, as Effect's guide asks,
+ * so that a trace and a stack frame name the same function, and to be written out as a string
+ * literal, since a name put together at run time cannot be checked against the function. An
+ * `Effect.fn` given its generator directly, without a span name, is reported too: it pays for a stack
+ * frame and opens no span, so it is either `Effect.fnUntraced` or a named `Effect.fn('Owner.name')`.
  */
 export const effectFnSpanName = defineRule({
   create: (context) => {

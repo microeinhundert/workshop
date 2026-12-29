@@ -26,8 +26,8 @@ namespace Perihelion
 		FRoomLights Lights;
 
 		/**
-		 * The rig's frame at the moment, with the heads and the screens as playback has them
-		 * (`FProgrammer::FrameUnderHeads`).
+		 * The rig's frame at the moment, with the heads and the screens
+		 * as playback has them (`FProgrammer::FrameUnderHeads`).
 		 */
 		FShowFrame Under;
 
@@ -57,8 +57,8 @@ namespace Perihelion
 		TSharedPtr<FPicturesAhead> Pictures;
 
 		/**
-		 * Whether the limit will leave a flash out. What it answers means nothing once it has been overtaken, which
-		 * ends the work early.
+		 * Whether the limit will leave a flash out. What it answers means
+		 * nothing once it has been overtaken, which ends the work early.
 		 */
 		bool WouldHoldBack(const std::atomic<bool>& bIsOvertaken) const;
 	};

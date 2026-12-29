@@ -14,8 +14,8 @@ namespace Perihelion::Motes
 		const double BlockRadius = 0.5 * UE_DOUBLE_SQRT_3 * MoteBlock;
 
 		/**
-		 * The lens's own width a beam is taken to have at least, metres, so that a mote before a lens is no brighter
-		 * than the glass lights it.
+		 * The lens's own width a beam is taken to have at least, metres, so
+		 * that a mote before a lens is no brighter than the glass lights it.
 		 */
 		constexpr double LeastWidth = 0.1;
 	}

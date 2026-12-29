@@ -5,9 +5,9 @@ import { BUNDLE } from './bundle-config.ts';
 import { buildFilesDepartureProblem } from './bundle-problem.ts';
 
 /**
- * The package's `pretest` step (`pretestProgram` of `@microeinhundert/bundle-freshness`): builds the bundle
- * (`npm run build`) when it is missing or built from other sources than the current ones, and does nothing when it is
- * current.
+ * The package's `pretest` step (`pretestProgram` of `@microeinhundert/bundle-freshness`):
+ * builds the bundle (`npm run build`) when it is missing or built from other sources than
+ * the current ones, and does nothing when it is current.
  */
 runKitProgram(
   withBuildDebug(

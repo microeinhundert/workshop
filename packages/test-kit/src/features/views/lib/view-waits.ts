@@ -8,8 +8,8 @@ import { SettledTimedOut } from '#src/features/views/lib/view-waits-failures.ts'
 const SETTLE_SCHEDULE = Schedule.spaced(Duration.millis(5));
 
 /**
- * How many times a test looks again after its first look before `settled` gives up and fails with `SettledTimedOut`,
- * naming what it waited for.
+ * How many times a test looks again after its first look before `settled`
+ * gives up and fails with `SettledTimedOut`, naming what it waited for.
  */
 const SETTLE_ATTEMPTS = 200;
 
@@ -56,10 +56,10 @@ export const settled = (description: string, shows: () => boolean) => {
 };
 
 /**
- * Gives an event that must not happen, such as a request on mount, a bounded time to show itself, and stops as soon
- * as it does. This is the only waiting a test does before asserting that something did not happen: a condition that
- * already holds would let `settled` return before the unwanted event had a chance. It waits on the Clock, so a test
- * drives it with `TestClock.adjust` or runs it live.
+ * Gives an event that must not happen, such as a request on mount, a bounded time to show itself, and
+ * stops as soon as it does. This is the only waiting a test does before asserting that something did
+ * not happen: a condition that already holds would let `settled` return before the unwanted event had
+ * a chance. It waits on the Clock, so a test drives it with `TestClock.adjust` or runs it live.
  */
 export const quiet = (happened: () => boolean) => {
   return pollUntil(happened, QUIET_ATTEMPTS).pipe(Effect.asVoid);

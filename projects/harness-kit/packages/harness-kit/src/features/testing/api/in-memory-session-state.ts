@@ -62,8 +62,8 @@ const sharedKey = (gitDir: string, name: string) => {
 };
 
 /**
- * Sets the entry of the given key to the empty text unless it is held: whether this call set it, with the entries after
- * it.
+ * Sets the entry of the given key to the empty text unless it
+ * is held: whether this call set it, with the entries after it.
  */
 const claimed = (key: string) => {
   return (held: HashMap.HashMap<string, string>) => {
@@ -76,8 +76,8 @@ const claimed = (key: string) => {
 };
 
 /**
- * The text a read of the entry of the given key gives: what the file system's session state would read of it
- * (`readableText`), none where no entry is held.
+ * The text a read of the entry of the given key gives: what the file system's
+ * session state would read of it (`readableText`), none where no entry is held.
  */
 const readOf = (entries: Ref.Ref<HashMap.HashMap<string, string>>, key: string) => {
   return Effect.map(Ref.get(entries), (held) => {
@@ -161,8 +161,8 @@ export const inMemorySessionState = (checkouts: readonly Checkout[]) => {
 };
 
 /**
- * The working copy at the given root on the given branch, as `inMemorySessionState` takes it; its git dir is the
- * root's `.git`.
+ * The working copy at the given root on the given branch, as
+ * `inMemorySessionState` takes it; its git dir is the root's `.git`.
  */
 export const checkoutAt = (root: string, branch: string): Checkout => {
   return {

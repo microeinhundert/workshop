@@ -4,8 +4,8 @@ import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
- * The folder a call starts from: `CLAUDE_PROJECT_DIR`, which Claude Code sets for hooks, else the payload's `cwd`, else
- * the process's working directory; absolute.
+ * The folder a call starts from: `CLAUDE_PROJECT_DIR`, which Claude Code sets for
+ * hooks, else the payload's `cwd`, else the process's working directory; absolute.
  */
 export const sessionFolder = Effect.fn('sessionFolder')(function* (cwd: Option.Option<string>) {
   const path = yield* Path.Path;
@@ -15,10 +15,10 @@ export const sessionFolder = Effect.fn('sessionFolder')(function* (cwd: Option.O
 });
 
 /**
- * The repository root of a call: the git toplevel of the folder it starts from ({@link sessionFolder}), found by
- * climbing to the first folder that holds a `.git` (a linked worktree's `.git` file included), else that folder itself.
- * A repository rooted at `$HOME` is ignored, since a dotfiles repository there would make every project one. Reads
- * files only, never runs git, and never fails.
+ * The repository root of a call: the git toplevel of the folder it starts from ({@link sessionFolder}),
+ * found by climbing to the first folder that holds a `.git` (a linked worktree's `.git` file included),
+ * else that folder itself. A repository rooted at `$HOME` is ignored, since a dotfiles repository there
+ * would make every project one. Reads files only, never runs git, and never fails.
  */
 export const repositoryRoot = Effect.fn('repositoryRoot')(function* (cwd: Option.Option<string>) {
   const path = yield* Path.Path;

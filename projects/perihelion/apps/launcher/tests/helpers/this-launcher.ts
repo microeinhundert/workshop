@@ -8,8 +8,8 @@ import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-upd
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 
 /**
- * Where the update of a Launcher writes down what it was told, whether its move has opened it, and whether it refuses
- * to restart or to move.
+ * Where the update of a Launcher writes down what it was told, whether
+ * its move has opened it, and whether it refuses to restart or to move.
  */
 interface RecordedUpdate {
   readonly calls: Ref.Ref<readonly string[]>;
@@ -59,8 +59,8 @@ const refuseMove = Effect.failSync(() => {
 });
 
 /**
- * The update of a Launcher, which stays as it is and writes down in `calls` what it was told. Where it refuses, no
- * newer Launcher takes its place, and it moves nowhere.
+ * The update of a Launcher, which stays as it is and writes down in `calls` what it
+ * was told. Where it refuses, no newer Launcher takes its place, and it moves nowhere.
  */
 export const recordedUpdateLayer = ({ calls, hasMoved = false, isRefusing = false }: RecordedUpdate, state: AppUpdateState = AppUpdateState.cases.Off.make({})) => {
   /**

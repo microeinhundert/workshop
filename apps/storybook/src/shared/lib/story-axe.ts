@@ -20,8 +20,8 @@ interface AxeRun extends Pick<TestedStory, 'globals' | 'id' | 'parameters'> {
 }
 
 /**
- * The addon's own run of axe, which it does after each story, with the story's rules. It reads no more of its context
- * than {@link AxeRun}.
+ * The addon's own run of axe, which it does after each story, with the
+ * story's rules. It reads no more of its context than {@link AxeRun}.
  */
 const runAxe = Function.cast<typeof afterEach, (run: AxeRun) => Promise<void>>(afterEach);
 
@@ -91,8 +91,8 @@ const axeNow = Effect.fn('axeNow')(function* ({ globals, id, parameters }: Teste
 });
 
 /**
- * What axe says of a story whose test has just passed: under its own setting, from the report of that test, and where
- * the story is asked for in every one, under the others.
+ * What axe says of a story whose test has just passed: under its own setting, from the
+ * report of that test, and where the story is asked for in every one, under the others.
  */
 export const axeInModes = Effect.fn('axeInModes')(function* (story: TestedStory, reports: readonly Report[], isInEveryMode: boolean) {
   const own = Option.getOrElse(featuresOf(story.globals), () => {

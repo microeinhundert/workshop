@@ -24,8 +24,8 @@ export const tagMemberOf = (node: ESTree.Node): Option.Option<ESTree.MemberExpre
 };
 
 /**
- * The property of a destructuring pattern that binds an identifier, through its default (`{ key = fallback }`); none
- * for a binding that no property holds.
+ * The property of a destructuring pattern that binds an identifier, through its
+ * default (`{ key = fallback }`); none for a binding that no property holds.
  */
 const bindingProperty = (binding: ESTree.Node): Option.Option<ESTree.Node> => {
   return Option.map(Option.fromNullishOr(binding.parent), (parent) => {
@@ -54,16 +54,16 @@ const isTagPatternProperty = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a binding identifier is a destructured `_tag`: `const { _tag } = value`, `({ _tag: tag }) => …`, also with
- * a default.
+ * Whether a binding identifier is a destructured `_tag`:
+ * `const { _tag } = value`, `({ _tag: tag }) => …`, also with a default.
  */
 const isTagBinding = (binding: ESTree.Node): boolean => {
   return Option.exists(bindingProperty(binding), isTagPatternProperty);
 };
 
 /**
- * Whether an expression reads the `_tag` discriminator: as a member (`tagMemberOf`), or through a binding destructured
- * from `_tag`.
+ * Whether an expression reads the `_tag` discriminator: as a member
+ * (`tagMemberOf`), or through a binding destructured from `_tag`.
  */
 export const isTagRead = (sourceCode: SourceCode, node: ESTree.Node): boolean => {
   const read = unwrapSyntax(node);

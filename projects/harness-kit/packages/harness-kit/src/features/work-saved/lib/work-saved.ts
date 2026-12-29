@@ -103,7 +103,7 @@ const owedBy = Effect.fnUntraced(function* (touch: Touch, shared: readonly strin
 });
 
 /**
- * The `judge` of the work-saved stop check (P12): every branch the session touched must be committed and pushed, as
+ * The `judge` of the work-saved stop check: every branch the session touched must be committed and pushed, as
  * the options require, except shared and deploy branches and a branch checked out during a merge, rebase,
  * cherry-pick or revert. It objects once per state of the branches that owe work.
  */

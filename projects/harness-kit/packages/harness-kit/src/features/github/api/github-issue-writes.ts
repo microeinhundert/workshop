@@ -9,8 +9,8 @@ import type { CREATE_ISSUE_OPERATION, UPDATE_OPERATION } from '#src/features/tra
 import type { LinkId } from '#src/features/tracker/model/tracker-records.ts';
 
 /**
- * The link types GitHub Issues supports: `parent`, the issue `from` is a sub-issue of the issue `to`, and `blocks`, the
- * issue `from` blocks the issue `to` (an issue dependency).
+ * The link types GitHub Issues supports: `parent`, the issue `from` is a sub-issue of the
+ * issue `to`, and `blocks`, the issue `from` blocks the issue `to` (an issue dependency).
  */
 const LinkTypeSchema = Schema.Literals(['parent', 'blocks']);
 
@@ -25,8 +25,8 @@ type LinkType = typeof LinkTypeSchema.Type;
 const isLinkType = Schema.is(LinkTypeSchema);
 
 /**
- * The id of a link, as `get_issue` gives it: `<type>:<from>:<to>`, such as `parent:<child>:<parent>` or
- * `blocks:<blocker>:<blocked>`.
+ * The id of a link, as `get_issue` gives it: `<type>:<from>:<to>`,
+ * such as `parent:<child>:<parent>` or `blocks:<blocker>:<blocked>`.
  */
 const LINK_ID = /^(?<type>parent|blocks):(?<from>[1-9]\d*):(?<to>[1-9]\d*)$/u;
 
@@ -40,8 +40,8 @@ interface NumberedLink {
 }
 
 /**
- * An issue as GitHub's REST API answers for it: its number, its database id (which the sub-issue endpoints take), URL,
- * state and labels.
+ * An issue as GitHub's REST API answers for it: its number, its database
+ * id (which the sub-issue endpoints take), URL, state and labels.
  */
 const RestIssueSchema = Schema.Struct({
   html_url: Schema.String,
@@ -124,8 +124,8 @@ const existingIssueNumber = Effect.fn('existingIssueNumber')(function* (connecti
 });
 
 /**
- * The number of the parent a new issue names, if any, once it is known to exist, so a missing parent fails before the
- * issue is created.
+ * The number of the parent a new issue names, if any, once it is known
+ * to exist, so a missing parent fails before the issue is created.
  */
 const existingParent = (connection: GitHubConnection, parent: Option.Option<string>) => {
   return Option.match(parent, {
@@ -137,8 +137,8 @@ const existingParent = (connection: GitHubConnection, parent: Option.Option<stri
 };
 
 /**
- * Makes a just-created issue a sub-issue of its parent; a failure names the created issue, so the caller links it
- * instead of creating it again.
+ * Makes a just-created issue a sub-issue of its parent; a failure names
+ * the created issue, so the caller links it instead of creating it again.
  */
 const linkCreated = (connection: GitHubConnection, created: RestIssue, parent: number) => {
   return addSubIssue(connection, 'create_issue', {
@@ -384,10 +384,10 @@ const addLink = Effect.fn('addLink')(function* (connection: GitHubConnection, li
 });
 
 /**
- * `link`: adds or removes a link of the two GitHub Issues has: `{from, to, type: "parent"}` makes `from` a sub-issue of
- * `to`, `{from, to, type: "blocks"}` makes `from` block `to` (an issue dependency), and `{remove: id}` undoes either by
- * the id `get_issue` gives it (`parent:<child>:<parent>`, `blocks:<blocker>:<blocked>`). Any other type is refused as
- * `invalid`.
+ * `link`: adds or removes a link of the two GitHub Issues has: `{from, to, type: "parent"}` makes
+ * `from` a sub-issue of `to`, `{from, to, type: "blocks"}` makes `from` block `to` (an issue
+ * dependency), and `{remove: id}` undoes either by the id `get_issue` gives it
+ * (`parent:<child>:<parent>`, `blocks:<blocker>:<blocked>`). Any other type is refused as `invalid`.
  */
 export const linkIssues = (config: GitHubConnection, input: (typeof LINK_OPERATION.request.Type)['input']) => {
   if (Predicate.hasProperty(input, 'remove')) {

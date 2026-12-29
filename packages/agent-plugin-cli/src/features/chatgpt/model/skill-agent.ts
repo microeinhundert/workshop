@@ -8,8 +8,8 @@ import { requireObject, requireOptionalObject } from '#src/shared/model/json-sha
 import { fieldOf } from '#src/shared/model/text-field.ts';
 
 /**
- * The values of a skill's policy, where `null` is absent: a list of the products it may name and whether the skill may
- * be invoked implicitly. It may hold no other key.
+ * The values of a skill's policy, where `null` is absent: a list of the products it
+ * may name and whether the skill may be invoked implicitly. It may hold no other key.
  */
 const PolicySchema = Schema.Struct({
   allow_implicit_invocation: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),

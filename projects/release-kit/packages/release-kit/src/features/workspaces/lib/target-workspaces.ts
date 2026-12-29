@@ -54,8 +54,8 @@ const checkBuildScripts = (workspace: Workspace, target: Target) => {
 };
 
 /**
- * Resolves the target and checks that every workspace it bundles is present, and every script its release files are
- * built with, before checking or planning a release.
+ * Resolves the target and checks that every workspace it bundles is present, and every
+ * script its release files are built with, before checking or planning a release.
  */
 export const workspaceOf = Effect.fn('workspaceOf')(function* (workspaces: readonly Workspace[], target: Target) {
   const names = Array.map(workspaces, (workspace) => {
@@ -88,9 +88,9 @@ export const workspaceOf = Effect.fn('workspaceOf')(function* (workspaces: reado
 });
 
 /**
- * Checks that an npm target's manifest names the repository release-kit releases from as its `repository.url`, which
- * npm's trusted publishing and provenance compare with the repository that publishes, so a missing or other repository
- * fails here rather than at publishing.
+ * Checks that an npm target's manifest names the repository release-kit releases from as its
+ * `repository.url`, which npm's trusted publishing and provenance compare with the repository
+ * that publishes, so a missing or other repository fails here rather than at publishing.
  */
 const checkRepository = Effect.fn('checkRepository')(function* (manifestFile: string, workspace: Workspace, repository: string) {
   const fix = `Set \`repository.type\` to \`git\` and \`repository.url\` to \`${repositoryUrl(repository)}\` in ${manifestFile}.`;

@@ -52,8 +52,8 @@ const startedWith = Effect.fnUntraced(function* (address: Option.Option<Redacted
 });
 
 /**
- * What is sent of an error, a log and a trace where the account and the machine have the names the Launcher calls
- * itself by.
+ * What is sent of an error, a log and a trace where the account
+ * and the machine have the names the Launcher calls itself by.
  */
 const sentByNamesake = Effect.gen(function* () {
   const folder = yield* temporaryDirectory();

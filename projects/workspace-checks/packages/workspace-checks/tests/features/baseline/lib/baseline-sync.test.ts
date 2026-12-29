@@ -9,8 +9,8 @@ import { temporaryRepository } from '#src/features/testing/lib/temporary-reposit
 import { FORBIDDEN_FILE } from '#tests/helpers/stand-in-check.ts';
 
 /**
- * A repository that tracks two secrets and a key, configured to forbid them, with a baseline that records a key that is
- * gone and an entry no longer configured.
+ * A repository that tracks two secrets and a key, configured to forbid them, with
+ * a baseline that records a key that is gone and an entry no longer configured.
  */
 const RECORDED_REPOSITORY = {
   '.env': 'TOKEN=1\n',
@@ -45,8 +45,8 @@ const RECORDED_REPOSITORY = {
 };
 
 /**
- * Syncs the baseline of a fresh copy of the recorded repository, as the command line does, and returns what it
- * reported with the baseline's text before and after.
+ * Syncs the baseline of a fresh copy of the recorded repository, as the command line
+ * does, and returns what it reported with the baseline's text before and after.
  */
 const syncedIn = Effect.fnUntraced(function* (times: number, options: Omit<RunOptions, 'root'> = {}) {
   const fileSystem = yield* FileSystem.FileSystem;

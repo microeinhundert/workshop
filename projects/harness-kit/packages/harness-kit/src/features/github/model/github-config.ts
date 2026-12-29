@@ -25,8 +25,8 @@ export interface GitHubForgeConfig {
 }
 
 /**
- * Where a GitHub Issues tracker works, with the statuses it reads from issue states and labels and the MCP tools that
- * count as writes to it.
+ * Where a GitHub Issues tracker works, with the statuses it reads from
+ * issue states and labels and the MCP tools that count as writes to it.
  */
 export interface GitHubIssuesConfig extends GitHubConnection {
   readonly mcpWriteTools: readonly string[];

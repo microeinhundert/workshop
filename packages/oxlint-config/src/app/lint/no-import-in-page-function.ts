@@ -18,9 +18,9 @@ const PAGE_METHODS = HashSet.make('$$eval', '$eval', 'addInitScript', 'evaluate'
 type PageFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
 
 /**
- * The function a variable is declared as: a function declaration, or a `const` initialized with a function expression.
- * A parameter is a runtime value, though its definition's node is the function it belongs to, which is not the function
- * the argument stands for.
+ * The function a variable is declared as: a function declaration, or a `const` initialized
+ * with a function expression. A parameter is a runtime value, though its definition's node
+ * is the function it belongs to, which is not the function the argument stands for.
  */
 const boundFunction = ({ defs }: Variable): Option.Option<PageFunction> => {
   const definition = Option.filter(Array.head(defs), ({ type }) => {
@@ -40,8 +40,8 @@ const boundFunction = ({ defs }: Variable): Option.Option<PageFunction> => {
 };
 
 /**
- * The function an argument of a page call stands for: written inline, or an identifier bound in the file to a function
- * declaration, or to a function expression by a `const`.
+ * The function an argument of a page call stands for: written inline, or an identifier
+ * bound in the file to a function declaration, or to a function expression by a `const`.
  */
 const functionOf = (context: Context, argument: ESTree.Argument): Option.Option<PageFunction> => {
   return Match.value(argument).pipe(
@@ -62,8 +62,8 @@ const isDeclared = ({ defs }: Variable): boolean => {
 };
 
 /**
- * Whether an identifier is the value a TypeScript expression wrapper (`as`, `!`, `satisfies`, `<T>x`, `f<T>`) keeps
- * at runtime, not part of its type.
+ * Whether an identifier is the value a TypeScript expression wrapper (`as`,
+ * `!`, `satisfies`, `<T>x`, `f<T>`) keeps at runtime, not part of its type.
  */
 const isWrappedValue = (identifier: ESTree.Node): boolean => {
   return Match.value(identifier.parent).pipe(

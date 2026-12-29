@@ -55,8 +55,8 @@ export const newKey = Effect.gen(function* () {
 type TestKey = Effect.Success<typeof newKey>;
 
 /**
- * The signature of a list's text by a key, as the file at the address of the list holds it. It is made with Effect's
- * own signatures, not with this package's signing.
+ * The signature of a list's text by a key, as the file at the address of the list
+ * holds it. It is made with Effect's own signatures, not with this package's signing.
  */
 export const signatureBy = Effect.fnUntraced(function* ({ name, privateKey }: TestKey, list: string) {
   const signature = yield* Signature.Signature;

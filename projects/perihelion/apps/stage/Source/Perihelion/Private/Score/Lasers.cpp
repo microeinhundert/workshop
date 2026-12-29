@@ -29,8 +29,8 @@ namespace Perihelion::Score
 		constexpr double RiseBeats = 0.5;
 
 		/**
-		 * The middle of an answer cue, beats after it began: before it a cue at part of its level is coming, after it
-		 * going.
+		 * The middle of an answer cue, beats after it began: before
+		 * it a cue at part of its level is coming, after it going.
 		 */
 		constexpr double AnswerMiddleBeat = 4.0;
 
@@ -87,8 +87,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * Act 0's opening: the low pair's fans swing up over the audience through the wing pair's, and one beam from
-		 * every column's upper projector sways across them.
+		 * Act 0's opening: the low pair's fans swing up over the audience through the wing
+		 * pair's, and one beam from every column's upper projector sways across them.
 		 */
 		TOptional<FLaserState> Rise(const FLaserProjector& Projector, const double Beat)
 		{
@@ -108,8 +108,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * Act 0's second look: the low pair's tunnels breathe toward the audience, their floors grazing over it, and
-		 * the wing pair's fans turn beside them.
+		 * Act 0's second look: the low pair's tunnels breathe toward the audience,
+		 * their floors grazing over it, and the wing pair's fans turn beside them.
 		 */
 		TOptional<FLaserState> Tunnels(const FLaserProjector& Projector, const double Beat)
 		{
@@ -131,8 +131,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * Act 2's opening: waves roll over the audience, from the low pair and from the lower projectors of every other
-		 * column.
+		 * Act 2's opening: waves roll over the audience, from the low
+		 * pair and from the lower projectors of every other column.
 		 */
 		TOptional<FLaserState> Waves(const FLaserProjector& Projector, const double Beat)
 		{
@@ -150,8 +150,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * Act 2's second look: beams step along the low pair's fans and up the columns' upright ones, a step on every
-		 * beat.
+		 * Act 2's second look: beams step along the low pair's fans
+		 * and up the columns' upright ones, a step on every beat.
 		 */
 		TOptional<FLaserState> Chase(const FLaserProjector& Projector, const double Beat)
 		{
@@ -244,8 +244,8 @@ namespace Perihelion::Score
 
 					if (bIsColumn && !IsUpper(Projector) && GapOf(Projector) % 2 == 0)
 					{
-						// Each a little above the one inside it, with air between them for the lower ones to be seen
-						// against.
+						// Each a little above the one inside it, with air
+						// between them for the lower ones to be seen against.
 						const double Above = 0.8 + 0.8 * GapOf(Projector) + 0.4 * Swing(Beat, 8.0, 0.2 * GapOf(Projector));
 						return Aimed(Projector, -6.0, GrazingElevation(Projector) + Above, {.Beams = 0, .Width = 34.0, .Level = 1.0});
 					}
@@ -317,8 +317,8 @@ namespace Perihelion::Score
 		const double Rising = bIsCued ? 1.0 : Envelope::Fade(State.Clock.PhraseBeat, 0.0, RiseBeats);
 		Look.Level *= bIsOver ? 0.0 : Rising * FMath::Abs(2.0 * Cue.Level - 1.0);
 
-		// Two colours at a time: the act's laser colour beside its key colour, and under a cue the gel beside the act's
-		// accent.
+		// Two colours at a time: the act's laser colour beside its key
+		// colour, and under a cue the gel beside the act's accent.
 		const bool bIsKey = Projector.Bank == ELaserBank::Wing || Projector.Bank == ELaserBank::Upper;
 		const FLinearColor InAct = bIsKey ? State.Palette.Primary : ScoreColors::FromHex(ActColor(State.Clock.Act));
 		const FLinearColor InCue = Projector.Bank == ELaserBank::Gaps ? State.Palette.Secondary : Cue.Cue.Gel;

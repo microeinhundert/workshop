@@ -25,8 +25,8 @@ export interface OpenedRelease extends Pick<ObservedFilesVersion, 'npmPublished'
 }
 
 /**
- * What the npm target of a release's workspace says of the version now ({@link gateFacts}); of a workspace without one,
- * nothing that holds the files back.
+ * What the npm target of a release's workspace says of the version now
+ * ({@link gateFacts}); of a workspace without one, nothing that holds the files back.
  */
 const npmFacts = Effect.fn('npmFacts')(function* (config: ReleaseConfig, release: FilePublication) {
   if (Option.isNone(npmTargetOf(config, release.workspace))) {
@@ -93,10 +93,10 @@ const awaitedNames = ({ files, npmPublished }: OpenedRelease) => {
 };
 
 /**
- * What stops the job at a release of files that waits: a file of the workflow is lacking, which the release job had
- * attached, so somebody deleted it and only a run of the version's own commit builds it again; or the GitHub Release is
- * no longer the one draft the release job left, to which a person could not attach theirs. None where the version only
- * waits for a person or for npm.
+ * What stops the job at a release of files that waits: a file of the workflow is lacking, which
+ * the release job had attached, so somebody deleted it and only a run of the version's own commit
+ * builds it again; or the GitHub Release is no longer the one draft the release job left, to which
+ * a person could not attach theirs. None where the version only waits for a person or for npm.
  */
 const waitingRefusal = ({ tag, version, workspace }: FileRelease, opened: OpenedRelease) => {
   const lacked = lackedFrom('workflow', opened.files);
@@ -123,9 +123,9 @@ const waitingRefusal = ({ tag, version, workspace }: FileRelease, opened: Opened
 };
 
 /**
- * Records that a release of files waits: its Deployment `pending`, naming what for ({@link awaitedWords}). Answers with
- * the version and the files a person attaches, none of them where it waits for npm alone, and fails where nobody could
- * bring what it waits for ({@link waitingRefusal}).
+ * Records that a release of files waits: its Deployment `pending`, naming what for
+ * ({@link awaitedWords}). Answers with the version and the files a person attaches, none of them where
+ * it waits for npm alone, and fails where nobody could bring what it waits for ({@link waitingRefusal}).
  */
 export const recordWaiting = Effect.fn('recordWaiting')(function* (release: FileRelease, opened: OpenedRelease) {
   yield* advance(opened.deployment, 'pending', `Waiting for ${awaitedWords(opened)}.`);

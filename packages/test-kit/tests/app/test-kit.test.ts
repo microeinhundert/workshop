@@ -25,7 +25,7 @@ const AUGMENTATION = /^declare (?:module|global)\b/mu;
 /**
  * Imports a program running in a real browser cannot load.
  */
-const NODE_ONLY = ['node:zlib', 'playwright', '@axe-core/playwright', '@effect/ui', '@effect/ui-kit'];
+const NODE_ONLY = ['node:zlib', 'playwright', '@axe-core/playwright'];
 
 /**
  * The prefix of the package's own subpath imports of its source.

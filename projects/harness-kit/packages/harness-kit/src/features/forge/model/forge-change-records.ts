@@ -79,8 +79,8 @@ export const ForgeCommitSchema = Schema.Struct({
 export type ForgeCommit = typeof ForgeCommitSchema.Type;
 
 /**
- * How a head compares with a base: `ahead`, `behind`, `diverged` or `identical`, by how many commits each way, with the
- * commits the head adds and the files it changes.
+ * How a head compares with a base: `ahead`, `behind`, `diverged` or `identical`, by
+ * how many commits each way, with the commits the head adds and the files it changes.
  */
 export const ComparisonSchema = Schema.Struct({
   aheadBy: Schema.Int.annotate({

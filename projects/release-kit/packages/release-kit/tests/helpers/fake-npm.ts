@@ -12,9 +12,9 @@ import { type FakeWorld, leaves, nextId, readWorld, type RegistryEntry, type Wor
 const decodeManifest = Schema.decodeEffect(Schema.fromJsonString(PackageManifestSchema));
 
 /**
- * The tarball the world packs from a workspace's manifest, the world's commit as its `gitHead`. A build of one commit
- * is reproducible, as release-kit's is with npm, so its digests derive from the package, version and commit: a rebuild
- * packs the same bytes.
+ * The tarball the world packs from a workspace's manifest, the world's commit as its
+ * `gitHead`. A build of one commit is reproducible, as release-kit's is with npm, so its
+ * digests derive from the package, version and commit: a rebuild packs the same bytes.
  */
 const packed = (folder: string, path: Path.Path, manifest: typeof PackageManifestSchema.Type) => {
   return (state: World) => {
@@ -239,8 +239,8 @@ const stagedOf = (name: string) => {
 };
 
 /**
- * Points a dist-tag of a package at a version the world's registry has published, refusing any other version as npm
- * does.
+ * Points a dist-tag of a package at a version the world's
+ * registry has published, refusing any other version as npm does.
  */
 const pointDistTag = (name: string, version: string, distTag: string) => {
   return (state: World) => {
@@ -312,9 +312,8 @@ const rehearse = (world: FakeWorld) => {
 
 /**
  * npm over the world: `pack` reads the workspace's real manifest and gives every tarball its own integrity, recording
- * the world's commit as its `gitHead`; the registry refuses a version it holds; approving a staged publish publishes
- * it under the dist-tag it was staged with, rejecting it frees the version; a dist-tag moves only to a published
- * version.
+ * the world's commit as its `gitHead`; the registry refuses a version it holds; approving a staged publish publishes it
+ * under the dist-tag it was staged with, rejecting it frees the version; a dist-tag moves only to a published version.
  */
 export const fakeNpm = (world: FakeWorld, fileSystem: FileSystem.FileSystem, path: Path.Path): NpmPort => {
   return {

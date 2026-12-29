@@ -33,8 +33,8 @@ export const loggedOutput = (linters: readonly ObjectingLinter[]) => {
 };
 
 /**
- * What the agent reads of the linters' problems: each one's report, then where their full output is, unless no run
- * left an output.
+ * What the agent reads of the linters' problems: each one's report,
+ * then where their full output is, unless no run left an output.
  */
 const reportsOf = (linters: readonly ObjectingLinter[], log: string) => {
   const problems = problemsOf(linters);
@@ -122,8 +122,7 @@ const answering = (linters: readonly ObjectingLinter[], ...answers: readonly Obj
 };
 
 /**
- * The block of a stop: the report of every linter that still holds the turn, and the name of each that was let
- * through.
+ * The block of a stop: the report of every linter that still holds the turn, and the name of each that was let through.
  */
 const blockOf = ({ log, root }: LintedPlace, linters: readonly ObjectingLinter[]) => {
   const holding = answering(linters, 'blocks', 'repeats', 'notes');

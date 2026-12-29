@@ -8,8 +8,8 @@ import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { EngineRunFailed, EngineRunSignalled, EngineRunTimedOut, EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
 
 /**
- * The command of an engine run, its output passed through to the terminal, marked with the turn on the engine line it
- * runs in, where it does ({@link turnSwitch}).
+ * The command of an engine run, its output passed through to the terminal, marked
+ * with the turn on the engine line it runs in, where it does ({@link turnSwitch}).
  */
 const engineCommand = (
   run: EngineRun,
@@ -33,8 +33,8 @@ const engineCommand = (
 };
 
 /**
- * The process id of an engine run that ended, failing with `EngineRunFailed`, which carries the program's exit code,
- * where it did not end with 0.
+ * The process id of an engine run that ended, failing with `EngineRunFailed`,
+ * which carries the program's exit code, where it did not end with 0.
  */
 const endedRun = (run: EngineRun) => {
   return Effect.fnUntraced(function* ({ exitCode, pid }: ProcessRun) {

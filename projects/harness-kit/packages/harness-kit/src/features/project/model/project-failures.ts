@@ -1,10 +1,10 @@
 import { Schema } from 'effect';
 
 /**
- * The repository is not a project of the catalog: no entry has its name, or the project source command answers
- * `not_found`. A failure of its own, so a caller tells "unlisted" apart from "cannot tell" by its tag, never by its
- * text. It carries the repository's name and the stack detected at the repository root (none when no marker is found),
- * which an unlisted repository works with.
+ * The repository is not a project of the catalog: no entry has its name, or the project source
+ * command answers `not_found`. A failure of its own, so a caller tells "unlisted" apart from "cannot
+ * tell" by its tag, never by its text. It carries the repository's name and the stack detected at
+ * the repository root (none when no marker is found), which an unlisted repository works with.
  */
 export class NotListed extends Schema.TaggedError<
   NotListed,
@@ -18,8 +18,8 @@ export class NotListed extends Schema.TaggedError<
 }) {}
 
 /**
- * The project catalog has problems: every one of them, each a line naming where it is (`projects[2]`, `project api`,
- * `kind tool`).
+ * The project catalog has problems: every one of them, each a line
+ * naming where it is (`projects[2]`, `project api`, `kind tool`).
  */
 export class ProjectCatalogInvalid extends Schema.TaggedError<
   ProjectCatalogInvalid,
@@ -34,8 +34,8 @@ export class ProjectCatalogInvalid extends Schema.TaggedError<
 }) {}
 
 /**
- * The project source cannot be read: its file is missing or not JSON, or its command fails or answers what the
- * protocol does not allow.
+ * The project source cannot be read: its file is missing or not JSON,
+ * or its command fails or answers what the protocol does not allow.
  */
 export class ProjectSourceFailed extends Schema.TaggedError<
   ProjectSourceFailed,

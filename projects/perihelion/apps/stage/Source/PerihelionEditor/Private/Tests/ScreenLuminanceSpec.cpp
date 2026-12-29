@@ -47,8 +47,8 @@ void FScreenLuminanceSpec::Define()
 	});
 
 	It(TEXT("lights the steps of the stands' aisles at the 0.2 footcandle, 2.2 lux, an aisle keeps in a performance"), [this]() {
-		// Onto the middle of the upper tier's step before the strip, 0.4 m out and 0.45 m under its lens of 50 by 1.5
-		// cm.
+		// Onto the middle of the upper tier's step before the strip,
+		// 0.4 m out and 0.45 m under its lens of 50 by 1.5 cm.
 		constexpr double Out = 0.4;
 		constexpr double Down = 0.45;
 		const double Lux = ScreenLuminance::StepLight * 0.5 * 0.015 * Out * Down / FMath::Square(FMath::Square(Out) + FMath::Square(Down));

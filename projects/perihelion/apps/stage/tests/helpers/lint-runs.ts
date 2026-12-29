@@ -35,10 +35,10 @@ interface LintSetup {
 }
 
 /**
- * Runs `lint` with the given flags in a built stand-in project, with a stand-in engine and the given clang-tidy, after
- * writing the compile database the stand-in build tool leaves ({@link BOTH_SOURCES} by default), its processes
- * answering as `processes` says (each passing by default): the command lines it started, what it printed, the project
- * and how it ended.
+ * Runs `lint` with the given flags in a built stand-in project, with a stand-in engine and the
+ * given clang-tidy, after writing the compile database the stand-in build tool leaves
+ * ({@link BOTH_SOURCES} by default), its processes answering as `processes` says (each passing
+ * by default): the command lines it started, what it printed, the project and how it ended.
  */
 export const runLint = Effect.fnUntraced(function* (flags: readonly string[], clangTidy: ClangTidyPort, { processes = passingTools, writeDatabase = BOTH_SOURCES }: LintSetup = {}) {
   const engine = yield* engineRoot;
@@ -79,8 +79,8 @@ export const projectOf = (file: string) => {
 };
 
 /**
- * A finding the stand-in clang-tidy prints: its place relative to the project (`<file>:<line>:<column>`), its check
- * and its message.
+ * A finding the stand-in clang-tidy prints: its place relative to
+ * the project (`<file>:<line>:<column>`), its check and its message.
  */
 export interface StandInFinding {
   readonly check: string;
@@ -89,8 +89,8 @@ export interface StandInFinding {
 }
 
 /**
- * The stand-in clang-tidy's answer to a run over a source file of the project: the findings it prints, given whether a
- * run has applied fixes to the file already.
+ * The stand-in clang-tidy's answer to a run over a source file of the project: the
+ * findings it prints, given whether a run has applied fixes to the file already.
  */
 export const answering = (findingsOf: (source: string, isFixed: boolean) => readonly StandInFinding[]) => {
   return ({ file }: TidyRequest, isFixed: boolean): TidyRun => {

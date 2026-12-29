@@ -155,8 +155,8 @@ interface SleepWait {
 }
 
 /**
- * The watch of the effect a fiber runs, which `forkUntilSleeping` gives the fiber it forks and {@link untilSleeping}
- * reads back from it; none for any other fiber.
+ * The watch of the effect a fiber runs, which `forkUntilSleeping` gives the fiber
+ * it forks and {@link untilSleeping} reads back from it; none for any other fiber.
  */
 const CurrentSleepWatch = Context.Reference<Option.Option<SleepWatch>>('@microeinhundert/test-kit/shared/lib/sleeping-fiber/CurrentSleepWatch', {
   defaultValue: Option.none,
@@ -177,8 +177,8 @@ const sleepsFor = (length: Duration.Duration, watch: SleepWatch) => {
 };
 
 /**
- * What became of a sleep: `pending`, `ended` where the clock ended it or the effect gave it up, or `opened before`
- * where it is pending but too old for this wait.
+ * What became of a sleep: `pending`, `ended` where the clock ended it or the effect
+ * gave it up, or `opened before` where it is pending but too old for this wait.
  */
 const stateOf = (watch: SleepWatch, latch: Latch.Latch) => {
   if (!isAmong(Array.map(pendingSleeps(watch), latchOf), latch)) {
@@ -209,10 +209,10 @@ const seenInWords = (watch: SleepWatch) => {
 };
 
 /**
- * Waits until the watched effect waits on a timer of exactly `length` that is not too old, or has ended, looking each
- * time the scheduler took {@link SETTLING_TURNS} turns; a defect that names the caller, the timer and those it saw
- * instead where neither comes within `limit` on the real clock. Every sleep pending as it returns is too old for the
- * next wait.
+ * Waits until the watched effect waits on a timer of exactly `length` that is not too old,
+ * or has ended, looking each time the scheduler took {@link SETTLING_TURNS} turns; a defect
+ * that names the caller, the timer and those it saw instead where neither comes within
+ * `limit` on the real clock. Every sleep pending as it returns is too old for the next wait.
  */
 const awaitSleep = Effect.fnUntraced(function* (watch: SleepWatch, { length, limit, missing }: SleepWait) {
   const settled = Effect.yieldNow.pipe(

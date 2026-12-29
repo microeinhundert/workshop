@@ -16,8 +16,8 @@ export interface FormatProject {
   readonly bin: string;
   readonly home: string;
   /**
-   * Where the stand-in formatters record each call, one line each: the program's name, the folder it ran in and its
-   * arguments.
+   * Where the stand-in formatters record each call, one line each:
+   * the program's name, the folder it ran in and its arguments.
    */
   readonly log: string;
   readonly root: string;
@@ -155,8 +155,8 @@ export const formatOutcome = Effect.fn('formatOutcome')(function* (project: Form
 });
 
 /**
- * A configuration with one `format-on-edit` entry with the given formatters, its other fields (`stack`, `whenFile`)
- * the given ones.
+ * A configuration with one `format-on-edit` entry with the given
+ * formatters, its other fields (`stack`, `whenFile`) the given ones.
  */
 export const formatConfig = (formatters: readonly Schema.Json[], fields: { readonly [Key in string]: Schema.Json } = {}): Schema.Json => {
   return {
@@ -174,8 +174,8 @@ export const formatConfig = (formatters: readonly Schema.Json[], fields: { reado
 };
 
 /**
- * What a project's Policies did after an `Edit` of the given file, a path relative to the project's root or absolute,
- * with the project's root.
+ * What a project's Policies did after an `Edit` of the given file, a path
+ * relative to the project's root or absolute, with the project's root.
  */
 export const afterEdit = Effect.fnUntraced(function* (config: Schema.Json, files: FormatProjectFiles, file: string) {
   const project = yield* formatProject(config, files);
@@ -223,8 +223,8 @@ export const tidyProject = (deadlineMillis?: number) => {
 };
 
 /**
- * The fields of a Bash call with the given command, from the given folder, with the id Claude Code gives the call, if
- * it gives one.
+ * The fields of a Bash call with the given command, from the given
+ * folder, with the id Claude Code gives the call, if it gives one.
  */
 const bashFields = (cwd: string, command: string, toolUseId: Option.Option<string>) => {
   return {
@@ -246,8 +246,8 @@ const bashFields = (cwd: string, command: string, toolUseId: Option.Option<strin
 };
 
 /**
- * A `PreToolUse` call of Bash with the given command, from the given folder, without an id of the call unless one is
- * given.
+ * A `PreToolUse` call of Bash with the given command, from the
+ * given folder, without an id of the call unless one is given.
  */
 export const bashBefore = (cwd: string, command: string, toolUseId: Option.Option<string> = Option.none()): HookInput => {
   return HookInputSchema.cases.PreToolUse.make(bashFields(cwd, command, toolUseId));

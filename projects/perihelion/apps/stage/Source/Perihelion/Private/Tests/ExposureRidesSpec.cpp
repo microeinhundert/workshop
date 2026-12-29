@@ -178,8 +178,8 @@ namespace
 }
 
 /**
- * How the Views' exposures move, watched through the desk: with the acts, with what the Director programs, and at a
- * jump.
+ * How the Views' exposures move, watched through the desk: with
+ * the acts, with what the Director programs, and at a jump.
  */
 BEGIN_DEFINE_SPEC(FExposureRidesSpec, "Perihelion.ExposureRides", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

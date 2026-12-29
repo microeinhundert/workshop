@@ -9,8 +9,8 @@ import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 const REPOSITORY = '/work/repository';
 
 /**
- * A `PreToolUse` call of Bash with the given command, starting in the given folder (the stand-in repository unless
- * named).
+ * A `PreToolUse` call of Bash with the given command, starting
+ * in the given folder (the stand-in repository unless named).
  */
 export const bashIn = (command: string, cwd = REPOSITORY): HookInput => {
   return HookInputSchema.cases.PreToolUse.make({

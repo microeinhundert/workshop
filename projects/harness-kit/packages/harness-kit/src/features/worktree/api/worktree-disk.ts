@@ -14,16 +14,16 @@ export interface InstalledModules {
 }
 
 /**
- * A size from a count of kibibytes, as `df -k` and `du -k` print them; none when the text is empty, no whole number
- * or negative.
+ * A size from a count of kibibytes, as `df -k` and `du -k` print
+ * them; none when the text is empty, no whole number or negative.
  */
 const kibibytesFrom = (text: string) => {
   return pipe(BigInt.fromString(text), Option.filter(BigInt.isGreaterThanOrEqualTo(0n)), Option.map(ByteSize.kibibytes));
 };
 
 /**
- * The free space on the disk that holds `directory`, as `df -Pk` reports it in kibibytes in the fourth column of its
- * second line; none when `df` prints something else.
+ * The free space on the disk that holds `directory`, as `df -Pk` reports it in kibibytes
+ * in the fourth column of its second line; none when `df` prints something else.
  */
 export const freeSpace = Effect.fn('freeSpace')(function* (directory: string) {
   const { stdout } = yield* runProcess(
@@ -37,8 +37,8 @@ export const freeSpace = Effect.fn('freeSpace')(function* (directory: string) {
 });
 
 /**
- * The folders of the worktrees `git worktree list --porcelain` registers for the checkout at `mainRoot`, the main
- * checkout among them; none when git cannot list them.
+ * The folders of the worktrees `git worktree list --porcelain` registers for the
+ * checkout at `mainRoot`, the main checkout among them; none when git cannot list them.
  */
 const registeredWorktrees = Effect.fnUntraced(function* (mainRoot: string) {
   const path = yield* Path.Path;
@@ -59,8 +59,8 @@ const registeredWorktrees = Effect.fnUntraced(function* (mainRoot: string) {
 });
 
 /**
- * Where the disk check looks for installs: the main checkout and the checkout the session works in, which are left
- * out, and the folder where worktrees are made.
+ * Where the disk check looks for installs: the main checkout and the checkout the
+ * session works in, which are left out, and the folder where worktrees are made.
  */
 interface InstallSearch {
   readonly mainRoot: string;

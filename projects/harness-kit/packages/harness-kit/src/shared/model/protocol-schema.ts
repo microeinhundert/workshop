@@ -41,9 +41,9 @@ export const standaloneSchema = (message: Schema.Top): StandaloneJsonSchema => {
 export type ProtocolContracts = { readonly [Contract in string]: readonly OperationMessages[] };
 
 /**
- * The JSON Schemas of the executable protocol, generated from its Effect Schemas: the protocol version, the refusal
- * every operation may answer with (exit 1) and the request and response of each operation, by contract and operation
- * name (`contracts.tracker.capabilities`).
+ * The JSON Schemas of the executable protocol, generated from its Effect Schemas: the protocol
+ * version, the refusal every operation may answer with (exit 1) and the request and response
+ * of each operation, by contract and operation name (`contracts.tracker.capabilities`).
  */
 export const protocolSchemas = (contracts: ProtocolContracts) => {
   return {

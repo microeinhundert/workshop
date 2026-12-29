@@ -6,10 +6,10 @@ import type { Span } from '#src/features/syntax/model/span.ts';
 import type { Redirection, Script } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
- * A wrapper a command hides behind, unwrapped: its own words (`sudo -u root`, `sh -c`, `ssh host`), and how it runs
- * what it wraps: the rest of its words as a command (`sudo`, `env`, `timeout 5`, `xargs`), a string as a shell script
- * (`sh -c`, `eval`, `ssh host`), or a script a shell reads as its input (a pipe, a heredoc, a here-string or a process
- * substitution into `sh`).
+ * A wrapper a command hides behind, unwrapped: its own words (`sudo -u root`, `sh -c`,
+ * `ssh host`), and how it runs what it wraps: the rest of its words as a command (`sudo`, `env`,
+ * `timeout 5`, `xargs`), a string as a shell script (`sh -c`, `eval`, `ssh host`), or a script a
+ * shell reads as its input (a pipe, a heredoc, a here-string or a process substitution into `sh`).
  */
 export class Wrapper extends Schema.TaggedClass<
   Wrapper,
@@ -50,9 +50,9 @@ export interface Invocation {
 }
 
 /**
- * A word of a command as the walk read it: its text with the quotes removed, and whether it holds an expansion or a
- * substitution (`$X`, `$(…)`, a backtick), which the shell replaces, or none, which it passes on as that text (`'$X'`,
- * `\$X`).
+ * A word of a command as the walk read it: its text with the quotes removed, and
+ * whether it holds an expansion or a substitution (`$X`, `$(…)`, a backtick), which
+ * the shell replaces, or none, which it passes on as that text (`'$X'`, `\$X`).
  */
 export interface WalkedWord {
   readonly expands: boolean;
@@ -70,19 +70,19 @@ export interface Location {
 }
 
 /**
- * A redirection of a file descriptor to or from a file, as a command line would open it: the redirection itself, its
- * target as text with the variables the walk knows expanded (else as written, `$UNKNOWN/out`), the folder its command
- * runs in when the walk knows it (none on a remote host), and the absolute path of the file when the walk knows the
- * folder and the target's value. A `>&` or `<&` onto a descriptor (`2>&1`, `>&-`) and a redirection on a remote host
- * name no file here.
+ * A redirection of a file descriptor to or from a file, as a command line would open it: the
+ * redirection itself, its target as text with the variables the walk knows expanded (else as written,
+ * `$UNKNOWN/out`), the folder its command runs in when the walk knows it (none on a remote host), and
+ * the absolute path of the file when the walk knows the folder and the target's value. A `>&` or `<&`
+ * onto a descriptor (`2>&1`, `>&-`) and a redirection on a remote host name no file here.
  */
 export interface FileRedirection {
   readonly folder: Option.Option<string>;
   readonly path: Option.Option<string>;
   readonly redirection: Redirection;
   /**
-   * Whether it runs on a remote host (`ssh host …`), which tells it from a local redirection whose folder the walk lost
-   * (`cd "$(…)"`): both have no folder.
+   * Whether it runs on a remote host (`ssh host …`), which tells it from a local
+   * redirection whose folder the walk lost (`cd "$(…)"`): both have no folder.
    */
   readonly remote: boolean;
   readonly target: string;
@@ -117,23 +117,23 @@ export interface CommandLineWalk {
    */
   readonly invocations: readonly Invocation[];
   /**
-   * Whether the walk read the line only in part: it holds a script a wrapper runs here (`sh -c`, `eval`, a heredoc into
-   * a shell), not on a remote host, that the parser reads only in part. A walk that reached a bound of its meter does
-   * not say so here: the meter does (`limitReached`).
+   * Whether the walk read the line only in part: it holds a script a wrapper runs here (`sh -c`,
+   * `eval`, a heredoc into a shell), not on a remote host, that the parser reads only in part. A
+   * walk that reached a bound of its meter does not say so here: the meter does (`limitReached`).
    */
   readonly partial: boolean;
   readonly redirections: readonly FileRedirection[];
   /**
-   * Why the parse of each such script that stopped before its end did: what the script runs is then not among what the
-   * walk found, though the rest of the line is.
+   * Why the parse of each such script that stopped before its end did: what the script
+   * runs is then not among what the walk found, though the rest of the line is.
    */
   readonly stops: readonly ParseStop[];
 }
 
 /**
- * What a walk through the shells a command line may leave finds (`possibleWalk`): as `CommandLineWalk`, with a
- * command, redirection or script given once for each shell it may run in, and the folders the line may leave the shell
- * in, each once, none for one the walk cannot follow.
+ * What a walk through the shells a command line may leave finds (`possibleWalk`): as
+ * `CommandLineWalk`, with a command, redirection or script given once for each shell it may run in,
+ * and the folders the line may leave the shell in, each once, none for one the walk cannot follow.
  */
 export interface PossibleWalk extends Omit<CommandLineWalk, 'end'> {
   readonly ends: readonly Option.Option<string>[];

@@ -11,8 +11,8 @@ import type { SourceToken } from '#src/shared/model/source-tokens.ts';
 const GUARD = /^#\s*pragma\s+once\b/u;
 
 /**
- * The directives above the description of a file: its guard, its includes, and the condition round includes that the
- * C++, which reads the shader too, passes over.
+ * The directives above the description of a file: its guard, its includes, and the
+ * condition round includes that the C++, which reads the shader too, passes over.
  */
 const PREAMBLE = /^#\s*(?:pragma\s+once|include|ifndef\s+__cplusplus|endif)\b/u;
 
@@ -35,8 +35,8 @@ const firstBelow = ({ source }: ShaderReading): Option.Option<SourceToken> => {
 };
 
 /**
- * What is wrong with a shader's guard: missing at the head of one others include, or standing in one that is compiled
- * itself.
+ * What is wrong with a shader's guard: missing at the head of one
+ * others include, or standing in one that is compiled itself.
  */
 export const misplacedGuard = ({ isIncluded, source }: ShaderReading): readonly ShaderFault[] => {
   if (isIncluded) {
@@ -151,8 +151,8 @@ const looseConstant = ({ qualifiers, role, token, type }: DeclaredName): Option.
 };
 
 /**
- * The constants of a shader that are not written as such: as macros, or as parameters of the shader, which only the
- * pass of a `.usf` sets.
+ * The constants of a shader that are not written as such: as macros, or
+ * as parameters of the shader, which only the pass of a `.usf` sets.
  */
 export const oddConstants = ({ isIncluded, names, source }: ShaderReading, set: ShaderSet): readonly ShaderFault[] => {
   const macros = Array.map(source.directives, macroConstant(set));

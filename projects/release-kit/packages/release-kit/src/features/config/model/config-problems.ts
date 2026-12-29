@@ -9,12 +9,12 @@ import { sharedTagProblems } from '#src/features/config/model/shared-tag-problem
 import { targetProblems } from '#src/features/config/model/target-problems.ts';
 
 /**
- * The problems of a decoded release configuration that its Schema cannot see, each naming the field and its fix: lanes
- * that `after`, a target's `lanes` or `distTags` or `prerelease` name but `lanes` does not declare or cannot serve, a
- * lane setting its source does not take, an `after` chain that loops, a workspace shipped twice in one kind,
- * targets of one workspace that cannot share its release, `files` targets that cannot be released as declared, npm
- * targets naming different token secrets and an npm staging lane without approval. None is found in a configuration
- * whose references hold.
+ * The problems of a decoded release configuration that its Schema cannot see, each naming the field and
+ * its fix: lanes that `after`, a target's `lanes` or `distTags` or `prerelease` name but `lanes` does
+ * not declare or cannot serve, a lane setting its source does not take, an `after` chain that loops, a
+ * workspace shipped twice in one kind, targets of one workspace that cannot share its release, `files`
+ * targets that cannot be released as declared, npm targets naming different token secrets and an npm
+ * staging lane without approval. None is found in a configuration whose references hold.
  */
 export const configProblems = (config: ReleaseConfig): readonly string[] => {
   return [...laneProblems(config.lanes), ...targetProblems(config), ...sharedTagProblems(config), ...releaseFileProblems(config), ...filesLaneProblems(config), ...prereleaseProblems(config), ...npmSecretProblems(config), ...npmStagingProblems(config)];

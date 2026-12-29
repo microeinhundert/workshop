@@ -4,8 +4,8 @@
 #include "SmoothedMotion.h"
 
 /**
- * The steps the desk cuts the show into, the mechanics' own, counted from the show's start: every way to a moment
- * samples the show at the same ones.
+ * The steps the desk cuts the show into, the mechanics' own, counted from
+ * the show's start: every way to a moment samples the show at the same ones.
  */
 namespace Perihelion::ShowSteps
 {

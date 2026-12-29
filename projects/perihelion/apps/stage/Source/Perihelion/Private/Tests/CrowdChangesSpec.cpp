@@ -10,10 +10,10 @@
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 /**
- * How the crowd gets from one move to the next: every change a track of the floor makes at any beat of the show, or
- * while the desk holds the crowd's energy anywhere, takes the arms no farther out than the two moves it joins, for
- * which the settled crowd has the room. It reads the crowd `npm run unreal:generate` saved under `Content/`, so it runs
- * after a generate.
+ * How the crowd gets from one move to the next: every change a track of the floor makes at any
+ * beat of the show, or while the desk holds the crowd's energy anywhere, takes the arms no
+ * farther out than the two moves it joins, for which the settled crowd has the room. It reads
+ * the crowd `npm run unreal:generate` saved under `Content/`, so it runs after a generate.
  */
 BEGIN_DEFINE_SPEC(FCrowdChangesSpec, "Perihelion.CrowdChanges", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -182,8 +182,8 @@ static Perihelion::CrowdMotion::FTrackPose PoseOf(const EPerihelionCrowdMotion A
 }
 
 /**
- * A change of what the arms do, of their own or by the body that carries them: from which body and which move over it
- * to which, a move that does not show counted as none.
+ * A change of what the arms do, of their own or by the body that carries them: from
+ * which body and which move over it to which, a move that does not show counted as none.
  */
 using FChange = TTuple<int32, int32, int32, int32>;
 

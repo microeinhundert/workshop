@@ -66,8 +66,8 @@ static TArray<FString> ScreenNames()
 }
 
 /**
- * Every surface, finish and screen material: the finish master and an instance per finish, the surfaces of the stage
- * and the hall, and the screens.
+ * Every surface, finish and screen material: the finish master and an instance
+ * per finish, the surfaces of the stage and the hall, and the screens.
  */
 static TArray<FExpectedMaterial> Expected()
 {
@@ -324,8 +324,8 @@ void FSurfaceMaterialsSpec::Define()
 				return;
 			}
 
-			// The tests run without a renderer, so the texture's platform data is not built: its source and its
-			// settings are what the Generator wrote.
+			// The tests run without a renderer, so the texture's platform data is
+			// not built: its source and its settings are what the Generator wrote.
 			TestEqual(TEXT("Size"), FIntPoint(static_cast<int32>(Loaded->Source.GetSizeX()), static_cast<int32>(Loaded->Source.GetSizeY())), Texture.Size);
 			TestTrue(TEXT("Mips"), Loaded->MipGenSettings != TMGS_NoMipmaps && Loaded->MipGenSettings != TMGS_LeaveExistingMips);
 			TestEqual(TEXT("Compression"), Loaded->CompressionSettings.GetValue(), Texture.Compression);
@@ -391,8 +391,8 @@ void FSurfaceMaterialsSpec::Define()
 	It(TEXT("gives the hall's fabric the light back that its paints and its concrete are measured to: a fifth to a quarter from concrete, a tenth from basalt grey, a twentieth from anthracite"), [this]() {
 		using namespace Perihelion;
 
-		// A paint card's figure holds the 4% its face mirrors, which the material adds itself: basalt grey's is 14%,
-		// anthracite's 8%.
+		// A paint card's figure holds the 4% its face mirrors, which the
+		// material adds itself: basalt grey's is 14%, anthracite's 8%.
 		const TPair<const TCHAR*, FFloatRange> Measured[] = {
 			{StageAssets::ConcreteMaterial, FFloatRange(0.2f, 0.26f)},
 			{StageAssets::TerraceMaterial, FFloatRange(0.18f, 0.25f)},
@@ -490,8 +490,8 @@ void FSurfaceMaterialsSpec::Define()
 				return Candidate.Name == Surface;
 			});
 
-			// The screens' first slot is the wall's, the wings' and the booth's panels; its others are strips, spine
-			// and canopy, other fixture classes.
+			// The screens' first slot is the wall's, the wings' and the booth's
+			// panels; its others are strips, spine and canopy, other fixture classes.
 			if (!TestNotNull(Surface, Mesh) || !TestFalse(*FString::Printf(TEXT("%s has slots"), Surface), Mesh->Slots.IsEmpty()))
 			{
 				continue;
@@ -542,8 +542,8 @@ void FSurfaceMaterialsSpec::Define()
 		}
 
 		const TSet<UMaterialExpression*> CellInputs = Upstream(Cell->Input);
-		// The meshes lay an LED face out in metres from its top left corner, so the tiles and diodes start at the
-		// face's edges.
+		// The meshes lay an LED face out in metres from its top left
+		// corner, so the tiles and diodes start at the face's edges.
 		TestTrue(TEXT("The diodes are laid on the face's metres"), AnyOf<UMaterialExpressionTextureCoordinate>(CellInputs));
 		TestFalse(TEXT("The diodes are not laid on the mesh's origin"), AnyOf<UMaterialExpressionLocalPosition>(CellInputs));
 		TestFalse(TEXT("The diodes are not laid on the world"), AnyOf<UMaterialExpressionWorldPosition>(CellInputs));
@@ -570,8 +570,8 @@ void FSurfaceMaterialsSpec::Define()
 			});
 		};
 
-		// A panel's picture is its own rectangle of the texture, by the coordinates its mesh holds for it and the
-		// offset of its carrier.
+		// A panel's picture is its own rectangle of the texture, by the
+		// coordinates its mesh holds for it and the offset of its carrier.
 		const TSet<UMaterialExpression*> Place = Upstream(Content->Coordinates);
 		TestTrue(TEXT("The picture is read in the panel's own rectangle"), ReadsCoordinates(Place, Perihelion::SurfaceLayout::AtlasLayer));
 		TestTrue(TEXT("moved by its carrier's offset"), ReadsData(Place, Perihelion::ScreenAtlas::CarrierOffsetData) && ReadsData(Place, Perihelion::ScreenAtlas::CarrierOffsetData + 1));

@@ -150,8 +150,8 @@ namespace Perihelion::HairForm
 	};
 
 	/**
-	 * How far a point lies outside what hair falls on, centimetres, in the head's frame: the head, the clothed
-	 * shoulders.
+	 * How far a point lies outside what hair falls on, centimetres,
+	 * in the head's frame: the head, the clothed shoulders.
 	 */
 	using FObstacle = TFunction<double(const FVector& Point)>;
 

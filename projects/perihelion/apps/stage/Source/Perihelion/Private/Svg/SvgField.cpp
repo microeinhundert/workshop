@@ -179,8 +179,8 @@ namespace Perihelion::SvgField
 		}
 
 		/**
-		 * The shares of a bell that the texels beside its middle one take, the middle one's first. Together both sides'
-		 * sum to 1.
+		 * The shares of a bell that the texels beside its middle one
+		 * take, the middle one's first. Together both sides' sum to 1.
 		 */
 		TArray<float> SharesOf(const FBell& Bell, const double TexelSize)
 		{
@@ -297,9 +297,9 @@ namespace Perihelion::SvgField
 		}
 
 		/**
-		 * Lays what of a straight line lies on a patch or half a texel round it, a bit for each texel of its way. The
-		 * line begins at a point and runs a way, both in texels, and gives so much light in all. What lies further out
-		 * leaves nothing on the patch, however long it is.
+		 * Lays what of a straight line lies on a patch or half a texel round it, a bit for each
+		 * texel of its way. The line begins at a point and runs a way, both in texels, and gives so
+		 * much light in all. What lies further out leaves nothing on the patch, however long it is.
 		 */
 		void LayLine(FPatch& Lines, const FVector2D& From, const FVector2D& Way, const double Light, FSvgWork& Work)
 		{
@@ -377,8 +377,8 @@ namespace Perihelion::SvgField
 		}
 
 		/**
-		 * How much of a line's light each edge of a part gives. The two sides of a thin line lie on each other, and are
-		 * to give the light of one.
+		 * How much of a line's light each edge of a part gives. The two sides
+		 * of a thin line lie on each other, and are to give the light of one.
 		 */
 		double WeightOf(const FSvgPart& Part)
 		{

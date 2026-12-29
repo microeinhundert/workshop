@@ -13,8 +13,8 @@ namespace Perihelion
 }
 
 /**
- * The crowd's skeleton: the bones of the cast, the arm layer's mask, and the table that mirrors a motion
- * left for right.
+ * The crowd's skeleton: the bones of the cast, the arm layer's
+ * mask, and the table that mirrors a motion left for right.
  */
 namespace Perihelion::CrowdSkeleton
 {
@@ -40,9 +40,9 @@ namespace Perihelion::CrowdSkeleton
 	};
 
 	/**
-	 * Writes the skeleton of the cast's bones as `SK_<Name>` and its mirror table as `MDT_<Name>` in the crowd's
-	 * folder, the skeleton stabilised before the table and anything made on it later copies its GUID. Fails, naming
-	 * the bone, where an arm's root is missing.
+	 * Writes the skeleton of the cast's bones as `SK_<Name>` and its mirror table as
+	 * `MDT_<Name>` in the crowd's folder, the skeleton stabilised before the table and anything
+	 * made on it later copies its GUID. Fails, naming the bone, where an arm's root is missing.
 	 */
 	TValueOrError<FWritten, FString> Write(FGeneratorContext& Context, FStringView Name, const FReferenceSkeleton& Bones);
 }

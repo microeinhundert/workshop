@@ -29,8 +29,8 @@ interface SentryEventBase {
 }
 
 /**
- * What an event takes from the fiber that captured it: the breadcrumbs recorded before it, its scope, the span it ran
- * in and its string log annotations, as tags.
+ * What an event takes from the fiber that captured it: the breadcrumbs recorded
+ * before it, its scope, the span it ran in and its string log annotations, as tags.
  */
 interface SentryEventSurroundings {
   readonly breadcrumbs: readonly SentryBreadcrumb[];

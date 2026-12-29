@@ -40,10 +40,10 @@ export interface FormatRun {
 }
 
 /**
- * Formats a file with its formatter, in the folder: its command behind its prefix where the folder holds the prefix's
- * file. Gives the refusal of a formatter that exits with a code other than 0. A program that is not installed is noted
- * (`noteMissing`), and a formatter that cannot be started, that a signal ends or that outlasts its deadline writes a
- * skip note, each its own.
+ * Formats a file with its formatter, in the folder: its command behind its prefix where the
+ * folder holds the prefix's file. Gives the refusal of a formatter that exits with a code other
+ * than 0. A program that is not installed is noted (`noteMissing`), and a formatter that cannot
+ * be started, that a signal ends or that outlasts its deadline writes a skip note, each its own.
  */
 export const formatWith = Effect.fnUntraced(
   function* ({ file, formatter, relative }: TakenFile, { deadline, root }: FormatRun) {

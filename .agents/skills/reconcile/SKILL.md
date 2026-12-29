@@ -16,7 +16,7 @@ In the merge below, **ours** is your branch and **theirs** is the base.
 
 ## 1. Merge the base in
 
-1. Fetch the base by name, and start with `git merge --no-ff --no-commit origin/<base> > <scratchpad>/merge.log 2>&1`. It is a merge and never a rebase: the branch is pushed, and a rebase would need the force push that is refused ([Git workflow](../../../docs/agents/git-workflow.md)).
+1. Fetch the base by name, and start with `git merge --no-ff --no-commit origin/<base> > <scratchpad>/merge.log 2>&1`. It is a merge and never a rebase: the branch is pushed, and a rebase would need the force push that is refused ([Commits](../../../docs/conventions/commits.md#the-commit-hook)).
 2. List what conflicts with `git diff --name-only --diff-filter=U`, and what git says of each with `git status --short`.
 3. Where most files of a folder your branch changed read `deleted by them`, the base removed or rebuilt that area: borrow from [`stale-branch.md`](stale-branch.md) its step 3 for removed areas and suspect pairings and its scripts for mentions and orphans, and stay on your branch.
 

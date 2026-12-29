@@ -4,9 +4,9 @@ import { Flag, GlobalFlag } from 'effect/cli';
 import { configFileNames, type KitTool } from '#src/features/config/model/kit-tool.ts';
 
 /**
- * `--config <path>`: the tool's configuration every subcommand uses, instead of `<configName>.ts` or
- * `<configName>.json` at the repository root. Each tool makes its own once, at module scope, since a subcommand reads
- * the setting it was made as.
+ * `--config <path>`: the tool's configuration every subcommand uses, instead of
+ * `<configName>.ts` or `<configName>.json` at the repository root. Each tool makes
+ * its own once, at module scope, since a subcommand reads the setting it was made as.
  */
 export const configFlag = (tool: KitTool) => {
   return GlobalFlag.Setting('config')({

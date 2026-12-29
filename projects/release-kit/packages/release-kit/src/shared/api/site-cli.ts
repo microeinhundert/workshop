@@ -19,8 +19,8 @@ const BUILD_TIMEOUT = Duration.minutes(30);
 const TAR_TIMEOUT = Duration.minutes(5);
 
 /**
- * The variable the build reads the base path GitHub Pages serves the site under from (`/<repository>`, or empty for a
- * custom domain), as `actions/configure-pages` gives it.
+ * The variable the build reads the base path GitHub Pages serves the site under from
+ * (`/<repository>`, or empty for a custom domain), as `actions/configure-pages` gives it.
  */
 const BASE_PATH_VARIABLE = 'PAGES_BASE_PATH';
 
@@ -62,8 +62,8 @@ const buildOptions = ({ basePath, root }: SiteBuild): BoundedCommand['options'] 
     cwd: root,
     env: {
       [BASE_PATH_VARIABLE]: basePath,
-      // The build runs the target's own code, which has no use for the workflow's token: it is removed, under
-      // both names the GitHub CLI reads.
+      // The build runs the target's own code, which has no use for the
+      // workflow's token: it is removed, under both names the GitHub CLI reads.
       GH_TOKEN: undefined,
       GITHUB_TOKEN: undefined,
     },

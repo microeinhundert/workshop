@@ -17,8 +17,8 @@ const personFilesSection = (lines: readonly string[]) => {
 };
 
 /**
- * Runs the repository-wide check and says what it checked, and what the releases need a person for, on standard output
- * and in the job summary.
+ * Runs the repository-wide check and says what it checked, and what the
+ * releases need a person for, on standard output and in the job summary.
  */
 const check = Effect.fn('check')(function* (flags: { readonly base: string; readonly root: string }) {
   const path = yield* Path.Path;

@@ -15,8 +15,8 @@ export interface CheckedPlugin {
 }
 
 /**
- * How the checked plugins are judged: for the target they were checked for, and with warnings failing the plugin under
- * `--strict`.
+ * How the checked plugins are judged: for the target they were
+ * checked for, and with warnings failing the plugin under `--strict`.
  */
 interface Verdict {
   readonly strict: boolean;
@@ -63,8 +63,8 @@ const counted = (count: number, noun: string) => {
 };
 
 /**
- * The path a person finds a diagnostic's file at: the plugin folder joined to the plugin-relative file, or the folder
- * itself for a diagnostic about the whole package.
+ * The path a person finds a diagnostic's file at: the plugin folder joined to the
+ * plugin-relative file, or the folder itself for a diagnostic about the whole package.
  */
 const locationOf = (folder: string, file: string) => {
   const base = pipe(folder, String.replace(/\/+$/u, ''));
@@ -125,8 +125,8 @@ const componentsOf = (report: PluginReport) => {
 };
 
 /**
- * How the summary names a plugin: its platform where it was recognised, and its name and version where the manifest
- * declares them, otherwise its folder.
+ * How the summary names a plugin: its platform where it was recognised, and
+ * its name and version where the manifest declares them, otherwise its folder.
  */
 const identityOf = (plugin: CheckedPlugin) => {
   const name = Option.getOrElse(plugin.report.name, () => {

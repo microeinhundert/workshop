@@ -56,8 +56,8 @@ namespace Perihelion
 		bool bIsWarned = false;
 
 		/**
-		 * The control the flash warning opens on, in a run that shows it whether or not it meets a viewer; none leaves
-		 * that to `Warns`.
+		 * The control the flash warning opens on, in a run that shows it
+		 * whether or not it meets a viewer; none leaves that to `Warns`.
 		 */
 		TOptional<EFlashWarningControl> Warning;
 
@@ -72,8 +72,8 @@ namespace Perihelion
 		TArray<FString> Unreadable;
 
 		/**
-		 * The switches of a command line, `FCommandLine::Get()` in a run; a value that names nothing the switch takes
-		 * is reported in `Unreadable` and otherwise ignored.
+		 * The switches of a command line, `FCommandLine::Get()` in a run; a value that
+		 * names nothing the switch takes is reported in `Unreadable` and otherwise ignored.
 		 */
 		static FLaunchSwitches Parse(const TCHAR* CommandLine);
 
@@ -83,8 +83,8 @@ namespace Perihelion
 		bool Warns(bool bIsWatched) const;
 
 		/**
-		 * Whether the run takes up what its viewer kept and keeps what that viewer changes: nobody's choice changes
-		 * the pictures of a run that nobody watches.
+		 * Whether the run takes up what its viewer kept and keeps what that viewer
+		 * changes: nobody's choice changes the pictures of a run that nobody watches.
 		 */
 		bool KeepsSettings(bool bIsWatched) const;
 	};

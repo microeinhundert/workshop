@@ -1,10 +1,10 @@
 #pragma once
 
 /**
- * The plumes that stand in the air, the CO2 jets' fog, as a beam's material reads them from `MPC_Plumes`.
- * `Source/Perihelion/Public/PlumeBlock.h` says what each vector holds and how a plume's density runs; the editor
- * module's `PlumeExpressions` fills this struct. Positions are on the stage plan, metres (`StageHazePlanFromWorld`),
- * extinctions per metre.
+ * The plumes that stand in the air, the CO2 jets' fog, as a beam's material reads them from
+ * `MPC_Plumes`. `Source/Perihelion/Public/PlumeBlock.h` says what each vector holds and how
+ * a plume's density runs; the editor module's `PlumeExpressions` fills this struct.
+ * Positions are on the stage plan, metres (`StageHazePlanFromWorld`), extinctions per metre.
  */
 
 /**
@@ -55,8 +55,8 @@ struct FStagePlumeSample
 };
 
 /**
- * The extinction of a plume's stem at a point: a Gaussian across a column that widens as it rises and thickens again as
- * the air slows it.
+ * The extinction of a plume's stem at a point: a Gaussian across a
+ * column that widens as it rises and thickens again as the air slows it.
  */
 float StagePlumeStem(float3 Point, float4 Foot, float4 Stem)
 {
@@ -88,8 +88,8 @@ float StagePlumeCap(float3 Point, float4 Centre, float4 Cap)
 }
 
 /**
- * The integral of exp(-2 |From + t Step|²) over t from 0 to 1: how much of a Gaussian of radius one a segment crosses,
- * by the error function (as a tanh, within 3 %).
+ * The integral of exp(-2 |From + t Step|²) over t from 0 to 1: how much of a Gaussian
+ * of radius one a segment crosses, by the error function (as a tanh, within 3 %).
  */
 float StagePlumeCrossed(float3 From, float3 Step)
 {

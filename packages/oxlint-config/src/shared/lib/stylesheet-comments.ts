@@ -51,8 +51,8 @@ const lineAfter = (css: string, offset: number): string => {
 };
 
 /**
- * Whether a string or comment of a stylesheet, found at an offset, is a comment in any form but that of a TypeScript
- * doc comment.
+ * Whether a string or comment of a stylesheet, found at an offset,
+ * is a comment in any form but that of a TypeScript doc comment.
  */
 const isStrayComment = (css: string, token: string, offset: number): boolean => {
   return pipe(token, String.startsWith('/*')) && !isDocComment(lineBefore(css, offset), token, lineAfter(css, offset + token.length));

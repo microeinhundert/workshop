@@ -9,8 +9,8 @@ import type { CommandLine } from '#src/shared/model/command-line.ts';
 const LAUNCHER = 'npm run unreal:remote --';
 
 /**
- * The command line's reference page: every command of `unreal:remote` by its own name, called as a person calls it. The
- * root command, which only holds the others, has no section.
+ * The command line's reference page: every command of `unreal:remote` by its own name, called
+ * as a person calls it. The root command, which only holds the others, has no section.
  */
 export const remoteCommandLinePage = ({ commands, globalFlags }: CommandLine) => {
   const called = Array.map(Array.drop(commands, 1), (command) => {

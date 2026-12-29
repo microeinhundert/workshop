@@ -10,8 +10,8 @@ import { writesFile } from '#src/shared/model/redirection-writes.ts';
  */
 export interface ScreenedCommand {
   /**
-   * The folder it runs in, followed through `cd`, `pushd` and `popd`; none where the line moves somewhere the parser
-   * cannot follow.
+   * The folder it runs in, followed through `cd`, `pushd` and `popd`;
+   * none where the line moves somewhere the parser cannot follow.
    */
   readonly cwd: Option.Option<string>;
   /**
@@ -21,8 +21,8 @@ export interface ScreenedCommand {
     readonly [name in string]: string;
   };
   /**
-   * Whether it runs on a remote host (`ssh host …`), which has no folder here, unlike a local command whose folder the
-   * parser lost.
+   * Whether it runs on a remote host (`ssh host …`), which has no
+   * folder here, unlike a local command whose folder the parser lost.
    */
   readonly remote: boolean;
   /**
@@ -30,14 +30,14 @@ export interface ScreenedCommand {
    */
   readonly segment: Span;
   /**
-   * The value of each of its `words` where the parser knows it, with the variables the line sets and a leading `~`
-   * expanded (`git -C "$D"` after `D=/srv` gives `/srv`); none for one it cannot know (`$(…)`, a variable it does not
-   * know).
+   * The value of each of its `words` where the parser knows it, with the variables
+   * the line sets and a leading `~` expanded (`git -C "$D"` after `D=/srv` gives
+   * `/srv`); none for one it cannot know (`$(…)`, a variable it does not know).
    */
   readonly values: readonly Option.Option<string>[];
   /**
-   * Its program and arguments, as the line wrote them with the quotes removed (`$D` stays `$D`); a redacted word counts
-   * as none.
+   * Its program and arguments, as the line wrote them with the quotes
+   * removed (`$D` stays `$D`); a redacted word counts as none.
    */
   readonly words: readonly string[];
   /**
@@ -58,22 +58,22 @@ const textEnvironment = (command: ChildProcess.StandardCommand) => {
 };
 
 /**
- * A Bash command line as a guard reads it: the commands it would run, the folders it may leave the shell in, where the
- * next call starts (none for one the parser cannot follow), and the files its local redirections open, as absolute
- * paths, where the parser knows them.
+ * A Bash command line as a guard reads it: the commands it would run, the folders it may
+ * leave the shell in, where the next call starts (none for one the parser cannot follow),
+ * and the files its local redirections open, as absolute paths, where the parser knows them.
  */
 export interface ScreenedLine {
   readonly commands: readonly ScreenedCommand[];
   /**
-   * Whether the parser could read all of the line and of the scripts it runs. A line that costs more to read than its
-   * meter allows says so there, not here.
+   * Whether the parser could read all of the line and of the scripts it runs. A
+   * line that costs more to read than its meter allows says so there, not here.
    */
   readonly complete: boolean;
   readonly ends: readonly Option.Option<string>[];
   readonly files: readonly string[];
   /**
-   * Why the parse of the line, or of each script it runs, that stopped before its end did: what that text runs is then
-   * missing here, all of it.
+   * Why the parse of the line, or of each script it runs, that stopped
+   * before its end did: what that text runs is then missing here, all of it.
    */
   readonly stops: readonly ParseStop[];
   /**
@@ -84,8 +84,8 @@ export interface ScreenedLine {
 }
 
 /**
- * The values of a command's words its invocation gives for the command at `index` of its pipe; none for each word where
- * it gives none.
+ * The values of a command's words its invocation gives for the command
+ * at `index` of its pipe; none for each word where it gives none.
  */
 const valuesAt = (invocation: Invocation, index: number, words: readonly string[]) => {
   return Option.getOrElse(Array.get(invocation.values, index), () => {
@@ -176,12 +176,12 @@ interface ScreenedReadings {
 }
 
 /**
- * The readings of a Bash command line by `@microeinhundert/harness-kit-shell-syntax` from the given start, parsed once:
- * the commands it would run, in the order written, substitutions and the scripts of wrappers (`sh -c`, `eval`, a
- * heredoc into a shell) included, a heredoc's body fed to another program and any quoted text excluded. Backticks read
- * as text, so backticked prose in a commit message stays inert. A line the parser cannot read completely, or that runs
- * a script it can read only in part, gives the commands of what it recovered, and says so. The parse and both walks
- * take their work from the one `meter`.
+ * The readings of a Bash command line by `@microeinhundert/harness-kit-shell-syntax` from the given start,
+ * parsed once: the commands it would run, in the order written, substitutions and the scripts of wrappers
+ * (`sh -c`, `eval`, a heredoc into a shell) included, a heredoc's body fed to another program and any
+ * quoted text excluded. Backticks read as text, so backticked prose in a commit message stays inert. A line
+ * the parser cannot read completely, or that runs a script it can read only in part, gives the commands of
+ * what it recovered, and says so. The parse and both walks take their work from the one `meter`.
  */
 export const screenedReadings = (commandLine: string, start: Location, meter: Meter): ScreenedReadings => {
   const result = parse(commandLine, {
@@ -214,9 +214,9 @@ export const screenedReadings = (commandLine: string, start: Location, meter: Me
 };
 
 /**
- * A Bash command line as it is written, as {@link screenedReadings} reads it, whatever that costs. It throws, as every
- * walk does, where the line exceeds a limit: the Policy that reads it then answers by its fail mode, with the error
- * named.
+ * A Bash command line as it is written, as {@link screenedReadings} reads it,
+ * whatever that costs. It throws, as every walk does, where the line exceeds a limit:
+ * the Policy that reads it then answers by its fail mode, with the error named.
  */
 export const screenedLine = (commandLine: string, start: Location): ScreenedLine => {
   return screenedReadings(commandLine, start, unboundedMeter()).written.read();

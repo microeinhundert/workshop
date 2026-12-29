@@ -3,8 +3,8 @@
 // `in-page-*.ts` modules in `vite.config.ts` says what else that changes.
 
 /**
- * What tells one state of an entry from another: its ground, where its arrow stands and the line of the ring round it,
- * as CSS computes them.
+ * What tells one state of an entry from another: its ground, where its
+ * arrow stands and the line of the ring round it, as CSS computes them.
  */
 export interface EntryState {
   readonly arrow: string;
@@ -13,8 +13,8 @@ export interface EntryState {
 }
 
 /**
- * An entry of the first page: how it looks, how many links it has, and at how many of its corners and its middle a
- * press would miss them.
+ * An entry of the first page: how it looks, how many links it has, and
+ * at how many of its corners and its middle a press would miss them.
  */
 export interface MeasuredEntry {
   readonly links: number;

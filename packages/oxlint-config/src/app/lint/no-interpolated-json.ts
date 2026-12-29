@@ -45,8 +45,8 @@ const isConcatenation = (node: ESTree.Node): node is ESTree.BinaryExpression => 
 };
 
 /**
- * The piece an operand that is neither a `+` nor a template literal stands for: its text when it is a static string,
- * a hole otherwise.
+ * The piece an operand that is neither a `+` nor a template literal
+ * stands for: its text when it is a static string, a hole otherwise.
  */
 const operandPiece = (node: ESTree.Node): Piece => {
   return Option.match(staticString(node), {
@@ -66,8 +66,8 @@ const operandPiece = (node: ESTree.Node): Piece => {
 };
 
 /**
- * The pieces a `+` chain joins, left to right: a string literal's text, a template literal's text with its holes, and
- * a hole for any other operand.
+ * The pieces a `+` chain joins, left to right: a string literal's text, a
+ * template literal's text with its holes, and a hole for any other operand.
  */
 const concatenationPieces = (node: ESTree.Node): readonly Piece[] => {
   return Match.value(node).pipe(
@@ -110,10 +110,10 @@ const reportInterpolatedJson = (context: Context, node: ESTree.Node, pieces: rea
 };
 
 /**
- * Bans building JSON by interpolating values into a template literal or by joining them with `+` between JSON-looking
- * strings, which neither quotes nor escapes them. A `Schema.fromJsonString` codec encodes the value instead. In a
- * `tests/` folder, where the text is mostly a fixture that needs no shape of its own, the message names the whole JSON
- * text first and one codec for any JSON value second.
+ * Bans building JSON by interpolating values into a template literal or by joining them with `+` between
+ * JSON-looking strings, which neither quotes nor escapes them. A `Schema.fromJsonString` codec encodes
+ * the value instead. In a `tests/` folder, where the text is mostly a fixture that needs no shape of its
+ * own, the message names the whole JSON text first and one codec for any JSON value second.
  */
 export const noInterpolatedJson = defineRule({
   create: (context) => {

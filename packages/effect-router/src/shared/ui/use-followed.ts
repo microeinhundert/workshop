@@ -17,9 +17,9 @@ export interface Followed<Event> {
 }
 
 /**
- * Follows a live route while the component is mounted: starts with the value the page was rendered with, gives each one
- * the route sends, and asks the route again where it ends. `event` is the schema the route sends its values by, a
- * module constant, since another schema is another route.
+ * Follows a live route while the component is mounted: starts with the value the page was rendered
+ * with, gives each one the route sends, and asks the route again where it ends. `event` is the
+ * schema the route sends its values by, a module constant, since another schema is another route.
  */
 export const useFollowed = <Event extends RouteSchema>(event: Event, url: string, initial: Event['Type']): Followed<Event['Type']> => {
   const [latest, setLatest] = useState(initial);

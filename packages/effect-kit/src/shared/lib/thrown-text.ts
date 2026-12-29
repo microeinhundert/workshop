@@ -1,8 +1,8 @@
 import { flow, Formatter, Option, pipe, Predicate, String } from 'effect';
 
 /**
- * An error in the language's own words, its name and its message; none for a value that is no error, and for one whose
- * conversion to a text, or a look at it, throws.
+ * An error in the language's own words, its name and its message; none for a value
+ * that is no error, and for one whose conversion to a text, or a look at it, throws.
  */
 const errorText = flow(
   Option.liftThrowable((cause: unknown) => {

@@ -15,10 +15,10 @@ const REPORTED_MECHANISM: SentryMechanism = {
 };
 
 /**
- * An error reporter that captures every error Effect reports (an `Effect.withErrorReporting` failure, a fiber's
- * unhandled cause) as an error event of its own, at the level of the severity its class asks for and else as an error.
- * Effect reports each failure and defect of a cause on its own, so each event describes only the error it was reported
- * for; the whole cause stays in the hint.
+ * An error reporter that captures every error Effect reports (an `Effect.withErrorReporting`
+ * failure, a fiber's unhandled cause) as an error event of its own, at the level of the severity its
+ * class asks for and else as an error. Effect reports each failure and defect of a cause on its own,
+ * so each event describes only the error it was reported for; the whole cause stays in the hint.
  */
 const makeSentryErrorReporter = Effect.map(Effect.service(SentryClient), (holder) => {
   return ErrorReporter.make((report) => {

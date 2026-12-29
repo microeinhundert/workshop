@@ -74,8 +74,8 @@ import { guides, requestOf, withoutQuestions } from '#tests/helpers/guide-reques
 import { bodiesSentBy } from '#tests/helpers/sent-bodies.ts';
 
 /**
- * Every program a guide shows in a Client tab beside a JSON tab, by its file below `examples/`; `follow-a-track.ts`
- * with the beat and the tempo of the request beside it.
+ * Every program a guide shows in a Client tab beside a JSON tab, by its file below
+ * `examples/`; `follow-a-track.ts` with the beat and the tempo of the request beside it.
  */
 const PROGRAMS = LookupTable.make({
   'client/aim-a-head.ts': Effect.asVoid(aimAHead),
@@ -172,8 +172,8 @@ const shownPairs = Effect.map(guides, (pages) => {
 });
 
 /**
- * Where a program sends anything but the request beside it, as the program, what it sent and what the request holds,
- * or where the program has no entry in `PROGRAMS`.
+ * Where a program sends anything but the request beside it, as the program, what it
+ * sent and what the request holds, or where the program has no entry in `PROGRAMS`.
  */
 const programMismatch = Effect.fnUntraced(function* ({ program, request }: { readonly program: string; readonly request: string }) {
   const shown = yield* requestOf(request);

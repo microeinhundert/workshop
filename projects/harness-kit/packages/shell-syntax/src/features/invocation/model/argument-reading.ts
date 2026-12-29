@@ -1,8 +1,8 @@
 import { Array, Function, Option, pipe, Predicate, String, Struct } from 'effect';
 
 /**
- * How a program's argument list reads: what counts as an option, the options that take a value, and the forms an option
- * may be written in.
+ * How a program's argument list reads: what counts as an option, the
+ * options that take a value, and the forms an option may be written in.
  */
 export interface ArgumentGrammar {
   /**
@@ -20,8 +20,8 @@ export interface ArgumentGrammar {
    */
   readonly ownValue: Option.Option<RegExp>;
   /**
-   * Whether the first operand ends the options, as it does for the subcommand of a program: every word from it on is
-   * an operand, unread.
+   * Whether the first operand ends the options, as it does for the
+   * subcommand of a program: every word from it on is an operand, unread.
    */
   readonly stopsAtOperand: boolean;
   /**
@@ -70,9 +70,9 @@ interface GrammarForm extends Partial<Pick<ArgumentGrammar, 'attached' | 'cluste
 }
 
 /**
- * The grammar of a program whose options start with `-`, with the given options taking a value; its forms are the ones
- * `form` turns on, and none by default: a value in the next word (or after `=` for a long option), no clusters, options
- * and operands in any order.
+ * The grammar of a program whose options start with `-`, with the given options taking a
+ * value; its forms are the ones `form` turns on, and none by default: a value in the next
+ * word (or after `=` for a long option), no clusters, options and operands in any order.
  */
 export const argumentGrammar = (valueOptions: readonly string[], form: GrammarForm = {}): ArgumentGrammar => {
   return {
@@ -136,8 +136,8 @@ const carriedValue = (letters: string, grammar: ArgumentGrammar) => {
 };
 
 /**
- * The letters of a cluster that an option and the value its own word carries take ({@link ArgumentGrammar.ownValue});
- * none where the cluster does not go on with one.
+ * The letters of a cluster that an option and the value its own word carries take
+ * ({@link ArgumentGrammar.ownValue}); none where the cluster does not go on with one.
  */
 const ownLetters = (letters: string, grammar: ArgumentGrammar) => {
   return pipe(
@@ -166,8 +166,8 @@ const ownStep = (name: string, value: string): OptionStep => {
 };
 
 /**
- * The option a cluster of short options goes on with, and the letters after it: one that takes a value takes every
- * letter that is left, or the next word.
+ * The option a cluster of short options goes on with, and the letters after it:
+ * one that takes a value takes every letter that is left, or the next word.
  */
 const readLetter = (letters: string, next: Option.Option<string>, grammar: ArgumentGrammar): readonly [OptionStep, string] => {
   const name = `-${pipe(letters, String.slice(0, 1))}`;

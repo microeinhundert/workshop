@@ -7,8 +7,8 @@ import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/refe
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * An array's length compared with a number literal: the array, the number and the operator read with the length on the
- * left.
+ * An array's length compared with a number literal: the array,
+ * the number and the operator read with the length on the left.
  */
 interface LengthComparison {
   readonly limit: number;
@@ -17,8 +17,8 @@ interface LengthComparison {
 }
 
 /**
- * What a comparison asks of a length, with the number it is about: exactly it, anything else, or at least it or less
- * than it.
+ * What a comparison asks of a length, with the number it is about:
+ * exactly it, anything else, or at least it or less than it.
  */
 interface Requirement {
   readonly count: number;
@@ -130,8 +130,8 @@ const requirementForOperator = (operator: string, limit: number): Option.Option<
 };
 
 /**
- * What a comparison operator asks of the length against a number: `> n` is at least `n + 1`, `<= n` is less than
- * `n + 1`; none when no guard says it.
+ * What a comparison operator asks of the length against a number: `> n` is
+ * at least `n + 1`, `<= n` is less than `n + 1`; none when no guard says it.
  */
 const requirementOf = (operator: string, limit: number): Option.Option<Requirement> => {
   return Option.filter(requirementForOperator(operator, limit), isGuardable);
@@ -162,8 +162,8 @@ const guardFor = ({ count, kind }: Requirement, owner: string): string => {
 };
 
 /**
- * The comparison of an array's length with a number literal that a binary expression makes, whichever side the length
- * is on.
+ * The comparison of an array's length with a number literal that
+ * a binary expression makes, whichever side the length is on.
  */
 const lengthComparison = (sourceCode: SourceCode, node: ESTree.BinaryExpression): Option.Option<LengthComparison> => {
   const direct = Option.all({

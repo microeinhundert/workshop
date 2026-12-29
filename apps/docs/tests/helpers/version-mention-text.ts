@@ -9,8 +9,8 @@ import { pinnedInstalls } from '#src/shared/model/install-commands.ts';
 type VersionNumbers = readonly number[];
 
 /**
- * A version a text names for a package, as written, and how it is read: the operator before it (`^`, `~` or none) and
- * the numbers it gives, one to three.
+ * A version a text names for a package, as written, and how it is read: the
+ * operator before it (`^`, `~` or none) and the numbers it gives, one to three.
  */
 interface VersionMention {
   readonly numbers: readonly number[];
@@ -19,8 +19,8 @@ interface VersionMention {
 }
 
 /**
- * The numbers of a version or a range's version (`1`, `1.4`, `1.4.2`), none for one with a prerelease part, build
- * metadata or anything but numbers.
+ * The numbers of a version or a range's version (`1`, `1.4`, `1.4.2`), none
+ * for one with a prerelease part, build metadata or anything but numbers.
  */
 const numbersOf = (version: string): Option.Option<readonly number[]> => {
   if (!/^\d+(?:\.\d+){0,2}$/u.test(version)) {
@@ -119,8 +119,8 @@ const mentionsOf = (text: string, name: string): readonly VersionMention[] => {
 };
 
 /**
- * Every line with an install command of the package that does not name the covered version exactly, one problem each:
- * the lines a release's stamp would change.
+ * Every line with an install command of the package that does not name the covered
+ * version exactly, one problem each: the lines a release's stamp would change.
  */
 const unpinnedInstalls = (text: string, covered: CoveredRelease) => {
   return Array.filterMap(String.split(text, '\n'), (line) => {
@@ -156,9 +156,9 @@ const otherVersions = (text: string, covered: CoveredRelease): readonly string[]
 };
 
 /**
- * What a text of the docs says of the documented package that the covered release is not: each install command that
- * does not name exactly the version the docs describe (none, a range or a dist-tag included), and each command run with
- * `npx` or dependency that would get another version.
+ * What a text of the docs says of the documented package that the covered release is not: each
+ * install command that does not name exactly the version the docs describe (none, a range or a
+ * dist-tag included), and each command run with `npx` or dependency that would get another version.
  */
 export const versionMentions = (text: string, covered: CoveredRelease): readonly string[] => {
   return [...unpinnedInstalls(text, covered), ...otherVersions(text, covered)];

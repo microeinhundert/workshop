@@ -12,8 +12,8 @@ interface ChangedFiles {
 }
 
 /**
- * A file a line wrote and one thing a copy of the line takes, each by its absolute path, none where the line does not
- * tell it.
+ * A file a line wrote and one thing a copy of the line takes, each
+ * by its absolute path, none where the line does not tell it.
  */
 interface TakenFile {
   readonly file: Option.Option<string>;
@@ -33,9 +33,9 @@ const mayTake = (path: Path.Path, { file, source }: TakenFile) => {
 };
 
 /**
- * Whether the written file may land on a changed one at the given target. Where the line tells the file and what is
- * taken, it lands at the target or, where that is a folder, under the name of what is taken; otherwise anywhere in the
- * target.
+ * Whether the written file may land on a changed one at the given target. Where
+ * the line tells the file and what is taken, it lands at the target or, where that
+ * is a folder, under the name of what is taken; otherwise anywhere in the target.
  */
 const mayLandAt = (target: string, { file, source }: TakenFile, { changed, path }: ChangedFiles) => {
   return Option.match(Option.all([file, source]), {

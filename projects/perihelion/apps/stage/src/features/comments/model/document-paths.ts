@@ -18,8 +18,8 @@ interface NamedDocument {
 }
 
 /**
- * Whether what stands before a path is its first half, which a line break has cut it from at a slash: the whole is
- * reported as broken.
+ * Whether what stands before a path is its first half, which a line
+ * break has cut it from at a slash: the whole is reported as broken.
  */
 const isSecondHalf = (before: string) => {
   return pipe(before, String.trimEnd, String.endsWith('/')) && /\s$/u.test(before);

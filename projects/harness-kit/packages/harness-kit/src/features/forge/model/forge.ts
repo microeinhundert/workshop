@@ -5,8 +5,8 @@ import type { AdapterCall } from '#src/shared/model/adapter-call.ts';
 import type { CAPABILITIES_OPERATION } from '#src/shared/model/protocol-message.ts';
 
 /**
- * The operations of a forge (`spec.md` §4) the kit reads in v1, each named as its protocol operation in camelCase. A
- * forge that does not support one fails it with `ExternalUnsupported`.
+ * The operations of a forge the kit reads in v1, each named as its protocol operation
+ * in camelCase. A forge that does not support one fails it with `ExternalUnsupported`.
  */
 export interface ForgePort {
   readonly capabilities: AdapterCall<typeof CAPABILITIES_OPERATION>;
@@ -21,10 +21,10 @@ export interface ForgePort {
 }
 
 /**
- * The port of the forge a project's repository lives on: an adapter's layer provides it, such as GitHub
- * (`@microeinhundert/harness-kit/github`). `PolicySource` provides it to every configured Policy, so
- * `Effect.serviceOption(Forge)` there is always `Some`: a configuration without a `forge` adapter, or one whose adapter
- * cannot be built, gets a forge that fails every call with `ExternalSetupFailed`, which a Policy with a default of its
- * own reads as "no forge".
+ * The port of the forge a project's repository lives on: an adapter's layer provides it, such as
+ * GitHub (`@microeinhundert/harness-kit/github`). `PolicySource` provides it to every configured
+ * Policy, so `Effect.serviceOption(Forge)` there is always `Some`: a configuration without a
+ * `forge` adapter, or one whose adapter cannot be built, gets a forge that fails every call with
+ * `ExternalSetupFailed`, which a Policy with a default of its own reads as "no forge".
  */
 export class Forge extends Context.Service<Forge, ForgePort>()('@microeinhundert/harness-kit/features/forge/model/forge') {}

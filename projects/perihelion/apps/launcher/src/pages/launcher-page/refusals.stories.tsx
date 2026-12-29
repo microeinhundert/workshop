@@ -76,8 +76,8 @@ RefusedPause.test('fits the smallest window', SMALLEST_WINDOW, fits);
 RefusedPause.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * The Stage does not take the answer to its warning. Nothing is wider than these two buttons and what stands beside
- * them.
+ * The Stage does not take the answer to its warning. Nothing
+ * is wider than these two buttons and what stands beside them.
  */
 export const RefusedAnswer = meta.story({
   args: {
@@ -107,8 +107,8 @@ RefusedRestart.test('fits the smallest window', SMALLEST_WINDOW, fits);
 RefusedRestart.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * The same from the notice, where the button stands: what became of the press is said right above it, and the screen
- * below stays as it is.
+ * The same from the notice, where the button stands: what became of the
+ * press is said right above it, and the screen below stays as it is.
  */
 export const RefusedRestartInTheNotice = meta.story({
   args: {

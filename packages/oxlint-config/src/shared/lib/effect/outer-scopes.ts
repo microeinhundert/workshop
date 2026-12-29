@@ -113,8 +113,8 @@ const comesFromOutside = (references: References, fn: ESTree.Node, value: ESTree
 const SCOPE_MAKERS = ['Scope.make', 'Scope.makeUnsafe'];
 
 /**
- * The functions of Effect that make a scope inside another one, given first, which closes it at the latest when it is
- * closed itself.
+ * The functions of Effect that make a scope inside another one, given
+ * first, which closes it at the latest when it is closed itself.
  */
 const SCOPE_FORKS = ['Scope.fork', 'Scope.forkUnsafe'];
 
@@ -145,8 +145,8 @@ const isUnseenRelease = (references: References, release: ESTree.Node): boolean 
 };
 
 /**
- * Whether code closes a scope: it reads one of the {@link SCOPE_CLOSERS}, or gives an `Effect.acquireRelease` a release
- * that does, or one that may ({@link isUnseenRelease}).
+ * Whether code closes a scope: it reads one of the {@link SCOPE_CLOSERS}, or gives an
+ * `Effect.acquireRelease` a release that does, or one that may ({@link isUnseenRelease}).
  */
 const closesScope = (references: References, code: ESTree.Node): boolean => {
   const { sourceCode } = references;
@@ -169,8 +169,8 @@ const closesScope = (references: References, code: ESTree.Node): boolean => {
 };
 
 /**
- * Whether an initializer makes a scope that nothing in it closes: with `Scope.make()`, or with `Scope.fork(scope)` of a
- * scope that lasts.
+ * Whether an initializer makes a scope that nothing in it closes: with
+ * `Scope.make()`, or with `Scope.fork(scope)` of a scope that lasts.
  */
 const makesOpenScope = (references: References, initializer: ESTree.Node, lasts: Predicate.Predicate<ESTree.Node>): boolean => {
   const { visitorKeys } = references.sourceCode;
@@ -193,9 +193,9 @@ const makesOpenScope = (references: References, initializer: ESTree.Node, lasts:
 };
 
 /**
- * Whether a value is a scope that the code makes and never closes ({@link makesOpenScope}): a binding of one that is
- * given to nothing but the {@link SCOPE_BORROWERS}. One that is closed, returned or handed to any other function may
- * end.
+ * Whether a value is a scope that the code makes and never closes ({@link makesOpenScope}):
+ * a binding of one that is given to nothing but the {@link SCOPE_BORROWERS}. One that is
+ * closed, returned or handed to any other function may end.
  */
 const isNeverClosed = (references: References, value: ESTree.Node, lasts: Predicate.Predicate<ESTree.Node>): boolean => {
   return Option.exists(readVariable(references, value), (variable) => {

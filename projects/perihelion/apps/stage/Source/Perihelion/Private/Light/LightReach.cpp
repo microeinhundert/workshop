@@ -34,8 +34,8 @@ namespace
 	using namespace Perihelion;
 
 	/**
-	 * Whether the rays are traced: a switch to measure what that costs, and to see the light run through everything as
-	 * it would without.
+	 * Whether the rays are traced: a switch to measure what that costs,
+	 * and to see the light run through everything as it would without.
 	 */
 	TAutoConsoleVariable<int32> IsTracedVariable(TEXT("Perihelion.LightReach.Trace"), 1, TEXT("1 ends the lights at the first solid thing in their way, 0 lets them run to the hall's own surfaces."), ECVF_RenderThreadSafe);
 
@@ -45,8 +45,8 @@ namespace
 	constexpr int32 RaysPerGroup = 64;
 
 	/**
-	 * One light's rays as the pass reads them (`FLightReachPatch` in `Shaders/LightReach.usf`): in Unreal's world,
-	 * centimetres.
+	 * One light's rays as the pass reads them (`FLightReachPatch`
+	 * in `Shaders/LightReach.usf`): in Unreal's world, centimetres.
 	 */
 	struct FLightReachPatch
 	{
@@ -175,8 +175,8 @@ IMPLEMENT_GLOBAL_SHADER(FLightReachCS, "/Project/Perihelion/LightReach.usf", "Tr
 namespace
 {
 	/**
-	 * Traces the lights' rays in every frame of a world's game view, as soon as the renderer has built its ray-traced
-	 * scene for that frame.
+	 * Traces the lights' rays in every frame of a world's game view, as
+	 * soon as the renderer has built its ray-traced scene for that frame.
 	 */
 	class FLightReachPass final : public FWorldSceneViewExtension
 	{
@@ -201,8 +201,8 @@ namespace
 		}
 
 		/**
-		 * Reads the next frame's reaches back, row by row from the first texel on. On the game thread, which gets them
-		 * a few frames later.
+		 * Reads the next frame's reaches back, row by row from the first
+		 * texel on. On the game thread, which gets them a few frames later.
 		 */
 		void ReadNext(TFunction<void(TArray<float>&&)>&& NewReader)
 		{
@@ -221,8 +221,8 @@ namespace
 		}
 
 		/**
-		 * Empties the texture before anything of the frame is drawn, so a frame without a ray-traced scene never shows
-		 * the reaches of an earlier one.
+		 * Empties the texture before anything of the frame is drawn, so a frame
+		 * without a ray-traced scene never shows the reaches of an earlier one.
 		 */
 		void PreRenderViewFamily_RenderThread(FRDGBuilder& GraphBuilder, FSceneViewFamily& Family) override
 		{
@@ -279,8 +279,8 @@ namespace
 		}
 
 		/**
-		 * Says so once where a frame had rays and no ray-traced scene, and hands on what was read back once it has
-		 * arrived.
+		 * Says so once where a frame had rays and no ray-traced
+		 * scene, and hands on what was read back once it has arrived.
 		 */
 		void PostRenderViewFamily_RenderThread(FRDGBuilder& /*GraphBuilder*/, FSceneViewFamily& Family) override
 		{

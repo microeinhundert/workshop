@@ -49,8 +49,8 @@ namespace Perihelion::BodyForm
 		static_assert(UE_ARRAY_COUNT(Man) == UE_ARRAY_COUNT(Woman), "Both trunks are measured at the same levels.");
 
 		/**
-		 * The trunk's oval at a height, between its levels by a smooth curve through them, the belly and the flanks
-		 * filled by the body's weight.
+		 * The trunk's oval at a height, between its levels by a smooth curve
+		 * through them, the belly and the flanks filled by the body's weight.
 		 */
 		FLevel LevelAt(const FShape& Shape, const double Height)
 		{
@@ -107,8 +107,8 @@ namespace Perihelion::BodyForm
 		}
 
 		/**
-		 * The left arm of a point already folded onto it: the shoulder's cap, the upper arm with its muscles, the elbow
-		 * and the forearm, which narrows to a flat wrist.
+		 * The left arm of a point already folded onto it: the shoulder's cap, the upper
+		 * arm with its muscles, the elbow and the forearm, which narrows to a flat wrist.
 		 */
 		double Arm(const FJoints& Joints, const FShape& Shape, const FVector& Point)
 		{
@@ -206,8 +206,8 @@ namespace Perihelion::BodyForm
 		 */
 		double Trunk(const FJoints& Joints, const FShape& Shape, const FVector& Point)
 		{
-			// The levels are a body's 180 cm tall whose shoulder joints lie 143.6 cm up; another skeleton's follow
-			// them.
+			// The levels are a body's 180 cm tall whose shoulder
+			// joints lie 143.6 cm up; another skeleton's follow them.
 			const double Height = Point.Z * 143.6 / Joints.Shoulder.Z;
 			const FLevel Level = LevelAt(Shape, Height);
 			double Distance = Ellipsoid(FVector(Point.X, Point.Y - Level.Middle, 0.0), FVector::ZeroVector, FVector(Level.Breadth, Level.Depth, 1.0e4));

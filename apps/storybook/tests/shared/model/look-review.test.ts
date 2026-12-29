@@ -14,8 +14,8 @@ const SCREEN = {
 };
 
 /**
- * Four files of an application: the text of a screen, a button on that screen, a stylesheet nothing uses and a module
- * nothing uses.
+ * Four files of an application: the text of a screen, a button on
+ * that screen, a stylesheet nothing uses and a module nothing uses.
  */
 const REACHED = [
   {

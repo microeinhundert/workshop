@@ -23,8 +23,8 @@ const OUTSIDE: Caller = {
 };
 
 /**
- * Commands that change the stash where they run: `git stash` in its forms, behind git's own options, a variable set in
- * front of it or another command of the line.
+ * Commands that change the stash where they run: `git stash` in its forms, behind
+ * git's own options, a variable set in front of it or another command of the line.
  */
 const STASHING = ['git stash', 'git stash push -m x', 'git stash branch shelf', 'git stash store abc123', 'git --no-pager stash', 'git -c a=b stash', 'time git stash', 'GIT_TRACE=$(pwd) git stash', 'git add -A && git stash -u', 'git stash list; git stash'];
 

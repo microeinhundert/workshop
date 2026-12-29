@@ -12,8 +12,8 @@ interface UnreleasedNoticeProps {
 }
 
 /**
- * Says that the package has no release on npm yet, so that nobody runs an install command that cannot work; nothing
- * where it has one, and for a project without a package.
+ * Says that the package has no release on npm yet, so that nobody runs an install command
+ * that cannot work; nothing where it has one, and for a project without a package.
  */
 export const UnreleasedNotice = ({ release }: UnreleasedNoticeProps): null | ReactElement => {
   if (Predicate.isUndefined(release) || isReleased(release)) {

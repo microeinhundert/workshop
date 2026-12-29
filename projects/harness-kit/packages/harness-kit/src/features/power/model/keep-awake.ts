@@ -6,9 +6,9 @@ import type { KeepAwakeCommand } from '#src/features/power/model/keep-awake-opti
 import { PidSchema } from '#src/shared/model/pid.ts';
 
 /**
- * What a session's PID file holds about the keep-awake process the kit started for it: its `pid`, the time the
- * operating system started it (`started`, as `ps -o lstart=` prints it), which tells it apart from a later process
- * given the same PID, and its `command` line.
+ * What a session's PID file holds about the keep-awake process the kit started for it: its
+ * `pid`, the time the operating system started it (`started`, as `ps -o lstart=` prints it),
+ * which tells it apart from a later process given the same PID, and its `command` line.
  */
 export const KeepAwakeRecordSchema = Schema.Struct({
   command: Schema.String,
@@ -72,9 +72,9 @@ const refusesPrompt = (verdict: Verdict) => {
 };
 
 /**
- * The keep-awake step for a call of the given event and its Verdict: a prompt that is let through arms (a refused one
- * starts no turn, so it keeps); a stop releases, or arms again when a stop check blocked it and `rearm` is set, since
- * the turn then goes on; any other event keeps.
+ * The keep-awake step for a call of the given event and its Verdict: a prompt that is let through
+ * arms (a refused one starts no turn, so it keeps); a stop releases, or arms again when a stop
+ * check blocked it and `rearm` is set, since the turn then goes on; any other event keeps.
  */
 export const keepAwakeStep = (event: HookEvent, verdict: Verdict, rearm: boolean): KeepAwakeStep => {
   return Match.value(event).pipe(

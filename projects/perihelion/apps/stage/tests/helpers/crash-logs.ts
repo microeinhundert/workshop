@@ -45,8 +45,8 @@ export const BAD_ACCESS_CRASH_LOG = unindent`
 `;
 
 /**
- * The end of the log of a test run whose engine crashed as it loaded the stage's map, before any Spec started (Unreal
- * 5.9.0, 22 December 2026).
+ * The end of the log of a test run whose engine crashed as it loaded the
+ * stage's map, before any Spec started (Unreal 5.9.0, 22 December 2026).
  */
 export const LOADING_CRASH_LOG = unindent`
   [2026.12.22-20.34.47:871][  0]LogAudio: Display: Audio Device (ID: 1) registered with world 'Stage'.
@@ -76,8 +76,8 @@ export const SHADER_CRASH_LOG = unindent`
 `;
 
 /**
- * The log of a test run in which a Spec passed and nothing crashed, a check the engine carried on after among its
- * lines, with a frame of the stage's in its stack.
+ * The log of a test run in which a Spec passed and nothing crashed, a check the
+ * engine carried on after among its lines, with a frame of the stage's in its stack.
  */
 export const UNCRASHED_TEST_LOG = unindent`
   [2026.12.23-17.02.34:102][  0]LogAutomationController: Display: Test Started. Name={stands upstage} Path={Perihelion.StageSpace.stands upstage}

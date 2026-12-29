@@ -5,9 +5,9 @@ import { Duration, Effect, Option, Schema } from 'effect';
 import { SESSION_START_DEADLINE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
- * The options of the plugin-freshness Policy, as a configuration writes them. Each option's meaning and default are on
- * the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and
- * the docs site's option tables render.
+ * The options of the plugin-freshness Policy, as a configuration writes them. Each option's
+ * meaning and default are on the option itself, its `description` annotation and decoding
+ * default, which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const PluginFreshnessOptionsSchema = Schema.Struct({
   deadlineMillis: Schema.Int.check(Schema.isGreaterThan(0))

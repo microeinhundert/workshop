@@ -1,20 +1,31 @@
 import { Array, Function, Option, pipe, Record, String } from 'effect';
 
 import type { Finding } from '#src/features/check/model/check.ts';
+import { undefinedReferences } from '#src/features/structure/lib/markdown-references.ts';
+import { type TextLine, textLines } from '#src/features/structure/lib/markdown-text.ts';
 import { fileLines } from '#src/features/structure/lib/name-lines.ts';
 import { segmentsFrom } from '#src/shared/lib/path-segments.ts';
 import type { TextFile } from '#src/shared/model/text-file.ts';
 
 /**
- * What the broken-link check reads: the text files, every tracked path, and the paths it skips (the folders its
- * options name and those of the skills its skills lock lists), each a file or a folder relative to the root.
+ * What the broken-link check reads: the text files, every tracked path, and the paths it skips (the folders its options
+ * name and those of the skills its skills lock lists), each a file or a folder relative to the root.
  */
 interface MarkdownLinksScope {
+  /**
+   * The endings of the files whose links are checked, each with its dot.
+   */
+  readonly extensions: readonly string[];
   readonly files: readonly TextFile[];
   readonly paths: readonly string[];
   /**
-   * The paths of the files that exist on disk without being tracked yet (git neither lists nor ignores them), which a
-   * link may name only after `git add`.
+   * The addresses under which the repository's own files are read on
+   * the web: a link below one names a file by its path from the root.
+   */
+  readonly repositoryUrls: readonly string[];
+  /**
+   * The paths of the files that exist on disk without being tracked yet (git
+   * neither lists nor ignores them), which a link may name only after `git add`.
    */
   readonly skipped: readonly string[];
   readonly untracked: readonly string[];
@@ -29,16 +40,6 @@ interface Link {
 }
 
 /**
- * The line that opens or closes a fenced code block: up to three spaces, then three or more backticks or tildes.
- */
-const FENCE = /^ {0,3}(?<marker>`{3,}|~{3,})/u;
-
-/**
- * An inline code span: a run of backticks up to the next run of the same length.
- */
-const CODE_SPAN = /(?<!`)(?<ticks>`+)(?!`).*?(?<!`)\k<ticks>(?!`)/gu;
-
-/**
  * The target of an inline link or image (`](target`), in angle brackets or up to the next space or closing bracket.
  */
 const INLINE_LINK = /\]\((?<target><[^>]*>|[^)\s]*)/gu;
@@ -47,6 +48,11 @@ const INLINE_LINK = /\]\((?<target><[^>]*>|[^)\s]*)/gu;
  * The target of a reference-style definition (`[label]: target`).
  */
 const REFERENCE_DEFINITION = /^ {0,3}\[[^\]]+\]:\s*(?<target><[^>]*>|\S+)/u;
+
+/**
+ * The target of an HTML link or of a file an HTML tag shows, written on one line: in double or in single quotes.
+ */
+const HTML_LINK = /<(?:a|audio|img|source|video)\s(?:[^>]*\s)?(?:href|src)=(?:"(?<double>[^"]*)"|'(?<single>[^']*)')/giu;
 
 /**
  * A target that starts with a scheme (`https:`, `mailto:`), which names no file of the repository.
@@ -59,16 +65,19 @@ const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/u;
 const SUFFIX = /[#?].*$/su;
 
 /**
+ * The slashes a path or an address may end in.
+ */
+const TRAILING_SLASHES = /\/+$/u;
+
+/**
  * The angle brackets that may wrap a target.
  */
 const ANGLE_BRACKETS = /^<|>$/gu;
 
 /**
- * The targets written on one line, outside inline code.
+ * The targets written on one line, given without its inline code.
  */
-const lineTargets = (line: string): readonly string[] => {
-  const text = pipe(line, String.replaceAll(CODE_SPAN, ''));
-
+const lineTargets = (text: string): readonly string[] => {
   const inline = pipe(
     [...pipe(text, String.matchAll(INLINE_LINK))],
     Array.flatMapNullishOr((match) => {
@@ -85,77 +94,55 @@ const lineTargets = (line: string): readonly string[] => {
     Option.toArray,
   );
 
-  return [...inline, ...definition];
-};
-
-/**
- * The marker of the fence a line opens or closes, if it is one.
- */
-const fenceMarker = (line: string): Option.Option<string> => {
-  return pipe(
-    line,
-    String.match(FENCE),
-    Option.flatMapNullishOr((match) => {
-      return match.groups?.marker;
+  const html = pipe(
+    [...pipe(text, String.matchAll(HTML_LINK))],
+    Array.flatMapNullishOr((match) => {
+      return match.groups?.double ?? match.groups?.single;
     }),
   );
+
+  return [...inline, ...definition, ...html];
 };
 
 /**
- * Whether a marker closes the block another opened: the same character, at least as many times.
+ * The links of a Markdown text with their lines.
  */
-const closes = (found: string, opened: string): boolean => {
-  return pipe(found, String.startsWith(pipe(opened, String.charAt(0), Option.getOrElse(Function.constant(''))))) && found.length >= opened.length;
-};
-
-/**
- * The code block fence open after one more line and the links the line holds: a fence line opens or closes a code
- * block, a line inside one holds no links, and any other line holds its links.
- */
-const step = (fence: Option.Option<string>, line: string, index: number): readonly [Option.Option<string>, readonly Link[]] => {
-  const marker = fenceMarker(line);
-
-  if (Option.isSome(fence)) {
-    return [
-      Option.filter(fence, (opened) => {
-        return !Option.exists(marker, (found) => {
-          return closes(found, opened);
-        });
-      }),
-      [],
-    ];
-  }
-
-  if (Option.isSome(marker)) {
-    return [marker, []];
-  }
-
-  const found = Array.map(lineTargets(line), (target) => {
-    return {
-      line: index + 1,
-      target,
-    };
+const linksOf = (lines: readonly TextLine[]): readonly Link[] => {
+  return Array.flatMap(lines, ({ line, text }) => {
+    return Array.map(lineTargets(text), (target) => {
+      return {
+        line,
+        target,
+      };
+    });
   });
-
-  return [fence, found];
 };
 
 /**
- * The links of a Markdown text with their lines, leaving out fenced code blocks and inline code.
+ * The path from the root that a web address of one of the repository's own files names, none for any other target.
  */
-const linksOf = (text: string): readonly Link[] => {
-  const [, links] = Array.mapAccum(String.split(text, '\n'), Option.none<string>(), step);
+const ownPath = (target: string, repositoryUrls: readonly string[]): Option.Option<string> => {
+  return Array.findFirst(repositoryUrls, (written) => {
+    const url = `${pipe(written, String.replace(TRAILING_SLASHES, ''))}/`;
 
-  return Array.flatten(links);
+    if (!pipe(target, String.startsWith(url))) {
+      return Option.none();
+    }
+
+    return Option.some(pipe(target, String.slice(url.length)));
+  });
 };
 
 /**
- * The path, as segments below the repository root, that a target names from the folder of its file, or none when it
- * names no file of the repository: a web or mail link, an anchor, an absolute site path, an empty target, or a path
- * that climbs out of the root (which the second part of the result marks).
+ * The path, as segments below the repository root, that a target names from the folder of
+ * its file, or none when it names no file of the repository: a web link that is no address
+ * of the repository's own files, a mail link, an anchor, an absolute site path, an empty
+ * target, or a path that climbs out of the root (which the second part of the result marks).
  */
-const resolved = (file: string, written: string): Option.Option<Option.Option<readonly string[]>> => {
-  const target = pipe(written, String.replaceAll(ANGLE_BRACKETS, ''), String.replace(SUFFIX, ''));
+const resolved = (file: string, written: string, repositoryUrls: readonly string[]): Option.Option<Option.Option<readonly string[]>> => {
+  const address = pipe(written, String.replaceAll(ANGLE_BRACKETS, ''), String.replace(SUFFIX, ''));
+  const own = ownPath(address, repositoryUrls);
+  const target = Option.getOrElse(own, Function.constant(address));
 
   if (String.isEmpty(target) || pipe(target, String.startsWith('/')) || SCHEME.test(target)) {
     return Option.none();
@@ -163,7 +150,7 @@ const resolved = (file: string, written: string): Option.Option<Option.Option<re
 
   const decoded = pipe(target, Option.liftThrowable(decodeURIComponent), Option.getOrElse(Function.constant(target)));
 
-  const folder = pipe(file, String.split('/'), Array.dropRight(1));
+  const folder = Option.isSome(own) ? Array.empty<string>() : pipe(file, String.split('/'), Array.dropRight(1));
 
   return Option.some(segmentsFrom(folder, decoded));
 };
@@ -228,51 +215,54 @@ const targetViolation = (file: string, target: string, found: readonly [Broken, 
 };
 
 /**
- * The broken links of one Markdown file: one finding per target that names a missing path, with the lines it is on.
+ * A link whose target names a missing path, none for a target that is there or that names no file of the repository.
  */
-const brokenIn = (file: TextFile, paths: readonly string[], untracked: readonly string[]): readonly Finding[] => {
-  const broken = Array.flatMap(linksOf(file.text), ({ line, target }) => {
-    return pipe(
-      resolved(file.path, target),
-      Option.flatMap((segments) => {
-        const present = Option.exists(segments, (found) => {
-          return exists(paths, found);
-        });
+const brokenLink = (file: string, { line, target }: Link, { paths, repositoryUrls, untracked }: MarkdownLinksScope): Option.Option<Broken> => {
+  return pipe(
+    resolved(file, target, repositoryUrls),
+    Option.filter((segments) => {
+      return !Option.exists(segments, (found) => {
+        return exists(paths, found);
+      });
+    }),
+    Option.map((segments) => {
+      return {
+        line,
+        place: placeOf(segments),
+        target,
+        untracked: Option.exists(segments, (found) => {
+          return exists(untracked, found);
+        }),
+      };
+    }),
+  );
+};
 
-        if (present) {
-          return Option.none();
-        }
+/**
+ * The broken links of one Markdown file: one finding per target that names a
+ * missing path and per label without a definition, with the lines it is on.
+ */
+const brokenIn = (file: TextFile, scope: MarkdownLinksScope): readonly Finding[] => {
+  const lines = textLines(file.text);
 
-        return Option.some({
-          line,
-          place: placeOf(segments),
-          target,
-          untracked: Option.exists(segments, (found) => {
-            return exists(untracked, found);
-          }),
-        });
-      }),
-      Option.toArray,
-    );
+  const broken = Array.flatMap(linksOf(lines), (link) => {
+    return Option.toArray(brokenLink(file.path, link, scope));
   });
 
   const byTarget = Array.groupBy(broken, ({ target }) => {
     return target;
   });
 
-  return Array.map(Record.toEntries(byTarget), ([target, found]) => {
+  const targets = Array.map(Record.toEntries(byTarget), ([target, found]) => {
     return targetViolation(file.path, target, found);
   });
+
+  return [...targets, ...undefinedReferences(file.path, lines)];
 };
 
 /**
- * A path relative to the root without the slashes it may end in.
- */
-const TRAILING_SLASHES = /\/+$/u;
-
-/**
- * Whether a path is a skipped one or lies below one; a skip that is empty once its trailing slashes are gone is the
- * repository root, which every path lies below.
+ * Whether a path is a skipped one or lies below one; a skip that is empty once its
+ * trailing slashes are gone is the repository root, which every path lies below.
  */
 export const isSkipped = (path: string, skipped: readonly string[]): boolean => {
   return Array.some(skipped, (written) => {
@@ -287,15 +277,19 @@ export const isSkipped = (path: string, skipped: readonly string[]): boolean => 
 };
 
 /**
- * The relative links of the tracked Markdown files that name a path no tracked file has, leaving out the skipped
- * paths.
+ * The links of the tracked Markdown files that name a path no tracked file
+ * has, or a label their file does not define, leaving out the skipped paths.
  */
 export const brokenLinkViolations = (scope: MarkdownLinksScope): readonly Finding[] => {
   const checked = Array.filter(scope.files, ({ path }) => {
-    return pipe(path, String.endsWith('.md')) && !isSkipped(path, scope.skipped);
+    const isChecked = Array.some(scope.extensions, (extension) => {
+      return pipe(path, String.endsWith(extension));
+    });
+
+    return isChecked && !isSkipped(path, scope.skipped);
   });
 
   return Array.flatMap(checked, (file) => {
-    return brokenIn(file, scope.paths, scope.untracked);
+    return brokenIn(file, scope);
   });
 };

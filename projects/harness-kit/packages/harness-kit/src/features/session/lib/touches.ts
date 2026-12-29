@@ -34,10 +34,10 @@ const touchLists = ({ agentId = Option.none() }: TouchingCall) => {
 };
 
 /**
- * Records that the call's session touched the branch checked out in the working copy the given folder lies in, and
- * returns the Touch; records nothing outside a repository or on a detached `HEAD`. A Touch is one state entry named by
- * its text (`SessionState.keyed`), so recording it again, or from two hooks at once, keeps one. A Touch of a subagent
- * is recorded as that subagent's too.
+ * Records that the call's session touched the branch checked out in the working copy the given folder
+ * lies in, and returns the Touch; records nothing outside a repository or on a detached `HEAD`. A
+ * Touch is one state entry named by its text (`SessionState.keyed`), so recording it again, or from
+ * two hooks at once, keeps one. A Touch of a subagent is recorded as that subagent's too.
  */
 export const recordTouch = Effect.fn('recordTouch')(function* (call: TouchingCall, folder: string) {
   const sessionState = yield* SessionState;
@@ -102,8 +102,8 @@ export const sessionTouches = Effect.fn('sessionTouches')(function* (call: Sessi
 });
 
 /**
- * Every Touch the subagent of the given call recorded itself, without those of its session and of other subagents; the
- * session's where the call names no agent.
+ * Every Touch the subagent of the given call recorded itself, without those of its
+ * session and of other subagents; the session's where the call names no agent.
  */
 export const subagentTouches = Effect.fn('subagentTouches')(function* (call: Pick<HookInput, 'agentId'> & SessionCall) {
   return yield* listedTouches(call, agentStateName(TOUCHES, call.agentId));

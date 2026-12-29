@@ -26,8 +26,8 @@ interface NoticeWordsProps {
 }
 
 /**
- * What there is to know of one thing the notice is about, in its lines, and the button that takes the next step, none
- * where nothing is to be done.
+ * What there is to know of one thing the notice is about, in its lines, and
+ * the button that takes the next step, none where nothing is to be done.
  */
 interface NoticePart {
   readonly action: ReactNode;
@@ -37,8 +37,8 @@ interface NoticePart {
    */
   readonly key: string;
   /**
-   * What became of the last press on the button where it was refused, in its lines, which take the place of the others:
-   * none where there is nothing to say of it.
+   * What became of the last press on the button where it was refused, in its lines,
+   * which take the place of the others: none where there is nothing to say of it.
    */
   readonly refusal: readonly string[];
 }
@@ -92,8 +92,8 @@ interface NoticeProps extends NoticeKnowledge, NoticeWordsProps {
 }
 
 /**
- * What a notice says at a glance. The space is part of the label's text: Chromium leaves one that stands by itself out
- * of the button's name.
+ * What a notice says at a glance. The space is part of the label's text:
+ * Chromium leaves one that stands by itself out of the button's name.
  */
 const NoticeWords = ({ label, light, value }: NoticeWordsProps) => {
   return (
@@ -163,9 +163,9 @@ const NoticeDetails = ({ anchor, copy, isShown, parts, versions }: NoticeDetails
 };
 
 /**
- * What stands in the header on every screen: a word or a number with a label, and what there is to know beside it under
- * the pointer, with the keyboard on it or on them, and after a tap. What became of a press on a button in them is shown
- * also to a person who has gone on meanwhile.
+ * What stands in the header on every screen: a word or a number with a label, and what there is
+ * to know beside it under the pointer, with the keyboard on it or on them, and after a tap. What
+ * became of a press on a button in them is shown also to a person who has gone on meanwhile.
  *
  * What a screen reader is told is made by hand, as `Status` is: the library has no part for it.
  */

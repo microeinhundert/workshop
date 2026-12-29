@@ -6,8 +6,8 @@ import { Schema } from 'effect';
 const BumpTypeSchema = Schema.Literals(['major', 'minor', 'none', 'patch']);
 
 /**
- * A changeset's id: its file's name without `.md`, `pre/<name>` in the folder a prerelease train moves consumed
- * changesets to.
+ * A changeset's id: its file's name without `.md`, `pre/<name>`
+ * in the folder a prerelease train moves consumed changesets to.
  */
 const ChangesetIdSchema = Schema.NonEmptyString.annotate({
   description: "A changeset's id, its file name without `.md`.",
@@ -15,8 +15,8 @@ const ChangesetIdSchema = Schema.NonEmptyString.annotate({
 });
 
 /**
- * A pending changeset: a file of `.changeset/`, or one held in memory. An empty changeset (`changeset add --empty`)
- * names no package.
+ * A pending changeset: a file of `.changeset/`, or one held in memory.
+ * An empty changeset (`changeset add --empty`) names no package.
  */
 const PendingChangesetSchema = Schema.Struct({
   id: ChangesetIdSchema,
@@ -35,8 +35,8 @@ const PendingChangesetSchema = Schema.Struct({
 export type PendingChangeset = typeof PendingChangesetSchema.Type;
 
 /**
- * One package Changesets versions when it applies changesets: from its old version to its new one, a dependent of a
- * bumped package included.
+ * One package Changesets versions when it applies changesets: from its
+ * old version to its new one, a dependent of a bumped package included.
  */
 const VersionBumpSchema = Schema.Struct({
   name: Schema.NonEmptyString,
@@ -66,9 +66,9 @@ const VersionedReleaseSchema = Schema.Struct({
 export type VersionedRelease = typeof VersionedReleaseSchema.Type;
 
 /**
- * What Changesets' own `.changeset/pre.json` (`changeset pre enter <tag>`) says of its pre mode: `pre` while it runs,
- * `exit` once `changeset pre exit` ran, and the tag. release-kit never enters pre mode this way: a Project's train is
- * its configuration's `prerelease`.
+ * What Changesets' own `.changeset/pre.json` (`changeset pre enter <tag>`) says of its pre
+ * mode: `pre` while it runs, `exit` once `changeset pre exit` ran, and the tag. release-kit
+ * never enters pre mode this way: a Project's train is its configuration's `prerelease`.
  */
 export const ChangesetsPreStateSchema = Schema.Struct({
   mode: Schema.Literals(['exit', 'pre']),

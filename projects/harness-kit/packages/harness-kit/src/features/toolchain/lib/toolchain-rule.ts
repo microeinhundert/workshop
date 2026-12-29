@@ -41,8 +41,8 @@ const promptGate = Effect.fn('promptGate')(function* (input: HookInput, settings
 });
 
 /**
- * The toolchain Policy's rule for the given options: the session-start check, and the prompt gate that refuses
- * prompts while a mismatch it recorded stands.
+ * The toolchain Policy's rule for the given options: the session-start check,
+ * and the prompt gate that refuses prompts while a mismatch it recorded stands.
  */
 export const toolchainRule = (options: ToolchainOptions, entry: ConstructedEntry): RuleRun => {
   const settings = toolchainSettings(options);

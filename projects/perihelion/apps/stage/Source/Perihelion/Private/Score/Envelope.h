@@ -8,8 +8,8 @@
 namespace Perihelion::Envelope
 {
 	/**
-	 * A quintic fade from 0 at `Start` to 1 at `End`, flat in its first and second derivative at both ends: the score's
-	 * soft fade.
+	 * A quintic fade from 0 at `Start` to 1 at `End`, flat in its
+	 * first and second derivative at both ends: the score's soft fade.
 	 */
 	inline double SoftFade(const double X, const double Start, const double End)
 	{
@@ -36,8 +36,8 @@ namespace Perihelion::Envelope
 		const double At = FMath::Clamp(X - Start, 0.0, Length);
 		const double Speed = 1.0 / (Length - (Rise + Fall) / 2.0);
 		/**
-		 * The way a smooth step of the speed covers by a share of its ramp, as a share of the ramp at full speed: a
-		 * half at its end.
+		 * The way a smooth step of the speed covers by a share of its
+		 * ramp, as a share of the ramp at full speed: a half at its end.
 		 */
 		const auto RampWay = [](const double Unit) {
 			return Unit * Unit * Unit * (1.0 - 0.5 * Unit);
@@ -74,8 +74,8 @@ namespace Perihelion::Envelope
 	}
 
 	/**
-	 * The angle, radians, of a movement that turns once in a number of beats. A movement whose period divides the
-	 * score's 192 beats meets itself where the score loops.
+	 * The angle, radians, of a movement that turns once in a number of beats. A movement
+	 * whose period divides the score's 192 beats meets itself where the score loops.
 	 */
 	inline double TurnAt(const double Beat, const double Period)
 	{

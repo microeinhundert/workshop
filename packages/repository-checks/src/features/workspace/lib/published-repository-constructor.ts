@@ -14,8 +14,8 @@ const ROOT_WITHOUT_URL: Finding = {
 };
 
 /**
- * The findings of every published workspace package (one that is not `private`) whose `repository` is not the shared
- * form, in the order of the workspaces.
+ * The findings of every published workspace package (one that is not `private`)
+ * whose `repository` is not the shared form, in the order of the workspaces.
  */
 const packageFindings = (workspaces: readonly Workspace[], url: string): readonly Finding[] => {
   const fix = `Declare \`repository\` in the package.json as an object with \`type\` \`git\`, \`url\` \`${url}\` (the root package.json's) and \`directory\` the package folder.`;

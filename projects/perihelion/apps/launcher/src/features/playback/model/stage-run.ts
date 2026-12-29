@@ -9,8 +9,8 @@ export const StageRun = Schema.TaggedUnion({
    */
   Lost: {},
   /**
-   * Something else on this machine already answers where the Stage would, such as a Stage started from the project. It
-   * is left alone, and no Stage of the Launcher's runs.
+   * Something else on this machine already answers where the Stage would, such as a Stage
+   * started from the project. It is left alone, and no Stage of the Launcher's runs.
    */
   PortTaken: {},
   /**

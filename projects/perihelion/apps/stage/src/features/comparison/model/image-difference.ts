@@ -83,8 +83,8 @@ const RegionDifference = Schema.Struct({
 type RegionDifference = typeof RegionDifference.Type;
 
 /**
- * How two images differ, as a whole and region by region, with their size and the measure: what `compare images`
- * prints.
+ * How two images differ, as a whole and region by region, with
+ * their size and the measure: what `compare images` prints.
  */
 export const ImageDifference = Schema.Struct({
   grid: Schema.Int,
@@ -102,8 +102,8 @@ export const ImageDifference = Schema.Struct({
 export type ImageDifference = typeof ImageDifference.Type;
 
 /**
- * The sums a region's difference is taken from: of every channel's difference, of the pixels over the threshold, and
- * of the pixels.
+ * The sums a region's difference is taken from: of every channel's
+ * difference, of the pixels over the threshold, and of the pixels.
  */
 interface RegionSums {
   readonly changed: number;
@@ -192,9 +192,9 @@ const summed = (sums: readonly RegionSums[], key: 'changed' | 'pixels' | 'total'
 };
 
 /**
- * How two images of one size differ, as a whole and in each region of a grid, row by row from the top left: the mean
- * difference of every channel in 255ths, and the share of pixels whose largest channel difference is above the
- * threshold.
+ * How two images of one size differ, as a whole and in each region of a grid, row
+ * by row from the top left: the mean difference of every channel in 255ths, and
+ * the share of pixels whose largest channel difference is above the threshold.
  */
 export const imageDifference = (pair: ImagePair, measure: DifferenceMeasure): ImageDifference => {
   const parts = Array.range(0, measure.grid - 1);

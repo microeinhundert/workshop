@@ -61,8 +61,8 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * The corona's ragged rim, 6 m from the wall's centre, in streams that fill the wall as far as they reach, 0 to
-		 * 1.
+		 * The corona's ragged rim, 6 m from the wall's centre, in
+		 * streams that fill the wall as far as they reach, 0 to 1.
 		 */
 		FScreenLayer Corona(const FScreenState& Screens, const double Level, const double Streams)
 		{
@@ -128,8 +128,8 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * A look at a beat, sunk to the backdrop's level where a cue's graphic stands over it, and that graphic at the
-		 * phrase's beat.
+		 * A look at a beat, sunk to the backdrop's level where a cue's
+		 * graphic stands over it, and that graphic at the phrase's beat.
 		 */
 		TArray<FScreenLayerDrawing> StackOf(const FScreenState& Screens, const EScreenLook Look, const double Beat, const double PhraseBeat)
 		{

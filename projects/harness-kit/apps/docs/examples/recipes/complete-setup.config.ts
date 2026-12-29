@@ -6,9 +6,9 @@ import { defineConfig, GIT_SAFETY, PUBLISHING } from '@microeinhundert/harness-k
 const PUBLIC_SURFACE = ['src/index.ts', 'src/cli/**'];
 
 /**
- * Fails when `docs/` did not change since the diff base (no tracked file of it differs and no new one is there),
- * naming each public file that changed: the stop check blocks once for each state of its output, so a later change to
- * another public file blocks again.
+ * Fails when `docs/` did not change since the diff base (no tracked file of it differs and
+ * no new one is there), naming each public file that changed: the stop check blocks once
+ * for each state of its output, so a later change to another public file blocks again.
  */
 const DOCS_CHECK = `
   if git diff --quiet {diff_base} -- docs && [ -z "$(git ls-files --others --exclude-standard -- docs)" ]; then
@@ -23,11 +23,11 @@ const DOCS_CHECK = `
  *
  * - Claude Code's permission rules deny the git commands that lose work, publishing a package, writes to the lockfile
  *   and to `secrets/`, and the sandbox confines every command to the project.
- * - At a session start, the checkout is checked for packages it would load from another checkout and, in a worktree,
- *   for a stale base and a full disk. A subagent started in a worktree gets the same two checks once, at its first Bash
- *   or editing call there.
- * - At a stop, a session that changed the public surface but not `docs/` is reminded to update them, once for each
- *   state of the change.
+ * - At a session start, the checkout is checked for packages it would load from another
+ *   checkout and, in a worktree, for a stale base and a full disk. A subagent started in
+ *   a worktree gets the same two checks once, at its first Bash or editing call there.
+ * - At a stop, a session that changed the public surface but not `docs/`
+ *   is reminded to update them, once for each state of the change.
  */
 export default defineConfig({
   permissions: {

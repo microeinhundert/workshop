@@ -52,8 +52,8 @@ namespace Perihelion::RemoteControlGuard
 	namespace
 	{
 		/**
-		 * The route that lists Remote Control's routes, which a client may read. Beside this one it reaches only the
-		 * two below.
+		 * The route that lists Remote Control's routes, which a client
+		 * may read. Beside this one it reaches only the two below.
 		 */
 		const FStringView InfoRoute = TEXTVIEW("/remote/info");
 
@@ -63,8 +63,8 @@ namespace Perihelion::RemoteControlGuard
 		const FStringView CallRoute = TEXTVIEW("/remote/object/call");
 
 		/**
-		 * The route that reads a property of an object, which a client may use for the stage's state
-		 * (`RefusalOfProperty`).
+		 * The route that reads a property of an object, which a
+		 * client may use for the stage's state (`RefusalOfProperty`).
 		 */
 		const FStringView PropertyRoute = TEXTVIEW("/remote/object/property");
 
@@ -85,8 +85,8 @@ namespace Perihelion::RemoteControlGuard
 		};
 
 		/**
-		 * The header Remote Control marks a request with that a WebSocket message or a batch wraps
-		 * (WebRemoteControlInternalUtils.h).
+		 * The header Remote Control marks a request with that a WebSocket
+		 * message or a batch wraps (WebRemoteControlInternalUtils.h).
 		 */
 		const FString WrappedRequestHeader = TEXT("UE-Wrapped-Request");
 
@@ -154,9 +154,9 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * A refusal of one field: the message starts with the field's path, and the rest says why
-		 * (` is 400, outside -270 to 270.`). A number in it has ten digits at most (`%.10g`), so every whole number an
-		 * integer field takes is written out.
+		 * A refusal of one field: the message starts with the field's path, and the rest
+		 * says why (` is 400, outside -270 to 270.`). A number in it has ten digits at
+		 * most (`%.10g`), so every whole number an integer field takes is written out.
 		 */
 		FRefusal Refused(const FString& Field, const FString& Why)
 		{
@@ -174,8 +174,8 @@ namespace Perihelion::RemoteControlGuard
 		TSharedRef<FJsonObject> WithoutDefaults(const UStruct& Struct, const FJsonObject& Object);
 
 		/**
-		 * A field's value without what says nothing in it: the fields of an object and of a list's objects that hold
-		 * what their struct starts with.
+		 * A field's value without what says nothing in it: the fields of an
+		 * object and of a list's objects that hold what their struct starts with.
 		 */
 		TSharedRef<FJsonValue> WithoutDefaults(const FProperty& Field, const TSharedRef<FJsonValue>& Value)
 		{
@@ -276,9 +276,9 @@ namespace Perihelion::RemoteControlGuard
 		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets);
 
 		/**
-		 * Why the numbers of a struct an object leaves out may not stand as the struct starts them: outside their
-		 * range, as the value of a phaser's step is where its channel does not reach 0. A number the stage takes from
-		 * no one is not asked for.
+		 * Why the numbers of a struct an object leaves out may not stand as the struct
+		 * starts them: outside their range, as the value of a phaser's step is where its
+		 * channel does not reach 0. A number the stage takes from no one is not asked for.
 		 */
 		TOptional<FRefusal> RefusalOfLeftOut(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern)
 		{
@@ -306,8 +306,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why an object may not stand for a struct: a key that names no field, or a field, given or left out, whose
-		 * value may not stand for it.
+		 * Why an object may not stand for a struct: a key that names no field,
+		 * or a field, given or left out, whose value may not stand for it.
 		 */
 		TOptional<FRefusal> RefusalOfObject(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern, const FStoredPresets& Presets)
 		{
@@ -331,8 +331,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a colour whose fields are each well formed may not be taken: it names a preset beside channels of its
-		 * own.
+		 * Why a colour whose fields are each well formed may not
+		 * be taken: it names a preset beside channels of its own.
 		 */
 		TOptional<FRefusal> RefusalOfColor(const FJsonObject& Color, const FString& Path)
 		{
@@ -345,8 +345,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * How many entries a list of an object has, none where the object leaves it out; the field checks took it, so
-		 * it is a list.
+		 * How many entries a list of an object has, none where the object
+		 * leaves it out; the field checks took it, so it is a list.
 		 */
 		int32 LengthOf(const FJsonObject& Object, const TCHAR* const Field)
 		{
@@ -438,8 +438,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a name may not name a preset or a drawing for what its field does with it: the palette's own is stored or
-		 * removed, or the desk holds none of that name.
+		 * Why a name may not name a preset or a drawing for what its field does with it:
+		 * the palette's own is stored or removed, or the desk holds none of that name.
 		 */
 		TOptional<FRefusal> RefusalOfPresetName(const FString& Name, const CommandRanges::FPresetName& Bound, const FString& Path, const FStoredPresets& Presets)
 		{
@@ -575,6 +575,11 @@ namespace Perihelion::RemoteControlGuard
 
 		/**
 		 * Why a value may not stand for an optional field: it is neither empty nor the field's value under its name.
+		 *
+		 * The engine opens an optional only for an object (`FStructDeserializer::Deserialize`,
+		 * `StructDeserializer.cpp`), and reads its one value whatever that is named. It hands a bare value to the
+		 * backend's `ReadProperty`, which knows no optional, and then drops it with no more than a `Verbose` line. A
+		 * request preprocessor is given the request as `const`, so it cannot rewrite one either, only refuse it.
 		 */
 		TOptional<FRefusal> RefusalOfOptional(const FOptionalProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets)
 		{
@@ -681,9 +686,9 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why what a layer or an override does with a drawing may not be taken, though its fields are each well formed:
-		 * a layer of the generator `Drawing` names none, one of another generator names one, a layer's mask names none, or
-		 * too many elements are changed or one of them twice.
+		 * Why what a layer or an override does with a drawing may not be taken, though its fields are
+		 * each well formed: a layer of the generator `Drawing` names none, one of another generator
+		 * names one, a layer's mask names none, or too many elements are changed or one of them twice.
 		 */
 		TOptional<FRefusal> RefusalOfDrawingUse(const FJsonObject& Layer, const FString& Path)
 		{
@@ -758,9 +763,9 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a layer of the screens' content or an override may not be taken, though its fields are each well formed:
-		 * it has no name, a layer has no generator, it has too many colours or effects, what it does with a drawing is
-		 * refused, or a channel is spread.
+		 * Why a layer of the screens' content or an override may not be taken, though its fields
+		 * are each well formed: it has no name, a layer has no generator, it has too many
+		 * colours or effects, what it does with a drawing is refused, or a channel is spread.
 		 */
 		TOptional<FRefusal> RefusalOfScreenLayer(const UScriptStruct& Struct, const FJsonObject& Layer, const FString& Path)
 		{
@@ -790,8 +795,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a number of an effect of the screens lies outside what the effect's kind takes, by the list or the
-		 * phaser it stands in.
+		 * Why a number of an effect of the screens lies outside what the
+		 * effect's kind takes, by the list or the phaser it stands in.
 		 */
 		TOptional<FRefusal> RefusalOfReach(const double Number, const FString& Path, const CommandRanges::FRange& Range, const FString& Kind)
 		{
@@ -804,8 +809,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a channel of an effect of the screens may not be taken: the effect's kind does not read it, or a value or
-		 * a step of it lies outside the kind's range.
+		 * Why a channel of an effect of the screens may not be taken: the effect's kind
+		 * does not read it, or a value or a step of it lies outside the kind's range.
 		 */
 		TOptional<FRefusal> RefusalOfEffectChannel(const FJsonObject& Effect, const TCHAR* const Name, const TOptional<CommandRanges::FRange>& Range, const FString& Path, const FString& Kind)
 		{
@@ -1071,8 +1076,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Whether a property is part of the stage actor's own state: declared on the stage actor itself and readable,
-		 * never writable, from outside.
+		 * Whether a property is part of the stage actor's own state: declared
+		 * on the stage actor itself and readable, never writable, from outside.
 		 */
 		bool IsStageState(const FProperty& Property)
 		{
@@ -1129,8 +1134,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * The entries a command lists in a field, none where it leaves the field out; the field checks took them, so
-		 * each is an object.
+		 * The entries a command lists in a field, none where it leaves the
+		 * field out; the field checks took them, so each is an object.
 		 */
 		TConstArrayView<TSharedPtr<FJsonValue>> EntriesOf(const FJsonObject& Parameters, const TCHAR* const Field)
 		{
@@ -1141,9 +1146,9 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why an entry's selection may not reach the desk: its offset lies past all it counts of what the entry names,
-		 * so it picks nothing. An entry that names nothing has nothing to pick from. The answer calls what it names by
-		 * a word for each of them: `heads`.
+		 * Why an entry's selection may not reach the desk: its offset lies past all it counts
+		 * of what the entry names, so it picks nothing. An entry that names nothing has nothing
+		 * to pick from. The answer calls what it names by a word for each of them: `heads`.
 		 */
 		TOptional<FRefusal> RefusalOfSelection(const FJsonObject& Entry, const FString& EntryPath, const TConstArrayView<FRigPlace> Named, const TCHAR* const Each)
 		{
@@ -1412,8 +1417,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a `SetPixelLines` command may not reach the desk, checked after the field checks: an entry's stretch
-		 * holds the middle of no tube.
+		 * Why a `SetPixelLines` command may not reach the desk, checked after
+		 * the field checks: an entry's stretch holds the middle of no tube.
 		 */
 		TOptional<FRefusal> RefusalOfPixelLineEntries(const FJsonObject& Parameters)
 		{
@@ -1522,8 +1527,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why the layers an entry lists may not reach the desk, checked after the field checks: there are too few or
-		 * too many of them, or two have one name.
+		 * Why the layers an entry lists may not reach the desk, checked after the
+		 * field checks: there are too few or too many of them, or two have one name.
 		 */
 		TOptional<FRefusal> RefusalOfStack(const FJsonObject& Entry, const FString& EntryPath)
 		{
@@ -1538,8 +1543,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * An entry as the desk gets it, by the engine's own reader of what Remote Control is sent. The field checks
-		 * took the entry.
+		 * An entry as the desk gets it, by the engine's own reader of
+		 * what Remote Control is sent. The field checks took the entry.
 		 */
 		template <typename EntryType> EntryType Read(const FJsonObject& Entry)
 		{
@@ -1555,9 +1560,9 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a stack may not be drawn as a use shows it and as a command's field has it: it draws more pictures than
-		 * the stage has time for. `Where` says what draws it so, after the count. The use has the overrides and the
-		 * panels, and not always the stack.
+		 * Why a stack may not be drawn as a use shows it and as a command's field has it: it
+		 * draws more pictures than the stage has time for. `Where` says what draws it so,
+		 * after the count. The use has the overrides and the panels, and not always the stack.
 		 */
 		TOptional<FRefusal> RefusalOfPictures(const TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use, const FScreenDrawings& Drawings, const FString& Path, const FString& Where)
 		{
@@ -1700,8 +1705,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why the desk has no room for drawings, by their names in the order a command lists them. A removed one that is
-		 * still shown takes as much room as a stored one.
+		 * Why the desk has no room for drawings, by their names in the order a command
+		 * lists them. A removed one that is still shown takes as much room as a stored one.
 		 */
 		TOptional<FRefusal> RefusalOfRoom(const TConstArrayView<FString> Names, const FStoredPresets& Presets)
 		{
@@ -1815,8 +1820,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why the selection of a use of the screens may not reach the desk: it turns a panel, which has no pan or tilt,
-		 * or picks none.
+		 * Why the selection of a use of the screens may not reach the
+		 * desk: it turns a panel, which has no pan or tilt, or picks none.
 		 */
 		TOptional<FRefusal> RefusalOfPanelSelection(const FJsonObject& Use, const FString& UsePath)
 		{
@@ -1844,9 +1849,9 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a use of the screens may not reach the desk, checked after the field checks: it shows a preset and layers
-		 * of its own or neither, its layers make no stack, it overrides one layer twice or too many, its stack draws
-		 * too much, or its selection picks no panel.
+		 * Why a use of the screens may not reach the desk, checked after the field checks: it
+		 * shows a preset and layers of its own or neither, its layers make no stack, it overrides
+		 * one layer twice or too many, its stack draws too much, or its selection picks no panel.
 		 */
 		TOptional<FRefusal> RefusalOfScreenUse(const FJsonObject& Use, const FString& UsePath, const FStoredPresets& Presets)
 		{
@@ -1910,8 +1915,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Whether the project's list lets a client call a function of the stage (`Config/DefaultRemoteControl.ini`), as
-		 * the engine checks it for every call it makes itself.
+		 * Whether the project's list lets a client call a function of the stage
+		 * (`Config/DefaultRemoteControl.ini`), as the engine checks it for every call it makes itself.
 		 */
 		bool IsListed(const APerihelionStage& Stage, const UFunction& Function)
 		{
@@ -1923,8 +1928,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * The command that stores drawings, of the parameters that were found to hold one. It is not read as the other
-		 * commands are, which would copy each text three times.
+		 * The command that stores drawings, of the parameters that were found to hold one.
+		 * It is not read as the other commands are, which would copy each text three times.
 		 */
 		FPerihelionScreenDrawings DrawingsOf(const FJsonObject& Parameters)
 		{
@@ -1998,8 +2003,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * An origin as the engine's origin check compares it: without its scheme, a leading `www.` and a trailing
-		 * slash.
+		 * An origin as the engine's origin check compares it:
+		 * without its scheme, a leading `www.` and a trailing slash.
 		 */
 		FString SimplifiedOrigin(FString Origin)
 		{
@@ -2014,9 +2019,9 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Whether a request's origin passes the engine's origin check (RemoteControlDefaultPreprocessors.cpp,
-		 * IPValidationPreprocessor): a request without one, or with one that matches the allowed origin, or any where
-		 * the engine checks none.
+		 * Whether a request's origin passes the engine's origin check
+		 * (RemoteControlDefaultPreprocessors.cpp, IPValidationPreprocessor): a request without
+		 * one, or with one that matches the allowed origin, or any where the engine checks none.
 		 */
 		bool IsOriginAllowed(const FHttpServerRequest& Request)
 		{
@@ -2044,8 +2049,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * What becomes of a request of Remote Control's router, whose body is decoded only where it is no longer than
-		 * any command.
+		 * What becomes of a request of Remote Control's router, whose
+		 * body is decoded only where it is no longer than any command.
 		 */
 		FJudgement JudgementOfRequest(const FHttpServerRequest& Request)
 		{
@@ -2073,9 +2078,9 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * An answer over HTTP with a body of JSON. Where the page that asked may read it, it carries the headers the
-		 * engine's own answers carry (WebRemoteControlInternalUtils.cpp, AddCORSHeaders), which the module keeps
-		 * private.
+		 * An answer over HTTP with a body of JSON. Where the page that asked may read it, it
+		 * carries the headers the engine's own answers carry
+		 * (WebRemoteControlInternalUtils.cpp, AddCORSHeaders), which the module keeps private.
 		 */
 		TUniquePtr<FHttpServerResponse> AnswerWith(const EHttpServerResponseCodes Code, const FString& Body, const bool bIsReadable)
 		{
@@ -2143,8 +2148,8 @@ namespace Perihelion::RemoteControlGuard
 
 		if (!Refusal)
 		{
-			// The engine lets an answer come frames later, and drops one whose connection has closed by then
-			// (HttpConnection.cpp, ProcessRequest).
+			// The engine lets an answer come frames later, and drops one whose
+			// connection has closed by then (HttpConnection.cpp, ProcessRequest).
 			Refusal = Take(MoveTemp(*Judgement.GetValue()), [OnComplete, bIsReadable = IsOriginAllowed(Request)](const FDrawingQueue::FOutcome& Outcome) {
 				OnComplete(Outcome.HasError() ? AnswerWith(EHttpServerResponseCodes::Forbidden, BodyOf(Outcome.GetError()), bIsReadable) : AnswerWith(EHttpServerResponseCodes::Ok, BodyOf(Outcome.GetValue()), bIsReadable));
 			});
@@ -2214,8 +2219,8 @@ namespace Perihelion::RemoteControlGuard
 
 	FJudgement JudgementOf(FStringView Route, const EHttpServerRequestVerbs Verb, const TSharedPtr<FJsonObject>& Body)
 	{
-		// The engine's own handler answers a preflight with the CORS headers only, after its origin check refused a
-		// foreign origin.
+		// The engine's own handler answers a preflight with the CORS
+		// headers only, after its origin check refused a foreign origin.
 		if (Verb == EHttpServerRequestVerbs::VERB_OPTIONS)
 		{
 			return MakeValue();
@@ -2354,10 +2359,10 @@ namespace Perihelion::RemoteControlGuard
 
 	void Start()
 	{
-		// The engine's list of functions any client may call, filled in the settings' constructor
-		// (RemoteControlCommon/Private/RemoteControlSettings.cpp) and read from the class default object by every
-		// call's check (WebRemoteControlInternalUtils.cpp, ValidateFunctionCall): emptied, so the project's list is the
-		// only one.
+		// The engine's list of functions any client may call, filled in the settings'
+		// constructor (RemoteControlCommon/Private/RemoteControlSettings.cpp) and read from
+		// the class default object by every call's check (WebRemoteControlInternalUtils.cpp,
+		// ValidateFunctionCall): emptied, so the project's list is the only one.
 		GetMutableDefault<URemoteControlSettings>()->AllowedRemoteFunctionCalls.Reset();
 
 		IWebRemoteControlModule* const Module = FModuleManager::GetModulePtr<IWebRemoteControlModule>(TEXT("WebRemoteControl"));

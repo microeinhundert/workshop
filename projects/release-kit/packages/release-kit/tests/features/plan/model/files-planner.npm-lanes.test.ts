@@ -17,8 +17,8 @@ const OPEN_LANE: ReleaseConfigInput['lanes'][string] = {
 };
 
 /**
- * {@link FILES_CONFIG} with an npm target of the same workspace that carries lanes under the given dist-tags, in a
- * Project with the given lanes.
+ * {@link FILES_CONFIG} with an npm target of the same workspace that carries
+ * lanes under the given dist-tags, in a Project with the given lanes.
  */
 const besideNpm = (lanes: ReleaseConfigInput['lanes'], distTags: { readonly [Lane in string]: string } = {}): ReleaseConfigInput => {
   return {

@@ -109,9 +109,9 @@ interface Profile {
 }
 
 /**
- * Runs the bundled bin on a hook call in the project, as a hook configuration does, with Node writing the coverage of
- * the run, and without the compile cache, which would otherwise keep the code of chunks about to change; fails unless
- * the bin answers with exit 0.
+ * Runs the bundled bin on a hook call in the project, as a hook configuration does, with
+ * Node writing the coverage of the run, and without the compile cache, which would otherwise
+ * keep the code of chunks about to change; fails unless the bin answers with exit 0.
  */
 const profiledRun = Effect.fn('profiledRun')(function* (profile: Profile, call: ProfiledCall) {
   const path = yield* Path.Path;
@@ -166,8 +166,8 @@ const coverageTexts = Effect.fn('coverageTexts')(function* (coverage: string) {
 });
 
 /**
- * Runs the bin on every profiled hook call, writing their coverage into the profile's folder, and gives the functions
- * that ran in the bundle at the given URL.
+ * Runs the bin on every profiled hook call, writing their coverage into the
+ * profile's folder, and gives the functions that ran in the bundle at the given URL.
  */
 const profiledFunctions = Effect.fn('profiledFunctions')(function* (profile: Profile, bundle: string) {
   yield* Effect.forEach(
@@ -187,10 +187,10 @@ const profiledFunctions = Effect.fn('profiledFunctions')(function* (profile: Pro
 });
 
 /**
- * A package folder in the scratch folder whose `dist` is the given build, so the profiled hooks and the configuration's
- * import of `@microeinhundert/harness-kit` load that build, which the build writes beside `dist/` until it is complete
- * (`staged-build.ts`): the package's `package.json`, whose exports the import resolves through, and `dist` linked to
- * the build.
+ * A package folder in the scratch folder whose `dist` is the given build, so the profiled hooks
+ * and the configuration's import of `@microeinhundert/harness-kit` load that build, which the
+ * build writes beside `dist/` until it is complete (`staged-build.ts`): the package's
+ * `package.json`, whose exports the import resolves through, and `dist` linked to the build.
  */
 const packageOfBuild = Effect.fn('packageOfBuild')(function* (packageRoot: string, dist: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -210,7 +210,7 @@ const packageOfBuild = Effect.fn('packageOfBuild')(function* (packageRoot: strin
  * wraps those functions in parentheses in the chunks, hoisting the declarations of their top level
  * (`withCompileHints`), so that V8 compiles them with their chunk and Node's compile cache keeps them: a warm hook then
  * compiles none of them, a large share of its CPU time
- * (projects/harness-kit/packages/harness-kit/docs/bin.md#a-warm-hook-answers-within-200-ms-of-cpu-time).
+ * (projects/harness-kit/packages/harness-kit/docs/agents/hook-path.md#measured-so-not-to-try-again).
  * `npm run build` runs it after `vp pack` (`build.ts`).
  */
 export const applyCompileHints = Effect.fn('applyCompileHints')(function* (packageRoot: string, folder: string) {

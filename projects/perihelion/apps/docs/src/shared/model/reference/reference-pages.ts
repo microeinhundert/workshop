@@ -25,9 +25,9 @@ const functionSlugs = (takeCommand: boolean) => {
 };
 
 /**
- * The reference pages: one per function of the stage actor, generated from the schemas of the stage's client, and the
- * command line's, from the commands the stage's printer prints, with the folder's `meta.json`, which makes the folder
- * the sidebar's API reference tab, apart from the guides.
+ * The reference pages: one per function of the stage actor, generated from the schemas of the stage's
+ * client, and the command line's, from the commands the stage's printer prints, with the folder's
+ * `meta.json`, which makes the folder the sidebar's API reference tab, apart from the guides.
  */
 export const referencePages = Effect.fn('referencePages')(function* (commandLine: CommandLine) {
   const functions = yield* Effect.forEach(STAGE_FUNCTIONS, functionPage, {

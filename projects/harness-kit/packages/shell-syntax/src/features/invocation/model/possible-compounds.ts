@@ -15,8 +15,8 @@ interface IfState {
 }
 
 /**
- * The shells after an `if`: each body from the shells its condition succeeded in, the next branch, the `else` or
- * nothing from those it failed in.
+ * The shells after an `if`: each body from the shells its condition succeeded
+ * in, the next branch, the `else` or nothing from those it failed in.
  */
 const afterIf = ({ branches, otherwise }: If, shells: readonly Shell[], walk: Walk) => {
   const start: IfState = {
@@ -64,8 +64,8 @@ const afterCase = ({ arms }: Case, shells: readonly Shell[], walk: Walk) => {
 };
 
 /**
- * The shells after a `while` or `until` loop: those its condition ends it in at once, and those one run of its body
- * leaves.
+ * The shells after a `while` or `until` loop: those its condition
+ * ends it in at once, and those one run of its body leaves.
  */
 const afterLoop = ({ body, condition, keyword }: Loop, shells: readonly Shell[], walk: Walk) => {
   const { failed, succeeded } = walk.walkScript(condition, shells, walk);
@@ -78,8 +78,8 @@ const afterLoop = ({ body, condition, keyword }: Loop, shells: readonly Shell[],
 };
 
 /**
- * The shells after a `for` or `select` loop: those before it, and those one run of its body leaves, in which the walk
- * does not know the loop's variable.
+ * The shells after a `for` or `select` loop: those before it, and those one
+ * run of its body leaves, in which the walk does not know the loop's variable.
  */
 const afterFor = ({ body, variable }: For, shells: readonly Shell[], walk: Walk) => {
   const entering = Array.map(shells, (shell) => {

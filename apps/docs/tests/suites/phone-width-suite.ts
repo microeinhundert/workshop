@@ -15,10 +15,10 @@ import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 const PAGES_TIMEOUT = Duration.toMillis(Duration.minutes(5));
 
 /**
- * Registers the suite that loads every page of the built sub-site at phone width and fails on one that is wider than
- * the viewport, on a table that is cut, or whose code breaks inside a word, at a phone's, a tablet's or a laptop's
- * width, and on a name in the landing page's code that breaks on a phone though a line holds it: every page the docs
- * source lists must be built.
+ * Registers the suite that loads every page of the built sub-site at phone width and fails on
+ * one that is wider than the viewport, on a table that is cut, or whose code breaks inside a
+ * word, at a phone's, a tablet's or a laptop's width, and on a name in the landing page's code
+ * that breaks on a phone though a line holds it: every page the docs source lists must be built.
  */
 export const phoneWidthSuite = () => {
   // The live clock, so that the caps of the measurements in the page (`withinTime`) run out.

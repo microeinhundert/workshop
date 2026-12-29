@@ -16,8 +16,8 @@ export const lackedFiles = (files: readonly ObservedFile[]) => {
 };
 
 /**
- * The names of the files a release lacks of those one builder builds: the workflow, whose run attaches them, or a
- * person, who attaches them from their machine.
+ * The names of the files a release lacks of those one builder builds: the workflow,
+ * whose run attaches them, or a person, who attaches them from their machine.
  */
 export const lackedFrom = (builder: ObservedFile['builder'], files: readonly ObservedFile[]) => {
   return lackedFiles(

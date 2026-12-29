@@ -21,8 +21,8 @@ export class CommandSubstitution extends Schema.TaggedClass<
 }) {}
 
 /**
- * A process substitution, `<(…)` (the command's output read as a file) or `>(…)` (written as one), with the script it
- * runs and its source text.
+ * A process substitution, `<(…)` (the command's output read as a file) or
+ * `>(…)` (written as one), with the script it runs and its source text.
  */
 export class ProcessSubstitution extends Schema.TaggedClass<
   ProcessSubstitution,
@@ -39,9 +39,9 @@ export class ProcessSubstitution extends Schema.TaggedClass<
 }) {}
 
 /**
- * A parameter expansion (`$HOME`, `${HOME}`, `${name:-default}`, `$1`, `$?`): the variable it reads, its source text,
- * and the parts of what follows the name inside the braces (a default, a subscript, an offset, a pattern), whose
- * expansions and substitutions the shell runs.
+ * A parameter expansion (`$HOME`, `${HOME}`, `${name:-default}`, `$1`, `$?`): the variable it
+ * reads, its source text, and the parts of what follows the name inside the braces (a default,
+ * a subscript, an offset, a pattern), whose expansions and substitutions the shell runs.
  */
 export class Parameter extends Schema.TaggedClass<
   Parameter,
@@ -60,8 +60,8 @@ export class Parameter extends Schema.TaggedClass<
 }) {}
 
 /**
- * A part of an arithmetic expression: its text, or an expansion or substitution in it; the parts of an arithmetic
- * expansion nested in it stand in its place.
+ * A part of an arithmetic expression: its text, or an expansion or substitution
+ * in it; the parts of an arithmetic expansion nested in it stand in its place.
  */
 export const ArithmeticPart = Schema.Union([Literal, Parameter, CommandSubstitution]);
 
@@ -97,8 +97,8 @@ export const DoubleQuotedPart = Schema.Union([Literal, Escaped, Parameter, Arith
 export type DoubleQuotedPart = typeof DoubleQuotedPart.Type;
 
 /**
- * Text in double quotes, in which expansions and substitutions still run; a translated string (`$"…"`) has a dollar
- * sign before it, which bash drops and zsh keeps as text.
+ * Text in double quotes, in which expansions and substitutions still run; a translated
+ * string (`$"…"`) has a dollar sign before it, which bash drops and zsh keeps as text.
  */
 export class DoubleQuoted extends Schema.TaggedClass<
   DoubleQuoted,
@@ -112,9 +112,9 @@ export class DoubleQuoted extends Schema.TaggedClass<
 }) {}
 
 /**
- * The value of an array assignment (`x=(a "b c" [3]=d)`, `x+=(e)`, also an argument of `declare`, `local` or
- * `typeset`): its source text and its elements, each a word the shell expands as it expands a command's arguments; an
- * `[index]=` element keeps its index as text.
+ * The value of an array assignment (`x=(a "b c" [3]=d)`, `x+=(e)`, also an argument of
+ * `declare`, `local` or `typeset`): its source text and its elements, each a word the shell
+ * expands as it expands a command's arguments; an `[index]=` element keeps its index as text.
  */
 export class ArrayValue extends Schema.TaggedClass<
   ArrayValue,
@@ -403,8 +403,8 @@ export class Case extends Schema.TaggedClass<
 }) {}
 
 /**
- * A function definition, `name() { …; }` or `function name { …; }`, with its body: a script of the one compound
- * command that follows the name.
+ * A function definition, `name() { …; }` or `function name { …; }`, with
+ * its body: a script of the one compound command that follows the name.
  */
 export class FunctionDefinition extends Schema.TaggedClass<
   FunctionDefinition,

@@ -1,8 +1,8 @@
 import { Array, Effect, MutableRef, Record, Tracer } from 'effect';
 
 /**
- * Runs an effect with a tracer that keeps every span it begins, and gives its exit with each span's name and
- * attributes, in the order they began.
+ * Runs an effect with a tracer that keeps every span it begins, and gives
+ * its exit with each span's name and attributes, in the order they began.
  */
 export const recordedSpans = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
   const spans = MutableRef.make<readonly Tracer.NativeSpan[]>([]);

@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-28
-- Issues: #3339; builds on [0011](0011-shell-syntax-is-hand-written-on-effect-process.md) and [0032](0032-native-permissions-replace-the-command-screening.md)
+- Issues: #3339; builds on [0032](0032-native-permissions-replace-the-command-screening.md)
 
 ## Context
 

@@ -31,9 +31,9 @@ interface UnbuiltFiles {
 }
 
 /**
- * A copy of a file attached as it is, in a temporary folder that is removed with the scope: what is uploaded is then
- * what was checked, though the script of another file, or the person, writes the original anew before or during its
- * upload.
+ * A copy of a file attached as it is, in a temporary folder that is removed with the
+ * scope: what is uploaded is then what was checked, though the script of another
+ * file, or the person, writes the original anew before or during its upload.
  */
 const copied = Effect.fnUntraced(
   function* (ready: ReadyReleaseFile) {

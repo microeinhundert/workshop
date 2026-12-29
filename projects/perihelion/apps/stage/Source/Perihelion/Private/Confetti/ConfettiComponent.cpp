@@ -31,8 +31,8 @@ namespace Perihelion
 			FConfettiProxy(const UPerihelionConfettiComponent& Component, const TSharedRef<FConfettiDraw, ESPMode::ThreadSafe>& Drawn, const UMaterialInterface& Shown)
 				: FPrimitiveSceneProxy(&Component), Draw(Drawn), Material(Shown.GetRenderProxy()), Relevance(Shown.GetRelevance_Concurrent(GetScene().GetShaderPlatform())), Factory(GetScene().GetFeatureLevel())
 			{
-				// The pieces move and the primitive does not, so the engine is told that there is always something to
-				// blur.
+				// The pieces move and the primitive does not, so the
+				// engine is told that there is always something to blur.
 				bAlwaysHasVelocity = true;
 			}
 

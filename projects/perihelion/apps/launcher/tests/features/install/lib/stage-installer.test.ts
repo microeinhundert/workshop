@@ -11,8 +11,8 @@ import { freshLauncher, offer, offeredUpdate, opened, openedToEnd } from '#tests
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
 /**
- * The record of an installed Stage as a Launcher wrote it, letter by letter. The Stages on people's machines have it,
- * so this text never follows a change of the code.
+ * The record of an installed Stage as a Launcher wrote it, letter by letter. The Stages
+ * on people's machines have it, so this text never follows a change of the code.
  */
 const WRITTEN_RECORD =
   '{"archive":"stage-1.4.0.tar.gz","platform":"darwin-arm64","sha256":"b8de378fbe353c9adea32128e88c200a501acbcb4105295298fe067b9f212b39","size":333577,"unpackedSize":695102,"version":"1.4.0","apiVersion":10,"executable":"Stage.app/Contents/MacOS/Stage"}';

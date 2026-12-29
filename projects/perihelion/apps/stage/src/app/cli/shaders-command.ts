@@ -14,8 +14,8 @@ const shaders = Effect.fn('shaders')(function* () {
 });
 
 /**
- * `shaders`: holds the names and forms of the project's HLSL to the conventions, printing each problem as
- * `file:line rule: what is wrong and what to write`.
+ * `shaders`: holds the names and forms of the project's HLSL to the conventions,
+ * printing each problem as `file:line rule: what is wrong and what to write`.
  */
 export const shadersCommand = Command.make('shaders', {}, shaders).pipe(
   Command.withDescription('Check the names and forms of the HLSL, in Shaders/ and in the C++ that builds the materials: prefixes and whole words, constants, const locals, numbers, casts, braces, includes and what each file says of itself'),

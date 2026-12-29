@@ -87,8 +87,8 @@ namespace Perihelion::StageSmokeAssets
 		}
 
 		/**
-		 * The box, as `StageSmoke::Mesh` describes it: its faces turned inward, so from anywhere, inside or out, each
-		 * ray through it draws one face.
+		 * The box, as `StageSmoke::Mesh` describes it: its faces turned inward,
+		 * so from anywhere, inside or out, each ray through it draws one face.
 		 */
 		FPlanModel InwardBox()
 		{

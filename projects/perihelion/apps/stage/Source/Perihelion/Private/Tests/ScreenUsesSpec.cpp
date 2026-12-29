@@ -12,8 +12,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The programmer's pictures on the LED panels: how each fit lays one on a panel, which faces they cover and how much
- * light they give.
+ * The programmer's pictures on the LED panels: how each fit lays one
+ * on a panel, which faces they cover and how much light they give.
  */
 BEGIN_DEFINE_SPEC(FScreenUsesSpec, "Perihelion.ScreenUses", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -35,8 +35,8 @@ static Perihelion::FScreenUse Plain(const FLinearColor& Color, const TConstArray
 }
 
 /**
- * A use of a drawing of four plain quarters over the whole of a square picture on some panels: red and green above, blue
- * and white below.
+ * A use of a drawing of four plain quarters over the whole of a square
+ * picture on some panels: red and green above, blue and white below.
  */
 static Perihelion::FScreenUse Quarters(const TConstArrayView<int32> Panels)
 {
@@ -50,8 +50,8 @@ static Perihelion::FScreenUse Quarters(const TConstArrayView<int32> Panels)
 }
 
 /**
- * Where along one way of a picture a place past its frame lies again, the frame's edges so far from its middle, once
- * the picture is repeated or mirrored there.
+ * Where along one way of a picture a place past its frame lies again, the frame's
+ * edges so far from its middle, once the picture is repeated or mirrored there.
  */
 static double FoldedAlong(const double Along, const double Half, const Perihelion::EScreenFit Fit)
 {

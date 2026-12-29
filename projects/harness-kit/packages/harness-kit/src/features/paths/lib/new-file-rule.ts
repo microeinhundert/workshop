@@ -15,8 +15,8 @@ import { shownName } from '#src/shared/model/printed-text.ts';
 import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 
 /**
- * Whether a write creates a file the glob matches: a write, not a removal, of a file inside the folder the Policy works
- * in that does not exist yet.
+ * Whether a write creates a file the glob matches: a write, not a removal,
+ * of a file inside the folder the Policy works in that does not exist yet.
  */
 const createsCheckedFile = Effect.fnUntraced(function* (options: NewFileOptions, write: FileWrite) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -146,8 +146,8 @@ const newFileDecision = (options: NewFileOptions) => {
 };
 
 /**
- * The rule of `new-file` (`new-file-constructor.ts`): it decides the `PreToolUse` calls its constructor's matchers
- * name.
+ * The rule of `new-file` (`new-file-constructor.ts`): it decides
+ * the `PreToolUse` calls its constructor's matchers name.
  */
 export const newFileRule = (options: NewFileOptions): RuleRun => {
   return toolCallRule(newFileDecision(options));

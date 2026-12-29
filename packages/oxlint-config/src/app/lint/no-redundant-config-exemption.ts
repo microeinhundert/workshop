@@ -105,10 +105,10 @@ const presetExemptEntries = (override: ESTree.ObjectExpression): readonly Exempt
 };
 
 /**
- * Reports a lint override that turns `import/no-default-export` off for a configuration file at the package's root
- * (`files: ['vite.config.ts']`) or a module of `scripts/` or `tooling/`: the shared preset already turns it off for
- * those, since each tool loads its configuration or plugin as the module's default export, so the package's copy only
- * restates the preset.
+ * Reports a lint override that turns `import/no-default-export` off for a configuration file
+ * at the package's root (`files: ['vite.config.ts']`) or a module of `scripts/` or `tooling/`:
+ * the shared preset already turns it off for those, since each tool loads its configuration or
+ * plugin as the module's default export, so the package's copy only restates the preset.
  */
 export const noRedundantConfigExemption = defineRule({
   create: (context) => {

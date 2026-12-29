@@ -3,8 +3,8 @@ import { Array, Predicate, SemVer, String } from 'effect';
 import { parsedVersion } from '#src/features/plan/model/version-order.ts';
 
 /**
- * A version that may leave out its last parts, as a range (`^4.2`) or a tag (`v4`) names one, read with a zero for each
- * part left out; none for any other text.
+ * A version that may leave out its last parts, as a range (`^4.2`) or a tag (`v4`)
+ * names one, read with a zero for each part left out; none for any other text.
  */
 export const partialVersion = (text: string) => {
   const parts = String.split(text, '.');
@@ -17,8 +17,8 @@ export const partialVersion = (text: string) => {
 };
 
 /**
- * Whether a version raises another: it is higher, and no prerelease unless the other is one, since whoever takes
- * releases has not chosen to take prereleases.
+ * Whether a version raises another: it is higher, and no prerelease unless the
+ * other is one, since whoever takes releases has not chosen to take prereleases.
  */
 export const isRaisedVersion = (before: SemVer.SemVer, after: SemVer.SemVer) => {
   if (SemVer.isPrerelease(after) && !SemVer.isPrerelease(before)) {

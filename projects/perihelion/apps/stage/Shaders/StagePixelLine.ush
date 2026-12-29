@@ -25,8 +25,8 @@ static const float StagePixelLineWallFoot = 0.4;
 static const float StagePixelLineWallHeight = 7.6;
 
 /**
- * The least of the wall a place on a line shows the mean of, metres, so a thin line of the picture that runs across the
- * lines does not flicker in them.
+ * The least of the wall a place on a line shows the mean of, metres, so a thin
+ * line of the picture that runs across the lines does not flicker in them.
  */
 static const float StagePixelLineWallLeast = 0.1;
 

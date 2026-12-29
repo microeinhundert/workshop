@@ -33,9 +33,9 @@ export const stateName = (text: string) => {
 };
 
 /**
- * The name of what the session state keeps for one agent under the given name: `<name>.<agent id>` for a subagent,
- * whose calls carry its session's id, and the name itself for the main agent, which has no id. A `stateName` holds no
- * dot, so no agent's name is another entry's.
+ * The name of what the session state keeps for one agent under the given name: `<name>.<agent id>`
+ * for a subagent, whose calls carry its session's id, and the name itself for the main agent,
+ * which has no id. A `stateName` holds no dot, so no agent's name is another entry's.
  */
 export const agentStateName = (name: string, agentId: HookInput['agentId']) => {
   return Option.match(agentId, {

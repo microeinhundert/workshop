@@ -21,8 +21,8 @@ import { Runner } from '#src/shared/api/runner.ts';
 import type { RunnerWriteFailed } from '#src/shared/model/runner-failures.ts';
 
 /**
- * The `Deploy` step of a planned release still unsettled, none for a version npm freed on a rejection, and how its
- * `Publish` read back.
+ * The `Deploy` step of a planned release still unsettled, none for a
+ * version npm freed on a rejection, and how its `Publish` read back.
  */
 const settleRelease = Effect.fn('settleRelease')(function* (config: ReleaseConfig, release: PlannedRelease) {
   const publish = yield* probeNpm(config, release, Option.none());
@@ -40,11 +40,11 @@ const settleRelease = Effect.fn('settleRelease')(function* (config: ReleaseConfi
 });
 
 /**
- * The deploy job's steps for the part of the plan in its scope: the `Deploy` step of each planned release still
- * unsettled ({@link settleRelease}), the versions made before settled (awaiting approval, approved, superseded or
- * rejected), the lanes moved (promotions, a manual run's deployment, sign-offs awaited, drift corrected), each Pages
- * site awaiting its sign-off recorded, and the versions of files settled ({@link settleFiles}), with whose outcome it
- * answers.
+ * The deploy job's steps for the part of the plan in its scope: the `Deploy` step of each planned
+ * release still unsettled ({@link settleRelease}), the versions made before settled (awaiting
+ * approval, approved, superseded or rejected), the lanes moved (promotions, a manual run's
+ * deployment, sign-offs awaited, drift corrected), each Pages site awaiting its sign-off recorded,
+ * and the versions of files settled ({@link settleFiles}), with whose outcome it answers.
  */
 const settleScope = Effect.fn('settleScope')(function* (config: ReleaseConfig, scoped: ReleasePlan) {
   const outcomes = yield* eachRelease(scoped.releases, (release) => {
@@ -150,14 +150,14 @@ const failWithFirst = <Failure extends Tagged>(failures: readonly Failure[]) => 
 };
 
 /**
- * The `deploy` job of a target × lane: records the rejection a manual run's `reject` input names where it is of the
- * job's target and lane ({@link recordRejectionInput}), observes and plans the Project afresh (its configuration loaded
- * once for both), then runs the `Deploy` steps of the part of the plan in its scope ({@link settleScope}); it ends with
- * its summary of what it recorded and settled, where it did anything, and a job that fails or dies after it recorded a
- * rejection still says so ({@link reportFailedDeploys}), as one that settled some versions of files and failed at
- * others says what it settled ({@link failWithFirst}); a job that is only cut off (cancelled) writes nothing more, and
- * its rerun, which finds the rejection recorded, says it. The reusable workflow runs it inside the target × lane's
- * concurrency group. A dry run does nothing.
+ * The `deploy` job of a target × lane: records the rejection a manual run's `reject` input names where it is
+ * of the job's target and lane ({@link recordRejectionInput}), observes and plans the Project afresh (its
+ * configuration loaded once for both), then runs the `Deploy` steps of the part of the plan in its scope
+ * ({@link settleScope}); it ends with its summary of what it recorded and settled, where it did anything, and
+ * a job that fails or dies after it recorded a rejection still says so ({@link reportFailedDeploys}), as one
+ * that settled some versions of files and failed at others says what it settled ({@link failWithFirst}); a job
+ * that is only cut off (cancelled) writes nothing more, and its rerun, which finds the rejection recorded,
+ * says it. The reusable workflow runs it inside the target × lane's concurrency group. A dry run does nothing.
  */
 export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope: JobScope) {
   if (isDryRun(run.event)) {

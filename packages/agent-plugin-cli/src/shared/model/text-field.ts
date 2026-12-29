@@ -157,8 +157,8 @@ const requirePresentText = (rule: TextRule, value: Schema.Json): Result.Result<O
 };
 
 /**
- * Requires a text field to follow its rule: the text when it holds one, none when it is absent and may be, or the
- * first problem found.
+ * Requires a text field to follow its rule: the text when it holds
+ * one, none when it is absent and may be, or the first problem found.
  */
 export const requireText = (rule: TextRule, value: Option.Option<Schema.Json>) => {
   return Option.match(value, {

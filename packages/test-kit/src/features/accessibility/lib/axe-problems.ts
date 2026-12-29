@@ -28,7 +28,7 @@ export const axeTags = ({ bestPractices = false }: AxeTagOptions) => {
 /**
  * How one element a violation names is reported: its selector, a chain of selectors across shadow roots and frames.
  */
-export const axeSelector = (target: Result['nodes'][number]['target']) => {
+const axeSelector = (target: Result['nodes'][number]['target']) => {
   return Array.join(
     Array.map(target, (selector) => {
       return Array.join(Array.ensure(selector), ' >> ');

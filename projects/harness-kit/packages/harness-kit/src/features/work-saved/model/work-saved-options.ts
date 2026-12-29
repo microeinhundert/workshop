@@ -6,8 +6,8 @@ import { Array, Effect, Schema } from 'effect';
 import { RemoteNameSchema } from '#src/features/git/model/remote-name.ts';
 
 /**
- * What a branch must be at turn end: `committed` (no changed or untracked file in its working copy) and `pushed` (no
- * commit its upstream, or any remote, lacks).
+ * What a branch must be at turn end: `committed` (no changed or untracked file in
+ * its working copy) and `pushed` (no commit its upstream, or any remote, lacks).
  */
 const RequirementSchema = Schema.Literals(['committed', 'pushed']);
 
@@ -22,9 +22,9 @@ const SkipStateSchema = Schema.Literals(['cherry-pick', 'merge', 'rebase', 'reve
 type SkipState = typeof SkipStateSchema.Type;
 
 /**
- * The options of the work-saved Policy, as a configuration writes them. Each option's meaning and default are on the
- * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
- * docs site's option tables render.
+ * The options of the work-saved Policy, as a configuration writes them. Each option's meaning
+ * and default are on the option itself, its `description` annotation and decoding default,
+ * which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const WorkSavedOptionsSchema = Schema.Struct({
   protectedBranches: Schema.String.annotate({

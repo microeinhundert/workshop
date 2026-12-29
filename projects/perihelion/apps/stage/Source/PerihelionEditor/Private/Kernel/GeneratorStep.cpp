@@ -8,8 +8,8 @@ namespace Perihelion
 	namespace
 	{
 		/**
-		 * The registered steps, built as the module's static objects are constructed, in whatever order the linker puts
-		 * the files.
+		 * The registered steps, built as the module's static objects
+		 * are constructed, in whatever order the linker puts the files.
 		 */
 		TArray<FGeneratorStep>& Registry()
 		{
@@ -55,9 +55,9 @@ namespace Perihelion
 		}
 
 		/**
-		 * The names of the steps in a circle of needs, from steps none of which can be placed, joined by commas in the
-		 * order of their names: a step that no other of them needs is only waiting for the circle, and is left out
-		 * until none is left that waits.
+		 * The names of the steps in a circle of needs, from steps none of which can be placed,
+		 * joined by commas in the order of their names: a step that no other of them needs is
+		 * only waiting for the circle, and is left out until none is left that waits.
 		 */
 		FString CircleOf(const TConstArrayView<FGeneratorStep> Steps, TSet<int32> Stuck)
 		{
@@ -92,8 +92,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * Fails where two steps share a name, or where `-Only=` or a step's needs name no step, naming the steps there
-		 * are.
+		 * Fails where two steps share a name, or where `-Only=` or
+		 * a step's needs name no step, naming the steps there are.
 		 */
 		TValueOrError<void, FString> CheckNames(const TConstArrayView<FGeneratorStep> Steps, const TConstArrayView<FString> Only)
 		{
@@ -169,8 +169,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * Of the steps taken and not yet placed, the place of the first by order and then by name whose needs are all
-		 * placed, or `INDEX_NONE` where none is ready.
+		 * Of the steps taken and not yet placed, the place of the first by order and
+		 * then by name whose needs are all placed, or `INDEX_NONE` where none is ready.
 		 */
 		int32 NextReady(const TConstArrayView<FGeneratorStep> Steps, const TSet<int32>& Taken, const TSet<int32>& Placed)
 		{

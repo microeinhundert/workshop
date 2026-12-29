@@ -44,8 +44,8 @@ const syncIndex = Effect.fn('syncIndex')(function* (bin: string, root: string) {
 });
 
 /**
- * The lock file CodeGraph's sync takes, relative to the repository root. It holds the holder's process id and a bar
- * (`252|`).
+ * The lock file CodeGraph's sync takes, relative to the repository
+ * root. It holds the holder's process id and a bar (`252|`).
  */
 const LOCK_FILE = '.codegraph/codegraph.lock';
 
@@ -81,11 +81,11 @@ const logUnreadable = (root: string, error: GateFailed | PlatformError.PlatformE
 };
 
 /**
- * Looks at the lock file of the index at `root` without touching it ({@link LockLook}): `Held` where the process it
- * names lives, `Gone` where that process is gone, `Unknown` where the file is gone, names no process or cannot be read,
- * or where the check cannot be run. The check is of this host: a process id on another host that shares the checkout
- * may look gone, and the id of a process that died may be reused by a live one, whose lock then stays and the sync
- * fails as before.
+ * Looks at the lock file of the index at `root` without touching it ({@link LockLook}): `Held` where
+ * the process it names lives, `Gone` where that process is gone, `Unknown` where the file is gone,
+ * names no process or cannot be read, or where the check cannot be run. The check is of this host: a
+ * process id on another host that shares the checkout may look gone, and the id of a process that
+ * died may be reused by a live one, whose lock then stays and the sync fails as before.
  */
 const lockLook = Effect.fnUntraced(
   function* (root: string) {
@@ -182,8 +182,8 @@ const syncOnceMore = (bin: string, root: string) => {
 };
 
 /**
- * The stale lock of a gone process: removed with `codegraph unlock`, then the sync runs once more; an unlock that does
- * not exit with 0 ends the call with the lock `Unknown`.
+ * The stale lock of a gone process: removed with `codegraph unlock`, then the sync runs
+ * once more; an unlock that does not exit with 0 ends the call with the lock `Unknown`.
  */
 const clearAndSyncAgain = Effect.fnUntraced(function* (bin: string, root: string, first: CodeGraphSyncFailed) {
   if (!(yield* unlock(bin, root))) {
@@ -200,6 +200,11 @@ const clearAndSyncAgain = Effect.fnUntraced(function* (bin: string, root: string
  * unlock and two syncs per call. A sync that still fails ends as `CodeGraphSyncUnresolved`, with its failure and the
  * lock as a last look finds it (`Held` for a live holder, whose lock stays); a sync that cannot be run or that a signal
  * ends fails as its process does. Under a dry run (`DryRun`) no command runs and the sync counts as done.
+ *
+ * Two calls at once may both find the lock's process gone, and the second unlock then removes the live lock of the
+ * first or of the MCP server. The kit accepts that: reading the lock again only narrows the window, and a mutex among
+ * the kit's own calls does not bind the server (`tooling/models/CodeGraphLock.tla`). SQLite still serialises the
+ * writes, and only an unlock of CodeGraph that compares before it removes would close it (#1498).
  */
 export const syncClearingStaleLock = Effect.fn('syncClearingStaleLock')(function* (bin: string, root: string) {
   return yield* unlessDryRun(syncIndex(bin, root), undefined).pipe(
@@ -224,8 +229,8 @@ export const syncClearingStaleLock = Effect.fn('syncClearingStaleLock')(function
 });
 
 /**
- * The first `codegraph` command of `bins` that exists; none in a checkout without any (a git worktree without
- * `node_modules`).
+ * The first `codegraph` command of `bins` that exists; none in a
+ * checkout without any (a git worktree without `node_modules`).
  */
 export const installedCodeGraph = Effect.fn('installedCodeGraph')(function* (bins: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;

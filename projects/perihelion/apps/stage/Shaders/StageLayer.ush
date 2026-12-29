@@ -6,8 +6,8 @@
  * alone. The C++ compiles this same text for the Specs (`Perihelion::ScreenText`), so it is written in what HLSL and
  * C++ share: no swizzle but one component, no `out` parameter and no texture.
  *
- * Picture space has its origin at the centre of the picture's frame and runs from -1 to 1 up it, and across as far as
- * the frame is wider than high.
+ * Picture space has its origin at the centre of the picture's frame and runs
+ * from -1 to 1 up it, and across as far as the frame is wider than high.
  */
 
 /**
@@ -146,8 +146,8 @@ float2 StageTurned(float2 Point, float Angle)
 }
 
 /**
- * The light of a form's edge at a signed distance outside it: 1 within, 0 beyond, eased over `Soft` and never over less
- * than a texel.
+ * The light of a form's edge at a signed distance outside it: 1 within,
+ * 0 beyond, eased over `Soft` and never over less than a texel.
  */
 float StageFill(float Distance, float Soft, float Footprint)
 {
@@ -156,9 +156,9 @@ float StageFill(float Distance, float Soft, float Footprint)
 }
 
 /**
- * The light of a line at a distance from its middle: a core `HalfWidth` to each side, hottest in its middle, with a
- * soft edge, and a dim glow round it that is gone some four widths out, so the ground between two lines stays black. A
- * line finer than a texel keeps its light and spreads it.
+ * The light of a line at a distance from its middle: a core `HalfWidth` to each side, hottest in
+ * its middle, with a soft edge, and a dim glow round it that is gone some four widths out, so the
+ * ground between two lines stays black. A line finer than a texel keeps its light and spreads it.
  */
 float StageStroke(float Distance, float HalfWidth, float Softness, float Glow, float Footprint)
 {

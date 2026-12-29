@@ -71,8 +71,8 @@ export const NPM_AND_BUILT: ReleaseConfigInput = besideNpm(BUILT_CONFIG);
 export const NPM_AND_ONLY_PERSON: ReleaseConfigInput = besideNpm(ONLY_PERSON_CONFIG);
 
 /**
- * {@link NPM_AND_PERSON} with a lane without approval behind `prod`, which npm's version is promoted into once it is
- * approved, whatever its files wait for.
+ * {@link NPM_AND_PERSON} with a lane without approval behind `prod`, which npm's
+ * version is promoted into once it is approved, whatever its files wait for.
  */
 export const NPM_PROMOTED: ReleaseConfigInput = {
   ...NPM_AND_PERSON,
@@ -271,8 +271,8 @@ export const cutAndAgain = Effect.fnUntraced(function* (place: SharedPlace, step
 });
 
 /**
- * How many writes the first run of {@link NPM_AND_PERSON} makes before its deploy job starts: the version staged, the
- * tag, the draft, the npm tarball and the schema.
+ * How many writes the first run of {@link NPM_AND_PERSON} makes before its deploy job
+ * starts: the version staged, the tag, the draft, the npm tarball and the schema.
  */
 export const WRITES_BEFORE_DEPLOY = 5;
 

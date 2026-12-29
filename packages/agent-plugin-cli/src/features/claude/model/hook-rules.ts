@@ -14,8 +14,8 @@ import { fieldOf } from '#src/shared/model/text-field.ts';
 const hookEventOf = valueAs(HookEventSchema);
 
 /**
- * What the hook rules give: the problems found, the events with at least one hook that runs, and whether a hook sends
- * data to a remote URL.
+ * What the hook rules give: the problems found, the events with at least
+ * one hook that runs, and whether a hook sends data to a remote URL.
  */
 export interface HooksCheck {
   readonly diagnostics: readonly Diagnostic[];

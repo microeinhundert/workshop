@@ -14,8 +14,8 @@ export interface NumberField {
 }
 
 /**
- * A node of a schema at its path in a request or an answer, with the kind of the group it lies in, none where that is
- * of no kind.
+ * A node of a schema at its path in a request or an answer, with
+ * the kind of the group it lies in, none where that is of no kind.
  */
 interface PlacedAst {
   readonly ast: SchemaAST.AST;
@@ -104,9 +104,9 @@ const takesNumbersAlone = (ast: SchemaAST.AST): boolean => {
 };
 
 /**
- * The fields at a node of a schema and below it that take a number, found by walking the schema itself, so what they
- * take is asked of their checks and of no document made from them. The walk stops at the colours, whose channels their
- * cells say in words.
+ * The fields at a node of a schema and below it that take a number, found by walking
+ * the schema itself, so what they take is asked of their checks and of no document made
+ * from them. The walk stops at the colours, whose channels their cells say in words.
  */
 const fieldsIn = (placed: PlacedAst, colours: readonly string[]): readonly NumberField[] => {
   const { ast, kind, path } = placed;
@@ -131,8 +131,8 @@ const fieldsIn = (placed: PlacedAst, colours: readonly string[]): readonly Numbe
 };
 
 /**
- * Where the colours of a field stand in a request: at its own path for a colour and a channel of colour, one below for
- * a list of them, and nowhere for any other field.
+ * Where the colours of a field stand in a request: at its own path for a colour and a
+ * channel of colour, one below for a list of them, and nowhere for any other field.
  */
 const colourPaths = ({ field, path }: PlacedField): readonly string[] => {
   const isColour = StageValue.$is('Colour');
@@ -180,8 +180,8 @@ export const requireNumberFields = ({ answers, takes }: StageFunctionReference) 
 };
 
 /**
- * A range a cell of the reference prints: its ends, none where it is open, whether it takes whole numbers alone, and
- * whether it takes 0 beside the range.
+ * A range a cell of the reference prints: its ends, none where it is open,
+ * whether it takes whole numbers alone, and whether it takes 0 beside the range.
  */
 export interface PrintedRange {
   readonly highest: Option.Option<number>;
@@ -212,9 +212,9 @@ export const printedRange = (cell: string): Option.Option<PrintedRange> => {
 const FAR = 1e6;
 
 /**
- * Whether a field takes exactly the numbers a printed range says: each end and nothing right past it, a number far away
- * where an end is open, one between two whole numbers where it takes more than those, and 0 below a range that starts
- * above it only where the range says so.
+ * Whether a field takes exactly the numbers a printed range says: each end and nothing right
+ * past it, a number far away where an end is open, one between two whole numbers where it takes
+ * more than those, and 0 below a range that starts above it only where the range says so.
  */
 export const isExactly = ({ takes }: NumberField, { highest, isWhole, lowest, mayBeOff }: PrintedRange) => {
   const low = Option.getOrElse(lowest, Function.constant(-FAR));

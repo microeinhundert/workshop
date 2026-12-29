@@ -22,8 +22,8 @@ namespace Perihelion
 namespace Perihelion::CrowdMeshes
 {
 	/**
-	 * The usage flags a crowd material lacks, by name and comma-separated, empty when it has them all: without one the
-	 * engine draws the crowd with its default material.
+	 * The usage flags a crowd material lacks, by name and comma-separated, empty when it
+	 * has them all: without one the engine draws the crowd with its default material.
 	 */
 	FString MissingUsages(const UMaterial& Material);
 
@@ -33,9 +33,9 @@ namespace Perihelion::CrowdMeshes
 	TOptional<FString> CheckInstancing(const USkeletalMesh& Mesh);
 
 	/**
-	 * Saves a body as a crowd mesh on the crowd's skeleton, drawn with a material per `EPersonSurface`; its
-	 * hair and lenses are left out of ray tracing, which would take their cards for solid. A failure names the body
-	 * and what it lacks.
+	 * Saves a body as a crowd mesh on the crowd's skeleton, drawn with a material
+	 * per `EPersonSurface`; its hair and lenses are left out of ray tracing, which
+	 * would take their cards for solid. A failure names the body and what it lacks.
 	 */
 	TValueOrError<USkeletalMesh*, FString> Write(FGeneratorContext& Context, FStringView Name, const UE::Geometry::FDynamicMesh3& Body, const FReferenceSkeleton& Bones, USkeleton& Skeleton, TConstArrayView<UMaterialInterface*> Materials, bool bHoldsPhone);
 }

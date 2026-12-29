@@ -14,9 +14,9 @@ const STREAM_HEADERS = {
 };
 
 /**
- * Has the program wait for the fiber that runs a stream, and reports a crash of it, one of its finalizers included.
- * `Stream.toReadableStreamWith` keeps that fiber to itself, so the stream hands it over as its first step: a stream
- * that never came so far has nothing to wait for.
+ * Has the program wait for the fiber that runs a stream, and reports a crash of it, one of its
+ * finalizers included. `Stream.toReadableStreamWith` keeps that fiber to itself, so the stream
+ * hands it over as its first step: a stream that never came so far has nothing to wait for.
  */
 const watched = (fibers: FiberSet.FiberSet) => {
   return Effect.withFiber((streaming) => {

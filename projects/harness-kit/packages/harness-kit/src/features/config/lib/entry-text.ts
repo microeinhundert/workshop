@@ -23,8 +23,8 @@ interface EntryText {
 }
 
 /**
- * The fix of a refusal as the Policy wrote it: the text, the facts its placeholders may name, and whether an option of
- * the Policy wrote it.
+ * The fix of a refusal as the Policy wrote it: the text, the facts its
+ * placeholders may name, and whether an option of the Policy wrote it.
  */
 interface WrittenFix {
   readonly facts?: Facts;
@@ -83,8 +83,8 @@ const filledHint = Effect.fnUntraced(function* (hint: string, input: HookInput, 
 });
 
 /**
- * The fix an entry's text gives a refusal: the entry's `hint` with its placeholders filled, unless a Policy's own
- * option wrote the fix; then `ruleDoc`, named once.
+ * The fix an entry's text gives a refusal: the entry's `hint` with its placeholders
+ * filled, unless a Policy's own option wrote the fix; then `ruleDoc`, named once.
  */
 const entryFix = Effect.fnUntraced(function* (text: EntryText, input: HookInput, written: WrittenFix) {
   const useHint = Predicate.isNotUndefined(text.hint) && written.ownFix !== true;
@@ -163,8 +163,8 @@ interface Refusal extends WrittenFix {
 }
 
 /**
- * A refusal's fix with the entry's text applied, as the Decision the given constructor makes of it; the reason stays
- * the kit's own.
+ * A refusal's fix with the entry's text applied, as the Decision the
+ * given constructor makes of it; the reason stays the kit's own.
  */
 const textedRefusal = (text: EntryText, input: HookInput, refusal: Refusal) => {
   return (make: (texted: RefusalText) => Decision) => {

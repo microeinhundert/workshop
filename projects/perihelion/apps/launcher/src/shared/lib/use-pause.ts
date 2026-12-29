@@ -34,8 +34,8 @@ const stopping = (waiting: Waiting) => {
 };
 
 /**
- * Does something once nothing has asked for it again for as long. Nothing that still waits is done once the component
- * is gone.
+ * Does something once nothing has asked for it again for as long.
+ * Nothing that still waits is done once the component is gone.
  */
 export const usePause = (length: Duration.Duration): Pause => {
   const waiting: Waiting = useMutableRef(Option.none());

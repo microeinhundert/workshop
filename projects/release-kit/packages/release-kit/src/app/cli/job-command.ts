@@ -41,8 +41,8 @@ const scopeFlags = {
 };
 
 /**
- * Sets the outputs that start or skip the later jobs: the `publish`, `deploy` and `pages` matrices, `release-secret`,
- * `releases` and `dry-run`.
+ * Sets the outputs that start or skip the later jobs: the `publish`,
+ * `deploy` and `pages` matrices, `release-secret`, `releases` and `dry-run`.
  */
 const matrixOutputs = Effect.fn('matrixOutputs')(function* (matrices: JobMatrices, event: ReleaseEvent) {
   const runner = yield* Runner;
@@ -70,11 +70,11 @@ const filesOutput = Effect.fn('filesOutput')(function* (legs: readonly FileLeg[]
 });
 
 /**
- * The plan job: prints the plan's JSON and sets the outputs the later jobs start from: `plan`, the `publish`, `deploy`
- * and `pages` matrices, the `files` one (a job per target and runner that builds release files of its own), `releases`
- * (whether the build and release jobs run), `dry-run` and `verify`, the workflow whose success on the commit a release
- * requires. The summary also says how each lane is approved, and the run warns of each setting that drifted from what
- * `setup` makes.
+ * The plan job: prints the plan's JSON and sets the outputs the later jobs start from: `plan`, the
+ * `publish`, `deploy` and `pages` matrices, the `files` one (a job per target and runner that builds
+ * release files of its own), `releases` (whether the build and release jobs run), `dry-run` and
+ * `verify`, the workflow whose success on the commit a release requires. The summary also says how
+ * each lane is approved, and the run warns of each setting that drifted from what `setup` makes.
  */
 const plan = Effect.fn('plan')(function* (flags: { readonly config: string }) {
   const runner = yield* Runner;

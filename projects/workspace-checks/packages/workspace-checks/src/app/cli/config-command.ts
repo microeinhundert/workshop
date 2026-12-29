@@ -7,9 +7,9 @@ import { counted } from '#src/app/cli/command-output.ts';
 import { configuredRun } from '#src/app/cli/configured-run.ts';
 
 /**
- * Loads the configuration `--config` names, or the one at the repository root, with every configuration it extends
- * and every entry's options decoded, and prints its Checks, running none; fails with `CommandFailed`, naming the
- * problem and its fix, when it cannot be used.
+ * Loads the configuration `--config` names, or the one at the repository root, with every
+ * configuration it extends and every entry's options decoded, and prints its Checks, running
+ * none; fails with `CommandFailed`, naming the problem and its fix, when it cannot be used.
  */
 const checkConfig = Effect.fn('checkConfig')(function* (flags: { readonly root: Option.Option<string> }) {
   const { config, file } = yield* configuredRun({

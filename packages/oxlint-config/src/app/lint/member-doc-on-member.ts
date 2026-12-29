@@ -4,8 +4,8 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 
 /**
- * A name in backticks in a comment's text, with the `?` of an optional member allowed after it (`` `name` ``,
- * `` `name?` ``).
+ * A name in backticks in a comment's text, with the `?` of an
+ * optional member allowed after it (`` `name` ``, `` `name?` ``).
  */
 const BACKTICKED_NAME = /`(?<name>[A-Za-z_$][\w$]*)\??`/gu;
 
@@ -125,11 +125,11 @@ const reportMembers = (context: Context, declaration: ObjectTypeDeclaration): vo
 };
 
 /**
- * Requires a member of an interface or of an object type alias to be documented on the member itself, never in the
- * declaration's comment: a comment that names one of the type's own members in backticks (a list of
- * `` - `name`: … `` or a sentence that explains `` `name` ``) is reported at that member. An editor shows a member's
- * own comment where the member is used, the type's comment stays about the type, and a renamed or removed member takes
- * its description with it.
+ * Requires a member of an interface or of an object type alias to be documented on the member
+ * itself, never in the declaration's comment: a comment that names one of the type's own members
+ * in backticks (a list of `` - `name`: … `` or a sentence that explains `` `name` ``) is reported
+ * at that member. An editor shows a member's own comment where the member is used, the type's
+ * comment stays about the type, and a renamed or removed member takes its description with it.
  */
 export const memberDocOnMember = defineRule({
   create: (context) => {

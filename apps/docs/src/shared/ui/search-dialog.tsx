@@ -21,8 +21,8 @@ const NothingFound = (): ReactElement => {
 };
 
 /**
- * The search dialog: it downloads the index the build exported, once, and searches it in the browser, so search works
- * on a static host with no server behind it.
+ * The search dialog: it downloads the index the build exported, once, and searches
+ * it in the browser, so search works on a static host with no server behind it.
  */
 export const StaticSearchDialog = (props: SharedProps): ReactElement => {
   const search = useStaticSearch({

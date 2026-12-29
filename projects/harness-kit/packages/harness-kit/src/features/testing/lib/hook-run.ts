@@ -11,8 +11,8 @@ import { hookPayloadOf } from '#src/features/testing/lib/hook-payloads.ts';
 import { hookStdio } from '#src/shared/lib/hook-stdio.ts';
 
 /**
- * What a hook answered Claude Code: its exit code (0, or 2 to refuse), and what it wrote to standard output and
- * standard error, each line joined by a line break.
+ * What a hook answered Claude Code: its exit code (0, or 2 to refuse), and what it
+ * wrote to standard output and standard error, each line joined by a line break.
  */
 export interface HookRun {
   readonly exitCode: 0 | 2;
@@ -51,8 +51,8 @@ const linesText = (lines: readonly unknown[]) => {
 };
 
 /**
- * What the hook writes to standard error for the way it ended: nothing when it answered, the message of a refusal or
- * an unreadable payload, the whole cause of anything else.
+ * What the hook writes to standard error for the way it ended: nothing when it answered,
+ * the message of a refusal or an unreadable payload, the whole cause of anything else.
  */
 const failureText = (
   exit: Exit.Exit<
@@ -78,9 +78,9 @@ const failureText = (
 };
 
 /**
- * The parts of one console call as one line: a text as it is and anything else formatted, so the annotations a log
- * line carries (the Policy and the problem of `policy_failed_open`) read as their fields; joined by a space, as Node's
- * console joins them.
+ * The parts of one console call as one line: a text as it is and anything else formatted, so
+ * the annotations a log line carries (the Policy and the problem of `policy_failed_open`)
+ * read as their fields; joined by a space, as Node's console joins them.
  */
 const callLine = (parts: readonly unknown[]) => {
   return Array.join(
@@ -111,13 +111,13 @@ const callsJoined = (console: TestConsole.TestConsole): Console.Console => {
 };
 
 /**
- * Runs the hook for a call as Claude Code would, in the test's process: with the configuration at the given path,
- * loaded as the hook loads it, or with the given Policies; the call's payload on standard input. Gives the exit code
- * and what the hook wrote, the logs of Policies that failed open included, logged as the bin logs them (without debug
- * lines, `CONSOLE_LOGGER`) and each console call on one line, its parts joined by a space as Node's console joins them
- * and an object among them formatted, so a `policy_failed_open` line names the Policy and its problem.
- * Provide `NodeServices.layer` (a configuration is read from the file system) and a `SessionState`, such as
- * `inMemorySessionState`.
+ * Runs the hook for a call as Claude Code would, in the test's process: with the configuration at the
+ * given path, loaded as the hook loads it, or with the given Policies; the call's payload on standard
+ * input. Gives the exit code and what the hook wrote, the logs of Policies that failed open included,
+ * logged as the bin logs them (without debug lines, `CONSOLE_LOGGER`) and each console call on one
+ * line, its parts joined by a space as Node's console joins them and an object among them formatted,
+ * so a `policy_failed_open` line names the Policy and its problem. Provide `NodeServices.layer` (a
+ * configuration is read from the file system) and a `SessionState`, such as `inMemorySessionState`.
  */
 export const runHook = Effect.fn('runHook')(function* (config: readonly Policy[] | string, input: HookInput) {
   const console = yield* TestConsole.make;

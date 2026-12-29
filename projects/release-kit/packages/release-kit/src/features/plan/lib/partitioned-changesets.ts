@@ -28,8 +28,8 @@ const refuseOn = (project: string, problems: readonly string[]) => {
 };
 
 /**
- * Fails the plan of a Project while `.changeset/pre.json` puts the repository in Changesets' own pre mode
- * ({@link preJsonProblems}).
+ * Fails the plan of a Project while `.changeset/pre.json` puts the
+ * repository in Changesets' own pre mode ({@link preJsonProblems}).
  */
 const refusePreMode = Effect.fn('refusePreMode')(function* (root: string, project: string) {
   const changesets = yield* Changesets;
@@ -56,8 +56,8 @@ const isConsumedByTrain = (changeset: PendingChangeset) => {
 };
 
 /**
- * The pending changesets of the repository's `.changeset/`, refused while `.changeset/pre.json` puts it in Changesets'
- * own pre mode ({@link refusePreMode}).
+ * The pending changesets of the repository's `.changeset/`, refused while
+ * `.changeset/pre.json` puts it in Changesets' own pre mode ({@link refusePreMode}).
  */
 const pendingOutsidePreMode = Effect.fn('pendingOutsidePreMode')(function* (root: string, project: string) {
   const changesets = yield* Changesets;
@@ -68,9 +68,9 @@ const pendingOutsidePreMode = Effect.fn('pendingOutsidePreMode')(function* (root
 });
 
 /**
- * The changesets of a Project a version request names: in a prerelease train, without those the train already
- * consumed under `.changeset/pre/`, which Changesets' pre mode leaves out; outside one, those included, so that ending
- * a train versions them at their stable version.
+ * The changesets of a Project a version request names: in a prerelease train, without those
+ * the train already consumed under `.changeset/pre/`, which Changesets' pre mode leaves out;
+ * outside one, those included, so that ending a train versions them at their stable version.
  */
 const requestedChangesets = (own: readonly PendingChangeset[], prerelease: Option.Option<string>) => {
   if (Option.isNone(prerelease)) {
@@ -117,8 +117,8 @@ export const bumpsOf = (changesets: (typeof Changesets)['Service'], root: string
 };
 
 /**
- * Fails the plan of a Project whose `follows` entries name no other Project's target feeding the follower
- * ({@link followsProblems}).
+ * Fails the plan of a Project whose `follows` entries name no other
+ * Project's target feeding the follower ({@link followsProblems}).
  */
 const refuseFollows = (project: string, problems: readonly string[]) => {
   return Array.match(problems, {
@@ -159,10 +159,9 @@ export const refuseBumps = Effect.fn('refuseBumps')(function* ({ projects, root,
  * repository's root, its workspaces and every pending changeset: its own and every empty one, as a request to version
  * them, in its prerelease train while one runs. The plan refuses, naming each problem, Changesets' own pre mode
  * (`.changeset/pre.json`), what makes the shared folder ambiguous across every Project of the repository (a changeset
- * spanning two Projects, a workspace in two Projects, a duplicate name) and a dependent
- * bump of its changesets that leaves its targets, and first a `follows` entry that names no other Project's target
- * feeding the follower. A changeset naming a package no Project ships stays pending, with a notice for the plan to
- * write (`notices`).
+ * spanning two Projects, a workspace in two Projects, a duplicate name) and a dependent bump of its changesets that
+ * leaves its targets, and first a `follows` entry that names no other Project's target feeding the follower. A
+ * changeset naming a package no Project ships stays pending, with a notice for the plan to write (`notices`).
  */
 export const partitionedChangesets = Effect.fn('partitionedChangesets')(function* (loaded: LoadedConfig) {
   const { root, workspaces } = yield* repositoryWorkspaces(loaded.file);

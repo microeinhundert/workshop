@@ -13,8 +13,8 @@ import { AUTOMATION_REPORT_TEXT, passingTools, withAutomationReport } from '#tes
 import { type EngineWrites, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
- * What `test` prints and how it ends where the engine, whose log holds no crash, ends with the given answer and has
- * written what is given before.
+ * What `test` prints and how it ends where the engine, whose log holds no
+ * crash, ends with the given answer and has written what is given before.
  */
 const endingWith = (answer: ProcessAnswer, engineWrites: EngineWrites) => {
   return printedBy(

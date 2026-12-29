@@ -35,9 +35,9 @@ const requireDrift = (deployed: DeployedRelease, answer: ReleasedVersion): Resul
 };
 
 /**
- * Checks that the deployment served at `site` describes the versions npm's `latest` names at the registry: fails with
- * `DocsBehindRelease`, listing each sub-site that drifted, where one describes another version, and gives a line per
- * sub-site where none does.
+ * Checks that the deployment served at `site` describes the versions npm's `latest` names
+ * at the registry: fails with `DocsBehindRelease`, listing each sub-site that drifted,
+ * where one describes another version, and gives a line per sub-site where none does.
  */
 export const docsDrift = Effect.fn('docsDrift')(function* (site: string, registry: string) {
   const deployed = yield* deployedReleasesAt(site);

@@ -5,8 +5,8 @@
 #include "Svg/SvgMatrix.h"
 
 /**
- * An SVG as its text says it: its shapes with their curves, colours and pens, each in the space it is written in. What
- * draws it is made from this (`SvgBuild.h`).
+ * An SVG as its text says it: its shapes with their curves, colours and pens, each
+ * in the space it is written in. What draws it is made from this (`SvgBuild.h`).
  */
 namespace Perihelion
 {
@@ -172,8 +172,8 @@ namespace Perihelion
 		TArray<FSvgStop> Stops;
 
 		/**
-		 * What takes a gradient's own space to the shape's: in its own it runs across from 0 to 1, or out from the
-		 * origin to 1.
+		 * What takes a gradient's own space to the shape's: in its own
+		 * it runs across from 0 to 1, or out from the origin to 1.
 		 */
 		FSvgMatrix Gradient;
 
@@ -387,8 +387,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * A whole drawing. The space its shapes lie in has its origin in the middle of the view box, which is 2 high, and
-	 * up is up.
+	 * A whole drawing. The space its shapes lie in has its origin
+	 * in the middle of the view box, which is 2 high, and up is up.
 	 */
 	struct FSvgPicture
 	{

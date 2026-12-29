@@ -22,7 +22,8 @@ namespace Perihelion::LaserBeamAssets
 	namespace
 	{
 		/**
-		 * How much of a beam's light the hall and the rig throw back where it lands: dark paint and powder-coated steel.
+		 * How much of a beam's light the hall and the rig throw
+		 * back where it lands: dark paint and powder-coated steel.
 		 */
 		constexpr float SurfaceReflectance = 0.08f;
 
@@ -34,15 +35,16 @@ namespace Perihelion::LaserBeamAssets
 		constexpr double FoldsShown = 0.6;
 
 		/**
-		 * The projector's window as a watcher sees it glow: its radius (metres), the share of the beam its dusty glass scatters and how far
-		 * forward (the anisotropy of its phase function). Estimates: a clean window scatters a few thousandths, a touring one about a
-		 * hundredth, most of it within some tens of degrees of the beam; a luminance meter beside a running projector would settle them.
+		 * The projector's window as a watcher sees it glow: its radius (metres), the share of the beam its
+		 * dusty glass scatters and how far forward (the anisotropy of its phase function). Estimates: a
+		 * clean window scatters a few thousandths, a touring one about a hundredth, most of it within some
+		 * tens of degrees of the beam; a luminance meter beside a running projector would settle them.
 		 */
 		const FLinearColor Window(0.012f, 0.01f, 0.8f);
 
 		/**
-		 * Where a corner of the unit box goes, as an offset from where the instance puts it (centimetres), so the box holds its stretch of
-		 * light and little else (`StageLaserCorner`).
+		 * Where a corner of the unit box goes, as an offset from where the instance puts it
+		 * (centimetres), so the box holds its stretch of light and little else (`StageLaserCorner`).
 		 */
 		const TCHAR* CornerOffset = TEXT(R"hlsl(
 			const float3 World = GetTranslatedWorldPosition(Parameters);
@@ -54,9 +56,10 @@ namespace Perihelion::LaserBeamAssets
 		)hlsl");
 
 		/**
-		 * The luminance a stretch of light shows, nits (`StageLaserLight`). The view ray runs from the camera through the pixel to the first
-		 * opaque surface, whose distance the scene's depth gives along the view's axis and whose slant the change of its position across a
-		 * pixel; the camera's world position is the pixel's less the ray to it, so every position is in the world the instance's data is in.
+		 * The luminance a stretch of light shows, nits (`StageLaserLight`). The view ray runs from the camera
+		 * through the pixel to the first opaque surface, whose distance the scene's depth gives along the
+		 * view's axis and whose slant the change of its position across a pixel; the camera's world position
+		 * is the pixel's less the ray to it, so every position is in the world the instance's data is in.
 		 */
 		const TCHAR* Luminance = TEXT(R"hlsl(
 			const float3 ToPixel = GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin;
@@ -133,8 +136,8 @@ namespace Perihelion::LaserBeamAssets
 		}
 
 		/**
-		 * The mesh, as `LaserBeams::BeamMesh` describes it. The material sends every vertex to the corner of its side, so the bevel every
-		 * block has folds away and the box is drawn sharp.
+		 * The mesh, as `LaserBeams::BeamMesh` describes it. The material sends every vertex to the
+		 * corner of its side, so the bevel every block has folds away and the box is drawn sharp.
 		 */
 		FPlanModel BeamBox()
 		{

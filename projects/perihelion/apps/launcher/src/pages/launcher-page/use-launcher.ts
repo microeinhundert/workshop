@@ -57,8 +57,8 @@ const STILL: Transport = {
 };
 
 /**
- * What the window shows now. The Stage says where its Show is only from time to time, and the page counts on from
- * there.
+ * What the window shows now. The Stage says where its Show is
+ * only from time to time, and the page counts on from there.
  */
 const useView = (latest: LauncherSnapshot, { isStopAsked, place: { answering, isUnsaved, openedOn }, seconds }: ViewState): LauncherView => {
   return useMemo(() => {
@@ -103,9 +103,9 @@ const useShow = ({ run }: LauncherSnapshot, { refusal, send }: CommandSender, is
 };
 
 /**
- * What works a screen: its commands to the Stage and those of the notice over it, the answers about reports, and the
- * Show. A Launcher that moves takes no more commands, also once the one that moved it was answered, since it is about
- * to quit.
+ * What works a screen: its commands to the Stage and those of the notice over it,
+ * the answers about reports, and the Show. A Launcher that moves takes no more
+ * commands, also once the one that moved it was answered, since it is about to quit.
  */
 interface LauncherControls {
   readonly commands: CommandSender;
@@ -190,9 +190,9 @@ const screenKeyOf = (latest: LauncherSnapshot): string => {
 };
 
 /**
- * Makes one view of what the Launcher says and what the page itself knows, and gives its screen what works it. The
- * commands are the page's own and not a screen's, since closing the Stage takes its screen away before the answer is
- * there.
+ * Makes one view of what the Launcher says and what the page itself knows, and gives
+ * its screen what works it. The commands are the page's own and not a screen's,
+ * since closing the Stage takes its screen away before the answer is there.
  */
 export const useLauncher = (latest: LauncherSnapshot): Launcher => {
   const { from, isStopAsked } = useCommand();

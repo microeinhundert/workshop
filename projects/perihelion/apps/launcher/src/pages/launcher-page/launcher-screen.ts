@@ -188,9 +188,9 @@ const FLASH_WARNING_PAGE: PageScreen<StageKey> = {
 };
 
 /**
- * The poster of a Stage that is gone without the Launcher having closed it: the person closed its window, or it ended
- * or stopped answering by itself. Which of them it was is not known, so the poster claims none, and its light is low
- * and not out.
+ * The poster of a Stage that is gone without the Launcher having closed it: the
+ * person closed its window, or it ended or stopped answering by itself. Which of them
+ * it was is not known, so the poster claims none, and its light is low and not out.
  */
 const LOST_POSTER: StagePoster = {
   ...STILL_POSTER,
@@ -204,8 +204,8 @@ const LOST_POSTER: StagePoster = {
 };
 
 /**
- * The page of a Stage that found something else in its place: most likely another Stage, started from the project or
- * left over from a Launcher that was ended by force.
+ * The page of a Stage that found something else in its place: most likely another
+ * Stage, started from the project or left over from a Launcher that was ended by force.
  */
 const PORT_TAKEN_PAGE: PageScreen<StageKey> = failurePage({
   actions: startWith('Start the Stage'),

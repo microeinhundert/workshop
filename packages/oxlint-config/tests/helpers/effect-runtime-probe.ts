@@ -40,7 +40,7 @@ export type Numbered = readonly (readonly [string, number])[];
 
 /**
  * What a module of the tables imports from at runtime: `effect/Array`, `effect/http/HttpClient`, or for a module of
- * another package (`@effect/ui/Command`, `@effect/ui/html.Html`) its own path.
+ * another package (`@effect/ai-anthropic/AnthropicConfig`) its own path.
  */
 const importSpecifier = (module: string): string => {
   const isOwned = Array.some(HELPER_PACKAGES, ({ prefix }) => {
@@ -90,16 +90,16 @@ export const returnsFunction = (helper: Callable | undefined, count: number): Op
 };
 
 /**
- * The most sentinels a configured helper may take as its configuration. Every member of the table takes one today
- * (`Effect.provideService(key)` returns its dual from the key alone); two leaves room for a configuration of two
- * arguments.
+ * The most sentinels a configured helper may take as its configuration. Every
+ * member of the table takes one today (`Effect.provideService(key)` returns its
+ * dual from the key alone); two leaves room for a configuration of two arguments.
  */
 const MAX_CONFIGURATION = 2;
 
 /**
- * Whether a helper that takes its configuration first returns a dual at runtime: called with its configuration (one or
- * two sentinels) it returns a function, and that function called with one argument fewer than its data-first form, the
- * sentinel, returns a function again.
+ * Whether a helper that takes its configuration first returns a dual at runtime: called with
+ * its configuration (one or two sentinels) it returns a function, and that function called
+ * with one argument fewer than its data-first form, the sentinel, returns a function again.
  */
 export const returnsConfiguredDual = (helper: Callable | undefined): boolean => {
   /**
@@ -124,8 +124,8 @@ export const returnsConfiguredDual = (helper: Callable | undefined): boolean => 
 };
 
 /**
- * The fewest sentinels that make a helper run its data-first form: the count from which the call no longer returns a
- * function, or none when it never stops returning one.
+ * The fewest sentinels that make a helper run its data-first form: the count from which
+ * the call no longer returns a function, or none when it never stops returning one.
  */
 const flipsAt = (helper: Callable | undefined): Option.Option<number> => {
   return Array.findFirst(Array.range(1, MAX_PROBE), (count) => {
@@ -143,8 +143,8 @@ export const runtimeExport = (runtime: RuntimeModules, name: string): Callable |
 };
 
 /**
- * The helpers of the pure data modules that the installed Effect runs as a data-first form from some number of
- * arguments on, with that number, sorted by name.
+ * The helpers of the pure data modules that the installed Effect runs as a data-first
+ * form from some number of arguments on, with that number, sorted by name.
  */
 export const countedDuals = (runtime: RuntimeModules): Numbered => {
   return pipe(

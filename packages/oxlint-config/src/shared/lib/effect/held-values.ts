@@ -6,8 +6,8 @@ import { unwrapSyntax } from '../typed-wrappers.ts';
 import { pipeCall } from './pipe-calls.ts';
 
 /**
- * The functions of `effect` whose result holds the value they are given. An effect holds what it is made of too, so
- * every function of `Effect` counts beside them.
+ * The functions of `effect` whose result holds the value they are given. An effect
+ * holds what it is made of too, so every function of `Effect` counts beside them.
  */
 const HOLDERS = ['Array.make', 'Array.of', 'Cause.die', 'Cause.fail', 'Exit.die', 'Exit.fail', 'Exit.failCause', 'Exit.succeed', 'Option.some', 'Result.fail', 'Result.succeed', 'Tuple.make'];
 
@@ -53,10 +53,10 @@ const heldByCall = (references: References, call: ESTree.CallExpression): readon
 };
 
 /**
- * The nodes a value holds: the elements of a list, the properties of an object, what is spread into either (which the
- * given function may follow to what it stands for), and the content of a holder such as `Option.some(…)`. A value
- * spread into an object gives its fields, not itself. A field read from a value and what any other function makes of
- * one hold nothing.
+ * The nodes a value holds: the elements of a list, the properties of an object, what is spread
+ * into either (which the given function may follow to what it stands for), and the content of
+ * a holder such as `Option.some(…)`. A value spread into an object gives its fields, not
+ * itself. A field read from a value and what any other function makes of one hold nothing.
  */
 export const heldBy = (references: References, value: ESTree.Node, standsFor: (spread: ESTree.Node) => ESTree.Node = Function.identity): readonly ESTree.Node[] => {
   return Match.value(value).pipe(
@@ -81,8 +81,8 @@ export const heldBy = (references: References, value: ESTree.Node, standsFor: (s
 };
 
 /**
- * The values an expression gives, one of them for each input: the branches of a conditional and the sides of `??`,
- * `||` and `&&`, or itself.
+ * The values an expression gives, one of them for each input: the branches
+ * of a conditional and the sides of `??`, `||` and `&&`, or itself.
  */
 export const alternativesOf = (expression: ESTree.Node): readonly ESTree.Node[] => {
   return Match.value(unwrapSyntax(expression)).pipe(

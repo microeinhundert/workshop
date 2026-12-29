@@ -14,8 +14,8 @@ import { notFound, pageOf } from '#tests/helpers/scripted-paging.ts';
  */
 export interface ScriptedRepository {
   /**
-   * The contents of release assets by the asset's id (`<release id> * 100 + <index>`, as {@link releaseBody} numbers
-   * them); none where a case downloads no asset.
+   * The contents of release assets by the asset's id (`<release id> * 100 + <index>`,
+   * as {@link releaseBody} numbers them); none where a case downloads no asset.
    */
   readonly assetContents?: { readonly [Id in string]: string };
   readonly defaultBranch: string;

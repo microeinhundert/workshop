@@ -49,8 +49,8 @@ const JudgementAnswerSchema = Schema.Union([
 const encodeCase = Schema.encodeEffect(Schema.fromJsonString(PlannedCaseSchema));
 
 /**
- * What an author works with: the case, what the person running the tests says about the site (its context), the model
- * that writes, and the workspace its specs go to.
+ * What an author works with: the case, what the person running the tests says about
+ * the site (its context), the model that writes, and the workspace its specs go to.
  */
 interface AuthoringOptions {
   readonly context: Option.Option<string>;
@@ -90,8 +90,8 @@ const firstSpecPrompt = (caseJson: string) => {
 };
 
 /**
- * A failed run of a spec as Claude judges it: the spec's file, the case as JSON, what Playwright reported and what
- * the browser kept.
+ * A failed run of a spec as Claude judges it: the spec's file, the
+ * case as JSON, what Playwright reported and what the browser kept.
  */
 interface FailedRun {
   readonly caseJson: string;
@@ -144,8 +144,8 @@ const specSaver = Effect.fnUntraced(function* ({ planned, workspace }: Authoring
 });
 
 /**
- * What the steps of one case's author share: Claude, the authoring options, the case as JSON and the saver of its
- * specs.
+ * What the steps of one case's author share: Claude, the
+ * authoring options, the case as JSON and the saver of its specs.
  */
 interface AuthoringSession {
   readonly caseJson: string;
@@ -219,8 +219,8 @@ const judgementOf = (answer: typeof JudgementAnswerSchema.Type, save: SaveSpec) 
 };
 
 /**
- * Creates the judge of the case's failed runs: Claude judges a failed run of a spec, and the repaired spec is saved
- * when the spec was at fault.
+ * Creates the judge of the case's failed runs: Claude judges a failed run
+ * of a spec, and the repaired spec is saved when the spec was at fault.
  */
 const failedRunJudge = (session: AuthoringSession): CaseAuthor['judge'] => {
   return Effect.fnUntraced(function* (spec: string, outcome: SpecOutcome, failure: string) {
@@ -240,9 +240,9 @@ const failedRunJudge = (session: AuthoringSession): CaseAuthor['judge'] => {
 };
 
 /**
- * Claude as the author of one case's spec: it writes the first spec from the planned case and, after a failed run,
- * judges whether the app or the spec is at fault and repairs a faulty spec. Each spec is saved in the workspace
- * under the case's id and the number of the attempt.
+ * Claude as the author of one case's spec: it writes the first spec from the planned case and,
+ * after a failed run, judges whether the app or the spec is at fault and repairs a faulty
+ * spec. Each spec is saved in the workspace under the case's id and the number of the attempt.
  */
 export const claudeAuthor = Effect.fnUntraced(function* (options: AuthoringOptions) {
   const claude = yield* Claude;

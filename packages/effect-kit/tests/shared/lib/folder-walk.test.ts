@@ -6,8 +6,8 @@ import { filesAndLinksBelow, filesBelow, folderEntries } from '#src/shared/lib/f
 import { listingUnknown } from '#tests/helpers/listing-unknown.ts';
 
 /**
- * A folder with two files, one of them in a folder of its own, and three links: to a file, to a folder above and to
- * nothing.
+ * A folder with two files, one of them in a folder of its own,
+ * and three links: to a file, to a folder above and to nothing.
  */
 const linkedFolder = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -55,8 +55,8 @@ const platformFailure = (tag: 'NotFound' | 'PermissionDenied', method: string) =
 };
 
 /**
- * A file system that lists the given folders and holds nothing else: every other folder, and every entry looked at, is
- * gone.
+ * A file system that lists the given folders and holds nothing
+ * else: every other folder, and every entry looked at, is gone.
  */
 const listing = (folders: { readonly [folder: string]: readonly FileSystem.DirectoryEntry[] }) => {
   return FileSystem.makeNoop({

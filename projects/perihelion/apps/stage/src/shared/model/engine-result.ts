@@ -18,8 +18,8 @@ const LoggedErrors = Schema.Struct({
 );
 
 /**
- * The times a run fell back from what it was asked to draw to a stand-in of a kind (`RunResult::NoteFallback`): how
- * many, and the first twenty as `<subject>: <reason>`.
+ * The times a run fell back from what it was asked to draw to a stand-in of a kind
+ * (`RunResult::NoteFallback`): how many, and the first twenty as `<subject>: <reason>`.
  */
 const Fallbacks = Schema.Struct({
   count: Schema.Int,
@@ -43,8 +43,8 @@ export const EngineResult = Schema.Struct({
 export type EngineResult = typeof EngineResult.Type;
 
 /**
- * What the result file of a run that crashed says, the whole one and the short one the engine writes before it
- * (`WriteCrashRecordNoAlloc`, `RunResult.cpp`).
+ * What the result file of a run that crashed says, the whole one and the short
+ * one the engine writes before it (`WriteCrashRecordNoAlloc`, `RunResult.cpp`).
  */
 export const CrashRecord = Schema.Struct({
   reason: Schema.Literal('fatal_or_crash'),

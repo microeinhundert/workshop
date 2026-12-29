@@ -1,8 +1,8 @@
 import { Array, Function, HashSet, Option, pipe, Predicate, String } from 'effect';
 
 /**
- * A comment of a file: the text between its marks (`//`, `/*` and `*\/`, `#`, `<!--` and `-->`), whether it is a
- * block, and the lines it starts and ends on.
+ * A comment of a file: the text between its marks (`//`, `/*` and `*\/`, `#`,
+ * `<!--` and `-->`), whether it is a block, and the lines it starts and ends on.
  */
 export interface SourceComment {
   readonly firstLine: number;
@@ -30,8 +30,8 @@ interface Suppression {
    */
   readonly pattern: RegExp;
   /**
-   * How to give its reason, where `…` is the directive as it stands in the comment; {@link REASON_BEFORE} where the
-   * reason stands in the comment before.
+   * How to give its reason, where `…` is the directive as it stands in the
+   * comment; {@link REASON_BEFORE} where the reason stands in the comment before.
    */
   readonly remedy: string;
 }
@@ -42,8 +42,8 @@ interface Suppression {
 const REASON_BEFORE = 'Write the reason in a comment of its own, no JSDoc, right before it: its tool takes `…` with nothing else in the comment.';
 
 /**
- * The comments that silence a tool of the repository, each as the tool itself reads it. An end marker (`oxlint-enable`,
- * `NOLINTEND`) is none, since it silences nothing.
+ * The comments that silence a tool of the repository, each as the tool itself reads
+ * it. An end marker (`oxlint-enable`, `NOLINTEND`) is none, since it silences nothing.
  */
 const SUPPRESSIONS: readonly Suppression[] = [
   // Oxlint and ESLint.
@@ -130,8 +130,8 @@ const wordsOf = (text: string): readonly string[] => {
 const TOOL_WORDS: readonly string[] = ['preserve'];
 
 /**
- * Whether a text gives a reason for a directive: at least two words, not all of which the directive and the rules it
- * names say already.
+ * Whether a text gives a reason for a directive: at least two words,
+ * not all of which the directive and the rules it names say already.
  */
 const givesReason = (text: string, directive: string): boolean => {
   const said = HashSet.fromIterable([...wordsOf(directive), ...TOOL_WORDS]);

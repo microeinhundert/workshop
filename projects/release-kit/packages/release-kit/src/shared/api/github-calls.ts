@@ -76,8 +76,8 @@ const allPages = <Item, Failure>(page: (number: number) => Effect.Effect<readonl
 };
 
 /**
- * Every item of a paged listing at an address, each page read with `decode`; the call's request keeps the parameters it
- * has, the page's are set on it.
+ * Every item of a paged listing at an address, each page read with `decode`;
+ * the call's request keeps the parameters it has, the page's are set on it.
  */
 export const listing = <Item>(connection: GitHubConnection, call: GitHubCall, decode: AnswerDecoder<readonly Item[]>) => {
   return allPages((page) => {

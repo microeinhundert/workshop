@@ -29,8 +29,8 @@ const definitionOf = (node: ESTree.Node): ESTree.Node => {
 };
 
 /**
- * Whether the definition a node is in ends a `PubSub`: it reads one of {@link RELEASES} anywhere, as the release of an
- * `Effect.acquireRelease` or in a finalizer.
+ * Whether the definition a node is in ends a `PubSub`: it reads one of {@link RELEASES}
+ * anywhere, as the release of an `Effect.acquireRelease` or in a finalizer.
  */
 const isReleasedAround = (references: References, node: ESTree.Node): boolean => {
   return holdsNode(definitionOf(node), references.sourceCode.visitorKeys, (candidate) => {
@@ -39,8 +39,8 @@ const isReleasedAround = (references: References, node: ESTree.Node): boolean =>
 };
 
 /**
- * The places of the file that name the module-level `const` or function a node is in, such as the call of a helper that
- * makes a `PubSub`.
+ * The places of the file that name the module-level `const` or function
+ * a node is in, such as the call of a helper that makes a `PubSub`.
  */
 const usesOfDefinition = (references: References, node: ESTree.Node): readonly ESTree.Node[] => {
   return pipe(
@@ -60,8 +60,8 @@ const usesOfDefinition = (references: References, node: ESTree.Node): readonly E
 };
 
 /**
- * Whether the file ends the `PubSub` a constructor makes: the definition around the constructor does, or one that names
- * that definition.
+ * Whether the file ends the `PubSub` a constructor makes: the definition
+ * around the constructor does, or one that names that definition.
  */
 const isReleased = (references: References, constructor: ESTree.Node): boolean => {
   return Array.some([constructor, ...usesOfDefinition(references, constructor)], (node) => {
@@ -70,14 +70,14 @@ const isReleased = (references: References, constructor: ESTree.Node): boolean =
 };
 
 /**
- * Requires the definition that makes a `PubSub` to end it. A `PubSub` holds no scope: when the layer or function that
- * made it closes its scope, the subscriptions stay open, and a stream that reads one neither ends nor fails, so its
- * consumer hangs. Effect asks to shut it down once the service is no longer needed. The rule asks only that the
- * module-level definition around the constructor, or one that names it, reads `PubSub.shutdown`, `PubSub.end` or
- * `PubSub.endUnsafe`, since the syntax tree cannot match a finalizer to one `PubSub` held in an object. A helper whose
- * caller in another file releases what it makes is reported; a `PubSub` made through an alias of the constructor
- * (`const open = PubSub.unbounded`) is not, since no rule that resolves names follows one. Tests make a `PubSub` for a
- * case, which ends with it.
+ * Requires the definition that makes a `PubSub` to end it. A `PubSub` holds no scope: when the layer or
+ * function that made it closes its scope, the subscriptions stay open, and a stream that reads one neither
+ * ends nor fails, so its consumer hangs. Effect asks to shut it down once the service is no longer needed.
+ * The rule asks only that the module-level definition around the constructor, or one that names it, reads
+ * `PubSub.shutdown`, `PubSub.end` or `PubSub.endUnsafe`, since the syntax tree cannot match a finalizer to
+ * one `PubSub` held in an object. A helper whose caller in another file releases what it makes is
+ * reported; a `PubSub` made through an alias of the constructor (`const open = PubSub.unbounded`) is not,
+ * since no rule that resolves names follows one. Tests make a `PubSub` for a case, which ends with it.
  */
 export const requirePubsubShutdown = defineRule({
   create: (context) => {

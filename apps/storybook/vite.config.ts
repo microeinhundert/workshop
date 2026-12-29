@@ -11,8 +11,8 @@ import { STORIES_EXEMPTIONS } from '#src/app/vite.ts';
 const PACKAGE_EXEMPTIONS: Exemptions = [
   ...STORIES_EXEMPTIONS,
   {
-    // Workspaces of a repository of their own, as small as Storybook lets them be, and the configuration that shows
-    // them.
+    // Workspaces of a repository of their own, as small as Storybook
+    // lets them be, and the configuration that shows them.
     files: ['tests/fixtures/**'],
     rules: {
       'effecttsgo/async-function': 'off',
@@ -37,11 +37,11 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // What a contributor's stylesheet styles is the document, and its rules are the document's; and what a story may
-    // focus hangs on the frame it is in.
+    // What a contributor's stylesheet styles is the document, and its rules are
+    // the document's; and what a story may focus hangs on the frame it is in.
     files: ['src/app/preview.ts', 'src/shared/lib/inert-frame.ts', 'src/shared/lib/mounted-styles.ts'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {
@@ -49,17 +49,17 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // room a story has, and to its docs pages, which read how high a story is.
     files: ['src/app/ui/manager.ts', 'src/shared/lib/color-scheme.ts', 'src/shared/lib/fitted-frames.ts', 'src/shared/lib/fitted-stories.ts'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {
-    // The setup files of the stories' tests, whose cases Storybook writes: a hook is the only place left to look at
-    // each, and Vitest awaits its promise.
+    // The setup files of the stories' tests, whose cases Storybook writes: a hook
+    // is the only place left to look at each, and Vitest awaits its promise.
     files: ['src/app/accessibility-setup.ts', 'src/app/picture-setup.ts', 'src/app/watch-setup.ts'],
     rules: {
       'effecttsgo/async-function': 'off',
       'house/no-detached-effect-run': 'off',
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
       'vitest/no-hooks': 'off',
       'vitest/no-standalone-expect': 'off',
       'vitest/require-top-level-describe': 'off',
@@ -69,7 +69,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // What looks into the accessibility of a story reads the page it left, and takes the focus through it.
     files: ['src/shared/lib/announcements.ts', 'src/shared/lib/axe-faults.ts', 'src/shared/lib/focused-pixels.ts', 'src/shared/lib/walked-focus.ts'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {
@@ -107,8 +107,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Vite reads the settings of the stories' tests at once, outside any runtime, and only Node's process says which
-    // system this is.
+    // Vite reads the settings of the stories' tests at once, outside
+    // any runtime, and only Node's process says which system this is.
     files: ['src/app/vite.ts'],
     rules: {
       'eslint/no-restricted-globals': [

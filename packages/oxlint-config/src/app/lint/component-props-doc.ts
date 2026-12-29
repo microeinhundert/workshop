@@ -50,8 +50,8 @@ const servedComponent = (name: string): Option.Option<ServedComponent> => {
 };
 
 /**
- * The statement a module-level interface's comment precedes: its `export` wrapper or the interface itself; none for an
- * interface below the module level.
+ * The statement a module-level interface's comment precedes: its `export`
+ * wrapper or the interface itself; none for an interface below the module level.
  */
 const moduleStatement = (declaration: ESTree.TSInterfaceDeclaration): Option.Option<ESTree.Node> => {
   const { parent } = declaration;
@@ -90,8 +90,8 @@ const isComponentDoc = (context: Context, statement: ESTree.Node, served: Served
 };
 
 /**
- * The component a module-level props or options interface serves, when the module declares it, with the statement its
- * comment precedes.
+ * The component a module-level props or options interface serves, when
+ * the module declares it, with the statement its comment precedes.
  */
 const documentedComponent = (context: Context, declaration: ESTree.TSInterfaceDeclaration) => {
   return Option.flatMap(moduleStatement(declaration), (statement) => {
@@ -110,10 +110,10 @@ const documentedComponent = (context: Context, declaration: ESTree.TSInterfaceDe
 };
 
 /**
- * Requires the JSDoc of a component's props interface to open with `Props of {@link Component}` and of its options
- * interface with `Options of {@link Component}`, so the interface links the component it serves and every component's
- * inputs read alike. An interface counts as the component's when it is named after a constant, function or class of
- * its module (`GroupHeroProps` beside `GroupHero`).
+ * Requires the JSDoc of a component's props interface to open with `Props of {@link Component}` and
+ * of its options interface with `Options of {@link Component}`, so the interface links the component
+ * it serves and every component's inputs read alike. An interface counts as the component's when it
+ * is named after a constant, function or class of its module (`GroupHeroProps` beside `GroupHero`).
  */
 export const componentPropsDoc = defineRule({
   create: (context) => {

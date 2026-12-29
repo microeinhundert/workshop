@@ -30,8 +30,8 @@ export const runHarnessKitFrom = Effect.fn('runHarnessKitFrom')(function* (sourc
 });
 
 /**
- * Runs the command line on the given arguments with the given text on its standard input and the given Policies,
- * whatever configuration it is given.
+ * Runs the command line on the given arguments with the given text on its
+ * standard input and the given Policies, whatever configuration it is given.
  */
 export const runHarnessKitWith = (policies: readonly Policy[], args: readonly string[], input: Effect.Effect<string>) => {
   return runHarnessKitFrom(
@@ -62,8 +62,8 @@ export const runHarnessKit = (args: readonly string[], input: Effect.Effect<stri
 type TestTrackerSource = Parameters<typeof TrackerSource.of>[0];
 
 /**
- * Runs the command line on the given arguments with nothing on its standard input and no Policies, getting its tracker
- * from the given source.
+ * Runs the command line on the given arguments with nothing on its standard
+ * input and no Policies, getting its tracker from the given source.
  */
 export const runHarnessKitOnTrackerFrom = (source: TestTrackerSource, args: readonly string[]) => {
   return harnessKit(args).pipe(
@@ -85,8 +85,8 @@ export const runHarnessKitOnTrackerFrom = (source: TestTrackerSource, args: read
 };
 
 /**
- * Runs the command line on the given arguments with nothing on its standard input and no Policies, on the given tracker
- * and settings, whatever configuration it is given.
+ * Runs the command line on the given arguments with nothing on its standard input and
+ * no Policies, on the given tracker and settings, whatever configuration it is given.
  */
 export const runHarnessKitOnTracker = (configured: ConfiguredTracker, args: readonly string[]) => {
   return runHarnessKitOnTrackerFrom(

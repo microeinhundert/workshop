@@ -13,8 +13,8 @@ import { RUNNERS_CONFIG } from '#tests/helpers/runner-files.ts';
 import { SCENARIO_SERVICES, workflowAttempts, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
 
 /**
- * The writes of a run that releases the three files: the tag, the draft, an upload per file, the Deployment, its
- * `in_progress`, the publication and its `success`.
+ * The writes of a run that releases the three files: the tag, the draft, an upload
+ * per file, the Deployment, its `in_progress`, the publication and its `success`.
  */
 const RELEASE_WRITES = 9;
 
@@ -71,8 +71,8 @@ const runnersProject = Effect.gen(function* () {
 });
 
 /**
- * {@link RUNNERS_CONFIG} with the npm package of another workspace, `@acme/gadgets`, beside it, each in a lane of its
- * own.
+ * {@link RUNNERS_CONFIG} with the npm package of another workspace,
+ * `@acme/gadgets`, beside it, each in a lane of its own.
  */
 const WITH_PACKAGE: ReleaseConfigInput = {
   ...RUNNERS_CONFIG,

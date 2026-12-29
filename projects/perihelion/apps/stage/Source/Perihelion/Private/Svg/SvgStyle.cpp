@@ -107,8 +107,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * What refuses a property, by its own name or as a part of another, such as `mask-image` of `mask`. Null for
-		 * one that is not refused so.
+		 * What refuses a property, by its own name or as a part of another,
+		 * such as `mask-image` of `mask`. Null for one that is not refused so.
 		 */
 		const FRefused* RefusalOf(const FStringView Property)
 		{
@@ -259,8 +259,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * Puts what a declaration was read as into a style, or what stands round it where it says `inherit`. Gives what
-		 * is wrong with it.
+		 * Puts what a declaration was read as into a style, or what stands
+		 * round it where it says `inherit`. Gives what is wrong with it.
 		 */
 		template <typename TValue> TOptional<FSvgReason> Settle(TValue& Into, const TValue& Around, const TOptional<TValue>& Read, const FSvgDeclaration& Declaration, const TCHAR* const Expected)
 		{
@@ -391,8 +391,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * What is wrong with a property that a style does not take, given its value in small letters. Unset for one
-		 * that changes nothing here.
+		 * What is wrong with a property that a style does not take, given its
+		 * value in small letters. Unset for one that changes nothing here.
 		 */
 		TOptional<FSvgReason> WrongWith(const FString& Property, const FString& Value)
 		{

@@ -1,9 +1,9 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * GitHub as the forge and the tracker: pull requests and issues of one repository through the GitHub CLI, with two
- * label-backed statuses an open issue moves through, and the hand-off checks that read them; `status-sync` reads the
- * issue number from a branch such as `feat/12-checkout`.
+ * GitHub as the forge and the tracker: pull requests and issues of one repository through the
+ * GitHub CLI, with two label-backed statuses an open issue moves through, and the hand-off checks
+ * that read them; `status-sync` reads the issue number from a branch such as `feat/12-checkout`.
  */
 export default defineConfig({
   adapters: {

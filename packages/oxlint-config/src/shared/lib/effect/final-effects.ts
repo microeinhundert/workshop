@@ -14,8 +14,8 @@ import { readIdentifier } from './outer-scopes.ts';
 import { pipeCall } from './pipe-calls.ts';
 
 /**
- * The functions of `Effect` that go on with another effect after one: the one they are given last, or the one a
- * function given last returns.
+ * The functions of `Effect` that go on with another effect after one:
+ * the one they are given last, or the one a function given last returns.
  */
 const CONTINUING = ['Effect.andThen', 'Effect.flatMap'];
 
@@ -55,8 +55,8 @@ interface Returned {
 }
 
 /**
- * What a {@link CONTINUING} function goes on with, given its arguments: what the function given last returns, or the
- * last argument itself.
+ * What a {@link CONTINUING} function goes on with, given its arguments:
+ * what the function given last returns, or the last argument itself.
  */
 const continuation = ({ sourceCode }: References, args: readonly ESTree.Node[]): readonly End[] => {
   return Array.flatMap(Array.takeRight(args, 1), (last) => {
@@ -133,9 +133,9 @@ const givesValue = (references: References, step: ESTree.Node): boolean => {
 };
 
 /**
- * What a pipe ends with after a step of a `Match`: what it ended with before and what the case ends with that the step
- * adds ({@link branchEnds}). A {@link WHOLE_MATCH}, which is given the value itself, leaves nothing of what came
- * before, which is no effect.
+ * What a pipe ends with after a step of a `Match`: what it ended with before and what the
+ * case ends with that the step adds ({@link branchEnds}). A {@link WHOLE_MATCH}, which is
+ * given the value itself, leaves nothing of what came before, which is no effect.
  */
 const endsAfterCase = (references: References, ends: readonly End[], step: ESTree.Node): readonly End[] => {
   const added = Option.getOrElse(branchEnds(references, step), Array.empty<End>);
@@ -164,9 +164,9 @@ const endsAfterEffect = (references: References, ends: readonly End[], step: EST
 };
 
 /**
- * What a pipe ends with after a step, given what it ended with before: the cases of a `Match`
- * ({@link endsAfterCase}), what a step of `Effect` leaves ({@link endsAfterEffect}), the branches of another match
- * (`Option.match`), or what any other function makes.
+ * What a pipe ends with after a step, given what it ended with before: the cases of a
+ * `Match` ({@link endsAfterCase}), what a step of `Effect` leaves ({@link endsAfterEffect}),
+ * the branches of another match (`Option.match`), or what any other function makes.
  */
 const endsAfter = (references: References, ends: readonly End[], step: ESTree.Node): readonly End[] => {
   const callee = calleeOf(step);
@@ -233,8 +233,8 @@ const endsOf = (references: References, node: ESTree.Node): Option.Option<readon
 };
 
 /**
- * What an end ends with itself, as far as the file shows it: each branch of a conditional, and what a call ends with
- * ({@link endsOf}).
+ * What an end ends with itself, as far as the file shows it: each
+ * branch of a conditional, and what a call ends with ({@link endsOf}).
  */
 const finalEnds = (references: References, end: End, depth = 0): readonly End[] => {
   if (end.isCalled || depth > DEPTH_LIMIT) {

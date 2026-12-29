@@ -53,8 +53,8 @@ export const coverageText = (release: CoveredRelease | undefined): Option.Option
 };
 
 /**
- * The file at the deployment's root that lists the release each sub-site describes, which the check of drift reads
- * from the site that is online.
+ * The file at the deployment's root that lists the release each sub-site
+ * describes, which the check of drift reads from the site that is online.
  */
 export const RELEASES_FILE = 'releases.json';
 

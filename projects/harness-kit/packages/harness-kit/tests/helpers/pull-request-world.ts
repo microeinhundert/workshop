@@ -107,8 +107,8 @@ export const workBranch = Effect.gen(function* () {
 });
 
 /**
- * A clone on the touched branch (`feature/hap-1-x` unless named), cut from `develop` with one commit pushed to origin
- * as `feature/hap-1-x`: its root and the pushed commit.
+ * A clone on the touched branch (`feature/hap-1-x` unless named), cut from `develop`
+ * with one commit pushed to origin as `feature/hap-1-x`: its root and the pushed commit.
  */
 export const pushedWork = Effect.fnUntraced(function* (branch: string = BRANCH) {
   const { root } = yield* clonedRepository();
@@ -181,8 +181,8 @@ const byHead = (pullRequest: Option.Option<PullRequest>): PullRequests => {
 };
 
 /**
- * The currency check's answer to a stop in the working copy, with the branch's pull request, under the given calls and
- * options.
+ * The currency check's answer to a stop in the working copy, with
+ * the branch's pull request, under the given calls and options.
  */
 const answerUnder = Effect.fnUntraced(function* (root: string, pullRequest: Option.Option<PullRequest>, under: { readonly calls: readonly HookInput[]; readonly options: Schema.Json }) {
   const { calls, options } = under;

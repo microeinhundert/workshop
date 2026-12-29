@@ -61,14 +61,14 @@ namespace Perihelion::SmokePlume
 		constexpr double SlowSpeed = 0.55;
 
 		/**
-		 * The deviation of the smoke across a plume over the plume's radius as `FStation` has it: the smoke spreads a
-		 * quarter wider than the speed does.
+		 * The deviation of the smoke across a plume over the plume's radius as
+		 * `FStation` has it: the smoke spreads a quarter wider than the speed does.
 		 */
 		constexpr double DeviationShare = 0.625;
 
 		/**
-		 * How long the puffs of the finest level stand for, seconds of a burst; each level's stand for twice as long as
-		 * the one's under it.
+		 * How long the puffs of the finest level stand for, seconds of a
+		 * burst; each level's stand for twice as long as the one's under it.
 		 */
 		constexpr double FinestSeconds = 0.00075;
 
@@ -78,8 +78,8 @@ namespace Perihelion::SmokePlume
 		constexpr int32 Levels = 17;
 
 		/**
-		 * How many of them, the finest, stand only in a jet's first half metre, where the smoke is a hand wide and
-		 * flies.
+		 * How many of them, the finest, stand only in a jet's first
+		 * half metre, where the smoke is a hand wide and flies.
 		 */
 		constexpr int32 NozzleLevels = 2;
 
@@ -99,20 +99,20 @@ namespace Perihelion::SmokePlume
 		constexpr double QuickestWrithing = 0.0025;
 
 		/**
-		 * How far from its nozzle a jet has begun to roll up, metres: it leaves as round as the nozzle and grows its
-		 * first lobes a few widths on.
+		 * How far from its nozzle a jet has begun to roll up, metres: it leaves
+		 * as round as the nozzle and grows its first lobes a few widths on.
 		 */
 		constexpr double RollsUpBy = 0.08;
 
 		/**
-		 * From where on its way to where the larger eddies take a jet over, metres: before, it is torn as much by those
-		 * of half the size that ride on them.
+		 * From where on its way to where the larger eddies take a jet over, metres:
+		 * before, it is torn as much by those of half the size that ride on them.
 		 */
 		constexpr double GrownUp[2] = {0.2, 0.6};
 
 		/**
-		 * How strong those are, as a share of the larger, before and after: they notch the outline between one swing of
-		 * it and the next.
+		 * How strong those are, as a share of the larger, before and after:
+		 * they notch the outline between one swing of it and the next.
 		 */
 		constexpr double FinerWrithing[2] = {1.2, 0.7};
 
@@ -158,8 +158,8 @@ namespace Perihelion::SmokePlume
 		constexpr double EddySeconds = 6.0;
 
 		/**
-		 * The way the hall's air drifts, metres a second: off the stage toward the audience and a little up, as its
-		 * haze does.
+		 * The way the hall's air drifts, metres a second: off the
+		 * stage toward the audience and a little up, as its haze does.
 		 */
 		const FVector HallDrift(0.0, 0.03, 0.27);
 
@@ -327,9 +327,9 @@ namespace Perihelion::SmokePlume
 		};
 
 		/**
-		 * What they do where they follow one another after so many seconds. The eddies of a jet grow with it, two of
-		 * them rolling up into one on the way, so each size of them is a beat twice as slow as the one before, and the
-		 * smoke goes over from beat to beat as it widens.
+		 * What they do where they follow one another after so many seconds. The eddies of a jet
+		 * grow with it, two of them rolling up into one on the way, so each size of them is a beat
+		 * twice as slow as the one before, and the smoke goes over from beat to beat as it widens.
 		 */
 		FWrithing WrithingOf(const int32 Place, const double Into, const double Apart)
 		{
@@ -460,8 +460,8 @@ namespace Perihelion::SmokePlume
 		}
 
 		/**
-		 * The level of puffs that fits smoke as wide and as fast as this, with its fraction: where the puffs of a level
-		 * stand `Spacing` deviations apart.
+		 * The level of puffs that fits smoke as wide and as fast as this, with its
+		 * fraction: where the puffs of a level stand `Spacing` deviations apart.
 		 */
 		double LevelFor(const double Across, const double Speed)
 		{
@@ -507,8 +507,8 @@ namespace Perihelion::SmokePlume
 		}
 
 		/**
-		 * The share of a burst's droplets that is still there at an age: the rest has dried, and the last of them go
-		 * before the puff ends.
+		 * The share of a burst's droplets that is still there at an age:
+		 * the rest has dried, and the last of them go before the puff ends.
 		 */
 		double LeftAt(const FPersonality& Personality, const double AgeSeconds)
 		{
@@ -516,8 +516,8 @@ namespace Perihelion::SmokePlume
 		}
 
 		/**
-		 * The integral of a Gaussian of deviation one, from the middle out, over the whole of one side (Winitzki's form
-		 * of the error function, within a ten-thousandth).
+		 * The integral of a Gaussian of deviation one, from the middle out, over the whole
+		 * of one side (Winitzki's form of the error function, within a ten-thousandth).
 		 */
 		double ErrorFunction(const double Value)
 		{

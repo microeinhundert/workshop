@@ -90,8 +90,8 @@ const checkUnchanged = Effect.fnUntraced(function* (file: string, text: Option.O
 });
 
 /**
- * Makes what reads the signed list of a product off the text of its file. The list has to carry a signature by one of
- * the keys: nobody's change to the file is signed along.
+ * Makes what reads the signed list of a product off the text of its file. The list has
+ * to carry a signature by one of the keys: nobody's change to the file is signed along.
  */
 const currentListReader = <Listed extends Version>(product: Product<Listed>) => {
   const verifyList = listVerifier(product);
@@ -108,10 +108,10 @@ const currentListReader = <Listed extends Version>(product: Product<Listed>) => 
 };
 
 /**
- * Makes what opens the list of a product in a file to change it. `current` is the list as it is, none where there is no
- * file; the key that signs has to have signed it, or the one a person names. `save` signs what the list names from then
- * on, under its next number, writes the file and gives what the person is told. It refuses where the file has changed
- * since it was opened. Make it once, in a module constant.
+ * Makes what opens the list of a product in a file to change it. `current` is the list as it is, none
+ * where there is no file; the key that signs has to have signed it, or the one a person names. `save`
+ * signs what the list names from then on, under its next number, writes the file and gives what the person
+ * is told. It refuses where the file has changed since it was opened. Make it once, in a module constant.
  */
 export const listEditor = <Listed extends Version>(product: Product<Listed>) => {
   const readCurrent = currentListReader(product);

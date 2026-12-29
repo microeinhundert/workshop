@@ -111,8 +111,8 @@ const linkRule = (listing: ListingScope, link: ListingLink): TextRule => {
 };
 
 /**
- * What the submission of a remote MCP plugin adds to a link: its presence, and the shorter limit on a link read
- * without problems.
+ * What the submission of a remote MCP plugin adds to a link: its
+ * presence, and the shorter limit on a link read without problems.
  */
 const submittedLinkDiagnostics = (listing: ListingScope, link: ListingLink, reading: TextReading): readonly Diagnostic[] => {
   if (Option.isNone(fieldOf(listing.iface, link.field))) {

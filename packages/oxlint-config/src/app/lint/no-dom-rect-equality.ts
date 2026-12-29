@@ -75,8 +75,8 @@ const deepMatcherCall = (expectCall: ESTree.CallExpression): Option.Option<ESTre
 };
 
 /**
- * The two values a call compares field by field: those of `expect(value).toEqual(expected)` and its like, read at the
- * `expect`; none for any other call.
+ * The two values a call compares field by field: those of `expect(value).toEqual(expected)`
+ * and its like, read at the `expect`; none for any other call.
  */
 const deeplyCompared = (references: References, call: ESTree.CallExpression): readonly ESTree.Node[] => {
   if (!isReferenceTo(references, call.callee, ['expect'])) {

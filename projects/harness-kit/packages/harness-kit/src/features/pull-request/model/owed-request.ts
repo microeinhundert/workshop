@@ -50,8 +50,8 @@ const UNKNOWN_BASE = '<the branch this one was cut from>';
 const UNSAFE_BRANCH = '<this branch>';
 
 /**
- * The base a message may name: the branch's base when it may stand in the `createHint`, however that quotes it
- * ({@link isInertName}).
+ * The base a message may name: the branch's base when it may stand
+ * in the `createHint`, however that quotes it ({@link isInertName}).
  */
 export const safeBase = (base: Option.Option<string>) => {
   return pipe(base, Option.filter(isInertName), Option.getOrElse(Function.constant(UNKNOWN_BASE)));
@@ -74,8 +74,8 @@ const openSteps = ({ createHint, remote }: PrExistsOptions, owed: OpenRequest) =
 };
 
 /**
- * The lines that bring a copy's commits to its sibling, merging that first when the copy is behind it, or what to do
- * where no command can name the sibling.
+ * The lines that bring a copy's commits to its sibling, merging that first when
+ * the copy is behind it, or what to do where no command can name the sibling.
  */
 const siblingSteps = (remote: string, { behind, sibling }: SiblingRequest) => {
   const push = printedPush({

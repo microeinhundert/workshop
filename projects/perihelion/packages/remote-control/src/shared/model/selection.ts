@@ -30,8 +30,8 @@ const groupsTo = (most: number) => {
 };
 
 /**
- * How many of what a selection counts one of its rules takes in, from 1. A selection of lasers or of LED panels takes
- * no more than an entry names of them.
+ * How many of what a selection counts one of its rules takes in, from 1. A
+ * selection of lasers or of LED panels takes no more than an entry names of them.
  */
 export const SelectionCount = countTo(LARGEST_GROUP);
 
@@ -46,8 +46,8 @@ export const SelectionOffset = offsetWithin(LARGEST_GROUP);
 export const SelectionGroups = groupsTo(LARGEST_GROUP);
 
 /**
- * What a selection counts: each head, projector or panel by itself, the lines they stand in (a rail, a batten, a
- * ladder, a gap column), or the places within a line.
+ * What a selection counts: each head, projector or panel by itself, the lines they
+ * stand in (a rail, a batten, a ladder, a gap column), or the places within a line.
  */
 export const SelectionOrder = Schema.Literals(['heads', 'lines', 'cells']);
 

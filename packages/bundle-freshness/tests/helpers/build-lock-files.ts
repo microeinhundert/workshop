@@ -61,8 +61,8 @@ const layFolder = Effect.fn('layFolder')(function* (root: string, name: string, 
 });
 
 /**
- * Lays a lock folder down as another run of this host left it: its owner record names the given process id and token.
- * Gives the lock's path.
+ * Lays a lock folder down as another run of this host left it: its owner
+ * record names the given process id and token. Gives the lock's path.
  */
 export const heldLock = Effect.fn('heldLock')(function* (root: string, pid: number, token: string) {
   const host = yield* hostId();
@@ -75,8 +75,8 @@ export const heldLock = Effect.fn('heldLock')(function* (root: string, pid: numb
 });
 
 /**
- * Lays the take-over guard down as a run of this host holds it: its owner record names the given process id and token.
- * Gives the guard's path.
+ * Lays the take-over guard down as a run of this host holds it: its owner
+ * record names the given process id and token. Gives the guard's path.
  */
 export const heldGuard = Effect.fn('heldGuard')(function* (root: string, pid: number, token: string) {
   const host = yield* hostId();

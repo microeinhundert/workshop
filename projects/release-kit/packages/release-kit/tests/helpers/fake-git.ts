@@ -99,8 +99,8 @@ const reachedSince = (state: World, pattern: string, since: string) => {
 };
 
 /**
- * The tags matching a pattern that the world's checkout reaches and the given tag does not, oldest commit first; fails,
- * as git does, where the world lacks the given tag.
+ * The tags matching a pattern that the world's checkout reaches and the given tag does
+ * not, oldest commit first; fails, as git does, where the world lacks the given tag.
  */
 const tagsSince = (pattern: string, since: string) => {
   return (state: World) => {
@@ -158,8 +158,8 @@ const treeOf = (state: World, commit: string) => {
 };
 
 /**
- * Where the history of a revision meets the checkout's: the older of the two where one reaches the other; fails where
- * neither does.
+ * Where the history of a revision meets the checkout's: the older
+ * of the two where one reaches the other; fails where neither does.
  */
 const mergeBase = (revision: string) => {
   return (state: World) => {
@@ -287,8 +287,8 @@ const unchangedFiles = (state: World) => {
 };
 
 /**
- * Nothing in the world's checkout folder, or where the world names none; the failure git gives outside a checkout in
- * any other folder.
+ * Nothing in the world's checkout folder, or where the world names
+ * none; the failure git gives outside a checkout in any other folder.
  */
 const requireCheckout = (state: World, root: string): Result.Result<void, GitCommandFailed> => {
   if (Option.exists(state.checkoutRoot, Predicate.not(Equal.equals(root)))) {
@@ -327,9 +327,9 @@ const checkoutRead = <Value>(world: FakeWorld, read: (state: World) => Value) =>
 };
 
 /**
- * git over the world: the checkout is on the world's commit, in the world's checkout folder where it names one, its
- * history the world's (each commit with its files in the world's trees), and a pushed branch holds the checkout as it
- * was pushed.
+ * git over the world: the checkout is on the world's commit, in the world's checkout
+ * folder where it names one, its history the world's (each commit with its files in
+ * the world's trees), and a pushed branch holds the checkout as it was pushed.
  */
 export const fakeGit = (world: FakeWorld): GitPort => {
   return {

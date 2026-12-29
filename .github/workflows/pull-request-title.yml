@@ -40,4 +40,4 @@ jobs:
       - name: Check the title
         env:
           TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s' "$TITLE" | node packages/repository-checks/src/app/cli.ts --title
+        run: printf '%s' "$TITLE" | npx --no-install repository-checks commit-subject --title

@@ -7,8 +7,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The bench's alternated variants: each starts from the console variables' values the run began with, so a variant is
- * measured with its own settings alone.
+ * The bench's alternated variants: each starts from the console variables' values
+ * the run began with, so a variant is measured with its own settings alone.
  */
 BEGIN_DEFINE_SPEC(FAlternationSpec, "Perihelion.Alternation", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

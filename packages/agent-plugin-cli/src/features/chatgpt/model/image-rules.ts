@@ -63,8 +63,8 @@ const dimensionsCode = (format: ImageFormat) => {
 };
 
 /**
- * Requires an image's sides to be within ChatGPT's limits: square, at least 48 pixels and, for a raster image, at most
- * 4096.
+ * Requires an image's sides to be within ChatGPT's limits: square,
+ * at least 48 pixels and, for a raster image, at most 4096.
  */
 const requireSides = (info: ImageInfo): Result.Result<ImageInfo, ImageProblem> => {
   const { format, height, width } = info;
@@ -97,8 +97,8 @@ const requireReadableImage = (format: ImageFormat, bytes: Uint8Array) => {
 };
 
 /**
- * Requires an image file ChatGPT shows to have an accepted extension, size and format and sides within its limits, and
- * reads what it holds.
+ * Requires an image file ChatGPT shows to have an accepted extension,
+ * size and format and sides within its limits, and reads what it holds.
  */
 export const requireImage = (path: string, bytes: Uint8Array): Result.Result<ImageInfo, ImageProblem> => {
   const format = formatOfPath(path);

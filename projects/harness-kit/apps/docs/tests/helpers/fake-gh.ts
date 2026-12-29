@@ -116,8 +116,8 @@ const graphqlIssue = (number: string, issue: FakeIssue): Schema.Json => {
 };
 
 /**
- * The world as the stand-in `gh` answers from it: the pull requests by head branch and the issues by number, in the
- * shape of GitHub's GraphQL API.
+ * The world as the stand-in `gh` answers from it: the pull requests by head
+ * branch and the issues by number, in the shape of GitHub's GraphQL API.
  */
 const graphqlWorld = (world: FakeWorld): Schema.Json => {
   return {

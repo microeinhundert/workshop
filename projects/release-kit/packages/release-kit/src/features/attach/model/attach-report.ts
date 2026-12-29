@@ -44,8 +44,8 @@ const digestWords = ({ digest }: ReleaseAsset) => {
 };
 
 /**
- * The line for a file the draft has already: who attached it and when, and that nothing compared it with what lies on
- * this machine, with the way to put another in its place.
+ * The line for a file the draft has already: who attached it and when, and that nothing
+ * compared it with what lies on this machine, with the way to put another in its place.
  */
 export const keptLine = (asset: ReleaseAsset) => {
   const uploader = Option.getOrElse(asset.uploader, Function.constant('somebody'));

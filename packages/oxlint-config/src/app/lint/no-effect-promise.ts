@@ -43,8 +43,8 @@ const catchesWithDie = (references: References, call: ESTree.CallExpression): bo
 };
 
 /**
- * Whether a piped step is `Effect.catch(Effect.failCause)`, which turns the `Cause` in the error channel into the
- * defect it holds.
+ * Whether a piped step is `Effect.catch(Effect.failCause)`, which
+ * turns the `Cause` in the error channel into the defect it holds.
  */
 const isFailCauseCatch = (references: References, step: ESTree.Node): boolean => {
   if (step.type !== 'CallExpression' || !isReferenceTo(references, step.callee, ['Effect.catch'])) {

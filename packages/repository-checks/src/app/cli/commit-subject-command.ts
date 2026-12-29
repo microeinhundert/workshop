@@ -17,9 +17,9 @@ const subjectInput = Effect.gen(function* () {
 });
 
 /**
- * `commit-subject [--title]`: checks the subject on the first line of standard input, a commit's or with `--title` a
- * pull request's, against Conventional Commits with the scopes of the repository the working directory lies in. The
- * text comes on standard input alone, so that no shell reads it as part of a command line.
+ * `repository-checks commit-subject [--title]`: checks the subject on the first line of standard input, a commit's
+ * or with `--title` a pull request's, against Conventional Commits with the scopes of the repository the working
+ * directory lies in. The text comes on standard input alone, so that no shell reads it as part of a command line.
  */
 export const commitSubjectCommand = Command.make(
   'commit-subject',

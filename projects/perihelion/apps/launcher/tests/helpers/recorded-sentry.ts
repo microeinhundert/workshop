@@ -23,8 +23,8 @@ const textOf = ({ body }: HttpClientRequest.HttpClientRequest) => {
 };
 
 /**
- * A stand-in for Sentry that takes every envelope and sends nothing anywhere: gives the client that reaches it, and
- * what it was sent so far.
+ * A stand-in for Sentry that takes every envelope and sends nothing
+ * anywhere: gives the client that reaches it, and what it was sent so far.
  */
 export const recordedSentry = Effect.gen(function* () {
   const envelopes = yield* Ref.make<readonly string[]>([]);
@@ -40,8 +40,8 @@ export const recordedSentry = Effect.gen(function* () {
 });
 
 /**
- * Runs the Launcher's part of a test as the Launcher does, with everything it traces sent to a stand-in for Sentry:
- * gives what was sent.
+ * Runs the Launcher's part of a test as the Launcher does, with everything
+ * it traces sent to a stand-in for Sentry: gives what was sent.
  */
 export const tracesOf = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
   const { clientLayer, sent } = yield* recordedSentry;

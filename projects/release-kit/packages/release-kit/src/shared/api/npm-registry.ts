@@ -37,8 +37,8 @@ export const registryConnection = (httpClient: HttpClient.HttpClient, registry: 
 };
 
 /**
- * A package's document on the registry (its packument), of which release-kit reads each published version's commit and
- * its tarball's `shasum`.
+ * A package's document on the registry (its packument), of which release-kit
+ * reads each published version's commit and its tarball's `shasum`.
  */
 const PackumentSchema = Schema.Struct({
   versions: Schema.Record(
@@ -144,9 +144,9 @@ const registryAnswer = <Value>(document: RegistryDocument<Value>) => {
 };
 
 /**
- * Reads a document of the registry: sends the read and reads its answer within 30 seconds, a registry that did not
- * answer, or did not finish its answer, cannot answer now; the connection retries a registry that cannot answer now,
- * and one that still cannot fails with the rerun.
+ * Reads a document of the registry: sends the read and reads its answer within 30 seconds, a
+ * registry that did not answer, or did not finish its answer, cannot answer now; the connection
+ * retries a registry that cannot answer now, and one that still cannot fails with the rerun.
  */
 const registryRead = Effect.fnUntraced(
   function* <Value>(connection: RegistryConnection, document: RegistryDocument<Value>) {

@@ -31,8 +31,8 @@ const staticTextOf = (sourceCode: SourceCode, written: ESTree.Node): Option.Opti
 };
 
 /**
- * The program a node names, when it is one of {@link PROGRAMS}: a string written out, or a name a `const` of this file
- * binds to one (`const GH = 'gh'`).
+ * The program a node names, when it is one of {@link PROGRAMS}: a string written
+ * out, or a name a `const` of this file binds to one (`const GH = 'gh'`).
  */
 const programOf = (sourceCode: SourceCode, node: ESTree.Node): Option.Option<string> => {
   const written = unwrapSyntax(node);
@@ -43,8 +43,8 @@ const programOf = (sourceCode: SourceCode, node: ESTree.Node): Option.Option<str
 };
 
 /**
- * The program a command line written as an array starts with (`['git', 'rev-parse', 'HEAD']`), when it is one of
- * {@link PROGRAMS}.
+ * The program a command line written as an array starts with
+ * (`['git', 'rev-parse', 'HEAD']`), when it is one of {@link PROGRAMS}.
  */
 const programOfArgv = (sourceCode: SourceCode, node: ESTree.Node): Option.Option<string> => {
   const written = unwrapSyntax(node);
@@ -131,12 +131,12 @@ const reportProgram = (context: Context, node: ESTree.Node, program: Option.Opti
 };
 
 /**
- * Bans starting git or GitHub's command line (`gh`) anywhere but through `@microeinhundert/git`, which owns how both
- * run: no optional locks and no credential prompt, a deadline, the stop and the kill after it, the variables that
- * point git at another repository (`REDIRECTING_GIT`) and one tagged failure. Reported are a `ChildProcess.make` whose
- * program is `'git'` or `'gh'` (written out, through a `const` of the file, or as a template), and any call that
- * passes such a program followed by its arguments as an array, or a command line as an array that starts with one,
- * which is how a helper of the file's own starts a process.
+ * Bans starting git or GitHub's command line (`gh`) anywhere but through `@microeinhundert/git`, which owns
+ * how both run: no optional locks and no credential prompt, a deadline, the stop and the kill after it, the
+ * variables that point git at another repository (`REDIRECTING_GIT`) and one tagged failure. Reported are a
+ * `ChildProcess.make` whose program is `'git'` or `'gh'` (written out, through a `const` of the file, or as
+ * a template), and any call that passes such a program followed by its arguments as an array, or a command
+ * line as an array that starts with one, which is how a helper of the file's own starts a process.
  *
  * Code that reads commands rather than runs them (a shell parser, a classifier of command lines and their tests)
  * passes the same arrays: its package turns the rule off for those files, with that reason.

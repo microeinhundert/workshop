@@ -5,8 +5,8 @@ import { Effect, Inspectable } from 'effect';
 import { withBuildDebug } from '#tooling/pack/build-debug.ts';
 
 /**
- * A step of the build that notes something only as a debug line, as the socket mutex notes a system without abstract
- * names.
+ * A step of the build that notes something only as a debug line,
+ * as the socket mutex notes a system without abstract names.
  */
 const noting = Effect.logDebug('build_step_noted').pipe(Effect.as(true));
 

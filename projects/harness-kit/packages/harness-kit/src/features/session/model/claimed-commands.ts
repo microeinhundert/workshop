@@ -6,8 +6,8 @@ import { gitCommands } from '#src/shared/model/git-commands.ts';
 import { screenedCommands } from '#src/shared/model/screened-commands.ts';
 
 /**
- * The commands that claim the branch they run on: git subcommands (`push`, `merge` …) and the forge CLI's pull request
- * subcommands (`gh pr create` …).
+ * The commands that claim the branch they run on: git subcommands (`push`,
+ * `merge` …) and the forge CLI's pull request subcommands (`gh pr create` …).
  */
 export interface ClaimingCommands {
   readonly git: readonly string[];
@@ -30,9 +30,9 @@ const runsPullRequestCommand = (words: readonly string[], commands: ClaimingComm
 };
 
 /**
- * The folders a command line runs a claiming command in, each once: a git subcommand's folder (after `cd` and `-C`),
- * and the folder `gh pr <subcommand>` runs in. Commands behind wrappers, in `sh -c` or a command substitution count; a
- * mention in quoted text, a heredoc or backticks does not.
+ * The folders a command line runs a claiming command in, each once: a git subcommand's folder (after
+ * `cd` and `-C`), and the folder `gh pr <subcommand>` runs in. Commands behind wrappers, in `sh -c`
+ * or a command substitution count; a mention in quoted text, a heredoc or backticks does not.
  */
 export const claimingFolders = (commandLine: string, start: Location, commands: ClaimingCommands): readonly string[] => {
   const gitFolders = Array.map(gitCommands(commandLine, start), (command) => {

@@ -58,8 +58,8 @@ const Statement = Schema.Literals([
 ]);
 
 /**
- * How many declarations or statements stand in a row at most. Without a bound a list may grow as long as the list of
- * shaders around it.
+ * How many declarations or statements stand in a row at most. Without
+ * a bound a list may grow as long as the list of shaders around it.
  */
 const IN_A_ROW = Schema.isMaxLength(10);
 
@@ -80,8 +80,8 @@ const shaderText = ({ after, before, statements }: typeof Shader.Type) => {
 };
 
 /**
- * A text without its white space: the plainest proof that nothing else of it changed, which shares no code with the
- * tool's own.
+ * A text without its white space: the plainest proof that nothing
+ * else of it changed, which shares no code with the tool's own.
  */
 const withoutWhiteSpace = (text: string) => {
   return String.replaceAll(text, /\s+/gu, '');
@@ -100,8 +100,8 @@ const directivesOf = (text: string) => {
 const SHADERS = 50;
 
 /**
- * The shaders of one project: all that the property is tried on, since each project starts git several times, which
- * takes about as long as to lay a dozen of them out.
+ * The shaders of one project: all that the property is tried on, since each project
+ * starts git several times, which takes about as long as to lay a dozen of them out.
  */
 const Shaders = Schema.Array(Shader).check(Schema.isMinLength(SHADERS), Schema.isMaxLength(SHADERS));
 

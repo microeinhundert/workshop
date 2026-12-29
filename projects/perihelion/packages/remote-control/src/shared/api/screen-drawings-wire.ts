@@ -67,8 +67,8 @@ export const WireScreenDrawingRemoval = ScreenDrawingRemoval.pipe(
 );
 
 /**
- * `FPerihelionScreenDrawingState`, a drawing the Desk holds. A push leaves out the empty list of one without elements
- * to change.
+ * `FPerihelionScreenDrawingState`, a drawing the Desk holds. A push
+ * leaves out the empty list of one without elements to change.
  */
 export const WireStoredDrawing = StoredDrawing.mapFields(
   Struct.evolve({

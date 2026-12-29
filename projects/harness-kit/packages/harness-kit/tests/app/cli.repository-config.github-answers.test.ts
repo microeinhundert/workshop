@@ -8,8 +8,8 @@ import { IN_MAIN, isRefusedFor, strays, straysWith } from '#tests/helpers/reposi
 import { PULL_REQUESTS } from '#tests/helpers/repository-pull-requests.ts';
 
 /**
- * How long a case may run: one bundled hook run, on a loaded machine, which for a `gh` that never answers lasts as
- * long as the Policy may.
+ * How long a case may run: one bundled hook run, on a loaded machine,
+ * which for a `gh` that never answers lasts as long as the Policy may.
  */
 const CASE_TIMEOUT = 60_000;
 

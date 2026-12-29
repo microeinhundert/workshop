@@ -15,8 +15,8 @@ import { overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts'
 import { inWorld } from '#tests/helpers/world-services.ts';
 
 /**
- * What the fake and the scripted registry hold: `@acme/widgets@1.2.0` published from {@link RELEASED_COMMIT}, with
- * `latest` on it.
+ * What the fake and the scripted registry hold: `@acme/widgets@1.2.0`
+ * published from {@link RELEASED_COMMIT}, with `latest` on it.
  */
 const KNOWN_FACTS: NpmFacts = {
   distTag: 'latest',
@@ -31,8 +31,8 @@ const KNOWN_FACTS: NpmFacts = {
 };
 
 /**
- * What the public registry holds for good: `effect@3.0.0`, published from a tarball, so with no commit recorded, and a
- * `latest` tag whose version moves.
+ * What the public registry holds for good: `effect@3.0.0`, published from a
+ * tarball, so with no commit recorded, and a `latest` tag whose version moves.
  */
 const LIVE_FACTS: NpmFacts = {
   distTag: 'latest',
@@ -80,8 +80,8 @@ const scriptedRegistry = () => {
 };
 
 /**
- * Whether the contract runs against the public registry too: an opted-in run without a network, or behind a proxy that
- * refuses the registry, skips it.
+ * Whether the contract runs against the public registry too: an opted-in run
+ * without a network, or behind a proxy that refuses the registry, skips it.
  */
 const live = await liveContractsRun(HttpClientRequest.get(`${DEFAULT_REGISTRY}/-/package/effect/dist-tags`).pipe(Effect.succeedSome));
 

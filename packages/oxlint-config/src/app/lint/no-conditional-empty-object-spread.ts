@@ -34,8 +34,8 @@ const isNothingBranch = (node: ESTree.Expression): boolean => {
 };
 
 /**
- * Whether a spread argument is a conditional expression with a branch that spreads nothing, nested conditionals
- * included.
+ * Whether a spread argument is a conditional expression with a
+ * branch that spreads nothing, nested conditionals included.
  */
 const isConditionalEmptyObjectSpread = (node: ESTree.Expression): boolean => {
   const conditional = unwrapTypedExpression(node);
@@ -127,8 +127,8 @@ const assignedSources = (references: References, call: ESTree.CallExpression): r
 };
 
 /**
- * Bans conditional empty-object spreads and `&&` or `||` object spreads, in object literals and as `Object.assign`
- * sources, without changing their omission semantics.
+ * Bans conditional empty-object spreads and `&&` or `||` object spreads, in object
+ * literals and as `Object.assign` sources, without changing their omission semantics.
  */
 export const noConditionalEmptyObjectSpread = defineRule({
   create: (context) => {

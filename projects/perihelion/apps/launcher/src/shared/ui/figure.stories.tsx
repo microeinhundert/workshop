@@ -5,8 +5,8 @@ import { FORCED_COLORS, Ground, Row } from '#.storybook/surroundings.tsx';
 import { Figure } from '#src/shared/ui/figure.tsx';
 
 /**
- * A number that counts. It takes the type of what it stands in and the colour the light in the name has at its part, so
- * that a person sees that both tell of the same thing.
+ * A number that counts. It takes the type of what it stands in and the colour the light
+ * in the name has at its part, so that a person sees that both tell of the same thing.
  *
  * - Its digits are of one width, so that nothing beside it moves while it counts.
  * - It is decorative where something beside it says the same to a screen reader, as the timeline does.

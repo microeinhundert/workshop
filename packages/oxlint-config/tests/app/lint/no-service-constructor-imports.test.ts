@@ -4,11 +4,11 @@ import { noServiceConstructorImports } from '#src/app/lint/no-service-constructo
 import { scriptRuleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
- * The root of the fixture package under `tests/fixtures/`, whose modules export a service constructor
- * (`issue-service.ts`, and behind a `pipe` or a constructor imported by name in `piped-services.ts`), a pure factory
- * (`lexer.ts`) and builders from a run-time value (`project-resolver.ts`, `project-reader.ts`), all in
- * `src/shared/lib/`, and whose `package.json` maps `#src/*` to `./src/*` and `#issues` to
- * the service constructor's module.
+ * The root of the fixture package under `tests/fixtures/`, whose modules export a service
+ * constructor (`issue-service.ts`, and behind a `pipe` or a constructor imported by name in
+ * `piped-services.ts`), a pure factory (`lexer.ts`) and builders from a run-time value
+ * (`project-resolver.ts`, `project-reader.ts`), all in `src/shared/lib/`, and whose
+ * `package.json` maps `#src/*` to `./src/*` and `#issues` to the service constructor's module.
  */
 const FIXTURE_ROOT = join(import.meta.dirname, '..', '..', 'fixtures', 'service-package');
 

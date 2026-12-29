@@ -47,10 +47,10 @@ const refuseSettled = Effect.fn('refuseSettled')(function* (release: FilesVersio
 });
 
 /**
- * Records that a version of files is given up: the rejection's marker on its open Deployment, or on a new one where it
- * has none. Done where a Deployment records it already; refused where the version is released or was never tagged
- * ({@link refuseSettled}). It runs in the deploy job, inside the concurrency group of the version's target and lane,
- * so no publication of the version runs beside it.
+ * Records that a version of files is given up: the rejection's marker on its open Deployment, or on a
+ * new one where it has none. Done where a Deployment records it already; refused where the version is
+ * released or was never tagged ({@link refuseSettled}). It runs in the deploy job, inside the
+ * concurrency group of the version's target and lane, so no publication of the version runs beside it.
  */
 export const recordFilesRejection = Effect.fn('recordFilesRejection')(function* (config: ReleaseConfig, release: FilesVersion) {
   const deployments = yield* laneDeployments(config, release);

@@ -22,9 +22,9 @@ type HookFields = { readonly [Name in string]: Schema.Json };
 type RepositoryFiles = { readonly [File in string]: string };
 
 /**
- * A step of a session in the page's repository: a hook event and the call's fields beyond the session's own, for the
- * repository's folder, and the files the step writes before its hook runs, as the command of a Bash call does between
- * its `PreToolUse` and its `PostToolUse`.
+ * A step of a session in the page's repository: a hook event and the call's fields beyond the
+ * session's own, for the repository's folder, and the files the step writes before its hook
+ * runs, as the command of a Bash call does between its `PreToolUse` and its `PostToolUse`.
  */
 export interface HookStep {
   readonly event: 'PostToolUse' | 'PreToolUse' | 'Stop';
@@ -33,10 +33,10 @@ export interface HookStep {
 }
 
 /**
- * A message that needs a real repository: the pages that quote it and its configuration, the folder they name as the
- * project, the branch the repository holds with the subjects of the commits on it, the files a last commit tracks and
- * the files left uncommitted, the hook calls of the session, and what the agent reads after the last one, as the page
- * quotes it.
+ * A message that needs a real repository: the pages that quote it and its configuration, the
+ * folder they name as the project, the branch the repository holds with the subjects of the
+ * commits on it, the files a last commit tracks and the files left uncommitted, the hook
+ * calls of the session, and what the agent reads after the last one, as the page quotes it.
  */
 export interface RepositoryMessage {
   readonly branch: string;
@@ -165,17 +165,17 @@ const COMMIT_DATES = {
 };
 
 /**
- * Runs git in the given folder, without the machine's configuration and with the commit dates fixed; a git that fails
- * fails the case.
+ * Runs git in the given folder, without the machine's configuration
+ * and with the commit dates fixed; a git that fails fails the case.
  */
 const gitIn = (folder: string, args: readonly string[]) => {
   return git(folder, args, COMMIT_DATES);
 };
 
 /**
- * A repository like the reader's in the given folder: a first commit on `main`, an `origin` whose `HEAD` names it as
- * the default branch (the git guards tell shared branches by it), and the given branch with empty commits of the given
- * subjects.
+ * A repository like the reader's in the given folder: a first commit on `main`, an
+ * `origin` whose `HEAD` names it as the default branch (the git guards tell shared
+ * branches by it), and the given branch with empty commits of the given subjects.
  */
 const initRepository = Effect.fn('initRepository')(function* (folder: string, branch: string, commits: readonly string[]) {
   yield* gitIn(folder, ['init', '--quiet', '--initial-branch', 'main']);
@@ -233,8 +233,8 @@ const commitTracked = Effect.fn('commitTracked')(function* (folder: string, trac
 });
 
 /**
- * The message's repository, in a temporary folder: its branch, with its commits and the commit of its tracked files,
- * and its files.
+ * The message's repository, in a temporary folder: its branch, with
+ * its commits and the commit of its tracked files, and its files.
  */
 const messageRepository = Effect.fn('messageRepository')(function* (message: RepositoryMessage) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -325,8 +325,8 @@ const unquotingPages = Effect.fn('unquotingPages')(function* (message: Repositor
 });
 
 /**
- * What is wrong with a message: the answer of its configuration when it does not write the message after the session's
- * last call, and each page that does not quote it.
+ * What is wrong with a message: the answer of its configuration when it does not write
+ * the message after the session's last call, and each page that does not quote it.
  */
 const messageProblems = Effect.fn('messageProblems')(function* (message: RepositoryMessage) {
   const folder = yield* messageRepository(message);
@@ -357,8 +357,8 @@ const messageProblems = Effect.fn('messageProblems')(function* (message: Reposit
 });
 
 /**
- * What is wrong with each message, each in a repository of its own; none when the hook writes every message and every
- * page quotes it.
+ * What is wrong with each message, each in a repository of its own;
+ * none when the hook writes every message and every page quotes it.
  */
 export const unquotedMessages = Effect.fn('unquotedMessages')(function* (messages: readonly RepositoryMessage[]) {
   const problems = yield* Effect.forEach(messages, messageProblems, {

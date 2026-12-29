@@ -15,8 +15,8 @@ import { builtSite } from '#tests/helpers/built-site.ts';
 const OUTSIDE_AI_TOOL = /https?:\/\/(?:www\.)?(?<host>chatgpt\.com|chat\.openai\.com|claude\.ai|scira\.ai|cursor\.com|t3\.chat|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|grok\.com|chat\.mistral\.ai|chat\.deepseek\.com|v0\.dev)(?![\w.-])/gu;
 
 /**
- * A script of the site's assets a page or another script loads: below the base path from the HTML, beside it from a
- * script.
+ * A script of the site's assets a page or another script loads:
+ * below the base path from the HTML, beside it from a script.
  */
 const SCRIPT = new RegExp(`["'](?:\\./|${RegExp.escape(SITE_BASE)}assets/)(?<file>[\\w.-]+\\.js)["']`, 'gu');
 
@@ -145,8 +145,8 @@ const servedScripts = Effect.fn('servedScripts')(function* (files: readonly stri
 });
 
 /**
- * Registers the suite that follows every link of the built sub-site and looks for links to outside AI tools: every page
- * the docs source lists must be built.
+ * Registers the suite that follows every link of the built sub-site and looks
+ * for links to outside AI tools: every page the docs source lists must be built.
  */
 export const linksSuite = () => {
   layer(NodeServices.layer)('The links of the built site', (it) => {

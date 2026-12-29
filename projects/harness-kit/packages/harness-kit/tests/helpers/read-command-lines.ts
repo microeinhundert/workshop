@@ -42,8 +42,8 @@ const wordLine = ({ text, value }: CommandWord) => {
 };
 
 /**
- * A command as a test reads it: its folder, the programs it stands behind, outermost first, its program and its
- * arguments (`/work/repository$ [sudo] git push`).
+ * A command as a test reads it: its folder, the programs it stands behind, outermost
+ * first, its program and its arguments (`/work/repository$ [sudo] git push`).
  */
 const commandLine = ({ args, folder, program, wrappers }: LineCommand) => {
   const place = `${Option.getOrElse(folder, Function.constant(UNKNOWN))}$`;

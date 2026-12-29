@@ -60,9 +60,9 @@ export const againstAnyStage = Effect.fnUntraced(function* <Value, Failure>(oper
 });
 
 /**
- * Runs the operation of the stage remote the function picks against a stage of the client's own version, which answers
- * every request as the script says, and gives its result with the requests it sent, the question for the version left
- * out.
+ * Runs the operation of the stage remote the function picks against a stage of the
+ * client's own version, which answers every request as the script says, and gives
+ * its result with the requests it sent, the question for the version left out.
  */
 export const againstRemote = Effect.fnUntraced(function* <Value, Failure>(operation: (stageRemote: StageRemote['Service']) => Effect.Effect<Value, Failure>, answer: (request: RemoteRequest) => RemoteResponse) {
   const { requests, result } = yield* againstAnyStage(operation, (request) => {

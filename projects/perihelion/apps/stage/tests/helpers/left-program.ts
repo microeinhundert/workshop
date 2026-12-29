@@ -16,8 +16,8 @@ interface LeftProgram {
 }
 
 /**
- * Runs the program in a turn, noting its process id in a file once it started, until a signal ends it: the signal's
- * name.
+ * Runs the program in a turn, noting its process id in a file
+ * once it started, until a signal ends it: the signal's name.
  */
 const runUntilEnded = ({ before = '', switches }: LeftProgram, turn: string, note: string) => {
   return runProcess(
@@ -50,8 +50,8 @@ const isGone = (id: number, group: boolean) => {
 };
 
 /**
- * Waits until a note is written, or fails the test where the program that writes it ended before or has not written it
- * within the limit.
+ * Waits until a note is written, or fails the test where the program
+ * that writes it ended before or has not written it within the limit.
  */
 const noted = Effect.fnUntraced(function* <Failure>(note: string, fiber: Fiber.Fiber<string, Failure>, limit: Duration.Duration | undefined) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -70,11 +70,11 @@ const noted = Effect.fnUntraced(function* <Failure>(note: string, fiber: Fiber.F
 });
 
 /**
- * Starts a stand-in engine program that runs until it is ended, in a process of its own as the engine's do and in a
- * turn no other program of the host has, since the code under test signals every program of a turn it finds. Gives it
- * once it started: its `turn`, a name a request on the line could have; the `id` of its process, which leads a group of
- * its own; what ends it, by the name of the signal, once that whole group is gone (`ended`); and whether it still runs
- * (`isRunning`).
+ * Starts a stand-in engine program that runs until it is ended, in a process of its own as the
+ * engine's do and in a turn no other program of the host has, since the code under test signals every
+ * program of a turn it finds. Gives it once it started: its `turn`, a name a request on the line
+ * could have; the `id` of its process, which leads a group of its own; what ends it, by the name of
+ * the signal, once that whole group is gone (`ended`); and whether it still runs (`isRunning`).
  */
 export const leftProgram = Effect.fnUntraced(function* (program: LeftProgram) {
   const path = yield* Path.Path;

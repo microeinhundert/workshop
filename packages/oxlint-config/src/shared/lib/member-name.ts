@@ -4,8 +4,8 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 import { staticKeyName } from './static-name.ts';
 
 /**
- * Statically known name of an accessed member: `owner.name`, `owner['name']` or ``owner[`name`]``, never a computed
- * expression.
+ * Statically known name of an accessed member: `owner.name`,
+ * `owner['name']` or ``owner[`name`]``, never a computed expression.
  */
 export const memberName = (member: ESTree.MemberExpression): Option.Option<string> => {
   return staticKeyName({

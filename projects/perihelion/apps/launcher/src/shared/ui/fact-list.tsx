@@ -6,8 +6,8 @@ import { Fact } from '#src/shared/ui/fact.tsx';
 import '#src/shared/ui/fact-list.css';
 
 /**
- * Props of {@link FactList}: what the facts are about, where they do not say so themselves, and the facts in their
- * lines.
+ * Props of {@link FactList}: what the facts are about, where
+ * they do not say so themselves, and the facts in their lines.
  */
 interface FactListProps {
   readonly caption: Option.Option<string>;

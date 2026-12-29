@@ -31,8 +31,8 @@ const FAILING_ESLINT = unindent`
 `;
 
 /**
- * An ESLint that finds no configuration and says so in the first lines the real one prints (10.15.0), which exits with
- * 2 then.
+ * An ESLint that finds no configuration and says so in the first
+ * lines the real one prints (10.15.0), which exits with 2 then.
  */
 const UNCONFIGURED_ESLINT = unindent`
   #!/bin/sh
@@ -60,8 +60,8 @@ const SED_EDIT = 'sed -i "" s/1/2/ src/a.ts';
 const FORMAT_AND_CHECK = 'npx vp fmt src && node check.mjs';
 
 /**
- * The messages the pages of Built-in Policies quote from the Policies that ask a real repository with git itself: the
- * stop checks and `shell-edits`.
+ * The messages the pages of Built-in Policies quote from the Policies that
+ * ask a real repository with git itself: the stop checks and `shell-edits`.
  */
 const POLICY_MESSAGES: readonly RepositoryMessage[] = [
   {

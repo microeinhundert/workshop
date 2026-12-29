@@ -164,8 +164,8 @@ namespace Perihelion::SvgStroke
 		struct FDash
 		{
 			/**
-			 * The dash or gap it is in: even for a dash, counted through the pattern twice, since that may have an odd
-			 * number of them.
+			 * The dash or gap it is in: even for a dash, counted through
+			 * the pattern twice, since that may have an odd number of them.
 			 */
 			int32 Index = 0;
 
@@ -233,8 +233,8 @@ namespace Perihelion::SvgStroke
 		}
 
 		/**
-		 * Ends a dash that a closed line comes back to its start in: it runs on into the dash the line began with, or
-		 * stops where that began with a gap or a dot.
+		 * Ends a dash that a closed line comes back to its start in: it runs on into
+		 * the dash the line began with, or stops where that began with a gap or a dot.
 		 */
 		void Close(TArray<FStep>& Parts, const FStep& First, const FSvgPen& Pen)
 		{
@@ -264,8 +264,8 @@ namespace Perihelion::SvgStroke
 		}
 
 		/**
-		 * The parts of steps that lie in a pen's dashes. Unset where they are more than `Most`, or the pen lifts more
-		 * often than is left to the drawing's.
+		 * The parts of steps that lie in a pen's dashes. Unset where they are more
+		 * than `Most`, or the pen lifts more often than is left to the drawing's.
 		 */
 		TOptional<TArray<FStep>> DashedOf(const TArray<FStep>& Steps, const FSvgPen& Pen, const bool bIsClosed, const int32 Most, FSvgLineBudget& Left)
 		{

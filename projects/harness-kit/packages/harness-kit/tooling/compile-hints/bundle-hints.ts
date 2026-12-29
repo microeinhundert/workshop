@@ -50,8 +50,8 @@ const chunkPath = Effect.fn('chunkPath')(function* (bundle: Bundle, key: string)
 });
 
 /**
- * Rewrites a chunk of the bundle with the compile hints for the functions that ran in it, and gives how many characters
- * the hints added.
+ * Rewrites a chunk of the bundle with the compile hints for the functions
+ * that ran in it, and gives how many characters the hints added.
  */
 const hintChunk = Effect.fn('hintChunk')(function* (bundle: Bundle, { executed, key, placement }: HintedChunk) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -103,9 +103,9 @@ const cyclicChunks = Effect.fn('cyclicChunks')(function* (bundle: Bundle) {
 });
 
 /**
- * Rewrites every chunk of the bundle in the given folder in which functions ran with its compile hints
- * (`withCompileHints`), keeping the declarations of a chunk of a static import cycle where they are, and gives how many
- * characters each chunk grew by.
+ * Rewrites every chunk of the bundle in the given folder in which functions ran with
+ * its compile hints (`withCompileHints`), keeping the declarations of a chunk of a
+ * static import cycle where they are, and gives how many characters each chunk grew by.
  */
 export const hintBundle = Effect.fn('hintBundle')(function* (folder: string, executed: ExecutedChunks) {
   const path = yield* Path.Path;

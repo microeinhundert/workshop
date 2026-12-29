@@ -4,8 +4,8 @@ import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 
 /**
- * The deploy branches of the configured ones and those of the repository's project, when the project resolves; a
- * repository the catalog does not list adds none.
+ * The deploy branches of the configured ones and those of the repository's project,
+ * when the project resolves; a repository the catalog does not list adds none.
  */
 export const deployBranchesWith = Effect.fn('deployBranchesWith')(function* (configured: readonly string[]) {
   const { root } = yield* PolicyRoot;

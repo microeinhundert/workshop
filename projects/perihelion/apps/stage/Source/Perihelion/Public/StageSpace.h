@@ -22,8 +22,8 @@ namespace Perihelion::StageSpace
 	PERIHELION_API FQuat PlanTurn(const FVector& PlanAxis, double Degrees);
 
 	/**
-	 * A direction in the stage plan's frame, in Unreal's axes as `(-z, x, y)`, keeping its length; the swap flips the
-	 * handedness.
+	 * A direction in the stage plan's frame, in Unreal's axes as
+	 * `(-z, x, y)`, keeping its length; the swap flips the handedness.
 	 */
 	PERIHELION_API FVector Direction(const FVector& PlanDirection);
 
@@ -43,29 +43,29 @@ namespace Perihelion::StageSpace
 	PERIHELION_API FVector PlanPosition(const FVector& Centimetres);
 
 	/**
-	 * A rotation in the stage plan's frame (a quaternion `FQuat(x, y, z, w)` about the plan's axes) in Unreal's axes as
-	 * `FQuat(z, -x, -y, w)`: the axis is converted as a direction, and since the axes change handedness, the same turn
-	 * runs the other way about it. The converted rotation then turns a converted direction as the plan's turned the
-	 * plan's direction.
+	 * A rotation in the stage plan's frame (a quaternion `FQuat(x, y, z, w)` about the plan's
+	 * axes) in Unreal's axes as `FQuat(z, -x, -y, w)`: the axis is converted as a direction, and
+	 * since the axes change handedness, the same turn runs the other way about it. The converted
+	 * rotation then turns a converted direction as the plan's turned the plan's direction.
 	 */
 	PERIHELION_API FQuat Rotation(const FQuat& PlanRotation);
 
 	/**
-	 * A scale along the stage plan's axes, onto Unreal's as `(z, x, y)`: a scale has no direction, so no axis changes
-	 * sign.
+	 * A scale along the stage plan's axes, onto Unreal's as
+	 * `(z, x, y)`: a scale has no direction, so no axis changes sign.
 	 */
 	PERIHELION_API FVector Scale(const FVector& PlanScale);
 
 	/**
-	 * A size in the stage plan's frame (across, up, toward the audience), metres, as extents along Unreal's axes (X, Y,
-	 * Z), centimetres: what a mesh is modelled to in Unreal.
+	 * A size in the stage plan's frame (across, up, toward the audience), metres, as extents
+	 * along Unreal's axes (X, Y, Z), centimetres: what a mesh is modelled to in Unreal.
 	 */
 	PERIHELION_API FVector Size(const FVector& PlanMetres);
 
 	/**
-	 * A transform in the stage plan's frame (its translation in metres, its rotation and its scale, applied scale
-	 * first, then rotation, then translation) in Unreal's, so that the converted transform places a converted position
-	 * where the plan's places the plan's position.
+	 * A transform in the stage plan's frame (its translation in metres, its rotation and its
+	 * scale, applied scale first, then rotation, then translation) in Unreal's, so that the
+	 * converted transform places a converted position where the plan's places the plan's position.
 	 */
 	PERIHELION_API FTransform Transform(const FTransform& PlanTransform);
 }

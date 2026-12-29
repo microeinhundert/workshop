@@ -13,8 +13,8 @@ import type { Version } from '#src/features/version-list/model/version.ts';
 const encodeSignedList = Schema.encodeEffect(SignedVersionList);
 
 /**
- * Makes the signer of a product's Version lists. It signs a list with one key, as the list is, and gives the text of
- * the file to publish. Make it once, in a module constant.
+ * Makes the signer of a product's Version lists. It signs a list with one key, as the
+ * list is, and gives the text of the file to publish. Make it once, in a module constant.
  */
 export const listSigner = <Listed extends Version>({ identifier, version }: Pick<Product<Listed>, 'identifier' | 'version'>) => {
   const encodeList = Schema.encodeEffect(versionListOf(version));

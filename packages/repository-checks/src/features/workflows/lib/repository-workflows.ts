@@ -49,10 +49,10 @@ export const repositoryWorkflows = Effect.fn('repositoryWorkflows')(function* (r
 });
 
 /**
- * Every composite action of the repository's actions folder, decoded as a workflow of one job, `runs`, that holds the
- * action's steps, each with its path below `.github` (`actions/install/action.yml`), in the order of the names; none
- * where the repository has no such folder. The checks of what steps use read these beside the workflows, since an
- * action's steps run in the job that uses it.
+ * Every composite action of the repository's actions folder, decoded as a workflow of one job, `runs`,
+ * that holds the action's steps, each with its path below `.github` (`actions/install/action.yml`), in
+ * the order of the names; none where the repository has no such folder. The checks of what steps use
+ * read these beside the workflows, since an action's steps run in the job that uses it.
  */
 const repositoryActions = Effect.fn('repositoryActions')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;

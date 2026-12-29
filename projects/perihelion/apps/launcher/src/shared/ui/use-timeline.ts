@@ -9,8 +9,8 @@ import { usePointerEnd } from '#src/shared/lib/use-pointer-end.ts';
 import { type TimelineListener, useTimelineHand } from '#src/shared/ui/use-timeline-hand.ts';
 
 /**
- * What a timeline moves, the moment it shows and the last one there is, how that is read out, and what follows the
- * person's hand on it.
+ * What a timeline moves, the moment it shows and the last one there
+ * is, how that is read out, and what follows the person's hand on it.
  */
 export interface TimelineProps extends TimelineListener {
   readonly end: number;
@@ -114,9 +114,9 @@ const useTimelineParts = (label: string, state: SliderState, { inputRef, railRef
 /**
  * Makes a timeline of the library's hooks: gives the props of the whole line, of its knob, and of the input in it.
  *
- * They stand in for the library's `Slider`, which writes the places of its parts into the page as styles that the
- * policy of the page refuses, and reads out a number in place of the moment. The hooks give those styles too, which the
- * timeline leaves out for its stylesheet.
+ * They stand in for the library's `Slider`, which writes the places of its parts into the
+ * page as styles that the policy of the page refuses, and reads out a number in place of the
+ * moment. The hooks give those styles too, which the timeline leaves out for its stylesheet.
  */
 export const useTimeline = (props: TimelineProps, elements: TimelineElements) => {
   const hand = useTimelineHand(props, elements.inputRef);

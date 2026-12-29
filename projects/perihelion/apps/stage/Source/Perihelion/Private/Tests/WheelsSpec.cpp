@@ -28,8 +28,8 @@ namespace
 	}
 
 	/**
-	 * What a run of the whole show through the desk, a step of it at a time, finds of the heads' wheels as their
-	 * mechanics have them.
+	 * What a run of the whole show through the desk, a step of it at a
+	 * time, finds of the heads' wheels as their mechanics have them.
 	 */
 	struct FWheelRun
 	{
@@ -44,8 +44,7 @@ namespace
 		int32 ShapedSteps = 0;
 
 		/**
-		 * The brightest a head stands while its gobo wheel or its prism's arm is on its way, 0 to 1 of its full
-		 * output.
+		 * The brightest a head stands while its gobo wheel or its prism's arm is on its way, 0 to 1 of its full output.
 		 */
 		double BrightestChange = 0.0;
 

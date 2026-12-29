@@ -35,8 +35,8 @@ const tagProblems = (targets: readonly Target[], target: Target, index: number):
 };
 
 /**
- * The problems of the targets that share a workspace with a `files` target, and so a release, under tags of their own,
- * target by target.
+ * The problems of the targets that share a workspace with a `files`
+ * target, and so a release, under tags of their own, target by target.
  */
 export const sharedTagProblems = (config: ReleaseConfig): readonly string[] => {
   return Array.flatMap(config.targets, (target, index) => {

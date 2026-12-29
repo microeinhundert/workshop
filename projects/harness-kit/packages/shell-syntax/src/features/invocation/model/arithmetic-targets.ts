@@ -19,9 +19,9 @@ const NAMED_ASSIGNMENT = /(?<![\w$})\]`'"])[A-Za-z_]\w*\s*(?:(?:[-+*/%&|^]|<<|>>
 const ASSIGNING = /[=]|\+\+|--/u;
 
 /**
- * Whether arithmetic, as the line wrote it, may assign a variable whose name an expansion gives (`$N = 1`, `++$N`): it
- * holds an expansion, and an assignment that is not plainly to a variable it names. An expansion is taken to give a
- * number or a name, and no assignment of its own.
+ * Whether arithmetic, as the line wrote it, may assign a variable whose name an expansion gives
+ * (`$N = 1`, `++$N`): it holds an expansion, and an assignment that is not plainly to a variable
+ * it names. An expansion is taken to give a number or a name, and no assignment of its own.
  */
 export const mayAssignHidden = (text: string) => {
   return expandsInText(text) && ASSIGNING.test(pipe(text, String.replaceAll(COMPARISON, ' '), String.replaceAll(NAMED_ASSIGNMENT, ' ')));

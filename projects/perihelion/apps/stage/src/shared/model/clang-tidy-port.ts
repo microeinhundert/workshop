@@ -23,10 +23,10 @@ export interface TidyRun {
 }
 
 /**
- * clang-tidy of the LLVM the workspace pins, found on the machine: its version, and a run over one translation unit,
- * which fails with `ClangTidyFailed` where clang-tidy cannot be started, is lost or a signal ends it, and with
- * `ClangTidyTimedOut` where it has not finished by its deadline; the failure of a run that applied fixes and may have
- * stopped part way says that the file may be partly fixed.
+ * clang-tidy of the LLVM the workspace pins, found on the machine: its version, and a run over one
+ * translation unit, which fails with `ClangTidyFailed` where clang-tidy cannot be started, is lost or a
+ * signal ends it, and with `ClangTidyTimedOut` where it has not finished by its deadline; the failure
+ * of a run that applied fixes and may have stopped part way says that the file may be partly fixed.
  */
 export interface FoundClangTidy {
   readonly run: (request: TidyRequest) => Effect.Effect<TidyRun, ClangTidyFailed | ClangTidyTimedOut>;
@@ -38,10 +38,10 @@ export interface FoundClangTidy {
  */
 export interface ClangTidyPort {
   /**
-   * Looks for clang-tidy, only when a command needs it, so every other command runs without LLVM installed; fails with
-   * `ClangTidyUnusable`, naming the install step, where it is missing or of another LLVM, with `ClangTidyUnsearchable`
-   * where a place it may be installed in cannot be searched, and with `ClangTidyNotRunnable` where the one found does
-   * not answer for its version.
+   * Looks for clang-tidy, only when a command needs it, so every other command runs without LLVM
+   * installed; fails with `ClangTidyUnusable`, naming the install step, where it is missing or of
+   * another LLVM, with `ClangTidyUnsearchable` where a place it may be installed in cannot be
+   * searched, and with `ClangTidyNotRunnable` where the one found does not answer for its version.
    */
   readonly find: Effect.Effect<FoundClangTidy, ClangTidyNotRunnable | ClangTidyUnsearchable | ClangTidyUnusable>;
 }

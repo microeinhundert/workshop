@@ -9,8 +9,8 @@ import { CASE_VIEWPORT, encodeCaseOptions, REPORT_FILE, specRunEnvironment } fro
 import { packageRoot, playwrightCli } from '#src/shared/api/playwright-cli.ts';
 
 /**
- * The Playwright configuration a case's spec runs under, in this package's root: it reads the options from the
- * environment.
+ * The Playwright configuration a case's spec runs under, in this
+ * package's root: it reads the options from the environment.
  */
 const CASE_CONFIG = 'case.config.ts';
 
@@ -30,8 +30,8 @@ export interface SpecRun {
 const decodeReport = Schema.decodeEffect(PlaywrightReportSchema);
 
 /**
- * Reads the report Playwright wrote. A run that left no readable report did not get as far as running the spec, so
- * it fails with what Playwright printed.
+ * Reads the report Playwright wrote. A run that left no readable report did not
+ * get as far as running the spec, so it fails with what Playwright printed.
  */
 const readReport = Effect.fnUntraced(function* (run: ToolRun, output: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -48,8 +48,8 @@ const readReport = Effect.fnUntraced(function* (run: ToolRun, output: string) {
 });
 
 /**
- * The options of one spec run: the run's own, at the one case viewport, with the spec's folder as the folder of specs
- * and its output folder as Playwright's.
+ * The options of one spec run: the run's own, at the one case viewport, with the
+ * spec's folder as the folder of specs and its output folder as Playwright's.
  */
 const specRunOptions = ({ options, output }: SpecRun, folder: string): BrowserTestsOptions => {
   return Struct.assign(options, {
@@ -60,10 +60,10 @@ const specRunOptions = ({ options, output }: SpecRun, folder: string): BrowserTe
 };
 
 /**
- * Runs one spec of a case with Playwright's test runner and returns its outcome: why it failed, or none when it passed,
- * with its trace and the screenshot of a failure. A failing spec is an outcome, not a failure: Playwright's exit code
- * is not read, only its report. Every run starts the start command anew, so each spec, a repaired one included, starts
- * from the same server.
+ * Runs one spec of a case with Playwright's test runner and returns its outcome: why it failed,
+ * or none when it passed, with its trace and the screenshot of a failure. A failing spec is an
+ * outcome, not a failure: Playwright's exit code is not read, only its report. Every run starts
+ * the start command anew, so each spec, a repaired one included, starts from the same server.
  */
 const runSpec = Effect.fn('runSpec')(function* (run: SpecRun) {
   const path = yield* Path.Path;
@@ -79,8 +79,8 @@ const runSpec = Effect.fn('runSpec')(function* (run: SpecRun) {
     stdin: 'ignore',
   });
 
-  // No deadline of its own: a spec's length is what the spec does, and `run` bounds the whole run with its
-  // `--time-limit`.
+  // No deadline of its own: a spec's length is what the spec
+  // does, and `run` bounds the whole run with its `--time-limit`.
   const ran = yield* runTool(`Playwright (${path.basename(run.spec)})`, command, Duration.infinity);
   const report = yield* readReport(ran, run.output);
 

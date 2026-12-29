@@ -1,10 +1,10 @@
-// The functions in this module run inside the browser page, not in Node: a suite passes each one to Playwright's
-// `evaluate`, which sends only the function's source text to the page. Nothing from the module's scope travels with
-// it, so each function references no import, no module constant and no other function of the module (type imports are
-// erased and fine), defines its helpers inside its own body, uses the page's own arrays, strings and the DOM rather
-// than `effect`, and returns JSON-serializable data. `house/no-import-in-page-function` with `everyFunction` enforces
-// the first rule for every function in this file; the override for this file in `vite.config.ts` turns off the rules
-// that would require Effect modules.
+// The functions in this module run inside the browser page, not in Node: a suite passes each one to
+// Playwright's `evaluate`, which sends only the function's source text to the page. Nothing from the module's
+// scope travels with it, so each function references no import, no module constant and no other function of
+// the module (type imports are erased and fine), defines its helpers inside its own body, uses the page's own
+// arrays, strings and the DOM rather than `effect`, and returns JSON-serializable data.
+// `house/no-import-in-page-function` with `everyFunction` enforces the first rule for every function in this
+// file; the override for this file in `vite.config.ts` turns off the rules that would require Effect modules.
 
 /**
  * Where the step markers of the diagram of a hook call sit in its card: the card's padding as laid out, and each
@@ -16,8 +16,8 @@ export interface MarkerInsets {
 }
 
 /**
- * The space between two wrapped lines of a step's title and of its detail in the diagram of a hook call: each one's
- * line height less its font size, in CSS pixels.
+ * The space between two wrapped lines of a step's title and of its detail in the
+ * diagram of a hook call: each one's line height less its font size, in CSS pixels.
  */
 export interface StepLeading {
   readonly detail: number;
@@ -50,9 +50,9 @@ export const measureMarkerInsets = (): MarkerInsets => {
 };
 
 /**
- * The space between the wrapped lines of each step's title and detail in the diagram of a hook call (the two
- * paragraphs after its `data-step-marker`), from their computed styles, which give both sizes in pixels (`28px`); none
- * when the page has no such diagram.
+ * The space between the wrapped lines of each step's title and detail in the diagram of a
+ * hook call (the two paragraphs after its `data-step-marker`), from their computed styles,
+ * which give both sizes in pixels (`28px`); none when the page has no such diagram.
  */
 export const measureStepLeading = (): readonly StepLeading[] => {
   /**

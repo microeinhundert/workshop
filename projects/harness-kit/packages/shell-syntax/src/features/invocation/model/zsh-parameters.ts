@@ -8,10 +8,10 @@ import type { DoubleQuotedPart, Parameter, WordPart } from '#src/features/syntax
 export type AnyPart = DoubleQuotedPart | WordPart;
 
 /**
- * What a shell takes for more of a parameter without braces right before it. zsh: a subscript (`$X[1]`) and a modifier
- * by its first letter (`$X:r`, `$X:gs/a/b/`). Either: a character beyond ASCII, which zsh reads into the name where it
- * is a letter (`$Xé`), and bash by its first byte alone, as the locale has it (`$X–`). Before any other character
- * (`$X:main`, `$X:8080`) the parameter ends in both.
+ * What a shell takes for more of a parameter without braces right before it. zsh: a subscript (`$X[1]`)
+ * and a modifier by its first letter (`$X:r`, `$X:gs/a/b/`). Either: a character beyond ASCII, which
+ * zsh reads into the name where it is a letter (`$Xé`), and bash by its first byte alone, as the locale
+ * has it (`$X–`). Before any other character (`$X:main`, `$X:8080`) the parameter ends in both.
  */
 const CONTINUING = /^(?:\[|\P{ASCII}|:[gwf]*[aAcehlPqQrstu&FW])/u;
 
@@ -43,9 +43,9 @@ const goesOn = ({ text }: Parameter, next: string) => {
 };
 
 /**
- * Whether zsh reads a part apart from bash before the given text, those inside double quotes aside: a parameter it
- * takes the text for more of, a dollar sign bash leaves as text, and a translated string (`$"…"`), whose dollar sign
- * zsh keeps.
+ * Whether zsh reads a part apart from bash before the given text, those inside
+ * double quotes aside: a parameter it takes the text for more of, a dollar sign bash
+ * leaves as text, and a translated string (`$"…"`), whose dollar sign zsh keeps.
  */
 const isReadApart = (part: AnyPart, next: string) => {
   return Match.value(part).pipe(

@@ -86,7 +86,7 @@ const openUpdate = Effect.gen(function* () {
 });
 
 /**
- * Keeps the Launcher current, over the network and the disk. As with the Stage's installation, its HTTP client must not
- * follow redirects by itself.
+ * Keeps the Launcher current, over the network and the disk. As with the
+ * Stage's installation, its HTTP client must not follow redirects by itself.
  */
 export const launcherUpdateLayerNoDeps = Layer.effect(LauncherUpdate, openUpdate);

@@ -20,8 +20,8 @@ export const PackageNameSchema = Schema.String.check(Schema.isPattern(/^(?:@[^@/
 });
 
 /**
- * A version of an npm target as `approve`, `reject` and a manual run's `reject` input name it: the package name of
- * its workspace and the version.
+ * A version of an npm target as `approve`, `reject` and a manual run's
+ * `reject` input name it: the package name of its workspace and the version.
  */
 const VersionReferenceFieldsSchema = Schema.Struct({
   version: VersionSchema,

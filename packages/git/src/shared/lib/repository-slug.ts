@@ -1,8 +1,8 @@
 import { Array, Function, Option, pipe, Predicate, Schema, SchemaTransformation, String } from 'effect';
 
 /**
- * A repository as its host names it: the host, the owner (the last group above the repository) and the repository's
- * name, without the `.git` of a remote's address.
+ * A repository as its host names it: the host, the owner (the last group above the
+ * repository) and the repository's name, without the `.git` of a remote's address.
  */
 export const RepositorySlug = Schema.Struct({
   host: Schema.String,
@@ -26,14 +26,14 @@ const SHORTHAND_HOST = 'github.com';
 const SHORTHAND = /^(?:github:)?(?<owner>[^/:@\s]+)\/(?<name>[^/:\s]+?)(?:\.git)?$/u;
 
 /**
- * A remote's address over https, ssh or git (a URL with a scheme, or ssh's `user@host:path`): the host, then the owner
- * and the name as the last two segments of the path.
+ * A remote's address over https, ssh or git (a URL with a scheme, or ssh's `user@host:path`):
+ * the host, then the owner and the name as the last two segments of the path.
  */
 const REMOTE_ADDRESS = /^(?:[a-z][a-z\d+.-]*:\/\/)?(?:[^@/\s]+@)?(?<host>[^/:@\s]+)(?::\d*)?[:/](?:[^\s]*\/)?(?<owner>[^/:\s]+)\/(?<name>[^/\s]+?)(?:\.git)?\/?$/iu;
 
 /**
- * The slug a match of {@link SHORTHAND} or {@link REMOTE_ADDRESS} holds; a shorthand has no host of its own and names a
- * GitHub repository.
+ * The slug a match of {@link SHORTHAND} or {@link REMOTE_ADDRESS} holds;
+ * a shorthand has no host of its own and names a GitHub repository.
  */
 const slugOfMatch = (match: RegExpMatchArray) => {
   const groups = match.groups;
@@ -87,8 +87,8 @@ const fieldText = (
 };
 
 /**
- * The repository a manifest's `repository` field names, as a string or an object with a `url`; none for no field or one
- * that names no repository.
+ * The repository a manifest's `repository` field names, as a string or an
+ * object with a `url`; none for no field or one that names no repository.
  */
 export const parseRepositoryField = (
   field:
@@ -109,8 +109,8 @@ export const repositorySlugText = ({ name, owner }: RepositorySlug) => {
 };
 
 /**
- * Exactly `owner/name`, as `GITHUB_REPOSITORY` holds it, decoded into a slug on GitHub; a URL or a longer path is
- * refused.
+ * Exactly `owner/name`, as `GITHUB_REPOSITORY` holds it, decoded
+ * into a slug on GitHub; a URL or a longer path is refused.
  */
 export const RepositoryShorthand = Schema.String.check(Schema.isPattern(/^[^/\s]+\/[^/\s]+$/u)).pipe(
   Schema.decodeTo(

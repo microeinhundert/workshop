@@ -22,8 +22,8 @@ export interface LintProject {
   readonly first: string;
   readonly home: string;
   /**
-   * Where the stand-in linters record each call, one line each: the program's name, the folder it ran in and each of
-   * its arguments in brackets.
+   * Where the stand-in linters record each call, one line each: the program's
+   * name, the folder it ran in and each of its arguments in brackets.
    */
   readonly log: string;
   readonly root: string;
@@ -31,8 +31,8 @@ export interface LintProject {
 }
 
 /**
- * A stand-in linter that records its call in the given log and finds nothing. It starts no program of its own, so a
- * `PATH` without the system's folders is enough for it.
+ * A stand-in linter that records its call in the given log and finds nothing. It starts
+ * no program of its own, so a `PATH` without the system's folders is enough for it.
  */
 export const recordingLinter = (log: string) => {
   return unindent`
@@ -67,8 +67,8 @@ type Fields = {
 };
 
 /**
- * A configuration with one `lint-on-stop` entry with the given options, its other fields (`stack`, `whenFile`) the
- * given ones.
+ * A configuration with one `lint-on-stop` entry with the given
+ * options, its other fields (`stack`, `whenFile`) the given ones.
  */
 export const lintConfig = (options: Fields, fields: Fields = {}): Fields => {
   return {
@@ -105,8 +105,8 @@ const writeLinters = (project: LintProject) => {
 };
 
 /**
- * A clone whose first commit of the session's start holds the given configuration and files, with the linters `first`
- * and `second` on its `PATH`; no session has touched it.
+ * A clone whose first commit of the session's start holds the given configuration and
+ * files, with the linters `first` and `second` on its `PATH`; no session has touched it.
  */
 export const untouchedLintProject = Effect.fnUntraced(function* (config: Schema.Json, files: FileTree = {}) {
   const path = yield* Path.Path;
@@ -161,8 +161,8 @@ export interface LintOutcome {
 }
 
 /**
- * Loads the project's Policies as a hook in it does and answers the given stop with them, a stop in a session started
- * in the given folder of the repository.
+ * Loads the project's Policies as a hook in it does and answers the given stop
+ * with them, a stop in a session started in the given folder of the repository.
  */
 export const lintAnswerTo = Effect.fnUntraced(function* (project: LintProject, stop: StopInput, folder: string = '.') {
   const path = yield* Path.Path;
@@ -184,8 +184,8 @@ export const lintAnswerTo = Effect.fnUntraced(function* (project: LintProject, s
 });
 
 /**
- * Answers a stop of the session's main agent, a session started in the given folder of the repository
- * ({@link lintAnswerTo}).
+ * Answers a stop of the session's main agent, a session started
+ * in the given folder of the repository ({@link lintAnswerTo}).
  */
 export const lintStop = Effect.fnUntraced(function* (project: LintProject, folder: string = '.') {
   const path = yield* Path.Path;

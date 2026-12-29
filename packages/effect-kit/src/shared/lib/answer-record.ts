@@ -10,9 +10,9 @@ import { NoVerdict } from '#src/shared/lib/answer-failures.ts';
 const NO_VERDICT_MESSAGE = 'The command line ended with no verdict (a built-in flag such as --help, --version, --completions or a declined --wizard skips the command), which is not a pass.';
 
 /**
- * Whether a command of a command line whose exit code is a verdict has answered: `effect/cli`'s `Command.run` ends as a
- * success for its built-in flags (`--help`, `--version`, `--completions`, a declined `--wizard`) before any handler
- * runs, which such a caller would read as "passed".
+ * Whether a command of a command line whose exit code is a verdict has answered: `effect/cli`'s
+ * `Command.run` ends as a success for its built-in flags (`--help`, `--version`, `--completions`,
+ * a declined `--wizard`) before any handler runs, which such a caller would read as "passed".
  */
 export class AnswerRecord extends Context.Service<AnswerRecord>()('@microeinhundert/effect-kit/shared/lib/answer-record/AnswerRecord', {
   make: Effect.sync(() => {
@@ -49,8 +49,8 @@ export class AnswerRecord extends Context.Service<AnswerRecord>()('@microeinhund
 }
 
 /**
- * A command's handler that answers: records the answer, then runs the handler, whose success or own failure is the
- * verdict.
+ * A command's handler that answers: records the answer, then
+ * runs the handler, whose success or own failure is the verdict.
  */
 export const answering = Effect.fnUntraced(function* <Success, Failure, Requirements>(handler: Effect.Effect<Success, Failure, Requirements>) {
   const answerRecord = yield* AnswerRecord;
@@ -61,8 +61,8 @@ export const answering = Effect.fnUntraced(function* <Success, Failure, Requirem
 });
 
 /**
- * A command line whose exit code is a verdict (its `Command.run`), failing with `NoVerdict` (exit code 2) where it
- * ended as a success without a handler having answered.
+ * A command line whose exit code is a verdict (its `Command.run`), failing with
+ * `NoVerdict` (exit code 2) where it ended as a success without a handler having answered.
  */
 export const failWithoutAnswer = Effect.fnUntraced(function* <Success, Failure, Requirements>(commandLine: Effect.Effect<Success, Failure, Requirements>) {
   const answerRecord = yield* AnswerRecord;

@@ -28,8 +28,8 @@ namespace Perihelion
 		constexpr FLimits EyeToDark{.Speed = 0.25, .Acceleration = 0.25};
 
 		/**
-		 * The seconds of the show an eye averages before it answers, so a strobe, a hit or a flame leaves it where it
-		 * is.
+		 * The seconds of the show an eye averages before it answers,
+		 * so a strobe, a hit or a flame leaves it where it is.
 		 */
 		constexpr double EyeSeconds = 2.0;
 
@@ -54,8 +54,8 @@ namespace Perihelion
 		constexpr double EyeCloses = 0.5;
 
 		/**
-		 * The beats before an act a hand starts closing for it: at the show's tempo 3.75 s, so a ride of a stop is over
-		 * by its first beat.
+		 * The beats before an act a hand starts closing for it: at the show's
+		 * tempo 3.75 s, so a ride of a stop is over by its first beat.
 		 */
 		constexpr double CloseBeats = 8.0;
 
@@ -102,8 +102,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * How far open a table of the acts asks for a camera: the act's stops, and before a brighter act its already.
-		 * An act the programmer holds is followed by none.
+		 * How far open a table of the acts asks for a camera: the act's stops, and before
+		 * a brighter act its already. An act the programmer holds is followed by none.
 		 */
 		double RiddenTo(const double (&Rides)[ActCount], const FShowState& Show)
 		{

@@ -4,8 +4,8 @@ import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Record, Resul
 import { type Action, decodeAction, type WorkflowStep } from '#src/features/workflows/model/workflow.ts';
 
 /**
- * The action that installs the workspace, relative to the repository root: its cache steps list a `node_modules` path
- * per workspace glob.
+ * The action that installs the workspace, relative to the repository
+ * root: its cache steps list a `node_modules` path per workspace glob.
  */
 const INSTALL_ACTION = '.github/actions/install/action.yml';
 
@@ -44,8 +44,8 @@ const cachePathOf = (glob: string): Expected => {
 };
 
 /**
- * The format negation that leaves out the folders a workspace glob names (`packages/*` is `!packages/**`, the files in
- * the folder and below it).
+ * The format negation that leaves out the folders a workspace glob names
+ * (`packages/*` is `!packages/**`, the files in the folder and below it).
  */
 const negationOf = (glob: string): Expected => {
   if (pipe(glob, String.endsWith('/*'))) {
@@ -64,8 +64,8 @@ interface Copy {
 }
 
 /**
- * What a copy of the globs lacks and what it has that no glob names, each as a line of the report that names the copy
- * (`where`) and the kind of entry (`noun`) it holds.
+ * What a copy of the globs lacks and what it has that no glob names, each as a line of
+ * the report that names the copy (`where`) and the kind of entry (`noun`) it holds.
  */
 const differences = (expected: readonly Expected[], actual: readonly string[], { noun, where }: Copy): readonly string[] => {
   const lacking = Array.filter(expected, ([, entry]) => {

@@ -24,8 +24,8 @@ export const RECORDED_ARGUMENTS = 'codegraph-arguments';
 const CODEGRAPH_BIN = 'node_modules/.bin/codegraph';
 
 /**
- * A shell script that records its arguments next to the repository root, prints the given line and exits with the
- * given code.
+ * A shell script that records its arguments next to the repository
+ * root, prints the given line and exits with the given code.
  */
 const script = ({ exitCode, output }: FakeCodeGraphRun) => {
   return `#!/bin/sh\necho "$@" > "$(dirname "$0")/../../${RECORDED_ARGUMENTS}"\necho '${output}'\nexit ${exitCode}\n`;
@@ -39,8 +39,8 @@ const INDEXED: FileTree = {
 };
 
 /**
- * A temporary repository root, removed with the scope, whose `node_modules/.bin/codegraph` is the given script, with
- * the given further files.
+ * A temporary repository root, removed with the scope, whose
+ * `node_modules/.bin/codegraph` is the given script, with the given further files.
  */
 const rootWithCodeGraph = Effect.fnUntraced(function* (codegraph: string, files: FileTree) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -57,8 +57,8 @@ const rootWithCodeGraph = Effect.fnUntraced(function* (codegraph: string, files:
 });
 
 /**
- * A temporary repository root with a CodeGraph index, removed with the scope, whose `node_modules/.bin/codegraph` is a
- * stand-in that ends as given.
+ * A temporary repository root with a CodeGraph index, removed with the scope,
+ * whose `node_modules/.bin/codegraph` is a stand-in that ends as given.
  */
 export const fakeCodeGraphRoot = (run: FakeCodeGraphRun) => {
   return rootWithCodeGraph(script(run), INDEXED);
@@ -87,9 +87,9 @@ export const LOCK_FILE = '.codegraph/codegraph.lock';
 export const RECORDED_UNLOCK = 'codegraph-unlock-arguments';
 
 /**
- * How the stand-in's `unlock` ends: `exits` with its exit code, `signalled` (killed by a signal after it recorded its
- * arguments, the lock still in place) or `unspawnable` (the first failed sync takes the stand-in's execute bit away, so
- * the process of `unlock` cannot be spawned).
+ * How the stand-in's `unlock` ends: `exits` with its exit code, `signalled` (killed by a signal
+ * after it recorded its arguments, the lock still in place) or `unspawnable` (the first failed
+ * sync takes the stand-in's execute bit away, so the process of `unlock` cannot be spawned).
  */
 type UnlockEnd = 'exits' | 'signalled' | 'unspawnable';
 
@@ -105,9 +105,9 @@ const lineFor = (unlockEnd: UnlockEnd, wanted: UnlockEnd, line: string) => {
 };
 
 /**
- * A stand-in whose `sync` fails with CodeGraph's "locked by another process" report while the lock file exists, and
- * whose `unlock` records its arguments and removes the lock file, as CodeGraph's does without asking whether the holder
- * lives.
+ * A stand-in whose `sync` fails with CodeGraph's "locked by another process" report
+ * while the lock file exists, and whose `unlock` records its arguments and removes
+ * the lock file, as CodeGraph's does without asking whether the holder lives.
  */
 const lockingScript = (unlockExitCode: number, relock: Option.Option<string>, unlockEnd: UnlockEnd = 'exits') => {
   const takeAgain = Option.match(relock, {
@@ -138,8 +138,8 @@ const lockingScript = (unlockExitCode: number, relock: Option.Option<string>, un
 };
 
 /**
- * A temporary repository root with a CodeGraph index whose stand-in `codegraph` is `stand` and whose lock file holds
- * `lock`.
+ * A temporary repository root with a CodeGraph index whose stand-in
+ * `codegraph` is `stand` and whose lock file holds `lock`.
  */
 const lockedRootWith = (stand: string, lock: string) => {
   return rootWithCodeGraph(stand, {
@@ -149,11 +149,11 @@ const lockedRootWith = (stand: string, lock: string) => {
 };
 
 /**
- * A temporary repository root with a CodeGraph index, removed with the scope, whose lock file holds the given text and
- * whose stand-in `codegraph` turns a sync away while the lock file exists ({@link lockingScript}), its `unlock` ending
- * with the given exit code (0 when absent) after it removed the lock file and appended its arguments to
- * {@link RECORDED_UNLOCK}; given `relock`, another process takes the lock again right after, as the CodeGraph MCP
- * server may, so the retried sync is turned away once more.
+ * A temporary repository root with a CodeGraph index, removed with the scope, whose lock file holds the
+ * given text and whose stand-in `codegraph` turns a sync away while the lock file exists
+ * ({@link lockingScript}), its `unlock` ending with the given exit code (0 when absent) after it removed the
+ * lock file and appended its arguments to {@link RECORDED_UNLOCK}; given `relock`, another process takes the
+ * lock again right after, as the CodeGraph MCP server may, so the retried sync is turned away once more.
  */
 export const lockedCodeGraphRoot = (lock: string, unlockExitCode = 0, relock = Option.none<string>()) => {
   return lockedRootWith(lockingScript(unlockExitCode, relock), lock);
@@ -215,8 +215,8 @@ export const codeGraphStarted = Effect.fnUntraced(function* (root: string) {
 export const hangingCodeGraphRoot = rootWithCodeGraph(HANGING_SCRIPT, INDEXED);
 
 /**
- * A temporary git checkout on `main` with a CodeGraph index, removed with the scope, whose stand-in `codegraph` never
- * ends on its own.
+ * A temporary git checkout on `main` with a CodeGraph index, removed
+ * with the scope, whose stand-in `codegraph` never ends on its own.
  */
 export const hangingCodeGraphCheckout = rootWithCodeGraph(HANGING_SCRIPT, {
   ...INDEXED,
@@ -257,16 +257,16 @@ export const RECORDED_BUILDS = 'codegraph-builds';
 const RELEASE_FILE = 'release-build';
 
 /**
- * The line the stand-in building an index prints first, which the kit writes into the generation of the build log it
- * started; a log a test writes itself does not hold it.
+ * The line the stand-in building an index prints first, which the kit writes into the
+ * generation of the build log it started; a log a test writes itself does not hold it.
  */
 const BUILDING_LINE = 'Indexing (stand-in)';
 
 /**
- * A stand-in `codegraph` for a checkout without an index. `init` appends its arguments to {@link RECORDED_BUILDS},
- * prints a line and waits until {@link RELEASE_FILE} exists, for at most 20 seconds, so a build a test leaves behind
- * ends by itself; once released, it writes the index file and exits with the given code. Every other command syncs as
- * the stand-in of {@link fakeCodeGraphRoot} does.
+ * A stand-in `codegraph` for a checkout without an index. `init` appends its arguments to
+ * {@link RECORDED_BUILDS}, prints a line and waits until {@link RELEASE_FILE} exists, for at most 20
+ * seconds, so a build a test leaves behind ends by itself; once released, it writes the index file and
+ * exits with the given code. Every other command syncs as the stand-in of {@link fakeCodeGraphRoot} does.
  */
 const buildingScript = (exitCode: number) => {
   return unindent`
@@ -347,11 +347,11 @@ const buildsEnded = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
- * A temporary git checkout without a CodeGraph index, removed with the scope, whose stand-in `codegraph` builds one
- * once released ({@link releaseBuild}) and then exits with the given code. The scope releases a build still waiting and
- * waits, for at most {@link BUILD_WAIT} of real time, until every build has ended, so no build writes into the checkout
- * while it is removed; a wait that runs out logs a warning. Its tests run under `it.effect`, whose TestClock the wait
- * steps out of.
+ * A temporary git checkout without a CodeGraph index, removed with the scope, whose stand-in
+ * `codegraph` builds one once released ({@link releaseBuild}) and then exits with the given code.
+ * The scope releases a build still waiting and waits, for at most {@link BUILD_WAIT} of real time,
+ * until every build has ended, so no build writes into the checkout while it is removed; a wait that
+ * runs out logs a warning. Its tests run under `it.effect`, whose TestClock the wait steps out of.
  */
 export const unindexedCheckout = Effect.fnUntraced(function* (exitCode: number) {
   const root = yield* rootWithCodeGraph(buildingScript(exitCode), {
@@ -387,8 +387,8 @@ export const awaitRecordedBuilds = Effect.fn('awaitRecordedBuilds')(function* (r
   const path = yield* Path.Path;
 
   return yield* fileSystem.readFileString(path.join(root, RECORDED_BUILDS)).pipe(
-    // Only whole lines: the shell creates the file before it writes the line it appends, so a read in between sees an
-    // empty file or a line cut short (#1191).
+    // Only whole lines: the shell creates the file before it writes the line it
+    // appends, so a read in between sees an empty file or a line cut short (#1191).
     Effect.map((text) => {
       return pipe(text, String.split('\n'), Array.dropRight(1));
     }),

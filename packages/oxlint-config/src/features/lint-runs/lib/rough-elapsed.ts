@@ -1,8 +1,8 @@
 import { Duration } from 'effect';
 
 /**
- * The step a package's lint time is rounded to: a tenth of a second tells the slow package of a sweep apart, and the
- * milliseconds and nanoseconds below it are noise.
+ * The step a package's lint time is rounded to: a tenth of a second tells the slow
+ * package of a sweep apart, and the milliseconds and nanoseconds below it are noise.
  */
 const TIME_STEP = Duration.millis(100);
 

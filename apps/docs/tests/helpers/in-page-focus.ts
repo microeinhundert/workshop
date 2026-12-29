@@ -13,8 +13,8 @@ export interface ScreenBox {
 }
 
 /**
- * The outline that marks the element with the focus, as the page draws it: on the element, on its child with
- * `data-focus-part`, or on its `::after`.
+ * The outline that marks the element with the focus, as the page draws it:
+ * on the element, on its child with `data-focus-part`, or on its `::after`.
  */
 export interface DrawnRing {
   /** The box it is drawn round. */
@@ -47,8 +47,8 @@ export interface FocusedStop {
 }
 
 /**
- * The element that has the focus and the ring that marks it, with every colour that eases in at its end; none when the
- * focus is on nothing in the page.
+ * The element that has the focus and the ring that marks it, with every colour
+ * that eases in at its end; none when the focus is on nothing in the page.
  */
 export const measureFocus = (): FocusedStop | null => {
   const focused = document.activeElement;

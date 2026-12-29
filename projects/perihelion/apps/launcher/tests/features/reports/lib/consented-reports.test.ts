@@ -19,8 +19,8 @@ const goneWrong = Effect.fnUntraced(function* (word: string) {
 });
 
 /**
- * Expects nothing of what went wrong with the word among what was sent. The word alone would also be found in the path
- * of a checkout, which every stack names.
+ * Expects nothing of what went wrong with the word among what was sent. The word
+ * alone would also be found in the path of a checkout, which every stack names.
  */
 const expectUnsent = (sent: string, word: string) => {
   Array.forEach(['crash', 'log', 'trace'], (way) => {

@@ -128,8 +128,8 @@ static double LightOf(const Perihelion::FShowFrame& Shown)
 }
 
 /**
- * The moments the room of a desk flashed at over a time of the world, seconds: a rise past half a system's light, which
- * the weakest of the show's hits passes.
+ * The moments the room of a desk flashed at over a time of the world, seconds: a
+ * rise past half a system's light, which the weakest of the show's hits passes.
  */
 static TArray<double> FlashesOf(Perihelion::FDesk& Desk, const double WorldSeconds)
 {
@@ -211,8 +211,8 @@ static double GroupsLightOf(const Perihelion::FShowFrame& Shown, const TConstArr
 }
 
 /**
- * The moments a light flashed at that is read so many times a second, seconds: a rise by a swing within the least time
- * two flashes may stand apart, after a fall by as much.
+ * The moments a light flashed at that is read so many times a second, seconds: a rise by
+ * a swing within the least time two flashes may stand apart, after a fall by as much.
  */
 static TArray<double> FlashesIn(const TConstArrayView<double> Lights, const double ReadsASecond)
 {
@@ -284,8 +284,8 @@ static FPerihelionScreenUse Showing(const EPerihelionScreenSurfaces Surfaces, co
 }
 
 /**
- * The level at which the panels beside the wall give together as much light as the wall at full, both with the picture
- * of `Blinking`.
+ * The level at which the panels beside the wall give together as much
+ * light as the wall at full, both with the picture of `Blinking`.
  */
 static constexpr double BesideTheWall = 0.45;
 

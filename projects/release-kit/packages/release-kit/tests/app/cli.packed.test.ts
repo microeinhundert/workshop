@@ -8,8 +8,8 @@ import { Url } from 'effect/http';
 import { ChildProcess } from 'effect/process';
 
 /**
- * How long the case may run: a build, packing, an install that may fetch the dependencies into a cold npm cache, a type
- * check and two runs of the bin.
+ * How long the case may run: a build, packing, an install that may fetch the
+ * dependencies into a cold npm cache, a type check and two runs of the bin.
  */
 const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 
@@ -19,8 +19,8 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 const PACKAGE_ROOT = ['..', '..'];
 
 /**
- * The files of the package that `npm pack` reads beside the build: the manifest, the committed stand-in bin and the
- * changelog.
+ * The files of the package that `npm pack` reads beside the build:
+ * the manifest, the committed stand-in bin and the changelog.
  */
 const PACKED_SOURCES = ['package.json', 'bin/release-kit.mjs', 'bin/kit-launcher.mjs', 'CHANGELOG.md', 'workflow/release-kit.yml'];
 
@@ -30,8 +30,8 @@ const PACKED_SOURCES = ['package.json', 'bin/release-kit.mjs', 'bin/kit-launcher
 const TARBALL = /^microeinhundert-release-kit-\d+\.\d+\.\d+\.tgz$/u;
 
 /**
- * The manifest of the project the package is installed into: one npm workspace that names its repository, as a
- * Project's target needs.
+ * The manifest of the project the package is installed into: one npm
+ * workspace that names its repository, as a Project's target needs.
  */
 const PROJECT_MANIFEST = {
   name: '@acme/widgets',
@@ -90,8 +90,8 @@ const TSCONFIG = unindent`
 `;
 
 /**
- * Runs a command in the given folder, outside GitHub Actions, and returns its exit code and what it wrote; its
- * standard input is empty.
+ * Runs a command in the given folder, outside GitHub Actions, and
+ * returns its exit code and what it wrote; its standard input is empty.
  */
 const runIn = (folder: string, command: string, args: readonly string[]) => {
   return runProcess(
@@ -148,10 +148,10 @@ const workspaceNames = Effect.gen(function* () {
 });
 
 /**
- * Builds the package into a staging folder beside the files `npm pack` reads, so the package's own `dist/` is left to
- * its build task, and packs that folder into a tarball in the given folder; returns the tarball's path. Every path is
- * given to npm explicitly, since `npm run` hands the tests a `npm_config_prefix` that would otherwise point npm at the
- * package.
+ * Builds the package into a staging folder beside the files `npm pack` reads, so the package's
+ * own `dist/` is left to its build task, and packs that folder into a tarball in the given
+ * folder; returns the tarball's path. Every path is given to npm explicitly, since `npm run`
+ * hands the tests a `npm_config_prefix` that would otherwise point npm at the package.
  */
 const packedTarball = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;

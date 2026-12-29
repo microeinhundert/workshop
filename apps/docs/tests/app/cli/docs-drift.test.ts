@@ -32,8 +32,8 @@ const listed = (site: string) => {
 };
 
 /**
- * The stand-in's answer: the registry's manifest of a package's `latest` below `/registry`, a deployment's list of
- * releases below `/<site>`.
+ * The stand-in's answer: the registry's manifest of a package's `latest`
+ * below `/registry`, a deployment's list of releases below `/<site>`.
  */
 const answer = (request: HttpServerRequest.HttpServerRequest) => {
   return Match.value(request.url).pipe(
@@ -69,8 +69,8 @@ const answer = (request: HttpServerRequest.HttpServerRequest) => {
 };
 
 /**
- * A stand-in for the registry and the deployed site on a free loopback port, with an HTTP client that sends a path to
- * it.
+ * A stand-in for the registry and the deployed site on a free
+ * loopback port, with an HTTP client that sends a path to it.
  */
 const standIn = HttpRouter.serve(HttpRouter.add('GET', '/*', answer), {
   disableListenLog: true,

@@ -27,8 +27,8 @@ const generatingWithLog = (runs: readonly [GeneratedContent, ...GeneratedContent
 };
 
 /**
- * Answers as the tools that pass, but for the runs of the Generator from the given one on, which end with 1, as the
- * commandlet does where a step fails.
+ * Answers as the tools that pass, but for the runs of the Generator from the
+ * given one on, which end with 1, as the commandlet does where a step fails.
  */
 const failingFrom = (first: number) => {
   let runs = 0;

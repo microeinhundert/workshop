@@ -13,8 +13,8 @@ import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
 import { againstRemote, STAGE } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
- * Answers to a read of a property that hold no value of it the client can read (none, an unknown View, seconds past the
- * Score), with the failure each reads to.
+ * Answers to a read of a property that hold no value of it the client can read
+ * (none, an unknown View, seconds past the Score), with the failure each reads to.
  */
 const UNREADABLE_PROPERTIES: readonly {
   readonly answer: Schema.Json;

@@ -9,9 +9,9 @@ import { unwrapSyntax } from '../typed-wrappers.ts';
 import { pipeCall } from './pipe-calls.ts';
 
 /**
- * What one look at a schema tells of the text it decodes: whether a check says which numbers the text may spell, or
- * that it is the text of another schema, to look at next. A schema the file does not show, such as one of another
- * module, counts as checked.
+ * What one look at a schema tells of the text it decodes: whether a check says which
+ * numbers the text may spell, or that it is the text of another schema, to look at next.
+ * A schema the file does not show, such as one of another module, counts as checked.
  */
 type TextEvidence = Data.TaggedEnum<{
   readonly Decided: {
@@ -85,8 +85,8 @@ const stepEvidence = (references: References, step: ESTree.Node): Option.Option<
 };
 
 /**
- * What the steps of a pipe tell of its text: what the last one that tells anything does, and the pipe's value where
- * none does.
+ * What the steps of a pipe tell of its text: what the last one
+ * that tells anything does, and the pipe's value where none does.
  */
 const pipeEvidence = (references: References, value: ESTree.Node, steps: readonly ESTree.Node[]): TextEvidence => {
   const told = Array.flatMap(steps, (step) => {

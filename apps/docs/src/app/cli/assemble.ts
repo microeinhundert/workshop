@@ -11,14 +11,14 @@ import { type DeployedRelease, encodeDeployedReleases, RELEASES_FILE } from '#sr
 import { decodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 
 /**
- * Where the docs app of every project lives, below the repository's root: the folder convention that makes a project's
- * docs appear with no edit to the shell.
+ * Where the docs app of every project lives, below the repository's root: the
+ * folder convention that makes a project's docs appear with no edit to the shell.
  */
 const DOCS_APP_GLOB = 'projects/*/apps/docs/package.json';
 
 /**
- * A project whose docs are built: the folder of its docs app, what it says of itself and the folder of its built
- * sub-site.
+ * A project whose docs are built: the folder of its docs app,
+ * what it says of itself and the folder of its built sub-site.
  */
 export interface DocumentedProject {
   readonly directory: string;
@@ -209,12 +209,12 @@ const copyFolders = Effect.fn('copyFolders')(function* (out: string, served: rea
 });
 
 /**
- * Assembles the deployment in `out`: each project's built sub-site copied to `<out>/<project>/`, each shared app that
- * is a part of the site to its path ({@link siteParts}), the page that lists them at `/`, the root `llms.txt` that
- * indexes them, the page for a path with no file and the typeface those pages are set in. Every page is kept out of
- * search engines ({@link keepOutOfSearch}), so there is no sitemap. `basePath` is the path the deployment is served
- * under, with a slash at each end. It fails when no project has built docs, a part is not ready or a page has no head,
- * and returns the path of everything it assembled.
+ * Assembles the deployment in `out`: each project's built sub-site copied to `<out>/<project>/`, each shared
+ * app that is a part of the site to its path ({@link siteParts}), the page that lists them at `/`, the root
+ * `llms.txt` that indexes them, the page for a path with no file and the typeface those pages are set in.
+ * Every page is kept out of search engines ({@link keepOutOfSearch}), so there is no sitemap. `basePath` is
+ * the path the deployment is served under, with a slash at each end. It fails when no project has built
+ * docs, a part is not ready or a page has no head, and returns the path of everything it assembled.
  */
 export const assemble = Effect.fn('assemble')(function* (root: string, out: string, basePath: string) {
   const projects = yield* documentedProjects(root);
@@ -247,8 +247,8 @@ export const assemble = Effect.fn('assemble')(function* (root: string, out: stri
 });
 
 /**
- * Assembles the deployment in `out` like {@link assemble}, under the base path the configuration gives
- * (`docsBasePath`), read when the program runs.
+ * Assembles the deployment in `out` like {@link assemble}, under the base
+ * path the configuration gives (`docsBasePath`), read when the program runs.
  */
 export const assembleDeployment = Effect.fn('assembleDeployment')(function* (root: string, out: string) {
   const basePath = yield* docsBasePath;

@@ -102,8 +102,8 @@ const comparesElementFirst = (callback: ESTree.Argument | undefined, element: st
 };
 
 /**
- * Whether an expression is `!Array.some(other, (y) => same(<parameter>, y))`, the custom equivalence
- * `Array.differenceWith` takes.
+ * Whether an expression is `!Array.some(other, (y) => same(<parameter>, y))`,
+ * the custom equivalence `Array.differenceWith` takes.
  */
 const isNegatedEquivalenceSome = (references: References, expression: ESTree.Expression, parameter: string): boolean => {
   return Option.exists(negatedCall(expression), (call) => {
@@ -112,8 +112,8 @@ const isNegatedEquivalenceSome = (references: References, expression: ESTree.Exp
 };
 
 /**
- * Whether the callback reads its parameter once, so the other array of its `Array.contains` does not depend on the
- * element.
+ * Whether the callback reads its parameter once, so the other
+ * array of its `Array.contains` does not depend on the element.
  */
 const readsParameterOnce = (context: Context, callback: ESTree.ArrowFunctionExpression, parameter: string): boolean => {
   return Array.some(context.sourceCode.getDeclaredVariables(callback), (variable) => {

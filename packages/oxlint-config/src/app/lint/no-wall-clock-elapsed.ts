@@ -30,8 +30,8 @@ const DATE_CONVERSIONS = ['DateTime.toEpochMillis', 'DateTime.toEpochSeconds'];
 const MAPPERS = ['Effect.andThen', 'Effect.flatMap', 'Effect.map', 'Effect.tap'];
 
 /**
- * Whether a node names a reader of the time of day (`Clock.currentTimeMillis`, `clock.currentTimeMillisUnsafe`,
- * `DateTime.now`).
+ * Whether a node names a reader of the time of day (`Clock.currentTimeMillis`,
+ * `clock.currentTimeMillisUnsafe`, `DateTime.now`).
  */
 const isWallClockReader = (references: References, node: ESTree.Node) => {
   const reader = unwrapSyntax(node);
@@ -77,8 +77,8 @@ const isMappedReading = (references: References, variable: Variable) => {
 };
 
 /**
- * Whether an expression is a reading of the time of day: one yielded or called in place, a date's milliseconds, and a
- * `const` or a mapped function's parameter that holds one.
+ * Whether an expression is a reading of the time of day: one yielded or called in place,
+ * a date's milliseconds, and a `const` or a mapped function's parameter that holds one.
  */
 const isWallClockReading = (references: References, node: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(node)).pipe(
@@ -144,8 +144,8 @@ const writtenArgument = (references: References, argument: ESTree.Node): ESTree.
 };
 
 /**
- * Whether an argument of `Schedule.upTo` names a duration: an object with the key `duration`, written in place or held
- * by a `const`.
+ * Whether an argument of `Schedule.upTo` names a duration: an object
+ * with the key `duration`, written in place or held by a `const`.
  */
 const namesDuration = (references: References, argument: ESTree.Node): boolean => {
   const limits = writtenArgument(references, argument);
@@ -170,8 +170,8 @@ const isTimedSchedule = (references: References, call: ESTree.CallExpression) =>
 };
 
 /**
- * The message of a call that measures elapsed time by the time of day: a schedule that ends after a duration, or the
- * distance of two readings.
+ * The message of a call that measures elapsed time by the time of day: a
+ * schedule that ends after a duration, or the distance of two readings.
  */
 const measuringCall = (references: References, call: ESTree.CallExpression): Option.Option<'elapsed' | 'schedule'> => {
   if (isTimedSchedule(references, call)) {

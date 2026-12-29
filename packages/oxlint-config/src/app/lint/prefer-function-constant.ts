@@ -16,8 +16,8 @@ import { isReassigned } from '../../shared/lib/variable-bindings.ts';
 type Returned = Option.Option<ESTree.Expression>;
 
 /**
- * What a function body that is one statement returns: `none` when it is another shape, `some(none)` for a bare
- * `return`.
+ * What a function body that is one statement returns: `none`
+ * when it is another shape, `some(none)` for a bare `return`.
  */
 const returnedByStatement = (statement: ESTree.Directive | ESTree.Statement): Option.Option<Returned> => {
   return Match.value(statement).pipe(
@@ -31,8 +31,8 @@ const returnedByStatement = (statement: ESTree.Directive | ESTree.Statement): Op
 };
 
 /**
- * What a block body returns: `none` for a body that does more than return, `some(none)` for an empty one or a bare
- * `return`.
+ * What a block body returns: `none` for a body that does more
+ * than return, `some(none)` for an empty one or a bare `return`.
  */
 const returnedByBlock = (body: ESTree.FunctionBody): Option.Option<Returned> => {
   if (Array.isReadonlyArrayEmpty(body.body)) {
@@ -61,8 +61,8 @@ const returnedByArrow = (node: ESTree.ArrowFunctionExpression): Option.Option<Re
 };
 
 /**
- * Whether a function expression is the value of a method, getter or setter, which is called on its object rather
- * than passed as a value.
+ * Whether a function expression is the value of a method, getter or
+ * setter, which is called on its object rather than passed as a value.
  */
 const isMethodValue = (node: ESTree.Function): boolean => {
   return Match.value(node.parent).pipe(
@@ -86,8 +86,8 @@ const returnedByFunction = (node: ESTree.Function): Option.Option<Returned> => {
 };
 
 /**
- * What a parameterless, synchronous arrow function or function expression returns: `none` for a function that does
- * more than return a value.
+ * What a parameterless, synchronous arrow function or function expression
+ * returns: `none` for a function that does more than return a value.
  */
 const returnedBy = (node: FunctionLike): Option.Option<Returned> => {
   if (node.params.length > 0 || node.async) {
@@ -154,8 +154,8 @@ const makesFreshValues = (references: References, arrow: FunctionLike): boolean 
 };
 
 /**
- * The helper that replaces an arrow function returning an array or object without members, unless a shared one would
- * be mutated.
+ * The helper that replaces an arrow function returning an array or
+ * object without members, unless a shared one would be mutated.
  */
 const helperForEmpty = (makesFresh: boolean, members: readonly unknown[], helper: string): Option.Option<string> => {
   return Option.liftPredicate(helper, () => {
@@ -183,8 +183,8 @@ const isNumberLiteral = (expression: ESTree.Expression): boolean => {
 };
 
 /**
- * The helper that replaces an arrow function returning this unary expression: `void 0`, or a signed number literal
- * such as `-1`.
+ * The helper that replaces an arrow function returning this unary
+ * expression: `void 0`, or a signed number literal such as `-1`.
  */
 const helperForUnary = ({ argument, operator }: ESTree.UnaryExpression): Option.Option<string> => {
   return Match.value(operator).pipe(
@@ -205,8 +205,8 @@ const helperForUnary = ({ argument, operator }: ESTree.UnaryExpression): Option.
 };
 
 /**
- * The helper that replaces an arrow function returning this literal: `none` for a regular expression, which keeps its
- * `lastIndex` state.
+ * The helper that replaces an arrow function returning this literal:
+ * `none` for a regular expression, which keeps its `lastIndex` state.
  */
 const helperForLiteral = (literal: LiteralNode): Option.Option<string> => {
   return Match.value(literal.value).pipe(
@@ -228,8 +228,8 @@ const helperForLiteral = (literal: LiteralNode): Option.Option<string> => {
 };
 
 /**
- * The helper that replaces an arrow function returning this identifier: `undefined` of the global scope, or a binding
- * that never changes.
+ * The helper that replaces an arrow function returning this identifier:
+ * `undefined` of the global scope, or a binding that never changes.
  */
 const helperForIdentifier = (references: References, arrow: FunctionLike, identifier: ESTree.IdentifierReference): Option.Option<string> => {
   const isGlobal = !Option.exists(resolveVariable(references.sourceCode, identifier), ({ defs }) => {
@@ -289,8 +289,8 @@ const helperFor = (references: References, arrow: FunctionLike, expression: ESTr
 };
 
 /**
- * What the rule reports about a function: the helper that replaces it and the value it returns; none for a function
- * that does more than return a constant.
+ * What the rule reports about a function: the helper that replaces it and the
+ * value it returns; none for a function that does more than return a constant.
  */
 const reportedOf = (references: References, node: FunctionLike): Option.Option<Reported> => {
   return Option.flatMap(returnedBy(node), (returned) => {
@@ -313,12 +313,12 @@ const reportedOf = (references: References, node: FunctionLike): Option.Option<R
 };
 
 /**
- * Requires `Function.constant` or one of the `Function.const*` helpers for a parameterless arrow function or function
- * expression that only returns a literal, `undefined`, an empty array or object, a binding that does not change, or a
- * member of an `effect` namespace import, except a handler that swallows the failure of a file system call, which
- * `no-swallowed-file-system-error` reports whatever the fix writes. The fix writes the helper and adds `Function` to
- * the module's import of `effect` (or a declaration of its own), except where `functionConstantFix` says why it may
- * not.
+ * Requires `Function.constant` or one of the `Function.const*` helpers for a parameterless arrow
+ * function or function expression that only returns a literal, `undefined`, an empty array or object,
+ * a binding that does not change, or a member of an `effect` namespace import, except a handler that
+ * swallows the failure of a file system call, which `no-swallowed-file-system-error` reports whatever
+ * the fix writes. The fix writes the helper and adds `Function` to the module's import of `effect`
+ * (or a declaration of its own), except where `functionConstantFix` says why it may not.
  */
 export const preferFunctionConstant = defineRule({
   create: (context) => {

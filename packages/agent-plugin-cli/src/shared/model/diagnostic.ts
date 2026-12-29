@@ -1,8 +1,8 @@
 import { Array, Schema } from 'effect';
 
 /**
- * How much a diagnostic weighs: an error makes the plugin invalid, a warning names something the host ignores or
- * adjusts.
+ * How much a diagnostic weighs: an error makes the plugin
+ * invalid, a warning names something the host ignores or adjusts.
  */
 const SeveritySchema = Schema.Literals(['error', 'warning']);
 
@@ -12,8 +12,8 @@ const SeveritySchema = Schema.Literals(['error', 'warning']);
 type Severity = typeof SeveritySchema.Type;
 
 /**
- * One problem found in a plugin: a stable code (the host's own code where it has one), the plugin-relative file it is
- * in and a sentence a person can act on.
+ * One problem found in a plugin: a stable code (the host's own code where it has
+ * one), the plugin-relative file it is in and a sentence a person can act on.
  */
 export const DiagnosticSchema = Schema.Struct({
   code: Schema.String,

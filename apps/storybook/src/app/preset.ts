@@ -25,9 +25,9 @@ export const experimental_devServer = (app: ServerApp): ServerApp => {
 };
 
 /**
- * What the shell takes from the talk between that server and its window: the question for Storybook's news. The window
- * asks it whenever it opens, and the server would fetch the answer from Storybook's site, also with the news turned
- * off, which only hides them.
+ * What the shell takes from the talk between that server and its window: the question for
+ * Storybook's news. The window asks it whenever it opens, and the server would fetch the
+ * answer from Storybook's site, also with the news turned off, which only hides them.
  */
 export const experimental_serverChannel = (channel: Channel): Channel => {
   channel.removeAllListeners(REQUEST_WHATS_NEW_DATA);

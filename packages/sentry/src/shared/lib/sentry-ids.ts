@@ -21,8 +21,8 @@ export const SentryEventIdSchema = Schema.String.check(Schema.isPattern(/^[\da-f
 export type SentryEventId = typeof SentryEventIdSchema.Type;
 
 /**
- * The id of a trace: 32 lowercase hexadecimal digits from Effect's tracer, unchecked, since an external span may carry
- * any text and an event is still worth sending.
+ * The id of a trace: 32 lowercase hexadecimal digits from Effect's tracer, unchecked,
+ * since an external span may carry any text and an event is still worth sending.
  */
 export const SentryTraceIdSchema = Schema.String.pipe(Schema.brand('SentryTraceId'));
 

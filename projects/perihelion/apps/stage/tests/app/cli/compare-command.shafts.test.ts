@@ -33,8 +33,8 @@ const even = (grey: number) => {
 };
 
 /**
- * The path of a picture of a shaft in its middle column before a black hall, of the grey given in each of its nine
- * rows of pixels from the top.
+ * The path of a picture of a shaft in its middle column before a black
+ * hall, of the grey given in each of its nine rows of pixels from the top.
  */
 const written = Effect.fnUntraced(function* (folder: string, name: string, rows: readonly number[]) {
   const path = yield* Path.Path;

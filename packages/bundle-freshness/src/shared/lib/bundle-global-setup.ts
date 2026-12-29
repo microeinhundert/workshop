@@ -23,13 +23,13 @@ export interface SetupProject extends Pick<TestProject, 'provide'> {
 }
 
 /**
- * The Vitest global setup of a kit whose tests run its bundled bin (`globalSetup` in the package's test settings), run
- * once before the test files load: it builds a bundle that is missing or stale, under the build lock, where the setup
- * is given the build command (so `npx vp test` needs no prior `npm run build` and two runs that start together build
- * once), and hands the tests what is wrong with the bundle, if anything (`staleBundle`, empty when nothing is), so that
- * a run where the build is switched off or failed to leave a current bundle stops on one built from other sources
- * instead of passing or failing against old code. A setup file is `export const setup = bundleGlobalSetup(BUNDLE, {
- * ... })`.
+ * The Vitest global setup of a kit whose tests run its bundled bin (`globalSetup` in the package's test
+ * settings), run once before the test files load: it builds a bundle that is missing or stale, under the
+ * build lock, where the setup is given the build command (so `npx vp test` needs no prior `npm run build`
+ * and two runs that start together build once), and hands the tests what is wrong with the bundle, if
+ * anything (`staleBundle`, empty when nothing is), so that a run where the build is switched off or
+ * failed to leave a current bundle stops on one built from other sources instead of passing or failing
+ * against old code. A setup file is `export const setup = bundleGlobalSetup(BUNDLE, { ... })`.
  */
 export const bundleGlobalSetup = <Failure = never>(config: BundleConfig, setup: GlobalSetupBuild<Failure> = {}) => {
   /**
@@ -63,8 +63,8 @@ export const bundleGlobalSetup = <Failure = never>(config: BundleConfig, setup: 
     });
   });
 
-  // Vitest passes no signal; a caller that awaits the setup inside an effect passes its own, so that interrupting it
-  // stops the build too.
+  // Vitest passes no signal; a caller that awaits the setup inside an
+  // effect passes its own, so that interrupting it stops the build too.
   return (project: SetupProject, signal?: AbortSignal) => {
     return Effect.runPromiseWith(Context.empty())(handed(project).pipe(provideBuilt(KIT_SERVICES)), {
       signal,

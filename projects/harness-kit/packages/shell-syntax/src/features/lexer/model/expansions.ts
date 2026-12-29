@@ -21,8 +21,8 @@ const BRACED_NAME = /^\$\{#?([A-Za-z_]\w*|\d+|[@*#?$!-])/u;
 const BACKTICK_PAIR = /^`((?:[^`\\]|\\[\s\S])*)`/u;
 
 /**
- * The escapes a backtick pair removes before its text is parsed: a backslash before a backtick, a dollar sign or a
- * backslash.
+ * The escapes a backtick pair removes before its text is parsed:
+ * a backslash before a backtick, a dollar sign or a backslash.
  */
 const BACKTICK_ESCAPE = /\\([`$\\])/gu;
 
@@ -45,9 +45,9 @@ const countBefore = (offsets: readonly number[], offset: number, [low, high]: re
 };
 
 /**
- * Where each offset of a backtick pair's text, with its escapes removed, sits in the caller's text: the caller's offset
- * of the text's first character, moved past every backslash removed before it, so that an escaped character's span
- * starts at its backslash.
+ * Where each offset of a backtick pair's text, with its escapes removed, sits in the
+ * caller's text: the caller's offset of the text's first character, moved past every
+ * backslash removed before it, so that an escaped character's span starts at its backslash.
  */
 const backtickOffsets = (lexer: Lexer, start: number, inner: string) => {
   const removed = pipe(
@@ -153,14 +153,14 @@ const bracedName = (named: Option.Option<RegExpMatchArray>) => {
 };
 
 /**
- * Bash 5.3's command substitution in braces, `${ …; }` (a blank after the brace) or `${| …; }`, which runs its
- * commands in the current shell.
+ * Bash 5.3's command substitution in braces, `${ …; }` (a blank after the
+ * brace) or `${| …; }`, which runs its commands in the current shell.
  */
 const BRACE_SUBSTITUTION = /^\$\{(?:\||[ \t\n])/u;
 
 /**
- * Bash 5.3's command substitution in braces, `${ …; }` or `${| …; }`, whose script the parser reads up to its closing
- * brace.
+ * Bash 5.3's command substitution in braces, `${ …; }` or
+ * `${| …; }`, whose script the parser reads up to its closing brace.
  */
 const lexBraceSubstitution = (lexer: Lexer, start: number) => {
   advance(lexer, isAt(lexer, '${|') ? 3 : 2);
@@ -302,8 +302,8 @@ export const lexExpansion = (lexer: Lexer): Option.Option<Arithmetic | CommandSu
 };
 
 /**
- * The `((…))` whose first `(` ends at `opened` and whose inside closes `index` characters after its second, read from
- * the cursor as a word of one `Arithmetic` part.
+ * The `((…))` whose first `(` ends at `opened` and whose inside closes `index`
+ * characters after its second, read from the cursor as a word of one `Arithmetic` part.
  */
 const arithmeticWord = (lexer: Lexer, opened: number, index: number) => {
   const start = opened - 1;

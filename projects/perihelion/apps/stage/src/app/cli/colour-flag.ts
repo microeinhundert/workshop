@@ -4,8 +4,8 @@ import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { StageColourText } from '#src/shared/model/stage-colour-text.ts';
 
 /**
- * An optional flag of a colour: its linear red, green and blue from 0 to 1 apart by commas, or the name of the preset
- * it follows.
+ * An optional flag of a colour: its linear red, green and blue from
+ * 0 to 1 apart by commas, or the name of the preset it follows.
  */
 export const colourFlag = (name: string, description: string) => {
   return schemaFlag(Primitive.String, name, StageColourText).pipe(

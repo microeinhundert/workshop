@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { Array, Function, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 
 /**
- * What the rules read of a package's `package.json`: its name, the packages of its `dependencies` and the files it
- * publishes.
+ * What the rules read of a package's `package.json`: its name,
+ * the packages of its `dependencies` and the files it publishes.
  */
 const Manifest = Schema.Struct({
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
@@ -21,8 +21,8 @@ const Manifest = Schema.Struct({
 const decodeManifest = Schema.decodeOption(Schema.fromJsonString(Manifest));
 
 /**
- * Whether a JSON value is an object. A copy of `isJsonObject` of `@microeinhundert/effect-kit`: this package lints that
- * one, so it cannot import it.
+ * Whether a JSON value is an object. A copy of `isJsonObject` of
+ * `@microeinhundert/effect-kit`: this package lints that one, so it cannot import it.
  */
 const isJsonObject = Schema.is(Schema.JsonObject);
 
@@ -42,16 +42,16 @@ const exportTargets = (exports: Schema.Json | undefined): readonly string[] => {
 };
 
 /**
- * The built module `./dist/<name>.mjs` (or its `.d.mts`, `.js` and `.d.ts`) of a package that publishes its build: it
- * is built from `src/app/<name>.ts`, a folder of the name a dash (`./dist/effect/cli.mjs` from
- * `src/app/effect-cli.ts`).
+ * The built module `./dist/<name>.mjs` (or its `.d.mts`, `.js` and `.d.ts`) of a
+ * package that publishes its build: it is built from `src/app/<name>.ts`, a folder
+ * of the name a dash (`./dist/effect/cli.mjs` from `src/app/effect-cli.ts`).
  */
 const BUILT_ENTRY = /^\.\/dist\/(?<name>.+?)(?:\.d\.mts|\.d\.ts|\.mjs|\.js)$/u;
 
 /**
- * The module of `src/app/` an `exports` target stands for: the module itself, or the module a built file in `dist/` is
- * built from; a module of `tests/helpers/` stands for itself too, the `./testing` entry that gives another package's
- * tests the helpers of its own; none for any other target.
+ * The module of `src/app/` an `exports` target stands for: the module itself, or the module a built
+ * file in `dist/` is built from; a module of `tests/helpers/` stands for itself too, the `./testing`
+ * entry that gives another package's tests the helpers of its own; none for any other target.
  */
 const entryModule = (target: string): Option.Option<string> => {
   const path = pipe(target, String.replace(/^\.\//u, ''));
@@ -132,8 +132,8 @@ export const readText = Option.liftThrowable((path: string) => {
 });
 
 /**
- * The name of a package, the names of its `dependencies` and its subpath imports, read from the `package.json` in its
- * root; none when the file cannot be read.
+ * The name of a package, the names of its `dependencies` and its subpath imports,
+ * read from the `package.json` in its root; none when the file cannot be read.
  */
 export const packageManifest = (root: string): Option.Option<Manifest> => {
   return pipe(

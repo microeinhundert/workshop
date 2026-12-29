@@ -28,9 +28,9 @@ const declaredFunction = (variable: Variable): Option.Option<ESTree.Node> => {
 };
 
 /**
- * What an expression that names a `const` or a function of the file stands for: the `const`'s initializer, without the
- * TypeScript wrappers around it, or the function declaration. None for a member, an import, a parameter and any other
- * expression, whose value the file does not show.
+ * What an expression that names a `const` or a function of the file stands for: the `const`'s
+ * initializer, without the TypeScript wrappers around it, or the function declaration. None for
+ * a member, an import, a parameter and any other expression, whose value the file does not show.
  */
 export const namedDefinition = (sourceCode: SourceCode, expression: ESTree.Node): Option.Option<ESTree.Node> => {
   const binding = pipe(
@@ -48,8 +48,8 @@ export const namedDefinition = (sourceCode: SourceCode, expression: ESTree.Node)
 };
 
 /**
- * What an expression stands for in the file: the `const` or the function it names ({@link namedDefinition}), or itself,
- * without the TypeScript wrappers around it.
+ * What an expression stands for in the file: the `const` or the function it names
+ * ({@link namedDefinition}), or itself, without the TypeScript wrappers around it.
  */
 export const writtenValue = (sourceCode: SourceCode, expression: ESTree.Node): ESTree.Node => {
   return Option.getOrElse(namedDefinition(sourceCode, expression), () => {
@@ -58,8 +58,8 @@ export const writtenValue = (sourceCode: SourceCode, expression: ESTree.Node): E
 };
 
 /**
- * What a member of an object of the file holds: the value of `refused` in `refusals.refused`, for a `const` of an
- * object literal.
+ * What a member of an object of the file holds: the value of `refused`
+ * in `refusals.refused`, for a `const` of an object literal.
  */
 const memberDefinition = (sourceCode: SourceCode, member: ESTree.MemberExpression): Option.Option<ESTree.Node> => {
   return pipe(

@@ -9,8 +9,8 @@ import { objectOf } from '#src/shared/model/json-value.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
 
 /**
- * Where one kind of JSON configuration is found: the prefix of its codes, the manifest field that declares it and the
- * file Claude Code reads by default.
+ * Where one kind of JSON configuration is found: the prefix of its codes, the
+ * manifest field that declares it and the file Claude Code reads by default.
  */
 interface ConfigKind {
   readonly code: string;
@@ -88,8 +88,8 @@ const inlineSource = (json: Schema.JsonObject, kind: ConfigKind): readonly Confi
 };
 
 /**
- * Reads the configuration of one kind: the default file, the files the manifest's field names and the object it writes
- * inline, each file once.
+ * Reads the configuration of one kind: the default file, the files the
+ * manifest's field names and the object it writes inline, each file once.
  */
 export const configSources = (snapshot: PluginSnapshot, json: Schema.JsonObject, kind: ConfigKind): ConfigSources => {
   const declared = declaredPaths(snapshot, json, kind.field);

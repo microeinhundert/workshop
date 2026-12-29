@@ -32,8 +32,8 @@ public:
 	void Initialize(FSubsystemCollectionBase& Collection) override;
 
 	/**
-	 * Holds the stage's camera at the capture's place, every frame, since the stage places it again whenever its View's
-	 * pose changes; a camera already there is left untouched.
+	 * Holds the stage's camera at the capture's place, every frame, since the stage places
+	 * it again whenever its View's pose changes; a camera already there is left untouched.
 	 */
 	void Tick(float DeltaTime) override;
 

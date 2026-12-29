@@ -17,7 +17,7 @@ updates:
       # The toolchain arrives as its own pull request, since its parts fit only each other: vite-plus pins the vite alias, the vitest override, the vitest that @vitest/coverage-v8 must match and the Oxlint that @effect/tsgo supports, and @effect/tsgo is built for one TypeScript. Dependabot raises none of the pins in `overrides`, nor the alias. The pull request needs those set by hand, as `npm run check` (the root's vite-plus-pins check) names them.
       vite-plus-toolchain:
         patterns: ['vite-plus', 'vitest', '@vitest/*', '@voidzero-dev/*', '@effect/tsgo', 'typescript']
-      # Effect arrives as its own pull request, since it needs work by hand that would hold up the other packages: the helper tables of packages/oxlint-config are generated from its sources (`npm run generate:effect-helpers` there), and the playbook (.agents/skills/effect) names the version its claims were checked on. @effect/ui and @effect/ui-kit are pinned to a URL, which Dependabot does not raise.
+      # Effect arrives as its own pull request, since it needs work by hand that would hold up the other packages: the helper tables of packages/oxlint-config are generated from its sources (`npm run generate:effect-helpers` there), and the playbook (.agents/skills/effect) names the version its claims were checked on.
       effect:
         patterns: ['effect', '@effect/*']
         exclude-patterns: ['@effect/tsgo']

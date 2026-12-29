@@ -4,8 +4,8 @@ import type { ReactElement } from 'react';
 import '#src/shared/ui/name.css';
 
 /**
- * How the picture shines through the name. How much of it is there says how much of the thing itself there is, and how
- * bright it is says what that does.
+ * How the picture shines through the name. How much of it is there says how
+ * much of the thing itself there is, and how bright it is says what that does.
  *
  * - `fill`: lit from the left as far as the part, from 0 to 1, with a bright edge, and unlit beyond.
  * - `line`: all of it is there, lit up to a line that stands at the part, and dim beyond.
@@ -66,9 +66,9 @@ const partOf = (light: NameLight): number => {
  * travels between its two places and carries the state in its light. What its light says, the title and the header say
  * too, so a screen reader reads one word at the head of a poster, and nothing below a page.
  *
- * The picture, `stage-light.webp`, is four captures of the docs from the Floor (`floor-rise`, `rings-over-curtains`,
- * `floor-wings` and `flames`), each lit into the next in linear light, so that one Stage changes its light along the
- * name.
+ * The picture, `stage-light.webp`, is four captures of the docs from the Floor
+ * (`floor-rise`, `rings-over-curtains`, `floor-wings` and `flames`), each lit into
+ * the next in linear light, so that one Stage changes its light along the name.
  */
 export const Name = ({ light, place }: NameProps): ReactElement => {
   const part = partOf(light);

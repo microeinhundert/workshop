@@ -38,8 +38,8 @@ const broken: LineReading = {
 const PLENTY = 100_000_000;
 
 /**
- * A line read and judged under the given options, the default ones unless given, with the given work to spend: the
- * Decision, and the work it took.
+ * A line read and judged under the given options, the default ones unless
+ * given, with the given work to spend: the Decision, and the work it took.
  */
 const decidedWithin = Effect.fnUntraced(function* (line: string, work: number, options: MainCheckoutCommandsOptions = ALLOWING) {
   const meter = makeMeter({

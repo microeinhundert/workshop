@@ -7,8 +7,8 @@ import { fileDescription, STANDS_APART } from '#src/features/comments/model/file
 import type { SourceText } from '#src/shared/model/source-text.ts';
 
 /**
- * A comment that is a name alone and so gives no reason: an article with one or two words (`The booth set.`), the phase
- * of a test, a rule of dashes, or the end of a part.
+ * A comment that is a name alone and so gives no reason: an article with one or two
+ * words (`The booth set.`), the phase of a test, a rule of dashes, or the end of a part.
  */
 const LABEL = /^(?:(?:the|an?)(?:\s+[\p{L}'-]+){1,2}\.?|(?:arrange|act|assert|given|when|then|set\s?up|tear\s?down|helpers?|constants?)[.:]?|[-=*~_]{3,}.*|end\s+of\s[^.]*\.?)$/iu;
 
@@ -84,8 +84,8 @@ const bodyFault = ({ lines }: SourceText, { line, texts }: CommentBlock): Option
 };
 
 /**
- * Whether a comment outside every body labels the declarations below it: an empty line or another comment follows it,
- * so it is no reason of the one statement below.
+ * Whether a comment outside every body labels the declarations below it: an empty
+ * line or another comment follows it, so it is no reason of the one statement below.
  */
 const labelsDeclarations = ({ text }: SourceText, { end }: CommentBlock) => {
   const after = String.slice(text, end);

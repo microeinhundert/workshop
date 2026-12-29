@@ -41,8 +41,8 @@ const scripted = <Arguments extends readonly unknown[], Answer>(answer: (...para
 };
 
 /**
- * A scripted port operation that answers every call the given way until a test scripts it otherwise; it records a call
- * when it is made.
+ * A scripted port operation that answers every call the given way until
+ * a test scripts it otherwise; it records a call when it is made.
  */
 export const scriptedOperation = <Arguments extends readonly unknown[], Answer>(answer: (...parameters: Arguments) => Answer): ScriptedOperation<Arguments, Answer> => {
   return scripted(answer, (step) => {
@@ -51,9 +51,9 @@ export const scriptedOperation = <Arguments extends readonly unknown[], Answer>(
 };
 
 /**
- * A scripted port operation that answers with an effect, until a test scripts it otherwise; it records a call, and
- * takes the scripted answer for it, when the returned effect runs, so an effect that is dropped or interrupted before
- * it started leaves no call behind.
+ * A scripted port operation that answers with an effect, until a test scripts it otherwise;
+ * it records a call, and takes the scripted answer for it, when the returned effect runs,
+ * so an effect that is dropped or interrupted before it started leaves no call behind.
  */
 export const scriptedEffect = <Arguments extends readonly unknown[], Success, Failure, Requirements>(
   answer: (...parameters: Arguments) => Effect.Effect<Success, Failure, Requirements>,

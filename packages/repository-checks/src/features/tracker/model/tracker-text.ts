@@ -23,8 +23,8 @@ const BOX = /^[\t ]*(?:[*+-]|\d+[.)])[\t ]+\[(?<mark>[ Xx])\][\t ]/gmu;
 const NAMED = /(?<![\w-])(?<word>close[ds]?|fix(?:e[ds])?|resolve[ds]?|part of):?\s+(?<issues>#\d+\b(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)#\d+\b)*)/giu;
 
 /**
- * An issue's or a pull request's number as a text writes it: no colour (`#7f7f7f`), no character reference (`&#39;`)
- * and no issue of another repository.
+ * An issue's or a pull request's number as a text writes it: no colour (`#7f7f7f`),
+ * no character reference (`&#39;`) and no issue of another repository.
  */
 const REFERENCE = /(?<![\w&/-])#(?<number>\d+)\b/gu;
 
@@ -72,8 +72,8 @@ export const namedIn = (text: string): readonly number[] => {
 };
 
 /**
- * What a pull request says it does to issues: those it finishes (`Closes`, `Fixes`, `Resolves`) and those it is a part
- * of.
+ * What a pull request says it does to issues: those it finishes
+ * (`Closes`, `Fixes`, `Resolves`) and those it is a part of.
  */
 export const intentionsIn = (text: string) => {
   const [closes, partOf] = Array.partition(matchesOf(proseOf(text), NAMED), ({ groups }) => {

@@ -7,8 +7,8 @@ export interface FixableFailure {
 }
 
 /**
- * The text of a failure the command line prints or a hook answers with: its message, then `Fix: ` and its fix on a line
- * of its own.
+ * The text of a failure the command line prints or a hook answers
+ * with: its message, then `Fix: ` and its fix on a line of its own.
  */
 export const withFixLine = (failure: FixableFailure) => {
   return `${failure.message}\nFix: ${failure.fix}`;

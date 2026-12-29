@@ -5,8 +5,8 @@
 #include "HallPart.generated.h"
 
 /**
- * The hall: the building round the stage, its roof, its walls and its stands, placed from the design sheet
- * (`HallLayout`). Nothing of it moves with the show.
+ * The hall: the building round the stage, its roof, its walls and its stands,
+ * placed from the design sheet (`HallLayout`). Nothing of it moves with the show.
  */
 UCLASS()
 class UPerihelionHallPart : public UPerihelionStagePart

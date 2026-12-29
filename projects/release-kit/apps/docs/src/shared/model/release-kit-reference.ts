@@ -2,9 +2,9 @@ import { ReferenceCommandSchema, ReferenceFlagSchema } from '@microeinhundert/do
 import { Schema } from 'effect';
 
 /**
- * The reference release-kit's `tooling/reference/print-reference.ts` prints, read from its code: every command of the
- * command line with the global flags, and the JSON Schema of `release.config.ts`. The docs generate their reference
- * pages from it and hold the guides to it.
+ * The reference release-kit's `tooling/reference/print-reference.ts` prints, read from its code:
+ * every command of the command line with the global flags, and the JSON Schema of
+ * `release.config.ts`. The docs generate their reference pages from it and hold the guides to it.
  */
 const ReleaseKitReferenceSchema = Schema.Struct({
   commands: Schema.Array(ReferenceCommandSchema),

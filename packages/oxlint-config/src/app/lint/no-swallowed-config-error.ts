@@ -8,8 +8,8 @@ import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The handlers that turn any failure into a value, or drop it: a Config error that goes through one is no longer a
- * failure.
+ * The handlers that turn any failure into a value, or drop it:
+ * a Config error that goes through one is no longer a failure.
  */
 const SWALLOWING_HANDLERS = [
   'Effect.catch',
@@ -40,8 +40,8 @@ const SWALLOWING_HANDLERS = [
 const CONFIG_ERROR_TAG = 'ConfigError';
 
 /**
- * What the rule knows of the module it lints: the references to `effect`, and the names of the module-level effects
- * whose body reads configuration.
+ * What the rule knows of the module it lints: the references to `effect`,
+ * and the names of the module-level effects whose body reads configuration.
  */
 interface ModuleReads {
   readonly bindings: MutableHashSet.MutableHashSet<string>;
@@ -49,14 +49,14 @@ interface ModuleReads {
 }
 
 /**
- * The builders of a function that runs a generator body: `Effect.fn(function* () { … })`, or with a name first,
- * `Effect.fn('name')(function* () { … })`.
+ * The builders of a function that runs a generator body: `Effect.fn(function* () { … })`,
+ * or with a name first, `Effect.fn('name')(function* () { … })`.
  */
 const EFFECT_FUNCTION_BUILDERS = ['Effect.fn', 'Effect.fnUntraced', 'Effect.fnUntracedEager'];
 
 /**
- * The builders called on a generator body itself: `Effect.gen(…)`, and the function builders, which take the body
- * directly too (`Effect.fn(function* () { … })`).
+ * The builders called on a generator body itself: `Effect.gen(…)`, and the function
+ * builders, which take the body directly too (`Effect.fn(function* () { … })`).
  */
 const EFFECT_BODY_BUILDERS = ['Effect.gen', ...EFFECT_FUNCTION_BUILDERS];
 
@@ -68,8 +68,8 @@ const isDirectConfigCall = (references: References, call: ESTree.CallExpression)
 };
 
 /**
- * Whether a node is a module-level effect whose body reads configuration: its name (`trigger`), or a call of it
- * (`setting()`).
+ * Whether a node is a module-level effect whose body reads
+ * configuration: its name (`trigger`), or a call of it (`setting()`).
  */
 const isBoundConfigRead = (bindings: MutableHashSet.MutableHashSet<string>, node: ESTree.Node): boolean => {
   return Match.value(node).pipe(
@@ -175,8 +175,8 @@ const effectBodyName = (references: References, declarator: ESTree.VariableDecla
 };
 
 /**
- * The name of the module-level effect a configuration read sits in the body of: a `const` whose initializer is
- * `Effect.gen(…)` or `Effect.fn(…)(…)`.
+ * The name of the module-level effect a configuration read sits in the body
+ * of: a `const` whose initializer is `Effect.gen(…)` or `Effect.fn(…)(…)`.
  */
 const readingBinding = (references: References, read: ESTree.CallExpression): Option.Option<string> => {
   return pipe(
@@ -205,8 +205,8 @@ const namesConfigError = (tags: ESTree.Node): boolean => {
 };
 
 /**
- * Whether an argument is a tag or an array of tags, which tells the arguments of `catchTag` from the effect a
- * data-first call starts with.
+ * Whether an argument is a tag or an array of tags, which tells the
+ * arguments of `catchTag` from the effect a data-first call starts with.
  */
 const isTagArgument = (argument: ESTree.Node): boolean => {
   return isStringLiteral(argument) || argument.type === 'ArrayExpression';
@@ -290,8 +290,8 @@ const isSwallowingStep = (references: References, node: ESTree.Node): boolean =>
 };
 
 /**
- * Whether a call swallows the failure of a configuration read: a `pipe` of a read through such a handler, or such a
- * handler called data-first on a read.
+ * Whether a call swallows the failure of a configuration read: a `pipe` of a
+ * read through such a handler, or such a handler called data-first on a read.
  */
 const swallowsConfigError = (module: ModuleReads, call: ESTree.CallExpression): boolean => {
   const { references } = module;
@@ -322,16 +322,16 @@ const swallowsConfigError = (module: ModuleReads, call: ESTree.CallExpression): 
 
 /**
  * Bans swallowing the failure of a configuration read: a `Config.*` effect piped into `Effect.orElseSucceed`,
- * `Effect.ignore`, `Effect.exit`, `Effect.match` (and its `Eager`, `Effect`, `Cause`, `CauseEager`, `CauseEffect` and
- * `CauseEffectEager` forms), `Effect.catch` (and its `Eager`, `If`, `Filter`, `CauseIf` and `CauseFilter` forms),
- * `Effect.catchTag('ConfigError', …)` or `Effect.catchTags({ ConfigError })`, or either of those two with an `orElse`
- * fallback. A module-level `const` built with `Effect.gen`, `Effect.fn` or `Effect.fnUntraced` whose body reads
- * `Config` counts as a read too, by its name or a call of it, since a read wrapped in one is swallowed the same way
- * (#2285); one declared inside a function is not followed, and the name is matched without a scope lookup, so a local
- * of the same name counts as the module's. `Config.option` turns only a missing setting into `None`; a value that is
- * present but invalid, or a source that errors, still fails, and swallowing that failure treats a wrong value as unset,
- * which shows up later as a failure of whatever the setting configures. Map the failure to a typed one that names the
- * setting (`Effect.mapError`).
+ * `Effect.ignore`, `Effect.exit`, `Effect.match` (and its `Eager`, `Effect`, `Cause`, `CauseEager`,
+ * `CauseEffect` and `CauseEffectEager` forms), `Effect.catch` (and its `Eager`, `If`, `Filter`, `CauseIf` and
+ * `CauseFilter` forms), `Effect.catchTag('ConfigError', …)` or `Effect.catchTags({ ConfigError })`, or either
+ * of those two with an `orElse` fallback. A module-level `const` built with `Effect.gen`, `Effect.fn` or
+ * `Effect.fnUntraced` whose body reads `Config` counts as a read too, by its name or a call of it, since a read
+ * wrapped in one is swallowed the same way (#2285); one declared inside a function is not followed, and the
+ * name is matched without a scope lookup, so a local of the same name counts as the module's. `Config.option`
+ * turns only a missing setting into `None`; a value that is present but invalid, or a source that errors, still
+ * fails, and swallowing that failure treats a wrong value as unset, which shows up later as a failure of
+ * whatever the setting configures. Map the failure to a typed one that names the setting (`Effect.mapError`).
  */
 export const noSwallowedConfigError = defineRule({
   create: (context) => {

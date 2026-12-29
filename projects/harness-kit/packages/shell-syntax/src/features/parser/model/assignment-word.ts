@@ -84,8 +84,8 @@ interface BracketScan {
 }
 
 /**
- * How far a scan of a word's parts for a subscript's closing `]` got: how deep in brackets it is, and where the `]`
- * stands once found.
+ * How far a scan of a word's parts for a subscript's closing `]` got:
+ * how deep in brackets it is, and where the `]` stands once found.
  */
 interface SubscriptScan {
   readonly close: Option.Option<WordPosition>;
@@ -114,8 +114,8 @@ const scannedCharacter = (scan: BracketScan, char: string, index: number): Brack
 };
 
 /**
- * Scans a literal's text from `from` at a bracket depth for the `]` that closes the outermost `[`, nested brackets
- * (`a[b[1]]`) counted.
+ * Scans a literal's text from `from` at a bracket depth for the `]`
+ * that closes the outermost `[`, nested brackets (`a[b[1]]`) counted.
  */
 const scanBrackets = (text: string, from: number, depth: number): BracketScan => {
   const start: BracketScan = {
@@ -170,16 +170,16 @@ const scanSubscript = (word: Word, from: number) => {
 };
 
 /**
- * The closing `]` of the subscript a word opens in its first literal before `from`, read over its literal parts; none
- * when it never closes.
+ * The closing `]` of the subscript a word opens in its first literal
+ * before `from`, read over its literal parts; none when it never closes.
  */
 const subscriptClose = (word: Word, from: number) => {
   return scanSubscript(word, from).close;
 };
 
 /**
- * How many brackets deep a word that opens an element's subscript (`a[i`) ends, when the subscript is still open at
- * its end; none for any other word.
+ * How many brackets deep a word that opens an element's subscript (`a[i`)
+ * ends, when the subscript is still open at its end; none for any other word.
  */
 export const openSubscriptDepth = (word: Word) => {
   return pipe(
@@ -201,8 +201,8 @@ export const openSubscriptDepth = (word: Word) => {
 };
 
 /**
- * The subscript of an element assignment as a word: the parts between its opening position, just past the `[` in its
- * first literal, and its closing `]`.
+ * The subscript of an element assignment as a word: the parts between its
+ * opening position, just past the `[` in its first literal, and its closing `]`.
  */
 const subscriptWord = (word: Word, { close, open }: SubscriptBounds) => {
   const parts =
@@ -248,8 +248,8 @@ const elementAssignment = (word: Word, name: string, { close, open }: SubscriptB
 };
 
 /**
- * The element assignment a word is (`a[0]=x`, `a[$i]+=y`, `m["k k"]=v`), or nothing when its subscript never closes or
- * no `=` follows it.
+ * The element assignment a word is (`a[0]=x`, `a[$i]+=y`, `m["k k"]=v`),
+ * or nothing when its subscript never closes or no `=` follows it.
  */
 const elementAssignmentOf = (word: Word, first: Literal) => {
   return pipe(
@@ -273,8 +273,8 @@ const elementAssignmentOf = (word: Word, first: Literal) => {
 };
 
 /**
- * The assignment a word is (`NAME=value`, `NAME+=value`, an element's `NAME[subscript]=value`), or nothing when it is
- * a plain word.
+ * The assignment a word is (`NAME=value`, `NAME+=value`, an element's
+ * `NAME[subscript]=value`), or nothing when it is a plain word.
  */
 export const assignmentOf = (word: Word) => {
   return pipe(

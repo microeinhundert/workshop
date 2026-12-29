@@ -10,8 +10,8 @@ import { ChildProcess } from 'effect/process';
 const MODELS = ['..', '..', '..', 'tooling', 'models'];
 
 /**
- * How long one model check may take: the line's design has about 700 000 states, which take under ten seconds, longer
- * while other suites run beside it.
+ * How long one model check may take: the line's design has about 700 000 states,
+ * which take under ten seconds, longer while other suites run beside it.
  */
 const CHECK_TIMEOUT = Duration.seconds(120);
 

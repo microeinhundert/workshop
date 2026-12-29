@@ -51,8 +51,8 @@ export const mergeChangeset = (world: FakeWorld, changeset: PendingChangeset) =>
 };
 
 /**
- * Restores the checkout (its pending changesets and workspaces' versions) as it was before a run: a job's checkout is
- * thrown away with the job, and only what it pushed stays.
+ * Restores the checkout (its pending changesets and workspaces' versions) as it was before
+ * a run: a job's checkout is thrown away with the job, and only what it pushed stays.
  */
 const discardCheckout = (world: FakeWorld) => {
   return Effect.map(Ref.get(world.state), (before) => {

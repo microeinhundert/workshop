@@ -4,8 +4,8 @@ import { String } from 'effect';
 import { LAUNCHER, LAUNCHER_NAME } from '#src/features/launcher-update/model/launcher-product.ts';
 
 /**
- * What an app holds of the Launcher's folder, from that folder: its manifest, which names the main program, and its
- * build, which has everything else inside.
+ * What an app holds of the Launcher's folder, from that folder: its manifest,
+ * which names the main program, and its build, which has everything else inside.
  */
 const PACKAGED = /^\/(?:package\.json|dist)(?:\/|$)/u;
 

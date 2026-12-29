@@ -44,8 +44,8 @@ const restartOnceReady = Effect.fnUntraced(function* (electron: FakeShell, opene
 });
 
 /**
- * Asks for the move once the Launcher knows that it cannot update where it is and the window is there, as a person
- * does.
+ * Asks for the move once the Launcher knows that it cannot
+ * update where it is and the window is there, as a person does.
  */
 const moveOnceStuck = Effect.fnUntraced(function* (electron: FakeShell, opened: OpenedUpdate) {
   const update = yield* Deferred.await(opened);
@@ -56,8 +56,8 @@ const moveOnceStuck = Effect.fnUntraced(function* (electron: FakeShell, opened: 
 });
 
 /**
- * Runs the program in the folder of a Launcher until it ends by itself, and completes the deferred with its update once
- * that is there.
+ * Runs the program in the folder of a Launcher until it ends by itself,
+ * and completes the deferred with its update once that is there.
  */
 const ranToEnd = ({ folder, identity }: AppLauncher, electron: FakeShell, opened: OpenedUpdate) => {
   const openedLayer = Layer.effectDiscard(

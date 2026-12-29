@@ -24,8 +24,8 @@ const screenNamed = (text: string) => {
 };
 
 /**
- * The screens the stories of a module show, by the module's text: the one each names itself, or else the one it takes
- * from the module's meta.
+ * The screens the stories of a module show, by the module's text: the one
+ * each names itself, or else the one it takes from the module's meta.
  */
 export const storiedScreens = (text: string): readonly string[] => {
   const [beforeStories, ...stories] = String.split(text, 'meta.story(');

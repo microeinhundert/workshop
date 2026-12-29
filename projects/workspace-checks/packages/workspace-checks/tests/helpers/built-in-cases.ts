@@ -57,8 +57,8 @@ export const rootManifest = (workspaces: readonly string[]) => {
 };
 
 /**
- * A repository of the work layout: the shared `tools/kit`, a project `atlas` with a package `ui`, and whatever else the
- * case adds.
+ * A repository of the work layout: the shared `tools/kit`, a project
+ * `atlas` with a package `ui`, and whatever else the case adds.
  */
 const workRepository = (files: FileTree): FileTree => {
   return {
@@ -74,11 +74,11 @@ const workRepository = (files: FileTree): FileTree => {
 };
 
 /**
- * A case per built-in constructor that the configuration's description of the repository steers, in the order of the
- * constructors: a repository, the description and an entry that uses the constructor under an id of its own, and the
- * Violations the bin reports, as `<entry>: <subject>`. Each description departs from the defaults, so a constructor the
- * bin does not know, or one that ignores the description, reports other Violations; `nesting` reads no description,
- * so its entry's id is what its case configures.
+ * A case per built-in constructor that the configuration's description of the repository steers, in the
+ * order of the constructors: a repository, the description and an entry that uses the constructor under
+ * an id of its own, and the Violations the bin reports, as `<entry>: <subject>`. Each description departs
+ * from the defaults, so a constructor the bin does not know, or one that ignores the description, reports
+ * other Violations; `nesting` reads no description, so its entry's id is what its case configures.
  */
 export const DESCRIBED_CASES: readonly BuiltInCase[] = [
   {

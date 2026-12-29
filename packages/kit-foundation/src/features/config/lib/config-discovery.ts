@@ -4,9 +4,9 @@ import { ConfigInvalid, ConfigNotFound, ConfigUnloadable } from '#src/features/c
 import { configFileNames, type KitTool } from '#src/features/config/model/kit-tool.ts';
 
 /**
- * Whether a file exists, false where the path cannot be looked at or is not the kind of entry looked for
- * (`PermissionDenied`, `BadResource`), as `test -e` reads it; any other failure (an I/O or unknown error) fails,
- * naming the file and the failure's reason.
+ * Whether a file exists, false where the path cannot be looked at or is not the kind of
+ * entry looked for (`PermissionDenied`, `BadResource`), as `test -e` reads it; any other
+ * failure (an I/O or unknown error) fails, naming the file and the failure's reason.
  */
 const exists = Effect.fn('exists')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;

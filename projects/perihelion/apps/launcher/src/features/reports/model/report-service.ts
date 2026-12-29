@@ -33,8 +33,8 @@ interface ReportServicePort {
    */
   readonly reportPageFault: (fault: PageFault) => Effect.Effect<void>;
   /**
-   * What the Stage is started with so that it reports too, in the trace of the span around the call. Nothing where the
-   * build has nowhere for it to report to.
+   * What the Stage is started with so that it reports too, in the trace of the
+   * span around the call. Nothing where the build has nowhere for it to report to.
    */
   readonly stageVariables: (stage: ReportingStage) => Effect.Effect<EnvironmentVariables>;
   /**
@@ -48,7 +48,7 @@ interface ReportServicePort {
 }
 
 /**
- * What the reports are sent with. A layer of it is turned off as it is made, and also installs what hears of the logs,
- * the crashes and the traces of the program.
+ * What the reports are sent with. A layer of it is turned off as it is made, and
+ * also installs what hears of the logs, the crashes and the traces of the program.
  */
 export class ReportService extends Context.Service<ReportService, ReportServicePort>()('@microeinhundert/perihelion-launcher/features/reports/model/report-service/ReportService') {}

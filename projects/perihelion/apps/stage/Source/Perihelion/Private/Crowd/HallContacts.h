@@ -63,8 +63,8 @@ namespace Perihelion::HallContacts
 		TArray<FString> Pieces() const;
 
 		/**
-		 * The triangles within a distance of a place on the floor, centimetres of Unreal's world: what somebody who
-		 * stands there can meet.
+		 * The triangles within a distance of a place on the floor, centimetres
+		 * of Unreal's world: what somebody who stands there can meet.
 		 */
 		TArray<int32> Near(const FVector& Place, double Distance) const;
 
@@ -96,8 +96,8 @@ namespace Perihelion::HallContacts
 		};
 
 		/**
-		 * Gathers the triangles of a mesh that stands somewhere in the world, those inside a box of the world and not
-		 * of the floor, as a piece of a name.
+		 * Gathers the triangles of a mesh that stands somewhere in the world, those
+		 * inside a box of the world and not of the floor, as a piece of a name.
 		 */
 		void Gather(const FString& Piece, const Chaos::FTriangleMeshImplicitObject& Mesh, const FTransform& ToWorld, const FBox& Box);
 

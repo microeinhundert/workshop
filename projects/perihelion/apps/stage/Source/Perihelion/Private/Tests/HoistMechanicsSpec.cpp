@@ -7,8 +7,8 @@
 namespace
 {
 	/**
-	 * The fastest a variable-speed chain hoist of a touring show lifts a truss, metres a second: a CyberHoist II
-	 * CH0500S by its product sheet (Ampco Flashlight).
+	 * The fastest a variable-speed chain hoist of a touring show lifts a truss, metres
+	 * a second: a CyberHoist II CH0500S by its product sheet (Ampco Flashlight).
 	 */
 	constexpr double HoistSpeed = 0.467;
 
@@ -64,8 +64,8 @@ namespace
 	}
 
 	/**
-	 * How fast and how hard one of the batten's hoists moved at most over a run of frames, metres a second and a second
-	 * squared.
+	 * How fast and how hard one of the batten's hoists moved at most
+	 * over a run of frames, metres a second and a second squared.
 	 */
 	struct FRide
 	{
@@ -81,8 +81,8 @@ namespace
 	};
 
 	/**
-	 * Gives a desk a command and runs it for a span, watching the batten's two hoists from before the command on, so a
-	 * batten that jumps with it shows.
+	 * Gives a desk a command and runs it for a span, watching the batten's two
+	 * hoists from before the command on, so a batten that jumps with it shows.
 	 */
 	FRide Watch(Perihelion::FDesk& Desk, const double Seconds, const TFunctionRef<void()>& Command)
 	{
@@ -120,8 +120,8 @@ namespace
 }
 
 /**
- * The trusses and the baffles on their hoists, watched through the desk: how they follow the Director and the
- * score, and how a jump lands them.
+ * The trusses and the baffles on their hoists, watched through the desk:
+ * how they follow the Director and the score, and how a jump lands them.
  */
 BEGIN_DEFINE_SPEC(FHoistMechanicsSpec, "Perihelion.HoistMechanics", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

@@ -29,8 +29,8 @@ const fileList = (files: readonly string[]) => {
 const DEFAULT_STEP = "Change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.";
 
 /**
- * The step a note that only guesses gives where the options name none: {@link DEFAULT_STEP}, for the case that the
- * program did change the files.
+ * The step a note that only guesses gives where the options name none:
+ * {@link DEFAULT_STEP}, for the case that the program did change the files.
  */
 const GUESS_STEP = `If it did, ${String.uncapitalize(DEFAULT_STEP)}`;
 
@@ -82,8 +82,8 @@ const pronounOf = (count: number) => {
 };
 
 /**
- * What a note says of the files whose writer the line does not tell: that they changed, in the given words, and which
- * program may have changed them.
+ * What a note says of the files whose writer the line does not tell: that
+ * they changed, in the given words, and which program may have changed them.
  */
 const guessedSentence = ({ files, through }: EditedFiles, changed: (count: number) => string) => {
   return `${changed(files.length)}, and ${through} may have changed ${pronounOf(files.length)}: ${fileList(files)}.`;

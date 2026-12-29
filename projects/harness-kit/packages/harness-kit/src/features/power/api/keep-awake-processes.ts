@@ -32,8 +32,8 @@ const START_SCRIPT = `command -v "$1" >/dev/null 2>&1 || exit 3\n${DETACHED_STAR
 const NOT_INSTALLED = ChildProcessSpawner.ExitCode(3);
 
 /**
- * Prints the start time of the process with the PID of its argument, then its whole command line; fails when no
- * process has the PID.
+ * Prints the start time of the process with the PID of its argument,
+ * then its whole command line; fails when no process has the PID.
  */
 const INSPECT_SCRIPT = 'ps -o lstart= -p "$1" && ps -ww -o args= -p "$1"';
 

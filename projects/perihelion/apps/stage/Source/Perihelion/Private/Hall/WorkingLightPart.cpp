@@ -15,8 +15,8 @@ namespace
 	TAutoConsoleVariable<float> WorkingLight(TEXT("Perihelion.WorkingLight"), 0.0f, TEXT("The hall's house lights, as a share of their full light: 0 leaves them dark, as a show has them, 1 lights the hall for work."));
 
 	/**
-	 * Half the angle light without a reflector spreads over, degrees: up from a house light's vents, and down from a
-	 * batten.
+	 * Half the angle light without a reflector spreads over, degrees:
+	 * up from a house light's vents, and down from a batten.
 	 */
 	constexpr double OpenSpread = 64.0;
 
@@ -121,8 +121,8 @@ void UPerihelionWorkingLightPart::HangAll()
 
 		if (Lens)
 		{
-			// The lamp's light is the spot light's: its glass shows and neither lights the hall again nor stands in the
-			// way.
+			// The lamp's light is the spot light's: its glass shows
+			// and neither lights the hall again nor stands in the way.
 			Lens->SetAffectDynamicIndirectLighting(false);
 			Lens->SetVisibleInRayTracing(false);
 			Lens->SetCastShadow(false);

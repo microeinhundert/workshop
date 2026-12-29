@@ -25,8 +25,8 @@ interface StartedRun {
 }
 
 /**
- * The signal a stopped runner reports: Node's runtime interrupts the program alike for `SIGINT` and `SIGTERM`, so a
- * stop is recorded as the `SIGTERM` that stops a process.
+ * The signal a stopped runner reports: Node's runtime interrupts the program alike for
+ * `SIGINT` and `SIGTERM`, so a stop is recorded as the `SIGTERM` that stops a process.
  */
 const STOP_SIGNAL = 15;
 
@@ -58,8 +58,8 @@ const runUntilDeadline = Effect.fnUntraced(function* (run: StartedRun) {
 });
 
 /**
- * The repository root whose lock an exclusive run takes: the toplevel of the working copy the run's folder lies in,
- * else that folder.
+ * The repository root whose lock an exclusive run takes: the toplevel
+ * of the working copy the run's folder lies in, else that folder.
  */
 const lockRoot = Effect.fnUntraced(function* (cwd: string) {
   const checkout = yield* findCheckout(cwd);
@@ -73,8 +73,8 @@ const lockRoot = Effect.fnUntraced(function* (cwd: string) {
 });
 
 /**
- * Runs the command once the run holds the lock of its repository root, and releases the lock after; a run whose time is
- * up while it waits ends `timeout (queued)` without running.
+ * Runs the command once the run holds the lock of its repository root, and releases the lock
+ * after; a run whose time is up while it waits ends `timeout (queued)` without running.
  */
 const runExclusive = Effect.fnUntraced(function* (run: StartedRun) {
   const root = yield* lockRoot(run.request.cwd);
@@ -106,8 +106,8 @@ const runExclusive = Effect.fnUntraced(function* (run: StartedRun) {
 });
 
 /**
- * Runs the command, alone in its repository when the run is exclusive; a stop of the runner (an interruption) stops it
- * and ends the run `stopped (signal 15)`.
+ * Runs the command, alone in its repository when the run is exclusive; a stop of
+ * the runner (an interruption) stops it and ends the run `stopped (signal 15)`.
  */
 const outcomeOfRun = (restore: <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => Effect.Effect<Value, Failure, Requirements>, run: StartedRun) => {
   const work = run.request.exclusive ? runExclusive(run) : runUntilDeadline(run);
@@ -162,9 +162,9 @@ const sweepDropped = (store: GateStore) => {
 };
 
 /**
- * Starts the run: its id from the gate's name, the time and the runner's process id, its process id file written at
- * once, and its first line, which names the log and the record before the run queues or starts. Before that it sweeps
- * the store ({@link sweepDropped}).
+ * Starts the run: its id from the gate's name, the time and the runner's process id, its
+ * process id file written at once, and its first line, which names the log and the record
+ * before the run queues or starts. Before that it sweeps the store ({@link sweepDropped}).
  */
 const startRun = Effect.fnUntraced(function* (request: GateRequest) {
   const path = yield* Path.Path;
@@ -193,10 +193,10 @@ const startRun = Effect.fnUntraced(function* (request: GateRequest) {
 });
 
 /**
- * `gate run`: runs a gate's command under its time limit, alone in its repository root when exclusive, and leaves a
- * one-line finish record (`exited N`, `died (signal N)`, `stopped (signal N)`, `timeout`, `timeout (queued)`); ends
- * with the outcome's exit code (N, 128+N, 124). A stop of the runner is handled to the end: the command is stopped and
- * the record written before the program ends.
+ * `gate run`: runs a gate's command under its time limit, alone in its repository root when exclusive,
+ * and leaves a one-line finish record (`exited N`, `died (signal N)`, `stopped (signal N)`, `timeout`,
+ * `timeout (queued)`); ends with the outcome's exit code (N, 128+N, 124). A stop of the runner is
+ * handled to the end: the command is stopped and the record written before the program ends.
  */
 export const runGate = Effect.fn('runGate')(function* (request: GateRequest) {
   return yield* Effect.uninterruptibleMask((restore) => {
@@ -210,8 +210,8 @@ export const runGate = Effect.fn('runGate')(function* (request: GateRequest) {
 });
 
 /**
- * `gate run` as it was called, in the program's working folder: checks the call (exit 2 for a bad name, time limit or
- * missing command) and runs the gate.
+ * `gate run` as it was called, in the program's working folder: checks the call
+ * (exit 2 for a bad name, time limit or missing command) and runs the gate.
  */
 export const runGateCall = Effect.fn('runGateCall')(function* (call: GateCall) {
   const path = yield* Path.Path;

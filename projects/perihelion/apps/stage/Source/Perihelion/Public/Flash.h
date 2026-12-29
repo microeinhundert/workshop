@@ -33,8 +33,8 @@ namespace Perihelion
 		inline constexpr int32 MostASecond = 3;
 
 		/**
-		 * The most flashes in any five seconds, since the recommendation warns of flashing that goes on for longer even
-		 * where each second of it holds.
+		 * The most flashes in any five seconds, since the recommendation warns of
+		 * flashing that goes on for longer even where each second of it holds.
 		 */
 		inline constexpr int32 MostInFiveSeconds = 5;
 

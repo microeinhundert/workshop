@@ -25,8 +25,8 @@ const builtHashes = Effect.fn('builtHashes')(function* (root: string) {
 });
 
 /**
- * What is wrong with the bundle's sources: that the hashes of what it was built from are missing, or the first source
- * that differs from them; nothing when they agree.
+ * What is wrong with the bundle's sources: that the hashes of what it was built from
+ * are missing, or the first source that differs from them; nothing when they agree.
  */
 const changedSources = Effect.fn('changedSources')(function* (root: string, config: BundleConfig, sources: readonly string[]) {
   const built = yield* builtHashes(root);

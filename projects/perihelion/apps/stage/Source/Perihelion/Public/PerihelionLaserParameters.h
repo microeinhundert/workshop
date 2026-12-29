@@ -33,8 +33,8 @@ struct PERIHELION_API FPerihelionLaserParameters
 	FPerihelionCounts Beams;
 
 	/**
-	 * Where the figure's centre lies across the scan field, degrees off the projector's axis, -25 to 25: positive to
-	 * the audience's right.
+	 * Where the figure's centre lies across the scan field, degrees off
+	 * the projector's axis, -25 to 25: positive to the audience's right.
 	 */
 	UPROPERTY()
 	FPerihelionNumbers Pan;
@@ -70,8 +70,8 @@ struct PERIHELION_API FPerihelionLaserParameters
 	FPerihelionNumbers Fill;
 
 	/**
-	 * The figure's movement, degrees: a turn sends a wave on by its length, a circle round once and a lit stretch once
-	 * along the figure.
+	 * The figure's movement, degrees: a turn sends a wave on by its
+	 * length, a circle round once and a lit stretch once along the figure.
 	 */
 	UPROPERTY()
 	FPerihelionNumbers Phase;

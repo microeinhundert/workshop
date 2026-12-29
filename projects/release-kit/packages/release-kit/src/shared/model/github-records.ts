@@ -14,10 +14,10 @@ const TagRefSchema = Schema.Struct({
 export type TagRef = typeof TagRefSchema.Type;
 
 /**
- * A file attached to a GitHub Release, by the name GitHub shows it under, whether whole or not ({@link isUploaded}):
- * its size in bytes, the content digest GitHub recorded at its upload (`sha256:<hex>`), none for an asset uploaded
- * before GitHub recorded digests, when it was uploaded, and the login of who uploaded it, none where the account is
- * gone.
+ * A file attached to a GitHub Release, by the name GitHub shows it under, whether whole
+ * or not ({@link isUploaded}): its size in bytes, the content digest GitHub recorded at
+ * its upload (`sha256:<hex>`), none for an asset uploaded before GitHub recorded digests,
+ * when it was uploaded, and the login of who uploaded it, none where the account is gone.
  */
 const ReleaseAssetSchema = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
@@ -43,8 +43,8 @@ export const isUploaded = (asset: ReleaseAsset) => {
 };
 
 /**
- * A GitHub Release, drafts included: the tag it is on, its title and body, whether it is still a draft or a
- * prerelease, and its assets.
+ * A GitHub Release, drafts included: the tag it is on, its title and
+ * body, whether it is still a draft or a prerelease, and its assets.
  */
 export const GitHubReleaseSchema = Schema.Struct({
   assets: Schema.Array(ReleaseAssetSchema),
@@ -115,9 +115,9 @@ export interface UploadProgress {
 export const DESCRIPTION_LIMIT = 140;
 
 /**
- * A Deployment status's description within {@link DESCRIPTION_LIMIT}: as it is where it fits, else cut to the limit
- * with an ellipsis as its last character, so that a description built from a failure message or a long scoped name
- * never makes the status write fail.
+ * A Deployment status's description within {@link DESCRIPTION_LIMIT}: as it is where it
+ * fits, else cut to the limit with an ellipsis as its last character, so that a description
+ * built from a failure message or a long scoped name never makes the status write fail.
  */
 export const statusDescription = (description: string) => {
   if (String.length(description) <= DESCRIPTION_LIMIT) {
@@ -141,8 +141,8 @@ export const DeploymentStatusSchema = Schema.Struct({
 export type DeploymentStatus = typeof DeploymentStatusSchema.Type;
 
 /**
- * A release file a version was released with, as its Deployment records it: its name at the version, and whether the
- * workflow or a person builds it.
+ * A release file a version was released with, as its Deployment records it:
+ * its name at the version, and whether the workflow or a person builds it.
  */
 export const RecordedFileSchema = Schema.Struct({
   builder: Schema.Literals(['person', 'workflow']),
@@ -155,11 +155,11 @@ export const RecordedFileSchema = Schema.Struct({
 export type RecordedFile = typeof RecordedFileSchema.Type;
 
 /**
- * What a Deployment's payload records: the target (its workspace's package name) and version deployed, the id of the
- * workflow run that made the Deployment, and the platform handle captured at publishing (on npm `<name>@<version>`),
- * which a rollback deploys. The Deployment of a `files` target also has its `kind`, which keeps it apart from those of
- * another target of the workspace, and its `files`, so that a later change of the configuration never changes which
- * files the version is made of.
+ * What a Deployment's payload records: the target (its workspace's package name) and version deployed,
+ * the id of the workflow run that made the Deployment, and the platform handle captured at publishing
+ * (on npm `<name>@<version>`), which a rollback deploys. The Deployment of a `files` target also has
+ * its `kind`, which keeps it apart from those of another target of the workspace, and its `files`, so
+ * that a later change of the configuration never changes which files the version is made of.
  */
 export const DeploymentPayloadSchema = Schema.Struct({
   files: Schema.Array(RecordedFileSchema).pipe(Schema.optionalKey),
@@ -220,8 +220,8 @@ export type PullRequestText = Pick<PullRequest, 'body' | 'title'>;
 export type DeploymentRequest = Pick<Deployment, 'environment' | 'payload' | 'ref'>;
 
 /**
- * What publishing a draft GitHub Release sends beside `draft: false`: `make_latest`, always explicit, and the
- * prerelease flag.
+ * What publishing a draft GitHub Release sends beside `draft: false`:
+ * `make_latest`, always explicit, and the prerelease flag.
  */
 export interface ReleasePublication {
   readonly makeLatest: boolean;

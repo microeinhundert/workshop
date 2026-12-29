@@ -11,8 +11,8 @@ import type { ProjectTool } from '#src/features/project-tool/model/project-tool.
 type FormatterEntry = FormatOnEditOptions['formatters'][number];
 
 /**
- * A formatter entry as the Policy tries it: a preset with the entry's `glob` and `whenFile` in place of its own, or the
- * formatter the entry writes out.
+ * A formatter entry as the Policy tries it: a preset with the entry's `glob`
+ * and `whenFile` in place of its own, or the formatter the entry writes out.
  */
 export const formatterOf = (entry: FormatterEntry): ProjectTool => {
   if (Predicate.hasProperty(entry, 'preset')) {

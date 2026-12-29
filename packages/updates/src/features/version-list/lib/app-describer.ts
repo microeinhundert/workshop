@@ -27,8 +27,8 @@ interface UnpackedApp {
 }
 
 /**
- * Checks that an app says of itself what is to be signed of it: what a person names of it, with the identifier of its
- * product.
+ * Checks that an app says of itself what is to be signed of it:
+ * what a person names of it, with the identifier of its product.
  */
 const checkFacts = Effect.fnUntraced(function* ({ app, label }: UnpackedApp, { identifier }: MacAppProduct, { minimumSystem, version }: NamedAppVersion) {
   const appManifest = yield* AppManifest;
@@ -64,9 +64,9 @@ const readCodeHash = Effect.fnUntraced(function* ({ app, label }: UnpackedApp) {
 });
 
 /**
- * Makes what describes a packaged Version of an app of macOS as a list does: what a person names of it, once the app
- * says the same of itself, with the sizes and the hash of the archive and the code hash of the app. Make it once, in a
- * module constant.
+ * Makes what describes a packaged Version of an app of macOS as a list does: what a
+ * person names of it, once the app says the same of itself, with the sizes and the hash
+ * of the archive and the code hash of the app. Make it once, in a module constant.
  */
 export const appDescriber = (product: MacAppProduct) => {
   const { bundle, executable } = product;

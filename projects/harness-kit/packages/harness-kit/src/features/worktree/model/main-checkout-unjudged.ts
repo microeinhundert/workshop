@@ -12,9 +12,9 @@ import { commandSpan } from '#src/shared/model/printed-text.ts';
 export type ReadingBound = 'deadline' | 'nesting' | 'work';
 
 /**
- * What the Policy cannot judge in a line: a command whose folder it cannot follow, with the same command in the
- * worktree's root; a line that leaves the shell in a folder it cannot follow; a line the parser reads only in part; or
- * one that reaches a bound of its reading.
+ * What the Policy cannot judge in a line: a command whose folder it cannot follow, with the
+ * same command in the worktree's root; a line that leaves the shell in a folder it cannot
+ * follow; a line the parser reads only in part; or one that reaches a bound of its reading.
  */
 export type Unjudged = Data.TaggedEnum<{
   readonly End: {
@@ -26,8 +26,8 @@ export type Unjudged = Data.TaggedEnum<{
     readonly worktree: string;
   };
   /**
-   * A line that reaches a bound while it is parsed, walked or judged. What the rest of it does was not seen, so it may
-   * not be taken for an Allow, whatever `unknown` says.
+   * A line that reaches a bound while it is parsed, walked or judged. What the rest of
+   * it does was not seen, so it may not be taken for an Allow, whatever `unknown` says.
    */
   readonly Limit: {
     readonly bound: ReadingBound;
@@ -70,9 +70,9 @@ const reachedBound = (bound: ReadingBound) => {
 };
 
 /**
- * The Decision for a line the Policy cannot judge from the worktree, with `unknown: "refuse"`, and under either value
- * of it for a line past a bound: a refusal, or a question with the decision `ask`, whose fix names a form of the line
- * the Policy can follow.
+ * The Decision for a line the Policy cannot judge from the worktree, with
+ * `unknown: "refuse"`, and under either value of it for a line past a bound: a refusal, or a
+ * question with the decision `ask`, whose fix names a form of the line the Policy can follow.
  */
 export const unjudgedDecision = (decision: MainCheckoutCommandsOptions['decision'], unjudged: Unjudged): Decision => {
   const cannot = `so the Policy cannot tell whether it reaches the main checkout from the worktree ${unjudged.worktree}.`;

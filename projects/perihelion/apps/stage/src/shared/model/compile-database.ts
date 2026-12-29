@@ -37,8 +37,8 @@ const AnalysedCommand = Schema.Struct({
 export type AnalysedCommand = typeof AnalysedCommand.Type;
 
 /**
- * The compile database clang-tidy reads (`-p <folder>`), as JSON text: the arguments form, so no argument is quoted
- * again.
+ * The compile database clang-tidy reads (`-p <folder>`), as JSON
+ * text: the arguments form, so no argument is quoted again.
  */
 export const AnalysisDatabase = Schema.fromJsonString(Schema.Array(AnalysedCommand));
 
@@ -83,8 +83,8 @@ const appendCharacter = (read: WordsRead, character: string): WordsRead => {
 };
 
 /**
- * The words read once a space, a line break or a tab is read: it ends the word being read, but inside quotes, where it
- * belongs to the word.
+ * The words read once a space, a line break or a tab is read: it ends
+ * the word being read, but inside quotes, where it belongs to the word.
  */
 const readSpace = (read: WordsRead, space: string): WordsRead => {
   if (read.isQuoted) {
@@ -159,8 +159,8 @@ const DROPPED_WITH_VALUE = ['-o', '-MF', '-include-pch'];
 const DEPENDENCY_FILE_PREFIX = '-MF';
 
 /**
- * Options the build passes to the compiler's front end with `-Xclang` that the analysis drops with the `-Xclang`:
- * the precompiled header's time stamp.
+ * Options the build passes to the compiler's front end with `-Xclang` that
+ * the analysis drops with the `-Xclang`: the precompiled header's time stamp.
  */
 const DROPPED_FRONT_END_OPTIONS = ['-fno-pch-timestamp'];
 
@@ -277,10 +277,10 @@ const keepArgument = (state: ArgumentsKept, word: string): ArgumentsKept => {
 };
 
 /**
- * The arguments of a build's compile command (its response files spelled out, the compiler itself left out) that
- * clang-tidy analyses with: every flag that decides how the source parses (includes, defines, language, standard,
- * target, SDK), without the flags of {@link DROPPED_FLAGS}, {@link DROPPED_WITH_VALUE} and
- * {@link DROPPED_FRONT_END_OPTIONS}.
+ * The arguments of a build's compile command (its response files spelled out, the compiler
+ * itself left out) that clang-tidy analyses with: every flag that decides how the source
+ * parses (includes, defines, language, standard, target, SDK), without the flags of
+ * {@link DROPPED_FLAGS}, {@link DROPPED_WITH_VALUE} and {@link DROPPED_FRONT_END_OPTIONS}.
  */
 export const analysedArguments = (words: readonly string[]) => {
   return pipe(

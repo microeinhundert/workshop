@@ -71,8 +71,8 @@ export const manualRunProblems = (inputs: ManualInputs): readonly string[] => {
 };
 
 /**
- * The event of a manual run on a branch with inputs that fit together ({@link manualRunProblems}): `target`, `version`
- * and `lane` become its `deploy`.
+ * The event of a manual run on a branch with inputs that fit together
+ * ({@link manualRunProblems}): `target`, `version` and `lane` become its `deploy`.
  */
 export const manualRunEvent = (branch: string, inputs: ManualInputs): ReleaseEvent => {
   const { lane, target, version, ...others } = inputs;

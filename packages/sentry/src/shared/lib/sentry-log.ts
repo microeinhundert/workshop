@@ -77,8 +77,8 @@ export const SEVERITY_NUMBERS = LookupTable.make<SentryLogLevel, number>({
 });
 
 /**
- * A value as a log attribute: numbers as integers or doubles, and anything that is no string, number or boolean as its
- * text.
+ * A value as a log attribute: numbers as integers or doubles,
+ * and anything that is no string, number or boolean as its text.
  */
 export const logAttribute = Match.type<unknown>().pipe(
   Match.when(Predicate.isString, (text): SentryLogAttribute => {

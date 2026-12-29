@@ -7,8 +7,8 @@ import { configDefaults } from 'vite-plus/test/config';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // An archive of hundreds of megabytes is hashed piece by piece, where Effect's `Digest` takes all of its input at
-    // once.
+    // An archive of hundreds of megabytes is hashed piece by piece,
+    // where Effect's `Digest` takes all of its input at once.
     files: ['src/features/plugin/api/plugin-download.ts'],
     rules: {
       'effecttsgo/node-builtin-import': 'off',

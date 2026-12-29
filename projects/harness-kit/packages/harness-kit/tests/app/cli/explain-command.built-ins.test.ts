@@ -26,9 +26,9 @@ const ALLOWING_POLICY = `cat > /dev/null; printf '{"protocol":1,"output":{"decis
 const GIT_READS = ['check-ignore', 'diff', 'for-each-ref', 'log', 'ls-files', 'merge-base', 'remote get-url', 'rev-list', 'rev-parse', 'status', 'symbolic-ref', 'worktree list'];
 
 /**
- * The calls every built-in is explained for in the given repository: a session start, a prompt, a Bash command that
- * stages, commits and pushes, before and after it ran, one that failed, an edit before and after it ran, and both
- * stops.
+ * The calls every built-in is explained for in the given repository: a session
+ * start, a prompt, a Bash command that stages, commits and pushes, before and
+ * after it ran, one that failed, an edit before and after it ran, and both stops.
  */
 const callsIn = (root: string): readonly HookInput[] => {
   const calls: readonly HookInput[] = [
@@ -143,8 +143,8 @@ const builtInProject = Effect.fnUntraced(function* ({ name, options }: Explained
 });
 
 /**
- * What a command line a built-in started is: its program by name, and for git the whole line unless its subcommand is
- * one of {@link GIT_READS}.
+ * What a command line a built-in started is: its program by name, and for
+ * git the whole line unless its subcommand is one of {@link GIT_READS}.
  */
 const startOf = (line: string) => {
   const words = String.split(line, ' ');
@@ -183,8 +183,8 @@ const notRunNames = (line: string): readonly string[] => {
 };
 
 /**
- * Whether a line of `explain` lists the built-in: as a Policy that ran, or among those that did not run for the call,
- * as the rules Policy, which only `settings sync` runs.
+ * Whether a line of `explain` lists the built-in: as a Policy that ran, or among those
+ * that did not run for the call, as the rules Policy, which only `settings sync` runs.
  */
 const listsBuiltIn = (name: string) => {
   return (line: string): boolean => {

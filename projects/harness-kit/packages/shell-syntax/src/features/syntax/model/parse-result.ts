@@ -4,8 +4,8 @@ import { Span } from '#src/features/syntax/model/span.ts';
 import { Script } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
- * Where and why the parser could not read the text as a shell would: an unterminated quote, a `)` with no `(`, an `if`
- * without its `fi`.
+ * Where and why the parser could not read the text as a shell would:
+ * an unterminated quote, a `)` with no `(`, an `if` without its `fi`.
  */
 export class SyntaxFailure extends Schema.TaggedClass<
   SyntaxFailure,

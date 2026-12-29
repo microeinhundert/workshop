@@ -5,8 +5,8 @@ import { type Checkout, findCheckout } from '#src/features/session/api/git-check
 import { sharedPlace } from '#src/features/session/api/state-entry.ts';
 
 /**
- * The folder of the kit's state in a linked worktree's git dir that holds a mark for each session-start check that ran
- * on the worktree.
+ * The folder of the kit's state in a linked worktree's git dir that
+ * holds a mark for each session-start check that ran on the worktree.
  */
 export const CHECKED_MARKS = 'session-start-checked';
 
@@ -36,8 +36,8 @@ const linkedGitDir = Effect.fnUntraced(function* (checkout: Option.Option<Checko
 });
 
 /**
- * The git dir of the linked worktree the given folder lies in; none for a folder in a main checkout or in no
- * repository.
+ * The git dir of the linked worktree the given folder lies in;
+ * none for a folder in a main checkout or in no repository.
  */
 export const linkedWorktreeOf = Effect.fnUntraced(function* (cwd: string) {
   const checkout = yield* findCheckout(cwd);

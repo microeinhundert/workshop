@@ -10,9 +10,9 @@ import { fileTextsBelow } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * A central configuration with a rules entry whose relative source lies beside it, and a repository configuration in
- * another folder that extends it and adds a rules entry of its own, also with a relative source; the repository
- * configuration's path.
+ * A central configuration with a rules entry whose relative source lies beside it,
+ * and a repository configuration in another folder that extends it and adds a rules
+ * entry of its own, also with a relative source; the repository configuration's path.
  */
 const extendingRules = Effect.fn('extendingRules')(function* () {
   const path = yield* Path.Path;

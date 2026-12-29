@@ -12,8 +12,7 @@ export interface FileEntry {
 }
 
 /**
- * An entry of the package that holds no bytes of its own: a folder, a symbolic link (never followed) or a special
- * file.
+ * An entry of the package that holds no bytes of its own: a folder, a symbolic link (never followed) or a special file.
  */
 interface OtherEntry {
   readonly path: string;

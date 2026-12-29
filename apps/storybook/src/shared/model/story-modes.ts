@@ -33,8 +33,8 @@ const STORY_MODES: readonly StoryMode[] = [
       forcedColors: 'active',
     },
     name: 'in forced colours',
-    // The colours are the reader's own, and axe measures the page's: it reads `-webkit-text-fill-color`, which a
-    // browser does not report as forced.
+    // The colours are the reader's own, and axe measures the page's: it reads
+    // `-webkit-text-fill-color`, which a browser does not report as forced.
     without: ['color-contrast'],
   },
   {

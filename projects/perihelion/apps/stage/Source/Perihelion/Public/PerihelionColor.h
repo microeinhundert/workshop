@@ -7,8 +7,8 @@
 #include "PerihelionColor.generated.h"
 
 /**
- * A colour as a command gives one: by its own channels, or by the name of a colour preset the desk holds, which it then
- * follows. Remote Control refuses a colour that gives both.
+ * A colour as a command gives one: by its own channels, or by the name of a colour preset
+ * the desk holds, which it then follows. Remote Control refuses a colour that gives both.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionColor : public FPerihelionColorValue
@@ -16,8 +16,8 @@ struct PERIHELION_API FPerihelionColor : public FPerihelionColorValue
 	GENERATED_BODY()
 
 	/**
-	 * The preset the colour follows: one that `SetColorPresets` stored, or playback's `Key` or `Accent`. Empty where
-	 * the channels give the colour.
+	 * The preset the colour follows: one that `SetColorPresets` stored, or
+	 * playback's `Key` or `Accent`. Empty where the channels give the colour.
 	 */
 	UPROPERTY()
 	FString Preset;

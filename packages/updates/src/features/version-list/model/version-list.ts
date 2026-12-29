@@ -47,9 +47,9 @@ export const ListedProduct = Schema.fromJsonString(
 );
 
 /**
- * The file at the address of the list: the list as text, and the Ed25519 signatures of exactly that text, each with the
- * public key it is by. The text is carried whole, so no two programs can write the same list in two ways and disagree
- * about its signature.
+ * The file at the address of the list: the list as text, and the Ed25519 signatures of
+ * exactly that text, each with the public key it is by. The text is carried whole, so
+ * no two programs can write the same list in two ways and disagree about its signature.
  */
 export const SignedVersionList = Schema.fromJsonString(
   Schema.Struct({

@@ -154,8 +154,8 @@ namespace Perihelion::Mirrors
 		}
 
 		/**
-		 * Writes a held effect over playback's; one fired at a held start runs from it on the show time, as long as it
-		 * lasts.
+		 * Writes a held effect over playback's; one fired at a held
+		 * start runs from it on the show time, as long as it lasts.
 		 */
 		void LayOver(const FPerihelionEffectCueParameters& Held, FEffectCue& Effect, const double ShowSeconds)
 		{
@@ -309,9 +309,9 @@ namespace Perihelion::Mirrors
 
 	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, FShowState& State)
 	{
-		// Each mirror is written to the model's field of its own name. The bindings only count the model's fields, so
-		// one added or removed stops the build here; whether the act and the cue are held follows from what the
-		// programmer holds of them, below.
+		// Each mirror is written to the model's field of its own name. The bindings only
+		// count the model's fields, so one added or removed stops the build here; whether the
+		// act and the cue are held follows from what the programmer holds of them, below.
 		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, ActHeldField, RoofBeatField] = State;
 		[[maybe_unused]] const auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = State.Clock;
 		[[maybe_unused]] const auto& [Primary, Secondary] = State.Palette;
@@ -368,8 +368,8 @@ namespace Perihelion::Mirrors
 		LayOver(Held.Effects.Confetti, State.Effects.Confetti, State.Clock.Seconds);
 		Lay(Held.Effects.ConfettiPieces, State.Effects.ConfettiPieces);
 
-		// The effect devices follow the cues the desk holds: the blast's jets are the held mask while the jets run, and
-		// otherwise those the score's blast fired.
+		// The effect devices follow the cues the desk holds: the blast's jets are the
+		// held mask while the jets run, and otherwise those the score's blast fired.
 		if (IsHeld(Held.Effects.Flames) || IsHeld(Held.Effects.Sparks) || IsHeld(Held.Effects.Jets) || Held.Effects.FlameLevel.IsSet() || Held.Effects.JetMask.IsSet() || IsHeld(Held.Effects.SmokeColumns) || IsHeld(Held.Effects.SmokeBed) ||
 			IsHeld(Held.Effects.Confetti) || Held.Effects.ConfettiPieces.IsSet())
 		{

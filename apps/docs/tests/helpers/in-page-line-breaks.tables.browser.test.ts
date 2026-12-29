@@ -47,8 +47,8 @@ const CODES = [
   },
 ];
 
-// The live clock, so that the cap of the measurement in the page runs out; the file system, where the browser is looked
-// up.
+// The live clock, so that the cap of the measurement in the page
+// runs out; the file system, where the browser is looked up.
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('The words the code of a table splits, measured in a browser', (it) => {

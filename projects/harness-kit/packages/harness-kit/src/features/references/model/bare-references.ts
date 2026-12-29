@@ -4,9 +4,9 @@ import type { ReferenceKind } from '#src/features/references/model/references-op
 import { checkedRegExp, type RegExpText, wrapped } from '#src/shared/model/regexp-text.ts';
 
 /**
- * What the reference scan looks for: the kinds of reference, the pattern of a tracker key (a regular expression without
- * anchors) and the project prefixes a key must start with; without prefixes no tracker key is looked for, so a word
- * such as `UTF-8` is never one.
+ * What the reference scan looks for: the kinds of reference, the pattern of a tracker key
+ * (a regular expression without anchors) and the project prefixes a key must start with;
+ * without prefixes no tracker key is looked for, so a word such as `UTF-8` is never one.
  */
 export interface ReferenceScan {
   readonly keyPattern: RegExpText;
@@ -196,9 +196,9 @@ const referencesOfKind = (line: string, kind: ReferenceKind, scan: ReferenceScan
 };
 
 /**
- * The references a reply holds bare, each once, in the order they first appear: a reference written in prose (outside
- * fenced code, inline code and quotes) whose link appears nowhere in the reply, a Markdown link's target or a bare URL
- * alike. A reference linked once may be named bare again.
+ * The references a reply holds bare, each once, in the order they first appear: a reference written
+ * in prose (outside fenced code, inline code and quotes) whose link appears nowhere in the reply, a
+ * Markdown link's target or a bare URL alike. A reference linked once may be named bare again.
  */
 export const bareReferences = (reply: string, scan: ReferenceScan): readonly string[] => {
   const urls = Array.map(matchesOf(URL, reply), (match) => {

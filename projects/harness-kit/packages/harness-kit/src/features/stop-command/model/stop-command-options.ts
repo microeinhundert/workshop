@@ -6,9 +6,9 @@ import { DiffBasesSchema, OUTPUT_LIMIT_FIELDS, SubagentTypesSchema } from '#src/
 import { StopWhenSchema } from '#src/features/session/model/stop-when.ts';
 
 /**
- * The options of a stop command (P11), as a configuration writes them. Each option's meaning and default are on the
- * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
- * docs site's option tables render.
+ * The options of a stop command, as a configuration writes them. Each option's meaning and
+ * default are on the option itself, its `description` annotation and decoding default,
+ * which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const StopCommandOptionsSchema = Schema.Struct({
   diffBase: DiffBasesSchema,

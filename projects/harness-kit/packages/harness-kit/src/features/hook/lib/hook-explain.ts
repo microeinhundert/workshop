@@ -9,9 +9,9 @@ import { appliesTo, type Policy } from '#src/features/hook/model/policy.ts';
 import { mergeDecisions } from '#src/features/hook/model/verdict.ts';
 
 /**
- * The Policies `explain` runs for a call: the configured ones, which it lists, and the kit's own (`touches`), which run
- * after them as in a hook but which it leaves out of what it prints, since no configuration names them and they never
- * object.
+ * The Policies `explain` runs for a call: the configured ones, which it lists, and
+ * the kit's own (`touches`), which run after them as in a hook but which it leaves
+ * out of what it prints, since no configuration names them and they never object.
  */
 export interface ExplainedPolicies<Requirements = never> {
   readonly configured: readonly Policy<Requirements>[];
@@ -135,8 +135,8 @@ const notRunLines = <Requirements>(policies: readonly Policy<Requirements>[], in
 };
 
 /**
- * Why each Policy limited to project kinds (`projectKind`) that runs for the call ran or was skipped by its kind; none
- * for a Policy without one.
+ * Why each Policy limited to project kinds (`projectKind`) that runs for
+ * the call ran or was skipped by its kind; none for a Policy without one.
  */
 const kindLines = <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) => {
   const checks = Array.filterMap(policies, (policy) => {

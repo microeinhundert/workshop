@@ -6,8 +6,8 @@ import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import { workspaceOf } from '#src/features/workspaces/lib/target-workspaces.ts';
 
 /**
- * The targets of a Project's configuration as the feeding-workspace check sees them; a target whose workspace the
- * repository does not have fails, naming it.
+ * The targets of a Project's configuration as the feeding-workspace check sees
+ * them; a target whose workspace the repository does not have fails, naming it.
  */
 export const checkedTargets = (workspaces: readonly Workspace[]) => {
   return (loaded: LoadedConfig) => {

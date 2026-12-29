@@ -25,9 +25,9 @@ const configBroken = (reason: ConfigFailure) => {
 };
 
 /**
- * The release configuration in the given file, which exists: it must load, decode as a release configuration and have
- * references that hold (`configProblems`); a loading that dies or outlasts kit-foundation's deadline fails as an
- * unloadable configuration.
+ * The release configuration in the given file, which exists: it must load, decode as a
+ * release configuration and have references that hold (`configProblems`); a loading
+ * that dies or outlasts kit-foundation's deadline fails as an unloadable configuration.
  */
 const releaseConfigIn = Effect.fn('releaseConfigIn')(
   function* (file: string) {

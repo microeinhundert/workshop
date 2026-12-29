@@ -5,8 +5,8 @@ import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.t
 import { type Dictionary, groupsOf, literalsOf } from '#tests/helpers/cpp-text.ts';
 
 /**
- * The paths each text of a function of `CommandRanges.cpp` names (`Path`, `Parameters`, a loop's `Share`), by the
- * text's name.
+ * The paths each text of a function of `CommandRanges.cpp` names
+ * (`Path`, `Parameters`, a loop's `Share`), by the text's name.
  */
 export type Texts = Dictionary<readonly string[]>;
 
@@ -40,8 +40,8 @@ const requirePiece = (piece: string, texts: Texts) => {
 };
 
 /**
- * The paths a text expression of the C++ names (`Parameters + Share`, `FString::Printf(TEXT("…%s"), Effect)`), each
- * name in it bound to its paths.
+ * The paths a text expression of the C++ names (`Parameters + Share`,
+ * `FString::Printf(TEXT("…%s"), Effect)`), each name in it bound to its paths.
  */
 export const requirePaths = (expression: string, texts: Texts) => {
   const added = String.replace(expression, /^FString::Printf\(TEXT\("(?<before>[^"%]*)%s(?<after>[^"]*)"\),\s*(?<name>\w+)\)$/u, 'TEXT("$<before>") + $<name> + TEXT("$<after>")');

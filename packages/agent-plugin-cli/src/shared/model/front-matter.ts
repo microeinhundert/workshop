@@ -5,8 +5,8 @@ import { requireYaml } from '#src/shared/model/encoded-text.ts';
 import { requireObject } from '#src/shared/model/json-shape.ts';
 
 /**
- * A Markdown file split at its front matter: the fields of the YAML mapping between the `---` lines and the text after
- * them.
+ * A Markdown file split at its front matter: the fields of the
+ * YAML mapping between the `---` lines and the text after them.
  */
 export interface FrontMatter {
   readonly body: string;
@@ -14,8 +14,8 @@ export interface FrontMatter {
 }
 
 /**
- * Where a Markdown file with front matter is, and the prefix of the codes its problems carry (`skill` gives
- * `skill_frontmatter_missing`).
+ * Where a Markdown file with front matter is, and the prefix of the
+ * codes its problems carry (`skill` gives `skill_frontmatter_missing`).
  */
 export interface FrontMatterSite {
   readonly code: string;
@@ -76,8 +76,8 @@ const requireSplitFrontMatter = (site: FrontMatterSite, text: string): Result.Re
 };
 
 /**
- * Requires a Markdown file to open with front matter between `---` lines: its fields and the text after them, or the
- * first problem found.
+ * Requires a Markdown file to open with front matter between `---`
+ * lines: its fields and the text after them, or the first problem found.
  */
 export const requireFrontMatter = (site: FrontMatterSite, text: string): Result.Result<FrontMatter, Diagnostic> => {
   if (!hasFrontMatter(text)) {

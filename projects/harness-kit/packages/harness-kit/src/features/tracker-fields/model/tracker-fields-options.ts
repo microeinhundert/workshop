@@ -32,8 +32,8 @@ const RequirementsSchema = Schema.Struct({
 const FIELD_HINT_PLACEHOLDERS: readonly string[] = ['key', 'project', 'sprint', 'sprintId'];
 
 /**
- * A fix text for one missing field, with the given description and example, refused when it names a placeholder the
- * check does not fill.
+ * A fix text for one missing field, with the given description and
+ * example, refused when it names a placeholder the check does not fill.
  */
 const fieldHint = (field: string, example: string) => {
   return Schema.NonEmptyString.annotate({
@@ -91,9 +91,9 @@ export const RequiredFieldsSchema = Schema.Struct({
 export type RequiredFields = typeof RequiredFieldsSchema.Type;
 
 /**
- * The options of the tracker-fields check (P16), as a configuration writes them. Each option's meaning and default are
- * on the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and
- * the docs site's option tables render.
+ * The options of the tracker-fields check, as a configuration writes them. Each option's
+ * meaning and default are on the option itself, its `description` annotation and decoding
+ * default, which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const TrackerFieldsOptionsSchema = Schema.Struct({
   ...RequiredFieldsSchema.fields,

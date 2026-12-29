@@ -188,8 +188,8 @@ export const Unlit = meta.story({
 });
 
 /**
- * Cropped by the lower edge of the window, below a page. Its light is dimmed, so that it does not pull the eye from
- * what is read.
+ * Cropped by the lower edge of the window, below a page. Its light
+ * is dimmed, so that it does not pull the eye from what is read.
  */
 export const Cropped = meta.story({
   args: {

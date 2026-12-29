@@ -57,8 +57,8 @@ namespace Perihelion::HallModels
 		constexpr double WindowPane = ControlRoomWidth / WindowPanes;
 
 		/**
-		 * How far the window leans out over the hall from its sill to its head, which throws the room's own reflection
-		 * down out of sight.
+		 * How far the window leans out over the hall from its sill to its
+		 * head, which throws the room's own reflection down out of sight.
 		 */
 		constexpr double WindowLean = 0.3;
 
@@ -157,8 +157,8 @@ namespace Perihelion::HallModels
 		}
 
 		/**
-		 * The steps of the two half aisles at a bay's ends, from one row to another, a zinc nosing on each edge and
-		 * the channel of a strip of light under every row's.
+		 * The steps of the two half aisles at a bay's ends, from one row to another, a
+		 * zinc nosing on each edge and the channel of a strip of light under every row's.
 		 */
 		void AisleSteps(FPlanModel& Model, const FStand& Stand, const int32 First, const int32 End)
 		{
@@ -432,8 +432,8 @@ namespace Perihelion::HallModels
 		const double Deep = Back - ControlRoomFront;
 		FPlanModel Room = FPlanModel::ForStructure();
 
-		// Beams out of the wall carry the floor, the outer two within its sides; the channel along the front closes
-		// their ends.
+		// Beams out of the wall carry the floor, the outer two within
+		// its sides; the channel along the front closes their ends.
 		for (int32 Each = 0; Each <= WindowPanes / 2; ++Each)
 		{
 			const double Along = FMath::Clamp(Each * 2.0 * WindowPane - Half, 0.06 - Half, Half - 0.06);
@@ -569,8 +569,8 @@ namespace Perihelion::HallModels
 
 		AisleSteps(Bay, Tier, 0, Tier.Rows);
 
-		// A handrail up the middle of the aisle at the bay's far end, broken at every second row so that people cross
-		// it.
+		// A handrail up the middle of the aisle at the bay's far
+		// end, broken at every second row so that people cross it.
 		for (int32 Row = 1; Row + 1 < Tier.Rows; Row += 2)
 		{
 			const FVector Foot(FStand::Front(Row) + 0.15, Tier.Floor(Row), HalfBay);
@@ -672,8 +672,8 @@ namespace Perihelion::HallModels
 		FPlanModel Tower = FPlanModel::ForStructure();
 
 		/**
-		 * A wall across the tower, drawn from the stand's section: run along z, with its first axis out of the hall on
-		 * either side.
+		 * A wall across the tower, drawn from the stand's section: run
+		 * along z, with its first axis out of the hall on either side.
 		 */
 		const auto Across = [&Tower, Side](TArray<FVector2D> Outline, const double From, const double To, const ESurface Surface) {
 			for (FVector2D& Point : Outline)

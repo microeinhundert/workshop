@@ -7,8 +7,8 @@ import { Row } from '#.storybook/surroundings.tsx';
 import { ButtonCommand } from '#src/shared/ui/button.tsx';
 
 /**
- * One thing that moves while a screen changes: the tokens of how long it waits, if it does, how long it takes, and how
- * it moves.
+ * One thing that moves while a screen changes: the tokens of how
+ * long it waits, if it does, how long it takes, and how it moves.
  */
 export interface Movement {
   readonly ease: string;

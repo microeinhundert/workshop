@@ -52,8 +52,8 @@ const browser = Effect.fnUntraced(function* (passing: readonly string[]) {
 });
 
 /**
- * An author whose first spec is `spec` and who judges every failure the same way; each repair of a spec appends
- * a `+` to its name.
+ * An author whose first spec is `spec` and who judges every failure
+ * the same way; each repair of a spec appends a `+` to its name.
  */
 const author = (fault: Judgement['fault']): CaseAuthor => {
   return {

@@ -4,8 +4,8 @@ import { isReleaseLane, sourceName } from '#src/features/config/model/lane-sourc
 import { carries, type Lane, laneDistTag, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 
 /**
- * The problems of the npm targets that would carry a prerelease train's lane under `latest` (`prod`'s default, or a
- * `distTags` entry), which a prerelease never takes.
+ * The problems of the npm targets that would carry a prerelease train's lane under
+ * `latest` (`prod`'s default, or a `distTags` entry), which a prerelease never takes.
  */
 const latestTrainProblems = (config: ReleaseConfig, prerelease: string, lane: Lane): readonly string[] => {
   return Array.flatMap(config.targets, (target, index) => {

@@ -6,12 +6,12 @@ import { VersionNumber } from '#src/features/version-list/model/version.ts';
 /**
  * Why a newer Version cannot take the place of the app that runs, where it runs now.
  *
- * - `other-volume`: the app is on another volume than the folder its Versions are kept in, so no one step puts a newer
- *   one in its place.
+ * - `other-volume`: the app is on another volume than the folder its
+ *   Versions are kept in, so no one step puts a newer one in its place.
  * - `read-only`: the app is on a volume that takes no changes, such as a disk image.
- * - `translocated`: the app was opened from a place where no person keeps it. macOS does so with a downloaded app
- *   nobody has moved yet, from a random place of its own, and does not say where the app really is. The folder the
- *   update keeps its Versions in is such a place too.
+ * - `translocated`: the app was opened from a place where no person keeps it. macOS does so with
+ *   a downloaded app nobody has moved yet, from a random place of its own, and does not say
+ *   where the app really is. The folder the update keeps its Versions in is such a place too.
  * - `unwritable`: the account may not change the app or the folder it is in.
  */
 export const PlaceFault = Schema.Literals(['other-volume', 'read-only', 'translocated', 'unwritable']);
@@ -44,8 +44,8 @@ const AppMove = Schema.Struct({
 });
 
 /**
- * Why a newer Version of the app was set aside: it `failed` where the app belongs, or was `unmoved`, since the system
- * did not let it be put there.
+ * Why a newer Version of the app was set aside: it `failed` where the app
+ * belongs, or was `unmoved`, since the system did not let it be put there.
  */
 export const SetAsideReason = Schema.Literals(['failed', 'unmoved']);
 
@@ -73,8 +73,8 @@ export const AppUpdateState = Schema.Union([
   Schema.TaggedStruct('NotPossible', {
     fault: PlaceFault,
     /**
-     * What `move` would do about it, none where nothing the app can do would help: it lies in a folder of apps already,
-     * neither of them takes it, or the app names none.
+     * What `move` would do about it, none where nothing the app can do would help: it
+     * lies in a folder of apps already, neither of them takes it, or the app names none.
      */
     move: Schema.OptionFromOptionalKey(AppMove),
   }),
@@ -84,9 +84,9 @@ export const AppUpdateState = Schema.Union([
    */
   Ready,
   /**
-   * The newer Version did not take the place of the app for good, so the one before it is in use and that Version is
-   * never tried again. It is told for as long as the app that found itself back is open, and until a newer Version
-   * arrives.
+   * The newer Version did not take the place of the app for good, so the one before
+   * it is in use and that Version is never tried again. It is told for as long as
+   * the app that found itself back is open, and until a newer Version arrives.
    */
   Schema.TaggedStruct('SetAside', {
     inUse: VersionNumber,

@@ -6,8 +6,8 @@ import { invocations } from '#src/features/invocation/model/invocations.ts';
 import { parse, type ParseOptions } from '#src/features/parser/model/parse.ts';
 
 /**
- * Where the command lines of the tests start: a repository checkout, with a home folder and a project folder in the
- * environment.
+ * Where the command lines of the tests start: a repository checkout,
+ * with a home folder and a project folder in the environment.
  */
 export const TEST_LOCATION: Location = {
   cwd: '/work/repo',

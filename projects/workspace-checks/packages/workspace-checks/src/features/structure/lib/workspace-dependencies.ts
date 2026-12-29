@@ -6,8 +6,8 @@ import { projectOf } from '#src/features/structure/model/project-folder.ts';
 import type { CheckedWorkspace } from '#src/shared/model/workspace.ts';
 
 /**
- * The project of the private workspace with a package name, if a workspace has that name, sits in a project and is
- * kept from publishing.
+ * The project of the private workspace with a package name, if a
+ * workspace has that name, sits in a project and is kept from publishing.
  */
 const projectOfPrivatePackage = (layout: Layout, workspaces: readonly CheckedWorkspace[], name: string): Option.Option<string> => {
   return pipe(
@@ -44,10 +44,10 @@ const projectDependencies = (layout: Layout, workspaces: readonly CheckedWorkspa
 };
 
 /**
- * The dependencies that run the wrong way: one finding per shared workspace and private project package it depends on,
- * naming the dependency fields that list it. A shared workspace may depend on a project's published package, as on any
- * npm package. A project reaches another project only through a dependency its manifest declares, which a lint rule
- * can enforce for every import.
+ * The dependencies that run the wrong way: one finding per shared workspace and private project
+ * package it depends on, naming the dependency fields that list it. A shared workspace may depend
+ * on a project's published package, as on any npm package. A project reaches another project only
+ * through a dependency its manifest declares, which a lint rule can enforce for every import.
  */
 export const dependencyViolations = (layout: Layout, workspaces: readonly CheckedWorkspace[]): readonly Finding[] => {
   return Array.flatMap(workspaces, (workspace) => {

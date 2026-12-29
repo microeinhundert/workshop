@@ -8,20 +8,20 @@ namespace Perihelion::Score
 	namespace
 	{
 		/**
-		 * The level the audience is washed at, 0 to 1 of a head's full output: some 70 lx on the faces of the first
-		 * forty metres.
+		 * The level the audience is washed at, 0 to 1 of a head's full
+		 * output: some 70 lx on the faces of the first forty metres.
 		 */
 		constexpr double WashLevel = 0.08;
 
 		/**
-		 * The flown banks that light it, counted from the stage: the two that throw toward the back of the hall, onto
-		 * faces rather than backs.
+		 * The flown banks that light it, counted from the stage: the two that
+		 * throw toward the back of the hall, onto faces rather than backs.
 		 */
 		constexpr int32 WashBanks = 2;
 
 		/**
-		 * The phrases whose cues they light it under: the opening's first and the build's. The drop keeps its flown
-		 * fans.
+		 * The phrases whose cues they light it under: the opening's
+		 * first and the build's. The drop keeps its flown fans.
 		 */
 		constexpr int32 WashPhrases[] = {0, 4};
 
@@ -71,8 +71,8 @@ namespace Perihelion::Score
 		constexpr double Downward = 1.25;
 
 		/**
-		 * The beats from the start of a phrase whose cue the audience is lit under to a moment of the show, up to the
-		 * end of the phrase after it; none at any other moment.
+		 * The beats from the start of a phrase whose cue the audience is lit under to a
+		 * moment of the show, up to the end of the phrase after it; none at any other moment.
 		 */
 		TOptional<double> SinceWashPhrase(const double Beat)
 		{

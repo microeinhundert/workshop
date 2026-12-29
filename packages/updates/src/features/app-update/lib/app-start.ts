@@ -87,8 +87,8 @@ const stillOffered = Effect.fnUntraced(function* (stored: StoredProduct<MacAppVe
 });
 
 /**
- * The kept newer Version that can take the place of the app that starts, none where there is none or it cannot. The
- * source is asked only where there is one.
+ * The kept newer Version that can take the place of the app that starts, none
+ * where there is none or it cannot. The source is asked only where there is one.
  */
 const keptNewer = Effect.fnUntraced(function* ({ app, bundle, folder, product, source }: StartingApp) {
   const fault = yield* findPlaceFault(bundle, folder);
@@ -131,9 +131,9 @@ const changeOver = Effect.fnUntraced(function* (starting: StartingApp) {
 });
 
 /**
- * What an app does once nothing is left of a change. One that was opened from where the old one waits has the one in
- * the place opened. One that has found a change begins none of its own, so that a change which fails each time never
- * keeps the app from opening.
+ * What an app does once nothing is left of a change. One that was opened from where the
+ * old one waits has the one in the place opened. One that has found a change begins none
+ * of its own, so that a change which fails each time never keeps the app from opening.
  */
 const startSettled = Effect.fnUntraced(function* (starting: StartingApp, { place, setAside }: SettledSoFar) {
   const isOwnCopy = yield* isWithin(starting.bundle, starting.folder);

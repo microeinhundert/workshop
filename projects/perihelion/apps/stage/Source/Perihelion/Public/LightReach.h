@@ -100,8 +100,8 @@ namespace Perihelion
 	{
 	public:
 		/**
-		 * The line to log for a frame in which rays were asked for and none was traced, the first time it happens; none
-		 * otherwise.
+		 * The line to log for a frame in which rays were asked for and
+		 * none was traced, the first time it happens; none otherwise.
 		 */
 		TOptional<FString> Observe(bool bIsAsked, bool bIsTraced);
 

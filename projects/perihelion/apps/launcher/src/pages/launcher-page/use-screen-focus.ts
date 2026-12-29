@@ -14,8 +14,8 @@ interface FocusParts {
 }
 
 /**
- * Whether somebody works something with the keyboard, which a screen that comes by itself leaves alone. What had the
- * focus and is gone has left it to the body.
+ * Whether somebody works something with the keyboard, which a screen that comes
+ * by itself leaves alone. What had the focus and is gone has left it to the body.
  */
 const isFocusHeld = (): boolean => {
   const { activeElement, body } = document;
@@ -31,13 +31,13 @@ const isAboutReports = (key: ScreenKey): boolean => {
 };
 
 /**
- * Takes the focus to the title of a screen as it comes, so that the keyboard and a screen reader follow the change:
- * what led to it is gone by then. Back from a page about reports it goes to the line that opens it. What still has the
- * focus keeps it.
+ * Takes the focus to the title of a screen as it comes, so that the keyboard and a
+ * screen reader follow the change: what led to it is gone by then. Back from a page
+ * about reports it goes to the line that opens it. What still has the focus keeps it.
  *
- * It is done by hand: the library's `FocusScope` takes the focus to the first part that can be worked and back to where
- * it was, neither of which is the title of a screen that took the place of another, and its landmarks are for a person
- * who goes from one to the next.
+ * It is done by hand: the library's `FocusScope` takes the focus to the first part that can
+ * be worked and back to where it was, neither of which is the title of a screen that took
+ * the place of another, and its landmarks are for a person who goes from one to the next.
  */
 export const useScreenFocus = ({ screen, stageKey }: LauncherView): FocusParts => {
   const linkRef = useRef<HTMLButtonElement>(null);

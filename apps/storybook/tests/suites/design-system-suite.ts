@@ -15,8 +15,8 @@ interface DesignSystem {
    */
   readonly directory: string;
   /**
-   * The folder of its shared parts, each of which has stories. Every stylesheet in it takes every colour, size and
-   * duration from a token.
+   * The folder of its shared parts, each of which has stories. Every
+   * stylesheet in it takes every colour, size and duration from a token.
    */
   readonly parts: string;
   /**
@@ -87,8 +87,8 @@ const stylesheetsOf = Effect.fn('stylesheetsOf')(function* (system: DesignSystem
 });
 
 /**
- * Every value the stylesheets of the parts write out. The one that defines the tokens has to be among them, or it was
- * moved and is read as one of a part.
+ * Every value the stylesheets of the parts write out. The one that defines the
+ * tokens has to be among them, or it was moved and is read as one of a part.
  */
 const rawValuesOf = Effect.fn('rawValuesOf')(function* (system: DesignSystem) {
   const path = yield* Path.Path;
@@ -111,9 +111,9 @@ const rawValuesOf = Effect.fn('rawValuesOf')(function* (system: DesignSystem) {
 });
 
 /**
- * Registers the checks of a contributor's design system: a shared part without stories fails, one whose stories do not
- * say in one line what it is for, and a colour, a size or a duration that a part's stylesheet writes out in place of a
- * token.
+ * Registers the checks of a contributor's design system: a shared part without stories
+ * fails, one whose stories do not say in one line what it is for, and a colour, a size
+ * or a duration that a part's stylesheet writes out in place of a token.
  */
 export const designSystemSuite = (system: DesignSystem): void => {
   layer(NodeServices.layer)('The design system', (it) => {

@@ -28,8 +28,8 @@ export type StateServices = Digest.Digest | FileSystem.FileSystem | Path.Path;
 type EntryType = 'Directory' | 'File';
 
 /**
- * A state entry and the folders above it, from the kit's folder down to the one that holds it, which the kit checks
- * (and creates, to write) in that order.
+ * A state entry and the folders above it, from the kit's folder down to the one
+ * that holds it, which the kit checks (and creates, to write) in that order.
  */
 export interface EntryPlace {
   readonly entry: string;
@@ -164,8 +164,8 @@ const entryProblem = (info: FileSystem.File.Info, type: EntryType) => {
 };
 
 /**
- * Fails with `StateEntryRefused` when the entry, as the given information describes it, is a symbolic link, is owned by
- * another user or is not of the given type.
+ * Fails with `StateEntryRefused` when the entry, as the given information describes
+ * it, is a symbolic link, is owned by another user or is not of the given type.
  */
 export const requireUsable = (entry: string, info: FileSystem.File.Info, type: EntryType) => {
   return Option.match(entryProblem(info, type), {
@@ -188,9 +188,9 @@ const isOpenFolder = (info: FileSystem.File.Info, type: EntryType) => {
 };
 
 /**
- * Whether the entry exists and the kit may use it; fails with `StateEntryRefused` when it is a symbolic link, is owned
- * by another user or is not of the given type. A folder of the kit's that lets its group or others in is narrowed back
- * to its owner (mode 700) before it is used.
+ * Whether the entry exists and the kit may use it; fails with `StateEntryRefused` when it is a
+ * symbolic link, is owned by another user or is not of the given type. A folder of the kit's
+ * that lets its group or others in is narrowed back to its owner (mode 700) before it is used.
  */
 export const trusted = Effect.fnUntraced(function* (entry: string, type: EntryType) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -261,8 +261,8 @@ export const temporaryStateRoot = Effect.gen(function* () {
 });
 
 /**
- * The kit's folder in the temporary folder and the folders below it down to the session's own, under a hash of the
- * session's folder.
+ * The kit's folder in the temporary folder and the folders below it
+ * down to the session's own, under a hash of the session's folder.
  */
 const temporaryFolders = Effect.fnUntraced(function* (folder: string, session: string) {
   const path = yield* Path.Path;
@@ -294,9 +294,9 @@ const sessionFolders = Effect.fnUntraced(function* (call: SessionCall) {
 });
 
 /**
- * Where an entry that every session of a checkout shares lives, by the checkout's git dir and the entry's name relative
- * to the kit's folder in it (`session-start-checked/<Policy>`): the kit's folder and the one that holds the entry are
- * its folders.
+ * Where an entry that every session of a checkout shares lives, by the checkout's git dir and
+ * the entry's name relative to the kit's folder in it (`session-start-checked/<Policy>`): the
+ * kit's folder and the one that holds the entry are its folders.
  */
 export const sharedPlace = (path: Path.Path, gitDir: string, name: string): EntryPlace => {
   const base = path.join(gitDir, STATE_FOLDER);

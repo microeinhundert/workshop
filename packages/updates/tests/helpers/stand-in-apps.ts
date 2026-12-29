@@ -13,8 +13,8 @@ import { EDITOR } from '#tests/helpers/example-products.ts';
  * - `crashes`: it ends with a fault after a moment.
  * - `crashes-at-once`: it ends with a fault, too soon for anyone to see it run.
  * - `hangs`: it runs on and says nothing.
- * - `starts-late`: it confirms, but the Mac takes {@link LATE} to start it. It goes at once while another one runs, as
- *   one does that finds the lock of its app taken.
+ * - `starts-late`: it confirms, but the Mac takes {@link LATE} to start it. It goes
+ *   at once while another one runs, as one does that finds the lock of its app taken.
  * - `works`: it runs on for a moment, and has nothing to confirm.
  */
 export type StandInManner = 'confirms' | 'crashes' | 'crashes-at-once' | 'hangs' | 'starts-late' | 'works';
@@ -113,8 +113,8 @@ export interface StandInPlaces {
 }
 
 /**
- * Puts a stand-in for an app at a path. Its program is the shell under the app's own name, so that the system lists it
- * as a program of the app.
+ * Puts a stand-in for an app at a path. Its program is the shell under the
+ * app's own name, so that the system lists it as a program of the app.
  */
 export const putStandIn = Effect.fnUntraced(function* (app: string, build: string, manner: StandInManner) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -142,8 +142,8 @@ export const putStandIn = Effect.fnUntraced(function* (app: string, build: strin
 });
 
 /**
- * Where the app of a test, a newer one beside it and the record of the change lie, with nothing there yet but the
- * folders and what opens an app.
+ * Where the app of a test, a newer one beside it and the record of the
+ * change lie, with nothing there yet but the folders and what opens an app.
  */
 export const standInPlaces = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -254,8 +254,8 @@ export const runsFrom = Effect.fnUntraced(function* (app: string) {
 });
 
 /**
- * A process that runs until it is told to end or the scope closes, as the app that hands over does until it has quit:
- * gives its id and what ends it.
+ * A process that runs until it is told to end or the scope closes, as the
+ * app that hands over does until it has quit: gives its id and what ends it.
  */
 export const runningApp = Effect.gen(function* () {
   const started = yield* Deferred.make<number>();

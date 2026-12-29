@@ -46,8 +46,8 @@ const NOTICE = (
 const STEP = <ButtonCommand buttonRef={null} isBusy={false} label="Start it again" look="other" onPress={Function.constVoid} size="small" />;
 
 /**
- * The strip at the upper edge of the window, beside the window's own buttons. It has no line below it: the space to
- * what is read says that they are two things.
+ * The strip at the upper edge of the window, beside the window's own buttons. It
+ * has no line below it: the space to what is read says that they are two things.
  *
  * - At its left stands what goes on, with the step on from there: only while a page about something else is shown.
  * - At its right stands what holds on every screen, and beside it the way to a page of its own: only while no such page
@@ -117,8 +117,8 @@ export const WithLink = meta.story({
 });
 
 /**
- * To the page about reports and back. What holds on every screen takes the edge once the way to the page is gone, and
- * makes room for it again.
+ * To the page about reports and back. What holds on every screen takes
+ * the edge once the way to the page is gone, and makes room for it again.
  */
 export const ThereAndBack = meta.story({
   name: 'There and back',

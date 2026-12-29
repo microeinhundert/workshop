@@ -21,8 +21,8 @@ const saying = (canvas: CopyCanvas, name: string) => {
 };
 
 /**
- * What puts a short text on the clipboard, which a person would otherwise have to write down. It stands beside the
- * text.
+ * What puts a short text on the clipboard, which a person would
+ * otherwise have to write down. It stands beside the text.
  *
  * - Its own word says what became of a press, for two seconds: nothing else moves, and no message comes up elsewhere.
  * - It is as wide as its longest word from the start.

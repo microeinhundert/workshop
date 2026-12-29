@@ -39,8 +39,8 @@ const SIZE = ByteSize.toNumberUnsafe(ByteSize.gibibytes(2));
 const ARRIVED = [0, 0.25, 0.5, 0.75, 1];
 
 /**
- * What the stand-in is held in, as JSON: what the page shows but for the Launcher itself and the reports, which are its
- * own here too.
+ * What the stand-in is held in, as JSON: what the page shows but for
+ * the Launcher itself and the reports, which are its own here too.
  */
 export const HeldState = Schema.fromJsonString(LauncherSnapshot.mapFields(Struct.omit(['launcher', 'reports'])));
 
@@ -78,8 +78,8 @@ const INSTALLATION: readonly InstallState[] = [
 ];
 
 /**
- * Waits until the file a test names is there, so the download is still running when the test looks, however slow the
- * machine is. Without a name it waits for nothing.
+ * Waits until the file a test names is there, so the download is still running when
+ * the test looks, however slow the machine is. Without a name it waits for nothing.
  */
 const downloadMayGoOn = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -156,8 +156,8 @@ const goNowhere = () => {
 };
 
 /**
- * What goes to a moment of the Show, which only plays once the warning is answered. It takes a step to, as a busy Stage
- * does, and tells where the Show is meanwhile.
+ * What goes to a moment of the Show, which only plays once the warning is answered.
+ * It takes a step to, as a busy Stage does, and tells where the Show is meanwhile.
  */
 const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
   return ({ isPlaying, seconds }: Transport) => {
@@ -236,8 +236,8 @@ const standInStage = Effect.gen(function* () {
 });
 
 /**
- * Makes an update of the Launcher that stays as far as it is, and restarts for a newer one or moves as the Launcher
- * does, unless a test wants to see that refused.
+ * Makes an update of the Launcher that stays as far as it is, and restarts for a
+ * newer one or moves as the Launcher does, unless a test wants to see that refused.
  */
 const standInUpdate = Effect.gen(function* () {
   const held = yield* heldSnapshot;

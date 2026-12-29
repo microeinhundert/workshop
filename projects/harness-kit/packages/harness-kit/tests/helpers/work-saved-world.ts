@@ -21,8 +21,8 @@ export const stopOutside = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
- * The work-saved Policy's answer to a stop in the given working copy, with the given options, run as the kit runs a
- * configured Policy in that folder.
+ * The work-saved Policy's answer to a stop in the given working copy, with
+ * the given options, run as the kit runs a configured Policy in that folder.
  */
 export const workSavedAnswer = Effect.fnUntraced(function* (root: string, options: Schema.Json = {}) {
   const rule = yield* Effect.fromResult(

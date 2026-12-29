@@ -32,8 +32,8 @@ export interface AppFacts {
  */
 interface AppManifestPort {
   /**
-   * Reads what an app says of itself, by the path of the app. It fails where the app says nothing readable, and where
-   * it could not be read.
+   * Reads what an app says of itself, by the path of the app. It fails
+   * where the app says nothing readable, and where it could not be read.
    */
   readonly read: (app: string) => Effect.Effect<AppFacts, ManifestBroken | ManifestUnread>;
 }
@@ -52,8 +52,8 @@ const decodeKeys = Schema.decodeEffect(
 );
 
 /**
- * Has the Mac turn the `Info.plist` of an app into JSON. Its program says on its output, in the place of the JSON, why
- * it cannot.
+ * Has the Mac turn the `Info.plist` of an app into JSON. Its program
+ * says on its output, in the place of the JSON, why it cannot.
  */
 const printManifest = Effect.fnUntraced(function* (app: string) {
   const file = `${app}/Contents/Info.plist`;

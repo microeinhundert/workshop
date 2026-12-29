@@ -31,8 +31,8 @@ const COMBINATORS = [...PIPE_TO, 'ChildProcess.prefix', 'ChildProcess.setCwd', '
 const ARRAY_TYPE_NAMES = ['Array', 'ReadonlyArray'];
 
 /**
- * What a rule needs to read a `ChildProcess.make` call: how the file's references resolve, and the source to resolve
- * the bindings of the names it is given.
+ * What a rule needs to read a `ChildProcess.make` call: how the file's references
+ * resolve, and the source to resolve the bindings of the names it is given.
  */
 export interface MakeScope {
   readonly references: References;
@@ -145,10 +145,10 @@ const afterCommand = (call: ESTree.CallExpression): readonly ESTree.CallExpressi
 };
 
 /**
- * The argument of a `ChildProcess.make` call that may hold its options: the only argument of the tag form ``
- * ChildProcess.make(options)`…` ``, else the last one after the command (`make(command, options)`,
- * `make(command, args, options)`), unless it is the only one and is the arguments of the command
- * (`make(command, args)`).
+ * The argument of a `ChildProcess.make` call that may hold its options: the only
+ * argument of the tag form `` ChildProcess.make(options)`…` ``, else the last one
+ * after the command (`make(command, options)`, `make(command, args, options)`), unless
+ * it is the only one and is the arguments of the command (`make(command, args)`).
  */
 export const optionsArgument = (scope: MakeScope, call: ESTree.CallExpression): Option.Option<ESTree.CallExpression['arguments'][number]> => {
   if (isTemplateTag(call)) {
@@ -260,9 +260,9 @@ const isCombinedCommand = (scope: MakeScope, call: ESTree.CallExpression, isOper
 };
 
 /**
- * Whether an expression is visibly a command: a call of `ChildProcess.make`, a template tagged with it (also with
- * options, `make({ … })`…``), a command built from one by `pipeTo`, `prefix`, `setCwd` or `setEnv`, or a name bound by
- * a `const` to one.
+ * Whether an expression is visibly a command: a call of `ChildProcess.make`, a template
+ * tagged with it (also with options, `make({ … })`…``), a command built from one by
+ * `pipeTo`, `prefix`, `setCwd` or `setEnv`, or a name bound by a `const` to one.
  */
 const isCommand = (scope: MakeScope, expression: ESTree.Node, depth = 0): boolean => {
   if (depth >= ALIAS_LIMIT) {
@@ -307,9 +307,9 @@ const toOption = (options: ESTree.ObjectExpression): Option.Option<ESTree.Node> 
 };
 
 /**
- * Whether the options of `pipeTo` send the source into the destination's stdin: no `to`, or `to: 'stdin'`. Any other
- * `to` (`'fd3'`) leaves the destination's stdin to its own option. Options the rule cannot see into are taken as
- * sending to stdin.
+ * Whether the options of `pipeTo` send the source into the destination's stdin: no
+ * `to`, or `to: 'stdin'`. Any other `to` (`'fd3'`) leaves the destination's stdin to
+ * its own option. Options the rule cannot see into are taken as sending to stdin.
  */
 const sendsToStdin = (options: ESTree.Node): boolean => {
   return Match.value(options).pipe(
@@ -326,10 +326,10 @@ const sendsToStdin = (options: ESTree.Node): boolean => {
 };
 
 /**
- * Whether the `command` is the destination of a `ChildProcess.pipeTo` call that sends into its stdin. The runtime reads
- * `pipeTo(source, destination, options?)` when both of the first two arguments are commands, else the data-last
- * `pipeTo(destination, options?)`; so the second argument is the destination's only when it is visibly a command, and
- * otherwise it is the options, also when held in a variable.
+ * Whether the `command` is the destination of a `ChildProcess.pipeTo` call that sends into its stdin. The
+ * runtime reads `pipeTo(source, destination, options?)` when both of the first two arguments are commands,
+ * else the data-last `pipeTo(destination, options?)`; so the second argument is the destination's only
+ * when it is visibly a command, and otherwise it is the options, also when held in a variable.
  */
 const isStdinDestinationIn = (scope: MakeScope, piping: ESTree.CallExpression, command: ESTree.Node): boolean => {
   const dataFirst = Option.exists(Array.get(piping.arguments, 1), (second) => {

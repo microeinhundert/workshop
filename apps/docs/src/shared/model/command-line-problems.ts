@@ -12,8 +12,8 @@ const isMessage = (code: string) => {
 };
 
 /**
- * A word of a command line, as a shell cuts it: a quoted text and a placeholder, `<a name>`, are whole, and a `;` ends
- * the word before it.
+ * A word of a command line, as a shell cuts it: a quoted text and a
+ * placeholder, `<a name>`, are whole, and a `;` ends the word before it.
  */
 const LINE_WORD = /(?<word>(?:"[^"]*"|'[^']*'|<[^<>\s][^<>]*>|[^\s;])+|;)/gu;
 
@@ -152,8 +152,8 @@ const wordProblems = (reference: CommandLineReference, { command, earlier }: Rea
 };
 
 /**
- * Whether the words of a line leave a square bracket open, as a usage line does before the `|` of `[--a | --b]`. A
- * bracket in a quoted text opens nothing.
+ * Whether the words of a line leave a square bracket open, as a usage line does
+ * before the `|` of `[--a | --b]`. A bracket in a quoted text opens nothing.
  */
 const hasOpenBracket = (words: readonly string[]) => {
   const unquoted = pipe(words, Array.join(' '), String.replaceAll(/"[^"]*"|'[^']*'/gu, ''));
@@ -176,11 +176,11 @@ const splitAtJoin = (words: readonly string[]) => {
 };
 
 /**
- * What is wrong with a command line of the named kit that a page writes (`<tool> …`, behind `npx` and the `$ ` prompt
- * of a console session too): each command and long flag it names that the kit's command line does not have; none when
- * the code is no command line of the kit, or a message the kit prints. A command joined to it by `&&`, `|` or the like
- * is read on its own, and the words after `--`, which are arguments whatever they look like, and those after a
- * redirection are left alone.
+ * What is wrong with a command line of the named kit that a page writes (`<tool> …`, behind `npx`
+ * and the `$ ` prompt of a console session too): each command and long flag it names that the kit's
+ * command line does not have; none when the code is no command line of the kit, or a message the kit
+ * prints. A command joined to it by `&&`, `|` or the like is read on its own, and the words after
+ * `--`, which are arguments whatever they look like, and those after a redirection are left alone.
  */
 export const commandLineProblems = (tool: string, reference: CommandLineReference, code: string): readonly string[] => {
   const [words, joined] = splitAtJoin(commandWords(code));

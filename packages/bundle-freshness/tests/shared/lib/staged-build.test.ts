@@ -28,8 +28,8 @@ const writeTo = Effect.fn('writeTo')(function* (folder: string, file: string, te
 });
 
 /**
- * The build of a staging folder that runs another build of the target inside it, and checks that the inner one staged
- * elsewhere and left this one's files.
+ * The build of a staging folder that runs another build of the target inside
+ * it, and checks that the inner one staged elsewhere and left this one's files.
  */
 const nestedBuild = Effect.fn('nestedBuild')(function* (target: string, outer: string) {
   yield* writeTo(outer, 'cli.mjs', 'outer');

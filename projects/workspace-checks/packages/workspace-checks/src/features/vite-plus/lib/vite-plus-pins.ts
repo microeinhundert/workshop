@@ -80,8 +80,8 @@ const specIn = (manifest: FolderManifest['manifest'], field: DependencyField, na
 };
 
 /**
- * Whether the root manifest must declare the companion in the field: the root `overrides` hold every one that is
- * overridden.
+ * Whether the root manifest must declare the companion in the
+ * field: the root `overrides` hold every one that is overridden.
  */
 const isRequired = (folder: string, field: DependencyField, companion: Companion): boolean => {
   if (!companion.overridden) {
@@ -92,8 +92,8 @@ const isRequired = (folder: string, field: DependencyField, companion: Companion
 };
 
 /**
- * The mismatches of one companion in one field of one manifest: a spec other than the pinned one, or a root
- * `overrides` without a companion it must declare.
+ * The mismatches of one companion in one field of one manifest: a spec other than
+ * the pinned one, or a root `overrides` without a companion it must declare.
  */
 const fieldMismatches = (entry: FolderManifest, field: DependencyField, companion: Companion): readonly PinMismatch[] => {
   const current = specIn(entry.manifest, field, companion.name);
@@ -150,8 +150,8 @@ const heldSpec = (current: string | undefined): string => {
 };
 
 /**
- * The finding of a mismatch: the file, the field, the spec it holds and the spec to set; its subject is the file and
- * the field, so a change of spec keeps it.
+ * The finding of a mismatch: the file, the field, the spec it holds and the spec
+ * to set; its subject is the file and the field, so a change of spec keeps it.
  */
 export const mismatchFinding = (mismatch: PinMismatch): Finding => {
   const file = manifestFile(mismatch.folder);

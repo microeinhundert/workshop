@@ -71,8 +71,8 @@ const requireManifestText = (snapshot: PluginSnapshot, file: string): Result.Res
 };
 
 /**
- * Checks a skill folder whose `SKILL.md` reads as text: its front matter, the host's rules for the folder and its
- * Markdown links.
+ * Checks a skill folder whose `SKILL.md` reads as text: its front
+ * matter, the host's rules for the folder and its Markdown links.
  */
 const checkReadableSkill = (scope: SkillsScope, folder: string, text: string): SkillCheck => {
   const frontMatter = checkFrontMatter(
@@ -265,8 +265,8 @@ const scopeCatalogDiagnostics = (scope: SkillsScope): readonly Diagnostic[] => {
 };
 
 /**
- * Checks every skill of the skills folder: discovery, `SKILL.md`, the host's rules for each folder, links, identities
- * and, when the flags name one, the catalog skill.
+ * Checks every skill of the skills folder: discovery, `SKILL.md`, the host's rules
+ * for each folder, links, identities and, when the flags name one, the catalog skill.
  */
 export const checkSkills = (scope: SkillsScope): SkillsCheck => {
   const checks = entryChecks(scope);

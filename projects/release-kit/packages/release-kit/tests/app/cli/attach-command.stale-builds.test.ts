@@ -29,9 +29,9 @@ const pathsOf = (files: readonly WorkspaceFile[], ...states: readonly WorkspaceF
 };
 
 /**
- * `release-kit attach` of an archive packed from the given entries of a workspace that holds the given files, beside a
- * build made after the commit in `dist/widgets/widgets` where no file takes its place: how it ends, and what is
- * attached.
+ * `release-kit attach` of an archive packed from the given entries of a workspace that
+ * holds the given files, beside a build made after the commit in `dist/widgets/widgets`
+ * where no file takes its place: how it ends, and what is attached.
  */
 const attachPacked = Effect.fnUntraced(function* (pack: readonly [string, ...string[]], files: readonly WorkspaceFile[]) {
   const { configFile, world } = yield* waitingProject(

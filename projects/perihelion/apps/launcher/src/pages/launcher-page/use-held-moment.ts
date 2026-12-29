@@ -65,8 +65,8 @@ const unanswered = (seconds: number): HeldMoment => {
 };
 
 /**
- * Notes that the Stage has answered for a moment, and what it had last said by then, unless the timeline is kept at
- * another one since.
+ * Notes that the Stage has answered for a moment, and what it had last
+ * said by then, unless the timeline is kept at another one since.
  */
 const answeredFor = (sent: HeldMoment, lastSaid: Transport) => {
   return Option.map((current: HeldMoment): HeldMoment => {
@@ -116,9 +116,9 @@ interface Settling {
 }
 
 /**
- * Keeps the timeline at a moment and asks the Stage to go there, beside the page. It notes that the Stage has answered
- * or that the command broke off. Nothing happens where the Show is gone: a timeline that goes lets go of what waits on
- * it, and it may go since the Show has.
+ * Keeps the timeline at a moment and asks the Stage to go there, beside the page. It notes
+ * that the Stage has answered or that the command broke off. Nothing happens where the Show is
+ * gone: a timeline that goes lets go of what waits on it, and it may go since the Show has.
  */
 const settle = ({ ask, change, go, latest, seconds }: Settling) => {
   if (!MutableRef.get(latest).isThere) {

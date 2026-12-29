@@ -7,8 +7,8 @@ import { bracketedAt, callsOf, type Dictionary, groupsOf, partsOf, requireBody }
 import { type Declared, requireOwn } from '#tests/helpers/range-declarations.ts';
 
 /**
- * What a function of `CommandRanges.cpp` binds: the paths of its texts, and the expression each of its numbers names
- * (a truss's `Count`).
+ * What a function of `CommandRanges.cpp` binds: the paths of its texts,
+ * and the expression each of its numbers names (a truss's `Count`).
  */
 interface Bindings {
   readonly numbers: Dictionary<string>;
@@ -24,8 +24,8 @@ interface Parameter {
 }
 
 /**
- * What every function's body is read with: the text of `CommandRanges.cpp`, the helpers it holds that declare into the
- * table (`AddHead`), and the definitions of the C++.
+ * What every function's body is read with: the text of `CommandRanges.cpp`, the helpers
+ * it holds that declare into the table (`AddHead`), and the definitions of the C++.
  */
 interface Reading {
   readonly commandRanges: string;
@@ -95,8 +95,8 @@ const requireBinding = (bindings: Bindings, [parameter, argument]: readonly [Par
 };
 
 /**
- * The bindings of one call of a helper, each argument after the table bound to its parameter, over the caller's
- * numbers, which an argument may name.
+ * The bindings of one call of a helper, each argument after the table bound
+ * to its parameter, over the caller's numbers, which an argument may name.
  */
 const requireBindings = (parameters: readonly Parameter[], call: readonly string[], caller: Bindings) => {
   const initial: Result.Result<Bindings, CppUnreadable> = Result.succeed({
@@ -157,8 +157,8 @@ interface Helper {
 }
 
 /**
- * The declarations of every call a body makes of a helper, the helper's body read with each call's arguments bound to
- * its parameters.
+ * The declarations of every call a body makes of a helper, the helper's
+ * body read with each call's arguments bound to its parameters.
  */
 const requireHelped = ({ name, reading, requireDeclared }: Helper, body: string, caller: Bindings) => {
   const calls = callsOf(body, name);
@@ -213,10 +213,10 @@ const requireDeclared: Declare = (body, bindings, reading) => {
 };
 
 /**
- * Every field the stage's guard declares, read from `CommandRanges.cpp` with the constants of the headers it names:
- * `Declare()`'s own declarations and those of each helper it calls with a table (`AddEffect`, `AddHead`, `AddTruss`),
- * and of those a helper calls in turn (`AddNumbers`). Fails, naming what it could not read, where the C++ takes a form
- * the check does not know.
+ * Every field the stage's guard declares, read from `CommandRanges.cpp` with the constants of the
+ * headers it names: `Declare()`'s own declarations and those of each helper it calls with a table
+ * (`AddEffect`, `AddHead`, `AddTruss`), and of those a helper calls in turn (`AddNumbers`).
+ * Fails, naming what it could not read, where the C++ takes a form the check does not know.
  */
 export const requireDeclaredFields = (sources: StageSources) => {
   return Result.gen(function* () {

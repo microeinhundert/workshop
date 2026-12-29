@@ -25,8 +25,8 @@ export interface PlanningOptions {
 }
 
 /**
- * Writes the pull request into the scratch folder, where Claude reads it, and returns the prompt that names its files:
- * a diff can be far larger than a prompt should carry.
+ * Writes the pull request into the scratch folder, where Claude reads it, and returns
+ * the prompt that names its files: a diff can be far larger than a prompt should carry.
  */
 const writePullRequest = Effect.fnUntraced(function* (pullRequest: PullRequest, scratch: string, { context, url }: PlanningOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -47,9 +47,9 @@ const writePullRequest = Effect.fnUntraced(function* (pullRequest: PullRequest, 
 });
 
 /**
- * Plans the test cases of a pull request: Claude reads the pull request and the checkout and proposes cases, the
- * items of the body's `## Test plan` section are required, and the cap decides which of Claude's own cases run.
- * Nothing is executed.
+ * Plans the test cases of a pull request: Claude reads the pull request and the
+ * checkout and proposes cases, the items of the body's `## Test plan` section are
+ * required, and the cap decides which of Claude's own cases run. Nothing is executed.
  */
 export const planPullRequest = Effect.fn('planPullRequest')(function* (pullRequest: PullRequest, options: PlanningOptions) {
   const claude = yield* Claude;

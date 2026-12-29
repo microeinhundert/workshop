@@ -3,8 +3,8 @@ import { Array, Glob, pipe, Schema, String } from 'effect';
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 
 /**
- * A glob compiled as the kit matches paths: Effect's `Glob` with `dot`, so that wildcards and `**` also see names that
- * start with `.` (`.github`, `.claude`).
+ * A glob compiled as the kit matches paths: Effect's `Glob` with `dot`, so that
+ * wildcards and `**` also see names that start with `.` (`.github`, `.claude`).
  */
 const compileGlob = (glob: string) => {
   return Glob.make(glob, {

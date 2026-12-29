@@ -5,8 +5,8 @@
 #include "PerihelionClockParameters.generated.h"
 
 /**
- * Where the score stands, as the looks see it: `FShowClock`. The transport moves the score; a programmed field holds
- * what every look reads, whatever the transport's moment.
+ * Where the score stands, as the looks see it: `FShowClock`. The transport moves the
+ * score; a programmed field holds what every look reads, whatever the transport's moment.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionClockParameters

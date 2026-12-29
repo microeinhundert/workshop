@@ -22,18 +22,18 @@ interface RunningEngine {
 }
 
 /**
- * The switch that marks an engine program with the turn on the engine line it runs in, which the engine passes over.
- * The program carries it from its start on, so it can be told whose it is where the command line that started it was
- * killed before it could note anything.
+ * The switch that marks an engine program with the turn on the engine line it runs in, which
+ * the engine passes over. The program carries it from its start on, so it can be told whose
+ * it is where the command line that started it was killed before it could note anything.
  */
 export const turnSwitch = (turn: string) => {
   return `-EngineTurn=${turn}`;
 };
 
 /**
- * Reads the process id a line of the process list starts with, one of the ids a program can have: 0 and 1 are the
- * system's own, and a signal to their group reaches the group of the command line itself, or every process of the
- * person's.
+ * Reads the process id a line of the process list starts with, one of the ids a
+ * program can have: 0 and 1 are the system's own, and a signal to their group
+ * reaches the group of the command line itself, or every process of the person's.
  */
 const decodeProcess = Schema.decodeOption(DigitsNumberSchema.check(Schema.isGreaterThan(1)));
 
@@ -89,9 +89,9 @@ const signalGroup = (engine: RunningEngine, signal: 'probe' | 'SIGKILL' | 'SIGTE
 };
 
 /**
- * Ends a program that nobody attends: asks it to, and kills it where it has not ended within a writer's grace, as one
- * that hangs while it crashes does not. A program a person may attend, the editor with work not saved or the game, is
- * left to that person.
+ * Ends a program that nobody attends: asks it to, and kills it where it has not ended
+ * within a writer's grace, as one that hangs while it crashes does not. A program a
+ * person may attend, the editor with work not saved or the game, is left to that person.
  */
 const endUnattended = Effect.fnUntraced(function* (engine: RunningEngine) {
   if (!Array.contains(engine.words, UNATTENDED_SWITCH)) {

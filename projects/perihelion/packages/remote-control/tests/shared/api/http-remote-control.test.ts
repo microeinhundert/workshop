@@ -111,8 +111,8 @@ describe('Remote Control over HTTP', () => {
       deepStrictEqual(
         failure,
         RemoteAnswerUnreadable.make({
-          // Effect's JSON parser states what it expected (SchemaGetter.parseJson); the test holds the issue's kind and
-          // place.
+          // Effect's JSON parser states what it expected
+          // (SchemaGetter.parseJson); the test holds the issue's kind and place.
           message: String.concat('Remote Control answered with a body that is no JSON: ', unexpectedAt([], 'a valid JSON string')),
         }),
       );

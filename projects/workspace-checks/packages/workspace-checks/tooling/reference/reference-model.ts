@@ -35,9 +35,9 @@ export const rootCommand = (commands: readonly CommandReference[]) => {
 };
 
 /**
- * A built-in constructor as the reference lists it: the name an entry's `use` gives it, the JSON Schema of its options,
- * and the options an entry that writes none gets, as an entry would write them (none for a constructor whose options
- * an empty object does not satisfy).
+ * A built-in constructor as the reference lists it: the name an entry's `use` gives it, the
+ * JSON Schema of its options, and the options an entry that writes none gets, as an entry
+ * would write them (none for a constructor whose options an empty object does not satisfy).
  */
 const checkReference = (constructor: CheckConstructor) => {
   return {
@@ -59,9 +59,9 @@ const exitCodeOf = (exit: Exit.Exit<unknown, unknown>) => {
 };
 
 /**
- * The exit codes of the command line, each read from the teardown of `src/app/cli.ts` for an outcome of its kind: a
- * command that passed, a repository that does not match its baseline (`ChecksFailed`), and any other failure, such as a
- * configuration that cannot be used (`CommandFailed`).
+ * The exit codes of the command line, each read from the teardown of `src/app/cli.ts` for an outcome
+ * of its kind: a command that passed, a repository that does not match its baseline (`ChecksFailed`),
+ * and any other failure, such as a configuration that cannot be used (`CommandFailed`).
  */
 const exitCodes = Effect.gen(function* () {
   const mismatch = ChecksFailed.make({

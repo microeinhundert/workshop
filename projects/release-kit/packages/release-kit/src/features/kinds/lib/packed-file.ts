@@ -10,8 +10,8 @@ import { Archiver } from '#src/shared/api/archiver.ts';
 import { ArchiveFailed } from '#src/shared/model/archive-failures.ts';
 
 /**
- * An entry to pack: its path in the workspace as the configuration writes it, the version filled in, and the folder and
- * name it is packed by.
+ * An entry to pack: its path in the workspace as the configuration writes
+ * it, the version filled in, and the folder and name it is packed by.
  */
 interface WorkspaceEntry {
   readonly folder: string;
@@ -128,8 +128,8 @@ const portableLinks = Effect.fnUntraced(function* (entries: readonly WorkspaceEn
 });
 
 /**
- * The absolute path of an archive to write, in a temporary folder that is removed with the scope, whatever it holds
- * by then.
+ * The absolute path of an archive to write, in a temporary folder
+ * that is removed with the scope, whatever it holds by then.
  */
 const archivePath = Effect.fnUntraced(function* (name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -205,8 +205,8 @@ const packable = Effect.fnUntraced(function* (file: PackedFile, name: string, en
 });
 
 /**
- * Packs with `pack`, refusing the archive where what it is packed from changed meanwhile: `tar` fills up a file that
- * shrinks while it is read, and says nothing.
+ * Packs with `pack`, refusing the archive where what it is packed from changed
+ * meanwhile: `tar` fills up a file that shrinks while it is read, and says nothing.
  */
 const packedUnchanged = Effect.fnUntraced(function* <Requirements>({ file, name }: UnreadyReleaseFile<PackedFile>, entries: readonly WorkspaceEntry[], pack: Effect.Effect<void, ArchiveFailed, Requirements>) {
   const before = yield* packable(file, name, entries);
@@ -225,8 +225,8 @@ const packedUnchanged = Effect.fnUntraced(function* <Requirements>({ file, name 
 });
 
 /**
- * The files and links an entry holds. The folder it lies in is resolved, and nothing below it is: `tar` packs a link as
- * a link.
+ * The files and links an entry holds. The folder it lies in is
+ * resolved, and nothing below it is: `tar` packs a link as a link.
  */
 const builtEntry = Effect.fnUntraced(function* ({ folder, shown }: WorkspaceEntry, tree: PackedTree) {
   const fileSystem = yield* FileSystem.FileSystem;

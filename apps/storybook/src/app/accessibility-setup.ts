@@ -30,8 +30,8 @@ const READERS_PALETTE: Pick<MediaFeatures, 'forcedColors'> = {
 };
 
 /**
- * What of the focus does not show in the reader's own palette, in which a browser leaves out every shadow and draws
- * every ground itself.
+ * What of the focus does not show in the reader's own palette, in which
+ * a browser leaves out every shadow and draws every ground itself.
  */
 const walkedInPalette = Effect.fn('walkedInPalette')(function* ({ globals }: TestedStory) {
   const own = Option.getOrElse(featuresOf(globals), () => {
@@ -87,8 +87,8 @@ beforeEach(() => {
  * Whether there is a story to look into: one that was handed over and has passed.
  */
 const isShown = (story: TestedStory | undefined, task: TestContext['task']): story is TestedStory => {
-  // Storybook hands the story over before it notes the id. An id alone means that a new version hands it over
-  // elsewhere, and then no story would be looked into.
+  // Storybook hands the story over before it notes the id. An id alone means that
+  // a new version hands it over elsewhere, and then no story would be looked into.
   if (Predicate.hasProperty(task.meta, 'storyId')) {
     expect(story, 'the story Storybook hands to its test').toBeDefined();
   }
@@ -126,9 +126,9 @@ const keptOf = async (id: StoryContext['id']) => {
 };
 
 /**
- * Compares what a screen reader is given of a story with what is kept. A story with nothing wrong keeps it for the
- * first time and takes an `--update`. One with something wrong is only read against what is kept: nothing is written
- * for it, since that would keep what its repair changes.
+ * Compares what a screen reader is given of a story with what is kept. A story with nothing wrong
+ * keeps it for the first time and takes an `--update`. One with something wrong is only read
+ * against what is kept: nothing is written for it, since that would keep what its repair changes.
  */
 const expectKept = async (id: StoryContext['id'], given: string, faults: readonly string[]) => {
   if (!Array.isReadonlyArrayNonEmpty(faults)) {
@@ -174,8 +174,8 @@ afterEach(async ({ signal, story, task }) => {
     signal,
   });
 
-  // Soft, so that the same run goes on to what is kept and tells both: a second run of every story for a changed text
-  // costs minutes.
+  // Soft, so that the same run goes on to what is kept and tells both:
+  // a second run of every story for a changed text costs minutes.
   expect.soft(faults, `the accessibility of the story:\n${Array.join(faults, '\n')}\n`).toHaveLength(0);
 
   const own = ownStoryId(task.meta);

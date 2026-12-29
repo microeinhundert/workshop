@@ -32,8 +32,8 @@ const NOTICE = {
  * beside it shows under the pointer, with the keyboard on it and after a tap: what follows from it, a part for each
  * thing it is about, and below that the versions in use, which can be copied for whoever asks which one a person has.
  *
- * - It never asks for anything: a person who does not care never has to look at it. What can be done stands with what
- *   there is to know.
+ * - It never asks for anything: a person who does not care never has
+ *   to look at it. What can be done stands with what there is to know.
  * - It says one thing at a glance, however many there are to know of.
  * - Colour alone lifts it: the light passes through its word while something goes on, and stands in it where something
  *   new is there. At rest it is as quiet as the line beside it.

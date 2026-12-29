@@ -5,8 +5,8 @@ import { Record } from 'effect';
 import type { Stacks } from '#src/features/project/model/stacks.ts';
 
 /**
- * The stacks a configuration without `stacks` detects, in the reference harness's order: a `Gemfile`, then a
- * `package.json` or `pnpm-lock.yaml`, then a `kustomization.yaml` in the folder or up to two levels below it.
+ * The stacks a configuration without `stacks` detects, in this order: a `Gemfile`, then a `package.json` or
+ * `pnpm-lock.yaml`, then a `kustomization.yaml` in the folder or up to two levels below it.
  */
 const DEFAULT_STACK_ENTRIES: readonly (readonly [string, Stacks[string]])[] = [
   [

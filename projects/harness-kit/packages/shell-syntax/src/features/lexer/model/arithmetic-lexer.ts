@@ -5,8 +5,8 @@ import type { Arithmetic, ArithmeticPart, CommandSubstitution, Parameter } from 
 import { Literal } from '#src/features/syntax/model/word-parts.ts';
 
 /**
- * Where an arithmetic expression ends, an offset of the lexer's own text, and where the lexer resumes after it (past
- * the closing parentheses).
+ * Where an arithmetic expression ends, an offset of the lexer's own text,
+ * and where the lexer resumes after it (past the closing parentheses).
  */
 interface ArithmeticRange {
   readonly end: number;

@@ -28,10 +28,10 @@ const isTester = (references: References, node: ESTree.Expression): boolean => {
 };
 
 /**
- * Rejects a test that is expected to fail (`it.effect.fails`, `it.live.fails`, `it.fails`): it logs the failure it
- * expects as an `ERROR` in a run that passes, which whoever reads the log for another failure stops at, and it passes
- * as long as any part of the case still fails. A known bug is asserted as the code behaves today, so the test fails as
- * soon as it is fixed.
+ * Rejects a test that is expected to fail (`it.effect.fails`, `it.live.fails`, `it.fails`): it
+ * logs the failure it expects as an `ERROR` in a run that passes, which whoever reads the log
+ * for another failure stops at, and it passes as long as any part of the case still fails. A
+ * known bug is asserted as the code behaves today, so the test fails as soon as it is fixed.
  */
 export const noExpectedFailure = defineRule({
   create: (context) => {

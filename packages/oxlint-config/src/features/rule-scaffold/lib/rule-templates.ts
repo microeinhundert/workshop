@@ -28,8 +28,8 @@ export const ruleModule = (name: string): string => {
 };
 
 /**
- * The suite of a new rule: one rejected case the rule does not report yet, so the suite fails until the rule is
- * written.
+ * The suite of a new rule: one rejected case the rule does not
+ * report yet, so the suite fails until the rule is written.
  */
 export const ruleSuite = (name: string): string => {
   return unindented(`

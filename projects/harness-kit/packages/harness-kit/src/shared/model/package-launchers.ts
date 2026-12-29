@@ -2,8 +2,8 @@ import { argumentGrammar, optionsNamed, type ParsedOption, readArguments } from 
 import { Array, Boolean, Option, pipe, Predicate, Result, String } from 'effect';
 
 /**
- * The commands of the package managers that run an installed (or fetched) package's program with the words after
- * them, each as its words joined by a space.
+ * The commands of the package managers that run an installed (or fetched) package's
+ * program with the words after them, each as its words joined by a space.
  */
 const LAUNCHERS: readonly string[] = ['npx', 'npm exec', 'npm x', 'pnpm exec', 'pnpm dlx', 'pnpx', 'yarn exec', 'yarn dlx', 'bunx', 'bun x', 'uv run', 'uvx', 'pipx run'];
 
@@ -47,8 +47,8 @@ const FLAG_OPTIONS: readonly string[] = [
 ];
 
 /**
- * The launcher options that change the folder the command runs in or resolves its files from (`uv run --project` only
- * picks the project and leaves the folder).
+ * The launcher options that change the folder the command runs in or resolves its
+ * files from (`uv run --project` only picks the project and leaves the folder).
  */
 const FOLDER_OPTIONS: readonly string[] = ['--directory'];
 
@@ -58,9 +58,9 @@ const FOLDER_OPTIONS: readonly string[] = ['--directory'];
 type Words = readonly [string, ...string[]];
 
 /**
- * What a launcher's words hold: the command it runs, as read, the folder its options move it to, and the commands that
- * are possible when an option the launcher table does not know came before the program (its value may be the next
- * word), which start at each later word.
+ * What a launcher's words hold: the command it runs, as read, the folder its options move
+ * it to, and the commands that are possible when an option the launcher table does not know
+ * came before the program (its value may be the next word), which start at each later word.
  */
 interface Launched {
   readonly command: Words;
@@ -69,8 +69,8 @@ interface Launched {
 }
 
 /**
- * How a launcher's words read up to its program: the options that take a value, and the first word that is no option is
- * the program.
+ * How a launcher's words read up to its program: the options that
+ * take a value, and the first word that is no option is the program.
  */
 const LAUNCHER_GRAMMAR = argumentGrammar(VALUE_OPTIONS, {
   stopsAtOperand: true,
@@ -137,11 +137,11 @@ const guessesFrom = (words: readonly string[]): readonly Words[] => {
 };
 
 /**
- * What a package launcher (`npx`, `npm exec`, `pnpm exec`, `pnpm dlx`, `bunx`, `bun x`, `uv run`, `uvx`, `pipx run`,
- * `yarn exec`) runs: its command as its words, the program first (`prettier --write a.ts` for `pnpm exec prettier
- * --write a.ts` or `npx -y prettier --write a.ts`), the folder its `--directory` option names, and the
- * other commands it may run when an option the table does not know comes first; none for words that start with no
- * launcher or name no program after it.
+ * What a package launcher (`npx`, `npm exec`, `pnpm exec`, `pnpm dlx`, `bunx`, `bun x`, `uv run`, `uvx`,
+ * `pipx run`, `yarn exec`) runs: its command as its words, the program first (`prettier --write a.ts`
+ * for `pnpm exec prettier --write a.ts` or `npx -y prettier --write a.ts`), the folder its `--directory`
+ * option names, and the other commands it may run when an option the table does not know comes first;
+ * none for words that start with no launcher or name no program after it.
  */
 export const launchedAs = (words: readonly string[]): Option.Option<Launched> => {
   const launcher = Array.findFirst(LAUNCHERS, (candidate) => {
@@ -162,8 +162,8 @@ export const launchedAs = (words: readonly string[]): Option.Option<Launched> =>
 };
 
 /**
- * The command a package launcher runs, as its words, the program first (`launchedAs`); none for words that start with
- * no launcher or name no program after it.
+ * The command a package launcher runs, as its words, the program first (`launchedAs`);
+ * none for words that start with no launcher or name no program after it.
  */
 export const launchedCommand = (words: readonly string[]): Option.Option<readonly [string, ...string[]]> => {
   return Option.map(launchedAs(words), ({ command }) => {

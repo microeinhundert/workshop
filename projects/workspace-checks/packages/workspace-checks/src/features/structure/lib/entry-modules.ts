@@ -22,8 +22,8 @@ const TYPES_CONDITION = 'types';
 const DECLARATION_EXTENSION = '.d.ts';
 
 /**
- * The folder a package's build writes its output to: a module there is named by the build after its entry, and the
- * build's configuration names the source module.
+ * The folder a package's build writes its output to: a module there is named by the
+ * build after its entry, and the build's configuration names the source module.
  */
 const BUILD_FOLDER = 'dist/';
 
@@ -99,8 +99,8 @@ interface EntryModuleScope {
 }
 
 /**
- * Whether a subpath names a file rather than a module: its last segment has an extension (`./base.json`,
- * `./rule-kit/node-types.ts`).
+ * Whether a subpath names a file rather than a module: its last segment
+ * has an extension (`./base.json`, `./rule-kit/node-types.ts`).
  */
 const namesFile = (subpath: string): boolean => {
   return subpath !== PACKAGE_SUBPATH && String.isNonEmpty(extensionOf(fileName(subpath)));
@@ -160,9 +160,9 @@ const misnamedEntries = (scope: EntryModuleScope, workspace: CheckedWorkspace): 
 };
 
 /**
- * The entry modules not named after their export: one finding per target of a workspace's `exports` whose file name
- * differs from the one its subpath and conditions give. Patterns and build output are left out; a `bin` keeps its own
- * name.
+ * The entry modules not named after their export: one finding per target of a
+ * workspace's `exports` whose file name differs from the one its subpath and
+ * conditions give. Patterns and build output are left out; a `bin` keeps its own name.
  */
 export const entryModuleViolations = (scope: EntryModuleScope, workspaces: readonly CheckedWorkspace[]): readonly Finding[] => {
   return Array.flatMap(workspaces, (workspace) => {

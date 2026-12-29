@@ -20,10 +20,10 @@ const LOADING = 'loading';
 const RELEASE = 'release';
 
 /**
- * A configuration module that holds the hook between its start and its first Policy: it signals that it is loading and
- * waits until it is released. It imports nothing of the kit, so the hook runs on the bundle it started with alone. Its
- * one Policy, `new-file`, loads its rule from a chunk of its own the first time a Bash call reaches it, which here is
- * after the bundle was swapped.
+ * A configuration module that holds the hook between its start and its first Policy: it signals
+ * that it is loading and waits until it is released. It imports nothing of the kit, so the hook
+ * runs on the bundle it started with alone. Its one Policy, `new-file`, loads its rule from a chunk
+ * of its own the first time a Bash call reaches it, which here is after the bundle was swapped.
  */
 const HOLDING_CONFIG = unindent`
   import { existsSync, writeFileSync } from 'node:fs';
@@ -46,16 +46,16 @@ const HOLDING_CONFIG = unindent`
 const LOAD_WAIT = Duration.seconds(20);
 
 /**
- * The name of a chunk, its hash changed as a rebuild of changed sources changes it; an entry, whose name has no hash,
- * keeps its name.
+ * The name of a chunk, its hash changed as a rebuild of changed sources
+ * changes it; an entry, whose name has no hash, keeps its name.
  */
 const rebuiltName = (file: string) => {
   return pipe(file, String.replace(/-([\w-]{8})\.mjs$/u, '-$1next.mjs'));
 };
 
 /**
- * A rebuild of the bundle as `npm run build` writes it into its staging folder: every file of the bundle, each chunk
- * under a name of a new hash.
+ * A rebuild of the bundle as `npm run build` writes it into its staging
+ * folder: every file of the bundle, each chunk under a name of a new hash.
  */
 const rebuild = Effect.fn('rebuild')(function* (dist: string, staging: string) {
   const fileSystem = yield* FileSystem.FileSystem;

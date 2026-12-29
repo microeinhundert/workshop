@@ -66,8 +66,8 @@ const overridingElements = (ids: readonly string[]) => {
 };
 
 /**
- * Fields of a layer that shows a drawing the client refuses, each with what is wrong with it, a part of the path its
- * failure names and what it says there.
+ * Fields of a layer that shows a drawing the client refuses, each with what is
+ * wrong with it, a part of the path its failure names and what it says there.
  */
 const REFUSED_FIELDS = [
   { field: '["layers"][0]["drawing"]', given: '{"generator": "drawing"}', problem: 'names the drawing it shows', wrong: 'the generator drawing and no drawing' },

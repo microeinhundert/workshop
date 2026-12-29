@@ -12,9 +12,9 @@ import { isReferenceTo, packageAndGlobalReferences, referencePath, type Referenc
 const CODEC_CONSTRUCTOR = /^Schema\.(?:is|(?:decode|encode)(?:Unknown)?(?:Effect|Exit|Option|Promise|Result|Sync))$/u;
 
 /**
- * The HTTP functions that build a parser or encoder from a schema when called and return what applies it (a function or
- * an Effect that closes over it), such as `HttpServerResponse.schemaJson(schema)` and
- * `HttpServerRequest.schemaHeaders(schema)`.
+ * The HTTP functions that build a parser or encoder from a schema when called and return
+ * what applies it (a function or an Effect that closes over it), such as
+ * `HttpServerResponse.schemaJson(schema)` and `HttpServerRequest.schemaHeaders(schema)`.
  */
 const HTTP_CODEC_CONSTRUCTOR =
   /^(?:HttpBody\.jsonSchema|HttpClientRequest\.schemaBodyJson|HttpClientResponse\.schema(?:BodyJson|BodyUrlParams|Headers|Json|NoBody)|HttpIncomingMessage\.schema(?:BodyJson|BodyUrlParams|Headers)|HttpRouter\.schema(?:Json|NoBody|Params|PathParams)|HttpServerRequest\.schema(?:BodyForm|BodyFormJson|BodyJson|BodyMultipart|BodyUrlParams|Cookies|Headers|SearchParams)|HttpServerResponse\.schemaJson|Multipart\.schema(?:Json|Persisted))$/u;

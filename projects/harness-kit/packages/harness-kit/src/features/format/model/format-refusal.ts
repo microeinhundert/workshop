@@ -23,8 +23,8 @@ export interface FormatRefusal extends FormatterEnd {
 }
 
 /**
- * How much of a formatter's output the agent is shown: it names what the formatter could not read in its first lines,
- * and the edit needs no more to be corrected.
+ * How much of a formatter's output the agent is shown: it names what the formatter
+ * could not read in its first lines, and the edit needs no more to be corrected.
  */
 const REFUSAL_LIMITS: OutputLimits = {
   maxLineChars: 300,
@@ -32,8 +32,8 @@ const REFUSAL_LIMITS: OutputLimits = {
 };
 
 /**
- * How many refusals of one call are told with the formatter's output; a `Bash` call may write many files a formatter
- * refuses for the same reason.
+ * How many refusals of one call are told with the formatter's output; a
+ * `Bash` call may write many files a formatter refuses for the same reason.
  */
 const SHOWN_REFUSALS = 3;
 
@@ -74,8 +74,8 @@ const furtherNote = (refusals: readonly FormatRefusal[]) => {
 };
 
 /**
- * What the agent reads of the files formatters refused in one call: the first ones each with the first lines the
- * formatter wrote, the rest by name.
+ * What the agent reads of the files formatters refused in one call: the first
+ * ones each with the first lines the formatter wrote, the rest by name.
  */
 export const refusalNotes = (refusals: readonly FormatRefusal[]) => {
   const [told, further] = Array.splitAt(refusals, SHOWN_REFUSALS);

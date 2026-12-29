@@ -34,8 +34,8 @@ export const NO_PUSH_CONFIG = unindent`
 `;
 
 /**
- * A `harness.config.ts` with a Policy on the Bash calls that failed: where the error names a module that Node cannot
- * find, it tells the agent to install the dependencies.
+ * A `harness.config.ts` with a Policy on the Bash calls that failed: where the error
+ * names a module that Node cannot find, it tells the agent to install the dependencies.
  */
 export const FAILED_CALL_CONFIG = unindent`
   import { DecisionSchema, defineConfig, type HookInput } from '@microeinhundert/harness-kit';

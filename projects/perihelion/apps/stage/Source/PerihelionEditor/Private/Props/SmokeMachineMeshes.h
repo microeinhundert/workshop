@@ -3,9 +3,9 @@
 #include "Kernel/PlanModel.h"
 
 /**
- * The stage's smoke machines (`Perihelion::SmokeMachines`), each modelled as a touring crew would find its class: its
- * body and outlet, its fluid with the hose that draws it, its controls, handles, feet and leads. Every model stands on
- * the origin, its front toward +z.
+ * The stage's smoke machines (`Perihelion::SmokeMachines`), each modelled as a touring crew
+ * would find its class: its body and outlet, its fluid with the hose that draws it, its
+ * controls, handles, feet and leads. Every model stands on the origin, its front toward +z.
  */
 namespace Perihelion::SmokeMachineMeshes
 {

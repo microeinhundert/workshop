@@ -8,8 +8,8 @@ namespace Perihelion::ConfettiCannons
 	namespace
 	{
 		/**
-		 * The roof's trusses the cannons hang on, counted from the one furthest upstage: over the stage's lip, and over
-		 * the front and the middle of the audience's first half.
+		 * The roof's trusses the cannons hang on, counted from the one furthest upstage: over
+		 * the stage's lip, and over the front and the middle of the audience's first half.
 		 */
 		constexpr int32 TrussRows[] = {2, 3, 4};
 

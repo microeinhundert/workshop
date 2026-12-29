@@ -10,8 +10,8 @@ import { findingsIn, printedFinding, sortedFindings } from '#src/shared/model/li
 const ROOT = '/work/stage';
 
 /**
- * What clang-tidy prints on standard output for a source file with two warnings, one of them with a note and the fix-it
- * excerpt below it, and one compile error in a header.
+ * What clang-tidy prints on standard output for a source file with two warnings, one of
+ * them with a note and the fix-it excerpt below it, and one compile error in a header.
  */
 const CLANG_TIDY_OUTPUT = unindent`
   /work/stage/Source/Perihelion/Private/Score/Cues.cpp:42:7: warning: variable 'Beat' of type 'double' can be declared 'const' [misc-const-correctness]

@@ -108,10 +108,10 @@ bool IsPassedOver(FLightReachPatch Patch, uint InstanceId)
 /**
  * Traces each light's rays to the first solid thing in their way.
  *
- * `FRayDesc::GetNativeDesc` moves a ray's start from the view's origin to the scene's, and reads both from the view's
- * data (`View`): a pass that leaves that data unbound traces every ray from a few centimetres beside its start, the
- * same few from every View. The engine names an unbound buffer in one error of the run that compiles the shader, and in
- * no run after it.
+ * `FRayDesc::GetNativeDesc` moves a ray's start from the view's origin to the scene's, and
+ * reads both from the view's data (`View`): a pass that leaves that data unbound traces every
+ * ray from a few centimetres beside its start, the same few from every View. The engine names
+ * an unbound buffer in one error of the run that compiles the shader, and in no run after it.
  */
 [numthreads(LIGHT_REACH_GROUP, 1, 1)]
 void Trace(uint3 Group : SV_GroupID, uint Thread : SV_GroupIndex)

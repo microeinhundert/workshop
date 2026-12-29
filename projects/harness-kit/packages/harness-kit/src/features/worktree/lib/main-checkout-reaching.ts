@@ -11,8 +11,8 @@ import { shownWords } from '#src/shared/model/printed-text.ts';
 import type { ScreenedCommand, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 
 /**
- * What judging a line reads: the checkouts, the meter its readings take from, the failure to resolve a path of it, and
- * the Policy's options.
+ * What judging a line reads: the checkouts, the meter its readings take
+ * from, the failure to resolve a path of it, and the Policy's options.
  */
 export interface Judging extends Placing {
   readonly options: MainCheckoutCommandsOptions;
@@ -75,8 +75,8 @@ export interface Placed {
 const PLACING_COST = 100;
 
 /**
- * What placing a command costs: git's options are read one by one, each time with a copy of the words after it, and its
- * `-C` is resolved from the shell's folder.
+ * What placing a command costs: git's options are read one by one, each time with
+ * a copy of the words after it, and its `-C` is resolved from the shell's folder.
  */
 const placingCost = ({ cwd, words }: ScreenedCommand) => {
   const folder = Option.getOrElse(cwd, Function.constant(''));
@@ -101,8 +101,8 @@ export const placedCommands = (line: ScreenedLine, meter: Meter) => {
 };
 
 /**
- * A command with the folder it runs in: as the parser gives it, or resolved once it is known to lie in the main
- * checkout.
+ * A command with the folder it runs in: as the parser gives it,
+ * or resolved once it is known to lie in the main checkout.
  */
 interface Found {
   readonly command: ScreenedCommand;
@@ -134,8 +134,8 @@ const firstInEachFolder = (commands: readonly Placed[]) => {
 };
 
 /**
- * The first of the judged commands of a line that runs in the main checkout's own files; the commands after it are not
- * looked at.
+ * The first of the judged commands of a line that runs in the main
+ * checkout's own files; the commands after it are not looked at.
  */
 const firstInMainCheckout = (commands: readonly Placed[], judging: Judging) => {
   return Effect.findFirstFilter(firstInEachFolder(commands), ({ command, folder }) => {
@@ -162,9 +162,9 @@ const firstEndInside = (line: ScreenedLine, judging: Judging) => {
 };
 
 /**
- * How the judged commands of a line reach the main checkout, if they do: the first that runs there (the fix runs it in
- * the worktree's matching folder), else, with `paths: "refuse"`, a path there one names or opens (the fix names the
- * worktree's).
+ * How the judged commands of a line reach the main checkout, if they do: the first
+ * that runs there (the fix runs it in the worktree's matching folder), else, with
+ * `paths: "refuse"`, a path there one names or opens (the fix names the worktree's).
  */
 const commandsReaching = Effect.fnUntraced(function* (line: ScreenedLine, commands: readonly Placed[], judging: Judging) {
   const path = yield* Path.Path;

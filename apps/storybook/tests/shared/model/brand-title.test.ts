@@ -56,8 +56,8 @@ const brandOf = (page: Page) => {
 };
 
 /**
- * Opens the list, where it is a menu, and waits until it stands still. The pointer then rests on the search field,
- * since the arrow moves under it.
+ * Opens the list, where it is a menu, and waits until it stands still. The
+ * pointer then rests on the search field, since the arrow moves under it.
  */
 const openList = Effect.fn('openList')(function* (page: Page) {
   yield* Effect.promise(() => {

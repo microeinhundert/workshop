@@ -20,9 +20,9 @@ const PULL_REQUEST = {
 };
 
 /**
- * A `gh` that answers the calls the CLI makes from the answer files in `folder` and records every call, one line of
- * arguments each, into its `calls.log`. It lists the folder's `comments.json` as the pull request's comments; any
- * other call fails.
+ * A `gh` that answers the calls the CLI makes from the answer files in `folder` and records every call,
+ * one line of arguments each, into its `calls.log`, and the last new comment into its `comment.md`. It
+ * lists the folder's `comments.json` as the pull request's comments; any other call fails.
  */
 const fakeScript = (folder: string) => {
   return unindent`
@@ -32,6 +32,7 @@ const fakeScript = (folder: string) => {
     case "$*" in
       "api user --jq .login") echo '${REPORTER}' ;;
       "api repos/{owner}/{repo}/issues/"*"/comments --paginate --slurp") cat comments.json ;;
+      "api --method "*"/comments "*) for word; do case "$word" in body=@*) cat "\${word#body=@}" > comment.md ;; esac; done ;;
       "api --method "*) ;;
       "api repos/{owner}/{repo}/pulls/"*" --header Accept: application/vnd.github.diff") echo 'diff --git a/README.md b/README.md' ;;
       "api repos/{owner}/{repo}/pulls/"*) cat pull-request.json ;;
@@ -59,9 +60,9 @@ const spawnerWithGh = (spawner: (typeof ChildProcessSpawner.ChildProcessSpawner)
 };
 
 /**
- * A fake `gh`, which lists `comments` as every pull request's comments and reports every pull request with the fields
- * of `pullRequest` over its own: `provide` runs an effect, and the services it builds, with it in place of GitHub CLI,
- * and `calls` reads the calls it received so far.
+ * A fake `gh`, which lists `comments` as every pull request's comments and reports every pull request with
+ * the fields of `pullRequest` over its own: `provide` runs an effect, and the services it builds, with it
+ * in place of GitHub CLI, `calls` reads the calls it received so far, and `comment` the last new comment.
  */
 export const fakeGitHubCli = Effect.fnUntraced(function* (
   comments: readonly Schema.Json[],
@@ -88,6 +89,7 @@ export const fakeGitHubCli = Effect.fnUntraced(function* (
     calls: Effect.map(fileSystem.readFileString(path.join(folder, 'calls.log')), (log) => {
       return Array.filter(String.split(log, '\n'), String.isNonEmpty);
     }),
+    comment: fileSystem.readFileString(path.join(folder, 'comment.md')),
     provide: Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithGh(childProcessSpawner, gh)),
   };
 });

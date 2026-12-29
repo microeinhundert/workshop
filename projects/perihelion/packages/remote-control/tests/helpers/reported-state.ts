@@ -16,8 +16,8 @@ const readStateFields = Schema.decodeUnknownEffect(
 );
 
 /**
- * A use of a screen preset that is half in and a use of a layer of its own, as the engine writes
- * `FPerihelionScreenUseState`.
+ * A use of a screen preset that is half in and a use of a layer
+ * of its own, as the engine writes `FPerihelionScreenUseState`.
  */
 const usesWith = (layer: Schema.JsonObject) => {
   return [

@@ -53,9 +53,9 @@ const lacked = (files: readonly ObservedFile[]) => {
 };
 
 /**
- * What a complete draft still waits for, as the plan decides it: its tag, or the run that tagged it where no Deployment
- * says which files it was drafted for, npm where it has not published the version, else any run; nothing is said where
- * the Deployments were not read.
+ * What a complete draft still waits for, as the plan decides it: its tag, or the run that
+ * tagged it where no Deployment says which files it was drafted for, npm where it has not
+ * published the version, else any run; nothing is said where the Deployments were not read.
  */
 const awaited = ({ deployment, npmPublished, tag }: ObservedFilesVersion, deploymentsRead: boolean) => {
   if (Option.isNone(tag.commit)) {
@@ -78,8 +78,8 @@ const awaited = ({ deployment, npmPublished, tag }: ObservedFilesVersion, deploy
 };
 
 /**
- * What the status says of a target's files is read from: the Project's configuration and its file as the command was
- * given it, and whether the Deployments could be read.
+ * What the status says of a target's files is read from: the Project's configuration
+ * and its file as the command was given it, and whether the Deployments could be read.
  */
 interface StatusSource {
   readonly config: ReleaseConfig;
@@ -88,8 +88,8 @@ interface StatusSource {
 }
 
 /**
- * What a person does about a draft that lacks files of theirs, none where it lacks none or has no tag to build them
- * from.
+ * What a person does about a draft that lacks files of theirs,
+ * none where it lacks none or has no tag to build them from.
  */
 const personHint = (configFile: string, workspace: string, observed: ObservedFilesVersion) => {
   const { files, tag, version } = observed;
@@ -215,9 +215,9 @@ const laneLines = ({ config, deploymentsRead }: StatusSource, observed: Observed
 };
 
 /**
- * An observed `files` target's section of the status: its heading, a line per lane it carries, and a line per version
- * that is begun and not finished, its manifest's first, naming the files it still lacks and who builds each, with the
- * command that attaches a person's.
+ * An observed `files` target's section of the status: its heading, a line per lane it carries,
+ * and a line per version that is begun and not finished, its manifest's first, naming the
+ * files it still lacks and who builds each, with the command that attaches a person's.
  */
 export const filesSection = (source: StatusSource) => {
   return (observed: ObservedFiles) => {

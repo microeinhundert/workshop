@@ -5,8 +5,8 @@ import { partValue, type VariableLookup } from '#src/features/invocation/model/w
 import type { DoubleQuotedPart, Word, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
- * The text a part of a word expands to: the value of a variable `lookup` knows, and the source text of any other
- * expansion or substitution, as `wordText` keeps it.
+ * The text a part of a word expands to: the value of a variable `lookup` knows, and
+ * the source text of any other expansion or substitution, as `wordText` keeps it.
  */
 const expandedPart = (part: DoubleQuotedPart | WordPart, lookup: VariableLookup): string => {
   return Match.value(part).pipe(

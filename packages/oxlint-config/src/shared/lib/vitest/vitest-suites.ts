@@ -7,8 +7,8 @@ import { resolveVariable } from '../scope.ts';
 import { isLayerOpener, passedBooleanOption } from './vitest-testers.ts';
 
 /**
- * Whether an identifier is the `describe` of `@effect/vitest`, imported under any local name, or the undeclared global
- * one Vitest installs.
+ * Whether an identifier is the `describe` of `@effect/vitest`, imported
+ * under any local name, or the undeclared global one Vitest installs.
  */
 const isDescribe = (references: References, identifier: ESTree.IdentifierReference): boolean => {
   if (isReferenceTo(references, identifier, ['describe'])) {

@@ -30,8 +30,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * The identifier a text holds, in small letters; empty where it holds none, so that no other text ever names a
-		 * folder.
+		 * The identifier a text holds, in small letters; empty where
+		 * it holds none, so that no other text ever names a folder.
 		 */
 		FString ConsentOf(const FString& Text)
 		{

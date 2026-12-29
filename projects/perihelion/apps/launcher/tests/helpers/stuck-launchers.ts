@@ -4,8 +4,8 @@ import { Option } from 'effect';
 import { LauncherNotMoved, LauncherPlaceTaken } from '#src/features/launcher-update/model/launcher-update-failures.ts';
 
 /**
- * A Launcher that cannot be replaced where it is for this reason, and the folder of apps it could move to, none where
- * none is named.
+ * A Launcher that cannot be replaced where it is for this reason,
+ * and the folder of apps it could move to, none where none is named.
  */
 export const launcherStuck = (fault: PlaceFault, to?: ApplicationsPlace, isUnderWay = false): AppUpdateState => {
   return AppUpdateState.cases.NotPossible.make({
@@ -35,8 +35,8 @@ export const LAUNCHER_MOVING = launcherStuck('translocated', 'shared', true);
 export const LAUNCHER_MOVABLE_HOME = launcherStuck('other-volume', 'home');
 
 /**
- * Why a stand-in refuses to move, so that a screen can show either reason: the folder of the Mac has another Launcher,
- * and into the person's own the move fails.
+ * Why a stand-in refuses to move, so that a screen can show either reason: the
+ * folder of the Mac has another Launcher, and into the person's own the move fails.
  */
 export const moveRefusalOf = (update: AppUpdateState): LauncherNotMoved | LauncherPlaceTaken => {
   const isTaken =

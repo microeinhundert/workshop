@@ -75,9 +75,9 @@ const STAND_IN_MAC = Layer.mergeAll(
 ).pipe(Layer.provideMerge(INSTALL_PLATFORM));
 
 /**
- * An app that is opened where it cannot be replaced, moves to a folder where it can and quits: only a process that ends
- * shows whether the app opens from there. It runs from `EDITOR_BUNDLE` in the folder `EDITOR_ROOT` that `standInPlaces`
- * has made, and moves to `EDITOR_APPLICATIONS`.
+ * An app that is opened where it cannot be replaced, moves to a folder where it can and quits:
+ * only a process that ends shows whether the app opens from there. It runs from `EDITOR_BUNDLE`
+ * in the folder `EDITOR_ROOT` that `standInPlaces` has made, and moves to `EDITOR_APPLICATIONS`.
  */
 const moved = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

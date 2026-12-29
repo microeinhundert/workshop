@@ -58,9 +58,9 @@ const isStaticStringArguments = (call: ESTree.CallExpression): boolean => {
 };
 
 /**
- * Whether a node is a written-out, non-empty list of static strings: `['Ready', 'Done']`, also `as const`, as
- * `HashSet.make('Ready', 'Done')` or `Array.make('Ready', 'Done')`, or a `const` that is never reassigned and holds
- * one.
+ * Whether a node is a written-out, non-empty list of static strings:
+ * `['Ready', 'Done']`, also `as const`, as `HashSet.make('Ready', 'Done')` or
+ * `Array.make('Ready', 'Done')`, or a `const` that is never reassigned and holds one.
  */
 const isStaticStringList = (search: ListSearch, node: ESTree.Node): boolean => {
   if (search.depth >= MAX_LIST_DEPTH) {
@@ -94,9 +94,9 @@ const isStaticStringList = (search: ListSearch, node: ESTree.Node): boolean => {
 };
 
 /**
- * The list a data-last membership test is applied to: the argument of the call that applies it
- * (`Array.contains(tag)(tags)`), or the value before it in the `pipe` that holds it (`pipe(tags, Array.contains(tag))`,
- * `tags.pipe(Array.contains(tag))`).
+ * The list a data-last membership test is applied to: the argument of the call that
+ * applies it (`Array.contains(tag)(tags)`), or the value before it in the `pipe` that
+ * holds it (`pipe(tags, Array.contains(tag))`, `tags.pipe(Array.contains(tag))`).
  */
 const appliedList = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   const parent = Option.liftPredicate(call.parent, isNodeOfType('CallExpression'));
@@ -196,9 +196,9 @@ const isTagComparison = (sourceCode: SourceCode, node: ESTree.BinaryExpression):
 };
 
 /**
- * Requires `Match` or `Predicate` helpers instead of branching on `_tag` by hand: comparing a `_tag` read (a member,
- * also through `as`, `satisfies` or `!`, or a destructured `_tag`) with a static string, switching on one, or testing
- * it against a written-out list, or a `const` holding one (`['Ready', 'Done'].includes(value._tag)`,
+ * Requires `Match` or `Predicate` helpers instead of branching on `_tag` by hand: comparing a `_tag` read (a
+ * member, also through `as`, `satisfies` or `!`, or a destructured `_tag`) with a static string, switching on one,
+ * or testing it against a written-out list, or a `const` holding one (`['Ready', 'Done'].includes(value._tag)`,
  * `Array.contains(tags, value._tag)`, `HashSet.has(tags, value._tag)`). Comparisons inside broad Effect catch
  * handlers are left to `no-manual-effect-error-tag`.
  */

@@ -35,10 +35,10 @@ const drawnCount = (report: string): Option.Option<number> => {
 };
 
 /**
- * The number of problems in a report of Oxlint, warnings included, coloured or not: the total of the format drawn for a
- * person, or else the lines of the one for a coding agent. The total comes first, since a drawn code frame may show a
- * line of the other format. None for text in neither, such as the message of an Oxlint that could not run, or an empty
- * report, which says nothing without the exit code.
+ * The number of problems in a report of Oxlint, warnings included, coloured or not: the total of the
+ * format drawn for a person, or else the lines of the one for a coding agent. The total comes first,
+ * since a drawn code frame may show a line of the other format. None for text in neither, such as the
+ * message of an Oxlint that could not run, or an empty report, which says nothing without the exit code.
  */
 export const problemCount = (report: string): Option.Option<number> => {
   const plain = stripVTControlCharacters(report);

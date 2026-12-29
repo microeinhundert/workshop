@@ -23,8 +23,8 @@ const JPEG_SIGNATURE: readonly number[] = [0xff, 0xd8, 0xff];
 const VP8_START_CODE: readonly number[] = [0x9d, 0x01, 0x2a];
 
 /**
- * JPEG markers that stand alone, without a length: the start and end of the image, a temporary marker and the restart
- * markers.
+ * JPEG markers that stand alone, without a length: the start and
+ * end of the image, a temporary marker and the restart markers.
  */
 const STANDALONE_MARKERS: readonly number[] = [0x01, 0xd8, 0xd9, 0xd0, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7];
 
@@ -136,8 +136,8 @@ const jpegFrameSides = (bytes: Uint8Array, offset: number) => {
 };
 
 /**
- * How far the JPEG marker at an offset reaches: a fill byte one, a standalone marker two, a segment its length after
- * the marker.
+ * How far the JPEG marker at an offset reaches: a fill byte one,
+ * a standalone marker two, a segment its length after the marker.
  */
 const jpegStep = (bytes: Uint8Array, offset: number, marker: number) => {
   if (marker === 0xff) {
@@ -252,8 +252,8 @@ const rasterSides = (bytes: Uint8Array, format: RasterFormat) => {
 };
 
 /**
- * Requires a raster image to be a PNG, JPEG or WebP image of the format its extension promises, and reads its size.
- * What size it may have is each platform's rule.
+ * Requires a raster image to be a PNG, JPEG or WebP image of the format its extension
+ * promises, and reads its size. What size it may have is each platform's rule.
  */
 export const requireRasterImage = (bytes: Uint8Array, expected: ImageFormat): Result.Result<ImageInfo, ImageProblem> => {
   const detected = rasterFormatOf(bytes);

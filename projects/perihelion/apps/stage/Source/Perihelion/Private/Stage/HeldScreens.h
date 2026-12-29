@@ -24,8 +24,8 @@ namespace Perihelion
 		void Hold(const FPerihelionScreens& Command, const FScreenPresets& Presets, double Beat);
 
 		/**
-		 * Has the uses that show a preset show it as it is now stored, their cycles carrying on from where they are at
-		 * a beat of the show.
+		 * Has the uses that show a preset show it as it is now stored, their
+		 * cycles carrying on from where they are at a beat of the show.
 		 */
 		void Follow(const FPerihelionScreenPreset& Stored, double Beat);
 
@@ -40,8 +40,8 @@ namespace Perihelion
 		void Harden(const FPerihelionColorPreset& Removed);
 
 		/**
-		 * Lets go of what nothing shows any more at a beat of the show: the pictures beneath one that has come in
-		 * whole, which from now on stays so.
+		 * Lets go of what nothing shows any more at a beat of the show: the
+		 * pictures beneath one that has come in whole, which from now on stays so.
 		 */
 		void Settle(double Beat);
 

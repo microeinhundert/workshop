@@ -27,8 +27,8 @@ const BUILD_SCRIPT_COMMAND: BuildCommand = {
 };
 
 /**
- * A package whose bundle is missing while the hashes of its sources are current: what the build of `BUILD_SCRIPT`
- * leaves a current bundle in.
+ * A package whose bundle is missing while the hashes of its sources are
+ * current: what the build of `BUILD_SCRIPT` leaves a current bundle in.
  */
 const builtSourcesPackage = Effect.fnUntraced(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

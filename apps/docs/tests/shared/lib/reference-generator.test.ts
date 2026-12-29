@@ -19,8 +19,8 @@ const Reference = Schema.Struct({
 });
 
 /**
- * A package folder with a printer that prints a reference, and the generator for it: its entry module sits in `dist/`,
- * as a built kit's does.
+ * A package folder with a printer that prints a reference, and the generator
+ * for it: its entry module sits in `dist/`, as a built kit's does.
  */
 const fixtureGenerator = Effect.fn('fixtureGenerator')(function* (printer: string) {
   const path = yield* Path.Path;

@@ -25,9 +25,9 @@ import { touchPolicy } from '#src/features/session/lib/touches.ts';
 import type { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
- * The adapters, Policies and project settings of the configured file, its Policies built with the given constructors;
- * a loading that dies or outlasts kit-foundation's deadline fails as an unloadable configuration. The paths it declares
- * are read as if it lay at `configPlace` (`loadConfig`).
+ * The adapters, Policies and project settings of the configured file, its Policies built with the
+ * given constructors; a loading that dies or outlasts kit-foundation's deadline fails as an unloadable
+ * configuration. The paths it declares are read as if it lay at `configPlace` (`loadConfig`).
  */
 const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: string, configPlace: ConfigPlace = ownPlace(configFile)) => {
   return loadConfig(constructors, configFile, configPlace).pipe(withLoadDeadline(HARNESS_KIT_TOOL, configFile));
@@ -116,10 +116,10 @@ const placedPolicies = Effect.fnUntraced(function* (constructors: readonly Polic
 });
 
 /**
- * The Policies of the configuration at the given path that run at `harness-kit settings sync` (`onSettingsSync`) rather
- * than on a hook event, each placed with the configuration's project resolver and ready to run with read-only adapters
- * built into the caller's scope, the paths it declares read as if it lay at `configPlace` (`loadConfig`). Fails with
- * the configuration's failure.
+ * The Policies of the configuration at the given path that run at `harness-kit settings sync`
+ * (`onSettingsSync`) rather than on a hook event, each placed with the configuration's project
+ * resolver and ready to run with read-only adapters built into the caller's scope, the paths it
+ * declares read as if it lay at `configPlace` (`loadConfig`). Fails with the configuration's failure.
  */
 export const settingsSyncPolicies = Effect.fn('settingsSyncPolicies')(function* (configFile: string, configPlace: ConfigPlace) {
   const services = yield* constructorServices;
@@ -141,11 +141,11 @@ export const settingsSyncPolicies = Effect.fn('settingsSyncPolicies')(function* 
 });
 
 /**
- * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
- * Policies, each placed where its `stack` or `whenFile` runs it with the configuration's project resolver, or, when it
- * cannot be used, the broken configuration's Policies, which name the problem and its fix to the agent, each with
- * the {@link ConstructorServices} its rule may use, the adapters with the given access built into the caller's scope.
- * It never fails.
+ * The Policies a hook runs for the configuration `--config` names, or the one at the repository
+ * root: its configured Policies, each placed where its `stack` or `whenFile` runs it with the
+ * configuration's project resolver, or, when it cannot be used, the broken configuration's Policies,
+ * which name the problem and its fix to the agent, each with the {@link ConstructorServices} its
+ * rule may use, the adapters with the given access built into the caller's scope. It never fails.
  */
 export const configuredPolicies = Effect.fn('configuredPolicies')(function* (constructors: readonly PolicyConstructor[], flag: Option.Option<string>, access: AdapterAccess = 'read-write') {
   const services = yield* constructorServices;
@@ -207,10 +207,10 @@ export const activeConfig = Effect.fn('activeConfig')(function* (configFile: str
 });
 
 /**
- * The Policies a hook of the configuration `--config` names, or the one at the repository root, runs: the configured
- * ones, and the kit's own (`internal`, which run after them and which `explain` does not list), each with the services
- * of the context; `harness-kit explain` builds them on a session state that writes nothing (`withoutStateWrites`), and
- * their tracker refuses every operation that changes it.
+ * The Policies a hook of the configuration `--config` names, or the one at the repository root, runs:
+ * the configured ones, and the kit's own (`internal`, which run after them and which `explain` does not
+ * list), each with the services of the context; `harness-kit explain` builds them on a session state
+ * that writes nothing (`withoutStateWrites`), and their tracker refuses every operation that changes it.
  */
 export const explainedPolicies = Effect.fn('explainedPolicies')(function* (flag: Option.Option<string>) {
   const configured = yield* configuredPolicies(BUILT_IN_CONSTRUCTORS, flag, 'read-only');
@@ -225,8 +225,8 @@ export const explainedPolicies = Effect.fn('explainedPolicies')(function* (flag:
 });
 
 /**
- * Loads the Policies of the built-in constructors' configurations on the file system and paths the layer is built
- * with, followed by the kit's own Policies.
+ * Loads the Policies of the built-in constructors' configurations on the file
+ * system and paths the layer is built with, followed by the kit's own Policies.
  */
 const make = Effect.gen(function* () {
   const services = yield* constructorServices;

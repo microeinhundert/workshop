@@ -22,7 +22,6 @@ import { noRawChildProcessSpawn } from '../no-raw-child-process-spawn.ts';
 import { noRawGitCommand } from '../no-raw-git-command.ts';
 import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
-import { noSilentCommandFailure } from '../no-silent-command-failure.ts';
 import { noStaleFileSystemStandIn } from '../no-stale-file-system-stand-in.ts';
 import { noStringifiedThrownValue } from '../no-stringified-thrown-value.ts';
 import { noStructAssignExtraArgument } from '../no-struct-assign-extra-argument.ts';
@@ -140,11 +139,6 @@ export const effectBanApiRules: RuleTable = {
   'no-service-constructor-imports': {
     level: 'error',
     rule: noServiceConstructorImports,
-  },
-  'no-silent-command-failure': {
-    level: 'off',
-    note: 'A package enables it where its rule applies: an Effect UI application with a `settleCall` helper of its own.',
-    rule: noSilentCommandFailure,
   },
   'no-stale-file-system-stand-in': {
     level: 'error',

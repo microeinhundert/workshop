@@ -46,8 +46,8 @@ const pushesTo = (branch: string) => {
 };
 
 /**
- * The lanes a manual run starts: the lane its `deploy` names where it is declared, else its `dispatch` lanes and, on
- * the default branch, the `release` lanes.
+ * The lanes a manual run starts: the lane its `deploy` names where it is declared,
+ * else its `dispatch` lanes and, on the default branch, the `release` lanes.
  */
 const dispatchLanes = (config: ReleaseConfig, lane: Option.Option<string>, onDefaultBranch: boolean) => {
   return Option.match(lane, {
@@ -65,9 +65,9 @@ const dispatchLanes = (config: ReleaseConfig, lane: Option.Option<string>, onDef
 };
 
 /**
- * The lanes an event starts, by name: a push to the default branch the `release` lanes, and any push the `push` lanes
- * naming its branch; a pull request the `pull_request` lanes; a manual run {@link dispatchLanes}. None where no lane
- * accepts the event, which the plan refuses.
+ * The lanes an event starts, by name: a push to the default branch the `release` lanes, and any
+ * push the `push` lanes naming its branch; a pull request the `pull_request` lanes; a manual
+ * run {@link dispatchLanes}. None where no lane accepts the event, which the plan refuses.
  */
 export const acceptingLanes = (config: ReleaseConfig, event: ReleaseEvent, defaultBranch: string): readonly string[] => {
   return ReleaseEventSchema.match(event, {
@@ -90,8 +90,8 @@ export const acceptingLanes = (config: ReleaseConfig, event: ReleaseEvent, defau
 };
 
 /**
- * Whether an event releases the Project's versioned targets: it starts the `release` lanes, a push to the default
- * branch or a manual run there that deploys nothing.
+ * Whether an event releases the Project's versioned targets: it starts the `release`
+ * lanes, a push to the default branch or a manual run there that deploys nothing.
  */
 export const releasesVersions = (config: ReleaseConfig, event: ReleaseEvent, defaultBranch: string) => {
   const releaseLanes = lanesWhere(config, isSource('release'));
@@ -113,8 +113,8 @@ const startsChain = (lane: Lane) => {
 };
 
 /**
- * The lanes that may receive a target's stable versions first: `release` lanes that start an `after` chain and that the
- * target carries, by name.
+ * The lanes that may receive a target's stable versions first: `release`
+ * lanes that start an `after` chain and that the target carries, by name.
  */
 export const firstReleaseLanes = (config: ReleaseConfig, target: Target) => {
   return pipe(
@@ -149,10 +149,10 @@ const stagingLane = (target: NpmTarget, lane: string): StagingLane => {
 };
 
 /**
- * The lane a target's stable version is staged into: of its {@link firstReleaseLanes}, the one it carries under
- * `latest`, else the only one; never one picked by its name, so a lane left from a prerelease train does not take the
- * stable versions. Where there are several and none under `latest`, the notice that says so; none where there is no
- * lane at all.
+ * The lane a target's stable version is staged into: of its {@link firstReleaseLanes}, the
+ * one it carries under `latest`, else the only one; never one picked by its name, so a lane
+ * left from a prerelease train does not take the stable versions. Where there are several
+ * and none under `latest`, the notice that says so; none where there is no lane at all.
  */
 const requireStableLane = (config: ReleaseConfig, target: NpmTarget, version: string): Result.Result<StagingLane, readonly string[]> => {
   const heads = firstReleaseLanes(config, target);
@@ -182,10 +182,10 @@ const requireStableLane = (config: ReleaseConfig, target: NpmTarget, version: st
 };
 
 /**
- * The lane an npm target's version is staged into, with the dist-tag that carries it ({@link laneDistTag}): a
- * prerelease's is the `release` lane named after its pre tag, which a prerelease train declares; a stable version's
- * {@link requireStableLane}. Where there is none, the notices that say why (none for a stable version of a target that
- * carries no release lane).
+ * The lane an npm target's version is staged into, with the dist-tag that carries it
+ * ({@link laneDistTag}): a prerelease's is the `release` lane named after its pre tag, which a
+ * prerelease train declares; a stable version's {@link requireStableLane}. Where there is none,
+ * the notices that say why (none for a stable version of a target that carries no release lane).
  */
 const requireReleaseLane = (config: ReleaseConfig, target: NpmTarget, version: string): Result.Result<StagingLane, readonly string[]> => {
   return Option.match(preTagOf(version), {
@@ -243,9 +243,9 @@ export const releasesFiles = (config: ReleaseConfig, workspace: string) => {
 };
 
 /**
- * The lanes that may receive a version of a target without dist-tags first: for a prerelease, the `release` lane named
- * after its pre tag; for a stable version, its `release` lanes that start a chain; each one the target carries, by
- * name.
+ * The lanes that may receive a version of a target without dist-tags first: for a
+ * prerelease, the `release` lane named after its pre tag; for a stable version,
+ * its `release` lanes that start a chain; each one the target carries, by name.
  */
 export const versionReleaseLanes = (config: ReleaseConfig, target: FilesTarget | PagesTarget, version: string) => {
   return Option.match(preTagOf(version), {
@@ -307,9 +307,9 @@ const requireOwnLane = (config: ReleaseConfig, target: FilesTarget, version: str
 };
 
 /**
- * The lane a `files` target's version is released into: beside an npm target of its workspace the one npm's version is
- * staged into ({@link requireReleaseLane}), since the two share one GitHub Release, else {@link requireOwnLane}. The
- * notices that say why where there is none.
+ * The lane a `files` target's version is released into: beside an npm target of its workspace
+ * the one npm's version is staged into ({@link requireReleaseLane}), since the two share one
+ * GitHub Release, else {@link requireOwnLane}. The notices that say why where there is none.
  */
 export const requireFilesLane = (config: ReleaseConfig, target: FilesTarget, version: string): Result.Result<string, readonly string[]> => {
   return Option.match(npmTargetOf(config, target.workspace), {

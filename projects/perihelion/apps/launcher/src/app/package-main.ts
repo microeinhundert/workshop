@@ -20,8 +20,8 @@ const LAUNCHER_FOLDER = `${import.meta.dirname}/../..`;
 const PackageServices = Layer.provideMerge(Layer.mergeAll(AppManifest.layerNoDeps, AppSeal.layerNoDeps), NodeServices.layer);
 
 /**
- * Makes the app people download from the Launcher's build, packs it into its archive, and prints what there is to know
- * of both.
+ * Makes the app people download from the Launcher's build, packs
+ * it into its archive, and prints what there is to know of both.
  */
 const program = Effect.gen(function* () {
   const options = packageOptions(LAUNCHER_FOLDER, {

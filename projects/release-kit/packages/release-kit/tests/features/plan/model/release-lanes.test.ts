@@ -60,8 +60,8 @@ interface LaneRow {
 }
 
 /**
- * A row of the stable lane table: a configuration's lanes and target, and the lane a stable version is staged into or
- * the notices that say why there is none.
+ * A row of the stable lane table: a configuration's lanes and target, and the
+ * lane a stable version is staged into or the notices that say why there is none.
  */
 interface StableRow {
   readonly config: ReleaseConfigInput;

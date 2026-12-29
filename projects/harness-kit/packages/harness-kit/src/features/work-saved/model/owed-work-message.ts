@@ -27,9 +27,9 @@ const pushByHand = (remote: string) => {
 };
 
 /**
- * The command that pushes a branch: `git push` with an upstream; without one, the checked-out branch as `HEAD`, which
- * also sets its upstream, else the branch by its full name ({@link printedPush}), or what to do where that cannot be
- * printed.
+ * The command that pushes a branch: `git push` with an upstream; without one, the
+ * checked-out branch as `HEAD`, which also sets its upstream, else the branch by
+ * its full name ({@link printedPush}), or what to do where that cannot be printed.
  */
 const pushStep = ({ status }: OwedWork, remote: string) => {
   if (status.checkedOut && status.upstream) {

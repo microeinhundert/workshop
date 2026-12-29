@@ -5,8 +5,8 @@ import { type KindFields, projectKindNames } from '#src/features/project/model/p
 import type { ScopeFields } from '#src/features/project/model/stacks.ts';
 
 /**
- * The settings of a Policy an entry configures once the constructor's defaults are applied: what a fail mode and a
- * timeout allow when the Policy cannot decide.
+ * The settings of a Policy an entry configures once the constructor's defaults are
+ * applied: what a fail mode and a timeout allow when the Policy cannot decide.
  */
 export interface PolicySettings {
   readonly failMode: FailMode;
@@ -38,9 +38,9 @@ const failsOpenSooner = (central: PolicySettings, local: PolicySettings) => {
 };
 
 /**
- * Each way the local settings of a Policy loosen those of the extended configuration: opening its fail mode, or
- * shortening the timeout of an open Policy. Closing a fail mode tightens it, and so does any timeout of a closed
- * Policy, which denies when it runs out.
+ * Each way the local settings of a Policy loosen those of the extended configuration:
+ * opening its fail mode, or shortening the timeout of an open Policy. Closing a fail mode
+ * tightens it, and so does any timeout of a closed Policy, which denies when it runs out.
  */
 export const settingLoosenings = (central: PolicySettings, local: PolicySettings) => {
   const loosenings = [

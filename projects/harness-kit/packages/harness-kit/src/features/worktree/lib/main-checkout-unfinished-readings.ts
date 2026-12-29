@@ -43,8 +43,8 @@ interface StoppedAt {
 }
 
 /**
- * Notes a defect a reading stopped on, in the debug log and as what keeps the Policy from answering for the line, so
- * that the readings after it are judged all the same.
+ * Notes a defect a reading stopped on, in the debug log and as what keeps the Policy
+ * from answering for the line, so that the readings after it are judged all the same.
  */
 export const noteStopped = (failure: LineReadFailed, { during, reading }: StoppedAt, placing: Placing) => {
   return Effect.logDebug('main_checkout_reading_stopped').pipe(

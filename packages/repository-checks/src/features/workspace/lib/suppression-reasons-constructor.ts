@@ -34,8 +34,8 @@ const isLinted = (path: string, { comments, language }: FileComments, folders: r
 };
 
 /**
- * The findings of a file's comments of one language: each that silences a tool and gives no reason, or that they could
- * not be read.
+ * The findings of a file's comments of one language: each that
+ * silences a tool and gives no reason, or that they could not be read.
  */
 const commentFindings = (path: string, { comments, isWhole, language }: FileComments) => {
   if (!isWhole) {

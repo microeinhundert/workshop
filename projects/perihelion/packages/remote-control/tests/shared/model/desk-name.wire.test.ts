@@ -21,8 +21,8 @@ const layerOf = (name: string) => {
 };
 
 /**
- * Every place of a command that gives a name of the Desk: the schema the client writes the command with, and the
- * command with a name there.
+ * Every place of a command that gives a name of the Desk: the schema the
+ * client writes the command with, and the command with a name there.
  */
 const NAMED = [
   {

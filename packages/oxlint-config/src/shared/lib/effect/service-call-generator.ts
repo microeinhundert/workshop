@@ -6,9 +6,9 @@ import { memberName } from '../member-name.ts';
 import { isNodeOfType } from '../node-types.ts';
 
 /**
- * Whether an expression names a service class: an identifier or the last member of a path (`Digest.Digest`) that starts
- * with a capital followed by a lowercase letter (PascalCase), as a service class does, where an effect constant
- * (`currentCaller`, `STEPS`) does not.
+ * Whether an expression names a service class: an identifier or the last member of a path
+ * (`Digest.Digest`) that starts with a capital followed by a lowercase letter (PascalCase),
+ * as a service class does, where an effect constant (`currentCaller`, `STEPS`) does not.
  */
 const isServiceReference = (node: ESTree.Node | null | undefined): boolean => {
   const name = Match.value(node).pipe(
@@ -80,8 +80,7 @@ const boundService = (statement: ESTree.Node): Option.Option<string> => {
 };
 
 /**
- * The call a statement returns with `return yield* name.method(…)` on the given binding, none for any other
- * statement.
+ * The call a statement returns with `return yield* name.method(…)` on the given binding, none for any other statement.
  */
 const returnedServiceCall = (statement: ESTree.Node, name: string): Option.Option<ESTree.CallExpression> => {
   return Option.liftPredicate(statement, isNodeOfType('ReturnStatement')).pipe(
@@ -109,8 +108,8 @@ const mentionsName = (context: Context, call: ESTree.CallExpression, name: strin
 };
 
 /**
- * Whether the two statements of a generator bind a service and return one call of it, whose arguments do not use the
- * binding.
+ * Whether the two statements of a generator bind a service and
+ * return one call of it, whose arguments do not use the binding.
  */
 export const isServiceCall = (context: Context, binding: ESTree.Node, returned: ESTree.Node): boolean => {
   return Option.exists(boundService(binding), (name) => {

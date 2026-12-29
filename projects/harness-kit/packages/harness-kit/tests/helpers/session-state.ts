@@ -7,8 +7,8 @@ import { adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 
 /**
- * An HTTP client that fails every request as a network failure, so no test reaches the network; a test of the Jira
- * tracker provides its recorded client in its place.
+ * An HTTP client that fails every request as a network failure, so no test reaches
+ * the network; a test of the Jira tracker provides its recorded client in its place.
  */
 const OFFLINE_HTTP_CLIENT = Layer.succeed(
   HttpClient.HttpClient,

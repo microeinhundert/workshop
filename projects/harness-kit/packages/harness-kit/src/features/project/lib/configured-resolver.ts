@@ -83,8 +83,8 @@ const resolveProject = Effect.fn('resolveProject')(function* (settings: ProjectS
 });
 
 /**
- * The file system and paths of the context, alone: the call's own configuration (its `CLAUDE_PROJECT_DIR`) must stay in
- * place where they are provided again.
+ * The file system and paths of the context, alone: the call's own configuration
+ * (its `CLAUDE_PROJECT_DIR`) must stay in place where they are provided again.
  */
 const fileServices = Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
 
@@ -108,9 +108,9 @@ const scopeRootCache = Cache.make({
 });
 
 /**
- * The root of a scope for a call, looked up once per starting folder in the given cache, on the given file system and
- * paths: from the folder of the given file (absolute), else from the session folder; none for a file outside the
- * repository.
+ * The root of a scope for a call, looked up once per starting folder in the given
+ * cache, on the given file system and paths: from the folder of the given file
+ * (absolute), else from the session folder; none for a file outside the repository.
  */
 const scopeRootWith = (services: Context.Context<FileSystem.FileSystem | Path.Path>, scopeRoots: Effect.Success<typeof scopeRootCache>) => {
   const path = Context.get(services, Path.Path);
@@ -133,11 +133,11 @@ const scopeRootWith = (services: Context.Context<FileSystem.FileSystem | Path.Pa
 };
 
 /**
- * The resolver of a configuration's project settings, on the file system, paths and process spawner of its context. A
- * hook builds it once it has loaded its configuration, whose settings it depends on, so it is a function of them rather
- * than a layer of the composition root. Its caches' lookups run on the services of the context they are made in; the
- * roots run on its file system and paths alone, so the call's own configuration (its `CLAUDE_PROJECT_DIR`) stays in
- * place.
+ * The resolver of a configuration's project settings, on the file system, paths and process
+ * spawner of its context. A hook builds it once it has loaded its configuration, whose settings it
+ * depends on, so it is a function of them rather than a layer of the composition root. Its caches'
+ * lookups run on the services of the context they are made in; the roots run on its file system
+ * and paths alone, so the call's own configuration (its `CLAUDE_PROJECT_DIR`) stays in place.
  */
 export const makeProjectResolver = Effect.fn('makeProjectResolver')(function* (settings: ProjectSettings) {
   const scopeRoots = yield* scopeRootCache;

@@ -132,9 +132,9 @@ const stillReady = Effect.fnUntraced(function* (updatable: UpdatableApp, staged:
 });
 
 /**
- * Makes what asks the source for a Version newer than the one that is ready, or than the app where none is, and fetches
- * it. One that is ready and was taken back is let go first. What an earlier download left is removed where there is
- * nothing to fetch.
+ * Makes what asks the source for a Version newer than the one that is ready, or than
+ * the app where none is, and fetches it. One that is ready and was taken back is let
+ * go first. What an earlier download left is removed where there is nothing to fetch.
  */
 const newerLook = (updatable: UpdatableApp) => {
   const { app, product } = updatable.settings;
@@ -155,8 +155,8 @@ const newerLook = (updatable: UpdatableApp) => {
 };
 
 /**
- * Makes what looks once: whether the app can be replaced where it is, whether an earlier opening left a newer Version
- * ready, and whether the source has one newer than that.
+ * Makes what looks once: whether the app can be replaced where it is, whether an earlier
+ * opening left a newer Version ready, and whether the source has one newer than that.
  */
 const updateLook = (updatable: UpdatableApp) => {
   const lookForNewer = newerLook(updatable);
@@ -187,8 +187,8 @@ const showRest = (updatable: UpdatableApp) => {
 };
 
 /**
- * Looks for a newer Version of an app for as long as it runs, at once and then at an interval. Nobody waits for one, so
- * the app alone is told of a failure.
+ * Looks for a newer Version of an app for as long as it runs, at once and then
+ * at an interval. Nobody waits for one, so the app alone is told of a failure.
  */
 const keepLooking = Effect.fnUntraced(function* (updatable: UpdatableApp) {
   const { onFailed } = updatable.settings;
@@ -272,11 +272,11 @@ const beginLooking = Effect.fnUntraced(function* (updatable: UpdatableApp, await
  * and leaves it checked and unpacked in a folder beside. That one takes the place of the app at the next start
  * (`startApp`, which every app that is opened here has run before) or once it is asked to.
  *
- * Each look begins with whether the app can be replaced where it is. Where it cannot, nothing is asked for and nothing
- * downloaded, and it is looked at again at the next one. A newer app that has yet to confirm looks for nothing until it
- * has, and neither does one whose start failed, which may have to. It does nothing for a program that lies in no app of
- * its own or was built without a source. The HTTP client it runs with must not follow redirects by itself, as with
- * `openVersionInstall`.
+ * Each look begins with whether the app can be replaced where it is. Where it cannot, nothing is asked
+ * for and nothing downloaded, and it is looked at again at the next one. A newer app that has yet to
+ * confirm looks for nothing until it has, and neither does one whose start failed, which may have to.
+ * It does nothing for a program that lies in no app of its own or was built without a source. The HTTP
+ * client it runs with must not follow redirects by itself, as with `openVersionInstall`.
  */
 export const openAppUpdate = Effect.fnUntraced(function* (settings: AppUpdateSettings) {
   const { app, args, folder, opening, product, source } = settings;

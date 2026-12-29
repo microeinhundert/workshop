@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * A ref an environment accepts deployments from: a branch or a tag name pattern (`*` for any text but `/`), as GitHub's
- * deployment branch policies hold it.
+ * A ref an environment accepts deployments from: a branch or a tag name pattern
+ * (`*` for any text but `/`), as GitHub's deployment branch policies hold it.
  */
 export const RefPolicySchema = Schema.Struct({
   name: Schema.NonEmptyString,
@@ -51,9 +51,9 @@ const RefModeSchema = Schema.Literals(['any', 'custom', 'protected']);
 export type RefMode = typeof RefModeSchema.Type;
 
 /**
- * A GitHub environment of the repository: its name, its required reviewers and whether they may approve their own
- * runs, the minutes it holds a job before it runs, which refs it accepts, and its custom ref policies (none unless the
- * mode is `custom`).
+ * A GitHub environment of the repository: its name, its required reviewers and whether
+ * they may approve their own runs, the minutes it holds a job before it runs, which
+ * refs it accepts, and its custom ref policies (none unless the mode is `custom`).
  */
 const EnvironmentSchema = Schema.Struct({
   name: Schema.NonEmptyString,
@@ -93,8 +93,8 @@ const PagesSourceSchema = Schema.Literals(['legacy', 'workflow']);
 export type PagesSource = typeof PagesSourceSchema.Type;
 
 /**
- * Who can see the repository, which decides whether its environments can have required reviewers off GitHub
- * Enterprise (public repositories only).
+ * Who can see the repository, which decides whether its environments can
+ * have required reviewers off GitHub Enterprise (public repositories only).
  */
 export const VisibilitySchema = Schema.Literals(['internal', 'private', 'public']);
 

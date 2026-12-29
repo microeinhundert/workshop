@@ -18,7 +18,7 @@ describe('Content digests', () => {
     assertFailure(
       requireSameContent(first, second, KEPT),
       ContentNotReproducible.make({
-        message: "A second run of the Generator saved 3 files of Content/ otherwise than the first (ADR 0034): Maps/Stage.umap, Meshes/SM_Truss.uasset, Textures/T_Old.uasset; the first run's Content/ is kept in /stage/Saved/Generator/FirstRun",
+        message: "A second run of the Generator saved 3 files of Content/ otherwise than the first: Maps/Stage.umap, Meshes/SM_Truss.uasset, Textures/T_Old.uasset; the first run's Content/ is kept in /stage/Saved/Generator/FirstRun",
       }),
     );
   });
@@ -29,7 +29,7 @@ describe('Content digests', () => {
     assertFailure(
       requireSameContent(first, HashMap.empty(), KEPT),
       ContentNotReproducible.make({
-        message: "A second run of the Generator saved no file of Content/, where the first saved 2 files (ADR 0034): only the first run saved Maps/Stage.umap, Meshes/SM_Truss.uasset; the first run's Content/ is kept in /stage/Saved/Generator/FirstRun",
+        message: "A second run of the Generator saved no file of Content/, where the first saved 2 files: only the first run saved Maps/Stage.umap, Meshes/SM_Truss.uasset; the first run's Content/ is kept in /stage/Saved/Generator/FirstRun",
       }),
     );
   });
@@ -38,7 +38,7 @@ describe('Content digests', () => {
     assertFailure(
       requireSameContent(HashMap.empty(), HashMap.empty(), KEPT),
       ContentNotSaved.make({
-        message: "Neither run of the Generator saved a file of Content/ (ADR 0034): two runs that save nothing would pass as two that save the same, so read the runs' logs for why they saved nothing.",
+        message: "Neither run of the Generator saved a file of Content/: two runs that save nothing would pass as two that save the same, so read the runs' logs for why they saved nothing.",
       }),
     );
   });

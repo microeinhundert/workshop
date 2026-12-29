@@ -59,8 +59,8 @@ const printed = Effect.fn('printed')(function* <Reference, DecodeFailure>(decode
 });
 
 /**
- * The folder of a kit's package: two folders above the module the package resolves to, its bundled library in `dist/`,
- * which its build writes.
+ * The folder of a kit's package: two folders above the module the package
+ * resolves to, its bundled library in `dist/`, which its build writes.
  */
 const packageFolder = Effect.fn('packageFolder')(function* (entry: () => string) {
   const path = yield* Path.Path;
@@ -90,8 +90,8 @@ export const referenceGenerator = <Reference, DecodeFailure, PagesFailure, Pages
   const folder = packageFolder(options.entry);
 
   /**
-   * What a printer of the kit's tooling, `node` with the given arguments in the given folder, prints, decoded as the
-   * reference.
+   * What a printer of the kit's tooling, `node` with the given
+   * arguments in the given folder, prints, decoded as the reference.
    */
   const printedReference = (inFolder: string, args: readonly string[]) => {
     return printed(options.decode, inFolder, args);

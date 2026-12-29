@@ -20,8 +20,8 @@ import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 const run = commandRuns(runCommand);
 
 /**
- * How long the run against the fixture site may take: four Playwright runs, each starting the fixture site and
- * Chromium.
+ * How long the run against the fixture site may take: four
+ * Playwright runs, each starting the fixture site and Chromium.
  */
 const FIXTURE_RUN_TIMEOUT = Duration.minutes(3);
 

@@ -101,8 +101,8 @@ namespace Perihelion
 
 	void FHeldLaser::LayOver(const FDeskMoment& Moment, FLaserState& State) const
 	{
-		// The bindings only count the model's fields, so one added or removed stops the build here until the table
-		// follows.
+		// The bindings only count the model's fields, so one added
+		// or removed stops the build here until the table follows.
 		[[maybe_unused]] const auto& [PatternField, BeamsField, Pan, Tilt, Width, Height, Roll, Fill, Phase, ColorField, Level] = State;
 		State.Color = Color.At(Moment).Get(State.Color);
 		State.Beams = Beams.Over(State.Beams, Moment.Beat);

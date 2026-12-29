@@ -5,8 +5,8 @@ namespace Perihelion::ScreenDefaults
 	namespace
 	{
 		/**
-		 * The generators' layers, in the order of `EScreenGenerator`. What an entry does not name is `FScreenLayer`'s
-		 * own default.
+		 * The generators' layers, in the order of `EScreenGenerator`.
+		 * What an entry does not name is `FScreenLayer`'s own default.
 		 */
 		const FScreenLayer Layers[] = {
 			{.Generator = EScreenGenerator::Lines, .Beats = 4.0, .Count = 8, .Density = 1.0, .Width = 0.1, .Softness = 0.4, .Glow = 0.6, .First = 1.0, .Second = 0.5},

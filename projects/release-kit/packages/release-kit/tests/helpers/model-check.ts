@@ -8,8 +8,8 @@ import { ChildProcess } from 'effect/process';
 const MODELS = ['..', '..', 'tooling', 'models'];
 
 /**
- * How long one model check may take; the largest configuration explores about 1 790 000 distinct states in a minute or
- * two, longer while other suites run beside it.
+ * How long one model check may take; the largest configuration explores about 1 790
+ * 000 distinct states in a minute or two, longer while other suites run beside it.
  */
 export const CHECK_TIMEOUT = Duration.toMillis(Duration.minutes(5));
 

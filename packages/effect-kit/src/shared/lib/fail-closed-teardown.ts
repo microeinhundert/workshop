@@ -4,8 +4,8 @@ import { Array, Cause, Context, Exit, Function, Number, Option, pipe, Predicate,
 import { CliError } from 'effect/cli';
 
 /**
- * The exit code of every outcome that is not a success and names no code of its own: a caller that reads 0 as "passed"
- * and 1 as "refused" reads 2 as "could not tell".
+ * The exit code of every outcome that is not a success and names no code of its own:
+ * a caller that reads 0 as "passed" and 1 as "refused" reads 2 as "could not tell".
  */
 const UNKNOWN_FAILURE = 2;
 
@@ -21,8 +21,8 @@ const hasExitCode = Predicate.hasProperty(Runtime.errorExitCode);
 const namesExitCode = Predicate.and(hasExitCode, Predicate.not(CliError.isCliError));
 
 /**
- * The exit code an interruption names with Effect's `Runtime.InterruptExitCode` annotation, the largest when several
- * do; {@link UNKNOWN_FAILURE} when none does.
+ * The exit code an interruption names with Effect's `Runtime.InterruptExitCode`
+ * annotation, the largest when several do; {@link UNKNOWN_FAILURE} when none does.
  */
 const interruptExitCode = (cause: Cause.Cause<unknown>) => {
   const codes = Array.getSomes(

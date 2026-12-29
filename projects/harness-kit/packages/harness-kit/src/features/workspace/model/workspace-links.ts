@@ -3,8 +3,8 @@ import { Array, Function, Option } from 'effect';
 import { codeSpan, shownName } from '#src/shared/model/printed-text.ts';
 
 /**
- * One of the checkout's own packages that its apps would not load from the checkout: where Node finds it instead, none
- * when it is not installed at all.
+ * One of the checkout's own packages that its apps would not load from the
+ * checkout: where Node finds it instead, none when it is not installed at all.
  */
 export interface MisresolvedPackage {
   readonly name: string;
@@ -79,8 +79,8 @@ export const misresolvedContext = (root: string, problems: LinkProblems, install
 };
 
 /**
- * The session context when the package resolution of the checkout at `root` could not be checked: it names the install
- * command of the options, or the project's own.
+ * The session context when the package resolution of the checkout at `root` could
+ * not be checked: it names the install command of the options, or the project's own.
  */
 export const uncheckedContext = (installCommand: Option.Option<string>) => {
   const install = Option.match(installCommand, {

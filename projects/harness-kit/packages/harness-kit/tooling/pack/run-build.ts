@@ -3,9 +3,9 @@ import { type BuildOutput, runBuild } from '@microeinhundert/bundle-freshness';
 import { BUNDLE } from './bundle-config.ts';
 
 /**
- * Runs the package's build (`node tooling/pack/build.ts`, its output written as it comes, or collected with `capture`)
- * and fails unless it exits 0; the build lock's token is passed on when a run holds it (`runBuild` of
- * `@microeinhundert/bundle-freshness`).
+ * Runs the package's build (`node tooling/pack/build.ts`, its output written as it comes,
+ * or collected with `capture`) and fails unless it exits 0; the build lock's token is
+ * passed on when a run holds it (`runBuild` of `@microeinhundert/bundle-freshness`).
  */
 export const runKitBuild = (packageRoot: string, output: BuildOutput = 'inherit') => {
   return runBuild(packageRoot, BUNDLE, {

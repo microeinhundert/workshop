@@ -10,8 +10,8 @@ import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 const CHOICE_FILE = 'reports.json';
 
 /**
- * The choice as it is kept: whether the person agreed to send reports, and the id of a yes. A Launcher that knew of no
- * ids kept a yes without one.
+ * The choice as it is kept: whether the person agreed to send reports, and
+ * the id of a yes. A Launcher that knew of no ids kept a yes without one.
  */
 const KeptChoice = Schema.Struct({
   areSent: Schema.Boolean,

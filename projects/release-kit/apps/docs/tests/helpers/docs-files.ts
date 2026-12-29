@@ -10,5 +10,8 @@ import { REFERENCE_FOLDER } from '#src/shared/model/reference/reference-pages.ts
 export const docsPages = Effect.gen(function* () {
   const folder = yield* referenceGeneration.folder;
 
-  return yield* pagesWithReadme(REFERENCE_FOLDER, folder, 'projects/release-kit/packages/release-kit/README.md');
+  return yield* pagesWithReadme(REFERENCE_FOLDER, folder, {
+    packageFolder: 'projects/release-kit/packages/release-kit',
+    readme: 'README.md',
+  });
 });

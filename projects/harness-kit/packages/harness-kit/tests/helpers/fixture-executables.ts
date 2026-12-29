@@ -70,7 +70,7 @@ export const fixtureJsonRecord = Effect.fnUntraced(function* (fixture: ExternalE
 });
 
 /**
- * A script line that records the arguments of the call in the file `argv` of the fixture's folder, one per line, and
- * its standard input in the file `stdin`.
+ * A script line that records the arguments of the call in the file `argv` of the
+ * fixture's folder, one per line, and its standard input in the file `stdin`.
  */
 export const RECORD_CALL = `printf '%s\\n' "$@" > "$(dirname "$0")/argv"; cat > "$(dirname "$0")/stdin"`;

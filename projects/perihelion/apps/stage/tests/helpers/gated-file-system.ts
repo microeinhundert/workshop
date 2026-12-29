@@ -45,8 +45,8 @@ export const gatedFileSystem = (around: Around) => {
 };
 
 /**
- * A place a request stands at, before one of its calls, until the test lets it on: what the request runs there, what
- * ends once it stands there, and what lets it on.
+ * A place a request stands at, before one of its calls, until the test lets it on:
+ * what the request runs there, what ends once it stands there, and what lets it on.
  */
 export const stopOf = Effect.gen(function* () {
   const reached = yield* Deferred.make<void>();

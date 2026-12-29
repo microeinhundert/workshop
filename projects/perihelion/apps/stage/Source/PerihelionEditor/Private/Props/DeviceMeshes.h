@@ -5,8 +5,8 @@
 #include "Kernel/PlanModel.h"
 
 /**
- * The effect devices on the stage, each modelled once around its own origin (the stage plan's axes, metres) and placed
- * by `PropsLayout`.
+ * The effect devices on the stage, each modelled once around its own
+ * origin (the stage plan's axes, metres) and placed by `PropsLayout`.
  */
 namespace Perihelion::DeviceMeshes
 {
@@ -21,8 +21,8 @@ namespace Perihelion::DeviceMeshes
 	FPlanModel Co2Nozzle();
 
 	/**
-	 * A pyro jet: a flame-head box with vented cheeks, its body centred on the origin, its side rails standing on the
-	 * deck with it and its nozzle up.
+	 * A pyro jet: a flame-head box with vented cheeks, its body centred on the
+	 * origin, its side rails standing on the deck with it and its nozzle up.
 	 */
 	FPlanModel PyroJet();
 }

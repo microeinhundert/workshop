@@ -6,10 +6,10 @@
 #include "PerihelionCrowd.h"
 
 /**
- * Who stands where on the audience floor: the crowd's design sheet and the function that lays it out. Positions are
- * metres in the stage plan's frame (x across, y up, z toward the back of the hall), turns degrees. The floor's extent,
- * the rake and the barrier are the venue's; the crowd's own facts (how many, how dense where, the clearings the Views
- * need) are written here once.
+ * Who stands where on the audience floor: the crowd's design sheet and the function that lays it
+ * out. Positions are metres in the stage plan's frame (x across, y up, z toward the back of the
+ * hall), turns degrees. The floor's extent, the rake and the barrier are the venue's; the crowd's
+ * own facts (how many, how dense where, the clearings the Views need) are written here once.
  */
 namespace Perihelion::CrowdLayout
 {
@@ -44,8 +44,8 @@ namespace Perihelion::CrowdLayout
 	inline constexpr double MinimumSpacing = 0.42;
 
 	/**
-	 * Where on the floor plan the crowd looks when it watches the show: between the booth and the LED wall, on the
-	 * centre line.
+	 * Where on the floor plan the crowd looks when it watches the
+	 * show: between the booth and the LED wall, on the centre line.
 	 */
 	inline constexpr double StageFocusZ = -8.0;
 
@@ -61,8 +61,8 @@ namespace Perihelion::CrowdLayout
 		inline constexpr FLinearColor DarkestSkin(0.077f, 0.038f, 0.026f);
 
 		/**
-		 * The ColorChecker's dark skin patch (sRGB 115, 82, 68), whose pigment was matched to the reflectance of real
-		 * skin.
+		 * The ColorChecker's dark skin patch (sRGB 115, 82, 68),
+		 * whose pigment was matched to the reflectance of real skin.
 		 */
 		inline constexpr FLinearColor DarkSkin(0.171f, 0.084f, 0.058f);
 
@@ -77,8 +77,8 @@ namespace Perihelion::CrowdLayout
 		inline constexpr FLinearColor LightestSkin(0.593f, 0.336f, 0.245f);
 
 		/**
-		 * The most a fabric or hair reflects in any channel: a fresh white cotton, before the wear and dust of a night
-		 * on the floor.
+		 * The most a fabric or hair reflects in any channel: a fresh
+		 * white cotton, before the wear and dust of a night on the floor.
 		 */
 		inline constexpr float ClothMaximum = 0.8f;
 
@@ -121,10 +121,10 @@ namespace Perihelion::CrowdLayout
 	};
 
 	/**
-	 * The clearings the Views need: the In crowd lens's own place, an arm's length free on every side and a little more
-	 * ahead, as a person would leave to see the stage between heads; the Floor View's camera platform, at its places in
-	 * acts 0 to 3 and in acts 4 and 5; and the front-of-house position's barriers with the room in front of them
-	 * (`FrontOfHouse::Footprint`).
+	 * The clearings the Views need: the In crowd lens's own place, an arm's length free on every
+	 * side and a little more ahead, as a person would leave to see the stage between heads; the
+	 * Floor View's camera platform, at its places in acts 0 to 3 and in acts 4 and 5; and the
+	 * front-of-house position's barriers with the room in front of them (`FrontOfHouse::Footprint`).
 	 */
 	inline constexpr FClearing Clearings[] = {
 		{.X = 0.0, .Z = 26.65, .HalfWidth = 0.95, .HalfDepth = 1.3},
@@ -196,9 +196,9 @@ namespace Perihelion::CrowdLayout
 	double FacingStage(double X, double Z);
 
 	/**
-	 * How many people stand on a square metre at a point of the floor: about 3 against the barrier, thinning through
-	 * the middle of the hall to about 1 at the back, and thinner again toward the side walls, where people stand
-	 * loosely.
+	 * How many people stand on a square metre at a point of the floor: about 3
+	 * against the barrier, thinning through the middle of the hall to about 1 at the
+	 * back, and thinner again toward the side walls, where people stand loosely.
 	 */
 	double Density(double X, double Z);
 
@@ -212,8 +212,8 @@ namespace Perihelion::CrowdLayout
 	TArray<FPerson> Lay(int32 Seed, TConstArrayView<double> BodyHeights);
 
 	/**
-	 * The crew of the front-of-house position (`FrontOfHouse::Crew`) at their places, dressed in a crew's black, each a
-	 * group of their own and none with a phone up.
+	 * The crew of the front-of-house position (`FrontOfHouse::Crew`) at their places,
+	 * dressed in a crew's black, each a group of their own and none with a phone up.
 	 */
 	TArray<FPerson> Crew(int32 Seed, TConstArrayView<double> BodyHeights);
 }

@@ -8,10 +8,10 @@ struct FReferenceSkeleton;
 class USkeletalMesh;
 
 /**
- * A body as a set of round bars along its bones, each as thick as the flesh and the cloth of the mesh round it: what a
- * pair of posed bodies is asked whether they pass through each other. Made from the mesh itself, so a sleeve, a belly
- * or a phone counts as it is drawn; of the hair, which gives way, only what no longer does, and of the lenses of
- * glasses nothing.
+ * A body as a set of round bars along its bones, each as thick as the flesh and the cloth of
+ * the mesh round it: what a pair of posed bodies is asked whether they pass through each
+ * other. Made from the mesh itself, so a sleeve, a belly or a phone counts as it is drawn; of
+ * the hair, which gives way, only what no longer does, and of the lenses of glasses nothing.
  */
 namespace Perihelion
 {
@@ -67,8 +67,8 @@ namespace Perihelion
 	inline constexpr int32 BodyPartCount = 8;
 
 	/**
-	 * One bar, in the frame of the bone it hangs from, centimetres: round at both ends, its thickness running evenly
-	 * from one to the other.
+	 * One bar, in the frame of the bone it hangs from, centimetres: round
+	 * at both ends, its thickness running evenly from one to the other.
 	 */
 	struct FBodyVolume
 	{
@@ -158,8 +158,8 @@ namespace Perihelion
 	namespace BodyVolumes
 	{
 		/**
-		 * How deep hair gives way before it holds, centimetres: a hand laid on a head of hair sinks in about that far,
-		 * and the strands lie aside.
+		 * How deep hair gives way before it holds, centimetres: a hand laid on
+		 * a head of hair sinks in about that far, and the strands lie aside.
 		 */
 		inline constexpr double HairGives = 4.0;
 

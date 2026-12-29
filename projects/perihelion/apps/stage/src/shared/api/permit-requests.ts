@@ -17,8 +17,7 @@ export interface Place {
 }
 
 /**
- * Another request on the line that is not gone: who holds it, the name of its files and whether it has a permit
- * raised.
+ * Another request on the line that is not gone: who holds it, the name of its files and whether it has a permit raised.
  */
 export interface OtherRequest {
   readonly hasPermit: boolean;
@@ -32,8 +31,8 @@ export interface OtherRequest {
 export interface RequestLine {
   readonly folder: string;
   /**
-   * Whether work of a request still runs that has ended, by the name of the request, as a program does that the request
-   * started.
+   * Whether work of a request still runs that has ended, by the name
+   * of the request, as a program does that the request started.
    */
   readonly isWorkLeft: (name: string) => Effect.Effect<boolean, ProcessListUnanswered, ChildProcessSpawner.ChildProcessSpawner>;
   /**
@@ -147,8 +146,8 @@ const writeRecord = Effect.fnUntraced(function* (folder: string, place: Place, f
 }, Effect.uninterruptible);
 
 /**
- * Writes the request's ticket into the line's folder, which it makes first; written again at every look, so that a line
- * whose folder was removed meanwhile gets the ticket back.
+ * Writes the request's ticket into the line's folder, which it makes first; written again
+ * at every look, so that a line whose folder was removed meanwhile gets the ticket back.
  */
 export const writeTicket = Effect.fnUntraced(function* (folder: string, place: Place) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -204,8 +203,8 @@ const unknownHolder = Effect.fnUntraced(function* ({ warnedReasons }: RequestLin
 });
 
 /**
- * The holder of a request that has ended, as the requests behind it read it, where its work still runs or cannot be
- * looked for; none where no work is left.
+ * The holder of a request that has ended, as the requests behind it read it,
+ * where its work still runs or cannot be looked for; none where no work is left.
  */
 const leftHolder = Effect.fnUntraced(function* (line: RequestLine, name: string, holder: string) {
   const isLeft = yield* Effect.result(line.isWorkLeft(name));
@@ -225,11 +224,11 @@ const leftHolder = Effect.fnUntraced(function* (line: RequestLine, name: string,
 });
 
 /**
- * Ends the request: takes its permit and its ticket off the line, unless a program it started may still run
- * (`isProgramOut`) and does, or cannot be looked for. Such a request keeps its place, as that of a killed process does,
- * until a later request finds the program gone. So does a file the system does not let it remove: a later request of
- * this process removes it at once, since the process knows the request no more, and one of another once this process is
- * gone.
+ * Ends the request: takes its permit and its ticket off the line, unless a program it started
+ * may still run (`isProgramOut`) and does, or cannot be looked for. Such a request keeps its
+ * place, as that of a killed process does, until a later request finds the program gone. So does
+ * a file the system does not let it remove: a later request of this process removes it at once,
+ * since the process knows the request no more, and one of another once this process is gone.
  */
 export const leaveLine = Effect.fnUntraced(function* (line: RequestLine, place: Place, isProgramOut: boolean) {
   const ownRequests = yield* OwnRequests;
@@ -347,8 +346,8 @@ const foundRequest = (line: RequestLine, files: readonly string[]) => {
 };
 
 /**
- * The other requests on the line that are not gone, in order of arrival, the files of the ones that are removed on the
- * way.
+ * The other requests on the line that are not gone, in order of
+ * arrival, the files of the ones that are removed on the way.
  */
 export const otherRequests = Effect.fnUntraced(function* (line: RequestLine, place: Place) {
   const fileSystem = yield* FileSystem.FileSystem;

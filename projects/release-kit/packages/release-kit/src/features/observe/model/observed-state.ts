@@ -81,12 +81,12 @@ const ObservedFileSchema = Schema.Struct({
 export type ObservedFile = typeof ObservedFileSchema.Type;
 
 /**
- * A `files` target's durable state at one version: its release files, those its Deployment recorded or, before one is
- * made, those the configuration names; its tag and the GitHub Releases on it; its Deployment, and whether one records
- * its rejection, an npm target's of the same workspace included. `npmPublished` is given where the workspace has an npm
- * target, whose release the files are attached to: whether npm has published the version. A version that is only staged
- * is told apart from one npm lacks by nothing here, since only a login shows staged versions, which neither the plan
- * job nor a person who attaches a file needs to have.
+ * A `files` target's durable state at one version: its release files, those its Deployment recorded or, before
+ * one is made, those the configuration names; its tag and the GitHub Releases on it; its Deployment, and
+ * whether one records its rejection, an npm target's of the same workspace included. `npmPublished` is given
+ * where the workspace has an npm target, whose release the files are attached to: whether npm has published
+ * the version. A version that is only staged is told apart from one npm lacks by nothing here, since only a
+ * login shows staged versions, which neither the plan job nor a person who attaches a file needs to have.
  */
 const ObservedFilesVersionSchema = Schema.Struct({
   deployment: Schema.Option(DeploymentSchema),
@@ -104,10 +104,10 @@ const ObservedFilesVersionSchema = Schema.Struct({
 export type ObservedFilesVersion = typeof ObservedFilesVersionSchema.Type;
 
 /**
- * A `files` target's durable state: its manifest's version as {@link ObservedFilesVersionSchema} reads it, `earlier`,
- * the other versions with a Deployment and none that says they are released (open, failed or rejected), which a newer
- * version never blocks, and its Deployments in the Project's lanes, newest first within each lane, without those of
- * another target of its workspace.
+ * A `files` target's durable state: its manifest's version as {@link ObservedFilesVersionSchema}
+ * reads it, `earlier`, the other versions with a Deployment and none that says they are released
+ * (open, failed or rejected), which a newer version never blocks, and its Deployments in the
+ * Project's lanes, newest first within each lane, without those of another target of its workspace.
  */
 const ObservedFilesSchema = Schema.Struct({
   ...ObservedFilesVersionSchema.fields,

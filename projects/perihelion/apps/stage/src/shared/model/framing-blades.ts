@@ -2,8 +2,8 @@ import type { FramingBlade } from '@microeinhundert/perihelion-remote-control';
 import { Array, Function, Option, Struct } from 'effect';
 
 /**
- * A framing blade as its two flags give it, each part none where its flag is not given: how far it is in, and its
- * angle against its edge of the gate.
+ * A framing blade as its two flags give it, each part none where its flag is
+ * not given: how far it is in, and its angle against its edge of the gate.
  */
 export interface BladeParts {
   readonly angle: Option.Option<NonNullable<FramingBlade['angle']>>;

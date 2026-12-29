@@ -15,8 +15,8 @@ import { pressed, screenShown } from '#tests/helpers/opened-launcher.ts';
 const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 
 /**
- * A screen the settings are opened over: its name, its title, the buttons that lead from it to a yes, and the state the
- * stand-in is held in.
+ * A screen the settings are opened over: its name, its title, the buttons
+ * that lead from it to a yes, and the state the stand-in is held in.
  */
 interface OpenedOver {
   readonly name: string;

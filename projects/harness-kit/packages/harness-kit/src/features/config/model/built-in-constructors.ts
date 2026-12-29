@@ -24,7 +24,7 @@ import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree
 /**
  * The Policy constructors a configuration entry's `use` can name. Each built-in Policy adds its constructor here, built
  * with `builtInConstructor`, so a hook call loads its descriptor only and its rule on demand
- * (projects/harness-kit/packages/harness-kit/docs/bin.md#a-hook-call-loads-only-what-answering-it-needs). The list
+ * (projects/harness-kit/packages/harness-kit/docs/agents/hook-path.md#keeping-it-small). The list
  * keeps each constructor's name and options as types, which `defineConfig` types an entry's `options` by.
  */
 export const BUILT_IN_CONSTRUCTORS = [

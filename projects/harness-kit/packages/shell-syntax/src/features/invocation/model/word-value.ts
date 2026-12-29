@@ -89,8 +89,8 @@ export const startsWithTilde = (word: Word) => {
 };
 
 /**
- * The text a word expands to, with a leading unquoted `~` and the variables `lookup` knows expanded, or nothing when it
- * holds a substitution or a variable the walk cannot know.
+ * The text a word expands to, with a leading unquoted `~` and the variables `lookup` knows
+ * expanded, or nothing when it holds a substitution or a variable the walk cannot know.
  */
 export const wordValue = (word: Word, lookup: VariableLookup) => {
   const value = partsValue(word.parts, lookup);

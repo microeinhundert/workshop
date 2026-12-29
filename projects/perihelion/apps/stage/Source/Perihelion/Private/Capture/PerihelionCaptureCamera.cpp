@@ -12,7 +12,9 @@
 
 namespace
 {
-	/** The name the stage spawns its camera under (`APerihelionStage::BeginPlay`). */
+	/**
+	 * The name the stage spawns its camera under (`APerihelionStage::BeginPlay`).
+	 */
 	const FName StageCameraName(TEXT("PerihelionCamera"));
 }
 
@@ -69,7 +71,8 @@ void UPerihelionCaptureCamera::Tick(const float /*DeltaTime*/)
 		return;
 	}
 
-	// The stage places its camera again whenever its View's pose changes, so the capture's place is held every frame; a camera already there is left untouched.
+	// The stage places its camera again whenever its View's pose changes, so the
+	// capture's place is held every frame; a camera already there is left untouched.
 	const FTransform Placement = Placed->Placement();
 
 	if (!Camera->GetActorTransform().Equals(Placement))

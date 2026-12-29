@@ -10,8 +10,8 @@ import { pluginFactories, type PluginFactory } from '../../shared/lib/vite-plugi
 const FACTORY_SUFFIX = 'Plugin';
 
 /**
- * The folders a plugin factory lives in, innermost last: a package's Vite plugins, or its `app/` for the package's
- * `.` entry.
+ * The folders a plugin factory lives in, innermost last: a package's
+ * Vite plugins, or its `app/` for the package's `.` entry.
  */
 const FACTORY_FOLDERS: readonly (readonly string[])[] = [['app', 'vite'], ['app']];
 
@@ -37,8 +37,8 @@ interface Finding {
 }
 
 /**
- * The name a factory's plugin takes: the factory's name without `Plugin`, in kebab-case, an acronym as one word
- * (`String.kebabCase`: `parse-url` of `parseURLPlugin`).
+ * The name a factory's plugin takes: the factory's name without `Plugin`, in kebab-case,
+ * an acronym as one word (`String.kebabCase`: `parse-url` of `parseURLPlugin`).
  */
 const pluginNameFor = (factory: string): string => {
   return pipe(factory, String.slice(0, -FACTORY_SUFFIX.length), String.kebabCase);
@@ -210,12 +210,12 @@ const moduleFindings = (filename: string, factories: readonly PluginFactory[]): 
 };
 
 /**
- * Keeps every Vite plugin factory defined and named one way: an exported function that returns `Plugin`, plugins or an
- * effect of them is named `<name>Plugin`, lives in `<name>-plugin.ts` in `app/vite/` (or `app/`, the package's `.`
- * entry), and the plugin it builds is named `<name>`; a private plugin of the module is `<name>-<role>`. A plugin a
- * library builds (a returned call) keeps the library's name. A function is a factory when its declared return type
- * names Vite's `Plugin` (also in `readonly Plugin[]` or `Effect<Plugin>`), or when it builds an object
- * `satisfies Plugin`.
+ * Keeps every Vite plugin factory defined and named one way: an exported function that returns
+ * `Plugin`, plugins or an effect of them is named `<name>Plugin`, lives in `<name>-plugin.ts` in
+ * `app/vite/` (or `app/`, the package's `.` entry), and the plugin it builds is named `<name>`; a
+ * private plugin of the module is `<name>-<role>`. A plugin a library builds (a returned call) keeps
+ * the library's name. A function is a factory when its declared return type names Vite's `Plugin`
+ * (also in `readonly Plugin[]` or `Effect<Plugin>`), or when it builds an object `satisfies Plugin`.
  */
 export const vitePluginNaming = defineRule({
   create: (context) => {

@@ -15,8 +15,8 @@ const StageListSchema = Schema.Struct({
 }).pipe(Schema.Array, Schema.fromJsonString);
 
 /**
- * What `npm stage view --json` prints, of which release-kit reads the staged tarball's `shasum`: the record names no
- * commit.
+ * What `npm stage view --json` prints, of which release-kit reads
+ * the staged tarball's `shasum`: the record names no commit.
  */
 const StageViewSchema = Schema.Struct({
   shasum: Schema.NonEmptyString,

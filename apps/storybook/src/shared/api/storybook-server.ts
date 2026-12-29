@@ -67,9 +67,9 @@ const running = (host: string, printed: Ref.Ref<readonly string[]>, up: Deferred
 };
 
 /**
- * Starts the Storybook with the configuration in the folder `host` and gives its port once it is up. It ends with the
- * scope, and what it prints is read until then, or it would stand still. `held` goes on for as long as it runs, and
- * fails once it has ended by itself.
+ * Starts the Storybook with the configuration in the folder `host` and gives its port once
+ * it is up. It ends with the scope, and what it prints is read until then, or it would stand
+ * still. `held` goes on for as long as it runs, and fails once it has ended by itself.
  */
 export const startStorybook = Effect.fn('startStorybook')(function* (host: string) {
   const printed = yield* Ref.make<readonly string[]>([]);

@@ -3,8 +3,8 @@ import { Effect, Path, Predicate, Schema } from 'effect';
 import { LintConfigUnloadable } from '#src/features/workspace/lib/lint-config-failures.ts';
 
 /**
- * What a configuration given as a function is called with: a production build, as `vp build` calls it. No package's
- * lint half depends on it.
+ * What a configuration given as a function is called with: a production
+ * build, as `vp build` calls it. No package's lint half depends on it.
  */
 const BUILD_ENVIRONMENT = {
   command: 'build',
@@ -12,8 +12,8 @@ const BUILD_ENVIRONMENT = {
 };
 
 /**
- * Whether a configuration is given as a function of the run (`defineConfig(({ command }) => …)`), which returns it or
- * a promise of it.
+ * Whether a configuration is given as a function of the run
+ * (`defineConfig(({ command }) => …)`), which returns it or a promise of it.
  */
 const isConfigFunction = (value: unknown): value is (environment: typeof BUILD_ENVIRONMENT) => object => {
   return Predicate.isFunction(value);
@@ -38,9 +38,9 @@ const isLintOverride = Schema.is(
 );
 
 /**
- * Reads the lint overrides of a Vite configuration, none where it has none or gives `undefined` for them. Each is
- * declared, not decoded, so it stays the object the configuration holds and one that two packages share is known for
- * the same.
+ * Reads the lint overrides of a Vite configuration, none where it has none or gives
+ * `undefined` for them. Each is declared, not decoded, so it stays the object the
+ * configuration holds and one that two packages share is known for the same.
  */
 const decodeConfig = Schema.decodeUnknownEffect(
   Schema.Struct({

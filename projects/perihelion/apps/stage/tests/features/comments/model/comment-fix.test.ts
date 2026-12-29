@@ -14,7 +14,7 @@ const fixed = (file: string, text: string) => {
 };
 
 describe('Comment fixer', () => {
-  it('writes each doc comment as a block of its own under its indentation, its text wrapped at the width', () => {
+  it('writes each doc comment as a block of its own under its indentation, its text balanced within the width', () => {
     const words = 'the haze that hangs in the hall and ';
 
     const text = fixed(
@@ -52,8 +52,7 @@ describe('Comment fixer', () => {
         \tconstexpr double StemRadius = 0.25;
 
         \t/**
-        \t * The cap's radius,
-        \t * metres.
+        \t * The cap's radius, metres.
         \t */
         \tconstexpr double CapRadius = 0.5;
 
@@ -64,8 +63,8 @@ describe('Comment fixer', () => {
         \tconstexpr double Wind = 1.0;
 
         \t/**
-        \t * the haze that hangs in the hall and the haze that hangs in the hall and the haze that hangs in the hall and rain
-        \t * at night
+        \t * the haze that hangs in the hall and the haze that hangs in the
+        \t * hall and the haze that hangs in the hall and rain at night
         \t *
         \t * - one
         \t */
@@ -79,7 +78,7 @@ describe('Comment fixer', () => {
     assert.strictEqual(fixed('StagePuff.ush', '#pragma once\n\n// A puff\n// of fog.\n\nfloat Puff;\n'), '#pragma once\n\n/**\n * A puff\n * of fog.\n */\n\nfloat Puff;\n');
   });
 
-  it('wraps a wide comment inside a function in its own slashes, and leaves its other paragraphs, a table and an address as they are', () => {
+  it('wraps a wide comment inside a function in its own slashes, and leaves a table and an address as they are', () => {
     const words = 'the haze that hangs in the hall and ';
     const address = `https://example.com/${String.repeat('long/', 24)}`;
 
@@ -105,17 +104,22 @@ describe('Comment fixer', () => {
       unindent`
         void FPlume::Rise()
         {
-        \t// the haze that hangs in the hall and the haze that hangs in the hall and the haze that hangs in the hall and rain
-        \t// at night falls.
+        \t// the haze that hangs in the hall and the haze that hangs in the
+        \t// hall and the haze that hangs in the hall and rain at night falls.
         \t//
-        \t// Short lines
-        \t// stay.
+        \t// Short lines stay.
         \t// | a | table of one row that is as wide as this and wider still, which a wrapped line would break apart, so it stays |
         \t// ${address}
         \tLift(); // ${words}${words}${words}
         }
       `,
     );
+  });
+
+  it('balances a paragraph that ends in a stray word', () => {
+    const text = fixed('Plume.h', '/**\n * The haze that hangs in the hall and under the roof of the arena, where the wind that the crowd makes moves it to the\n * back.\n */\nconstexpr double Haze = 1.0;\n');
+
+    assert.strictEqual(text, '/**\n * The haze that hangs in the hall and under the roof of the arena,\n * where the wind that the crowd makes moves it to the back.\n */\nconstexpr double Haze = 1.0;\n');
   });
 
   it('leaves a comment it would break as it is: one whose text closes a block, one beside the code, and a wide one a backslash would carry over the next line', () => {

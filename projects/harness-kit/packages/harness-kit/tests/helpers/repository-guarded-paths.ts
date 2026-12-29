@@ -75,8 +75,8 @@ export const UNGUARDED_PATHS = [
 ];
 
 /**
- * A path for each pattern of the Policy's guarded ones, and for each place and name a pattern holds: a name that is
- * guarded at any depth both at the root and in a folder.
+ * A path for each pattern of the Policy's guarded ones, and for each place and name a
+ * pattern holds: a name that is guarded at any depth both at the root and in a folder.
  */
 export const GUARDED_PATHS = [
   // Workflows, hooks and the scripts they run.

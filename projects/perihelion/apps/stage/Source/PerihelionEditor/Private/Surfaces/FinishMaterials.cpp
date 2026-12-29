@@ -25,11 +25,11 @@ namespace Perihelion::FinishMaterials
 		constexpr const TCHAR* FinishTextures[] = {SurfaceTextures::Grain, SurfaceTextures::Smudge, SurfaceTextures::BrushedRelief, SurfaceTextures::Perforation, SurfaceTextures::PerforationRelief, SurfaceTextures::RubberRelief};
 
 		/**
-		 * The light a moving head's optics scatter toward a viewer outside its beam (`LensLight`), as its lens shows it
-		 * (`StageLensGlow`): a small core and the zoom's lens group behind the front glass, which shift as the viewer
-		 * moves. The head is modelled with its lens looking along the plan's +z, so the plan's axes in the mesh's own
-		 * frame give the point of the glass and the view; the light its fixture writes is dark on every other thing
-		 * dressed in the glass.
+		 * The light a moving head's optics scatter toward a viewer outside its beam (`LensLight`), as
+		 * its lens shows it (`StageLensGlow`): a small core and the zoom's lens group behind the front
+		 * glass, which shift as the viewer moves. The head is modelled with its lens looking along the
+		 * plan's +z, so the plan's axes in the mesh's own frame give the point of the glass and the
+		 * view; the light its fixture writes is dark on every other thing dressed in the glass.
 		 */
 		FGraphValue LensEmission(FMaterialGraph& Graph)
 		{
@@ -74,8 +74,8 @@ namespace Perihelion::FinishMaterials
 		}
 
 		/**
-		 * The light a finish gives off, in nits: a lit key's colour, a marker in the act's colours, a lens lit by its
-		 * fixture, a small screen's content, else none.
+		 * The light a finish gives off, in nits: a lit key's colour, a marker in the
+		 * act's colours, a lens lit by its fixture, a small screen's content, else none.
 		 */
 		FGraphValue FinishEmission(FMaterialGraph& Graph)
 		{
@@ -230,8 +230,8 @@ namespace Perihelion::FinishMaterials
 					// An opal acrylic lens over a low LED step light.
 					return {.Scalars = {{TEXT("Roughness"), 0.15f}, {TEXT("DustAmount"), 0.6f}, {TEXT("EmissiveNits"), ScreenLuminance::Marker}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.45f, 0.45f, 0.45f)}}, .Switches = {{TEXT("IsStageTinted"), true}}};
 				case EFinish::LensGlass:
-					// Coated optical glass over the fixture's dark optics: a polished coat on a dark interior, lit by
-					// the fixture (`LensLight`).
+					// Coated optical glass over the fixture's dark optics: a polished
+					// coat on a dark interior, lit by the fixture (`LensLight`).
 					return {
 						.Scalars = {{TEXT("Roughness"), 0.3f}, {TEXT("ClearCoat"), 1.0f}, {TEXT("ClearCoatRoughness"), 0.02f}, {TEXT("DustAmount"), 0.15f}},
 						.Vectors = {{TEXT("BaseColor"), FLinearColor(0.02f, 0.02f, 0.021f)}},

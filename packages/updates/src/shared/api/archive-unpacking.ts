@@ -20,8 +20,8 @@ const UNPACKING_DEADLINE = Duration.minutes(15);
 const NO_SPACE_LEFT = 'No space left on device';
 
 /**
- * Unpacks a `.tar.gz` into an empty folder, with the modes and links it holds. It fails with `UnpackingRefused` where
- * the program refuses the archive.
+ * Unpacks a `.tar.gz` into an empty folder, with the modes and links it holds.
+ * It fails with `UnpackingRefused` where the program refuses the archive.
  */
 export const unpackArchive = Effect.fn('unpackArchive')(function* (archive: string, folder: string) {
   const tar = ChildProcess.make(TAR, ['-xpzf', archive, '-C', folder, '--no-same-owner'], {

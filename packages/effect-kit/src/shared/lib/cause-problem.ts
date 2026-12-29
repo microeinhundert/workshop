@@ -1,8 +1,8 @@
 import { Array, Cause, Formatter, Function, Option, pipe, Predicate, Record, Result, Schema, SchemaIssue, String, Struct } from 'effect';
 
 /**
- * The properties of an error its name and message already say, or that a message leaves out: its tag, its stack and
- * its cause.
+ * The properties of an error its name and message already say, or
+ * that a message leaves out: its tag, its stack and its cause.
  */
 const NAMED_PROPERTIES = ['_tag', 'cause', 'message', 'name', 'stack'];
 
@@ -12,18 +12,18 @@ const NAMED_PROPERTIES = ['_tag', 'cause', 'message', 'name', 'stack'];
 const decodeFields = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
 
 /**
- * Whether a field of an error is told by nothing but its name: one of {@link NAMED_PROPERTIES}, or the marker of a type
- * of Effect.
+ * Whether a field of an error is told by nothing but its name: one
+ * of {@link NAMED_PROPERTIES}, or the marker of a type of Effect.
  */
 const isUntold = (key: string) => {
   return Array.contains(NAMED_PROPERTIES, key) || pipe(key, String.startsWith('~effect/'));
 };
 
 /**
- * An error's own fields beyond those its name and message say, each as `name=value`. A text field its message already
- * holds (an adapter's call names its adapter and operation) is left out, and so is an issue of a Schema, which the
- * message of a `SchemaError` tells; an error whose message it repeats, as the reason of a `PlatformError`, is told by
- * its tag.
+ * An error's own fields beyond those its name and message say, each as `name=value`. A text
+ * field its message already holds (an adapter's call names its adapter and operation) is
+ * left out, and so is an issue of a Schema, which the message of a `SchemaError` tells; an
+ * error whose message it repeats, as the reason of a `PlatformError`, is told by its tag.
  */
 const ownFields = (error: Error) => {
   return pipe(
@@ -56,8 +56,8 @@ const ownFields = (error: Error) => {
 };
 
 /**
- * The most characters told of a value that is no error, and of an issue of a Schema, which may name as many places as
- * the value has.
+ * The most characters told of a value that is no error, and of an
+ * issue of a Schema, which may name as many places as the value has.
  */
 const LONGEST_VALUE = 300;
 
@@ -73,16 +73,16 @@ const cut = (text: string) => {
 };
 
 /**
- * An issue of a Schema in Effect's words, on one line: what was expected, and where. The issue formatted as a value
- * would be the Schema's tree with the code of its checks.
+ * An issue of a Schema in Effect's words, on one line: what was expected, and where. The
+ * issue formatted as a value would be the Schema's tree with the code of its checks.
  */
 const issueText = (issue: SchemaIssue.Issue) => {
   return pipe(SchemaIssue.makeFormatterDefault()(issue), String.replaceAll(/\s+/gu, ' '), cut);
 };
 
 /**
- * A thrown value in its own words: an error's name and message, an issue's of a Schema, or the formatted value of
- * anything else.
+ * A thrown value in its own words: an error's name and message, an
+ * issue's of a Schema, or the formatted value of anything else.
  */
 const wordsOf = (cause: unknown) => {
   if (Predicate.isError(cause)) {
@@ -142,8 +142,8 @@ const causeFields = (error: Error) => {
 };
 
 /**
- * A thrown value in its own words with what it holds; none where a look at it throws, as every one at a revoked proxy
- * does.
+ * A thrown value in its own words with what it holds; none where
+ * a look at it throws, as every one at a revoked proxy does.
  */
 const fullProblem = Option.liftThrowable((cause: unknown) => {
   const named = wordsOf(cause);

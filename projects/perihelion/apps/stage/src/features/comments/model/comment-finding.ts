@@ -3,15 +3,27 @@ import { Array, Option, Tuple } from 'effect';
 import { haveChanged, type LineRange } from '#src/features/comments/model/changed-lines.ts';
 
 /**
- * The rules a comment of the stage's sources keeps, each by the name a finding carries, in the order the findings of
- * one line are listed.
+ * The rules a comment of the stage's sources keeps, each by the name a
+ * finding carries, in the order the findings of one line are listed.
  */
-export const COMMENT_RULES = Tuple.make('unreadable', 'missing-doc', 'stray-doc', 'doc-form', 'member-doc', 'inline-comment', 'history', 'section-citation', 'spec-name', 'comment-width', 'document-path');
+export const COMMENT_RULES = Tuple.make('unreadable', 'missing-doc', 'stray-doc', 'doc-form', 'member-doc', 'inline-comment', 'history', 'section-citation', 'spec-name', 'comment-width', 'comment-balance', 'document-path');
 
 /**
  * The name of a rule.
  */
 export type CommentRule = (typeof COMMENT_RULES)[number];
+
+/**
+ * The rules on how a comment is laid out, which the whole source keeps: `--fix` settles them in every language but C#.
+ */
+const LAYOUT_RULES: readonly CommentRule[] = ['doc-form', 'comment-width', 'comment-balance'];
+
+/**
+ * Whether a finding is of a comment's layout, and not of what it says or that there is none.
+ */
+export const isOfLayout = ({ rule }: CommentFinding) => {
+  return Array.contains(LAYOUT_RULES, rule);
+};
 
 /**
  * What a rule finds wrong in a file: where, what, and what to write instead.
@@ -35,7 +47,8 @@ export interface CommentFinding {
 
 /**
  * A finding as it concerns some changes of its file, at the first line of it that has changed: none where none has, and
- * settled by `--fix` only where the whole comment has. A file that cannot be read on concerns every change.
+ * settled by `--fix` only where the whole comment has. A file that cannot be read on concerns every change,
+ * and the balance of a comment none but one of the whole comment, since `--fix` leaves a comment changed in part.
  */
 export const findingAmong = (changes: readonly LineRange[]) => {
   return (finding: CommentFinding): Option.Option<CommentFinding> => {
@@ -56,7 +69,11 @@ export const findingAmong = (changes: readonly LineRange[]) => {
       };
     });
 
-    return Option.orElse(among, () => {
+    const settled = Option.filter(among, ({ fixable, rule }) => {
+      return rule !== 'comment-balance' || Option.isSome(fixable);
+    });
+
+    return Option.orElse(settled, () => {
       return Option.liftPredicate(finding, ({ rule }) => {
         return rule === 'unreadable';
       });

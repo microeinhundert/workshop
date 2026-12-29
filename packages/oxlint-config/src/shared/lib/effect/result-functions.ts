@@ -26,15 +26,15 @@ export interface Scope {
 const RESULT_TYPES: readonly string[] = ['Result', 'Result.Result'];
 
 /**
- * The exports of `effect`'s `Result` module that are a `Result` themselves, so that a function returning one returns a
- * `Result`.
+ * The exports of `effect`'s `Result` module that are a `Result`
+ * themselves, so that a function returning one returns a `Result`.
  */
 const RESULT_VALUES: readonly string[] = ['Result.Do', 'Result.failVoid', 'Result.succeedNone', 'Result.void'];
 
 /**
- * The functions of `effect`'s `Result` module that produce a `Result`, so that a function returning a call of one
- * returns a `Result`. With {@link RESULT_VALUES} it is the list of `Result.ts` in the installed `effect`, less the
- * guards, getters and matchers.
+ * The functions of `effect`'s `Result` module that produce a `Result`, so that a function
+ * returning a call of one returns a `Result`. With {@link RESULT_VALUES} it is the list
+ * of `Result.ts` in the installed `effect`, less the guards, getters and matchers.
  */
 const RESULT_CONSTRUCTORS: readonly string[] = [
   'Result.all',
@@ -100,8 +100,8 @@ export const isResultType = (scope: Scope, type: ESTree.TSType): boolean => {
 };
 
 /**
- * The identifier a type name starts with: the name itself, or the leftmost name of a qualified one (`Models` of
- * `Models.Deploy.Result`); none for `this`.
+ * The identifier a type name starts with: the name itself, or the leftmost name
+ * of a qualified one (`Models` of `Models.Deploy.Result`); none for `this`.
  */
 const leftmostName = (typeName: ESTree.TSTypeName): Option.Option<ESTree.IdentifierReference> => {
   return Match.value(typeName).pipe(
@@ -155,8 +155,8 @@ const isRequireName = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a callee is a function or a method named `require…`: `requireAttachedReference(…)` or
- * `composition.requireAttachedReference(…)`.
+ * Whether a callee is a function or a method named `require…`:
+ * `requireAttachedReference(…)` or `composition.requireAttachedReference(…)`.
  */
 const isRequireCallee = (callee: ESTree.Node): boolean => {
   return Match.value(callee).pipe(
@@ -201,8 +201,8 @@ const isResultExpression = (scope: Scope, expression: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a function returns a `Result`: one of its returns is a call of a `Result` constructor or of a `require…`
- * function.
+ * Whether a function returns a `Result`: one of its returns is
+ * a call of a `Result` constructor or of a `require…` function.
  */
 export const returnsResult = (scope: Scope, fn: ESTree.Node): boolean => {
   return Array.some(returnedExpressions(scope, fn), (expression) => {

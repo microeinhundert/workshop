@@ -40,8 +40,8 @@ export const Owner = Schema.Struct({
 });
 
 /**
- * The token of the lock the running build is under, for the build it starts to inherit ({@link LOCK_TOKEN_VARIABLE});
- * none outside `ensureBuilt`.
+ * The token of the lock the running build is under, for the build it starts
+ * to inherit ({@link LOCK_TOKEN_VARIABLE}); none outside `ensureBuilt`.
  */
 export const HeldLockToken = Context.Reference<Option.Option<string>>('@microeinhundert/bundle-freshness/build-lock-owner/HeldLockToken', {
   defaultValue: Option.none,
@@ -66,8 +66,8 @@ const decodeOwner = Schema.decodeEffect(Schema.fromJsonString(Owner));
 export const encodeOwner = Schema.encodeEffect(Schema.fromJsonString(Owner));
 
 /**
- * Whether the failure of a rename or a create is that the lock is there already: the reason of a rename onto a folder
- * with files in it, or of a create where the name is taken.
+ * Whether the failure of a rename or a create is that the lock is there already: the reason
+ * of a rename onto a folder with files in it, or of a create where the name is taken.
  */
 export const isTaken = (error: PlatformError.PlatformError) => {
   return Predicate.isTagged(error.reason, 'AlreadyExists') || Predicate.isTagged(error.reason, 'DirectoryNotEmpty');
@@ -85,8 +85,8 @@ export const writeOwner = Effect.fn('writeOwner')(function* (folder: string, own
 });
 
 /**
- * Replaces the owner record of a lock by another, atomically: the new record is written beside the old and renamed over
- * it, so a reader sees one or the other, whole.
+ * Replaces the owner record of a lock by another, atomically: the new record is written
+ * beside the old and renamed over it, so a reader sees one or the other, whole.
  */
 export const rewriteOwner = Effect.fn('rewriteOwner')(function* (lock: string, owner: typeof Owner.Type) {
   const path = yield* Path.Path;
@@ -96,8 +96,8 @@ export const rewriteOwner = Effect.fn('rewriteOwner')(function* (lock: string, o
 });
 
 /**
- * Who holds the lock; none where the folder is gone or holds no record that can be read. Any other failure to read the
- * record fails.
+ * Who holds the lock; none where the folder is gone or holds no record
+ * that can be read. Any other failure to read the record fails.
  */
 export const readOwner = Effect.fn('readOwner')(function* (lock: string) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -41,7 +41,8 @@ static Perihelion::FDeviceShot ShotAt(const double SinceFiredSeconds)
 }
 
 /**
- * The plume of a jet that stands at the plan's origin, some seconds after it fired; an empty one, with a failure, where there is none.
+ * The plume of a jet that stands at the plan's origin, some seconds
+ * after it fired; an empty one, with a failure, where there is none.
  */
 Perihelion::PlumeBlock::FPlume PlumeAt(const double SinceFiredSeconds)
 {
@@ -52,7 +53,8 @@ Perihelion::PlumeBlock::FPlume PlumeAt(const double SinceFiredSeconds)
 }
 
 /**
- * The area a plume hides in all, square metres, as its header describes it to a beam: the stem's density integrated across its Gaussian and up its length, and the cap's over its ellipsoid.
+ * The area a plume hides in all, square metres, as its header describes it to a beam: the stem's
+ * density integrated across its Gaussian and up its length, and the cap's over its ellipsoid.
  */
 static double HiddenArea(const Perihelion::PlumeBlock::FPlume& Plume)
 {

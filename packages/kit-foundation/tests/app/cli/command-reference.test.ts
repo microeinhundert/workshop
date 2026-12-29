@@ -6,8 +6,8 @@ import { Argument, CliConfig, Command, Flag, GlobalFlag } from 'effect/cli';
 import { commandReferences, type FlagReference } from '#src/app/cli/command-reference.ts';
 
 /**
- * A command tree as a kit writes one: a root with a described subcommand that takes a flag and an argument, and a
- * group with a subcommand of its own.
+ * A command tree as a kit writes one: a root with a described subcommand that
+ * takes a flag and an argument, and a group with a subcommand of its own.
  */
 const DEMO_COMMAND = Command.make('demo-kit').pipe(
   Command.withDescription('Run the demo kit'),

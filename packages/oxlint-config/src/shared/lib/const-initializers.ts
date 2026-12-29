@@ -68,8 +68,8 @@ const isInFunction: Predicate.Predicate<ESTree.Node> = (node) => {
 const isLocalConst: Predicate.Predicate<ESTree.Node> = pipe(isConstDeclaration, Predicate.and(isInFunction));
 
 /**
- * The expression a local `const` of a function is bound to: the sole definition of the identifier, a plain name rather
- * than a destructuring pattern.
+ * The expression a local `const` of a function is bound to: the sole definition
+ * of the identifier, a plain name rather than a destructuring pattern.
  */
 export const localConstExpression = (sourceCode: SourceCode, identifier: ESTree.IdentifierReference): Option.Option<ESTree.Expression> => {
   return pipe(

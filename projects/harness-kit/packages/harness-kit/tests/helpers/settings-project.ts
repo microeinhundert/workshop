@@ -8,8 +8,8 @@ import { inProject } from '#tests/helpers/config-files.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 
 /**
- * A configuration with a Policy on Bash before a tool call and one on every stop; with the kit's own Policy on edits
- * after a tool call, a hook runs for three events.
+ * A configuration with a Policy on Bash before a tool call and one on every stop;
+ * with the kit's own Policy on edits after a tool call, a hook runs for three events.
  */
 export const GUARD_CONFIG = unindent`
   import { DecisionSchema, defineConfig } from '@microeinhundert/harness-kit';

@@ -9,10 +9,10 @@
 #include "PerihelionLaser.generated.h"
 
 /**
- * Which laser projectors to program and with what: one entry of `FPerihelionLasers`. A projector is named by its index;
- * where a bank or a gap is set, they name the projectors instead: a bank every projector of the bank, a gap column the
- * two projectors in it. Remote Control refuses an index outside 0 to 25, a gap outside 0 to 9 and a gap with another
- * bank than `Gaps`.
+ * Which laser projectors to program and with what: one entry of `FPerihelionLasers`. A projector
+ * is named by its index; where a bank or a gap is set, they name the projectors instead: a bank
+ * every projector of the bank, a gap column the two projectors in it. Remote Control refuses an
+ * index outside 0 to 25, a gap outside 0 to 9 and a gap with another bank than `Gaps`.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionLaser

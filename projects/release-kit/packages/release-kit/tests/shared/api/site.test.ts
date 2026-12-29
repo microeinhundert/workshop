@@ -18,8 +18,8 @@ const withSite = Effect.fnUntraced(function* <Value>(operation: (site: (typeof S
 });
 
 /**
- * Builds a site in a repository whose build answers as given, its output folder written beforehand where `writes` says;
- * the exit, the processes started and the build asked for.
+ * Builds a site in a repository whose build answers as given, its output folder written
+ * beforehand where `writes` says; the exit, the processes started and the build asked for.
  */
 const buildOverScript = Effect.fnUntraced(function* (answer: ProcessAnswer, writes: boolean) {
   const path = yield* Path.Path;

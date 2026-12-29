@@ -24,8 +24,8 @@ const templateSpecifier = ({ expressions, quasis }: ESTree.TemplateLiteral): Opt
 };
 
 /**
- * The module a specifier names when it is static: a string literal, or a template literal without expressions
- * (`` import(`#src/app/main.ts`) ``).
+ * The module a specifier names when it is static: a string literal, or a
+ * template literal without expressions (`` import(`#src/app/main.ts`) ``).
  */
 const staticSpecifier = (source: ESTree.Node | null): Option.Option<string> => {
   return Match.value(source).pipe(
@@ -77,9 +77,9 @@ const moduleReferenceCheck = <Role extends string>(architecture: Architecture<Ro
 };
 
 /**
- * The rule that enforces an architecture's layer order and role boundaries on every module specifier of a file, in
- * imports, exports, dynamic imports and import types (`import('#src/app/main.ts').Main`), reading the file's path
- * relative to the root of its package.
+ * The rule that enforces an architecture's layer order and role boundaries on every module
+ * specifier of a file, in imports, exports, dynamic imports and import types
+ * (`import('#src/app/main.ts').Main`), reading the file's path relative to the root of its package.
  */
 export const hexagonalArchitectureRule = <Role extends string>(architecture: Architecture<Role>) => {
   return defineRule({

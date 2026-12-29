@@ -78,8 +78,7 @@ const make = Effect.gen(function* () {
 /**
  * What the git guards ask a repository: `read(location, args)` runs `git <args>` where the location points it and gives
  * its output when git exits 0, none when git answers otherwise (no repository, an unknown ref, an unset setting) or the
- * folder is missing, and fails with `GitReadFailed` when git gives no answer. Tests give a stand-in with
- * `GitReads.of`.
+ * folder is missing, and fails with `GitReadFailed` when git gives no answer. Tests give a stand-in with `GitReads.of`.
  */
 export class GitReads extends Context.Service<GitReads>()('@microeinhundert/harness-kit/features/git/api/git-reads/GitReads', {
   make,

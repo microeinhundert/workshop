@@ -13,8 +13,8 @@ const SYSTEM_PARTS = 3;
 const decodeSystem = Schema.decodeOption(SystemVersion);
 
 /**
- * The number of a macOS as one that can be compared, with a zero for each part it leaves out: `13` is `13.0`. It is
- * none for a text that is no such number.
+ * The number of a macOS as one that can be compared, with a zero for each part
+ * it leaves out: `13` is `13.0`. It is none for a text that is no such number.
  */
 const rankOf = (system: string) => {
   return pipe(
@@ -29,8 +29,8 @@ const rankOf = (system: string) => {
 };
 
 /**
- * Whether a macOS is at least the given one. None is where its number cannot be read: an app that may not open is not
- * put in the place of one that does.
+ * Whether a macOS is at least the given one. None is where its number cannot
+ * be read: an app that may not open is not put in the place of one that does.
  */
 export const meetsSystem = (system: string, minimum: string) => {
   return Option.exists(Option.all([rankOf(system), rankOf(minimum)]), ([rank, minimumRank]) => {

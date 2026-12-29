@@ -13,8 +13,8 @@ const LAID_OUT = {
 };
 
 /**
- * The files of a project in a git repository of its own, in a folder `project/` of a temporary one, so that a case may
- * put files beside it.
+ * The files of a project in a git repository of its own, in a folder
+ * `project/` of a temporary one, so that a case may put files beside it.
  */
 export const projectOf = Effect.fnUntraced(function* (files: FileTree) {
   const path = yield* Path.Path;

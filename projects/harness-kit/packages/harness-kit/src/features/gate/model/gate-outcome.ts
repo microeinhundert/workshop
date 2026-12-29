@@ -7,8 +7,8 @@ import { Array, Data, Function, Match, Option, pipe, Schema, String } from 'effe
  * - `Exited`: the command exited with `code` (`exited N`).
  * - `Died`: a signal ended the command (`died (signal N)`).
  * - `Stopped`: the runner was stopped and stopped the command (`stopped (signal N)`).
- * - `TimedOut`: the time limit passed, while the command ran (`timeout`), which was then stopped, or while the run
- *   waited for the lock (`queued`, `timeout (queued)`).
+ * - `TimedOut`: the time limit passed, while the command ran (`timeout`), which was
+ *   then stopped, or while the run waited for the lock (`queued`, `timeout (queued)`).
  */
 export type GateOutcome = Data.TaggedEnum<{
   readonly Died: {
@@ -63,8 +63,8 @@ export const outcomeText: (outcome: GateOutcome) => string = GateOutcome.$match(
 });
 
 /**
- * The exit code of an outcome: the command's own for `exited N`, 128+N for `died` and `stopped (signal N)`, 124 for
- * both timeouts.
+ * The exit code of an outcome: the command's own for `exited N`,
+ * 128+N for `died` and `stopped (signal N)`, 124 for both timeouts.
  */
 export const outcomeExitCode: (outcome: GateOutcome) => number = GateOutcome.$match({
   Died: ({ signal }) => {
@@ -80,8 +80,8 @@ export const outcomeExitCode: (outcome: GateOutcome) => number = GateOutcome.$ma
 });
 
 /**
- * The outcome of a command whose shell exited with the given code: a code above 128 is a signal that ended the command,
- * as the shell reports it.
+ * The outcome of a command whose shell exited with the given code: a code
+ * above 128 is a signal that ended the command, as the shell reports it.
  */
 export const outcomeOfExit = (code: number) => {
   if (code > SIGNAL_BASE) {
@@ -114,8 +114,8 @@ const SIGNALS = LookupTable.make({
 });
 
 /**
- * The number of a signal Node names; a signal whose number differs between platforms counts as `SIGKILL`, which cannot
- * be caught either.
+ * The number of a signal Node names; a signal whose number differs
+ * between platforms counts as `SIGKILL`, which cannot be caught either.
  */
 export const signalNumber = (name: string) => {
   return pipe(SIGNALS.lookup(name), Option.getOrElse(Function.constant(SIGNALS.get('SIGKILL'))));

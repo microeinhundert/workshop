@@ -10,8 +10,8 @@ import { type SourceToken, tokensIn } from '#src/shared/model/source-tokens.ts';
 export interface HlslText {
   readonly file: string;
   /**
-   * What holds it: a file of its own, a raw string that says so (`R"hlsl(…)hlsl"`) or one that does not, or a plain
-   * string, whose lines the C++ puts together.
+   * What holds it: a file of its own, a raw string that says so (`R"hlsl(…)hlsl"`)
+   * or one that does not, or a plain string, whose lines the C++ puts together.
    */
   readonly kind: 'file' | 'raw' | 'string' | 'unmarked';
   /**
@@ -29,8 +29,8 @@ export const isShader = (file: string) => {
 };
 
 /**
- * A raw string that says it holds HLSL, which clang-format lays out by the same word (`RawStringFormats` of the
- * project's `.clang-format`).
+ * A raw string that says it holds HLSL, which clang-format lays out by
+ * the same word (`RawStringFormats` of the project's `.clang-format`).
  */
 const RAW_HLSL = /^(?:u8|[LuU])?R"hlsl\(([\s\S]*)\)hlsl"$/u;
 
@@ -65,8 +65,8 @@ const unescaped = (text: string) => {
 };
 
 /**
- * Whether what a plain string says is HLSL: every line a statement or a directive, the first one of a kind that prose
- * does not start with.
+ * Whether what a plain string says is HLSL: every line a statement or
+ * a directive, the first one of a kind that prose does not start with.
  */
 const saysHlsl = (text: string) => {
   const lines = pipe(text, String.split('\n'), Array.filter(String.isNonEmpty));
@@ -142,8 +142,8 @@ export const hlslTexts = (file: string, text: string): readonly HlslText[] => {
 };
 
 /**
- * The line of its file a token of an HLSL text stands on: for a plain string, whose lines the file has none of, the
- * line of the string.
+ * The line of its file a token of an HLSL text stands on: for a plain
+ * string, whose lines the file has none of, the line of the string.
  */
 export const lineIn = ({ kind, line }: HlslText, token: SourceToken) => {
   if (kind !== 'string') {
@@ -170,8 +170,8 @@ interface Placeholder {
 }
 
 /**
- * The token of an HLSL text's code or directives at an offset, none in a comment and in a string, whose text no tool
- * lays out.
+ * The token of an HLSL text's code or directives at an offset,
+ * none in a comment and in a string, whose text no tool lays out.
  */
 const laidOutTokenAt = ({ code, directives }: SourceText, offset: number): Option.Option<SourceToken> => {
   const token = Array.findFirst([...code, ...directives], ({ end, start }) => {
@@ -184,8 +184,8 @@ const laidOutTokenAt = ({ code, directives }: SourceText, offset: number): Optio
 };
 
 /**
- * The placeholders in the code and the directives of a raw text, in its order. A shader has none, since nothing prints
- * it, and a plain string holds a name in place of each.
+ * The placeholders in the code and the directives of a raw text, in its order. A shader
+ * has none, since nothing prints it, and a plain string holds a name in place of each.
  */
 export const placeholdersIn = ({ kind, source }: HlslText): readonly Placeholder[] => {
   if (!Array.contains(['raw', 'unmarked'], kind)) {

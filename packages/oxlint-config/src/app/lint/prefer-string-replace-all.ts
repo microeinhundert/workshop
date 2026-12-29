@@ -21,11 +21,11 @@ type MethodCall = ESTree.CallExpression & {
 const CAPTURING_GROUP = /(?:^|[^\\])(?:\\\\)*\((?!\?(?:[:=!]|<[=!]))/u;
 
 /**
- * Whether a separator splits exactly where `replaceAll` replaces: a non-empty string spelled statically, or a regular
- * expression literal without a capturing group. The empty string splits a text into its characters, which a join puts
- * the replacement only between, while `replaceAll('', replacement)` puts it at both ends too; a capturing group keeps
- * what it captures in the split's parts (`'a1b'.split(/(\d)/)` is `['a', '1', 'b']`), which `replaceAll` drops; and a
- * separator held in a variable may be either.
+ * Whether a separator splits exactly where `replaceAll` replaces: a non-empty string spelled statically,
+ * or a regular expression literal without a capturing group. The empty string splits a text into its
+ * characters, which a join puts the replacement only between, while `replaceAll('', replacement)` puts it
+ * at both ends too; a capturing group keeps what it captures in the split's parts (`'a1b'.split(/(\d)/)`
+ * is `['a', '1', 'b']`), which `replaceAll` drops; and a separator held in a variable may be either.
  */
 const isPlainSeparator = (node: ESTree.Node): boolean => {
   return Match.value(node).pipe(
@@ -64,8 +64,8 @@ const hasLastArgument = (node: ESTree.Node, test: Predicate.Predicate<ESTree.Nod
 };
 
 /**
- * Whether a call is `String.split` of `effect` with the given number of arguments, on a plain separator (its last
- * argument).
+ * Whether a call is `String.split` of `effect` with the given
+ * number of arguments, on a plain separator (its last argument).
  */
 const isEffectSplit = (references: References, node: ESTree.Node, arity: number): boolean => {
   const call = unwrapSyntax(node);
@@ -78,8 +78,8 @@ const isEffectSplit = (references: References, node: ESTree.Node, arity: number)
 };
 
 /**
- * Whether a call is `Array.join` of `effect` with the given number of arguments, on a plain replacement (its last
- * argument).
+ * Whether a call is `Array.join` of `effect` with the given number
+ * of arguments, on a plain replacement (its last argument).
  */
 const isEffectJoin = (references: References, node: ESTree.Node, arity: number): boolean => {
   if (node.type !== 'CallExpression' || node.arguments.length !== arity) {

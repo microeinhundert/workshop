@@ -147,8 +147,8 @@ const runWithServices = Effect.gen(function* () {
 });
 
 /**
- * What a start makes of the state of a Stage: the starter to run with the state it begins in, or neither where one is
- * underway already, and then the starter is not asked for.
+ * What a start makes of the state of a Stage: the starter to run with the state it begins
+ * in, or neither where one is underway already, and then the starter is not asked for.
  */
 const startedFrom = <Failure>(starter: Effect.Effect<VersionStarter, Failure>) => {
   return (run: StageRun) => {

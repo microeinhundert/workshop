@@ -5,8 +5,8 @@ import { DOCS_TITLE, SITE_URL, SOCIAL_CARD_ALT } from 'virtual:docs-site';
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_PATH, SOCIAL_CARD_WIDTH } from '#src/shared/model/site-paths.ts';
 
 /**
- * What a page says about itself: its title, its description and its path below the site's base (the landing page's is
- * empty).
+ * What a page says about itself: its title, its description and
+ * its path below the site's base (the landing page's is empty).
  */
 export interface PageSummary {
   readonly description: string;
@@ -22,8 +22,8 @@ const pageUrl = (path: string) => {
 };
 
 /**
- * The tags of the social card every page's link preview shows, as a large card: its absolute URL, size and what it
- * shows.
+ * The tags of the social card every page's link preview shows,
+ * as a large card: its absolute URL, size and what it shows.
  */
 const SOCIAL_CARD_TAGS: readonly MetaDescriptor[] = [
   {

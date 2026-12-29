@@ -49,9 +49,9 @@ const unreadableOverride = (file: string) => {
 };
 
 /**
- * The required fields of the override file at the path, if there is one; none when it does not exist. A file that
- * cannot be read or is not JSON of the form fails with `OverrideFileUnreadable`, so the check fails by its fail mode
- * instead of checking without the override.
+ * The required fields of the override file at the path, if there is one; none when it does not
+ * exist. A file that cannot be read or is not JSON of the form fails with `OverrideFileUnreadable`,
+ * so the check fails by its fail mode instead of checking without the override.
  */
 const readOverride = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -93,8 +93,8 @@ const requiredFields = Effect.fnUntraced(function* (options: TrackerFieldsOption
 });
 
 /**
- * The finished call as the write detection reads it, an MCP tool's issue read from the input field the options name for
- * it; none for any other event.
+ * The finished call as the write detection reads it, an MCP tool's issue read
+ * from the input field the options name for it; none for any other event.
  */
 const finishedCall = (input: HookInput, options: TrackerFieldsOptions): Option.Option<FinishedCall> => {
   return Option.map(Option.liftPredicate(input, HookInputSchema.guards.PostToolUse), (call) => {
@@ -249,10 +249,10 @@ const callKeys = Effect.fnUntraced(function* (call: FinishedCall, input: HookInp
 });
 
 /**
- * The `run` of the tracker-fields Policy (P16): after a tool call that wrote to the tracker, as the tracker's
- * `capabilities` tell (its MCP write tools and command-line patterns), checks every issue it wrote that is in progress
- * for the required fields of its project, and objects with a fix for each gap. Every other call is allowed; a tracker
- * that cannot be read fails the check, which fails open.
+ * The `run` of the tracker-fields Policy: after a tool call that wrote to the tracker, as the
+ * tracker's `capabilities` tell (its MCP write tools and command-line patterns), checks every issue it
+ * wrote that is in progress for the required fields of its project, and objects with a fix for each
+ * gap. Every other call is allowed; a tracker that cannot be read fails the check, which fails open.
  */
 export const trackerFieldsRule = (options: TrackerFieldsOptions): RuleRun => {
   return Effect.fnUntraced(function* (input: HookInput) {

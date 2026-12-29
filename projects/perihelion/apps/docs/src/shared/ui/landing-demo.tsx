@@ -14,9 +14,9 @@ interface StopProps {
 }
 
 /**
- * The tab of one stop, with a rule over it, in the accent for the one selected. The ring of the keyboard's focus marks
- * the title, clear of that rule. The state is written as fumadocs writes it (`data-[active]`), since only then do these
- * classes take the place of its own.
+ * The tab of one stop, with a rule over it, in the accent for the one selected. The ring of
+ * the keyboard's focus marks the title, clear of that rule. The state is written as fumadocs
+ * writes it (`data-[active]`), since only then do these classes take the place of its own.
  */
 const DemoTab = ({ stop }: StopProps): ReactElement => {
   return (

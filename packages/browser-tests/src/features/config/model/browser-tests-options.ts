@@ -24,8 +24,8 @@ const StartCommandSchema = Schema.Struct({
 export type StartCommand = typeof StartCommandSchema.Type;
 
 /**
- * What the axe check of a page runs: WCAG 2.2 AA, with axe's best practices where `bestPractices` is set, without the
- * `skippedRules`.
+ * What the axe check of a page runs: WCAG 2.2 AA, with axe's best
+ * practices where `bestPractices` is set, without the `skippedRules`.
  */
 const AccessibilityOptionsSchema = Schema.Struct({
   bestPractices: Schema.optionalKey(Schema.Boolean),
@@ -59,10 +59,10 @@ const ScreenshotOptionsSchema = Schema.Struct({
 export type ScreenshotOptions = typeof ScreenshotOptionsSchema.Type;
 
 /**
- * What a run of browser tests checks and where: the `url` every test's paths are relative to, the command that serves
- * it, the folder of the specs, the viewport widths, the headers of every request, the stored sign-in, the axe check
- * (`false` turns it off), the problems the page may report, the screenshot comparison and the folder of the results.
- * Every path is relative to the configuration file.
+ * What a run of browser tests checks and where: the `url` every test's paths are relative to, the
+ * command that serves it, the folder of the specs, the viewport widths, the headers of every request,
+ * the stored sign-in, the axe check (`false` turns it off), the problems the page may report, the
+ * screenshot comparison and the folder of the results. Every path is relative to the configuration file.
  */
 export const BrowserTestsOptionsSchema = Schema.Struct({
   accessibility: Schema.optionalKey(Schema.Union([Schema.Literal(false), AccessibilityOptionsSchema])),

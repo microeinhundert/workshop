@@ -35,8 +35,8 @@ const StepSchema: Schema.Codec<ReportedStep> = Schema.Struct({
 });
 
 /**
- * One run of a test as Playwright reports it: how it ended, the files it kept, the steps it took and, when it failed,
- * why.
+ * One run of a test as Playwright reports it: how it ended, the
+ * files it kept, the steps it took and, when it failed, why.
  */
 const TestResultSchema = Schema.Struct({
   attachments: Schema.Array(AttachmentSchema),
@@ -50,8 +50,8 @@ const TestResultSchema = Schema.Struct({
 });
 
 /**
- * One run of a test, named by the title of its test, which the report keeps on the spec and {@link reportedRun} puts
- * on each run.
+ * One run of a test, named by the title of its test, which the
+ * report keeps on the spec and {@link reportedRun} puts on each run.
  */
 export type TestResult = typeof TestResultSchema.Type & {
   readonly title: string;

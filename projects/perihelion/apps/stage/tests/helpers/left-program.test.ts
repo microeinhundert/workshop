@@ -45,8 +45,8 @@ layer(NodeServices.layer, {
   it.effect('fails the test where a process of its group outlives it past the limit, saying so', () => {
     return Effect.gen(function* () {
       const { ended, id } = yield* leftProgram({
-        // A process that ignores SIGTERM, so that the spawner ends the rest of the group only after its grace, a
-        // second.
+        // A process that ignores SIGTERM, so that the spawner ends
+        // the rest of the group only after its grace, a second.
         before: "(trap '' TERM; exec sleep 30) > /dev/null 2>&1 &",
         endLimit: Duration.millis(300),
         switches: [],

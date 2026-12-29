@@ -77,8 +77,8 @@ const ended = ({ finished }: Animation) => {
 };
 
 /**
- * Waits until everything that comes with a screen is there, so that nothing is looked at while it is half dark. What
- * is not there in time fails the story by its name.
+ * Waits until everything that comes with a screen is there, so that nothing is looked
+ * at while it is half dark. What is not there in time fails the story by its name.
  */
 const settled = async ({ ownerDocument }: HTMLElement) => {
   const entrances = Array.filter(ownerDocument.getAnimations(), ({ effect }) => {
@@ -153,8 +153,8 @@ export const pressing = (step: PressedButton) => {
 };
 
 /**
- * Holds the clock the moment of a playing Show is counted by, and no other: React, the browser's animations and the
- * tests go by `performance.now()`, which has to go on.
+ * Holds the clock the moment of a playing Show is counted by, and no other: React, the
+ * browser's animations and the tests go by `performance.now()`, which has to go on.
  */
 const holdClock = async () => {
   const clock = Effect.runSync(Effect.clockWith(Effect.succeed));
@@ -166,8 +166,8 @@ const holdClock = async () => {
 };
 
 /**
- * What every story of a screen has: the window the Launcher opens with, the presses that lead there, and a clock that
- * stands still, so that a playing Show stays at its moment.
+ * What every story of a screen has: the window the Launcher opens with, the presses that
+ * lead there, and a clock that stands still, so that a playing Show stays at its moment.
  */
 export const SCREEN_META = {
   argTypes: {

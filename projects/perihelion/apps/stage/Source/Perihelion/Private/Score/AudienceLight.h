@@ -35,8 +35,8 @@ namespace Perihelion::Score
 	};
 
 	/**
-	 * Where a head that lights the audience points: out and down over the crowd between its batten and the next, onto
-	 * the faces turned to the stage.
+	 * Where a head that lights the audience points: out and down over the crowd
+	 * between its batten and the next, onto the faces turned to the stage.
 	 */
 	FVector AudienceFocus(const FRigFixture& Fixture);
 

@@ -12,8 +12,8 @@ import { markdownUrl } from '#src/shared/model/site-paths.ts';
 type DocsPage = InferPageType<typeof docsSource>;
 
 /**
- * The paragraph that says which version of the package the docs cover, with the blank line after it; empty for a
- * project without a package.
+ * The paragraph that says which version of the package the docs cover,
+ * with the blank line after it; empty for a project without a package.
  */
 const COVERAGE = Option.match(coverageText(RELEASE), {
   onNone: Function.constant(''),
@@ -39,8 +39,8 @@ export const pageMarkdown = Effect.fn('pageMarkdown')(function* (page: DocsPage)
 });
 
 /**
- * The files for coding agents, from fumadocs: `llms.txt`, the index of every page linking its Markdown by absolute URL,
- * and `llms-full.txt`, every page as Markdown.
+ * The files for coding agents, from fumadocs: `llms.txt`, the index of every page
+ * linking its Markdown by absolute URL, and `llms-full.txt`, every page as Markdown.
  */
 export const DOCS_LLMS = llms(docsSource, {
   renderPage: (page) => {

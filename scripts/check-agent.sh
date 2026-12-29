@@ -12,7 +12,7 @@
 # never meet.
 #
 # While the check runs, the load of the machine is noted every ten seconds. A check that failed at time limits says so,
-# with the load and each test (`packages/repository-checks/src/app/failed-check.ts`), and still exits as failed.
+# with the load and each test (`repository-checks failed-check`), and still exits as failed.
 set -eu
 
 root="$(git rev-parse --show-toplevel)"
@@ -70,7 +70,7 @@ verdict() {
     # the log is the verdict.
     tail -n 80 "$log"
     # The report is an addition: where it cannot be made, its error is shown and the verdict stands.
-    (cd "$root" && node packages/repository-checks/src/app/failed-check.ts "$(getconf _NPROCESSORS_ONLN)" "$log" "$load_file") || true
+    (cd "$root" && npx --no-install repository-checks failed-check "$(getconf _NPROCESSORS_ONLN)" "$log" "$load_file") || true
     echo "check:agent: the root check failed with exit $status. The whole log: $log"
   fi
   exit "$status"

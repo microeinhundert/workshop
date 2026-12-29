@@ -5,8 +5,8 @@ import type { DocsContribution } from '#src/shared/model/contribution.ts';
 import { type CoveredRelease, versionLabel } from '#src/shared/model/covered-release.ts';
 
 /**
- * Props of {@link ProjectName}: the project's logo mark, its name, and the release its docs cover, none for a project
- * without a package.
+ * Props of {@link ProjectName}: the project's logo mark, its name, and
+ * the release its docs cover, none for a project without a package.
  */
 interface ProjectNameProps {
   readonly mark: DocsContribution['brand']['mark'];

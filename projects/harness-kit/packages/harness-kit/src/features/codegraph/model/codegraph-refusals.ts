@@ -21,8 +21,8 @@ const askAgain = (root: string) => {
 };
 
 /**
- * The refusal of a call of `codegraph_explore` from an agent in the checkout at `root` that would read the index of
- * `served`, the checkout its MCP server was started in.
+ * The refusal of a call of `codegraph_explore` from an agent in the checkout at `root`
+ * that would read the index of `served`, the checkout its MCP server was started in.
  */
 export const otherCheckoutRefusal = (served: string, root: string): ExploreRefusal => {
   return {
@@ -46,9 +46,9 @@ export interface PendingBuild {
 }
 
 /**
- * The refusal of a call of `codegraph_explore` for the checkout at `root` while it has no index, with the `pending`
- * build's context: wait for a build that runs; build it by hand, with `exec` running the project's programs, where the
- * last build failed.
+ * The refusal of a call of `codegraph_explore` for the checkout at `root` while it has
+ * no index, with the `pending` build's context: wait for a build that runs; build it
+ * by hand, with `exec` running the project's programs, where the last build failed.
  */
 export const unindexedRefusal = (root: string, pending: PendingBuild, exec: string): ExploreRefusal => {
   return {

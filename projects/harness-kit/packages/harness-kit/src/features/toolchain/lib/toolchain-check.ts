@@ -77,9 +77,9 @@ const versionIn = (text: string, pattern: Option.Option<RegExpText>) => {
 };
 
 /**
- * The pin file of a pin: the file at the path relative to the configuration that names the pin when it starts with
- * `./` or `../` (and the configuration's folder is known), else the nearest of that name from the session's folder up
- * to the repository root; none when the file is missing.
+ * The pin file of a pin: the file at the path relative to the configuration that names the pin
+ * when it starts with `./` or `../` (and the configuration's folder is known), else the nearest of
+ * that name from the session's folder up to the repository root; none when the file is missing.
  */
 const pinFile = Effect.fnUntraced(function* (file: string, cwd: string, configFolder: Option.Option<string>) {
   const path = yield* Path.Path;
@@ -98,8 +98,8 @@ const pinFile = Effect.fnUntraced(function* (file: string, cwd: string, configFo
 });
 
 /**
- * The version a pin expects: the configured `expect`, or the version in its pin file; none when the file is missing or
- * names no version.
+ * The version a pin expects: the configured `expect`, or the version
+ * in its pin file; none when the file is missing or names no version.
  */
 const expectedVersion = Effect.fnUntraced(function* (pin: ToolPin, check: PinCheck) {
   if (isValuePin(pin)) {
@@ -187,8 +187,8 @@ const printedVersion = Effect.fnUntraced(function* (command: VersionCommand) {
 });
 
 /**
- * The version the first of the given version commands that exits 0 and prints one gives, the later ones left unrun;
- * none when no command does.
+ * The version the first of the given version commands that exits 0 and
+ * prints one gives, the later ones left unrun; none when no command does.
  */
 const firstVersion = (commands: readonly VersionCommand[]) => {
   return Effect.findFirstFilter(commands, (command) => {
@@ -204,8 +204,8 @@ const namedCommand = (command: VersionCommand): string => {
 };
 
 /**
- * What an installed tool's version is compared with: the version its pin expects, and the version commands that are
- * installed, which read it.
+ * What an installed tool's version is compared with: the version its pin
+ * expects, and the version commands that are installed, which read it.
  */
 interface PinReading {
   readonly commands: readonly VersionCommand[];
@@ -263,8 +263,8 @@ const installedCommands = (pin: ToolPin) => {
 };
 
 /**
- * Compares a pinned tool's installed version with its pin: nothing when none of its version commands is installed or
- * nothing pins it.
+ * Compares a pinned tool's installed version with its pin: nothing
+ * when none of its version commands is installed or nothing pins it.
  */
 const pinFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCheck) {
   const expected = yield* expectedVersion(pin, check);

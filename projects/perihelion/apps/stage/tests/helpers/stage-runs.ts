@@ -29,9 +29,9 @@ export const stage = (args: readonly string[], clangTidy: ClangTidyPort = NO_CLA
 };
 
 /**
- * What the stand-in engine writes as it runs, and what the stand-in project holds beside what every one holds: nothing
- * by default, the report of its Automation tests where a case gives one, the Generator's sources where a case reads
- * them.
+ * What the stand-in engine writes as it runs, and what the stand-in project holds
+ * beside what every one holds: nothing by default, the report of its Automation
+ * tests where a case gives one, the Generator's sources where a case reads them.
  */
 export type EngineWrites = <Value, Failure, Requirements>(
   effect: Effect.Effect<Value, Failure, Requirements>,

@@ -17,8 +17,8 @@ const contentFilesBelow = Effect.fnUntraced(function* (contentFolder: string, fo
 });
 
 /**
- * The files below a content folder that a generated folder or file holds: the files of a folder, the file itself, and
- * none where it is not there.
+ * The files below a content folder that a generated folder or file holds:
+ * the files of a folder, the file itself, and none where it is not there.
  */
 const filesOf = Effect.fnUntraced(function* (contentFolder: string, generated: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -40,9 +40,9 @@ const filesOf = Effect.fnUntraced(function* (contentFolder: string, generated: s
 });
 
 /**
- * Writes one generated page below the given content folder, making the folder it goes in, unless the file already holds
- * the page's text: a page left alone keeps its modification time, so a change of the file times means a change of the
- * page.
+ * Writes one generated page below the given content folder, making the folder it
+ * goes in, unless the file already holds the page's text: a page left alone keeps
+ * its modification time, so a change of the file times means a change of the page.
  */
 const writePageIfChanged = Effect.fn('writePageIfChanged')(function* (contentFolder: string, page: GeneratedPage) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -181,10 +181,10 @@ const removeUngenerated = Effect.fn('removeUngenerated')(function* (contentFolde
 });
 
 /**
- * Writes the generated pages into the given content folder and returns their files: a page only where its text changed,
- * and removing the files of the generated folders (and the generated files) that no page is generated for any more,
- * then the empty folders below a generated folder, so a page whose source went away goes with it; it writes and removes
- * nowhere else.
+ * Writes the generated pages into the given content folder and returns their files: a page only
+ * where its text changed, and removing the files of the generated folders (and the generated
+ * files) that no page is generated for any more, then the empty folders below a generated
+ * folder, so a page whose source went away goes with it; it writes and removes nowhere else.
  */
 export const writeChangedPages = Effect.fn('writeChangedPages')(function* (contentFolder: string, generated: readonly string[], pages: readonly GeneratedPage[]) {
   yield* removeUngenerated(contentFolder, generated, pages);

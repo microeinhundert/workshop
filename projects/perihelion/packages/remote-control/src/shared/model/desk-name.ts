@@ -6,8 +6,8 @@ import { Schema } from 'effect';
 export const DESK_NAME_FORM = 'A letter, then letters, digits, spaces, `-` and `_`, 32 characters at most. Two names that differ only in their capitals are one.';
 
 /**
- * A name of the Desk: a letter, then letters, digits, spaces, `-` and `_`, 32 characters at most. Two names that differ
- * only in their capitals are one.
+ * A name of the Desk: a letter, then letters, digits, spaces, `-` and `_`, 32
+ * characters at most. Two names that differ only in their capitals are one.
  */
 export const DeskName = Schema.String.check(
   Schema.isPattern(/^[A-Za-z][A-Za-z0-9 _-]{0,31}$/u, {

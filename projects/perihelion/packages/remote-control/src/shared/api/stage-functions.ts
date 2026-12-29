@@ -42,8 +42,8 @@ export interface StageFunctionReference {
    */
   readonly description: string;
   /**
-   * Whether a command answers with its `ReturnValue` alone, without the command it read, as one that carries files
-   * does.
+   * Whether a command answers with its `ReturnValue` alone,
+   * without the command it read, as one that carries files does.
    */
   readonly isAnswerAlone?: boolean;
   /**

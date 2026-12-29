@@ -100,8 +100,8 @@ const WireScreenMaskChange = ScreenMaskChange.mapFields(Struct.evolve(MASK)).pip
 const repeat = Function.constant(wirePictureCounts(RepeatCount));
 
 /**
- * The fields of `FPerihelionScreenLayerParameters` as Remote Control reads them but its mask: channels, two lists, and
- * the others each a `TOptional`.
+ * The fields of `FPerihelionScreenLayerParameters` as Remote Control reads
+ * them but its mask: channels, two lists, and the others each a `TOptional`.
  */
 const PARAMETERS = {
   ...DRAWN,

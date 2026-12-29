@@ -2,8 +2,8 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import type { ReactElement, ReactNode } from 'react';
 
 /**
- * The answers a hook call can get that the docs mark with a badge: a refusal, a question for the person, a pass, and
- * text added to the agent's context.
+ * The answers a hook call can get that the docs mark with a badge: a refusal,
+ * a question for the person, a pass, and text added to the agent's context.
  */
 export type DecisionKind = 'allow' | 'ask' | 'context' | 'deny';
 
@@ -16,8 +16,8 @@ interface DecisionProps {
 }
 
 /**
- * The colours of each answer's badge, from the decision tokens of `app.css`, which keep its text readable on its
- * background in light and dark.
+ * The colours of each answer's badge, from the decision tokens of `app.css`,
+ * which keep its text readable on its background in light and dark.
  */
 const DECISION_CLASSES = LookupTable.make<DecisionKind, string>({
   allow: 'border-(--decision-allow)/30 bg-(--decision-allow-bg) text-(--decision-allow)',
@@ -27,8 +27,8 @@ const DECISION_CLASSES = LookupTable.make<DecisionKind, string>({
 });
 
 /**
- * A small badge for one answer a hook call can get, in the colour the docs give it everywhere: deny red, ask amber,
- * allow green, context blue.
+ * A small badge for one answer a hook call can get, in the colour the docs
+ * give it everywhere: deny red, ask amber, allow green, context blue.
  */
 export const Decision = ({ children, kind }: DecisionProps): ReactElement => {
   return (

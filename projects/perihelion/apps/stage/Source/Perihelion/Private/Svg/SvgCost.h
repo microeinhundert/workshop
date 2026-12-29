@@ -5,9 +5,9 @@
 #include "Svg/SvgDrawing.h"
 
 /**
- * What a drawing costs a texel of the screens, in the pictures a stack is counted in. The steps are the nanoseconds the
- * shaders' own text takes on one core of an M2 Max, fitted over 2,900 cells of six drawings: they tell what costs more
- * than what, and by how much.
+ * What a drawing costs a texel of the screens, in the pictures a stack is counted in. The
+ * steps are the nanoseconds the shaders' own text takes on one core of an M2 Max, fitted
+ * over 2,900 cells of six drawings: they tell what costs more than what, and by how much.
  */
 namespace Perihelion::SvgCost
 {
@@ -17,8 +17,8 @@ namespace Perihelion::SvgCost
 	inline constexpr double PictureSteps = 283.0;
 
 	/**
-	 * The most pictures a drawing may cost where it is as high as the picture: a third of what a stack draws, so that
-	 * every drawing can still be split into its colours.
+	 * The most pictures a drawing may cost where it is as high as the picture: a third
+	 * of what a stack draws, so that every drawing can still be split into its colours.
 	 */
 	inline constexpr double MostPictures = 8.0;
 
@@ -45,8 +45,8 @@ namespace Perihelion::SvgCost
 	inline constexpr int32 FadeSteps = 80;
 
 	/**
-	 * How many samples a texel takes across and as many up, where a grid's cells hold what lies so near them and the
-	 * drawing is so many times as high as the picture.
+	 * How many samples a texel takes across and as many up, where a grid's cells hold
+	 * what lies so near them and the drawing is so many times as high as the picture.
 	 */
 	int32 SamplesAt(double Near, double Scale);
 

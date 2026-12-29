@@ -18,7 +18,7 @@ const ATTACHED = {
 ruleTester.run('house/vitest-environment-first', vitestEnvironmentFirst, {
   invalid: [
     {
-      code: "// @vitest-environment happy-dom\nimport { Component } from '@effect/ui';",
+      code: "// @vitest-environment happy-dom\nimport { createElement } from 'react';",
       errors: [ATTACHED],
     },
     {
@@ -26,7 +26,7 @@ ruleTester.run('house/vitest-environment-first', vitestEnvironmentFirst, {
       errors: [ATTACHED],
     },
     {
-      code: "import { Component } from '@effect/ui';\n// @vitest-environment happy-dom\nimport { HtmlScene } from '@effect/ui/html/testing';",
+      code: "import { createElement } from 'react';\n// @vitest-environment happy-dom\nimport { createRoot } from 'react-dom/client';",
       errors: [ERROR],
     },
     {
@@ -35,7 +35,7 @@ ruleTester.run('house/vitest-environment-first', vitestEnvironmentFirst, {
     },
   ],
   valid: [
-    "// @vitest-environment happy-dom\n\nimport { Component } from '@effect/ui';\nimport { HtmlScene } from '@effect/ui/html/testing';",
+    "// @vitest-environment happy-dom\n\nimport { createElement } from 'react';\nimport { createRoot } from 'react-dom/client';",
     "/**\n * @vitest-environment happy-dom\n */\n\nimport { assert } from '@effect/vitest';",
     "import { assert } from '@effect/vitest';\n// a happy-dom suite\nconst ROWS = 2;",
     "import { assert } from '@effect/vitest';\n/**\n * Names the `@vitest-environment` docblock.\n */\nconst ROWS = 2;",

@@ -43,8 +43,8 @@ const frameColors = ({ accent, muted, paper, rule, tint }: SiteColors) => {
 };
 
 /**
- * Storybook's theme in the look of the site it is a part of: ink on paper, hairline rules and one accent, so that the
- * parts it shows are what is seen first.
+ * Storybook's theme in the look of the site it is a part of: ink on paper, hairline
+ * rules and one accent, so that the parts it shows are what is seen first.
  */
 export const shellTheme = (scheme: ColorScheme) => {
   const colors = SITE_COLORS[scheme];

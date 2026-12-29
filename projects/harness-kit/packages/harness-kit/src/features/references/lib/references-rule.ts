@@ -19,9 +19,8 @@ const workingCopyChanged = Effect.gen(function* () {
 });
 
 /**
- * The rule of the references check (P14): a stop check, keyed by the entry's id, that blocks a final reply holding a
- * bare reference (`judgeReferences`). Its `when` option runs it in a session with no Touch, which a reply-only session
- * is.
+ * The rule of the references check: a stop check, keyed by the entry's id, that blocks a final reply holding a bare
+ * reference (`judgeReferences`). Its `when` option runs it in a session with no Touch, which a reply-only session is.
  */
 export const referencesRule = (options: ReferencesOptions, { id }: ConstructedEntry): RuleRun => {
   return scopedStopCheck({

@@ -57,9 +57,9 @@ const configurationReference = Effect.gen(function* () {
 });
 
 /**
- * A built-in Policy: the constructor's name, its default fail mode and timeout, the events, tools and agent types it
- * runs for with no options (none when it needs options, or matches every tool or agent type), and the JSON Schema of
- * its options.
+ * A built-in Policy: the constructor's name, its default fail mode and timeout, the
+ * events, tools and agent types it runs for with no options (none when it needs
+ * options, or matches every tool or agent type), and the JSON Schema of its options.
  */
 export interface PolicyReference {
   readonly agentTypes: null | readonly string[];
@@ -95,9 +95,9 @@ type SchemaKeywords = { readonly [Keyword in string]: Schema.Json };
 const decodeKeywords = Schema.decodeUnknownOption(Schema.JsonObject);
 
 /**
- * The value an entry that leaves an option, or a field inside one, out gets, as an entry would write it: the option's
- * Schema alone decodes an empty object to it (`withDecodingDefaultKey`) and encodes it back; none for an option without
- * a default.
+ * The value an entry that leaves an option, or a field inside one, out gets, as an
+ * entry would write it: the option's Schema alone decodes an empty object to it
+ * (`withDecodingDefaultKey`) and encodes it back; none for an option without a default.
  */
 const optionDefault = (signature: SchemaAST.PropertySignature) => {
   const alone = Schema.make<Schema.Codec<Schema.Json, Schema.Json>>(new SchemaAST.Objects([signature], []));
@@ -159,11 +159,11 @@ const entriesWithDefaults = (list: SchemaAST.Arrays, { items, prefixItems }: Sch
 };
 
 /**
- * The keywords of a JSON Schema that hold others, with the defaults inside them, as its type has them: a struct's
- * fields, a list's entries, and each way of writing a value that has several (`anyOf`). A union whose JSON Schema lists
- * other alternatives than its type is left as it is, since neither says which belongs to which. The values of a record,
- * a union of exactly one alternative (`oneOf`) and a definition a `$ref` names are left as they are too: no option has
- * a default in one.
+ * The keywords of a JSON Schema that hold others, with the defaults inside them, as its type has
+ * them: a struct's fields, a list's entries, and each way of writing a value that has several
+ * (`anyOf`). A union whose JSON Schema lists other alternatives than its type is left as it is, since
+ * neither says which belongs to which. The values of a record, a union of exactly one alternative
+ * (`oneOf`) and a definition a `$ref` names are left as they are too: no option has a default in one.
  */
 const keywordsWithDefaults = (type: SchemaAST.AST, keywords: SchemaKeywords, inside: AddDefaults): SchemaKeywords => {
   const { anyOf, properties } = keywords;
@@ -188,8 +188,8 @@ const keywordsWithDefaults = (type: SchemaAST.AST, keywords: SchemaKeywords, ins
 };
 
 /**
- * A JSON Schema with the defaults of the fields inside it, found by walking it beside the type it was generated from
- * ({@link keywordsWithDefaults} says where to).
+ * A JSON Schema with the defaults of the fields inside it, found by walking it beside
+ * the type it was generated from ({@link keywordsWithDefaults} says where to).
  */
 const withDefaults: AddDefaults = (type, schema) => {
   if (!isJsonObject(schema)) {
@@ -239,9 +239,9 @@ const policyReference = (constructor: PolicyConstructor): PolicyReference => {
 };
 
 /**
- * What the kit knows of a tool a preset names: the files it takes, its command with the placeholders its Policy fills,
- * the prefix that command runs behind where a file is, the files without any of which the tool is skipped, and what the
- * message says when the program is missing.
+ * What the kit knows of a tool a preset names: the files it takes, its command with the
+ * placeholders its Policy fills, the prefix that command runs behind where a file is, the files
+ * without any of which the tool is skipped, and what the message says when the program is missing.
  */
 interface ToolReference {
   readonly globs: readonly string[];
@@ -341,10 +341,10 @@ const findingReadersReference = Array.map(FINDING_READERS.toEntries(), ([name, {
 });
 
 /**
- * Everything the docs site's reference pages are generated from, read from the kit's code: the command line, the
- * configuration's Schema, the protocol's JSON Schemas as `harness-kit protocol schema` prints them, the built-in
- * Policies, the presets and the finding shapes. Nothing in it is written by hand, so the pages cannot drift from the
- * code.
+ * Everything the docs site's reference pages are generated from, read from the kit's code:
+ * the command line, the configuration's Schema, the protocol's JSON Schemas as
+ * `harness-kit protocol schema` prints them, the built-in Policies, the presets and the
+ * finding shapes. Nothing in it is written by hand, so the pages cannot drift from the code.
  */
 export const referenceModel = Effect.gen(function* () {
   const commands = yield* commandReferences(harnessKitCommand);

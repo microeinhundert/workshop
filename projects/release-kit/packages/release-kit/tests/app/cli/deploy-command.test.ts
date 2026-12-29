@@ -28,8 +28,8 @@ const deploy = (args: readonly string[]) => {
 };
 
 /**
- * `widgets` with `@acme/widgets` staged into `staging` (approved on npm under the `staging` dist-tag) and promoted to
- * `prod` (under `latest`), which waits for a sign-off.
+ * `widgets` with `@acme/widgets` staged into `staging` (approved on npm under the
+ * `staging` dist-tag) and promoted to `prod` (under `latest`), which waits for a sign-off.
  */
 const CHAINED: ReleaseConfigInput = {
   ...WIDGETS_CONFIG,

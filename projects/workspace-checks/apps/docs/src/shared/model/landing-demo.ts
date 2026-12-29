@@ -1,6 +1,6 @@
 /**
- * One stop of the landing page's demo: who acts, what happens, and what they see: the command they run or what it
- * prints.
+ * One stop of the landing page's demo: who acts, what happens,
+ * and what they see: the command they run or what it prints.
  */
 interface DemoStop {
   readonly actor: string;

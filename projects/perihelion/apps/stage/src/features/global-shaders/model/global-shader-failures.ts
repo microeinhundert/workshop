@@ -21,8 +21,8 @@ export class GlobalShadersBroken extends Schema.TaggedError<
 }
 
 /**
- * The engine ended cleanly without having compiled every global shader of the project: a type it left out, or no
- * output at all.
+ * The engine ended cleanly without having compiled every global
+ * shader of the project: a type it left out, or no output at all.
  */
 export class GlobalShadersNotCompiled extends Schema.TaggedError<
   GlobalShadersNotCompiled,
@@ -41,8 +41,8 @@ export class GlobalShadersNotCompiled extends Schema.TaggedError<
 }
 
 /**
- * The project's sources do not say which global shaders there are to compile: they cannot be read, none registers a
- * shader, or a shader's file is registered by none.
+ * The project's sources do not say which global shaders there are to compile: they
+ * cannot be read, none registers a shader, or a shader's file is registered by none.
  */
 export class ShaderSourcesUnusable extends Schema.TaggedError<
   ShaderSourcesUnusable,

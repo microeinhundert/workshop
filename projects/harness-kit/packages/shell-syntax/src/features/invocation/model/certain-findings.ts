@@ -10,8 +10,8 @@ import { programName } from '#src/features/invocation/model/word-value.ts';
 import type { ParseStop } from '#src/features/syntax/model/parse-result.ts';
 
 /**
- * Where a command line starts, as far as its caller knows: the folder it runs in, and the home folder of `~` and
- * `$HOME`.
+ * Where a command line starts, as far as its caller knows: the
+ * folder it runs in, and the home folder of `~` and `$HOME`.
  */
 export interface CertainStart {
   readonly cwd: Option.Option<string>;
@@ -19,8 +19,8 @@ export interface CertainStart {
 }
 
 /**
- * A word of a command: what the line wrote, the quotes removed, and the argument the program gets, none where the line
- * does not tell.
+ * A word of a command: what the line wrote, the quotes removed, and
+ * the argument the program gets, none where the line does not tell.
  */
 export interface CertainWord {
   readonly text: string;
@@ -28,8 +28,8 @@ export interface CertainWord {
 }
 
 /**
- * A command a line runs: its program and arguments, what it stands behind, outermost first, and the folder it runs in,
- * none where the line does not tell and on a remote host.
+ * A command a line runs: its program and arguments, what it stands behind, outermost first,
+ * and the folder it runs in, none where the line does not tell and on a remote host.
  */
 export interface CertainCommand {
   readonly folder: Option.Option<string>;
@@ -50,8 +50,8 @@ export interface CertainWalk {
 }
 
 /**
- * The environment of a line that starts with the given home folder. A walk reads the folder from its first shell
- * ({@link certainShell}), never from here.
+ * The environment of a line that starts with the given home folder. A walk reads
+ * the folder from its first shell ({@link certainShell}), never from here.
  */
 export const certainLocation = ({ home }: CertainStart): Location => {
   return {
@@ -83,8 +83,8 @@ const FILLING_WRAPPERS = ['parallel', 'xargs'];
 const BRACED_PLACEHOLDER = /\{(?:[\d./#%+-]*\}|=)/u;
 
 /**
- * An option of `xargs` that names a placeholder, behind others of its cluster, with the name where it is attached:
- * `-I`, `-I%`, `-0I`, `--replace=%`.
+ * An option of `xargs` that names a placeholder, behind others of its cluster,
+ * with the name where it is attached: `-I`, `-I%`, `-0I`, `--replace=%`.
  */
 const PLACEHOLDER_OPTION = /^(?:-[0oprtx]*[IJi]|--replace=)/u;
 
@@ -159,10 +159,10 @@ const writtenWords = ({ stage }: FoundStage): readonly WalkedWord[] => {
 };
 
 /**
- * The words of a command found from several shells, by the words of the longest: one whose script reads another in
- * another shell (`sh -c "$X ls"`) may have more of them there. None is known on a remote host where it holds an
- * expansion, which reads a variable of that host, nor where a wrapper puts another in its place, nor behind a wrapper
- * whose own words may reach into the command's.
+ * The words of a command found from several shells, by the words of the longest: one whose script
+ * reads another in another shell (`sh -c "$X ls"`) may have more of them there. None is known on a
+ * remote host where it holds an expansion, which reads a variable of that host, nor where a wrapper
+ * puts another in its place, nor behind a wrapper whose own words may reach into the command's.
  */
 const certainWords = (found: FoundAt<FoundStage>): readonly CertainWord[] => {
   const longest = Array.max(
@@ -208,8 +208,8 @@ const shownWrapper = Function.memoize(({ argv, runs }: Wrapper) => {
 });
 
 /**
- * What is certain of what a walk found from each of the shells a line may leave: each command and redirection once,
- * with what all that found it agree on.
+ * What is certain of what a walk found from each of the shells a line may leave:
+ * each command and redirection once, with what all that found it agree on.
  */
 export const certainFindings = (walk: Walk): CertainWalk => {
   return {

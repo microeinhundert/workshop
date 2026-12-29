@@ -10,9 +10,9 @@ import { OWN_SOURCES } from '#tooling/pack/bundle-config.ts';
 import { ensureKitBuilt } from '#tooling/pack/ensure-built.ts';
 
 /**
- * A package laid out like the kit, with a file in each place the bundle reads (`OWN_SOURCES`) and in each place it does
- * not (tests, docs, the test settings, the scripts of the manifest); `build` stands in for `npm run build`, counts its
- * runs and writes the hashes of `OWN_SOURCES`.
+ * A package laid out like the kit, with a file in each place the bundle reads (`OWN_SOURCES`)
+ * and in each place it does not (tests, docs, the test settings, the scripts of the manifest);
+ * `build` stands in for `npm run build`, counts its runs and writes the hashes of `OWN_SOURCES`.
  */
 const stagedKit = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

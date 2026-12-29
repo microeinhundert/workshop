@@ -45,8 +45,8 @@ export const writeRelease = Effect.fn('writeRelease')(function* (directory: stri
 });
 
 /**
- * A failure of the file system or of a file's contents while a docs app's sub-site is settled, as the deployment's own,
- * naming the docs app, so the command line prints it once.
+ * A failure of the file system or of a file's contents while a docs app's sub-site is
+ * settled, as the deployment's own, naming the docs app, so the command line prints it once.
  */
 export const settlingFailed = (directory: string) => {
   return (cause: { readonly message: string }) => {
@@ -57,8 +57,8 @@ export const settlingFailed = (directory: string) => {
 };
 
 /**
- * The folder a docs app's build wrote in a checkout, failing where it holds no pages or no metadata, before anything
- * built here is removed.
+ * The folder a docs app's build wrote in a checkout, failing where it
+ * holds no pages or no metadata, before anything built here is removed.
  */
 const builtIn = Effect.fn('builtIn')(function* (checkout: string, relative: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -77,9 +77,9 @@ const builtIn = Effect.fn('builtIn')(function* (checkout: string, relative: stri
 });
 
 /**
- * Takes the built sub-site of a docs app from a checkout in place of the one built here: its pages, and its metadata
- * with the release it describes, which the build of an older shell did not write. Nothing built here is removed before
- * the checkout is known to hold both.
+ * Takes the built sub-site of a docs app from a checkout in place of the one built here: its
+ * pages, and its metadata with the release it describes, which the build of an older shell
+ * did not write. Nothing built here is removed before the checkout is known to hold both.
  */
 export const takeFromCheckout = Effect.fn('takeFromCheckout')(
   function* ({ build, checkout, root }: Taking) {

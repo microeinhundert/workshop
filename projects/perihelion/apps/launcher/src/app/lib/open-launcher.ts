@@ -26,10 +26,10 @@ import { wholeRemovalLayer } from '#src/shared/api/whole-removal.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
- * What one Launcher has of its own: the folder its files are kept in, as a name beside those of other apps or as a
- * whole path, and the services its routes run with, made of where this build downloads the Stage from. The folder is
- * held until everything of the Launcher's has closed, and is told without a wait, since Electron takes it only before
- * it is ready.
+ * What one Launcher has of its own: the folder its files are kept in, as a name beside those
+ * of other apps or as a whole path, and the services its routes run with, made of where this
+ * build downloads the Stage from. The folder is held until everything of the Launcher's has
+ * closed, and is told without a wait, since Electron takes it only before it is ready.
  */
 interface LauncherOptions {
   readonly folder: Effect.Effect<string, Config.ConfigError, NodeServices.NodeServices | Scope.Scope>;
@@ -97,8 +97,8 @@ const PRIVILEGED_SCHEME: CustomScheme = {
 };
 
 /**
- * The Launcher that runs: its version, the app it lies in, the Mac it is on, where its newer Versions come from, where
- * it may move to, and how it was started.
+ * The Launcher that runs: its version, the app it lies in, the Mac it is on, where
+ * its newer Versions come from, where it may move to, and how it was started.
  */
 const runningLauncher = Effect.fnUntraced(function* (source: Option.Option<VersionSource>) {
   const applications = yield* applicationsFolders(app.getPath('home'), OFFERS_MOVE);

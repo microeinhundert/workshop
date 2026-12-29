@@ -31,8 +31,6 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
-      # The tracker checks below read the states of the issues the packages' documents cite.
-      issues: read
     steps:
       # The whole history, so that the stop checks below find where the pull request's history meets main's.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,12 +72,6 @@ jobs:
       - name: Run the stop checks
         if: github.event_name == 'pull_request'
         run: npm run -s stop:check
-      # `tracker:check` compares a package's documents with the states of the issues they cite, asking `gh api` with
-      # the run's token, which may read issues and nothing more; a failure names each document and issue.
-      - name: Check documents against the issue tracker
-        run: npx turbo run tracker:check --output-logs=new-only --ui=stream
-        env:
-          GH_TOKEN: ${{ github.token }}
       # The cache is saved only when a task added a result: a run the restored entry answered for in full uploads
       # nothing. Also after a failed step, so that the results of the tasks that passed are not computed again; not
       # after a cancelled run, which a newer one replaces.

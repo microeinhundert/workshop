@@ -46,8 +46,8 @@ const startsCommand = (token: Token) => {
 };
 
 /**
- * The links of a chain joined by one of some operators: after each operator and the newlines that may follow it, the
- * node `parseNode` reads.
+ * The links of a chain joined by one of some operators: after each operator
+ * and the newlines that may follow it, the node `parseNode` reads.
  */
 const parseLinks = <Joined extends Operator, Node>(parser: Parser, operators: readonly Joined[], parseNode: (parser: Parser) => Node) => {
   return collectUntilNone((): Option.Option<Link<Joined, Node>> => {
@@ -144,8 +144,8 @@ const parseStatement = (parser: Parser, closers: Closers) => {
 };
 
 /**
- * The next statement of a script, nothing for a token no command starts with (taken, with a failure recorded), or
- * nothing at all at the script's end.
+ * The next statement of a script, nothing for a token no command starts with
+ * (taken, with a failure recorded), or nothing at all at the script's end.
  */
 const nextStatement = (parser: Parser, closers: Closers): Option.Option<Option.Option<Statement>> => {
   skipNewlines(parser);

@@ -5,9 +5,9 @@ import { shaderFindings } from '#src/features/shaders/model/shader-findings.ts';
 import { hlslTexts } from '#src/shared/model/hlsl-texts.ts';
 
 /**
- * The pieces of a shader the rules look for, each alone, so that a text of them breaks off anywhere: brackets without
- * their pair, statements without their end, a name without its type. Three of them are names, which stand more often in
- * a shader than any one word of the language.
+ * The pieces of a shader the rules look for, each alone, so that a text of them breaks off
+ * anywhere: brackets without their pair, statements without their end, a name without its type.
+ * Three of them are names, which stand more often in a shader than any one word of the language.
  */
 const Piece = Schema.Literals([
   '(',

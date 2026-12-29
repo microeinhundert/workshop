@@ -11,8 +11,8 @@ import { OpeningPicture } from '#src/shared/ui/opening-picture.tsx';
 import { PerihelionMark } from '#src/shared/ui/perihelion-mark.tsx';
 
 /**
- * What Perihelion contributes to the docs: its pages, the components they use, its mark, its landing page and its
- * social card.
+ * What Perihelion contributes to the docs: its pages, the components
+ * they use, its mark, its landing page and its social card.
  */
 const CONTRIBUTION: DocsContribution = {
   ...PROFILE,

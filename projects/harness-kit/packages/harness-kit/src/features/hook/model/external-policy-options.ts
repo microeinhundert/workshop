@@ -6,9 +6,9 @@ import { DEFAULT_ADAPTER_TIMEOUT } from '#src/features/config/model/config-adapt
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 /**
- * The options of an external Policy, as a configuration writes them. Each option's meaning and default are on the
- * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
- * docs site's option tables render.
+ * The options of an external Policy, as a configuration writes them. Each option's meaning
+ * and default are on the option itself, its `description` annotation and decoding default,
+ * which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const ExternalPolicyOptionsSchema = Schema.Struct({
   adapter: Schema.NonEmptyString.annotate({

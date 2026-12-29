@@ -172,8 +172,8 @@ const followsOn = (previous: FormedComment, comment: FormedComment) => {
 };
 
 /**
- * The mark of a comment that documents the code before it. A C# doc comment may open with a tag right after its
- * slashes.
+ * The mark of a comment that documents the code before it. A
+ * C# doc comment may open with a tag right after its slashes.
  */
 const DOCUMENTS_BEFORE = /^\/(?:\/\/|\*\*)<(?![\w/])/u;
 

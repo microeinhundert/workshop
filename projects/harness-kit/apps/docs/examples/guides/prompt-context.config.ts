@@ -7,8 +7,8 @@ import { Duration, Effect, Predicate, String } from '@microeinhundert/harness-ki
 const RELEASE_CHECKLIST = 'Releases follow docs/releasing.md: bump the version in a pull request of its own, and let a person tag the merged commit.';
 
 /**
- * A Policy written in code that adds context instead of refusing: a prompt that mentions a release gets the team's
- * checklist beside it.
+ * A Policy written in code that adds context instead of refusing: a
+ * prompt that mentions a release gets the team's checklist beside it.
  */
 export default defineConfig({
   policies: [

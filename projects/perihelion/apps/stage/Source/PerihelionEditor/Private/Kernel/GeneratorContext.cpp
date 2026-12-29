@@ -51,8 +51,8 @@
 UE_DEFINE_PRIVATE_MEMBER_PTR(FGuid, PerihelionBulkDataId, UE::Serialization::FEditorBulkData, BulkDataId);
 
 /**
- * Takes a bulk data out of the editor's registry, which knows it by its identifier: called before the identifier
- * changes.
+ * Takes a bulk data out of the editor's registry, which knows
+ * it by its identifier: called before the identifier changes.
  */
 UE_DEFINE_PRIVATE_MEMBER_PTR(void(), PerihelionUnregisterBulkData, UE::Serialization::FEditorBulkData, Unregister);
 
@@ -77,9 +77,9 @@ UE_DEFINE_PRIVATE_MEMBER_PTR(UE::Serialization::FEditorBulkData, PerihelionMeshD
 UE_DEFINE_PRIVATE_MEMBER_PTR(TObjectPtr<USkeletalMeshDescriptionBulkData>, PerihelionSkeletalMeshSourceBulkData, FSkeletalMeshSourceModel, MeshDescriptionBulkData);
 
 /**
- * A skeleton's GUID, which keys the compatibility of the animations and mirror tables made on it and the derived data
- * of its animations, is drawn at random as the skeleton is made and has no setter: it is reached past its access the
- * same way.
+ * A skeleton's GUID, which keys the compatibility of the animations and mirror tables
+ * made on it and the derived data of its animations, is drawn at random as the
+ * skeleton is made and has no setter: it is reached past its access the same way.
  */
 UE_DEFINE_PRIVATE_MEMBER_PTR(FGuid, PerihelionSkeletonGuid, USkeleton, Guid);
 
@@ -104,8 +104,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * Sets a GUID property of an object, whatever its access, to a value derived from the object's path and the
-		 * property's name.
+		 * Sets a GUID property of an object, whatever its access, to a
+		 * value derived from the object's path and the property's name.
 		 */
 		void SetStableGuid(UObject& Object, const UClass& Owner, const TCHAR* Property)
 		{
@@ -113,8 +113,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * A skeleton's bones as text, each its name, its parent and its reference pose: what the skeleton's GUID stands
-		 * for.
+		 * A skeleton's bones as text, each its name, its parent and
+		 * its reference pose: what the skeleton's GUID stands for.
 		 */
 		FString BoneHierarchy(const FReferenceSkeleton& Bones)
 		{
@@ -233,8 +233,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * Gives an asset's bulk data an identifier its owner's path and a name derive, re-registered under it; bulk
-		 * data without a payload has none to give.
+		 * Gives an asset's bulk data an identifier its owner's path and a name derive,
+		 * re-registered under it; bulk data without a payload has none to give.
 		 */
 		void SetStableBulkDataId(UE::Serialization::FEditorBulkData& BulkData, UObject& Owner, const TCHAR* Name)
 		{
@@ -265,9 +265,9 @@ namespace Perihelion
 		};
 
 		/**
-		 * Calls `Found` for every GUID a value of a property holds, through structs, arrays and the values of maps (a
-		 * map's or a set's keys are left alone, since changing them would unhash them), and `Referenced` for every
-		 * object it points at.
+		 * Calls `Found` for every GUID a value of a property holds, through structs, arrays
+		 * and the values of maps (a map's or a set's keys are left alone, since changing
+		 * them would unhash them), and `Referenced` for every object it points at.
 		 */
 		void VisitGuids(const FProperty& Property, void* const Value, const FString& Where, const TFunctionRef<void(const FString&, FGuid&)>& Found, const TFunctionRef<void(UObject*)>& Referenced)
 		{
@@ -327,11 +327,11 @@ namespace Perihelion
 		}
 
 		/**
-		 * Gives every GUID an asset and the objects inside it hold (their reflected properties and their graph pins'
-		 * ids) a value derived from where it is first held, in the order of those paths, and the same value wherever
-		 * the old one recurs, so references between them hold. A GUID that an object outside the asset's package holds
-		 * too (the version of an engine script a node calls) belongs to that object and is kept; `Seeded` gives some
-		 * GUIDs their values up front.
+		 * Gives every GUID an asset and the objects inside it hold (their reflected properties and their
+		 * graph pins' ids) a value derived from where it is first held, in the order of those paths, and
+		 * the same value wherever the old one recurs, so references between them hold. A GUID that an
+		 * object outside the asset's package holds too (the version of an engine script a node calls)
+		 * belongs to that object and is kept; `Seeded` gives some GUIDs their values up front.
 		 */
 		void StabiliseGuidsWithin(UObject& Root, TMap<FGuid, FGuid> Seeded)
 		{
@@ -414,10 +414,10 @@ namespace Perihelion
 		}
 
 		/**
-		 * A Niagara system draws a GUID at random for each emitter handle, script version, graph node, pin and variable
-		 * as it is made, and hashes them into the keys of its compiled data, so a step stabilises a system before
-		 * compiling it. Each handle's id derives from the system's path and the handle's name, and its id name follows
-		 * its id, as Niagara names it.
+		 * A Niagara system draws a GUID at random for each emitter handle, script version, graph
+		 * node, pin and variable as it is made, and hashes them into the keys of its compiled data,
+		 * so a step stabilises a system before compiling it. Each handle's id derives from the
+		 * system's path and the handle's name, and its id name follows its id, as Niagara names it.
 		 */
 		void StabiliseNiagaraSystem(UNiagaraSystem& System)
 		{
@@ -452,8 +452,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * A skeletal mesh's source bulk data, as a static mesh's: an identity in the editor's bulk data registry, while
-		 * the mesh's derived data keys on the payload's hash.
+		 * A skeletal mesh's source bulk data, as a static mesh's: an identity in the editor's
+		 * bulk data registry, while the mesh's derived data keys on the payload's hash.
 		 */
 		void StabiliseSkeletalMesh(USkeletalMesh& Mesh)
 		{
@@ -467,10 +467,10 @@ namespace Perihelion
 		}
 
 		/**
-		 * An animation sequence keeps its keys in a movie scene whose objects each sign their state with a GUID drawn
-		 * at random at every change. A signature stands for the state it signs (the engine can be set to key a
-		 * sequence's derived data by it), so each derives from its object's path and the content GUID the engine hashes
-		 * from the keys.
+		 * An animation sequence keeps its keys in a movie scene whose objects each sign their
+		 * state with a GUID drawn at random at every change. A signature stands for the state
+		 * it signs (the engine can be set to key a sequence's derived data by it), so each
+		 * derives from its object's path and the content GUID the engine hashes from the keys.
 		 */
 		void StabiliseSequence(const UAnimSequence& Sequence)
 		{
@@ -492,8 +492,8 @@ namespace Perihelion
 		{
 			SetStableGuid(Actor, *AActor::StaticClass(), TEXT("ActorGuid"));
 
-			// A material instance an actor's part makes as it is built (the haze's) is saved with the map, its lighting
-			// key drawn at random like an asset's.
+			// A material instance an actor's part makes as it is built (the haze's) is
+			// saved with the map, its lighting key drawn at random like an asset's.
 			ForEachObjectWithOuter(&Actor, [](UObject* const Inner) {
 				if (UMaterialInterface* const Material = Cast<UMaterialInterface>(Inner))
 				{
@@ -707,9 +707,9 @@ namespace Perihelion
 
 		const TArrayView<const TStrongObjectPtr<UObject>> Unsaved = MakeArrayView(Assets).RightChop(SavedAssets);
 
-		// A commandlet renders nothing, so the engine compiles no material while the Generator runs: every material is
-		// compiled here, for the stage's platform, before any asset is saved, so a step that fails leaves `Content/` as
-		// the earlier run wrote it.
+		// A commandlet renders nothing, so the engine compiles no material while the Generator
+		// runs: every material is compiled here, for the stage's platform, before any asset is
+		// saved, so a step that fails leaves `Content/` as the earlier run wrote it.
 		TArray<UMaterialInterface*> Materials;
 
 		for (const TStrongObjectPtr<UObject>& Asset : Unsaved)
@@ -897,8 +897,8 @@ namespace Perihelion
 			FWorldDelegates::GetAssetTagsWithContext.Remove(DateModified);
 		};
 
-		// The engine refuses to save a new package over a file it has not loaded: the earlier run's file gives way only
-		// now, once its replacement is ready to be written.
+		// The engine refuses to save a new package over a file it has not loaded: the earlier
+		// run's file gives way only now, once its replacement is ready to be written.
 		IFileManager::Get().Delete(*Filename, false, true, true);
 
 		FSavePackageArgs Arguments;

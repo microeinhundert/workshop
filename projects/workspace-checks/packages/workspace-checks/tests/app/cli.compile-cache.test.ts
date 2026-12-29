@@ -12,8 +12,8 @@ import { binRepository, packageRoot, runBinFile } from '#tests/helpers/bundled-b
 const BUNDLE_COMPILE_CACHE = ['node_modules', '.cache', 'workspace-checks', 'compile-cache'];
 
 /**
- * The folder Node keeps its compile cache in, inside the temporary folder, where neither the bin nor
- * `NODE_COMPILE_CACHE` names one.
+ * The folder Node keeps its compile cache in, inside the temporary
+ * folder, where neither the bin nor `NODE_COMPILE_CACHE` names one.
  */
 const NODE_DEFAULT_CACHE = 'node-compile-cache';
 
@@ -34,9 +34,9 @@ const installedFolder = Effect.fnUntraced(function* (name: string) {
 });
 
 /**
- * An installed copy of the package in a temporary folder, removed with the scope: its bundle (`dist/`) and links to the
- * dependencies the bundle imports, so that the compile cache the copy keeps lands in the copy's own `node_modules`.
- * Returns the copy's folder and the path of its bundled bin.
+ * An installed copy of the package in a temporary folder, removed with the scope: its bundle (`dist/`)
+ * and links to the dependencies the bundle imports, so that the compile cache the copy keeps lands in
+ * the copy's own `node_modules`. Returns the copy's folder and the path of its bundled bin.
  */
 const installedCopy = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

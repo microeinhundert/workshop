@@ -70,8 +70,8 @@ float StageFlashSlot(int Panel, int PanelCount, int Turn, int Seed)
 }
 
 /**
- * When in a turn a panel of a chase flashes, 0 to 1, by the chase's order: across the wall, out from the centre (1) or
- * by chance (2).
+ * When in a turn a panel of a chase flashes, 0 to 1, by the chase's
+ * order: across the wall, out from the centre (1) or by chance (2).
  */
 float StageChaseSlot(int Order, int Panel, int PanelCount, int Turn, int Seed)
 {

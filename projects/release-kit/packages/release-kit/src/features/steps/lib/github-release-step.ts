@@ -13,8 +13,8 @@ import { type AssetUpload, type GitHubRelease, type ReleaseAsset, type UploadPro
 type ReleasedVersion = Pick<PlannedRelease, 'commit' | 'prerelease' | 'tag' | 'version' | 'workspace'>;
 
 /**
- * Whether the GitHub Release found on the tag is this release's: it is when its prerelease flag is the release's; one
- * that says otherwise fails naming both.
+ * Whether the GitHub Release found on the tag is this release's: it is when its
+ * prerelease flag is the release's; one that says otherwise fails naming both.
  */
 const matchRelease = (release: ReleasedVersion, found: GitHubRelease) => {
   if (found.prerelease === release.prerelease) {
@@ -67,9 +67,9 @@ interface AttachedAsset {
 type OnUploadProgress = (progress: UploadProgress) => Effect.Effect<void>;
 
 /**
- * Attaches a file to a GitHub Release as it was read. Probe: a whole asset of the file's name, done when there (a
- * rebuild's file may differ in its digest, so the name is what is compared). Action: delete what an upload that broke
- * off left under the name, then upload the file.
+ * Attaches a file to a GitHub Release as it was read. Probe: a whole asset of the file's name,
+ * done when there (a rebuild's file may differ in its digest, so the name is what is compared).
+ * Action: delete what an upload that broke off left under the name, then upload the file.
  */
 const attachOnce = Effect.fnUntraced(function* (found: GitHubRelease, upload: AssetUpload, onProgress: OnUploadProgress) {
   const whole = wholeAsset(found, upload.name);

@@ -10,11 +10,33 @@ A docs app's own `AGENTS.md` adds what is true of its site alone. How it plugs i
 - **The reference is generated and not committed.** It comes from the code (the command tree, the configuration's JSON Schema with each key's `description`), and `npm run build` and `npm run dev` generate it first. What it should say better is changed in the code.
 - **What a page names exists.** A test of the project fails when a page names a command, a flag, a key or a function the code lacks.
 - **Examples are files.** They lie in `examples/`, are embedded with `<include>`, and are held to the code by the type check, or by a test where they are data.
-- **The guides follow the `writing-user-docs` skill** and the words of the project's `GLOSSARY.md`. No test holds [their wording](../../docs/conventions/test-files.md#wording-has-no-test).
+- **The guides follow the `writing-user-docs` skill** and the words of the project's `GLOSSARY.md`. No test holds [their wording](../../docs/conventions/tests.md#wording-has-no-test).
 - **The docs of a published package name nothing internal**, since people outside the repository read them: no source path, no other package of the repository and no path into one (`internalMentionsIn` finds them in the pages, the examples and the built site). The examples use neutral names (`widgets`, `@acme/widgets`), and an example path may start in `packages/`, `apps/` or `projects/` as long as the repository has no workspace there.
 - **The docs of a published package describe the version npm installs as `latest`.** The profile names the package (`package`); the deployment builds its docs from the commit that version was published from.
-- **Every install command names that version** (`npm install --save-dev @acme/widgets@1.4.2`), in the pages, the examples, the landing page and the package's READMEs. Nobody types the number: the package's `version` script runs the docs app's `stamp-version` (`docs stamp`), which the release pull request runs once the manifest has the new version. A new install command may be written without a version and stamped with `npm run -s version` in the package's folder. `versionMentionsIn` fails on an install command that names another version, a range, a dist-tag or none, and on an `npx` run or a dependency of another version. The shell shows the version on every page, in `llms.txt` and in each page's Markdown (`contributionSuite` checks all three); what shows it elsewhere reads `RELEASE` of `virtual:docs-site`.
+- **Every install command names that version** (`npm install --save-dev @acme/widgets@1.4.2`), in the pages, the examples, the landing page and the package's READMEs. Nobody types the number: the package's `version` script runs the docs app's `stamp-version` (`docs stamp`), which the release pull request runs once the manifest has the new version.
+  - A new install command may be written without a version and stamped with `npm run -s version` in the package's folder.
+  - `versionMentionsIn` fails on an install command that names another version, a range, a dist-tag or none, and on an `npx` run or a dependency of another version. The shell shows the version on every page, in `llms.txt` and in each page's Markdown (`contributionSuite` checks all three); what shows it elsewhere reads `RELEASE` of `virtual:docs-site`.
 - **The built site is checked by the shell's suites**, those that drive a browser in a test file each ([README](README.md#usage)). Two runs share `dist/` and `.react-router/`: a `SourcesNotRecorded` or a `PagesNotGenerated` can come from a second run beside yours.
+
+### One shape for every project
+
+A reader who knows the docs of one project finds their way in the next: the same kind of page has the same title, address, place and parts. A project leaves out a page it has no content for, and adds its own between the shared ones.
+
+| Place in the guides                                    | Page (address)                                  | Parts, in this order                                                                                                                                             |
+| ------------------------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First, above every section                             | Introduction (`index`)                          | What it does, one example with its output, "The words to know" (a table), "What you need", "Where to go next" (cards)                                            |
+| Section "Get started"                                  | Get started (`getting-started`)                 | What the reader has at the end, what they need, then `<Steps>` from nothing to a first result on this one page; the next steps of the set-up follow as own pages |
+| Sections of the project's own, each named after a task | A page a feature, or a few that belong together | What it is for, then for each feature: input, output, **Fix:** where it refuses something, options, limits                                                       |
+| Section "Configure"                                    | The configuration (`configuration`)             | What the file looks like, then a part a task                                                                                                                     |
+| The same section                                       | Write your own … (`extending`)                  | An example, its test, how to turn it on                                                                                                                          |
+| Last section, "Look up"                                | The command line (`command-line`)               | "The commands", "The flags", "Exit codes"                                                                                                                        |
+| Last page                                              | Troubleshooting (`troubleshooting`)             | "Messages", a heading each with the message as printed, its meaning and the fix; then what else goes wrong                                                       |
+
+- **A concept is explained where the reader first needs it**, and has no section of its own.
+- **One look for the same thing.** What a command prints stands in a block titled "Output", a file in a block titled with its path, and options in a table "Option, What it does, Default", with "Key" for the keys of the configuration.
+- **One example world**: the repository `acme` with the package `@acme/widgets`. A project that is no package, such as one that is an app, uses its own.
+- **One set of words** for what the projects share: "Get started", "the configuration", "the command line", "exit code". A project's own words come from its glossary.
+- **The landing pages** have the same bands with the same titles: "Why use it", "See it work", "Install", then the ways through the docs.
 
 ## The shell names no project
 
@@ -27,10 +49,7 @@ A docs app's own `AGENTS.md` adds what is true of its site alone. How it plugs i
 - **Gates run through the package scripts.** A bare `vp lint` stops with "needs the effecttsgo plugin"; `npm run lint` is `house-lint`.
 - **A remark plugin changes the syntax tree in place.** fumadocs writes a page's Markdown from its source and knows an embedded example or card by its node, so a plugin that returns a copy (`{ ...node, children }`) splices the text at the wrong places with no error from the build. `markdownLosses` is the check a project's tests run for it.
 - **React Router writes route typings** into `.react-router/types/` below a path made of the relative path to its `appDirectory`; with the app in the shell that path can land inside a project's `src/app/`, and React Router has no option to write them elsewhere. `removeLeakedTypings` removes them when a build ends and the root `.gitignore` hides them; a dev server leaves them until its next build, which is why a docs app's `tsconfig.json` excludes `src/app/**/+types`.
-- **The prerendered pages are laid out twice.** React Router writes them below `dist/client/<base>/<project>/`; `layOutForPages` copies them to `dist/pages/` and leaves out the `.data` files React Router writes beside the files of the resource routes.
-- **The record of a build's sources is read at the build's start.** `sourceRecordPlugin` (first in `docsSiteConfig`'s plugins, `buildStart` with `order: 'pre'`) hashes the app's `content/`, `examples/` and `src/` and the shell's `src/` (without the `+types` folders a dev server leaves) into `.react-router/sources.sha256` before any other plugin starts, once per build though the browser and the server build each start (the plugin instance, `sharedDuringBuild`, remembers its first start and overwrites a file a build that broke off left); the `buildEnd` of `docsRouterConfig` moves that file to `dist/sources.sha256` and fails when it is missing. Read at the end, a page edited while the build ran would be recorded as built. Loading the configuration reads nothing.
-- **The fumadocs-mdx macro** reads `dir` and `async` of `defineDocs` from the source text and rejects a spread; the fixture shows the call.
-- **The pages are React**, so the package's lint exemptions are in `vite.config.ts`, each with its reason. `docsContributionConfig` owns a contribution's exemptions for `examples/` and `src/app/contribution.ts`, and its test run (coverage, uncached modules, one worker, the `examples/` tests, a global setup that runs the project's `src/app/cli.ts` page generator before any suite).
+- **The record of a build's sources is read at the build's start** (`sourceRecordPlugin`, first in `docsSiteConfig`'s plugins). Read at the end, a page edited while the build ran would be recorded as built.
 
 ## Stories in the pages
 
@@ -54,7 +73,7 @@ A docs app's own `AGENTS.md` adds what is true of its site alone. How it plugs i
 
 ## Tests
 
-The suites run against the fixture project and the fixture base, so they need no project's build; `tests/app/cli/assemble.test.ts` writes fixture workspaces in a temporary folder to prove that the assembler lists a second project without a change to the shell. `vite.config.ts` points the test run at the fixture with `docsSiteConfig({ framework: false, profile, … })`, the fixture's profile. A test of the registry, of the site online or of a release commit reaches no live service: `tests/app/cli/released-builds.test.ts` and `docs-drift.test.ts` answer from a stand-in on the loopback address and build with a stand-in, in a fixture git repository. The suites of a built sub-site run in each project's own tests and need Chromium.
+The suites run against the fixture project and the fixture base, so they need no project's build. A test of the registry, of the site online or of a release commit reaches no live service: it answers from a stand-in on the loopback address. The suites of a built sub-site run in each project's own tests and need Chromium.
 
 ## Search engines
 
@@ -62,7 +81,7 @@ No page of the site may be listed by a search engine. `keepOutOfSearch` (`src/ap
 
 ## The typeface
 
-Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted from [`@microeinhundert/site-look`](../../packages/site-look/README.md), one file per Unicode subset, which also holds the colours of the root pages. The assembler copies its folder to the deployment's `fonts/` for the root pages, whose stylesheet is `src/app/cli/root.css`.
+Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted from [`@microeinhundert/site-look`](../../packages/site-look/README.md).
 
 ## Releasing the site
 

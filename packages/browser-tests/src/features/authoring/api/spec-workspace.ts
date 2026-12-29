@@ -11,15 +11,15 @@ import { packageRoot } from '#src/shared/api/playwright-cli.ts';
 const GENERATED_SPECS = 'generated-specs';
 
 /**
- * The prefix of the folder each acquisition of the workspace gets inside `generated-specs`, before the id of the
- * process that made it: `run-<process id>-<random>`, so a later run can tell a folder of a live run from one a killed
- * run left.
+ * The prefix of the folder each acquisition of the workspace gets inside `generated-specs`,
+ * before the id of the process that made it: `run-<process id>-<random>`, so a later run
+ * can tell a folder of a live run from one a killed run left.
  */
 const RUN_FOLDER_PREFIX = 'run-';
 
 /**
- * Where a run keeps its throwaway files: the folder, and what Claude may read while it authors the specs (the
- * checkout and that folder).
+ * Where a run keeps its throwaway files: the folder, and what Claude
+ * may read while it authors the specs (the checkout and that folder).
  */
 export interface SpecWorkspace {
   readonly access: FileAccess;
@@ -27,8 +27,8 @@ export interface SpecWorkspace {
 }
 
 /**
- * The process id a run folder's name carries, none for a name of another form (a folder an older version made, which
- * carries none, or one that is no run's).
+ * The process id a run folder's name carries, none for a name of another form (a
+ * folder an older version made, which carries none, or one that is no run's).
  */
 const owner = (name: string) => {
   return pipe(
@@ -114,8 +114,8 @@ const sweepStale = Effect.fnUntraced(function* (generated: string) {
 });
 
 /**
- * A fresh folder for this run inside `generated`, removed when the scope closes, made after the folders of runs that
- * are over have been swept.
+ * A fresh folder for this run inside `generated`, removed when the scope
+ * closes, made after the folders of runs that are over have been swept.
  */
 const runFolder = Effect.fnUntraced(function* (generated: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -150,10 +150,10 @@ const runFolder = Effect.fnUntraced(function* (generated: string) {
 
 /**
  * The workspace of a run, for as long as the calling scope lives: a fresh folder inside this package's
- * `generated-specs`, so runs (and test files running in parallel) never share one, with Claude reading the given
- * checkout beside it. Specs must live inside this package: only there do `@playwright/test` and this package itself
- * resolve. The folder is removed when the scope closes, whatever the run's outcome, and a folder a killed run left is
- * removed at the start, before this run's folder is made.
+ * `generated-specs`, so runs (and test files running in parallel) never share one, with Claude reading
+ * the given checkout beside it. Specs must live inside this package: only there do `@playwright/test`
+ * and this package itself resolve. The folder is removed when the scope closes, whatever the run's
+ * outcome, and a folder a killed run left is removed at the start, before this run's folder is made.
  */
 export const specWorkspace = Effect.fnUntraced(function* (checkout: string) {
   const path = yield* Path.Path;

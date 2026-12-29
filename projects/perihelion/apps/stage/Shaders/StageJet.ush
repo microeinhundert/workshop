@@ -43,14 +43,14 @@ static const int StageJetEddySizes = 4;
 static const int StageJetOrders = 4;
 
 /**
- * How far the light of a beam spreads in the fog beside it before it has fallen to a third, metres: about the way light
- * goes in the plume's body between two scatterings.
+ * How far the light of a beam spreads in the fog beside it before it has fallen to a
+ * third, metres: about the way light goes in the plume's body between two scatterings.
  */
 static const float StageJetSpread = 0.7;
 
 /**
- * How much of a beam's light the fog right beside the beam sends on in every direction, per steradian: half of what the
- * lit fog next to it does, since it is lit from one side.
+ * How much of a beam's light the fog right beside the beam sends on in every direction,
+ * per steradian: half of what the lit fog next to it does, since it is lit from one side.
  */
 static const float StageJetSpreadShare = 0.1;
 
@@ -120,8 +120,8 @@ struct FStageJetFog
 };
 
 /**
- * The plume's stem and cap as the eye sees them: the stem's front and foot round, the cap growing out of it, and both
- * faded to nothing at the reach they are drawn to.
+ * The plume's stem and cap as the eye sees them: the stem's front and foot round, the
+ * cap growing out of it, and both faded to nothing at the reach they are drawn to.
  */
 FStageJetFog StageJetFogAt(FStagePlumes Plumes, int Plume, FStageJetFlow Flow, float3 Point)
 {
@@ -216,8 +216,8 @@ struct FStageJetTorn
 };
 
 /**
- * The jet's fog at a point: the plume's, torn by its eddies, the more the thinner it is there, so its edge is rags and
- * its middle holds.
+ * The jet's fog at a point: the plume's, torn by its eddies, the more
+ * the thinner it is there, so its edge is rags and its middle holds.
  */
 FStageJetTorn StageJetTornAt(FStagePlumes Plumes, int Plume, FStageJetFlow Flow, float3 Point)
 {
@@ -236,9 +236,9 @@ FStageJetTorn StageJetTornAt(FStagePlumes Plumes, int Plume, FStageJetFlow Flow,
 }
 
 /**
- * The share of a light's radiance that fog sends on toward the camera from a point `Depth` deep in it, for each unit of
- * what the point stops. Light that has crossed fog scatters again and again: each further order goes on through more of
- * it and turns more evenly, summed as octaves of the first.
+ * The share of a light's radiance that fog sends on toward the camera from a point `Depth` deep in it,
+ * for each unit of what the point stops. Light that has crossed fog scatters again and again: each
+ * further order goes on through more of it and turns more evenly, summed as octaves of the first.
  */
 float StageJetScattered(float Depth, float Cosine, float Anisotropy)
 {
@@ -290,9 +290,9 @@ float3 StageJetShown(FStageJetLights Lights, int Light, Texture2D Images, Sample
 }
 
 /**
- * The light the heads throw onto a point of the fog that it scatters toward the camera, nits for each unit of what the
- * point stops: straight from each beam it lies in, and beside a beam, or in the dark of its image, what spreads there
- * from the fog the beam lights.
+ * The light the heads throw onto a point of the fog that it scatters toward the camera, nits
+ * for each unit of what the point stops: straight from each beam it lies in, and beside a
+ * beam, or in the dark of its image, what spreads there from the fog the beam lights.
  */
 float3 StageJetLit(FStagePlumes Plumes, int Plume, FStageJetLights Lights, Texture2D Images, SamplerState ImagesSampler, float LensRadius, float3 Point, float3 Direction, float2 BlurPoint)
 {
@@ -337,8 +337,8 @@ float3 StageJetLit(FStagePlumes Plumes, int Plume, FStageJetLights Lights, Textu
 }
 
 /**
- * Where a view ray crosses a sphere squeezed by `Radii`, as distances along it; the second lies before the first where
- * it misses.
+ * Where a view ray crosses a sphere squeezed by `Radii`, as distances
+ * along it; the second lies before the first where it misses.
  */
 float2 StageJetCapSpan(float3 Camera, float3 Direction, float3 Centre, float3 Radii)
 {

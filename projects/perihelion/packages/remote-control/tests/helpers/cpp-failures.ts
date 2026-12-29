@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * A file of the stage's C++ is not in a shape the drift check reads: the file, what the check looked for in it and
- * what it found there instead.
+ * A file of the stage's C++ is not in a shape the drift check reads: the
+ * file, what the check looked for in it and what it found there instead.
  */
 export class CppUnreadable extends Schema.TaggedError<
   CppUnreadable,

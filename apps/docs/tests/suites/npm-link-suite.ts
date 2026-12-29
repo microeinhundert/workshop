@@ -12,8 +12,8 @@ import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
 const LINK_TAG = /<a [^>]*>/gu;
 
 /**
- * The address of a link whose accessible name is a package's name and "on npm", as the layout's is; none for any other
- * link, one to npm in a page's text included.
+ * The address of a link whose accessible name is a package's name and "on npm", as
+ * the layout's is; none for any other link, one to npm in a page's text included.
  */
 const npmPageLinked = (tag: string) => {
   if (!/aria-label="[^"]* on npm"/u.test(tag)) {

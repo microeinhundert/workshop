@@ -55,9 +55,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The global setup of a contribution's test run makes the contribution's folder the working directory the suites'
-    // workers start in, since they read `content/`, `examples/` and `dist/` relative to it; Effect has no way to change
-    // it, so the setup calls Node's.
+    // The global setup of a contribution's test run makes the contribution's folder the
+    // working directory the suites' workers start in, since they read `content/`, `examples/`
+    // and `dist/` relative to it; Effect has no way to change it, so the setup calls Node's.
     files: ['src/app/vite/generated-pages-setup.ts'],
     rules: {
       'eslint/no-restricted-globals': [
@@ -87,12 +87,11 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The pages are React, which has no mounts of the UI kit: the component that listens to the whole document, for how
-    // the reader points, and the one that asks whether the reader is near it and hears from its frame reach it in a
-    // React effect (`useEffect`).
+    // The component that listens to the whole document, for how the reader points, and the one that asks
+    // whether the reader is near it and hears from its frame reach it in a React effect (`useEffect`).
     files: ['src/shared/ui/pointer-mark.tsx', 'src/shared/ui/story.tsx'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {
@@ -118,16 +117,16 @@ export default defineConfig(
     }),
     exemptions: PACKAGE_EXEMPTIONS,
     test: {
-      // The pages (`*.tsx`) are checked in the prerendered build of each project's sub-site instead; `src/app/cli.ts`
-      // only runs the assembler on Node's file system and `src/app/build-if-stale.ts` only the pretest step, and the
-      // suites run the assembler and the step themselves.
+      // The pages (`*.tsx`) are checked in the prerendered build of each project's sub-site instead;
+      // `src/app/cli.ts` only runs the assembler on Node's file system and `src/app/build-if-stale.ts`
+      // only the pretest step, and the suites run the assembler and the step themselves.
       coverage: {
         ...HOUSE_COVERAGE,
         exclude: ['src/app/build-if-stale.ts', 'src/app/cli.ts'],
       },
-      // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the fixture's collection into
-      // the list of its content's files: an edited page would stay stale in a cached list
-      // (docs/conventions/test-runs.md#the-module-cache).
+      // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles
+      // the fixture's collection into the list of its content's files: an edited page
+      // would stay stale in a cached list (docs/conventions/tests.md#the-module-cache).
       fsModuleCache: false,
     },
   }),

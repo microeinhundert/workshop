@@ -7,19 +7,19 @@ import { StageCpp } from '#tests/helpers/stage-sources.ts';
 // These read the guard's C++ rather than data the engine writes out (#2488): CI runs them on every pull request without
 // the engine, so a range changed on one side alone fails there, not only in `unreal:test` on a Mac; a header they
 // cannot read fails as `CppUnreadable` (`command-ranges.unreadable.test.ts`) rather than passing; and generated data
-// would be a committed build product outside `Content/` (ADR 0034). A change to the headers' form changes the parse.
+// would be a committed build product outside `Content/`. A change to the headers' form changes the parse.
 layer(StageCpp.layer)('The client against the ranges of the stage’s guard', (it) => {
   it.effect('writes every field the guard declares with its very range, any number or none, bounds no other, and bounds a colour’s channels as the guard does', () => {
     return Effect.gen(function* () {
       const { sources } = yield* StageCpp;
       const { count, differences } = yield* Effect.fromResult(requireRangeDifferences(sources));
 
-      // A head's 314 fields and a laser's 105 (the values, phaser and swing of 35 channels of numbers are 11 each, of
-      // two of whole numbers 5 and of two colours 12), two selections' 10 and the 109 others; the screens' 1591: 333 of
-      // a layer's parameters at each of three places (28 channels of numbers, 6 of whole numbers and 6 plain fields),
-      // 184 of its mask's (16 channels of numbers, one of whole numbers and 3 plain fields), their palettes' 12, their
-      // drawings' elements' colours' 12, 8 names, an SVG, a selection's 5, the spread and the crossing's beats. A
-      // reading of the C++ that misses some reads fewer.
+      // A head's 314 fields and a laser's 105 (the values, phaser and swing of 35 channels of numbers are 11
+      // each, of two of whole numbers 5 and of two colours 12), two selections' 10 and the 109 others; the
+      // screens' 1591: 333 of a layer's parameters at each of three places (28 channels of numbers, 6 of whole
+      // numbers and 6 plain fields), 184 of its mask's (16 channels of numbers, one of whole numbers and 3
+      // plain fields), their palettes' 12, their drawings' elements' colours' 12, 8 names, an SVG, a
+      // selection's 5, the spread and the crossing's beats. A reading of the C++ that misses some reads fewer.
       assert.strictEqual(count, 2162);
       assert.deepStrictEqual(differences, []);
     });

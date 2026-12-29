@@ -30,8 +30,8 @@ namespace Perihelion
 			Material.TwoSided = Settings.bIsTwoSided;
 			Material.bTangentSpaceNormal = Settings.bHasTangentSpaceNormal;
 
-			// The usages are set as flags before the one compile: the editor's way of setting one compiles the material
-			// again under a key drawn at random.
+			// The usages are set as flags before the one compile: the editor's way of
+			// setting one compiles the material again under a key drawn at random.
 			for (const EMaterialUsage Usage : Settings.Usages)
 			{
 				Material.SetUsageByFlag(Usage, true);
@@ -41,11 +41,11 @@ namespace Perihelion
 		}
 
 		/**
-		 * Gives every expression a stable identity and the material's state one its graph gives. The engine draws both
-		 * at random, and finds a material's translation and shaders in the cache by its state: from the path and the
-		 * graph (the material, its outputs' wiring and every expression), it keeps two runs' bytes the same, lets the
-		 * second find its shaders in the cache, and changes with the graph, so an edited graph never draws with what an
-		 * earlier one compiled to.
+		 * Gives every expression a stable identity and the material's state one its graph gives. The
+		 * engine draws both at random, and finds a material's translation and shaders in the cache by its
+		 * state: from the path and the graph (the material, its outputs' wiring and every expression), it
+		 * keeps two runs' bytes the same, lets the second find its shaders in the cache, and changes with
+		 * the graph, so an edited graph never draws with what an earlier one compiled to.
 		 */
 		void Finish(UMaterial& Material, const FString& PackageName)
 		{
@@ -76,8 +76,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * The identity of a parent's state that an instance's own derives from: a material's state, an instance's
-		 * parameter state.
+		 * The identity of a parent's state that an instance's own derives
+		 * from: a material's state, an instance's parameter state.
 		 */
 		FGuid ParentState(const UMaterialInterface& Parent)
 		{
@@ -161,9 +161,9 @@ namespace Perihelion
 		};
 
 		/**
-		 * Releases a statistics resource on the render thread, always: a compile started asynchronously leaves its
-		 * shader map's id on the render thread's side of the resource, which only the render thread clears before the
-		 * resource may be deleted.
+		 * Releases a statistics resource on the render thread, always: a compile started
+		 * asynchronously leaves its shader map's id on the render thread's side of the
+		 * resource, which only the render thread clears before the resource may be deleted.
 		 */
 		void Release(FMaterialResourceStats& Resource)
 		{
@@ -174,8 +174,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * Whether a material has shaders of its own: a material, or an instance whose switches or overrides make its
-		 * own permutation.
+		 * Whether a material has shaders of its own: a material, or an
+		 * instance whose switches or overrides make its own permutation.
 		 */
 		bool HasOwnShaders(const UMaterialInterface& Material)
 		{
@@ -266,8 +266,8 @@ namespace Perihelion
 				Instance.BasePropertyOverrides.ShadingModel = *Spec.ShadingModel;
 			}
 
-			// Updates the static permutation the switches and overrides ask for, without compiling it: `Compile` does,
-			// for the stage's platform.
+			// Updates the static permutation the switches and overrides ask for,
+			// without compiling it: `Compile` does, for the stage's platform.
 			Instance.PostEditChange();
 
 			// The edit drew the instance's parameter state at random; the engine keys what is built from the instance

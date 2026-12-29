@@ -13,15 +13,15 @@ import { Tracker, type TrackerCall, type TrackerPort } from '#src/features/track
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
 
 /**
- * Every operation of `spec.md` §4 the Jira adapter answers.
+ * Every operation of a tracker the Jira adapter answers.
  */
 const JIRA_OPERATIONS = Array.map(['capabilities', 'get_issue', 'search', 'count', 'children', 'create_issue', 'find_recent', 'get_comments', 'update', 'transition', 'link', 'rank', 'active_sprint', 'fields', 'whoami'], (name) => {
   return OperationNameSchema.make(name);
 });
 
 /**
- * `capabilities`: the operations, the key pattern, the URL of an issue on the site, and the configured MCP tools and
- * command-line patterns that write to Jira.
+ * `capabilities`: the operations, the key pattern, the URL of an issue on the
+ * site, and the configured MCP tools and command-line patterns that write to Jira.
  */
 const capabilities = (config: JiraConfig): TrackerCall<typeof TRACKER_CAPABILITIES_OPERATION> => {
   return () => {
@@ -76,8 +76,8 @@ const readCredentials = (config: JiraConfig) => {
 };
 
 /**
- * The Jira tracker for a decoded configuration, on the `HttpClient` of the context: fails with the `ConfigError` of an
- * environment it cannot read.
+ * The Jira tracker for a decoded configuration, on the `HttpClient` of the
+ * context: fails with the `ConfigError` of an environment it cannot read.
  */
 const makeJiraTracker = Effect.fn('makeJiraTracker')(function* (config: JiraConfig) {
   const httpClient = yield* HttpClient.HttpClient;
@@ -94,10 +94,10 @@ const makeJiraTracker = Effect.fn('makeJiraTracker')(function* (config: JiraConf
 
 /**
  * The `Tracker` of a Jira Cloud site over the REST API, on the `HttpClient` the caller provides
- * (`FetchHttpClient.layer` on Node). The configuration is decoded with its defaults when the layer is built, which
- * fails with the `SchemaError` of one it cannot read, or with the `ConfigError` of an environment it cannot read; the
- * credentials are read from the environment variables it names and travel only in each request's `Authorization`
- * header, never on a command line.
+ * (`FetchHttpClient.layer` on Node). The configuration is decoded with its defaults when the layer
+ * is built, which fails with the `SchemaError` of one it cannot read, or with the `ConfigError` of
+ * an environment it cannot read; the credentials are read from the environment variables it names
+ * and travel only in each request's `Authorization` header, never on a command line.
  */
 export const jiraTrackerLayer = (config: JiraConfigInput) => {
   return Layer.effect(Tracker, Effect.flatMap(decodeJiraConfig(config), makeJiraTracker));

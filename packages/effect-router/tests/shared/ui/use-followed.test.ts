@@ -19,8 +19,8 @@ const Following = ({ url }: { readonly url: string }): ReactNode => {
 };
 
 /**
- * Mounts the component for as long as the test runs, and gives the element that holds it and what has it follow a
- * route.
+ * Mounts the component for as long as the test runs, and gives
+ * the element that holds it and what has it follow a route.
  */
 const mounted = Effect.fnUntraced(function* () {
   const element = document.createElement('div');

@@ -21,8 +21,8 @@ export interface StoryNote {
 const TEST_SEPARATOR = ':';
 
 /**
- * The id of the story a test ran, none for a `.test()` of one, which starts from the same view, and for a test that is
- * no story.
+ * The id of the story a test ran, none for a `.test()` of one,
+ * which starts from the same view, and for a test that is no story.
  */
 export const ownStoryId = ({ storyId }: StoryNote): Option.Option<string> => {
   return pipe(

@@ -32,9 +32,9 @@ type Plantings = {
 };
 
 /**
- * A file system that runs the given effect for a path just before the first call that moves something to it (a rename,
- * a link or a folder made there), as a session of another process that writes an entry between a sweep's check and its
- * move.
+ * A file system that runs the given effect for a path just before the first call
+ * that moves something to it (a rename, a link or a folder made there), as a session
+ * of another process that writes an entry between a sweep's check and its move.
  */
 const withEntriesAppearing = (fileSystem: FileSystem.FileSystem, appearing: Plantings): FileSystem.FileSystem => {
   /**
@@ -61,8 +61,8 @@ const withEntriesAppearing = (fileSystem: FileSystem.FileSystem, appearing: Plan
 };
 
 /**
- * A file system that cannot remove an entry whose path holds the given text, and counts in the given cell the most
- * removals that ran at once.
+ * A file system that cannot remove an entry whose path holds the given
+ * text, and counts in the given cell the most removals that ran at once.
  */
 const withRemovals = (
   fileSystem: FileSystem.FileSystem,

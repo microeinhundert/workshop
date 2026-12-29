@@ -39,9 +39,9 @@ export interface ArgumentReference {
 }
 
 /**
- * One command of the command line: its words from the root on (the tool's name first), what it does, how it is called,
- * its arguments, its flags (its own, then those a command above it shares with it, `Command.withSharedFlags`), the
- * names of its subcommands, and the global flags it takes.
+ * One command of the command line: its words from the root on (the tool's name first), what it
+ * does, how it is called, its arguments, its flags (its own, then those a command above it shares
+ * with it, `Command.withSharedFlags`), the names of its subcommands, and the global flags it takes.
  */
 export interface CommandReference {
   readonly arguments: readonly ArgumentReference[];
@@ -119,8 +119,8 @@ const isGlobal = (flag: CommandSpec.Flag) => {
 };
 
 /**
- * The flags of the command at the given path below the root as its spec has them, the global ones and the given
- * built-in ones included.
+ * The flags of the command at the given path below the root as its
+ * spec has them, the global ones and the given built-in ones included.
  */
 const specFlagsAt = (root: Command.Command.Any, path: readonly string[], builtIns: readonly GlobalFlag.BuiltIn[]) => {
   const command = CommandSpec.resolve(root, [root.name, ...path], {
@@ -171,8 +171,8 @@ const commandReference = (doc: HelpDoc.HelpDoc, specFlags: readonly CommandSpec.
 };
 
 /**
- * Every command of the tree with the words below the root that name it, the root's (none) first, each command before
- * its subcommands.
+ * Every command of the tree with the words below the root that name
+ * it, the root's (none) first, each command before its subcommands.
  */
 const commandsWithPaths = (command: Command.Command.Any, path: readonly string[]): readonly (readonly [Command.Command.Any, readonly string[]])[] => {
   const subcommands = Array.flatMap(command.subcommands, (group) => {

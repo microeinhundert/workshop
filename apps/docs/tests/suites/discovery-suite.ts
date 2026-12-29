@@ -20,8 +20,8 @@ const SOCIAL_CARD_TAG = new RegExp(RegExp.escape(`<meta content="${SITE_URL}${SO
 const COVERAGE_LINE = /^Covers version /mu;
 
 /**
- * What every page's head holds, given the page's absolute URL: a description that is not empty, its Open Graph title,
- * URL and image, the large card, and its canonical URL.
+ * What every page's head holds, given the page's absolute URL: a description that is not
+ * empty, its Open Graph title, URL and image, the large card, and its canonical URL.
  */
 const pageTags = (url: string) => {
   return [
@@ -43,8 +43,8 @@ interface ListingFiles {
 }
 
 /**
- * The files of the two that list the pages and leave out the page at the URL: `llms.txt` by the link to the page's
- * Markdown, and `llms-full.txt` by the page's title.
+ * The files of the two that list the pages and leave out the page at the URL: `llms.txt`
+ * by the link to the page's Markdown, and `llms-full.txt` by the page's title.
  */
 const missingFromFiles = (url: string, title: string, files: ListingFiles) => {
   const listed = [Tuple.make('llms.txt', pipe(files.index, String.includes(String.concat(`(${SITE_URL}`, `${pipe(markdownUrl(url), String.slice(1))})`)))), Tuple.make('llms-full.txt', pipe(files.full, String.includes(`# ${title}`)))];
@@ -59,9 +59,9 @@ const missingFromFiles = (url: string, title: string, files: ListingFiles) => {
 };
 
 /**
- * Registers the suite that checks what link previews and coding agents read of the built sub-site:
- * every page's head, the social card, `llms.txt`, `llms-full.txt` and each page's Markdown: every page the
- * docs source lists must be built.
+ * Registers the suite that checks what link previews and coding agents read of the
+ * built sub-site: every page's head, the social card, `llms.txt`, `llms-full.txt`
+ * and each page's Markdown: every page the docs source lists must be built.
  */
 export const discoverySuite = () => {
   layer(builtSiteLayer)('The site built for GitHub Pages, for link previews and agents', (it) => {

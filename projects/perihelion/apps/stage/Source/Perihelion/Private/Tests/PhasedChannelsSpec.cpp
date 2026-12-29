@@ -176,8 +176,8 @@ static TPair<Perihelion::CommandRanges::FRange, bool> EndsOf(const FString& Path
 }
 
 /**
- * The channels of a kind that a struct of a command holds itself, each by its field's name, which the state's is read
- * by.
+ * The channels of a kind that a struct of a command holds itself,
+ * each by its field's name, which the state's is read by.
  */
 template <typename StateType> static void Collect(TArray<TChannel<StateType>>& Channels, const FString& Path, const UStruct& Struct, void* const Parameters, const TMap<FString, TFunction<double(const StateType&)>>& Shown)
 {
@@ -366,7 +366,8 @@ static TFunction<double(const Perihelion::FScreenLayer&)> Read(double Perihelion
 }
 
 /**
- * The channels of a layer of the screens' content, those of the first element of its drawing and of its mask among them.
+ * The channels of a layer of the screens' content, those of
+ * the first element of its drawing and of its mask among them.
  */
 static TArray<TChannel<Perihelion::FScreenLayer>> ChannelsOf(FPerihelionScreenLayer& Asked)
 {
@@ -476,8 +477,8 @@ static TArray<TChannel<Perihelion::FScreenEffect>> ChannelsOf(FPerihelionScreenE
 }
 
 /**
- * Tests the channels of a layer or an effect, which `HeldAt` gives at a beat as a use of the screens holds what was
- * asked.
+ * Tests the channels of a layer or an effect, which `HeldAt`
+ * gives at a beat as a use of the screens holds what was asked.
  */
 template <typename StateType, typename AskedType> void TestScreens(AskedType& Asked, const TFunctionRef<StateType(const AskedType& Asked, double Beat)>& HeldAt)
 {

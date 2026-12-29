@@ -15,9 +15,9 @@ const PRIVATE_MODE = 0o600;
 const decodeKey = Schema.decodeEffect(Schema.Trim.pipe(Schema.decodeTo(Schema.Uint8ArrayFromBase64)));
 
 /**
- * Makes an Ed25519 key pair, writes the private key into a new file that only its owner reads, and gives the public key
- * as text. A file that exists already is never written over, since the key in it may be the one the published apps
- * trust.
+ * Makes an Ed25519 key pair, writes the private key into a new file that only its
+ * owner reads, and gives the public key as text. A file that exists already is
+ * never written over, since the key in it may be the one the published apps trust.
  */
 export const createSigningKey = Effect.fn('createSigningKey')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -47,8 +47,8 @@ export const createSigningKey = Effect.fn('createSigningKey')(function* (file: s
 });
 
 /**
- * The refusal of a file that holds no private key. Of what was wrong it keeps the kind alone, since the error may quote
- * the file, which may hold a key all the same.
+ * The refusal of a file that holds no private key. Of what was wrong it keeps the
+ * kind alone, since the error may quote the file, which may hold a key all the same.
  */
 const refusedKey = (file: string) => {
   return ({ _tag }: CryptoError.CryptoError | Schema.SchemaError) => {

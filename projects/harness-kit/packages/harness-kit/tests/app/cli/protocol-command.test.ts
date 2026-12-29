@@ -6,8 +6,8 @@ import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * The top of what `protocol schema` prints: the JSON Schemas of each contract's operations, by contract and operation
- * name, beside the protocol version and the refusal.
+ * The top of what `protocol schema` prints: the JSON Schemas of each contract's
+ * operations, by contract and operation name, beside the protocol version and the refusal.
  */
 const PrintedSchemasSchema = Schema.fromJsonString(
   Schema.Struct({

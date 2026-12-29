@@ -5,10 +5,10 @@ import { Command } from 'effect/cli';
 import { printStaleIssues } from '#src/features/tracker/lib/stale-issues.ts';
 
 /**
- * `issues:stale`: lists the open issues that look finished or left behind.
+ * `stale-issues`: lists the open issues that look finished or left behind.
  */
 export const staleIssuesCommand = Command.make(
-  'issues:stale',
+  'stale-issues',
   {},
   Effect.fn('staleIssuesCommand')(function* () {
     yield* printStaleIssues('.');

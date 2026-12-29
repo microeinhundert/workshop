@@ -23,8 +23,8 @@ const FORGE = gitHubForge({
 });
 
 /**
- * Runs an effect with the GitHub forge of the stand-in repository on a scripted `gh` that answers with `answer`, and
- * returns its result beside the calls `gh` received.
+ * Runs an effect with the GitHub forge of the stand-in repository on a scripted `gh`
+ * that answers with `answer`, and returns its result beside the calls `gh` received.
  */
 const withForge = <Success, Failure>(answer: (call: GhCall) => Effect.Effect<GhReply, Schema.SchemaError>, use: (forge: Forge['Service']) => Effect.Effect<Success, Failure>) => {
   return runOnScriptedGh(answer, FORGE, Forge.use(use));

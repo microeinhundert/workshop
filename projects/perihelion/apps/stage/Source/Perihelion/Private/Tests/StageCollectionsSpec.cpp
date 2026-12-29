@@ -14,8 +14,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The parameter collections the stage writes for its materials, over a run long enough for the engine to collect its
- * garbage, which a game does about every minute.
+ * The parameter collections the stage writes for its materials, over a run long
+ * enough for the engine to collect its garbage, which a game does about every minute.
  */
 BEGIN_DEFINE_SPEC(FStageCollectionsSpec, "Perihelion.StageCollections", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

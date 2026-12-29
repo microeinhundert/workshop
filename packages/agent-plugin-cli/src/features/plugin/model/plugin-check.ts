@@ -8,8 +8,8 @@ import { type PackageEntry, type PluginSnapshot, topLevelName } from '#src/featu
 import { type Diagnostic, warning } from '#src/shared/model/diagnostic.ts';
 
 /**
- * What checking one plugin gives: the platform it was checked for, its identity where the manifest declares it, the
- * parts that passed, by kind, and every problem found.
+ * What checking one plugin gives: the platform it was checked for, its identity where
+ * the manifest declares it, the parts that passed, by kind, and every problem found.
  */
 export interface PluginReport {
   readonly components: readonly ComponentGroup[];
@@ -67,8 +67,8 @@ const platformReport = (platform: Platform, snapshot: PluginSnapshot, options: C
 };
 
 /**
- * Checks a plugin folder: recognises its platform (or takes the one the options name), then checks what that platform
- * packages against the platform's rules for the target.
+ * Checks a plugin folder: recognises its platform (or takes the one the options name),
+ * then checks what that platform packages against the platform's rules for the target.
  */
 export const checkPlugin = (snapshot: PluginSnapshot, platforms: readonly Platform[], options: CheckOptions): PluginReport => {
   return Result.match(requirePlatform(snapshot, platforms, options.platform), {

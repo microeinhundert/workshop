@@ -31,8 +31,8 @@ namespace
 	}
 
 	/**
-	 * A baffle's transform in the stage plan, lowered from its top edge by a share of its height: its slats spread as a
-	 * blind's do.
+	 * A baffle's transform in the stage plan, lowered from its top
+	 * edge by a share of its height: its slats spread as a blind's do.
 	 */
 	FTransform BaffleTransform(const FPanel& Baffle, const double Down)
 	{
@@ -63,8 +63,8 @@ void UPerihelionVenuePart::Build()
 
 	AddScreen(NewMeshPiece(FName(StageAssets::ScreensMesh), *this, StageAssets::ScreensMesh));
 
-	// The trusses that hang in the hall, one instanced piece per kind; the carriers' trusses, each with its frame and
-	// its screen, hang from their carriers.
+	// The trusses that hang in the hall, one instanced piece per kind; the carriers'
+	// trusses, each with its frame and its screen, hang from their carriers.
 	TMap<FString, TArray<FTransform>> HallTrusses;
 
 	for (const FTruss& Truss : Trusses())
@@ -167,8 +167,8 @@ void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
 		}
 	}
 
-	// The screens' light follows their picture into the hall: Lumen captures it again whenever the frame changed what
-	// they show.
+	// The screens' light follows their picture into the hall: Lumen
+	// captures it again whenever the frame changed what they show.
 	FScreenPicture Picture = FScreenPicture::Of(Frame);
 
 	if (!PictureShown.IsSet() || *PictureShown != Picture)

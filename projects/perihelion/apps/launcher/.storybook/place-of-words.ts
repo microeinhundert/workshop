@@ -26,8 +26,8 @@ export const placeAcross = (element: Element) => {
 };
 
 /**
- * Where the words of something are, which may be less than the room it takes, or more. Of an element with
- * others in it, their boxes count too.
+ * Where the words of something are, which may be less than the room it
+ * takes, or more. Of an element with others in it, their boxes count too.
  */
 export const placeOfWords = (node: Node): DOMRect => {
   const words = document.createRange();
@@ -43,9 +43,9 @@ export const placeOfWords = (node: Node): DOMRect => {
 const NAME = 'Perihelion';
 
 /**
- * Whether the words of something are drawn as narrow as its styles ask for. Only the Mac's own face has a narrow
- * width: another system draws the same words in its wide face, about a sixth longer, and room that is cut for the
- * narrow lines no longer holds them.
+ * Whether the words of something are drawn as narrow as its styles ask for. Only the Mac's
+ * own face has a narrow width: another system draws the same words in its wide face, about
+ * a sixth longer, and room that is cut for the narrow lines no longer holds them.
  */
 export const isDrawnNarrow = (element: Element): boolean => {
   const words = document.createElement('span');

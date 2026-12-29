@@ -53,8 +53,8 @@ const checkTheKey = (key: string) => {
 };
 
 /**
- * The comments of the issue of the given key, oldest first; a tracker that does not answer `get_comments` fails with
- * the advice to show the issue without them.
+ * The comments of the issue of the given key, oldest first; a tracker that does
+ * not answer `get_comments` fails with the advice to show the issue without them.
  */
 const issueComments = Effect.fn('issueComments')(function* (key: string) {
   const tracker = yield* Tracker;
@@ -72,9 +72,9 @@ const issueComments = Effect.fn('issueComments')(function* (key: string) {
 });
 
 /**
- * `tracker show KEY [--comments]`: prints the issue as Markdown, a heading, its field table and its description, and
- * with `comments` its comments; an issue the tracker cannot give fails with its reason, naming the key and how to check
- * it.
+ * `tracker show KEY [--comments]`: prints the issue as Markdown, a heading, its
+ * field table and its description, and with `comments` its comments; an issue the
+ * tracker cannot give fails with its reason, naming the key and how to check it.
  */
 export const printIssue = Effect.fn('printIssue')(function* (key: string, withComments: boolean) {
   const tracker = yield* Tracker;

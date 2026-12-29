@@ -37,8 +37,8 @@ const ScreenPercentage = Schema.Int.check(between(1, 400));
 const unrealViewName = Schema.encodeEffect(UnrealView);
 
 /**
- * The flags that place a run of the game, with the size of its window: where it is watched from, when, and with which
- * console variables.
+ * The flags that place a run of the game, with the size of its window:
+ * where it is watched from, when, and with which console variables.
  */
 export const placementFlags = {
   camera: schemaFlag(Primitive.String, 'camera', PlanPointText).pipe(

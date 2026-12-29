@@ -22,9 +22,9 @@ const COMPILE_FALLBACK_LOG = unindent`
 `;
 
 /**
- * The log of a capture whose engine fell back to its default material for a material used with meshes its usage flags
- * do not name, as the engine warns of it once for each usage, beside a warning of a material that only does so in the
- * editor's log.
+ * The log of a capture whose engine fell back to its default material for a material
+ * used with meshes its usage flags do not name, as the engine warns of it once for
+ * each usage, beside a warning of a material that only does so in the editor's log.
  */
 const USAGE_FALLBACK_LOG = unindent`
   [2026.12.21-09.14.02:118][  0]LogInit: Display: Running engine for game: Perihelion
@@ -48,9 +48,9 @@ const BOTH_FALLBACKS_LOG = unindent`
 `;
 
 /**
- * The log of a capture whose engine fell back to its default material where it cached a material's and a material
- * instance's shaders, as it warns of it with the asset's file first (`Material.cpp`, `MaterialInstance.cpp`), with the
- * errors on the lines after.
+ * The log of a capture whose engine fell back to its default material where it cached a
+ * material's and a material instance's shaders, as it warns of it with the asset's file
+ * first (`Material.cpp`, `MaterialInstance.cpp`), with the errors on the lines after.
  */
 const ASSET_FALLBACK_LOG = unindent`
   [2026.12.21-09.14.02:118][  0]LogInit: Display: Running engine for game: Perihelion
@@ -78,8 +78,8 @@ const FALLBACK_RESULT_TEXT = unindent`
 `;
 
 /**
- * The result file of a capture the engine calls ok, which records one fallback to its default material, without a
- * reason, and an empty record of another kind.
+ * The result file of a capture the engine calls ok, which records one fallback to
+ * its default material, without a reason, and an empty record of another kind.
  */
 const LONE_FALLBACK_RESULT_TEXT = unindent`
   {
@@ -90,8 +90,8 @@ const LONE_FALLBACK_RESULT_TEXT = unindent`
 `;
 
 /**
- * What a capture that names no flag fails with where its log is the one given, and its result file the one given or a
- * clean one.
+ * What a capture that names no flag fails with where its log is
+ * the one given, and its result file the one given or a clean one.
  */
 const failureOfLog = Effect.fnUntraced(function* (log: string, result: string = CLEAN_RESULT_TEXT) {
   const run = yield* runStage(

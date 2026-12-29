@@ -39,8 +39,8 @@ namespace Perihelion::FixtureMeshes
 		constexpr double LensGap = 0.002;
 
 		/**
-		 * The inner edge of the head's lip, where the lens's baffle starts: its radius and its depth along the axis,
-		 * metres.
+		 * The inner edge of the head's lip, where the lens's baffle
+		 * starts: its radius and its depth along the axis, metres.
 		 */
 		const FVector2D LensLip(0.139, 0.29);
 
@@ -124,8 +124,8 @@ namespace Perihelion::FixtureMeshes
 		};
 
 		/**
-		 * A thin annular fin around the head's axis at a depth, from inside the barrel out to a radius, its rim
-		 * rounded.
+		 * A thin annular fin around the head's axis at a depth,
+		 * from inside the barrel out to a radius, its rim rounded.
 		 */
 		void AddFin(FPlanModel& Model, const double Z, const double OuterRadius, const double Thickness, const int32 Material)
 		{
@@ -311,8 +311,8 @@ namespace Perihelion::FixtureMeshes
 				Model.Ring(Jaw, FVector::XAxisVector, 0.045, 0.012, Trim);
 				Model.Rod(FVector(0.22 * Side, -0.516, 0.0), FVector(0.22 * Side, -0.576, 0.265 * Chord), 0.014, Body);
 
-				// The coupler's bolt down through the bar, its hex head on top, and the wing bolt that closes the jaw
-				// on the chord's outer side.
+				// The coupler's bolt down through the bar, its hex head on top,
+				// and the wing bolt that closes the jaw on the chord's outer side.
 				Model.Rod(Jaw + FVector(0.0, 0.03, 0.0), Jaw + FVector(0.0, 0.07, 0.0), 0.006, Trim);
 				Model.Drum(Jaw + FVector(0.0, 0.0675, 0.0), FVector::YAxisVector, 0.012, 0.008, 0.0015, Trim);
 				Model.Rod(Jaw + FVector(0.0, -0.035, Chord * 0.03), Jaw + FVector(0.0, -0.035, Chord * 0.085), 0.006, Trim);

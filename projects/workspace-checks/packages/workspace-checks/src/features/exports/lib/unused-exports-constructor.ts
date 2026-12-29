@@ -138,8 +138,8 @@ const linkedModules = (scope: ResolveScope, options: UnusedExportsOptions, conte
 };
 
 /**
- * The roots among the modules: configuration modules, the ones Storybook loads, the ones the options name and the ones
- * a package publishes.
+ * The roots among the modules: configuration modules, the ones Storybook
+ * loads, the ones the options name and the ones a package publishes.
  */
 const rootPaths = (scope: ResolveScope, modules: readonly LinkedModule[], extraRoots: readonly string[]): readonly string[] => {
   const published = HashSet.fromIterable(
@@ -210,11 +210,11 @@ const optionRoots = (options: UnusedExportsOptions, entry: ConstructedCheckEntry
 };
 
 /**
- * `unused-exports`: every export of a workspace's source that no module outside its own file imports (`unused export`),
- * or that only tests import (`test-only export`). The roots are the targets of each workspace's `exports`, its `bin`
- * entries, the `*.config.*` files, the files Storybook loads and the options' roots. An import reaches an export
- * through the barrels in between: a barrel's re-export counts where something imports that name from the barrel, and
- * `export *` forwards the names its importers ask for.
+ * `unused-exports`: every export of a workspace's source that no module outside its own file imports
+ * (`unused export`), or that only tests import (`test-only export`). The roots are the targets of each
+ * workspace's `exports`, its `bin` entries, the `*.config.*` files, the files Storybook loads and the
+ * options' roots. An import reaches an export through the barrels in between: a barrel's re-export counts
+ * where something imports that name from the barrel, and `export *` forwards the names its importers ask for.
  */
 export const UNUSED_EXPORTS_CONSTRUCTOR = checkConstructor({
   make: (options, entry) => {

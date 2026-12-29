@@ -5,25 +5,25 @@ import { exitedWith, lastingExit, signalledExit, type StandInExit } from '#src/s
 import { LOST_EXIT, notStarted, standInHandle } from '#src/shared/lib/stand-in-spawners.ts';
 
 /**
- * A process a scripted spawner started: its command line as one string (`npm stage publish …`), the folder it ran in,
- * the variables it was given, the reading of the monotonic clock (`Clock.monotonicTimeNanos`) it started at, which only
- * another process's reading compares with, and whether it shared the terminal (`stdin`, `stdout` and `stderr`
- * inherited).
+ * A process a scripted spawner started: its command line as one string (`npm stage publish …`),
+ * the folder it ran in, the variables it was given, the reading of the monotonic clock
+ * (`Clock.monotonicTimeNanos`) it started at, which only another process's reading compares
+ * with, and whether it shared the terminal (`stdin`, `stdout` and `stderr` inherited).
  */
 export interface StartedProcess {
   readonly at: bigint;
   readonly cwd: Option.Option<string>;
   /**
-   * The variables the command set for the process, `undefined` for one it removes, and whether they extend the
-   * inherited environment rather than replace it.
+   * The variables the command set for the process, `undefined` for one it removes,
+   * and whether they extend the inherited environment rather than replace it.
    */
   readonly env: {
     readonly extends: boolean;
     readonly variables: { readonly [Name in string]: Redacted.Redacted | string | undefined };
   };
   /**
-   * The grace the command gives the process to end once stopped before it is killed (its `forceKillAfter` option),
-   * `undefined` where it sets none, and for a pipeline.
+   * The grace the command gives the process to end once stopped before it is killed
+   * (its `forceKillAfter` option), `undefined` where it sets none, and for a pipeline.
    */
   readonly forceKillAfter: Duration.Input | undefined;
   readonly inheritsTerminal: boolean;
@@ -126,8 +126,8 @@ const startedPipeline = (at: bigint): StartedProcess => {
 };
 
 /**
- * What a command started at a time: its command line, none for a pipeline, the folder it ran in and whether it shares
- * the terminal.
+ * What a command started at a time: its command line, none for a
+ * pipeline, the folder it ran in and whether it shares the terminal.
  */
 const startedOf = (command: ChildProcess.Command, at: bigint): StartedProcess => {
   return Match.value(command).pipe(
@@ -162,8 +162,8 @@ const streamOf = (text: string) => {
 };
 
 /**
- * How a scripted process ends, as a stand-in exit: never where it hangs, unobserved where it is lost, by its signal
- * where one ends it, else with its exit code.
+ * How a scripted process ends, as a stand-in exit: never where it hangs, unobserved
+ * where it is lost, by its signal where one ends it, else with its exit code.
  */
 const exitOf = (answer: ProcessAnswer): StandInExit => {
   if (answer.hangs === true) {
@@ -197,8 +197,8 @@ const endedHandle = (answer: ProcessAnswer) => {
 };
 
 /**
- * A spawner that starts no process: it records each command it is given in `started` and ends it as `answer` says for
- * its command line.
+ * A spawner that starts no process: it records each command it is given
+ * in `started` and ends it as `answer` says for its command line.
  */
 export const scriptedSpawner = (started: Ref.Ref<readonly StartedProcess[]>, answer: (line: string) => ProcessAnswer) => {
   return ChildProcessSpawner.make(

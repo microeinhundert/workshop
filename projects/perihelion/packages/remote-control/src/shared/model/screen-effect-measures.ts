@@ -29,8 +29,8 @@ export const WarpAmount = Schema.Finite.check(between(0, 2)).pipe(Schema.brand('
 export const GlitchAmount = Schema.Finite.check(between(0, 4)).pipe(Schema.brand('GlitchAmount'));
 
 /**
- * How large the slices of `glitch` are, picture units, 0.01 to 2: the thick ones are three times as wide, the thin ones
- * half as wide.
+ * How large the slices of `glitch` are, picture units, 0.01 to 2: the
+ * thick ones are three times as wide, the thin ones half as wide.
  */
 export const SliceSize = Schema.Finite.check(between(0.01, 2)).pipe(Schema.brand('SliceSize'));
 

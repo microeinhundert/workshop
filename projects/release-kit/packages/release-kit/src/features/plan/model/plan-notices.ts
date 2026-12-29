@@ -12,8 +12,8 @@ export const heldNotice = (label: string, workspace: string) => {
 };
 
 /**
- * The notice of a stable version held back while its Project is in a prerelease train, which makes no stable release
- * until it ends; none for a prerelease or outside a train.
+ * The notice of a stable version held back while its Project is in a prerelease train,
+ * which makes no stable release until it ends; none for a prerelease or outside a train.
  */
 export const trainNotice = ({ name, prerelease }: ReleaseConfig, { version, workspace }: NamedVersion) => {
   if (Predicate.isUndefined(prerelease) || Option.isSome(preTagOf(version))) {

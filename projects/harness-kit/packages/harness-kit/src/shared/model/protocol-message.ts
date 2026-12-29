@@ -32,9 +32,9 @@ export const OperationNameSchema = Schema.String.check(Schema.isPattern(/^[a-z][
 export type OperationName = typeof OperationNameSchema.Type;
 
 /**
- * Why a remote refused an operation: `auth` (credentials missing, expired or refused), `not_found` (what the input
- * names does not exist), `invalid` (the input is wrong), `network` (the remote could not be reached) or `unsupported`
- * (the adapter has no such operation).
+ * Why a remote refused an operation: `auth` (credentials missing, expired or refused),
+ * `not_found` (what the input names does not exist), `invalid` (the input is wrong), `network`
+ * (the remote could not be reached) or `unsupported` (the adapter has no such operation).
  */
 export const RefusalKindSchema = Schema.Literals(['auth', 'invalid', 'network', 'not_found', 'unsupported']).annotate({
   description:
@@ -141,8 +141,8 @@ export const defineOperation = <Input, InputEncoded, Output, OutputEncoded>(name
 };
 
 /**
- * An external executable as a configuration names it: the path it runs at and how long one call may take before it is
- * stopped. It may be written in any language.
+ * An external executable as a configuration names it: the path it runs at and how
+ * long one call may take before it is stopped. It may be written in any language.
  */
 export interface ExternalExecutable {
   readonly executable: string;

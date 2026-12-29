@@ -18,8 +18,8 @@ const readOptions = ruleOptions(
 );
 
 /**
- * Whether an identifier reads the global object: a reference that no binding of the file declares, rather than the name
- * of a member or of a key.
+ * Whether an identifier reads the global object: a reference that no binding
+ * of the file declares, rather than the name of a member or of a key.
  */
 const readsGlobalObject = ({ sourceCode }: Context, identifier: IdentifierNode): boolean => {
   if (identifier.name !== 'globalThis' || !isReferenceTo(globalReferences(sourceCode), identifier, ['globalThis'])) {
@@ -73,12 +73,12 @@ const namedGlobal = (identifier: IdentifierNode): Option.Option<NamedGlobal> => 
 };
 
 /**
- * Reports a global read through `globalThis`, which hides it from the rules that restrict a global by its name, unless
- * the options allow it, and `globalThis` taken as a whole, of which no reader can tell the globals it stands for. A
- * constructor whose module of Effect shadows it (`String`, `Number`, `Array`, `RegExp`, `BigInt`, `Boolean`) is an
- * export of that module (`String.String(cause)`, `Number.Number.parseInt(digits, 16)`), and any other global has its
- * own name (`Math.ceil`), so `globalThis` is left to the few that have neither, each with its reason in the `allow`
- * option.
+ * Reports a global read through `globalThis`, which hides it from the rules that restrict a global by
+ * its name, unless the options allow it, and `globalThis` taken as a whole, of which no reader can
+ * tell the globals it stands for. A constructor whose module of Effect shadows it (`String`, `Number`,
+ * `Array`, `RegExp`, `BigInt`, `Boolean`) is an export of that module (`String.String(cause)`,
+ * `Number.Number.parseInt(digits, 16)`), and any other global has its own name (`Math.ceil`), so
+ * `globalThis` is left to the few that have neither, each with its reason in the `allow` option.
  */
 export const noGlobalThis = defineRule({
   create: (context) => {

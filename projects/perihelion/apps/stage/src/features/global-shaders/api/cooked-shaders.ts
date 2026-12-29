@@ -21,8 +21,8 @@ const entryOf = (type: string) => {
 };
 
 /**
- * What is left to find once a part of a cooked file is read: the types not found so far, and the end of the part, in
- * which a name may begin.
+ * What is left to find once a part of a cooked file is read: the types
+ * not found so far, and the end of the part, in which a name may begin.
  */
 interface Search {
   readonly end: string;

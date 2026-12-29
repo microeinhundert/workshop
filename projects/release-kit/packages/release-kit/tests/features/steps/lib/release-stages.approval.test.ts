@@ -47,9 +47,9 @@ const closingDeployments = (state: ClosedDeployment['state']) => {
 };
 
 /**
- * Stages, approves and finishes a version of `@acme/widgets` in a Project that claims GitHub's latest badge, with a
- * `beta` release lane beside `prod` for its prereleases: whether the release became the latest, and each release's
- * draft and prerelease flags.
+ * Stages, approves and finishes a version of `@acme/widgets` in a Project that claims
+ * GitHub's latest badge, with a `beta` release lane beside `prod` for its prereleases:
+ * whether the release became the latest, and each release's draft and prerelease flags.
  */
 const approvedClaimingLatest = Effect.fnUntraced(function* (version: string) {
   const configFile = yield* widgetsRepository(version, {

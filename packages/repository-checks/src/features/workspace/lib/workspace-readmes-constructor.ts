@@ -4,11 +4,11 @@ import { Array, Effect, FileSystem, Path } from 'effect';
 /**
  * How to fix a missing README.
  */
-const FIX = 'Add a README.md that says what the workspace is and how to work on it, as docs/conventions/readmes.md#the-parts-of-a-readme lays out.';
+const FIX = 'Add a README.md that says what the workspace is and how to work on it, as docs/conventions/documentation.md#the-parts-of-a-readme lays out.';
 
 /**
- * Builds the `workspace-readmes` Check: every workspace package holds a `README.md` in its folder, and it reports each
- * one that lacks it, by its folder.
+ * Builds the `workspace-readmes` Check: every workspace package holds a
+ * `README.md` in its folder, and it reports each one that lacks it, by its folder.
  */
 export const WORKSPACE_READMES_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

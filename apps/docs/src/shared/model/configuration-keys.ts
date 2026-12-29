@@ -92,8 +92,8 @@ const keyNames = (node: Keywords): readonly string[] => {
 };
 
 /**
- * Whether a code span is a key path that starts at a top-level key of the configuration, rather than other code
- * (`release.config.ts`, `@acme/widgets@1.4.0`).
+ * Whether a code span is a key path that starts at a top-level key of the
+ * configuration, rather than other code (`release.config.ts`, `@acme/widgets@1.4.0`).
  */
 const isConfigPath = (configuration: Keywords, code: string) => {
   if (!KEY_PATH.test(code) || !NESTED.test(code)) {
@@ -122,8 +122,7 @@ const namedKeys = (text: string) => {
 /**
  * What is wrong with the configuration keys a page names, given the JSON Schema of the configuration: each key path
  * from a top-level key that leads nowhere (`lanes.prod.reviewers`, `targets[].registry`), and each key it calls one
- * ("the `channel` key") that the configuration does not have anywhere. A page that names only keys that exist has
- * none.
+ * ("the `channel` key") that the configuration does not have anywhere. A page that names only keys that exist has none.
  */
 export const configurationKeyProblems = (schema: Schema.Json, text: string): readonly string[] => {
   const configuration = keywordsOf(schema);

@@ -21,8 +21,8 @@ const listCell = (list: null | readonly string[], none: string) => {
 };
 
 /**
- * An entry of a configuration that configures a built-in Policy: its name, its id (its name) and an example of every
- * option it takes, none for a Policy without options.
+ * An entry of a configuration that configures a built-in Policy: its name, its id (its
+ * name) and an example of every option it takes, none for a Policy without options.
  */
 const policyEntry = (policy: ReferencePolicy) => {
   const id = policy.name;
@@ -153,8 +153,8 @@ const heldPolicies = (reference: HarnessKitReference, area: PolicyArea) => {
 };
 
 /**
- * The areas the index and the sidebar list the Policies under: each area that holds a Policy of the kit, with only
- * those, then "Other" for the Policies no area holds.
+ * The areas the index and the sidebar list the Policies under: each area that holds
+ * a Policy of the kit, with only those, then "Other" for the Policies no area holds.
  */
 const listedAreas = (reference: HarnessKitReference, areas: readonly PolicyArea[]): readonly ListedArea[] => {
   const held = Array.filterMap(areas, (area) => {
@@ -234,9 +234,9 @@ const sidebarEntries = (listed: readonly ListedArea[]) => {
 };
 
 /**
- * The built-in Policies reference: an index, then one page for every constructor an entry's `use` can name, with its
- * defaults, its options and a configuration that writes it, and the folder's `meta.json`, which lists the pages by
- * area.
+ * The built-in Policies reference: an index, then one page for every constructor
+ * an entry's `use` can name, with its defaults, its options and a configuration
+ * that writes it, and the folder's `meta.json`, which lists the pages by area.
  */
 export const policiesPages = Effect.fn('policiesPages')(function* (reference: HarnessKitReference, areas: readonly PolicyArea[] = POLICY_AREAS) {
   const listed = listedAreas(reference, areas);

@@ -13,9 +13,9 @@ interface TaggedVersion extends NamedVersion {
 }
 
 /**
- * How a person gives up a version that waits for their files, as an alternative to attaching them: by the input of a
- * manual run, since no command does it for files alone; by the command that rejects it on npm where that has it too;
- * and not at all once npm has published it.
+ * How a person gives up a version that waits for their files, as an alternative to attaching
+ * them: by the input of a manual run, since no command does it for files alone; by the command
+ * that rejects it on npm where that has it too; and not at all once npm has published it.
  */
 const giveUpHint = (configFile: string, { npmPublished, version, workspace }: TaggedVersion) => {
   if (Predicate.isUndefined(npmPublished)) {
@@ -39,8 +39,8 @@ export const waitingWords = (names: readonly string[]) => {
 };
 
 /**
- * What to do about a version that waits for a person's files: from where and with which command they are attached, and
- * how the version is given up where it still can be.
+ * What to do about a version that waits for a person's files: from where and with which
+ * command they are attached, and how the version is given up where it still can be.
  */
 export const attachHint = (configFile: string, version: TaggedVersion) => {
   return `In a checkout of ${version.tag}, attach with \`${attachCommandLine(configFile, version)}\`${giveUpHint(configFile, version)}.`;

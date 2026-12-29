@@ -10,8 +10,8 @@ import { unindented } from '#src/shared/lib/unindented.ts';
 const ESCAPE = String.fromCodePoint(27);
 
 /**
- * A report as Oxlint draws it for a person, whose code frame shows a line that reads like a problem of the format for a
- * coding agent.
+ * A report as Oxlint draws it for a person, whose code frame shows a
+ * line that reads like a problem of the format for a coding agent.
  */
 const DRAWN = unindented(`
 

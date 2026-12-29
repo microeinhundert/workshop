@@ -2,7 +2,7 @@
 # the engine headers it sits among; a lambda opens on the line of the call it is passed to, and the line width is the
 # repository's. A shader is laid out as C++ is, its includes left in their order (`src/shared/lib/source-format.ts`),
 # and so is the HLSL a raw string of the C++ holds, `R"hlsl(…)hlsl"`. `npm run fmt` applies it and `npm run fmt:check`
-# fails on a file it would change (projects/perihelion/docs/conventions/layout.md#layout).
+# fails on a file it would change (projects/perihelion/CONVENTIONS.md#layout).
 ---
 Language: Cpp
 AccessModifierOffset: -4

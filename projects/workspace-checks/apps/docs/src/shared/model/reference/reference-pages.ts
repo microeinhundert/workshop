@@ -41,9 +41,9 @@ const cliPage = Effect.fn('cliPage')(function* (reference: WorkspaceChecksRefere
 });
 
 /**
- * The reference pages generated from workspace-checks' reference (the command line, the configuration and the built-in
- * Checks), with the folder's `meta.json`, which makes the folder the sidebar's API reference tab, apart from the
- * guides.
+ * The reference pages generated from workspace-checks' reference (the command
+ * line, the configuration and the built-in Checks), with the folder's `meta.json`,
+ * which makes the folder the sidebar's API reference tab, apart from the guides.
  */
 export const referencePages = Effect.fn('referencePages')(function* (reference: WorkspaceChecksReference) {
   const cli = yield* cliPage(reference);

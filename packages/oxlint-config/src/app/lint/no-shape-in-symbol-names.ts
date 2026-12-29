@@ -6,8 +6,8 @@ import { isImportBinding, resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The identifier a callee starts from, through member accesses, calls and TypeScript wrappers (`z.object` starts from
- * `z`).
+ * The identifier a callee starts from, through member accesses,
+ * calls and TypeScript wrappers (`z.object` starts from `z`).
  */
 const calleeRoot = (node: ESTree.Node): Option.Option<IdentifierNode> => {
   return Match.value(unwrapSyntax(node)).pipe(
@@ -54,9 +54,9 @@ const isForeignOptions = (sourceCode: SourceCode, object: ESTree.Node): boolean 
 };
 
 /**
- * Whether a property key names a member another value owns: the key of a destructuring pattern (`{ shape: fields }`),
- * or an option key of a foreign function's options object (`z.object({ shape: … })`). A shorthand property's value is
- * the local binding, still checked as its own node.
+ * Whether a property key names a member another value owns: the key of a destructuring pattern
+ * (`{ shape: fields }`), or an option key of a foreign function's options object (`z.object({ shape: … })`).
+ * A shorthand property's value is the local binding, still checked as its own node.
  */
 const isForeignKey = (sourceCode: SourceCode, node: ESTree.Node, property: ESTree.Node): boolean => {
   return Match.value(property).pipe(
@@ -72,10 +72,10 @@ const isForeignKey = (sourceCode: SourceCode, node: ESTree.Node, property: ESTre
 };
 
 /**
- * Whether an identifier names something another module or value owns rather than a symbol this code names: a statically
- * accessed member (`owner.shape`), the imported name of an import specifier (`import { shape as fields }`; the local
- * binding is checked as its own node), the right side of a qualified type name (`Schema.shape`), a destructured key, or
- * an option key of a foreign call.
+ * Whether an identifier names something another module or value owns rather than a symbol this code
+ * names: a statically accessed member (`owner.shape`), the imported name of an import specifier
+ * (`import { shape as fields }`; the local binding is checked as its own node), the right side of a
+ * qualified type name (`Schema.shape`), a destructured key, or an option key of a foreign call.
  */
 const isForeignName = (sourceCode: SourceCode, node: ESTree.Node): boolean => {
   return Option.exists(Option.fromNullishOr(node.parent), (parent) => {

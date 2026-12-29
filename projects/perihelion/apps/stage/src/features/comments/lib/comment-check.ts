@@ -7,7 +7,7 @@ import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comm
 import { findingAmong } from '#src/features/comments/model/comment-finding.ts';
 import { findingsOf, listedFindings } from '#src/features/comments/model/comment-findings.ts';
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
-import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines } from '#src/features/comments/model/comment-report.ts';
+import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines, withLayoutAlone } from '#src/features/comments/model/comment-report.ts';
 import { missingDocument, namedDocuments } from '#src/features/comments/model/document-paths.ts';
 import { namedSources, stageSources } from '#src/shared/lib/named-sources.ts';
 import { readSource, type SourceFile, writeSource } from '#src/shared/lib/source-files.ts';
@@ -25,8 +25,8 @@ interface CommentCheck {
   readonly names: readonly string[];
   readonly root: string;
   /**
-   * Whether a check of the whole source lists what it finds and fails on it, as a check of named files does, instead of
-   * counting it.
+   * Whether a check of the whole source lists what it finds and fails
+   * on it, as a check of named files does, instead of counting it.
    */
   readonly shouldFailOnWholeSource: boolean;
   readonly shouldFix: boolean;
@@ -200,21 +200,9 @@ const printLines = Effect.fnUntraced(function* (lines: readonly string[]) {
 });
 
 /**
- * Says what is wrong in the files checked, or that nothing is: lists it and fails with `CommentFindingsReported`, or
- * counts it where the check only counts.
+ * Lists what is wrong in the files checked and fails with `CommentFindingsReported`.
  */
-const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], { names, shouldFailOnWholeSource, since }: CommentCheck) {
-  const findings = allFindings(files);
-  const isWhole = Array.isReadonlyArrayEmpty(names) && Option.isNone(since);
-
-  if (Array.isReadonlyArrayEmpty(findings)) {
-    return yield* Console.log(`comments: nothing wrong in ${counted(files.length, 'file')}`);
-  }
-
-  if (isWhole && !shouldFailOnWholeSource) {
-    return yield* printLines(summaryLines(files));
-  }
-
+const failOn = Effect.fnUntraced(function* (files: readonly CheckedFile[], since: Option.Option<string>) {
   yield* printLines(findingLines(files));
 
   const fixArguments = Option.match(since, {
@@ -225,9 +213,30 @@ const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], 
   });
 
   return yield* CommentFindingsReported.make({
-    count: findings.length,
+    count: allFindings(files).length,
     message: failureMessage(files, fixArguments),
   });
+});
+
+/**
+ * Says what is wrong in the files checked, or that nothing is, and fails on it. Of the whole source
+ * it fails on the layout alone and counts the rest, unless the whole source is held to every rule.
+ */
+const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], { names, shouldFailOnWholeSource, since }: CommentCheck) {
+  const findings = allFindings(files);
+  const isWhole = Array.isReadonlyArrayEmpty(names) && Option.isNone(since);
+
+  if (Array.isReadonlyArrayEmpty(findings)) {
+    return yield* Console.log(`comments: nothing wrong in ${counted(files.length, 'file')}`);
+  }
+
+  if (isWhole && !shouldFailOnWholeSource) {
+    const unbalanced = withLayoutAlone(files);
+
+    return yield* Array.isReadonlyArrayEmpty(allFindings(unbalanced)) ? printLines(summaryLines(files)) : failOn(unbalanced, since);
+  }
+
+  return yield* failOn(files, since);
 });
 
 /**
@@ -243,8 +252,8 @@ const nothingToCheck = ({ since }: CommentCheck) => {
 };
 
 /**
- * The files a check reads: those its names name, or the whole source, and of these the ones that have changed where it
- * is given a commit.
+ * The files a check reads: those its names name, or the whole source,
+ * and of these the ones that have changed where it is given a commit.
  */
 const filesOf = Effect.fnUntraced(function* ({ names, root }: CommentCheck, changes: Option.Option<Changes>) {
   const files = yield* Array.isReadonlyArrayEmpty(names) ? stageSources(root) : namedSources(root, names);
@@ -261,11 +270,10 @@ const filesOf = Effect.fnUntraced(function* ({ names, root }: CommentCheck, chan
 
 /**
  * Checks the comments of the stage's C++, C# and HLSL against the rules of
- * `projects/perihelion/docs/conventions/comments.md#comments`: of the files and folders named or the lines changed
- * since a commit, on whose findings it fails with `CommentFindingsReported`, or of the whole source. With `shouldFix`,
- * first lays out the comments, the form and the width alone, and reports what is left; that fails with
- * `CommentFilesUnnamed` where neither a file nor a commit is given, so the whole source is never rewritten by a
- * forgotten name.
+ * `projects/perihelion/CONVENTIONS.md#comments`: of the files and folders named or the lines changed since a commit,
+ * on whose findings it fails with `CommentFindingsReported`, or of the whole source. With `shouldFix`, first lays
+ * out the comments, the form and the width alone, and reports what is left; that fails with `CommentFilesUnnamed`
+ * where neither a file nor a commit is given, so the whole source is never rewritten by a forgotten name.
  */
 export const checkComments = Effect.fn('checkComments')(function* (check: CommentCheck) {
   if (check.shouldFix && Array.isReadonlyArrayEmpty(check.names) && Option.isNone(check.since)) {

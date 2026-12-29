@@ -7,8 +7,8 @@ import { itemSchema, keywordsFor, propertySchema } from '#src/shared/model/refer
 import { descriptionOf, isNever } from '#src/shared/model/reference/schema-keywords.ts';
 
 /**
- * The language a value is written in: TypeScript, as a configuration writes it, or JSON with comments, as a protocol
- * message travels (without the comments).
+ * The language a value is written in: TypeScript, as a configuration writes it,
+ * or JSON with comments, as a protocol message travels (without the comments).
  */
 type CodeLanguage = 'jsonc' | 'ts';
 
@@ -31,9 +31,9 @@ export interface CodeStyle {
 }
 
 /**
- * Where a value is written: its style, the document its Schema's references resolve in, its indentation, whether
- * descriptions are written as comments (not inside a property that is itself commented out), and how a value inside
- * it is written.
+ * Where a value is written: its style, the document its Schema's references resolve
+ * in, its indentation, whether descriptions are written as comments (not inside a
+ * property that is itself commented out), and how a value inside it is written.
  */
 interface WriteContext extends CodeStyle {
   readonly comments: boolean;
@@ -118,8 +118,8 @@ const keyText = (key: string, language: CodeLanguage) => {
 };
 
 /**
- * Words joined into lines of at most the given width, as many on each line as fit, a word wider than the width on a
- * line of its own.
+ * Words joined into lines of at most the given width, as many on each
+ * line as fit, a word wider than the width on a line of its own.
  */
 const wrapWords = (words: readonly string[], width: number): readonly string[] => {
   if (Array.isReadonlyArrayEmpty(words)) {
@@ -178,8 +178,8 @@ const separator = (last: boolean, language: CodeLanguage) => {
 };
 
 /**
- * The description a property's Schema gives it, as comment lines at the context's indentation; none where comments
- * are not written.
+ * The description a property's Schema gives it, as comment lines at
+ * the context's indentation; none where comments are not written.
  */
 const descriptionLines = (schema: Schema.Json, context: WriteContext): readonly string[] => {
   if (!context.comments) {
@@ -195,8 +195,8 @@ const descriptionLines = (schema: Schema.Json, context: WriteContext): readonly 
 };
 
 /**
- * A property an object leaves out, commented out: its description, then the property with an example value, each
- * line behind `//`.
+ * A property an object leaves out, commented out: its description,
+ * then the property with an example value, each line behind `//`.
  */
 const absentProperty = (key: string, schema: Schema.Json, context: WriteContext) => {
   const code = context.write(exampleValue(schema, context.document), schema, {
@@ -214,8 +214,8 @@ const absentProperty = (key: string, schema: Schema.Json, context: WriteContext)
 };
 
 /**
- * The properties an object's Schema lists that the object leaves out, commented out; none when the style leaves them
- * out.
+ * The properties an object's Schema lists that the object leaves
+ * out, commented out; none when the style leaves them out.
  */
 const absentLines = (value: JsonRecord, keywords: Keywords, context: WriteContext): readonly string[] => {
   return Match.value(context.absent).pipe(
@@ -234,8 +234,8 @@ const absentLines = (value: JsonRecord, keywords: Keywords, context: WriteContex
 };
 
 /**
- * An object as code, each property on its own line after the comment of its description, then the properties it
- * leaves out where the style shows them.
+ * An object as code, each property on its own line after the comment of its
+ * description, then the properties it leaves out where the style shows them.
  */
 const objectCode = (value: JsonRecord, keywords: Keywords, context: WriteContext) => {
   const inner = deeper(context);
@@ -299,8 +299,8 @@ const valueCode = (value: Schema.Json, schema: Schema.Json, context: WriteContex
 };
 
 /**
- * A value as code in the given style, written at the start of a line, with the description its JSON Schema gives each
- * property as a comment above it.
+ * A value as code in the given style, written at the start of a line, with
+ * the description its JSON Schema gives each property as a comment above it.
  */
 export const commentedCode = ({ document, schema, value }: SchemaExample, style: CodeStyle) => {
   return valueCode(value, schema, {

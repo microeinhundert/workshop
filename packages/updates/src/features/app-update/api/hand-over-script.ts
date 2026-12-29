@@ -53,8 +53,8 @@ const CHECKS = unindent`
  * crashes between two looks is thus waited for until its time is up. To count it as ended sooner would refuse one that
  * works and that the Mac is slow to start (`HandOverImpatient.cfg`).
  *
- * Where the system refuses a move, the record says so, and the old app is opened wherever it lies then: that one tells
- * the person, and goes back into its place by itself.
+ * Where the system refuses a move, the record says so, and the old app is opened wherever
+ * it lies then: that one tells the person, and goes back into its place by itself.
  */
 export const HAND_OVER_SCRIPT = Array.join(
   [

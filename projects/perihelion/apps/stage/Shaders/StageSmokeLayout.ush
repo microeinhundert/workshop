@@ -1,9 +1,9 @@
 #pragma once
 
 /**
- * How the smoke machines' smoke is laid out where the shaders hold it (`StageSmokeField.ush`, `SmokeAir.usf`), read by
- * the C++ that hands it to them (`Perihelion::StageSmokeLayout`), so the two cannot drift apart. Positions are the
- * stage plan's, metres.
+ * How the smoke machines' smoke is laid out where the shaders hold it (`StageSmokeField.ush`,
+ * `SmokeAir.usf`), read by the C++ that hands it to them (`Perihelion::StageSmokeLayout`), so
+ * the two cannot drift apart. Positions are the stage plan's, metres.
  */
 
 /**
@@ -18,14 +18,14 @@ static const float SmokeLow[3] = {-44.0, 0.0, -18.0};
 static const float SmokeSpan[3] = {88.0, 24.0, 48.0};
 
 /**
- * The voxels of the volume that holds how dense the smoke is, a third of a metre each: fine enough for a light's way
- * through it.
+ * The voxels of the volume that holds how dense the smoke is, a
+ * third of a metre each: fine enough for a light's way through it.
  */
 static const int SmokeVoxels[3] = {264, 72, 144};
 
 /**
- * The cells of the volumes that hold its light, two thirds of a metre each: about as far as light goes in fresh smoke
- * before it has lost its way.
+ * The cells of the volumes that hold its light, two thirds of a metre each:
+ * about as far as light goes in fresh smoke before it has lost its way.
  */
 static const int SmokeLightCells[3] = {132, 36, 72};
 
@@ -66,9 +66,9 @@ static const int SmokeLookBlock = 2;
 static const int SmokeMarks = 4;
 
 /**
- * Which shares of all the light its smoke takes a ray has lost at them. They are shares of the ray's own loss, so that
- * the marks of a ray through a trace of smoke lie in it as those of a ray through a column do, and those of rays side
- * by side stay beside one another.
+ * Which shares of all the light its smoke takes a ray has lost at them. They are shares of
+ * the ray's own loss, so that the marks of a ray through a trace of smoke lie in it as those
+ * of a ray through a column do, and those of rays side by side stay beside one another.
  */
 static const float SmokeMarkShares[4] = {0.2, 0.45, 0.7, 0.9};
 
@@ -78,7 +78,7 @@ static const float SmokeMarkShares[4] = {0.2, 0.45, 0.7, 0.9};
 static const float SmokeNowhere = 60000.0;
 
 /**
- * The regions of the LED wall and its wings whose light on the smoke is worked out apart: the wall's across, times its
- * up, and those of each wing, one over another.
+ * The regions of the LED wall and its wings whose light on the smoke is worked out
+ * apart: the wall's across, times its up, and those of each wing, one over another.
  */
 static const int SmokeWallRegions = 64;

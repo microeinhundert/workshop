@@ -24,8 +24,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // A slug without a host means GitHub to npm and to a workflow's environment, so the reader of any host's slugs
-    // names that one.
+    // A slug without a host means GitHub to npm and to a workflow's
+    // environment, so the reader of any host's slugs names that one.
     files: ['src/shared/lib/repository-slug.ts'],
     rules: {
       'house/vendor-module-name': 'off',

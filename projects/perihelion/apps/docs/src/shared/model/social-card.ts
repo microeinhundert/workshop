@@ -10,8 +10,8 @@ import { PROFILE } from '#src/shared/model/profile.ts';
 export const SOCIAL_CARD_ALT = `${PROFILE.title}: a concert stage in magenta, its beams spread like wings over the crowd, and the words "Program a concert stage"`;
 
 /**
- * The card's picture, written into the card as data, which only the build's server half reads: the browser's half holds
- * the card's text without it.
+ * The card's picture, written into the card as data, which only the build's
+ * server half reads: the browser's half holds the card's text without it.
  */
 const picture = import.meta.env.SSR ? CARD_PICTURE : '';
 

@@ -7,8 +7,8 @@ import type { PageScreen, ScreenAction, StageKey } from '#src/pages/launcher-pag
 import type { NoticePart } from '#src/pages/launcher-page/update-notice.ts';
 
 /**
- * How far a newer Launcher is, in the words of the header's notice, and the button that opens it once it is ready, or
- * that moves this Launcher to where a newer one can come.
+ * How far a newer Launcher is, in the words of the header's notice, and the button that
+ * opens it once it is ready, or that moves this Launcher to where a newer one can come.
  */
 type NewerLauncher = Pick<NoticePart, 'action' | 'details'>;
 
@@ -34,9 +34,9 @@ const newerLauncher = (update: AppUpdateState): NewerLauncher => {
 };
 
 /**
- * The buttons of a screen that only a newer Launcher helps out of: the screen's own, which has the rank given for as
- * long as it is the only one, and what brings the newer one as soon as something does. That one joins behind it, so
- * that nobody presses it who meant the other.
+ * The buttons of a screen that only a newer Launcher helps out of: the screen's own, which
+ * has the rank given for as long as it is the only one, and what brings the newer one as soon
+ * as something does. That one joins behind it, so that nobody presses it who meant the other.
  */
 const actionsBeside = ({ action }: NewerLauncher, own: ScreenAction): readonly ScreenAction[] => {
   return Option.match(action, {
@@ -54,8 +54,8 @@ const actionsBeside = ({ action }: NewerLauncher, own: ScreenAction): readonly S
 };
 
 /**
- * The page of a Stage of another version than this Launcher. Its own button is never the main one, since another start
- * alone seldom helps.
+ * The page of a Stage of another version than this Launcher. Its own
+ * button is never the main one, since another start alone seldom helps.
  */
 export const versionMismatchPage = (update: AppUpdateState): PageScreen<StageKey> => {
   const newer = newerLauncher(update);

@@ -8,8 +8,8 @@
 namespace Perihelion::ScreenMasks
 {
 	/**
-	 * The effects a mask takes, in the order of their enum: those that move its drawing or repeat it. The others work
-	 * on colours or light, and it has neither.
+	 * The effects a mask takes, in the order of their enum: those that move its
+	 * drawing or repeat it. The others work on colours or light, and it has neither.
 	 */
 	inline constexpr EPerihelionScreenEffectKind Effects[] = {
 		EPerihelionScreenEffectKind::Pixelate,

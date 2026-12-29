@@ -23,8 +23,8 @@ const quoted = (script: string) => {
 };
 
 /**
- * Four levels of `sh -c`, each after four parts that may not run, so that a walk of every shell multiplies by sixteen
- * a level.
+ * Four levels of `sh -c`, each after four parts that may not run,
+ * so that a walk of every shell multiplies by sixteen a level.
  */
 const NESTED_SCRIPTS = Array.reduce(Array.range(1, 4), 'A=1', (script, level) => {
   const forks = Array.map(Array.range(1, 4), (index) => {
@@ -160,8 +160,8 @@ const REACHES = /runs in the main checkout/u;
 const PAST_A_BOUND = /costs too much to read|takes too long to read/u;
 
 /**
- * What the refusal of a line says under `unknown: "refuse"`, where the first reading may answer sooner, with what it
- * cannot judge.
+ * What the refusal of a line says under `unknown: "refuse"`, where
+ * the first reading may answer sooner, with what it cannot judge.
  */
 const REFUSED = /runs in the main checkout|so the Policy cannot tell whether it reaches the main checkout/u;
 

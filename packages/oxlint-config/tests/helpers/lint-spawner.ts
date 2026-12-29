@@ -2,8 +2,8 @@ import { Array, Data, Effect, Function, Number, Option, PlatformError, Predicate
 import { ChildProcessSpawner } from 'effect/process';
 
 /**
- * The standard I/O of a lint whose standard output is a terminal or not, as given, and appends what is written to it
- * to the given text.
+ * The standard I/O of a lint whose standard output is a terminal or
+ * not, as given, and appends what is written to it to the given text.
  */
 export const capturingStdio = (printed: Ref.Ref<string>, terminal: boolean) => {
   return Stdio.make({

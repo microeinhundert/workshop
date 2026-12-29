@@ -9,16 +9,16 @@
 namespace Perihelion
 {
 	/**
-	 * Keeps the forecast of the flashes to come: what the newest look ahead found, or that it is still looking. A look
-	 * runs on a worker thread; the next one overtakes it, and what an overtaken one finds is never told. The game
-	 * thread alone asks and reads.
+	 * Keeps the forecast of the flashes to come: what the newest look ahead found, or that
+	 * it is still looking. A look runs on a worker thread; the next one overtakes it, and
+	 * what an overtaken one finds is never told. The game thread alone asks and reads.
 	 */
 	class FFlashForecaster : public FNoncopyable
 	{
 	public:
 		/**
-		 * A look ahead: whether the limit on flicker will leave a flash out. It has all it reads for itself, and ends
-		 * early once it has been overtaken.
+		 * A look ahead: whether the limit on flicker will leave a flash out. It
+		 * has all it reads for itself, and ends early once it has been overtaken.
 		 */
 		using FLook = TUniqueFunction<bool(const std::atomic<bool>& bIsOvertaken)>;
 

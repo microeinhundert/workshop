@@ -2,8 +2,8 @@ import { unindent } from '@microeinhundert/effect-kit';
 import type { FileTree } from '@microeinhundert/workspace-checks/testing';
 
 /**
- * A CI workflow that runs the format check and the tests with coverage, uses one action by its tag, restores a cache
- * key nothing saves.
+ * A CI workflow that runs the format check and the tests with coverage,
+ * uses one action by its tag, restores a cache key nothing saves.
  */
 const CI = unindent`
   on: [push]

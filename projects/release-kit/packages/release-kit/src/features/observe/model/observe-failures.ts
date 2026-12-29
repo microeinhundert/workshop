@@ -23,8 +23,8 @@ export class TargetUnversioned extends Schema.TaggedError<
 }
 
 /**
- * A version release-kit observed (a manifest's, the registry's, a dist-tag's or a Deployment's) is no semver version,
- * so it cannot be ordered against the others.
+ * A version release-kit observed (a manifest's, the registry's, a dist-tag's or a
+ * Deployment's) is no semver version, so it cannot be ordered against the others.
  */
 export class VersionMalformed extends Schema.TaggedError<
   VersionMalformed,

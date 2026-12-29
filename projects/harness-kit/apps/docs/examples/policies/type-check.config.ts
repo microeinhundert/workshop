@@ -1,8 +1,8 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * The type check at the end of the turn, when a TypeScript file changed: an error that several places have is shown
- * once.
+ * The type check at the end of the turn, when a TypeScript file
+ * changed: an error that several places have is shown once.
  */
 export default defineConfig({
   policies: [

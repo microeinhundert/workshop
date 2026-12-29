@@ -72,8 +72,8 @@ const requireAssignment = (name: string, value: CommandLine.Word): Result.Result
 };
 
 /**
- * The words before a command that give it its environment: `env -i` when it replaces the inherited environment, then
- * its `NAME=value` assignments.
+ * The words before a command that give it its environment: `env -i` when it
+ * replaces the inherited environment, then its `NAME=value` assignments.
  */
 const requireEnvironmentPrefix = ({ env, extendEnv }: ChildProcess.CommandOptions) => {
   const replaces = Predicate.isNotUndefined(env) && extendEnv !== true;
@@ -140,10 +140,10 @@ export const requireCommandLine = (command: ChildProcess.Command): Result.Result
 };
 
 /**
- * A command's words as text for a message, quoted with `CommandLine.display`, which never fails: redacted words read
- * `<redacted>` and control characters are escaped. It shows what runs, not where: the folder and the environment are
- * left out. A pipe reads as `requireCommandLine` writes it; a pipe into a descriptor other than standard input reads
- * `|>fdN`.
+ * A command's words as text for a message, quoted with `CommandLine.display`, which never fails:
+ * redacted words read `<redacted>` and control characters are escaped. It shows what runs, not
+ * where: the folder and the environment are left out. A pipe reads as `requireCommandLine`
+ * writes it; a pipe into a descriptor other than standard input reads `|>fdN`.
  */
 export const displayCommand = (command: ChildProcess.Command): string => {
   if (ChildProcess.isStandardCommand(command)) {

@@ -38,8 +38,8 @@ export const namesOf = ({ parts }: Head): readonly string[] => {
 const MACRO_NAME = /^[A-Z][A-Z\d_]+$/u;
 
 /**
- * The names after a type's keyword that may be its own, up to its base class or its template arguments and without what
- * qualifies them: a macro is one only where nothing else is.
+ * The names after a type's keyword that may be its own, up to its base class or its template
+ * arguments and without what qualifies them: a macro is one only where nothing else is.
  */
 const typeNames = (parts: readonly HeadPart[]): readonly string[] => {
   const names = pipe(
@@ -95,8 +95,8 @@ export const typeNameOf = (head: Head): Option.Option<string> => {
 };
 
 /**
- * A declared name, and whether it is qualified by the type or namespace that declares it, so the declaration defines
- * what another declares.
+ * A declared name, and whether it is qualified by the type or namespace
+ * that declares it, so the declaration defines what another declares.
  */
 export interface DeclaredName {
   readonly isDefinition: boolean;
@@ -133,8 +133,8 @@ export const functionNameOf = (head: Head): Option.Option<DeclaredName> => {
 };
 
 /**
- * Whether a part ends the name of a variable: the size of an array, a bit field's width, a semantic or the comma before
- * a second variable.
+ * Whether a part ends the name of a variable: the size of an array, a
+ * bit field's width, a semantic or the comma before a second variable.
  */
 const endsVariable = (parts: readonly HeadPart[]) => {
   return ({ text }: HeadPart, position: number) => {

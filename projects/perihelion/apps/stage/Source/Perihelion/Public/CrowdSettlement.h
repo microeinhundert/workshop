@@ -8,9 +8,9 @@ struct FPerihelionCrowdPlace;
 class UPerihelionCrowd;
 
 /**
- * Settles the audience so that nobody passes through anybody: everyone is given the room their own motion sweeps over
- * the show's whole loop, whatever the desk does with the crowd's energy. The Generator does it once, after the bodies
- * and the repertoire; the stage only reads the places.
+ * Settles the audience so that nobody passes through anybody: everyone is given the room their own
+ * motion sweeps over the show's whole loop, whatever the desk does with the crowd's energy. The
+ * Generator does it once, after the bodies and the repertoire; the stage only reads the places.
  */
 namespace Perihelion::CrowdSettlement
 {

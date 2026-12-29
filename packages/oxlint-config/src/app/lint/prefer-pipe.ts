@@ -8,8 +8,8 @@ import { memberName } from '../../shared/lib/member-name.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
- * The Effect modules whose data-first calls read inside-out once nested: each one takes its subject first and has a
- * data-last form for `pipe`.
+ * The Effect modules whose data-first calls read inside-out once nested:
+ * each one takes its subject first and has a data-last form for `pipe`.
  */
 const PIPEABLE_MODULES = ['Array', 'Chunk', 'Effect', 'HashMap', 'HashSet', 'Iterable', 'Number', 'Option', 'Record', 'Result', 'Stream', 'String', 'Struct'];
 
@@ -25,9 +25,9 @@ const MAX_NESTING = 2;
 const PIPE_VALUE_MODULES = ['Chunk', 'Effect', 'HashMap', 'HashSet', 'Option', 'Result', 'Stream'];
 
 /**
- * The unary helpers that build a value from a plain argument or a thunk (`Effect.sync(f)`, `Effect.sleep(duration)`)
- * rather than step a subject, so they are no steps; so is every `from…` and `make…` constructor
- * (`CONSTRUCTOR_PREFIXES`).
+ * The unary helpers that build a value from a plain argument or a thunk
+ * (`Effect.sync(f)`, `Effect.sleep(duration)`) rather than step a subject, so they
+ * are no steps; so is every `from…` and `make…` constructor (`CONSTRUCTOR_PREFIXES`).
  */
 const CONSTRUCTORS = ['failCause', 'failCauseSync', 'failSync', 'service', 'serviceOption', 'sleep', 'suspend', 'sync', 'tick'];
 
@@ -253,8 +253,8 @@ const hasPipedSubject = (call: ESTree.CallExpression, references: References): b
 };
 
 /**
- * The helper a call takes a `pipe` as its subject of: a `dual` called with the data first, or a unary helper that is
- * itself a `pipe` step.
+ * The helper a call takes a `pipe` as its subject of: a `dual` called
+ * with the data first, or a unary helper that is itself a `pipe` step.
  */
 const pipedSubjectOf = (call: ESTree.CallExpression, imports: ProgramImports): Option.Option<PipedSubject> => {
   if (!hasPipedSubject(call, imports.pipe)) {
@@ -330,13 +330,13 @@ const reportNesting = (context: Context, node: ESTree.CallExpression): void => {
 };
 
 /**
- * Rejects data-first calls of Effect modules nested more than two deep through their subjects, two or more nested
- * steps that each take their subject alone (`Effect.exit(Effect.scoped(task))`) over the values with a `pipe` method
- * (`PIPE_VALUE_MODULES`), and, at any depth, a call whose subject is a `pipe` (`Option.getOrElse(pipe(xs, Array.head),
- * f)`, `String.trimEnd(pipe(…))`); a `pipe` lists the steps in the order they run, so the call is one more step of it.
- * A nest is reported once, at its outermost call, and a call over a `pipe` inside a nest of steps is part of it. The
- * rule reads the syntax tree only, so a step is a unary helper by name (`UNARY_STEPS`) other than a constructor
- * (`Option.fromUndefinedOr(value)`, `Effect.sync(f)`).
+ * Rejects data-first calls of Effect modules nested more than two deep through their subjects, two or more
+ * nested steps that each take their subject alone (`Effect.exit(Effect.scoped(task))`) over the values with a
+ * `pipe` method (`PIPE_VALUE_MODULES`), and, at any depth, a call whose subject is a `pipe`
+ * (`Option.getOrElse(pipe(xs, Array.head), f)`, `String.trimEnd(pipe(…))`); a `pipe` lists the steps in the
+ * order they run, so the call is one more step of it. A nest is reported once, at its outermost call, and a call
+ * over a `pipe` inside a nest of steps is part of it. The rule reads the syntax tree only, so a step is a unary
+ * helper by name (`UNARY_STEPS`) other than a constructor (`Option.fromUndefinedOr(value)`, `Effect.sync(f)`).
  */
 export const preferPipe = defineRule({
   create: (context) => {

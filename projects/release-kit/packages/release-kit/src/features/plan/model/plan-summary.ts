@@ -91,8 +91,8 @@ export const signOffLine = (deploy: Pick<LaneDeploy, 'lane' | 'version' | 'works
 };
 
 /**
- * A version awaiting approval as a summary lists it, with the commands that approve and reject it under the Project's
- * configuration file.
+ * A version awaiting approval as a summary lists it, with the commands
+ * that approve and reject it under the Project's configuration file.
  */
 export const awaitingLine = (configFile: string, waiting: LaneRelease) => {
   const reference = `${waiting.workspace}@${waiting.version}`;
@@ -101,10 +101,10 @@ export const awaitingLine = (configFile: string, waiting: LaneRelease) => {
 };
 
 /**
- * A release plan as the job summary shows it, in Markdown: its releases of every kind of target, the complete drafts it
- * publishes and the site deployments it makes, then what awaits approval (the commands of each version naming the
- * Project's configuration file, and the manual run each site deployment awaiting a sign-off needs), what waits for a
- * person's files, and the notices.
+ * A release plan as the job summary shows it, in Markdown: its releases of every kind of target,
+ * the complete drafts it publishes and the site deployments it makes, then what awaits approval
+ * (the commands of each version naming the Project's configuration file, and the manual run each
+ * site deployment awaiting a sign-off needs), what waits for a person's files, and the notices.
  */
 export const planSummary = (configFile: string, plan: ReleasePlan) => {
   const releases = Array.flatten([Array.map(plan.releases, releaseItem), Array.map(plan.siteReleases, siteReleaseItem), Array.map(plan.fileReleases, fileReleaseItem)]);

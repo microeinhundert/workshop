@@ -115,8 +115,8 @@ const frameFormatOf = (lines: readonly string[]) => {
 };
 
 /**
- * The frames of a V8, Gecko or WebKit stack, the oldest first as Sentry reads them, at most the {@link MAX_FRAMES}
- * nearest the throw.
+ * The frames of a V8, Gecko or WebKit stack, the oldest first as
+ * Sentry reads them, at most the {@link MAX_FRAMES} nearest the throw.
  */
 export const stackFramesOf = (stack: string): readonly SentryStackFrame[] => {
   const lines = String.split(stack, '\n');

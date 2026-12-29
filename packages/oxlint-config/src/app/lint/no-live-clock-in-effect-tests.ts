@@ -20,8 +20,8 @@ const WITH_LIVE = ['TestClock.withLive'];
 const SLEEP = ['Effect.sleep'];
 
 /**
- * The comment that states why a test must wait on real time: `// Live clock: <why>`, or a line of the block comment a
- * constant of the module has.
+ * The comment that states why a test must wait on real time: `// Live clock: <why>`,
+ * or a line of the block comment a constant of the module has.
  */
 const EXCEPTION_COMMENT = /^[\s*]*Live clock:\s*\S/mu;
 
@@ -33,8 +33,8 @@ const isStatement = (node: ESTree.Node): boolean => {
 };
 
 /**
- * The nodes an exception comment may stand before: the node itself and its ancestors up to the innermost statement
- * that holds it.
+ * The nodes an exception comment may stand before: the node itself
+ * and its ancestors up to the innermost statement that holds it.
  */
 const commentOwners = (node: ESTree.Node): readonly ESTree.Node[] => {
   const ancestors = ancestorsBelowProgram(node);
@@ -133,15 +133,15 @@ const isInHeldDelay = (names: Names, node: ESTree.Node): boolean => {
 };
 
 /**
- * Bans `TestClock.withLive` in an `it.effect` body: it makes the test wait on real time and the machine's timers
- * instead of moving the test clock, which is slow and fails on a loaded machine. The `TestClock` documentation
- * prescribes forking the effect that sleeps, `TestClock.adjust` past its wait, and joining it. A test that must wait on
- * a real child process, whose deadline never comes on the test clock, states why in a `// Live clock: <why>` comment
- * before the statement that holds it. A delay on real time that a constant of the module holds
- * (`const settle = TestClock.withLive(Effect.sleep(…))`) is reported once, where it is made, when an `it.effect` body
- * names it; a constant that only reads the live clock (`TestClock.withLive(DateTime.now)`) waits for nothing. A helper
- * function outside a test body, one imported from another module, and `it.live`, which runs on the live clock anyway,
- * are not checked.
+ * Bans `TestClock.withLive` in an `it.effect` body: it makes the test wait on real time and the machine's
+ * timers instead of moving the test clock, which is slow and fails on a loaded machine. The `TestClock`
+ * documentation prescribes forking the effect that sleeps, `TestClock.adjust` past its wait, and joining
+ * it. A test that must wait on a real child process, whose deadline never comes on the test clock, states
+ * why in a `// Live clock: <why>` comment before the statement that holds it. A delay on real time that a
+ * constant of the module holds (`const settle = TestClock.withLive(Effect.sleep(…))`) is reported once,
+ * where it is made, when an `it.effect` body names it; a constant that only reads the live clock
+ * (`TestClock.withLive(DateTime.now)`) waits for nothing. A helper function outside a test body, one
+ * imported from another module, and `it.live`, which runs on the live clock anyway, are not checked.
  */
 export const noLiveClockInEffectTests = defineRule({
   create: (context) => {

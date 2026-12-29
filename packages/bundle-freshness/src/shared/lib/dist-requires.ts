@@ -38,9 +38,9 @@ export const requiredPackages = (text: string) => {
 };
 
 /**
- * The packages the modules of a build (its `.mjs` files, under `dist`) `require`, Node's builtins left out, each once:
- * the check a kit's bundle test makes beside `deps.onlyImport`, which fails the build on an `import` of a package that
- * is not a dependency but lets a `require` of one pass.
+ * The packages the modules of a build (its `.mjs` files, under `dist`) `require`, Node's builtins
+ * left out, each once: the check a kit's bundle test makes beside `deps.onlyImport`, which fails
+ * the build on an `import` of a package that is not a dependency but lets a `require` of one pass.
  */
 export const distRequires = Effect.fn('distRequires')(function* (dist: string) {
   const fileSystem = yield* FileSystem.FileSystem;

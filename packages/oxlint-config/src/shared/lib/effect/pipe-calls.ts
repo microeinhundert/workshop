@@ -6,8 +6,8 @@ import { isNodeOfType } from '../node-types.ts';
 import { isReferenceTo, type References } from '../references.ts';
 
 /**
- * The value a `pipe` call starts from and the steps it passes that value through, read alike from `value.pipe(f, g)`
- * and `pipe(value, f, g)`.
+ * The value a `pipe` call starts from and the steps it passes that value
+ * through, read alike from `value.pipe(f, g)` and `pipe(value, f, g)`.
  */
 export interface PipeCall {
   /**
@@ -33,10 +33,10 @@ export const isPipeMethod = (callee: ESTree.Node): callee is ESTree.MemberExpres
 };
 
 /**
- * Whether a callee is Effect's `pipe` function, as `pipe`, `Function.pipe` or a local name of either, as the references
- * resolve it.
+ * Whether a callee is Effect's `pipe` function, as `pipe`, `Function.pipe`
+ * or a local name of either, as the references resolve it.
  */
-export const isPipeFunction = (references: References, callee: ESTree.Node): boolean => {
+const isPipeFunction = (references: References, callee: ESTree.Node): boolean => {
   return isReferenceTo(references, callee, PIPE_FUNCTIONS);
 };
 
@@ -70,8 +70,8 @@ export const pipeCall = (references: References, call: ESTree.CallExpression): O
 };
 
 /**
- * What a pipe runs right before a step: the step before it, or the value piped when it is the first step. None when the
- * call is not a step of a `pipe` call.
+ * What a pipe runs right before a step: the step before it, or the value piped
+ * when it is the first step. None when the call is not a step of a `pipe` call.
  */
 export const previousStep = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   return pipe(

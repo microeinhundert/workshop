@@ -1,46 +1,14 @@
-import { ToolFailed } from '@microeinhundert/effect-kit';
-import { originUrl, parseRepositorySlug, repositorySlugText } from '@microeinhundert/git';
-import { Array, Console, DateTime, Duration, Effect, Option, Order, pipe } from 'effect';
+import { Array, Console, DateTime, Effect, Option, Order } from 'effect';
 
 import { blockersOf, livePullRequests, openIssues } from '#src/features/tracker/api/github-tracker.ts';
 import { staleLines, staleReasons } from '#src/features/tracker/model/stale-reasons.ts';
 import type { OpenIssue } from '#src/features/tracker/model/tracker-records.ts';
-
-/**
- * How long git may take to name a remote.
- */
-const GIT_DEADLINE = Duration.seconds(10);
+import { repositoryOf } from '#src/shared/api/origin-repository.ts';
 
 /**
  * How many issues' blockers are asked for at once.
  */
 const REQUESTS = 8;
-
-/**
- * The repository on GitHub a working copy was cloned from, as `owner/name`. A cloud session's remote is a proxy whose
- * address ends in both too.
- */
-const repositoryOf = Effect.fnUntraced(function* (root: string) {
-  const url = yield* originUrl(root, GIT_DEADLINE).pipe(
-    Effect.mapError(({ message }) => {
-      return ToolFailed.make({
-        message: 'The remote `origin` could not be read, so neither could its issues.',
-        output: message,
-      });
-    }),
-  );
-
-  const slug = pipe(url, Option.flatMap(parseRepositorySlug), Option.map(repositorySlugText));
-
-  if (Option.isNone(slug)) {
-    return yield* ToolFailed.make({
-      message: 'The remote `origin` names no repository on GitHub, so no issue could be read.',
-      output: '',
-    });
-  }
-
-  return slug.value;
-});
 
 /**
  * Whether one of the issues an issue was made to wait for is closed.
@@ -76,8 +44,8 @@ const reportOf = (stale: readonly (readonly string[])[], all: number) => {
 };
 
 /**
- * Prints the open issues of the working copy's repository that look finished or left behind, each with every reason,
- * or that there is none. It only reads.
+ * Prints the open issues of the working copy's repository that look finished or
+ * left behind, each with every reason, or that there is none. It only reads.
  */
 export const printStaleIssues = Effect.fn('printStaleIssues')(function* (root: string) {
   const repository = yield* repositoryOf(root);

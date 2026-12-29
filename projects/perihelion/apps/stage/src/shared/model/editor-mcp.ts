@@ -8,8 +8,8 @@ import { Duration } from 'effect';
 export const EDITOR_MCP_PORT = 8111;
 
 /**
- * How long a wait for the MCP server lasts: the editor's first start compiles shaders for minutes before the server
- * answers.
+ * How long a wait for the MCP server lasts: the editor's first
+ * start compiles shaders for minutes before the server answers.
  */
 export const EDITOR_MCP_WAIT = Duration.minutes(15);
 

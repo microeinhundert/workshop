@@ -97,8 +97,8 @@ const StopTitle = ({ title }: StopTitleProps): ReactElement => {
 };
 
 /**
- * Props of {@link ReadingPathStop}: the page, its place in the path, whether it is the path's last stop and whether the
- * path is the recommended one.
+ * Props of {@link ReadingPathStop}: the page, its place in the path, whether
+ * it is the path's last stop and whether the path is the recommended one.
  */
 interface ReadingPathStopProps {
   readonly last: boolean;
@@ -108,9 +108,9 @@ interface ReadingPathStopProps {
 }
 
 /**
- * One stop of a way through the docs, as one link: its number in a circle, its title and its description, with the
- * rail to the next stop unless it is the last. The rail is two thin lines, a guardrail; the recommended path draws its
- * stops filled and its rail in the accent.
+ * One stop of a way through the docs, as one link: its number in a circle, its title and its
+ * description, with the rail to the next stop unless it is the last. The rail is two thin
+ * lines, a guardrail; the recommended path draws its stops filled and its rail in the accent.
  */
 const ReadingPathStop = ({ last, page, place, recommended }: ReadingPathStopProps): ReactElement => {
   return (
@@ -148,8 +148,8 @@ interface ReadingPathBandProps {
 }
 
 /**
- * One way through the docs as a band: its title and lead, then its pages in reading order as numbered stops on a rail,
- * across on a wide screen and down on a narrow one.
+ * One way through the docs as a band: its title and lead, then its pages in reading
+ * order as numbered stops on a rail, across on a wide screen and down on a narrow one.
  */
 const ReadingPathBand = ({ path, recommended }: ReadingPathBandProps): ReactElement => {
   return (
@@ -217,9 +217,9 @@ const HighlightsBand = (): ReactElement => {
 };
 
 /**
- * The landing page of a project's sub-site: the opening over the project's backdrop, why to use it, its demo, the ways
- * through the docs as rails of stops (the first, the recommended one, set apart), and the other main paths, each a
- * band on one grid.
+ * The landing page of a project's sub-site: the opening over the project's backdrop,
+ * why to use it, its demo, the ways through the docs as rails of stops (the first,
+ * the recommended one, set apart), and the other main paths, each a band on one grid.
  */
 const HomePage = (): ReactElement => {
   return (

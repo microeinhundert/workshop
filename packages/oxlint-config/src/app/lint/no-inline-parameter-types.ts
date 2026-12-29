@@ -1,10 +1,8 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isViewFunction } from '../../shared/lib/effect-ui/view-functions.ts';
 import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { type FunctionSignature, functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
-import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
 
 /**
  * Most members an object type written inline in a parameter annotation may have.
@@ -12,21 +10,8 @@ import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
 const MAX_INLINE_MEMBERS = 2;
 
 /**
- * Most members an object type written inline in a parameter annotation of a component definition may have: none, since
- * its options are always a named interface.
- */
-const MAX_COMPONENT_INLINE_MEMBERS = 0;
-
-/**
- * Whether a signature defines a component: a function that takes the builders first and returns views.
- */
-const isComponentDefinition = (signature: FunctionSignature): boolean => {
-  return isRuntimeFunction(signature) && isViewFunction(signature);
-};
-
-/**
- * The types an object type literal's members are annotated with; a method's own parameters and result are a signature
- * of their own.
+ * The types an object type literal's members are annotated with; a
+ * method's own parameters and result are a signature of their own.
  */
 const memberTypes = (literal: ESTree.TSTypeLiteral): readonly ESTree.TSType[] => {
   return Array.flatMap(literal.members, (member) => {
@@ -98,7 +83,7 @@ const inlineTypeLiterals = (type: ESTree.TSType): readonly ESTree.TSTypeLiteral[
 /**
  * Reports each inline object type of the parameter's annotation that has too many members.
  */
-const checkParameter = (context: Context, parameter: ESTree.ParamPattern, isComponent: boolean) => {
+const checkParameter = (context: Context, parameter: ESTree.ParamPattern) => {
   const annotation = parameterTypeAnnotation(parameter);
 
   if (Option.isNone(annotation)) {
@@ -106,7 +91,7 @@ const checkParameter = (context: Context, parameter: ESTree.ParamPattern, isComp
   }
 
   Array.forEach(inlineTypeLiterals(annotation.value.typeAnnotation), (literal) => {
-    if (!Predicate.isTupleOfAtLeast(literal.members, (isComponent ? MAX_COMPONENT_INLINE_MEMBERS : MAX_INLINE_MEMBERS) + 1)) {
+    if (!Predicate.isTupleOfAtLeast(literal.members, MAX_INLINE_MEMBERS + 1)) {
       return;
     }
 
@@ -115,7 +100,7 @@ const checkParameter = (context: Context, parameter: ESTree.ParamPattern, isComp
         count: String(literal.members.length),
         parameter: parameterBindingName(parameter, context.sourceCode),
       },
-      messageId: isComponent ? 'inlineComponentOptions' : 'inlineParameterType',
+      messageId: 'inlineParameterType',
       node: literal,
     });
   });
@@ -148,26 +133,23 @@ const checkResult = (context: Context, signature: FunctionSignature) => {
 };
 
 /**
- * Requires object types of more than two members written in a parameter or result annotation, nested ones included, to
- * be named interfaces, and those of a component definition's parameters of any number of members.
+ * Requires object types of more than two members written in a parameter
+ * or result annotation, nested ones included, to be named interfaces.
  */
 export const noInlineParameterTypes = defineRule({
   create: (context) => {
     return functionSignatureVisitor((signature) => {
-      const isComponent = isComponentDefinition(signature);
-
       Array.forEach(signature.params, (parameter) => {
-        checkParameter(context, parameter, isComponent);
+        checkParameter(context, parameter);
       });
       checkResult(context, signature);
     });
   },
   meta: {
     docs: {
-      description: 'Disallow inline object types of more than two members in parameter and result annotations, and of any members in a component definition; extract them into a named interface.',
+      description: 'Disallow inline object types of more than two members in parameter and result annotations; extract them into a named interface.',
     },
     messages: {
-      inlineComponentOptions: 'Parameter `{{parameter}}` of a component declares an inline object type of {{count}} members. Component options are always declared as a named `interface` above the component, such as `CardOptions`.',
       inlineParameterType: 'Parameter `{{parameter}}` declares an inline object type of {{count}} members. Extract it into a named `interface` above the function.',
       inlineResultType: 'The result annotation declares an inline object type of {{count}} members. Extract it into a named `interface` above the function.',
     },

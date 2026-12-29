@@ -21,9 +21,9 @@ const entry = (options: Schema.Json = {}) => {
 };
 
 /**
- * A repository of the given files besides the root manifest and the manifests of `packages/a` (whose `exports` is its
- * entry module, and whose `imports` maps `#src/*`) and `packages/b` (named `@acme/b`, exporting `.` and the pattern
- * `./features/*`).
+ * A repository of the given files besides the root manifest and the manifests of
+ * `packages/a` (whose `exports` is its entry module, and whose `imports` maps `#src/*`)
+ * and `packages/b` (named `@acme/b`, exporting `.` and the pattern `./features/*`).
  */
 const repository = (files: FileTree): FileTree => {
   return {

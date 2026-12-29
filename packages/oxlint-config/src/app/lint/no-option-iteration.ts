@@ -15,8 +15,8 @@ import { variableTypeAnnotation } from '../../shared/lib/variable-bindings.ts';
 const ARRAY_SEARCHES: readonly string[] = ['Array.findFirst', 'Array.findFirstIndex', 'Array.findLast', 'Array.findLastIndex', 'Array.get', 'Array.head', 'Array.last'];
 
 /**
- * Whether a pipe step gives an `Option`: a function of `Option` or a search of `Array`, passed by reference or called
- * in its data-last form.
+ * Whether a pipe step gives an `Option`: a function of `Option` or a
+ * search of `Array`, passed by reference or called in its data-last form.
  */
 const isOptionStep = (references: References, step: ESTree.Node): boolean => {
   return Match.value(step).pipe(
@@ -30,8 +30,8 @@ const isOptionStep = (references: References, step: ESTree.Node): boolean => {
 };
 
 /**
- * Whether an expression is an `Option` as it stands: an expression of the `Option` module, a search of an array, or a
- * pipe that ends in either.
+ * Whether an expression is an `Option` as it stands: an expression of the
+ * `Option` module, a search of an array, or a pipe that ends in either.
  */
 const isWrittenOption = (references: References, expression: ESTree.Node): boolean => {
   if (isOptionExpression(references, expression)) {
@@ -89,8 +89,8 @@ const isKnownOption = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * The `Option` a call iterates, where the file shows that it is one: what a pipe runs before the call, or in the
- * data-first form its first argument.
+ * The `Option` a call iterates, where the file shows that it is one: what a
+ * pipe runs before the call, or in the data-first form its first argument.
  */
 const iteratedOption = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   return Option.match(previousStep(references, call), {

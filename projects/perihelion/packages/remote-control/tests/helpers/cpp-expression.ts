@@ -4,8 +4,8 @@ import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.t
 import { groupsOf } from '#tests/helpers/cpp-text.ts';
 
 /**
- * The value of a name an expression of a file of the C++ holds (`Score::LoopSeconds`, `Head.FurthestPan()`), failing,
- * with the file it was met in, where the name is unknown.
+ * The value of a name an expression of a file of the C++ holds (`Score::LoopSeconds`,
+ * `Head.FurthestPan()`), failing, with the file it was met in, where the name is unknown.
  */
 export type Resolve = (name: string, file: string) => Result.Result<number, CppUnreadable>;
 
@@ -217,8 +217,8 @@ const requireOperations = (parsed: Parsed, level: number, grammar: Grammar): Res
 };
 
 /**
- * The value the tokens start with at an operator level, the levels after it binding tighter and an operand the
- * tightest.
+ * The value the tokens start with at an operator level, the
+ * levels after it binding tighter and an operand the tightest.
  */
 const requireLevel = (tokens: readonly string[], level: number, grammar: Grammar) => {
   if (level === LEVELS.length) {

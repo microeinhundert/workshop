@@ -45,8 +45,8 @@ namespace
 	};
 
 	/**
-	 * Runs one variant's commands (several joined by `&`) from the values the run began with, and marks the frame in
-	 * the CSV profile.
+	 * Runs one variant's commands (several joined by `&`) from the
+	 * values the run began with, and marks the frame in the CSV profile.
 	 */
 	void RunVariant(FAlternation& Alternation, const int32 Variant)
 	{
@@ -57,10 +57,10 @@ namespace
 	}
 
 	/**
-	 * Alternates settings inside one run, so their frame costs compare without the swings between runs: every few
-	 * seconds it runs the next variant's console commands and marks the frame in the CSV profile (`Variant <n>`), round
-	 * after round, then stops the CSV profile and quits. Start it with `-csvGpuStats` and `csvprofile start` in
-	 * `-ExecCmds`.
+	 * Alternates settings inside one run, so their frame costs compare without the swings
+	 * between runs: every few seconds it runs the next variant's console commands and marks
+	 * the frame in the CSV profile (`Variant <n>`), round after round, then stops the CSV
+	 * profile and quits. Start it with `-csvGpuStats` and `csvprofile start` in `-ExecCmds`.
 	 */
 	FAutoConsoleCommandWithWorldAndArgs AlternateCommand(TEXT("Perihelion.Alternate"),
 		TEXT("Perihelion.Alternate <seconds> <rounds> <commands> | <commands> | …: runs each variant's commands (joined by &) for the seconds, round after round, marking each in the CSV profile, then quits."),

@@ -38,8 +38,8 @@ const nearestFolder = Effect.fnUntraced(function* (folder: string): Effect.fn.Re
 const OUTSIDE_REPOSITORY = /not a git repository/u;
 
 /**
- * Runs git in the given folder with the given arguments: a `GitLookupFailed` when git cannot be run or does not answer
- * within {@link LOOKUP_TIMEOUT}.
+ * Runs git in the given folder with the given arguments: a `GitLookupFailed`
+ * when git cannot be run or does not answer within {@link LOOKUP_TIMEOUT}.
  */
 const runGit = (folder: string, args: readonly string[]) => {
   return gitRun(folder, args, LOOKUP_TIMEOUT).pipe(

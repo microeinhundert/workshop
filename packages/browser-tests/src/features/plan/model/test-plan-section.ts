@@ -30,8 +30,8 @@ const itemText = (line: string) => {
 };
 
 /**
- * The lines of the `## Test plan` section: everything after its heading up to the next heading of the same or a
- * higher level. Empty when the body has no such section.
+ * The lines of the `## Test plan` section: everything after its heading up to the next
+ * heading of the same or a higher level. Empty when the body has no such section.
  */
 const sectionLines = (body: string) => {
   const lines = String.split(body, /\r?\n/u);
@@ -46,8 +46,8 @@ const sectionLines = (body: string) => {
 };
 
 /**
- * The items of a pull request body's `## Test plan` section, in order: each list item is one case its author wants
- * tested. A plan always includes them.
+ * The items of a pull request body's `## Test plan` section, in order: each
+ * list item is one case its author wants tested. A plan always includes them.
  */
 export const testPlanItems = (body: string): readonly string[] => {
   return Array.getSomes(Array.map(sectionLines(body), itemText));

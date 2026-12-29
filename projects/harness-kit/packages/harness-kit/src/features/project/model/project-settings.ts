@@ -95,8 +95,8 @@ export type ProjectSource = Data.TaggedEnum<{
 export const ProjectSource = Data.taggedEnum<ProjectSource>();
 
 /**
- * What resolves a repository's project and finds its stacks: where the projects come from (none: every repository is
- * unlisted), how a repository is named, and the stacks.
+ * What resolves a repository's project and finds its stacks: where the projects come
+ * from (none: every repository is unlisted), how a repository is named, and the stacks.
  */
 export interface ProjectSettings {
   readonly identity: ProjectIdentity;

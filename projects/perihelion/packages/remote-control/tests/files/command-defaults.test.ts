@@ -15,22 +15,22 @@ import { StageCpp } from '#tests/helpers/stage-sources.ts';
 type Fallback = readonly [path: string, value: Schema.Json];
 
 /**
- * The one default of the C++ no request can rest on: the guard refuses a laser entry that names no projector, which
- * would program projector 0.
+ * The one default of the C++ no request can rest on: the guard refuses a
+ * laser entry that names no projector, which would program projector 0.
  */
 const REFUSED_WITHOUT = 'SetLasers.Command.Lasers[].Index';
 
 /**
- * Whether a path leads to the value of a phaser's step: the stage takes 0 for one left out, and the client never leaves
- * it out.
+ * Whether a path leads to the value of a phaser's step: the stage
+ * takes 0 for one left out, and the client never leaves it out.
  */
 const isStepValue = (path: string) => {
   return String.endsWith(path, '.Steps[].Value');
 };
 
 /**
- * Whether a path leads to a channel of a colour: the stage takes 0 for one left out, which the reference says of every
- * colour at once and the client never writes.
+ * Whether a path leads to a channel of a colour: the stage takes 0 for one left out,
+ * which the reference says of every colour at once and the client never writes.
  */
 const isChannel = (path: string) => {
   return Array.some(['.R', '.G', '.B'], (channel) => {
@@ -46,8 +46,8 @@ const isRefusedWithout = (path: string) => {
 };
 
 /**
- * Whether a path leads to what draws a layer of the screens or to what one of its effects does: the guard refuses a
- * layer or an effect without it.
+ * Whether a path leads to what draws a layer of the screens or to what one
+ * of its effects does: the guard refuses a layer or an effect without it.
  */
 const isDrawnBy = (path: string) => {
   return Option.isSome(String.match(path, /(?:\.Generator|\.Effects\[\]\.Kind)$/u));
@@ -100,10 +100,10 @@ const BY_PATH = Order.mapInput(Order.String, ([path]: Fallback) => {
 });
 
 /**
- * How many fields of each command have a default a request can rest on: a reading of the C++ that misses some reads
- * fewer. They are three of the transport and four of the View, the Desk's own two in `SetTrusses`, each selection's 8
- * (6 of the panels'), the isStepped, Beats, Width and Transition of every channel, and the 6 of how a use of the
- * screens shows its picture with the 3 of its crossing.
+ * How many fields of each command have a default a request can rest on: a reading of the C++ that
+ * misses some reads fewer. They are three of the transport and four of the View, the Desk's own two in
+ * `SetTrusses`, each selection's 8 (6 of the panels'), the isStepped, Beats, Width and Transition of
+ * every channel, and the 6 of how a use of the screens shows its picture with the 3 of its crossing.
  */
 const RESTED = LookupTable.make<StageFunction, number>({
   GetApi: 0,

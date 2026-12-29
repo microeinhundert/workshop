@@ -32,18 +32,18 @@ const isSuccess = (status: DeploymentStatus) => {
 };
 
 /**
- * The Deployment that settles a release's approval in its lane, made where there is none ({@link versionDeployment}),
- * its handle the npm one.
+ * The Deployment that settles a release's approval in its lane, made where
+ * there is none ({@link versionDeployment}), its handle the npm one.
  */
 const approvalDeployment = (config: ReleaseConfig, release: LaneRelease) => {
   return versionDeployment(config, release, npmHandle(release.workspace, release.version));
 };
 
 /**
- * The `Deploy` step of a version staged and awaiting approval: its Deployment, `pending`. Probe: the Deployment and
- * its newest status. Where any Deployment of the version records a rejection made while this run was in flight (a
- * maintainer's `reject` can make its own between this run's probe and its Deployment), what the run left is swept
- * instead ({@link sweepRejected}).
+ * The `Deploy` step of a version staged and awaiting approval: its Deployment, `pending`. Probe:
+ * the Deployment and its newest status. Where any Deployment of the version records a rejection
+ * made while this run was in flight (a maintainer's `reject` can make its own between this run's
+ * probe and its Deployment), what the run left is swept instead ({@link sweepRejected}).
  */
 export const awaitApproval = Effect.fn('awaitApproval')(function* (config: ReleaseConfig, release: LaneRelease) {
   const deployment = yield* approvalDeployment(config, release);
@@ -84,8 +84,8 @@ export const finishApproval = Effect.fn('finishApproval')(function* (config: Rel
 });
 
 /**
- * The `Deploy` step after a release's `Publish`: a version only staged awaits approval, one already published (approved
- * before this run got here) is finished.
+ * The `Deploy` step after a release's `Publish`: a version only staged awaits
+ * approval, one already published (approved before this run got here) is finished.
  */
 export const deployStep = (config: ReleaseConfig, release: LaneRelease, publish: RegisteredOutcome) => {
   if (publish !== 'published') {
@@ -125,11 +125,11 @@ const closedRefusal = (deployment: Deployment, { lane, version, workspace }: Lan
 };
 
 /**
- * Records a release's rejection: the marker on its Deployment ({@link markRejected}), made where there is none, then on
- * those of the files released with it ({@link closeFilesDeployments}). Refused where the Deployment takes none and
- * records none ({@link closedRefusal}): the version was released or superseded there, or its Deployment ended in an
- * error. The npm Deployment alone rejects the files as well, so a command cut off between the two leaves only an open
- * Deployment, which the next deploy job closes.
+ * Records a release's rejection: the marker on its Deployment ({@link markRejected}), made where there is
+ * none, then on those of the files released with it ({@link closeFilesDeployments}). Refused where the
+ * Deployment takes none and records none ({@link closedRefusal}): the version was released or superseded
+ * there, or its Deployment ended in an error. The npm Deployment alone rejects the files as well, so a
+ * command cut off between the two leaves only an open Deployment, which the next deploy job closes.
  */
 export const recordRejection = Effect.fn('recordRejection')(function* (config: ReleaseConfig, release: LaneRelease) {
   const deployment = yield* approvalDeployment(config, release);

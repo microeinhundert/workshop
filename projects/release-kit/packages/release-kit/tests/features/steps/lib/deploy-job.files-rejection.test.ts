@@ -13,8 +13,8 @@ import { cutOffAfter, factsOf, summaryOf, uncut, workflowRun } from '#tests/help
 import { EVERY_TARGET, inJob, SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
 
 /**
- * The writes of a rejection where the files are attached and no Deployment exists: the Deployment, its rejection and
- * the draft deleted.
+ * The writes of a rejection where the files are attached and no
+ * Deployment exists: the Deployment, its rejection and the draft deleted.
  */
 const REJECTION_WRITES = 3;
 

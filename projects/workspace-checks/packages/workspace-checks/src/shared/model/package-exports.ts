@@ -1,21 +1,21 @@
 import { Array, pipe, Predicate, Record, type Schema, String } from 'effect';
 
 /**
- * The subpath of the package itself, which a manifest's `exports` names implicitly when it holds a single target or an
- * object of conditions.
+ * The subpath of the package itself, which a manifest's `exports` names
+ * implicitly when it holds a single target or an object of conditions.
  */
 export const PACKAGE_SUBPATH = '.';
 
 /**
- * A manifest's `exports` and every value nested in it: a target, `null` that excludes a subpath, a list of fallbacks,
- * or an object of subpaths or conditions.
+ * A manifest's `exports` and every value nested in it: a target, `null` that
+ * excludes a subpath, a list of fallbacks, or an object of subpaths or conditions.
  */
 type ExportsTree = Schema.Tree<null | string>;
 
 /**
- * One target of a package's `exports`: the subpath it is published at (`.`, `./plugin`, `./*`), the conditions that
- * lead to it from outer to inner (`browser`, `types`, `default`), and the path it points at, as the manifest writes it
- * (`./src/app/plugin.ts`).
+ * One target of a package's `exports`: the subpath it is published at (`.`, `./plugin`,
+ * `./*`), the conditions that lead to it from outer to inner (`browser`, `types`,
+ * `default`), and the path it points at, as the manifest writes it (`./src/app/plugin.ts`).
  */
 export interface PackageExport {
   readonly conditions: readonly string[];
@@ -54,8 +54,8 @@ const targetsOf = (value: ExportsTree, subpath: string, conditions: readonly str
 };
 
 /**
- * Whether a value of `exports` maps subpaths, an object whose keys all start with `.`, rather than holding the targets
- * of the package itself.
+ * Whether a value of `exports` maps subpaths, an object whose keys all
+ * start with `.`, rather than holding the targets of the package itself.
  */
 const isSubpathMap = (value: ExportsTree): value is Schema.TreeRecord<null | string> => {
   if (Predicate.isString(value) || Predicate.isNull(value) || Array.isArray<ExportsTree>(value)) {
@@ -85,8 +85,8 @@ export const packageExports = (value: ExportsTree | undefined): readonly Package
 };
 
 /**
- * Every target of a manifest's `imports`, whose keys (`#src/*`) are the subpaths: the subpath is the key as written.
- * None when it has no `imports`.
+ * Every target of a manifest's `imports`, whose keys (`#src/*`) are the
+ * subpaths: the subpath is the key as written. None when it has no `imports`.
  */
 export const packageImports = (value: ExportsTree | undefined): readonly PackageExport[] => {
   if (Predicate.isUndefined(value) || Predicate.isString(value) || Predicate.isNull(value) || Array.isArray<ExportsTree>(value)) {

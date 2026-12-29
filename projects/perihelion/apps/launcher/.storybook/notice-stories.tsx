@@ -72,8 +72,8 @@ export const partOf = (...details: readonly string[]) => {
 };
 
 /**
- * What a screen reader is told of each thing, in their order. The place that says whether the versions were copied is
- * in the details, which are hidden here or say nothing.
+ * What a screen reader is told of each thing, in their order. The place that says whether
+ * the versions were copied is in the details, which are hidden here or say nothing.
  */
 export const newsIn = (canvas: Pick<typeof screen, 'getAllByRole'>): readonly (null | string)[] => {
   return pipe(canvas.getAllByRole('status'), Array.takeRight(2), Array.map(Struct.get('textContent')));
@@ -96,8 +96,8 @@ export const shown = async (canvas: DetailsCanvas): Promise<HTMLElement> => {
 };
 
 /**
- * Opens what there is to know beside the notice of a screen, with the pointer, and waits until it stands. The notice is
- * the one button of a screen that opens something.
+ * Opens what there is to know beside the notice of a screen, with the pointer, and
+ * waits until it stands. The notice is the one button of a screen that opens something.
  */
 export const openNotice = async ({ canvasElement }: NoticeContext): Promise<void> => {
   const canvas = within(canvasElement);
@@ -117,8 +117,8 @@ export const openNotice = async ({ canvasElement }: NoticeContext): Promise<void
 const TIMELINE_STRIP = 20;
 
 /**
- * The details of a notice lie over the name and over nothing else: whatever is read or pressed below it stays free
- * while they are open.
+ * The details of a notice lie over the name and over nothing else:
+ * whatever is read or pressed below it stays free while they are open.
  */
 export const coversNameAlone = async ({ canvasElement }: NoticeContext): Promise<void> => {
   const canvas = within(canvasElement);

@@ -37,8 +37,8 @@ namespace Perihelion::Selections
 				return {.Place = Along, .Of = Length};
 			}
 
-			// A last wing that is not full ends where the first begins, so the outer ends match and the middle is the
-			// one place that has no other.
+			// A last wing that is not full ends where the first begins, so the
+			// outer ends match and the middle is the one place that has no other.
 			const int32 Filled = FMath::Min(Of - Wing * Length, Length);
 
 			return {.Place = Filled - 1 - Along, .Of = Length, .bIsMirrored = true};

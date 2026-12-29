@@ -96,9 +96,9 @@ const quotedCall = (quoted: QuotedMessage): HookInput => {
 };
 
 /**
- * Whether the bin's standard error is the refusal a page quotes, byte for byte: the quoted text and a line break, or,
- * as a page may quote a refusal without its fix, the quoted text followed by its `Fix:` line. Nothing may come before
- * it.
+ * Whether the bin's standard error is the refusal a page quotes, byte for byte:
+ * the quoted text and a line break, or, as a page may quote a refusal without its
+ * fix, the quoted text followed by its `Fix:` line. Nothing may come before it.
  */
 const isRefusalQuoting = (text: string): Predicate.Predicate<string> => {
   return Predicate.or(String.startsWith(`${text}\nFix: `), (stderr: string) => {

@@ -18,14 +18,14 @@ export interface SentryScrubber {
 }
 
 /**
- * The fields of a payload below which the program names the keys, so that they are scrubbed too. Every other key is a
- * field Sentry reads by its name.
+ * The fields of a payload below which the program names the keys, so that
+ * they are scrubbed too. Every other key is a field Sentry reads by its name.
  */
 const NAMED_BY_PROGRAM: readonly string[] = ['attributes', 'contexts', 'data', 'extra', 'tags'];
 
 /**
- * The fields whose texts are ids and words Sentry reads an event by, never the program's own: an event that lost its
- * level to a scrub would be refused.
+ * The fields whose texts are ids and words Sentry reads an event by, never the
+ * program's own: an event that lost its level to a scrub would be refused.
  */
 const FIXED_BY_SENTRY: readonly string[] = ['event_id', 'level', 'parent_span_id', 'platform', 'span_id', 'status', 'trace_id'];
 

@@ -48,9 +48,9 @@ export const stagedPackage = Effect.gen(function* () {
 });
 
 /**
- * The services of the suites that run {@link stagedPackage} on a live clock, since the runners wait for one another on
- * it. The environment is empty, so that `HARNESS_KIT_TEST_NO_BUILD=true` in the shell that runs the suite does not
- * switch the builds off.
+ * The services of the suites that run {@link stagedPackage} on a live clock, since the runners
+ * wait for one another on it. The environment is empty, so that `HARNESS_KIT_TEST_NO_BUILD=true`
+ * in the shell that runs the suite does not switch the builds off.
  */
 export const ENSURE_BUILT_SERVICES = Layer.mergeAll(
   NodeServices.layer,

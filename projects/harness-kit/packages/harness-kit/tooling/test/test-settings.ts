@@ -3,9 +3,9 @@ import type { UserConfig } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';
 
 /**
- * The suites that measure how long the bundled bin takes. They run in a group of their own, one file at a time, after
- * every other suite has finished, so that no other suite competes for the machine while they measure; list a suite here
- * to move it.
+ * The suites that measure how long the bundled bin takes. They run in a group of their
+ * own, one file at a time, after every other suite has finished, so that no other
+ * suite competes for the machine while they measure; list a suite here to move it.
  */
 const TIMING_SUITES = ['tests/app/cli.main-checkout.test.ts', 'tests/app/cli.repository-config.timing.test.ts', 'tests/app/cli.startup.test.ts'];
 
@@ -24,10 +24,10 @@ export const MODEL_SUITES = ['tests/**/*.model.test.ts'];
 const LINT_RULE_SUITES = ['tests/tooling/lint/**/*.test.ts'];
 
 /**
- * The test settings of `vite.config.ts`. They live here, not there, because `vite.config.ts` is a source of the bundle
- * (`OWN_SOURCES` in `tooling/pack/bundle-config.ts`): a change to a test setting in it would mark `dist` not current
- * and stop every bundled-bin test until `npm run build`, though nothing of the bundle changed. This folder is no source
- * of the bundle.
+ * The test settings of `vite.config.ts`. They live here, not there, because `vite.config.ts` is
+ * a source of the bundle (`OWN_SOURCES` in `tooling/pack/bundle-config.ts`): a change to a test
+ * setting in it would mark `dist` not current and stop every bundled-bin test until
+ * `npm run build`, though nothing of the bundle changed. This folder is no source of the bundle.
  */
 export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
   chaiConfig: HOUSE_CHAI_CONFIG,
@@ -81,11 +81,11 @@ export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
   // A suite's report (the hook path's size, the warm hook's CPU time) prints on a passing run too, also where an agent
   // runs the tests and Vitest would otherwise print the console of failing tests only.
   silent: false,
-  // Vitest's default of 5 s ends a test that waits for a background build of CodeGraph's index
-  // (`tests/helpers/fake-codegraph.ts` and `codegraph-build-logs.ts` wait up to 10 s, and name what they waited for
-  // when they give up) or that spawns the bundled bin cold, as the first run on a developer machine does (an empty
-  // compile cache, a busy disk). 30 s keeps the helpers' own messages first and lets a cold run finish; a hung test
-  // still ends.
+  // Vitest's default of 5 s ends a test that waits for a background build of CodeGraph's
+  // index (`tests/helpers/fake-codegraph.ts` and `codegraph-build-logs.ts` wait up to 10 s,
+  // and name what they waited for when they give up) or that spawns the bundled bin cold, as
+  // the first run on a developer machine does (an empty compile cache, a busy disk). 30 s
+  // keeps the helpers' own messages first and lets a cold run finish; a hung test still ends.
   testTimeout: 30_000,
   unstubGlobals: true,
 };

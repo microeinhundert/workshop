@@ -1,8 +1,8 @@
 import { DrawingName, GlitchAmount, LayerName, Level, LightPower, PassBeats, PictureScale, type ScreenLayer, StageRemote } from '@microeinhundert/perihelion-remote-control';
 
 /**
- * Bands from orange to pink with the lamp cut out of them, which grows and shrinks once in two beats and is torn by a
- * light glitch.
+ * Bands from orange to pink with the lamp cut out of them, which
+ * grows and shrinks once in two beats and is torn by a light glitch.
  */
 const HAZE: ScreenLayer = {
   contrast: LightPower.make(0.3),

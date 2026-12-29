@@ -25,8 +25,8 @@ const TYPESCRIPT_FILE = /\.[cm]?tsx?$/u;
 const CONFIG_SUFFIX = '.config.ts';
 
 /**
- * The layers directly below `src/`, lowest first: what no single slice owns, the domain slices, the pages placed by
- * their route and the composition root with its adapters.
+ * The layers directly below `src/`, lowest first: what no single slice owns, the domain
+ * slices, the pages placed by their route and the composition root with its adapters.
  */
 const LAYERS: readonly string[] = ['shared', 'features', 'pages', 'app'];
 
@@ -41,8 +41,8 @@ const SEGMENTS: readonly string[] = ['model', 'lib', 'api', 'ui', 'client'];
 const ADAPTERS: readonly string[] = ['cli', 'http', 'lint', 'mcp', 'rpc', 'ui', 'views', 'vite', 'lib'];
 
 /**
- * A kebab-case name: lowercase words and digits joined by single hyphens. A file's dotted suffixes (`.test.ts`,
- * `.module.css.d.ts`) are not part of the name.
+ * A kebab-case name: lowercase words and digits joined by single hyphens. A file's
+ * dotted suffixes (`.test.ts`, `.module.css.d.ts`) are not part of the name.
  */
 const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
@@ -66,8 +66,8 @@ interface Violation {
 }
 
 /**
- * The folders directly below `app/` or below `shared/` and a slice: the names they allow and the message that reports
- * any other name.
+ * The folders directly below `app/` or below `shared/` and a slice:
+ * the names they allow and the message that reports any other name.
  */
 interface FolderClause {
   readonly allowed: readonly string[];
@@ -119,8 +119,8 @@ const unkebabbed = (parts: readonly string[]): Option.Option<string> => {
 };
 
 /**
- * The violation of the depth clause: more than one folder between a segment, an adapter, `scripts/` or `tooling/` and
- * the module.
+ * The violation of the depth clause: more than one folder between
+ * a segment, an adapter, `scripts/` or `tooling/` and the module.
  */
 const depthViolation = (below: readonly string[]): Option.Option<Violation> => {
   if (!Predicate.isTupleOfAtLeast(below, MAX_DEPTH + 1)) {
@@ -157,8 +157,8 @@ const folderViolation = (clause: FolderClause, parts: readonly string[], whole: 
 };
 
 /**
- * The violation of a path below `app/`: a module directly in `app/` is an entry point, anything deeper sits in an
- * adapter.
+ * The violation of a path below `app/`: a module directly in
+ * `app/` is an entry point, anything deeper sits in an adapter.
  */
 const appViolation = (below: readonly string[], parts: readonly string[]): Option.Option<Violation> => {
   if (!Predicate.isTupleOfAtLeast(below, 2)) {
@@ -169,8 +169,8 @@ const appViolation = (below: readonly string[], parts: readonly string[]): Optio
 };
 
 /**
- * The violation of the layout below `src/`, checked clause by clause: the layer, then loose modules, the segment or
- * adapter, and the depth.
+ * The violation of the layout below `src/`, checked clause by clause:
+ * the layer, then loose modules, the segment or adapter, and the depth.
  */
 const sourceViolation = (parts: readonly string[]): Option.Option<Violation> => {
   const [layer, ...below] = parts;
@@ -260,8 +260,8 @@ const violation = (relativePath: string): Option.Option<Violation> => {
 };
 
 /**
- * The violation of a test file with no source module at its mirrored path: none for a file that is no test file, or
- * whose mirrored module exists in the package.
+ * The violation of a test file with no source module at its mirrored path: none
+ * for a file that is no test file, or whose mirrored module exists in the package.
  */
 const mirrorViolation = (root: string, relativePath: string): Option.Option<Violation> => {
   const candidates = pipe(relativePath, String.replaceAll(sep, '/'), mirroredSources, Option.getOrElse(Array.empty<string>));
@@ -292,16 +292,16 @@ const mirrorViolation = (root: string, relativePath: string): Option.Option<Viol
 };
 
 /**
- * Keeps every TypeScript module of a workspace package at a path of the one source layout (ADR 0007). Below `src/`:
- * `app/<module>.ts`, `app/<adapter>/[<folder>/]<module>.ts` (adapters: cli, http, lint, mcp, rpc, ui, views, vite,
- * lib), `pages/…` (placed by `house/page-placement`), `features/<slice>/<segment>/[<folder>/]<module>.ts` and
- * `shared/<segment>/[<folder>/]<module>.ts` (segments: model, lib, api, ui, client). `shared/` and a slice hold
- * segments only, nothing nests more than one folder below a segment or an adapter, and every folder and module name is
- * kebab-case (dotted suffixes such as `.test.ts` allowed). `scripts/` and `tooling/` allow one folder; `tests/` mirrors
- * the source: a `<module>[.<aspect>].test.ts` there needs its module at the mirrored path (`src/`, `tooling/` or
- * `scripts/`), and only `helpers/` files and the tests of non-module files in `tests/files/` have no source
- * counterpart. At the package root only configuration files (`*.config.ts`) may sit. A file outside any package (no
- * `package.json` above it) is not checked.
+ * Keeps every TypeScript module of a workspace package at a path of the one source layout. Below `src/`:
+ * `app/<module>.ts`, `app/<adapter>/[<folder>/]<module>.ts` (adapters: cli, http, lint, mcp, rpc, ui, views,
+ * vite, lib), `pages/…` (placed by `house/page-placement`), `features/<slice>/<segment>/[<folder>/]<module>.ts`
+ * and `shared/<segment>/[<folder>/]<module>.ts` (segments: model, lib, api, ui, client). `shared/` and a slice
+ * hold segments only, nothing nests more than one folder below a segment or an adapter, and every folder and
+ * module name is kebab-case (dotted suffixes such as `.test.ts` allowed). `scripts/` and `tooling/` allow one
+ * folder; `tests/` mirrors the source: a `<module>[.<aspect>].test.ts` there needs its module at the mirrored
+ * path (`src/`, `tooling/` or `scripts/`), and only `helpers/` files and the tests of non-module files in
+ * `tests/files/` have no source counterpart. At the package root only configuration files (`*.config.ts`) may
+ * sit. A file outside any package (no `package.json` above it) is not checked.
  */
 export const packageLayout = defineRule({
   create: (context) => {
@@ -340,7 +340,7 @@ export const packageLayout = defineRule({
     messages: {
       looseFile: '`src/{{path}}` sits loose in `shared/` or a slice. Put it in a segment folder: {{allowed}}.',
       misfiled: "`{{path}}` is in the wrong test folder: none of {{allowed}} exists, but the module it is named after does: {{module}}. A test mirrors its module's path, so this one belongs at {{found}}. Move the file there.",
-      misplaced: '`{{path}}` is outside the package layout. Keep source in `src/`, tests in `tests/`, commands in `scripts/` and modules that configuration files import in `tooling/`; only `*.config.ts` files sit at the package root.',
+      misplaced: '`{{path}}` is outside the package layout. Keep source in `src/`, tests in `tests/`, bare scripts in `scripts/` and modules that configuration files import in `tooling/`; only `*.config.ts` files sit at the package root.',
       notKebabCase: '`{{name}}` is not kebab-case. Name every folder and module with lowercase words joined by hyphens (dotted suffixes such as `.test.ts` are allowed).',
       tooDeep: '`{{path}}` nests too deep. Below a segment, an adapter, `scripts/` or `tooling/` a module sits directly or in exactly one folder: move it up into that folder, or split the folder into a slice of its own.',
       unknownAdapter: '`{{name}}` is not an adapter of `app/`. Use one of: {{allowed}}, or put the module directly in `app/`.',

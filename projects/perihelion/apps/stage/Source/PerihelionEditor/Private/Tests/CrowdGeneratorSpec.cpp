@@ -23,9 +23,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * What the `Crowd` step writes: the same bytes in every run, meshes the engine can draw instanced, and the GPU
- * animation the crowd's part drives. Its two-run cases read the crowd's material `npm run unreal:generate` saved under
- * `Content/`.
+ * What the `Crowd` step writes: the same bytes in every run, meshes the engine can
+ * draw instanced, and the GPU animation the crowd's part drives. Its two-run cases
+ * read the crowd's material `npm run unreal:generate` saved under `Content/`.
  */
 BEGIN_DEFINE_SPEC(FCrowdGeneratorSpec, "Perihelion.CrowdGenerator", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -71,8 +71,8 @@ FReferenceSkeleton CastBones()
 }
 
 /**
- * Writes the crowd's skeleton of the cast under the Specs' name, as the `Crowd` step writes its own; null where it
- * fails, the failure being the test's error.
+ * Writes the crowd's skeleton of the cast under the Specs' name, as the `Crowd`
+ * step writes its own; null where it fails, the failure being the test's error.
  */
 USkeleton* WriteSkeleton(Perihelion::FGeneratorContext& Run, const FReferenceSkeleton& Bones)
 {

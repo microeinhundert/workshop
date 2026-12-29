@@ -34,8 +34,8 @@ export const issueStatus = (status: JiraStatus): IssueStatus => {
 };
 
 /**
- * Rich text of Jira, such as a description or a comment's body, as Markdown: rich text converted, a string as it is,
- * none as the empty text.
+ * Rich text of Jira, such as a description or a comment's body, as
+ * Markdown: rich text converted, a string as it is, none as the empty text.
  */
 export const richTextMarkdown = (richText: AdfNode | null | string | undefined) => {
   if (Predicate.isString(richText)) {
@@ -67,8 +67,8 @@ const linkTypeName = (config: JiraConfig, jiraName: string) => {
 };
 
 /**
- * A link of an issue as the kit reads it: an outward link goes from this issue to the other one, an inward link from
- * the other one to this issue.
+ * A link of an issue as the kit reads it: an outward link goes from this
+ * issue to the other one, an inward link from the other one to this issue.
  */
 const issueLink = (config: JiraConfig, key: string, link: JiraIssueLink): Option.Option<IssueLink> => {
   const type = linkTypeName(config, link.type.name);

@@ -1,8 +1,7 @@
 import { Schema } from 'effect';
 
 /**
- * How many LED panels the Stage has: the main wall, ten wings, the booth's front, seven rails and twenty flown
- * battens.
+ * How many LED panels the Stage has: the main wall, ten wings, the booth's front, seven rails and twenty flown battens.
  */
 export const PANEL_COUNT = 39;
 
@@ -27,8 +26,8 @@ export const MOST_EFFECTS = 4;
 export const MOST_OVERRIDES = 16;
 
 /**
- * The most pictures the layers of a picture draw at a point, their echoes, splits, glitches and posterised layers
- * counted.
+ * The most pictures the layers of a picture draw at a point,
+ * their echoes, splits, glitches and posterised layers counted.
  */
 export const MOST_PICTURES = 24;
 

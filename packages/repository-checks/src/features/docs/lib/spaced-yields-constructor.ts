@@ -10,10 +10,10 @@ import { ownDocuments } from '#src/shared/lib/own-documents.ts';
 const FIX = 'Wrap the example in `Effect.gen(function* () { … })`, so `vp fmt` reads its `yield*` inside a generator and leaves it as written.';
 
 /**
- * Builds the `spaced-yields` Check: no code block of a Markdown or MDX document outside the vendored skills holds
- * `yield * `, the form `vp fmt` (oxfmt) prints a top-level `yield*` of a code block in, since outside a generator
- * `yield` is an identifier and the line reads as a multiplication. It reports each such line, by the document's path
- * and the line number.
+ * Builds the `spaced-yields` Check: no code block of a Markdown or MDX document outside the
+ * vendored skills holds `yield * `, the form `vp fmt` (oxfmt) prints a top-level `yield*` of
+ * a code block in, since outside a generator `yield` is an identifier and the line reads as
+ * a multiplication. It reports each such line, by the document's path and the line number.
  */
 export const SPACED_YIELDS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

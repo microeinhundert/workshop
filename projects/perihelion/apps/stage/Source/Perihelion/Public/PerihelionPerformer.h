@@ -9,9 +9,9 @@ class UAnimSequence;
 class USkeletalMesh;
 
 /**
- * What the performer does at the decks, one clip each: the body's groove and its look up at the crowd, then the hands'
- * work, which only the arms take. The hands' clips are recorded on the groove's body, so laid over it at the same beat
- * they land exactly on the controls they hold.
+ * What the performer does at the decks, one clip each: the body's groove and its look up at the
+ * crowd, then the hands' work, which only the arms take. The hands' clips are recorded on the
+ * groove's body, so laid over it at the same beat they land exactly on the controls they hold.
  */
 UENUM()
 enum class EPerihelionPerformerMove : uint8
@@ -42,8 +42,8 @@ enum class EPerihelionPerformerMove : uint8
 	HandUp,
 
 	/**
-	 * The right hand on its way from the crossfader to over the head, out past the face, over the clip's first beat,
-	 * and the same way back over its second.
+	 * The right hand on its way from the crossfader to over the head, out past the
+	 * face, over the clip's first beat, and the same way back over its second.
 	 */
 	RaiseHand,
 };
@@ -87,9 +87,9 @@ struct FPerihelionPerformerClip
 };
 
 /**
- * The performer the Generator wrote: a body standing at the decks and its moves. Behind it the performer's cast
- * (`PerformerCast` in the editor module) delivers the body and records the moves, so the runtime never sees where the
- * performer came from.
+ * The performer the Generator wrote: a body standing at the decks and its moves.
+ * Behind it the performer's cast (`PerformerCast` in the editor module) delivers the
+ * body and records the moves, so the runtime never sees where the performer came from.
  */
 UCLASS()
 class PERIHELION_API UPerihelionPerformer : public UDataAsset
@@ -117,8 +117,8 @@ public:
 };
 
 /**
- * Where the performer stands and what their hands hold, from the booth's layout (`PropsLayout`), so the decks and the
- * hands on them read one sheet.
+ * Where the performer stands and what their hands hold, from the booth's
+ * layout (`PropsLayout`), so the decks and the hands on them read one sheet.
  */
 namespace Perihelion::PerformerLayout
 {
@@ -144,8 +144,8 @@ namespace Perihelion::PerformerLayout
 	PERIHELION_API double JogRadius(int32 Player);
 
 	/**
-	 * The top of a channel fader's cap, plan metres, for a channel of the console from -2 (house left) to 2 (house
-	 * right).
+	 * The top of a channel fader's cap, plan metres, for a channel
+	 * of the console from -2 (house left) to 2 (house right).
 	 */
 	PERIHELION_API FVector ChannelFader(int32 Channel);
 
@@ -155,8 +155,8 @@ namespace Perihelion::PerformerLayout
 	PERIHELION_API FVector Crossfader();
 
 	/**
-	 * The player whose jog wheel the performer works: the inner one at the left hand, which is toward +x for someone
-	 * facing the audience.
+	 * The player whose jog wheel the performer works: the inner one at
+	 * the left hand, which is toward +x for someone facing the audience.
 	 */
 	inline constexpr int32 WorkedPlayer = 2;
 

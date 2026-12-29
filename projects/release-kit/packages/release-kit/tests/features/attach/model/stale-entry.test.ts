@@ -6,8 +6,8 @@ import { BEFORE_COMMIT } from '#tests/helpers/attach-scenario.ts';
 import { COMMITTED_AT } from '#tests/helpers/fake-world.ts';
 
 /**
- * An entry of one file, `é.txt`, written before the commit, its name as macOS may give it: the accent apart from its
- * letter.
+ * An entry of one file, `é.txt`, written before the commit, its
+ * name as macOS may give it: the accent apart from its letter.
  */
 const ACCENTED = {
   places: [

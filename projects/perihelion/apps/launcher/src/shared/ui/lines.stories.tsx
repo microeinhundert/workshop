@@ -5,8 +5,8 @@ import { Ground } from '#.storybook/surroundings.tsx';
 import { Lines } from '#src/shared/ui/lines.tsx';
 
 /**
- * Text that breaks where it is meant to, and is still read as one. Every other part of text is made of it, and gives it
- * its type.
+ * Text that breaks where it is meant to, and is still read as one.
+ * Every other part of text is made of it, and gives it its type.
  *
  * - Give each sentence a line of its own, or break a short text where its thought does.
  * - Never break a text to make it fit: a line without room breaks once more by itself, evenly.

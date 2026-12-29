@@ -101,8 +101,8 @@ namespace Perihelion::FrontOfHouse
 	PERIHELION_API TArray<FDeskLamp> Lamps();
 
 	/**
-	 * A lamp's intensity on its axis at full, candela: 398 lux at 12 inches (Littlite's 18-inch LED console lamp, its
-	 * specification sheet).
+	 * A lamp's intensity on its axis at full, candela: 398 lux at 12 inches
+	 * (Littlite's 18-inch LED console lamp, its specification sheet).
 	 */
 	inline constexpr double LampCandelas = 37.0;
 
@@ -133,8 +133,8 @@ namespace Perihelion::FrontOfHouse
 	};
 
 	/**
-	 * The crew at their places: the sound engineer and the system's technician on the floor, the lighting's operator
-	 * and the video's on the riser.
+	 * The crew at their places: the sound engineer and the system's technician
+	 * on the floor, the lighting's operator and the video's on the riser.
 	 */
 	PERIHELION_API TConstArrayView<FCrewMember> Crew();
 }

@@ -38,8 +38,8 @@ export const refusedList = (message: string) => {
 };
 
 /**
- * Whether one of the trusted keys has signed a list as it is. A signature by any other key counts for nothing, whatever
- * it says.
+ * Whether one of the trusted keys has signed a list as it is. A
+ * signature by any other key counts for nothing, whatever it says.
  */
 const isTrusted = Effect.fnUntraced(function* ({ list, signatures }: typeof SignedVersionList.Type, publicKeys: readonly Uint8Array[]) {
   const signature = yield* Signature.Signature;

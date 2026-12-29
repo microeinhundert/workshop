@@ -6,8 +6,8 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { toolchainStart, toolFolder } from '#tests/helpers/toolchain-world.ts';
 
 /**
- * The options that pin a tracker CLI to 1.4.8 and read its version with each of the given programs, in order, each run
- * with `--version`.
+ * The options that pin a tracker CLI to 1.4.8 and read its version with
+ * each of the given programs, in order, each run with `--version`.
  */
 const commands = (...programs: readonly string[]): Schema.Json => {
   return {

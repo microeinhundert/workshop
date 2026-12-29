@@ -6,8 +6,8 @@ import { Context, Effect, Function } from 'effect';
 type VariablesOf = (version: string) => Effect.Effect<{ readonly [Name in string]: string }>;
 
 /**
- * What the Stage is started with, nothing unless the program that runs it says otherwise. It is asked for each start,
- * inside the start's trace.
+ * What the Stage is started with, nothing unless the program that runs it
+ * says otherwise. It is asked for each start, inside the start's trace.
  */
 export const StageEnvironment = Context.Reference<VariablesOf>('@microeinhundert/perihelion-launcher/features/playback/model/stage-environment/StageEnvironment', {
   defaultValue: () => {

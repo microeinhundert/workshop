@@ -30,9 +30,9 @@ const rejectStaging = Effect.fn('rejectStaging')(function* (release: LaneRelease
 });
 
 /**
- * `reject`: rejects the staged publish of the version a `<package>@<version>` reference names on npm
- * ({@link rejectStaging}), records the rejection on its Deployment and deletes its draft GitHub Release. The tag stays,
- * and the version is never staged again.
+ * `reject`: rejects the staged publish of the version a `<package>@<version>` reference
+ * names on npm ({@link rejectStaging}), records the rejection on its Deployment and
+ * deletes its draft GitHub Release. The tag stays, and the version is never staged again.
  */
 export const rejectVersion = Effect.fn('rejectVersion')(function* (configFlag: string, reference: VersionReference) {
   const { config, release } = yield* approvalRelease(configFlag, reference);

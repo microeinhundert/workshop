@@ -12,8 +12,8 @@ const NAME = /<[^>]+>|(?<!\*)\*(?!\*)/gu;
 const ANY_NAME = '?*';
 
 /**
- * Whether a path fills one written with placeholders, as a predicate over paths. A `**` segment stands for any number
- * of segments, none included.
+ * Whether a path fills one written with placeholders, as a predicate over
+ * paths. A `**` segment stands for any number of segments, none included.
  */
 export const fillsPlaceholders = (written: string): Predicate.Predicate<string> => {
   return matchesAnyGlob([String.replaceAll(written, NAME, ANY_NAME)]);

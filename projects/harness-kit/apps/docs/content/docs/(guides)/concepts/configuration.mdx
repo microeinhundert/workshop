@@ -86,7 +86,9 @@ An entry that loosens the central configuration, such as dropping a rule or open
 
 ## Paths in a configuration
 
-A path an option names that starts with `./` or `../` is relative to the folder of the configuration file that declares it. An entry of a central configuration that names `./lists/deny.txt` reads the file beside the central file, not one beside the repository's configuration, so a team's data files travel with its configuration (a plugin's, too). Every other path keeps its meaning: absolute, `~/…` in the home folder, or, for a Policy's list files, relative to the Policy's root. A repository configuration that overrides a central entry and repeats its `./` path word for word would read its own folder's file instead, so the kit refuses that as a loosening: write the path absolute, or leave the entry to the central configuration.
+A path an option names that starts with `./` or `../` is relative to the folder of the configuration file that declares it. An entry of a central configuration that names `./lists/deny.txt` reads the file beside the central file, not one beside the repository's configuration, so a team's data files travel with its configuration (a plugin's, too). Every other path keeps its meaning: absolute, `~/…` in the home folder, or, for a Policy's list files, relative to the Policy's root.
+
+A repository configuration that overrides a central entry and repeats its `./` path word for word would read its own folder's file instead, so the kit refuses that as a loosening: write the path absolute, or leave the entry to the central configuration.
 
 This applies to the `expectFromFile` of a [`toolchain`](/docs/policies/toolchain-and-rules) pin and the `sources` of [`rules`](/docs/policies/toolchain-and-rules#rules).
 

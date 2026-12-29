@@ -8,8 +8,8 @@ import type { RemoteControlPort } from '#src/shared/model/remote-control.ts';
 import { STAGE_API_VERSION, StageApi } from '#src/shared/model/stage-api.ts';
 
 /**
- * The version in `GetApi`'s answer, and nothing else of it: a stage of another version may answer the rest in another
- * shape, which must not hide that it is another version.
+ * The version in `GetApi`'s answer, and nothing else of it: a stage of another version
+ * may answer the rest in another shape, which must not hide that it is another version.
  */
 const decodeVersion = Schema.decodeUnknownEffect(
   Schema.Struct({
@@ -57,8 +57,8 @@ export const versionCheckOf = (remoteControl: RemoteControlPort) => {
 };
 
 /**
- * The connection to the stage that sends a request only to a stage of the client's own version, which it checks before
- * the first one ({@link versionCheckOf}).
+ * The connection to the stage that sends a request only to a stage of the client's
+ * own version, which it checks before the first one ({@link versionCheckOf}).
  */
 export const checkedConnection = Effect.fnUntraced(function* (remoteControl: RemoteControlPort) {
   const versionCheck = yield* versionCheckOf(remoteControl);

@@ -6,16 +6,16 @@ import { commentedCode } from '#src/shared/model/reference/commented-code.ts';
 import { exampleValue } from '#src/shared/model/reference/example-value.ts';
 
 /**
- * The heading of an operation's section: its contract and its name, unique on the page although several contracts
- * name an operation alike.
+ * The heading of an operation's section: its contract and its name,
+ * unique on the page although several contracts name an operation alike.
  */
 export const operationHeading = (contract: string, operation: string) => {
   return `${contract} ${operation}`;
 };
 
 /**
- * An example of a message as a code block of JSON with comments, each field's description above it, built from the
- * message's standalone JSON Schema.
+ * An example of a message as a code block of JSON with comments, each field's
+ * description above it, built from the message's standalone JSON Schema.
  */
 const messageBlock = (schema: Schema.Json) => {
   const document = documentOf(schema);

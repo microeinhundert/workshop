@@ -20,8 +20,8 @@ const numbersOf = (text: string): Option.Option<readonly number[]> => {
 };
 
 /**
- * The version when the text is a plain version (`1.2.3`), else none: a folder named `0.10.0-beta` or `main` is no
- * version a plugin is compared by.
+ * The version when the text is a plain version (`1.2.3`), else none: a folder
+ * named `0.10.0-beta` or `main` is no version a plugin is compared by.
  */
 export const pluginVersion = (text: string): Option.Option<string> => {
   return pipe(numbersOf(text), Option.map(Function.constant(text)));

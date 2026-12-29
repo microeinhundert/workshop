@@ -14,9 +14,9 @@ import { diskReason } from '#src/features/install/model/disk-reason.ts';
 const COPYING_DEADLINE = Duration.minutes(10);
 
 /**
- * Copies an app into the folder of the update, under the name it is to have, and gives where the copy lies. It is made
- * in a folder that nothing else uses, so that no look for a newer Version, which clears what it unpacks into, ever
- * takes a copy away that is still being made.
+ * Copies an app into the folder of the update, under the name it is to have, and gives where
+ * the copy lies. It is made in a folder that nothing else uses, so that no look for a newer
+ * Version, which clears what it unpacks into, ever takes a copy away that is still being made.
  */
 export const copyApp = Effect.fn('copyApp')(function* (bundle: string, name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -91,8 +91,8 @@ export const takeBackCopy = Effect.fn('takeBackCopy')(
 );
 
 /**
- * Removes what is left of a copy that did not take its place. Run it only where no app moves: after a move, or as the
- * app starts.
+ * Removes what is left of a copy that did not take its place. Run
+ * it only where no app moves: after a move, or as the app starts.
  */
 export const clearCopy = Effect.fn('clearCopy')(function* () {
   const { moving } = yield* libraryFolders;

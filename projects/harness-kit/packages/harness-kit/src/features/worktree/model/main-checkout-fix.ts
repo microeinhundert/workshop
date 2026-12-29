@@ -105,9 +105,9 @@ export const worktreeFolder = (path: Path.Path, folder: string, checkouts: Check
 };
 
 /**
- * The command run in `target`, quoted so that a shell runs it as written, with the `NAME=value` prefixes the line gave
- * it: `git -C <target> …` for a git command that names its folder with `-C`, else `cd <target> && …`. A wrapper the
- * command ran behind (`sudo`, `sh -c`) is left out.
+ * The command run in `target`, quoted so that a shell runs it as written, with the `NAME=value`
+ * prefixes the line gave it: `git -C <target> …` for a git command that names its folder with
+ * `-C`, else `cd <target> && …`. A wrapper the command ran behind (`sudo`, `sh -c`) is left out.
  */
 export const commandIn = (command: ScreenedCommand, target: string) => {
   const prefix = assignments(command);

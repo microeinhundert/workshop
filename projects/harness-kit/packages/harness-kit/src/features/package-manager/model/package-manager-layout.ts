@@ -1,8 +1,8 @@
 import { Array, type Option, pipe, Schema, String } from 'effect';
 
 /**
- * The package managers the kit runs under: npm, pnpm and bun. Yarn is read from a lockfile or a manifest only to be
- * refused by name.
+ * The package managers the kit runs under: npm, pnpm and bun. Yarn
+ * is read from a lockfile or a manifest only to be refused by name.
  */
 export const SupportedPackageManagerSchema = Schema.Literals(['bun', 'npm', 'pnpm']).annotate({
   description: "The project's package manager, in place of the one the kit detects from the `packageManager` field of `package.json` and the lockfiles.",
@@ -22,8 +22,8 @@ export interface ProjectPackageManager {
    */
   readonly exec: string;
   /**
-   * The command that installs the lockfile as it is (`npm ci`, `pnpm install --frozen-lockfile`, `bun install
-   * --frozen-lockfile`).
+   * The command that installs the lockfile as it is (`npm ci`,
+   * `pnpm install --frozen-lockfile`, `bun install --frozen-lockfile`).
    */
   readonly install: string;
   /**
@@ -46,9 +46,10 @@ export interface ProjectPackageManager {
    */
   readonly recordsInstall: boolean;
   /**
-   * The option of its install that names the folder to install (`--prefix`, `--dir`, `--cwd`), so the install names
-   * the project root and does the same from any folder: npm's bare `npm ci` in a workspace folder installs that
-   * workspace alone.
+   * The option of its install that names the folder to install (`--prefix`, `--dir`, `--cwd`),
+   * so the install names the project root and does the same from any folder: npm's bare `npm ci`
+   * in a workspace folder installs that workspace alone, which drops what it does not need, the
+   * kit's link included, while a `--prefix` keeps npm from looking for the workspace (#1871).
    */
   readonly rootOption: string;
   /**

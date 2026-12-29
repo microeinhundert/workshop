@@ -15,10 +15,19 @@ const PATHS = ['README.md', 'docs/guide.md', 'docs/img/logo.png', 'packages/kit/
 const UNTRACKED = ['docs/new.md', 'docs/drafts/a.md'];
 
 /**
+ * What the check reads by its options: the endings of the files and the addresses of the repository's own.
+ */
+const READ = {
+  extensions: ['.md'],
+  repositoryUrls: ['https://github.com/acme/shop/blob/main'],
+};
+
+/**
  * The subjects of the violations found in one Markdown file.
  */
 const subjectsIn = (text: string, path = 'docs/guide.md', skipped: readonly string[] = []): readonly string[] => {
   const violations = brokenLinkViolations({
+    ...READ,
     files: [
       {
         path,
@@ -38,6 +47,7 @@ const subjectsIn = (text: string, path = 'docs/guide.md', skipped: readonly stri
 describe('broken Markdown links', () => {
   it('names the file, the line and the target of a link to a file that does not exist', () => {
     const violations = brokenLinkViolations({
+      ...READ,
       files: [{ path: 'docs/guide.md', text: 'Fine: [a](../README.md)\n\nBroken: [b](missing.md)' }],
       paths: PATHS,
       skipped: [],
@@ -72,6 +82,38 @@ describe('broken Markdown links', () => {
     assert.deepStrictEqual(subjectsIn('![logo](img/missing.png)\n\n[ref]: nowhere.md "Title"\n[ok]: guide.md\n[web]: https://example.com'), ['docs/guide.md links img/missing.png', 'docs/guide.md links nowhere.md']);
   });
 
+  it('reads the links and the shown files of HTML tags', () => {
+    assert.deepStrictEqual(subjectsIn('<a href="gone.md">x</a> <a class="b" href=\'../README.md\'>y</a>\n<img alt="Logo" src="img/gone.png" /> <img src="img/logo.png">\n<div data-src="none.md"></div> `<a href="code.md">`'), [
+      'docs/guide.md links gone.md',
+      'docs/guide.md links img/gone.png',
+    ]);
+  });
+
+  it("reads a web address of the repository's own files from the root, and no address beside it", () => {
+    assert.deepStrictEqual(
+      subjectsIn('[a](https://github.com/acme/shop/blob/main/README.md#intro) [b](https://github.com/acme/shop/blob/main/docs/gone.md) [c](https://github.com/acme/shop/blob/v1/gone.md) [d](https://github.com/acme/shop/blob/mainline/gone.md)'),
+      ['docs/guide.md links https://github.com/acme/shop/blob/main/docs/gone.md'],
+    );
+  });
+
+  it('reports a label the file does not define, once with its lines, and reads a label in any case', () => {
+    const violations = brokenLinkViolations({
+      ...READ,
+      files: [{ path: 'docs/guide.md', text: '[a][Guide] and [b][gone]\n[c][gone], `[d][code]`, items[0][1] and a note[^1][^2]\n\n[guide]: guide.md' }],
+      paths: PATHS,
+      skipped: [],
+      untracked: [],
+    });
+
+    assert.deepStrictEqual(violations, [
+      {
+        fix: 'Define the label with a line `[<label>]: <target>`, or write the target into the link.',
+        message: 'docs/guide.md:1,2 links by the label [gone], which the file does not define.',
+        subject: 'docs/guide.md references [gone]',
+      },
+    ]);
+  });
+
   it('ignores links inside fenced code blocks and inline code', () => {
     const text = unindent`
       \`\`\`md
@@ -89,6 +131,7 @@ describe('broken Markdown links', () => {
 
   it('lists each broken target of a file once, with every line it is on', () => {
     const violations = brokenLinkViolations({
+      ...READ,
       files: [{ path: 'docs/guide.md', text: '[a](x.md)\n[b](x.md)\n[c](y.md)' }],
       paths: PATHS,
       skipped: [],
@@ -111,6 +154,7 @@ describe('broken Markdown links', () => {
 
   it('says a link to a file that exists on disk but is not tracked needs `git add`, and a folder holding one too', () => {
     const violations = brokenLinkViolations({
+      ...READ,
       files: [{ path: 'docs/guide.md', text: '[a](new.md)\n[b](drafts/)' }],
       paths: PATHS,
       skipped: [],

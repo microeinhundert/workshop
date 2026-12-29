@@ -6,9 +6,9 @@
 #include "ShowFrame.h"
 
 /**
- * How the score programs one head before its channels are set: a focus direction, a level, a colour and a beam that
- * covers a spot of a given radius at a given throw. The looks of the acts and the answer cues each give one, and a head
- * crosses between them.
+ * How the score programs one head before its channels are set: a focus direction, a
+ * level, a colour and a beam that covers a spot of a given radius at a given throw. The
+ * looks of the acts and the answer cues each give one, and a head crosses between them.
  */
 namespace Perihelion::Score
 {
@@ -28,8 +28,8 @@ namespace Perihelion::Score
 		double Level = 0.0;
 
 		/**
-		 * How much of an answer cue's light the act gives the head, 0 to 1: all of it, but none to the heads the finale
-		 * leaves dark.
+		 * How much of an answer cue's light the act gives the head, 0 to
+		 * 1: all of it, but none to the heads the finale leaves dark.
 		 */
 		double CueShare = 1.0;
 
@@ -82,16 +82,16 @@ namespace Perihelion::Score
 	inline constexpr double LensRadius = 0.133;
 
 	/**
-	 * Where a head hangs now, in the stage plan, metres: its carrier's height and tilt applied to its mounting
-	 * position.
+	 * Where a head hangs now, in the stage plan, metres: its
+	 * carrier's height and tilt applied to its mounting position.
 	 */
 	FVector PlanPositionOf(const FRigFixture& Fixture, const FTrussState* Carrier);
 
 	/**
-	 * A gap column head's direction in the column's fan over the audience: the lowest head into the front of it, each
-	 * one above higher, the top one well over it, all a touch in toward the hall's centre and leaning to the other side
-	 * than their neighbours. A hundred heads aimed into the watcher's eyes melt into one bright wall; fanned out, only
-	 * a few cross any one eye and the others stand as beams.
+	 * A gap column head's direction in the column's fan over the audience: the lowest head into the front
+	 * of it, each one above higher, the top one well over it, all a touch in toward the hall's centre and
+	 * leaning to the other side than their neighbours. A hundred heads aimed into the watcher's eyes melt
+	 * into one bright wall; fanned out, only a few cross any one eye and the others stand as beams.
 	 */
 	FVector FanOverAudience(const FRigFixture& Fixture);
 
@@ -102,8 +102,8 @@ namespace Perihelion::Score
 	FBeamLook ActLook(const FShowState& State, int32 Act, const FRigFixture& Fixture, double CarrierTravel);
 
 	/**
-	 * Whether a cue takes a group: its heads go dark, move onto their marks in black and open with the cue, while the
-	 * others hold the look below it.
+	 * Whether a cue takes a group: its heads go dark, move onto their marks in
+	 * black and open with the cue, while the others hold the look below it.
 	 */
 	bool IsTaken(ECueFocus Focus, EFixtureGroup Group);
 
@@ -114,9 +114,9 @@ namespace Perihelion::Score
 	FCueShape CueShapeOf(ECueFocus Focus, double CueBeat, const FRigFixture& Fixture, const FVector& PlanPosition, double LookLevel);
 
 	/**
-	 * How far a head's circuit is open, 0 to 1. The heads of a row take turns on four interleaved circuits, two
-	 * neighbours of which are open: every sixteen beats one hands its light to the next over eight, so a row's picture
-	 * changes while the light it gives does not.
+	 * How far a head's circuit is open, 0 to 1. The heads of a row take turns on four interleaved
+	 * circuits, two neighbours of which are open: every sixteen beats one hands its light to the
+	 * next over eight, so a row's picture changes while the light it gives does not.
 	 */
 	double CircuitShare(double Beat, const FRigFixture& Fixture);
 }

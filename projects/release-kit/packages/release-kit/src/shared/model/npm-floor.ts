@@ -43,8 +43,8 @@ const reportedRank = (reported: string) => {
 };
 
 /**
- * Accepts the npm `npm --version` reported when it is {@link NPM_FLOOR} or later, and refuses an older one, or a
- * version it cannot read, naming the version needed.
+ * Accepts the npm `npm --version` reported when it is {@link NPM_FLOOR} or later,
+ * and refuses an older one, or a version it cannot read, naming the version needed.
  */
 export const requireNpmFloor = (reported: string): Result.Result<void, NpmCommandFailed> => {
   const recent = Option.exists(reportedRank(reported), (rank) => {

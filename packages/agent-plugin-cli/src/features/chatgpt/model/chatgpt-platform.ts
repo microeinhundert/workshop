@@ -20,8 +20,8 @@ import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
 const PACKAGE_ROOTS: readonly string[] = ['.app.json', '.codex-plugin', '.mcp.json', 'assets', 'mcp.json', 'plugin.json', 'skills'];
 
 /**
- * How ChatGPT reads skills: it refuses one that breaks the conventions, limits a `plugin:skill` identity to 64
- * characters and reads a skill's `agents/openai.yaml`.
+ * How ChatGPT reads skills: it refuses one that breaks the conventions, limits a
+ * `plugin:skill` identity to 64 characters and reads a skill's `agents/openai.yaml`.
  */
 export const CHATGPT_SKILLS: SkillDialect = {
   conventions: 'enforced',
@@ -124,8 +124,8 @@ const packageSurfaceDiagnostics = (manifest: PluginManifest, content: ContentChe
 };
 
 /**
- * The error of a plugin that gives ChatGPT nothing to run: a submission needs a valid skill, a package a valid skill,
- * MCP server or app.
+ * The error of a plugin that gives ChatGPT nothing to run: a submission
+ * needs a valid skill, a package a valid skill, MCP server or app.
  */
 const surfaceDiagnostics = (manifest: PluginManifest, content: ContentChecks, options: CheckOptions): readonly Diagnostic[] => {
   if (Array.isReadonlyArrayNonEmpty(content.skills.skills)) {
@@ -187,8 +187,8 @@ const checkChatGptPlugin = (snapshot: PluginSnapshot, options: CheckOptions): Pl
 };
 
 /**
- * ChatGPT (and Codex): a plugin is marked by `plugin.json` or `.codex-plugin/plugin.json`, uploaded as an archive
- * within ChatGPT's limits, without symbolic links.
+ * ChatGPT (and Codex): a plugin is marked by `plugin.json` or `.codex-plugin/plugin.json`,
+ * uploaded as an archive within ChatGPT's limits, without symbolic links.
  */
 export const chatgptPlatform: Platform = {
   archive: Option.some({

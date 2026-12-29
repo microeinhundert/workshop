@@ -24,10 +24,10 @@ enum class ETeleportType : uint8;
 enum class EUpdateTransformFlags : int32;
 
 /**
- * The audience: the 7,198 people on the floor (`CrowdLayout`), each a body of the cast in their own build and clothes,
- * moving to the show on the GPU. One instanced skinned mesh per body, empty-handed and with a phone, draws them, each
- * animated by its kind's share of the crowd's pool of tracks (`CrowdMotion`); the part decides each track's layers from
- * the show's time and the desk's crowd block.
+ * The audience: the 7,198 people on the floor (`CrowdLayout`), each a body of the cast in their own
+ * build and clothes, moving to the show on the GPU. One instanced skinned mesh per body, empty-handed
+ * and with a phone, draws them, each animated by its kind's share of the crowd's pool of tracks
+ * (`CrowdMotion`); the part decides each track's layers from the show's time and the desk's crowd block.
  *
  * Near the lens (`CrowdLens`), up to 24 people step out of their instances into skeletal meshes of the same body, posed
  * on the CPU by the same layers (`FCrowdPose`) with a life of their own laid over them (`PersonLife`), so a close View
@@ -55,11 +55,11 @@ public:
 	void EndPlay(EEndPlayReason::Type Reason) override;
 
 	/**
-	 * Moves the crowd to a frame of the show: for each of the 96 tracks, one pose (`CrowdMotion::PoseAt`, a few dozen
-	 * flops) and, on each body's mesh of its kind, one position per layer that shows, a sequence only where a layer's
-	 * motion changes and a weight only where it changes; a phone's screen level is written only on a frame where its
-	 * track's level changes. With people drawn in full, their poses too: one to four clip samples each. Nothing
-	 * allocates.
+	 * Moves the crowd to a frame of the show: for each of the 96 tracks, one pose
+	 * (`CrowdMotion::PoseAt`, a few dozen flops) and, on each body's mesh of its kind, one position
+	 * per layer that shows, a sequence only where a layer's motion changes and a weight only where
+	 * it changes; a phone's screen level is written only on a frame where its track's level changes.
+	 * With people drawn in full, their poses too: one to four clip samples each. Nothing allocates.
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
@@ -84,8 +84,8 @@ protected:
 
 private:
 	/**
-	 * One instanced mesh of the crowd: a body, empty-handed or with a phone. Everything in it is null where the crowd
-	 * asset lacks the mesh or its animation does not build.
+	 * One instanced mesh of the crowd: a body, empty-handed or with a phone. Everything
+	 * in it is null where the crowd asset lacks the mesh or its animation does not build.
 	 */
 	struct FBodyDraw
 	{
@@ -132,8 +132,8 @@ private:
 	struct FLayerShown
 	{
 		/**
-		 * The clip it played, by its index in the GPU animation (`CrowdAssets::SequenceOf`); `INDEX_NONE` before the
-		 * first.
+		 * The clip it played, by its index in the GPU animation
+		 * (`CrowdAssets::SequenceOf`); `INDEX_NONE` before the first.
 		 */
 		int32 Sequence = INDEX_NONE;
 
@@ -180,8 +180,8 @@ private:
 	void StandPeople(TConstArrayView<int32> Tracks);
 
 	/**
-	 * Builds the pool of meshes for the people near the lens: hidden, posed only when the show or the lens moves,
-	 * ticking only the frame after a pose.
+	 * Builds the pool of meshes for the people near the lens: hidden, posed only
+	 * when the show or the lens moves, ticking only the frame after a pose.
 	 */
 	void PoolCloseMeshes();
 
@@ -221,14 +221,14 @@ private:
 	void StepBack(int32 Slot);
 
 	/**
-	 * Poses a pooled mesh as its person's track plays now with what they do on their own over it (`PersonLife`), and
-	 * lights their phone's screen.
+	 * Poses a pooled mesh as its person's track plays now with what they do
+	 * on their own over it (`PersonLife`), and lights their phone's screen.
 	 */
 	void Pose(int32 Slot);
 
 	/**
-	 * A person's transform in the world: on their feet, turned their way, scaled to their height and build from their
-	 * body's.
+	 * A person's transform in the world: on their feet, turned their
+	 * way, scaled to their height and build from their body's.
 	 */
 	FTransform PersonTransform(int32 Person) const;
 

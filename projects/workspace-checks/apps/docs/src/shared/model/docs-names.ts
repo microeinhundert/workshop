@@ -31,9 +31,9 @@ const constructorProblems = (reference: WorkspaceChecksReference, code: string):
 };
 
 /**
- * Every name a page of the docs gives that workspace-checks' code does not have: a command or flag of a
- * `workspace-checks` command line, a key of `workspace-checks.config.ts`, or a constructor an entry's `use` names. A
- * page that names only what exists has none.
+ * Every name a page of the docs gives that workspace-checks' code does not have: a command
+ * or flag of a `workspace-checks` command line, a key of `workspace-checks.config.ts`, or
+ * a constructor an entry's `use` names. A page that names only what exists has none.
  */
 export const unknownDocsNames = (reference: WorkspaceChecksReference, text: string): readonly string[] => {
   const code = codeTexts(text);

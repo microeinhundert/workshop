@@ -16,8 +16,8 @@ import { runStage } from '#tests/helpers/stage-runs.ts';
 const decodeReport = Schema.decodeEffect(Schema.fromJsonString(GpuReport));
 
 /**
- * Runs `profile gpu` over a profile of the text, with the flags given: the profile's file, the processes started and
- * how the run ended.
+ * Runs `profile gpu` over a profile of the text, with the flags given:
+ * the profile's file, the processes started and how the run ended.
  */
 const profileRun = Effect.fnUntraced(function* (text: string, flags: readonly string[] = []) {
   const path = yield* Path.Path;

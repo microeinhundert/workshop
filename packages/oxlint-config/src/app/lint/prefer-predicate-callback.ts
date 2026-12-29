@@ -56,8 +56,8 @@ const truthinessSearch = (references: References, node: ESTree.CallExpression): 
 };
 
 /**
- * Whether an element of an array literal is a boolean as written, which `Boolean.some` and `Boolean.every` of `effect`
- * take: a hole or a spread is not.
+ * Whether an element of an array literal is a boolean as written, which
+ * `Boolean.some` and `Boolean.every` of `effect` take: a hole or a spread is not.
  */
 const isBooleanElement = (references: References, element: ESTree.ArrayExpression['elements'][number]): boolean => {
   if (Predicate.isNull(element)) {
@@ -68,8 +68,8 @@ const isBooleanElement = (references: References, element: ESTree.ArrayExpressio
 };
 
 /**
- * Reports an `Array.some` or `Array.every` of an array literal with `Predicate.isTruthy`, fixed where the file imports
- * `Boolean` from `effect`.
+ * Reports an `Array.some` or `Array.every` of an array literal with
+ * `Predicate.isTruthy`, fixed where the file imports `Boolean` from `effect`.
  */
 const reportTruthinessSearch = (context: Context, references: References, node: ESTree.CallExpression): void => {
   const array = pipe(Array.head(node.arguments), Option.filter(isNodeOfType('ArrayExpression')));
@@ -121,11 +121,11 @@ const reportBooleanCallbacks = (context: Context, node: ESTree.CallExpression): 
 };
 
 /**
- * Requires `Predicate.isTruthy` for `Boolean` passed as a callback, the guard itself for a lambda that only passes its
- * parameter on to one (`(value) => isFoo(value)`), and `Boolean.some` or `Boolean.every` of `effect` for an array
- * literal searched with `Predicate.isTruthy`. The last is fixed only where every element is a boolean as written
- * (`Boolean.some` takes booleans, not any truthy value) and the file already imports `Boolean` from `effect`, since the
- * fix adds no import.
+ * Requires `Predicate.isTruthy` for `Boolean` passed as a callback, the guard itself for a lambda
+ * that only passes its parameter on to one (`(value) => isFoo(value)`), and `Boolean.some` or
+ * `Boolean.every` of `effect` for an array literal searched with `Predicate.isTruthy`. The last is
+ * fixed only where every element is a boolean as written (`Boolean.some` takes booleans, not any
+ * truthy value) and the file already imports `Boolean` from `effect`, since the fix adds no import.
  */
 export const preferPredicateCallback = defineRule({
   create: (context) => {

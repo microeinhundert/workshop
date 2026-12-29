@@ -21,14 +21,14 @@ const MUTATING_FUNCTIONS = HashSet.make('Object.assign', 'Object.definePropertie
 const FRESH_VALUES = HashSet.make('ArrayExpression', 'NewExpression', 'ObjectExpression');
 
 /**
- * The packages whose namespace functions return new data rather than mutate a receiver: `effect` and `@effect/ui`.
+ * The packages whose namespace functions return new data rather than mutate a receiver.
  */
-const NON_MUTATING_PACKAGES = ['effect', '@effect/ui'];
+const NON_MUTATING_PACKAGES = ['effect'];
 
 /**
- * What the rule resolves a callee against: the imports of the Effect packages, whose namespace functions
- * (`Array.reverse(items)`, `Router.push(route)`) return new data rather than mutate a receiver, and the globals, whose
- * mutating functions it knows by path.
+ * What the rule resolves a callee against: the imports of the Effect packages,
+ * whose namespace functions (`Array.reverse(items)`) return new data rather than
+ * mutate a receiver, and the globals, whose mutating functions it knows by path.
  */
 interface Lookups {
   readonly context: Context;
@@ -37,8 +37,8 @@ interface Lookups {
 }
 
 /**
- * The nearest enclosing function of any kind. An arrow inherits `this`, but it runs whenever it is called, so a write
- * in it is no initialization even inside a constructor.
+ * The nearest enclosing function of any kind. An arrow inherits `this`, but it runs
+ * whenever it is called, so a write in it is no initialization even inside a constructor.
  */
 const enclosingFunction = (node: ESTree.Node): Option.Option<ESTree.Node> => {
   return Option.flatMap(Option.fromNullishOr(node.parent), (parent) => {
@@ -56,8 +56,8 @@ const enclosingFunction = (node: ESTree.Node): Option.Option<ESTree.Node> => {
 };
 
 /**
- * Whether a member expression is `this.field` directly inside a class constructor, which initializes the instance
- * before any other code can observe it.
+ * Whether a member expression is `this.field` directly inside a class constructor,
+ * which initializes the instance before any other code can observe it.
  */
 const isConstructorInitialization = (member: ESTree.MemberExpression): boolean => {
   return Match.value(member.object).pipe(
@@ -90,8 +90,8 @@ const isSharedTarget = (target: Option.Option<ESTree.Node>): boolean => {
 };
 
 /**
- * Name of an in-place array method read from a receiver that is not an import of an Effect package (`items.push`,
- * `items['push']`), or none.
+ * Name of an in-place array method read from a receiver that is not an
+ * import of an Effect package (`items.push`, `items['push']`), or none.
  */
 const mutatingMethodName = (lookups: Lookups, callee: ESTree.MemberExpression): Option.Option<string> => {
   if (Option.isSome(referencePath(lookups.effect, callee.object))) {
@@ -141,8 +141,8 @@ const isBrowserGlobal = (node: ESTree.Node): boolean => {
 };
 
 /**
- * The diagnostic of a write through a global function: the layer seam to take a browser global through when the target
- * is one, the plain advice otherwise.
+ * The diagnostic of a write through a global function: the layer seam to take
+ * a browser global through when the target is one, the plain advice otherwise.
  */
 const mutatingFunctionMessage = (target: Option.Option<ESTree.Node>): 'browserGlobal' | 'mutatingFunction' => {
   if (Option.exists(target, isBrowserGlobal)) {
@@ -223,8 +223,8 @@ const checkWrite = (context: Context, target: ESTree.Node) => {
 };
 
 /**
- * Reports a call that writes to an existing object or array: a mutating global function on a shared first argument
- * or an in-place array method.
+ * Reports a call that writes to an existing object or array: a mutating
+ * global function on a shared first argument or an in-place array method.
  */
 const checkCall = (lookups: Lookups, call: ESTree.CallExpression) => {
   if (isMutatingFunction(lookups, call.callee) && isSharedTarget(Array.head(call.arguments))) {
@@ -305,8 +305,7 @@ export const noMutation = defineRule({
   },
   meta: {
     messages: {
-      browserGlobal:
-        'A test cannot stub a browser global. Take it through a layer seam that reads it from a thunk, as `Clipboard.layerFrom(() => navigator.clipboard)` does, and pass a scripted thunk in the test (`docs/conventions/test-doubles.md#browser-globals`).',
+      browserGlobal: 'A test cannot stub a browser global. Take it through a layer seam that reads it from a thunk, as `Clipboard.layerFrom(() => navigator.clipboard)` does, and pass a scripted thunk in the test (`docs/conventions/tests.md#browser-globals`).',
       delete: 'Do not delete properties; derive a new object without the key (`Struct.omit`, `Record.remove`).',
       memberWrite: 'Do not write to object members; derive a new value, or keep changing state in an Effect `Ref` or `MutableRef`.',
       mutatingFunction: 'Do not write to an existing object through a global function; build a new object instead (`{ ...source, key }`).',

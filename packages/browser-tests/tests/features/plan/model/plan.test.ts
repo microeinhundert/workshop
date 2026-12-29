@@ -26,8 +26,8 @@ const AnswerBranchesSchema = Schema.Struct({
 });
 
 /**
- * The property names of each branch of the planner's answer as the Anthropic API receives it, in the order structured
- * output fixes them.
+ * The property names of each branch of the planner's answer as the
+ * Anthropic API receives it, in the order structured output fixes them.
  */
 const answerBranchKeys = Effect.map(Schema.decodeUnknownEffect(AnswerBranchesSchema)(AnthropicStructuredOutput.toCodecAnthropic(CandidatePlanSchema).jsonSchema), ({ anyOf }) => {
   return Array.map(anyOf, (branch) => {
@@ -51,8 +51,8 @@ const CASE = {
 };
 
 describe('Plan', () => {
-  // Structured output fixes the keys of each branch in their order; a key two branches hold at different places lets
-  // Claude's first key commit it to the wrong branch.
+  // Structured output fixes the keys of each branch in their order; a key two branches
+  // hold at different places lets Claude's first key commit it to the wrong branch.
   it.effect('answers each branch under a key of its own', () => {
     return Effect.gen(function* () {
       const branchKeys = yield* answerBranchKeys;

@@ -28,8 +28,8 @@ export const ShowSeconds = Schema.Finite.check(between(0, Duration.toSeconds(SHO
 export type ShowSeconds = typeof ShowSeconds.Type;
 
 /**
- * The moment the transport moves to, seconds, any finite number: the stage wraps a moment outside 0 to 90 into the
- * Score's loop.
+ * The moment the transport moves to, seconds, any finite number:
+ * the stage wraps a moment outside 0 to 90 into the Score's loop.
  */
 export const TransportSeconds = Schema.Finite.pipe(Schema.brand('TransportSeconds'));
 
@@ -89,8 +89,8 @@ export const PhraseBeat = Schema.Finite.check(between(0, 16)).pipe(Schema.brand(
 export const CueBeat = Schema.Finite.check(between(-8, 8)).pipe(Schema.brand('CueBeat'));
 
 /**
- * The tempo the stage plays at, beats per minute, zero or more: the Score's 128 times the transport's rate, unless the
- * show clock is programmed.
+ * The tempo the stage plays at, beats per minute, zero or more: the Score's
+ * 128 times the transport's rate, unless the show clock is programmed.
  */
 export const Tempo = Schema.Finite.check(atLeast(0)).pipe(Schema.brand('Tempo'));
 

@@ -32,8 +32,8 @@ const operandsOf = (expression: ESTree.Expression): readonly ESTree.Expression[]
 };
 
 /**
- * The expression an arrow function returns last: its expression body, or the argument of the final `return` of its
- * block, after any statements before it.
+ * The expression an arrow function returns last: its expression body, or the
+ * argument of the final `return` of its block, after any statements before it.
  */
 const finalReturn = (lambda: ESTree.ArrowFunctionExpression): Option.Option<ESTree.Expression> => {
   return Match.value(lambda.body).pipe(

@@ -12,16 +12,16 @@ import { fileSystemCallee } from './file-system-calls.ts';
 import { pipeCall, pipedSteps } from './pipe-calls.ts';
 
 /**
- * A function of `Effect` that gives an effect: all of them but the guard `isEffect`, the runs (`runSync`, `runPromise`,
- * …), which give what the effect does, and the few that give a list or a function. `Effect.isSuccess` and
- * `Effect.isFailure` answer with an effect.
+ * A function of `Effect` that gives an effect: all of them but the guard `isEffect`, the
+ * runs (`runSync`, `runPromise`, …), which give what the effect does, and the few that give
+ * a list or a function. `Effect.isSuccess` and `Effect.isFailure` answer with an effect.
  */
 const GIVES_EFFECT = /^Effect\.(?!(?:effectify|isEffect|replicate|requestUnsafe|run[A-Z]\w*|satisfies\w*|TypeId)$)/u;
 
 /**
- * Whether an expression is an effect, or a function that gives one, by its own syntax: a function of `Effect`
- * ({@link GIVES_EFFECT}), a call of one (`Effect.succeed(…)`, `Effect.fn('name')(…)`), a pipe whose last step is one,
- * or a call of the `fileSystem` service.
+ * Whether an expression is an effect, or a function that gives one, by its own syntax: a
+ * function of `Effect` ({@link GIVES_EFFECT}), a call of one (`Effect.succeed(…)`,
+ * `Effect.fn('name')(…)`), a pipe whose last step is one, or a call of the `fileSystem` service.
  */
 export const isSurelyEffect = (references: References, expression: ESTree.Node): boolean => {
   const node = unwrapSyntax(expression);
@@ -75,8 +75,8 @@ const startsWithEffect = (path: string, passed: number): boolean => {
 const LIFTS = ['Effect.die', 'Effect.fail', 'Effect.succeed', 'Effect.succeedSome'];
 
 /**
- * Whether a step of a pipe is a function of `Effect` that takes an effect, or a call of one: `Effect.runPromise`,
- * `Effect.map(f)`.
+ * Whether a step of a pipe is a function of `Effect` that takes an
+ * effect, or a call of one: `Effect.runPromise`, `Effect.map(f)`.
  */
 const isEffectStep = (references: References, step: ESTree.Node): boolean => {
   const node = unwrapSyntax(step);
@@ -126,8 +126,8 @@ export const isUsedAsEffect = (references: References, call: ESTree.CallExpressi
 };
 
 /**
- * Whether a function written out returns an effect: it is a function of `Effect`, or one of its returns is an effect by
- * its own syntax. The call of a generator gives no effect.
+ * Whether a function written out returns an effect: it is a function of `Effect`, or one
+ * of its returns is an effect by its own syntax. The call of a generator gives no effect.
  */
 const givesEffect = (references: References, definition: ESTree.Node): boolean => {
   if (!isRuntimeFunction(definition)) {
@@ -143,9 +143,9 @@ const givesEffect = (references: References, definition: ESTree.Node): boolean =
 };
 
 /**
- * Whether a function returns an effect, as far as the file shows it: written out or held by a `const`, it returns an
- * effect by its own syntax or by a call of such a function of the file. An imported function, a parameter and a method
- * show nothing.
+ * Whether a function returns an effect, as far as the file shows it: written out or
+ * held by a `const`, it returns an effect by its own syntax or by a call of such a
+ * function of the file. An imported function, a parameter and a method show nothing.
  */
 export const isEffectful = (references: References, fn: ESTree.Node): boolean => {
   const definition = writtenValue(references.sourceCode, fn);

@@ -28,9 +28,9 @@ const encodeRecord = Schema.encodeEffect(CaptureRecord);
 const SET_CVARS = 'set_cvars';
 
 /**
- * The key of a capture's record that holds the frame's internal resolution, `[width, height]`: the size the stage's
- * view rendered at before the upscaler brought it to `back_buffer`, which `cvars`' `r.ScreenPercentage` of 0 (the
- * engine's "decide by the display") does not say.
+ * The key of a capture's record that holds the frame's internal resolution, `[width, height]`:
+ * the size the stage's view rendered at before the upscaler brought it to `back_buffer`, which
+ * `cvars`' `r.ScreenPercentage` of 0 (the engine's "decide by the display") does not say.
  */
 const INTERNAL_RESOLUTION = 'internal_resolution';
 

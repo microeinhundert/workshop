@@ -14,9 +14,9 @@ import { Escaped, Literal } from '#src/features/syntax/model/word-parts.ts';
 const UNQUOTED_TEXT = /^[^ \t\r\n'"\\$`|&;()<>]+/u;
 
 /**
- * A blank, a newline or an operator character, which ends a word. Only the blanks `token-lexer.ts` skips count: bash
- * parts words at a space and a tab alone, and any other character that shows as a gap (a no-break space, a form feed)
- * is a part of the word to it.
+ * A blank, a newline or an operator character, which ends a word. Only the blanks
+ * `token-lexer.ts` skips count: bash parts words at a space and a tab alone, and any other
+ * character that shows as a gap (a no-break space, a form feed) is a part of the word to it.
  */
 const WORD_END = /^[ \t\r\n|&;()<>]/u;
 
@@ -51,8 +51,8 @@ const lexEscaped = (lexer: Lexer, start: number) => {
 };
 
 /**
- * Unquoted text, or the one character at the cursor as text when nothing else reads it (a lone `$`, a withheld
- * backtick).
+ * Unquoted text, or the one character at the cursor as text
+ * when nothing else reads it (a lone `$`, a withheld backtick).
  */
 const lexUnquotedText = (lexer: Lexer, start: number) => {
   const text = pipe(
@@ -218,8 +218,8 @@ const subscriptEnd = (lexer: Lexer, depth: number) => {
 };
 
 /**
- * The parts from the cursor up to and past `end`: words' parts, and each blank or operator character before `end`,
- * which a subscript holds as text.
+ * The parts from the cursor up to and past `end`: words' parts, and each
+ * blank or operator character before `end`, which a subscript holds as text.
  */
 const lexPartsThrough = (lexer: Lexer, end: number) => {
   const runs = collectUntilNone((): Option.Option<readonly WordPart[]> => {
@@ -260,8 +260,8 @@ export const lexSubscriptRest = (lexer: Lexer, word: Word, depth: number) => {
 };
 
 /**
- * The word at the cursor: the parts up to the next blank or operator character, and the value of an array assignment
- * (`x=(a b)`) after its `=`.
+ * The word at the cursor: the parts up to the next blank or operator
+ * character, and the value of an array assignment (`x=(a b)`) after its `=`.
  */
 export const lexWord = (lexer: Lexer) => {
   const start = position(lexer);

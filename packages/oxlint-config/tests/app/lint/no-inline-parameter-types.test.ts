@@ -8,27 +8,8 @@ const ERROR = {
   messageId: 'inlineParameterType',
 };
 
-/**
- * The diagnostic each rejected component case reports.
- */
-const COMPONENT_ERROR = {
-  messageId: 'inlineComponentOptions',
-};
-
 ruleTester.run('house/no-inline-parameter-types', noInlineParameterTypes, {
   invalid: [
-    {
-      code: 'const Card = (h, options: { title: string }) => h.div.children(options.title);',
-      errors: [COMPONENT_ERROR],
-    },
-    {
-      code: 'const Card = <Msg>(h: Html.H<Msg>, options: { readonly onClose: Msg; readonly title: string }) => { return h.div; };',
-      errors: [COMPONENT_ERROR],
-    },
-    {
-      code: 'function Card(h, { title }: Readonly<{ title: string }>) { return Page(h, title); }',
-      errors: [COMPONENT_ERROR],
-    },
     {
       code: 'function f(options: { a: string; b: string; c: string }) {}',
       errors: [ERROR],

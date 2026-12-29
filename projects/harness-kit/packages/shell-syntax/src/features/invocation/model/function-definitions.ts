@@ -24,8 +24,8 @@ const PASSING = ['builtin', 'command', 'eval'];
 const isSimpleCommand = Schema.is(SimpleCommand);
 
 /**
- * The program a simple command runs in the shell it is in: its first word past `builtin`, `command` and `eval`, read up
- * to its first space (`eval 'cd /srv'` runs `cd`).
+ * The program a simple command runs in the shell it is in: its first word past `builtin`,
+ * `command` and `eval`, read up to its first space (`eval 'cd /srv'` runs `cd`).
  */
 const currentShellProgram = (command: SimpleCommand) => {
   return pipe(

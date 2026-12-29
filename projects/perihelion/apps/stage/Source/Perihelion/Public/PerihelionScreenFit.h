@@ -5,8 +5,8 @@
 #include "PerihelionScreenFit.generated.h"
 
 /**
- * How a use's picture stands in its frame: `EScreenFit`. The whole picture is the one the main wall and its wings show
- * together.
+ * How a use's picture stands in its frame: `EScreenFit`. The whole
+ * picture is the one the main wall and its wings show together.
  */
 UENUM(BlueprintType)
 enum class EPerihelionScreenFit : uint8

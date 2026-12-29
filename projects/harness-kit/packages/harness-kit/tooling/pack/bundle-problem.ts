@@ -23,8 +23,8 @@ const departureProblem = ({ file, kind }: BuildFilesDeparture) => {
 };
 
 /**
- * What a departure of `dist/` from the build's list of its files says, once the sources agree: nothing, or the first
- * departure.
+ * What a departure of `dist/` from the build's list of its files
+ * says, once the sources agree: nothing, or the first departure.
  */
 export const buildFilesDepartureProblem = Effect.fn('buildFilesDepartureProblem')(function* (root: string) {
   const departure = yield* buildFilesProblem(root);

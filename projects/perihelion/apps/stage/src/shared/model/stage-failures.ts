@@ -40,8 +40,8 @@ export class XcodeUnusable extends Schema.TaggedError<
 }
 
 /**
- * Xcode has no Metal toolchain, which Xcode 26 installs as a component of its own: the engine would keep the shaders as
- * text and compile them on every start.
+ * Xcode has no Metal toolchain, which Xcode 26 installs as a component of its
+ * own: the engine would keep the shaders as text and compile them on every start.
  */
 export class MetalToolchainMissing extends Schema.TaggedError<
   MetalToolchainMissing,
@@ -127,8 +127,8 @@ export class EngineRunSignalled extends Schema.TaggedError<
 }
 
 /**
- * An engine run with a deadline (the build tool writing the compile database) had not finished when the deadline
- * passed, and was stopped.
+ * An engine run with a deadline (the build tool writing the compile
+ * database) had not finished when the deadline passed, and was stopped.
  */
 export class EngineRunTimedOut extends Schema.TaggedError<
   EngineRunTimedOut,
@@ -205,8 +205,8 @@ export class AutomationTestsFailed extends Schema.TaggedError<
 }
 
 /**
- * The engine crashed while it ran the Automation tests, which leaves no report of them: its log names the Spec that ran
- * and what went wrong.
+ * The engine crashed while it ran the Automation tests, which leaves no
+ * report of them: its log names the Spec that ran and what went wrong.
  */
 export class AutomationTestsCrashed extends Schema.TaggedError<
   AutomationTestsCrashed,
@@ -231,8 +231,8 @@ export class AutomationTestsCrashed extends Schema.TaggedError<
 }
 
 /**
- * The engine ended the Automation tests otherwise than it should, before it had written their report, and its log holds
- * no crash that would say why.
+ * The engine ended the Automation tests otherwise than it should, before it
+ * had written their report, and its log holds no crash that would say why.
  */
 export class AutomationTestsUnreported extends Schema.TaggedError<
   AutomationTestsUnreported,
@@ -244,8 +244,8 @@ export class AutomationTestsUnreported extends Schema.TaggedError<
   message: Schema.String,
 }) {
   /**
-   * What a person reads when the command stops: the message, which names how the engine ended, that there is no report,
-   * the result file where it tells of a crash, and the log.
+   * What a person reads when the command stops: the message, which names how the engine
+   * ended, that there is no report, the result file where it tells of a crash, and the log.
    */
   override get [CliError.userMessage]() {
     return this.message;
@@ -260,8 +260,8 @@ export class AutomationTestsUnreported extends Schema.TaggedError<
 }
 
 /**
- * The engine ended without a readable report of its Automation tests: it wrote none, as a run that stopped before the
- * tests ended leaves it, or one that is not a report.
+ * The engine ended without a readable report of its Automation tests: it wrote none,
+ * as a run that stopped before the tests ended leaves it, or one that is not a report.
  */
 export class AutomationReportUnreadable extends Schema.TaggedError<
   AutomationReportUnreadable,
@@ -280,8 +280,8 @@ export class AutomationReportUnreadable extends Schema.TaggedError<
 }
 
 /**
- * An agent-mode run of the engine ended with 0, but its result file says it did not end well: the engine did not call
- * it ok, or it logged an error.
+ * An agent-mode run of the engine ended with 0, but its result file says it
+ * did not end well: the engine did not call it ok, or it logged an error.
  */
 export class EngineRunUnclean extends Schema.TaggedError<
   EngineRunUnclean,
@@ -320,8 +320,8 @@ export class EngineResultUnreadable extends Schema.TaggedError<
 }
 
 /**
- * The folder of the checkout in which an agent-mode run of the engine is to write its own log and result file could
- * not be made, so the run does not start.
+ * The folder of the checkout in which an agent-mode run of the engine is to write
+ * its own log and result file could not be made, so the run does not start.
  */
 export class RunFilesUnwritable extends Schema.TaggedError<
   RunFilesUnwritable,
@@ -340,11 +340,11 @@ export class RunFilesUnwritable extends Schema.TaggedError<
 }
 
 /**
- * A programmer command names nothing to program, or names it twice: no Fixture (`--id`, or `--group` with or without
- * `--index`), no truss (`--rail` or `--flown`), no laser projector (`--index`, or `--bank` and `--gap`), a strobe by
- * its `--index` beside a `--row` or a `--column`, a stretch of a pixel line (`--from` and `--to`) that holds no tube's
- * middle, or no picture for the screens (`--preset` or `--layer`), which the stage would pass over, settle in silence
- * or refuse.
+ * A programmer command names nothing to program, or names it twice: no Fixture (`--id`, or `--group`
+ * with or without `--index`), no truss (`--rail` or `--flown`), no laser projector (`--index`, or
+ * `--bank` and `--gap`), a strobe by its `--index` beside a `--row` or a `--column`, a stretch of a
+ * pixel line (`--from` and `--to`) that holds no tube's middle, or no picture for the screens
+ * (`--preset` or `--layer`), which the stage would pass over, settle in silence or refuse.
  */
 export class ProgrammerTargetUnnamed extends Schema.TaggedError<
   ProgrammerTargetUnnamed,
@@ -382,8 +382,8 @@ export class GapColumnMisplaced extends Schema.TaggedError<
 }
 
 /**
- * `set-trusses` gives a Rail a travel, which the stage refuses: a Rail stands on the deck and travels nowhere, only a
- * Flown batten comes down toward the audience.
+ * `set-trusses` gives a Rail a travel, which the stage refuses: a Rail stands on
+ * the deck and travels nowhere, only a Flown batten comes down toward the audience.
  */
 export class RailTravelRefused extends Schema.TaggedError<
   RailTravelRefused,

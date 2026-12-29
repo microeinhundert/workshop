@@ -11,8 +11,8 @@ export type OwnWords = {
 };
 
 /**
- * What a program says of itself, by the field of a payload it stands in. A tag may be called like a field of the event,
- * so one field may hold several words.
+ * What a program says of itself, by the field of a payload it stands in. A tag
+ * may be called like a field of the event, so one field may hold several words.
  */
 export type OwnWordsByField = {
   readonly [Field in string]: readonly string[];

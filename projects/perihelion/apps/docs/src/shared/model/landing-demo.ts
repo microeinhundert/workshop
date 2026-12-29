@@ -17,8 +17,8 @@ interface DemoRequest {
 }
 
 /**
- * One stop of the landing page's demo: what the reader does, in a few words and in a sentence, the requests that do it
- * and the picture the stage rendered with them.
+ * One stop of the landing page's demo: what the reader does, in a few words and in
+ * a sentence, the requests that do it and the picture the stage rendered with them.
  */
 export interface DemoStop {
   readonly capture: CaptureName;

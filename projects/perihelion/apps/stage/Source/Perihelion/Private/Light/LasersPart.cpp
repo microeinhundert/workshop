@@ -42,8 +42,8 @@ namespace
 	FAutoConsoleVariableRef LasersShownVariable(TEXT("Perihelion.Lasers.Show"), bAreLasersShown, TEXT("1 draws the lasers, 0 hides them."), FConsoleVariableDelegate::CreateStatic(&ApplySwitch));
 
 	/**
-	 * Whether the lasers keep out of the cameras: a switch to measure and to see what their zones take, against the
-	 * same light with none.
+	 * Whether the lasers keep out of the cameras: a switch to measure and
+	 * to see what their zones take, against the same light with none.
 	 */
 	int32 bAreCamerasSpared = 1;
 
@@ -52,10 +52,14 @@ namespace
 	 */
 	FAutoConsoleVariableRef CameraZonesVariable(TEXT("Perihelion.Lasers.CameraZones"), bAreCamerasSpared, TEXT("1 keeps the lasers out of the views' cameras, 0 lets them through, from the next frame of the show on."));
 
-	/** A hidden instance: shrunk to nothing where it stands. */
+	/**
+	 * A hidden instance: shrunk to nothing where it stands.
+	 */
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
-	/** Sets an instance's custom data where it changed; says whether it did. */
+	/**
+	 * Sets an instance's custom data where it changed; says whether it did.
+	 */
 	bool Store(const TArrayView<float> Data, const TStaticArray<float, LaserBeams::InstanceDataFloats>& Values)
 	{
 		if (FMemory::Memcmp(Data.GetData(), Values.GetData(), Data.NumBytes()) == 0)
@@ -67,7 +71,9 @@ namespace
 		return true;
 	}
 
-	/** Sets an instance's transform where it changed; says whether it did. */
+	/**
+	 * Sets an instance's transform where it changed; says whether it did.
+	 */
 	bool Store(FTransform& Stored, const FTransform& Transform)
 	{
 		if (Transform.Equals(Stored, 0.0))
@@ -80,8 +86,8 @@ namespace
 	}
 
 	/**
-	 * The box that holds a stretch of light with room to spare, in the stage plan: its +z runs down the stretch's middle from behind the
-	 * aperture to past its farther end, and its x spans the wedge.
+	 * The box that holds a stretch of light with room to spare, in the stage plan: its +z runs down the
+	 * stretch's middle from behind the aperture to past its farther end, and its x spans the wedge.
 	 */
 	FTransform BoxAround(const LaserBeams::FBeamLine& Line)
 	{
@@ -99,8 +105,8 @@ namespace
 	}
 
 	/**
-	 * A stretch of light, by its place among the frame's, as its instance's custom data in the world the component
-	 * stands in (`LaserBeams::InstanceDataFloats`).
+	 * A stretch of light, by its place among the frame's, as its instance's custom
+	 * data in the world the component stands in (`LaserBeams::InstanceDataFloats`).
 	 */
 	TStaticArray<float, LaserBeams::InstanceDataFloats> DataOf(const LaserBeams::FBeamLine& Line, const int32 Place, const FTransform& Component)
 	{
@@ -205,7 +211,8 @@ void UPerihelionLasersPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 	ShownCount = Shown;
 
-	// One batch each over the instances in use, the render state marked dirty once, and the bounds following the beams' reach.
+	// One batch each over the instances in use, the render state
+	// marked dirty once, and the bounds following the beams' reach.
 	if (bMoved)
 	{
 		Beams->BatchUpdateInstancesTransforms(0, TConstArrayView<FTransform>(InstanceTransforms).Left(Touched), false, !bRelit, true);

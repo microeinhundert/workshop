@@ -8,8 +8,8 @@ namespace Perihelion::PerformerMotion
 	namespace
 	{
 		/**
-		 * The energy the crowd must feel for the performer to throw a hand up in the cheer: below it, held low from the
-		 * desk, they keep working the decks.
+		 * The energy the crowd must feel for the performer to throw a hand up in
+		 * the cheer: below it, held low from the desk, they keep working the decks.
 		 */
 		constexpr double CheerEnergy = 0.5;
 
@@ -29,14 +29,14 @@ namespace Perihelion::PerformerMotion
 		constexpr int32 LookUpBeats = 2;
 
 		/**
-		 * The share of a change in which the hand comes into the way up over the head, and as much in which it leaves
-		 * it.
+		 * The share of a change in which the hand comes into the
+		 * way up over the head, and as much in which it leaves it.
 		 */
 		constexpr double RaiseJoin = 0.2;
 
 		/**
-		 * The beat a decision last changed at or before a show beat: a whole beat, or the cheer's start or end within
-		 * the act.
+		 * The beat a decision last changed at or before a show beat:
+		 * a whole beat, or the cheer's start or end within the act.
 		 */
 		double ChangedAt(const double ShowBeat)
 		{
@@ -103,8 +103,8 @@ namespace Perihelion::PerformerMotion
 
 		if (bAreHandsChanging && (Now.Hands == EPerihelionPerformerMove::HandUp || Before.Hands == EPerihelionPerformerMove::HandUp))
 		{
-			// The hand goes up by the way recorded for it, and down the same way: into it out of the first pose, along
-			// it, and into the second.
+			// The hand goes up by the way recorded for it, and down the same
+			// way: into it out of the first pose, along it, and into the second.
 			const double Share = (Beats - Changed) / ChangeBeats;
 			const double Way = FMath::SmoothStep(0.0, 1.0, Share);
 			const FPoseLayer Raise = Layer(EPerihelionPerformerMove::RaiseHand, Now.Hands == EPerihelionPerformerMove::HandUp ? Way : 1.0 - Way, 1.0, true);

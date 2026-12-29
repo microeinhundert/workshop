@@ -12,8 +12,8 @@ export class UnpackingRanOutOfSpace extends Schema.TaggedError<
 >()('UnpackingRanOutOfSpace', {}) {}
 
 /**
- * The program that unpacks refused the archive. The message is what it printed, which may name folders of the person's
- * and is as long as the program likes, so no log holds it.
+ * The program that unpacks refused the archive. The message is what it printed, which may
+ * name folders of the person's and is as long as the program likes, so no log holds it.
  */
 export class UnpackingRefused extends Schema.TaggedError<
   UnpackingRefused,

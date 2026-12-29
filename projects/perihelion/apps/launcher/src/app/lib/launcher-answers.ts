@@ -25,8 +25,8 @@ export interface LauncherSources {
 }
 
 /**
- * Reports a file that breaks off while it is sent: it is only opened then, after its answer has begun, when nothing
- * else hears of a failure.
+ * Reports a file that breaks off while it is sent: it is only opened
+ * then, after its answer has begun, when nothing else hears of a failure.
  */
 const withReportedBody = (response: HttpServerResponse.HttpServerResponse) => {
   const { body, headers } = response;

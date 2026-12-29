@@ -8,8 +8,8 @@ import { tellRefusals } from '#tests/helpers/in-served-page.ts';
 import { builtLauncher } from '#tests/helpers/served-builds.ts';
 
 /**
- * A person whose Mac speaks a language that is read from the right and has digits of its own, which the page, in
- * English throughout, must not follow.
+ * A person whose Mac speaks a language that is read from the right and has
+ * digits of its own, which the page, in English throughout, must not follow.
  */
 const READER = {
   locale: 'ar-EG',
@@ -61,8 +61,8 @@ const servedAt = Effect.fnUntraced(function* (build: string, env: Variables) {
 });
 
 /**
- * Writes down everything the policy of the page refuses, once {@link tellRefusals} runs in it: gives what that was so
- * far.
+ * Writes down everything the policy of the page refuses, once
+ * {@link tellRefusals} runs in it: gives what that was so far.
  */
 const refusalsOf = (page: Page) => {
   const refusals = MutableRef.make(Array.empty<string>());

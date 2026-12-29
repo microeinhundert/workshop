@@ -4,9 +4,9 @@ import { type Decision, DecisionSchema } from '#src/features/hook/model/decision
 import { paragraphs } from '#src/features/hook/model/verdict.ts';
 
 /**
- * One Decision of a Policy that ran in several folders for one call, weighed as `mergeDecisions` weighs those of
- * several Policies: its first deny, else its first question or block-stop reason, else its contexts joined as
- * paragraphs, else an allow (also where it ran nowhere).
+ * One Decision of a Policy that ran in several folders for one call, weighed as `mergeDecisions`
+ * weighs those of several Policies: its first deny, else its first question or block-stop
+ * reason, else its contexts joined as paragraphs, else an allow (also where it ran nowhere).
  */
 export const combinedDecision = (decisions: readonly Decision[]): Decision => {
   const contexts = Array.map(Array.filterMap(decisions, Filter.tagged('Context')), (context) => {

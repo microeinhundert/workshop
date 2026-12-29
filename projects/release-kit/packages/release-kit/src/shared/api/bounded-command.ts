@@ -17,8 +17,8 @@ export interface BoundedCommand {
 }
 
 /**
- * Runs a command to its end, whatever code it exits with; it reads nothing from standard input, and gets time to end by
- * itself once it is stopped.
+ * Runs a command to its end, whatever code it exits with; it reads nothing
+ * from standard input, and gets time to end by itself once it is stopped.
  */
 export const runBoundedCommand = (spawner: Spawner, { line, options, timeout }: BoundedCommand) => {
   return runBoundedProcess(

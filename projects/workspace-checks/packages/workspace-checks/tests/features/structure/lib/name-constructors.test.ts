@@ -57,8 +57,8 @@ const NAMES = {
 };
 
 /**
- * A repository of the project `atlas` whose files name it, the repository and a retired name in and out of their
- * places.
+ * A repository of the project `atlas` whose files name it, the
+ * repository and a retired name in and out of their places.
  */
 const NAMED_REPOSITORY = {
   '.changeset/brave-fox.md': '---\n"@acme/atlas-ui": patch\n---\n',

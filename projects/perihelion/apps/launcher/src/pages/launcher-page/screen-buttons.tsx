@@ -63,8 +63,8 @@ const SIZES = LookupTable.make<ButtonPlace, ButtonSize>({
 });
 
 /**
- * The buttons of a place in the order they are read, and so reached: that of the screen, or the other way round on a
- * poster, whose slab stands at its right edge.
+ * The buttons of a place in the order they are read, and so reached: that of the
+ * screen, or the other way round on a poster, whose slab stands at its right edge.
  */
 const inOrder = (actions: readonly ScreenAction[], place: ButtonPlace): readonly ScreenAction[] => {
   if (place !== 'poster') {

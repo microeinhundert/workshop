@@ -17,8 +17,8 @@ namespace Perihelion::Views
 		constexpr double SteepestPitch = 89.0;
 
 		/**
-		 * One view as the design sheet gives it (`projects/perihelion/docs/design-sheet.md`), before the watcher turns,
-		 * tilts or zooms it.
+		 * One view as the design sheet gives it (`projects/perihelion/docs/design-sheet/views.md`),
+		 * before the watcher turns, tilts or zooms it.
 		 */
 		struct FViewDesign
 		{
@@ -65,8 +65,8 @@ namespace Perihelion::Views
 		const FVector BoothWorktop(0.0, VenueLayout::BoothDeskTop, 0.65);
 
 		/**
-		 * The tilt the Booth view loses as it zooms all the way in, degrees: it drops from the crowd to the performer's
-		 * hands.
+		 * The tilt the Booth view loses as it zooms all the way in,
+		 * degrees: it drops from the crowd to the performer's hands.
 		 */
 		constexpr double BoothZoomTilt = 16.33;
 
@@ -76,8 +76,8 @@ namespace Perihelion::Views
 		constexpr double BoothOpenZoomTilt = 21.03;
 
 		/**
-		 * The turn the Stage view makes as it zooms all the way in, degrees: it swings from the stage's width to the
-		 * booth.
+		 * The turn the Stage view makes as it zooms all the way in,
+		 * degrees: it swings from the stage's width to the booth.
 		 */
 		constexpr double StageZoomTurn = 10.43;
 
@@ -101,8 +101,8 @@ namespace Perihelion::Views
 		const FViewDesign OpenFloor{FVector(17.3, 2.25, 32.0), 43.2, 14.04, OpenFieldOfView};
 
 		/**
-		 * The turn, degrees, that faces a camera at a place toward the stage's centre (x = 0, z = 0), as the crane
-		 * keeps it.
+		 * The turn, degrees, that faces a camera at a place toward
+		 * the stage's centre (x = 0, z = 0), as the crane keeps it.
 		 */
 		double YawToStageCentre(const FVector& Position)
 		{
@@ -216,8 +216,8 @@ namespace Perihelion::Views
 
 	FViewLens Lens(const FViewPose& Pose, const double Aspect)
 	{
-		// A screen narrower than 85:54 opens the view upward of its design, up to 96°, so the stage's width stays in
-		// the frame.
+		// A screen narrower than 85:54 opens the view upward of its
+		// design, up to 96°, so the stage's width stays in the frame.
 		const double VerticalFieldOfView = FMath::Max(Pose.VerticalFieldOfView, FMath::Min(96.0, 85.0 / Aspect));
 		FViewLens Lens;
 

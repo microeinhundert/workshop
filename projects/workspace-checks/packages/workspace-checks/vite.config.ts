@@ -10,15 +10,15 @@ import manifest from './package.json' with { type: 'json' };
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // The bin checks the platform and Node version before it loads anything else, on whatever Node starts it, so it may
-    // not import Effect or a module that does; the committed stand-in that npm links before the build, and the kit
-    // launcher it runs, are held to the same rules.
+    // The bin checks the platform and Node version before it loads anything else, on whatever
+    // Node starts it, so it may not import Effect or a module that does; the committed stand-in
+    // that npm links before the build, and the kit launcher it runs, are held to the same rules.
     files: ['src/app/bin.ts', 'src/app/supported-environment.ts', 'bin/workspace-checks.mjs', 'bin/kit-launcher.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {
-    // The `./effect` entries are the pinned Effect itself, all of it, so that a repository's own Check runs on the copy
-    // the bin loaded.
+    // The `./effect` entries are the pinned Effect itself, all of it,
+    // so that a repository's own Check runs on the copy the bin loaded.
     files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-encoding.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts'],
     rules: {
       'oxc/no-barrel-file': 'off',
@@ -50,8 +50,8 @@ export default defineConfig(
       deps: {
         onlyImport: RUNTIME_DEPENDENCIES,
       },
-      // Each entry's declarations beside its bundle (`<name>.d.mts`), emitted from `tsconfig.declarations.json`, whose
-      // program is `src/` alone.
+      // Each entry's declarations beside its bundle (`<name>.d.mts`), emitted
+      // from `tsconfig.declarations.json`, whose program is `src/` alone.
       dts: {
         tsconfig: 'tsconfig.declarations.json',
       },
@@ -77,8 +77,8 @@ export default defineConfig(
       },
       // Hands the tests what is wrong with the bundle, so a run without the `pretest` build stops on a stale `dist/`.
       globalSetup: ['tests/helpers/bundle-freshness.ts', 'tests/helpers/compile-cache-isolation.ts'],
-      // The bin's suites start the bundled bin and each Check's suite makes git repositories, which takes seconds while
-      // a workspace-wide run loads the machine.
+      // The bin's suites start the bundled bin and each Check's suite makes git
+      // repositories, which takes seconds while a workspace-wide run loads the machine.
       testTimeout: 30_000,
     },
   }),

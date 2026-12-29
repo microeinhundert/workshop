@@ -5,8 +5,8 @@ import { reportCrash } from '#src/shared/lib/report-crash.ts';
 import type { RouteControl } from '#src/shared/model/route-failures.ts';
 
 /**
- * What the routes of a program run in: it belongs to the scope of the program that serves them, which closes only once
- * everything that runs here has ended.
+ * What the routes of a program run in: it belongs to the scope of the program
+ * that serves them, which closes only once everything that runs here has ended.
  */
 export interface RouteHost<Services> {
   /**
@@ -76,8 +76,8 @@ const translated = <Value, Services>(handled: Effect.Effect<Value, RouteControl,
 export const runRoute = <Value, Services>(host: RouteHost<Services>, request: Request, handle: () => Effect.Effect<Value, RouteControl, Services>): Promise<Value> => {
   const handled = Effect.interruptible(Effect.suspend(handle));
 
-  // A fiber runs until it first waits before the set knows it, and a handler may end the program in its first step, so
-  // it yields once to be waited for by then.
+  // A fiber runs until it first waits before the set knows it, and a handler may
+  // end the program in its first step, so it yields once to be waited for by then.
   return host.run(Effect.andThen(Effect.yieldNow, translated(handled)), {
     signal: request.signal,
     uninterruptible: true,

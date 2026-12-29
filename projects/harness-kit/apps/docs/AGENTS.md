@@ -13,5 +13,5 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 
 - `content/docs/` (the guides and the generated reference, each a tab) and `examples/` (the files the guides embed).
 - `src/app/contribution.ts` and `contribution.css`: the profile (`src/shared/model/profile.ts`), the landing page content, the social card, the MDX components and the look (accent, and the colours of the four answers a hook call can get).
-- `src/shared/lib/docs-collection.ts` (the `defineDocs` call), `src/app/cli.ts` and `src/shared/lib/generated-pages.ts` (the generation step `npm run build` and `npm run dev` run first), `src/shared/model/` (the generators' and checks' models) and `src/shared/ui/` (`<Decision>` and `<HookFlow>`).
+- `src/shared/lib/docs-collection.ts` (the `defineDocs` call), `src/app/generate-pages.ts` and `src/shared/lib/generated-pages.ts` (the generation step `npm run build` and `npm run dev` run first), `src/shared/model/` (the generators' and checks' models) and `src/shared/ui/` (`<Decision>` and `<HookFlow>`).
 - `tests/`: every test that compares pages or examples with the kit, and the shell's suites run against this sub-site (`tests/files/built-site*.test.ts`).

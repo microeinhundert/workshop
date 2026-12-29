@@ -1,8 +1,8 @@
 import { pipe, Schema, String } from 'effect';
 
 /**
- * A film to write: its file, the folder of its frames, how many of them pass in a second, and the bits a second of it
- * takes on average.
+ * A film to write: its file, the folder of its frames, how many of
+ * them pass in a second, and the bits a second of it takes on average.
  */
 export interface Film {
   readonly bitRate: number;

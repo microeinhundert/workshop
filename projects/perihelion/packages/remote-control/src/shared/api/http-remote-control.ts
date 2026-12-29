@@ -29,8 +29,8 @@ const handingRedirectsBack = Effect.fnUntraced(function* <Value, Failure, Requir
 });
 
 /**
- * Whether an answer is a redirect: a 3xx status, or the status 0 a browser gives a redirect it hands back unread
- * (`opaqueredirect`).
+ * Whether an answer is a redirect: a 3xx status, or the status 0 a
+ * browser gives a redirect it hands back unread (`opaqueredirect`).
  */
 const isRedirect: Predicate.Predicate<HttpClientResponse.HttpClientResponse> = ({ status }) => {
   return (
@@ -62,20 +62,20 @@ const redirected = (response: HttpClientResponse.HttpClientResponse) => {
 };
 
 /**
- * The HTTP client of the context as every request to Remote Control goes through it: it follows no redirect and fails
- * on one with `RemoteCallRefused`, and tells `fetch` not to follow one ({@link handingRedirectsBack}). A client of the
- * context that follows redirects itself (`HttpClient.followRedirects`) does so before this one sees the answer, so
- * following one is the caller's choice.
+ * The HTTP client of the context as every request to Remote Control goes through it: it follows no redirect and
+ * fails on one with `RemoteCallRefused`, and tells `fetch` not to follow one ({@link handingRedirectsBack}). A
+ * client of the context that follows redirects itself (`HttpClient.followRedirects`) does so before this one
+ * sees the answer, so following one is the caller's choice.
  */
 const withoutRedirects = (httpClient: HttpClient.HttpClient) => {
   return httpClient.pipe(HttpClient.transformResponse(handingRedirectsBack), HttpClient.filterOrFail(Predicate.not(isRedirect), redirected));
 };
 
 /**
- * The HTTP request for a request to Remote Control: its verb on the route below the server's address, with the body
- * as JSON where it has one. The body is bytes of a known length, never a stream, so `fetch` sends it with
- * `Content-Length` and unchunked: the engine's server refuses a `PUT` without the header, and a browser's `fetch` sets
- * the header itself and lets no caller set it.
+ * The HTTP request for a request to Remote Control: its verb on the route below the server's address,
+ * with the body as JSON where it has one. The body is bytes of a known length, never a stream, so
+ * `fetch` sends it with `Content-Length` and unchunked: the engine's server refuses a `PUT` without
+ * the header, and a browser's `fetch` sets the header itself and lets no caller set it.
  */
 const httpRequest = (origin: string, request: RemoteRequest) => {
   const bare = HttpClientRequest.make(request.verb)(String.concat(origin, request.route));
@@ -92,11 +92,11 @@ const httpRequest = (origin: string, request: RemoteRequest) => {
 };
 
 /**
- * Sends a request through the HTTP client to the origin and reads its answer, failing with `RemoteControlUnreachable`
- * where the server is out of reach or answers nothing in time, and with the client's own `RemoteCallRefused` where it
- * redirects. The request is this span alone, not one of the HTTP client too, and so carries no header of the trace: a
- * browser would ask the stage first whether it may send one, which Remote Control does not answer with a yes, and the
- * stage reads none.
+ * Sends a request through the HTTP client to the origin and reads its answer, failing with
+ * `RemoteControlUnreachable` where the server is out of reach or answers nothing in time, and with
+ * the client's own `RemoteCallRefused` where it redirects. The request is this span alone, not one of
+ * the HTTP client too, and so carries no header of the trace: a browser would ask the stage first
+ * whether it may send one, which Remote Control does not answer with a yes, and the stage reads none.
  */
 const sendThrough = (httpClient: HttpClient.HttpClient.With<HttpClientError.HttpClientError | RemoteCallRefused>, endpoint: RemoteEndpoint) => {
   const unreachable = unreachableAt(endpoint.host, endpoint.httpPort);
@@ -128,8 +128,8 @@ const sendThrough = (httpClient: HttpClient.HttpClient.With<HttpClientError.Http
 };
 
 /**
- * Remote Control over its HTTP server at the endpoint, through the HTTP client of the context: a browser's `fetch`
- * or Node's.
+ * Remote Control over its HTTP server at the endpoint, through
+ * the HTTP client of the context: a browser's `fetch` or Node's.
  */
 const makeHttpRemoteControl = Effect.fnUntraced(function* (endpoint: RemoteEndpoint) {
   const httpClient = yield* HttpClient.HttpClient;
@@ -140,8 +140,8 @@ const makeHttpRemoteControl = Effect.fnUntraced(function* (endpoint: RemoteEndpo
 });
 
 /**
- * Remote Control over its HTTP server at the endpoint (`STAGE_ENDPOINT` on this machine); it needs an
- * `HttpClient`, such as `FetchHttpClient.layer`.
+ * Remote Control over its HTTP server at the endpoint (`STAGE_ENDPOINT` on
+ * this machine); it needs an `HttpClient`, such as `FetchHttpClient.layer`.
  */
 export const httpRemoteControlLayer = (endpoint: RemoteEndpoint) => {
   return Layer.effect(RemoteControl, makeHttpRemoteControl(endpoint));

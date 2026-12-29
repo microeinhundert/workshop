@@ -28,8 +28,8 @@ namespace Perihelion
 	struct FSvgRule
 	{
 		/**
-		 * What picks them: 0 nothing, it is for every element, 1 an element's name, 2 its class, 3 its `id`. Of two
-		 * rules for one element the higher counts.
+		 * What picks them: 0 nothing, it is for every element, 1 an element's name,
+		 * 2 its class, 3 its `id`. Of two rules for one element the higher counts.
 		 */
 		int32 Rank = 0;
 

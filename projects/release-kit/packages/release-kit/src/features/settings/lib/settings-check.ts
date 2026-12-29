@@ -10,8 +10,8 @@ import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { Environment, PagesSource, Visibility } from '#src/shared/model/github-settings.ts';
 
 /**
- * What the settings check found: how each target's lane is approved, and how the settings differ from what `setup`
- * makes, as far as the token could read them.
+ * What the settings check found: how each target's lane is approved, and how the
+ * settings differ from what `setup` makes, as far as the token could read them.
  */
 interface SettingsCheck {
   readonly approvals: readonly LaneApproval[];
@@ -47,8 +47,8 @@ interface SettingsReads {
 }
 
 /**
- * The settings of a kind and their names, as a person reads them: `the secret \`NPM_TOKEN\``, `the environments
- * \`a\`, \`b\``, or the kind alone where none is named.
+ * The settings of a kind and their names, as a person reads them: `the secret \`NPM_TOKEN\``,
+ * `the environments \`a\`, \`b\``, or the kind alone where none is named.
  */
 const named = (kind: string, names: readonly string[]) => {
   return Array.match(names, {
@@ -112,8 +112,8 @@ const readEnvironments = Effect.fnUntraced(function* (config: ReleaseConfig) {
 });
 
 /**
- * Reads which of the Project's lane-instance environments have no active Deployment, none where the environments could
- * not be read.
+ * Reads which of the Project's lane-instance environments have no
+ * active Deployment, none where the environments could not be read.
  */
 const readStale = (config: ReleaseConfig, environments: SettingsReads['environments']) => {
   return Result.match(environments, {
@@ -192,11 +192,11 @@ const driftOf = (config: ReleaseConfig, reads: SettingsReads, reviewersAvailable
 };
 
 /**
- * Reads the repository's settings with whatever token release-kit has (a maintainer's read-only one for `status`, the
- * workflow token for `plan`) and checks them against what `setup` makes: a setting GitHub refuses to show the token is
- * named in `unread` and left out of the check, and any other failed read (no answer, an unreadable one) fails it.
- * Reviewers count as available on a public repository only, which off GitHub Enterprise is where environments can have
- * them.
+ * Reads the repository's settings with whatever token release-kit has (a maintainer's read-only
+ * one for `status`, the workflow token for `plan`) and checks them against what `setup` makes: a
+ * setting GitHub refuses to show the token is named in `unread` and left out of the check, and
+ * any other failed read (no answer, an unreadable one) fails it. Reviewers count as available on
+ * a public repository only, which off GitHub Enterprise is where environments can have them.
  */
 export const settingsCheck = Effect.fn('settingsCheck')(function* (config: ReleaseConfig) {
   const reads = yield* readSettings(config);

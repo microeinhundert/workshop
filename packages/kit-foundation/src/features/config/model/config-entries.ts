@@ -27,9 +27,9 @@ export interface NamedConstructor {
 }
 
 /**
- * Fails with the given problem for the first id listed twice among the entries, since an id names one entry of a file:
- * a second entry never replaces the first. Replacing an entry by its id is what a configuration that `extend`s another
- * does, and there it may only tighten.
+ * Fails with the given problem for the first id listed twice among the entries, since an id
+ * names one entry of a file: a second entry never replaces the first. Replacing an entry by
+ * its id is what a configuration that `extend`s another does, and there it may only tighten.
  */
 export const requireUniqueIds = <Id extends string, Entry extends IdentifiedEntry<Id>>(entries: readonly Entry[], repeated: (id: Id) => string): Result.Result<readonly Entry[], string> => {
   const ids = Array.map(entries, (entry) => {
@@ -76,8 +76,8 @@ export const mergeEntries = <Entry extends IdentifiedEntry>(central: readonly En
 };
 
 /**
- * The pairs of an extended configuration's entry and the local entry that overrides it, by id, in the extended
- * configuration's order.
+ * The pairs of an extended configuration's entry and the local entry
+ * that overrides it, by id, in the extended configuration's order.
  */
 export const overriddenEntries = <Entry extends IdentifiedEntry>(central: readonly Entry[], local: readonly Entry[]) => {
   return Array.flatMap(central, (centralEntry) => {

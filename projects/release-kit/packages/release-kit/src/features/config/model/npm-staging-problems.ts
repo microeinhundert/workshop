@@ -3,9 +3,9 @@ import { Array, Predicate, Record } from 'effect';
 import { carries, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 
 /**
- * The problems of the lanes npm stages into: an npm target stages every version into the first `release` lane it
- * carries (one without `after`), where a maintainer approves it with two-factor authentication, so the lane's
- * `approval` cannot be `false`.
+ * The problems of the lanes npm stages into: an npm target stages every version into the
+ * first `release` lane it carries (one without `after`), where a maintainer approves it
+ * with two-factor authentication, so the lane's `approval` cannot be `false`.
  */
 export const npmStagingProblems = (config: ReleaseConfig): readonly string[] => {
   return Array.flatMap(Record.toEntries(config.lanes), ([name, lane]) => {

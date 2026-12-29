@@ -7,16 +7,16 @@ import type { RemoteRequest, RemoteResponse } from '#src/shared/model/remote-con
 import { COMMAND_PARAMETER, STAGE_OBJECT_PATH, type StageFunction } from '#src/shared/model/stage-object.ts';
 
 /**
- * What a request to the stage goes through, by what its sending fails with: the connection to Remote Control itself, or
- * a {@link StageConnection}.
+ * What a request to the stage goes through, by what its sending fails with:
+ * the connection to Remote Control itself, or a {@link StageConnection}.
  */
 interface Sender<Failure> {
   readonly send: (request: RemoteRequest) => Effect.Effect<RemoteResponse, Failure>;
 }
 
 /**
- * What a request fails with that goes only to a stage of the client's own version: what the question for the version
- * fails with, or that the version is another.
+ * What a request fails with that goes only to a stage of the client's own version:
+ * what the question for the version fails with, or that the version is another.
  */
 export type StageRequestFailure = RemoteAnswerUnreadable | RemoteCallRefused | RemoteCommandRefused | RemoteControlUnreachable | StageVersionUnsupported;
 
@@ -98,8 +98,8 @@ export const accepted = Effect.fnUntraced(function* <Failure>(sender: Sender<Fai
 });
 
 /**
- * Reads an answer's body with the decoder, failing with `RemoteAnswerUnreadable` naming what was asked where it does
- * not fit.
+ * Reads an answer's body with the decoder, failing with
+ * `RemoteAnswerUnreadable` naming what was asked where it does not fit.
  */
 export const readAnswer = <
   Value,
@@ -121,8 +121,8 @@ export const readAnswer = <
 };
 
 /**
- * A call of a function of the stage actor with its parameters, in the keys Remote Control documents for
- * `/remote/object/call`.
+ * A call of a function of the stage actor with its parameters, in
+ * the keys Remote Control documents for `/remote/object/call`.
  */
 export const stageCall = (functionName: StageFunction, parameters: Schema.JsonObject): RemoteRequest => {
   return {
@@ -148,9 +148,9 @@ export const commandEncoder = <Command, Encoded>(wire: Schema.Codec<Command, Enc
 };
 
 /**
- * Calls a command function of the stage actor with its command as its encoder writes it: it fails with
- * `RemoteCommandInvalid` before sending anything where the stage cannot take the command, calls the function and gives
- * the body of its answer.
+ * Calls a command function of the stage actor with its command as its encoder writes
+ * it: it fails with `RemoteCommandInvalid` before sending anything where the stage
+ * cannot take the command, calls the function and gives the body of its answer.
  */
 export const sendCommand = Effect.fnUntraced(function* (stageConnection: StageConnection, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
   const encoded = yield* encoding.pipe(

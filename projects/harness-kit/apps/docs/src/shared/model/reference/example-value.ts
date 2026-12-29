@@ -5,8 +5,7 @@ import { Array, Function, Match, Option, pipe, Predicate, Record, type Schema } 
 import { isNever, isRecordSchema, typesOf } from '#src/shared/model/reference/schema-keywords.ts';
 
 /**
- * The key an example of a record (an object whose keys are not listed) is written with when its key Schema names
- * none.
+ * The key an example of a record (an object whose keys are not listed) is written with when its key Schema names none.
  */
 const RECORD_KEY = 'name';
 
@@ -16,8 +15,8 @@ const RECORD_KEY = 'name';
 const STRING_EXAMPLE = 'text';
 
 /**
- * Whether a default shows what a value looks like: not an empty list or object, which tells a reader nothing of an
- * item's shape.
+ * Whether a default shows what a value looks like: not an empty
+ * list or object, which tells a reader nothing of an item's shape.
  */
 const isTelling = (value: Schema.Json) => {
   if (isJsonArray(value)) {
@@ -32,8 +31,8 @@ const isTelling = (value: Schema.Json) => {
 };
 
 /**
- * The value a JSON Schema gives itself: its first example, its default when that shows the shape, its constant or its
- * first allowed value.
+ * The value a JSON Schema gives itself: its first example, its default
+ * when that shows the shape, its constant or its first allowed value.
  */
 const givenValue = (keywords: Keywords): Option.Option<Schema.Json> => {
   return pipe(
@@ -73,8 +72,8 @@ const shownAlternative = (alternatives: readonly Schema.Json[], context: Example
 };
 
 /**
- * The key a record's example is written with: the first key of the record's own example, an example or allowed value
- * of its key Schema, or a plain name.
+ * The key a record's example is written with: the first key of the record's
+ * own example, an example or allowed value of its key Schema, or a plain name.
  */
 const recordKey = (keywords: Keywords) => {
   return pipe(
@@ -197,9 +196,9 @@ const typedExample = (keywords: Keywords, example: ExampleOf): Schema.Json => {
 };
 
 /**
- * An example of a resolved JSON Schema: the value it gives itself, its first alternative a reader writes, or one
- * built from its type. A record is built from the Schema of its values, its key taken from its own example, so that
- * the example shows every property a value takes.
+ * An example of a resolved JSON Schema: the value it gives itself, its first alternative a
+ * reader writes, or one built from its type. A record is built from the Schema of its values,
+ * its key taken from its own example, so that the example shows every property a value takes.
  */
 const resolvedExample = (keywords: Keywords, context: ExampleContext, example: ExampleOf): Schema.Json => {
   if (isRecordSchema(keywords)) {

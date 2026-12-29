@@ -135,8 +135,8 @@ const requireLink = (scope: ReferenceScope, site: LinkSite): Result.Result<Resol
 };
 
 /**
- * Checks that a resolved link's file exists and, when it is a Markdown document, holds the section it names; a file
- * of another kind, such as an image, only has to exist.
+ * Checks that a resolved link's file exists and, when it is a Markdown document, holds
+ * the section it names; a file of another kind, such as an image, only has to exist.
  */
 const checkTarget = (scope: ReadScope, site: LinkSite, link: ResolvedLink): DocumentLinks => {
   const target = Record.get(scope.documents, link.target);

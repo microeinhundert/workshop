@@ -32,8 +32,8 @@ const CHECK_SCRIPT = unindent`
 `;
 
 /**
- * A folder outside the repository with the check script, the exit codes of its runs, one per line, and the session's
- * transcript.
+ * A folder outside the repository with the check script, the exit
+ * codes of its runs, one per line, and the session's transcript.
  */
 export const toolsWith = (codes: string, transcript: string) => {
   return temporaryDirectory({
@@ -59,8 +59,8 @@ export const callsIn = Effect.fnUntraced(function* (tools: string) {
 });
 
 /**
- * The options most cases configure: the session start, then the merge base with `origin/main`, and the check script
- * on the diff base, for changes below `apps/`.
+ * The options most cases configure: the session start, then the merge base with
+ * `origin/main`, and the check script on the diff base, for changes below `apps/`.
  */
 export const optionsFor = (tools: string) => {
   return {
@@ -76,8 +76,8 @@ export const optionsFor = (tools: string) => {
 };
 
 /**
- * The stop check's answer to the given stop, with the given options, run as the kit runs a configured Policy working in
- * the given folder.
+ * The stop check's answer to the given stop, with the given options,
+ * run as the kit runs a configured Policy working in the given folder.
  */
 export const checkAnswerTo = Effect.fnUntraced(function* (root: string, stop: StopInput, options: Schema.Json) {
   const rule = yield* Effect.fromResult(

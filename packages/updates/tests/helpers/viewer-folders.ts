@@ -57,8 +57,8 @@ export const watchedFileSystem = Effect.fnUntraced(function* (app: TestApp) {
 });
 
 /**
- * Waits until an app keeps just these viewers and nothing of a removal is left, since it removes them while the one
- * that works goes on.
+ * Waits until an app keeps just these viewers and nothing of a removal
+ * is left, since it removes them while the one that works goes on.
  */
 export const untilOnlyLeft = Effect.fnUntraced(function* (app: TestApp, expected: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -18,8 +18,8 @@ const APP_DIRECTORY = `${import.meta.dirname}/..`;
 const encodeVariables = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)));
 
 /**
- * The settings of the Launcher, where the Stage and its own newer Versions are downloaded from and where reports go, as
- * the expression a build writes into the main program.
+ * The settings of the Launcher, where the Stage and its own newer Versions are downloaded
+ * from and where reports go, as the expression a build writes into the main program.
  */
 const settingsText = Effect.gen(function* () {
   const versionSources = yield* versionSourcesOfBuild;
@@ -29,9 +29,9 @@ const settingsText = Effect.gen(function* () {
 });
 
 /**
- * The build of a Launcher: its page, and beside it the app's main program, given by the path of its module, as one
- * file that holds the routes and everything they need, so the routes and the program share their services. Only
- * Electron itself stays outside.
+ * The build of a Launcher: its page, and beside it the app's main program, given by the
+ * path of its module, as one file that holds the routes and everything they need, so
+ * the routes and the program share their services. Only Electron itself stays outside.
  */
 export const launcherBuild = (main: string): UserConfig => {
   return {

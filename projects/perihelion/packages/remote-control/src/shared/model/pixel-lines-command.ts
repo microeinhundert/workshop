@@ -36,14 +36,14 @@ export const PatternMetres = Schema.Finite.check(between(0.1, PIXEL_LINE_METRES)
 export const RunnerSpacing = Schema.Finite.check(between(0, PIXEL_LINE_METRES)).pipe(Schema.brand('RunnerSpacing'));
 
 /**
- * How fast light runs along a pixel line, metres a second, -60 to 60: to the back of the hall, and under 0 to the
- * stage.
+ * How fast light runs along a pixel line, metres a second, -60
+ * to 60: to the back of the hall, and under 0 to the stage.
  */
 export const RunnerSpeed = Schema.Finite.check(between(-60, 60)).pipe(Schema.brand('RunnerSpeed'));
 
 /**
- * What to program on a stretch of a pixel line, each field left out where it is not programmed: its colours, and what
- * runs along it.
+ * What to program on a stretch of a pixel line, each field left out
+ * where it is not programmed: its colours, and what runs along it.
  */
 export const PixelLineParameters = Schema.Struct({
   color: StageColour.annotate({
@@ -103,8 +103,8 @@ const TUBE_MIDDLES = Array.makeBy(PIXEL_LINE_METRES, (tube) => {
 });
 
 /**
- * Whether a stretch holds the middle of a tube, or why not: the stage programs whole tubes and refuses a stretch that
- * holds none.
+ * Whether a stretch holds the middle of a tube, or why not: the
+ * stage programs whole tubes and refuses a stretch that holds none.
  */
 const stretchRefusal = ({ from = 0, to = PIXEL_LINE_METRES }: Stretch) => {
   const hasTube = Array.some(

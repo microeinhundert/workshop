@@ -11,11 +11,11 @@ class FJsonObject;
 namespace Perihelion
 {
 	/**
-	 * Takes out of a report, in the form Sentry takes it in, what may not leave the Mac: every text of it is cleaned
-	 * (`FTextCleaner`), a file or a module keeps its name and loses its folder, and the fields that describe the person
-	 * or the machine go, whatever they hold. What stands by itself in Sentry then says that it is the stage's, since
-	 * the Launcher reports to the same project. The version and the environment it is filed under stay as they are,
-	 * whatever the person is called.
+	 * Takes out of a report, in the form Sentry takes it in, what may not leave the Mac: every text of
+	 * it is cleaned (`FTextCleaner`), a file or a module keeps its name and loses its folder, and the
+	 * fields that describe the person or the machine go, whatever they hold. What stands by itself in
+	 * Sentry then says that it is the stage's, since the Launcher reports to the same project. The
+	 * version and the environment it is filed under stay as they are, whatever the person is called.
 	 */
 	class FSentryReportCleaner
 	{
@@ -26,8 +26,8 @@ namespace Perihelion
 		explicit FSentryReportCleaner(FTextCleaner Texts);
 
 		/**
-		 * A part of a report, such as a breadcrumb, as JSON, without any of it. None where it cannot be read, so that
-		 * whoever sends it drops it.
+		 * A part of a report, such as a breadcrumb, as JSON, without any of
+		 * it. None where it cannot be read, so that whoever sends it drops it.
 		 */
 		TOptional<FString> Clean(const FString& Json) const;
 
@@ -43,16 +43,16 @@ namespace Perihelion
 		TOptional<FString> CleanLogLine(const FString& Json) const;
 
 		/**
-		 * A report of a crash as its file holds it, with the event alone and that one as `CleanEvent` leaves it: what
-		 * is attached to it, such as a dump of the memory, is left out. None where the file holds no event that can be
-		 * read.
+		 * A report of a crash as its file holds it, with the event alone and that one
+		 * as `CleanEvent` leaves it: what is attached to it, such as a dump of the
+		 * memory, is left out. None where the file holds no event that can be read.
 		 */
 		TOptional<TArray<uint8>> CleanEnvelope(const TArray<uint8>& Envelope) const;
 
 	private:
 		/**
-		 * The header of a report as its file holds it, cleaned as a part is, but for the address it goes to, without
-		 * which Sentry refuses it, and what it is filed under.
+		 * The header of a report as its file holds it, cleaned as a part is, but for the
+		 * address it goes to, without which Sentry refuses it, and what it is filed under.
 		 */
 		TOptional<FString> CleanHeader(const FString& Json) const;
 

@@ -1,8 +1,8 @@
 import { unindent } from '@microeinhundert/effect-kit';
 
 /**
- * The rules Claude plans under, for any site: what the site is and where its code lives come from the checkout, the
- * prompt's context and the pull request itself.
+ * The rules Claude plans under, for any site: what the site is and where its code
+ * lives come from the checkout, the prompt's context and the pull request itself.
  */
 export const PLANNING_INSTRUCTIONS = unindent`
   You plan browser tests for one pull request of the repository checked out in front of you.

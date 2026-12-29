@@ -11,8 +11,8 @@ import { filesTargetOf } from '#src/features/plan/model/release-lanes.ts';
  */
 const FileLegSchema = Schema.Struct({
   /**
-   * The name of the workflow artifact the job hands its files over in, which no other job of the run has
-   * ({@link artifactName}).
+   * The name of the workflow artifact the job hands its files over
+   * in, which no other job of the run has ({@link artifactName}).
    */
   artifact: Schema.NonEmptyString,
   /**
@@ -33,14 +33,14 @@ export type FileLeg = typeof FileLegSchema.Type;
 export const encodeFileLegs = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(FileLegSchema)));
 
 /**
- * A character an artifact's name keeps. GitHub refuses some of the others, and upper case is left out so that no two
- * names differ in it alone.
+ * A character an artifact's name keeps. GitHub refuses some of the others,
+ * and upper case is left out so that no two names differ in it alone.
  */
 const KEPT_CHARACTER = /[a-z0-9.-]/u;
 
 /**
- * A text in the characters an artifact's name keeps, each other one as its code point between underscores, so that two
- * texts never become one.
+ * A text in the characters an artifact's name keeps, each other one as
+ * its code point between underscores, so that two texts never become one.
  */
 const escaped = (text: string) => {
   return pipe(
@@ -60,9 +60,9 @@ const escaped = (text: string) => {
 };
 
 /**
- * The name of the workflow artifact of a target's files built on a runner. It says whose files they are, not which job
- * of the matrix built them, so a rerun of the whole run replaces an artifact by the one of the same files. `+` stands
- * between its parts, and in none of them.
+ * The name of the workflow artifact of a target's files built on a runner. It says whose files
+ * they are, not which job of the matrix built them, so a rerun of the whole run replaces an
+ * artifact by the one of the same files. `+` stands between its parts, and in none of them.
  */
 const artifactName = (target: string, runner: RunnerLabels) => {
   return `release-kit-files-${Array.join(Array.map([target, ...comparableLabels(runner)], escaped), '+')}`;

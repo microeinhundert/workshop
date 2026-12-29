@@ -1,8 +1,8 @@
 import { Duration } from 'effect';
 
 /**
- * How long a stop check that runs the project's own commands may take by default, below Claude Code's ten minutes for a
- * hook; an entry's `timeoutMillis` changes it.
+ * How long a stop check that runs the project's own commands may take by default,
+ * below Claude Code's ten minutes for a hook; an entry's `timeoutMillis` changes it.
  */
 export const CHECK_TIMEOUT = Duration.minutes(5);
 
@@ -20,8 +20,8 @@ export const commandsTime = (timeout: Duration.Duration) => {
 };
 
 /**
- * What a message says of a command that was ended because the time was up, with the time it had in whole seconds, or
- * that had none left to start in.
+ * What a message says of a command that was ended because the time was up,
+ * with the time it had in whole seconds, or that had none left to start in.
  */
 export const unfinishedText = (had: Duration.Duration) => {
   if (Duration.isZero(had)) {

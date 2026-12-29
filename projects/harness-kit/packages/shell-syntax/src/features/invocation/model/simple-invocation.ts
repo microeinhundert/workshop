@@ -14,9 +14,9 @@ import type { SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
 import { commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 
 /**
- * What walking a simple command gives: the shells after it, the command it runs when that is a command of its own, and
- * whether that command is a shell that reads its script from its input with none of its own, which a pipe into it may
- * give.
+ * What walking a simple command gives: the shells after it, the command it runs
+ * when that is a command of its own, and whether that command is a shell that reads
+ * its script from its input with none of its own, which a pipe into it may give.
  */
 export interface SimpleOutcome extends Outcome {
   readonly readsInput: boolean;
@@ -181,9 +181,9 @@ const scopeIn = (command: SimpleCommand, before: Shell, walk: Walk): Scope => {
 };
 
 /**
- * Walks a simple command in a shell, past the substitutions in its words: its file redirections, then the command it
- * runs, behind its wrappers, or the script a wrapper runs, parsed again. A command of assignments alone sets the
- * shell's variables.
+ * Walks a simple command in a shell, past the substitutions in its words: its file
+ * redirections, then the command it runs, behind its wrappers, or the script a wrapper
+ * runs, parsed again. A command of assignments alone sets the shell's variables.
  */
 const walkInShell = (command: SimpleCommand, scope: Scope): SimpleOutcome => {
   recordRedirections(scope.walk, command.redirections, scope);
@@ -218,9 +218,9 @@ const walkInShell = (command: SimpleCommand, scope: Scope): SimpleOutcome => {
 };
 
 /**
- * Walks a simple command from each of the shells it may run in: the substitutions in its words, once for all of them,
- * so that nested ones cost no more than their size, then the command itself, whose outcome stands at its shell's place.
- * From a shell past what the walk may cost it is left out.
+ * Walks a simple command from each of the shells it may run in: the substitutions in its words, once
+ * for all of them, so that nested ones cost no more than their size, then the command itself, whose
+ * outcome stands at its shell's place. From a shell past what the walk may cost it is left out.
  */
 export const walkSimpleCommand = (command: SimpleCommand, shells: readonly Shell[], walk: Walk): readonly SimpleOutcome[] => {
   walkApart(walk, Array.flatMap(commandWords(command), wordScripts), shells);

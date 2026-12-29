@@ -6,8 +6,8 @@
 #include "Kernel/PlanModel.h"
 
 /**
- * The hall's meshes, each modelled from the design sheet (`HallLayout`) in the stage plan's frame, or in a stand's own
- * for its bays, and drawn by `ESurface`.
+ * The hall's meshes, each modelled from the design sheet (`HallLayout`) in the
+ * stage plan's frame, or in a stand's own for its bays, and drawn by `ESurface`.
  */
 namespace Perihelion::HallModels
 {
@@ -103,8 +103,8 @@ namespace Perihelion::HallModels
 	TArray<FVector2D> HSection(double Width, double Height, double Web, double Flange);
 
 	/**
-	 * A plain bar of a size centred on a point, its edges left sharp: for what no camera comes near enough to see a
-	 * rounding of.
+	 * A plain bar of a size centred on a point, its edges left sharp:
+	 * for what no camera comes near enough to see a rounding of.
 	 */
 	void Bar(FPlanModel& Model, const FVector& Centre, const FVector& Size, ESurface Surface);
 
@@ -114,8 +114,8 @@ namespace Perihelion::HallModels
 	void Tube(FPlanModel& Model, const FVector& Start, const FVector& End, double Radius, ESurface Surface);
 
 	/**
-	 * A main truss at z 0: its chords, posts and diagonals in H sections, plates bolted over its nodes, its splices and
-	 * its bearings on the columns.
+	 * A main truss at z 0: its chords, posts and diagonals in H sections, plates
+	 * bolted over its nodes, its splices and its bearings on the columns.
 	 */
 	FPlanModel MainTruss();
 
@@ -242,20 +242,20 @@ namespace Perihelion::HallModels
 	FPlanModel BalconyBay();
 
 	/**
-	 * A bay of the first back balcony over a portal: the way through it, with its walls and its lid in the place of the
-	 * first two rows.
+	 * A bay of the first back balcony over a portal: the way through it,
+	 * with its walls and its lid in the place of the first two rows.
 	 */
 	FPlanModel PortalBay();
 
 	/**
-	 * The wall behind a bay of a balcony, up to a height over the middle of its fascia, with a doorway through its
-	 * middle where a door stands open.
+	 * The wall behind a bay of a balcony, up to a height over the middle of
+	 * its fascia, with a doorway through its middle where a door stands open.
 	 */
 	FPlanModel BalconyWall(double Top, bool bHasDoorway);
 
 	/**
-	 * The piece of concourse an open door shows, from the middle of the door's threshold: its floor, walls and ceiling,
-	 * the door's frame and the leaf that stands open in it.
+	 * The piece of concourse an open door shows, from the middle of the door's threshold:
+	 * its floor, walls and ceiling, the door's frame and the leaf that stands open in it.
 	 */
 	FPlanModel Concourse();
 

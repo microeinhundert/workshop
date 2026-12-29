@@ -20,8 +20,8 @@ const isEmojiPrefix = Predicate.not((word: string) => {
 });
 
 /**
- * How many words follow a title's leading emoji; none when the title does not start with one, since only an emoji-led
- * title is counted.
+ * How many words follow a title's leading emoji; none when the title
+ * does not start with one, since only an emoji-led title is counted.
  */
 const wordsAfterEmoji = (title: string) => {
   const words = pipe(title, String.trim, String.split(WORD_BREAK), Array.filter(String.isNonEmpty));

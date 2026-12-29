@@ -14,8 +14,8 @@ const isLayerCall = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a node reads a function of `Layer` or calls one, as a step of a pipe does: `Layer.effectDiscard` or
- * `Layer.effect(Tag)`.
+ * Whether a node reads a function of `Layer` or calls one, as a step
+ * of a pipe does: `Layer.effectDiscard` or `Layer.effect(Tag)`.
  */
 const isLayerStep = (references: References, node: ESTree.Node): boolean => {
   return isReferenceStartingWith(references, node, 'Layer.') || isLayerCall(references, node);
@@ -55,8 +55,8 @@ export const isInLayer = (references: References, node: ESTree.Node): boolean =>
 };
 
 /**
- * The nodes around a node inside the innermost layer construction it is in, innermost first; all of them where it is in
- * none.
+ * The nodes around a node inside the innermost layer construction
+ * it is in, innermost first; all of them where it is in none.
  */
 export const ancestorsInLayer = (references: References, node: ESTree.Node): readonly ESTree.Node[] => {
   return Array.takeWhile(ancestorsBelowProgram(node), (ancestor) => {

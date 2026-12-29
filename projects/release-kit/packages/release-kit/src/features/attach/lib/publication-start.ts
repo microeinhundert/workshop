@@ -25,8 +25,8 @@ const notStarted = (run: string) => {
 };
 
 /**
- * Starts the release workflow whose run recorded a version's Deployment, whose deploy job then finds every file
- * attached and publishes.
+ * Starts the release workflow whose run recorded a version's Deployment,
+ * whose deploy job then finds every file attached and publishes.
  */
 const startPublication = Effect.fnUntraced(function* (deployment: Deployment) {
   const gitHub = yield* GitHub;
@@ -63,9 +63,9 @@ const missingLines = ({ configFile, workspace }: CheckedOutVersion, observed: Ob
 };
 
 /**
- * What follows a complete draft: the workflow started where a Deployment names it. Without one, the run that drafted
- * the version has not reached its deploy job, which reads the draft again once it recorded the Deployment, so it finds
- * the files by itself.
+ * What follows a complete draft: the workflow started where a Deployment names it.
+ * Without one, the run that drafted the version has not reached its deploy job, which
+ * reads the draft again once it recorded the Deployment, so it finds the files by itself.
  */
 const publishComplete = ({ deployment, tag }: ObservedFilesVersion) => {
   return Option.match(deployment, {

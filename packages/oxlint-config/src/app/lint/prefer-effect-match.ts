@@ -14,8 +14,8 @@ const isPlainTemplate = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a node is a string literal, including a template literal without substitutions: a member of a closed
- * literal union, such as a discriminator.
+ * Whether a node is a string literal, including a template literal without
+ * substitutions: a member of a closed literal union, such as a discriminator.
  */
 const isLiteral = (node: ESTree.Node): boolean => {
   return isStringLiteral(node) || isPlainTemplate(node);
@@ -77,8 +77,8 @@ const equalledValue = (sourceCode: SourceCode, test: ESTree.Expression): Option.
 };
 
 /**
- * Source text of the value an equality test compares against a literal, or that an `||` of equality tests compares
- * against several.
+ * Source text of the value an equality test compares against a
+ * literal, or that an `||` of equality tests compares against several.
  */
 const comparedValue = (sourceCode: SourceCode, test: ESTree.Expression): Option.Option<string> => {
   return Match.value(test).pipe(
@@ -124,9 +124,9 @@ const chainedEqualities = (test: ESTree.Expression): Option.Option<readonly (EST
 };
 
 /**
- * Whether an `||` or `&&` chain of equality tests compares one value throughout, one test of it against a literal
- * (`setting === 'any' || status === setting`): the chain dispatches on that value, which a `Match` over the literal
- * union says exhaustively.
+ * Whether an `||` or `&&` chain of equality tests compares one value throughout, one
+ * test of it against a literal (`setting === 'any' || status === setting`): the chain
+ * dispatches on that value, which a `Match` over the literal union says exhaustively.
  */
 const isChainedLiteralDispatch = (sourceCode: SourceCode, test: ESTree.Expression): boolean => {
   return Option.exists(chainedEqualities(test), (tests) => {
@@ -198,9 +198,9 @@ const leavesAndContinues: Predicate.Predicate<ESTree.IfStatement> = pipe(({ cons
 }, Predicate.and(continuesOtherwise));
 
 /**
- * Whether an `if` statement picks the way on by comparing a value against a literal: it leaves the function when the
- * comparison holds and continues with an `else` branch or further statements otherwise. A `!==` or `!=` guard is the
- * early-return form of a two-way return and passes.
+ * Whether an `if` statement picks the way on by comparing a value against a literal: it leaves the
+ * function when the comparison holds and continues with an `else` branch or further statements
+ * otherwise. A `!==` or `!=` guard is the early-return form of a two-way return and passes.
  */
 const isLiteralDispatch = (sourceCode: SourceCode, node: ESTree.IfStatement): boolean => {
   if (!leavesAndContinues(node)) {
@@ -260,9 +260,8 @@ const reportBooleanMatch = (context: Context, references: References, node: ESTr
  * - An early return, for a choice of two, in a helper or the enclosing block-bodied function:
  *   `if (kind !== 'a') { return otherwise; } return onA;` instead of `kind === 'a' ? onA : otherwise`.
  *
- * A matcher on a boolean that ends in `Match.orElse` (`Match.value(isReady(x))` with a
- * `Match.when(true, …)` case, or `Match.value` of a comparison) has two cases, which an `if` with an early return says
- * without the matcher.
+ * A matcher on a boolean that ends in `Match.orElse` (`Match.value(isReady(x))` with a `Match.when(true, …)` case,
+ * or `Match.value` of a comparison) has two cases, which an `if` with an early return says without the matcher.
  */
 export const preferEffectMatch = defineRule({
   create: (context) => {

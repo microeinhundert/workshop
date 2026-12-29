@@ -15,14 +15,14 @@ namespace Perihelion
 	enum class ETextureContent : uint8
 	{
 		/**
-		 * One mask in red, stored as a single linear channel without block compression (G8), whose edges and gradients
-		 * a block format would step.
+		 * One mask in red, stored as a single linear channel without block
+		 * compression (G8), whose edges and gradients a block format would step.
 		 */
 		Mask,
 
 		/**
-		 * Up to four masks that share their edges (a panel's joints, bolts and wear), stored linear as BC7, which keeps
-		 * each channel's own endpoints.
+		 * Up to four masks that share their edges (a panel's joints, bolts and
+		 * wear), stored linear as BC7, which keeps each channel's own endpoints.
 		 */
 		Masks,
 
@@ -39,8 +39,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * A tiling pattern the Generator bakes into a texture: its size, what it holds and the function that gives its
-	 * value at each point of one tile.
+	 * A tiling pattern the Generator bakes into a texture: its size, what it
+	 * holds and the function that gives its value at each point of one tile.
 	 */
 	struct FTexturePattern
 	{

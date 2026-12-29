@@ -19,15 +19,15 @@ const withArgument = (guard: string): string => {
 };
 
 /**
- * Requires the guards of `effect/Predicate` for the checks they stand for: a comparison with `null` or `undefined`, a
- * `typeof` comparison, `'key' in value`, and `instanceof` of `Error`, `Date`, `RegExp`, `Map` or `Set`. For an error in
- * source it names `thrownError` of `@microeinhundert/effect-kit`, since the guard throws for some thrown values
- * (`house/no-predicate-is-error`).
+ * Requires the guards of `effect/Predicate` for the checks they stand for: a comparison with `null` or
+ * `undefined`, a `typeof` comparison, `'key' in value`, and `instanceof` of `Error`, `Date`, `RegExp`,
+ * `Map` or `Set`. For an error in source it names `thrownError` of `@microeinhundert/effect-kit`,
+ * since the guard throws for some thrown values (`house/no-predicate-is-error`).
  *
- * Narrowing differs a little from the checks: `isObjectOrArray` narrows to a record or an array of unknowns where
- * `typeof x === 'object' && x !== null` keeps the declared object type, and `hasProperty(x, 'key')` narrows to `x` with
- * an `unknown` `key`, where `'key' in x` keeps the union members that declare `key`. The type check shows where that
- * matters.
+ * Narrowing differs a little from the checks: `isObjectOrArray` narrows to a record or an
+ * array of unknowns where `typeof x === 'object' && x !== null` keeps the declared object
+ * type, and `hasProperty(x, 'key')` narrows to `x` with an `unknown` `key`, where `'key' in x`
+ * keeps the union members that declare `key`. The type check shows where that matters.
  */
 export const preferPredicateGuard = defineRule({
   create: (context) => {

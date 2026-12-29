@@ -12,8 +12,8 @@ import { isLayerOpener, passedBooleanOption, passesTrueOption, vitestReferences 
 const CONSOLE_READS = ['TestConsole.errorLines', 'TestConsole.logLines'];
 
 /**
- * The `layer(layer, options)` call that opens a block, when a node is the call that passes the block its name and body
- * (`layer(TestLayer)('files', (it) => …)`).
+ * The `layer(layer, options)` call that opens a block, when a node is the call that
+ * passes the block its name and body (`layer(TestLayer)('files', (it) => …)`).
  */
 const openingOf = (references: References, node: ESTree.Node): readonly ESTree.CallExpression[] => {
   if (node.type !== 'CallExpression' || node.callee.type !== 'CallExpression' || !isLayerOpener(references, node.callee.callee)) {
@@ -40,9 +40,9 @@ const buildsPerTest = (opening: ESTree.CallExpression): boolean => {
 };
 
 /**
- * Whether a call opens a named `layer(name, …)` block: anonymous ones (`layer(layer)((it) => …)`) inherit the
- * concurrency of the block or suite around them, whatever options they pass (`@effect/vitest`, `layer` in
- * `src/index.ts`).
+ * Whether a call opens a named `layer(name, …)` block: anonymous ones
+ * (`layer(layer)((it) => …)`) inherit the concurrency of the block or suite around
+ * them, whatever options they pass (`@effect/vitest`, `layer` in `src/index.ts`).
  */
 const isNamedBlock = (block: ESTree.CallExpression): boolean => {
   return Option.exists(Array.head(block.arguments), (name) => {
@@ -79,11 +79,11 @@ const runsConcurrently = (references: References, node: ESTree.Node): boolean =>
 };
 
 /**
- * The problem of a read in a `layer(…)` block whose tests share one test console: the outermost block it sits in does
- * not build per test. A nested block inherits building per test from that one, but one that passes `buildPerTest`
- * itself still takes the test console from the outer block's shared services, so only the outermost counts. A block
- * whose tests also run concurrently (see `runsConcurrently`) has the one remedy, since `printedBy` needs tests that run
- * in sequence.
+ * The problem of a read in a `layer(…)` block whose tests share one test console: the outermost
+ * block it sits in does not build per test. A nested block inherits building per test from that
+ * one, but one that passes `buildPerTest` itself still takes the test console from the outer
+ * block's shared services, so only the outermost counts. A block whose tests also run concurrently
+ * (see `runsConcurrently`) has the one remedy, since `printedBy` needs tests that run in sequence.
  */
 const sharedReadProblem = (references: References, node: ESTree.Node): Option.Option<'concurrentConsoleRead' | 'sharedConsoleRead'> => {
   const openings = enclosingLayerOpenings(references, node);

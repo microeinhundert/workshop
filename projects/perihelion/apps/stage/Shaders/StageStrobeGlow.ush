@@ -77,11 +77,11 @@ float StageStrobeFogCell(float Depth)
 }
 
 /**
- * What a lens makes of a bar that is finer than the picture's pixels, nits: a bright line some pixels wide that holds
- * all of the bar's light. The picture is smoothed over several frames, and a line that covers a part of a pixel loses
- * nearly all of its light in that, and with it the glare it throws round itself. `Bar` is the bar's intensity on its
- * axis, linear colour times candela, `BarSize` its size across the hall and along it, metres. Where the bar is wider
- * than some pixels its face is all there is to see.
+ * What a lens makes of a bar that is finer than the picture's pixels, nits: a bright line some pixels wide
+ * that holds all of the bar's light. The picture is smoothed over several frames, and a line that covers a
+ * part of a pixel loses nearly all of its light in that, and with it the glare it throws round itself.
+ * `Bar` is the bar's intensity on its axis, linear colour times candela, `BarSize` its size across the
+ * hall and along it, metres. Where the bar is wider than some pixels its face is all there is to see.
  */
 float3 StageStrobeFlare(float3 Face, float3 Bar, float2 BarSize, FStageStrobeSight Sight)
 {
@@ -111,8 +111,8 @@ float3 StageStrobeFlare(float3 Face, float3 Bar, float2 BarSize, FStageStrobeSig
 }
 
 /**
- * The luminance of the glow before a face along a view ray, nits: `Bar` and `Plates` are the intensities of its two
- * lights on their axis, linear colour times candela.
+ * The luminance of the glow before a face along a view ray, nits: `Bar` and `Plates`
+ * are the intensities of its two lights on their axis, linear colour times candela.
  */
 float3 StageStrobeGlow(float3 Face, float3 Bar, float3 Plates, FStageStrobeSight Sight)
 {

@@ -71,10 +71,10 @@ namespace Perihelion
 	namespace SvgMarkup
 	{
 		/**
-		 * The elements of a drawing's text, each before those within it: the small part of XML an SVG is written in.
-		 * Refused are a text that is cut off, nested too deep, too long or not XML, and every way out of the text: a
-		 * document type, an entity, a style sheet beside it. The work grows with the length of the text alone, and
-		 * nothing in the text makes it call itself.
+		 * The elements of a drawing's text, each before those within it: the small part of XML an SVG
+		 * is written in. Refused are a text that is cut off, nested too deep, too long or not XML,
+		 * and every way out of the text: a document type, an entity, a style sheet beside it. The
+		 * work grows with the length of the text alone, and nothing in the text makes it call itself.
 		 */
 		TValueOrError<TArray<FSvgNode>, FSvgRefusal> NodesOf(FStringView Text);
 	}

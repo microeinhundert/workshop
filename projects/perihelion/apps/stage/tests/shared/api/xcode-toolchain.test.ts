@@ -20,8 +20,8 @@ const LICENSE_PENDING = "You have not agreed to the Xcode license agreements. Pl
 const TOOLCHAIN_MISSING = "error: cannot execute tool 'metal' due to missing Metal Toolchain; use: xcodebuild -downloadComponent MetalToolchain";
 
 /**
- * The fix `XcodeUnusable` names after what stopped Xcode: the version to install, how to select it and how to accept
- * its license.
+ * The fix `XcodeUnusable` names after what stopped Xcode: the version
+ * to install, how to select it and how to accept its license.
  */
 const XCODE_FIX = 'install Xcode 26.1.1 (15.2 to 27.9 work), select it with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` and accept its license with `sudo xcodebuild -license`.';
 

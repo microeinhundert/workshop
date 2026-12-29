@@ -11,8 +11,8 @@ import { decodedConfig } from '#tests/helpers/release-config-files.ts';
 import { WIDGETS_CONFIG } from '#tests/helpers/release-scenario.ts';
 
 /**
- * A Project whose `@acme/widgets` lands in `staging` (approved on npm) and is promoted to `prod` (under `latest`),
- * which waits for a sign-off.
+ * A Project whose `@acme/widgets` lands in `staging` (approved on npm)
+ * and is promoted to `prod` (under `latest`), which waits for a sign-off.
  */
 export const CHAINED: ReleaseConfigInput = {
   ...WIDGETS_CONFIG,
@@ -68,8 +68,8 @@ const statuses = (states: readonly DeploymentStatus['state'][]) => {
 };
 
 /**
- * A Deployment of `@acme/widgets` into a lane of `widgets`, by its id and version, with statuses of the given states,
- * newest first.
+ * A Deployment of `@acme/widgets` into a lane of `widgets`, by its
+ * id and version, with statuses of the given states, newest first.
  */
 const deploymentIn = (lane: string) => {
   return (id: number, version: string, states: readonly DeploymentStatus['state'][]): Deployment => {
@@ -99,8 +99,8 @@ export const inProd = deploymentIn('prod');
 export const inStaging = deploymentIn('staging');
 
 /**
- * `@acme/widgets` 1.4.0 released and published beside 1.2.0 and 1.3.0, with the given dist-tags and Deployments, newest
- * first.
+ * `@acme/widgets` 1.4.0 released and published beside 1.2.0 and
+ * 1.3.0, with the given dist-tags and Deployments, newest first.
  */
 export const released = (distTags: ObservedNpmTarget['distTags'], deployments: readonly Deployment[]): ObservedNpmTarget => {
   return Struct.assign(releasedNewer(), {

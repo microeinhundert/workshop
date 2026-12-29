@@ -7,9 +7,9 @@
 #include "PerihelionViewCommand.generated.h"
 
 /**
- * Where a person watches the stage from: the command of `APerihelionStage::SetView`. A view is the watcher's choice, so
- * the built-in show never changes it. Remote Control refuses a command with a value outside its range; the turn takes
- * any finite value.
+ * Where a person watches the stage from: the command of `APerihelionStage::SetView`. A
+ * view is the watcher's choice, so the built-in show never changes it. Remote Control
+ * refuses a command with a value outside its range; the turn takes any finite value.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionViewCommand

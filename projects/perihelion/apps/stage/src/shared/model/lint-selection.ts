@@ -44,8 +44,8 @@ export interface LintScope {
 }
 
 /**
- * The translation units to check for what has changed since a commit, of how many, and in words why those, none where
- * there is none to check.
+ * The translation units to check for what has changed since a commit, of
+ * how many, and in words why those, none where there is none to check.
  */
 interface UnitSelection {
   readonly files: readonly string[];
@@ -61,8 +61,8 @@ interface ReachedUnits extends UnitSelection {
 }
 
 /**
- * How the names of the files end that decide how every translation unit is analysed: the checks, and what the build
- * tool makes the units' arguments of.
+ * How the names of the files end that decide how every translation unit is
+ * analysed: the checks, and what the build tool makes the units' arguments of.
  */
 const DECIDING_ENDS = ['.clang-tidy', '.Build.cs', '.Target.cs', '.uproject', '.uplugin'];
 

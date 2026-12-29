@@ -70,8 +70,8 @@ export const sharedCommit = Effect.fnUntraced(function* (root: string, base: str
 });
 
 /**
- * The files of some folders of the stage that git does not know yet and does not ignore, each as seen from the stage's
- * folder.
+ * The files of some folders of the stage that git does not know
+ * yet and does not ignore, each as seen from the stage's folder.
  */
 export const newFiles = Effect.fnUntraced(function* (root: string, folders: readonly string[]) {
   const listed = yield* gitStdout(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', ...folders], GIT_DEADLINE).pipe(askGit());

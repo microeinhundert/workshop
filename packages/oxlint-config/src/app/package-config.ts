@@ -84,8 +84,8 @@ export const houseTest = (settings: TestSettings = {}): TestSettings => {
 interface PackageConfigOptions extends Omit<UserConfig, 'lint' | 'test'> {
   readonly exemptions?: Exemptions;
   /**
-   * The files no rule reads, as globs from the package's folder: a vendored folder, a generated table. A file that only
-   * some rules do not fit is an exemption.
+   * The files no rule reads, as globs from the package's folder: a vendored folder,
+   * a generated table. A file that only some rules do not fit is an exemption.
    */
   readonly ignorePatterns?: readonly string[];
   readonly preset?: OxlintConfig;

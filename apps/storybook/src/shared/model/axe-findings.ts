@@ -49,8 +49,8 @@ export interface Findings {
 }
 
 /**
- * What axe could not decide and a story has looked into: the rule, the place as a selector its elements match, and what
- * proves it instead.
+ * What axe could not decide and a story has looked into: the rule, the
+ * place as a selector its elements match, and what proves it instead.
  */
 const LookedIntoSchema = Schema.Struct({
   reason: Schema.String.check(Schema.isMinLength(20)),

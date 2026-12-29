@@ -22,7 +22,8 @@
     "fmt:check": "turbo run fmt:check fmt:root:check",
     "fmt:root": "vp fmt . '!apps/**' '!packages/**' '!projects/*/apps/**' '!projects/*/packages/**'",
     "fmt:root:check": "vp fmt --check . '!apps/**' '!packages/**' '!projects/*/apps/**' '!projects/*/packages/**'",
-    "issues:stale": "node packages/repository-checks/src/app/stale-issues.ts",
+    "issues:stale": "repository-checks stale-issues",
+    "links:web": "repository-checks web-links",
     "lint": "turbo run lint",
     "lint:workflows": "sh scripts/lint-workflows.sh",
     "prepare": "sh scripts/prepare.sh",
@@ -60,7 +61,6 @@
     "@microeinhundert/workspace-checks": "*"
   },
   "overrides": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
     "vitest": "5.1.2"
   },

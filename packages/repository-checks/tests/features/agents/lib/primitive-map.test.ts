@@ -30,7 +30,7 @@ const SAMPLE = unindent`
   Intro with \`node_modules/effect/src/\` and \`node_modules/effect/src/<Module>.ts\`.
 
   - **Absence**
-    - Modules to check: \`effect/Option\`, \`@effect/ui\`
+    - Modules to check: \`effect/Option\`, \`@effect/platform-node\`
     - Where: \`node_modules/effect/AGENTS.md\`
 
   After the map, \`effect/Ignored\` is not a module to check.
@@ -42,7 +42,7 @@ describe('Primitive map', () => {
   });
 
   it('reads the specifiers of the modules lines only', () => {
-    assert.deepStrictEqual(mapSpecifiers(SAMPLE), ['effect/Option', '@effect/ui']);
+    assert.deepStrictEqual(mapSpecifiers(SAMPLE), ['effect/Option', '@effect/platform-node']);
   });
 
   it('names the tasks whose modules line drifted from the form it reads', () => {
@@ -67,9 +67,9 @@ describe('Primitive map', () => {
   });
 
   it('splits scoped and unscoped specifiers into package and subpath', () => {
-    assert.deepStrictEqual(Option.getOrUndefined(parseSpecifier('@effect/ui/html/Html')), {
-      packageName: '@effect/ui',
-      subpath: 'html/Html',
+    assert.deepStrictEqual(Option.getOrUndefined(parseSpecifier('@effect/platform-node/NodeHttpServer/layer')), {
+      packageName: '@effect/platform-node',
+      subpath: 'NodeHttpServer/layer',
     });
     assert.deepStrictEqual(Option.getOrUndefined(parseSpecifier('effect')), {
       packageName: 'effect',

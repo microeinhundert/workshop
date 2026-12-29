@@ -78,8 +78,8 @@ interface NamedWrite {
   readonly file: string;
   readonly form: string;
   /**
-   * Whether the file is removed, moved away or has its mode or owner changed, which reaches below a folder and creates
-   * no file.
+   * Whether the file is removed, moved away or has its mode or owner
+   * changed, which reaches below a folder and creates no file.
    */
   readonly removal: boolean;
 }
@@ -101,8 +101,8 @@ const givesReference = (options: readonly ParsedOption[]) => {
 };
 
 /**
- * The files `chmod` changes the mode of: its operands after the mode, all of them when the mode is copied from a file
- * (`--reference=`) or reads like an option (`-w`).
+ * The files `chmod` changes the mode of: its operands after the mode, all of them when
+ * the mode is copied from a file (`--reference=`) or reads like an option (`-w`).
  */
 const modeTargets = (args: readonly string[]) => {
   const { operands, options } = readArguments(args, REFERENCE_GRAMMAR);
@@ -121,8 +121,8 @@ const modeTargets = (args: readonly string[]) => {
 };
 
 /**
- * The files `chown` and `chgrp` change the owner of: their operands after the owner, all of them when the owner is
- * copied from a file (`--reference=`).
+ * The files `chown` and `chgrp` change the owner of: their operands after the
+ * owner, all of them when the owner is copied from a file (`--reference=`).
  */
 const ownerTargets = (args: readonly string[]) => {
   const { operands, options } = readArguments(args, REFERENCE_GRAMMAR);
@@ -170,8 +170,8 @@ const ddTargets = (args: readonly string[]) => {
 };
 
 /**
- * The files a program writes from its arguments, and whether it removes or moves them away; one entry per kind of
- * program.
+ * The files a program writes from its arguments, and whether it
+ * removes or moves them away; one entry per kind of program.
  */
 const WRITING_PROGRAMS: readonly {
   readonly programs: readonly string[];
@@ -258,8 +258,8 @@ const WRITING_PROGRAMS: readonly {
 ];
 
 /**
- * Every program `argvTargets` reads a write from, each once: the hook path's `WRITE_MARKER` names each of them, since
- * it decides which commands are parsed at all.
+ * Every program `argvTargets` reads a write from, each once: the hook path's
+ * `WRITE_MARKER` names each of them, since it decides which commands are parsed at all.
  */
 export const WRITING_PROGRAM_NAMES: readonly string[] = Array.dedupe(
   Array.flatMap(WRITING_PROGRAMS, ({ programs }) => {
