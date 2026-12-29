@@ -1,10 +1,10 @@
 # @microeinhundert/sentry
 
-Sentry reporting built on Effect's own services, for any runtime that gives it an `HttpClient`, Node.js and Cloudflare Workers among them. It covers the basics of the official SDK: error and message events, breadcrumbs, a scope, transactions, logs and trace propagation. Spans come from Effect's `Tracer`, logs from its `Logger` and unhandled errors from its `ErrorReporter`, so the program keeps using `Effect.withSpan`, `Effect.log…` and `Effect.withErrorReporting`. The package is private. Its runtime dependencies are `effect` and `@microeinhundert/effect-kit`.
+Sentry reporting built on Effect's own services, for any runtime that gives it an `HttpClient`, such as Node.js. It covers the basics of the official SDK: error and message events, breadcrumbs, a scope, transactions, logs and trace propagation. Spans come from Effect's `Tracer`, logs from its `Logger` and unhandled errors from its `ErrorReporter`, so the program keeps using `Effect.withSpan`, `Effect.log…` and `Effect.withErrorReporting`. The package is private. Its runtime dependencies are `effect` and `@microeinhundert/effect-kit`.
 
 ## Usage
 
-Provide the layer at the program's edge, with an `HttpClient` under it (on Workers, where I/O belongs to the request that started it, build it in each request's scope):
+Provide the layer at the program's edge, with an `HttpClient` under it:
 
 ```ts
 import { layerConfig } from '@microeinhundert/sentry';
@@ -16,7 +16,7 @@ const SentryLive = layerConfig({ enableLogs: true }).pipe(Layer.provide(FetchHtt
 
 `layerConfig(options)` reads `SENTRY_DSN` (a redacted setting), `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_SAMPLE_RATE` and `SENTRY_TRACES_SAMPLE_RATE` from the `ConfigProvider`. Without `SENTRY_DSN` it installs nothing, and every capture does nothing and answers `none`. `layer({ dsn, … })` takes the DSN as a `Redacted` instead. An invalid DSN fails the layer with `InvalidSentryDsn`, which never carries the DSN itself.
 
-Closing the layer sends the logs collected so far and waits up to `shutdownTimeout` (2 seconds unless given) for the envelopes in flight. On Workers, close it before the response ends, or keep the flush alive with `ctx.waitUntil`.
+Closing the layer sends the logs collected so far and waits up to `shutdownTimeout` (2 seconds unless given) for the envelopes in flight.
 
 ### Sending only with someone's agreement
 
