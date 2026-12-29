@@ -1,7 +1,7 @@
 import { Array, Record, String } from 'effect';
 
 import { shaderFindings } from '#src/features/shaders/model/shader-findings.ts';
-import { hlslTexts } from '#src/shared/model/hlsl-texts.ts';
+import { hlslTexts } from '#src/features/sources/model/hlsl-texts.ts';
 
 /**
  * Files by their path from the stage's folder, each with its text.

@@ -1,9 +1,9 @@
 import { Array, Console, Effect, Number, Path, Ref, Schema } from 'effect';
 
+import { sequenceFrames } from '#src/features/captures/api/sequence-frames.ts';
 import { decodeImage } from '#src/features/comparison/api/raw-image.ts';
 import { frameBrightness, type FrameStep, SequenceChange, sequenceChange } from '#src/features/comparison/model/frame-steps.ts';
 import { imageDifference, type ReadImage, requireImagePair } from '#src/features/comparison/model/image-difference.ts';
-import { sequenceFrames } from '#src/shared/api/sequence-frames.ts';
 
 /**
  * Encodes a report as its JSON text, indented by two spaces.

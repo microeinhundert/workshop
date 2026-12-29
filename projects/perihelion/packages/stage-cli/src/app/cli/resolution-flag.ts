@@ -1,7 +1,7 @@
 import { Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { DEFAULT_RESOLUTION, ResolutionText } from '#src/shared/model/resolution.ts';
+import { DEFAULT_RESOLUTION, ResolutionText } from '#src/features/placement/model/resolution.ts';
 
 /**
  * `--resolution <width>x<height>`: the size of the game's window and frames, 1920x1080 where it is not given.

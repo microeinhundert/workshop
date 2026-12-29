@@ -3,7 +3,7 @@
 import { Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { StageColourText } from '#src/shared/model/stage-colour-text.ts';
+import { StageColourText } from '#src/features/remote/model/stage-colour-text.ts';
 
 /**
  * An optional flag of a colour: its linear red, green and blue from

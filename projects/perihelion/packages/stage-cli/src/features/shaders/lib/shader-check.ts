@@ -3,9 +3,9 @@ import { Array, Console, Effect } from 'effect';
 import { ShaderFindingsReported } from '#src/features/shaders/model/shader-failures.ts';
 import type { ShaderFinding } from '#src/features/shaders/model/shader-finding.ts';
 import { shaderFindings } from '#src/features/shaders/model/shader-findings.ts';
-import { readSources } from '#src/shared/lib/source-files.ts';
+import { readSources } from '#src/features/sources/lib/source-files.ts';
+import { type HlslText, hlslTexts, isShader } from '#src/features/sources/model/hlsl-texts.ts';
 import { counted } from '#src/shared/model/counted.ts';
-import { type HlslText, hlslTexts, isShader } from '#src/shared/model/hlsl-texts.ts';
 
 /**
  * The files some HLSL, or some findings about it, stand in, each once.

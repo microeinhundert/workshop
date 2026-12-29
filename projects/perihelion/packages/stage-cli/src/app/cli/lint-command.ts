@@ -3,8 +3,8 @@ import { Effect, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { lintSources } from '#src/shared/lib/source-lint.ts';
-import { requireFlagsTogether } from '#src/shared/model/lint-request.ts';
+import { lintSources } from '#src/features/source-lint/lib/source-lint.ts';
+import { requireFlagsTogether } from '#src/features/source-lint/model/lint-request.ts';
 
 /**
  * `lint`: analyses the C++ below `Source/` with clang-tidy over the build tool's compile database, or only what a

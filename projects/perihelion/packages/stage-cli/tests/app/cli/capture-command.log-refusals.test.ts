@@ -4,7 +4,7 @@ import { deepStrictEqual } from '@effect/vitest/utils';
 import { overridingFileSystem } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, PlatformError, String } from 'effect';
 
-import { EngineResultUnreadable, RunFilesUnwritable } from '#src/shared/model/stage-failures.ts';
+import { EngineResultUnreadable, RunFilesUnwritable } from '#src/features/engine-runs/model/engine-run-failures.ts';
 import { CLEAN_RESULT_TEXT, runFilesStem, withCapture, withCaptureFiles, withEngineResult } from '#tests/helpers/agent-runs.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 

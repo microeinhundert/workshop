@@ -4,8 +4,8 @@ import type { ShaderFault } from '#src/features/shaders/model/shader-finding.ts'
 import { LONE_MACRO } from '#src/features/shaders/model/shader-names.ts';
 import { afterGroup, type ShaderReading } from '#src/features/shaders/model/shader-reading.ts';
 import { bodyStart } from '#src/features/shaders/model/statement-rules.ts';
-import { type CodeToken, openerOf, type SourceText, tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
-import type { SourceToken } from '#src/shared/model/source-tokens.ts';
+import { type CodeToken, openerOf, type SourceText, tokenAt, tokenBefore } from '#src/features/sources/model/source-text.ts';
+import type { SourceToken } from '#src/features/sources/model/source-tokens.ts';
 
 /**
  * The tokens after which a block needs no empty line above it: it stands at the start of another or of a `case`, or

@@ -5,8 +5,8 @@ import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Path, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { SequenceTooShort } from '#src/features/captures/model/capture-failures.ts';
 import { ImagesUnlike } from '#src/features/comparison/model/comparison-failures.ts';
-import { SequenceTooShort } from '#src/shared/model/capture-failures.ts';
 import { writeGrey } from '#tests/helpers/grey-images.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 

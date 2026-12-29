@@ -2,12 +2,12 @@ import { Console, Effect, Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { runTool } from '#src/shared/api/engine-process.ts';
-import { readMcpRecord } from '#src/shared/api/mcp-record.ts';
+import { runTool } from '#src/features/engine-runs/api/engine-process.ts';
+import { mcpListRun, mcpWaitRun } from '#src/features/engine-runs/model/engine-runs.ts';
+import { readMcpRecord } from '#src/features/mcp/api/mcp-record.ts';
+import { McpArguments, type McpCall } from '#src/features/mcp/model/mcp-call.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { locateEngine } from '#src/shared/api/unreal-install.ts';
-import { mcpListRun, mcpWaitRun } from '#src/shared/model/engine-runs.ts';
-import { McpArguments, type McpCall } from '#src/shared/model/mcp-call.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 

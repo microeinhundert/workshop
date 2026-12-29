@@ -5,7 +5,7 @@ import { namesOf } from '#src/features/comments/model/declaration-parts.ts';
 import type { Reading, Scope, Statement, Walk } from '#src/features/comments/model/declaration.ts';
 import { piecesOf } from '#src/features/comments/model/list-pieces.ts';
 import { foundAt, memberScope } from '#src/features/comments/model/statement-reading.ts';
-import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
+import { type SourceText, tokenAt } from '#src/features/sources/model/source-text.ts';
 
 /**
  * The enumerators between the braces of an enum.

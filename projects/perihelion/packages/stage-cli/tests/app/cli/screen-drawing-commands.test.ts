@@ -5,7 +5,7 @@ import { readJson, stageCallOf } from '@microeinhundert/perihelion-remote-contro
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
 
-import { RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
+import { RemoteRequestFailed } from '#src/features/remote/model/remote-failures.ts';
 import { againstStage, FLICKER_LIMITED, LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
 
 /**

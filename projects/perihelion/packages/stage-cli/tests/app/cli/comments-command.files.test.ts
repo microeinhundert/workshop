@@ -6,7 +6,7 @@ import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { SourceGitUnanswered, SourcesMissing, SourcesOutside } from '#src/shared/model/source-failures.ts';
+import { SourceGitUnanswered, SourcesMissing, SourcesOutside } from '#src/features/sources/model/source-failures.ts';
 import { CARELESS, carelessStage, DOCUMENTED, LAID_OUT, ONE_LINE, runComments, stageRepository, UNDOCUMENTED } from '#tests/helpers/careless-stage.ts';
 
 /**

@@ -9,7 +9,7 @@ import { given } from '#src/app/cli/given-flag.ts';
 import { type ConnectionFlags, onStage, printProgrammed, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
-import { type PixelLineTarget, requirePixelLineEntry } from '#src/shared/model/programmer-targets.ts';
+import { type PixelLineTarget, requirePixelLineEntry } from '#src/features/remote/model/programmer-targets.ts';
 
 /**
  * What a stretch of a pixel line shows as its flags give it,

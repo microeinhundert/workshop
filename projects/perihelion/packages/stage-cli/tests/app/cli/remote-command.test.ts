@@ -6,7 +6,7 @@ import { sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-c
 import { Effect, Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
-import { RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
+import { RemoteRequestFailed } from '#src/features/remote/model/remote-failures.ts';
 import { againstOtherVersion, againstStage, remote } from '#tests/helpers/remote-stage.ts';
 
 /**

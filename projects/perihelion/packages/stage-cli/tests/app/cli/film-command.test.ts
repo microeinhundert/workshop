@@ -5,8 +5,8 @@ import { failing, forkUntilSleeping, HANGING, signalled, temporaryDirectory, UNS
 import { Array, Duration, Effect, Fiber, FileSystem, Option, Path } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
+import { SequenceTooShort } from '#src/features/captures/model/capture-failures.ts';
 import { FilmUnwritten } from '#src/features/film/model/film-failures.ts';
-import { SequenceTooShort } from '#src/shared/model/capture-failures.ts';
 import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**

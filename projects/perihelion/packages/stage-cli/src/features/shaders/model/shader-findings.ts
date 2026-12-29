@@ -9,7 +9,7 @@ import { shaderReading, type ShaderReading, type ShaderSet, shaderSet } from '#s
 import { crowdedBlocks } from '#src/features/shaders/model/spacing-rule.ts';
 import { bracelessBodies, nestedConditionals, otherwises, sharedDeclarations } from '#src/features/shaders/model/statement-rules.ts';
 import { lateSteps, numberCasts, oddNumbers, otherWords, rawTexts } from '#src/features/shaders/model/token-rules.ts';
-import { type HlslText, lineIn } from '#src/shared/model/hlsl-texts.ts';
+import { type HlslText, lineIn } from '#src/features/sources/model/hlsl-texts.ts';
 
 /**
  * A rule: what it finds wrong with an HLSL text, as it stands among the others of the stage.

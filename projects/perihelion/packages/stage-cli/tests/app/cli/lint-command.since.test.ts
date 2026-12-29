@@ -6,8 +6,8 @@ import { writeFiles } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Array, Effect, FileSystem, Path, String } from 'effect';
 
-import { LintFindingsReported, LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
-import { SourceGitUnanswered } from '#src/shared/model/source-failures.ts';
+import { LintFindingsReported, LintUnitsFailed } from '#src/features/source-lint/model/lint-failures.ts';
+import { SourceGitUnanswered } from '#src/features/sources/model/source-failures.ts';
 import { LAYOUT, LAYOUT_HEADER, lintChanged, lintedStage } from '#tests/helpers/changed-lint.ts';
 import { CUES, LASERS, SCORE_HEADER } from '#tests/helpers/lint-fixtures.ts';
 import { answering, findingNothing, type StandInFinding } from '#tests/helpers/lint-runs.ts';

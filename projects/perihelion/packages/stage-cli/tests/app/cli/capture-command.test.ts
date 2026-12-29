@@ -6,7 +6,8 @@ import { Array, Effect, FileSystem, Path, Predicate } from 'effect';
 import { CliError } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
-import { CameraUnplaced, CaptureIncomplete } from '#src/shared/model/capture-failures.ts';
+import { CaptureIncomplete } from '#src/features/captures/model/capture-failures.ts';
+import { CameraUnplaced } from '#src/features/placement/model/placement-failures.ts';
 import { withCapture } from '#tests/helpers/agent-runs.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 import { flagRefused, lastLine, runStage, stage } from '#tests/helpers/stage-runs.ts';

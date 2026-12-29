@@ -5,7 +5,7 @@ import { readJson, stageCallOf } from '@microeinhundert/perihelion-remote-contro
 import { Array, Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
-import { ProgrammerTargetUnnamed } from '#src/shared/model/stage-failures.ts';
+import { ProgrammerTargetUnnamed } from '#src/features/remote/model/remote-failures.ts';
 import { againstStage, LOOKING, PLAYED_AS_ASKED, STILL_LOOKING } from '#tests/helpers/remote-stage.ts';
 
 /**

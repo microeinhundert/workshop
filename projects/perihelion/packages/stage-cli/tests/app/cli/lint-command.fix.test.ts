@@ -5,8 +5,8 @@ import { failing } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, MutableRef, Option, Ref, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
-import { EngineRunFailed } from '#src/shared/model/stage-failures.ts';
+import { EngineRunFailed } from '#src/features/engine-runs/model/engine-run-failures.ts';
+import type { TidyRequest } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { CUES, LASERS, printingTidy, SCORE_HEADER, scriptedClangTidy, STOPPED_IN_HEADER } from '#tests/helpers/lint-fixtures.ts';
 import { answering, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';

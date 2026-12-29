@@ -5,7 +5,7 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { Effect } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
+import { EngineResultUnreadable, EngineRunUnclean } from '#src/features/engine-runs/model/engine-run-failures.ts';
 import { runFilesStem, withCapture, withCaptureFiles } from '#tests/helpers/agent-runs.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 

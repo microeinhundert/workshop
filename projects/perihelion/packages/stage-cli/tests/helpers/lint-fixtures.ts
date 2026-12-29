@@ -2,9 +2,9 @@ import { writeFiles } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Array, Effect, Number, Option, pipe, Record, Ref, String, Tuple } from 'effect';
 
-import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
-import type { TidyRequest, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
-import { ClangTidyUnusable } from '#src/shared/model/lint-failures.ts';
+import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
+import type { TidyRequest, TidyRun } from '#src/features/source-lint/model/clang-tidy-port.ts';
+import { ClangTidyUnusable } from '#src/features/source-lint/model/lint-failures.ts';
 
 /**
  * The major version of the LLVM the workspace pins: the pinned

@@ -5,9 +5,9 @@ import { Flag, Primitive } from 'effect/cli';
 import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
-import { type ConsoleSetting, ConsoleSettingText, requireDistinctSettings, screenPercentageSetting } from '#src/shared/model/console-setting.ts';
-import { PlanPointText } from '#src/shared/model/plan-point.ts';
-import { type CameraFlags, requireCameraPlacement, type StagePlacement } from '#src/shared/model/stage-placement.ts';
+import { type ConsoleSetting, ConsoleSettingText, requireDistinctSettings, screenPercentageSetting } from '#src/features/placement/model/console-setting.ts';
+import { PlanPointText } from '#src/features/placement/model/plan-point.ts';
+import { type CameraFlags, requireCameraPlacement, type StagePlacement } from '#src/features/placement/model/stage-placement.ts';
 
 /**
  * What the flags that place a run of the game give: those of a camera placed by hand, and the rest.

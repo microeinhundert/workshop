@@ -5,7 +5,7 @@ import { type Command, Flag, Primitive } from 'effect/cli';
 
 import { jsonReader } from '#src/app/cli/json-flag.ts';
 import { readFlag, refusalOf, textReader } from '#src/app/cli/schema-flag.ts';
-import { StageColourText } from '#src/shared/model/stage-colour-text.ts';
+import { StageColourText } from '#src/features/remote/model/stage-colour-text.ts';
 
 /**
  * What stands between the values of a spread, which no number, colour or preset's name holds.

@@ -5,7 +5,7 @@ import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelio
 import { Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
-import { ProgrammerTargetUnnamed } from '#src/shared/model/stage-failures.ts';
+import { ProgrammerTargetUnnamed } from '#src/features/remote/model/remote-failures.ts';
 import { againstStage, FLICKER_LIMITED, LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.

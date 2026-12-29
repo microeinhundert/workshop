@@ -1,6 +1,6 @@
 import { Array, Function, Schema, SchemaTransformation, String } from 'effect';
 
-import { type ConsoleSetting, ConsoleSettingText } from '#src/shared/model/console-setting.ts';
+import { type ConsoleSetting, ConsoleSettingText } from '#src/features/placement/model/console-setting.ts';
 import { refusedAsForm } from '#src/shared/model/text-form.ts';
 
 /**

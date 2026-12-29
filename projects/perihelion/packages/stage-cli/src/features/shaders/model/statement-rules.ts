@@ -2,7 +2,7 @@ import { Array, Match, Option, pipe } from 'effect';
 
 import type { ShaderFault } from '#src/features/shaders/model/shader-finding.ts';
 import { afterGroup, firstBeside, type ShaderReading } from '#src/features/shaders/model/shader-reading.ts';
-import { type SourceText, tokenAt, tokenBefore, tokensBetween } from '#src/shared/model/source-text.ts';
+import { type SourceText, tokenAt, tokenBefore, tokensBetween } from '#src/features/sources/model/source-text.ts';
 
 /**
  * The index a body is expected at where the token at an index opens one: past the condition, or right after the word;

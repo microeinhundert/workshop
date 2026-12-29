@@ -1,7 +1,7 @@
 import { writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path } from 'effect';
 
-import { lastWritten } from '#src/shared/api/file-times.ts';
+import { lastWritten } from '#src/features/source-lint/api/file-times.ts';
 
 /**
  * The folder the build writes a module of the project into, below the folder of its files.

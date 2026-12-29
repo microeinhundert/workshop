@@ -2,8 +2,8 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, HashMap, Option, pipe, Tuple } from 'effect';
 
 import type { ShaderScope, TokenPlace } from '#src/features/shaders/model/shader-scopes.ts';
-import { type SourceText, tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
-import type { SourceToken } from '#src/shared/model/source-tokens.ts';
+import { type SourceText, tokenAt, tokenBefore } from '#src/features/sources/model/source-text.ts';
+import type { SourceToken } from '#src/features/sources/model/source-tokens.ts';
 
 /**
  * What a declared name names. A constant is whatever a file declares

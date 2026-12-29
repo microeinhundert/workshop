@@ -7,7 +7,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { given } from '#src/app/cli/given-flag.ts';
 import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { requireTrussesCommand, type TrussTarget } from '#src/shared/model/programmer-targets.ts';
+import { requireTrussesCommand, type TrussTarget } from '#src/features/remote/model/programmer-targets.ts';
 
 /**
  * Where a truss hangs as its flags give it, written as the client's parameters with only the fields given.

@@ -5,9 +5,9 @@ import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' 
 import { Array, Duration, Effect, Fiber, Function, MutableRef, Option, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
-import type { TidyRequest, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
-import { ClangTidyTimedOut, LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
+import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
+import type { TidyRequest, TidyRun } from '#src/features/source-lint/model/clang-tidy-port.ts';
+import { ClangTidyTimedOut, LintUnitsFailed } from '#src/features/source-lint/model/lint-failures.ts';
 import { CUES, LASERS, SCORE_HEADER, STOPPED_IN_HEADER } from '#tests/helpers/lint-fixtures.ts';
 import { answering, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';

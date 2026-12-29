@@ -5,7 +5,7 @@ import { writeFiles } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Context, Effect, FileSystem, Function, Path, Predicate } from 'effect';
 
-import { IncludesUnreadable } from '#src/shared/model/lint-failures.ts';
+import { IncludesUnreadable } from '#src/features/source-lint/model/lint-failures.ts';
 import { LAYOUT, LAYOUT_HEADER, lintChanged, lintChanging, lintedStage, withDependencyFiles } from '#tests/helpers/changed-lint.ts';
 import { CUES, dependencyFileOf, LASERS } from '#tests/helpers/lint-fixtures.ts';
 import { findingNothing } from '#tests/helpers/lint-runs.ts';

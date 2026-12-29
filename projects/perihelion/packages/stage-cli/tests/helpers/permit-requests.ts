@@ -1,7 +1,7 @@
 import { Array, Deferred, Duration, Effect, FileSystem, Function, MutableHashSet, Ref } from 'effect';
 
-import { type PermitLine, withPermit } from '#src/shared/api/permit-line.ts';
-import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
+import { type PermitLine, withPermit } from '#src/features/engine-line/api/permit-line.ts';
+import { EngineLineBusy } from '#src/features/engine-line/model/engine-line-failures.ts';
 
 /**
  * A line of one permit in a folder, checked every second and waited on for ten

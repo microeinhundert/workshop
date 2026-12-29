@@ -1,8 +1,8 @@
 import { Effect } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
+import { checkSources, writeSources } from '#src/features/source-format/lib/source-format.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
-import { checkSources, writeSources } from '#src/shared/lib/source-format.ts';
 
 /**
  * What `format` is given.

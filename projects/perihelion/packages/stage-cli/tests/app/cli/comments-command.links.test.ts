@@ -5,7 +5,7 @@ import { git } from '@microeinhundert/git/testing';
 import { printedBy, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
 
-import { SourcesLinked } from '#src/shared/model/source-failures.ts';
+import { SourcesLinked } from '#src/features/sources/model/source-failures.ts';
 import { CARELESS, DOCUMENTED, runComments, stageRepository } from '#tests/helpers/careless-stage.ts';
 
 /**

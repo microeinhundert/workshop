@@ -3,7 +3,8 @@ import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { Effect, Path } from 'effect';
 
-import { CaptureRecordUnreadable, CaptureSettingRepeated } from '#src/shared/model/capture-failures.ts';
+import { CaptureRecordUnreadable } from '#src/features/captures/model/capture-failures.ts';
+import { CaptureSettingRepeated } from '#src/features/placement/model/placement-failures.ts';
 import { withCapture } from '#tests/helpers/agent-runs.ts';
 import { recordOf } from '#tests/helpers/capture-records.ts';
 import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';

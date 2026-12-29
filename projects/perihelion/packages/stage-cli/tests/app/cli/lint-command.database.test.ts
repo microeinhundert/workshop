@@ -5,9 +5,9 @@ import { forkUntilSleeping, HANGING, mistypedAt, writeFiles } from '@microeinhun
 import { Duration, Effect, Fiber, Function, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { CompileDatabase } from '#src/shared/model/compile-database.ts';
-import { AnalysisDatabaseUnwritable, CompileDatabaseUnreadable } from '#src/shared/model/lint-failures.ts';
-import { EngineRunTimedOut } from '#src/shared/model/stage-failures.ts';
+import { EngineRunTimedOut } from '#src/features/engine-runs/model/engine-run-failures.ts';
+import { CompileDatabase } from '#src/features/source-lint/model/compile-database.ts';
+import { AnalysisDatabaseUnwritable, CompileDatabaseUnreadable } from '#src/features/source-lint/model/lint-failures.ts';
 import { CUES, LINT_FOLDER, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { BOTH_SOURCES, findingNothing, listing, runLint } from '#tests/helpers/lint-runs.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';

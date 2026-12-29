@@ -1,6 +1,6 @@
 import { Option } from 'effect';
 
-import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
+import type { CaptureRequest } from '#src/features/captures/model/capture-request.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 
 /**

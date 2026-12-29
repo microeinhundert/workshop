@@ -1,7 +1,7 @@
 ------------------------------ MODULE PermitLine ------------------------------
 (***************************************************************************)
 (* The fair permit line the engine runs of a host take their turns on      *)
-(* (`withPermit`, src/shared/api/permit-line.ts).                          *)
+(* (`withPermit`, src/features/engine-line/api/permit-line.ts).            *)
 (*                                                                         *)
 (* A request writes a ticket into the line's folder, named after its       *)
 (* arrival, and looks at the folder on an interval. Once fewer requests    *)

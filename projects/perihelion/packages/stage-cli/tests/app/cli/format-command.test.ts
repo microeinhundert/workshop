@@ -4,7 +4,7 @@ import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Path } from 'effect';
 
-import { SourcePlaceholderHeld, SourcesUnformatted, SourceTokensChanged, SourceUndecodable } from '#src/shared/model/format-failures.ts';
+import { SourcePlaceholderHeld, SourcesUnformatted, SourceTokensChanged, SourceUndecodable } from '#src/features/source-format/model/format-failures.ts';
 import { CRAMPED, crampedStage, LAID_OUT, runFormat, textsOf } from '#tests/helpers/cramped-stage.ts';
 
 layer(NodeServices.layer)('Format command', (it) => {

@@ -5,9 +5,9 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Inspectable, Path, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { EngineRunUnclean } from '#src/features/engine-runs/model/engine-run-failures.ts';
 import { BenchIncomplete, BenchSettingUnset, ProfileUnreadable } from '#src/features/profile/model/profile-failures.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
-import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 import { UNCLEAN_RESULT_TEXT, withBench } from '#tests/helpers/agent-runs.ts';
 import { cutProfileText, frameOf, profileText, switchTo } from '#tests/helpers/gpu-profiles.ts';
 import { type EngineWrites, flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';

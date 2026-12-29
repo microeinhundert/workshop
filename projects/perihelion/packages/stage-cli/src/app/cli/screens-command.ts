@@ -11,8 +11,8 @@ import { type ConnectionFlags, onStage, printProgrammed, webSocketFlag } from '#
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { PANEL_FLAGS, type PanelRules, panelSelectionOf } from '#src/app/cli/selection-flags.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
-import { fieldOf } from '#src/shared/model/programmer-targets.ts';
-import { requireScreenUse, type ScreenPicture } from '#src/shared/model/screen-picture.ts';
+import { fieldOf } from '#src/features/remote/model/programmer-targets.ts';
+import { requireScreenUse, type ScreenPicture } from '#src/features/remote/model/screen-picture.ts';
 
 /**
  * How the picture comes in, as its flags give it, written as the client's crossing with only the fields given.

@@ -4,8 +4,8 @@ import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
 
-import { SourcesUnformatted } from '#src/shared/model/format-failures.ts';
-import { SourcesLinked } from '#src/shared/model/source-failures.ts';
+import { SourcesUnformatted } from '#src/features/source-format/model/format-failures.ts';
+import { SourcesLinked } from '#src/features/sources/model/source-failures.ts';
 import { CRAMPED, crampedStage, LAID_OUT, runFormat, textsOf } from '#tests/helpers/cramped-stage.ts';
 
 layer(NodeServices.layer)('Format command on names that go through links', (it) => {

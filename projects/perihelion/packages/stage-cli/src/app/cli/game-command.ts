@@ -2,10 +2,10 @@ import { Effect } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
-import { runAttended } from '#src/shared/api/engine-process.ts';
+import { runAttended } from '#src/features/engine-runs/api/engine-process.ts';
+import { gameRun } from '#src/features/engine-runs/model/engine-runs.ts';
+import type { Resolution } from '#src/features/placement/model/resolution.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
-import { gameRun } from '#src/shared/model/engine-runs.ts';
-import type { Resolution } from '#src/shared/model/resolution.ts';
 
 /**
  * The flags of `game`.

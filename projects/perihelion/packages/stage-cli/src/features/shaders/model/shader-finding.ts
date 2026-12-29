@@ -1,4 +1,4 @@
-import type { SourceToken } from '#src/shared/model/source-tokens.ts';
+import type { SourceToken } from '#src/features/sources/model/source-tokens.ts';
 
 /**
  * The rules the HLSL of the stage keeps, each by the name a finding carries.

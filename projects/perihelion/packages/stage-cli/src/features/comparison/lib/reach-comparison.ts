@@ -1,12 +1,12 @@
 import { Console, Effect, Option, Schema } from 'effect';
 
 import { REACH_COMMANDS, REACHES_START, ReachReport, requireReachReport } from '#src/features/comparison/model/reach-findings.ts';
-import { runUnattended } from '#src/shared/api/engine-process.ts';
-import { cleanGame } from '#src/shared/api/game-run.ts';
+import { runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
+import { cleanGame } from '#src/features/engine-runs/api/game-run.ts';
+import { commandedRun } from '#src/features/engine-runs/model/engine-runs.ts';
+import type { ConsoleSetting } from '#src/features/placement/model/console-setting.ts';
+import type { Resolution } from '#src/features/placement/model/resolution.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
-import type { ConsoleSetting } from '#src/shared/model/console-setting.ts';
-import { commandedRun } from '#src/shared/model/engine-runs.ts';
-import type { Resolution } from '#src/shared/model/resolution.ts';
 
 /**
  * The window the game compares in: a small one, since the rays are the same at any size.

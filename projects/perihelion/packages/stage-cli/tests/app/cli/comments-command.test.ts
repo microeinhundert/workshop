@@ -9,8 +9,8 @@ import { TestConsole } from 'effect/testing';
 
 import { checkComments } from '#src/features/comments/lib/comment-check.ts';
 import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
-import { checkSources } from '#src/shared/lib/source-format.ts';
-import { SourcesMissing } from '#src/shared/model/source-failures.ts';
+import { checkSources } from '#src/features/source-format/lib/source-format.ts';
+import { SourcesMissing } from '#src/features/sources/model/source-failures.ts';
 import { CARELESS, carelessStage, DOCUMENTED, LAID_OUT, ONE_LINE, runComments, stageRepository, UNDOCUMENTED } from '#tests/helpers/careless-stage.ts';
 import { stageStyle } from '#tests/helpers/laid-out-project.ts';
 

@@ -22,7 +22,7 @@ import { Flag } from 'effect/cli';
 import { FetchHttpClient } from 'effect/http';
 import { Socket } from 'effect/socket';
 
-import { RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
+import { RemoteRequestFailed } from '#src/features/remote/model/remote-failures.ts';
 
 /**
  * Writes the stage's state as one line of JSON.

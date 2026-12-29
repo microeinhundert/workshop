@@ -2,12 +2,12 @@ import { Console, Effect, type Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { runUnattended } from '#src/shared/api/engine-process.ts';
+import { reportIn } from '#src/features/automation-tests/lib/test-report.ts';
+import { requireTestsPassed } from '#src/features/automation-tests/model/automation-report.ts';
+import { runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
+import { testRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
-import { reportIn } from '#src/shared/lib/test-report.ts';
-import { requireTestsPassed } from '#src/shared/model/automation-report.ts';
 import { counted } from '#src/shared/model/counted.ts';
-import { testRun } from '#src/shared/model/engine-runs.ts';
 
 /**
  * A name prefix of the project's Automation tests (`Perihelion.PlanModel`): `Perihelion` and names joined by dots,

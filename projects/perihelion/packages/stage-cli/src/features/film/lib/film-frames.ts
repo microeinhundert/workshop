@@ -1,8 +1,8 @@
 import { Array, Console, Effect, Function, Number, Option, Path } from 'effect';
 
+import { sequenceFrames } from '#src/features/captures/api/sequence-frames.ts';
 import { writeFilm } from '#src/features/film/api/film-writer.ts';
 import { filmBeside } from '#src/features/film/model/film.ts';
-import { sequenceFrames } from '#src/shared/api/sequence-frames.ts';
 import { counted } from '#src/shared/model/counted.ts';
 
 /**

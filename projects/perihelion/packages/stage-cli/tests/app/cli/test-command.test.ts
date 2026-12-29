@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 
-import { AutomationTestsFailed } from '#src/shared/model/stage-failures.ts';
+import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
 import { withAutomationReport } from '#tests/helpers/stage-fixtures.ts';
 import { flagRefused, lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
 

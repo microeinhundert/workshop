@@ -3,7 +3,7 @@ import { Array, Function, HashMap, Match } from 'effect';
 import type { ShaderFault } from '#src/features/shaders/model/shader-finding.ts';
 import type { DeclaredName } from '#src/features/shaders/model/shader-names.ts';
 import { afterGroup, placeAt, type ShaderReading, type ShaderSet } from '#src/features/shaders/model/shader-reading.ts';
-import { type SourceText, tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
+import { type SourceText, tokenAt, tokenBefore } from '#src/features/sources/model/source-text.ts';
 
 /**
  * The operators that step what stands beside them.

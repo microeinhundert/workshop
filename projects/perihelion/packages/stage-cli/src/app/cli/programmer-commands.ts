@@ -30,8 +30,8 @@ import { showCommand } from '#src/app/cli/show-command.ts';
 import { strobesCommand } from '#src/app/cli/strobes-command.ts';
 import { setTrussesCommand } from '#src/app/cli/trusses-command.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
-import { type BladeParts, framingOf } from '#src/shared/model/framing-blades.ts';
-import { fieldOf, type FixtureTarget, type LaserTarget, type Programmed, requireFixtureEntry, requireLaserEntry } from '#src/shared/model/programmer-targets.ts';
+import { type BladeParts, framingOf } from '#src/features/remote/model/framing-blades.ts';
+import { fieldOf, type FixtureTarget, type LaserTarget, type Programmed, requireFixtureEntry, requireLaserEntry } from '#src/features/remote/model/programmer-targets.ts';
 
 /**
  * The channels of a moving head as its flags give them, each none where it is not given, written as the client's

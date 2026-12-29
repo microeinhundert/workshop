@@ -3,9 +3,9 @@ import { Schema } from 'effect';
 import { Argument, Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { DEFAULT_FRAME_RATE, FrameRate } from '#src/features/captures/model/capture-sequence.ts';
 import { filmFrames } from '#src/features/film/lib/film-frames.ts';
 import { FilmFile } from '#src/features/film/model/film.ts';
-import { DEFAULT_FRAME_RATE, FrameRate } from '#src/shared/model/capture-sequence.ts';
 
 /**
  * The million bits a second of a film takes on average where none are given: at 1920

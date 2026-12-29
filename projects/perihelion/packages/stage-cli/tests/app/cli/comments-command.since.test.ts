@@ -6,7 +6,7 @@ import { printedBy, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
 
 import { CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
-import { SourceGitUnanswered } from '#src/shared/model/source-failures.ts';
+import { SourceGitUnanswered } from '#src/features/sources/model/source-failures.ts';
 import { CARELESS, DOCUMENTED, runComments, stageRepository } from '#tests/helpers/careless-stage.ts';
 
 /**

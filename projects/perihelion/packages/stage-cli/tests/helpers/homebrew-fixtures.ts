@@ -2,7 +2,7 @@ import { printing, type ProcessAnswer, type StartedProcess, temporaryDirectory }
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Array, Context, Effect, Function, Layer, Match, String } from 'effect';
 
-import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
+import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
 
 /**
  * What Homebrew's clang-tidy of the pinned LLVM, the version of the pinned clang-format, prints for `--version`.

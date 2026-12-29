@@ -6,7 +6,7 @@ import { Effect, Layer, Runtime } from 'effect';
 import { REFUSALS_ON_STANDARD_ERROR } from '#src/app/cli/refusal-presenter.ts';
 import { runStageCommand } from '#src/app/cli/run-stage-command.ts';
 import { withRunTime } from '#src/app/cli/run-time.ts';
-import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
+import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
 /**

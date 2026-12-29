@@ -5,18 +5,18 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { type PlacementFlags, placementFlags, stagePlacement } from '#src/app/cli/placement-flags.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
-import { verifyCaptureFiles, verifySequence } from '#src/shared/api/capture-files.ts';
-import { completeRecord } from '#src/shared/api/capture-record.ts';
-import { type RunEnd, runUnattended } from '#src/shared/api/engine-process.ts';
-import { cleanGame } from '#src/shared/api/game-run.ts';
+import { verifyCaptureFiles, verifySequence } from '#src/features/captures/api/capture-files.ts';
+import { completeRecord } from '#src/features/captures/api/capture-record.ts';
+import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/features/captures/model/capture-name.ts';
+import { captureFiles, type CaptureRequest } from '#src/features/captures/model/capture-request.ts';
+import { FrameRate, requireSequence, sequenceFolder } from '#src/features/captures/model/capture-sequence.ts';
+import { FlashWarningControl } from '#src/features/captures/model/flash-warning.ts';
+import { type RunEnd, runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
+import { cleanGame } from '#src/features/engine-runs/api/game-run.ts';
+import { captureRun } from '#src/features/engine-runs/model/engine-runs.ts';
+import type { Resolution } from '#src/features/placement/model/resolution.ts';
+import { OPENING_VIEW } from '#src/features/placement/model/stage-opening.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
-import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/shared/model/capture-name.ts';
-import { captureFiles, type CaptureRequest } from '#src/shared/model/capture-request.ts';
-import { FrameRate, requireSequence, sequenceFolder } from '#src/shared/model/capture-sequence.ts';
-import { captureRun } from '#src/shared/model/engine-runs.ts';
-import { FlashWarningControl } from '#src/shared/model/flash-warning.ts';
-import type { Resolution } from '#src/shared/model/resolution.ts';
-import { OPENING_VIEW } from '#src/shared/model/stage-opening.ts';
 
 /**
  * The flags of `capture`: those that place the run, and those of what it records.

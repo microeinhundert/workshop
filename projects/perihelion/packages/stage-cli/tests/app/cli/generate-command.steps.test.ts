@@ -4,7 +4,7 @@ import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { GeneratorSourceUnreadable, GeneratorStepUnknown } from '#src/shared/model/content-failures.ts';
+import { GeneratorSourceUnreadable, GeneratorStepUnknown } from '#src/features/generator/model/content-failures.ts';
 import { CLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
 import { GENERATOR_SWITCH } from '#tests/helpers/generated-content.ts';
 import { withGeneratorSources } from '#tests/helpers/generator-sources.ts';

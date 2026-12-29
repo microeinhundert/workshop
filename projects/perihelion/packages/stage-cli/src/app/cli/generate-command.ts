@@ -3,21 +3,21 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { savedDigests } from '#src/shared/api/content-digests.ts';
-import { inEngineTurn } from '#src/shared/api/engine-line.ts';
-import { runUnattended } from '#src/shared/api/engine-process.ts';
-import { explainedResult } from '#src/shared/api/engine-result.ts';
-import { generatorSteps } from '#src/shared/api/generator-steps.ts';
-import { keepContent } from '#src/shared/api/kept-content.ts';
+import { inEngineTurn } from '#src/features/engine-line/api/engine-line.ts';
+import { runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
+import { explainedResult } from '#src/features/engine-runs/api/engine-result.ts';
+import type { UnattendedRun } from '#src/features/engine-runs/model/engine-run.ts';
+import { generateRun } from '#src/features/engine-runs/model/engine-runs.ts';
+import { savedDigests } from '#src/features/generator/api/content-digests.ts';
+import { generatorSteps } from '#src/features/generator/api/generator-steps.ts';
+import { keepContent } from '#src/features/generator/api/kept-content.ts';
+import { requireSameContent, requireSavedContent } from '#src/features/generator/model/content-digests.ts';
+import { ContentUnreadable } from '#src/features/generator/model/content-failures.ts';
+import { requireRegisteredSteps } from '#src/features/generator/model/generator-steps.ts';
+import { brokenMaterials } from '#src/features/generator/model/material-errors.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
-import { requireSameContent, requireSavedContent } from '#src/shared/model/content-digests.ts';
-import { ContentUnreadable } from '#src/shared/model/content-failures.ts';
 import { counted } from '#src/shared/model/counted.ts';
-import type { UnattendedRun } from '#src/shared/model/engine-run.ts';
-import { generateRun } from '#src/shared/model/engine-runs.ts';
-import { requireRegisteredSteps } from '#src/shared/model/generator-steps.ts';
-import { brokenMaterials } from '#src/shared/model/material-errors.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 
 /**

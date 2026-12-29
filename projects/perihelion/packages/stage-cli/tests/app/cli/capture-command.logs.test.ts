@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 
-import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
+import { EngineRunUnclean } from '#src/features/engine-runs/model/engine-run-failures.ts';
 import { runFilesStem, withCapture } from '#tests/helpers/agent-runs.ts';
 import { lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 

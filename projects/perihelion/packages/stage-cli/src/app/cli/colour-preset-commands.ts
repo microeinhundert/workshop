@@ -6,7 +6,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 
 import { type ConnectionFlags, onStage, printProgrammed, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { ColourText } from '#src/shared/model/colour-text.ts';
+import { ColourText } from '#src/features/remote/model/colour-text.ts';
 
 /**
  * What `set-color-presets` is given: a colour and the name to store it under.

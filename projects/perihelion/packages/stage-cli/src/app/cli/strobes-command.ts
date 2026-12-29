@@ -9,7 +9,7 @@ import { given } from '#src/app/cli/given-flag.ts';
 import { type ConnectionFlags, onStage, printProgrammed, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
-import { requireStrobeEntry, type StrobeTarget } from '#src/shared/model/programmer-targets.ts';
+import { requireStrobeEntry, type StrobeTarget } from '#src/features/remote/model/programmer-targets.ts';
 
 /**
  * A strobe's light as its flags give it, written as the client's parameters with only the fields given.

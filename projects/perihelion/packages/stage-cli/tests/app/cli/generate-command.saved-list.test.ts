@@ -3,7 +3,7 @@ import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Path, String } from 'effect';
 
-import { ContentUnreadable } from '#src/shared/model/content-failures.ts';
+import { ContentUnreadable } from '#src/features/generator/model/content-failures.ts';
 import { CLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
 import { GENERATOR_SWITCH } from '#tests/helpers/generated-content.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';

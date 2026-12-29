@@ -5,7 +5,7 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { printedBy, type ProcessAnswer, signalled } from '@microeinhundert/test-kit';
 import { Effect, pipe, Runtime, String } from 'effect';
 
-import { AutomationTestsFailed, AutomationTestsUnreported } from '#src/shared/model/stage-failures.ts';
+import { AutomationTestsFailed, AutomationTestsUnreported } from '#src/features/automation-tests/model/automation-failures.ts';
 import { runFilesStem, withEngineResult, withRunLog } from '#tests/helpers/agent-runs.ts';
 import { UNCRASHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
 import { CRASHED, SHORT_CRASHED_RESULT_TEXT, withCrashResult } from '#tests/helpers/crash-results.ts';

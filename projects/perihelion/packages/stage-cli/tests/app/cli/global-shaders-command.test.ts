@@ -4,9 +4,9 @@ import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { type FileTree, printedBy, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, String } from 'effect';
 
+import { EngineRunFailed, EngineRunUnclean } from '#src/features/engine-runs/model/engine-run-failures.ts';
 import { GlobalShadersBroken, GlobalShadersNotCompiled, ShaderSourcesUnusable } from '#src/features/global-shaders/model/global-shader-failures.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
-import { EngineRunFailed, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 import { CLEAN_RESULT_TEXT, runFilesStem, UNCLEAN_RESULT_TEXT, withEngineResult, withRunLog } from '#tests/helpers/agent-runs.ts';
 import { withCookedShaders } from '#tests/helpers/cooked-shaders.ts';
 import { ASSERTION_CRASH_LOG } from '#tests/helpers/crash-logs.ts';

@@ -4,8 +4,8 @@ import { assertFailure } from '@effect/vitest/utils';
 import { failing, LOST, printedBy } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, String } from 'effect';
 
-import { MaterialsBroken } from '#src/shared/model/content-failures.ts';
-import { EngineRunFailed, EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
+import { EngineRunFailed, EngineRunUnfinished } from '#src/features/engine-runs/model/engine-run-failures.ts';
+import { MaterialsBroken } from '#src/features/generator/model/content-failures.ts';
 import { CLEAN_RESULT_TEXT, runFilesStem, withEngineResult, withRunLog } from '#tests/helpers/agent-runs.ts';
 import { type GeneratedContent, GENERATOR_SWITCH, withGeneratedContent } from '#tests/helpers/generated-content.ts';
 import { VERTEX_FACTORY_ERROR, VERTEX_FACTORY_LOG } from '#tests/helpers/material-logs.ts';

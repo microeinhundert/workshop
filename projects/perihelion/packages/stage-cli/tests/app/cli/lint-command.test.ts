@@ -5,9 +5,9 @@ import { forkUntilSleeping, readJson } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Array, Duration, Effect, Exit, Fiber, Number, Option, Ref, String } from 'effect';
 
-import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
-import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
-import { LintFindingsReported } from '#src/shared/model/lint-failures.ts';
+import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
+import type { TidyRequest } from '#src/features/source-lint/model/clang-tidy-port.ts';
+import { LintFindingsReported } from '#src/features/source-lint/model/lint-failures.ts';
 import { CUES, LASERS, printingTidy, SCORE_HEADER, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { answering, findingNothing, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 

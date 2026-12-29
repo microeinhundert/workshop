@@ -4,9 +4,9 @@ import { CliError } from 'effect/cli';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { stageCommand } from '#src/app/cli/stage-command.ts';
-import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
+import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
+import type { ClangTidyPort } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import type { StageProject } from '#src/shared/api/stage-project.ts';
-import type { ClangTidyPort } from '#src/shared/model/clang-tidy-port.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withAutomationReport, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**

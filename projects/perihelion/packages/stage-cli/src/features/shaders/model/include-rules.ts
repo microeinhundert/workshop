@@ -2,7 +2,7 @@ import { Array, HashMap, Option, Order, pipe, String, Tuple } from 'effect';
 
 import type { ShaderFault } from '#src/features/shaders/model/shader-finding.ts';
 import { directiveWords, type ShaderReading, type ShaderSet } from '#src/features/shaders/model/shader-reading.ts';
-import type { SourceToken } from '#src/shared/model/source-tokens.ts';
+import type { SourceToken } from '#src/features/sources/model/source-tokens.ts';
 
 /**
  * The folder the engine finds the stage's shaders in (`Perihelion::ShaderDirectory`).

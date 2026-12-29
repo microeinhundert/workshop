@@ -2,9 +2,9 @@ import { Array, Function, HashMap, HashSet, Number, Option, pipe, Result, String
 
 import { type DeclaredName, declaredNames, isGlobal } from '#src/features/shaders/model/shader-names.ts';
 import { type ShaderScope, type TokenPlace, tokenPlaces } from '#src/features/shaders/model/shader-scopes.ts';
-import type { HlslText } from '#src/shared/model/hlsl-texts.ts';
-import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
-import { type SourceToken, tokensIn } from '#src/shared/model/source-tokens.ts';
+import type { HlslText } from '#src/features/sources/model/hlsl-texts.ts';
+import { type SourceText, tokenAt } from '#src/features/sources/model/source-text.ts';
+import { type SourceToken, tokensIn } from '#src/features/sources/model/source-tokens.ts';
 
 /**
  * An HLSL text read: its tokens with where each stands, and the names it declares.

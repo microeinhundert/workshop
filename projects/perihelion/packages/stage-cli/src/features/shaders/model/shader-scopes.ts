@@ -1,6 +1,6 @@
 import { Array, Function, HashMap, Match, Option, pipe, Tuple } from 'effect';
 
-import { type SourceText, tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
+import { type SourceText, tokenAt, tokenBefore } from '#src/features/sources/model/source-text.ts';
 
 /**
  * What the tokens between two brackets are: the declarations of a file, the members of a struct, the parameters of a

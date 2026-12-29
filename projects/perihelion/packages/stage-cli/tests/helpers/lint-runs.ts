@@ -2,7 +2,7 @@ import { type ProcessAnswer, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, type FileSystem, Function, Option, type Path, pipe, type PlatformError, type Schema, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import type { ClangTidyPort, TidyRequest, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
+import type { ClangTidyPort, TidyRequest, TidyRun } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { CUES, LASERS, printingTidy, withCompileDatabase } from '#tests/helpers/lint-fixtures.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 import { stage } from '#tests/helpers/stage-runs.ts';

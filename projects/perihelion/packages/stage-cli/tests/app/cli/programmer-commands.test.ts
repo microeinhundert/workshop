@@ -6,7 +6,7 @@ import { refusalAt } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Inspectable, Option, String } from 'effect';
 import { CliError } from 'effect/cli';
 
-import { ProgrammerTargetUnnamed, RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
+import { ProgrammerTargetUnnamed, RemoteRequestFailed } from '#src/features/remote/model/remote-failures.ts';
 import { againstStage, FLICKER_LIMITED, LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.

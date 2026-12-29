@@ -4,8 +4,8 @@ import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { missingAt, printedBy } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Path, Predicate, String } from 'effect';
 
-import { ContentNotReproducible, ContentNotSaved } from '#src/shared/model/content-failures.ts';
-import { EngineResultUnreadable, EngineRunFailed, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
+import { EngineResultUnreadable, EngineRunFailed, EngineRunUnclean } from '#src/features/engine-runs/model/engine-run-failures.ts';
+import { ContentNotReproducible, ContentNotSaved } from '#src/features/generator/model/content-failures.ts';
 import { CLEAN_RESULT_TEXT, runFilesStem, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
 import { CRASHED } from '#tests/helpers/crash-results.ts';
 import { GENERATOR_SWITCH, REMOVED } from '#tests/helpers/generated-content.ts';

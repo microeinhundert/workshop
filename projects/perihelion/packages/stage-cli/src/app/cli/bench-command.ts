@@ -4,14 +4,14 @@ import { Command, Flag, Primitive } from 'effect/cli';
 
 import { type PlacementFlags, placementFlags, stagePlacement } from '#src/app/cli/placement-flags.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { CaptureName } from '#src/features/captures/model/capture-name.ts';
+import { type RunEnd, runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
+import { cleanGame } from '#src/features/engine-runs/api/game-run.ts';
+import { benchRun } from '#src/features/engine-runs/model/engine-runs.ts';
+import type { Resolution } from '#src/features/placement/model/resolution.ts';
 import { printBench, readBench } from '#src/features/profile/lib/bench-profile.ts';
 import { benchCommands, type BenchRequest, type BenchVariant, BenchVariantText, profileFile } from '#src/features/profile/model/bench-variant.ts';
-import { type RunEnd, runUnattended } from '#src/shared/api/engine-process.ts';
-import { cleanGame } from '#src/shared/api/game-run.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
-import { CaptureName } from '#src/shared/model/capture-name.ts';
-import { benchRun } from '#src/shared/model/engine-runs.ts';
-import type { Resolution } from '#src/shared/model/resolution.ts';
 
 /**
  * The flags of `bench`: those that place the run, and those of what it measures.

@@ -1,9 +1,9 @@
 import { Effect } from 'effect';
 import { Command } from 'effect/cli';
 
-import { runTool } from '#src/shared/api/engine-process.ts';
+import { runTool } from '#src/features/engine-runs/api/engine-process.ts';
+import { buildRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { readyStage } from '#src/shared/lib/stage-readiness.ts';
-import { buildRun } from '#src/shared/model/engine-runs.ts';
 
 /**
  * Compiles the editor target with the project's modules, once Xcode and the engine are ready.

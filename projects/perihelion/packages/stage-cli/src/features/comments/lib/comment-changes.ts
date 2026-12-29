@@ -2,9 +2,9 @@ import { gitStdout } from '@microeinhundert/git';
 import { Array, Effect, HashMap, Option, String, Tuple } from 'effect';
 
 import { changedLinesIn, type LineRange } from '#src/features/comments/model/changed-lines.ts';
-import { SOURCE_FOLDERS } from '#src/shared/lib/named-sources.ts';
-import { askGit, GIT_DEADLINE, newFiles, sharedCommit } from '#src/shared/lib/source-git.ts';
-import { SourceGitUnanswered } from '#src/shared/model/source-failures.ts';
+import { SOURCE_FOLDERS } from '#src/features/sources/lib/named-sources.ts';
+import { askGit, GIT_DEADLINE, newFiles, sharedCommit } from '#src/features/sources/lib/source-git.ts';
+import { SourceGitUnanswered } from '#src/features/sources/model/source-failures.ts';
 
 /**
  * The lines of files that have changed, by the file's path from the stage's folder.

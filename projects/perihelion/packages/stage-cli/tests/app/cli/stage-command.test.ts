@@ -6,7 +6,9 @@ import { failing } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { AutomationReportUnreadable, AutomationTestsFailed, EngineRunFailed, McpRecordUnreadable } from '#src/shared/model/stage-failures.ts';
+import { AutomationReportUnreadable, AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
+import { EngineRunFailed } from '#src/features/engine-runs/model/engine-run-failures.ts';
+import { McpRecordUnreadable } from '#src/features/mcp/model/mcp-failures.ts';
 import { withCaptureFiles } from '#tests/helpers/agent-runs.ts';
 import { projectWith } from '#tests/helpers/laid-out-project.ts';
 import { AUTOMATION_REPORT_TEXT, inStage, passingTools, withAutomationReport, withMcpRecord } from '#tests/helpers/stage-fixtures.ts';

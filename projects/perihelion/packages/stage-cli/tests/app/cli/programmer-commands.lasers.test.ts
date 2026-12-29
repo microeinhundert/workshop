@@ -5,7 +5,7 @@ import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelio
 import { Array, Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
-import { GapColumnMisplaced, ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
+import { GapColumnMisplaced, ProgrammerTargetUnnamed, RailTravelRefused } from '#src/features/remote/model/remote-failures.ts';
 import { againstStage } from '#tests/helpers/remote-stage.ts';
 
 /**

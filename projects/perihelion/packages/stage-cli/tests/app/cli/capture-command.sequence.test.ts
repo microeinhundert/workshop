@@ -4,8 +4,8 @@ import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { Effect, FileSystem, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { CaptureIncomplete, CaptureSequenceRefused } from '#src/features/captures/model/capture-failures.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
-import { CaptureIncomplete, CaptureSequenceRefused } from '#src/shared/model/capture-failures.ts';
 import { withCapture } from '#tests/helpers/agent-runs.ts';
 import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 

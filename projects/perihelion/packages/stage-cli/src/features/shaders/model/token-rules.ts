@@ -2,8 +2,8 @@ import { Array, Function, Match, Option, pipe, String } from 'effect';
 
 import type { ShaderFault } from '#src/features/shaders/model/shader-finding.ts';
 import type { ShaderReading } from '#src/features/shaders/model/shader-reading.ts';
-import { placeholdersIn } from '#src/shared/model/hlsl-texts.ts';
-import { tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
+import { placeholdersIn } from '#src/features/sources/model/hlsl-texts.ts';
+import { tokenAt, tokenBefore } from '#src/features/sources/model/source-text.ts';
 
 /**
  * A number, as HLSL starts one.

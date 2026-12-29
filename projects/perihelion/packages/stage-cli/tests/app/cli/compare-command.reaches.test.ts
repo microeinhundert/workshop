@@ -5,7 +5,7 @@ import { Array, Effect, Inspectable, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { ReachesUncompared } from '#src/features/comparison/model/comparison-failures.ts';
-import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
+import { EngineRunUnclean } from '#src/features/engine-runs/model/engine-run-failures.ts';
 import { UNCLEAN_RESULT_TEXT, withBench } from '#tests/helpers/agent-runs.ts';
 import { REACH_MOMENTS } from '#tests/helpers/reach-moments.ts';
 import { lastLine, runStage } from '#tests/helpers/stage-runs.ts';

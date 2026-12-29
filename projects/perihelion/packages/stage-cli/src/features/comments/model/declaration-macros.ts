@@ -3,7 +3,7 @@ import { Array, Function, Option, pipe } from 'effect';
 
 import { afterGroup } from '#src/features/comments/model/declaration-head.ts';
 import { piecesOf } from '#src/features/comments/model/list-pieces.ts';
-import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
+import { type SourceText, tokenAt } from '#src/features/sources/model/source-text.ts';
 
 /**
  * The engine's macros that annotate the declaration below them, whose doc comment stands above the macro.

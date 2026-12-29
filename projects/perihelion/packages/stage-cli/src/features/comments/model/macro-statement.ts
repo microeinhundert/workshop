@@ -5,7 +5,7 @@ import { macroName } from '#src/features/comments/model/declaration-macros.ts';
 import type { Found, Reading, Statement, Walk } from '#src/features/comments/model/declaration.ts';
 import { localsBetween } from '#src/features/comments/model/local-declarations.ts';
 import { afterHead, foundAt, memberScope, rangeOf } from '#src/features/comments/model/statement-reading.ts';
-import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
+import { type SourceText, tokenAt } from '#src/features/sources/model/source-text.ts';
 
 /**
  * The index of the macro that closes the specification a macro at an index opens, or the end of the code.

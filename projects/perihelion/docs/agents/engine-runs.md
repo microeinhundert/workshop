@@ -2,7 +2,7 @@
 
 `<Engine>` and `<Stage>` are the folders [`AGENTS.md`](../../AGENTS.md) names.
 
-Run the engine through the stage's scripts (`npm run unreal:<command>` in `<Stage>`; `-- --help` lists the flags). They pass the switches a run needs, whose reasons stand in `packages/stage-cli/src/shared/model/engine-runs.ts`.
+Run the engine through the stage's scripts (`npm run unreal:<command>` in `<Stage>`; `-- --help` lists the flags). They pass the switches a run needs, whose reasons stand in `packages/stage-cli/src/features/engine-runs/model/engine-runs.ts`.
 
 ## Building
 
@@ -19,7 +19,7 @@ Run the engine through the stage's scripts (`npm run unreal:<command>` in `<Stag
 
 - **One engine run at a time**, on the host's [engine line](../../apps/stage/README.md#the-engine-line): start a script as it is, without a lock of your own around it, and read on standard error who is ahead when it waits.
   - **A direct engine command takes no turn**, so start one only while no run is on the line: `ls ~/Library/Caches/Perihelion/EngineLine-3` lists a `.ticket` per run that waits or runs, and a `.permit` beside that of the one that runs.
-  - **A change to the line's code** (`packages/stage-cli/src/shared/api/engine-line.ts`, `permit-line.ts`) changes its model first, `packages/stage-cli/tooling/models/PermitLine.tla` ([everystate](../../../../docs/agents/tools.md#everystate)). Raise the number in the folder's name with any change to what the files mean. Checkouts on different versions do not queue with each other: keep their runs apart by a lock around both.
+  - **A change to the line's code** (`packages/stage-cli/src/features/engine-line/api/engine-line.ts`, `permit-line.ts`) changes its model first, `packages/stage-cli/tooling/models/PermitLine.tla` ([everystate](../../../../docs/agents/tools.md#everystate)). Raise the number in the folder's name with any change to what the files mean. Checkouts on different versions do not queue with each other: keep their runs apart by a lock around both.
 - **A direct engine command takes the switches the scripts pass** (`<Engine>/Engine/Binaries/Mac/UnrealEditor-Cmd` headless, `<Engine>/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor` with a window), or it listens on every interface, sends Epic usage data and crash reports, and logs in the Mac's language (ADR 0037, #2491, #2698):
 
   ```text

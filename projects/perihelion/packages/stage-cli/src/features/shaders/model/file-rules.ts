@@ -3,7 +3,7 @@ import { Array, Boolean, HashSet, Number, Option, Order, pipe, String } from 'ef
 import type { ShaderFault } from '#src/features/shaders/model/shader-finding.ts';
 import type { DeclaredName } from '#src/features/shaders/model/shader-names.ts';
 import { definedName, type ShaderReading, type ShaderSet } from '#src/features/shaders/model/shader-reading.ts';
-import type { SourceToken } from '#src/shared/model/source-tokens.ts';
+import type { SourceToken } from '#src/features/sources/model/source-tokens.ts';
 
 /**
  * The guard of a shader others include.

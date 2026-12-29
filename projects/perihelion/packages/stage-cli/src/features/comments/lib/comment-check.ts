@@ -9,11 +9,11 @@ import { findingsOf, listedFindings } from '#src/features/comments/model/comment
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
 import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines, withLayoutAlone } from '#src/features/comments/model/comment-report.ts';
 import { missingDocument, namedDocuments } from '#src/features/comments/model/document-paths.ts';
-import { namedSources, stageSources } from '#src/shared/lib/named-sources.ts';
-import { readSource, type SourceFile, writeSource } from '#src/shared/lib/source-files.ts';
-import { repositoryFolder } from '#src/shared/lib/source-git.ts';
+import { namedSources, stageSources } from '#src/features/sources/lib/named-sources.ts';
+import { readSource, type SourceFile, writeSource } from '#src/features/sources/lib/source-files.ts';
+import { repositoryFolder } from '#src/features/sources/lib/source-git.ts';
+import { sourceOf, type SourceText } from '#src/features/sources/model/source-text.ts';
 import { counted } from '#src/shared/model/counted.ts';
-import { sourceOf, type SourceText } from '#src/shared/model/source-text.ts';
 
 /**
  * What a check of comments is asked for.

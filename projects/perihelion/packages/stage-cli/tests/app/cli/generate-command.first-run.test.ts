@@ -4,8 +4,8 @@ import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, String } from 'effect';
 
+import { ContentNotKept, ContentNotReproducible } from '#src/features/generator/model/content-failures.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
-import { ContentNotKept, ContentNotReproducible } from '#src/shared/model/content-failures.ts';
 import { GENERATOR_SWITCH } from '#tests/helpers/generated-content.ts';
 import { generatingCleanly } from '#tests/helpers/generator-sources.ts';
 import { type EngineWrites, runStage } from '#tests/helpers/stage-runs.ts';

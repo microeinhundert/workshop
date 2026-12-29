@@ -9,8 +9,8 @@ import { prohibitedProse } from '#src/features/comments/model/prose-rules.ts';
 import { DEEPEST_BLOCK } from '#src/features/comments/model/source-declarations.ts';
 import { labelledSpecs } from '#src/features/comments/model/spec-name-rule.ts';
 import { strayDocs } from '#src/features/comments/model/stray-doc-rule.ts';
-import { hasFixer } from '#src/shared/model/source-language.ts';
-import { type SourceText, unpairedBracket } from '#src/shared/model/source-text.ts';
+import { hasFixer } from '#src/features/sources/model/source-language.ts';
+import { type SourceText, unpairedBracket } from '#src/features/sources/model/source-text.ts';
 
 /**
  * The bracket that no other closes or opens, past which the declarations are not to be told from the code.
