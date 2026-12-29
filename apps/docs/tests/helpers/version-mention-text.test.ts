@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 
-import { versionMentions } from '#src/shared/model/version-mentions.ts';
+import { versionMentions } from '#tests/helpers/version-mention-text.ts';
 
 /**
  * The release the docs under test describe.

@@ -169,7 +169,7 @@ export default defineConfig({
       },
       {
         file: 'apps/docs/release.config.ts',
-        projects: ['harness-kit', 'perihelion', 'release-kit'],
+        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents and bundles the workspaces whose stories the site shows, by their package names.",
       },
       {

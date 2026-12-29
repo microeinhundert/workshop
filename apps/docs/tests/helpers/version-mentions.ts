@@ -3,8 +3,8 @@ import { Effect, Option } from 'effect';
 
 import { coveredRelease } from '#src/app/vite/covered-release.ts';
 import type { DocsProfile } from '#src/shared/model/contribution.ts';
-import { versionMentions } from '#src/shared/model/version-mentions.ts';
 import { problemsInTextFiles } from '#tests/helpers/text-files.ts';
+import { versionMentions } from '#tests/helpers/version-mention-text.ts';
 
 /**
  * Every version of the documented package that the text files below the given folders name and the docs do not
