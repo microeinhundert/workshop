@@ -27,6 +27,10 @@ printf '%s' "$TITLE" | npx --no-install repository-checks commit-subject --title
 - Exit code 65: the subject breaks the form.
 - Any other code but 0: the subject was not checked. The [`commit-msg` hook](../../docs/conventions/commits.md#the-commit-hook) then accepts the commit.
 
+### `repository-checks merged-branches`
+
+This command lists each branch that a pull request merged into `main`. With `--delete` it deletes them. A branch stays if a pull request is open on it, or if it has commits that were not merged. The command does not see a branch that was merged without a pull request. A [daily workflow](../../.github/workflows/merged-branches.yml) runs it.
+
 ### `repository-checks stale-issues`
 
 `npm run -s issues:stale` at the root lists the open issues that look finished or abandoned, each with its reasons. The command only reads. If it cannot read GitHub, it exits with 2. It does not find an issue without checkboxes that a pull request only mentions.
