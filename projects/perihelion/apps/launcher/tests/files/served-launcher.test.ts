@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Duration, Effect, FileSystem } from 'effect';
 import type { Page } from 'playwright';
 
+import { typefacesInPage } from '#tests/helpers/in-electron.ts';
 import { writeStyle } from '#tests/helpers/in-served-page.ts';
 import { pressed, screenShown, showPlayed, timelineOf } from '#tests/helpers/opened-launcher.ts';
 import { isRefusal, servedLauncher } from '#tests/helpers/served-launcher.ts';
@@ -161,6 +162,12 @@ layer(NodeServices.layer, {
         yield* noticeWorked(page);
         yield* settingsWorked(page);
         yield* errorWorked(page, address);
+
+        const typefaces = yield* Effect.promise(() => {
+          return page.evaluate(typefacesInPage);
+        });
+
+        assert.deepStrictEqual(typefaces, ['Roboto Flex: loaded']);
 
         // One style the policy has to refuse, after everything else: were
         // nothing heard of, the page would pass whatever it asked for.

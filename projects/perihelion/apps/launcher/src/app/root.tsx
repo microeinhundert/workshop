@@ -1,3 +1,4 @@
+import TYPEFACE from '@microeinhundert/perihelion-typeface/RobotoFlex.ttf?url';
 import { type ReactElement, type ReactNode, useId } from 'react';
 import { I18nProvider } from 'react-aria-components/I18nProvider';
 import { Links, Meta, type MetaDescriptor, Outlet, Scripts } from 'react-router';
@@ -58,6 +59,8 @@ export const Layout = ({ children }: LayoutProps): ReactElement => {
          * rule itself, takes the id. The id is the library's own and may change with it: `served-launcher.test.ts`
          * fails then.
          */}
+        {/* Fetched with the page, so that its first picture has the letters. A font is only taken over with `crossOrigin`. */}
+        <link as="font" crossOrigin="anonymous" href={TYPEFACE} rel="preload" type="font/ttf" />
         <link href={APP_STYLESHEET} id="react-aria-pressable-style" rel="stylesheet" />
         <Links />
       </head>

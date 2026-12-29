@@ -6,7 +6,7 @@ import type { Page } from 'playwright';
 import manifest from '#package.json' with { type: 'json' };
 import { CLIPBOARD_IN_PAGE } from '#tests/helpers/clipboard-in-page.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { foldersInElectron, knobFromLight, reachInPage, seekInPage, sizesInElectron } from '#tests/helpers/in-electron.ts';
+import { foldersInElectron, knobFromLight, reachInPage, seekInPage, sizesInElectron, typefacesInPage } from '#tests/helpers/in-electron.ts';
 import { openedLauncher, pressed, quit, screenShown, showPlayed, soughtToEnd, stageStarted, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
 import { builtLauncher } from '#tests/helpers/served-builds.ts';
 
@@ -110,6 +110,12 @@ layer(NodeServices.layer, {
         const topOfReady = yield* titleTop(page);
 
         assert.strictEqual(topOfReady, topOfDownload, 'the title moved from one screen to the next');
+
+        const typefaces = yield* Effect.promise(() => {
+          return page.evaluate(typefacesInPage);
+        });
+
+        assert.deepStrictEqual(typefaces, ['Roboto Flex: loaded']);
 
         const reach = yield* Effect.promise(() => {
           return page.evaluate(reachInPage);

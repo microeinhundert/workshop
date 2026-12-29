@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Predicate } from 'effect';
+import { LICENSES_DIRECTORY } from '@microeinhundert/perihelion-typeface';
+import { Array, pipe, Predicate, String } from 'effect';
 
 import { packageOptions } from '#src/app/lib/package-options.ts';
 import { LAUNCHER } from '#src/features/launcher-update/model/launcher-product.ts';
@@ -53,10 +54,21 @@ describe('packageOptions', () => {
     assert.deepStrictEqual(paths, ['', '/package.json', '/dist', '/dist/server/index.js', '/voice', '/voice/model.q8.gguf']);
   });
 
-  it("puts the voice's licences where people can read them", () => {
+  it('puts the licences of the voice and of the typeface where people can read them', () => {
     const { extraResource } = OPTIONS;
 
     assert.include(extraResource, '/launcher/voice/licenses');
+    assert.include(extraResource, LICENSES_DIRECTORY);
+  });
+
+  it('gives each thing beside its archive a name of its own, since the packager fails on two of one name', () => {
+    const { extraResource = [] } = OPTIONS;
+
+    const names = Array.map(Array.ensure(extraResource), (resource) => {
+      return pipe(resource, String.split('/'), Array.lastNonEmpty);
+    });
+
+    assert.deepStrictEqual(names, ['perihelion.icns', 'licenses', 'typeface-licenses']);
   });
 
   it('gives the app its icon without the option that has the packager warn of a format there is none of', () => {

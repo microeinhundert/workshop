@@ -25,8 +25,8 @@
   - list:
     - listitem:
       - code: "--at-h"
-      - code: 39.35%
-      - paragraph: 428.1 px in this window
+      - code: 39.05%
+      - paragraph: 424.8 px in this window
     - listitem:
       - code: "--at-e"
       - code: 51.6%
@@ -78,11 +78,11 @@
     - listitem:
       - code: "--slab-width"
       - code: calc(1.5 * var(--display-size))
-      - paragraph: 155.5 px in this window
+      - paragraph: 154.1 px in this window
     - listitem:
       - code: "--slab-padding"
       - code: calc(0.3 * var(--display-size))
-      - paragraph: 31.1 px in this window
+      - paragraph: 30.8 px in this window
     - listitem:
       - code: "--target"
       - code: 2.75rem
@@ -123,7 +123,7 @@
       - code: min(0.3011 * var(--measure), 100vh - var(--name-top) - var(--margin) - var(--display-cap) - 9.4vw - 4.5rem)
       - paragraph: 327.6 px in this window
   - heading "A page" [level=2]
-  - paragraph: "Where it begins, and how high the fullest one is: a title of two lines, a rule, a label with facts of two lines, and buttons."
+  - paragraph: "Where it begins, and how high the fullest one is, which is the question of who is on stage: a title of two lines, a rule, a row of fields, and buttons."
   - list:
     - listitem:
       - code: "--page-top"
@@ -131,10 +131,10 @@
       - paragraph: 97.7 px in this window
     - listitem:
       - code: "--page-height"
-      - code: calc(var(--display-cap) + 0.86 * var(--display-size) + 3 * var(--space-between) + var(--space-within) + 102 * var(--unit))
-      - paragraph: 404.2 px in this window
+      - code: calc(var(--display-cap) + 0.868 * var(--display-size) + 3 * var(--space-between) + var(--space-within) + 104 * var(--unit))
+      - paragraph: 406.3 px in this window
   - heading "The name on a page" [level=2]
-  - paragraph: As wide as ever and set in lower letters, which take what the page leaves. It is what gives way in a low window, as far as the widest letters the face has. Cropped higher than this, its E would be read as an F, and its P and R as a D.
+  - paragraph: As wide as ever and set in lower letters, which take what the page leaves. It is what gives way in a low window, as far as the widest letters the face has with a little room between them. Cropped higher than this, its E would be read as an F, and its P and R as a D.
   - list:
     - listitem:
       - code: "--name-low-part"
@@ -146,11 +146,11 @@
     - listitem:
       - code: "--name-low-cap"
       - code: clamp(var(--name-low-least), (100vh - var(--page-top) - var(--page-height) - var(--space-name)) / var(--name-low-part), 0.19 * var(--measure))
-      - paragraph: 167.1 px in this window
+      - paragraph: 164.9 px in this window
     - listitem:
       - code: "--name-low-shown"
       - code: calc(var(--name-low-part) * var(--name-low-cap))
-      - paragraph: 150.4 px in this window
+      - paragraph: 148.4 px in this window
   - heading "Round the name" [level=2]
   - paragraph: How far a round letter reaches over and under a straight one, in the size of the letters; how far the dark over it reaches beyond them; how far the edge of its light stands out below them; and the room below them that belongs to a timeline, with its rail that far from the end.
   - list:

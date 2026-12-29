@@ -5,6 +5,7 @@
   color: var(--color-paper);
   font: var(--display-font);
   font-stretch: var(--display-width);
+  font-variation-settings: var(--display-cut);
   letter-spacing: var(--display-spacing);
   margin: 0;
   margin-inline-start: var(--display-hang);

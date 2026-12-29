@@ -35,7 +35,7 @@ The voice adds 70.5 MB to the app. You can ship and sell all of it:
 | The voice, Vyrmathrax of its catalogue           | 0.3 MB  | Apache 2.0        |
 | What runs the model, `phonon-tts` in WebAssembly | 5.5 MB  | MIT or Apache 2.0 |
 
-The licenses are in `Contents/Resources/licenses` of the app, with a `notice.txt` that says what each is for. **Do not replace the model with another model of Gradium.** The others are not for commercial use.
+The licenses are in `Contents/Resources/licenses` of the app, with a `notice.txt` that says what each is for. The license of the Launcher's typeface is beside them, in `Contents/Resources/typeface-licenses`. **Do not replace the model with another model of Gradium.** The others are not for commercial use.
 
 ## Limits
 
