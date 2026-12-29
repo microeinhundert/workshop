@@ -12,8 +12,8 @@
 BEGIN_DEFINE_SPEC(FConfettiFallSpec, "Perihelion.ConfettiFall", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * How many pieces a case follows, of the half million a shot throws: every one falls by its own number, so the first
- * few thousand stand for all.
+ * How many pieces a case follows, of the half million a shot throws: every
+ * one falls by its own number, so the first few thousand stand for all.
  */
 static constexpr int32 Followed = 2400;
 
@@ -99,8 +99,8 @@ static double BendOf(const int32 Index, const Perihelion::ConfettiFall::FPose& P
 }
 
 /**
- * How far apart the two corners of an end stand at most, in metres: as far as the slip is wide where both lie in its
- * face, and further where one of them is up.
+ * How far apart the two corners of an end stand at most, in metres: as far as the
+ * slip is wide where both lie in its face, and further where one of them is up.
  */
 static double WidestEndOf(const int32 Index, const Perihelion::ConfettiFall::FPose& Pose)
 {

@@ -97,8 +97,8 @@ const starClosure = (modules: Modules, file: string, visited: HashSet.HashSet<st
 };
 
 /**
- * The names a module exports: its own and those of the modules it re-exports in full, at any depth, but their
- * defaults, which `export *` never re-exports.
+ * The names a module exports: its own and those of the modules it re-exports in
+ * full, at any depth, but their defaults, which `export *` never re-exports.
  */
 const exportedNames = (modules: Modules, module: LinkedModule): readonly string[] => {
   const starred = pipe(
@@ -117,8 +117,8 @@ const exportedNames = (modules: Modules, module: LinkedModule): readonly string[
 };
 
 /**
- * The exports a use of a name reaches further: the module a re-export of the name comes from, or, for a name the module
- * does not declare, the modules it re-exports in full.
+ * The exports a use of a name reaches further: the module a re-export of the name comes
+ * from, or, for a name the module does not declare, the modules it re-exports in full.
  */
 const forwards = (module: LinkedModule, name: string): readonly Node[] => {
   const reExported = Array.flatMap(module.scan.reExports, (reExport) => {
@@ -147,8 +147,8 @@ const forwards = (module: LinkedModule, name: string): readonly Node[] => {
 };
 
 /**
- * Marks an export as reached by a test or not, and everything that reaches through it. A use of every name marks each
- * name the module exports.
+ * Marks an export as reached by a test or not, and everything that reaches
+ * through it. A use of every name marks each name the module exports.
  */
 const reach = (modules: Modules, reached: HashSet.HashSet<string>, node: Reaching): HashSet.HashSet<string> => {
   const module = HashMap.get(modules, node.file);

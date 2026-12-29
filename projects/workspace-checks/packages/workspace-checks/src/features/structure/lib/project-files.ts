@@ -54,8 +54,8 @@ export const mapTargets = (map: string, text: string, glossaryFile: string): rea
 };
 
 /**
- * A file the check looks for: its path, the subject of its finding, and the finding's message and fix when it is
- * missing and its message when it is only untracked.
+ * A file the check looks for: its path, the subject of its finding, and the finding's
+ * message and fix when it is missing and its message when it is only untracked.
  */
 interface SoughtFile {
   readonly file: string;

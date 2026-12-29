@@ -18,8 +18,8 @@ import { stillUpdateLayer, thisLauncherLayer } from '#tests/helpers/this-launche
 const FILES_LAYER = Layer.provideMerge(HttpPlatform.layer, Layer.merge(Etag.layer, NodeServices.layer));
 
 /**
- * A folder whose `client/` holds a script of the page, one nobody may read and a folder nobody may look into, beside a
- * file that is none of the page's.
+ * A folder whose `client/` holds a script of the page, one nobody may read and
+ * a folder nobody may look into, beside a file that is none of the page's.
  */
 const builtFolder = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

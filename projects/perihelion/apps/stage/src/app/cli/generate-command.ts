@@ -19,8 +19,8 @@ import { brokenMaterials } from '#src/shared/model/material-errors.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 
 /**
- * Steps of the Generator by name, joined by commas (`Materials,StageMap`): the flag checks their form, and the command
- * the names against the steps the C++ registers.
+ * Steps of the Generator by name, joined by commas (`Materials,StageMap`): the flag
+ * checks their form, and the command the names against the steps the C++ registers.
  */
 const GeneratorSteps = Schema.String.check(
   Schema.isPattern(/^[A-Za-z]\w*(?:,[A-Za-z]\w*)*$/u, {

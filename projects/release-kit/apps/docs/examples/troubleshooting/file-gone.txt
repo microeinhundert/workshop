@@ -1,0 +1,3 @@
+ERROR
+  The GitHub Release on @acme/widgets-app@1.4.0 lacks widgets-app-1.4.0-manual.pdf, though the release job attached every file it builds, so @acme/widgets-app 1.4.0 is not published.
+Fix: Rerun the whole workflow run, which builds and attaches them again; check who deletes files from the draft. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.

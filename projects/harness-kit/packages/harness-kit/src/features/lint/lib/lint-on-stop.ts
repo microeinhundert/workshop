@@ -19,8 +19,8 @@ import type { StopInput } from '#src/features/session/lib/stop-check.ts';
 import { regularFileWithin } from '#src/shared/api/folder-files.ts';
 
 /**
- * The changed files that are still regular files inside the folder: a deleted one, a submodule and a link out of the
- * folder are not.
+ * The changed files that are still regular files inside the folder:
+ * a deleted one, a submodule and a link out of the folder are not.
  */
 const lintableFiles = Effect.fnUntraced(function* (root: string, changed: readonly string[]) {
   const path = yield* Path.Path;
@@ -47,10 +47,10 @@ const watchedFiles = (linter: Linter, changed: readonly string[], linted: readon
 };
 
 /**
- * The linters that run at a stop, in the order written, each with the changed files its globs take: those that take at
- * least one and whose `whenFile` the folder holds. A linter whose command names files takes the ones that can be
- * linted; for one that lints the folder itself a deleted file is a change like any other, since it may break what is
- * left.
+ * The linters that run at a stop, in the order written, each with the changed files its
+ * globs take: those that take at least one and whose `whenFile` the folder holds. A linter
+ * whose command names files takes the ones that can be linted; for one that lints the
+ * folder itself a deleted file is a change like any other, since it may break what is left.
  */
 const plannedLinters = Effect.fnUntraced(function* (linters: readonly Linter[], root: string, changed: readonly string[]) {
   const lintable = yield* lintableFiles(root, changed);
@@ -97,8 +97,8 @@ const forgetOthers = (owner: LinterOwner, linters: readonly Linter[], planned: r
 };
 
 /**
- * The planned linters in the order they run: one that ran out of time at its last stop after the others, so that it
- * takes no time of a linter that would end.
+ * The planned linters in the order they run: one that ran out of time at its last
+ * stop after the others, so that it takes no time of a linter that would end.
  */
 const slowestLast = Effect.fnUntraced(function* (owner: LinterOwner, planned: readonly PlannedLinter[]) {
   const slow = yield* Effect.filter(
@@ -115,14 +115,14 @@ const slowestLast = Effect.fnUntraced(function* (owner: LinterOwner, planned: re
 });
 
 /**
- * A stop to lint, before its changes are known: whose linters, when their time is up, and what one that has not ended
- * then does to the turn.
+ * A stop to lint, before its changes are known: whose linters, when their
+ * time is up, and what one that has not ended then does to the turn.
  */
 type TimedStop = Omit<LintStop, 'commit' | 'limits'>;
 
 /**
- * Judges every linter that takes a file changed since the diff base, one after another and all of them, and answers
- * those that object to something.
+ * Judges every linter that takes a file changed since the diff base, one
+ * after another and all of them, and answers those that object to something.
  */
 const objectingLinters = Effect.fnUntraced(function* (stop: TimedStop, linters: readonly Linter[], options: LintOnStopOptions) {
   const { input, root } = stop;
@@ -150,10 +150,10 @@ const objectingLinters = Effect.fnUntraced(function* (stop: TimedStop, linters: 
 });
 
 /**
- * The `answer` of `lint-on-stop` with the given linters and options, for the Policy of the given entry: in the folder
- * the Policy works in (`PolicyRoot`), it runs the linters within the entry's time (`commandsTime`) and answers
- * everything they object to at once (`lintAnswer`). Their full output is kept in the session state while one of them
- * fails (`keepOutput`).
+ * The `answer` of `lint-on-stop` with the given linters and options, for the Policy of the
+ * given entry: in the folder the Policy works in (`PolicyRoot`), it runs the linters within the
+ * entry's time (`commandsTime`) and answers everything they object to at once (`lintAnswer`).
+ * Their full output is kept in the session state while one of them fails (`keepOutput`).
  */
 export const answerLintOnStop = (linters: readonly Linter[], options: LintOnStopOptions, { failMode, id, timeout }: ConstructedEntry) => {
   return Effect.fnUntraced(function* (_touches: readonly unknown[], input: StopInput) {

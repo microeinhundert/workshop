@@ -34,9 +34,9 @@ namespace Perihelion
 		void Release(int32 Head);
 
 		/**
-		 * Gives the heads that ask their tiles, each the one it has wherever that still shows its image: first a tile
-		 * for each image, then one for each further blur from what is left. A blur without a tile of its own shows as
-		 * the nearest that has one.
+		 * Gives the heads that ask their tiles, each the one it has wherever that still
+		 * shows its image: first a tile for each image, then one for each further blur from
+		 * what is left. A blur without a tile of its own shows as the nearest that has one.
 		 */
 		void Share();
 
@@ -160,20 +160,20 @@ namespace Perihelion
 		};
 
 		/**
-		 * The shown tile that holds a head's image with a blur like its own, the head's last before any other, or else
-		 * with the nearest; none where no head shows the image.
+		 * The shown tile that holds a head's image with a blur like its own, the head's last
+		 * before any other, or else with the nearest; none where no head shows the image.
 		 */
 		int32 NearestTo(const FHead& Head) const;
 
 		/**
-		 * The tile a head's image costs least in among those no head shows: one that holds the image, the head's last,
-		 * one never drawn in, or any; none where all are shown.
+		 * The tile a head's image costs least in among those no head shows: one that holds
+		 * the image, the head's last, one never drawn in, or any; none where all are shown.
 		 */
 		int32 FreeFor(const FHead& Head) const;
 
 		/**
-		 * Has a head be the first to show a tile, which takes its image and its blur to the last bit, so the focus pull
-		 * of a head by itself runs without steps.
+		 * Has a head be the first to show a tile, which takes its image and its blur
+		 * to the last bit, so the focus pull of a head by itself runs without steps.
 		 */
 		void Lead(FHead& Head, int32 Index);
 

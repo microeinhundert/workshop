@@ -21,8 +21,8 @@ export interface Classification {
    */
   readonly firstArgument: boolean;
   /**
-   * The fewest arguments that prove a call data-first: more than the widest data-last overload takes, or as many as the
-   * `dual` asks for.
+   * The fewest arguments that prove a call data-first: more than the
+   * widest data-last overload takes, or as many as the `dual` asks for.
    */
   readonly threshold: Option.Option<number>;
   /**

@@ -26,8 +26,8 @@ const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 const SOUGHT = 60;
 
 /**
- * Moves the playing Show on, which tells where it is before it obeys: gives every moment the timeline showed from then
- * until the Show had played on from there.
+ * Moves the playing Show on, which tells where it is before it obeys: gives every
+ * moment the timeline showed from then until the Show had played on from there.
  */
 const soughtWhilePlaying = (page: Page) => {
   return Effect.promise(() => {

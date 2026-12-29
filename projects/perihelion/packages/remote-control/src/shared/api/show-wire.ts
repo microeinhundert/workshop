@@ -177,8 +177,8 @@ const WireEffects = EffectsState.mapFields(
 );
 
 /**
- * `FPerihelionShowParameters`, the command of `SetShow`: each group of fields left out where nothing of it is
- * programmed.
+ * `FPerihelionShowParameters`, the command of `SetShow`: each
+ * group of fields left out where nothing of it is programmed.
  */
 export const WireShow = ShowParameters.mapFields(
   Struct.evolve({

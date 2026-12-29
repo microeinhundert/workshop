@@ -24,14 +24,14 @@ const decodeTransport = Schema.decodeEffect(StageTransport);
 const isUnderway = StageRun.isAnyOf(['Running', 'Starting']);
 
 /**
- * Whether a failure leaves open what the Stage did with a command that was sent to it: no answer came, or none that can
- * be read.
+ * Whether a failure leaves open what the Stage did with a command
+ * that was sent to it: no answer came, or none that can be read.
  */
 const isLeftOpen = Predicate.or(Predicate.isTagged('RemoteControlUnreachable'), Predicate.isTagged('RemoteAnswerUnreadable'));
 
 /**
- * Sends a command to the connected Stage. Whatever keeps it from being taken, or its answer from coming, is the cause
- * of the failure.
+ * Sends a command to the connected Stage. Whatever keeps it from being
+ * taken, or its answer from coming, is the cause of the failure.
  */
 const commanded = Effect.fnUntraced(
   function* <Failure>({ remote }: StageBoard, send: (stageRemote: StageRemote['Service']) => Effect.Effect<void, Failure>) {
@@ -173,8 +173,8 @@ const runWithServices = Effect.gen(function* () {
 });
 
 /**
- * What a start makes of the state of a Stage: the starter to run with the state it begins in, or neither where one is
- * underway already, and then the starter is not asked for.
+ * What a start makes of the state of a Stage: the starter to run with the state it begins
+ * in, or neither where one is underway already, and then the starter is not asked for.
  */
 const startedFrom = <Failure>(starter: Effect.Effect<VersionStarter, Failure>) => {
   return (run: StageRun) => {

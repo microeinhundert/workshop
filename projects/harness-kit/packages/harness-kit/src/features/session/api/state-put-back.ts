@@ -83,12 +83,12 @@ const moveEntries = Effect.fnUntraced(function* <Failure, Requirements>(folder: 
 });
 
 /**
- * Puts what a folder set aside holds back under its session's name, without ever replacing an entry the session has
- * made: a folder is made at the new place (never renamed over it) and what the old one held is moved into it entry by
- * entry, a folder that both hold merged the same way; a file is linked there, which fails where an entry of that name
- * exists, so the session's entry stays as it wrote it even where it appeared between the sweep's look and the move; a
- * file system that refuses links, and a symbolic link, get a rename that first looks for the entry
- * ({@link renameUnlessPresent}).
+ * Puts what a folder set aside holds back under its session's name, without ever replacing an entry
+ * the session has made: a folder is made at the new place (never renamed over it) and what the old one
+ * held is moved into it entry by entry, a folder that both hold merged the same way; a file is linked
+ * there, which fails where an entry of that name exists, so the session's entry stays as it wrote it
+ * even where it appeared between the sweep's look and the move; a file system that refuses links, and
+ * a symbolic link, get a rename that first looks for the entry ({@link renameUnlessPresent}).
  *
  * An entry is removed only once it stands at its new place, and a folder only once it is empty, never with what it
  * holds. So wherever this fails or is stopped, what is not at its new place is still at the old one, and running it

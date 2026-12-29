@@ -71,9 +71,9 @@ export const unansweredCommand = (failure: GitFailed) => {
 };
 
 /**
- * A git read that gave no answer as one line for an agent to read: what git was asked, then the problem, each cut to a
- * length of its own ({@link printedLine}). A long branch or folder in the first so leaves the second whole, and two
- * problems of one command never print as the same.
+ * A git read that gave no answer as one line for an agent to read: what git was asked, then the
+ * problem, each cut to a length of its own ({@link printedLine}). A long branch or folder in the
+ * first so leaves the second whole, and two problems of one command never print as the same.
  */
 export const printedReadFailure = ({ asked, problem }: GitReadFailed) => {
   return `${printedLine(asked)} gave no answer: ${printedLine(problem)}`;

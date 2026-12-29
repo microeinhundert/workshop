@@ -6,8 +6,8 @@ import { Array, Duration, Effect, Path, pipe, String } from 'effect';
 import { indexedStoryIds } from '#src/shared/api/story-index.ts';
 
 /**
- * How long a case may take: Storybook starts, and reads the stories. Longer than the list's own deadline, whose
- * failure says more.
+ * How long a case may take: Storybook starts, and reads the stories.
+ * Longer than the list's own deadline, whose failure says more.
  */
 const INDEX_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 

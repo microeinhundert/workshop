@@ -18,11 +18,11 @@ interface NoteProps {
 }
 
 /**
- * A note to the buttons of a screen. A screen reader is told where it changes, so it is there also while it says
- * nothing.
+ * A note to the buttons of a screen. A screen reader is told
+ * where it changes, so it is there also while it says nothing.
  *
- * It is made by hand, as `Status` is: the library has no part that says what changes on a page, and keeps the
- * announcer of its own parts to itself.
+ * It is made by hand, as `Status` is: the library has no part that says what
+ * changes on a page, and keeps the announcer of its own parts to itself.
  */
 export const Note = ({ lines, tone }: NoteProps): ReactElement => {
   return (

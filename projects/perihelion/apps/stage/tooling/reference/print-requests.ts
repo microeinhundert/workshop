@@ -57,9 +57,8 @@ const textOf = (init: RequestInit | undefined) => {
 };
 
 /**
- * Runs one command line against a stage that answers as the recorded one did, with a console of its own, and gives
- * the bodies it sent, the question for the version included, whether it ended as a success, and what it printed as
- * errors.
+ * Runs one command line against a stage that answers as the recorded one did, with a console of its own, and gives the
+ * bodies it sent, the question for the version included, whether it ended as a success, and what it printed as errors.
  */
 const sentBy = Effect.fnUntraced(function* (answerTo: AnswerTo, args: readonly string[]) {
   const console = yield* TestConsole.make;
@@ -92,8 +91,8 @@ const sentBy = Effect.fnUntraced(function* (answerTo: AnswerTo, args: readonly s
 });
 
 /**
- * Runs every command line the first argument lists against a stand-in for the running stage that answers as the
- * recorded one did, and gives what each sent.
+ * Runs every command line the first argument lists against a stand-in for the
+ * running stage that answers as the recorded one did, and gives what each sent.
  */
 const printRequests = Effect.gen(function* () {
   const stdio = yield* Stdio.Stdio;

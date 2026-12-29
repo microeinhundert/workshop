@@ -11,8 +11,8 @@ import { PlanPointText } from '#src/shared/model/plan-point.ts';
 import { type CameraFlags, requireCameraPlacement, type StagePlacement } from '#src/shared/model/stage-placement.ts';
 
 /**
- * What the flags that place a run of the game give: those of a camera placed by hand, those of the moment it starts at,
- * and the rest.
+ * What the flags that place a run of the game give: those of a camera
+ * placed by hand, those of the moment it starts at, and the rest.
  */
 export interface PlacementFlags extends CameraFlags, OpeningFlags {
   readonly playing: boolean;
@@ -38,8 +38,8 @@ const ScreenPercentage = Schema.Int.check(between(1, 400));
 const unrealViewName = Schema.encodeEffect(UnrealView);
 
 /**
- * The flags that place a run of the game, with the size of its window: where it is watched from, when, and with which
- * console variables.
+ * The flags that place a run of the game, with the size of its window:
+ * where it is watched from, when, and with which console variables.
  */
 export const placementFlags = {
   artist: schemaFlag(Primitive.String, 'artist', LaunchArtistName).pipe(
@@ -79,10 +79,10 @@ export const placementFlags = {
 };
 
 /**
- * Where the flags place a run of the game, from where, when and with which console variables (the screen percentage
- * first, then each `--set`): fails with `CameraUnplaced` where they place half a camera, with `OpeningUnplaced` where
- * they ask for a moment of the Opening in a way it cannot be given, and with `CaptureSettingRepeated` where they set
- * one variable twice.
+ * Where the flags place a run of the game, from where, when and with which console variables
+ * (the screen percentage first, then each `--set`): fails with `CameraUnplaced` where they
+ * place half a camera, with `OpeningUnplaced` where they ask for a moment of the Opening in a
+ * way it cannot be given, and with `CaptureSettingRepeated` where they set one variable twice.
  */
 export const stagePlacement = Effect.fn('stagePlacement')(function* (flags: PlacementFlags) {
   const settings = pipe(flags.screenPercentage, Option.map(screenPercentageSetting), Option.toArray, Array.appendAll(flags.set));

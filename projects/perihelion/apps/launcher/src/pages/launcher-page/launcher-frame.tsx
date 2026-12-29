@@ -12,8 +12,8 @@ import { Name, type NamePlace } from '#src/shared/ui/name.tsx';
 import { type ScreenCurrency, type ScreenEntrance, WindowFrame } from '#src/shared/ui/window-frame.tsx';
 
 /**
- * Props of {@link LauncherFrame}: everything the window shows, what it is worked with, and what holds the parts of it
- * that take the focus.
+ * Props of {@link LauncherFrame}: everything the window shows, what it
+ * is worked with, and what holds the parts of it that take the focus.
  */
 interface LauncherFrameProps {
   readonly currency: ScreenCurrency;

@@ -7,11 +7,11 @@ import { listsNode } from '../../shared/lib/node-types.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
- * Whether a call is `Union.match({ … })`, the data-last form of a union's `match` (a `Schema.TaggedUnion` or a union
- * built from one) given its cases as one object literal: a call whose receiver is a plain name that no import of
- * `effect` or `@effect/ui` provides (`Option.match({ … })` and `Boolean.match({ … })` are Effect functions, which
- * `no-immediate-data-last-call` and `prefer-pipe` already read, and `Command.match({ onFailure, onSuccess })` of
- * `@effect/ui` is its own data-last form). A member receiver (`Ui.Command.match({ … })`) is never reported.
+ * Whether a call is `Union.match({ … })`, the data-last form of a union's `match` (a
+ * `Schema.TaggedUnion` or a union built from one) given its cases as one object literal: a call
+ * whose receiver is a plain name that no import of `effect` provides (`Option.match({ … })` and
+ * `Boolean.match({ … })` are Effect functions, which `no-immediate-data-last-call` and
+ * `prefer-pipe` already read). A member receiver (`Kit.Outcome.match({ … })`) is never reported.
  */
 const isDataLastUnionMatch = (references: References, node: ESTree.CallExpression): boolean => {
   const { arguments: args, callee } = node;
@@ -28,8 +28,8 @@ const isDataLastUnionMatch = (references: References, node: ESTree.CallExpressio
 };
 
 /**
- * Whether a data-last `match` is applied to its value where it stands: it is a step of a `pipe`, or it is itself the
- * callee of a call.
+ * Whether a data-last `match` is applied to its value where it stands:
+ * it is a step of a `pipe`, or it is itself the callee of a call.
  */
 const isAppliedOnTheSpot = (references: References, node: ESTree.CallExpression): boolean => {
   const { parent } = node;
@@ -49,7 +49,7 @@ const isAppliedOnTheSpot = (references: References, node: ESTree.CallExpression)
  */
 export const preferUnionMatchDataFirst = defineRule({
   create: (context) => {
-    const references = packageReferences(context.sourceCode, 'effect', '@effect/ui');
+    const references = packageReferences(context.sourceCode, 'effect');
 
     return {
       CallExpression: (node) => {

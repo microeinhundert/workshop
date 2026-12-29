@@ -20,14 +20,14 @@ declare global {
 }
 
 /**
- * What the keyed `Record` functions (`get`, `has`, `keys`, …) take, read off `Record.keys`: their key is
- * `K extends string | symbol`.
+ * What the keyed `Record` functions (`get`, `has`, `keys`, …) take,
+ * read off `Record.keys`: their key is `K extends string | symbol`.
  */
 type KeyedRecord = Parameters<typeof Record.keys>[0];
 
 /**
- * What the other `Record` functions (`map`, `values`, `collect`, …) take, read off `Record.values`: their key is
- * `K extends string`.
+ * What the other `Record` functions (`map`, `values`, `collect`, …)
+ * take, read off `Record.values`: their key is `K extends string`.
  */
 type StringRecord = Parameters<typeof Record.values>[0];
 

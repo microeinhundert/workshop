@@ -69,8 +69,8 @@ const changedFiles = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
- * What is asked of a branch beside its name: whether its unpushed commits are counted, and the git dir entries that
- * show an operation in progress, which spares it.
+ * What is asked of a branch beside its name: whether its unpushed commits are counted,
+ * and the git dir entries that show an operation in progress, which spares it.
  */
 interface StatusRead {
   readonly counted: boolean;

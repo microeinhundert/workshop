@@ -38,8 +38,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * What the game thread asks of the thread that renders the sound: to be silent, or to play a run. Only the latest
-	 * counts.
+	 * What the game thread asks of the thread that renders the
+	 * sound: to be silent, or to play a run. Only the latest counts.
 	 */
 	using FSoundOrder = TVariant<FSoundSilence, FSoundRun>;
 
@@ -65,10 +65,10 @@ namespace Perihelion
 	};
 
 	/**
-	 * The two ways between the game thread and the thread that renders the sound, neither of which waits for the other
-	 * or takes or gives back memory on the rendering thread: the latest order one way, where the sound stands the
-	 * other. A sheet of cues stays in the line for as long as the rendering thread reads it, so it is the game thread
-	 * that lets the last of it go.
+	 * The two ways between the game thread and the thread that renders the sound, neither of which
+	 * waits for the other or takes or gives back memory on the rendering thread: the latest order
+	 * one way, where the sound stands the other. A sheet of cues stays in the line for as long as
+	 * the rendering thread reads it, so it is the game thread that lets the last of it go.
 	 */
 	struct FSoundLine
 	{

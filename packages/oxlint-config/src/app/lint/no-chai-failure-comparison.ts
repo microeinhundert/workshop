@@ -11,8 +11,8 @@ import { packageAndGlobalReferences, referencePath, type References } from '../.
 const BOTH_SIDES = [0, 1];
 
 /**
- * The expected value of a comparison with a part of the actual one: the actual value may hold a failure that is not
- * compared.
+ * The expected value of a comparison with a part of the actual
+ * one: the actual value may hold a failure that is not compared.
  */
 const EXPECTED_PART = [1];
 
@@ -22,8 +22,8 @@ const EXPECTED_PART = [1];
 const EXPECTED_PROPERTY = [2];
 
 /**
- * The deep comparisons of Chai's `assert`, which read three fields of an `Error`, by the places of the arguments they
- * compare.
+ * The deep comparisons of Chai's `assert`, which read three fields
+ * of an `Error`, by the places of the arguments they compare.
  */
 const CHAI_COMPARISONS = HashMap.make(
   ['assert.containsAllDeepKeys', EXPECTED_PART],
@@ -74,11 +74,10 @@ const comparedArguments = (assertions: References, call: ESTree.CallExpression):
 };
 
 /**
- * Bans a failure in a deep comparison of Chai (`assert.deepStrictEqual(failure, Refused.make({ … }))`), on the
- * expected side, or on either where whole values are compared, also inside another value, held by a `const` or built by
- * a function of the file, on one branch or in one `return` at least ({@link holdsFailure}): deep-eql compares an
- * `Error` by its `name`, `message` and `code` alone, where `deepStrictEqual` of `@effect/vitest/utils` compares every
- * field.
+ * Bans a failure in a deep comparison of Chai (`assert.deepStrictEqual(failure, Refused.make({ … }))`), on the expected
+ * side, or on either where whole values are compared, also inside another value, held by a `const` or built by a
+ * function of the file, on one branch or in one `return` at least ({@link holdsFailure}): deep-eql compares an `Error`
+ * by its `name`, `message` and `code` alone, where `deepStrictEqual` of `@effect/vitest/utils` compares every field.
  *
  * Left out on purpose: two values the file builds neither of, a value held by a `let`, which may be another by then,
  * and `expect(…).toEqual(…)` of Vitest, whose equality is not Chai's and which the workspace's tests do not write.

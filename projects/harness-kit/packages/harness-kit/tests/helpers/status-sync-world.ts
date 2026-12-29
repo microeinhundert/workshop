@@ -38,8 +38,8 @@ export const BOARD = {
 };
 
 /**
- * A test world: a clone whose branch a push claimed, and claimed worktree copies before it; the clone then ends on a
- * branch before the stop.
+ * A test world: a clone whose branch a push claimed, and claimed worktree
+ * copies before it; the clone then ends on a branch before the stop.
  */
 interface World {
   /**
@@ -81,8 +81,8 @@ export const status = (name: string, category: IssueStatus['category'] = 'in_pro
 };
 
 /**
- * Records a branch for the check: a push from it, as the check's claim, unless the world only edits it, which records a
- * Touch alone.
+ * Records a branch for the check: a push from it, as the check's
+ * claim, unless the world only edits it, which records a Touch alone.
  */
 type Claim = (root: string) => Effect.Effect<unknown, never, ConstructorServices>;
 
@@ -95,8 +95,8 @@ interface Recording {
 }
 
 /**
- * Checks out the world's worktree copies, each claimed by a push, and then its branch: claimed by a push, only edited
- * (`editedOnly`), or neither (`touched: false`).
+ * Checks out the world's worktree copies, each claimed by a push, and then its branch:
+ * claimed by a push, only edited (`editedOnly`), or neither (`touched: false`).
  */
 const checkOutWorld = Effect.fnUntraced(function* (root: string, world: World, { claim, stop }: Recording) {
   const branch = world.branch ?? 'feature/hap-12-login';

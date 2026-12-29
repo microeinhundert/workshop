@@ -58,9 +58,9 @@ const copyPackaged = Effect.fnUntraced(function* ({ folder, packageFolder }: Voi
 });
 
 /**
- * Brings the voice of the Launcher into a folder: downloads what is not there yet, each file held to its pinned hash,
- * and copies what comes with the package `phonon-tts`, with the licences of all of it. Gives the names of the files it
- * downloaded.
+ * Brings the voice of the Launcher into a folder: downloads what is not there yet, each
+ * file held to its pinned hash, and copies what comes with the package `phonon-tts`,
+ * with the licences of all of it. Gives the names of the files it downloaded.
  */
 export const fetchVoice = Effect.fn('fetchVoice')(function* (folders: VoiceFolders) {
   const path = yield* Path.Path;

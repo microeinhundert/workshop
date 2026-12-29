@@ -44,9 +44,9 @@ export const writeUnreportedCause = (cause: Cause.Cause<unknown>) => {
 };
 
 /**
- * Runs the program with a defect, or a failure the command line did not print, written to standard error, so that no
- * run ends with a failing code in silence. Pass `disableErrorReporting: true` to `runMain`, whose own report is a log
- * line on standard output, where a kit's answer goes.
+ * Runs the program with a defect, or a failure the command line did not print, written to standard
+ * error, so that no run ends with a failing code in silence. Pass `disableErrorReporting: true` to
+ * `runMain`, whose own report is a log line on standard output, where a kit's answer goes.
  */
 export const withFailureReport = <Value, Failure, Requirements>(program: Effect.Effect<Value, Failure, Requirements>) => {
   return Effect.tapCause(program, writeUnreportedCause);
@@ -81,10 +81,10 @@ export const withMessageReport = (
 };
 
 /**
- * Builds the entry point's layer with the cause of a failed build (a `Config` read, a service's `make`) written to
- * standard error as Effect prints a cause. `effecttsgo/strict-effect-provide` keeps {@link withFailureReport} inside
- * the provide, so the layer is built outside it, and its program never starts when the build fails; `runMain` with
- * `disableErrorReporting: true` reports nothing itself.
+ * Builds the entry point's layer with the cause of a failed build (a `Config` read, a service's `make`)
+ * written to standard error as Effect prints a cause. `effecttsgo/strict-effect-provide` keeps
+ * {@link withFailureReport} inside the provide, so the layer is built outside it, and its program never
+ * starts when the build fails; `runMain` with `disableErrorReporting: true` reports nothing itself.
  */
 export const withLayerFailureReport = <Services, Failure, Requirements>(layer: Layer.Layer<Services, Failure, Requirements>) => {
   return Layer.tapCause(layer, (cause) => {

@@ -6,8 +6,8 @@ import { type SourceText, tokenAt, tokenBefore } from '#src/shared/model/source-
 import type { SourceToken } from '#src/shared/model/source-tokens.ts';
 
 /**
- * What a declared name names. A constant is whatever a file declares outside its functions and structs, a parameter of
- * the shader included.
+ * What a declared name names. A constant is whatever a file declares
+ * outside its functions and structs, a parameter of the shader included.
  */
 type NameRole = 'constant' | 'field' | 'function' | 'local' | 'parameter' | 'struct';
 
@@ -37,8 +37,8 @@ export interface DeclaredName {
 const QUALIFIERS = ['centroid', 'column_major', 'const', 'globallycoherent', 'groupshared', 'in', 'inline', 'inout', 'line', 'linear', 'nointerpolation', 'noperspective', 'out', 'point', 'precise', 'row_major', 'static', 'triangle', 'uniform'];
 
 /**
- * The words that neither name a type nor are declared by one: those of a statement, and of a buffer, whose members
- * take the place of its name.
+ * The words that neither name a type nor are declared by one: those of a
+ * statement, and of a buffer, whose members take the place of its name.
  */
 const OTHER_WORDS = ['break', 'case', 'cbuffer', 'continue', 'default', 'discard', 'do', 'else', 'for', 'if', 'return', 'switch', 'tbuffer', 'while'];
 

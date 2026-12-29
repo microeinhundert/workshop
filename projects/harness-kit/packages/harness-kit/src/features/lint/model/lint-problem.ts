@@ -38,8 +38,8 @@ export interface LinterRun {
  */
 export interface LintProblem {
   /**
-   * How the run ended, which is part of the state the linter objects to (`linterState`). Never its output, which may
-   * hold a duration that differs between two runs.
+   * How the run ended, which is part of the state the linter objects to (`linterState`).
+   * Never its output, which may hold a duration that differs between two runs.
    */
   readonly ending: string;
   /**
@@ -55,8 +55,8 @@ export interface LintProblem {
    */
   readonly shortened: boolean;
   /**
-   * What it takes to clear it: `fix` what the linter found, make the linter `run`, or `finish` by hand what it had no
-   * time for.
+   * What it takes to clear it: `fix` what the linter found, make
+   * the linter `run`, or `finish` by hand what it had no time for.
    */
   readonly step: 'finish' | 'fix' | 'run';
 }
@@ -85,8 +85,8 @@ const shownCommand = (words: readonly string[]) => {
 };
 
 /**
- * A linter as a message names it, which is no command to run: its words as the configuration writes them, `{files}` and
- * all.
+ * A linter as a message names it, which is no command to run:
+ * its words as the configuration writes them, `{files}` and all.
  */
 export const linterName = (linter: Linter) => {
   return shownCommand(Array.map(linter.run, shownName));
@@ -143,8 +143,8 @@ const failedText = (output: string) => {
 };
 
 /**
- * What a run objects to that did not lint, with what became of it (`was ended by SIGSEGV`) and what it wrote until
- * then.
+ * What a run objects to that did not lint, with what became of
+ * it (`was ended by SIGSEGV`) and what it wrote until then.
  */
 export const brokenProblem = (run: LinterRun, ending: string, output: string): LintProblem => {
   return {

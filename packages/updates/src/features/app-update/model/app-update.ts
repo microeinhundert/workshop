@@ -7,8 +7,8 @@ import type { AppUpdateState } from '#src/features/app-update/model/app-update-s
  *
  * - `failed`: the app stays where it is. `onFailed` was told why, unless no folder takes the app any more, which the
  *   state says. Nothing else has changed either, but where the log says `moved_copy_left`.
- * - `moved`: a copy of the app lies there. This one was asked to quit, for which it has half a minute, and the copy
- *   opens by itself then.
+ * - `moved`: a copy of the app lies there. This one was asked to quit,
+ *   for which it has half a minute, and the copy opens by itself then.
  * - `taken`: something lies there under the name of the app, which was left as it is.
  */
 export type MoveOutcome = 'failed' | 'moved' | 'taken';
@@ -28,9 +28,9 @@ export interface AppUpdate {
    */
   readonly confirm: Effect.Effect<boolean>;
   /**
-   * Has the Version that is ready take the place of the app, and whether it does: the app is then asked to quit, for
-   * which it has half a minute, and the newer one opens by itself. False is where none is ready any more, or something
-   * is in the way.
+   * Has the Version that is ready take the place of the app, and whether it does: the
+   * app is then asked to quit, for which it has half a minute, and the newer one opens
+   * by itself. False is where none is ready any more, or something is in the way.
    */
   readonly handOver: Effect.Effect<boolean>;
   /**

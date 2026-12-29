@@ -62,17 +62,17 @@ const RELAYED_REPORT_OF_TWO = `${RELAYED_REPORT_OF_ONE}src/b c.ts:4:1: warning e
 const MOST_PASSES = 6;
 
 /**
- * A fix pass that fixed every problem it met, and the lint that fixes nothing after it, given the report of that lint.
- * The pass itself reports nothing: Oxlint leaves out of the report of a fixing pass what the pass fixed, and does not
- * show there what the fixes made possible.
+ * A fix pass that fixed every problem it met, and the lint that fixes nothing after it, given
+ * the report of that lint. The pass itself reports nothing: Oxlint leaves out of the report
+ * of a fixing pass what the pass fixed, and does not show there what the fixes made possible.
  */
 const passLeaving = (report: string): readonly string[] => {
   return [CLEAN_REPORT, report];
 };
 
 /**
- * The reports of the lint before the passes and of every pass where two fixes keep undoing each other, so that every
- * pass fixes something.
+ * The reports of the lint before the passes and of every pass where two
+ * fixes keep undoing each other, so that every pass fixes something.
  */
 const ALTERNATING_REPORTS = [REPORT_OF_THREE, ...pipe([REPORT_OF_ONE, REPORT_OF_THREE], Array.replicate(MOST_PASSES), Array.flatten, Array.take(MOST_PASSES), Array.flatMap(passLeaving))];
 

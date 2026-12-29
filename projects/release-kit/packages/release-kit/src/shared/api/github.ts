@@ -54,8 +54,8 @@ export interface GitHubPort {
    */
   readonly createPullRequest: (draft: PullRequestDraft) => Effect.Effect<PullRequest, GitHubRequestFailed>;
   /**
-   * Creates a GitHub Release, which GitHub accepts more than once on the same tag: the step probes first, inside
-   * the target's concurrency group.
+   * Creates a GitHub Release, which GitHub accepts more than once on the
+   * same tag: the step probes first, inside the target's concurrency group.
    */
   readonly createRelease: (draft: ReleaseDraft) => Effect.Effect<GitHubRelease, GitHubRequestFailed>;
   /**
@@ -87,8 +87,8 @@ export interface GitHubPort {
    */
   readonly dispatchWorkflow: (dispatch: WorkflowDispatch) => Effect.Effect<void, GitHubRequestFailed>;
   /**
-   * Writes a release's asset of a name to a file (`GET /releases/assets/{id}`): a Pages site build a deployment
-   * unpacks.
+   * Writes a release's asset of a name to a file
+   * (`GET /releases/assets/{id}`): a Pages site build a deployment unpacks.
    */
   readonly downloadAsset: (release: number, name: string, file: string) => Effect.Effect<void, GitHubRequestFailed>;
   /**
@@ -108,8 +108,8 @@ export interface GitHubPort {
    */
   readonly openPullRequests: (head: string) => Effect.Effect<readonly PullRequest[], GitHubRequestFailed>;
   /**
-   * How GitHub Pages builds the repository's site (`GET /pages`, its `build_type`), none where the repository has no
-   * Pages site (404).
+   * How GitHub Pages builds the repository's site (`GET /pages`, its
+   * `build_type`), none where the repository has no Pages site (404).
    */
   readonly pagesSource: Effect.Effect<Option.Option<PagesSource>, GitHubRequestFailed>;
   /**
@@ -140,13 +140,13 @@ export interface GitHubPort {
    */
   readonly removeRefPolicy: (environment: string, policy: number) => Effect.Effect<void, GitHubRequestFailed>;
   /**
-   * The repository release-kit releases from, as `owner/name`: `GITHUB_REPOSITORY` in a job, and on a maintainer's
-   * machine, where it is not set, the checkout's `origin`.
+   * The repository release-kit releases from, as `owner/name`: `GITHUB_REPOSITORY` in a
+   * job, and on a maintainer's machine, where it is not set, the checkout's `origin`.
    */
   readonly repository: Effect.Effect<string, GitHubRequestFailed>;
   /**
-   * The workflow file a run of the repository ran (`GET /actions/runs/{id}`, its `path`), such as
-   * `.github/workflows/widgets-release.yml`.
+   * The workflow file a run of the repository ran (`GET /actions/runs/{id}`,
+   * its `path`), such as `.github/workflows/widgets-release.yml`.
    */
   readonly runWorkflow: (run: string) => Effect.Effect<string, GitHubRequestFailed>;
   /**
@@ -210,8 +210,8 @@ export class GitHub extends Context.Service<GitHub, GitHubPort>()('@microeinhund
   make,
 }) {
   /**
-   * GitHub's REST API, over the HTTP clients, file system and process spawner the layer is given; the spawner runs `gh`
-   * and `git` on a maintainer's machine.
+   * GitHub's REST API, over the HTTP clients, file system and process spawner the
+   * layer is given; the spawner runs `gh` and `git` on a maintainer's machine.
    */
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

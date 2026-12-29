@@ -9,13 +9,13 @@ import { GitHub } from '#src/shared/api/github.ts';
 import type { Deployment, DeploymentStatus, RecordedFile } from '#src/shared/model/github-records.ts';
 
 /**
- * What a lane's Deployment is made of: the lane, the target (its workspace's package name) and version deployed, and
- * the release's tag, the ref it deploys.
+ * What a lane's Deployment is made of: the lane, the target (its workspace's
+ * package name) and version deployed, and the release's tag, the ref it deploys.
  */
 interface Deployed {
   /**
-   * The version's release files, given for a `files` target alone, whose Deployment records them: they tell it from the
-   * npm or Pages target of its workspace.
+   * The version's release files, given for a `files` target alone, whose Deployment
+   * records them: they tell it from the npm or Pages target of its workspace.
    */
   readonly files?: readonly RecordedFile[];
   readonly lane: string;
@@ -162,10 +162,10 @@ export const advance = Effect.fn('advance')(function* (deployment: Deployment, t
 });
 
 /**
- * Records a rejection on a Deployment: a `failure` status carrying the marker. Probe: the Deployment as it was read,
- * which takes the marker only where {@link rejects} says so (it is open or failed plainly, and records no rejection
- * yet), and else nothing is written. Answers with the Deployment as the write leaves it, so the caller reads off it
- * whether the rejection is recorded.
+ * Records a rejection on a Deployment: a `failure` status carrying the marker. Probe: the
+ * Deployment as it was read, which takes the marker only where {@link rejects} says so (it is open
+ * or failed plainly, and records no rejection yet), and else nothing is written. Answers with the
+ * Deployment as the write leaves it, so the caller reads off it whether the rejection is recorded.
  */
 export const markRejected = Effect.fn('markRejected')(function* (deployment: Deployment) {
   const gitHub = yield* GitHub;

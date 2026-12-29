@@ -51,8 +51,8 @@ const KeptField = ({ onChange, value, ...props }: ComponentProps<typeof TextFiel
  *
  * - The label is what is asked for, in a word or two. It stays while somebody types, so there is no text in its place.
  * - The help says what happens without an answer, or why to give one. It is one line.
- * - What is wrong takes the place of the help, and says what to do. It comes once the person goes on, not while they
- *   type, and stays until it is right.
+ * - What is wrong takes the place of the help, and says what to do. It comes
+ *   once the person goes on, not while they type, and stays until it is right.
  * - Nothing is cut off while it is typed: a text that is too long stays, and the fault says by how much.
  * - A screen reader says a fault that comes or changes while the keyboard is in the field, and once more on another
  *   Enter. Where the page takes the keyboard to a field, its fault is read with it.
@@ -162,8 +162,8 @@ RightToLeft.test('begins at the right', async ({ canvas }) => {
 });
 
 /**
- * The person went on with something wrong in it. Its frame is bright, and the sentence stands behind a bar, as
- * everywhere that something did not work.
+ * The person went on with something wrong in it. Its frame is bright, and the
+ * sentence stands behind a bar, as everywhere that something did not work.
  */
 export const Faulty = meta.story({
   args: {

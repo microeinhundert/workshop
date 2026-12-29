@@ -78,8 +78,8 @@ const isPrinter = (references: References, callee: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a callee is an assertion of Chai or Vitest, or one of `@effect/vitest/utils`, by its name or through a
- * namespace import.
+ * Whether a callee is an assertion of Chai or Vitest, or one of
+ * `@effect/vitest/utils`, by its name or through a namespace import.
  */
 const isAnyAssertion = (references: References, callee: ESTree.Node): boolean => {
   if (isAssertion(references, callee)) {
@@ -106,8 +106,8 @@ const isHelper = (references: References, callee: ESTree.Node): boolean => {
 };
 
 /**
- * Whether the value of an expression is only printed: it is part of what a printer is given, or held by a constant that
- * is, each time it is read.
+ * Whether the value of an expression is only printed: it is part of what a
+ * printer is given, or held by a constant that is, each time it is read.
  */
 const isPrinted = (references: References, node: ESTree.Node, names = 0): boolean => {
   const { parent } = node;
@@ -164,8 +164,8 @@ const destinationOfDeclared = ({ sourceCode }: References, declaration: ESTree.N
 };
 
 /**
- * Whether a call may assert what it is given: it is an assertion, or calls a helper, unless what the helper makes is
- * only printed (`console.log(inspect(exit.cause))`).
+ * Whether a call may assert what it is given: it is an assertion, or calls a helper,
+ * unless what the helper makes is only printed (`console.log(inspect(exit.cause))`).
  */
 const mayAssert = (references: References, call: ESTree.CallExpression): boolean => {
   if (isAnyAssertion(references, call.callee)) {
@@ -176,8 +176,8 @@ const mayAssert = (references: References, call: ESTree.CallExpression): boolean
 };
 
 /**
- * Where the value of a node goes that a call is given, or that a call calls: `later` of `later()` gives the call its
- * value.
+ * Where the value of a node goes that a call is given, or that
+ * a call calls: `later` of `later()` gives the call its value.
  */
 const destinationInCall = (references: References, call: ESTree.CallExpression, node: ESTree.Node): Destination => {
   if (isPrinter(references, call.callee)) {
@@ -196,8 +196,8 @@ const destinationInCall = (references: References, call: ESTree.CallExpression, 
 };
 
 /**
- * Where the value of a node goes from the node around it. A returned value goes where the function goes that returns
- * it.
+ * Where the value of a node goes from the node around it. A
+ * returned value goes where the function goes that returns it.
  */
 const destinationOf = (references: References, node: ESTree.Node, parent: ESTree.Node): Destination => {
   return Match.value(parent).pipe(

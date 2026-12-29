@@ -16,10 +16,10 @@ const encodeReport = Schema.encodeEffect(
 );
 
 /**
- * Reads what a bench's run left in its profile, given its log, but for the round it warmed up in. Fails with
- * `BenchSettingUnset` where the log does not say that the run set every variable of the variants, with
- * `ProfileUnreadable` where the profile is not whole, and with `BenchIncomplete` where it does not hold every round of
- * every variant.
+ * Reads what a bench's run left in its profile, given its log, but for the round it
+ * warmed up in. Fails with `BenchSettingUnset` where the log does not say that the run
+ * set every variable of the variants, with `ProfileUnreadable` where the profile is not
+ * whole, and with `BenchIncomplete` where it does not hold every round of every variant.
  */
 export const readBench = Effect.fn('readBench')(function* (file: string, request: BenchRequest, log: string) {
   yield* Effect.fromResult(requireSettingsApplied(request.variants, log));

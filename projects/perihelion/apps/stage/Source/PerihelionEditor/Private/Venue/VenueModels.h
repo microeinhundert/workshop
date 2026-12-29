@@ -118,9 +118,9 @@ namespace Perihelion::VenueModels
 	FPlanModel Batten();
 
 	/**
-	 * The fixed rigging steel: the carriers under the rigging grid, the picks on them and on the roof trusses, the hang
-	 * bars' drops, the LED wall's feet, the wing towers' feet, shelves and risers, the spine channels, the baffles'
-	 * stiles and the washes' beams and mounts.
+	 * The fixed rigging steel: the carriers under the rigging grid, the picks on them and on the
+	 * roof trusses, the hang bars' drops, the LED wall's feet, the wing towers' feet, shelves
+	 * and risers, the spine channels, the baffles' stiles and the washes' beams and mounts.
 	 */
 	FPlanModel Steel();
 
@@ -130,27 +130,27 @@ namespace Perihelion::VenueModels
 	FPlanModel PaCabinet();
 
 	/**
-	 * One PA array's rigging about the array's x: the roof plates, the pick rods, the hang bumper with its bridles and
-	 * looms, and the link bars between its 15 cabinets.
+	 * One PA array's rigging about the array's x: the roof plates, the pick rods, the
+	 * hang bumper with its bridles and looms, and the link bars between its 15 cabinets.
 	 */
 	FPlanModel PaRigging();
 
 	/**
-	 * The ground the audience stands on: the floor, the rake and the wall at its back between the portals, drawn by
-	 * `EHallSurface`.
+	 * The ground the audience stands on: the floor, the rake and the
+	 * wall at its back between the portals, drawn by `EHallSurface`.
 	 */
 	FPlanModel Hall();
 
 	/**
-	 * The stage platform: its black understructure, the deck of 2 by 1 m panels on it (their tops drawn as the deck,
-	 * their rounded edges and frames black, so every joint reads), the rubber nosing along its downstage lip and the DJ
-	 * booth's block, drawn by `EPlatformSurface`.
+	 * The stage platform: its black understructure, the deck of 2 by 1 m panels on it (their tops
+	 * drawn as the deck, their rounded edges and frames black, so every joint reads), the rubber
+	 * nosing along its downstage lip and the DJ booth's block, drawn by `EPlatformSurface`.
 	 */
 	FPlanModel Platform();
 
 	/**
-	 * One of the three wing baffles: a slatted panel on vertical frames, hanging from the middle of its top edge, drawn
-	 * with one material, id 0.
+	 * One of the three wing baffles: a slatted panel on vertical frames,
+	 * hanging from the middle of its top edge, drawn with one material, id 0.
 	 */
 	FPlanModel Baffle();
 
@@ -162,8 +162,8 @@ namespace Perihelion::VenueModels
 	FPlanModel Screens();
 
 	/**
-	 * A rail's LED strip, about the rail's centre, drawn with one material, id 0, and laid out as `Screens` lays out an
-	 * LED panel.
+	 * A rail's LED strip, about the rail's centre, drawn with one
+	 * material, id 0, and laid out as `Screens` lays out an LED panel.
 	 */
 	FPlanModel RailScreen();
 

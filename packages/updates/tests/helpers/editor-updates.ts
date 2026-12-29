@@ -33,8 +33,7 @@ export const RUNNING = VersionNumber.make('1.4.0');
 export const NEWER_EDITOR = VersionNumber.make('1.5.0');
 
 /**
- * What the Mac an editor runs on is like, and how it is looked at, all of which a test may change between two
- * openings.
+ * What the Mac an editor runs on is like, and how it is looked at, all of which a test may change between two openings.
  */
 interface EditorMac {
   /**
@@ -53,8 +52,8 @@ interface EditorMac {
 }
 
 /**
- * An editor of a test that keeps itself current: where it runs, the folder its newer Versions are kept in, and the
- * failures it was told of.
+ * An editor of a test that keeps itself current: where it runs, the
+ * folder its newer Versions are kept in, and the failures it was told of.
  */
 export interface TestEditor extends EditorMac, Omit<OfferingSource, 'source'> {
   readonly app: RunningApp;
@@ -144,10 +143,10 @@ const offerStandIn = macAppOffer(EDITOR);
 const listEditors = listOffer(EDITOR);
 
 /**
- * Offers a stand-in for a packaged editor at the source of an editor that runs: version 1.5.0 for its machine, but for
- * what a test says otherwise. It says of itself what its list says of it, again but for what a test has it say. The
- * list goes on naming the others that were offered before, as a list does whose owner takes none back, though their
- * archives are gone.
+ * Offers a stand-in for a packaged editor at the source of an editor that runs: version 1.5.0
+ * for its machine, but for what a test says otherwise. It says of itself what its list says
+ * of it, again but for what a test has it say. The list goes on naming the others that were
+ * offered before, as a list does whose owner takes none back, though their archives are gone.
  */
 export const offerEditor = Effect.fnUntraced(function* (editor: TestEditor, others: Partial<OfferedApp> = {}, stated: Partial<AppFacts> = {}) {
   const { app, listed } = editor;
@@ -171,8 +170,8 @@ export const offerEditor = Effect.fnUntraced(function* (editor: TestEditor, othe
 });
 
 /**
- * Takes every editor back that a source has offered, as its owner does with one that turns out broken: the next list
- * names none.
+ * Takes every editor back that a source has offered, as its owner
+ * does with one that turns out broken: the next list names none.
  */
 export const takeEditorsBack = Effect.fnUntraced(function* (editor: TestEditor) {
   yield* listEditors(editor, []);

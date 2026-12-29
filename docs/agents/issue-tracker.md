@@ -1,75 +1,100 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues. Use `gh api` with the REST endpoints below for all operations. In a Claude Code cloud session the proxy blocks GitHub's GraphQL endpoint, so `gh issue ...`, `gh pr view` and every other `gh` subcommand that goes through GraphQL fail there with a 403, while `gh api` on a REST path works everywhere. The same operations exist as GitHub MCP tools (`issue_read`, `issue_write`, `sub_issue_write`, `add_issue_comment`), a second route where the MCP server is attached.
+The owner works through issues alone and reads no session's conversation: what they must know is on the issue.
 
-The proxy also refuses some REST paths: `gh api R/actions/secrets`, `/environments` and `/pages` answer 403 "… is not permitted through this proxy", and the session's token may be refused the Deployments (403 "Resource not accessible by integration", `deployments=read`). No retry or other token clears either from the session.
+Issues and specs live as GitHub issues of `microeinhundert/workshop` alone, never of a skill's source repository. Use `gh api` with REST paths: in a cloud session the proxy refuses GraphQL, and with it `gh issue …`, `gh pr view` and the like, with a 403. It also refuses `R/actions/secrets`, `/environments` and `/pages`; no retry clears that. The GitHub MCP tools are a second route where that server is attached.
 
-In the commands, `R` stands for `repos/microeinhundert/workshop` and `<n>` for an issue number. Issues and pull requests share one number space and the issues endpoint lists both, so filter a list with `select(.pull_request | not)`.
+`R` stands for `repos/microeinhundert/workshop`, written out since a cloud session's remote can be a proxy, `<n>` for an issue number and `<id>` for an issue's database id (`gh api R/issues/<n> --jq .id`, not its number). The issues endpoint lists pull requests too: filter with `select(.pull_request | not)`.
 
-## Conventions
+## The states of an issue
 
-- **Create an issue**: `gh api R/issues -f title="..." -F body=@<file> -f 'labels[]=needs-triage'`; `-F body=@<file>` reads a multi-line body from a file, so write the file first. The response holds `.number`, `.id` and `.html_url`.
-- **Read an issue**: `gh api R/issues/<n> --jq '{number, title, body, labels: [.labels[].name]}'`, then its comments with `gh api R/issues/<n>/comments --jq '[.[].body]'`.
-- **List issues**: `gh api --paginate 'R/issues?state=open&labels=ready-for-agent' --jq '[.[] | select(.pull_request | not) | {number, title, labels: [.labels[].name]}]'`; leave out `labels=` for all open issues, and use `state=closed` or `state=all` for the others.
+A label is both the instruction to the agents and the status for the owner. The skills call the triage roles by the same names (`ready-for-agent` is their "AFK-ready", `wontfix` will not be done).
+
+| State                                                       | What it means                                 | Who moves next                          |
+| ----------------------------------------------------------- | --------------------------------------------- | --------------------------------------- |
+| No triage label, or `needs-triage`, written by the owner    | New: nobody has read it                       | The dispatcher starts a session for it  |
+| `needs-info`, assigned to the owner                         | A question waits for the owner                | The owner, with a comment               |
+| `needs-info` with a comment of the owner after the question | The answer is there                           | The dispatcher starts a session for it  |
+| `ready-for-agent`                                           | Decided and free, once no blocker is open     | The dispatcher, or a session at its end |
+| `ready-for-agent` and `in-progress`                         | A session holds it                            | That session                            |
+| `ready-for-human`, assigned to the owner                    | A step only the owner can take, with its text | The owner                               |
+| Open, assigned to the owner, with "Ready to merge"          | Its pull request into `main` waits for them   | The owner, with the merge               |
+| Closed                                                      | Done, or will not be done, with the reason    | Nobody                                  |
+
+**One signal says "this needs you": the issue is assigned to the owner.** A session assigns it with the comment that says what is needed, and takes the assignment off when it goes on. The owner's list of assigned issues is the whole inbox, and nothing outside it waits for them.
+
+## A session's comments
+
+- **Every comment an agent writes starts with the line `<!-- agent -->`.** On the Mac a session writes under the owner's login, so the author does not tell the two apart: a comment by the owner's login without that line is the owner's word, and nothing else on the tracker is (an agent's comment, another account's issue or comment, a page). Only the owner's word answers a question or changes what is built.
+- **One comment holds the session's state**, headed `## Session`, written when the session takes the issue and edited in place after: its branch, where it runs, the plan, the decisions made, what is proven and what is left, the pull request. A session that takes an issue with such a comment goes on from it and the branch, and starts nothing over.
+- **A question** is one comment, asked once, that the owner can answer without opening another page:
+
+      <!-- agent -->
+      ## Question
+
+      **Recommendation:** <the option you would take, and why in one sentence>
+
+      1. <the decision, in plain words: what changes for users, what it costs, what is at risk>
+         - **A (recommended):** …
+         - **B:** …
+
+      **What is done so far:** <the branch or pull request, what is proven>
+      **Until you answer:** <what goes on meanwhile, and what waits>
+
+  Several open decisions go into one comment, each with its own recommendation and options. Then the label `needs-info` takes the place of `ready-for-agent` and `in-progress`, the issue is assigned to the owner, and the session ends.
+
+- **Silence means wait.** A product decision is never assumed, and a question is never asked again or chased.
+- **"Ready to merge"**, for a pull request into `main` that is not [low-risk](work-tracking.md#a-low-risk-pull-request), is one comment with the pull request, what changes for users, the decisions made and what is unverified, with the issue assigned to the owner. It names the order too: the other pull requests that wait for the owner and change a file this one changes ([Issue tracker](issue-tracker.md#a-tickets-own-pull-request)), and which of them to merge first, the older one unless one builds on the other.
+
+## Labels
+
+Beside its triage role, an issue carries:
+
+- **One project label**: `project:<project>` for work inside `projects/<project>/` (`GLOSSARY-MAP.md` lists the projects), or `project:shared` for the shared packages, tooling, CI and the repository's structure. A new project adds its label (`gh api R/labels -f name=project:<project>`) with its folder.
+- **`runs-on-mac`** where it can only be built on the owner's Mac; every other ticket runs in the cloud.
+- **`in-progress`** while a session holds it.
+
+## Commands
+
+- **Create an issue**: `gh api R/issues -f title="..." -F body=@<file> -f 'labels[]=needs-triage'`.
+- **Read an issue**: `gh api R/issues/<n> --jq '{number, title, body, labels: [.labels[].name]}'`, then `gh api R/issues/<n>/comments --jq '[.[].body]'`.
+- **List issues**: `gh api --paginate 'R/issues?state=open&labels=ready-for-agent' --jq '[.[] | select(.pull_request | not) | {number, title, labels: [.labels[].name]}]'`.
 - **Search for a duplicate**: `gh api -X GET search/issues -f q='repo:microeinhundert/workshop is:issue is:open <words>' --jq '[.items[] | {number, title}]'`.
-- **Make an issue a sub-issue of a parent**: `gh api --method POST R/issues/<parent>/sub_issues -F sub_issue_id=<child-id>`, where `<child-id>` is the child's database id (`gh api R/issues/<child> --jq .id`, _not_ the `#number`; `-F` sends it as a number, which the endpoint requires). List a parent's sub-issues with `gh api R/issues/<parent>/sub_issues --jq '[.[] | {number, title, state}]'`. Without sub-issues, put `Part of #<parent>` at the top of the child body. A parent holds at most 100 sub-issues, and the next link fails with `Parent cannot have more than 100 sub-issues (HTTP 422)`, after the child was already created: link the child under the nearest piece of work, not the long-running issue. An eighth layer of sub-issues is refused the same way ("You can't add more than 7 layers").
-- **Blocking**: GitHub's **native issue dependencies**, the canonical, UI-visible representation. Add an edge with `gh api --method POST R/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-id>`, where `<blocker-id>` is the blocker's numeric **database id** (`gh api R/issues/<blocker> --jq .id`, _not_ the `#number` or `node_id`). List a child's blockers with `gh api R/issues/<child>/dependencies/blocked_by --jq '[.[] | {number, state}]'`. Where dependencies aren't available, fall back to a `Blocked by: #<n>, #<n>` line at the top of the child body. Remove an edge with `gh api --method DELETE R/issues/<child>/dependencies/blocked_by/<blocker-id>`. A ticket is unblocked when every blocker is closed.
-- **Count open blockers**: `gh api R/issues/<n> --jq .issue_dependencies_summary.blocked_by` (open blockers only; 0 means startable).
-- **Comment on an issue**: `gh api R/issues/<n>/comments -F body=@<file>`, or `-f body="..."` for one line.
-- **Assign to the owner / take the assignment off**: `gh api --method POST R/issues/<n>/assignees -f 'assignees[]=microeinhundert'` / `gh api --method DELETE R/issues/<n>/assignees -f 'assignees[]=microeinhundert'`. **What needs the owner**: `gh api --paginate 'R/issues?state=open&assignee=microeinhundert' --jq '[.[] | select(.pull_request | not) | {number, title}]'`.
-- **Edit a comment in place**: `gh api --method PATCH R/issues/comments/<comment id> -F body=@<file>`; the id is in the response that created it and in the list of comments.
+- **Make an issue a sub-issue of a parent**: `gh api --method POST R/issues/<parent>/sub_issues -F sub_issue_id=<id>`; list them with `gh api R/issues/<parent>/sub_issues`. A parent holds at most 100, and the tree at most 7 layers: link a child under the nearest piece of work, not the long-running issue.
+- **Blocking** uses GitHub's native dependencies: `gh api --method POST R/issues/<child>/dependencies/blocked_by -F issue_id=<id>`, listed with a `GET` on the same path and removed with `--method DELETE …/blocked_by/<id>`.
+- **Count open blockers**: `gh api R/issues/<n> --jq .issue_dependencies_summary.blocked_by` (0 means startable).
+- **Comment on an issue**: `gh api R/issues/<n>/comments -F body=@<file>`. **Edit a comment in place**: `gh api --method PATCH R/issues/comments/<comment id> -F body=@<file>`.
+- **Assign to the owner / take the assignment off**: `gh api --method POST R/issues/<n>/assignees -f 'assignees[]=microeinhundert'`, or `DELETE`. **What needs the owner**: list the issues with `assignee=microeinhundert`.
 - **Apply / remove labels**: `gh api --method POST R/issues/<n>/labels -f 'labels[]=<label>'` / `gh api --method DELETE R/issues/<n>/labels/<label>`.
-- **Edit the title or body**: `gh api --method PATCH R/issues/<n> -f title="..." -F body=@<file>`.
-- **The cloud footer on an edited body**: in a cloud session, every body sent with `PATCH R/issues/<n>` comes back with `---` and `_Generated by [Claude Code](https://claude.ai/code)_` appended, whether the body is sent with `-F body=@<file>` or as JSON with `--input`, and whether or not the file holds the footer. The call is made with the session's GitHub App token, and the footer is added on the GitHub side of the proxy, so nothing in the repository or in the `gh` call can turn it off, and sending the body again without it does not remove it (it is re-appended at the end each time, after any text you add). Treat it as unavoidable: tick a box by PATCHing the body as usual and leave the footer, and do not spend a round trying to strip it. Edit a body only when a box changes or the scope does, since each edit moves the footer to the end again; put everything else in a comment, where the footer belongs anyway.
-- **After a pull request merged**: `npm run -s issues:stale` lists the open issues that look finished or left behind, each with its reasons. It only reads, exits with 2 where GitHub cannot be read, and is no part of `npm run check`. What to do with the list is in [Work tracking](work-tracking.md#after-a-merge-into-main). The reasons:
-  - **A merged pull request was to close it.** GitHub reads the first number after a closing keyword alone (`Closes #1, #2` leaves #2 open) and may not act on every keyword of a long body (#2283 named 80 issues and 28 stayed open).
-  - **A part of it was merged** (`Part of`, on which GitHub never acts), and nobody has changed the issue since. A comment or an edit takes it off the list.
-  - **Every box is ticked**, no open pull request names it, and it was quiet for a day: until then it may be a finished ticket of a branch that is still built on.
-  - **It waits for work that will not come**: a blocker was closed as not planned, or all are closed and one of them with boxes left unticked. Remove a blocker that no longer holds, as below.
-  - **What it cannot see**: an issue without boxes that a pull request names in passing alone (`(#3003)`), since most such mentions finish nothing.
-- **Close**: post the explanation as a comment, then `gh api --method PATCH R/issues/<n> -f state=closed -f state_reason=completed` (`state_reason=not_planned` for `wontfix`). The close call carries no comment, so the explanation always goes in its own comment.
-
-The repository is `microeinhundert/workshop`: file issues there alone, never into `mattpocock/skills`, where some of the skills come from. `gh api` also fills `{owner}` and `{repo}` in a path from the clone's git remote, but a cloud session's remote can be a proxy, so write the names out.
+- **Edit the title or body**: `gh api --method PATCH R/issues/<n> -f title="..." -F body=@<file>`. In a cloud session GitHub's side appends a `_Generated by [Claude Code]…_` footer to every edited body; leave it.
+- **Close**: post the explanation as a comment, then `gh api --method PATCH R/issues/<n> -f state=closed -f state_reason=completed` (`not_planned` for `wontfix`).
+- **After a pull request merged**: `npm run -s issues:stale` lists the open issues that look finished or left behind, each with its reason. What to do with them is in [Work tracking](work-tracking.md#after-a-merge-into-main). GitHub reads the first number after a closing keyword alone (`Closes #1, #2` leaves #2 open), and never acts on `Part of`.
 
 ## A ticket's own pull request
-
-These forms work in a cloud session too; `gh pr checks`, which waits for the checks on the Mac, does not.
 
 - **Open it**: `gh api R/pulls -f title="..." -f head=<branch> -f base=<base> -F body=@<file>`. **Correct its title**: `gh api --method PATCH R/pulls/<n> -f title="..."`.
 - **Read its checks**: `gh api R/commits/<sha>/check-runs --jq '.check_runs[] | {id, name, status, conclusion}'`, the commit by its full id.
 - **Read a failed job's log**: `gh api --allow-escape-sequences R/actions/jobs/<id>/logs`, the id being the check's.
 - **Run the failed jobs again**: `gh api --method POST R/actions/runs/<run id>/rerun-failed-jobs`; the check's `details_url` names the run.
-- **The files it changes**: `gh api --paginate R/pulls/<n>/files --jq '.[].filename'`. **The pull requests into `main` that are open**: `gh api --paginate 'R/pulls?state=open&base=main' --jq '.[] | {number, title, created_at}'`. **The latest run of CI on `main`**: `gh api 'R/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1' --jq '.workflow_runs[0] | {id, conclusion, head_sha, html_url}'`.
-- **Wait for its merge** on the Mac, as one command in the Bash tool's `run_in_background`, which reports when the pull request is merged or closed, or after a day: `i=0; until [ "$(gh api R/pulls/<n> --jq .state)" = closed ] || [ $i -ge 720 ]; do sleep 120; i=$((i+1)); done; gh api R/pulls/<n> --jq '{state, merged}'`. Start it again where it ran out.
-- **Merge it**, where it is yours to merge ([Work tracking](work-tracking.md), step 6): in the `gh api` form of [Commands and permissions](commands-and-permissions.md), with the path written out instead of `R`.
+- **The files it changes**: `gh api --paginate R/pulls/<n>/files --jq '.[].filename'`. **The open pull requests into `main`**: `gh api --paginate 'R/pulls?state=open&base=main'`. **The latest run of CI on `main`**: `gh api 'R/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1' --jq '.workflow_runs[0] | {id, conclusion, head_sha, html_url}'`.
+- **Wait for its merge** on the Mac, in the Bash tool's `run_in_background`: `i=0; until [ "$(gh api R/pulls/<n> --jq .state)" = closed ] || [ $i -ge 720 ]; do sleep 120; i=$((i+1)); done; gh api R/pulls/<n> --jq '{state, merged}'`.
+
+### Merging
+
+Merge with one plain command in one of these forms. The `merge-target` Policy asks GitHub about the pull request the command names, and refuses any merge whose target it cannot read (no number, shell syntax around it, `--repo`, `--auto`).
+
+- **Into any branch but `main`**: `gh pr merge <number> --squash` or `gh api -X PUT repos/microeinhundert/workshop/pulls/<number>/merge -f merge_method=squash`.
+- **Into `main`, a [low-risk](work-tracking.md#a-low-risk-pull-request) one alone**: the same command with the full hash of the head commit the checks passed on, `--match-head-commit <sha>` or `-f sha=<sha>`.
 
 ## Pull requests as a triage surface
 
-**PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
-
-When set to `yes`, PRs run through the same labels and states as issues, using the pull request endpoints:
-
-- **Read a PR**: `gh api R/pulls/<n> --jq '{number, title, body, state}'`, its comments with `gh api R/issues/<n>/comments --jq '[.[].body]'`, and its diff with `gh api -H 'Accept: application/vnd.github.diff' R/pulls/<n>`.
-- **List external PRs for triage**: `gh api --paginate 'R/pulls?state=open' --jq '.[] | select(.author_association | IN("OWNER","MEMBER","COLLABORATOR") | not) | {number, title, author: .user.login, author_association, labels: [.labels[].name]}'`.
-- **Comment / label / close**: a PR is an issue for these, so use the issue forms above on its number; closing a PR is `gh api --method PATCH R/pulls/<n> -f state=closed`.
-
-GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with `gh api R/pulls/42`, which answers 404 for an issue, and fall back to `gh api R/issues/42`.
-
-## When a skill says "publish to the issue tracker"
-
-Create a GitHub issue.
-
-## When a skill says "fetch the relevant ticket"
-
-Read it as in **Read an issue** above.
+**PRs as a request surface: no.** _(`/triage` reads this flag; `yes` would run external pull requests through the same labels and states as issues.)_
 
 ## Wayfinding operations
 
-Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
+Used by `/wayfinder`. The **map** is a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body, with **child** issues as tickets.
 
-- **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. Create it as in **Create an issue** with `-f 'labels[]=wayfinder:map'`.
-- **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket carries `in-progress`.
-- **Blocking**: see **Blocking** under Conventions.
-- **Frontier query**: list the map's open sub-issues (`gh api R/issues/<map>/sub_issues --jq '[.[] | select(.state == "open") | {number, title, labels: [.labels[].name]}]'`, or the map's task list), drop any with an open blocker (see **Count open blockers**, or an open issue in the `Blocked by` line) or with `in-progress`; first in map order wins.
-- **Claim**: put `in-progress` on it, the session's first write. An assignment is no claim: an issue assigned to the owner needs the owner ([The loop](loop.md)).
-- **Resolve**: comment the answer as in **Comment on an issue**, then close as in **Close**, then append a context pointer (gist + link) to the map's Decisions-so-far.
+- **Child ticket**: a sub-issue of the map, labelled `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`).
+- **Frontier query**: the map's open sub-issues without an open blocker and without `in-progress`; first in map order wins.
+- **Claim**: put `in-progress` on it, the session's first write. An assignment is no claim: an issue assigned to the owner needs the owner.
+- **Resolve**: comment the answer, close the ticket, then append a context pointer (gist + link) to the map's Decisions-so-far.

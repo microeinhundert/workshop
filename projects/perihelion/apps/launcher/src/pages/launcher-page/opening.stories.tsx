@@ -131,8 +131,8 @@ TurnedOff.test('takes no name, nor how one is said', async ({ canvas }) => {
 });
 
 /**
- * Both names are longer than the LED wall and the voice take. Each field says by how much, the keyboard is in the
- * first, and the Show has not begun.
+ * Both names are longer than the LED wall and the voice take. Each field says
+ * by how much, the keyboard is in the first, and the Show has not begun.
  */
 export const NamesTooLong = meta.story({
   args: {
@@ -245,8 +245,8 @@ NameTheVoiceCannotRead.test('tells a screen reader what is wrong as it changes u
 });
 
 /**
- * The Opening plays. The name fills with light until the Show begins, beside how long that still takes, and the Opening
- * can be skipped.
+ * The Opening plays. The name fills with light until the Show begins,
+ * beside how long that still takes, and the Opening can be skipped.
  */
 export const Playing = meta.story({
   args: {
@@ -297,8 +297,8 @@ WithoutVoice.test('fits the smallest window', SMALLEST_WINDOW, fits);
 WithoutVoice.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * The same where the welcome for the name came out longer than the Opening has room for. The voice says the generic
- * words, and the poster says why.
+ * The same where the welcome for the name came out longer than the Opening
+ * has room for. The voice says the generic words, and the poster says why.
  */
 export const NameTooLongToSay = meta.story({
   args: {

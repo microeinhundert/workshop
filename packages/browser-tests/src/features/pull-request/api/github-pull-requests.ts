@@ -6,8 +6,8 @@ import type { PullRequest } from '#src/features/pull-request/model/pull-request.
 import { gh } from '#src/shared/api/github-cli.ts';
 
 /**
- * What GitHub's REST API reports about a pull request, as far as the planner reads it. A pull request without a
- * description has a `null` body.
+ * What GitHub's REST API reports about a pull request, as far as the
+ * planner reads it. A pull request without a description has a `null` body.
  */
 const PullRequestDetailsSchema = Schema.fromJsonString(
   Schema.Struct({
@@ -30,9 +30,9 @@ const decodeDetails = Schema.decodeEffect(PullRequestDetailsSchema);
 const DIFF_MEDIA_TYPE = 'Accept: application/vnd.github.diff';
 
 /**
- * Reads a pull request of the checkout's repository through GitHub's CLI, which authenticates with `GH_TOKEN` or the
- * user's own login. It uses the REST API only: `gh pr view` and `gh pr diff` go through GraphQL, which some tokens and
- * environments refuse.
+ * Reads a pull request of the checkout's repository through GitHub's CLI, which authenticates
+ * with `GH_TOKEN` or the user's own login. It uses the REST API only: `gh pr view` and
+ * `gh pr diff` go through GraphQL, which some tokens and environments refuse.
  */
 const readPullRequest = Effect.fn('PullRequests.readPullRequest')(function* (number: number) {
   const endpoint = `repos/{owner}/{repo}/pulls/${number}`;

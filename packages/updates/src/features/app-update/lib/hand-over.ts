@@ -35,16 +35,16 @@ export const isOnTrial = Effect.fn('isOnTrial')(function* (running: VersionNumbe
 }, orUnusable);
 
 /**
- * Says that the new app works, and whether it could: where the script has decided before, it puts the old app back, and
- * this one has to end.
+ * Says that the new app works, and whether it could: where the script
+ * has decided before, it puts the old app back, and this one has to end.
  */
 export const confirmHandOver = Effect.fn('confirmHandOver')(function* () {
   return yield* claimRecord('trial', 'confirmed');
 }, orUnusable);
 
 /**
- * Removes the old app once the new one has confirmed. The record goes last, so that the next start finds a removal that
- * was cut short.
+ * Removes the old app once the new one has confirmed. The record goes
+ * last, so that the next start finds a removal that was cut short.
  */
 export const finishHandOver = Effect.fn('finishHandOver')(function* () {
   yield* clearAside();

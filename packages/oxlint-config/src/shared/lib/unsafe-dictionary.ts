@@ -7,8 +7,8 @@ import type { TypeEnvironment } from './type-environment.ts';
 import { isBuiltIn, isTransparentWrapper, typeArgument, typeReferenceName, unwrapTransparentType } from './type-references.ts';
 
 /**
- * Escape hatch a dictionary value type contains: a top type, the broad `object` type, an empty object type, or a union
- * with one of them.
+ * Escape hatch a dictionary value type contains: a top type, the broad
+ * `object` type, an empty object type, or a union with one of them.
  */
 export type UnsafeValue = 'any' | 'empty-object' | 'object' | 'union' | 'unknown';
 
@@ -97,8 +97,8 @@ const unsafeUnionValue = (memberValues: readonly Option.Option<UnsafeValue>[]): 
 };
 
 /**
- * Escape hatch an intersection is: `any` when any member is `any`, otherwise the first member's when every member is
- * unsafe.
+ * Escape hatch an intersection is: `any` when any member is `any`,
+ * otherwise the first member's when every member is unsafe.
  */
 const unsafeIntersectionValue = (memberValues: readonly Option.Option<UnsafeValue>[]): Option.Option<UnsafeValue> => {
   if (
@@ -287,8 +287,8 @@ const isQualifiedRecord = (reference: ESTree.TSTypeReference, environment: TypeE
 };
 
 /**
- * Where a dictionary type reference leads; a qualified name settles on the value type of a `Record` it names, and on no
- * value types otherwise.
+ * Where a dictionary type reference leads; a qualified name settles on
+ * the value type of a `Record` it names, and on no value types otherwise.
  */
 const requireDictionaryReferenceStep = (reference: ESTree.TSTypeReference, resolution: TypeResolution): Result.Result<ResolvedType, readonly DictionaryValue[]> => {
   if (isQualifiedRecord(reference, resolution.environment)) {

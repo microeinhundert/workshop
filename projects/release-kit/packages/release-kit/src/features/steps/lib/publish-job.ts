@@ -34,10 +34,10 @@ const stageOrRehearse = (config: ReleaseConfig, event: ReleaseEvent, release: Pl
 };
 
 /**
- * What a publish job finds of a planned release before it writes: the artifact to stage it from, none where the
- * registry already holds the version (a rerun, a stale matrix) as the artifact's tarball or published from the released
- * commit. Fails where the registry lacks the version and the build job made no artifact of it, or made it from another
- * commit.
+ * What a publish job finds of a planned release before it writes: the artifact to stage it
+ * from, none where the registry already holds the version (a rerun, a stale matrix) as the
+ * artifact's tarball or published from the released commit. Fails where the registry lacks
+ * the version and the build job made no artifact of it, or made it from another commit.
  */
 const artifactToStage = (config: ReleaseConfig, artifacts: readonly BuiltArtifact[], release: PlannedRelease) => {
   return probeNpm(config, release, runBuild(artifacts, release)).pipe(

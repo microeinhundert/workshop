@@ -34,7 +34,7 @@ const FLOW_STEPS: readonly FlowStep[] = [
   {
     detail: (
       <>
-        <code>harness.config.ts</code> at the repository root. A broken one is not ignored: calls are refused with the error and its fix.
+        <code>harness.config.ts</code> at the repository root. When it does not load, no Policy runs: the call goes on, and the agent reads the error with your next prompt.
       </>
     ),
     title: 'The configuration loads',
@@ -91,9 +91,9 @@ const FlowStepItem = ({ number, step }: { readonly number: number; readonly step
 };
 
 /**
- * A diagram of how harness-kit decides one hook call: the steps from Claude Code calling the hook to the merged
- * answer, and the four answers it can end with. Plain HTML, so it reads at any width and in both themes; the card keeps
- * the `p-4` of the site's other cards at every width.
+ * A diagram of how harness-kit decides one hook call: the steps from Claude Code calling the hook
+ * to the merged answer, and the four answers it can end with. Plain HTML, so it reads at any
+ * width and in both themes; the card keeps the `p-4` of the site's other cards at every width.
  */
 export const HookFlow = (): ReactElement => {
   return (

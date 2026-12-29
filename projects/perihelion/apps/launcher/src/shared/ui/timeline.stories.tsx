@@ -83,8 +83,8 @@ Middle.test('is reached with the keyboard, and tells when a key is let go', asyn
 });
 
 /**
- * Presses a key on the timeline and gives the moment it was moved to. The story holds its moment at 0:32, so every key
- * starts from there.
+ * Presses a key on the timeline and gives the moment it was moved to.
+ * The story holds its moment at 0:32, so every key starts from there.
  */
 const movedBy = async (keys: string, onHold: (moment: number) => void) => {
   mocked(onHold).mockClear();

@@ -23,8 +23,8 @@ const withVersions = (config: ReleaseConfig, state: ObservedState, target: Obser
 };
 
 /**
- * What the plan does about a target's manifest version in its lane ({@link requireVersionLane}), or the notices that
- * say why it has none.
+ * What the plan does about a target's manifest version in its lane
+ * ({@link requireVersionLane}), or the notices that say why it has none.
  */
 const planManifestVersion = (config: ReleaseConfig, state: ObservedState, target: ObservedFiles): FilePlan => {
   return Result.match(requireVersionLane(config, target.workspace, target), {
@@ -47,8 +47,8 @@ const planManifestVersion = (config: ReleaseConfig, state: ObservedState, target
 };
 
 /**
- * Whether npm holds a version of a workspace, staged or published, as far as the run sees: a job without an npm login
- * sees no staged one.
+ * Whether npm holds a version of a workspace, staged or published, as
+ * far as the run sees: a job without an npm login sees no staged one.
  */
 const isHeldOnNpm = ({ targets }: ObservedState, workspace: string, { npmPublished, version }: ObservedFilesVersion) => {
   if (npmPublished === true) {
@@ -67,10 +67,10 @@ const isHeldOnNpm = ({ targets }: ObservedState, workspace: string, { npmPublish
 };
 
 /**
- * A version of a workspace's files as the plan of a run counts it: one the run's `reject` input names is rejected
- * already, so that no job of the run builds or publishes it before its deploy job recorded the rejection. One whose
- * GitHub Release is published, or that npm still holds ({@link isHeldOnNpm}), is planned as it is observed, since the
- * deploy job refuses to record its rejection.
+ * A version of a workspace's files as the plan of a run counts it: one the run's `reject` input names
+ * is rejected already, so that no job of the run builds or publishes it before its deploy job recorded
+ * the rejection. One whose GitHub Release is published, or that npm still holds ({@link isHeldOnNpm}),
+ * is planned as it is observed, since the deploy job refuses to record its rejection.
  */
 const countingRejection = (state: ObservedState, named: string, rejection: Option.Option<VersionReference>) => {
   return <Version extends ObservedFilesVersion>(observed: Version): Version => {
@@ -90,8 +90,8 @@ const countingRejection = (state: ObservedState, named: string, rejection: Optio
 };
 
 /**
- * The plans of the versions of one target as one, its publications oldest first, so that the newest ends with the
- * latest badge.
+ * The plans of the versions of one target as one, its publications
+ * oldest first, so that the newest ends with the latest badge.
  */
 const oldestFirst = (plans: readonly FilePlan[]) => {
   return Struct.evolve(Array.reduce(plans, NO_FILES, combined), {

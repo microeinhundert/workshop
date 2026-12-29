@@ -30,8 +30,8 @@ const decodeSprints = Schema.decodeUnknownOption(Schema.Array(SprintSchema));
 const decodeKeys = Schema.decodeUnknownOption(Schema.Array(Schema.String));
 
 /**
- * The required fields with an override deep-merged on top: each field of the defaults and of each project replaced
- * where the override sets it.
+ * The required fields with an override deep-merged on top: each field of
+ * the defaults and of each project replaced where the override sets it.
  */
 export const mergedFields = (base: RequiredFields, override: RequiredFields): RequiredFields => {
   const projects = Record.union(base.projects ?? {}, override.projects ?? {}, Struct.assign);
@@ -70,8 +70,8 @@ const isInActiveSprint = (issue: IssueDetails) => {
 };
 
 /**
- * The level of an issue in the hierarchy: 0 for a plain issue (and one of no type), above for a parent such as an
- * epic, below for a sub-task.
+ * The level of an issue in the hierarchy: 0 for a plain issue (and one
+ * of no type), above for a parent such as an epic, below for a sub-task.
  */
 const levelOf = (issue: IssueDetails) => {
   return Option.match(issue.type, {
@@ -92,8 +92,8 @@ const isParent = (issue: IssueDetails, parents: readonly string[]) => {
 };
 
 /**
- * Whether an issue lacks its owner: none is assigned, an owner is required, and for an issue above plain ones an
- * epic owner too.
+ * Whether an issue lacks its owner: none is assigned, an owner is
+ * required, and for an issue above plain ones an epic owner too.
  */
 const lacksOwner = (issue: IssueDetails, fields: RequiredFields, project: string) => {
   const ownerRequired = levelOf(issue) <= 0 ? requires(fields, project, 'owner') : requires(fields, project, 'owner') && requires(fields, project, 'epicOwner');

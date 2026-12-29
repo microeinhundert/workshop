@@ -166,9 +166,9 @@ const isValueName = (sourceCode: SourceCode, identifier: IdentifierNode): boolea
 };
 
 /**
- * Whether the callee is a method of a value (`TABLE.get`, `PATTERN.test`): the function hides the table or the pattern
- * and may be passed as a callback, so it is no thin wrapper. A member of an import or a global (`Array.isArray`) is
- * another function, which callers can call directly.
+ * Whether the callee is a method of a value (`TABLE.get`, `PATTERN.test`): the function hides the
+ * table or the pattern and may be passed as a callback, so it is no thin wrapper. A member of an
+ * import or a global (`Array.isArray`) is another function, which callers can call directly.
  */
 const isMethodOfValue = (sourceCode: SourceCode, callee: ESTree.Expression): boolean => {
   return (
@@ -195,8 +195,8 @@ const passesParameters = (call: ESTree.CallExpression, parameters: readonly Forw
 };
 
 /**
- * Whether the function declares its return type (`value is Row`, `FetchStub`): it fixes a type the callee leaves open
- * or wide, so it is no plain forward.
+ * Whether the function declares its return type (`value is Row`, `FetchStub`):
+ * it fixes a type the callee leaves open or wide, so it is no plain forward.
  */
 const hasReturnType = (node: FunctionNode): boolean => {
   return Predicate.isNotNullish(node.returnType);
@@ -231,8 +231,8 @@ const isPassedAround = (sourceCode: SourceCode, reported: ESTree.Function | ESTr
 };
 
 /**
- * Reports the function when its body only forwards its parameters, unchanged and in order, to a callee that reads none
- * of them.
+ * Reports the function when its body only forwards its parameters,
+ * unchanged and in order, to a callee that reads none of them.
  */
 const reportThinWrapper = (context: Context, node: FunctionNode, reported: ESTree.Function | ESTree.VariableDeclarator): void => {
   if (Boolean.some([node.async, node.generator, Predicate.isNotNullish(node.typeParameters), hasReturnType(node)])) {

@@ -41,8 +41,8 @@ const annotateError = Effect.fnUntraced(function* (title: string, message: strin
  */
 export const withFailureAnnotation = <Value, Failure, Requirements>(program: Effect.Effect<Value, Failure, Requirements>) => {
   return Effect.tapError(program, (failure) => {
-    // What the command line prints for the failure, its message then its `Fix:` line; a failure without one prints no
-    // message of its own and is not annotated.
+    // What the command line prints for the failure, its message then its `Fix:`
+    // line; a failure without one prints no message of its own and is not annotated.
     if (!Predicate.hasProperty(failure, CliError.userMessage) || !Predicate.isString(failure[CliError.userMessage])) {
       return Effect.void;
     }

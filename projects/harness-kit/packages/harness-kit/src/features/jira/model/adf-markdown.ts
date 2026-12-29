@@ -31,8 +31,8 @@ const AdfMarkSchema = Schema.Struct({
 type AdfMark = typeof AdfMarkSchema.Type;
 
 /**
- * A node of Atlassian Document Format (ADF), Jira's rich text: a document, a block, an inline node or text, with its
- * children.
+ * A node of Atlassian Document Format (ADF), Jira's rich text: a
+ * document, a block, an inline node or text, with its children.
  */
 export interface AdfNode {
   readonly attrs?: typeof AdfAttrsSchema.Type;
@@ -138,8 +138,8 @@ const markedText: Renderer = (node) => {
 };
 
 /**
- * A list whose items get the marker the given function gives each by its position, every further line of an item
- * indented to stand below its text.
+ * A list whose items get the marker the given function gives each by its
+ * position, every further line of an item indented to stand below its text.
  */
 const list = (marker: (node: AdfNode, index: number) => string): Renderer => {
   return (node, render) => {
@@ -307,11 +307,11 @@ const RENDERERS = LookupTable.make({
 });
 
 /**
- * Renders Atlassian Document Format as Markdown: marks (`**`, `_`, `` ` ``, `~~`, links), inline nodes (mentions as
- * `@name`, emoji, cards as `<url>`, status as `[TEXT]`, dates as `YYYY-MM-DD`) and blocks (headings, lists, task lists,
- * fenced code with its language, quotes and panels as `> `, rules, tables with escaped pipes, media as `(attachment)`,
- * expands as a bold title, layouts column by column). A document joins its blocks with a blank line; a node of an
- * unknown type shows its text, or its children's.
+ * Renders Atlassian Document Format as Markdown: marks (`**`, `_`, `` ` ``, `~~`, links), inline nodes
+ * (mentions as `@name`, emoji, cards as `<url>`, status as `[TEXT]`, dates as `YYYY-MM-DD`) and blocks
+ * (headings, lists, task lists, fenced code with its language, quotes and panels as `> `, rules, tables
+ * with escaped pipes, media as `(attachment)`, expands as a bold title, layouts column by column). A
+ * document joins its blocks with a blank line; a node of an unknown type shows its text, or its children's.
  */
 export const adfToMarkdown = (node: AdfNode): string => {
   return pipe(

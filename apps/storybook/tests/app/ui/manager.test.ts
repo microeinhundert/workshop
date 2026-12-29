@@ -57,8 +57,8 @@ const SCHEMES: readonly {
 const DOCS = '?path=/docs/plain-note--docs';
 
 /**
- * Has the reader's system change to a scheme while a docs page is open. Gives how both halves are drawn once they
- * follow, and only then the layout beside the story.
+ * Has the reader's system change to a scheme while a docs page is open. Gives how
+ * both halves are drawn once they follow, and only then the layout beside the story.
  */
 const changedTo = Effect.fn('changedTo')(function* (page: Page, colorScheme: ColorScheme, ground: string) {
   yield* clickEntry(page, 'plain-note--docs');

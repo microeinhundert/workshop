@@ -3,7 +3,8 @@
   "private": true,
   "description": "The house lint configuration every workspace package lints with: the house rules (the `house` plugin), the shared preset, which takes a project's own rule plugins, and the helpers a project's rules are built from (`rule-kit`).",
   "bin": {
-    "house-lint": "src/app/cli.ts"
+    "house-lint": "src/app/house-lint.ts",
+    "house-rules": "src/app/cli.ts"
   },
   "type": "module",
   "imports": {
@@ -29,9 +30,9 @@
     "fmt:check": "vp fmt --check",
     "generate:effect-helpers": "node scripts/generate-effect-helpers.ts && vp fmt src/shared/lib/effect/effect-helper-names.ts",
     "lint": "house-lint",
-    "lint:fix": "node scripts/lint-fix.ts",
-    "lint:rule": "node scripts/lint-rule.ts",
-    "new-rule": "node scripts/new-rule.ts",
+    "lint:fix": "house-rules lint-fix",
+    "lint:rule": "house-rules lint-rule",
+    "new-rule": "house-rules new-rule",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
@@ -47,7 +48,6 @@
   "devDependencies": {
     "@effect/ai-anthropic": "4.2.2",
     "@effect/platform-node-shared": "4.2.2",
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/vitest": "4.2.2",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.12",

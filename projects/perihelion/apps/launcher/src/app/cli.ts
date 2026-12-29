@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
 import { Effect, Layer } from 'effect';
@@ -13,7 +14,7 @@ import { launcherCommand } from '#src/app/cli/launcher-command.ts';
 const CommandServices = Layer.mergeAll(AppManifest.layerNoDeps, AppSeal.layerNoDeps, Signature.layerWebCrypto).pipe(Layer.provide(SecureRandom.layerWebCrypto), Layer.provideMerge(NodeServices.layer));
 
 /**
- * `launcher <command>`, run on Node's own type stripping with no build step: `node src/app/cli.ts create-key --help`.
+ * `launcher <command>`, run on Node's own type stripping with no build step.
  */
 Command.run(launcherCommand, {
   version: manifest.version,

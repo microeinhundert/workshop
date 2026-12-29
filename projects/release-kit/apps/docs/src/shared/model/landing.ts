@@ -52,61 +52,66 @@ export const DEMO_BAND: DocsBand = {
  * The command that installs release-kit, and the guide to read first.
  */
 export const INSTALL: DocsInstall = {
-  command: 'npm install --save-dev @microeinhundert/release-kit@0.4.1',
+  command: 'npm install --save-dev --save-exact @microeinhundert/release-kit@0.4.1',
   guide: {
-    label: 'Read the installation guide',
-    to: `${DOCS_ROUTE}/getting-started/installation`,
+    label: 'Read the getting started guide',
+    to: `${DOCS_ROUTE}/getting-started`,
   },
   title: 'Install',
 };
 
 /**
- * The two ways through the docs: making a first release, and learning how release-kit decides.
+ * The two ways through the docs: making a first release, and choosing what ships and where it goes.
  */
 export const READING_PATHS: readonly ReadingPath[] = [
   {
     anchor: 'make-a-first-release',
-    lead: 'Install release-kit and release a package through a lane with approval.',
+    lead: 'From an empty folder to a version your users can install.',
     pages: [
       {
-        description: 'Add the package and check what your repository needs first.',
-        title: 'Installation',
-        to: `${DOCS_ROUTE}/getting-started/installation`,
+        description: 'Set release-kit up on your machine and see its check pass. No account needed.',
+        title: 'Get started',
+        to: `${DOCS_ROUTE}/getting-started`,
       },
       {
-        description: 'Write release.config.ts, add the release workflow, and approve the first version.',
+        description: 'Connect GitHub and npm, merge the release pull request, and approve the version.',
         title: 'Your first release',
         to: `${DOCS_ROUTE}/getting-started/first-release`,
       },
       {
         description: 'Catch a change without a changeset before it is merged.',
-        title: 'The pull request check',
+        title: 'Check every pull request',
         to: `${DOCS_ROUTE}/operate/pull-request-check`,
       },
     ],
     title: 'Make a first release',
   },
   {
-    anchor: 'learn-how-it-works',
-    lead: 'How release-kit decides what a run releases, and where it goes.',
+    anchor: 'choose-what-you-ship',
+    lead: 'One Project can ship any of these, and send versions to testers first.',
     pages: [
       {
-        description: 'Projects, targets and lanes, and how a release moves from one lane to the next.',
-        title: 'Projects, targets and lanes',
-        to: `${DOCS_ROUTE}/concepts/projects-targets-and-lanes`,
+        description: 'Publish a workspace, and say which changes count.',
+        title: 'npm packages',
+        to: `${DOCS_ROUTE}/targets/npm`,
       },
       {
-        description: 'Which lanes wait for a person, and how each kind of target carries the sign-off out.',
-        title: 'Approval',
-        to: `${DOCS_ROUTE}/concepts/approval`,
+        description: 'Release a website in versions you can go back to.',
+        title: 'GitHub Pages sites',
+        to: `${DOCS_ROUTE}/targets/pages`,
       },
       {
-        description: 'Ship prereleases under one tag until the next stable release.',
-        title: 'Prerelease trains',
-        to: `${DOCS_ROUTE}/concepts/prerelease-trains`,
+        description: 'Attach archives and programs to a GitHub Release.',
+        title: 'Files',
+        to: `${DOCS_ROUTE}/targets/files`,
+      },
+      {
+        description: 'Test a version before everybody gets it.',
+        title: 'Use several lanes',
+        to: `${DOCS_ROUTE}/concepts/lanes`,
       },
     ],
-    title: 'Learn how it works',
+    title: 'Choose what you ship',
   },
 ];
 
@@ -115,14 +120,14 @@ export const READING_PATHS: readonly ReadingPath[] = [
  */
 export const MORE_LINKS: readonly DocsLink[] = [
   {
-    description: 'Publish npm packages, deploy a GitHub Pages site and attach files to a release.',
-    title: 'Targets',
-    to: `${DOCS_ROUTE}/targets/npm`,
+    description: 'Point a lane at an earlier version, without building it again.',
+    title: 'Deploy and roll back',
+    to: `${DOCS_ROUTE}/operate/deploy-and-roll-back`,
   },
   {
-    description: 'Approve, reject, deploy and roll back, and keep the repository settings in line.',
-    title: 'Operate',
-    to: `${DOCS_ROUTE}/operate/approve-and-reject`,
+    description: 'What each message means and how to clear it.',
+    title: 'Troubleshooting',
+    to: `${DOCS_ROUTE}/troubleshooting`,
   },
   {
     description: 'Every command, flag and configuration key.',

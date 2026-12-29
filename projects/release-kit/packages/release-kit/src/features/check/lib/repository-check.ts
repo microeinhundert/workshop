@@ -87,10 +87,10 @@ const dependentBumpProblems = Effect.fn('dependentBumpProblems')(function* (repo
 });
 
 /**
- * What makes the shared `.changeset/` unusable for the repository's Projects: Changesets' own pre mode
- * (`.changeset/pre.json`, as `plan` refuses it) and what makes the folder ambiguous across them; a dependent bump is
- * only asked of Changesets once every changeset names packages one Project ships. Nothing is checked where no Project
- * is configured.
+ * What makes the shared `.changeset/` unusable for the repository's Projects: Changesets'
+ * own pre mode (`.changeset/pre.json`, as `plan` refuses it) and what makes the folder
+ * ambiguous across them; a dependent bump is only asked of Changesets once every changeset
+ * names packages one Project ships. Nothing is checked where no Project is configured.
  */
 const changesetProblems = Effect.fn('changesetProblems')(function* (repository: CheckedRepository) {
   const changesets = yield* Changesets;
@@ -150,9 +150,9 @@ const feedingProblems = Effect.fn('feedingProblems')(function* (repository: Chec
 });
 
 /**
- * The problem of the repository's copy of the reusable workflow ({@link WORKFLOW_COPY}), where it is missing or differs
- * from the workflow this release of release-kit ships, as after a dependency update that left the copy as it was.
- * Nothing is checked where no Project is configured.
+ * The problem of the repository's copy of the reusable workflow ({@link WORKFLOW_COPY}), where it
+ * is missing or differs from the workflow this release of release-kit ships, as after a dependency
+ * update that left the copy as it was. Nothing is checked where no Project is configured.
  */
 const workflowProblems = Effect.fn('workflowProblems')(function* (repository: CheckedRepository) {
   if (!Array.isReadonlyArrayNonEmpty(repository.projects)) {
@@ -175,8 +175,8 @@ const workflowProblems = Effect.fn('workflowProblems')(function* (repository: Ch
 });
 
 /**
- * What the releases of the repository's Projects need a person for ({@link personFileLines}), with each configuration
- * file as it is named from the repository's root.
+ * What the releases of the repository's Projects need a person for ({@link personFileLines}),
+ * with each configuration file as it is named from the repository's root.
  */
 const repositoryPersonFiles = Effect.fn('repositoryPersonFiles')(function* ({ configs, root }: CheckedRepository) {
   const path = yield* Path.Path;
@@ -204,14 +204,14 @@ const failOn = (problems: readonly string[]) => {
 };
 
 /**
- * The repository-wide pull request check, run in a folder of the repository against the pull request's base (a commit
- * or ref): over every Project's configuration in the repository, it fails on a copy of the reusable workflow that is
- * missing or differs from the one release-kit ships ({@link workflowProblems}), on invalid `follows` entries, on
- * Changesets' own pre mode (`.changeset/pre.json`), on what makes the shared `.changeset/` ambiguous (a changeset
- * spanning two Projects or naming a package no Project ships, a workspace in two Projects, two Projects of one name, a
- * dependent bump across Projects) and on each target whose feeding workspaces the pull request changed with no pending
- * changeset covering it, what versioning wrote and dependency updates left out. It gives how many Projects and targets
- * it checked, and what their releases need a person for.
+ * The repository-wide pull request check, run in a folder of the repository against the pull request's base (a
+ * commit or ref): over every Project's configuration in the repository, it fails on a copy of the reusable
+ * workflow that is missing or differs from the one release-kit ships ({@link workflowProblems}), on invalid
+ * `follows` entries, on Changesets' own pre mode (`.changeset/pre.json`), on what makes the shared `.changeset/`
+ * ambiguous (a changeset spanning two Projects or naming a package no Project ships, a workspace in two Projects,
+ * two Projects of one name, a dependent bump across Projects) and on each target whose feeding workspaces the
+ * pull request changed with no pending changeset covering it, what versioning wrote and dependency updates left
+ * out. It gives how many Projects and targets it checked, and what their releases need a person for.
  */
 export const repositoryCheck = Effect.fn('repositoryCheck')(function* (folder: string, base: string) {
   const repository = yield* checkedRepository(folder);

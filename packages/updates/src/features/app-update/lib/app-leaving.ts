@@ -22,8 +22,8 @@ const haveReady = Effect.fnUntraced(function* (updatable: UpdatableApp, staged: 
 });
 
 /**
- * Changes which Version is ready, unless the one that is ready is to take the place of the app: nothing changes any
- * more then. It says whether the change was made.
+ * Changes which Version is ready, unless the one that is ready is to take the place
+ * of the app: nothing changes any more then. It says whether the change was made.
  */
 const unlessLeaving = <Failure, Requirements>({ isLeaving }: UpdatableApp, change: Effect.Effect<void, Failure, Requirements>) => {
   return SynchronizedRef.modifyEffect(
@@ -72,8 +72,8 @@ const readyToTake = Effect.fnUntraced(function* (updatable: UpdatableApp) {
 });
 
 /**
- * Has the Version that is ready take the place of the app once it has quit, and says whether it does. Only the look at
- * that Version, which takes a moment, may be interrupted.
+ * Has the Version that is ready take the place of the app once it has quit, and says
+ * whether it does. Only the look at that Version, which takes a moment, may be interrupted.
  */
 const handOver = Effect.fnUntraced(function* (updatable: UpdatableApp, restore: Restore) {
   const ready = yield* restore(readyToTake(updatable));
@@ -93,9 +93,9 @@ const handOver = Effect.fnUntraced(function* (updatable: UpdatableApp, restore: 
 });
 
 /**
- * Hands an app over where it can be, for whoever asks, and has it quit once a change has begun, also where whoever
- * asked is gone meanwhile. The app stays open where that fails, and is told why. One that is about to quit already
- * begins no other change.
+ * Hands an app over where it can be, for whoever asks, and has it quit once a change
+ * has begun, also where whoever asked is gone meanwhile. The app stays open where that
+ * fails, and is told why. One that is about to quit already begins no other change.
  */
 export const askedHandOver = (updatable: UpdatableApp) => {
   const { folder, onFailed, quit } = updatable.settings;

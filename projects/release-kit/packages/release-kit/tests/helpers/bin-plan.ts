@@ -41,8 +41,8 @@ export interface BinSetting {
 }
 
 /**
- * Starts a local stand-in for GitHub's REST API that refuses every read ({@link refusingGitHubApi}) for the scope, and
- * returns its address.
+ * Starts a local stand-in for GitHub's REST API that refuses every read
+ * ({@link refusingGitHubApi}) for the scope, and returns its address.
  */
 const standInGitHub = Effect.gen(function* () {
   const authorizations = yield* Ref.make<readonly string[]>([]);
@@ -52,11 +52,11 @@ const standInGitHub = Effect.gen(function* () {
 });
 
 /**
- * Runs the bin from the package's sources, `release-kit plan --config release.config.ts`, in a repository whose
- * `release.config.ts` is the given text, as a job of `acme/widgets` would (outside GitHub Actions unless the case says
- * so, with what the case adds); returns its exit code and what it wrote, or fails when it has not ended by
- * {@link RUN_DEADLINE}. Its GitHub is a local stand-in that refuses every read ({@link refusingGitHubApi}), so no run
- * reaches the real API or depends on the machine's token.
+ * Runs the bin from the package's sources, `release-kit plan --config release.config.ts`, in a repository
+ * whose `release.config.ts` is the given text, as a job of `acme/widgets` would (outside GitHub Actions
+ * unless the case says so, with what the case adds); returns its exit code and what it wrote, or fails
+ * when it has not ended by {@link RUN_DEADLINE}. Its GitHub is a local stand-in that refuses every read
+ * ({@link refusingGitHubApi}), so no run reaches the real API or depends on the machine's token.
  */
 export const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boolean, { env = {}, files = {}, preload }: BinSetting = {}) {
   const path = yield* Path.Path;

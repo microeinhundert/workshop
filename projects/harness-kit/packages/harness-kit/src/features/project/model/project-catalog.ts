@@ -13,15 +13,15 @@ const NonBlankSchema = Schema.String.check(Schema.isPattern(/\S/u));
 const NonEmptyListSchema = Schema.NonEmptyArray(NonBlankSchema);
 
 /**
- * A gates list, which must hold at least one gate where it is written: command lines or `{ name, run, exclusive?,
- * timeout? }`.
+ * A gates list, which must hold at least one gate where it is
+ * written: command lines or `{ name, run, exclusive?, timeout? }`.
  */
 const GatesListSchema = Schema.NonEmptyArray(GateEntrySchema);
 
 /**
- * A group of projects and what its projects share: the tracker projects their issues live in (`tracker.projects`), the
- * docs space (`docs.space`), the notification channel (`notify.channel`) and the error tracker's project
- * (`errors.project`). Every field is optional.
+ * A group of projects and what its projects share: the tracker projects their issues live in
+ * (`tracker.projects`), the docs space (`docs.space`), the notification channel
+ * (`notify.channel`) and the error tracker's project (`errors.project`). Every field is optional.
  */
 const ProjectGroupSchema = Schema.Struct({
   docs: Schema.Struct({
@@ -110,8 +110,8 @@ const ProjectKindSchema = Schema.Struct({
 export type ProjectKind = typeof ProjectKindSchema.Type;
 
 /**
- * A project the catalog lists: its `name`, which a repository's identity is matched against, its `group` and `kind`,
- * and what it sets itself instead of its kind's defaults.
+ * A project the catalog lists: its `name`, which a repository's identity is matched
+ * against, its `group` and `kind`, and what it sets itself instead of its kind's defaults.
  */
 const ProjectEntrySchema = Schema.Struct({
   deployBranches: NonEmptyListSchema.annotate({
@@ -158,9 +158,9 @@ const ProjectEntrySchema = Schema.Struct({
 export type ProjectEntry = typeof ProjectEntrySchema.Type;
 
 /**
- * A project catalog, the static map a configuration holds or the JSON file it names: the declared `groups` and `kinds`,
- * the `projects`, and the names `excluded` on purpose. Wire names are snake_case, as `spec.md` §2.4 writes them. A key
- * the schema does not name is a problem, so a misspelt one does not pass unnoticed.
+ * A project catalog, the static map a configuration holds or the JSON file it names: the declared
+ * `groups` and `kinds`, the `projects`, and the names `excluded` on purpose. Wire names are
+ * snake_case. A key the schema does not name is a problem, so a misspelt one does not pass unnoticed.
  */
 export const ProjectCatalogSchema = Schema.Struct({
   excluded: Schema.Array(
@@ -204,9 +204,9 @@ export const decodeProjectCatalog = Schema.decodeUnknownResult(ProjectCatalogSch
 });
 
 /**
- * A resolved project, what `ProjectResolver.resolve` returns and what a project source command prints: the entry with
- * its kind's defaults and its group's fields filled in. `stack` is none for a stackless kind; the group's fields are
- * none where the group does not set them.
+ * A resolved project, what `ProjectResolver.resolve` returns and what a project source command
+ * prints: the entry with its kind's defaults and its group's fields filled in. `stack` is none
+ * for a stackless kind; the group's fields are none where the group does not set them.
  */
 export const ProjectSchema = Schema.Struct({
   deployBranches: Schema.Array(

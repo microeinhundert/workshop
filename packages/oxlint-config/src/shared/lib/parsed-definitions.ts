@@ -11,15 +11,15 @@ interface FunctionTyped {
 }
 
 /**
- * The function node of oxc: a function declaration or expression, or one signature of an overloaded function. oxc
- * names it `Function`, which `typescript/ban-types` reads as the global type, so it is picked from the declarations by
- * its kind.
+ * The function node of oxc: a function declaration or expression, or one signature
+ * of an overloaded function. oxc names it `Function`, which `typescript/ban-types`
+ * reads as the global type, so it is picked from the declarations by its kind.
  */
 type FunctionNode = Extract<Declaration, FunctionTyped>;
 
 /**
- * A declaration of a name: a function declaration (one signature of an overloaded function, or its implementation) or a
- * variable declarator.
+ * A declaration of a name: a function declaration (one signature of an
+ * overloaded function, or its implementation) or a variable declarator.
  */
 export type Definition = FunctionNode | VariableDeclarator;
 
@@ -29,8 +29,8 @@ export type Definition = FunctionNode | VariableDeclarator;
 export type WrittenFunction = ArrowFunctionExpression | FunctionNode;
 
 /**
- * Whether a node is a function declaration: the implementation of a function, or one signature of an overloaded one
- * (`TSDeclareFunction`).
+ * Whether a node is a function declaration: the implementation of a
+ * function, or one signature of an overloaded one (`TSDeclareFunction`).
  */
 export const isFunctionDeclaration = (node: { readonly type: string }): node is FunctionNode => {
   return node.type === 'FunctionDeclaration' || node.type === 'TSDeclareFunction';

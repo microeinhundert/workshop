@@ -13,8 +13,8 @@ import { Notice } from '#src/shared/ui/notice.tsx';
 import { Status } from '#src/shared/ui/status.tsx';
 
 /**
- * Props of {@link HeaderView}: what the header holds, what it is worked with, and what opens the page about reports and
- * holds the line that does.
+ * Props of {@link HeaderView}: what the header holds, what it is worked
+ * with, and what opens the page about reports and holds the line that does.
  */
 interface HeaderViewProps {
   readonly hands: ScreenHands;
@@ -24,8 +24,8 @@ interface HeaderViewProps {
 }
 
 /**
- * Props of {@link LauncherNoticeView}: what is said of what is installed and of what is newer, and what its button is
- * worked with.
+ * Props of {@link LauncherNoticeView}: what is said of what is
+ * installed and of what is newer, and what its button is worked with.
  */
 interface LauncherNoticeViewProps {
   readonly hands: ButtonHands;

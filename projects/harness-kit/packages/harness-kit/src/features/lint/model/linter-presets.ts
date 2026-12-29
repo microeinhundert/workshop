@@ -32,14 +32,14 @@ export const LinterPresetNameSchema = Schema.Literals(['biome', 'clang-tidy', 'e
 export type LinterPresetName = typeof LinterPresetNameSchema.Type;
 
 /**
- * Every file, for a linter that takes them all: an entry that gives it fewer still runs it again once its configuration
- * changed, whatever that is called.
+ * Every file, for a linter that takes them all: an entry that gives it fewer
+ * still runs it again once its configuration changed, whatever that is called.
  */
 const ANY_FILE = ['**/*'];
 
 /**
- * What changes the result of a Ruby linter beside the files it takes: its configuration, which may inherit from files
- * of any name, and the version of the gem.
+ * What changes the result of a Ruby linter beside the files it takes: its
+ * configuration, which may inherit from files of any name, and the version of the gem.
  */
 const RUBY_SETTINGS = ['**/*.{yaml,yml}', '**/.rubocop', '**/Gemfile.lock'];
 

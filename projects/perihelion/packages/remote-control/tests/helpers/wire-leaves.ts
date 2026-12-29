@@ -3,11 +3,11 @@ import { Array, Option, pipe, Predicate, SchemaAST, Struct } from 'effect';
 import { checksRead, endAt, lengthRead, type Range } from '#tests/helpers/wire-ranges.ts';
 
 /**
- * A field of a command as the client writes it, by its path from the function's name, an optional field's repeated name
- * taken once (`SetFixtures.Command.Fixtures[].Parameters.Pan`): a number with the range its checks give, none where it
- * takes any finite number, whether it takes whole numbers alone and whether it takes 0 beside its range, one of a set
- * of names, any other text with how many characters its checks take, or a node that could hold a number the check
- * cannot read.
+ * A field of a command as the client writes it, by its path from the function's name, an optional
+ * field's repeated name taken once (`SetFixtures.Command.Fixtures[].Parameters.Pan`): a number with
+ * the range its checks give, none where it takes any finite number, whether it takes whole numbers
+ * alone and whether it takes 0 beside its range, one of a set of names, any other text with how
+ * many characters its checks take, or a node that could hold a number the check cannot read.
  */
 export type WireField =
   | {
@@ -55,8 +55,8 @@ export const unreadableAt = (place: Place, what: string): readonly WireField[] =
 };
 
 /**
- * A literal as a field: a number the one value it takes, a text the one name (an effect's `Kind`), any other literal
- * neither.
+ * A literal as a field: a number the one value it takes, a text
+ * the one name (an effect's `Kind`), any other literal neither.
  */
 export const literalField = (ast: SchemaAST.Literal, place: Place): readonly WireField[] => {
   if (Predicate.isString(ast.literal)) {
@@ -90,8 +90,8 @@ export const literalField = (ast: SchemaAST.Literal, place: Place): readonly Wir
 };
 
 /**
- * A number as a field, with the range its checks bound it within and whether they take whole numbers alone, and each of
- * its checks the check cannot read.
+ * A number as a field, with the range its checks bound it within and whether
+ * they take whole numbers alone, and each of its checks the check cannot read.
  */
 export const numberField = (ast: SchemaAST.Number, place: Place): readonly WireField[] => {
   const { isWhole, range, unread } = checksRead(ast.checks ?? []);

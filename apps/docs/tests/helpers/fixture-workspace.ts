@@ -10,8 +10,8 @@ import { encodeProjectMetadata } from '#src/shared/model/project-metadata.ts';
 export const FIXTURE_BASE = '/fixture-base/';
 
 /**
- * A project's docs app in a fixture workspace: what its build leaves behind, or less, and the release its pages
- * describe, where its project publishes a package.
+ * A project's docs app in a fixture workspace: what its build leaves behind, or
+ * less, and the release its pages describe, where its project publishes a package.
  */
 export interface FixtureApp {
   readonly description: string;
@@ -52,8 +52,8 @@ export const writeApp = Effect.fn('writeApp')(function* (root: string, app: Fixt
 });
 
 /**
- * A fixture workspace in a temporary folder, with the given docs apps, and a project that has no docs app; and a folder
- * for the deployment beside it.
+ * A fixture workspace in a temporary folder, with the given docs apps, and a
+ * project that has no docs app; and a folder for the deployment beside it.
  */
 export const fixtureWorkspace = Effect.fn('fixtureWorkspace')(function* (apps: readonly FixtureApp[]) {
   const path = yield* Path.Path;

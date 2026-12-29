@@ -23,9 +23,9 @@ namespace Perihelion
 	inline constexpr int32 FixtureGroupCount = 10;
 
 	/**
-	 * The heads of each group: the apron (65 positions less the 10 on pyro jets), the rear truss, 7 rails of 7, 2
-	 * ladders of 13, the back row, 8 per flown batten on 6, 4, 6 and 4 battens, and the gap columns' heads
-	 * (`Backdrop.h`).
+	 * The heads of each group: the apron (65 positions less the 10 on pyro jets),
+	 * the rear truss, 7 rails of 7, 2 ladders of 13, the back row, 8 per flown
+	 * batten on 6, 4, 6 and 4 battens, and the gap columns' heads (`Backdrop.h`).
 	 */
 	inline constexpr int32 FixtureGroupSizes[FixtureGroupCount] = {55, 65, 49, 26, 29, 48, 32, 48, 32, Backdrop::ColumnHeadCount};
 
@@ -69,8 +69,8 @@ namespace Perihelion
 	inline constexpr int32 LaserBankCount = 4;
 
 	/**
-	 * The projectors of each bank: a mirrored pair low, on the wings' masts and high over the stage, and two in each
-	 * gap column.
+	 * The projectors of each bank: a mirrored pair low, on the wings'
+	 * masts and high over the stage, and two in each gap column.
 	 */
 	inline constexpr int32 LaserBankProjectors[LaserBankCount] = {2, 2, 2, Backdrop::ColumnProjectorCount};
 
@@ -89,8 +89,8 @@ namespace Perihelion
 	}();
 
 	/**
-	 * The laser projectors of the design sheet's plot, the first indices: every bank but the gap columns', which come
-	 * last.
+	 * The laser projectors of the design sheet's plot, the first
+	 * indices: every bank but the gap columns', which come last.
 	 */
 	inline constexpr int32 ReferenceLaserProjectorCount = LaserProjectorCount - Backdrop::ColumnProjectorCount;
 
@@ -145,8 +145,8 @@ namespace Perihelion
 		double Beat = 0.0;
 
 		/**
-		 * The kick's envelope: up to 1 within a sixth of each beat, falling toward 0 until the next. The LED strips
-		 * alone breathe with it.
+		 * The kick's envelope: up to 1 within a sixth of each beat, falling
+		 * toward 0 until the next. The LED strips alone breathe with it.
 		 */
 		double Pulse = 0.0;
 
@@ -177,8 +177,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * The act's two colours, which the fixtures, the screens and the ribbons share: over an act's last bar they cross
-	 * into the next act's.
+	 * The act's two colours, which the fixtures, the screens and the
+	 * ribbons share: over an act's last bar they cross into the next act's.
 	 */
 	struct FShowPalette
 	{
@@ -224,8 +224,8 @@ namespace Perihelion
 		Blade,
 
 		/**
-		 * The rails, the ladders and the back row close on one point 9 m over the pit, circling toward the audience and
-		 * back.
+		 * The rails, the ladders and the back row close on one point
+		 * 9 m over the pit, circling toward the audience and back.
 		 */
 		Iris,
 	};
@@ -242,8 +242,8 @@ namespace Perihelion
 		Sheet,
 
 		/**
-		 * The upper pair's and the gap columns' upper projectors' fans of beams open from the centre line and part to
-		 * either side.
+		 * The upper pair's and the gap columns' upper projectors' fans
+		 * of beams open from the centre line and part to either side.
 		 */
 		Split,
 
@@ -253,8 +253,8 @@ namespace Perihelion
 		Off,
 
 		/**
-		 * Tunnels toward the audience: the low pair scan wide ones and the innermost gap columns' upper projectors
-		 * narrow ones inside them.
+		 * Tunnels toward the audience: the low pair scan wide ones and the
+		 * innermost gap columns' upper projectors narrow ones inside them.
 		 */
 		Orbit,
 	};
@@ -383,8 +383,8 @@ namespace Perihelion
 		FAnswerCue Cue;
 
 		/**
-		 * How far the cue has taken over from the act's look: 0 before beat 8 of the phrase, fading up to 1 within 1.35
-		 * beats and back to 0 by beat 16.
+		 * How far the cue has taken over from the act's look: 0 before beat 8 of
+		 * the phrase, fading up to 1 within 1.35 beats and back to 0 by beat 16.
 		 */
 		double Level = 0.0;
 
@@ -436,9 +436,9 @@ namespace Perihelion
 		double BackdropLevel = 1.0;
 
 		/**
-		 * The LED walls' master level, 0 to 1 of their panels' rated full white, as a wall's processor sets it: every
-		 * LED surface (the wall, the wings, the booth's front and the carriers' screens) at once. The show runs at
-		 * `WallLevelIndoors`.
+		 * The LED walls' master level, 0 to 1 of their panels' rated full white, as a
+		 * wall's processor sets it: every LED surface (the wall, the wings, the booth's
+		 * front and the carriers' screens) at once. The show runs at `WallLevelIndoors`.
 		 */
 		double WallLevel = WallLevelIndoors;
 
@@ -542,8 +542,8 @@ namespace Perihelion
 	inline constexpr int32 SparkMachineCount = FlameUnitCount;
 
 	/**
-	 * The last firing of an effect device's valve, as the desk fired it: the device's state is a pure function of it,
-	 * so a held moment shows what a played one does.
+	 * The last firing of an effect device's valve, as the desk fired it: the device's
+	 * state is a pure function of it, so a held moment shows what a played one does.
 	 */
 	struct FDeviceShot
 	{
@@ -699,8 +699,8 @@ namespace Perihelion
 		TStaticArray<FSparkMachineState, SparkMachineCount> SparkMachines;
 
 		/**
-		 * The smoke machines, the columns' first, each kind the audience's left (x < 0) first and each side from the
-		 * centre out.
+		 * The smoke machines, the columns' first, each kind the audience's
+		 * left (x < 0) first and each side from the centre out.
 		 */
 		TStaticArray<FSmokeMachineState, SmokeMachineCount> SmokeMachines;
 
@@ -726,8 +726,8 @@ namespace Perihelion
 		FEffectCue Sparks;
 
 		/**
-		 * The fireballs' brightness, 0 to 1: up within .19 s of the burst, out between .54 and 1.06 s; it lights the
-		 * stage.
+		 * The fireballs' brightness, 0 to 1: up within .19 s of the
+		 * burst, out between .54 and 1.06 s; it lights the stage.
 		 */
 		double FlameLevel = 0.0;
 
@@ -763,8 +763,8 @@ namespace Perihelion
 		int32 ConfettiPieces = 0;
 
 		/**
-		 * The effect devices' channels, which the cues above program in the built-in show (`EffectDevices::Program`)
-		 * and a desk sets directly.
+		 * The effect devices' channels, which the cues above program in the
+		 * built-in show (`EffectDevices::Program`) and a desk sets directly.
 		 */
 		FEffectDevicesState Devices;
 	};
@@ -808,8 +808,8 @@ namespace Perihelion
 		double BafflesDown = 0.0;
 
 		/**
-		 * Whether the programmer holds the act against the score's clock: it then plays on, where the score crosses
-		 * into the next over an act's last bar.
+		 * Whether the programmer holds the act against the score's clock: it then
+		 * plays on, where the score crosses into the next over an act's last bar.
 		 */
 		bool bIsActHeld = false;
 
@@ -902,14 +902,14 @@ namespace Perihelion
 	struct FFixtureState
 	{
 		/**
-		 * The pan, degrees about the base's axis, -270 to 270: 0 faces the audience, positive turns toward the base's
-		 * +x.
+		 * The pan, degrees about the base's axis, -270 to 270: 0
+		 * faces the audience, positive turns toward the base's +x.
 		 */
 		double Pan = 0.0;
 
 		/**
-		 * The tilt, degrees from the base's axis, 0 to 180: 0 points straight out of the base (up when upright, down
-		 * when hung), 90 level.
+		 * The tilt, degrees from the base's axis, 0 to 180: 0 points straight
+		 * out of the base (up when upright, down when hung), 90 level.
 		 */
 		double Tilt = 0.0;
 
@@ -959,8 +959,8 @@ namespace Perihelion
 		double Cto = 0.0;
 
 		/**
-		 * The colour wheel's position in slots: 0 is open, a whole number a filter of the personality's wheel, a
-		 * fraction a split of two neighbours.
+		 * The colour wheel's position in slots: 0 is open, a whole number a filter
+		 * of the personality's wheel, a fraction a split of two neighbours.
 		 */
 		double ColorWheel = 0.0;
 
@@ -1025,8 +1025,8 @@ namespace Perihelion
 		double AnimationWheelSpeed = 0.0;
 
 		/**
-		 * The prism in the beam: in a target the one asked for, in what the mechanics report the one on the arm once it
-		 * is half in, `EPrism::None` before.
+		 * The prism in the beam: in a target the one asked for, in what the mechanics
+		 * report the one on the arm once it is half in, `EPrism::None` before.
 		 */
 		EPrism Prism = EPrism::None;
 
@@ -1051,15 +1051,15 @@ namespace Perihelion
 		double FramingRotation = 0.0;
 
 		/**
-		 * Where the animation wheel stands, degrees, 0 to 360, as the head's mechanics report it (`FRigMechanics`); no
-		 * command sets it, and in a target it is ignored: the wheel has no index, so only its speed is commanded and
-		 * its angle is wherever it has turned to.
+		 * Where the animation wheel stands, degrees, 0 to 360, as the head's mechanics report it
+		 * (`FRigMechanics`); no command sets it, and in a target it is ignored: the wheel has no
+		 * index, so only its speed is commanded and its angle is wherever it has turned to.
 		 */
 		double AnimationWheelAngle = 0.0;
 
 		/**
-		 * How far the prism's arm has swung into the beam, 0 (out) to 1 (in), as the head's mechanics report it; no
-		 * command sets it, and in a target it is ignored.
+		 * How far the prism's arm has swung into the beam, 0 (out) to 1 (in), as the
+		 * head's mechanics report it; no command sets it, and in a target it is ignored.
 		 */
 		double PrismInsertion = 0.0;
 
@@ -1092,8 +1092,8 @@ namespace Perihelion
 		double Tilt = 0.0;
 
 		/**
-		 * How far a flown batten has travelled down toward the audience, 0 (flown out) to 1 (at its low trim); 0 for a
-		 * rail.
+		 * How far a flown batten has travelled down toward the
+		 * audience, 0 (flown out) to 1 (at its low trim); 0 for a rail.
 		 */
 		double Travel = 0.0;
 
@@ -1121,9 +1121,9 @@ namespace Perihelion
 	};
 
 	/**
-	 * One laser projector's look, as a laser desk addresses it: a figure with its place, size and turn in the scan
-	 * field, how it is drawn and its movement, colour and output. A default-constructed look with a level above 0 is
-	 * one beam along the projector's axis.
+	 * One laser projector's look, as a laser desk addresses it: a figure with its place, size
+	 * and turn in the scan field, how it is drawn and its movement, colour and output. A
+	 * default-constructed look with a level above 0 is one beam along the projector's axis.
 	 */
 	struct FLaserState
 	{
@@ -1133,20 +1133,20 @@ namespace Perihelion
 		ELaserPattern Pattern = ELaserPattern::Line;
 
 		/**
-		 * How many separate beams the figure is drawn as, spread evenly along it, 1 to 48; 0 scans it whole, one
-		 * unbroken line.
+		 * How many separate beams the figure is drawn as, spread evenly
+		 * along it, 1 to 48; 0 scans it whole, one unbroken line.
 		 */
 		int32 Beams = 1;
 
 		/**
-		 * How far across the scan field the figure's centre lies, degrees off the projector's axis, positive toward the
-		 * plan's +x. What lies outside the field is not drawn.
+		 * How far across the scan field the figure's centre lies, degrees off the projector's
+		 * axis, positive toward the plan's +x. What lies outside the field is not drawn.
 		 */
 		double Pan = 0.0;
 
 		/**
-		 * How far up the scan field the figure's centre lies, degrees off the projector's axis, positive up. What lies
-		 * outside the field is not drawn.
+		 * How far up the scan field the figure's centre lies, degrees off the
+		 * projector's axis, positive up. What lies outside the field is not drawn.
 		 */
 		double Tilt = 0.0;
 
@@ -1166,14 +1166,14 @@ namespace Perihelion
 		double Roll = 0.0;
 
 		/**
-		 * The share of the figure that is lit at once, 0 to 1: under 1, a lit stretch that runs along the figure with
-		 * the phase, a chase where it is drawn as beams.
+		 * The share of the figure that is lit at once, 0 to 1: under 1, a lit stretch
+		 * that runs along the figure with the phase, a chase where it is drawn as beams.
 		 */
 		double Fill = 1.0;
 
 		/**
-		 * The figure's movement, degrees: a turn sends a line's wave through one wavelength, a circle round once and a
-		 * lit stretch once along the figure.
+		 * The figure's movement, degrees: a turn sends a line's wave through one
+		 * wavelength, a circle round once and a lit stretch once along the figure.
 		 */
 		double Phase = 0.0;
 
@@ -1217,8 +1217,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * One strobe of the field under the roof, as a lighting desk addresses it: how bright its bar and its plates are
-	 * and when they flash.
+	 * One strobe of the field under the roof, as a lighting desk addresses
+	 * it: how bright its bar and its plates are and when they flash.
 	 */
 	struct FStrobeState
 	{
@@ -1372,8 +1372,8 @@ namespace Perihelion
 		double SinceStart = 0.0;
 
 		/**
-		 * How much of its light the limit on flicker lets it show in the frame, 0 to 1 (`FFlickerLimit`). No command
-		 * sets it, and in a target it is ignored.
+		 * How much of its light the limit on flicker lets it show in the frame, 0 to
+		 * 1 (`FFlickerLimit`). No command sets it, and in a target it is ignored.
 		 */
 		double Passed = 1.0;
 
@@ -1394,8 +1394,8 @@ namespace Perihelion
 		bool bIsEnergyHeld = false;
 
 		/**
-		 * The energy the programmer holds, 0 (everyone standing, listening) to 1 (everyone jumping, arms up in every
-		 * drop).
+		 * The energy the programmer holds, 0 (everyone standing,
+		 * listening) to 1 (everyone jumping, arms up in every drop).
 		 */
 		double Energy = 0.0;
 
@@ -1440,9 +1440,9 @@ namespace Perihelion
 		FPanelsLight Picture;
 
 		/**
-		 * How much of its light each group of LED panels shows of what the walls' master level leaves, 0 to 1, in the
-		 * order of `FPanelsLight`: under 1 where the limit on flicker holds one group and not another. No command sets
-		 * it, and `Picture` has it already.
+		 * How much of its light each group of LED panels shows of what the walls' master level
+		 * leaves, 0 to 1, in the order of `FPanelsLight`: under 1 where the limit on flicker
+		 * holds one group and not another. No command sets it, and `Picture` has it already.
 		 */
 		TStaticArray<double, PanelGroupCount> PanelsPassed = TStaticArray<double, PanelGroupCount>(InPlace, 1.0);
 
@@ -1453,10 +1453,10 @@ namespace Perihelion
 		TOptional<FShowClock> HeldPictureClock;
 
 		/**
-		 * The rig's devices' own clock, seconds: the show's moment at a jump, running with the show while it plays and
-		 * with the world's time while the desk holds, as a real rig's devices run on with their timecode stopped, and
-		 * still in a capture's hold (`FDesk::Freeze`). What a device does on its own while the show stands (an effect
-		 * device's shot running out) runs on it.
+		 * The rig's devices' own clock, seconds: the show's moment at a jump, running with the show
+		 * while it plays and with the world's time while the desk holds, as a real rig's devices run on
+		 * with their timecode stopped, and still in a capture's hold (`FDesk::Freeze`). What a device
+		 * does on its own while the show stands (an effect device's shot running out) runs on it.
 		 */
 		double DeviceSeconds = 0.0;
 
@@ -1497,9 +1497,9 @@ namespace Perihelion
 		FCrowdState Crowd;
 
 		/**
-		 * Where the views' cameras stand, which the stage fills in as it takes the frame from the desk: it puts its own
-		 * camera at the watched view's place, and the lasers keep out of them all. The one place both read, so neither
-		 * can move without the other.
+		 * Where the views' cameras stand, which the stage fills in as it takes the frame from
+		 * the desk: it puts its own camera at the watched view's place, and the lasers keep
+		 * out of them all. The one place both read, so neither can move without the other.
 		 */
 		FCameraPlaces Cameras;
 

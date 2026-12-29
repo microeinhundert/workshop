@@ -8,8 +8,8 @@ export const PullRequestStateSchema = Schema.Literals(['closed', 'merged', 'open
 });
 
 /**
- * A pull request as `pr_list` lists it: its number, URL, title and state, whether it is a draft, its base and head
- * branches and the commit its head is at (`head_sha`).
+ * A pull request as `pr_list` lists it: its number, URL, title and state, whether it
+ * is a draft, its base and head branches and the commit its head is at (`head_sha`).
  */
 export const PullRequestSummarySchema = Schema.Struct({
   base: Schema.String.annotate({
@@ -72,8 +72,8 @@ export const CommentIdSchema = Schema.String.annotate({
 }).pipe(Schema.brand('CommentId'));
 
 /**
- * A comment on a pull request or in one of its review threads: its author's login, its text, its URL and when it was
- * written (`created_at`, ISO 8601).
+ * A comment on a pull request or in one of its review threads: its author's
+ * login, its text, its URL and when it was written (`created_at`, ISO 8601).
  */
 export const ForgeCommentSchema = Schema.Struct({
   author: Schema.String.annotate({

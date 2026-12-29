@@ -3,9 +3,9 @@ import { Cause, Effect, ErrorReporter, FileSystem, Function, Layer, Logger, Path
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
- * Writes what the Launcher logs to `launcher.log` in its folder, from its start on: an app that is opened from the
- * dock has no terminal to print to. The log of the run before is kept beside it, and none older: after a newer build
- * did not work, that is what the build said of it.
+ * Writes what the Launcher logs to `launcher.log` in its folder, from its start on: an app that
+ * is opened from the dock has no terminal to print to. The log of the run before is kept beside
+ * it, and none older: after a newer build did not work, that is what the build said of it.
  */
 const fileLogger = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

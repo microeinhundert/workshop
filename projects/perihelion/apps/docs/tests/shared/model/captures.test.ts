@@ -5,8 +5,8 @@ import { Array, Effect, Schema } from 'effect';
 import { CAPTURES } from '#src/shared/model/captures.ts';
 
 /**
- * Reads the moment each picture says it was taken at, where it names one, as `unreal:capture` takes a View and a
- * second.
+ * Reads the moment each picture says it was taken at, where it
+ * names one, as `unreal:capture` takes a View and a second.
  */
 const decodePictures = Schema.decodeUnknownEffect(
   Schema.Record(

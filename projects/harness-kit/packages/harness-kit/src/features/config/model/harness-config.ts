@@ -26,12 +26,12 @@ export const PolicyConstructorNameSchema = Schema.NonEmptyString.annotate({
 export type PolicyConstructorName = typeof PolicyConstructorNameSchema.Type;
 
 /**
- * Where any entry's Policy runs: `stack`, a stack of the configuration's `stacks`, or `whenFile`, a file name. The
- * Policy then runs only where the nearest folder up to the repository root, from each file a tool call touches, else
- * from the session's folder, holds a marker of that stack, or that file, and works in that folder; without either it
- * runs everywhere and works in the repository root. `projectKind` (a kind name or a list) beside or instead of them
- * limits the Policy to a repository the project catalog resolves to a project of one of those kinds; it requires both
- * when combined with `stack` or `whenFile`.
+ * Where any entry's Policy runs: `stack`, a stack of the configuration's `stacks`, or `whenFile`, a file
+ * name. The Policy then runs only where the nearest folder up to the repository root, from each file a
+ * tool call touches, else from the session's folder, holds a marker of that stack, or that file, and
+ * works in that folder; without either it runs everywhere and works in the repository root. `projectKind`
+ * (a kind name or a list) beside or instead of them limits the Policy to a repository the project catalog
+ * resolves to a project of one of those kinds; it requires both when combined with `stack` or `whenFile`.
  */
 const SCOPE_FIELDS = {
   projectKind: Schema.Union([Schema.NonEmptyString, Schema.NonEmptyArray(Schema.NonEmptyString)])
@@ -52,17 +52,17 @@ const SCOPE_FIELDS = {
 };
 
 /**
- * A configuration entry that builds a Policy with one of the kit's constructors, as data a JSON configuration can hold
- * too:
+ * A configuration entry that builds a Policy with one of the
+ * kit's constructors, as data a JSON configuration can hold too:
  *
  * - `use`: the constructor's name.
- * - `id`: the Policy's id, unique in the configuration; an entry of a configuration that `extend`s another one with the
- *   id of one of its Policies tightens that Policy.
+ * - `id`: the Policy's id, unique in the configuration; an entry of a configuration
+ *   that `extend`s another one with the id of one of its Policies tightens that Policy.
  * - `failMode`, `timeoutMillis`: override the constructor's defaults.
  * - `options`: the constructor's options, which it decodes.
  * - `override`: how a person may loosen the Policy on purpose (`PolicyOverrideSchema`).
- * - `hint`, `ruleDoc`: the text of every refusal and question the entry gives: `hint` replaces the fix, `ruleDoc` names
- *   a document.
+ * - `hint`, `ruleDoc`: the text of every refusal and question the
+ *   entry gives: `hint` replaces the fix, `ruleDoc` names a document.
  * - `stack`, `whenFile` (at most one): {@link SCOPE_FIELDS}.
  */
 export const PolicyEntrySchema = Schema.Struct({
@@ -178,8 +178,8 @@ export type ConfigEntry = typeof ConfigEntrySchema.Type;
 /**
  * An adapter the configuration names, an executable that speaks the kit's protocol (`<executable> <operation>`):
  *
- * - `executable`: its path, relative to the configuration's folder when it starts with `.`, else a program on `PATH`
- *   or an absolute path.
+ * - `executable`: its path, relative to the configuration's folder when
+ *   it starts with `.`, else a program on `PATH` or an absolute path.
  * - `timeoutMillis`: how long one call may take; 10 seconds when absent.
  */
 export const ExternalAdapterEntrySchema = Schema.Struct({
@@ -201,8 +201,8 @@ export const ExternalAdapterEntrySchema = Schema.Struct({
 export type ExternalAdapterEntry = typeof ExternalAdapterEntrySchema.Type;
 
 /**
- * The kit's own adapters, which run in process: `github` (the forge or the GitHub Issues tracker) and `jira` (the
- * tracker).
+ * The kit's own adapters, which run in process: `github` (the
+ * forge or the GitHub Issues tracker) and `jira` (the tracker).
  */
 export const BuiltInAdapterNameSchema = Schema.Literals(['github', 'jira']);
 
@@ -231,8 +231,8 @@ export const BuiltInAdapterEntrySchema = Schema.Struct({
 export type BuiltInAdapterEntry = typeof BuiltInAdapterEntrySchema.Type;
 
 /**
- * An adapter as the configuration names it: an executable of the protocol, or, for `forge` and `tracker`, one of the
- * kit's own.
+ * An adapter as the configuration names it: an executable of the
+ * protocol, or, for `forge` and `tracker`, one of the kit's own.
  */
 export const AdapterEntrySchema = Schema.Union([ExternalAdapterEntrySchema, BuiltInAdapterEntrySchema]);
 
@@ -264,12 +264,12 @@ const HOOK_RUNTIME_PATTERN = /^(?:\/|\$\{?[A-Za-z_])[^\s"'`\\()]*$/u;
  * - `hookRuntime`: the Node program the hook entries run (an absolute path, or one that starts with an environment
  *   variable the shell expands), `node` when absent; the entry tests that it exists and refuses when it does not; a
  *   configuration that sets it replaces the one of the configuration it extends.
- * - `permissions`: Claude Code permission rules (`deny`, `ask`) that `harness-kit settings sync` writes into the
- *   project's settings file beside the kit's own deny rules; a configuration that extends another adds rules and
- *   never drops one.
- * - `packageManager`: the project's package manager (`npm`, `pnpm` or `bun`) in place of the one the kit detects from
- *   the `packageManager` field of `package.json` and the lockfiles; a configuration that sets it replaces the one of
- *   the configuration it extends.
+ * - `permissions`: Claude Code permission rules (`deny`, `ask`) that
+ *   `harness-kit settings sync` writes into the project's settings file beside the kit's
+ *   own deny rules; a configuration that extends another adds rules and never drops one.
+ * - `packageManager`: the project's package manager (`npm`, `pnpm` or `bun`) in place of the
+ *   one the kit detects from the `packageManager` field of `package.json` and the lockfiles;
+ *   a configuration that sets it replaces the one of the configuration it extends.
  * - `policies`: the entries, in the order their Decisions merge in.
  * - `projects`: where the projects come from and how a repository is named in them (`ProjectResolver`); a
  *   configuration that sets it replaces the one of the configuration it extends.
@@ -309,7 +309,7 @@ export const HarnessConfigSchema = Schema.Struct({
   hookRuntime: Schema.NonEmptyString.check(Schema.isPattern(HOOK_RUNTIME_PATTERN))
     .annotate({
       description:
-        'The Node program every hook entry `harness-kit settings sync` writes runs, `node` when absent: an absolute path or one that starts with an environment variable, which the shell expands. The entry tests that it exists and refuses when it does not; replaces the one of the configuration it extends.',
+        'The Node program every hook entry `harness-kit settings sync` writes runs, `node` when absent: an absolute path or one that starts with an environment variable, which the shell expands. Where it does not exist, the entry prints a note that names it and the call goes on; replaces the one of the configuration it extends.',
       examples: ['$HOME/.harness/node/bin/node', `\${CLAUDE_PLUGIN_ROOT}/node/bin/node`],
     })
     .pipe(Schema.optionalKey),

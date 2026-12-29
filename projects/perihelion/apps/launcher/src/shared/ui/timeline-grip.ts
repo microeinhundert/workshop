@@ -1,8 +1,8 @@
 import { Array, HashSet, Option, Struct } from 'effect';
 
 /**
- * What holds a timeline: the keys that are down on it, by their places on the keyboard, and the pointer that was
- * pressed on it.
+ * What holds a timeline: the keys that are down on it, by their
+ * places on the keyboard, and the pointer that was pressed on it.
  */
 export interface TimelineGrip {
   readonly keys: HashSet.HashSet<string>;

@@ -158,8 +158,8 @@ const isInternal = (subpath: string) => {
 };
 
 /**
- * Whether the keys of a package's `exports` map admit the subpath: the subpath itself or the `./*` wildcard, and never
- * an `internal` folder.
+ * Whether the keys of a package's `exports` map admit the subpath: the
+ * subpath itself or the `./*` wildcard, and never an `internal` folder.
  */
 export const exportsAdmit = (keys: readonly string[], subpath: string) => {
   const key = String.isEmpty(subpath) ? '.' : `./${subpath}`;

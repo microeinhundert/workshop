@@ -6,8 +6,8 @@ import type { VersionSource } from '#src/features/version-list/model/version-sou
 import type { Version, VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
- * What a Version is fetched for: to have one at all, which a person waits for, or to take the place of an installed
- * one, which nobody does.
+ * What a Version is fetched for: to have one at all, which a person waits
+ * for, or to take the place of an installed one, which nobody does.
  */
 export type FetchPurpose = 'install' | 'update';
 
@@ -35,14 +35,14 @@ export interface InstallSettings<Listed extends Version> {
    */
   readonly onFailed: (failure: InstallFailure, purpose: FetchPurpose) => Effect.Effect<void>;
   /**
-   * Hears of each Version that was refused because it did not start, once, for the app's log. The next start waits for
-   * it, so it is short.
+   * Hears of each Version that was refused because it did not start,
+   * once, for the app's log. The next start waits for it, so it is short.
    */
   readonly onRefused: (version: VersionNumber) => Effect.Effect<void>;
   readonly product: Product<Listed>;
   /**
-   * The name of the file that says which Version an installed one is. A Version whose record has another name is not
-   * found, so an app keeps the name it began with.
+   * The name of the file that says which Version an installed one is. A Version whose
+   * record has another name is not found, so an app keeps the name it began with.
    */
   readonly recordFile: string;
   /**

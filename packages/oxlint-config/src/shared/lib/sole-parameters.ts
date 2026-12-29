@@ -25,16 +25,16 @@ const hasNoReturnType: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ 
 };
 
 /**
- * Whether an arrow function declares no return type, or declares `boolean`; a type predicate narrows to a type of its
- * own, which a bare guard in its place would not.
+ * Whether an arrow function declares no return type, or declares `boolean`; a type
+ * predicate narrows to a type of its own, which a bare guard in its place would not.
  */
 const returnsPlainBoolean: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ returnType }) => {
   return Predicate.isNullish(returnType) || returnType.typeAnnotation.type === 'TSBooleanKeyword';
 };
 
 /**
- * The parameter an arrow function takes alone, when it is a plain identifier, the function is not `async` and its
- * return type, declared or not, is one `returns` allows.
+ * The parameter an arrow function takes alone, when it is a plain identifier, the
+ * function is not `async` and its return type, declared or not, is one `returns` allows.
  */
 const soleParameterWith = (arrow: ESTree.ArrowFunctionExpression, returns: Predicate.Predicate<ESTree.ArrowFunctionExpression>): Option.Option<string> => {
   return pipe(
@@ -47,8 +47,8 @@ const soleParameterWith = (arrow: ESTree.ArrowFunctionExpression, returns: Predi
 };
 
 /**
- * The parameter an arrow function takes alone, when it is a plain identifier, the function is not `async` and it
- * declares no return type.
+ * The parameter an arrow function takes alone, when it is a plain
+ * identifier, the function is not `async` and it declares no return type.
  */
 export const soleParameter = (arrow: ESTree.ArrowFunctionExpression): Option.Option<string> => {
   return soleParameterWith(arrow, hasNoReturnType);

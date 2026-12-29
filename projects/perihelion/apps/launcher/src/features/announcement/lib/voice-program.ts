@@ -70,9 +70,9 @@ const answerTo = Effect.fnUntraced(
 );
 
 /**
- * The program of the thread the voice speaks in: it answers what it is asked until the thread is closed. The model
- * works for about a second and holds a few hundred megabytes, which the Launcher's own thread has neither time nor room
- * for.
+ * The program of the thread the voice speaks in: it answers what it is asked until
+ * the thread is closed. The model works for about a second and holds a few hundred
+ * megabytes, which the Launcher's own thread has neither time nor room for.
  */
 export const voiceProgram = Effect.gen(function* () {
   const { start } = yield* WorkerRunner.WorkerRunnerPlatform;

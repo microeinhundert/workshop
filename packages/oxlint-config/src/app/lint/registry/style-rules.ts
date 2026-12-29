@@ -1,5 +1,5 @@
 import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
-import { maxCommentWidth } from '../max-comment-width.ts';
+import { commentWrap } from '../comment-wrap.ts';
 import { noArrayDestructuring } from '../no-array-destructuring.ts';
 import { noArrayFilterMap } from '../no-array-filter-map.ts';
 import { noArrayIndexRead } from '../no-array-index-read.ts';
@@ -37,9 +37,9 @@ import { requireUnindent } from '../require-unindent.ts';
  * Rules on the readability and syntax of plain code.
  */
 export const styleRules: RuleTable = {
-  'max-comment-width': {
+  'comment-wrap': {
     level: 'error',
-    rule: maxCommentWidth,
+    rule: commentWrap,
   },
   'no-array-destructuring': {
     level: 'error',

@@ -14,10 +14,10 @@
 #include "VenueLayout.h"
 
 /**
- * The opening's programme (`projects/perihelion/docs/design-sheet.md`, decision 26). The rig is the star's light in the
- * hall: runners fly toward it with the fall, the heads are its gold as it grows and fade with it as the body hides it,
- * and in the dark of the eclipse only the lasers stand, cold as the corona. After the beat of black everything comes
- * with the front of the hit, from the LED wall outward.
+ * The opening's programme (`projects/perihelion/docs/design-sheet.md`, decision 26). The rig is the
+ * star's light in the hall: runners fly toward it with the fall, the heads are its gold as it grows and
+ * fade with it as the body hides it, and in the dark of the eclipse only the lasers stand, cold as the
+ * corona. After the beat of black everything comes with the front of the hit, from the LED wall outward.
  */
 namespace Perihelion::Opening
 {
@@ -66,8 +66,8 @@ namespace Perihelion::Opening
 		constexpr double RunnerSpacingBeats = 4.0;
 
 		/**
-		 * How far the first runners have come as the fall begins, beats: halfway to the stage, where the audience
-		 * looks, and not over its head.
+		 * How far the first runners have come as the fall begins, beats: halfway
+		 * to the stage, where the audience looks, and not over its head.
 		 */
 		constexpr double RunnerLeadBeats = 4.0;
 
@@ -113,8 +113,8 @@ namespace Perihelion::Opening
 		constexpr double MarkedBeat = 48.0;
 
 		/**
-		 * How far from the middle of its row, in heads, a head of the back row stands that shines past the LED wall and
-		 * not in front of it.
+		 * How far from the middle of its row, in heads, a head of the back
+		 * row stands that shines past the LED wall and not in front of it.
 		 */
 		constexpr double WallCells = 11.5;
 
@@ -124,8 +124,8 @@ namespace Perihelion::Opening
 		constexpr double BacklightCells = 2.0;
 
 		/**
-		 * The share of its full light every head of the first look strikes to on the show's first beat: about three
-		 * times what the look rests at.
+		 * The share of its full light every head of the first look strikes to
+		 * on the show's first beat: about three times what the look rests at.
 		 */
 		constexpr double StruckLevel = 0.25;
 
@@ -196,8 +196,8 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * A flown batten, level where it waits and leaning into the show's opening pose as it rises, the bank nearest
-		 * the stage first.
+		 * A flown batten, level where it waits and leaning into the show's
+		 * opening pose as it rises, the bank nearest the stage first.
 		 */
 		FTrussState FlownIn(const double Beat, const FFlownBatten& Batten)
 		{
@@ -320,9 +320,9 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * A laser projector: with the corona the low pair's fan opens slowly out of the stage and sinks over the
-		 * audience, and with the name the upper pair's comes down through it. Both leave the last beats to the bead of
-		 * light at the ring.
+		 * A laser projector: with the corona the low pair's fan opens slowly out of the
+		 * stage and sinks over the audience, and with the name the upper pair's comes
+		 * down through it. Both leave the last beats to the bead of light at the ring.
 		 */
 		FLaserState LaserIn(const double Beat, const FLaserProjector& Projector)
 		{
@@ -346,9 +346,9 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * A tube of a pixel line, by its line: runners from the back of the hall to the stage, one a bar, an arrow of
-		 * all the lines with the middle one's first. They fall toward the star with the audience, and go out as the
-		 * body hides it.
+		 * A tube of a pixel line, by its line: runners from the back of the hall to the
+		 * stage, one a bar, an arrow of all the lines with the middle one's first. They
+		 * fall toward the star with the audience, and go out as the body hides it.
 		 */
 		FPixelTubeState TubeIn(const double Beat, const int32 Line)
 		{
@@ -367,8 +367,8 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * How bright what the audience films is, a share of a lit stage, in sixteenths: hundreds of screens are written
-		 * at each.
+		 * How bright what the audience films is, a share of a lit stage,
+		 * in sixteenths: hundreds of screens are written at each.
 		 */
 		double FilmedAt(const double Beat)
 		{

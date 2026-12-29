@@ -214,8 +214,8 @@ const threadComments = Effect.fn('threadComments')(function* (connection: GitHub
 });
 
 /**
- * Every review thread of a pull request with every one of its comments: the first page of threads, then each page
- * after it.
+ * Every review thread of a pull request with every one of its
+ * comments: the first page of threads, then each page after it.
  */
 const allThreads = Effect.fn('allThreads')(function* (connection: GitHubConnection, read: PullRequestRead, first: typeof GqlThreadsSchema.Type) {
   const later = yield* Option.match(nextCursor(first.pageInfo), {
@@ -245,8 +245,8 @@ const allThreads = Effect.fn('allThreads')(function* (connection: GitHubConnecti
 });
 
 /**
- * The newest comment that carries the finish marker: in the given page, else in the pages before it, read one at a time
- * until one carries it; none without a marker.
+ * The newest comment that carries the finish marker: in the given page, else in the
+ * pages before it, read one at a time until one carries it; none without a marker.
  */
 const finishComment = Effect.fn('finishComment')(function* (config: ForgeConnection, read: PullRequestRead, newest: typeof GqlPullRequestCommentsSchema.Type) {
   if (Option.isNone(config.finishMarker)) {
@@ -275,8 +275,8 @@ const finishComment = Effect.fn('finishComment')(function* (config: ForgeConnect
 });
 
 /**
- * A pull request as `pr_get` reads it from its first answer: every review thread, every comment of each, and its finish
- * comment, however many pages they take.
+ * A pull request as `pr_get` reads it from its first answer: every review thread,
+ * every comment of each, and its finish comment, however many pages they take.
  */
 const fullPullRequest = Effect.fn('fullPullRequest')(function* (config: ForgeConnection, pullRequest: typeof GqlPullRequestSchema.Type) {
   const read: PullRequestRead = {

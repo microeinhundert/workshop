@@ -3,10 +3,10 @@
 /**
  * What the smoke along a camera's or a light's ray does with light, by how much of the ray's still passes.
  *
- * How much passes between the places where the smoke's looks marked it (`FStageSmokeRun`) runs along
- * one smooth curve through the marks. What the light loses is what the smoke shows of it, so a curve with a corner at a
- * mark would show as an edge in every beam, where the smoke has none. The C++ compiles this text too (`SmokeKeptSpec`),
- * so it uses only what both languages have.
+ * How much passes between the places where the smoke's looks marked it (`FStageSmokeRun`) runs
+ * along one smooth curve through the marks. What the light loses is what the smoke shows of it, so
+ * a curve with a corner at a mark would show as an edge in every beam, where the smoke has none.
+ * The C++ compiles this text too (`SmokeKeptSpec`), so it uses only what both languages have.
  */
 
 /**
@@ -15,8 +15,8 @@
 static const int StageSmokePlaces = 6;
 
 /**
- * How steeply the curve passes a place, from how steeply the ways before and after it fall: their harmonic mean, so
- * that it never swings past a mark.
+ * How steeply the curve passes a place, from how steeply the ways before and
+ * after it fall: their harmonic mean, so that it never swings past a mark.
  */
 float StageSmokeSteepness(float Before, float After)
 {

@@ -28,8 +28,8 @@ namespace Perihelion::DesignSample
 		}
 
 		/**
-		 * Reads one record's cells in order, each call the next ones; the record's length is checked before
-		 * (`CellCount`).
+		 * Reads one record's cells in order, each call the next
+		 * ones; the record's length is checked before (`CellCount`).
 		 */
 		class FCells
 		{

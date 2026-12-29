@@ -9,8 +9,8 @@
 namespace Perihelion::PeriodicNoise
 {
 	/**
-	 * Value noise from 0 to 1 at a point of the unit square, with `Period` cells along each side and a seed that picks
-	 * an independent field.
+	 * Value noise from 0 to 1 at a point of the unit square, with `Period`
+	 * cells along each side and a seed that picks an independent field.
 	 */
 	float Value(FVector2D Point, FIntPoint Period, uint32 Seed);
 
@@ -25,9 +25,9 @@ namespace Perihelion::PeriodicNoise
 	float Hash(FIntPoint Cell, uint32 Seed);
 
 	/**
-	 * The billows of a cloud's surface from 0 to 1 at a point of the unit square: round domes that meet in sharp
-	 * creases, about one to a cell, with octaves of smaller domes on them, each with twice the cells and half the
-	 * height of the last.
+	 * The billows of a cloud's surface from 0 to 1 at a point of the unit square: round
+	 * domes that meet in sharp creases, about one to a cell, with octaves of smaller
+	 * domes on them, each with twice the cells and half the height of the last.
 	 */
 	float Billows(FVector2D Point, FIntPoint Period, int32 Octaves, uint32 Seed);
 }

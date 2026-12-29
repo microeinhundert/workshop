@@ -75,8 +75,8 @@ const orderFault = (before: Include, include: Include): Option.Option<ShaderFaul
 };
 
 /**
- * The includes out of order: the engine's first, as its own shaders order them, since some rely on what stands above
- * them, then the stage's by name.
+ * The includes out of order: the engine's first, as its own shaders order
+ * them, since some rely on what stands above them, then the stage's by name.
  */
 const orderFaults = (includes: readonly Include[]): readonly ShaderFault[] => {
   return Array.getSomes(
@@ -179,8 +179,8 @@ const usesOf = (reading: ShaderReading, { declaredIn }: ShaderSet): readonly Use
 };
 
 /**
- * What a shader uses without including the file that declares it, once for each file, and the includes it uses nothing
- * of.
+ * What a shader uses without including the file that declares
+ * it, once for each file, and the includes it uses nothing of.
  */
 export const unevenIncludes = (reading: ShaderReading, set: ShaderSet): readonly ShaderFault[] => {
   const includes = includesOf(reading);

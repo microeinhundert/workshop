@@ -19,8 +19,8 @@ namespace Perihelion::SurfaceMaterials
 		constexpr const TCHAR* SurfaceMaster = TEXT("M_Surface");
 
 		/**
-		 * The textures of the surface master, in the order `BuildSurface` reads them; an instance swaps the pattern,
-		 * relief and detail for its own.
+		 * The textures of the surface master, in the order `BuildSurface` reads
+		 * them; an instance swaps the pattern, relief and detail for its own.
 		 */
 		constexpr const TCHAR* SurfaceTextureNames[] = {SurfaceTextures::Grain, SurfaceTextures::Smudge, SurfaceTextures::DeckPanel, SurfaceTextures::DeckPanelRelief, SurfaceTextures::DeckWear, SurfaceTextures::WeaveRelief};
 
@@ -41,13 +41,13 @@ namespace Perihelion::SurfaceMaterials
 		};
 
 		/**
-		 * The surface master, on the mesh's first texture coordinate in metres: a colour and a roughness weathered
-		 * (`SurfaceGraph::Weathered`), and where an instance turns them on, a pattern of seams (red) and inlays (green)
-		 * with its relief and its patches (blue), a fine detail relief (a weave, a coat's orange peel), a deck's life:
-		 * the coating worn through, soles' scuffs and tape, the marks shoes and cases leave on a wall over the floor,
-		 * and a slow change from place to place in the hall, so what repeats down a whole building never looks it. An
-		 * instance of bare metal says so in `Metallic`. Cloth draws its fuzz from `FuzzColor` where an instance draws
-		 * with the cloth model.
+		 * The surface master, on the mesh's first texture coordinate in metres: a colour and a roughness
+		 * weathered (`SurfaceGraph::Weathered`), and where an instance turns them on, a pattern of seams
+		 * (red) and inlays (green) with its relief and its patches (blue), a fine detail relief (a weave, a
+		 * coat's orange peel), a deck's life: the coating worn through, soles' scuffs and tape, the marks
+		 * shoes and cases leave on a wall over the floor, and a slow change from place to place in the
+		 * hall, so what repeats down a whole building never looks it. An instance of bare metal says so in
+		 * `Metallic`. Cloth draws its fuzz from `FuzzColor` where an instance draws with the cloth model.
 		 */
 		TValueOrError<void, FString> BuildSurface(FGeneratorContext& Context, FMaterialGraph& Graph)
 		{
@@ -112,8 +112,8 @@ namespace Perihelion::SurfaceMaterials
 			const FGraphValue Patch = Graph.Switch(TEXT("UsesPattern"), false, Pattern.Channel(TextureChannel::Blue), None) * Graph.Scalar(TEXT("PatchAmount"), 0.0f);
 			const FGraphValue Patched = Graph.Lerp(Changed, Graph.Colour(TEXT("PatchColor"), FLinearColor(0.1f, 0.1f, 0.1f)), Patch);
 
-			// Shoes, cases and brooms darken and polish a wall up to about the knee, less in some places than in
-			// others.
+			// Shoes, cases and brooms darken and polish a wall up to
+			// about the knee, less in some places than in others.
 			const FGraphValue Kicked = Graph.Switch(TEXT("UsesFootScuffs"), false, (1.0 - Graph.SmoothStep(0.1, 0.75, Place.Y())) * Graph.Saturate(0.6 + Broad), None) * 0.55;
 
 			// Dust that condensation and leaks have carried down an upright face, in narrow runs many metres long.
@@ -197,10 +197,10 @@ namespace Perihelion::SurfaceMaterials
 		{
 			using namespace SurfaceTextures;
 
-			// The stage deck: birch-ply platforms of 2 by 1 m under a black textured non-slip coating, the coat worn
-			// grey-brown along the walking lines, scuffed by soles, taped by the crew. The platforms' joints and bolts
-			// are modelled in the platform's mesh, so the surface draws no pattern of its own: only the coating's grit,
-			// a panel's tile at a time.
+			// The stage deck: birch-ply platforms of 2 by 1 m under a black textured non-slip
+			// coating, the coat worn grey-brown along the walking lines, scuffed by soles, taped by
+			// the crew. The platforms' joints and bolts are modelled in the platform's mesh, so the
+			// surface draws no pattern of its own: only the coating's grit, a panel's tile at a time.
 			FMaterialInstanceSpec Deck = {
 				.Scalars = {{TEXT("Roughness"), 0.55f}, {TEXT("WornRoughness"), 0.42f}, {TEXT("DustAmount"), 0.08f}, {TEXT("BroadVariation"), 0.4f}, {TEXT("BroadRoughness"), 0.14f}, {TEXT("ScratchAmount"), 0.3f}, {TEXT("AlbedoVariation"), 0.12f},
 					{TEXT("PatternWidth"), static_cast<float>(DeckPanelMetres.X)}, {TEXT("PatternHeight"), static_cast<float>(DeckPanelMetres.Y)}},
@@ -224,8 +224,8 @@ namespace Perihelion::SurfaceMaterials
 				FloorTile, FloorTileRelief, FVector2D(FloorTileMetres));
 			Floor.Switches.Add(TEXT("UsesBroad"), true);
 
-			// Fair-faced concrete, cast against framed shuttering: light grey, clouded and run, its joints and tie
-			// holes showing.
+			// Fair-faced concrete, cast against framed shuttering: light
+			// grey, clouded and run, its joints and tie holes showing.
 			FMaterialInstanceSpec Concrete = Patterned({.Scalars = {{TEXT("Roughness"), 0.72f}, {TEXT("Specular"), 0.35f}, {TEXT("SeamDarkness"), 0.55f}, {TEXT("SeamRoughness"), 0.85f}, {TEXT("InlayRoughness"), 0.85f}, {TEXT("PatchAmount"), 0.6f},
 															{TEXT("AlbedoVariation"), 0.14f}, {TEXT("DustAmount"), 0.3f}, {TEXT("BroadVariation"), 0.35f}, {TEXT("ToneVariety"), 0.08f}, {TEXT("RunAmount"), 0.4f}},
 														   .Vectors = {{TEXT("BaseColor"), FLinearColor(0.225f, 0.22f, 0.21f)}, {TEXT("InlayColor"), FLinearColor(0.11f, 0.108f, 0.104f)}, {TEXT("PatchColor"), FLinearColor(0.125f, 0.12f, 0.112f)}}},
@@ -285,8 +285,8 @@ namespace Perihelion::SurfaceMaterials
 				{StageAssets::RubberMaterial,
 					Relieved({.Scalars = {{TEXT("Roughness"), 0.7f}, {TEXT("Specular"), 0.4f}, {TEXT("DustAmount"), 0.4f}, {TEXT("ScratchAmount"), 0.1f}, {TEXT("SmudgeAmount"), 0.2f}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.035f, 0.035f, 0.036f)}}},
 						RubberRelief, RubberMetres)},
-				// The rig: black powder-coated aluminium truss, its coat scratched to the metal's grey where clamps
-				// bite, dusty on top.
+				// The rig: black powder-coated aluminium truss, its coat
+				// scratched to the metal's grey where clamps bite, dusty on top.
 				{StageAssets::RigMaterial, {.Scalars = {{TEXT("Roughness"), 0.45f}, {TEXT("DetailStrength"), 0.35f}, {TEXT("DetailMetres"), static_cast<float>(RubberMetres)}, {TEXT("DustAmount"), 0.6f}, {TEXT("ScratchAmount"), 0.45f}},
 											   .Vectors = {{TEXT("BaseColor"), FLinearColor(0.035f, 0.035f, 0.036f)}, {TEXT("ScratchColor"), FLinearColor(0.25f, 0.25f, 0.26f)}},
 											   .Textures = {{TEXT("Detail"), RubberRelief}}}},

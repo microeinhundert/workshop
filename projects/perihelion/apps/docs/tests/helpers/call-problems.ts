@@ -42,8 +42,8 @@ const commandProblem = (struct: StageStruct, command: Schema.Json): Option.Optio
 };
 
 /**
- * What is wrong with a call: a function the stage actor does not have, a command where the function takes none, or one
- * its schema refuses. None for a call the stage takes.
+ * What is wrong with a call: a function the stage actor does not have, a command where
+ * the function takes none, or one its schema refuses. None for a call the stage takes.
  */
 export const callProblem = ({ call, file }: ExampleCall): Option.Option<string> => {
   const stageFunction = Array.findFirst(STAGE_FUNCTIONS, ({ name }) => {

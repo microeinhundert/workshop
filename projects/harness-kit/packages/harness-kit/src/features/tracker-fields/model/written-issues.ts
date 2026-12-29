@@ -14,8 +14,8 @@ import { namesTool } from '#src/shared/model/tool-matcher.ts';
 const MAX_KEYS = 10;
 
 /**
- * A finished tool call as the write detection reads it: the tool, its command (Bash), the issue an MCP tool names and
- * the tool's answer.
+ * A finished tool call as the write detection reads it: the tool, its
+ * command (Bash), the issue an MCP tool names and the tool's answer.
  */
 export interface FinishedCall {
   readonly command: Option.Option<string>;
@@ -43,8 +43,8 @@ const decodeAnsweredIssue = Schema.decodeUnknownOption(
 );
 
 /**
- * Entries of `issueKeyFields`, the most specific first: a whole tool name before any wildcard name, a longer wildcard
- * name before a shorter.
+ * Entries of `issueKeyFields`, the most specific first: a whole tool name
+ * before any wildcard name, a longer wildcard name before a shorter.
  */
 const MOST_SPECIFIC_FIRST = Order.flip(
   Order.combine(
@@ -58,8 +58,8 @@ const MOST_SPECIFIC_FIRST = Order.flip(
 );
 
 /**
- * Whether a tool name is one of the tracker's MCP write tools: the name itself, or a name with `*` for any run of
- * characters.
+ * Whether a tool name is one of the tracker's MCP write tools:
+ * the name itself, or a name with `*` for any run of characters.
  */
 const isWriteTool = (tool: string, capabilities: TrackerCapabilities) => {
   return Array.some(capabilities.mcpWriteTools, (name) => {
@@ -73,9 +73,9 @@ const isWriteTool = (tool: string, capabilities: TrackerCapabilities) => {
 const decodeIssueField = Schema.decodeUnknownOption(Schema.String);
 
 /**
- * The issue an MCP tool's input names: the text of the field the most specific entry of `issueKeyFields` gives the
- * tool, or of Atlassian's ({@link ATLASSIAN_ISSUE_KEY_FIELD}) when none names it; none when the field is missing or not
- * text.
+ * The issue an MCP tool's input names: the text of the field the most specific entry of
+ * `issueKeyFields` gives the tool, or of Atlassian's ({@link ATLASSIAN_ISSUE_KEY_FIELD})
+ * when none names it; none when the field is missing or not text.
  */
 export const mcpInputIssue = (tool: string, input: { readonly [Field in string]: Schema.Json }, issueKeyFields: { readonly [Tool in string]: string }) => {
   const field = pipe(

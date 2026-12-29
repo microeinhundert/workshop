@@ -7,8 +7,8 @@ import { Yaml } from 'effect/encoding';
 import { shippedWorkflow, WORKFLOW_COPY, workflowCopy, writeWorkflowCopy } from '#src/shared/api/shipped-workflow.ts';
 
 /**
- * The reusable workflow, as far as this test reads it: each job's limit, and its steps with the command each runs, the
- * condition it runs under and the environment it passes.
+ * The reusable workflow, as far as this test reads it: each job's limit, and its steps
+ * with the command each runs, the condition it runs under and the environment it passes.
  */
 const WorkflowSchema = Schema.Struct({
   jobs: Schema.Record(

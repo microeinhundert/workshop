@@ -87,8 +87,8 @@ const failureMessage = (exit: Exit.Exit<unknown, unknown>) => {
 };
 
 /**
- * Makes the staged `@acme/widgets` 1.3.0 a tarball of other bytes than a rebuild packs, as a build that is not
- * reproducible would have staged.
+ * Makes the staged `@acme/widgets` 1.3.0 a tarball of other bytes than a
+ * rebuild packs, as a build that is not reproducible would have staged.
  */
 const restageElsewhere = (state: World): World => {
   return Struct.assign(state, {

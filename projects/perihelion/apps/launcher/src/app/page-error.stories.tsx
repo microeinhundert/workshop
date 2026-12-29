@@ -6,8 +6,8 @@ import { LARGEST_WINDOW, OPENING_WINDOW, SMALLEST_WINDOW, WINDOW_PARAMETERS } fr
 import { ErrorBoundary } from '#src/app/root.tsx';
 
 /**
- * What stands in place of a page that could not be shown. It has no program behind it any more, so it says only what is
- * always true, and its button loads the Launcher anew.
+ * What stands in place of a page that could not be shown. It has no program behind it
+ * any more, so it says only what is always true, and its button loads the Launcher anew.
  */
 const meta = preview.meta({
   component: ErrorBoundary,

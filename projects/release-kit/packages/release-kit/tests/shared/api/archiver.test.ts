@@ -23,8 +23,8 @@ const BSD_TAR = printing('bsdtar 3.5.3 - libarchive 3.7.4 zlib/1.2.12\n');
 const GNU_TAR = printing('tar (GNU tar) 1.35\nCopyright (C) 2023 Free Software Foundation, Inc.\n');
 
 /**
- * Packs the entry `widgets` of `/work/dist` over scripted processes, answering the failure, none for a success, and
- * the processes started.
+ * Packs the entry `widgets` of `/work/dist` over scripted processes,
+ * answering the failure, none for a success, and the processes started.
  */
 const packedOverScript = Effect.fnUntraced(function* (answer: (line: string) => ProcessAnswer) {
   const started = yield* Ref.make<readonly StartedProcess[]>([]);

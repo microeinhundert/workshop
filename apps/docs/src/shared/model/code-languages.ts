@@ -2,8 +2,8 @@ import { isSupportedLanguage } from '@pierre/highlights';
 import { Array, pipe, String } from 'effect';
 
 /**
- * The languages fumadocs turns into something else before highlighting: an `npm` block (or `package-install`) becomes
- * the install tabs of each package manager.
+ * The languages fumadocs turns into something else before highlighting: an `npm`
+ * block (or `package-install`) becomes the install tabs of each package manager.
  */
 const PACKAGE_MANAGER_LANGUAGES = ['npm', 'package-install'];
 

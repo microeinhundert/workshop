@@ -29,8 +29,8 @@ const plan = Effect.fn('plan')(function* (flags: { readonly config: string }) {
 });
 
 /**
- * `plan`: the release plan of the Project whose configuration `--config` names, as JSON on standard output and as the
- * job's `plan` output, with a summary.
+ * `plan`: the release plan of the Project whose configuration `--config` names,
+ * as JSON on standard output and as the job's `plan` output, with a summary.
  */
 export const planCommand = Command.make(
   'plan',

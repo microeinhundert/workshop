@@ -21,8 +21,8 @@ const OUT_OF_REACH = ':disabled, [inert], [inert] *, [tabindex^="-"], .shell-end
 const MODAL = 'dialog:modal, [aria-modal="true"]';
 
 /**
- * How often Tab is pressed per thing that can be worked before the focus counts as caught. Some hold it for more than
- * one press, as a field for a date does.
+ * How often Tab is pressed per thing that can be worked before the focus counts
+ * as caught. Some hold it for more than one press, as a field for a date does.
  */
 const PRESSES_EACH = 8;
 
@@ -199,8 +199,8 @@ const stopOf = ({ changedPixels, element }: Reached, last: Option.Option<Reached
 };
 
 /**
- * Takes the focus through the story as it stands now, with a real press of Tab at each step, from before its first
- * stop until it comes out behind the last.
+ * Takes the focus through the story as it stands now, with a real press of Tab
+ * at each step, from before its first stop until it comes out behind the last.
  */
 export const walkedFocus = Effect.gen(function* (): Effect.fn.Return<FocusWalk, never, Scope.Scope> {
   const ends = yield* placedEnds;

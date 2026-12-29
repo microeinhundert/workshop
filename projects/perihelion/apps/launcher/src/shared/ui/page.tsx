@@ -27,8 +27,8 @@ interface PageProps {
 }
 
 /**
- * A screen to read and to decide on: what it is about, the one sentence that matters, a line, what is to be known, and
- * what can be done. Below it the name stands cropped.
+ * A screen to read and to decide on: what it is about, the one sentence that matters,
+ * a line, what is to be known, and what can be done. Below it the name stands cropped.
  */
 export const Page = ({ actions, facts, factsAnchor, lead, leadAnchor, note, title }: PageProps): ReactElement => {
   return (

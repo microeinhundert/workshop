@@ -9,8 +9,8 @@ import { brokenLinks } from '#src/features/kinds/model/archive-links.ts';
 type LinkTargets = { readonly [Path in string]: string };
 
 /**
- * The faults of an archive's links, given by path and target: `widgets` and `gears` are packed from one folder, `docs`
- * from another.
+ * The faults of an archive's links, given by path and target: `widgets`
+ * and `gears` are packed from one folder, `docs` from another.
  */
 const faultsOf = (links: LinkTargets) => {
   const broken = brokenLinks({

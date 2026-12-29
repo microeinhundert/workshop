@@ -8,8 +8,8 @@ import { type BuildCommand, runBuild } from '#src/shared/lib/run-build.ts';
 import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 
 /**
- * What a Vitest global setup builds with: the command that builds the package and, optionally, the check of the kit's
- * own on what the build wrote (`bundleProblem`).
+ * What a Vitest global setup builds with: the command that builds the package and,
+ * optionally, the check of the kit's own on what the build wrote (`bundleProblem`).
  */
 export interface SetupBuild<Failure = never, Services = never> {
   readonly build: BuildCommand;
@@ -38,10 +38,10 @@ export const ensureBundle = Effect.fn('ensureBundle')(function* <Failure = never
 });
 
 /**
- * What is wrong with the bundle of the package at `root` and what to do about it (the config's `buildAdvice`), or an
- * empty text when nothing is: what a Vitest global setup hands the tests, so that a run where the build is switched off
- * or failed to leave a current bundle stops on one built from other sources instead of failing like a regression of the
- * code.
+ * What is wrong with the bundle of the package at `root` and what to do about it (the config's
+ * `buildAdvice`), or an empty text when nothing is: what a Vitest global setup hands the
+ * tests, so that a run where the build is switched off or failed to leave a current bundle
+ * stops on one built from other sources instead of failing like a regression of the code.
  */
 export const bundleProblemText = Effect.fn('bundleProblemText')(function* <Failure = never, Services = never>(root: string, config: BundleConfig, further?: (root: string) => Effect.Effect<Option.Option<string>, Failure, Services>) {
   const sources = yield* bundledSources(root, config);

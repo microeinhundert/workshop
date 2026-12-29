@@ -134,8 +134,8 @@ namespace Perihelion
 
 	bool FPersonMeasures::IsHidden(const FVector& Point) const
 	{
-		// A cuff turns with the hand over it, a short sleeve with the arm that goes up and a strap with the trunk the
-		// arm leaves, so the skin ends just inside.
+		// A cuff turns with the hand over it, a short sleeve with the arm that goes
+		// up and a strap with the trunk the arm leaves, so the skin ends just inside.
 		double Inside = 6.0;
 
 		if (IsByArmhole(Point))

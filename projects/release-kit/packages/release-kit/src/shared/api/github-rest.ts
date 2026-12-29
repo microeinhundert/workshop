@@ -8,8 +8,8 @@ import { gitHubStatusClass } from '#src/shared/model/github-failure-class.ts';
 import { GitHubAnswerBroken, GitHubBrokenOff, GitHubRefused, GitHubRejected, GitHubRepositoryUnknown, GitHubRequestFailed, GitHubUnanswered, GitHubUnavailable, GitHubUnreadable } from '#src/shared/model/github-failures.ts';
 
 /**
- * One request to GitHub: what release-kit was doing (for a failure's message) and the token permission it needs (for
- * the fix of a refusal).
+ * One request to GitHub: what release-kit was doing (for a failure's
+ * message) and the token permission it needs (for the fix of a refusal).
  */
 export interface GitHubCall {
   /**
@@ -18,8 +18,8 @@ export interface GitHubCall {
   readonly answerTime?: Duration.Duration;
   readonly doing: string;
   /**
-   * Ends the wait for GitHub's answer with its failure: an upload that no longer moves. None for a request whose
-   * client times it out.
+   * Ends the wait for GitHub's answer with its failure: an upload that
+   * no longer moves. None for a request whose client times it out.
    */
   readonly failed?: Effect.Effect<never, GitHubRequestFailed | GitHubUnavailable>;
   readonly permission: string;
@@ -68,8 +68,8 @@ const jobRefusalFix = (status: number, permission: string) => {
 };
 
 /**
- * The fix of a refusal on a maintainer's machine, where the token is theirs (`gh`'s or `GITHUB_TOKEN`), not the
- * workflow's.
+ * The fix of a refusal on a maintainer's machine, where the token
+ * is theirs (`gh`'s or `GITHUB_TOKEN`), not the workflow's.
  */
 const machineRefusalFix = (status: number, permission: string) => {
   return Match.value(status).pipe(
@@ -82,8 +82,8 @@ const machineRefusalFix = (status: number, permission: string) => {
 };
 
 /**
- * Where the request that GitHub refused was sent from, which decides its fix: a job's workflow token or a maintainer's
- * own. `exchange` sets it from the connection.
+ * Where the request that GitHub refused was sent from, which decides its fix: a job's
+ * workflow token or a maintainer's own. `exchange` sets it from the connection.
  */
 const RefusalPlace = Context.Reference<RunPlace>('@microeinhundert/release-kit/shared/api/github-rest/RefusalPlace', {
   defaultValue: Function.constant<RunPlace>('job'),
@@ -115,8 +115,8 @@ const answerText = (status: number, reason: Option.Option<string>, doing: string
 };
 
 /**
- * The reason of a refusal: a missing permission for 403 and 404, which a read that may stay unread recovers from, a
- * rejection for any other status.
+ * The reason of a refusal: a missing permission for 403 and 404, which a
+ * read that may stay unread recovers from, a rejection for any other status.
  */
 const refusalReason = (status: number) => {
   if (status === 403 || status === 404) {
@@ -171,9 +171,9 @@ export const onSuccess = <Value, Failure>(call: GitHubCall, read: (response: Htt
 };
 
 /**
- * Whether a request is tried again while GitHub cannot answer now: a read, or a write that sets the same state again
- * (`PUT`, `PATCH`, `DELETE`). A create (`POST`) is sent once, since GitHub may have made it before its
- * answer was lost; the step's probe finds it on the rerun.
+ * Whether a request is tried again while GitHub cannot answer now: a read, or a write that
+ * sets the same state again (`PUT`, `PATCH`, `DELETE`). A create (`POST`) is sent once, since
+ * GitHub may have made it before its answer was lost; the step's probe finds it on the rerun.
  */
 const isRetried = (request: HttpClientRequest.HttpClientRequest) => {
   return request.method !== 'POST';
@@ -201,8 +201,8 @@ const unanswered = (failure: GitHubUnavailable, retried: boolean) => {
 };
 
 /**
- * The failure of an answer GitHub began and did not finish: not tried again, whatever the request, since the answer
- * time is spent or the answer was cut; a rerun clears it.
+ * The failure of an answer GitHub began and did not finish: not tried again, whatever
+ * the request, since the answer time is spent or the answer was cut; a rerun clears it.
  */
 const brokenOff = (failure: GitHubAnswerBroken) => {
   const said = pipe(failure.message, String.replace(/\.$/u, ''));
@@ -215,8 +215,8 @@ const brokenOff = (failure: GitHubAnswerBroken) => {
 };
 
 /**
- * The fix of a request that failed on a person's machine for a reason a job is rerun for; none for one whose fix names
- * the next step there as it is.
+ * The fix of a request that failed on a person's machine for a reason a job
+ * is rerun for; none for one whose fix names the next step there as it is.
  */
 const machineFix = (reason: GitHubRequestFailed['reason']) => {
   return Match.value(reason).pipe(
@@ -233,8 +233,8 @@ const machineFix = (reason: GitHubRequestFailed['reason']) => {
 const isRequestFailed = Schema.is(GitHubRequestFailed);
 
 /**
- * A failure of a request with the fix for where it was sent from: written for a job, whose fix is a rerun, and worded
- * anew on a person's machine ({@link machineFix}).
+ * A failure of a request with the fix for where it was sent from: written for a job,
+ * whose fix is a rerun, and worded anew on a person's machine ({@link machineFix}).
  */
 export const wordedFor = (place: RunPlace) => {
   return <Failure>(failure: Failure | GitHubRequestFailed) => {
@@ -288,13 +288,13 @@ const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpCli
 });
 
 /**
- * Sends a request to GitHub and reads its answer with `read`: a GitHub that cannot answer now (the network, a server
- * error, 429, a spent rate limit, no answer begun within 30 seconds) is retried for a read or an update (see
- * {@link isRetried}) on the bounded transient schedule, honouring `Retry-After` and a rate limit's reset, and then
- * fails as one that needs a rerun. An answer begun but not read within the call's answer time (30 seconds where it
- * names none; a download gets 10 minutes), or one GitHub breaks off midway, is not retried: it fails at once as one
- * that needs a rerun. Any other refusal fails at once with its fix. On a person's machine a rerun reads as running the
- * command again ({@link wordedFor}).
+ * Sends a request to GitHub and reads its answer with `read`: a GitHub that cannot answer now (the
+ * network, a server error, 429, a spent rate limit, no answer begun within 30 seconds) is retried for a
+ * read or an update (see {@link isRetried}) on the bounded transient schedule, honouring `Retry-After` and
+ * a rate limit's reset, and then fails as one that needs a rerun. An answer begun but not read within the
+ * call's answer time (30 seconds where it names none; a download gets 10 minutes), or one GitHub breaks
+ * off midway, is not retried: it fails at once as one that needs a rerun. Any other refusal fails at once
+ * with its fix. On a person's machine a rerun reads as running the command again ({@link wordedFor}).
  */
 export const exchange = <Value, Failure>(connection: GitHubConnection, call: GitHubCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure | GitHubAnswerBroken | GitHubUnavailable>) => {
   const retried = isRetried(call.request);
@@ -326,8 +326,8 @@ export const unreadable = (doing: string) => {
 };
 
 /**
- * The repository release-kit releases from, as `owner/name` (`GITHUB_REPOSITORY`, or a maintainer's checkout's
- * `origin`).
+ * The repository release-kit releases from, as `owner/name`
+ * (`GITHUB_REPOSITORY`, or a maintainer's checkout's `origin`).
  */
 export const repositorySlugOf = (connection: GitHubConnection) => {
   return Effect.mapError(connection.repository, (failure) => {
@@ -340,8 +340,8 @@ export const repositorySlugOf = (connection: GitHubConnection) => {
 };
 
 /**
- * The repository release-kit releases from (`GITHUB_REPOSITORY`, or a maintainer's checkout's `origin`): its owner
- * and its REST path.
+ * The repository release-kit releases from (`GITHUB_REPOSITORY`, or
+ * a maintainer's checkout's `origin`): its owner and its REST path.
  */
 export const currentRepositoryOf = (connection: GitHubConnection) => {
   return Effect.map(repositorySlugOf(connection), (slug) => {

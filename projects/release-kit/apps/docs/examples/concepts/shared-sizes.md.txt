@@ -1,0 +1,6 @@
+---
+'@acme/widgets': minor
+'@acme/widgets-cli': minor
+---
+
+Widgets come in two sizes.

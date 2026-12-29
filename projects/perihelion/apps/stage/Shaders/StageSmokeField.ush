@@ -3,12 +3,12 @@
 #include "/Project/Perihelion/StageSmokeLayout.ush"
 
 /**
- * How dense the smoke machines' smoke is at a point of the stage's air: the puffs `Perihelion::SmokePlume` lets out.
- * The puffs that overlap there are first gathered into one body, whose edge is then rolled up into lobes as large as a
- * quarter of the plume is wide, with finer ones on them, that ride with the smoke: so what shows is the plume and never
- * the puffs it is made of. As the hall's eddies take it over it tears: the hollows between the lobes reach into its
- * middle, and what is left of it takes the folds of the hall's own air. Positions are the stage plan's, metres,
- * extinctions per metre.
+ * How dense the smoke machines' smoke is at a point of the stage's air: the puffs `Perihelion::SmokePlume`
+ * lets out. The puffs that overlap there are first gathered into one body, whose edge is then rolled up
+ * into lobes as large as a quarter of the plume is wide, with finer ones on them, that ride with the
+ * smoke: so what shows is the plume and never the puffs it is made of. As the hall's eddies take it over
+ * it tears: the hollows between the lobes reach into its middle, and what is left of it takes the folds of
+ * the hall's own air. Positions are the stage plan's, metres, extinctions per metre.
  */
 
 /**
@@ -109,21 +109,21 @@ struct FStageSmokeSample
 	float Extinction;
 
 	/**
-	 * Its extinction times how open the point lies to the light round it: 1 on average, more on a lobe, less in a
-	 * crease.
+	 * Its extinction times how open the point lies to the light
+	 * round it: 1 on average, more on a lobe, less in a crease.
 	 */
 	float Opened;
 };
 
 /**
- * How many of a puff's deviations the block of lobes is wide: its largest lobes, five to the block, are then a quarter
- * of the plume's width.
+ * How many of a puff's deviations the block of lobes is wide: its largest
+ * lobes, five to the block, are then a quarter of the plume's width.
  */
 static const float StageSmokeLobeSpan = 5.0;
 
 /**
- * How many times smaller the block is read again for the lobes on the lobes: no whole number, so the two readings never
- * line up.
+ * How many times smaller the block is read again for the lobes on
+ * the lobes: no whole number, so the two readings never line up.
  */
 static const float StageSmokeFinerSpan = 3.71;
 
@@ -183,9 +183,9 @@ float StageSmokeOfPuff(FStageSmokePuff Puff, float3 Point)
 }
 
 /**
- * The body with one more puff's share of the smoke at a point. `Middle` is the extinction of all the puffs together in
- * the middle of this one, `Lobes` the block of lobes with a wrapping sampler, and `Footprint` how much of the air the
- * read stands for, metres.
+ * The body with one more puff's share of the smoke at a point. `Middle` is the extinction
+ * of all the puffs together in the middle of this one, `Lobes` the block of lobes with a
+ * wrapping sampler, and `Footprint` how much of the air the read stands for, metres.
  */
 FStageSmokeBody StageSmokeGathered(FStageSmokeBody Body, FStageSmokePuff Puff, float Middle, float Share, float3 Point, float Footprint, Texture3D Lobes, SamplerState LobesSampler)
 {

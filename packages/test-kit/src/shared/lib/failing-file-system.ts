@@ -1,8 +1,8 @@
 import { Effect, FileSystem, Function, PlatformError } from 'effect';
 
 /**
- * The methods of the platform file system a test can make misbehave: those that return an effect, which leaves out its
- * type id, `sink`, `stream` and `watch`.
+ * The methods of the platform file system a test can make misbehave: those that
+ * return an effect, which leaves out its type id, `sink`, `stream` and `watch`.
  */
 type Method = {
   readonly [Name in keyof FileSystem.FileSystem]: FileSystem.FileSystem[Name] extends (...parameters: readonly never[]) => Effect.Effect<unknown, unknown, unknown> ? Name : never;

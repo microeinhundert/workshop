@@ -38,8 +38,8 @@ export interface ShowMover {
    */
   readonly isThere: boolean;
   /**
-   * Asks the Stage to pause, to play or to go to a moment, and settles once it has answered or another command took the
-   * place of this one.
+   * Asks the Stage to pause, to play or to go to a moment, and settles
+   * once it has answered or another command took the place of this one.
    */
   readonly move: (move: TransportMove) => Promise<void>;
 }
@@ -63,9 +63,9 @@ interface HeldTimeline {
    */
   readonly move: (seconds: number, isPlaying: Predicate.Predicate<Transport>) => void;
   /**
-   * Keeps the timeline at a moment until the Stage has answered, and asks it to play the Show or not: where the Show
-   * stands, or at the moment the timeline is kept at, where the person picked that. Nothing happens where the Show is
-   * gone.
+   * Keeps the timeline at a moment until the Stage has answered, and asks it to
+   * play the Show or not: where the Show stands, or at the moment the timeline is
+   * kept at, where the person picked that. Nothing happens where the Show is gone.
    */
   readonly turn: (seconds: number, isPlaying: Predicate.Predicate<Transport>) => void;
 }
@@ -92,8 +92,8 @@ const picked = (seconds: number): KeptMoment => {
 };
 
 /**
- * Notes that the Stage has answered for a moment, and what it had last said by then, unless the timeline is kept at
- * another one since.
+ * Notes that the Stage has answered for a moment, and what it had last
+ * said by then, unless the timeline is kept at another one since.
  */
 const answeredFor = (sent: HeldMoment, lastSaid: Transport) => {
   return Option.map((current: HeldMoment): HeldMoment => {
@@ -132,8 +132,8 @@ interface Show extends Pick<ShowMover, 'isThere'> {
 }
 
 /**
- * The moment a command keeps the timeline at, what it asks for, what the Stage last said, and what changes the moment
- * the timeline is kept at.
+ * The moment a command keeps the timeline at, what it asks for, what the
+ * Stage last said, and what changes the moment the timeline is kept at.
  */
 interface Settling {
   readonly ask: (go: ShowMove) => Effect.Effect<void>;
@@ -144,9 +144,9 @@ interface Settling {
 }
 
 /**
- * Keeps the timeline at a moment and asks the Stage to go there, beside the page. It notes that the Stage has answered
- * or that the command broke off. Nothing happens where the Show is gone: a timeline that goes lets go of what waits on
- * it, and it may go since the Show has.
+ * Keeps the timeline at a moment and asks the Stage to go there, beside the page. It notes
+ * that the Stage has answered or that the command broke off. Nothing happens where the Show is
+ * gone: a timeline that goes lets go of what waits on it, and it may go since the Show has.
  */
 const settle = ({ ask, change, go, latest, moment }: Settling) => {
   if (!MutableRef.get(latest).isThere) {

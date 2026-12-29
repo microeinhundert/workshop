@@ -58,8 +58,8 @@ namespace Perihelion
 		void Program(const FPerihelionLasers& Command);
 
 		/**
-		 * Holds the fields a command sets on the strobes it names. Where it sets their mode, their flashes start at a
-		 * moment of the devices' clock, seconds.
+		 * Holds the fields a command sets on the strobes it names. Where it sets
+		 * their mode, their flashes start at a moment of the devices' clock, seconds.
 		 */
 		void Program(const FPerihelionStrobes& Command, double DeviceSeconds);
 
@@ -90,8 +90,8 @@ namespace Perihelion
 		void Program(const FPerihelionScreens& Command, double Beat);
 
 		/**
-		 * Stores the screen presets a command given at a beat of the show gives, which every held use that names one
-		 * shows, its cycles carrying on from where they are.
+		 * Stores the screen presets a command given at a beat of the show gives, which
+		 * every held use that names one shows, its cycles carrying on from where they are.
 		 */
 		void Store(const FPerihelionScreenPresets& Command, double Beat);
 
@@ -137,8 +137,8 @@ namespace Perihelion
 		void SettleScreens(double Beat);
 
 		/**
-		 * Follows the devices' clock to another moment, so that the held flashes and runners go on as they were: by how
-		 * far it was set on, seconds.
+		 * Follows the devices' clock to another moment, so that the held flashes
+		 * and runners go on as they were: by how far it was set on, seconds.
 		 */
 		void OnClockSet(double By);
 
@@ -169,9 +169,9 @@ namespace Perihelion
 		FShowFrame FrameUnderHeads(const FShowState& State, double DeviceSeconds, double StoodSeconds) const;
 
 		/**
-		 * Lays the held heads and pictures over a frame that `FrameUnderHeads` gave, and measures the light the screens
-		 * give then. That light is the caller's to keep: several threads may lay frames at once, each with a `Measured`
-		 * of its own.
+		 * Lays the held heads and pictures over a frame that `FrameUnderHeads` gave, and
+		 * measures the light the screens give then. That light is the caller's to keep:
+		 * several threads may lay frames at once, each with a `Measured` of its own.
 		 */
 		void LayHeadsAndScreens(FShowFrame& Frame, FMeasuredPicture& Measured) const;
 

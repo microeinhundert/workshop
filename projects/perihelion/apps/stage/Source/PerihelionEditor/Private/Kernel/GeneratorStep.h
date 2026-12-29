@@ -8,8 +8,8 @@ namespace Perihelion
 	class FGeneratorContext;
 
 	/**
-	 * When a step of the Generator runs among the steps it does not need (`FGeneratorStep::Needs` puts every step it
-	 * needs before it): the lower order first.
+	 * When a step of the Generator runs among the steps it does not need
+	 * (`FGeneratorStep::Needs` puts every step it needs before it): the lower order first.
 	 */
 	namespace StepOrder
 	{
@@ -65,9 +65,9 @@ namespace Perihelion
 		int32 Order = 0;
 
 		/**
-		 * The steps whose assets it reads, by their names: a run takes them before it, and `-Only=` takes them with it,
-		 * so that it never reads what an earlier run left in `Content/` (`FGeneratorContext::EndStep` fails a step that
-		 * does).
+		 * The steps whose assets it reads, by their names: a run takes them before it,
+		 * and `-Only=` takes them with it, so that it never reads what an earlier run
+		 * left in `Content/` (`FGeneratorContext::EndStep` fails a step that does).
 		 */
 		TArray<FString> Needs;
 
@@ -104,8 +104,8 @@ namespace Perihelion
 	struct FGeneratorStepRegistrar
 	{
 		/**
-		 * Registers the step, its needs given as the macro's text spells them: names joined by commas, none where the
-		 * text is empty.
+		 * Registers the step, its needs given as the macro's text spells
+		 * them: names joined by commas, none where the text is empty.
 		 */
 		FGeneratorStepRegistrar(const TCHAR* Name, int32 Order, const TCHAR* Needs, FGeneratorStep::FRun Run);
 	};
@@ -121,8 +121,8 @@ namespace Perihelion
  *         return MakeValue();
  *     }
  *
- * The step is its file's alone, a function of a struct in an anonymous namespace: only a member may be declared in one
- * and have its body follow outside it.
+ * The step is its file's alone, a function of a struct in an anonymous namespace:
+ * only a member may be declared in one and have its body follow outside it.
  */
 #define PERIHELION_GENERATOR_STEP(StepName, StepOrder, ...)                                                                                                                                                                                                        \
 	namespace                                                                                                                                                                                                                                                      \

@@ -38,8 +38,8 @@ const monorepo = (repository: Schema.Json): FileTree => {
 };
 
 /**
- * The workspaces of the given configuration's targets, in a repository of the given files, its configuration in the
- * widgets workspace.
+ * The workspaces of the given configuration's targets, in a repository
+ * of the given files, its configuration in the widgets workspace.
  */
 const resolveIn = Effect.fn('resolveIn')(function* (files: FileTree, config: ReleaseConfigInput) {
   const path = yield* Path.Path;

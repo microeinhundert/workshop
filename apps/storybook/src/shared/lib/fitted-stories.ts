@@ -51,8 +51,8 @@ const openWindow = ({ parentElement, style }: HTMLIFrameElement) => {
 };
 
 /**
- * Keeps the box of every story below an element as high as what it shows, whenever that changes, until what it gives
- * back is called.
+ * Keeps the box of every story below an element as high as what it
+ * shows, whenever that changes, until what it gives back is called.
  */
 export const fitStories = (root: HTMLElement): (() => void) => {
   /**

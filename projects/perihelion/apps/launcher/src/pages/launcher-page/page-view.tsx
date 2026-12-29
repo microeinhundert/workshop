@@ -39,8 +39,8 @@ const PageBody = ({ hands, screen: { caption, facts, question } }: PageBodyProps
 };
 
 /**
- * A screen of the Launcher as a page. Its title is described by what is read with it, and not by what is filled in,
- * which says itself what it is.
+ * A screen of the Launcher as a page. Its title is described by what is
+ * read with it, and not by what is filled in, which says itself what it is.
  */
 export const PageView = ({ hands, screen, titleRef }: PageViewProps): ReactElement => {
   const factsAnchor = useId();

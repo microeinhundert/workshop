@@ -33,9 +33,9 @@ const BUNDLED_BIN = ['..', '..', 'dist', 'cli.mjs'];
 export const BUNDLE_COMPILE_CACHE = ['node_modules', '.cache', 'harness-kit', 'compile-cache'];
 
 /**
- * The path of the bundled bin, once the global setup found it built after its sources last changed; otherwise the test
- * stops with what is wrong and the advice to build (`tests/helpers/bundle-freshness.ts`), since a stale bundle fails
- * like a regression of the code.
+ * The path of the bundled bin, once the global setup found it built after its sources last
+ * changed; otherwise the test stops with what is wrong and the advice to build
+ * (`tests/helpers/bundle-freshness.ts`), since a stale bundle fails like a regression of the code.
  */
 export const freshBundledBin = Effect.gen(function* () {
   const path = yield* Path.Path;
@@ -49,9 +49,9 @@ export const freshBundledBin = Effect.gen(function* () {
 });
 
 /**
- * Where the bundled bin runs: the bin, the package's own bundle unless another is given (a {@link copiedBundle}), the
- * environment it gets beside the test's own (a variable given as `undefined` is left out), its Node options, and the
- * project Claude Code runs the hook in, if any.
+ * Where the bundled bin runs: the bin, the package's own bundle unless another is given (a
+ * {@link copiedBundle}), the environment it gets beside the test's own (a variable given as
+ * `undefined` is left out), its Node options, and the project Claude Code runs the hook in, if any.
  */
 export interface BinRun {
   readonly bin: Option.Option<string>;
@@ -75,8 +75,8 @@ export const binEnvironment = () => {
 };
 
 /**
- * The working directory and environment of a hook run in the given project, if any: Claude Code runs a hook in the
- * project's folder and names it in `CLAUDE_PROJECT_DIR`.
+ * The working directory and environment of a hook run in the given project, if any:
+ * Claude Code runs a hook in the project's folder and names it in `CLAUDE_PROJECT_DIR`.
  */
 const projectOptions = (run: BinRun) => {
   return Option.match(run.project, {
@@ -138,8 +138,8 @@ export const copiedBundle = Effect.fn('copiedBundle')(function* (folder: string)
 });
 
 /**
- * A run of a {@link copiedBundle}: its bin, the project it answers a hook of, and the environment it gets beside the
- * test's own, a variable given as `undefined` left out.
+ * A run of a {@link copiedBundle}: its bin, the project it answers a hook of, and the
+ * environment it gets beside the test's own, a variable given as `undefined` left out.
  */
 interface BundleCopyRun {
   readonly bin: string;
@@ -164,8 +164,8 @@ export const runBundleCopyIn = (copy: BundleCopyRun, args: readonly string[], in
 };
 
 /**
- * Runs the bundled bin with Node, as a hook configuration does, on the given arguments with the given text on its
- * standard input.
+ * Runs the bundled bin with Node, as a hook configuration does, on
+ * the given arguments with the given text on its standard input.
  */
 export const runBundledBin = (args: readonly string[], input: Effect.Effect<string>) => {
   return runNode(
@@ -181,8 +181,8 @@ export const runBundledBin = (args: readonly string[], input: Effect.Effect<stri
 };
 
 /**
- * Runs the bundled bin as {@link runBundledBin} does, as a hook of the project in the given folder: there, and with
- * `CLAUDE_PROJECT_DIR` naming it.
+ * Runs the bundled bin as {@link runBundledBin} does, as a hook of the project
+ * in the given folder: there, and with `CLAUDE_PROJECT_DIR` naming it.
  */
 export const runBundledBinIn = (project: string, args: readonly string[], input: Effect.Effect<string>) => {
   return runNode(
@@ -198,8 +198,8 @@ export const runBundledBinIn = (project: string, args: readonly string[], input:
 };
 
 /**
- * Runs the bundled bin as {@link runBundledBin} does, in a Node whose `process.stdin` throws, so that the program dies
- * with a defect when it reads its input.
+ * Runs the bundled bin as {@link runBundledBin} does, in a Node whose `process.stdin`
+ * throws, so that the program dies with a defect when it reads its input.
  */
 export const runBundledBinWithBrokenStdin = (args: readonly string[], input: Effect.Effect<string>) => {
   return runNode(
@@ -215,8 +215,8 @@ export const runBundledBinWithBrokenStdin = (args: readonly string[], input: Eff
 };
 
 /**
- * The platform and Node version a run of the bin simulates, as Node names them (`process.platform`,
- * `process.versions.node`).
+ * The platform and Node version a run of the bin simulates, as
+ * Node names them (`process.platform`, `process.versions.node`).
  */
 export interface SimulatedEnvironment {
   readonly node: string;
@@ -231,8 +231,8 @@ const simulatedEnvironment = (environment: SimulatedEnvironment) => {
 };
 
 /**
- * Runs the bundled bin as {@link runBundledBinIn} does, in a Node that reports the given platform and Node version,
- * such as one the kit does not run on.
+ * Runs the bundled bin as {@link runBundledBinIn} does, in a Node that reports
+ * the given platform and Node version, such as one the kit does not run on.
  */
 export const runBundledBinOn = (environment: SimulatedEnvironment) => {
   return (project: string, args: readonly string[], input: Effect.Effect<string>) => {
@@ -280,9 +280,9 @@ export const runBundledBinDebugIn = (project: string, args: readonly string[], i
 };
 
 /**
- * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, how long the bin ran as it reported
- * it when it exited: unlike the time the run took from here, it leaves out starting the process and Node, which a
- * loaded machine slows most.
+ * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, how
+ * long the bin ran as it reported it when it exited: unlike the time the run took from
+ * here, it leaves out starting the process and Node, which a loaded machine slows most.
  */
 export const runBundledBinTimedIn = Effect.fn('runBundledBinTimedIn')(function* (project: string, args: readonly string[], input: Effect.Effect<string>) {
   const fileSystem = yield* FileSystem.FileSystem;

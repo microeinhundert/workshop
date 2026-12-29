@@ -3,8 +3,8 @@ import { Effect, Function, Match, Schema } from 'effect';
 import { openingFields, skippedFields, startedFields } from '#tests/helpers/playback/stand-in-opening.ts';
 
 /**
- * A command that changes the stage's state, by the function it calls, the state it finds, and whether the Show waits
- * for the warning to be answered to play by itself.
+ * A command that changes the stage's state, by the function it calls, the state it
+ * finds, and whether the Show waits for the warning to be answered to play by itself.
  */
 export interface StateCommand {
   readonly command: Schema.JsonObject;
@@ -47,8 +47,8 @@ const decodeFlashes = Schema.decodeUnknownEffect(
 );
 
 /**
- * Answers the warning of the flashes as the stage does: the Show that waited for it plays on, and one that was held
- * meanwhile stays held.
+ * Answers the warning of the flashes as the stage does: the Show that
+ * waited for it plays on, and one that was held meanwhile stays held.
  */
 const flashesFields = Effect.fnUntraced(function* (command: Schema.JsonObject, isWaiting: boolean) {
   const { bAreSoftened, bIsWarningGiven } = yield* decodeFlashes(command);
@@ -69,8 +69,8 @@ const flashesFields = Effect.fnUntraced(function* (command: Schema.JsonObject, i
 });
 
 /**
- * Moves the transport as the stage does: where no moment or no rate is named, it stays as it is, and a moment ends the
- * Opening.
+ * Moves the transport as the stage does: where no moment or no
+ * rate is named, it stays as it is, and a moment ends the Opening.
  */
 const transportFields = Effect.fnUntraced(function* (command: Schema.JsonObject) {
   const { bIsPlaying, Rate, Seconds } = yield* decodeMove(command);

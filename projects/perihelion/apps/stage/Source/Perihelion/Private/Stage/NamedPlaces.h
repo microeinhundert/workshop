@@ -10,14 +10,14 @@
 namespace Perihelion::NamedPlaces
 {
 	/**
-	 * The heads an entry names: one by its id or by its group and index, or its whole group; none where it names no
-	 * head of the rig.
+	 * The heads an entry names: one by its id or by its group and index,
+	 * or its whole group; none where it names no head of the rig.
 	 */
 	TArray<FRigPlace> HeadsOf(const FPerihelionFixture& Entry);
 
 	/**
-	 * The projectors an entry names: its bank's and gap's where either is set, else its index's; none where it names no
-	 * projector of the rig.
+	 * The projectors an entry names: its bank's and gap's where either is
+	 * set, else its index's; none where it names no projector of the rig.
 	 */
 	TArray<FRigPlace> ProjectorsOf(const FPerihelionLaser& Entry);
 }

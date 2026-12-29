@@ -12,7 +12,7 @@ Developers and teams who run Claude Code on their repositories and want guardrai
 
 ## Product Purpose
 
-harness-kit answers every Claude Code hook (before and after each tool call, at a session's start, on each prompt and at a stop) from one configuration, `harness.config.ts`. It turns guardrails into configuration: around thirty built-in Policies protect the harness's own files, keep `kubectl` read-only, guard shared branches, lint before the agent stops and format edits. Success is a team that adds guardrails in minutes and an agent that corrects course instead of retrying.
+harness-kit answers every Claude Code hook (before and after each tool call, at a session's start, on each prompt and at a stop) from one configuration, `harness.config.ts`. It turns guardrails into configuration: permission rules written into Claude Code's settings protect the harness's own files and keep `kubectl` read-only, and built-in Policies format edits, lint before the agent stops and hold a turn until its work is saved. Success is a team that adds guardrails in minutes and an agent that corrects course instead of retrying.
 
 ## Positioning
 

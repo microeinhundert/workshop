@@ -44,10 +44,10 @@ const attachableNow = Effect.fnUntraced(function* (checkedOut: CheckedOutVersion
 });
 
 /**
- * Attaches a ready file to its version's draft, read right before ({@link attachableNow}), and says so; a file the
- * draft got meanwhile is kept. Where GitHub refuses the upload as if the draft were not there, the draft is looked at
- * again, so that one deleted during the upload is named and not taken for a missing permission; where that look fails
- * too, the refusal of the upload is what is said.
+ * Attaches a ready file to its version's draft, read right before ({@link attachableNow}), and says
+ * so; a file the draft got meanwhile is kept. Where GitHub refuses the upload as if the draft were not
+ * there, the draft is looked at again, so that one deleted during the upload is named and not taken
+ * for a missing permission; where that look fails too, the refusal of the upload is what is said.
  */
 export const uploadFile = Effect.fn('uploadFile')(function* (checkedOut: CheckedOutVersion, ready: ReadyReleaseFile) {
   const release = yield* attachableNow(checkedOut, ready.name);

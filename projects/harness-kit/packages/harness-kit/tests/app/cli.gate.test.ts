@@ -13,10 +13,10 @@ import { binEnvironment, freshBundledBin } from '#tests/helpers/bundled-bin.ts';
 const SCENARIO_TIMEOUT = Duration.seconds(60);
 
 /**
- * Starts an exclusive run as gate `holder` of a command that runs until the file `released` is there, or gives up after
- * 600 looks at it a tenth of a second apart (a minute at least, longer on a busy machine), and goes on once that
- * command runs and the runner printed where its record is, or once the runner ended before. A fixed wait would be over
- * before that on a busy machine.
+ * Starts an exclusive run as gate `holder` of a command that runs until the file `released` is
+ * there, or gives up after 600 looks at it a tenth of a second apart (a minute at least, longer
+ * on a busy machine), and goes on once that command runs and the runner printed where its record
+ * is, or once the runner ended before. A fixed wait would be over before that on a busy machine.
  */
 const STARTED_HOLDER = unindent`
   node "$1" gate run --exclusive holder -- sh -c 'touch "$1/started"; i=0; until [ -e "$1/released" ] || [ "$i" -ge 600 ]; do sleep 0.1; i=$((i + 1)); done' held "$2" > "$2/holder.out" 2>&1 &
@@ -36,9 +36,9 @@ const STOPPED_HOLDER = unindent`
 `;
 
 /**
- * Kills the runner of a started gate `holder`, awaits the run for a second, starts an exclusive run `after`, lets the
- * holder's command end once `after` has said that it waits, or ended, and prints each exit code and what the commands
- * printed.
+ * Kills the runner of a started gate `holder`, awaits the run for a second, starts
+ * an exclusive run `after`, lets the holder's command end once `after` has said
+ * that it waits, or ended, and prints each exit code and what the commands printed.
  */
 const KILLED_HOLDER = unindent`
   ${STARTED_HOLDER}
@@ -57,8 +57,8 @@ const KILLED_HOLDER = unindent`
 `;
 
 /**
- * Runs a scenario script in a fresh working copy with a fresh gate store, the bundled bin and the folder as its
- * arguments; returns what it printed.
+ * Runs a scenario script in a fresh working copy with a fresh gate store,
+ * the bundled bin and the folder as its arguments; returns what it printed.
  */
 const scenario = Effect.fn('scenario')(function* (script: string) {
   const bin = yield* freshBundledBin;

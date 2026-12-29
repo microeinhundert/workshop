@@ -7,8 +7,8 @@ import type { PolicyConstructor } from '#src/features/config/model/policy-constr
 import { optionsProblem } from '#src/features/config/model/removed-options.ts';
 
 /**
- * The extended configuration's entry and the local entry that overrides it, and the file that declares the extended
- * one, when known.
+ * The extended configuration's entry and the local entry that overrides
+ * it, and the file that declares the extended one, when known.
  */
 interface OptionsPair {
   readonly central: PolicyEntry;

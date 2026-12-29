@@ -3,9 +3,9 @@ import { Data, Function, Schema } from 'effect';
 import type { ReportsState } from '#src/features/reports/model/reports-state.ts';
 
 /**
- * What tells one yes from another: random, and new for each yes that follows anything but a yes. The Stage keeps the
- * reports it could not send yet in a folder of this name, so that what it collected under one yes is never sent under
- * another. No report holds it.
+ * What tells one yes from another: random, and new for each yes that follows anything but
+ * a yes. The Stage keeps the reports it could not send yet in a folder of this name, so
+ * that what it collected under one yes is never sent under another. No report holds it.
  */
 export const ConsentIdSchema = Schema.String.check(Schema.isUUID(4)).pipe(Schema.brand('ConsentId'));
 

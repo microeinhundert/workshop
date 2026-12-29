@@ -12,10 +12,10 @@ class UPerihelionConfettiShadowComponent;
 class UTextureRenderTarget2D;
 
 /**
- * The confetti of the twelve cannons under the roof (`ConfettiCannons`), from the shot to where it lies: the graphics
- * card lets every piece fall by itself (`FConfettiPass`) and the engine draws those in the picture as it draws anything
- * solid. What a shot threw stays on the ground, through the show's start over, until the next shot's pieces come down
- * on it.
+ * The confetti of the twelve cannons under the roof (`ConfettiCannons`), from the shot to
+ * where it lies: the graphics card lets every piece fall by itself (`FConfettiPass`) and the
+ * engine draws those in the picture as it draws anything solid. What a shot threw stays on
+ * the ground, through the show's start over, until the next shot's pieces come down on it.
  *
  * Game thread per frame: none but handing over how old the shots are and which beams are lit.
  */

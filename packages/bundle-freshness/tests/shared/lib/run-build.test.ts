@@ -13,8 +13,8 @@ import { STAGED_CONFIG } from '#tests/helpers/staged-package.ts';
 const ADVICE = 'set BUNDLE_FRESHNESS_TEST_NO_BUILD=true to run the suites that do not need the bundle (the bundled-bin tests then stop on it).';
 
 /**
- * The message of a build that runs the given shell script in a package of its own, with the given output mode (the
- * default where it names none), and fails.
+ * The message of a build that runs the given shell script in a package of its
+ * own, with the given output mode (the default where it names none), and fails.
  */
 const failureOf = Effect.fn('failureOf')(function* (script: string, mode: Pick<BuildCommand, 'output'>) {
   const root = yield* temporaryDirectory();

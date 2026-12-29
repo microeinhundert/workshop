@@ -1,0 +1,11 @@
+broken-link: README.md:1 links to docs/guide.md, which does not exist (docs/guide.md).
+Fix: Fix the link or the file name.
+
+broken-link: README.md:3 links to docs/logo.png, which does not exist (docs/logo.png).
+Fix: Fix the link or the file name.
+
+broken-link: README.md:5 links to https://github.com/acme/shop/blob/main/packages/widgets/table.ts, which does not exist (packages/widgets/table.ts).
+Fix: Fix the link or the file name.
+
+broken-link: README.md:1 links by the label [api], which the file does not define.
+Fix: Define the label with a line `[<label>]: <target>`, or write the target into the link.

@@ -28,8 +28,8 @@ const printsPlainly: TextReader['printsPlainly'] = (program, args) => {
 };
 
 /**
- * The text a part expands to, given whether bash and zsh expand it apart: the value the walk knows, else what the line
- * wrote, marked as left over (`leftOver`).
+ * The text a part expands to, given whether bash and zsh expand it apart: the value
+ * the walk knows, else what the line wrote, marked as left over (`leftOver`).
  */
 const certainPart = (part: AnyPart, isApart: boolean, lookup: VariableLookup): string => {
   return Match.value(part).pipe(

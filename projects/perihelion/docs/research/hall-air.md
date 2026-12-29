@@ -32,16 +32,13 @@ Read on 23 December 2026. A claim taken from a search engine's summary, because 
 - **What the ventilation takes.** Designs move 30 to 50 m³ of outdoor air an hour for each person (the trade journal tab, 11/2022, **(search snippet)**), for this hall's 13,126 people 390,000 to 660,000 m³ an hour, a little over once the hall's 318,000 m³.
 - **Inference:** four hazers that give some 210 g an hour each, about a third of what a Unique's pump can, hold 2.1 mg in a cubic metre on the mean, an extinction of 0.0105 a metre. The stage's haze is that: 0.004 a metre at the floor, 0.006 more under the roof, where the warm haze gathers, and 0.048 more where a hazer's fan has just spread its own. As it stood (0.008, 0.012 and a bank over the stage of 0.008) it would have taken 1.5 kg an hour.
 - **Where it hangs. Estimate:** no source maps a hall's haze. The stage's hazers blow through the deck beside the booth and at the stage's ends, and their haze is all but mixed into the hall's 12 m on, so the air over the stage's lip, where the most beams rise, holds 0.021 a metre, as dense as before, and the air over the audience, which every View looks through, 0.005 to 0.011, half as dense as before.
-- **Beside measurements.** The range measured in the breathing zone at shows is 0.05 to 17 mg a cubic metre with a mean of 0.7 (the SHAPE study of British Columbia's entertainment industry, 2003), as the stage's code cited it before; it was not read again.
 - **What a camera sees through it. Inference:** Koschmieder's 3.912 over the extinction is a visibility of about 980 m at the floor and 390 m under the roof. The middle of the LED wall keeps half its light on the way to the Floor's camera, 51 m away through the stage's own haze, where it kept 46 % before.
-- **What one beam looks like. Inference:** a flagship head's narrowest beam at full (2,875,000 cd at 8°), seen square on 15 m from its lens under the roof, shows about 4 nits, four stops under the Floor View's white: a beam reads by the dark behind it, not by its own brightness.
 
 ## How it moves
 
 - **Speeds.** Rooms with people hold mean air speeds of 0.1 to 0.5 m/s with a turbulence of 20 to 80 %, and a test room under 40 to 80 W/m² of heat had 0.15 to 0.2 m/s where people stand (Lestinen and others, [Building and Environment, 2018](https://doi.org/10.1016/j.buildenv.2017.11.020), **(search snippet)**).
 - **What stirs a full hall. Inference:** ASHRAE 55 counts dancing at 2.4 to 4.4 met, 140 to 255 W a square metre of skin **(search snippet of a copy of its table)**, some 300 W a dancer, half of it warming the air. 7,198 dancers on 66 by 66 m so give the air about 250 W/m². Deardorff's velocity scale of convection, which the rms speeds of a layer heated from below follow ([arXiv 1908.05837](https://arxiv.org/pdf/1908.05837), **(search snippet)**), comes to about 0.55 m/s over the 24 m to the rig: eddies as wide as the hall is high, that turn over in a minute.
 - **What the stage takes. Estimate within that:** the haze drifts off the stage toward the audience and a little up at 0.19, 0.27 and 0.24 m/s for its three sizes of fold, and each size's swirls carry the next one's fog to and fro by a tenth to a third of a metre, so the threads curl and part. A camera sees a wisp cross a beam in a few seconds.
-- **The loop.** The show starts over every 90 s. Each size of fold is a block that repeats, and drifts a whole number of its own blocks in a loop, so no wisp jumps there.
 
 ## How it is folded
 
@@ -62,25 +59,6 @@ Read on 23 December 2026. A claim taken from a search engine's summary, because 
 - **Lint.** Indoor air held 1 to 60 textile fibres a cubic metre in two flats and an office (Dris and others, 2017, [record](https://researchportal.ip-paris.fr/en/publications/a-first-overview-of-textile-fibers-including-microplastics-in-ind/), **(search snippet)**).
 - **When one is seen. Inference:** a mote shows where it is brighter than the haze round it in the same pixel. Seen square on at 1 m through the Floor's lens, one of 0.1 mm in a beam is about four times as bright as half a metre of the beam's haze in its pixel; at 2 m it is as bright, and one of 0.2 mm at 4 m. So motes show within a few metres of a camera, further through a long lens, and a View that has no beam near its lens has none.
 - **What they look like.** A mote moves about 2 mm while the shutter is open for 1/120 s, two pixels at 1 m. In front of the focus it is a disc as wide as the lens's aperture lets it be, 3 mm at 24 mm and f/4. Estimates: a mote takes in two fifths of the light, throws half of the rest forward, and flashes as it tumbles.
-
-## What lights the air in the Floor's pictures
-
-Each source switched off in turn, on captures at 960 by 540 with the folds above and the densities as they stood (the mean of the picture's top fifth, of 255).
-
-| Lit, beside the LED screens                                  | 18 s | 6.1 s | Over the wall, 6.1 s |
-| ------------------------------------------------------------ | ---- | ----- | -------------------- |
-| Everything                                                   | 51   | 47    | 150                  |
-| No moving head and no laser                                  | 1    | 3     | 7                    |
-| The flown banks alone                                        |      | 15    | 111                  |
-| The second flown bank alone                                  | 51   |       |                      |
-| The first, the third or the fourth alone                     | 1    |       |                      |
-| Everything but the flown banks (at 6.1 s, but the first two) | 2    | 39    | 83                   |
-| Everything but the lasers                                    |      | 33    | 116                  |
-
-- **At 18 s** the green over the flown screens is the second flown bank alone: its wide open washes point down over the camera's place from 8 m before it, so the camera stands in them and looks up through them. No other light reaches the air there.
-- **At 6.1 s** the pale band over the wall is the first two flown banks, turned on the audience: sixteen frosted washes that overlap, their light coming toward the camera, which is where the droplets throw it.
-- **Beside the beams** the picture's top is black with the heads and the lasers off: neither the fog's own floor nor spill lights it. The LED screens light no haze on the stage (`r.Lumen.TranslucencyVolume.Enable=0`).
-- **So the veil is real light in too much haze.** With the haze a hall holds and the droplets' own scattering it falls to under half, and the folds break up what is left into the washes it is made of.
 
 ## The LED wall's own light in the haze
 

@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * A second run of the Generator saved files of `Content/` otherwise than the first, or none at all, against ADR 0034's
+ * A second run of the Generator saved files of `Content/` otherwise than the first, or none at all, against the
  * promise that the same source saves the same assets: the files that differ.
  */
 export class ContentNotReproducible extends Schema.TaggedError<
@@ -22,9 +22,9 @@ export class ContentNotReproducible extends Schema.TaggedError<
 }
 
 /**
- * The files a run of the Generator saved could not be read to compare two runs: its list of them missing or unreadable
- * (as where the run wrote none), a file it names the system refuses to read or that went away, or an earlier run's list
- * that could not be removed before the run.
+ * The files a run of the Generator saved could not be read to compare two runs: its list of
+ * them missing or unreadable (as where the run wrote none), a file it names the system refuses
+ * to read or that went away, or an earlier run's list that could not be removed before the run.
  */
 export class ContentUnreadable extends Schema.TaggedError<
   ContentUnreadable,
@@ -82,8 +82,8 @@ export class GeneratorStepUnknown extends Schema.TaggedError<
 }
 
 /**
- * The Generator's sources could not be read for the steps they register: the editor module's folder is missing, or a
- * source the system refuses to read.
+ * The Generator's sources could not be read for the steps they register: the
+ * editor module's folder is missing, or a source the system refuses to read.
  */
 export class GeneratorSourceUnreadable extends Schema.TaggedError<
   GeneratorSourceUnreadable,
@@ -114,9 +114,9 @@ export class ContentNotSaved extends Schema.TaggedError<
   message: Schema.String,
 }) {
   /**
-   * What a person reads when the command stops: the message, which names the folder by its path where the first run
-   * saved nothing (`requireSavedContent`), and as `Content/` where neither did, since `requireSameContent` compares the
-   * two runs' digests and is not given the folder.
+   * What a person reads when the command stops: the message, which names the folder by its path
+   * where the first run saved nothing (`requireSavedContent`), and as `Content/` where neither
+   * did, since `requireSameContent` compares the two runs' digests and is not given the folder.
    */
   override get [CliError.userMessage]() {
     return this.message;

@@ -1,0 +1,4 @@
+{
+  "errorMessage": "Command.Uses[0].Layers draws 25 pictures a texel with its overrides; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours, and times three where a Posterise cuts its light into steps. Take out a layer, an Echo, a Split, a Glitch or a Posterise, or lower the Count of an Echo.",
+  "field": "Command.Uses[0].Layers"
+}

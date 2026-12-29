@@ -8,8 +8,8 @@ import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts'
 import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
 
 /**
- * Whether a list still names a kept Version, which its owner has taken back otherwise. A list that has another archive
- * under its number names another Version.
+ * Whether a list still names a kept Version, which its owner has taken back
+ * otherwise. A list that has another archive under its number names another Version.
  */
 export const isStillListed = ({ sha256, version }: MacAppVersion, listed: readonly MacAppVersion[]) => {
   return Array.some(listed, (other) => {

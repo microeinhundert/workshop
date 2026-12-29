@@ -13,8 +13,8 @@ export interface JobScope {
 }
 
 /**
- * What every job of a run starts from: the Project's configuration file (`--config`) and the event that started the
- * run.
+ * What every job of a run starts from: the Project's configuration
+ * file (`--config`) and the event that started the run.
  */
 export interface StageRun {
   readonly configFlag: string;
@@ -46,8 +46,8 @@ export const isInScope = (scope: JobScope) => {
 };
 
 /**
- * The part of a plan in a job's scope: its releases, the versions made before, the files and the lane moves, of the
- * job's target and lane.
+ * The part of a plan in a job's scope: its releases, the versions made
+ * before, the files and the lane moves, of the job's target and lane.
  */
 export const scopedPlan = (plan: ReleasePlan, scope: JobScope): ReleasePlan => {
   const kept = isInScope(scope);

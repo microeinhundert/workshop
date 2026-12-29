@@ -37,8 +37,8 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * The shortest offset from one point of a wrapping unit tile to another, across the tile's edges where that is
-		 * shorter.
+		 * The shortest offset from one point of a wrapping unit tile
+		 * to another, across the tile's edges where that is shorter.
 		 */
 		FVector2D WrappedOffset(const FVector2D From, const FVector2D To)
 		{
@@ -90,8 +90,8 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * Segments scattered over a tile: lengths and half-widths in the tile's units, directions within `Spread`
-		 * radians of `Heading`.
+		 * Segments scattered over a tile: lengths and half-widths in the
+		 * tile's units, directions within `Spread` radians of `Heading`.
 		 */
 		TArray<FSegment> Scatter(const int32 Seed, const int32 Count, const FVector2D Lengths, const FVector2D HalfWidths, const double Heading, const double Spread)
 		{
@@ -149,8 +149,8 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * The smudges hands leave on glossy plastic and glass over 30 cm: fingerprints in clusters of four, and broad
-		 * wiped smears.
+		 * The smudges hands leave on glossy plastic and glass over 30
+		 * cm: fingerprints in clusters of four, and broad wiped smears.
 		 */
 		FTexturePattern SmudgePattern()
 		{
@@ -172,8 +172,8 @@ namespace Perihelion::SurfaceTextures
 			return {.Name = Smudge, .Width = 512, .Height = 512, .Content = ETextureContent::Masks, .Value = [Prints](const FVector2D Point) {
 				float Print = 0.0f;
 
-				// A print is an ellipse 15 by 20 mm of ridges 0.45 mm apart, which the texels average to the oily sheen
-				// they leave.
+				// A print is an ellipse 15 by 20 mm of ridges 0.45 mm apart,
+				// which the texels average to the oily sheen they leave.
 				for (const TPair<FVector2D, FVector2D>& Placed : Prints)
 				{
 					const FVector2D Offset = WrappedOffset(Point, Placed.Key) * SmudgeMetres * 1000.0;
@@ -231,8 +231,8 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * A deck panel's relief: the coarse grit of a non-slip coating, 0.15 mm; the panels' joints and bolts are
-		 * modelled in the platform's mesh.
+		 * A deck panel's relief: the coarse grit of a non-slip coating, 0.15
+		 * mm; the panels' joints and bolts are modelled in the platform's mesh.
 		 */
 		FTexturePattern DeckPanelReliefPattern()
 		{
@@ -275,9 +275,9 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * The life of a touring deck over 6 m: the black coating worn to the ply along the walking lines, soles'
-		 * scuffs, and the tape the crew leaves (50 mm black gaffer runs over cable paths, 25 mm spike marks at the
-		 * marks).
+		 * The life of a touring deck over 6 m: the black coating worn to the ply
+		 * along the walking lines, soles' scuffs, and the tape the crew leaves (50
+		 * mm black gaffer runs over cable paths, 25 mm spike marks at the marks).
 		 */
 		FTexturePattern DeckWearPattern()
 		{
@@ -382,8 +382,8 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * How far a point of a formwork panel lies from the middle of the nearest tie hole, millimetres: two across and
-		 * two up, as the ties of a framed shuttering stand.
+		 * How far a point of a formwork panel lies from the middle of the nearest tie hole,
+		 * millimetres: two across and two up, as the ties of a framed shuttering stand.
 		 */
 		double TieDistance(const FVector2D Point)
 		{
@@ -503,8 +503,8 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * The distance, in cells, from a point of a perforation tile to the nearest hole's centre: holes in rows, each
-		 * row shifted half a cell.
+		 * The distance, in cells, from a point of a perforation tile to the
+		 * nearest hole's centre: holes in rows, each row shifted half a cell.
 		 */
 		double HoleDistance(const FVector2D Point)
 		{

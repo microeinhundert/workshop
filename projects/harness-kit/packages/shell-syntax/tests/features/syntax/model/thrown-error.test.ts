@@ -6,8 +6,8 @@ import { engineLimit, thrownProblem } from '#src/features/syntax/model/thrown-er
 import { calledToTheEnd } from '#tests/helpers/stack-edge.ts';
 
 /**
- * What the engine throws where a text grows past what a string holds: it refuses the length before it makes one, so
- * nothing is built here.
+ * What the engine throws where a text grows past what a string holds:
+ * it refuses the length before it makes one, so nothing is built here.
  */
 const tooLongString = Result.try(() => {
   return pipe('x', String.repeat(2 ** 30));
@@ -52,8 +52,8 @@ const overflownPatterns = () => {
 const overflownLiteral = new SyntaxError('Invalid regular expression: /^-[LPe@]+: $/u: Maximum call stack size exceeded');
 
 /**
- * An error that is its own cause, as itself or in what the function makes of it, and tells one that asks for it without
- * end.
+ * An error that is its own cause, as itself or in what the function
+ * makes of it, and tells one that asks for it without end.
  */
 const cyclic = (held: (error: Error) => Cause.Cause<never> | Error = Function.identity) => {
   const asked = MutableRef.make(0);

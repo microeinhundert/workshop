@@ -39,9 +39,9 @@ export const openingPart = (secondsLeft: number): number => {
 const LAST_OF_OPENING = -0.001;
 
 /**
- * Where so many seconds after a moment are. The Score begins again at its end. The Opening ends only once the Stage
- * says so, which may take it a moment longer than the count: a pause in between would hold the Opening and not the
- * Show.
+ * Where so many seconds after a moment are. The Score begins again at its end.
+ * The Opening ends only once the Stage says so, which may take it a moment longer
+ * than the count: a pause in between would hold the Opening and not the Show.
  */
 const momentAfter = (from: number, passed: number): number => {
   if (from < 0) {
@@ -52,8 +52,8 @@ const momentAfter = (from: number, passed: number): number => {
 };
 
 /**
- * The moment the Show is at from now on, in seconds, counted on from where the Stage last said it was: the Stage says
- * so only when something changes.
+ * The moment the Show is at from now on, in seconds, counted on from where
+ * the Stage last said it was: the Stage says so only when something changes.
  */
 export const showSeconds = ({ isPlaying, seconds }: Transport): Stream.Stream<number> => {
   if (!isPlaying) {

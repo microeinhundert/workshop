@@ -7,8 +7,8 @@ import { isReferenceTo, type References } from '../references.ts';
 import { resolveVariable } from '../scope.ts';
 
 /**
- * `Effect` error handlers that receive every failure, or every failure a predicate or filter admits, rather than one
- * tag.
+ * `Effect` error handlers that receive every failure, or every
+ * failure a predicate or filter admits, rather than one tag.
  */
 export const BROAD_EFFECT_CATCH_METHODS = ['Effect.catch', 'Effect.catchEager', 'Effect.catchFilter', 'Effect.catchIf'];
 
@@ -100,8 +100,8 @@ const enclosingFunctions = (node: ESTree.Node): readonly ESTree.Node[] => {
 };
 
 /**
- * Whether a node sits in a handler passed to a broad `Effect` catch call, directly or in a callback nested inside it,
- * such as the `Effect.gen` body a handler returns.
+ * Whether a node sits in a handler passed to a broad `Effect` catch call, directly or
+ * in a callback nested inside it, such as the `Effect.gen` body a handler returns.
  */
 export const isInsideBroadEffectHandler = (references: References, node: ESTree.Node): boolean => {
   const inHandlerExpression = Option.exists(enclosingFunctionExpression(node), (handler) => {

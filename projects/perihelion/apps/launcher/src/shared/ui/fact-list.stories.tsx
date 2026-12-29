@@ -7,11 +7,11 @@ import { Ground, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 import { FactList } from '#src/shared/ui/fact-list.tsx';
 
 /**
- * The facts of a page beside each other: one to four of them, each in a column of even steps, so that the third begins
- * where the title's neighbour does.
+ * The facts of a page beside each other: one to four of them, each in a column
+ * of even steps, so that the third begins where the title's neighbour does.
  *
- * - The caption says what the facts are about, where they do not say so themselves. It is what a screen reader calls
- *   the list, too.
+ * - The caption says what the facts are about, where they do not say
+ *   so themselves. It is what a screen reader calls the list, too.
  * - One or two facts have the room of four. More than four are a sign that the page wants to say too much.
  *
  * @summary Holds one to four facts a person needs before they press; what everybody has to read goes into the lead.

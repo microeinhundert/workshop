@@ -70,8 +70,8 @@ const SPLIT_STRING_OPTIONS: readonly string[] = ['-S', '--split-string'];
 const ATTACHED_SPLIT_STRING = /^(?:-S|--split-string=)([\s\S]+)$/u;
 
 /**
- * The words of `parallel` that end the command it runs and start the arguments it gives it: `:::`, `::::`, `:::+`,
- * `::::+`.
+ * The words of `parallel` that end the command it runs and start
+ * the arguments it gives it: `:::`, `::::`, `:::+`, `::::+`.
  */
 const PARALLEL_SOURCE = /^::::?\+?$/u;
 
@@ -136,8 +136,8 @@ const EMPTY_ENVIRONMENT_OPTIONS: readonly string[] = ['-i', '-', '--ignore-envir
 const ENVIRONMENT_ASSIGNMENT = /^([A-Za-z_]\w*)=([\s\S]*)$/u;
 
 /**
- * The words of a prefix wrapper: its options, the `NAME=value` words after them, and how many words it takes before
- * the command it runs.
+ * The words of a prefix wrapper: its options, the `NAME=value` words
+ * after them, and how many words it takes before the command it runs.
  */
 interface PrefixWords {
   readonly assignments: readonly string[];
@@ -200,8 +200,8 @@ const prefixWords = (argv: readonly string[], rule: PrefixRule): PrefixWords => 
 };
 
 /**
- * What a prefix wrapper sets for the command it runs: the environment of its `NAME=value` words, whether it keeps the
- * inherited environment, and the folder its options name.
+ * What a prefix wrapper sets for the command it runs: the environment of its `NAME=value`
+ * words, whether it keeps the inherited environment, and the folder its options name.
  */
 const commandSettings = (unwrapped: Unwrapped, rule: PrefixRule, { assignments, options }: PrefixWords) => {
   return {
@@ -246,8 +246,8 @@ const splitString = (options: readonly string[]) => {
 };
 
 /**
- * The script a wrapper that splits a string runs (`env -S 'git push'`): its split string followed by the words after
- * its options; none for a wrapper that splits none.
+ * The script a wrapper that splits a string runs (`env -S 'git push'`): its split
+ * string followed by the words after its options; none for a wrapper that splits none.
  */
 const splitScript = (rule: PrefixRule, words: PrefixWords, rest: readonly string[]) => {
   if (!rule.splits) {
@@ -260,10 +260,10 @@ const splitScript = (rule: PrefixRule, words: PrefixWords, rest: readonly string
 };
 
 /**
- * The script a wrapper that runs its command through a shell runs (`parallel`, which joins its words and hands them to
- * a shell: `parallel 'python3 {}' ::: x.py`, `parallel cat x '|' python3 ::: y`): the words before its argument
- * sources, joined, or with no such words the arguments themselves, one command each (`parallel ::: 'git push'`); none
- * for another wrapper.
+ * The script a wrapper that runs its command through a shell runs (`parallel`, which joins its words
+ * and hands them to a shell: `parallel 'python3 {}' ::: x.py`, `parallel cat x '|' python3 ::: y`):
+ * the words before its argument sources, joined, or with no such words the arguments themselves, one
+ * command each (`parallel ::: 'git push'`); none for another wrapper.
  */
 const shellScript = (rule: PrefixRule, rest: readonly string[]) => {
   if (!rule.shellWord) {
@@ -278,8 +278,8 @@ const shellScript = (rule: PrefixRule, rest: readonly string[]) => {
 };
 
 /**
- * Whether a wrapper's options send the command to a remote host: `parallel -S host`, `--sshlogin host`, `-Shost`,
- * `--sshlogin=host`.
+ * Whether a wrapper's options send the command to a remote host:
+ * `parallel -S host`, `--sshlogin host`, `-Shost`, `--sshlogin=host`.
  */
 const sendsRemote = (options: readonly string[]) => {
   return Array.some(options, (option) => {

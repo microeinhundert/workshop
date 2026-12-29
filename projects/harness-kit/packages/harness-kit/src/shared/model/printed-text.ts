@@ -2,10 +2,10 @@ import { Array, Function, Option, Order, pipe, Predicate, Result, String } from 
 import { CommandLine } from 'effect/process';
 
 /**
- * The characters that do not arrive where they are printed, or act on what shows them: control characters, those of no
- * width or that turn the direction of a text (Unicode's format characters, but the two joiners, which a word in Persian
- * or an emoji of several needs), the separators of lines and paragraphs, and half a surrogate pair, which no text a
- * process writes holds.
+ * The characters that do not arrive where they are printed, or act on what shows them: control
+ * characters, those of no width or that turn the direction of a text (Unicode's format characters,
+ * but the two joiners, which a word in Persian or an emoji of several needs), the separators of
+ * lines and paragraphs, and half a surrogate pair, which no text a process writes holds.
  */
 const LOST = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]|(?![\u200C\u200D])\p{Cf}/gu;
 
@@ -21,8 +21,8 @@ const LOST_FROM_LINES = /(?!\r\n|[\t\n])(?:[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]|(?![\u200C
 const LINE_END = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/u;
 
 /**
- * The first 500 characters of a text: enough for the command git was asked and what it said, and little enough for a
- * reason an agent reads whole.
+ * The first 500 characters of a text: enough for the command git was asked
+ * and what it said, and little enough for a reason an agent reads whole.
  */
 const BOUND = /^.{0,500}/su;
 
@@ -37,10 +37,10 @@ const CUT_MARK = ' […]';
 const BACKTICKS = /`+/gu;
 
 /**
- * What a command printed as one line for an agent to read: its first line that says something, without the characters
- * that do not arrive ({@link LOST}, which color its output) and cut to a fixed length, with a mark where a line or the
- * rest of one was left out. No more of it reaches the agent, so what a command prints can neither fill the context nor
- * add a line that reads as the kit's own.
+ * What a command printed as one line for an agent to read: its first line that says something,
+ * without the characters that do not arrive ({@link LOST}, which color its output) and cut to a fixed
+ * length, with a mark where a line or the rest of one was left out. No more of it reaches the agent,
+ * so what a command prints can neither fill the context nor add a line that reads as the kit's own.
  */
 export const printedLine = (text: string) => {
   const said = pipe(
@@ -89,9 +89,9 @@ export const isPrintableName = (name: string) => {
 const LATER_EQUALS = /(?<=.)=/gsu;
 
 /**
- * An argument in the quotes it needs. `CommandLine.quote` quotes every word with a `=`, but behind a command's program
- * a shell reads no assignment, so a `=` alone is no reason for quotes; only zsh takes one that starts a word for more,
- * the path of the program named behind it.
+ * An argument in the quotes it needs. `CommandLine.quote` quotes every word with a `=`, but
+ * behind a command's program a shell reads no assignment, so a `=` alone is no reason for quotes;
+ * only zsh takes one that starts a word for more, the path of the program named behind it.
  */
 const quotedArgument = (word: string) => {
   const rest = pipe(word, String.replaceAll(LATER_EQUALS, ''));
@@ -115,9 +115,9 @@ export const shellWord = (name: string) => {
 };
 
 /**
- * A program the kit did not write as the first word of a command it prints, where a shell reads more into a word than
- * behind it ({@link shellWord}): one that assigns a variable (`MODE=strict`) or opens a construct (`time`) stands in
- * quotes too.
+ * A program the kit did not write as the first word of a command it prints, where a
+ * shell reads more into a word than behind it ({@link shellWord}): one that assigns
+ * a variable (`MODE=strict`) or opens a construct (`time`) stands in quotes too.
  */
 export const shellProgram = (name: string) => {
   return pipe(
@@ -160,9 +160,9 @@ export const commandSpan = (shown: string) => {
 };
 
 /**
- * A name as a sentence shows it, for a reader and not to be run: a character of it that would not arrive
- * ({@link LOST}), a line feed too, stands as `�`, so the name stays on its line and is not taken for the one without
- * it.
+ * A name as a sentence shows it, for a reader and not to be run: a character
+ * of it that would not arrive ({@link LOST}), a line feed too, stands as `�`,
+ * so the name stays on its line and is not taken for the one without it.
  */
 export const shownName = (name: string) => {
   return pipe(name, String.replaceAll(LOST, '\uFFFD'));

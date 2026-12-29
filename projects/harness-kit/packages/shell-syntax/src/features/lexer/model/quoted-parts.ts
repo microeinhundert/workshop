@@ -33,8 +33,8 @@ const DOUBLE_QUOTED_TEXT = /^[^"\\$`]+/u;
 const DOUBLE_QUOTED_ESCAPE = /^\\([$`"\\\n])/u;
 
 /**
- * Text of a heredoc body up to the next backslash, dollar sign or backtick, a line at most, so that `<<-` can strip the
- * tabs that start the next.
+ * Text of a heredoc body up to the next backslash, dollar sign or backtick,
+ * a line at most, so that `<<-` can strip the tabs that start the next.
  */
 const HEREDOC_TEXT = /^(?:[^\\$`\n]+\n?|\n)/u;
 

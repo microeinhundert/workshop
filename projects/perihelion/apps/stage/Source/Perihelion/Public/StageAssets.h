@@ -29,8 +29,8 @@ namespace Perihelion::StageAssets
 	PERIHELION_API FString MeshPath(FStringView Name);
 
 	/**
-	 * The package of a generated material, material instance or parameter collection,
-	 * `/Game/Generated/Materials/<Name>`.
+	 * The package of a generated material, material instance or
+	 * parameter collection, `/Game/Generated/Materials/<Name>`.
 	 */
 	PERIHELION_API FString MaterialPath(FStringView Name);
 
@@ -273,8 +273,8 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* FaceLayoutMaterials[] = {BacklightMaterial, CanopyMaterial, EdgeLightMaterial, ExitSignMaterial, LaserSourceMaterial, LedMaterial, SpineLedMaterial, StripMaterial, StrobeFaceMaterial};
 
 	/**
-	 * The finishes laid out on a face as `FaceLayoutMaterials` are: the small screens and the lens glass, whose iris is
-	 * drawn across it.
+	 * The finishes laid out on a face as `FaceLayoutMaterials` are: the
+	 * small screens and the lens glass, whose iris is drawn across it.
 	 */
 	inline constexpr EFinish FaceLayoutFinishes[] = {EFinish::DeskSheet, EFinish::LensGlass, EFinish::MeterBars, EFinish::WaveformScreen};
 
@@ -396,8 +396,8 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* CatwalkCrossingMesh = TEXT("SM_CatwalkCrossing");
 
 	/**
-	 * A piece of catwalk whose rail stops short of its far end on one side, where a way turns off: toward z for +1,
-	 * against it for -1.
+	 * A piece of catwalk whose rail stops short of its far end on one
+	 * side, where a way turns off: toward z for +1, against it for -1.
 	 */
 	PERIHELION_API FString CatwalkTurnMesh(int32 Side);
 
@@ -632,8 +632,8 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* BaffleMesh = TEXT("SM_Baffle");
 
 	/**
-	 * The hall's emissive faces (not Nanite): the LED wall, its wings, the booth's LED panel, the balcony strips, the
-	 * roof spines and the washes' canopies.
+	 * The hall's emissive faces (not Nanite): the LED wall, its wings, the booth's
+	 * LED panel, the balcony strips, the roof spines and the washes' canopies.
 	 */
 	inline constexpr const TCHAR* ScreensMesh = TEXT("SM_Screens");
 
@@ -798,8 +798,8 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* BoothSkirtMesh = TEXT("SM_BoothSkirt");
 
 	/**
-	 * The screens and emitters: meshes Nanite does not render, whose components light the stage as emissive light
-	 * sources.
+	 * The screens and emitters: meshes Nanite does not render,
+	 * whose components light the stage as emissive light sources.
 	 */
 	inline constexpr const TCHAR* EmissiveLightSourceMeshes[] = {ScreensMesh, RailScreenMesh, BattenScreenMesh, RiserEdgeLightsMesh};
 

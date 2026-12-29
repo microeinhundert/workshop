@@ -4,8 +4,8 @@ import { defineRule } from 'vite-plus/lint/plugins';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * Rejects `return condition ? a : b`, also behind parentheses, `as`, `satisfies` or `!`; the exceptional branch
- * returns early and the happy path last.
+ * Rejects `return condition ? a : b`, also behind parentheses, `as`, `satisfies`
+ * or `!`; the exceptional branch returns early and the happy path last.
  */
 export const noReturnTernary = defineRule({
   create: (context) => {

@@ -64,11 +64,11 @@ export type ConfigEntry = typeof ConfigEntrySchema.Type;
 export const isCheckEntry = Schema.is(CheckEntrySchema);
 
 /**
- * A workspace-checks configuration, the default export of `workspace-checks.config.ts` or the content of
- * `workspace-checks.config.json`. Each top-level field but `checks` and `baseline` replaces the one of the
- * configuration it extends where it is set, and defaults to this repository's layout where no file of the chain sets
- * it; `baseline` is read from the configuration a run loads alone. Any other key is an error, so a misspelt key does
- * not pass unnoticed.
+ * A workspace-checks configuration, the default export of `workspace-checks.config.ts` or the
+ * content of `workspace-checks.config.json`. Each top-level field but `checks` and `baseline`
+ * replaces the one of the configuration it extends where it is set, and defaults to this
+ * repository's layout where no file of the chain sets it; `baseline` is read from the configuration
+ * a run loads alone. Any other key is an error, so a misspelt key does not pass unnoticed.
  */
 export const WorkspaceChecksConfigSchema = Schema.Struct({
   baseline: Schema.NonEmptyString.annotate({

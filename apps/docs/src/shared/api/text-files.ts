@@ -16,8 +16,8 @@ const isText = (name: string) => {
 };
 
 /**
- * The text files a path names, in order: the path itself where it is such a file, the ones below it where it is a
- * folder.
+ * The text files a path names, in order: the path itself where
+ * it is such a file, the ones below it where it is a folder.
  */
 export const textFiles = Effect.fn('textFiles')(function* (location: string) {
   const fileSystem = yield* FileSystem.FileSystem;

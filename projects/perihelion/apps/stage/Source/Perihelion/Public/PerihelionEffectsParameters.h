@@ -39,8 +39,8 @@ struct PERIHELION_API FPerihelionEffectsParameters
 	FPerihelionEffectCueParameters Jets;
 
 	/**
-	 * Which jets blast, bit j for jet j, 0 to 63: 0 to 2 on the audience's left from the centre out, 3 to 5 on the
-	 * right.
+	 * Which jets blast, bit j for jet j, 0 to 63: 0 to 2 on the
+	 * audience's left from the centre out, 3 to 5 on the right.
 	 */
 	UPROPERTY()
 	TOptional<uint8> JetMask;
@@ -59,8 +59,8 @@ struct PERIHELION_API FPerihelionEffectsParameters
 	FPerihelionEffectCueParameters SmokeBed;
 
 	/**
-	 * The shot of the twelve confetti cannons under the roof. Its pieces take a minute and more to come down and lie
-	 * until another shot's come down on them.
+	 * The shot of the twelve confetti cannons under the roof. Its pieces take a
+	 * minute and more to come down and lie until another shot's come down on them.
 	 */
 	UPROPERTY()
 	FPerihelionEffectCueParameters Confetti;

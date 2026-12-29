@@ -63,9 +63,9 @@ const endsInOptionMap = (references: References, call: ESTree.CallExpression): b
 };
 
 /**
- * Bans `Option.map` whose result is thrown away, also behind `void`, `await`, an optional chain or a sequence, and as
- * the last step of a pipe. `map` derives a value; running an effect on a present value is what `Option.match` with
- * `onNone: Function.constVoid` states.
+ * Bans `Option.map` whose result is thrown away, also behind `void`, `await`, an optional
+ * chain or a sequence, and as the last step of a pipe. `map` derives a value; running an
+ * effect on a present value is what `Option.match` with `onNone: Function.constVoid` states.
  */
 export const noDiscardedOptionMap = defineRule({
   create: (context) => {

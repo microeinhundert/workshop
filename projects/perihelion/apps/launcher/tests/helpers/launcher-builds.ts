@@ -36,8 +36,8 @@ const notBuilt = (source: LauncherSource, reason: string) => {
 };
 
 /**
- * Makes the empty folder of a build, which is removed with the scope. It lies in the package, whose manifest says that
- * the program is an ES module, and no other run has it.
+ * Makes the empty folder of a build, which is removed with the scope. It lies in the
+ * package, whose manifest says that the program is an ES module, and no other run has it.
  */
 const emptyBuildFolder = Effect.fnUntraced(function* (source: LauncherSource) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -74,16 +74,16 @@ const lockFiles = Effect.fnUntraced(function* (build: string) {
 });
 
 /**
- * Builds the Launcher of the source into the folder, as React Router's command does it for the real one: gives the
- * folder.
+ * Builds the Launcher of the source into the folder, as React
+ * Router's command does it for the real one: gives the folder.
  */
 const buildLauncher = Effect.fnUntraced(function* (source: LauncherSource, build: string) {
   const command = ChildProcess.make('npx', ['--no-install', 'react-router', 'build', source], {
     cwd: LAUNCHER_FOLDER,
     env: {
       [BUILD_FOLDER]: build,
-      // As the Launcher people download is built. The test's own runner says `test` here, and a library then leaves out
-      // what a page may not do.
+      // As the Launcher people download is built. The test's own runner says
+      // `test` here, and a library then leaves out what a page may not do.
       NODE_ENV: 'production',
     },
     extendEnv: true,

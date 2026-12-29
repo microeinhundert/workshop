@@ -4,8 +4,8 @@ import { bundledSources, SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/li
 import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 
 /**
- * The build whose sources are recorded: the package, the folder the build writes its bundle into and what the kit
- * bundles.
+ * The build whose sources are recorded: the package, the folder
+ * the build writes its bundle into and what the kit bundles.
  */
 export interface RecordedBuild {
   /**

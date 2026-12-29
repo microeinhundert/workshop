@@ -162,8 +162,8 @@ layer(NodeServices.layer, {
         yield* settingsWorked(page);
         yield* errorWorked(page, address);
 
-        // One style the policy has to refuse, after everything else: were nothing heard of, the page would pass
-        // whatever it asked for.
+        // One style the policy has to refuse, after everything else: were
+        // nothing heard of, the page would pass whatever it asked for.
         yield* Effect.promise(() => {
           return Promise.all([page.waitForEvent('console', isRefusal), page.evaluate(writeStyle)]);
         });

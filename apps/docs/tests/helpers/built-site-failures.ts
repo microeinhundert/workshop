@@ -13,8 +13,8 @@ export class SiteNotBuilt extends Schema.TaggedError<
 }) {}
 
 /**
- * The page filter a run was given (`DOCS_PAGES`) matches no page of the built site, which is built: a typo in the
- * filter, most likely.
+ * The page filter a run was given (`DOCS_PAGES`) matches no page of
+ * the built site, which is built: a typo in the filter, most likely.
  */
 export class PageFilterMatchesNothing extends Schema.TaggedError<
   PageFilterMatchesNothing,

@@ -30,8 +30,8 @@ type Argument = ESTree.CallExpression['arguments'][number];
 type AnnotatedKey = readonly [string, ESTree.Node];
 
 /**
- * Whether a callee is a log-annotating function of `Effect`, read through an import of `effect` or written as
- * `Effect.annotateLogs`.
+ * Whether a callee is a log-annotating function of `Effect`, read
+ * through an import of `effect` or written as `Effect.annotateLogs`.
  */
 const isAnnotateCall = (references: References, callee: ESTree.Expression): boolean => {
   return isReferenceTo(references, callee, ANNOTATE_FUNCTIONS);
@@ -63,8 +63,8 @@ const recordKeys = (record: ESTree.ObjectExpression): readonly AnnotatedKey[] =>
 };
 
 /**
- * The keys an argument annotates: the properties of a record, or a string that a value follows
- * (`annotateLogs('draftId', id)`).
+ * The keys an argument annotates: the properties of a record, or
+ * a string that a value follows (`annotateLogs('draftId', id)`).
  */
 const annotatedKeys = (argument: Argument, isFollowed: boolean): readonly AnnotatedKey[] => {
   return Match.value(argument).pipe(

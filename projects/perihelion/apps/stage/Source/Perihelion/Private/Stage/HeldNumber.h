@@ -32,8 +32,8 @@ namespace Perihelion
 		};
 
 		/**
-		 * Holds what a command sets at a place of its spread. A value or a phaser takes the place of a swing held
-		 * before it; a swing alone rides on what is held.
+		 * Holds what a command sets at a place of its spread. A value or a phaser takes
+		 * the place of a swing held before it; a swing alone rides on what is held.
 		 */
 		void Hold(const FNumberCommand& Command, const FSpreadPlace& Place, const FTurns& Turns);
 
@@ -53,8 +53,8 @@ namespace Perihelion
 		bool IsRunning() const;
 
 		/**
-		 * What the channel shows at a beat, over what it shows without the programmer. A swing's sum is kept within a
-		 * range; none leaves it as it is.
+		 * What the channel shows at a beat, over what it shows without the
+		 * programmer. A swing's sum is kept within a range; none leaves it as it is.
 		 */
 		double Over(double Shown, double Beat, const TOptional<CommandRanges::FRange>& Range) const;
 

@@ -1,0 +1,1 @@
+Wrote /work/acme/workspace-checks.baseline.json: 0 entries added, 1 removed.

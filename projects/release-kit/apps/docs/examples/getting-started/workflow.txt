@@ -1,0 +1,1 @@
+Wrote the workflow the installed release-kit ships to `.github/workflows/release-kit.yml`: commit it, and call it from the thin workflow as `uses: ./.github/workflows/release-kit.yml`.

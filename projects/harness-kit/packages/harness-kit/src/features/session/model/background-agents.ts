@@ -86,8 +86,8 @@ const noticeText = (notice: typeof NoticeSchema.Type) => {
 };
 
 /**
- * The agent a transcript line reports finished: a decoded notice whose text is a `<task-notification>`, never a
- * `<task-id>` quoted in a tool result or a file.
+ * The agent a transcript line reports finished: a decoded notice whose text is a
+ * `<task-notification>`, never a `<task-id>` quoted in a tool result or a file.
  */
 const finishedAgentOf = (line: string) => {
   return pipe(
@@ -121,8 +121,8 @@ const launchedAgentOf = (line: string) => {
 };
 
 /**
- * The agents the lines that hold the mark name, each line decoded with `agentOf`: a transcript is mostly lines that
- * hold neither mark, which are never parsed.
+ * The agents the lines that hold the mark name, each line decoded with `agentOf`:
+ * a transcript is mostly lines that hold neither mark, which are never parsed.
  */
 const agentsOf = (lines: readonly string[], mark: string, agentOf: (line: string) => Option.Option<AgentId>) => {
   return Array.flatMap(lines, (line) => {

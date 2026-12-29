@@ -69,8 +69,8 @@ namespace
 	}
 
 	/**
-	 * The heads one moment asks for a whole turn after another while their beams swing on: the pan jumps by more than
-	 * half a turn where the aim moves by less than a quarter.
+	 * The heads one moment asks for a whole turn after another while their beams swing on:
+	 * the pan jumps by more than half a turn where the aim moves by less than a quarter.
 	 */
 	TArray<int32> HeadsAskedRound(const FShowFrame& Before, const FShowFrame& Now)
 	{
@@ -212,16 +212,16 @@ void FFixturesSpec::Define()
 	It(TEXT("darkens the stage in act 4 but for every second head of the back row, every third of the apron, the rail washes, every sixth of the rear truss and the two behind each jet, and every fourth of each gap column"), [this]() {
 		TBitArray<> Lit(false, FixtureCount);
 
-		// A head counts as lit where it lights at any moment of the act, up to its last bar, over which the light
-		// crosses into the next act's.
+		// A head counts as lit where it lights at any moment of the act, up
+		// to its last bar, over which the light crosses into the next act's.
 		for (int32 Moment = 0; Moment < 260; ++Moment)
 		{
 			MarkLitStageHeads(Score::FrameAt(60.0 + Moment / 20.0), Lit);
 		}
 
-		// 15 back row, 18 apron, 7 rail washes, 11 rear truss heads and the jets' 12, none of which is among those,
-		// and the gap columns' heads in places 2, 6, 10 and 14: four in each innermost column of 15 places, three in
-		// the others.
+		// 15 back row, 18 apron, 7 rail washes, 11 rear truss heads and the jets' 12,
+		// none of which is among those, and the gap columns' heads in places 2, 6, 10
+		// and 14: four in each innermost column of 15 places, three in the others.
 		TestEqual(TEXT("Lit stage heads"), Lit.CountSetBits(), 15 + 18 + 7 + 11 + 12 + 2 * (4 + 3 + 3 + 3 + 3));
 	});
 }

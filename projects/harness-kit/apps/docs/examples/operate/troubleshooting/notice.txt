@@ -1,0 +1,2 @@
+The harness configuration /work/acme/harness.config.ts could not be loaded: SyntaxError: Cannot use import statement outside a module.
+Fix: Make /work/acme/harness.config.ts load (a JSON file holds one JSON object; a TypeScript file default-exports `defineConfig({ … })` and imports only what resolves from its folder), then run `harness-kit config check` until it passes.

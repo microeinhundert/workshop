@@ -31,8 +31,8 @@ export const ONE_LINE = 'doc-form: a doc comment on one line, or beside its open
 export const UNDOCUMENTED = 'missing-doc: `Bars` has no doc comment: say what it is or does in a block above it, `/**`, ` * …`, ` */`.';
 
 /**
- * A temporary folder with a git repository in `repository/`, whose one commit holds a stage in `apps/stage/` with the
- * given files: the stage's folder.
+ * A temporary folder with a git repository in `repository/`, whose one commit
+ * holds a stage in `apps/stage/` with the given files: the stage's folder.
  */
 export const stageRepository = Effect.fnUntraced(function* (files: FileTree) {
   const path = yield* Path.Path;

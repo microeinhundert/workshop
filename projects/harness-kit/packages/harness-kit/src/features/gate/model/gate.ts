@@ -51,8 +51,8 @@ export const GateEntrySchema = Schema.Union([
 type GateEntry = typeof GateEntrySchema.Type;
 
 /**
- * A gate: its name, the command line it runs, whether it runs alone in its repository, and its time limit in seconds,
- * if it sets one.
+ * A gate: its name, the command line it runs, whether it runs alone
+ * in its repository, and its time limit in seconds, if it sets one.
  */
 export interface Gate {
   readonly exclusive: boolean;
@@ -62,9 +62,9 @@ export interface Gate {
 }
 
 /**
- * The name of a gate written as a bare command line: the line with every run of other characters than a name allows
- * turned into one `-` and every run of `-` into one (`bin/rspec --fail-fast` → `bin-rspec-fail-fast`); `gate` for a
- * line that keeps nothing.
+ * The name of a gate written as a bare command line: the line with every run of other
+ * characters than a name allows turned into one `-` and every run of `-` into one
+ * (`bin/rspec --fail-fast` → `bin-rspec-fail-fast`); `gate` for a line that keeps nothing.
  */
 const nameOfCommand = (run: string) => {
   const name = pipe(run, String.replaceAll(/[^A-Za-z0-9._-]+/gu, '-'), String.replaceAll(/-{2,}/gu, '-'), String.replace(/^-+/u, ''), String.replace(/-+$/u, ''));
@@ -73,8 +73,8 @@ const nameOfCommand = (run: string) => {
 };
 
 /**
- * A gate as it is written, with its defaults: a bare command line is named after itself, runs beside other runs and
- * takes the runner's default time limit.
+ * A gate as it is written, with its defaults: a bare command line is named after
+ * itself, runs beside other runs and takes the runner's default time limit.
  */
 export const gateOf = (entry: GateEntry): Gate => {
   if (Predicate.isString(entry)) {
@@ -125,8 +125,8 @@ const DerivedGateSchema = Schema.Struct({
 export type DerivedGate = typeof DerivedGateSchema.Type;
 
 /**
- * A configuration's `gates`: `derived`, the gates the working copy calls for, added after the project's own or its
- * kind's, in order.
+ * A configuration's `gates`: `derived`, the gates the working copy
+ * calls for, added after the project's own or its kind's, in order.
  */
 export const GatesConfigSchema = Schema.Struct({
   derived: DerivedGateSchema.pipe(Schema.Array)
@@ -177,8 +177,8 @@ export const holdsValueAt = (value: Schema.Json, path: readonly string[]) => {
 };
 
 /**
- * The project's gates followed by the derived ones that apply, each derived gate left out when a gate before it runs
- * the same command line.
+ * The project's gates followed by the derived ones that apply, each
+ * derived gate left out when a gate before it runs the same command line.
  */
 export const withDerived = (gates: readonly Gate[], derived: readonly Gate[]) => {
   /**

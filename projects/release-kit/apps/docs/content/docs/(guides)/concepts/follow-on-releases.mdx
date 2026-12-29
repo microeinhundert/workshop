@@ -1,33 +1,37 @@
 ---
-title: Follow-on releases
-description: Release a package again, with a patch version, whenever a package of another Project it ships with is released.
+title: Follow another package
+description: Release a package again by itself whenever a package it is built on has a new version.
 ---
 
-A follow-on release re-releases a target because a target of another Project that feeds it was released, so the new version reaches its users without anyone writing a changeset. A command-line package that bundles a library is the usual case: when the library releases, the command line follows with a patch release.
+A follow-on release passes a new version on. Say `@acme/widgets-cli` contains the library `@acme/widgets`, and each is a [Project](/docs/concepts/several-projects) of its own. When the library ships, the command line follows with a patch release, and nobody has to remember it.
 
-<Callout title="Before you start">The followed package belongs to another Project of the same repository, and the following target ships with it: its workspace lists the followed package under `dependencies`, directly or through another workspace.</Callout>
+## Follow a package
 
-## Follow another Project's target
+The command line lists the library under `dependencies` in its `package.json`. In its configuration, name the library in `follows`:
 
-List the package names to follow in `targets[].follows`:
+<include meta='title="packages/widgets-cli/release.config.ts"'>../../../../examples/concepts/follow-on.config.ts</include>
 
-<include meta='title="widgets-cli/release.config.ts"'>../../../../examples/concepts/follow-on.config.ts</include>
+Once the GitHub Release of `@acme/widgets` 1.4.0 is published, the next run for `widgets-cli` opens this pull request. You merge it like any other:
 
-When a stable release of `@acme/widgets` has its GitHub Release published, the next release pull request of `widgets-cli` adds a patch release of `@acme/widgets-cli`. Its changelog entry links the release of `@acme/widgets` that started it. The changeset exists only inside that release pull request; nothing is written to `.changeset/`.
+<include lang="md" meta='title="chore(release): widgets-cli (follow-on only): @acme/widgets-cli 0.8.1"'>
+  ../../../../examples/concepts/follow-on-pull-request.txt
+</include>
 
-## What does not start one
+If the command line has changesets of its own, the release pull request holds both.
 
-- A release still awaiting approval or waiting for files, since its GitHub Release is a draft, and a rejected release.
-- A prerelease. During a [prerelease train](/docs/concepts/prerelease-trains), the following Project makes no follow-on release either.
+A change to the library then needs one changeset, for the library. `release-kit check` does not ask for a second one.
 
-## Changesets of the followed package
+## What starts no follow-on release
 
-A change to the followed package's workspace needs no changeset naming the following target: the follow-on release covers it. Both `release-kit plan` and the [pull request check](/docs/operate/pull-request-check) treat a changeset of the followed target as covering the follower.
+- A version that waits for approval or for a file, or was rejected. Its GitHub Release is not published.
+- A prerelease, and any release while the following Project runs a [prerelease train](/docs/concepts/prerelease-trains) of its own.
 
-## When an entry is refused
+## When it is refused
 
-Each entry of `targets[].follows` must name a target of another Project of the repository that feeds the following target. The run is refused before it plans, naming each entry and the fix, when an entry names:
+`follows` takes a package that another Project of the repository ships and that ends up in yours. Anything else fails the check, even if the pull request changed neither package:
 
-- a target of the same Project, which releases together with it anyway;
-- a package no other Project ships;
-- a package the following target does not ship with.
+<include lang="text" meta='title="Output of release-kit check"'>
+  ../../../../examples/concepts/follows-nothing.txt
+</include>
+
+**Fix:** list the followed package under `dependencies`, or under `bundles` if your build copies it in. Packages of the same Project ship together already and need no `follows`.

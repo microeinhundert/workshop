@@ -6,8 +6,8 @@ import { Effect, Path } from 'effect';
 import { versionMentionsIn } from '#tests/helpers/version-mentions.ts';
 
 /**
- * A repository in a temporary folder with a public package at 1.4.2 and the pages and examples of its docs app, one
- * of which installs another version.
+ * A repository in a temporary folder with a public package at 1.4.2 and the
+ * pages and examples of its docs app, one of which installs another version.
  */
 const repository = Effect.gen(function* () {
   const root = yield* temporaryDirectory();

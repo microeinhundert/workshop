@@ -4,8 +4,8 @@ import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } fr
 import { NetAddress } from 'effect/net';
 
 /**
- * A stand-in for Sentry on a free loopback port, for the scope: gives the address of its project, and every envelope
- * it was sent so far.
+ * A stand-in for Sentry on a free loopback port, for the scope: gives
+ * the address of its project, and every envelope it was sent so far.
  */
 export const sentryServer = Effect.gen(function* () {
   const envelopes = MutableRef.make<readonly string[]>([]);

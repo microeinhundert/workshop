@@ -20,8 +20,8 @@ export type ScriptedRepositories = {
 };
 
 /**
- * Git reads answered from stand-in repositories: a location is looked up by its git dir, else its folder; one that is
- * not listed is no repository, so every read fails.
+ * Git reads answered from stand-in repositories: a location is looked up by its git
+ * dir, else its folder; one that is not listed is no repository, so every read fails.
  */
 export const scriptedGit = (repositories: ScriptedRepositories) => {
   return GitReads.of({

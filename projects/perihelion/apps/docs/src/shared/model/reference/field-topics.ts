@@ -6,8 +6,8 @@ import { Array, Option, pipe, Record } from 'effect';
 import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
 
 /**
- * What each channel of a moving head is about, as the pages of a desk's encoders group them, so a channel the client
- * adds fails the type check until it has a topic.
+ * What each channel of a moving head is about, as the pages of a desk's encoders
+ * group them, so a channel the client adds fails the type check until it has a topic.
  */
 const HEAD_TOPICS = LookupTable.make<keyof FixtureParameters, string>({
   animationWheel: 'Gobos and prism',
@@ -43,8 +43,8 @@ const HEAD_TOPICS = LookupTable.make<keyof FixtureParameters, string>({
 });
 
 /**
- * What each field of a layer of a picture is about, so a field the client adds fails the type check until it has a
- * topic.
+ * What each field of a layer of a picture is about, so a field
+ * the client adds fails the type check until it has a topic.
  */
 const LAYER_TOPICS = LookupTable.make<keyof ScreenLayer, string>({
   beats: 'Movement',
@@ -94,8 +94,8 @@ const LAYER_TOPICS = LookupTable.make<keyof ScreenLayer, string>({
 });
 
 /**
- * Fields by the topics a table has for them, the topics in the order their first field is read in; none where the
- * table lacks one of them.
+ * Fields by the topics a table has for them, the topics in the order
+ * their first field is read in; none where the table lacks one of them.
  */
 const groupedBy = (fields: readonly StageField[], topicOf: (name: string) => Option.Option<string>) => {
   const placed = Array.map(inReadingOrder(fields), (field) => {
@@ -124,8 +124,8 @@ const groupedBy = (fields: readonly StageField[], topicOf: (name: string) => Opt
 };
 
 /**
- * A moving head's channels or the fields of a layer by what they are about, the topics in the order their first field
- * is read in; none for any other fields.
+ * A moving head's channels or the fields of a layer by what they are about, the
+ * topics in the order their first field is read in; none for any other fields.
  */
 export const byTopic = (fields: readonly StageField[]) => {
   return Option.orElse(groupedBy(fields, HEAD_TOPICS.lookup), () => {

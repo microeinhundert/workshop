@@ -26,8 +26,8 @@ const dyingInstallLayer = Layer.effect(
 );
 
 /**
- * The Launcher people download with one command that dies, for the test of what it reports. It is built into a build of
- * its own.
+ * The Launcher people download with one command that dies, for the
+ * test of what it reports. It is built into a build of its own.
  */
 openLauncher({
   folder: Config.String('WHOLE_FOLDER'),

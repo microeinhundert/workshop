@@ -10,8 +10,8 @@ class UFontFace;
 namespace Perihelion
 {
 	/**
-	 * A letter as a typeface draws it in its place on a line: one that others join to it, or that carries marks, comes
-	 * as one.
+	 * A letter as a typeface draws it in its place on a line: one
+	 * that others join to it, or that carries marks, comes as one.
 	 */
 	struct FLetterOutline
 	{
@@ -48,15 +48,15 @@ namespace Perihelion
 	};
 
 	/**
-	 * A typeface's letters as outlines: set by HarfBuzz, joined, marked and spaced as their script has it, and drawn by
-	 * FreeType.
+	 * A typeface's letters as outlines: set by HarfBuzz, joined,
+	 * marked and spaced as their script has it, and drawn by FreeType.
 	 */
 	class FLetterOutlines
 	{
 	public:
 		/**
-		 * The letters of a typeface the Generator brought in (`Typefaces.h`), by its asset's name; none, with an error
-		 * in the log, where the asset is not there.
+		 * The letters of a typeface the Generator brought in (`Typefaces.h`), by its
+		 * asset's name; none, with an error in the log, where the asset is not there.
 		 */
 		explicit FLetterOutlines(const TCHAR* Name);
 
@@ -81,14 +81,14 @@ namespace Perihelion
 		bool Has(FStringView Letter) const;
 
 		/**
-		 * Adds the outlines of a run of a text behind a place on the line, ems, and gives the place the next run stands
-		 * at.
+		 * Adds the outlines of a run of a text behind a place on the
+		 * line, ems, and gives the place the next run stands at.
 		 */
 		double Append(TArray<FLetterOutline>& Letters, FStringView Text, const FLetterRun& Run, double Place) const;
 
 		/**
-		 * A number for the script of a letter, the same for two letters of one script; 0 for one that goes with any, as
-		 * a digit or a point does.
+		 * A number for the script of a letter, the same for two letters of one
+		 * script; 0 for one that goes with any, as a digit or a point does.
 		 */
 		static uint32 ScriptOf(FStringView Letter);
 

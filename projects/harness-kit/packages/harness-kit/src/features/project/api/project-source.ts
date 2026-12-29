@@ -60,8 +60,8 @@ export const checkedCatalog = (source: string, written: Schema.Json, stacks: Sta
 };
 
 /**
- * The project a source command resolves the given name to; none when it answers `not_found`. Any other failure of the
- * call means the source cannot tell.
+ * The project a source command resolves the given name to; none when it answers
+ * `not_found`. Any other failure of the call means the source cannot tell.
  */
 export const commandProject = Effect.fn('commandProject')(function* (external: ExternalExecutable, name: string) {
   return yield* callExternal(external, RESOLVE_PROJECT_OPERATION, {

@@ -6,9 +6,9 @@ import { Number, pipe, Schema, SchemaRepresentation, String } from 'effect';
 const COMPOSED_LENGTH = '@microeinhundert/perihelion-remote-control/upToComposedLength';
 
 /**
- * The check of a measure that takes `minimum` to `maximum`, both ends included, as the stage's guard ranges a field. A
- * refusal words it as the range, `Expected 0 to 1`, the one way a caller of the client and a person at the command line
- * read it.
+ * The check of a measure that takes `minimum` to `maximum`, both ends included, as the
+ * stage's guard ranges a field. A refusal words it as the range, `Expected 0 to 1`,
+ * the one way a caller of the client and a person at the command line read it.
  */
 export const between = (minimum: number, maximum: number) => {
   return Schema.isBetween(
@@ -84,8 +84,8 @@ export const upToComposedLengthReviver = SchemaRepresentation.makeReviverFilter(
 );
 
 /**
- * A number that takes `minimum` to `maximum`, both ends included, or 0, which turns off what it sets. A refusal words
- * it as `Expected 0, or 2 to 24`.
+ * A number that takes `minimum` to `maximum`, both ends included, or 0, which
+ * turns off what it sets. A refusal words it as `Expected 0, or 2 to 24`.
  */
 export const betweenOrOff = (measure: typeof Schema.Finite | typeof Schema.Int, minimum: number, maximum: number) => {
   const inRange = Schema.isBetween(

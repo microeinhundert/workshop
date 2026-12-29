@@ -2,8 +2,8 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * The archive of a plugin could not be had: its source did not answer, answered with an error, fell silent or led to an
- * address that is not safe to ask.
+ * The archive of a plugin could not be had: its source did not answer, answered
+ * with an error, fell silent or led to an address that is not safe to ask.
  */
 export class PluginUnreachable extends Schema.TaggedError<
   PluginUnreachable,

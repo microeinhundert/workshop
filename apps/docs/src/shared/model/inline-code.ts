@@ -14,8 +14,8 @@ interface InlineCodePart {
 const QUOTED_CODE = /`([^`]+)`/u;
 
 /**
- * A sentence of a project's landing page in parts, its words and what it quotes as code, in order. A backtick that
- * closes nothing stays as it is.
+ * A sentence of a project's landing page in parts, its words and what it
+ * quotes as code, in order. A backtick that closes nothing stays as it is.
  */
 export const inlineCodeParts = (sentence: string): readonly InlineCodePart[] => {
   return pipe(

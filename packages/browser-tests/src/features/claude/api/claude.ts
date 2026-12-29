@@ -38,8 +38,8 @@ type AnswerEncoded = {
 };
 
 /**
- * One task for Claude: what to do, the rules it works under, the model that does it, what it may read, and the
- * schema its answer must satisfy.
+ * One task for Claude: what to do, the rules it works under, the model
+ * that does it, what it may read, and the schema its answer must satisfy.
  */
 export interface ClaudeTask<Answer> {
   readonly access: FileAccess;
@@ -108,10 +108,10 @@ const unavailable = (error: AiError.AiError) => {
 };
 
 /**
- * The failure of a task Claude did not finish with a usable answer. The reasons that fail every task alike (the key,
- * the account's limits, an API that kept failing after every retry, a connection or URL that does not work) are
- * `ClaudeUnavailable`, which stops the run; any other, such as a request body that could not be encoded, is a tool
- * failure of this task.
+ * The failure of a task Claude did not finish with a usable answer. The reasons that fail
+ * every task alike (the key, the account's limits, an API that kept failing after every retry,
+ * a connection or URL that does not work) are `ClaudeUnavailable`, which stops the run; any
+ * other, such as a request body that could not be encoded, is a tool failure of this task.
  */
 const claudeFailed = (error: AiError.AiError): Effect.Effect<never, ClaudeUnavailable | ToolFailed> => {
   return Match.value(error.reason).pipe(
@@ -166,8 +166,8 @@ const MAX_RETRIES = 4;
 const MAX_RETRY_AFTER = Duration.minutes(1);
 
 /**
- * Pause before the first retry, doubled for each one after it; a `Retry-After` header sets the minimum, and one that
- * asks for more than `MAX_RETRY_AFTER` ends the retries.
+ * Pause before the first retry, doubled for each one after it; a `Retry-After` header
+ * sets the minimum, and one that asks for more than `MAX_RETRY_AFTER` ends the retries.
  */
 const RETRY_SCHEDULE = Schedule.exponential(Duration.seconds(2)).pipe(Schedule.while(HttpClient.retryAfterAtMost(MAX_RETRY_AFTER)));
 

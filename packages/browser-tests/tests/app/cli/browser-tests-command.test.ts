@@ -19,8 +19,8 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 const browserTests = commandRuns(browserTestsCommand);
 
 /**
- * Runs `check` on the fixture site, served on a free port, at one viewport width, with the results in a temporary
- * folder and the given further arguments.
+ * Runs `check` on the fixture site, served on a free port, at one viewport
+ * width, with the results in a temporary folder and the given further arguments.
  */
 const check = Effect.fn('check')(function* (args: readonly string[]) {
   const site = yield* fixtureSite;

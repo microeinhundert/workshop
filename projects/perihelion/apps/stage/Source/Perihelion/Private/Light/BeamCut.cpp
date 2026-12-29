@@ -22,8 +22,8 @@ namespace Perihelion::BeamCut
 		constexpr int32 Ways = 7;
 
 		/**
-		 * How far from the axis the ways round it lie, over the field's radius: with the one down the middle they stand
-		 * for equal parts of the field.
+		 * How far from the axis the ways round it lie, over the field's radius:
+		 * with the one down the middle they stand for equal parts of the field.
 		 */
 		constexpr double WayRadius = 0.65;
 
@@ -170,8 +170,8 @@ namespace Perihelion::BeamCut
 
 	TArray<FSmokeCloud> CloudsOf(const TConstArrayView<SmokePlume::FPuff> Smoke)
 	{
-		// Puffs that left one machine one after another lie near one another, so a few of them together make a small
-		// ball.
+		// Puffs that left one machine one after another lie near
+		// one another, so a few of them together make a small ball.
 		constexpr int32 MostPuffs = 12;
 		constexpr double LeastAcross = 0.1;
 		constexpr double Reach = 2.5;
@@ -212,8 +212,8 @@ namespace Perihelion::BeamCut
 
 	double PassesSmoke(const TConstArrayView<FSmokeCloud> Clouds, const RigLights::FHeadBeam& Beam)
 	{
-		// The light a droplet throws a few degrees aside stays in the beam, so a beam loses what the haze's own law
-		// says.
+		// The light a droplet throws a few degrees aside stays in
+		// the beam, so a beam loses what the haze's own law says.
 		const double Strays = 1.0 - StageHaze::ForwardScattering;
 		FVector Side;
 		FVector Up;

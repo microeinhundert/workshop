@@ -1,0 +1,4 @@
+## Deployments of widgets
+
+- @acme/widgets 1.4.0: its rejection on npmjs.com is recorded, so it is never staged again.
+- @acme/widgets 1.4.0: rejected; the draft GitHub Release left on @acme/widgets@1.4.0 is deleted, the tag kept.

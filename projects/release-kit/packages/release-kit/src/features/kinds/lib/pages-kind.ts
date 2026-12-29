@@ -101,12 +101,12 @@ const releaseWithSite = (releases: readonly GitHubRelease[], workspace: string, 
 };
 
 /**
- * The `Tag` and `GitHubRelease` steps of a Pages release: the tag on the released commit, then one GitHub Release on
- * it with the changelog entry and the site's tarball attached, published in the same run (Pages has no platform
- * approval to wait for), `make_latest` only where the Project claims it and the release is no prerelease. Beside a
- * `files` target it stays a draft, which the release job publishes once it carries the files as well. Probe: the
- * tag, then a published release carrying the site build, which needs no artifact; the build's artifact is required only
- * where the release still lacks it (`requireBuiltArtifact`).
+ * The `Tag` and `GitHubRelease` steps of a Pages release: the tag on the released commit, then one GitHub
+ * Release on it with the changelog entry and the site's tarball attached, published in the same run (Pages
+ * has no platform approval to wait for), `make_latest` only where the Project claims it and the release is
+ * no prerelease. Beside a `files` target it stays a draft, which the release job publishes once it carries
+ * the files as well. Probe: the tag, then a published release carrying the site build, which needs no
+ * artifact; the build's artifact is required only where the release still lacks it (`requireBuiltArtifact`).
  */
 export const releaseSite = Effect.fn('releaseSite')(function* ({ config, folder }: SiteFolder, release: SiteRelease, artifacts: readonly BuiltArtifact[]) {
   const gitHub = yield* GitHub;
@@ -140,17 +140,17 @@ export const releaseSite = Effect.fn('releaseSite')(function* ({ config, folder 
 });
 
 /**
- * The Deployment a site deployment goes on with or makes ({@link openOrNewDeployment}), its handle the release asset
- * it deploys.
+ * The Deployment a site deployment goes on with or makes
+ * ({@link openOrNewDeployment}), its handle the release asset it deploys.
  */
 const siteDeployment = (config: ReleaseConfig, deploy: SiteDeploy) => {
   return openOrNewDeployment(config, deploy, siteHandle(deploy.tag, deploy.workspace, deploy.version));
 };
 
 /**
- * The `Deploy` step of a site into a lane with approval, where environment reviewers are not available: the run stops
- * before the lane, its Deployment `pending` and naming the manual run that is the sign-off. Probe: the Deployment and
- * its newest status.
+ * The `Deploy` step of a site into a lane with approval, where environment reviewers
+ * are not available: the run stops before the lane, its Deployment `pending` and naming
+ * the manual run that is the sign-off. Probe: the Deployment and its newest status.
  */
 export const awaitSiteSignOff = Effect.fn('awaitSiteSignOff')(function* (config: ReleaseConfig, deploy: SiteDeploy) {
   const deployment = yield* siteDeployment(config, deploy);
@@ -178,8 +178,8 @@ const readSiteRelease = Effect.fn('readSiteRelease')(function* (deploy: SiteDepl
 });
 
 /**
- * Downloads a release's site build of a name, checked against the digest GitHub recorded at its upload, and unpacks it
- * into `out`, the tarball written beside it.
+ * Downloads a release's site build of a name, checked against the digest GitHub
+ * recorded at its upload, and unpacks it into `out`, the tarball written beside it.
  */
 const unpackSite = Effect.fn('unpackSite')(function* (release: GitHubRelease, name: string, out: string) {
   const site = yield* Site;
@@ -206,9 +206,9 @@ export const prepareSiteDeploy = Effect.fn('prepareSiteDeploy')(function* (confi
 });
 
 /**
- * The second half of a site's `Deploy` step, once GitHub Pages serves the site: the lane's Deployment of the version
- * `success`, which makes it the lane's intended release. Probe: the newest Deployment of the version there, done at
- * `success`.
+ * The second half of a site's `Deploy` step, once GitHub Pages serves the site: the
+ * lane's Deployment of the version `success`, which makes it the lane's intended
+ * release. Probe: the newest Deployment of the version there, done at `success`.
  */
 export const finishSiteDeploy = Effect.fn('finishSiteDeploy')(function* (config: ReleaseConfig, deploy: SiteDeploy) {
   const deployments = yield* laneDeployments(config, deploy);
@@ -228,9 +228,9 @@ export const finishSiteDeploy = Effect.fn('finishSiteDeploy')(function* (config:
 });
 
 /**
- * The end of a site's `Deploy` step where the workflow's GitHub Pages steps failed: the lane's open Deployment of the
- * version marked `failure`, a plain failure (no rejection), which the next run deploys again rather than leave it
- * `in_progress`; nothing where none is open.
+ * The end of a site's `Deploy` step where the workflow's GitHub Pages steps failed: the lane's
+ * open Deployment of the version marked `failure`, a plain failure (no rejection), which the
+ * next run deploys again rather than leave it `in_progress`; nothing where none is open.
  */
 export const failSiteDeploy = Effect.fn('failSiteDeploy')(function* (config: ReleaseConfig, deploy: SiteDeploy) {
   const deployments = yield* laneDeployments(config, deploy);

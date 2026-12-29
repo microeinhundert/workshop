@@ -7,7 +7,7 @@ workspace-checks is the configurable kit of whole-repository checks for an npm-w
 - The package is [`projects/workspace-checks/packages/workspace-checks/`](packages/workspace-checks/README.md); where new code goes, how it is tested and how it is released are in its [`AGENTS.md`](packages/workspace-checks/AGENTS.md). Its users' documentation is the docs site below.
 - Its docs contribution is [`apps/docs/`](apps/docs/README.md), served by the repository's docs shell at `/<base>/workspace-checks/`.
 - The package's design is spec #1371.
-- A built-in Check reads what a repository decides from the configuration. This repository's own Checks are a shared package, `@microeinhundert/repository-checks`, built on this package's library (ADR 0031).
+- A built-in Check reads what a repository decides from the configuration. This repository's own Checks are a shared package, `@microeinhundert/repository-checks`, built on this package's library.
 
 ## The repository runs on the kit
 
@@ -16,4 +16,5 @@ The repository is the kit's first consumer: its root `workspace-checks.config.ts
 ## Domain
 
 - The kit's terms are in [`GLOSSARY.md`](GLOSSARY.md): a Check, a Violation, an Entry, a Baseline, each in its one sense, the same words as the harness kit's for the same ideas.
-- Its decisions are the repository's ADR 0030 (a configurable kit, with the harness kit's conventions as its contract) and ADR 0031 (published from this folder, and shared code may depend on it as on any npm package), in `docs/adr/` at the repository root.
+- The harness kit's conventions are its contract: configuration files, entries, `extend`, failures, refusal texts, global flags and exit codes. Change a convention in the harness kit first, by an issue of its own.
+- No built-in Check has a `defaultId`: a Check that ran in every configuration would force it on a repository that does not want it.

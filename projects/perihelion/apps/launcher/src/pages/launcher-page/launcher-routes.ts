@@ -9,8 +9,8 @@ import type { StageControl } from '#src/features/playback/model/stage-control.ts
 import type { Reports } from '#src/features/reports/model/reports.ts';
 
 /**
- * The services that do the Launcher's work: they install and run the Stage, open its Show, and keep the Launcher
- * current.
+ * The services that do the Launcher's work: they install and
+ * run the Stage, open its Show, and keep the Launcher current.
  */
 export type WorkServices = Announcements | LauncherUpdate | OpeningSetting | StageControl | StageInstall;
 

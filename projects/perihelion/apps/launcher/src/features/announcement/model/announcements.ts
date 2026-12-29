@@ -13,8 +13,8 @@ export interface AnnouncedShow<Failure> {
    */
   readonly begin: (id: AnnouncementId) => Effect.Effect<void, Failure>;
   /**
-   * Whether a failure says that the Show has surely not begun. After any other one it may have, as where the Stage took
-   * the command and its answer was lost.
+   * Whether a failure says that the Show has surely not begun. After any other
+   * one it may have, as where the Stage took the command and its answer was lost.
    */
   readonly isRefused: Predicate.Predicate<Failure>;
   /**
@@ -38,8 +38,8 @@ interface AnnouncementsPort {
    */
   readonly announce: <Failure>(artist: Option.Option<AnnouncedArtist>, show: AnnouncedShow<Failure>) => Effect.Effect<AnnouncementId, Failure>;
   /**
-   * Starts a Show without an Opening, for which there is nothing to announce, in its turn among the others. The Opening
-   * of the Show before has ended with it.
+   * Starts a Show without an Opening, for which there is nothing to announce, in
+   * its turn among the others. The Opening of the Show before has ended with it.
    */
   readonly beginUnannounced: <Failure>(begin: Effect.Effect<void, Failure>) => Effect.Effect<void, Failure>;
   /**
@@ -53,7 +53,7 @@ interface AnnouncementsPort {
 }
 
 /**
- * The announcements of the Opening: a layer of it makes them, keeps them and serves them to the Stage, for as long as
- * its scope is open.
+ * The announcements of the Opening: a layer of it makes them, keeps
+ * them and serves them to the Stage, for as long as its scope is open.
  */
 export class Announcements extends Context.Service<Announcements, AnnouncementsPort>()('@microeinhundert/perihelion-launcher/features/announcement/model/announcements') {}

@@ -74,8 +74,8 @@ const laneRestoration = Effect.fn('laneRestoration')(function* (config: ReleaseC
 });
 
 /**
- * Starts the release workflow whose run staged a release, on the repository's default branch, so that its run publishes
- * the GitHub Release and marks the Deployment successful.
+ * Starts the release workflow whose run staged a release, on the repository's default
+ * branch, so that its run publishes the GitHub Release and marks the Deployment successful.
  */
 const startReleaseWorkflow = Effect.fn('startReleaseWorkflow')(function* (config: ReleaseConfig, release: LaneRelease) {
   const gitHub = yield* GitHub;

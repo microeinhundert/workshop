@@ -20,8 +20,8 @@ const SEAL_DEADLINE = Duration.minutes(10);
  */
 interface AppSealPort {
   /**
-   * Checks the seal of an app and of everything inside it, by the path of the app. It fails where the seal does not
-   * hold, and where it could not be checked.
+   * Checks the seal of an app and of everything inside it, by the path of the app.
+   * It fails where the seal does not hold, and where it could not be checked.
    */
   readonly check: (app: string) => Effect.Effect<void, SealBroken | SealUnchecked>;
   /**

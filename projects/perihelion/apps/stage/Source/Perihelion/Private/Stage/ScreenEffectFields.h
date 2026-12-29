@@ -6,8 +6,8 @@
 namespace Perihelion
 {
 	/**
-	 * Which fields of an effect its kind reads, and over which range: the ranges `CommandRanges` declares for the
-	 * fields are as wide as the widest of these.
+	 * Which fields of an effect its kind reads, and over which range: the ranges
+	 * `CommandRanges` declares for the fields are as wide as the widest of these.
 	 */
 	struct FScreenEffectFields
 	{

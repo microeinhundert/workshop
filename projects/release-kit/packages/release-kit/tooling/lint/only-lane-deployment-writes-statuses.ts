@@ -8,8 +8,8 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 const STATUS_WRITE = 'createDeploymentStatus';
 
 /**
- * Whether a callee is the port's `createDeploymentStatus`, as a member (`gitHub.createDeploymentStatus`) or as a bare
- * identifier of that name.
+ * Whether a callee is the port's `createDeploymentStatus`, as a member
+ * (`gitHub.createDeploymentStatus`) or as a bare identifier of that name.
  */
 const callsStatusWrite = (callee: ESTree.Expression): boolean => {
   return Match.value(callee).pipe(
@@ -24,12 +24,12 @@ const callsStatusWrite = (callee: ESTree.Expression): boolean => {
 };
 
 /**
- * Forbids reaching the port's `createDeploymentStatus` anywhere but `src/features/steps/lib/lane-deployment.ts`: a call
- * of the member (`gitHub.createDeploymentStatus(…)`, `gitHub['createDeploymentStatus'](…)`), a call of a bare
- * identifier of that name, and a destructuring that pulls the member out (`const { createDeploymentStatus } = gitHub`).
- * A Deployment's statuses are written there alone (`advance` and `markRejected`), which check the table of status
- * transitions first, so a write anywhere else could move a closed Deployment. That module is exempted in the package's
- * configuration.
+ * Forbids reaching the port's `createDeploymentStatus` anywhere but
+ * `src/features/steps/lib/lane-deployment.ts`: a call of the member (`gitHub.createDeploymentStatus(…)`,
+ * `gitHub['createDeploymentStatus'](…)`), a call of a bare identifier of that name, and a destructuring that
+ * pulls the member out (`const { createDeploymentStatus } = gitHub`). A Deployment's statuses are written
+ * there alone (`advance` and `markRejected`), which check the table of status transitions first, so a write
+ * anywhere else could move a closed Deployment. That module is exempted in the package's configuration.
  */
 export const onlyLaneDeploymentWritesStatuses = defineRule({
   create: (context) => {

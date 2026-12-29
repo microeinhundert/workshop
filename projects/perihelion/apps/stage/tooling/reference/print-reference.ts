@@ -6,8 +6,8 @@ import { Array, Effect } from 'effect';
 import { remoteCommand } from '#src/app/cli/remote-command.ts';
 
 /**
- * Every command of `unreal:remote`, read from its `effect/cli` tree, with the global flags each of them takes. Help
- * runs no command, so no stage is asked for anything.
+ * Every command of `unreal:remote`, read from its `effect/cli` tree, with the global
+ * flags each of them takes. Help runs no command, so no stage is asked for anything.
  */
 const remoteReference = Effect.gen(function* () {
   const commands = yield* commandReferences(remoteCommand);

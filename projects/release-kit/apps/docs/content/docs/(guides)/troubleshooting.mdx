@@ -1,265 +1,194 @@
 ---
 title: Troubleshooting
-description: What the most common failures mean and how to clear them.
+description: What each release-kit message means and how to clear it, and what to do when a release does not move.
 ---
 
-Every failure release-kit ends with prints what is wrong, then a `Fix:` line with the step that clears it. In the release workflow, the failure also shows as an annotation on the run. Find the message you see below.
+Every failure says what is wrong, then `Fix:` with the next step. In GitHub Actions, it is also at the top of the run. Search this page for words of your message; the names in it will be yours.
 
-## The workflow and its version
+After a fix, rerun the failed jobs or run the command again. Nothing is released twice.
 
-### The workflow differs from the one release-kit ships
+## Messages about the set-up
 
-```text
-The workflow file this job runs, /home/runner/work/widgets/widgets/.github/workflows/release-kit.yml, differs from the workflow release-kit 1.4.0 ships, so its jobs may expect other commands and outputs.
-```
+### Cannot use import statement outside a module
 
-Your copy of the reusable workflow, `.github/workflows/release-kit.yml`, is not the one the installed release-kit ships, as after updating `@microeinhundert/release-kit` without its workflow. Run `npx release-kit workflow`, which writes the shipped workflow there and needs no token, and commit it. `release-kit check` reports the same on the pull request, before any job runs:
+<include lang="text">../../../examples/troubleshooting/commonjs.txt</include>
 
-```text
-`.github/workflows/release-kit.yml` differs from the workflow the installed release-kit ships, so its jobs may expect other commands and outputs: run `npx release-kit workflow`, which writes it and needs no token, and commit it
-```
+`npm init` writes `"type": "commonjs"` into `package.json`. Change it with `npm pkg set type=module`. If the configuration lies in a workspace, add `--workspace <package>`.
 
-### The workflow copy is missing
+### The release configuration is invalid
 
-```text
-the repository has no copy of the workflow the installed release-kit ships at `.github/workflows/release-kit.yml`, which its thin workflows call: run `npx release-kit workflow`, which writes it and needs no token, and commit it
-```
+<include lang="text">../../../examples/troubleshooting/unknown-key.txt</include>
 
-The pull request check prints this; on the default branch, GitHub itself fails the release workflow before any job runs, since the workflow it calls is not there. Run `npx release-kit workflow` and commit `.github/workflows/release-kit.yml`.
+`Expected no excess property` means that a key is misspelt or does not exist. The line below it says which one. [Configuration](/docs/reference/configuration) lists every key. Test your fix with [`release-kit check`](/docs/configuration#test-the-file).
 
-### The verify workflow did not start
+### The repository has no copy of the workflow
 
-```text
-GitHub started no run of ci.yml for 3f9c2d1… within five minutes. Fix: check that ci.yml takes workflow_dispatch, then rerun this workflow.
-```
+<include lang="text">../../../examples/troubleshooting/no-workflow.txt</include>
 
-release-kit starts the `verify` workflow by hand when no run of it covers the release commit. Add `workflow_dispatch:` to that workflow's `on:` block, then rerun.
+On the default branch, GitHub itself fails the run in this case, before any job starts.
 
-### The verify workflow's run is refused a tag
+### The workflow file this job runs differs
 
-release-kit starts the verify workflow on a temporary tag, `release-kit/verify/<run id>`, at the release commit. A tag ruleset that blocks creating tags stops the run from starting: allow tags of that name to be created by the workflow's token. The release workflow's caller must also grant `actions: write` and `contents: write`.
+<include lang="text">../../../examples/troubleshooting/stale-workflow.txt</include>
 
-### The verify workflow failed or is still running
+Somebody updated release-kit without its workflow, or edited the file. See [Update release-kit](/docs/operate/update).
 
-`did not succeed for` means the CI run on the release commit failed: fix what it reports, then rerun the release workflow. `is still running` means it outlasted the wait: rerun the release workflow once it ends.
+### The target names a workspace the repository does not have
+
+<include lang="text">../../../examples/troubleshooting/unknown-workspace.txt</include>
+
+`workspace` takes the `name` from the package's `package.json`, not its folder.
+
+### The target names another repository
+
+<include lang="text">../../../examples/troubleshooting/other-repository.txt</include>
+
+A package without `repository.url` is refused in the same way. Neither `check` nor npm on your machine notices it.
+
+### release-kit cannot tell which repository it releases from
+
+<include lang="text">../../../examples/troubleshooting/no-repository.txt</include>
 
 ### release-kit does not release on this event
 
-```text
-release-kit does not release on a `pull_request` event.
-```
+<include lang="text">../../../examples/troubleshooting/pull-request-event.txt</include>
 
-The release workflow runs on a push and on a manual run only. Check the `on:` block of your release workflow; the pull request check is a [workflow of its own](/docs/operate/pull-request-check).
+Your release workflow has `pull_request` in its `on:` block. Remove it. The [check of pull requests](/docs/operate/pull-request-check) is a workflow of its own.
 
-## The configuration and the repository
+### The Windows runner is refused
 
-### The configuration is refused
+<include lang="text">../../../examples/troubleshooting/windows-runner.txt</include>
 
-The message names each key that is wrong and its fix, such as:
+[Build a program on several systems](/docs/targets/files#build-a-program-on-several-systems) has an example.
 
-```text
-`lanes.prod.after` names `staging`, which `lanes` does not declare: name a declared `release` lane
-```
+## Messages about changesets
 
-Correct each key as the message says. The [configuration reference](/docs/reference/configuration) lists every key; a key it does not list is refused.
+A package that [changed without a changeset](/docs/operate/pull-request-check#fix-a-failing-check) and a changeset that [names two Projects](/docs/concepts/several-projects#keep-changesets-apart) are explained on their own pages.
 
-### A package names another repository
+### No Project's targets ship the package
 
-```text
-The npm target @acme/widgets names the repository `acme/old-widgets` in its manifest's `repository.url`, but release-kit releases from `acme/widgets`.
-```
+<include lang="text">../../../examples/troubleshooting/unshipped-package.txt</include>
 
-npm's trusted publishing and provenance compare the package's `repository.url` with the repository that publishes. Set `repository.url` in the workspace's `package.json` to your repository, such as `git+https://github.com/acme/widgets.git`.
+Once such a changeset is on the default branch, releases go on without it, and each run reminds you of it.
 
-### A package names no repository
+### .changeset/pre.json puts the repository in pre mode
 
-```text
-The npm target @acme/widgets names no `repository.url` of a GitHub repository in its manifest, which npm's trusted publishing and provenance need to match `acme/widgets`.
-```
+<include lang="text">../../../examples/troubleshooting/pre-mode.txt</include>
 
-Set `repository.type` to `git` and `repository.url` to your repository in the workspace's `package.json`, as above.
+Somebody ran `changeset pre enter`. See [Ship prereleases](/docs/concepts/prerelease-trains).
 
-### A target names a workspace the repository does not have
+### The package has no stable version on the registry
+
+<include lang="text">../../../examples/troubleshooting/no-stable-version.txt</include>
+
+## Messages about tests and builds
+
+### GitHub started no run
 
 ```text
-The npm target names the workspace `@acme/widgets`, which the repository does not have; its workspaces are @acme/site, @acme/tools.
+GitHub started no run of ci.yml for 3f9c2ab within five minutes. Fix: check that ci.yml takes workflow_dispatch, then rerun this workflow.
 ```
 
-The target's `workspace` must be the package name of a workspace that the root manifest's `workspaces` globs include. Correct the name or add the workspace's folder to `workspaces`.
+Add `workflow_dispatch:` to the `on:` block of the workflow that `verify` names.
 
-## Changesets
+If GitHub refuses to create the tag `release-kit/verify/<run id>` instead, a rule of your repository protects tags. release-kit starts your tests on that tag and deletes it afterwards, so allow it. The `permissions` of `release.yml` need `actions: write` and `contents: write` too.
 
-### The shared .changeset/ folder is ambiguous
+### The workflow did not succeed, or is still running
 
 ```text
-release-kit cannot plan widgets, since the repository's shared `.changeset/` is ambiguous: …
+ci.yml did not succeed for 3f9c2ab: https://github.com/acme/widgets/actions/runs/4242. Fix: correct what it reports, then rerun this workflow.
 ```
 
-A changeset names packages of two Projects, a workspace belongs to two Projects, or two Projects share a name. Split the changeset into one per Project, or correct the configurations, as each listed problem says.
+If it `is still running`, it took more than 80 minutes. Rerun the release workflow once it ended.
 
-A changeset that names a package no Project ships does not stop a release run: the run leaves it pending with a notice, since the workspace may not be released by release-kit yet. The [pull request check](/docs/operate/pull-request-check) still refuses it, so name a package a Project ships or remove the changeset.
-
-### A .changeset/pre.json is found
-
-```text
-`.changeset/pre.json` puts the whole repository in Changesets' pre mode (tag `next`), which release-kit never reads: …
-```
-
-Changesets' own pre mode would put every Project into one train. Delete `.changeset/pre.json` and set `prerelease` in the configuration of the Project the train is for. See [Prerelease trains](/docs/concepts/prerelease-trains).
-
-### A prerelease train cannot start
-
-```text
-`@acme/widgets` has no stable version on the registry, and npm makes a package's first version `latest`, so the `next` train would publish a prerelease as `latest`: …
-```
-
-A package of the train has no stable version on npm yet. Release a stable version first, or end the train by removing `prerelease`.
-
-## Publishing and releasing
-
-### npm is too old
-
-```text
-release-kit needs npm 11.21.0 or later, whose `npm dist-tag` signs in with the job's OIDC token, but found npm 10.9.2.
-```
-
-Install a newer npm where release-kit runs, on your machine or in the job: `npm install --global npm@^11.21.0`.
-
-### npm refuses to move a dist-tag
-
-```text
-npm refused moving the dist-tag latest of @acme/widgets to 1.4.0: …
-```
-
-With trusted publishing, turn on **Allow npm dist-tag** for the release workflow's trusted publisher on npmjs.com (the package's Settings, Trusted publishing). The deploy job moves the lanes' dist-tags with its OIDC token.
-
-```text
-npm refused moving the dist-tag latest of @acme/widgets to 1.4.0 without a one-time password, which release-kit cannot enter: …
-```
-
-npm asks for a one-time password where the token or login release-kit uses may not move a dist-tag without one, so running it again alone does not help. In a job, set up the trusted publisher as above. To move the dist-tag by hand, run `npm dist-tag add @acme/widgets@1.4.0 latest` yourself, signed in to npm, then rerun the job or run the command again.
-
-### A job finds no artifact
-
-```text
-The build job made no artifact of @acme/widgets 1.4.0 from commit 3f9c2d1…, or this job could not download it.
-```
-
-Where the job's "Download the artifacts" step failed, rerun the failed jobs. Otherwise rerun the whole workflow, so its build job builds the release the job plans.
-
-For a [release file](/docs/targets/files), the message names the file:
-
-```text
-No job of the run made widgets-1.4.0-macos-arm64.tar.gz of @acme/widgets-cli 1.4.0 from commit 3f9c2d1…, or this job could not download it.
-```
-
-The release job downloads such files in two steps, "Download the artifacts" and "Download the files built on their own runners". Where one of them failed, or a job that builds files was cancelled, rerun the failed jobs. Otherwise rerun the whole workflow. Its artifacts are kept for seven days, so an older run needs a whole rerun too.
-
-### A build is stopped before it ends
-
-A build script or a site's build is stopped five minutes before its job's time is up, so that the failure can say so:
+### The build had not finished and was stopped
 
 ```text
 `npm run --silent -- compile` had not finished after 55m and was stopped. Anything it printed is above.
 Fix: Where the build needs longer, give the release workflow a higher `build-timeout`, then rerun it; where the command hangs, run it by hand to see what it waits for.
 ```
 
-`build-timeout` is an input of the [release workflow](/docs/getting-started/first-release), in minutes, and is 60 where you leave it out. It counts for each job that builds. Nothing is tagged or staged before every build has ended.
+See [Give a build more time](/docs/release-workflow#give-a-build-more-time).
 
-### A tag points at another commit
+### The build job made no artifact
 
-```text
-The tag @acme/widgets@1.4.0 points at commit 9b1e0aa…, but this run releases commit 3f9c2d1….
-```
+<include lang="text">../../../examples/troubleshooting/no-artifact.txt</include>
 
-The version was already tagged on another commit. Delete the tag if it was made by mistake, or add a changeset that bumps the version, so the release gets a tag of its own.
+A run keeps what it built for seven days, so an older run always needs a whole rerun. For a file, the message starts with `No job of the run made`, and the fix is the same.
 
-## Release files
-
-### A release stays a draft
-
-The run ended green, but the GitHub Release is still a draft. Run `npx release-kit status --config release.config.ts`: it names what each unfinished version waits for. That is a file a person builds, npm's approval, or both. See [Files](/docs/targets/files#from-a-changeset-to-a-published-release) and [Approve and reject](/docs/operate/approve-and-reject).
-
-If `status` says that no GitHub Release of the version is seen, use the token of an account that may push to the repository. GitHub shows drafts to nobody else.
-
-### A Windows runner is refused
+### The tag points at another commit
 
 ```text
-`targets[0].files[0].builder.runsOn` names the Windows runner `windows-latest`, and release-kit runs on macOS and Linux only: build the file for Windows on one of those
+The tag @acme/widgets@1.4.0 points at commit 9b1e0aa7c5d2843f6e0b19a8d7c4f5e2361b80cd, but this run releases commit 3f9c2ab41d7e60b85a92c4f3e1d8076b5a4c9e21.
+Fix: Delete the tag @acme/widgets@1.4.0 if it was made by mistake, or add a changeset that bumps the version, so the release gets a tag of its own.
 ```
 
-Cross-compile the program for Windows on a macOS or Linux runner. If a label does not show that its runner is a Windows one, the job of that runner fails in its first step with the same reason.
+## Messages about npm
 
-### A file is too large
+### release-kit needs a later npm
 
-```text
-`widgets-app-1.4.0-macos-arm64.tar.gz` is 2.31 GiB as it would be uploaded, and GitHub takes only files under 2 GiB.
+<include lang="text">../../../examples/troubleshooting/old-npm.txt</include>
+
+### npm refused moving the dist-tag
+
+<include lang="text">../../../examples/troubleshooting/dist-tag-refused.txt</include>
+
+If npm asks for a one-time password, your token or login may not move a dist-tag without one, and trying again does not help. Move it yourself, then run the command or the job again:
+
+```bash
+npm dist-tag add @acme/widgets@1.4.0 latest
 ```
 
-Attach less, or split it into several release files, then run release-kit again.
+## Messages about files
 
-### `attach` refuses the checkout
+### The checkout is on another commit
 
-```text
-This checkout is on 9b1e0aa, but @acme/widgets-app@1.4.0 is on 3f9c2ab, so what is built here is not what was released.
-```
+<include lang="text">../../../examples/troubleshooting/other-checkout.txt</include>
 
-A person's file must be built from the released commit. Switch to the tag as the `Fix:` line says, then build again. `attach` also refuses changed or untracked files, and a build last written before the release's commit. A fresh checkout of the tag, made with `git worktree add`, has neither.
+`attach` refuses changed or untracked files too. A second checkout has neither: `git worktree add ../acme-1.4.0 @acme/widgets-app@1.4.0`.
 
-### `attach` sees no GitHub Release
+### The token sees no GitHub Release
 
-```text
-The token sees no GitHub Release on @acme/widgets-app@1.4.0, draft or published, so there is nothing to attach the files of @acme/widgets-app 1.4.0 to.
-```
+<include lang="text">../../../examples/troubleshooting/no-github-release.txt</include>
 
-Sign in with an account that may push to the repository. Where someone deleted the draft, rerun the run that tagged the version, which drafts it again. If that run is too old, see [A run is too old to rerun](#a-run-is-too-old-to-rerun).
+GitHub shows drafts only to accounts that may push to the repository.
 
-### A file of the workflow is gone from the draft
+### The GitHub Release lacks a file the release job built
 
-```text
-The GitHub Release on @acme/widgets-app@1.4.0 lacks widgets-app-1.4.0-manual.pdf, though the release job attached every file it builds, so @acme/widgets-app 1.4.0 is not published.
-```
+<include lang="text">../../../examples/troubleshooting/file-gone.txt</include>
 
-Someone deleted the file from the draft. Rerun the whole workflow run, which builds and attaches it again.
+Somebody deleted the file from the draft.
 
-### A run is too old to rerun
+### The configuration has no such target any more
 
-GitHub reruns a run up to 30 days after it first ran, and a draft can wait longer. If a message names a run older than that, release a new version. Then [give the old one up](/docs/targets/files#give-up-a-version) if that is still possible; otherwise its GitHub Release stays a draft.
+<include lang="text">../../../examples/troubleshooting/target-gone.txt</include>
 
-### A version's files target is gone
+The target was removed while a version still waited for its files.
 
-```text
-@acme/widgets-app 1.4.0 is not published: its draft GitHub Release on @acme/widgets-app@1.4.0 lacks widgets-app-1.4.0-macos-arm64.tar.gz, and the configuration has no target of @acme/widgets-app any more.
-```
+### The file is too large
 
-The target was removed while the version still waited, and release-kit never publishes a draft without the files it was made for. Put the target back until the version is released, or give the version up as the notice says.
+<include lang="text">../../../examples/troubleshooting/too-large.txt</include>
 
-### Every file is attached, but nothing is published
+### The release workflow could not be started
 
-```text
-Every file is attached, but the release workflow could not be started: …
-```
+<include lang="text">../../../examples/troubleshooting/not-started.txt</include>
 
-The files stay attached. Run the release workflow by hand on the default branch, or wait for its next run: either publishes the release.
+Your files stay attached.
 
-## Approval and deployments
+## When a release does not move
+
+### The run is green, but the GitHub Release is a draft
+
+It waits for a person. `npx release-kit status --config release.config.ts` says whether for an [approval](/docs/operate/approve-and-reject) or for a [file](/docs/targets/files-from-a-person).
+
+### The run is older than 30 days
+
+GitHub does not rerun it. Release a new version. If the old one still waits, [give it up](/docs/targets/files-from-a-person#give-a-version-up).
 
 ### A manual run shows as cancelled
 
-Someone cancelled it, or more than 100 jobs were waiting for the same lane. Otherwise a waiting run takes its turn. A cancelled manual run may have done nothing: run it again.
+Somebody cancelled it, or more than 100 runs were waiting. It may have done nothing, so run it again.
 
-### A deployment is refused
+### GitHub did not answer
 
-The run names the reason: the lane is not declared or is a snapshot lane, the target does not carry it, the version is not published or was rejected there, or it was never current on the lane it follows. See [Deploy and roll back](/docs/operate/deploy-and-roll-back).
-
-### A lane's dist-tag points elsewhere
-
-Someone moved the dist-tag by hand. The next run moves it back to the lane's intended release and lists it under Drift in its summary. To change what the lane serves, [deploy](/docs/operate/deploy-and-roll-back) the version instead.
-
-### `approve` cannot tell which repository it works on
-
-`approve`, `reject`, `deploy`, `attach` and `status` take the repository from the checkout's `origin` remote and the token from `gh auth token`. Run them in a checkout of the repository, signed in with `gh auth login`, or set `GITHUB_REPOSITORY` and `GITHUB_TOKEN`.
-
-## GitHub could not be reached
-
-release-kit retries GitHub and npm itself when they do not answer, five tries in all. When the failure still says GitHub did not answer, rerun the failed jobs: every step checks what is already done before it writes, so the rerun ends where an uninterrupted run would have.
+release-kit tries five times by itself. If it still fails, rerun the failed jobs.

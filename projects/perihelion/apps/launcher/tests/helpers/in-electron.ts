@@ -1,8 +1,8 @@
 import type { App, BrowserWindow, Screen } from 'electron';
 
 /**
- * What a script of the page can reach beyond the page: Node, another window, and a file outside the page's build. It
- * runs in the page.
+ * What a script of the page can reach beyond the page: Node, another
+ * window, and a file outside the page's build. It runs in the page.
  */
 export const reachInPage = () => {
   return fetch('/assets/..%2f..%2fserver/index.js').then((outside) => {
@@ -16,8 +16,8 @@ export const reachInPage = () => {
 };
 
 /**
- * Moves a timeline to a moment as a screen reader does, in one step: gives every moment it then shows, in seconds,
- * until it shows one past `end`. It runs in the page.
+ * Moves a timeline to a moment as a screen reader does, in one step: gives every moment
+ * it then shows, in seconds, until it shows one past `end`. It runs in the page.
  */
 export const seekInPage = (timeline: Element, { end, start }: { readonly end: number; readonly start: number }) => {
   return new Promise<readonly number[]>((resolve) => {
@@ -52,8 +52,8 @@ export const seekInPage = (timeline: Element, { end, start }: { readonly end: nu
 };
 
 /**
- * Presses the button of a page whose command is refused once more: gives how the note beside it speaks from then on,
- * until it says so. It runs in the page.
+ * Presses the button of a page whose command is refused once more: gives how the
+ * note beside it speaks from then on, until it says so. It runs in the page.
  */
 export const refuseAgainInPage = (button: HTMLElement | SVGElement) => {
   return new Promise<readonly string[]>((resolve, reject) => {
@@ -90,8 +90,7 @@ export const refuseAgainInPage = (button: HTMLElement | SVGElement) => {
 };
 
 /**
- * How far the middle of a timeline's knob is from the edge of the light behind it, in pixels. It
- * runs in the page.
+ * How far the middle of a timeline's knob is from the edge of the light behind it, in pixels. It runs in the page.
  */
 export const knobFromLight = () => {
   const knob = document.querySelector('.timeline-knob');
@@ -142,8 +141,8 @@ interface FramesInPage extends PartsInPage {
 }
 
 /**
- * Every line of every text that can be read, but for the details of the notice, which lie over the screen while they
- * are asked for. It runs in the page.
+ * Every line of every text that can be read, but for the details of the notice,
+ * which lie over the screen while they are asked for. It runs in the page.
  */
 export const textsInPage = ({ blocks, groups }: PartsInPage): readonly BoxInPage[] => {
   const all: readonly (Element | null)[] = [...document.querySelectorAll('.window *')];
@@ -182,8 +181,8 @@ export const textsInPage = ({ blocks, groups }: PartsInPage): readonly BoxInPage
 };
 
 /**
- * The box of every such frame that is not on its way out, but for those in the details of the notice, as with
- * {@link textsInPage}. It runs in the page.
+ * The box of every such frame that is not on its way out, but for those in the
+ * details of the notice, as with {@link textsInPage}. It runs in the page.
  */
 export const framesInPage = ({ blocks, frames, groups }: FramesInPage): readonly BoxInPage[] => {
   const all = [...document.querySelectorAll('.window *')];
@@ -213,9 +212,9 @@ export const framesInPage = ({ blocks, frames, groups }: FramesInPage): readonly
 };
 
 /**
- * How far from the end of its column the name ends, in pixels, as one sentence or none where no eye sees it. The face
- * keeps about as much room beside the last letter as beside the first, by which the word is moved out. It runs in the
- * page.
+ * How far from the end of its column the name ends, in pixels, as one sentence or
+ * none where no eye sees it. The face keeps about as much room beside the last
+ * letter as beside the first, by which the word is moved out. It runs in the page.
  */
 export const nameInPage = (): readonly string[] => {
   const [letters] = document.querySelectorAll('.name[data-place="whole"] > .name-letters-high, .name[data-place="cropped"] > .name-letters-low');
@@ -249,8 +248,8 @@ export const scrollInPage = (): readonly string[] => {
 };
 
 /**
- * Leaves the page's order to close the Stage without an answer, as a Stage does that takes its time. It runs in the
- * page.
+ * Leaves the page's order to close the Stage without an answer,
+ * as a Stage does that takes its time. It runs in the page.
  */
 export const holdStopInPage = () => {
   const page = document.defaultView;
@@ -294,8 +293,8 @@ export const resizeInElectron = (electron: { readonly BrowserWindow: typeof Brow
 };
 
 /**
- * The folder the app keeps its files in, and the system's folder of temporary files. It runs in Electron's main
- * process.
+ * The folder the app keeps its files in, and the system's folder
+ * of temporary files. It runs in Electron's main process.
  */
 export const foldersInElectron = ({ app }: { readonly app: App }) => {
   return {

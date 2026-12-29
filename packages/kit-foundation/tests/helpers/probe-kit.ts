@@ -4,8 +4,8 @@ import { Effect, FileSystem, Path, Record, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
- * The stand-in of a probe kit, as a kit's `bin/<kit>.mjs` is: it hands the launcher the kit's name, build and failure
- * code.
+ * The stand-in of a probe kit, as a kit's `bin/<kit>.mjs` is:
+ * it hands the launcher the kit's name, build and failure code.
  */
 const STAND_IN = "import { launchKit } from './kit-launcher.mjs';\n\nawait launchKit({ build: '`npm run build`', failureExitCode: 3, name: 'probe' });\n";
 

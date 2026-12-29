@@ -5,8 +5,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The crowd as its layout lays it on the floor: where people stand, how densely, in what groups, how they look and that
- * a seed always gives the same ones.
+ * The crowd as its layout lays it on the floor: where people stand, how densely,
+ * in what groups, how they look and that a seed always gives the same ones.
  */
 BEGIN_DEFINE_SPEC(FCrowdLayoutSpec, "Perihelion.CrowdLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -306,8 +306,8 @@ void FCrowdLayoutSpec::Define()
 			for (const FPerson& Person : Crowd)
 			{
 				const FLinearColor Top(Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopRed)], Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopGreen)], Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopBlue)]);
-				// Judged as the eye sees it, in sRGB: dark below a quarter of white, vivid where saturated and bright
-				// enough to read as a colour.
+				// Judged as the eye sees it, in sRGB: dark below a quarter of white,
+				// vivid where saturated and bright enough to read as a colour.
 				const FLinearColor Hsv = Top.ToFColorSRGB().ReinterpretAsLinear().LinearRGBToHSV();
 				Dark += Hsv.B < 0.25f ? 1 : 0;
 				Saturated += Hsv.G > 0.65f && Hsv.B > 0.35f ? 1 : 0;

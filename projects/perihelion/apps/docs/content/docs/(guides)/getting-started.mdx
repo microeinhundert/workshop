@@ -1,23 +1,23 @@
 ---
 title: Get started
-description: Start the Stage on your Mac, make the first call and read its answer.
+description: Start the Stage on your Mac, move its camera, turn a row of lights red and give them back to the Show.
 ---
 
-At the end of this page the Stage plays in a window and has moved its camera because you asked it to.
+At the end of this page the Stage plays in a window, and you have moved its camera and coloured its lights.
 
 ## What you need
 
 - A Mac with Apple silicon, Unreal Engine 5.9 and Xcode with its Metal toolchain.
 - A checkout of the repository with `npm ci` run in it.
 
-You run every command below in the root of the repository. Each one checks what it needs and tells you the command that fixes what is missing.
+Run every command below in the root of the repository. Each one checks what it needs and names the command that fixes what is missing.
 
-## Start the Stage
+## From nothing to red lights
 
 <Steps>
 <Step>
 
-### Build it, once
+### Build the Stage, once
 
 ```sh
 npm run unreal:build --workspace=@microeinhundert/perihelion-stage
@@ -29,52 +29,20 @@ The first compiles the Stage and the second writes its meshes and materials. Bot
 </Step>
 <Step>
 
-### Play it
+### Start it
 
 ```sh
 npm run unreal:game --workspace=@microeinhundert/perihelion-stage
 ```
 
-A window opens and [warns you of the flashing lights](/docs/lights/flash-warning). Press **Start the Show**, then leave it running: closing the window ends the Stage.
+A window opens and [warns you of the flashing lights](/docs/lights/flash-warning). Press **Start the Show**, and leave the window open: closing it ends the Stage.
 
 </Step>
-</Steps>
+<Step>
 
-## Make the first call
+### Move the camera
 
-Ask the Stage for its state, in another terminal:
-
-<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
-<Tab value="JSON">
-
-```sh
-curl -X PUT http://127.0.0.1:30010/remote/object/call \
-  -H 'Content-Type: application/json' \
-  --data '{"objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage", "functionName": "GetState", "parameters": {}}'
-```
-
-</Tab>
-<Tab value="Client">
-
-<include meta='title="read-the-stage.ts"'>../../../examples/client/read-the-stage.ts</include>
-
-</Tab>
-<Tab value="Shell">
-
-```sh
-npm run unreal:remote --workspace=@microeinhundert/perihelion-stage -- get-state
-```
-
-</Tab>
-</Tabs>
-
-It answers with where the Show stands:
-
-<include meta='title="200"'>../../../examples/answers/get-state.json</include>
-
-`Playback` says that the Show's own values play on every channel. Nobody has programmed anything yet.
-
-## Move the camera
+Open another terminal and send your first request:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
@@ -91,8 +59,14 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call \
   --data @set-view.json
 ```
 
+It answers with what the Stage took:
+
+<include meta='title="200"'>../../../examples/answers/set-view.json</include>
+
 </Tab>
 <Tab value="Client">
+
+[Connect and send](/docs/clients/client#connect-and-send) shows the program that runs it.
 
 <include meta='title="watch-from-the-crane.ts"'>../../../examples/client/watch-from-the-crane.ts</include>
 
@@ -103,22 +77,92 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call \
 npm run unreal:remote --workspace=@microeinhundert/perihelion-stage -- set-view --view crane --zoom 1.5
 ```
 
+```text title="Output"
+showing crane
+```
+
 </Tab>
 </Tabs>
 
-The window cuts to the crane at the back of the hall. The answer repeats what the Stage took:
+The window cuts to a camera crane at the back of the hall.
 
-<include meta='title="200"'>../../../examples/answers/set-view.json</include>
+</Step>
+<Step>
 
-Every other request works the same way: only `functionName` and `Command` change.
+### Turn the Rails red
+
+The Rails are the seven trusses over the Stage. This turns all their lights red, at full:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+Save this as `red-rails.json` and send it the same way:
+
+<include meta='title="red-rails.json"'>../../../examples/lights/red-rails.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="red-rails.ts"'>../../../examples/client/red-rails.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh
+npm run unreal:remote --workspace=@microeinhundert/perihelion-stage -- set-fixtures --group rails --dimmer 1 --zoom 10 --color 1,0,0
+```
+
+```text title="Output"
+programmed the Fixtures
+```
+
+</Tab>
+</Tabs>
+
+They keep swinging. You set their brightness, their width and their colour, and the Show still plays everything else.
+
+</Step>
+<Step>
+
+### Give them back
+
+Your red stays until you release it, also after your program ends:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="release.json"'>../../../examples/requests/release.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="release-the-fixtures.ts"'>../../../examples/client/release-the-fixtures.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh
+npm run unreal:remote --workspace=@microeinhundert/perihelion-stage -- release --channel fixtures
+```
+
+```text title="Output"
+released fixtures
+```
+
+</Tab>
+</Tabs>
+
+The Rails go on with the Show, in its own colours.
+
+</Step>
+</Steps>
 
 ## If it does not answer
 
 - **`Failed to connect`:** the Stage is not running, or it is still starting. Wait for the picture in the window.
-- **An answer with `errorMessage`:** the Stage refused the request, and the message names the field. [What the Stage refuses](/docs/remote-control/refusals) explains each kind.
+- **An answer with `errorMessage`:** the Stage refused the request and changed nothing. The message says what to change.
 - **Anything else:** see [Troubleshooting](/docs/troubleshooting).
 
 ## Next
 
-- [The Rig](/docs/lights/the-rig) shows what there is to program and how you name it.
-- [Playback and the Programmer](/docs/lights/playback-and-programmer) explains why your values win and how to give them back.
+[Write a request](/docs/remote-control/requests) explains the JSON you sent. If you use the client or the shell, go on with [name the lights](/docs/lights/the-rig).

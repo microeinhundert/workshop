@@ -1,0 +1,2 @@
+ERROR
+  Unsupported line of the Codex configuration: model = "gpt-5"

@@ -6,8 +6,8 @@ import { defineConfig } from 'vite-plus';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // Turborepo and Vitest colour their log for a terminal; Node's own function removes the control characters, which
-    // Effect has no counterpart of.
+    // Turborepo and Vitest colour their log for a terminal; Node's own function
+    // removes the control characters, which Effect has no counterpart of.
     files: ['src/features/check-log/model/failed-tests.ts'],
     rules: {
       'import/no-nodejs-modules': [
@@ -19,8 +19,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The Checks hold this one repository to its conventions, and it lives on GitHub: its workflows, its actions and
-    // the anchors of its documents are GitHub's.
+    // The Checks hold this one repository to its conventions, and it lives on GitHub:
+    // its workflows, its actions and the anchors of its documents are GitHub's.
     files: ['src/**'],
     rules: {
       'house/vendor-module-name': [
@@ -32,8 +32,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The repository's agents run in Claude Code, so the agents its documents may name are the ones Claude Code brings
-    // beside the repository's own.
+    // The repository's agents run in Claude Code, so the agents its documents
+    // may name are the ones Claude Code brings beside the repository's own.
     files: ['src/features/agents/lib/agent-names-constructor.ts'],
     rules: {
       'house/vendor-module-name': [

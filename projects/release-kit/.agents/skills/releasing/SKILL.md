@@ -7,9 +7,9 @@ description: Operating release-kit in this repository - the release pull request
 
 release-kit plans every run from what GitHub and npm hold and acts only through steps that repeat safely, so operating it is reading what it reports and doing the step it names. Four steps stay with people: `setup` (a repository admin, once), the merge of a release pull request (the owner, every release), the two-factor approval of a staged npm version (the maintainer, every release), and building and attaching a release file whose `builder` is `'person'` (whoever has the machine for it, every release of a target that has one). Everything else here is the agent's.
 
-**To hand off** a step is to open a `ready-for-human` issue assigned to the owner ([The loop](../../../../../docs/agents/loop.md#the-states-of-an-issue)) that holds the exact command or page, what it does and what follows, one issue for the steps of one release. Where the release has an issue of its own, that issue takes the label and the assignment.
+**To hand off** a step is to open a `ready-for-human` issue assigned to the owner ([Issue tracker](../../../../../docs/agents/issue-tracker.md#the-states-of-an-issue)) that holds the exact command or page, what it does and what follows, one issue for the steps of one release. Where the release has an issue of its own, that issue takes the label and the assignment.
 
-`release-kit` below is `node projects/release-kit/packages/release-kit/bin/release-kit.mjs`, run from the repository root; build it first where `dist/` is missing (`npx turbo run build --filter=@microeinhundert/release-kit`). The GitHub calls are `gh api` on the REST endpoints, `R` being the path [Issue tracker](../../../../../docs/agents/issue-tracker.md) writes out.
+`release-kit` below is `npx --no-install release-kit`, run from the repository root; build it first where `dist/` is missing (`npx turbo run build --filter=@microeinhundert/release-kit`). The GitHub calls are `gh api` on the REST endpoints, `R` being the path [Issue tracker](../../../../../docs/agents/issue-tracker.md) writes out.
 
 ## The Projects
 
@@ -29,7 +29,7 @@ When the owner asks for a release on an issue:
 
 1. Find it: `gh api 'R/pulls?head=microeinhundert:changeset-release/<name>&state=open'`. None means nothing is pending for that Project: say so on the issue and close it.
 2. Comment its title and body (the versions and changelog entries) on the issue before the merge, unless the issue already names the versions.
-3. Hand it to the owner to merge, with a ["Ready to merge"](../../../../../docs/agents/loop.md#a-sessions-comments) comment on the issue, assigned to them. The pull request carries no check run (the release workflow opens it with its job's token, which starts no workflow), so wait for none, and say in the comment that the release run's Verify job checks the merge commit before anything is released. The owner merges with their own token, so the push to `main` starts the Project's workflow.
+3. Hand it to the owner to merge, with a ["Ready to merge"](../../../../../docs/agents/issue-tracker.md#a-sessions-comments) comment on the issue, assigned to them. The pull request carries no check run (the release workflow opens it with its job's token, which starts no workflow), so wait for none, and say in the comment that the release run's Verify job checks the merge commit before anything is released. The owner merges with their own token, so the push to `main` starts the Project's workflow.
 4. Once the owner has merged it, follow the run (section 3) until each version is staged, then hand off (section 4). A version that waits for files is handed off as well (section 6).
 
 ## 3. Reading a run
@@ -87,7 +87,7 @@ A `files` target attaches files to its version's GitHub Release, which stays a d
 
 - **Its draft lacks files from the workflow.** A run is still going, or it failed: follow it (section 3). Where a file was deleted from the draft, rerun the whole run: `gh api -X POST R/actions/runs/<id>/rerun`.
   Where that run is older than 30 days, GitHub refuses: propose a new version, and giving this one up where that is still possible.
-- **Its workspace has no target any more.** The draft is never published without its files: ask [on the issue](../../../../../docs/agents/loop.md#a-sessions-comments) whether to put the target back until the version is released, or to give the version up as the notice says.
+- **Its workspace has no target any more.** The draft is never published without its files: ask [on the issue](../../../../../docs/agents/issue-tracker.md#a-sessions-comments) whether to put the target back until the version is released, or to give the version up as the notice says.
 - **It has every file and is published once npm approves it.** Hand off the approval (section 4). Attaching and approving work in either order.
 - **It has every file and a run publishes it, or it is published but not recorded as released.** Start a run where none is going (section 5, no inputs).
 - **It is tagged, but no GitHub Release of it is seen.** The token may not push to the repository, and GitHub shows drafts to no other: hand off a run of `status`, saying that the state is unconfirmed.

@@ -165,10 +165,10 @@ const carries = Effect.fnUntraced(function* ({ folder }: PluginPlaces, receipt: 
 });
 
 /**
- * Puts a pinned plugin into the stage's project, patched as the stage needs it, unless it is there already, made of the
- * same archive, the same entries of it and the same patch. Whatever comes of it, the archive is removed. Fails with
- * `PluginUnreachable`, `PluginArchiveRefused` or `PluginUnusable`, and then leaves the plugin that was there. A
- * checkout takes one such run of a plugin at a time.
+ * Puts a pinned plugin into the stage's project, patched as the stage needs it, unless it is there
+ * already, made of the same archive, the same entries of it and the same patch. Whatever comes of it,
+ * the archive is removed. Fails with `PluginUnreachable`, `PluginArchiveRefused` or `PluginUnusable`,
+ * and then leaves the plugin that was there. A checkout takes one such run of a plugin at a time.
  */
 export const fetchPlugin = Effect.fn('fetchPlugin')(function* (pin: PluginPin) {
   const places = yield* placesOf(pin);

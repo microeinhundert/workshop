@@ -44,8 +44,8 @@ const DERIVATIONS: readonly Derivation[] = [
 ];
 
 /**
- * The given file system with some core methods replaced, as a stand-in for a test that needs a real file system with
- * one method changed.
+ * The given file system with some core methods replaced, as a stand-in
+ * for a test that needs a real file system with one method changed.
  *
  * A spread (`{ ...fileSystem, readFile }`) keeps the six derived methods on the wrapped implementation, so
  * `readFileString` never reaches the new `readFile`; `FileSystem.make({ ...fileSystem, readFile })` builds all six

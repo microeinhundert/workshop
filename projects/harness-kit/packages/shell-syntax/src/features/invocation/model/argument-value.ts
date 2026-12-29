@@ -217,14 +217,14 @@ const isUnquotedVariable = ({ parts }: Word) => {
 };
 
 /**
- * What stands for a part of a word that leaves the text after it at the start of a path: an empty one (`$X`, `""`), or
- * one that ends in the colon between two.
+ * What stands for a part of a word that leaves the text after it at the start of
+ * a path: an empty one (`$X`, `""`), or one that ends in the colon between two.
  */
 const OPENING = '\0';
 
 /**
- * A tilde or an equals sign at the start of a path that only zsh sees there, since it looks once the parts before are
- * expanded: `$X~/a` and `$X=ls` with an empty `X`.
+ * A tilde or an equals sign at the start of a path that only zsh sees there, since it
+ * looks once the parts before are expanded: `$X~/a` and `$X=ls` with an empty `X`.
  */
 const OPENED = /\0[~=]/u;
 
@@ -259,8 +259,8 @@ const opensApart = (word: Word, lookup: VariableLookup) => {
 };
 
 /**
- * Whether a word holds text whose expansion the walk does not know: one bash and zsh read apart, or what the shell
- * around the word's script expands.
+ * Whether a word holds text whose expansion the walk does not know: one bash
+ * and zsh read apart, or what the shell around the word's script expands.
  */
 const expandsUnlike = (word: Word, lookup: VariableLookup) => {
   if (holdsLeftOver(word)) {

@@ -278,15 +278,15 @@ namespace Perihelion::PropsLayout
 		// Where that line has climbed to the same height over the landing.
 		const double TurnZ = FrontZ - (BoothRiserTop - Treads[0].Y) / Slope;
 		const double KneeHeight = 0.5 * AxisHeight;
-		// The rails' corners over the landing, and the feet that hold them there up to the last leg's: the posts share
-		// the way from one to the next out evenly.
+		// The rails' corners over the landing, and the feet that hold them there up
+		// to the last leg's: the posts share the way from one to the next out evenly.
 		TArray<FVector> Corners = {FVector(X, BoothRiserTop, TurnZ), FVector(X, BoothRiserTop, LastZ)};
 		TArray<FVector> Feet = {FVector(X, BoothRiserTop, FirstOnLanding)};
 
 		if (!bIsInner)
 		{
-			// Round the corner to a leg on the riser's side, 6 cm short of it. A post cannot stand in the corner's
-			// bend, so one stands before it.
+			// Round the corner to a leg on the riser's side, 6 cm short of it. A
+			// post cannot stand in the corner's bend, so one stands before it.
 			constexpr double BeforeCorner = 0.25;
 			const double GuardX = Side * (BoothBox().Max.X + 0.06) - Stair(Side).X;
 			Corners.Add(FVector(GuardX, BoothRiserTop, LastZ));
@@ -404,8 +404,8 @@ namespace Perihelion::PropsLayout
 			Trusses.Add({.Type = {.Length = LadderMastLength}, .Placement = FTransform(Upright, FVector(Side * RigLayout::LadderX, DeckTop + LadderMastLength / 2.0, RigLayout::LadderZ - LadderMastSetBack))});
 		}
 
-		// The low pair's lasers stand on them, so each stand rises under its projector's housing to 2.94 m at its
-		// centre.
+		// The low pair's lasers stand on them, so each stand rises
+		// under its projector's housing to 2.94 m at its centre.
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
 			if (Projector.Bank == ELaserBank::Low)

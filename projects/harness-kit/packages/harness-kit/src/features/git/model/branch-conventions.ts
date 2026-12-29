@@ -29,9 +29,9 @@ export const branchListOf = (example: string) => {
 };
 
 /**
- * How a configuration names copies of a branch: `worktreeSuffix`, a pattern of the suffix a worktree's copy adds
- * (`feat-x-2` is a copy of `feat-x`), and `multiTargetSuffix`, the text that opens the suffix of a copy made for one
- * target (`feat-x-onto-release-3`).
+ * How a configuration names copies of a branch: `worktreeSuffix`, a pattern of the suffix
+ * a worktree's copy adds (`feat-x-2` is a copy of `feat-x`), and `multiTargetSuffix`, the
+ * text that opens the suffix of a copy made for one target (`feat-x-onto-release-3`).
  */
 export const CopiesSchema = Schema.Struct({
   multiTargetSuffix: Schema.NonEmptyString.annotate({

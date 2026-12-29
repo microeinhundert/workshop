@@ -46,8 +46,8 @@ export const readBaseline = Effect.fn('readBaseline')(function* (file: string) {
 });
 
 /**
- * Writes the baseline to the file at the path, creating its folder: JSON indented by two spaces and ended by a line
- * break, in the baseline's order.
+ * Writes the baseline to the file at the path, creating its folder: JSON
+ * indented by two spaces and ended by a line break, in the baseline's order.
  */
 export const writeBaseline = Effect.fn('writeBaseline')(function* (file: string, baseline: Baseline) {
   const fileSystem = yield* FileSystem.FileSystem;

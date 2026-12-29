@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Effect, Path } from 'effect';
@@ -12,8 +13,8 @@ import { reviewChange } from '#src/app/cli/review.ts';
 const VERSION = '0.0.0';
 
 /**
- * Where the repository is, and the folder of this package, whose own `.storybook/` shows the stories of every
- * contributor of it.
+ * Where the repository is, and the folder of this package, whose
+ * own `.storybook/` shows the stories of every contributor of it.
  */
 const places = Effect.gen(function* () {
   const path = yield* Path.Path;
@@ -71,7 +72,7 @@ const reviewCommand = Command.make(
 /**
  * Both commands, on Node's file system and processes.
  */
-Command.make('storybook').pipe(
+Command.make('house-storybook').pipe(
   Command.withDescription('The one Storybook of the repository'),
   Command.withSubcommands([buildCommand, reviewCommand]),
   Command.run({

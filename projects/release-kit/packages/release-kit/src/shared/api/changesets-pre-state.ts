@@ -30,8 +30,8 @@ const unreadable = (error: { readonly message: string }) => {
 };
 
 /**
- * Changesets' own pre mode as `.changeset/pre.json` holds it (`changeset pre enter`), none where there is no such file:
- * release-kit never versions by it, and the plan refuses it.
+ * Changesets' own pre mode as `.changeset/pre.json` holds it (`changeset pre enter`), none
+ * where there is no such file: release-kit never versions by it, and the plan refuses it.
  */
 export const preState = Effect.fn('Changesets.preState')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;

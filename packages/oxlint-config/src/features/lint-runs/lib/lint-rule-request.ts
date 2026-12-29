@@ -38,7 +38,7 @@ const namesPackage = (packageNames: readonly string[]) => {
  * Reads the positional arguments of `lint:rule`: an argument that is the package name of a linted package names that
  * package, and every other one names a rule, so `no-throw no-loops @microeinhundert/effect-kit
  * @microeinhundert/test-kit` asks for two rules in two packages, in one lint run of each. The flags are read by the
- * command (`scripts/lint-rule-command.ts`), which passes whether to print progress: unless `--quiet` is given.
+ * command (`src/app/cli/lint-rule-command.ts`), which passes whether to print progress: unless `--quiet` is given.
  */
 export const lintRuleRequest = (args: readonly string[], packageNames: readonly string[], progress: boolean): LintRuleRequest => {
   const isPackage = namesPackage(packageNames);
@@ -60,8 +60,8 @@ const PrintedOverrideSchema = Schema.Struct({
 });
 
 /**
- * The part of a package's resolved lint configuration, as `vp lint --print-config` prints it, that says which rules it
- * turns on: its own rules and those of its overrides.
+ * The part of a package's resolved lint configuration, as `vp lint --print-config` prints
+ * it, that says which rules it turns on: its own rules and those of its overrides.
  */
 const PrintedConfigSchema = Schema.Struct({
   overrides: PrintedOverrideSchema.pipe(Schema.Array, Schema.optionalKey),
@@ -79,8 +79,8 @@ const decodePrintedConfig = Schema.decodeEffect(PrintedConfigSchema);
 const OFF_SEVERITIES: readonly Schema.Json[] = ['allow', 'off', 0];
 
 /**
- * Whether a rule's setting turns it on: its severity, alone or first beside its options, is none of
- * {@link OFF_SEVERITIES}.
+ * Whether a rule's setting turns it on: its severity, alone or
+ * first beside its options, is none of {@link OFF_SEVERITIES}.
  */
 const isOn = (setting: Schema.Json): boolean => {
   const severity = Array.isArray(setting) ? setting[0] : setting;
@@ -125,10 +125,10 @@ export const enabledCodes = Effect.fn('enabledCodes')(function* (printed: string
 });
 
 /**
- * The codes of a request that name no rule of the house plugin, whose rules are given by name (`no-throw`): a
- * misspelled rule, or a package name the workspace does not have; and the codes of a project plugin's rules
- * (`acme/no-bare-ignore`) that no linted package turns on, given as `enabled` (from {@link enabledCodes}): a misspelled
- * one, or one of a plugin none of the chosen packages loads.
+ * The codes of a request that name no rule of the house plugin, whose rules are given by name
+ * (`no-throw`): a misspelled rule, or a package name the workspace does not have; and the codes of a
+ * project plugin's rules (`acme/no-bare-ignore`) that no linted package turns on, given as `enabled`
+ * (from {@link enabledCodes}): a misspelled one, or one of a plugin none of the chosen packages loads.
  */
 export const unknownCodes = (request: LintRuleRequest, ruleNames: readonly string[], enabled: readonly string[]): readonly string[] => {
   const known = Array.map(ruleNames, diagnosticCode);

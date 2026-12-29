@@ -15,8 +15,8 @@ namespace Perihelion::CrowdCast
 	namespace
 	{
 		/**
-		 * How a hand comes up from beside the hip; the places on its way lie off the shoulder in lengths of the arm:
-		 * out, ahead and up.
+		 * How a hand comes up from beside the hip; the places on its way
+		 * lie off the shoulder in lengths of the arm: out, ahead and up.
 		 */
 		struct FWayUp
 		{
@@ -51,8 +51,8 @@ namespace Perihelion::CrowdCast
 			double ElbowFrom = 0.0;
 
 			/**
-			 * The share of the way from which it turns on to where it arrives, which may begin before it has come to
-			 * its place.
+			 * The share of the way from which it turns on to where it
+			 * arrives, which may begin before it has come to its place.
 			 */
 			double ElbowUntil = 1.0;
 		};
@@ -69,14 +69,14 @@ namespace Perihelion::CrowdCast
 		const FWayUp OfPhoneHigh{.Leaves = FVector(0.216, 0.43, -0.776), .Arrives = FVector(-0.691, 0.382, 0.416), .Elbow = FVector(-0.192, 0.556, -0.274), .Ahead = 0.054, .Across = 0.16, .ElbowFrom = 0.659, .ElbowUntil = 0.945};
 
 		/**
-		 * A phone's way up to the face: off the thigh, across the body and close along the breastbone, the elbow low
-		 * before the ribs until the hand has passed the chin.
+		 * A phone's way up to the face: off the thigh, across the body and close along the
+		 * breastbone, the elbow low before the ribs until the hand has passed the chin.
 		 */
 		const FWayUp OfPhone{.Leaves = FVector(0.388, 0.303, -1.097), .Arrives = FVector(-0.262, 0.488, -0.164), .Elbow = FVector(0.424, 0.445, -1.385), .Ahead = 0.107, .Across = 1.058, .ElbowFrom = 0.7, .ElbowUntil = 0.894};
 
 		/**
-		 * Poses the crowd's motions on a skeleton, one frame of a clip at a time, the hands and feet placed by the
-		 * engine's two-bone IK.
+		 * Poses the crowd's motions on a skeleton, one frame of a clip at
+		 * a time, the hands and feet placed by the engine's two-bone IK.
 		 */
 		class FRepertoireBaker
 		{
@@ -218,8 +218,8 @@ namespace Perihelion::CrowdCast
 
 		private:
 			/**
-			 * How far the lids are closed at a beat of the clip by a blink that falls on one: shut in a tenth of a
-			 * second, open again in two.
+			 * How far the lids are closed at a beat of the clip by a blink that
+			 * falls on one: shut in a tenth of a second, open again in two.
 			 */
 			static double Closed(const double Beat, const double At)
 			{
@@ -294,8 +294,8 @@ namespace Perihelion::CrowdCast
 			}
 
 			/**
-			 * Bends the trunk: the spine forward by an angle spread over its three bones, a lean to the side, and the
-			 * head's nod.
+			 * Bends the trunk: the spine forward by an angle spread over
+			 * its three bones, a lean to the side, and the head's nod.
 			 */
 			void BendTrunk(FPoseBuilder& Pose, const double Forward, const double Side, const double Nod) const
 			{
@@ -308,8 +308,8 @@ namespace Perihelion::CrowdCast
 			}
 
 			/**
-			 * Standing and listening: the weight moves from foot to foot over two bars, the head nods a little on each
-			 * beat, the arms hang.
+			 * Standing and listening: the weight moves from foot to foot over
+			 * two bars, the head nods a little on each beat, the arms hang.
 			 */
 			void Sway(FPoseBuilder& Pose, const double Beat) const
 			{
@@ -416,8 +416,8 @@ namespace Perihelion::CrowdCast
 			}
 
 			/**
-			 * Elbows bent by the ribs, fists loosely before the chest as in a press of people, rising and falling with
-			 * the body.
+			 * Elbows bent by the ribs, fists loosely before the chest as
+			 * in a press of people, rising and falling with the body.
 			 */
 			FHandAim Bent(const FPoseBuilder& Pose, const int32 Side, const double Dip) const
 			{
@@ -431,9 +431,9 @@ namespace Perihelion::CrowdCast
 			}
 
 			/**
-			 * Both hands high over the head's own column, pumping up on the beat, the elbows before the ears: half open
-			 * between, the palms turned some way toward each other and never as far as each other, and the fingers
-			 * straighter as they reach.
+			 * Both hands high over the head's own column, pumping up on the beat, the elbows
+			 * before the ears: half open between, the palms turned some way toward each other
+			 * and never as far as each other, and the fingers straighter as they reach.
 			 */
 			FHandAim HandsHigh(const FPoseBuilder& Pose, const int32 Side, const double Pump) const
 			{
@@ -556,8 +556,8 @@ namespace Perihelion::CrowdCast
 			}
 
 			/**
-			 * The right hand holding a phone up before the face, its screen toward the eyes, steady but for a slow
-			 * drift, the elbow down by the ribs.
+			 * The right hand holding a phone up before the face, its screen toward
+			 * the eyes, steady but for a slow drift, the elbow down by the ribs.
 			 */
 			FHandAim Filming(const FPoseBuilder& Pose, const double Beat) const
 			{
@@ -587,8 +587,8 @@ namespace Perihelion::CrowdCast
 			}
 
 			/**
-			 * How far a raise has come at a beat of its clip, 0 to 1: up over the first beat, down again over the
-			 * second.
+			 * How far a raise has come at a beat of its clip, 0 to
+			 * 1: up over the first beat, down again over the second.
 			 */
 			static double Raised(const double Beat)
 			{
@@ -604,9 +604,9 @@ namespace Perihelion::CrowdCast
 			}
 
 			/**
-			 * A hand on its way from before the chest or the rail to over the head: straight up through a place before
-			 * the face. The elbow goes past the ribs and then up before the ear, never through the trunk nor far out
-			 * from it.
+			 * A hand on its way from before the chest or the rail to over the head:
+			 * straight up through a place before the face. The elbow goes past the ribs
+			 * and then up before the ear, never through the trunk nor far out from it.
 			 */
 			FHandAim Raising(const FPoseBuilder& Pose, const int32 Side, const FHandAim& Low, const FHandAim& High, const double Share) const
 			{
@@ -628,9 +628,9 @@ namespace Perihelion::CrowdCast
 			}
 
 			/**
-			 * A hand on its way up from beside the hip, close before the ribs and the chest, since the next person
-			 * stands a hand's breadth ahead and the one beside as near: the fingers turn from the ground to the sky
-			 * across the body, the palm toward it.
+			 * A hand on its way up from beside the hip, close before the ribs and the chest,
+			 * since the next person stands a hand's breadth ahead and the one beside as near:
+			 * the fingers turn from the ground to the sky across the body, the palm toward it.
 			 */
 			FHandAim TakingUp(const FPoseBuilder& Pose, const int32 Side, const FWayUp& Way, const FHandAim& High, const double Share) const
 			{
@@ -721,8 +721,8 @@ namespace Perihelion::CrowdCast
 		};
 
 		/**
-		 * The repertoire's clips, in `EPerihelionCrowdMotion`'s order: each long enough for its motion to loop on a
-		 * downbeat.
+		 * The repertoire's clips, in `EPerihelionCrowdMotion`'s order:
+		 * each long enough for its motion to loop on a downbeat.
 		 *
 		 * **Adding a motion of the arms.** The engine blends two poses joint by joint, which keeps an arm where the two
 		 * have it only while its elbow stays on one side of the shoulder and its hand on one side of the elbow: hands

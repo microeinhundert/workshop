@@ -23,16 +23,16 @@ export const glossaryText = Effect.gen(function* () {
 });
 
 /**
- * A channel of the glossary's list by the name the stage's enum gives it: `the **Pixel lines**` is `PixelLines`, and
- * `the **Show**'s state` is `Show`.
+ * A channel of the glossary's list by the name the stage's enum gives it:
+ * `the **Pixel lines**` is `PixelLines`, and `the **Show**'s state` is `Show`.
  */
 const enumName = (listed: string) => {
   return pipe(listed, String.replace(/^the /u, ''), String.replace(/['’]s state$/u, ''), String.pascalCase);
 };
 
 /**
- * The channels the glossary's entry of the Desk lists, by the names of the stage's enum: none where it has no such
- * list.
+ * The channels the glossary's entry of the Desk lists, by the
+ * names of the stage's enum: none where it has no such list.
  */
 const listedChannels = (glossary: string) => {
   return Array.flatMap(groupsOf(glossary, CHANNEL_LIST), ({ list = '' }) => {

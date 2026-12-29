@@ -36,9 +36,9 @@ export class ChecksFailed extends Schema.TaggedError<
 }
 
 /**
- * A command could not check the repository: its configuration cannot be used, `--check` names an id no entry has, a
- * file cannot be read, git or a Check failed. The command line prints its message and its `Fix:` line to standard error
- * and ends with 2.
+ * A command could not check the repository: its configuration cannot be used, `--check`
+ * names an id no entry has, a file cannot be read, git or a Check failed. The command
+ * line prints its message and its `Fix:` line to standard error and ends with 2.
  */
 export class CommandFailed extends Schema.TaggedError<
   CommandFailed,

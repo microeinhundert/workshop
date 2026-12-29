@@ -165,8 +165,8 @@ const beginningPage = (isOpeningPlayed: boolean, { fields, isChecked }: PageOfSh
 };
 
 /**
- * What the Opening's poster says beside how long it still plays: where to look, unless there is something to say of its
- * voice.
+ * What the Opening's poster says beside how long it still plays:
+ * where to look, unless there is something to say of its voice.
  */
 const VOICE_WORDS = LookupTable.make<VoiceState, string>({
   preparing: 'Its voice is still getting ready.',
@@ -226,8 +226,8 @@ const openingPlaying = (voice: VoiceState): RunningPart => {
 };
 
 /**
- * The poster of an Opening or of the Show after it, whose light stands where they are. It is one screen all along, so
- * nothing comes or goes as the one turns into the other.
+ * The poster of an Opening or of the Show after it, whose light stands where they are.
+ * It is one screen all along, so nothing comes or goes as the one turns into the other.
  */
 const runningPoster = ({ lightKind, ...rest }: RunningPart, part: number, progress: ScreenProgress): PosterScreen<StageKey> => {
   return {
@@ -269,8 +269,8 @@ const showPoster = (seconds: number, isPlaying: boolean): PosterScreen<StageKey>
 };
 
 /**
- * Whether the Stage holds the Show at its very beginning, as it does until somebody begins it. A Show that is paused as
- * it plays never stands there.
+ * Whether the Stage holds the Show at its very beginning, as it does until
+ * somebody begins it. A Show that is paused as it plays never stands there.
  */
 const isAtBeginning = ({ isPlaying, openingSecondsLeft, seconds }: RunningStage): boolean => {
   return Boolean.every([!isPlaying, Option.isNone(openingSecondsLeft), seconds === 0]);

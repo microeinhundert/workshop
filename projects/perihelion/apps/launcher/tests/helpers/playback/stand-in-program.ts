@@ -5,9 +5,9 @@ import { Array, Config, Duration, Effect, FileSystem, Match, Schema, Stdio } fro
 import { servedStage, standInState } from '#tests/helpers/playback/stand-in-stage.ts';
 
 /**
- * How the stand-in behaves: as the Stage does, as one whose connections break as a Show is started, as one that loads
- * for a while first, or deaf to the polite signal to end. One that never serves is the shell that would have started
- * this.
+ * How the stand-in behaves: as the Stage does, as one whose connections break as
+ * a Show is started, as one that loads for a while first, or deaf to the polite
+ * signal to end. One that never serves is the shell that would have started this.
  */
 const Habit = Schema.Literals(['dropping', 'serving', 'late', 'stubborn']);
 

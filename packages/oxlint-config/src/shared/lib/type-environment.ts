@@ -17,7 +17,7 @@ export interface TypeEnvironment {
 /**
  * Declaration a module-level statement introduces, looking through `export` and `export default`.
  */
-export const declaredNode = (statement: ESTree.Node): Option.Option<ESTree.Node> => {
+const declaredNode = (statement: ESTree.Node): Option.Option<ESTree.Node> => {
   return Match.value(statement).pipe(
     Match.discriminator('type')('ExportNamedDeclaration', 'ExportDefaultDeclaration', ({ declaration }) => {
       return Option.fromNullishOr<ESTree.Node | null>(declaration);

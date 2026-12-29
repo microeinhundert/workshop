@@ -15,47 +15,76 @@
  */
 namespace Perihelion::PropsLayout
 {
-	/** The fixtures' slots along the apron: every 1.2 m from -38.4 to 38.4 m, less the slots within .8 m of a pyro jet. */
+	/**
+	 * The fixtures' slots along the apron: every 1.2 m from -38.4 to 38.4 m, less the slots within .8 m of a pyro jet.
+	 */
 	inline constexpr double ApronPitch = 1.2;
 
-	/** How far a moving head's feet (its base's rubber skids) stand below its pivot, where its pan and tilt axes meet. */
+	/**
+	 * How far a moving head's feet (its base's rubber skids) stand below its pivot, where its pan and tilt axes meet.
+	 */
 	inline constexpr double FixtureFootDepth = 0.5555;
 
-	/** How thick the steel pad under a standing fixture is: a 25 mm floor plate. */
+	/**
+	 * How thick the steel pad under a standing fixture is: a 25 mm floor plate.
+	 */
 	inline constexpr double BasePadThickness = 0.025;
 
-	/** How far a standing fixture's pivot stands above its base pad's centre: its feet on the pad's top. */
+	/**
+	 * How far a standing fixture's pivot stands above its base pad's centre: its feet on the pad's top.
+	 */
 	inline constexpr double PadDrop = FixtureFootDepth + BasePadThickness / 2.0;
 
-	/** How tall a pyro jet's body is (the props step's `PyroJet` model), which stands on the deck. */
+	/**
+	 * How tall a pyro jet's body is (the props step's `PyroJet` model), which stands on the deck.
+	 */
 	inline constexpr double PyroJetHeight = 0.32;
 
-	/** How a fixture of the lighting plot is mounted. */
+	/**
+	 * How a fixture of the lighting plot is mounted.
+	 */
 	enum class EFixtureMount : uint8
 	{
-		/** Upright on a steel base pad on the deck or a riser. */
+		/**
+		 * Upright on a steel base pad on the deck or a riser.
+		 */
 		Pad,
 
-		/** Upside down on a clamp from a truss's bottom chords. */
+		/**
+		 * Upside down on a clamp from a truss's bottom chords.
+		 */
 		Clamp,
 
-		/** Upside down under a cantilever shelf from a ladder's or a gap column's mast. */
+		/**
+		 * Upside down under a cantilever shelf from a ladder's or a gap column's mast.
+		 */
 		Shelf,
 	};
 
-	/** How a fixture of the lighting plot is mounted: a standing one on a pad, a ladder's or a gap column's under its shelf, every other hung one on a clamp. */
+	/**
+	 * How a fixture of the lighting plot is mounted: a standing one on a pad, a
+	 * ladder's or a gap column's under its shelf, every other hung one on a clamp.
+	 */
 	PERIHELION_API EFixtureMount MountOf(const FRigFixture& Fixture);
 
-	/** One tier of the rear risers, standing on the deck. */
+	/**
+	 * One tier of the rear risers, standing on the deck.
+	 */
 	struct FRiserTier
 	{
-		/** The depth of the tier's centre, metres. */
+		/**
+		 * The depth of the tier's centre, metres.
+		 */
 		double Z = 0.0;
 
-		/** Its width across the stage, metres. */
+		/**
+		 * Its width across the stage, metres.
+		 */
 		double Width = 0.0;
 
-		/** Its height above the deck, metres. */
+		/**
+		 * Its height above the deck, metres.
+		 */
 		double Height = 0.0;
 	};
 
@@ -65,59 +94,94 @@ namespace Perihelion::PropsLayout
 	 */
 	struct FMonitorStack
 	{
-		/** The stack's foot, metres. */
+		/**
+		 * The stack's foot, metres.
+		 */
 		FVector Position = FVector::ZeroVector;
 
-		/** Its turn about the vertical, degrees, so the cabinets' grilles (their -z) face the performer. */
+		/**
+		 * Its turn about the vertical, degrees, so the cabinets' grilles (their -z) face the performer.
+		 */
 		double Yaw = 0.0;
 
-		/** The rack's pivot in the stack's frame, metres. */
+		/**
+		 * The rack's pivot in the stack's frame, metres.
+		 */
 		FVector RackPosition = FVector::ZeroVector;
 
-		/** The rack's tilt about the stack's x, degrees. */
+		/**
+		 * The rack's tilt about the stack's x, degrees.
+		 */
 		double RackTilt = 0.0;
 	};
 
-	/** The apron's slots, as multiples of `ApronPitch` from the centre line: the apron heads' cells (-32 to 32, less those within .8 m of a pyro jet). */
+	/**
+	 * The apron's slots, as multiples of `ApronPitch` from the centre line: the
+	 * apron heads' cells (-32 to 32, less those within .8 m of a pyro jet).
+	 */
 	PERIHELION_API TArray<int32> ApronSlots();
 
-	/** The centres of the base pads under the fixtures that stand on pads. */
+	/**
+	 * The centres of the base pads under the fixtures that stand on pads.
+	 */
 	PERIHELION_API TArray<FVector> BasePads();
 
-	/** How far behind a ladder head's pivot its mast's centre stands, metres. */
+	/**
+	 * How far behind a ladder head's pivot its mast's centre stands, metres.
+	 */
 	inline constexpr double LadderMastSetBack = 0.82;
 
-	/** The side ladders' masts' centre along the stage (z): 16 m standard trusses standing on the deck at `RigLayout::LadderX`, `LadderMastSetBack` behind the ladder heads' pivots. */
+	/**
+	 * The side ladders' masts' centre along the stage (z): 16 m standard trusses standing on
+	 * the deck at `RigLayout::LadderX`, `LadderMastSetBack` behind the ladder heads' pivots.
+	 */
 	inline constexpr double LadderMastZ = RigLayout::LadderZ - LadderMastSetBack;
 
-	/** How far behind a gap column's places its mast's centre stands: the head's pan sweep and half the mast's depth, so the mast hides behind its heads. */
+	/**
+	 * How far behind a gap column's places its mast's centre stands: the head's
+	 * pan sweep and half the mast's depth, so the mast hides behind its heads.
+	 */
 	PERIHELION_API double ColumnMastSetBack();
 
-	/** A cantilever shelf over a hung head, from its mast's centre line to 30 cm in front of the head's pivot. */
+	/**
+	 * A cantilever shelf over a hung head, from its mast's centre line to 30 cm in front of the head's pivot.
+	 */
 	struct FHeadShelf
 	{
-		/** Its centre, metres. */
+		/**
+		 * Its centre, metres.
+		 */
 		FVector Centre = FVector::ZeroVector;
 
-		/** Its depth, from the mast's centre line to its front, metres. */
+		/**
+		 * Its depth, from the mast's centre line to its front, metres.
+		 */
 		double Depth = 0.0;
 
-		/** The z of the mast's front face, where the shelf's two braces end. */
+		/**
+		 * The z of the mast's front face, where the shelf's two braces end.
+		 */
 		double MastFace = 0.0;
 	};
 
-	/** The cantilever shelves over the ladders' and the gap columns' heads, one each, in `RigLayout::Fixtures()` order. */
+	/**
+	 * The cantilever shelves over the ladders' and the gap columns' heads, one each, in `RigLayout::Fixtures()` order.
+	 */
 	PERIHELION_API TArray<FHeadShelf> HeadShelves();
 
-	/** The 40 pit units along the stage's front, their feet's centres. */
+	/**
+	 * The 40 pit units along the stage's front, their feet's centres.
+	 */
 	PERIHELION_API TArray<FVector> PitUnits();
 
-	/** The 54 barricade sections in front of the pit, their feet's centres. */
+	/**
+	 * The 54 barricade sections in front of the pit, their feet's centres.
+	 */
 	PERIHELION_API TArray<FVector> Barricades();
 
 	/**
-	 * The CO2 nozzles' places along each half of the apron, in slots from the centre line: midway between two, so that
-	 * the head on either side turns clear of the jet.
+	 * The CO2 nozzles' places along each half of the apron, in slots from the centre
+	 * line: midway between two, so that the head on either side turns clear of the jet.
 	 */
 	inline constexpr double Co2NozzleSlots[] = {3.5, 7.5, 13.5};
 
@@ -126,7 +190,10 @@ namespace Perihelion::PropsLayout
 	 */
 	PERIHELION_API TArray<FVector> Co2Nozzles();
 
-	/** The ten pyro jets on the apron (the plot's flame units, `RigLayout::FlameUnitOffsets`), their centres, house left first. */
+	/**
+	 * The ten pyro jets on the apron (the plot's flame units,
+	 * `RigLayout::FlameUnitOffsets`), their centres, house left first.
+	 */
 	PERIHELION_API TArray<FVector> PyroJets();
 
 	/**
@@ -142,34 +209,39 @@ namespace Perihelion::PropsLayout
 	PERIHELION_API FVector SmokeMachineSize(SmokeMachines::EKind Kind);
 
 	/**
-	 * The stage's smoke machines, in the order of `FEffectDevicesState::SmokeMachines`: the vertical foggers on the
-	 * apron, then the four fan-driven generators either side of the booth and of the risers and the two fog machines in
-	 * the wings.
+	 * The stage's smoke machines, in the order of `FEffectDevicesState::SmokeMachines`:
+	 * the vertical foggers on the apron, then the four fan-driven generators either
+	 * side of the booth and of the risers and the two fog machines in the wings.
 	 */
 	PERIHELION_API TConstArrayView<SmokeMachines::FMachine> SmokeMachines();
 
 	/**
-	 * The name of the stage's piece that draws the laser projectors' housings, one instance each in the order of
-	 * `LaserProjectors`.
+	 * The name of the stage's piece that draws the laser projectors'
+	 * housings, one instance each in the order of `LaserProjectors`.
 	 */
 	inline constexpr const TCHAR* LaserProjectorsPiece = TEXT("LaserProjectors");
 
 	/**
-	 * The laser projectors' housings, in `RigLayout::LaserProjectors` order, each turned on its mount about its
-	 * centre, a hung one upside down.
+	 * The laser projectors' housings, in `RigLayout::LaserProjectors` order,
+	 * each turned on its mount about its centre, a hung one upside down.
 	 */
 	PERIHELION_API TArray<FTransform> LaserProjectors();
 
 	/**
-	 * The steel base a laser projector is bolted to, its centre: .38 m below the housing's, clear of a housing tilted
-	 * on its mount, and as far above that of a hung one.
+	 * The steel base a laser projector is bolted to, its centre: .38 m below the housing's,
+	 * clear of a housing tilted on its mount, and as far above that of a hung one.
 	 */
 	PERIHELION_API FVector LaserBase(const FLaserProjector& Projector);
 
-	/** The three rear riser tiers, front to back. */
+	/**
+	 * The three rear riser tiers, front to back.
+	 */
 	PERIHELION_API TArray<FRiserTier> RiserTiers();
 
-	/** Where the stair of side -1 (house left) or +1 (house right) stands, from the deck up to the booth's platform: its frame's origin, on the hall floor under the stair's centre line, which its heights are measured from. */
+	/**
+	 * Where the stair of side -1 (house left) or +1 (house right) stands, from the deck up to the booth's platform:
+	 * its frame's origin, on the hall floor under the stair's centre line, which its heights are measured from.
+	 */
 	PERIHELION_API FVector Stair(int32 Side);
 
 	/**
@@ -198,8 +270,8 @@ namespace Perihelion::PropsLayout
 	inline constexpr double StairRailBend = 0.145;
 
 	/**
-	 * Half the thickness of the posts between a handrail's legs, metres: a tube 42.4 mm across, which ends within the
-	 * rail.
+	 * Half the thickness of the posts between a handrail's legs,
+	 * metres: a tube 42.4 mm across, which ends within the rail.
 	 */
 	inline constexpr double StairPostRadius = 0.0424 / 2.0;
 
@@ -230,15 +302,15 @@ namespace Perihelion::PropsLayout
 	};
 
 	/**
-	 * The handrail on one side of a booth stair, in the stair's frame: tubes given by their axes, a bent one by the
-	 * corners where its straight runs would meet.
+	 * The handrail on one side of a booth stair, in the stair's frame: tubes given
+	 * by their axes, a bent one by the corners where its straight runs would meet.
 	 */
 	struct FStairHandrail
 	{
 		/**
-		 * The rail: one tube from its foot on the lowest tread, up along the flight and level over the landing, to its
-		 * foot on the landing. The outer side's turns the landing's back corner and guards its back edge as far as the
-		 * booth's riser.
+		 * The rail: one tube from its foot on the lowest tread, up along the flight and
+		 * level over the landing, to its foot on the landing. The outer side's turns the
+		 * landing's back corner and guards its back edge as far as the booth's riser.
 		 */
 		TArray<FVector> Rail;
 
@@ -254,18 +326,24 @@ namespace Perihelion::PropsLayout
 	};
 
 	/**
-	 * The handrail on the inner side (beside the booth) or the outer side of the stair of side -1 (house left) or +1
-	 * (house right), placed from the treads it runs over.
+	 * The handrail on the inner side (beside the booth) or the outer side of the stair
+	 * of side -1 (house left) or +1 (house right), placed from the treads it runs over.
 	 */
 	PERIHELION_API FStairHandrail StairHandrail(int32 Side, bool bIsInner);
 
-	/** The four players on the booth's desk, from house left; the outer two wear red side rails. */
+	/**
+	 * The four players on the booth's desk, from house left; the outer two wear red side rails.
+	 */
 	PERIHELION_API TArray<FTransform> BoothPlayers();
 
-	/** Whether a player of `BoothPlayers` is one of the outer pair. */
+	/**
+	 * Whether a player of `BoothPlayers` is one of the outer pair.
+	 */
 	PERIHELION_API bool IsOuterPlayer(int32 Player);
 
-	/** The console between the players, its foot's centre. */
+	/**
+	 * The console between the players, its foot's centre.
+	 */
 	PERIHELION_API FVector Console();
 
 	/**
@@ -284,28 +362,47 @@ namespace Perihelion::PropsLayout
 	 */
 	PERIHELION_API FVector PerformerHead();
 
-	/** One near-field monitor stack, side -1 (house left) or +1 (house right). */
+	/**
+	 * One near-field monitor stack, side -1 (house left) or +1 (house right).
+	 */
 	PERIHELION_API FMonitorStack MonitorStack(int32 Side);
 
-	/** The six near-field cabinets, three per stack from the bottom, house left first. */
+	/**
+	 * The six near-field cabinets, three per stack from the bottom, house left first.
+	 */
 	PERIHELION_API TArray<FTransform> MonitorCabinets();
 
-	/** The booth's riser behind the block, from the deck up to where the performer stands (`VenueLayout::BoothRiserTop`). */
+	/**
+	 * The booth's riser behind the block, from the deck up to
+	 * where the performer stands (`VenueLayout::BoothRiserTop`).
+	 */
 	PERIHELION_API FBox BoothBox();
 
-	/** The desk's top, centre and size. */
+	/**
+	 * The desk's top, centre and size.
+	 */
 	PERIHELION_API FBox Desk();
 
-	/** A truss of the venue's kinds the props stand: its kind, which names its mesh (`StageAssets::TrussMesh`), and its placement. */
+	/**
+	 * A truss of the venue's kinds the props stand: its kind, which
+	 * names its mesh (`StageAssets::TrussMesh`), and its placement.
+	 */
 	struct FTrussPlacement
 	{
-		/** The truss's kind, one of `VenueLayout::TrussTypes`. */
+		/**
+		 * The truss's kind, one of `VenueLayout::TrussTypes`.
+		 */
 		VenueLayout::FTrussType Type;
 
-		/** Its placement: the truss mesh runs along its x, centred on its origin. */
+		/**
+		 * Its placement: the truss mesh runs along its x, centred on its origin.
+		 */
 		FTransform Placement;
 	};
 
-	/** The ladders' masts, the front laser stands and the gap columns' masts, each column's from the deck to the top of its highest shelf. */
+	/**
+	 * The ladders' masts, the front laser stands and the gap columns'
+	 * masts, each column's from the deck to the top of its highest shelf.
+	 */
 	PERIHELION_API TArray<FTrussPlacement> MountTrusses();
 }

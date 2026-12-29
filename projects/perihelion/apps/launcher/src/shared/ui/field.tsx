@@ -13,8 +13,8 @@ export interface FieldWords {
 }
 
 /**
- * Props of {@link Field}: the control, what it is called in the document, whether it takes anything just now, and the
- * words round it.
+ * Props of {@link Field}: the control, what it is called in the
+ * document, whether it takes anything just now, and the words round it.
  */
 interface FieldProps extends FieldWords {
   readonly children: ReactNode;
@@ -27,8 +27,8 @@ interface FieldProps extends FieldWords {
 }
 
 /**
- * A control with its label over it and one line below it. What is wrong takes the place of what helps, so nothing
- * moves.
+ * A control with its label over it and one line below it. What
+ * is wrong takes the place of what helps, so nothing moves.
  */
 export const Field = ({ children, controlAnchor, fault, help, helpAnchor, isDisabled, label }: FieldProps): ReactElement => {
   return (

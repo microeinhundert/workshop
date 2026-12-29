@@ -286,8 +286,8 @@ const routerOf = (measured: MeasuredScreen, onChange: (changed: ChosenPart) => v
 };
 
 /**
- * The Launcher held on one screen, made of the views and the logic of the app: its buttons can be pressed, and are
- * answered as a held Stage answers them.
+ * The Launcher held on one screen, made of the views and the logic of the app:
+ * its buttons can be pressed, and are answered as a held Stage answers them.
  */
 export const HeldLauncher = ({ screen }: HeldLauncherProps): ReactElement => {
   const [measured] = useState(() => {

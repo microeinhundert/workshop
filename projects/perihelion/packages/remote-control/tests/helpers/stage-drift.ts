@@ -43,8 +43,8 @@ const COMMANDS: readonly Command[] = Array.flatMap(STAGE_FUNCTIONS, ({ name, tak
 });
 
 /**
- * Every field the client writes, by its path from the function's name, one of several forms of a choice as wide as the
- * widest.
+ * Every field the client writes, by its path from the function's
+ * name, one of several forms of a choice as wide as the widest.
  */
 const WIRE = mergedFields(
   Array.flatMap(COMMANDS, ({ functionName, schema }) => {
@@ -99,8 +99,8 @@ const textOf = (range: string) => {
 };
 
 /**
- * What the client writes at a path that holds no number: a text, of so many characters where its checks bound it, or
- * no field.
+ * What the client writes at a path that holds no number: a text,
+ * of so many characters where its checks bound it, or no field.
  */
 const textWrittenAt = (path: string) => {
   return Option.match(wireText(WIRE, path), {
@@ -137,8 +137,8 @@ const writtenAt = (path: string) => {
 };
 
 /**
- * What the stage takes for a field it declares, as the client would write it: a head's index from 0 on, its group's
- * size checked on the whole entry.
+ * What the stage takes for a field it declares, as the client would write
+ * it: a head's index from 0 on, its group's size checked on the whole entry.
  */
 const declaredAs = (declared: Declared) => {
   return Match.value(declared).pipe(
@@ -178,17 +178,17 @@ const hangsOnKind = (path: string) => {
 };
 
 /**
- * Where the client and the stage's guard differ: a field the guard declares that the client writes otherwise, a field
- * the client bounds that the guard does not declare, which it would refuse where the stage takes any number, and a
- * node of the client the check cannot read. A colour's channels are declared fields like any other (`R`, `G` and `B`
- * 0 to 1), and so is the preset it follows, a text.
+ * Where the client and the stage's guard differ: a field the guard declares that the client writes
+ * otherwise, a field the client bounds that the guard does not declare, which it would refuse where
+ * the stage takes any number, and a node of the client the check cannot read. A colour's channels are
+ * declared fields like any other (`R`, `G` and `B` 0 to 1), and so is the preset it follows, a text.
  *
- * Not compared: the strength, size and count of an effect on the screens, which the table declares as wide as the
- * widest kind takes them (`screen-tables.test.ts` compares each kind's own), and what the guard bounds outside its
- * table, in `RemoteControlGuard.cpp` itself: an integer field's type limits (a byte's 0 to 255, an `int32`'s), how many
- * framing blades a command lists (`FramingBladeCount`), and a head's `Index` within its group's size (the check reads
- * the index from 0 on, the group's size checked on the whole entry). That such a field takes no fraction is compared by
- * {@link requireWholeDifferences}.
+ * Not compared: the strength, size and count of an effect on the screens, which the table declares as wide
+ * as the widest kind takes them (`screen-tables.test.ts` compares each kind's own), and what the guard
+ * bounds outside its table, in `RemoteControlGuard.cpp` itself: an integer field's type limits (a byte's 0
+ * to 255, an `int32`'s), how many framing blades a command lists (`FramingBladeCount`), and a head's
+ * `Index` within its group's size (the check reads the index from 0 on, the group's size checked on the
+ * whole entry). That such a field takes no fraction is compared by {@link requireWholeDifferences}.
  */
 export const requireRangeDifferences = (sources: StageSources) => {
   return Result.map(requireDeclaredFields(sources), (declared) => {
@@ -224,8 +224,8 @@ export const requireRangeDifferences = (sources: StageSources) => {
 };
 
 /**
- * What a number takes as the check words it, by whether it takes whole numbers alone: a field the stage declares as no
- * number takes none.
+ * What a number takes as the check words it, by whether it takes whole
+ * numbers alone: a field the stage declares as no number takes none.
  */
 const takenBy = (isWhole: boolean | undefined) => {
   if (Predicate.isUndefined(isWhole)) {
@@ -240,9 +240,9 @@ const takenBy = (isWhole: boolean | undefined) => {
 };
 
 /**
- * Where the client and the types of the stage's command structs differ on whole numbers: the guard refuses a fraction
- * for an integer field, so the client must refuse it, and a number the client writes must be one the stage declares.
- * With how many numbers the client writes, each compared.
+ * Where the client and the types of the stage's command structs differ on whole numbers: the guard
+ * refuses a fraction for an integer field, so the client must refuse it, and a number the client
+ * writes must be one the stage declares. With how many numbers the client writes, each compared.
  */
 export const requireWholeDifferences = ({ commandStructs }: StageSources) => {
   const declared = Result.all(
@@ -274,8 +274,8 @@ export const requireWholeDifferences = ({ commandStructs }: StageSources) => {
 };
 
 /**
- * Where the client names the values of an enum otherwise than the stage's header does, the headers in the order of
- * `ENUM_FIELDS`.
+ * Where the client names the values of an enum otherwise than the
+ * stage's header does, the headers in the order of `ENUM_FIELDS`.
  */
 export const requireEnumDifferences = (headers: readonly string[]) => {
   const named = Array.map(Array.zip(ENUM_FIELDS, headers), ([{ header: file, name, path }, header]) => {
@@ -300,8 +300,8 @@ export const requireEnumDifferences = (headers: readonly string[]) => {
 };
 
 /**
- * Where the client counts the heads of each group, the Fixtures, the projectors or the gap columns otherwise than the
- * stage, or is built for another version of its API.
+ * Where the client counts the heads of each group, the Fixtures, the projectors or the
+ * gap columns otherwise than the stage, or is built for another version of its API.
  */
 export const requireCountDifferences = (sources: StageSources) => {
   return Result.gen(function* () {

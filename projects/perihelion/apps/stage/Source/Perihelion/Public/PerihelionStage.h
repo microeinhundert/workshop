@@ -55,18 +55,18 @@ namespace Perihelion
 }
 
 /**
- * The stage: the one actor of the map that owns every stage part, plays the show on them and is the Director's way in
- * over Remote Control (ADR 0037). The commands change the desk and nothing else; once a tick the desk advances, and
- * where its frame changed since the last tick the stage shows it: the frame's show state goes into the show's parameter
- * collection, the rails and flown battens move, and every part shows the frame. The stage's cine camera stands at the
- * View. Its root stands at the stage plan's origin, so each part places its pieces through `Perihelion::StageSpace`
- * alone. The command line's `-PerihelionTime=<seconds>` or `-PerihelionOpening=<seconds>`, `-PerihelionView=<view>` and
- * `-PerihelionPaused` fix the first frame, so a capture shows the same moment every time, with the tick still running:
- * `-PerihelionPaused` freezes the moment (`FDesk::Freeze`), the rig's devices with it, where a desk's hold over Remote
- * Control lets them run on.
+ * The stage: the one actor of the map that owns every stage part, plays the show on them and is the Director's
+ * way in over Remote Control (ADR 0037). The commands change the desk and nothing else; once a tick the desk
+ * advances, and where its frame changed since the last tick the stage shows it: the frame's show state goes
+ * into the show's parameter collection, the rails and flown battens move, and every part shows the frame. The
+ * stage's cine camera stands at the View. Its root stands at the stage plan's origin, so each part places its
+ * pieces through `Perihelion::StageSpace` alone. The command line's `-PerihelionTime=<seconds>` or
+ * `-PerihelionOpening=<seconds>`, `-PerihelionView=<view>` and `-PerihelionPaused` fix the first frame, so a
+ * capture shows the same moment every time, with the tick still running: `-PerihelionPaused` freezes the moment
+ * (`FDesk::Freeze`), the rig's devices with it, where a desk's hold over Remote Control lets them run on.
  *
  * Remote Control calls its functions on the actor's object path with `PUT /remote/object/call`, each command as the
- * parameter `Command`; `projects/perihelion/docs/remote-control.md` is the reference.
+ * parameter `Command`; `projects/perihelion/docs/remote-control.md` says why they have their form.
  */
 UCLASS()
 class PERIHELION_API APerihelionStage : public AActor
@@ -74,18 +74,26 @@ class PERIHELION_API APerihelionStage : public AActor
 	GENERATED_BODY()
 
 public:
-	/** The stage actor's name in the stage map. */
+	/**
+	 * The stage actor's name in the stage map.
+	 */
 	static constexpr const TCHAR* ActorName = TEXT("PerihelionStage");
 
-	/** The version of the stage's Remote Control API, which `GetApi` answers: raised by every change a client would see (`FPerihelionApi::Version`). */
+	/**
+	 * The version of the stage's Remote Control API, which `GetApi` answers:
+	 * raised by every change a client would see (`FPerihelionApi::Version`).
+	 */
 	static constexpr int32 ApiVersion = 12;
 
-	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
+	/**
+	 * Creates the root, the rails' and flown battens' carriers at rest and one default
+	 * subobject per concrete stage part class, in the order of the class names.
+	 */
 	APerihelionStage();
 
 	/**
-	 * Has the next tick show the desk's frame again though it has not changed, for a part that shows it another way
-	 * from then on.
+	 * Has the next tick show the desk's frame again though it has not
+	 * changed, for a part that shows it another way from then on.
 	 */
 	void ShowAgain();
 
@@ -109,8 +117,8 @@ public:
 	Perihelion::FStoredPresets StoredPresets() const;
 
 	/**
-	 * The commands that store drawings while those are built beside the game, for the guard to put one in; null once
-	 * play has ended.
+	 * The commands that store drawings while those are built beside
+	 * the game, for the guard to put one in; null once play has ended.
 	 */
 	Perihelion::FDrawingQueue* DrawingQueue() const;
 
@@ -119,13 +127,21 @@ public:
 	 */
 	Perihelion::FOpeningNames* OpeningNames() const;
 
-	/** Lets every part build itself from the Generator's assets. */
+	/**
+	 * Lets every part build itself from the Generator's assets.
+	 */
 	void OnConstruction(const FTransform& Transform) override;
 
-	/** Advances the desk, shows its frame where it changed, stands the camera at the View and pushes the state to its subscribers when they are due one. */
+	/**
+	 * Advances the desk, shows its frame where it changed, stands the camera at
+	 * the View and pushes the state to its subscribers when they are due one.
+	 */
 	void Tick(float DeltaSeconds) override;
 
-	/** The root of what a carrier holds: a rail's or flown batten's, which the stage moves as the show poses it, or the stage's own root for `ECarrier::Fixed`. */
+	/**
+	 * The root of what a carrier holds: a rail's or flown batten's, which the stage
+	 * moves as the show poses it, or the stage's own root for `ECarrier::Fixed`.
+	 */
 	USceneComponent& Carrier(Perihelion::ECarrier Carrier, int32 Index) const;
 
 	/**
@@ -136,12 +152,16 @@ public:
 		return *LightReach;
 	}
 
-	/** The stage actor's object path, which every Remote Control call names: `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`. */
+	/**
+	 * The stage actor's object path, which every Remote Control call
+	 * names: `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`.
+	 */
 	static FString ObjectPath();
 
 	/**
-	 * Holds the transport's moment frozen, as a capture holds it (`Perihelion::FDesk::Freeze`): the rig's devices stand with it, however long the world runs. The command line's
-	 * `-PerihelionPaused` calls it at play; it is no function of Remote Control's, whose `SetTransport` ends it.
+	 * Holds the transport's moment frozen, as a capture holds it (`Perihelion::FDesk::Freeze`): the
+	 * rig's devices stand with it, however long the world runs. The command line's `-PerihelionPaused`
+	 * calls it at play; it is no function of Remote Control's, whose `SetTransport` ends it.
 	 */
 	void Freeze();
 
@@ -164,23 +184,34 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SkipOpening(const FPerihelionSkipOpening& Command);
 
-	/** Clears what the programmer holds on channels, so playback takes them over again. */
+	/**
+	 * Clears what the programmer holds on channels, so playback takes them over again.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void Release(const FPerihelionRelease& Command);
 
-	/** Programs the fields of the show's state the command sets: the clock, the palette, the cue, the screens, the effects and the baffles. */
+	/**
+	 * Programs the fields of the show's state the command sets: the clock,
+	 * the palette, the cue, the screens, the effects and the baffles.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	FPerihelionAnswer SetShow(const FPerihelionShowParameters& Command);
 
-	/** Programs the channels the command sets on the heads it names. */
+	/**
+	 * Programs the channels the command sets on the heads it names.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	FPerihelionAnswer SetFixtures(const FPerihelionFixtures& Command);
 
-	/** Programs the fields the command sets on the rails and flown battens it names. */
+	/**
+	 * Programs the fields the command sets on the rails and flown battens it names.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetTrusses(const FPerihelionTrusses& Command);
 
-	/** Programs the fields the command sets on the laser projectors it names. */
+	/**
+	 * Programs the fields the command sets on the laser projectors it names.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetLasers(const FPerihelionLasers& Command);
 
@@ -241,25 +272,33 @@ public:
 	void RemoveScreenDrawings(const FPerihelionScreenDrawingRemoval& Command);
 
 	/**
-	 * Sets whether the stage softens its flashes, which it keeps for its viewer's next session, and whether that viewer
-	 * has been warned of them.
+	 * Sets whether the stage softens its flashes, which it keeps for its
+	 * viewer's next session, and whether that viewer has been warned of them.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetFlashes(const FPerihelionFlashes& Command);
 
-	/** Changes the view. */
+	/**
+	 * Changes the view.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetView(const FPerihelionViewCommand& Command);
 
-	/** Jumps to 1.25 s into the next act. */
+	/**
+	 * Jumps to 1.25 s into the next act.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void NextAct(const FPerihelionNextAct& Command);
 
-	/** What the stage reports of itself. */
+	/**
+	 * What the stage reports of itself.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	FPerihelionStageState GetState() const;
 
-	/** What the stage's Remote Control API is: its version and the stage's own WebSocket messages. */
+	/**
+	 * What the stage's Remote Control API is: its version and the stage's own WebSocket messages.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	FPerihelionApi GetApi() const;
 
@@ -284,15 +323,15 @@ private:
 	void StartOpening(double From, FStringView Artist, const FString& Announcement = FString());
 
 	/**
-	 * Hands the desk the name of the last opening once it is drawn. One that is not drawn when the opening has played
-	 * up to where its pictures follow from the name (`Perihelion::FDesk::IsNameDue`) is given up for the stage's own;
-	 * after a skip it comes in when it is drawn.
+	 * Hands the desk the name of the last opening once it is drawn. One that is not drawn when the
+	 * opening has played up to where its pictures follow from the name (`Perihelion::FDesk::IsNameDue`)
+	 * is given up for the stage's own; after a skip it comes in when it is drawn.
 	 */
 	void LetNameLand();
 
 	/**
-	 * Takes up whether the viewer kept softened flashes, and has the show wait for the flash warning in a run that
-	 * gives it.
+	 * Takes up whether the viewer kept softened flashes, and has
+	 * the show wait for the flash warning in a run that gives it.
 	 */
 	void PrepareFlashes(const Perihelion::FLaunchSwitches& Switches);
 
@@ -312,21 +351,31 @@ private:
 	 */
 	FPerihelionStageState Reported(FPerihelionStageState State) const;
 
-	/** Shows the desk's frame where it changed: the collection, the carriers, every part and the read-only properties. */
+	/**
+	 * Shows the desk's frame where it changed: the collection, the carriers, every part and the read-only properties.
+	 */
 	void ShowFrame();
 
-	/** Stands the camera at the View, with the lens for the screen's aspect, where the pose or the aspect changed. */
+	/**
+	 * Stands the camera at the View, with the lens for the screen's aspect, where the pose or the aspect changed.
+	 */
 	void PlaceCamera();
 
-	/** The rails' carriers, in `RigLayout::Rails()` order, which the constructor creates. */
+	/**
+	 * The rails' carriers, in `RigLayout::Rails()` order, which the constructor creates.
+	 */
 	UPROPERTY(VisibleAnywhere, Category = "Stage")
 	TArray<TObjectPtr<USceneComponent>> Rails;
 
-	/** The flown battens' carriers, in `RigLayout::FlownBattens()` order, which the constructor creates. */
+	/**
+	 * The flown battens' carriers, in `RigLayout::FlownBattens()` order, which the constructor creates.
+	 */
 	UPROPERTY(VisibleAnywhere, Category = "Stage")
 	TArray<TObjectPtr<USceneComponent>> Flown;
 
-	/** The parts, which the constructor creates. */
+	/**
+	 * The parts, which the constructor creates.
+	 */
 	UPROPERTY(VisibleAnywhere, Category = "Stage")
 	TArray<TObjectPtr<UPerihelionStagePart>> Parts;
 
@@ -342,7 +391,9 @@ private:
 	UPROPERTY()
 	TObjectPtr<UPerihelionScreenCanvas> ScreenCanvas;
 
-	/** The cine camera the player watches through, which the stage spawns at play and owns. */
+	/**
+	 * The cine camera the player watches through, which the stage spawns at play and owns.
+	 */
 	UPROPERTY(Transient)
 	TObjectPtr<ACineCameraActor> Camera;
 
@@ -358,35 +409,56 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialParameterCollection> Collection;
 
-	/** The transport's moment, seconds, from 0 up to 90: read-only over Remote Control. */
+	/**
+	 * The transport's moment, seconds, from 0 up to 90: read-only over Remote Control.
+	 */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))
 	double Seconds = FPerihelionTransport::LaunchSeconds;
 
-	/** The view shown: read-only over Remote Control. */
+	/**
+	 * The view shown: read-only over Remote Control.
+	 */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))
 	EPerihelionView View = EPerihelionView::Floor;
 
-	/** `Programmer` while the programmer holds any value, `Playback` otherwise: read-only over Remote Control. */
+	/**
+	 * `Programmer` while the programmer holds any value, `Playback` otherwise: read-only over Remote Control.
+	 */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))
 	EPerihelionControlSource ControlSource = EPerihelionControlSource::Playback;
 
-	/** The frame the stage shows. */
+	/**
+	 * The frame the stage shows.
+	 */
 	Perihelion::FShowFrame Frame;
 
-	/** The desk's revision the frame shows; none before the first frame. */
+	/**
+	 * The desk's revision the frame shows; none before the first frame.
+	 */
 	TOptional<uint64> FrameRevision;
 
-	/** The materials found drawn as the engine's default because their shaders failed to compile, each reported once, and when the stage looks again, in real seconds. */
+	/**
+	 * The materials found drawn as the engine's default because their shaders failed
+	 * to compile, each reported once, and when the stage looks again, in real seconds.
+	 */
 	TSet<FString> FallbackMaterials;
 	double NextMaterialLookSeconds = 0.0;
 
-	/** Once a second where the world renders, names every material newly found drawn as the engine's default (`Perihelion::MaterialFallbacks`) in an error and asks the run to end with 1. */
+	/**
+	 * Once a second where the world renders, names every material newly found drawn as the engine's
+	 * default (`Perihelion::MaterialFallbacks`) in an error and asks the run to end with 1.
+	 */
 	void ReportMaterialFallbacks();
 
-	/** The pose and the screen's aspect the camera stands at; none before it first stands. */
+	/**
+	 * The pose and the screen's aspect the camera stands at; none before it first stands.
+	 */
 	TOptional<TPair<Perihelion::FViewPose, double>> CameraPlacement;
 
-	/** The transport, the programmer and the view; every stage has its own from its construction, so a command never meets a stage without one. */
+	/**
+	 * The transport, the programmer and the view; every stage has its own
+	 * from its construction, so a command never meets a stage without one.
+	 */
 	TSharedPtr<Perihelion::FDesk> Desk;
 
 	/**
@@ -409,7 +481,9 @@ private:
 	 */
 	TSharedPtr<Perihelion::FDrawingMessage> DrawingMessage;
 
-	/** The WebSocket clients the stage pushes its state to. */
+	/**
+	 * The WebSocket clients the stage pushes its state to.
+	 */
 	TSharedPtr<Perihelion::FStateSubscriptions> Subscriptions;
 
 	/**
@@ -422,6 +496,9 @@ private:
 	 */
 	bool bKeepsSettings = false;
 
-	/** What logs the size the view renders at while the stage plays, for a capture's record (`Perihelion::FRenderedSize`). */
+	/**
+	 * What logs the size the view renders at while the stage
+	 * plays, for a capture's record (`Perihelion::FRenderedSize`).
+	 */
 	TSharedPtr<ISceneViewExtension, ESPMode::ThreadSafe> RenderedSizeLog;
 };

@@ -9,10 +9,10 @@
 /**
  * What the CO2 jets' fog and the smoke machines' smoke take out of a head's beam that crosses them.
  *
- * The fog that scatters a beam's light (`Shaders/StageJet.ush`) no longer lets it on, so behind a plume the shaft and
- * the pool it lands in are darker by what the plume took. A beam is cut as a whole, by the mean over its field: a plume
- * is a few metres across, wider than most beams where they meet it. Distances are metres along the beam's axis from its
- * apex.
+ * The fog that scatters a beam's light (`Shaders/StageJet.ush`) no longer lets it on, so
+ * behind a plume the shaft and the pool it lands in are darker by what the plume took. A beam
+ * is cut as a whole, by the mean over its field: a plume is a few metres across, wider than
+ * most beams where they meet it. Distances are metres along the beam's axis from its apex.
  */
 namespace Perihelion::BeamCut
 {
@@ -48,8 +48,8 @@ namespace Perihelion::BeamCut
 	PERIHELION_API FBeamCut CutBy(TConstArrayView<PlumeBlock::FPlume> Plumes, const RigLights::FHeadBeam& Beam);
 
 	/**
-	 * A stretch of the smoke machines' smoke with the ball it fits in, so that a beam that passes it is known to at
-	 * once.
+	 * A stretch of the smoke machines' smoke with the ball it
+	 * fits in, so that a beam that passes it is known to at once.
 	 */
 	struct FSmokeCloud
 	{

@@ -1,32 +1,8 @@
 import { pagePlacement } from '#src/app/lint/page-placement.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-/**
- * The import of the HTML component constructor.
- */
-const HTML = "import { Html } from '@effect/ui/html';\n";
-
 ruleTester.run('house/page-placement', pagePlacement, {
   invalid: [
-    {
-      code: `${HTML}export default Html.component({ name: 'GroupFolder' }).make({ view });`,
-      errors: [
-        {
-          messageId: 'missingPage',
-        },
-      ],
-      filename: 'src/pages/groups/groups-page/groups-page.ts',
-      name: 'a component in the default export',
-    },
-    {
-      code: `${HTML}export const GroupFolderNoDeps = Html.component({ name: 'GroupFolder' }).make({ view });`,
-      errors: [
-        {
-          messageId: 'missingPage',
-        },
-      ],
-      filename: 'src/pages/groups/groups-page/groups-page.ts',
-    },
     {
       code: "import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';",
       errors: [
@@ -68,36 +44,6 @@ ruleTester.run('house/page-placement', pagePlacement, {
         },
       ],
       filename: 'src/pages/groups/group-page/group-page-viewer.ts',
-    },
-    {
-      code: `${HTML}export const StudioPage = (h) => { return h.main; };\nexport const ResultPageNoDeps = Html.component({ name: 'ResultPage' }).make({ view });`,
-      errors: [
-        {
-          data: {
-            name: 'StudioPage',
-          },
-          messageId: 'pageOutsidePages',
-        },
-        {
-          data: {
-            name: 'ResultPage',
-          },
-          messageId: 'pageOutsidePages',
-        },
-      ],
-      filename: 'src/app/ui/atlas-app/atlas-app.ts',
-    },
-    {
-      code: `${HTML}export const GroupPageNoDeps = Html.component({ name: 'GroupPage' }).make({ view });`,
-      errors: [
-        {
-          data: {
-            name: 'GroupPage',
-          },
-          messageId: 'pageOutsidePages',
-        },
-      ],
-      filename: 'src/features/results/pages/group-page/group-page.ts',
     },
     {
       code: "const page = import('#src/pages/groups/group-page/group-page.ts');",
@@ -149,11 +95,7 @@ ruleTester.run('house/page-placement', pagePlacement, {
       filename: 'src/features/results/lib/group-route.ts',
     },
     {
-      code: `${HTML}export const GroupsPageNoDeps = Html.component({ name: 'GroupsPage' }).make({ view });`,
-      filename: 'src/pages/groups/groups-page/groups-page.ts',
-    },
-    {
-      code: "import { GroupPageMessage } from '#src/pages/groups/group-page/group-page-messages.ts';\nexport const GroupPageContent = (h) => { return h.div; };",
+      code: "import { GroupPageMessage } from '#src/pages/groups/group-page/group-page-messages.ts';",
       filename: 'src/pages/groups/group-page/group-page-content.ts',
     },
     {
@@ -171,14 +113,6 @@ ruleTester.run('house/page-placement', pagePlacement, {
     {
       code: "import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';",
       filename: 'tests/pages/groups/group-page/group-page.test.ts',
-    },
-    {
-      code: 'export const PageInset = (h) => { return h.div; };',
-      filename: 'src/shared/ui/page-inset/page-inset.ts',
-    },
-    {
-      code: 'export const GroupPageFixture = (h) => { return h.div; };',
-      filename: 'tests/helpers/group-page-fixtures.ts',
     },
   ],
 });

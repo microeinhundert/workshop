@@ -24,14 +24,14 @@ namespace Perihelion::OpeningPictures
 	TArray<FScreenLayer> WallAt(const FScreenState& Screens, double Beat);
 
 	/**
-	 * How far from the star the screens show anything at a beat of the show, in half the LED wall's height: as far as
-	 * the front of the hit has come.
+	 * How far from the star the screens show anything at a beat of the show,
+	 * in half the LED wall's height: as far as the front of the hit has come.
 	 */
 	double LitTo(const FScreenState& Screens, double Beat);
 
 	/**
-	 * How much of the opening's picture stands over the show's own at a beat, 0 to 1: all of it until the freed star
-	 * has filled the hall, none once it has rung out.
+	 * How much of the opening's picture stands over the show's own at a beat, 0 to 1:
+	 * all of it until the freed star has filled the hall, none once it has rung out.
 	 */
 	double RemainingAt(double Beat);
 }

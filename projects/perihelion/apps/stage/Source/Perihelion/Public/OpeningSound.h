@@ -62,9 +62,9 @@ namespace Perihelion::OpeningSound
 	inline constexpr double LongestWelcomeSeconds = 5.0;
 
 	/**
-	 * How much longer than that a welcome may be and still be spoken, seconds: the bed takes a beat, nearly half a
-	 * second, to come back after the longest welcome's end, so a welcome this much over is still spoken into the room
-	 * the bed leaves.
+	 * How much longer than that a welcome may be and still be spoken, seconds: the bed
+	 * takes a beat, nearly half a second, to come back after the longest welcome's
+	 * end, so a welcome this much over is still spoken into the room the bed leaves.
 	 */
 	inline constexpr double WelcomeToleranceSeconds = 0.25;
 

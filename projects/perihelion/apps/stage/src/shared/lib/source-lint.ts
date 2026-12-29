@@ -21,8 +21,8 @@ import { failedScopeInWords, type LintScope, scopeInWords } from '#src/shared/mo
 const NOT_BUILT = 'nothing checked: this checkout holds no built stage, which `npm run unreal:build` makes';
 
 /**
- * The translation units of a lint as it ends, how many of the project's they are, and the commit it looked back to,
- * none where it checked them all.
+ * The translation units of a lint as it ends, how many of the project's they
+ * are, and the commit it looked back to, none where it checked them all.
  */
 interface LintOutcome extends UnitsOutcome {
   readonly scope: LintScope;
@@ -53,8 +53,8 @@ const lintFiles = (setup: TidySetup) => {
 };
 
 /**
- * What the message of the lint's failure adds where some findings are of checks whose fixes `--fix` applies, to the
- * units the lint checked.
+ * What the message of the lint's failure adds where some findings are
+ * of checks whose fixes `--fix` applies, to the units the lint checked.
  */
 const fixHint = (findings: readonly LintFinding[], since: Option.Option<string>) => {
   const fixable = Array.filter(findings, isSafelyFixed);
@@ -96,8 +96,8 @@ const printFindings = Effect.fnUntraced(function* (units: readonly UnitFindings[
 });
 
 /**
- * The failure of a lint some of whose translation units failed: how many of those it checked, what it found, and each
- * unit's failure as a person reads it.
+ * The failure of a lint some of whose translation units failed: how many of
+ * those it checked, what it found, and each unit's failure as a person reads it.
  */
 const unitsFailed = (failed: readonly UnitFailure[], scope: LintScope, findings: readonly LintFinding[]) => {
   const found = Array.isReadonlyArrayNonEmpty(findings) ? `, and found ${counted(findings.length, 'problem')}, listed above` : '';
@@ -115,9 +115,9 @@ const unitsFailed = (failed: readonly UnitFailure[], scope: LintScope, findings:
 };
 
 /**
- * Prints every finding, each once, in the order of its place; then fails with `LintUnitsFailed` where a translation
- * unit failed, with `LintFindingsReported` where there is any finding, and prints that clang-tidy found nothing
- * otherwise.
+ * Prints every finding, each once, in the order of its place; then fails with
+ * `LintUnitsFailed` where a translation unit failed, with `LintFindingsReported`
+ * where there is any finding, and prints that clang-tidy found nothing otherwise.
  */
 const reportUnits = Effect.fnUntraced(function* ({ failed, scope, since, units }: LintOutcome, version: string) {
   const findings = yield* printFindings(units);

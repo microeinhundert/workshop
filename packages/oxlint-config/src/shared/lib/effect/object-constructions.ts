@@ -12,8 +12,8 @@ import { unwrapSyntax } from '../typed-wrappers.ts';
 export const PLATFORM_FAILURES = ['PlatformError.badArgument', 'PlatformError.systemError'];
 
 /**
- * Whether a callee builds a value from the object it is called with: the `make` of a class or a schema, or one of the
- * {@link PLATFORM_FAILURES}.
+ * Whether a callee builds a value from the object it is called with: the
+ * `make` of a class or a schema, or one of the {@link PLATFORM_FAILURES}.
  */
 const isMaker = (references: References, callee: ESTree.Node): boolean => {
   const written = unwrapSyntax(callee);

@@ -3,9 +3,9 @@ import { Array, Data, Effect, Equal, FileSystem, Function, Number, Option, Path,
 import { MeasurementFailed } from './measurement-failures.ts';
 
 /**
- * What a build the measurement compares is built from: a revision, which it builds in a detached worktree; a `dist`
- * folder built already, such as a copy patched by hand to try a change, which it runs as it is; or the package folder
- * of the working tree, which it builds in place.
+ * What a build the measurement compares is built from: a revision, which it builds in a detached
+ * worktree; a `dist` folder built already, such as a copy patched by hand to try a change, which
+ * it runs as it is; or the package folder of the working tree, which it builds in place.
  */
 export type BuildSource = Data.TaggedEnum<{
   readonly DistFolder: {
@@ -25,8 +25,8 @@ export type BuildSource = Data.TaggedEnum<{
 export const BuildSource = Data.taggedEnum<BuildSource>();
 
 /**
- * What a measurement compares and how often: the build before the change, the build after it and the runs of each per
- * payload.
+ * What a measurement compares and how often: the build before the
+ * change, the build after it and the runs of each per payload.
  */
 export interface MeasurementRequest {
   readonly after: BuildSource;
@@ -35,14 +35,14 @@ export interface MeasurementRequest {
 }
 
 /**
- * How many runs of each build count per payload, unless {@link RUNS_OPTION} gives another number: a single run can be
- * off by 1–2 %, which the median of five leaves out.
+ * How many runs of each build count per payload, unless {@link RUNS_OPTION} gives
+ * another number: a single run can be off by 1–2 %, which the median of five leaves out.
  */
 const DEFAULT_RUNS = 5;
 
 /**
- * The option that gives the runs per build and payload, as `--runs 3` or `--runs=3`; a word without it, digits only
- * too (a short sha such as `1234567`), names a build.
+ * The option that gives the runs per build and payload, as `--runs 3` or `--runs=3`;
+ * a word without it, digits only too (a short sha such as `1234567`), names a build.
  */
 const RUNS_OPTION = '--runs';
 
@@ -161,8 +161,8 @@ const distFolderOf = Effect.fn('distFolderOf')(function* (folder: string) {
 });
 
 /**
- * The build one word of the command line names: a folder that exists is a built `dist` folder, and anything else a
- * revision.
+ * The build one word of the command line names: a folder that
+ * exists is a built `dist` folder, and anything else a revision.
  */
 const sourceOf = Effect.fn('sourceOf')(function* (arg: string) {
   const path = yield* Path.Path;

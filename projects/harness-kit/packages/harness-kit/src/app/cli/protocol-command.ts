@@ -41,8 +41,8 @@ export const PROTOCOL_CONTRACTS: ProtocolContracts = {
 };
 
 /**
- * `protocol schema`: prints the JSON Schemas of the executable protocol, for an external Policy or adapter written in
- * another language.
+ * `protocol schema`: prints the JSON Schemas of the executable protocol,
+ * for an external Policy or adapter written in another language.
  */
 const schemaCommand = Command.make('schema', {}, () => {
   return printProtocolSchemas(PROTOCOL_CONTRACTS);

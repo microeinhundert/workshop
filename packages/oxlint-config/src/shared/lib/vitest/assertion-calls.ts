@@ -39,8 +39,8 @@ const INEQUALITIES = ['assert.notDeepEqual', 'assert.notEqual', 'assert.notStric
 const EXPECT_EQUALITIES = ['toBe', 'toEqual', 'toStrictEqual'];
 
 /**
- * A comparison an assertion makes: the value it checks, the one it expects, and whether it asserts that they are equal
- * or that they are not.
+ * A comparison an assertion makes: the value it checks, the one it expects,
+ * and whether it asserts that they are equal or that they are not.
  */
 interface AssertedComparison {
   readonly equal: boolean;

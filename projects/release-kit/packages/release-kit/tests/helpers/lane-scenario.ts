@@ -13,9 +13,9 @@ const commitOf = (index: number) => {
 };
 
 /**
- * A world where each of the given versions of `@acme/widgets` was staged, approved on npm and finished by release-kit,
- * one after the other, its configuration file, and how many runs were made. The last version is the intended release
- * of the first lane.
+ * A world where each of the given versions of `@acme/widgets` was staged, approved on
+ * npm and finished by release-kit, one after the other, its configuration file, and
+ * how many runs were made. The last version is the intended release of the first lane.
  */
 export const releasedWorld = Effect.fnUntraced(function* (versions: readonly [string, ...string[]], config: Schema.Json = WIDGETS_CONFIG) {
   const configFile = yield* widgetsRepository(versions[0], config);
@@ -62,8 +62,8 @@ export const moveByHand = (world: FakeWorld, distTag: string, version: string) =
 };
 
 /**
- * A person records a successful Deployment of `@acme/widgets` in a lane by hand, outside release-kit, whatever its
- * version reads.
+ * A person records a successful Deployment of `@acme/widgets` in a
+ * lane by hand, outside release-kit, whatever its version reads.
  */
 export const deployedByHand = (world: FakeWorld, lane: string, version: string) => {
   return Ref.update(world.state, (state): World => {

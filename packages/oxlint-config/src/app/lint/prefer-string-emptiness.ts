@@ -32,8 +32,8 @@ const isEmptyString = (node: ESTree.Node): boolean => {
 };
 
 /**
- * The message a comparison earns: `isEmpty` for an equality with the empty string, `isNonEmpty` for an inequality,
- * none for any other comparison.
+ * The message a comparison earns: `isEmpty` for an equality with the empty
+ * string, `isNonEmpty` for an inequality, none for any other comparison.
  */
 const emptinessMessage = (node: ESTree.BinaryExpression): Option.Option<'isEmpty' | 'isNonEmpty'> => {
   if (!isEmptyString(node.left) && !isEmptyString(node.right)) {

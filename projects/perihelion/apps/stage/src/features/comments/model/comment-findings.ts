@@ -2,7 +2,7 @@ import { Array, Number, Option, Order, pipe } from 'effect';
 
 import { COMMENT_RULES, type CommentFinding, type CommentRule } from '#src/features/comments/model/comment-finding.ts';
 import { type CommentedSource, commentedSource } from '#src/features/comments/model/commented-source.ts';
-import { docForms, missingDocs, wideComments } from '#src/features/comments/model/doc-rules.ts';
+import { docForms, missingDocs, unbalancedComments, wideComments } from '#src/features/comments/model/doc-rules.ts';
 import { idleComments } from '#src/features/comments/model/inline-comment-rule.ts';
 import { membersInTypeDocs } from '#src/features/comments/model/member-doc-rule.ts';
 import { prohibitedProse } from '#src/features/comments/model/prose-rules.ts';
@@ -49,7 +49,7 @@ const deepBlocks = ({ unread }: CommentedSource): readonly CommentFinding[] => {
 /**
  * The rules, each reading a whole file.
  */
-const RULES: readonly ((commented: CommentedSource) => readonly CommentFinding[])[] = [lostBracket, deepBlocks, missingDocs, strayDocs, docForms, membersInTypeDocs, idleComments, prohibitedProse, labelledSpecs, wideComments];
+const RULES: readonly ((commented: CommentedSource) => readonly CommentFinding[])[] = [lostBracket, deepBlocks, missingDocs, strayDocs, docForms, membersInTypeDocs, idleComments, prohibitedProse, labelledSpecs, wideComments, unbalancedComments];
 
 /**
  * A finding with its place among those it was found with.
@@ -85,8 +85,8 @@ const BY_LINE_AND_RULE = Order.combineAll<PlacedFinding>([
 ]);
 
 /**
- * The findings of a file in the order they are listed: by line, and those of one line by rule, whichever was found
- * first.
+ * The findings of a file in the order they are listed: by line,
+ * and those of one line by rule, whichever was found first.
  */
 export const listedFindings = (findings: readonly CommentFinding[]): readonly CommentFinding[] => {
   const placed = Array.map(findings, (finding, place): PlacedFinding => {

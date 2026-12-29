@@ -9,8 +9,8 @@
 namespace Perihelion::HallAcoustics
 {
 	/**
-	 * How much of every sound is sent to the hall's reverberation, a share of its level: what the hall adds to a
-	 * sound, and the one setting to change it by.
+	 * How much of every sound is sent to the hall's reverberation, a share of its
+	 * level: what the hall adds to a sound, and the one setting to change it by.
 	 */
 	inline constexpr double HallShare = 0.3;
 
@@ -40,8 +40,8 @@ namespace Perihelion::HallAcoustics
 	inline constexpr double FallsOver = 80.0;
 
 	/**
-	 * What it has lost by then, dB. An array throws its sound far, and a hall's walls hold it, so the back row hears
-	 * half of what the front does.
+	 * What it has lost by then, dB. An array throws its sound far, and a
+	 * hall's walls hold it, so the back row hears half of what the front does.
 	 */
 	inline constexpr double FarDecibels = -6.0;
 

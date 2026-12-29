@@ -153,8 +153,8 @@ namespace Perihelion
 			FLinearColor Dim = Picked(TEXT("050608"), 0.62f);
 
 			/**
-			 * The panel. Its edge covers what is behind: a sheer one Slate draws brighter round the corners than along
-			 * the sides.
+			 * The panel. Its edge covers what is behind: a sheer one Slate
+			 * draws brighter round the corners than along the sides.
 			 */
 			FSlateRoundedBoxBrush Panel = FSlateRoundedBoxBrush(Picked(TEXT("17181C"), 0.94f), 24.0f, Picked(TEXT("34363D")), 1.0f);
 
@@ -263,8 +263,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * Adds a widget below those a stack holds, so far below the last one, and as far in as the controls' rings
-		 * stand out where it wears none.
+		 * Adds a widget below those a stack holds, so far below the last one,
+		 * and as far in as the controls' rings stand out where it wears none.
 		 */
 		void Stack(SVerticalBox& Holder, const float Below, const TSharedRef<SWidget>& Widget, const float Inset = RingGap)
 		{
@@ -448,8 +448,8 @@ namespace Perihelion
 		SetRenderOpacity(Eased(Presence));
 		Panel->SetRenderTransform(FSlateRenderTransform(FVector2f(0.0f, (1.0f - Eased(Presence)) * RiseFrom)));
 
-		// The engine scales what lies over the game by the window's size alone, which would shrink the panel's text on
-		// a small one.
+		// The engine scales what lies over the game by the window's size
+		// alone, which would shrink the panel's text on a small one.
 		const TSharedPtr<SWindow> Window = FSlateApplication::Get().FindWidgetWindow(AsShared());
 		const double Drawn = AllottedGeometry.Scale;
 		const double WindowHeight = AllottedGeometry.GetLocalSize().Y * Drawn;

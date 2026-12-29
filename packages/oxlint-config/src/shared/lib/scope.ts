@@ -18,9 +18,9 @@ const variableInScope = (scope: null | Scope, name: string): Option.Option<Varia
 };
 
 /**
- * Binding a name refers to at a node, found by walking the lexical scopes outward from the node: the lookup for a name
- * that no identifier node of the code spells, such as the local name of an import. `resolveVariable` is the same lookup
- * for an identifier.
+ * Binding a name refers to at a node, found by walking the lexical scopes outward from
+ * the node: the lookup for a name that no identifier node of the code spells, such as
+ * the local name of an import. `resolveVariable` is the same lookup for an identifier.
  */
 export const bindingNamedAt = (sourceCode: SourceCode, node: ESTree.Node, name: string): Option.Option<Variable> => {
   return variableInScope(sourceCode.getScope(node), name);

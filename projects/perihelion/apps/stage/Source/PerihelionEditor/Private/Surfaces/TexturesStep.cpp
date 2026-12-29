@@ -3,8 +3,8 @@
 #include "Surfaces/TextureBaker.h"
 
 /**
- * The textures of the stage's surfaces and screens: joints, grain, relief and diodes, baked from their patterns with
- * the engine's mips.
+ * The textures of the stage's surfaces and screens: joints, grain,
+ * relief and diodes, baked from their patterns with the engine's mips.
  */
 PERIHELION_GENERATOR_STEP(Textures, Perihelion::StepOrder::Textures)
 {

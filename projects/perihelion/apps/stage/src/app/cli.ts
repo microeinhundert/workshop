@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { exitingTeardown, exitProcess, LOGS_ON_STANDARD_ERROR, withFailureReport, withLayerFailureReport } from '@microeinhundert/kit-foundation';
 import { Effect, Layer, Runtime } from 'effect';

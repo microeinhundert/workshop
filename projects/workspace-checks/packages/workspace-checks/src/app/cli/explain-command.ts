@@ -58,8 +58,8 @@ const builtBy = Effect.fnUntraced(function* (explained: ExplainedCheck) {
 });
 
 /**
- * A Check as `explain` prints it: its id, what builds it, how many Violations it found and how long it took, then each
- * Violation.
+ * A Check as `explain` prints it: its id, what builds it, how many
+ * Violations it found and how long it took, then each Violation.
  */
 const explainedText = Effect.fnUntraced(function* (explained: ExplainedCheck) {
   const by = yield* builtBy(explained);
@@ -73,8 +73,8 @@ const explainedText = Effect.fnUntraced(function* (explained: ExplainedCheck) {
 });
 
 /**
- * The configured entries that did not run, as `explain` prints them after the Checks that did; none when every entry
- * ran.
+ * The configured entries that did not run, as `explain` prints
+ * them after the Checks that did; none when every entry ran.
  */
 const notRunText = (ids: readonly string[]) => {
   return Array.match(ids, {
@@ -93,9 +93,9 @@ type ExplainFlags = RunFlags & {
 };
 
 /**
- * Runs the configured Checks, or the ones `--check` names, and prints each with its entry after `extend` (its
- * constructor and decoded options), its Violations and its timing, then the configured entries that did not run,
- * comparing nothing with the baseline.
+ * Runs the configured Checks, or the ones `--check` names, and prints each with its entry
+ * after `extend` (its constructor and decoded options), its Violations and its timing,
+ * then the configured entries that did not run, comparing nothing with the baseline.
  */
 const explain = Effect.fn('explain')(function* (flags: ExplainFlags) {
   const { config, file, options } = yield* configuredRun(flags);

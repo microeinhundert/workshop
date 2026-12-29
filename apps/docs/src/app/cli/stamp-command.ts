@@ -5,8 +5,8 @@ import { Argument, Command } from 'effect/cli';
 import { stampVersion } from '#src/app/cli/stamp-version.ts';
 
 /**
- * Stamps the version of the named package into the given files and folders of this workspace, and says how many files
- * it changed.
+ * Stamps the version of the named package into the given files and
+ * folders of this workspace, and says how many files it changed.
  */
 const stampInWorkspace = Effect.fn('stampInWorkspace')(function* (request: { readonly name: string; readonly paths: readonly string[] }) {
   const root = yield* workspaceRoot(import.meta.dirname);

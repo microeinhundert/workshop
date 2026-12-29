@@ -358,8 +358,8 @@ static TPair<int32, int32> SpokenBetween(const FPlayed& Played, const TConstArra
 }
 
 /**
- * Says how a part of the real voice was heard: when, for how long, how loud beside the bed, and whether it is told
- * from the bed in the tones words are told by.
+ * Says how a part of the real voice was heard: when, for how long, how loud beside
+ * the bed, and whether it is told from the bed in the tones words are told by.
  */
 void TellSpoken(const TCHAR* const What, const FPlayed& Announced, const FPlayed& Bed, const TConstArrayView<float> Voice, const double Moment, const double Longest)
 {
@@ -419,8 +419,8 @@ void FOpeningVoiceSpec::Define()
 	});
 
 	It(TEXT("is heard over the bed, which keeps under it in the tones words are told by, and never clips at the Launcher's own level"), [this]() {
-		// Something like speech, as long as a greeting is and as the longest welcome is, at the level the Launcher's
-		// voice has.
+		// Something like speech, as long as a greeting is and as the
+		// longest welcome is, at the level the Launcher's voice has.
 		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Speech(1.4));
 		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Speech(OpeningSound::LongestWelcomeSeconds));
 		const FPlayed Announced = Whole(Id, 2);
@@ -457,13 +457,13 @@ void FOpeningVoiceSpec::Define()
 		AddInfo(FString::Printf(TEXT("The longest welcome's last loud sample is heard %.2f s after its first, and %.2f s before the dark"), static_cast<double>(End - Welcome) / Rate, static_cast<double>(Dark - End) / Rate));
 		TestEqual(TEXT("How long the longest welcome is heard for, seconds"), static_cast<double>(End - Welcome) / Rate, OpeningSound::LongestWelcomeSeconds, 0.25);
 		TestTrue(TEXT("It has ended before the dark, by three seconds and more"), Dark - End > 3 * Rate);
-		// At the Floor View, with a voice as loud as the Launcher's. What holds for any voice at any View is another
-		// test's.
+		// At the Floor View, with a voice as loud as the Launcher's.
+		// What holds for any voice at any View is another test's.
 		TestTrue(TEXT("Nothing clips, with 3 dB of room"), Loudest < 0.708f);
 	});
 
-	// The Launcher's own voice, where its files were laid out: what a film of the opening is heard with, and how loud
-	// the real voice is beside the bed.
+	// The Launcher's own voice, where its files were laid out: what a film of
+	// the opening is heard with, and how loud the real voice is beside the bed.
 	TArray<FString> Heard;
 	IFileManager::Get().IterateDirectory(*HeardVoices(), [&Heard](const TCHAR* const Path, const bool bIsFolder) {
 		if (bIsFolder)
@@ -498,8 +498,8 @@ void FOpeningVoiceSpec::Define()
 			TellSpoken(TEXT("The greeting"), Announced, Bed, Voice, FOpeningVoice::MomentOf(EPart::Greeting), FOpeningVoice::MomentOf(EPart::Welcome) - FOpeningVoice::MomentOf(EPart::Greeting) - 1.0);
 			TellSpoken(TEXT("The welcome"), Announced, Bed, Voice, FOpeningVoice::MomentOf(EPart::Welcome), OpeningSound::LongestWelcomeSeconds + OpeningSound::WelcomeToleranceSeconds);
 
-			// The sound is kept from the frame the opening's first moment is heard at, so a film that starts there
-			// plays beside it.
+			// The sound is kept from the frame the opening's first moment
+			// is heard at, so a film that starts there plays beside it.
 			const int32 Moved = Announced.FrameAt(UE_DOUBLE_SMALL_NUMBER);
 			const int32 Start = FMath::Max(Moved - FMath::RoundToInt32(Announced.LightAt(Moved) * Rate), 0);
 			const int32 Hit = Announced.FrameAt(Opening::LengthSeconds);
@@ -613,8 +613,8 @@ void FOpeningVoiceSpec::Define()
 		AddExpectedMessagePlain(TEXT("without the welcome of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 
 		/**
-		 * Plays a show into its greeting, and then another to its welcome's end. Gives the frame of sound the other
-		 * started at, too.
+		 * Plays a show into its greeting, and then another to its welcome's
+		 * end. Gives the frame of sound the other started at, too.
 		 */
 		const auto Twice = [this](const FString& First, const FString& Then) {
 			Open();
@@ -653,8 +653,8 @@ void FOpeningVoiceSpec::Define()
 		Launcher->Hold(PathOf(Id, EPart::Welcome));
 
 		/**
-		 * Plays a show into its greeting, skips the rest, and has the welcome come only then. Gives the frame of
-		 * sound of the skip, too.
+		 * Plays a show into its greeting, skips the rest, and has the
+		 * welcome come only then. Gives the frame of sound of the skip, too.
 		 */
 		const auto Skipped = [this](const FString& Announcement) {
 			Open();
@@ -689,8 +689,8 @@ void FOpeningVoiceSpec::Define()
 		AddExpectedMessagePlain(TEXT("without the welcome of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 
 		/**
-		 * Plays a show into its greeting, holds it for a while and plays it on. Gives the frames of sound it was held
-		 * at and went on at, too.
+		 * Plays a show into its greeting, holds it for a while and plays it
+		 * on. Gives the frames of sound it was held at and went on at, too.
 		 */
 		const auto Held = [this](const FString& Announcement) {
 			Open();
@@ -731,8 +731,8 @@ void FOpeningVoiceSpec::Define()
 		double HeldAt = 0.0;
 
 		/**
-		 * Plays a show into its greeting, holds it for a while and plays it on. Gives the frame of sound it went on
-		 * at, too.
+		 * Plays a show into its greeting, holds it for a while and
+		 * plays it on. Gives the frame of sound it went on at, too.
 		 */
 		const auto Held = [this, &HeldAt](const FString& Announcement) {
 			Open();
@@ -763,8 +763,8 @@ void FOpeningVoiceSpec::Define()
 		constexpr int32 Later = 1200;
 		const TConstArrayView<float> Stretch = MakeArrayView(Voice).Mid((On + Later) * 2, 2400 * 2);
 		const int32 Found = FoundAt(Stretch, Unbroken, *First, *First + 2 * Rate - 2400);
-		// The frame of the greeting that is heard as the stretch begins, and the one the light stood at through the
-		// hold.
+		// The frame of the greeting that is heard as the stretch
+		// begins, and the one the light stood at through the hold.
 		const int32 Heard = Found - *First;
 		const int32 Stood = FMath::RoundToInt32((HeldAt - FOpeningVoice::MomentOf(EPart::Greeting)) * Rate);
 		const int32 Off = Heard - Later - Stood;
@@ -896,8 +896,8 @@ void FOpeningVoiceSpec::Define()
 			});
 
 			/**
-			 * Waits until so many pieces of work were handed over in all and the last of them is all that is awaited,
-			 * and checks that it is so.
+			 * Waits until so many pieces of work were handed over in all and the
+			 * last of them is all that is awaited, and checks that it is so.
 			 */
 			const auto IsHanded = [this, &Handed](const int32 Count) {
 				FStandInLauncher::Work([&Handed, Count]() {

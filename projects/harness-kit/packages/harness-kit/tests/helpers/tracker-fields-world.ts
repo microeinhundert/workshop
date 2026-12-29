@@ -34,7 +34,7 @@ export const CAPABILITIES = {
 };
 
 /**
- * The required fields of the reference's boards by project: LEG without estimate and sprint, HAPI held to nothing but
+ * The required fields of the example boards by project: LEG without estimate and sprint, HAPI held to nothing but
  * its owner and description, RS without an epic owner, FB held to nothing; HAP and WH get the defaults.
  */
 export const PROJECTS = {
@@ -58,8 +58,8 @@ export const PROJECTS = {
 };
 
 /**
- * How a test sets the tracker up: answers that replace the stand-in's, and the check's options (the reference's
- * boards unless given).
+ * How a test sets the tracker up: answers that replace the stand-in's,
+ * and the check's options (the example boards unless given).
  */
 interface Setup {
   readonly answers?: TrackerAnswers;

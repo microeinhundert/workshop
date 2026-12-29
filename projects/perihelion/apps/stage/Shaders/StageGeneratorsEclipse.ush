@@ -14,8 +14,8 @@
  */
 
 /**
- * Noise at a point a unit to its cell, 0 to 1, that leaves out the octaves finer than a texel, whose size is given in
- * cells.
+ * Noise at a point a unit to its cell, 0 to 1, that leaves out
+ * the octaves finer than a texel, whose size is given in cells.
  */
 float StageEclipseNoise(float2 Point, int Octaves, int Seed, float Footprint)
 {
@@ -42,11 +42,11 @@ float StageStarShown(FStageLayer Layer)
 }
 
 /**
- * Star: a burning globe, its face boiling and darker toward its limb, tongues of fire standing on the limb, and a glare
- * round it that grows with the share of the face the body leaves free. Where only a sliver shows, it burns there as one
- * bead with rays. `Glow` is how strong the glare is, `Density` how far it fills the dark round the star, whose rays
- * else thin out into black, `Distortion` how high the fire stands, `Detail` how fine the face is, and the tone runs
- * from the ember of its darkest to the white of its heart.
+ * Star: a burning globe, its face boiling and darker toward its limb, tongues of fire standing on the limb,
+ * and a glare round it that grows with the share of the face the body leaves free. Where only a sliver
+ * shows, it burns there as one bead with rays. `Glow` is how strong the glare is, `Density` how far it fills
+ * the dark round the star, whose rays else thin out into black, `Distortion` how high the fire stands,
+ * `Detail` how fine the face is, and the tone runs from the ember of its darkest to the white of its heart.
  */
 FStageInk StageStar(FStagePicturePoint Point, FStageLayer Layer)
 {

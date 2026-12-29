@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "The Launcher, a desktop app that downloads the Perihelion Stage when it is first opened, keeps it current, starts and stops it, and plays its Show.",
+  "bin": {
+    "launcher": "src/app/cli.ts"
+  },
   "type": "module",
   "main": "./dist/server/index.js",
   "imports": {
@@ -13,11 +16,11 @@
   },
   "scripts": {
     "build": "react-router build",
-    "dev": "react-router build && node src/app/cli.ts fetch-voice && electron .",
+    "dev": "react-router build && launcher fetch-voice && electron .",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
-    "package": "react-router build && node src/app/cli.ts fetch-voice && node src/app/package-main.ts",
+    "package": "react-router build && launcher fetch-voice && node src/app/package-main.ts",
     "storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-version-updates",
     "storybook:tools": "STORYBOOK_DISABLE_TELEMETRY=1 storybook tools",
     "test": "STORYBOOK_DISABLE_TELEMETRY=1 vp test",

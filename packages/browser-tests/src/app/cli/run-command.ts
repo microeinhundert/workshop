@@ -23,8 +23,8 @@ import { commandFailed } from '#src/shared/model/command-failed.ts';
 const DEFAULT_TIME_LIMIT = Duration.minutes(20);
 
 /**
- * What `run` works with besides its planning: the pull request, the browser options of its specs, the results folder
- * and its time limit.
+ * What `run` works with besides its planning: the pull request, the
+ * browser options of its specs, the results folder and its time limit.
  */
 interface RunRequest {
   readonly browser: BrowserTestsOptions;
@@ -170,8 +170,8 @@ const summary = (manifest: Manifest) => {
 };
 
 /**
- * Plans the cases of a pull request, runs each to its verdict and writes the manifest with what the browser kept into
- * the results folder.
+ * Plans the cases of a pull request, runs each to its verdict and writes
+ * the manifest with what the browser kept into the results folder.
  */
 const run = Effect.fn('run')(function* (request: RunRequest) {
   const deadline = yield* deadlineAfter(Duration.minutes(request.timeLimitMinutes));

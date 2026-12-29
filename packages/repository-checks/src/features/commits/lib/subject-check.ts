@@ -19,8 +19,8 @@ interface SubjectCheckOptions {
 }
 
 /**
- * Checks a subject against Conventional Commits with the scopes of the repository, and fails with `SubjectRefused`,
- * which names everything that is wrong with it.
+ * Checks a subject against Conventional Commits with the scopes of the repository,
+ * and fails with `SubjectRefused`, which names everything that is wrong with it.
  */
 export const checkSubject = Effect.fn('checkSubject')(function* (subject: string, { kind, root }: SubjectCheckOptions) {
   const scopes = yield* repositoryScopes(root);

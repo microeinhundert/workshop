@@ -6,8 +6,8 @@ import { HOUSE_PRESET } from '#src/app/preset.ts';
 import { lintProbe, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
 
 /**
- * A map whose keys are in an order that carries meaning, marked as such in its documentation, beside a plain object out
- * of order.
+ * A map whose keys are in an order that carries meaning, marked as
+ * such in its documentation, beside a plain object out of order.
  */
 const ORDERED_MAP: ProbeModule = {
   file: 'roles.ts',

@@ -99,8 +99,8 @@ const makeInTurn = Effect.fnUntraced(function* (isWanted: VoiceQueue['isWanted']
 });
 
 /**
- * Makes an announcement in its turn, unless it is kept already, which waits for no other. Gives whether it is there
- * now.
+ * Makes an announcement in its turn, unless it is kept already,
+ * which waits for no other. Gives whether it is there now.
  */
 const bringWorded = Effect.fnUntraced(function* ({ isWanted, turns }: VoiceQueue, id: AnnouncementId, words: AnnouncementWords) {
   if (yield* isKept(id)) {
@@ -116,9 +116,8 @@ const bringWorded = Effect.fnUntraced(function* ({ isWanted, turns }: VoiceQueue
 const genericId = idOf(GENERIC_WORDS);
 
 /**
- * Whether the welcome of a kept announcement is longer than the Stage is given: one that was made just now, or one
- * that was kept before there was such a rule. The generic words are never held to be, since nothing could take their
- * place.
+ * Whether the welcome of a kept announcement is longer than the Stage is given: one that was made just now, or one that
+ * was kept before there was such a rule. The generic words are never held to be, since nothing could take their place.
  */
 const isTooLong = Effect.fnUntraced(function* (id: AnnouncementId) {
   if (id === (yield* genericId)) {
@@ -151,8 +150,8 @@ const ABSENT: MadeAnnouncement = 'absent';
  * too long has the generic words there in its place, made in a turn of their own unless they are kept. Where it fails,
  * the log says so and nothing else ends with it. Gives what became of it.
  *
- * Nothing may wait between the last look at whether it is wanted and the end of this, or one asked for again just then
- * would find this still running and be lost.
+ * Nothing may wait between the last look at whether it is wanted and the end of
+ * this, or one asked for again just then would find this still running and be lost.
  */
 export const bring = Effect.fnUntraced(
   function* (queue: VoiceQueue, id: AnnouncementId, words: AnnouncementWords): Effect.fn.Return<MadeAnnouncement, AnnouncementFailure, AnnouncerVoice | Digest.Digest | FileSystem.FileSystem | LauncherFolder | Path.Path> {

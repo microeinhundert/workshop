@@ -3,8 +3,8 @@
 #include "CoreMinimal.h"
 
 /**
- * The typefaces of the name on the LED wall in the opening (`projects/perihelion/docs/design-sheet.md`, decision 26,
- * which holds the licence of each).
+ * The typefaces of the name on the LED wall in the opening
+ * (`projects/perihelion/docs/design-sheet.md`, decision 26, which holds the licence of each).
  */
 namespace Perihelion::Typefaces
 {
@@ -30,8 +30,8 @@ namespace Perihelion::Typefaces
 	};
 
 	/**
-	 * The typefaces, the one that sets the name first. Each after it sets the letters that none before it has: Greek,
-	 * Arabic, Thai, and last Chinese, Japanese and Korean.
+	 * The typefaces, the one that sets the name first. Each after it sets the letters that
+	 * none before it has: Greek, Arabic, Thai, and last Chinese, Japanese and Korean.
 	 */
 	inline constexpr FTypeface All[] = {
 		{.Name = TEXT("FF_OswaldBold"), .File = TEXT("Fonts/Oswald-Bold.ttf")},

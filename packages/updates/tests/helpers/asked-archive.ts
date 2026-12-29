@@ -26,8 +26,8 @@ export const unreachable = (message: string) => {
 };
 
 /**
- * Asks for the archive from a byte on, beside the list where the list names no other address, and reads the answer to
- * its end: the byte it starts at, and its text.
+ * Asks for the archive from a byte on, beside the list where the list names no other
+ * address, and reads the answer to its end: the byte it starts at, and its text.
  */
 export const archiveText = Effect.fnUntraced(function* (asked: number, archive?: string) {
   const source = yield* A_SOURCE;

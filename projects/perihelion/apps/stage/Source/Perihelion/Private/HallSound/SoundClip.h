@@ -76,8 +76,8 @@ namespace Perihelion
 		inline constexpr int32 HighestRate = 96000;
 
 		/**
-		 * The largest WAV file that holds a clip, bytes: its header, and the longest clip in two channels at the
-		 * highest rate.
+		 * The largest WAV file that holds a clip, bytes: its header,
+		 * and the longest clip in two channels at the highest rate.
 		 */
 		inline constexpr int32 LongestWavBytes = 44 + static_cast<int32>(LongestSeconds) * HighestRate * 2 * static_cast<int32>(sizeof(int16));
 
@@ -87,15 +87,15 @@ namespace Perihelion
 		TOptional<ESoundChannels> ChannelsOf(int32 Count);
 
 		/**
-		 * The clip of a sound asset, decoded whole; an error that says why where the engine cannot decode it, or
-		 * decodes less than the asset says it holds.
+		 * The clip of a sound asset, decoded whole; an error that says why where the
+		 * engine cannot decode it, or decodes less than the asset says it holds.
 		 */
 		TValueOrError<FSoundClip, FString> Of(USoundWave& Wave);
 
 		/**
-		 * The clip of a WAV file's bytes: 16-bit PCM of one or two channels, no longer than `LongestSeconds`. Anything
-		 * else is an error that says why, a file that is cut off included. The bytes are only read, and none past
-		 * their end.
+		 * The clip of a WAV file's bytes: 16-bit PCM of one or two channels, no longer
+		 * than `LongestSeconds`. Anything else is an error that says why, a file that
+		 * is cut off included. The bytes are only read, and none past their end.
 		 */
 		TValueOrError<FSoundClip, FString> OfWav(TConstArrayView<uint8> Bytes);
 

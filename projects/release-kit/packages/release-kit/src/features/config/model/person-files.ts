@@ -31,8 +31,8 @@ const personNames = (target: Target) => {
 };
 
 /**
- * What a Project's releases need a person for, as a line per target with files a person builds: which files, and the
- * command that attaches them to a version.
+ * What a Project's releases need a person for, as a line per target with files a
+ * person builds: which files, and the command that attaches them to a version.
  */
 export const personFileLines = (config: ReleaseConfig, configFile: string) => {
   return Array.filterMap(config.targets, (target) => {

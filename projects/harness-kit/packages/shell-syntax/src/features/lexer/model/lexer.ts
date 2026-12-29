@@ -6,8 +6,8 @@ import type { Script } from '#src/features/syntax/model/syntax-tree.ts';
 import { isSpent, type Meter, NODE_COST, spend } from '#src/features/syntax/model/work-meter.ts';
 
 /**
- * How a backtick reads: as a command substitution, as a shell reads it, or as plain text, which a caller withholds it
- * as to keep backticked prose in a commit message inert.
+ * How a backtick reads: as a command substitution, as a shell reads it, or as plain text,
+ * which a caller withholds it as to keep backticked prose in a commit message inert.
  */
 export type BacktickReading = 'substitution' | 'text';
 
@@ -18,15 +18,15 @@ export type BacktickReading = 'substitution' | 'text';
 export type NestedEnd = 'brace' | 'parenthesis' | 'text';
 
 /**
- * How a lexer parses a nested script with the lexer at its first character: where it ends, `end`, and the offset of
- * `lexer`'s text where its opener starts (`$(`, `<(`, `${ ` or `${|`, the start of the text for a whole text), at which
- * a script that never closes is reported.
+ * How a lexer parses a nested script with the lexer at its first character: where it ends,
+ * `end`, and the offset of `lexer`'s text where its opener starts (`$(`, `<(`, `${ ` or `${|`,
+ * the start of the text for a whole text), at which a script that never closes is reported.
  */
 export type NestedParser = (lexer: Lexer, end: NestedEnd, opened: number) => Script;
 
 /**
- * The heredoc bodies waiting below the current line: where the first starts, right after the line's newline, and
- * where the lexer resumes after the last.
+ * The heredoc bodies waiting below the current line: where the first starts,
+ * right after the line's newline, and where the lexer resumes after the last.
  */
 interface HeredocLine {
   readonly bodyStart: number;
@@ -53,8 +53,8 @@ export interface Lexer {
   readonly meter: Meter;
   readonly parseNested: NestedParser;
   /**
-   * The text being read, which may sit inside the text the caller parsed, with escapes removed, as the inside of a
-   * backtick pair does.
+   * The text being read, which may sit inside the text the caller
+   * parsed, with escapes removed, as the inside of a backtick pair does.
    */
   readonly source: string;
 }
@@ -127,8 +127,8 @@ export const advance = (lexer: Lexer, length: number) => {
 };
 
 /**
- * The text a pattern matches at the cursor, consumed, or nothing when it does not match there. The pattern must start
- * with `^`.
+ * The text a pattern matches at the cursor, consumed, or nothing
+ * when it does not match there. The pattern must start with `^`.
  */
 export const consume = (lexer: Lexer, pattern: RegExp) => {
   return pipe(
@@ -143,8 +143,8 @@ export const consume = (lexer: Lexer, pattern: RegExp) => {
 };
 
 /**
- * The span in the caller's text from an offset of the lexer's own text to the cursor. Every token and node the lexer
- * makes stands in one, so it takes what making them costs.
+ * The span in the caller's text from an offset of the lexer's own text to the cursor.
+ * Every token and node the lexer makes stands in one, so it takes what making them costs.
  */
 export const spanFrom = (lexer: Lexer, start: number) => {
   spend(lexer.meter, NODE_COST, 'parsing');

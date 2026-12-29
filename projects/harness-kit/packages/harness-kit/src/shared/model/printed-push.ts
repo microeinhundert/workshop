@@ -22,16 +22,16 @@ interface Push {
 }
 
 /**
- * A name git takes for a branch, as `git check-ref-format` has it; a control character, which it refuses too, is left
- * to {@link shellWord}. A name of the forge's may be none, such as an empty one or `owner:topic`, which git would
- * split.
+ * A name git takes for a branch, as `git check-ref-format` has it; a control
+ * character, which it refuses too, is left to {@link shellWord}. A name of the
+ * forge's may be none, such as an empty one or `owner:topic`, which git would split.
  */
 const BRANCH_NAME = /^(?!.*(?:\.\.|@\{|\/\/|\/\.|\.lock(?:\/|$)))(?![./])[^ ~^:?*[\\]+(?<![./])$/su;
 
 /**
- * A branch by its full name, which git reads as nothing else: `@`, `tag`, `heads/main`, `v1` beside a tag and a leading
- * dash or plus are each another thing by the name alone, and none of it can be told from the name. None for a name that
- * is no branch's ({@link BRANCH_NAME}).
+ * A branch by its full name, which git reads as nothing else: `@`, `tag`, `heads/main`, `v1`
+ * beside a tag and a leading dash or plus are each another thing by the name alone, and none
+ * of it can be told from the name. None for a name that is no branch's ({@link BRANCH_NAME}).
  */
 const fullName = (folder: string) => {
   return (branch: string) => {

@@ -1,0 +1,7 @@
+## Release plan of widgets-cli
+
+- @acme/widgets-cli 1.4.0 (files) into prod, tagged @acme/widgets-cli@1.4.0, attaching widgets-1.4.0-macos-arm64.tar.gz, widgets-1.4.0-macos-x64.tar.gz, widgets-1.4.0-linux-x64.tar.gz, widgets-1.4.0-windows-x64.exe
+
+### Approval
+
+- `prod` of `@acme/widgets-cli`: no approval

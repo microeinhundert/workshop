@@ -8,8 +8,8 @@ import { runConfig } from '#src/features/testing/lib/test-runs.ts';
 import { builtInRun, foundSubjects } from '#tests/helpers/built-in-runs.ts';
 
 /**
- * A repository whose README links a missing guide, with a vendored skill and a folder of generated notes that link
- * missing files too.
+ * A repository whose README links a missing guide, with a vendored
+ * skill and a folder of generated notes that link missing files too.
  */
 const LINKED = {
   'generated/notes.md': '[gone](missing.md)\n',
@@ -158,6 +158,41 @@ layer(NodeServices.layer)('the broken-link Check across folders', (it) => {
       );
 
       assert.deepStrictEqual(foundSubjects(report), []);
+    });
+  });
+
+  it.effect('refuses an extending entry that leaves out an ending or an address of the extended one', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryRepository({
+        ...LINKED,
+        'config/central.json': {
+          checks: [
+            {
+              id: 'links',
+              options: {
+                extensions: ['.md', '.mdx'],
+                repositoryUrls: ['https://github.com/acme/shop/blob/main'],
+              },
+              use: 'broken-link',
+            },
+          ],
+        },
+        'workspace-checks.config.json': {
+          checks: [
+            {
+              id: 'links',
+              use: 'broken-link',
+            },
+          ],
+          extend: './config/central.json',
+        },
+      });
+
+      const failure = yield* Effect.flip(runConfig(root));
+
+      assert.instanceOf(failure, ConfigLoosened);
+      assert.include(failure.message, 'leaves out the links of .mdx files');
+      assert.include(failure.message, 'leaves out the links below https://github.com/acme/shop/blob/main');
     });
   });
 });

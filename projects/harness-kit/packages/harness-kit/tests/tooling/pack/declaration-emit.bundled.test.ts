@@ -21,8 +21,8 @@ const COMPILER_OPTIONS = {
 };
 
 /**
- * A repository whose kit's declaration program reaches the sources of a shared package it bundles, and of one it does
- * not, through `paths`.
+ * A repository whose kit's declaration program reaches the sources of a
+ * shared package it bundles, and of one it does not, through `paths`.
  */
 const REPOSITORY = {
   'package.json': {

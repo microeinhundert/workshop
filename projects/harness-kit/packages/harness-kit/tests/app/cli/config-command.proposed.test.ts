@@ -28,8 +28,8 @@ const CHANGED_CONFIG = {
 };
 
 /**
- * A configuration that names each kind of file relative to its own folder: the one it extends, its rules and the
- * executable of its tracker.
+ * A configuration that names each kind of file relative to its own folder:
+ * the one it extends, its rules and the executable of its tracker.
  */
 const EXTENDING_CONFIG = {
   adapters: {

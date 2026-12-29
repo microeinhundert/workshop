@@ -5,8 +5,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * How cues become samples: each at its own frame, the same played to and jumped to, and no click where a run starts or
- * ends.
+ * How cues become samples: each at its own frame, the same played
+ * to and jumped to, and no click where a run starts or ends.
  */
 BEGIN_DEFINE_SPEC(FSoundTimelineSpec, "Perihelion.SoundTimeline", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

@@ -97,8 +97,8 @@ export const LaserParameters = Schema.Struct({
 export type LaserParameters = typeof LaserParameters.Type;
 
 /**
- * A laser projector, 0 to 25: the low pair, the wing pair and the upper pair, each left before right, then the gap
- * columns' from the audience's left, lower before upper.
+ * A laser projector, 0 to 25: the low pair, the wing pair and the upper pair, each left
+ * before right, then the gap columns' from the audience's left, lower before upper.
  */
 export const LaserIndex = Schema.Int.check(between(0, LASER_COUNT - 1)).pipe(Schema.brand('LaserIndex'));
 
@@ -118,8 +118,8 @@ export const GapColumn = Schema.Int.check(between(0, GAP_COLUMN_COUNT - 1)).pipe
 export type GapColumn = typeof GapColumn.Type;
 
 /**
- * Which of the projectors an entry names it programs, and the place each has. It counts to 20, the projectors of the
- * largest bank, the gap columns'.
+ * Which of the projectors an entry names it programs, and the place each has.
+ * It counts to 20, the projectors of the largest bank, the gap columns'.
  */
 export const LaserSelection = selectionOver(GAP_COLUMN_COUNT * 2);
 
@@ -151,9 +151,9 @@ const gapRefusal = ({ bank, gap }: LaserNaming) => {
 };
 
 /**
- * Whether an entry names its projectors one way the stage reads as written, or why not: an index the stage ignores
- * beside a bank or a gap, no name at all (which the stage reads as projector 0), or a gap column in a bank that holds
- * none.
+ * Whether an entry names its projectors one way the stage reads as written, or why
+ * not: an index the stage ignores beside a bank or a gap, no name at all (which
+ * the stage reads as projector 0), or a gap column in a bank that holds none.
  */
 const namingRefusal = (entry: LaserNaming) => {
   const isGrouped = Predicate.isNotUndefined(entry.bank) || Predicate.isNotUndefined(entry.gap);
@@ -181,8 +181,8 @@ const namingRefusal = (entry: LaserNaming) => {
 };
 
 /**
- * Laser projectors to program and with what: one by its index, every projector of a bank, or the two of a gap column
- * (with the bank `gaps` or none).
+ * Laser projectors to program and with what: one by its index, every projector
+ * of a bank, or the two of a gap column (with the bank `gaps` or none).
  */
 export const LaserEntry = Schema.Struct({
   bank: LaserBank.annotate({

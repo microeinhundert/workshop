@@ -40,9 +40,9 @@ export const DEMO_GLOBAL_FLAGS = [
 ];
 
 /**
- * A kit's command line as its reference holds it: `demo-kit` with `plan --config <path> --quiet`, a `job` group that
- * keeps `--list` to itself and whose `build` takes `--out`, and a `run` that takes a script or its subcommand `all`,
- * with the shared `--profile` and the global flags.
+ * A kit's command line as its reference holds it: `demo-kit` with `plan --config <path> --quiet`,
+ * a `job` group that keeps `--list` to itself and whose `build` takes `--out`, and a `run` that
+ * takes a script or its subcommand `all`, with the shared `--profile` and the global flags.
  */
 const DEMO_REFERENCE = {
   commands: [

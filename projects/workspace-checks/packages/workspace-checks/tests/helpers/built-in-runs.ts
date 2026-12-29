@@ -5,9 +5,9 @@ import { type FileTree, type RepositoryExtras, temporaryRepository } from '#src/
 import { runConfig } from '#src/features/testing/lib/test-runs.ts';
 
 /**
- * The description of a monorepo of projects as a consumer's configuration writes it: shared workspaces in `apps/` and
- * `packages/`, projects in `projects/`, packages under the `@acme/` scope, a README and AGENTS.md in every project and
- * a glossary map at the root.
+ * The description of a monorepo of projects as a consumer's configuration writes it: shared
+ * workspaces in `apps/` and `packages/`, projects in `projects/`, packages under the
+ * `@acme/` scope, a README and AGENTS.md in every project and a glossary map at the root.
  */
 export const PROJECTS_DESCRIPTION = {
   layout: {

@@ -39,8 +39,8 @@ const continuesChain = (call: ESTree.CallExpression): boolean => {
 };
 
 /**
- * The receiver a promise chain starts from: the receiver of its first promise method, below every `.then`, `.catch`
- * and `.finally` call of the chain.
+ * The receiver a promise chain starts from: the receiver of its first promise
+ * method, below every `.then`, `.catch` and `.finally` call of the chain.
  */
 const chainRoot = (receiver: ESTree.Node): ESTree.Node => {
   const inner = unwrapSyntax(receiver);
@@ -81,8 +81,8 @@ const isAsyncFunction = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a binding is an async function: declared as one (`async function main`) or a `const` initialized with one
- * (`const main = async () => …`).
+ * Whether a binding is an async function: declared as one (`async function main`)
+ * or a `const` initialized with one (`const main = async () => …`).
  */
 const isAsyncBinding = (variable: Variable): boolean => {
   return (
@@ -123,11 +123,11 @@ const messageOf = (references: References, call: ESTree.CallExpression): Option.
 };
 
 /**
- * Requires a top-level `await` at module top level over a promise chain (`.then`, `.catch`, `.finally`), an async IIFE
- * or a statement calling an async function. It replaces `unicorn/prefer-top-level-await`, which reads every member
- * named `catch` as a promise's, `Effect.catch(…)` in a top-level pipe included; here a call on a module of Effect is
- * none. A chain that starts at a dynamic `import(…)` is left alone, since a top-level `await` would turn off the
- * build's chunk optimizations for the module.
+ * Requires a top-level `await` at module top level over a promise chain (`.then`, `.catch`, `.finally`),
+ * an async IIFE or a statement calling an async function. It replaces `unicorn/prefer-top-level-await`,
+ * which reads every member named `catch` as a promise's, `Effect.catch(…)` in a top-level pipe included;
+ * here a call on a module of Effect is none. A chain that starts at a dynamic `import(…)` is left alone,
+ * since a top-level `await` would turn off the build's chunk optimizations for the module.
  */
 export const preferTopLevelAwait = defineRule({
   create: (context) => {

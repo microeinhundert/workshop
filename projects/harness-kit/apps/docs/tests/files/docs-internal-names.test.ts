@@ -24,7 +24,7 @@ layer(NodeServices.layer)('The docs as they are written', (it) => {
       const kit = path.resolve(app, '..', '..', 'packages', 'harness-kit');
 
       // The files the package's `version` script stamps (`stamp-version` in this app's manifest).
-      const problems = yield* versionMentionsIn(PROFILE, [path.join(app, 'content'), path.join(app, 'examples'), path.join(app, 'src'), path.join(kit, 'README.md'), path.join(kit, 'tooling', 'pack', 'npm-readme.md')]);
+      const problems = yield* versionMentionsIn(PROFILE, [path.join(app, 'content'), path.join(app, 'examples'), path.join(app, 'src'), path.join(kit, 'tooling', 'pack', 'npm-readme.md')]);
 
       assert.deepStrictEqual(problems, []);
     });

@@ -34,17 +34,17 @@ export const AnnouncementSounds = Schema.Record(AnnouncementPart, Schema.Uint8Ar
 export type AnnouncementSounds = typeof AnnouncementSounds.Type;
 
 /**
- * The longest welcome the Launcher has the Stage speak: the room the Opening's sound leaves a welcome. The
- * Stage itself speaks none of more than 5.25 (`OpeningSound::LongestWelcomeSeconds` and `WelcomeToleranceSeconds`), a
- * quarter of a second over this, so what the Launcher serves is never left out there for its length. A longer one is
- * replaced by the generic words.
+ * The longest welcome the Launcher has the Stage speak: the room the Opening's sound leaves a
+ * welcome. The Stage itself speaks none of more than 5.25 (`OpeningSound::LongestWelcomeSeconds`
+ * and `WelcomeToleranceSeconds`), a quarter of a second over this, so what the Launcher serves
+ * is never left out there for its length. A longer one is replaced by the generic words.
  */
 export const LONGEST_WELCOME = Duration.seconds(5);
 
 /**
- * What became of an announcement: `asWorded` where its sounds are there as they were asked for, `withoutName` where its
- * welcome came out longer than {@link LONGEST_WELCOME} and the generic words are served in its place, and
- * `absent` where there is nothing to serve.
+ * What became of an announcement: `asWorded` where its sounds are there as they were asked
+ * for, `withoutName` where its welcome came out longer than {@link LONGEST_WELCOME} and
+ * the generic words are served in its place, and `absent` where there is nothing to serve.
  */
 export const MadeAnnouncement = Schema.Literals(['absent', 'asWorded', 'withoutName']);
 
@@ -54,8 +54,8 @@ export const MadeAnnouncement = Schema.Literals(['absent', 'asWorded', 'withoutN
 export type MadeAnnouncement = typeof MadeAnnouncement.Type;
 
 /**
- * What the voice says for an artist, and the generic words where there is none or none it can say. The dots make the
- * voice pause before the name.
+ * What the voice says for an artist, and the generic words where there is
+ * none or none it can say. The dots make the voice pause before the name.
  */
 export const announcementWords = (artist: Option.Option<AnnouncedArtist>): AnnouncementWords => {
   return {

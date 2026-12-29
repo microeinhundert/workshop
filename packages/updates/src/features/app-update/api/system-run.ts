@@ -6,8 +6,8 @@ import { ProgramRefused } from '#src/features/app-update/model/app-update-failur
 import { LibraryUnusable } from '#src/features/install/model/install-failures.ts';
 
 /**
- * Runs a program of the Mac to its end within a deadline. It fails with what the program says of it where that ends
- * with anything but 0.
+ * Runs a program of the Mac to its end within a deadline. It fails with
+ * what the program says of it where that ends with anything but 0.
  */
 export const runSystem = Effect.fnUntraced(function* (command: ChildProcess.Command, deadline: Duration.Duration) {
   const { exitCode, stderr } = yield* runBoundedProcess(command, deadline).pipe(

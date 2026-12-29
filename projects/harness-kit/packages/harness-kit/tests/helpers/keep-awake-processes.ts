@@ -58,8 +58,8 @@ const withoutPid = (pid: number) => {
 };
 
 /**
- * A stand-in for the machine's processes, in a process table no real process is in, so no test holds the machine
- * awake. Only the programs given are installed.
+ * A stand-in for the machine's processes, in a process table no real process is
+ * in, so no test holds the machine awake. Only the programs given are installed.
  */
 export const standInProcesses = Effect.fnUntraced(function* (installed: readonly string[]) {
   const table = yield* Ref.make<ProcessTable>({
@@ -112,8 +112,8 @@ export const runningCommands = (table: Ref.Ref<ProcessTable>) => {
 };
 
 /**
- * Ends the process with the given PID, as one that ends by its own time limit, and hands the PID to another program
- * with the given command line, if one is given.
+ * Ends the process with the given PID, as one that ends by its own time limit, and
+ * hands the PID to another program with the given command line, if one is given.
  */
 export const reusePid = (table: Ref.Ref<ProcessTable>, pid: number, commandLine: Option.Option<string>) => {
   return Ref.update(table, (current) => {

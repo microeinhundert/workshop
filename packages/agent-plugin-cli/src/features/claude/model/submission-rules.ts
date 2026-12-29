@@ -101,8 +101,8 @@ const iconFormat = (path: string): Option.Option<ImageFormat> => {
 };
 
 /**
- * The warnings of an icon the directory cannot show: it must be a square PNG or JPEG of 512 to 2048 pixels and at most
- * 2 MB.
+ * The warnings of an icon the directory cannot show: it must be
+ * a square PNG or JPEG of 512 to 2048 pixels and at most 2 MB.
  */
 const iconFileDiagnostics = (icon: FileEntry): readonly Diagnostic[] => {
   const format = iconFormat(icon.path);
@@ -195,8 +195,8 @@ const privacyDiagnostics = (scope: SubmissionScope): readonly Diagnostic[] => {
 };
 
 /**
- * The directory's rules for a submission beyond the manifest: a README, a license, an icon and a privacy policy for a
- * plugin that sends data away.
+ * The directory's rules for a submission beyond the manifest: a README, a
+ * license, an icon and a privacy policy for a plugin that sends data away.
  */
 export const submissionDiagnostics = (scope: SubmissionScope): readonly Diagnostic[] => {
   return [...readmeDiagnostics(scope.snapshot), ...licenseDiagnostics(scope.snapshot, scope.json), ...iconDiagnostics(scope.snapshot, scope.json), ...privacyDiagnostics(scope)];

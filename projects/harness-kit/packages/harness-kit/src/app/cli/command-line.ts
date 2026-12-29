@@ -15,6 +15,6 @@ import { cliFormatter } from '#src/shared/lib/cli-formatter.ts';
  * of a hook call's import graph.
  */
 export const runCommandLine = Command.run(harnessKitCommand, {
-  // The version of the package, the one source of it (ADR 0013), which `vp pack` writes into the bundle.
+  // The version of the package, the one source of it, which `vp pack` writes into the bundle.
   version: manifest.version,
 }).pipe(Effect.provideServiceEffect(CliOutput.Formatter, cliFormatter), Effect.provideServiceEffect(TrackerSource, TrackerSource.make), Effect.provideServiceEffect(Terminal.Terminal, NodeTerminal.make()), Effect.scoped);

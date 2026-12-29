@@ -54,8 +54,8 @@ interface StageControlPort {
    */
   readonly start: <Failure>(starter: Effect.Effect<VersionStarter, Failure>) => Effect.Effect<void, Failure>;
   /**
-   * Starts the Show from its beginning, with the Opening before it or without. Before the warning of flashing light is
-   * answered, it waits for that.
+   * Starts the Show from its beginning, with the Opening before it or without.
+   * Before the warning of flashing light is answered, it waits for that.
    */
   readonly startShow: (start: ShowStart) => Effect.Effect<void, StageCommandFailure>;
   /**

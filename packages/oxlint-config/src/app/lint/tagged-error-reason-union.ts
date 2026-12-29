@@ -24,8 +24,8 @@ const OPTIONAL_WRAPPERS = ['Schema.optional', 'Schema.optionalKey'];
 const MAX_DEPTH = 8;
 
 /**
- * Whether a node is a call of `Schema.Literal` or `Schema.Literals`, or an identifier bound to one by a `const`, also
- * inside `Schema.optional(…)` or `Schema.optionalKey(…)`.
+ * Whether a node is a call of `Schema.Literal` or `Schema.Literals`, or an identifier
+ * bound to one by a `const`, also inside `Schema.optional(…)` or `Schema.optionalKey(…)`.
  */
 const isLiteralSchema = (references: References, node: ESTree.Node, depth: number): boolean => {
   if (depth >= MAX_DEPTH) {
@@ -104,10 +104,10 @@ const reasonSchemas = (call: ESTree.CallExpression): readonly ESTree.Node[] => {
 };
 
 /**
- * Rejects a tagged error whose `reason` field is a `Schema.Literal`/`Schema.Literals` (or a module `const` of one) in
- * `Schema.TaggedError<…>()('Name', { … })`, also inside `Schema.optional` or `Schema.optionalKey`: the reasons are
- * classes of their own, joined with `Schema.Union`, so a handler can match one with `Effect.catchReason` and a reason
- * can carry fields.
+ * Rejects a tagged error whose `reason` field is a `Schema.Literal`/`Schema.Literals` (or a module
+ * `const` of one) in `Schema.TaggedError<…>()('Name', { … })`, also inside `Schema.optional` or
+ * `Schema.optionalKey`: the reasons are classes of their own, joined with `Schema.Union`, so a
+ * handler can match one with `Effect.catchReason` and a reason can carry fields.
  */
 export const taggedErrorReasonUnion = defineRule({
   create: (context) => {

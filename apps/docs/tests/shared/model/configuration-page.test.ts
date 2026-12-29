@@ -4,8 +4,8 @@ import { Effect, Option, pipe, type Schema, String } from 'effect';
 import { configurationReferencePage, type SectionNaming } from '#src/shared/model/configuration-page.ts';
 
 /**
- * How the fixture kit names what a configuration holds: its records' keys by the singular of the record's name, its
- * array elements by the `kind` they write.
+ * How the fixture kit names what a configuration holds: its records' keys by the
+ * singular of the record's name, its array elements by the `kind` they write.
  */
 const naming: SectionNaming = {
   elementHeading: (path, element) => {

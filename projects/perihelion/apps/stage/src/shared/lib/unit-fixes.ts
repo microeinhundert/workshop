@@ -105,9 +105,9 @@ const withReflection = ({ engine, stage }: TidySetup, unit: UnitFindings) => {
 };
 
 /**
- * Gives a translation unit its turn to be fixed ({@link takeFixTurn}), which spares it a run where it has no open
- * finding: a header's finding is fixed once, through the first unit that reports it and whose fixes clang-tidy does not
- * refuse.
+ * Gives a translation unit its turn to be fixed ({@link takeFixTurn}), which spares
+ * it a run where it has no open finding: a header's finding is fixed once, through
+ * the first unit that reports it and whose fixes clang-tidy does not refuse.
  */
 const fixUnit = (setup: TidySetup, fixed: Ref.Ref<HashSet.HashSet<LintFinding>>) => {
   return Effect.fnUntraced(function* (unit: UnitFindings) {
@@ -179,10 +179,10 @@ const unitsOf = (turns: readonly FixTurn[]) => {
 };
 
 /**
- * What is left of translation units after their turns to be fixed. Each unit a fix run went through is analysed again,
- * a refused one too, since another unit's fixes may have fixed a header it includes, and so is one unit for all those
- * that report something else in a file a fix changed ({@link movedUnits}). The others keep what they reported, but what
- * was fixed and what a unit analysed again tells of.
+ * What is left of translation units after their turns to be fixed. Each unit a fix run went through is
+ * analysed again, a refused one too, since another unit's fixes may have fixed a header it includes, and
+ * so is one unit for all those that report something else in a file a fix changed ({@link movedUnits}).
+ * The others keep what they reported, but what was fixed and what a unit analysed again tells of.
  */
 const leftAfterFixes = Effect.fnUntraced(function* (setup: TidySetup, turns: readonly FixTurn[], fixed: HashSet.HashSet<LintFinding>) {
   const run = unitsOf(Array.filter(turns, isRunTurn));
@@ -201,9 +201,9 @@ const leftAfterFixes = Effect.fnUntraced(function* (setup: TidySetup, turns: rea
 });
 
 /**
- * Applies the fixes of the safely fixed checks to analysed translation units, one unit at a time, every one to its end:
- * what is left of their findings, and the units clang-tidy did not finish or refused to fix. A refused unit whose
- * analysis after it failed is told once, with that failure.
+ * Applies the fixes of the safely fixed checks to analysed translation units, one unit at a time,
+ * every one to its end: what is left of their findings, and the units clang-tidy did not finish or
+ * refused to fix. A refused unit whose analysis after it failed is told once, with that failure.
  */
 export const fixUnits = Effect.fn('fixUnits')(function* (setup: TidySetup, analysed: readonly UnitFindings[]) {
   const fixed = yield* Ref.make(HashSet.empty<LintFinding>());

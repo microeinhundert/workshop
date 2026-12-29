@@ -18,8 +18,8 @@ interface LeadProps {
 }
 
 /**
- * The one thing to read by whoever reads no more: a sentence or two beside the title of a page, or below the name on a
- * poster.
+ * The one thing to read by whoever reads no more: a sentence or
+ * two beside the title of a page, or below the name on a poster.
  */
 export const Lead = ({ lines, tone }: LeadProps): ReactElement => {
   return (

@@ -1,197 +1,52 @@
-import { NodeHttpServer, NodeServices } from '@effect/platform-node';
+import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Context, Duration, Effect, FileSystem, Layer, Path, pipe, Ref, Schema, String } from 'effect';
+import { hermeticGit } from '@microeinhundert/git/testing';
+import { inRealTime } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, FileSystem, Layer, Option, Path, pipe, Predicate, Ref, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
-import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { ChildProcess } from 'effect/process';
 
-import { harnessKitDist } from '#src/shared/lib/harness-kit-sources.ts';
 import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';
+import { PackedKit, startRegistry } from '#tests/helpers/stand-in-registry.ts';
 
 /**
- * How long a case may run: installs, the file's first of which fetches Effect from npm's registry into the file's empty
- * npm cache, and four runs of the command line.
+ * How long a case may run: installs, the file's first of which fetches Effect from
+ * npm's registry into the file's empty npm cache, and four runs of the command line.
  */
 const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 
 /**
- * The folder of the installation page's examples, below this package.
+ * How long one block of the page may run, less than its case so that the
+ * failure names the block: the slowest is the install that fills the npm cache.
  */
-const INSTALLATION = 'examples/getting-started/installation';
+const BLOCK_LIMIT = Duration.minutes(2);
 
 /**
- * The fields of the kit's manifest a registry lists for a version: what npm installs it with.
+ * The page that leads from an empty folder to a refused call.
  */
-const KitManifestSchema = Schema.Struct({
-  bin: Schema.Record(Schema.String, Schema.String),
-  dependencies: Schema.Record(Schema.String, Schema.String),
-  name: Schema.String,
-  version: Schema.String,
-});
+const QUICK_START = `${GUIDES_FOLDER}/getting-started.mdx`;
 
 /**
- * The kit's manifest, read from its package.
+ * The folder the page has the reader create.
  */
-type KitManifest = typeof KitManifestSchema.Type;
+const PROJECT = 'acme';
 
 /**
- * Reads the kit's manifest from its JSON text.
+ * How the page's outputs name that folder.
  */
-const decodeKitManifest = Schema.decodeEffect(Schema.fromJsonString(KitManifestSchema));
+const SHOWN_PROJECT = '/work/acme';
 
 /**
- * Environment variables by name.
+ * The exit code of the hook when it refuses a call, as the page says.
  */
-type Environment = { readonly [Name in string]: string };
+const REFUSED = 2;
 
 /**
- * A command line: the program and its arguments.
- */
-interface CommandLine {
-  readonly args: readonly string[];
-  readonly command: string;
-}
-
-/**
- * Runs a command in the given folder with the given environment beside the test run's, and returns what it wrote; its
- * standard input is empty. Where the command fails, the case ends there, with the command and all it wrote: what comes
- * next would only miss what the command did not do.
- */
-const succeedIn = Effect.fn('succeedIn')(function* (folder: string, { args, command }: CommandLine, env: Environment) {
-  const run = yield* runProcess(
-    ChildProcess.make(command, args, {
-      cwd: folder,
-      env,
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
-
-  const line = Array.join([command, ...args], ' ');
-
-  assert.strictEqual(run.exitCode, 0, `\`${line}\` ended with ${run.exitCode}:\n${run.stderr}\n${run.stdout}`);
-
-  return run;
-});
-
-/**
- * Packs the kit's build into a tarball in a folder of the scope, as its release publishes it, and returns its bytes
- * with the kit's manifest and an empty npm cache folder of the scope for the installs.
- */
-const makeInstallFixture = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const folder = yield* fileSystem.makeTempDirectoryScoped();
-  const cache = yield* fileSystem.makeTempDirectoryScoped();
-  const dist = yield* harnessKitDist;
-  const kitFolder = path.dirname(dist);
-
-  yield* succeedIn(
-    kitFolder,
-    {
-      args: ['pack', '--ignore-scripts', '--pack-destination', folder],
-      command: 'npm',
-    },
-    {
-      // `npm pack` caches the tarball it packs too.
-      npm_config_cache: cache,
-    },
-  );
-
-  const files = yield* fileSystem.readDirectory(folder);
-  const manifestText = yield* fileSystem.readFileString(path.join(kitFolder, 'package.json'));
-  const manifest = yield* decodeKitManifest(manifestText);
-
-  const tarballs = Array.filter(files, String.endsWith('.tgz'));
-
-  assert.lengthOf(tarballs, 1);
-
-  const tarball = yield* fileSystem.readFile(path.join(folder, ...tarballs));
-
-  return {
-    cache,
-    manifest,
-    tarball,
-  };
-});
-
-/**
- * What the file's cases share: the kit packed once, which each case serves from a stand-in registry of its own, and the
- * npm cache every install of the file uses, a folder of the file's own, so that no run reads or grows the user's
- * (`~/.npm`); the installs after the first take Effect from it. Each install's own registry URL (`registryFor`) keeps
- * the kit itself from being answered from it.
- */
-class InstallFixture extends Context.Service<InstallFixture>()('@microeinhundert/harness-kit-docs/tests/shared/model/code-examples.install.test/InstallFixture', {
-  make: makeInstallFixture,
-}) {
-  /**
-   * The fixture made when the file's cases start, its folders removed when they end.
-   */
-  static readonly layerNoDeps = Layer.effect(this, this.make);
-}
-
-/**
- * What the stand-in registry lists for the kit: its one version, whose tarball it serves below the given registry URL.
- */
-const packument = (manifest: KitManifest, registry: string) => {
-  return {
-    'dist-tags': {
-      latest: manifest.version,
-    },
-    name: manifest.name,
-    versions: {
-      [manifest.version]: {
-        ...manifest,
-        dist: {
-          tarball: `${registry}/tarballs/harness-kit-${manifest.version}.tgz`,
-        },
-      },
-    },
-  };
-};
-
-/**
- * A stand-in for the npm registry that serves the kit alone and records the URL of every request. It
- * answers below any path, the registry URL an install names (`registryFor`), and lists the tarball below the same one.
- */
-const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, requests: Ref.Ref<readonly string[]>) => {
-  const routes = Layer.unwrap(
-    Effect.gen(function* () {
-      const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
-
-      /**
-       * Answers a request for the kit's tarball with its bytes, and any other with the kit's listing below the registry
-       * URL of the request: its path up to the package's name.
-       */
-      const answer = Effect.fn('answer')(function* (request: HttpServerRequest.HttpServerRequest) {
-        yield* Ref.update(requests, Array.append(request.url));
-
-        if (pipe(request.url, String.endsWith('.tgz'))) {
-          return HttpServerResponse.uint8Array(tarball, {
-            contentType: 'application/octet-stream',
-          });
-        }
-
-        return yield* HttpServerResponse.json(packument(manifest, String.concat(origin, pipe(request.url, String.replace(/\/[^/]*$/u, '')))));
-      });
-
-      return HttpRouter.add('GET', '/*', answer);
-    }),
-  );
-
-  return HttpRouter.serve(routes, {
-    disableListenLog: true,
-    disableLogger: true,
-  }).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
-};
-
-/**
- * A registry URL of the stand-in at the given origin that no install named before: a fresh path below it. npm keeps
- * what a registry answered in its cache, keyed by URL, and with `prefer_offline` answers from it without asking; an
- * install that named the origin alone, with a cache an earlier install on the same port had filled, would never reach
- * the stand-in.
+ * A registry URL of the stand-in at the given origin that no install named before: a fresh
+ * path below it. npm keeps what a registry answered in its cache, keyed by URL, and with
+ * `prefer_offline` answers from it without asking; an install that named the origin alone,
+ * with a cache an earlier install on the same port had filled, would never reach the stand-in.
  */
 const registryFor = Effect.fn('registryFor')(function* (origin: string) {
   const secureRandom = yield* SecureRandom.SecureRandom;
@@ -201,116 +56,190 @@ const registryFor = Effect.fn('registryFor')(function* (origin: string) {
 });
 
 /**
- * The environment the case installs and runs the kit with in the given project: the given npm cache, preferred over the
- * network, and no token, since the page's install needs none.
+ * Environment variables by name; an undefined one is taken out of the test run's.
  */
-const installEnvironment = (project: string, cache: string) => {
-  return {
+type ShellEnvironment = { readonly [Name in string]: string | undefined };
+
+/**
+ * The environment a reader's shell runs the page in: the file's npm cache, preferred over the network, a git identity,
+ * and nothing of the session or the repository the tests themselves run in. Only the `@microeinhundert` scope goes to
+ * a fresh registry URL of the stand-in at the given origin, named in a file of npm's settings outside the project: the
+ * page asks for none, and the kit's dependencies (Effect) still come from npm's registry.
+ */
+const readerEnvironment = Effect.fn('readerEnvironment')(function* (origin: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const { cache } = yield* PackedKit;
+  const settings = yield* fileSystem.makeTempFileScoped();
+  const registry = yield* registryFor(origin);
+
+  yield* fileSystem.writeFileString(settings, `@microeinhundert:registry=${registry}\n`);
+
+  const environment: ShellEnvironment = {
+    CLAUDE_PLUGIN_ROOT: undefined,
+    CLAUDE_PROJECT_DIR: undefined,
+    FORCE_COLOR: undefined,
+    HARNESS_KIT_DEBUG: undefined,
+    MICROEINHUNDERT_SOURCE: undefined,
+    NO_COLOR: '1',
+    NODE_V8_COVERAGE: undefined,
     npm_config_audit: 'false',
     npm_config_cache: cache,
     npm_config_fund: 'false',
+    npm_config_globalconfig: settings,
     npm_config_prefer_offline: 'true',
-    npm_config_prefix: project,
+    npm_config_update_notifier: 'false',
   };
+
+  return environment;
+});
+
+/**
+ * Runs a block of shell commands in the given folder, ending at the first that fails, as a reader would: both streams
+ * of the block are its standard output, in the order they were written.
+ */
+const runBlock = (folder: string, commands: string, env: ShellEnvironment) => {
+  return runProcess(
+    ChildProcess.make('sh', ['-ec', `exec 2>&1\n${commands}`], {
+      cwd: folder,
+      env,
+      extendEnv: true,
+      forceKillAfter: PROCESS_GRACE,
+      stdin: 'ignore',
+    }),
+  ).pipe(hermeticGit, inRealTime(commands, BLOCK_LIMIT));
 };
 
 /**
- * Sets up the given folder as a project, and runs the page's install script in it with the given npm cache, the
- * `@microeinhundert` scope pointed, by a test-only `.npmrc`, at a fresh registry URL of the stand-in at the given
- * origin.
+ * What a page has its reader do or see, in order: a block of commands to run,
+ * the configuration to write, or the output of the block before it.
  */
-const installKit = Effect.fn('installKit')(function* (project: string, origin: string, cache: string) {
+const PAGE_STEP = /^```(?:bash|npm)\n(?<commands>[\s\S]*?)\n```$|<include [^>]*title="(?<title>[^"]+)"[^>]*>\s*(?<file>\S+)\s*<\/include>/gmu;
+
+/**
+ * A step of the page.
+ */
+interface PageStep {
+  /**
+   * The commands to run; none for a file the page embeds.
+   */
+  readonly commands: Option.Option<string>;
+  /**
+   * The embedded file, relative to the page; empty for commands.
+   */
+  readonly file: string;
+  /**
+   * The title of the embedded file; empty for commands.
+   */
+  readonly title: string;
+}
+
+/**
+ * The commands of a block but for those that start Claude Code, which needs an account.
+ */
+const withoutClaude = (commands: string) => {
+  const kept = Array.filter(String.split(commands, '\n'), Predicate.not(String.startsWith('claude ')));
+
+  return Array.join(kept, '\n');
+};
+
+/**
+ * The steps of the quick start, in the order the page gives them.
+ */
+const quickStartSteps = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const registry = yield* registryFor(origin);
+  const page = yield* fileSystem.readFileString(QUICK_START);
 
-  // Only the kit's scope goes to the stand-in, through a project file the test writes itself: the page needs none, and
-  // the kit's dependencies (Effect) still come from npm's registry.
-  yield* fileSystem.writeFileString(path.join(project, '.npmrc'), `@microeinhundert:registry=${registry}\n`);
-  yield* fileSystem.writeFileString(path.join(project, 'package.json'), '{ "name": "fixture", "private": true, "type": "module" }\n');
-
-  return yield* succeedIn(
-    project,
-    {
-      args: [path.resolve(INSTALLATION, 'install.sh')],
-      command: 'sh',
-    },
-    installEnvironment(project, cache),
+  return pipe(
+    page,
+    String.matchAll(PAGE_STEP),
+    Array.fromIterable,
+    Array.map(({ groups }): PageStep => {
+      return {
+        commands: Option.map(Option.fromUndefinedOr(groups?.commands), withoutClaude),
+        file: groups?.file ?? '',
+        title: groups?.title ?? '',
+      };
+    }),
   );
 });
 
 /**
- * The commands of a shell script, without its shebang, comments, `set` lines and blank lines.
+ * Runs a block of the page in the folder it has the reader in (the project, once the page has created it) and returns
+ * what it printed: every block succeeds, but for the hook, which refuses the call.
  */
-const scriptCommands = (script: string) => {
-  return Array.filter(String.split(script, '\n'), (line) => {
-    return String.isNonEmpty(line) && !/^(?:#|set )/u.test(line);
-  });
-};
+const followCommands = Effect.fn('followCommands')(function* (folder: string, commands: string, env: ShellEnvironment) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const project = path.join(folder, PROJECT);
+  const isCreated = yield* fileSystem.exists(project);
+  const run = yield* runBlock(isCreated ? project : folder, commands, env);
+  const isHook = pipe(commands, String.includes('harness-kit hook'));
+
+  assert.strictEqual(run.exitCode, isHook ? REFUSED : 0, `${commands}\n${run.stdout}`);
+
+  return pipe(run.stdout, String.replaceAll(project, SHOWN_PROJECT), String.trimEnd);
+});
 
 /**
- * The lines of the page's install tabs: its `npm` code block that installs the kit.
+ * Follows the steps of the page from an empty folder: runs each block, writes the configuration where the page shows
+ * it, and holds each output the page shows to what the block before it printed. Returns the files of those outputs.
  */
-const INSTALL_TABS = /^```npm\n(?<commands>npm install[\s\S]*?)\n```$/mu;
+const followPage = Effect.fn('followPage')(function* (folder: string, env: ShellEnvironment) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const steps = yield* quickStartSteps;
+  const printed = yield* Ref.make('');
+  const compared = yield* Ref.make<readonly string[]>([]);
 
-// The fixture packs the kit once for the block, so its build gets the block's timeout: Vitest's 10 s hook default is
-// too short for `npm pack` on a loaded machine.
-layer(InstallFixture.layerNoDeps.pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto))), {
+  yield* Effect.forEach(
+    steps,
+    Effect.fnUntraced(function* ({ commands, file, title }: PageStep) {
+      if (Option.isSome(commands)) {
+        const output = yield* followCommands(folder, commands.value, env);
+
+        return yield* Ref.set(printed, output);
+      }
+
+      const text = yield* fileSystem.readFileString(path.join(path.dirname(QUICK_START), file));
+
+      if (pipe(title, String.startsWith('harness.config'))) {
+        return yield* fileSystem.writeFileString(path.join(folder, PROJECT, title), text);
+      }
+
+      const output = yield* Ref.get(printed);
+
+      assert.strictEqual(output, String.trimEnd(text), file);
+
+      return yield* Ref.update(compared, Array.append(path.basename(file)));
+    }),
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+
+  return yield* Ref.get(compared);
+});
+
+// The kit is packed once for the block, so its build gets the block's timeout:
+// Vitest's 10 s hook default is too short for `npm pack` on a loaded machine.
+layer(PackedKit.layerNoDeps.pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto))), {
   excludeTestServices: true,
   timeout: Duration.minutes(1),
-})('The installation page', (it) => {
-  it.effect('shows in its install tabs the commands of the script the test installs with', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const page = yield* fileSystem.readFileString(`${GUIDES_FOLDER}/getting-started/installation.mdx`);
-      const script = yield* fileSystem.readFileString('examples/getting-started/installation/install.sh');
-
-      assert.deepStrictEqual(String.split(INSTALL_TABS.exec(page)?.groups?.commands ?? '', '\n'), scriptCommands(script));
-    });
-  });
-
+})('The quick start', (it) => {
   it.effect(
-    "installs the kit as it says, with no .npmrc and no token, and the quick start's settings sync turns the hooks on",
+    'leads word for word from an empty folder to a refused call, every output as the page shows it',
     () => {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const project = yield* fileSystem.makeTempDirectoryScoped();
-        const { cache, manifest, tarball } = yield* InstallFixture;
-        const requests = yield* Ref.make<readonly string[]>([]);
-        const registry = yield* Layer.build(standInRegistry(manifest, tarball, requests));
-        const origin = yield* HttpServer.addressFormattedWith(Effect.succeed).pipe(Effect.provideContext(registry));
-        const config = yield* fileSystem.readFileString('examples/getting-started/quick-start.config.ts');
-
-        yield* fileSystem.writeFileString(path.join(project, 'harness.config.ts'), config);
-
-        const install = yield* installKit(project, origin, cache);
-        const environment = installEnvironment(project, cache);
-
-        yield* succeedIn(
-          project,
-          {
-            args: ['harness-kit', 'settings', 'sync'],
-            command: 'npx',
-          },
-          environment,
-        );
-
-        const check = yield* succeedIn(
-          project,
-          {
-            args: ['harness-kit', 'config', 'check'],
-            command: 'npx',
-          },
-          environment,
-        );
-
-        const settings = yield* fileSystem.readFileString(path.join(project, '.claude', 'settings.json'));
+        // The kit names real paths, and the temporary folder of macOS is behind a symbolic link.
+        const folder = yield* Effect.flatMap(fileSystem.makeTempDirectoryScoped(), fileSystem.realPath);
+        const { origin, requests } = yield* startRegistry;
+        const env = yield* readerEnvironment(origin);
+        const compared = yield* followPage(folder, env);
         const sent = yield* Ref.get(requests);
 
-        assert.include(install.stdout, manifest.version);
-        assert.include(check.stdout, 'holds the hook entries and permission rules the configuration needs');
-        assert.include(settings, 'node_modules/@microeinhundert/harness-kit/dist/cli.mjs');
+        assert.include(compared, 'refusal.txt');
         assert.isNotEmpty(sent);
       });
     },
@@ -323,18 +252,18 @@ layer(InstallFixture.layerNoDeps.pipe(Layer.provideMerge(Layer.merge(NodeService
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         // Both installs share the file's npm cache, so that the second could be answered from what the first cached.
-        const { cache, manifest, tarball } = yield* InstallFixture;
-        const requests = yield* Ref.make<readonly string[]>([]);
-        const registry = yield* Layer.build(standInRegistry(manifest, tarball, requests));
-        const origin = yield* HttpServer.addressFormattedWith(Effect.succeed).pipe(Effect.provideContext(registry));
+        const { manifest } = yield* PackedKit;
+        const { origin, requests } = yield* startRegistry;
 
         const sentByInstall = yield* Effect.forEach(
           [1, 2],
           () => {
             return Effect.gen(function* () {
               const project = yield* fileSystem.makeTempDirectoryScoped();
+              const env = yield* readerEnvironment(origin);
+              const run = yield* runBlock(project, `npm init --yes\nnpm install --save-dev ${manifest.name}@${manifest.version}`, env);
 
-              yield* installKit(project, origin, cache);
+              assert.strictEqual(run.exitCode, 0, run.stdout);
 
               return yield* Ref.getAndSet(requests, []);
             });

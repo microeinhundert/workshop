@@ -7,8 +7,8 @@ import { isReferenceTo, packageAndGlobalReferences, type References } from '../.
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 
 /**
- * The methods `FileSystem.make` derives, by the core method each reads: a spread of a file system keeps them on the
- * implementation it copies.
+ * The methods `FileSystem.make` derives, by the core method each reads:
+ * a spread of a file system keeps them on the implementation it copies.
  */
 const DERIVED_BY_CORE = HashMap.make<readonly (readonly [string, readonly string[]])[]>(
   ['access', ['exists']],

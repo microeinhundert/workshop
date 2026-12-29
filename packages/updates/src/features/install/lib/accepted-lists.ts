@@ -29,8 +29,8 @@ const acceptSequence = Effect.fnUntraced(function* (highest: Ref.Ref<number>, se
 });
 
 /**
- * The Versions of a list that has arrived and is trusted, once its number is accepted. It is told the highest number
- * accepted since the app was opened.
+ * The Versions of a list that has arrived and is trusted, once its number is
+ * accepted. It is told the highest number accepted since the app was opened.
  */
 export const acceptedVersions = Effect.fnUntraced(function* <Listed extends Version>(highest: Ref.Ref<number>, { sequence, versions }: VersionList<Listed>) {
   yield* acceptSequence(highest, sequence);
@@ -39,9 +39,9 @@ export const acceptedVersions = Effect.fnUntraced(function* <Listed extends Vers
 });
 
 /**
- * Makes what asks a source for the Versions of a product, in a list that is trusted and no older than any accepted
- * before. It is told the highest number accepted since the app was opened, and one attempt runs at a time. Make it
- * once.
+ * Makes what asks a source for the Versions of a product, in a list that is
+ * trusted and no older than any accepted before. It is told the highest number
+ * accepted since the app was opened, and one attempt runs at a time. Make it once.
  */
 export const listAccepter = <Listed extends Version>(product: Product<Listed>) => {
   const readList = listReader(product);

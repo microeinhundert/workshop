@@ -23,8 +23,8 @@ const BOXES = [
   },
 ];
 
-// The live clock, so that the cap of the measurement in the page runs out; the file system, where the browser is looked
-// up.
+// The live clock, so that the cap of the measurement in the page
+// runs out; the file system, where the browser is looked up.
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('What a page cuts off, measured in a browser', (it) => {

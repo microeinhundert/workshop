@@ -7,8 +7,8 @@ import { isReferenceTo, type References } from '../references.ts';
 import { isVitestIt } from './vitest-testers.ts';
 
 /**
- * The testers of `@effect/vitest` that run their body in a scope that closes when the run ends: when the test finishes,
- * or after each generated sample for their `.prop`.
+ * The testers of `@effect/vitest` that run their body in a scope that closes when the
+ * run ends: when the test finishes, or after each generated sample for their `.prop`.
  */
 const SCOPED_TESTERS = ['effect', 'live'];
 
@@ -74,9 +74,9 @@ const testerOf = (testers: readonly string[]) => {
 const isScopedTester = testerOf(SCOPED_TESTERS);
 
 /**
- * Whether a callee registers a test with a tester `isTesterOf` accepts: the tester itself, one of its modifiers
- * (`.skip`, `.only`, `.fails`), or the function one of its factories returns (`.skipIf(c)`, `.runIf(c)`,
- * `.each(cases)`).
+ * Whether a callee registers a test with a tester `isTesterOf` accepts: the tester
+ * itself, one of its modifiers (`.skip`, `.only`, `.fails`), or the function one
+ * of its factories returns (`.skipIf(c)`, `.runIf(c)`, `.each(cases)`).
  */
 const isTestRegistration = (references: References, callee: ESTree.Node, isTesterOf: (references: References, node: ESTree.Node) => boolean): boolean => {
   /**
@@ -141,9 +141,9 @@ export const scopedTestBody = (references: References, node: ESTree.CallExpressi
 const isTestClockTester = testerOf(TEST_CLOCK_TESTERS);
 
 /**
- * The body of a call that registers a test run on the test clock: `it.effect('name', () => …)`, one of its modifiers or
- * factories (`it.effect.skip`, `it.effect.each(cases)`), or `nodeIt.effect` of a `layer(…)`; none for any other call,
- * `it.live` among them.
+ * The body of a call that registers a test run on the test clock: `it.effect('name', () => …)`,
+ * one of its modifiers or factories (`it.effect.skip`, `it.effect.each(cases)`), or
+ * `nodeIt.effect` of a `layer(…)`; none for any other call, `it.live` among them.
  */
 export const testClockTestBody = (references: References, node: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   const isNamed = Option.exists(Array.head(node.arguments), isTestName);

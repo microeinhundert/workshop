@@ -8,8 +8,8 @@ import type { VoicePlace } from '#src/features/announcement/api/threaded-voice.t
 export const VOICE_PROGRAM = 'voice-thread.js';
 
 /**
- * Where a build has its voice, from the folder of its main program: the thread's program beside it, and the model in
- * `voice/` beside the build.
+ * Where a build has its voice, from the folder of its main program: the
+ * thread's program beside it, and the model in `voice/` beside the build.
  */
 export const voicePlaceOf = Effect.fn('voicePlaceOf')(function* (programFolder: string) {
   const path = yield* Path.Path;

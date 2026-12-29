@@ -78,10 +78,10 @@ export const measureWideElements = (): readonly WideElement[] => {
 };
 
 /**
- * Every table of the page, and the command the landing page starts with, that is cut at the edge of its own box and
- * shows the rest only when scrolled sideways, by its first words. A table is measured with its letters set a little
- * wider, by more than one machine draws them wider than another, so one that fits by a pixel here and is cut there is
- * found on both.
+ * Every table of the page, and the command the landing page starts with, that is cut at the
+ * edge of its own box and shows the rest only when scrolled sideways, by its first words. A
+ * table is measured with its letters set a little wider, by more than one machine draws them
+ * wider than another, so one that fits by a pixel here and is cut there is found on both.
  */
 export const measureCutOff = (): readonly string[] => {
   /**

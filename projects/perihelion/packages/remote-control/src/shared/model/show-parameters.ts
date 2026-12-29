@@ -15,8 +15,8 @@ export const CueFocus = Schema.Literals(['open', 'cross', 'halo', 'relay', 'blad
 export type CueFocus = typeof CueFocus.Type;
 
 /**
- * The laser look an answer Cue calls: a ceiling of sheets over the audience, fans that part from the centre line, none,
- * or tunnels toward the audience.
+ * The laser look an answer Cue calls: a ceiling of sheets over the audience,
+ * fans that part from the centre line, none, or tunnels toward the audience.
  */
 export const LaserCue = Schema.Literals(['sheet', 'split', 'off', 'orbit']);
 
@@ -46,8 +46,8 @@ export const ScreenMotif = Schema.Literals(['wipe', 'diamond', 'ripple', 'wave',
 export type ScreenMotif = typeof ScreenMotif.Type;
 
 /**
- * Where the Score stands as the Looks see it. A programmed field holds what every Look reads, whatever the transport's
- * moment.
+ * Where the Score stands as the Looks see it. A programmed field
+ * holds what every Look reads, whatever the transport's moment.
  */
 export const ShowClock = Schema.Struct({
   act: ActIndex.annotate({

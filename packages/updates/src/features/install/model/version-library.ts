@@ -13,8 +13,8 @@ import type { VersionNumber } from '#src/features/version-list/model/version.ts'
 type RoomLack = typeof UpdateState.cases.WaitingForRoom.Type;
 
 /**
- * What an installation has, and what it does to have something newer. It is one value, so that an update that arrives
- * and the start that takes it never see half of each other.
+ * What an installation has, and what it does to have something newer. It is one value, so
+ * that an update that arrives and the start that takes it never see half of each other.
  */
 export interface VersionLibrary {
   /**
@@ -86,8 +86,8 @@ const canGoBack = (library: VersionLibrary) => {
 };
 
 /**
- * The library once more is known of its Versions. One that is refused by that is set aside where another takes its
- * place.
+ * The library once more is known of its Versions. One that is
+ * refused by that is set aside where another takes its place.
  */
 const withHistory = (library: VersionLibrary, history: VersionHistory): VersionLibrary => {
   const next: VersionLibrary = {
@@ -111,8 +111,8 @@ const withHistory = (library: VersionLibrary, history: VersionHistory): VersionL
 };
 
 /**
- * The library once the installed Versions are found. The tries that a closing or a crash of the app cut short are
- * counted with it.
+ * The library once the installed Versions are found. The tries that
+ * a closing or a crash of the app cut short are counted with it.
  */
 export const withInstalled = (library: VersionLibrary, installed: readonly InstalledVersion[]): VersionLibrary => {
   return withHistory(
@@ -281,8 +281,8 @@ const restOf = (library: VersionLibrary): UpdateState => {
 };
 
 /**
- * What the update of an installation shows. What there is to show while none arrives stays while a newer Version is
- * asked after.
+ * What the update of an installation shows. What there is to show
+ * while none arrives stays while a newer Version is asked after.
  */
 export const updateOf = (library: VersionLibrary): UpdateState => {
   const rest = restOf(library);

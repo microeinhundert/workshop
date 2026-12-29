@@ -1,0 +1,71 @@
+---
+title: Tests and saved work
+description: Keep the agent working until the tests pass and the work is committed and pushed, and know when such a check lets it stop.
+---
+
+An agent that says "done" may leave failing tests, or work that exists on this machine only. Two Policies look when it wants to stop, and keep it working until that is repaired. A Policy that does this is a **stop check**.
+
+## Run the tests
+
+`stop-command` runs a command of yours and holds the turn when it fails:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/stop-checks/tests.config.ts</include>
+
+It runs when a file that `whenChanged` covers has changed. When a test fails, the agent reads:
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/stop-checks/failed.txt
+</include>
+
+**Fix:** the agent repairs the code and ends its turn again. A command that cannot run holds the turn too, and so does one that takes longer than 5 minutes; `timeoutMillis` of the entry changes that.
+
+For a linter, use [`lint-on-stop`](/docs/policies/linting) instead: it gives each linter the changed files alone.
+
+### Test only what changed
+
+In a monorepo, let the task runner find the packages a change touches. `{diff_base}` in the command stands for the commit the changes are counted from:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/stop-checks/monorepo.config.ts</include>
+
+- `diffBase` sets that commit. Without it, it is the one the session started on; here it is where the branch left `origin/main`.
+- `fallbackRun` runs instead when git finds no such commit.
+- `require` names a file the command needs, and what to run when it is missing.
+
+Two more options help a command that is particular about its surroundings. `envSetup` is shell text that runs before it, such as `source "$NVM_DIR/nvm.sh" && nvm use`. `retryOnExit` lists the exit codes after which it runs once more, such as `[130, 143]` for a run that was interrupted.
+
+## Have the work committed and pushed
+
+`work-saved` holds the turn while a branch the session changed has files that are not committed, or commits that no remote has:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/stop-checks/saved.config.ts</include>
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/stop-checks/not-saved.txt
+</include>
+
+The last line leaves the agent a way out: it says why the work stays local, ends the turn again, and is let go. Where git cannot say, the check lets the turn end.
+
+## When a stop check runs
+
+These rules hold for `lint-on-stop`, `stop-command`, `work-saved` and the [checks of a hand-off](/docs/adapters/hand-off).
+
+- **Only after a change.** A session that only read or answered is never held. What counts is an edit with an editing tool, or a `git commit`. When files change through the shell alone, set `when: 'changed'` on `lint-on-stop` or `stop-command`, and `git status` counts too. `when: 'always'` looks at every stop.
+- **Not while a background agent works.** The check waits for the next stop.
+- **Once for the same problem.** If the agent stops again and nothing is different, it may. So an agent that cannot fix something is not caught in a loop.
+- **Three times in a row at most.** An agent that fails in a new way each time is let go after the third, with a note:
+
+<include lang="text" meta='title="The note at the end"'>
+  ../../../../examples/policies/stop-checks/gives-up.txt
+</include>
+
+`lint-on-stop` counts each linter by itself. To let one session end regardless, a person starts it with the entry's [override](/docs/configuration#let-a-person-override-one-policy).
+
+## Hold a subagent
+
+A stop check judges the main agent, and with it what its subagents changed. `lint-on-stop` and `stop-command` can also hold a subagent before it reports: name its type, as in `subagentTypes: ['builder']`, and sync.
+
+The subagent is then judged for what it changed itself, by an editing tool or a commit. In a worktree of its own (`isolation: worktree` in the agent's file) that is exact. In a checkout it shares, git cannot tell whose an uncommitted change is, so it may be held for a file it never touched.
+
+A parent that waits for the subagent waits for the check and the fixes too.
+
+The reference lists every option of [`stop-command`](/docs/reference/policies/stop-command) and [`work-saved`](/docs/reference/policies/work-saved).

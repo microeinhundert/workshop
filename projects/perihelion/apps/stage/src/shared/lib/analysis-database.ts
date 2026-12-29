@@ -25,8 +25,8 @@ const ANALYSIS_FOLDER = 'Analysis';
 const RESPONSE_FILE_PREFIX = '@';
 
 /**
- * A translation unit of the analysis: its source file, and the dependency file a build writes as it compiles it, none
- * where the build's command writes none.
+ * A translation unit of the analysis: its source file, and the dependency file
+ * a build writes as it compiles it, none where the build's command writes none.
  */
 export interface AnalysisUnit {
   readonly dependencyFile: Option.Option<string>;
@@ -77,8 +77,8 @@ const responseFileWords = Effect.fnUntraced(function* (word: string, directory: 
 });
 
 /**
- * The words of a command, every response file it names (`@"<file>"`) spelled out in its place, and those its response
- * files name in turn.
+ * The words of a command, every response file it names (`@"<file>"`)
+ * spelled out in its place, and those its response files name in turn.
  */
 const spelledWords = (words: readonly string[], directory: string): Effect.Effect<readonly string[], CompileDatabaseUnreadable, FileSystem.FileSystem | Path.Path> => {
   return Effect.map(
@@ -169,8 +169,8 @@ const unwritable = (database: string) => {
 };
 
 /**
- * Makes the folder of the analysis's compile database, and the build tool's folder above it, which the build tool
- * makes none of.
+ * Makes the folder of the analysis's compile database, and the
+ * build tool's folder above it, which the build tool makes none of.
  */
 const makeAnalysisFolder = Effect.fnUntraced(function* (database: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -203,9 +203,9 @@ export const renewReflection = Effect.fn('renewReflection')(function* (engine: U
 });
 
 /**
- * Has the build tool write the compile database of the editor target, within the run's deadline, and reads the
- * project's translation units from it with the response files their commands name, before those of the build take their
- * place again ({@link keepingResponseFiles}).
+ * Has the build tool write the compile database of the editor target, within the run's deadline,
+ * and reads the project's translation units from it with the response files their commands name,
+ * before those of the build take their place again ({@link keepingResponseFiles}).
  */
 const readCommands = Effect.fnUntraced(function* (engine: UnrealEngine, stage: StageLayout) {
   yield* runEngine(compileDatabaseRun(engine, stage));

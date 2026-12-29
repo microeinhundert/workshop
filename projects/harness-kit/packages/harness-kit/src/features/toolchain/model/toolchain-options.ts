@@ -49,8 +49,8 @@ const isSingleCommand = (command: readonly [VersionCommand, ...VersionCommand[]]
 };
 
 /**
- * The commands a pin tries, in order, to read the installed version: the one `versionCommand` it names, or each of the
- * list.
+ * The commands a pin tries, in order, to read the installed
+ * version: the one `versionCommand` it names, or each of the list.
  */
 export const versionCommands = (pin: ToolPin): readonly [VersionCommand, ...VersionCommand[]] => {
   if (isSingleCommand(pin.versionCommand)) {
@@ -149,11 +149,11 @@ const FilePinSchema = Schema.Struct({
 });
 
 /**
- * A pinned tool: its `name` (which names its record and its messages), the `versionCommand` that prints its installed
- * version (`["node", "-v"]`, run without a shell), the version it must have, exactly one of `expect` or the file that
- * pins it, `expectFromFile` (read from the session's folder up to the repository root), how they are compared
- * (`match`, `exact` by default), whether a mismatch refuses the session's prompts (`blocking`, true by default) and the
- * `hint` that fixes a mismatch.
+ * A pinned tool: its `name` (which names its record and its messages), the `versionCommand` that
+ * prints its installed version (`["node", "-v"]`, run without a shell), the version it must have,
+ * exactly one of `expect` or the file that pins it, `expectFromFile` (read from the session's folder
+ * up to the repository root), how they are compared (`match`, `exact` by default), whether a mismatch
+ * refuses the session's prompts (`blocking`, true by default) and the `hint` that fixes a mismatch.
  */
 const ToolPinSchema = Schema.Union([ValuePinSchema, FilePinSchema]);
 
@@ -163,9 +163,9 @@ const ToolPinSchema = Schema.Union([ValuePinSchema, FilePinSchema]);
 export type ToolPin = typeof ToolPinSchema.Type;
 
 /**
- * The options of the toolchain Policy, as a configuration writes them. Each option's meaning and default are on the
- * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
- * docs site's option tables render.
+ * The options of the toolchain Policy, as a configuration writes them. Each option's meaning
+ * and default are on the option itself, its `description` annotation and decoding default,
+ * which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const ToolchainOptionsSchema = Schema.Struct({
   deadlineMillis: Schema.Int.check(Schema.isGreaterThan(0))
@@ -268,8 +268,8 @@ const pinLoosening = (local: readonly ToolPin[]) => {
 };
 
 /**
- * Each way the local options loosen the central ones: a pin or required tool dropped, a pin that no longer blocks or is
- * changed, another override variable.
+ * Each way the local options loosen the central ones: a pin or required tool
+ * dropped, a pin that no longer blocks or is changed, another override variable.
  */
 export const toolchainLoosenings = (central: ToolchainOptions, local: ToolchainOptions): readonly string[] => {
   const droppedTools = Array.filterMap(central.required, (tool) => {

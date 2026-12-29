@@ -44,8 +44,8 @@ interface Hearing {
  */
 export interface Listener {
   /**
-   * Stops listening, and gives what was said until then, in order, each with how often the person had pressed
-   * something by then.
+   * Stops listening, and gives what was said until then, in order,
+   * each with how often the person had pressed something by then.
    */
   readonly stop: () => readonly Spoken[];
 }
@@ -58,8 +58,8 @@ const wordsOf = (region: Element): string => {
 };
 
 /**
- * Whether a live region is read out as it comes with its words in it. Only an alert is: of any other region a screen
- * reader first has to know before it hears a change.
+ * Whether a live region is read out as it comes with its words in it. Only an alert
+ * is: of any other region a screen reader first has to know before it hears a change.
  */
 const isReadOnArrival = (region: Element): boolean => {
   return region.matches('[role="alert"], [aria-live="assertive"]');
@@ -75,8 +75,8 @@ const regionsNow = (): readonly Element[] => {
 };
 
 /**
- * Notes what a live region says now, and whether it is read out: a region that says something else is, and so is an
- * alert that comes.
+ * Notes what a live region says now, and whether it is read out: a
+ * region that says something else is, and so is an alert that comes.
  */
 const hear = ({ done, heard, lastWords }: Hearing, region: Element) => {
   const words = wordsOf(region);
@@ -123,13 +123,13 @@ const click = ({ bringsClick, done }: Hearing) => {
 };
 
 /**
- * Counts what the person does to the page that it may answer in words, until the signal ends it: a press of a key or
- * of the pointer. A click that such a press brings is that press, so that words said at both count as said twice; a
- * click a test sends by itself is a press of its own.
+ * Counts what the person does to the page that it may answer in words, until the signal ends it:
+ * a press of a key or of the pointer. A click that such a press brings is that press, so that
+ * words said at both count as said twice; a click a test sends by itself is a press of its own.
  *
- * Two gaps on purpose: a press whose click never comes (Enter on what is no button, a press a part prevents) takes
- * the next click a test sends for its own, and a click on a label counts twice, since the browser sends one more to
- * its control.
+ * Two gaps on purpose: a press whose click never comes (Enter on what is no button,
+ * a press a part prevents) takes the next click a test sends for its own, and a
+ * click on a label counts twice, since the browser sends one more to its control.
  */
 const countPresses = (hearing: Hearing, signal: AbortSignal) => {
   // In the capture phase, so that a part that stops the event is counted too.

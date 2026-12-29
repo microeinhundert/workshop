@@ -18,8 +18,8 @@ namespace Perihelion::CommandRanges
 	namespace
 	{
 		/**
-		 * The fastest the transport plays, a multiple of real time. The command headers document this bound and the
-		 * others here beside the fields they hold for.
+		 * The fastest the transport plays, a multiple of real time. The command headers
+		 * document this bound and the others here beside the fields they hold for.
 		 */
 		constexpr double FastestRate = 8.0;
 
@@ -109,8 +109,8 @@ namespace Perihelion::CommandRanges
 		constexpr double WidestSpread = 4.0;
 
 		/**
-		 * The largest share of the field a sparkle lights at once: under what counts as a flash of the room, so a
-		 * sparkle never meets the limit on flicker.
+		 * The largest share of the field a sparkle lights at once: under what counts
+		 * as a flash of the room, so a sparkle never meets the limit on flicker.
 		 */
 		constexpr double DensestSparkle = 0.05;
 
@@ -309,8 +309,8 @@ namespace Perihelion::CommandRanges
 		}
 
 		/**
-		 * A channel of numbers over a range: its values, its phaser's, and its swing's, which move it by the whole
-		 * range at most either way.
+		 * A channel of numbers over a range: its values, its phaser's, and
+		 * its swing's, which move it by the whole range at most either way.
 		 */
 		void AddNumbers(TArray<FDeclared>& Table, const FString& Path, const double Lowest, const double Highest)
 		{
@@ -422,8 +422,8 @@ namespace Perihelion::CommandRanges
 		}
 
 		/**
-		 * The channels of a moving head under a path, each over the range the state documents (`FFixtureState`) and the
-		 * head's personality reaches.
+		 * The channels of a moving head under a path, each over the range the
+		 * state documents (`FFixtureState`) and the head's personality reaches.
 		 */
 		void AddHead(TArray<FDeclared>& Table, const FString& Path, const FFixturePersonality& Head)
 		{

@@ -19,8 +19,8 @@ export type RuleMatchers = Pick<PolicyRule, 'agentTypes' | 'events' | 'onSetting
 export type RuleRun = PolicyRule['run'];
 
 /**
- * How a Policy decides one call, with the services `Extra` still left to its context (a rule whose tests provide their
- * own `GitReads`, say).
+ * How a Policy decides one call, with the services `Extra` still left to
+ * its context (a rule whose tests provide their own `GitReads`, say).
  */
 export type RuleRunWith<Extra> = Policy<ConstructorServices | Extra | PolicyServices>['run'];
 
@@ -41,14 +41,14 @@ export type RuleAfterVerdict = NonNullable<PolicyRule['afterVerdict']>;
  * - The descriptor, loaded on every hook call with the configuration: the name, options Schema, fail mode, timeouts and
  *   loosenings, and the matchers, the events, tools and agent types the rule runs for.
  * - The rule, loaded on demand from a module of its own.
- * - The gate, from the descriptor's own imports: where it gives one, a call it turns away is allowed before the rule's
- *   module loads.
+ * - The gate, from the descriptor's own imports: where it gives one,
+ *   a call it turns away is allowed before the rule's module loads.
  *
  * The module loads the first time a call the matchers name reaches the rule, so a configuration without the
  * constructor, and a call of an event it does not answer, never loads it.
  *
- * The constructor it builds carries the name and the options Schema as types, so that `defineConfig` types an entry's
- * options by its `use` from them.
+ * The constructor it builds carries the name and the options Schema as types,
+ * so that `defineConfig` types an entry's options by its `use` from them.
  */
 export interface BuiltInConstructorDefinition<Options, Rules, Name extends string = string, Encoded = unknown> extends Omit<PolicyConstructorDefinition<Options>, 'make' | 'name' | 'options'> {
   /**
@@ -62,8 +62,8 @@ export interface BuiltInConstructorDefinition<Options, Rules, Name extends strin
    */
   readonly afterVerdict?: (rules: Rules, options: Options, entry: ConstructedEntry) => RuleAfterVerdict;
   /**
-   * Builds the rule's `run` from the rule's module, the options and the entry; without it every call is allowed and the
-   * rule's work is its `afterVerdict`, built likewise.
+   * Builds the rule's `run` from the rule's module, the options and the entry; without
+   * it every call is allowed and the rule's work is its `afterVerdict`, built likewise.
    */
   readonly decide?: (rules: Rules, options: Options, entry: ConstructedEntry) => RuleRun;
   /**
@@ -79,8 +79,8 @@ export interface BuiltInConstructorDefinition<Options, Rules, Name extends strin
    */
   readonly options: Schema.Codec<Options, Encoded>;
   /**
-   * The dynamic `import(…)` of the rule's module, named `<constructor name>-rule.ts`, which `vp pack` writes into a
-   * chunk of its own; loaded on demand.
+   * The dynamic `import(…)` of the rule's module, named `<constructor name>-rule.ts`,
+   * which `vp pack` writes into a chunk of its own; loaded on demand.
    */
   readonly rules: () => Promise<Rules>;
 }
@@ -108,8 +108,8 @@ export type BuiltInConstructor<Name extends string = string, Encoded = unknown, 
 const allowEveryCall: RuleRun = Function.constant(Effect.succeed(DecisionSchema.cases.Allow.make({})));
 
 /**
- * The `run` behind a gate: a call the gate admits goes to the given `run`; any other is allowed without it, so the
- * rule's module does not load for it.
+ * The `run` behind a gate: a call the gate admits goes to the given `run`;
+ * any other is allowed without it, so the rule's module does not load for it.
  */
 const gatedRun = (gate: RuleGate, run: RuleRun): RuleRun => {
   return (input) => {
@@ -124,9 +124,9 @@ const gatedRun = (gate: RuleGate, run: RuleRun): RuleRun => {
 };
 
 /**
- * The rule a built-in constructor builds for an entry: the matchers at once, the `run` and `afterVerdict` from the
- * rule's module once a call reaches them (and its gate, where it has one, admits the call), through the given load of
- * it.
+ * The rule a built-in constructor builds for an entry: the matchers at once, the
+ * `run` and `afterVerdict` from the rule's module once a call reaches them (and
+ * its gate, where it has one, admits the call), through the given load of it.
  */
 const onDemandRule = <Options, Rules>(definition: BuiltInConstructorDefinition<Options, Rules>, loaded: Effect.Effect<Rules>) => {
   const { admits, afterVerdict, decide, matchers } = definition;

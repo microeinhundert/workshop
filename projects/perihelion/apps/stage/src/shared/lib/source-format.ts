@@ -22,16 +22,16 @@ const isUnformatted = ({ formatted, held }: SourceLayout) => {
 };
 
 /**
- * The project's style for its shaders: that of the C++, but for the includes, which the compiler reads in their order
- * and which stay in it.
+ * The project's style for its shaders: that of the C++, but for the
+ * includes, which the compiler reads in their order and which stay in it.
  */
 const shaderStyle = (style: string) => {
   return String.replace(style, /^SortIncludes: .*$/mu, 'SortIncludes: Never');
 };
 
 /**
- * A file's text as clang-format lays it out. It reads a shader as C++, which holds but for the attributes in square
- * brackets, so those stand behind a veil meanwhile.
+ * A file's text as clang-format lays it out. It reads a shader as C++, which holds
+ * but for the attributes in square brackets, so those stand behind a veil meanwhile.
  */
 const laidOutText = ({ file, held }: SourceFile, style: string) => {
   if (!isShader(file)) {
@@ -139,8 +139,8 @@ const unformattedSources = Effect.fnUntraced(function* (root: string, names: rea
 });
 
 /**
- * What to run about the files a check found not laid out: the format of the whole workspace, or that of those files
- * alone where the check was given names.
+ * What to run about the files a check found not laid out: the format of the
+ * whole workspace, or that of those files alone where the check was given names.
  */
 const layoutCommand = (unformatted: readonly string[], names: readonly string[]) => {
   if (Array.isReadonlyArrayEmpty(names)) {
@@ -171,11 +171,11 @@ export const checkSources = Effect.fn('checkSources')(function* (root: string, n
 });
 
 /**
- * Lays out every shader and every C++ and C# file of the project as clang-format does, and prints each file it changed.
- * Fails before it writes any where that would change more of a file than its layout: with `SourceTokensChanged` where
- * its HLSL would say something else, with `SourcePlaceholderHeld` where its HLSL is to be printed, and with
- * `SourceUndecodable` where it is not UTF-8. Where names are given, only the files among them are read and written, as
- * {@link checkSources} checks them.
+ * Lays out every shader and every C++ and C# file of the project as clang-format does, and prints each
+ * file it changed. Fails before it writes any where that would change more of a file than its layout:
+ * with `SourceTokensChanged` where its HLSL would say something else, with `SourcePlaceholderHeld`
+ * where its HLSL is to be printed, and with `SourceUndecodable` where it is not UTF-8. Where names are
+ * given, only the files among them are read and written, as {@link checkSources} checks them.
  */
 export const writeSources = Effect.fn('writeSources')(function* (root: string, names: readonly string[] = []) {
   const unformatted = yield* unformattedSources(root, names);

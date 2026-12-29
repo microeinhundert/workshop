@@ -12,9 +12,9 @@ const presentRefusal = Effect.fnUntraced(function* ({ errors, helpDoc }: CliOutp
 });
 
 /**
- * Prints the help of an invocation the command line refuses on standard error beside its errors: by default the help
- * goes to standard output, where a program that reads a command's JSON would take it for the answer. Help or a version
- * that was asked for is an answer and stays there.
+ * Prints the help of an invocation the command line refuses on standard error beside its errors:
+ * by default the help goes to standard output, where a program that reads a command's JSON would
+ * take it for the answer. Help or a version that was asked for is an answer and stays there.
  */
 export const REFUSALS_ON_STANDARD_ERROR = CliOutput.layerPresenter({
   present: (event) => {

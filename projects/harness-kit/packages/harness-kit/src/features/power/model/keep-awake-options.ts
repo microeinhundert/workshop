@@ -5,8 +5,8 @@ import { Duration, Effect, Schema } from 'effect';
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 /**
- * How long the keep-awake Policy's work after a Verdict may take: a release (`ps`, then `kill` and up to a second for
- * the process to end), a start and a write.
+ * How long the keep-awake Policy's work after a Verdict may take: a release (`ps`,
+ * then `kill` and up to a second for the process to end), a start and a write.
  */
 export const KEEP_AWAKE_TIMEOUT = Duration.seconds(5);
 
@@ -31,9 +31,9 @@ export const DEFAULT_KEEP_AWAKE_COMMANDS: readonly [KeepAwakeCommand, ...KeepAwa
 ];
 
 /**
- * The options of the keep-awake Policy, as a configuration writes them. Each option's meaning and default are on the
- * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
- * docs site's option tables render.
+ * The options of the keep-awake Policy, as a configuration writes them. Each option's meaning
+ * and default are on the option itself, its `description` annotation and decoding default,
+ * which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const KeepAwakeOptionsSchema = Schema.Struct({
   command: Schema.String.annotate({

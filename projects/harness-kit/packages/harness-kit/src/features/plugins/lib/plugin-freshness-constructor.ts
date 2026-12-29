@@ -7,7 +7,7 @@ import { PluginFreshnessOptionsSchema, pluginFreshnessSettings } from '#src/feat
 import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
- * The constructor `plugin-freshness` (P3): `{ "use": "plugin-freshness", "id": "plugin-freshness", "options": {
+ * The constructor `plugin-freshness`: `{ "use": "plugin-freshness", "id": "plugin-freshness", "options": {
  * "plugins": ["core"] } }` adds a note at each session start for every installed Claude Code plugin it is configured
  * for (all by default) that runs an older version than the newest version folder beside it in the plugin cache (a
  * folder with an orphan marker or a name that is no plain version is ignored) or than the marketplace's checkout, with

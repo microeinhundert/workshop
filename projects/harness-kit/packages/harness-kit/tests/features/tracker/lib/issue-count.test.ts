@@ -8,9 +8,9 @@ import { countIssues } from '#src/features/tracker/lib/issue-count.ts';
 import { fixtureExecutable, fixtureRecord } from '#tests/helpers/fixture-executables.ts';
 
 /**
- * A tracker adapter that records each operation it is called with in its file `calls`, answers `capabilities` and
- * `count` with the files of their names, `count` with the exit code in `count.exit`, and `search` with five issues on
- * three pages, the page told by the request's cursor.
+ * A tracker adapter that records each operation it is called with in its file `calls`, answers
+ * `capabilities` and `count` with the files of their names, `count` with the exit code in
+ * `count.exit`, and `search` with five issues on three pages, the page told by the request's cursor.
  */
 const TRACKER = unindent`
   dir="$(dirname "$0")"
@@ -74,8 +74,8 @@ const PAGES: FileTree = {
 };
 
 /**
- * A stand-in tracker whose `capabilities` list the given operations and whose `count` prints the given response and
- * exits with the given code.
+ * A stand-in tracker whose `capabilities` list the given operations and
+ * whose `count` prints the given response and exits with the given code.
  */
 const tracker = (operations: readonly string[], count: FileTree[string], countExit: number) => {
   return fixtureExecutable(TRACKER, {

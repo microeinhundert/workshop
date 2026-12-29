@@ -31,10 +31,10 @@ const readName = (written: string) => {
 };
 
 /**
- * The files below a folder that a dependency file names, as the compiler writes one for `make` (`-MD`): the source it
- * compiled and every file it included, directly or through another, those of its precompiled header among them. The
- * object file is left out. A line that does not hold the folder is passed over unread, since nearly all of a file's two
- * thousand lines name the engine's headers.
+ * The files below a folder that a dependency file names, as the compiler writes one for `make`
+ * (`-MD`): the source it compiled and every file it included, directly or through another, those of
+ * its precompiled header among them. The object file is left out. A line that does not hold the folder
+ * is passed over unread, since nearly all of a file's two thousand lines name the engine's headers.
  */
 export const includedFiles = (text: string, folder: string) => {
   const start = `${writtenName(folder)}/`;

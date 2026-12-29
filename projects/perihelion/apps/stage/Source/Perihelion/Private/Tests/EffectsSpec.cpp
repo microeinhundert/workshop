@@ -25,13 +25,19 @@
 BEGIN_DEFINE_SPEC(FEffectsSpec, "Perihelion.Effects", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 private:
-/** The world the stage stands in while a test runs. */
+/**
+ * The world the stage stands in while a test runs.
+ */
 UWorld* World = nullptr;
 
-/** The stage. */
+/**
+ * The stage.
+ */
 APerihelionStage* Stage = nullptr;
 
-/** Hands a frame to every part, as the stage's tick does. */
+/**
+ * Hands a frame to every part, as the stage's tick does.
+ */
 void Show(const Perihelion::FShowFrame& Frame) const
 {
 	for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
@@ -40,7 +46,9 @@ void Show(const Perihelion::FShowFrame& Frame) const
 	}
 }
 
-/** The stage's component of a class by its name. */
+/**
+ * The stage's component of a class by its name.
+ */
 template <typename TComponent> TComponent* Piece(const FString& Name)
 {
 	TComponent* const Component = FindObjectFast<TComponent>(Stage, *Name);
@@ -49,7 +57,9 @@ template <typename TComponent> TComponent* Piece(const FString& Name)
 	return Component;
 }
 
-/** A frame of the score with one device state written over its devices, as a desk would send it. */
+/**
+ * A frame of the score with one device state written over its devices, as a desk would send it.
+ */
 static Perihelion::FShowFrame FrameWith(const Perihelion::FEffectDevicesState& Devices)
 {
 	Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(20.0);
@@ -58,7 +68,9 @@ static Perihelion::FShowFrame FrameWith(const Perihelion::FEffectDevicesState& D
 	return Frame;
 }
 
-/** A shot fired some seconds ago, its valve open for a duration. */
+/**
+ * A shot fired some seconds ago, its valve open for a duration.
+ */
 static Perihelion::FDeviceShot ShotOf(const double SinceFiredSeconds, const double DurationSeconds)
 {
 	return Perihelion::FDeviceShot{.bHasFired = true, .SinceFiredSeconds = SinceFiredSeconds, .DurationSeconds = DurationSeconds};
@@ -91,7 +103,10 @@ void ShowPastTheStart(double& SinceFiredSeconds) const
 	}
 }
 
-/** The highest point a granule thrown straight up at a speed reaches against gravity and a linear drag, metres, integrated in steps of a tenth of a millisecond. */
+/**
+ * The highest point a granule thrown straight up at a speed reaches against gravity
+ * and a linear drag, metres, integrated in steps of a tenth of a millisecond.
+ */
 static double Apex(const double Speed, const double Drag)
 {
 	double Height = 0.0;
@@ -147,14 +162,16 @@ void FEffectsSpec::Define()
 		It(TEXT("lifts off the burner as its valve closes: its foot climbs while its top hangs where it stood"), [this, Unit]() {
 			TestEqual(TEXT("foot while the valve is open, m"), EffectDevices::FlameAt(Unit(0.5, 0.55)).FootMetres, 0.0);
 
-			// Its last gas left as the valve closed: at 28.3 m/s, the mean of its speeds, against a drag of 8 a second it is 3.2 m up .3 s later.
+			// Its last gas left as the valve closed: at 28.3 m/s, the mean of its
+			// speeds, against a drag of 8 a second it is 3.2 m up .3 s later.
 			const EffectDevices::FFlameBurn Dying = EffectDevices::FlameAt(Unit(0.85, 0.55));
 			TestEqual(TEXT("foot .3 s after the valve closed, m"), Dying.FootMetres, 3.22, 0.05);
 			TestEqual(TEXT("top, m"), Dying.HeightMetres, 4.0, 0.01);
 		});
 
 		It(TEXT("shines from the middle of the gas that burns: halfway up as it stands, in the ball as it dies"), [this, Unit]() {
-			// The gas burns whole for a fifth of a second and is burnt out after .45 s: weighed by what is left of it, its middle is 2.3 m up while the valve is open and 3.3 m .3 s after.
+			// The gas burns whole for a fifth of a second and is burnt out after .45 s: weighed by
+			// what is left of it, its middle is 2.3 m up while the valve is open and 3.3 m .3 s after.
 			TestEqual(TEXT("middle while it stands, m"), EffectDevices::FlameAt(Unit(0.5, 0.55)).MiddleMetres, 2.29, 0.05);
 			TestEqual(TEXT("middle as it dies, m"), EffectDevices::FlameAt(Unit(0.85, 0.55)).MiddleMetres, 3.3, 0.05);
 		});
@@ -258,7 +275,8 @@ void FEffectsSpec::Define()
 
 		It(TEXT("throws granules a few tenths of a millimetre to a millimetre across, whose size the air slows as fast as they are flown"), [this]() {
 			const double Diameter = EffectDevices::GranuleDiameterMetres();
-			// A ball of titanium in air at 8 m/s: its drag over its momentum, 3/4 Cd ρ U / (ρ_metal d) with a drag coefficient of 0.65.
+			// A ball of titanium in air at 8 m/s: its drag over its momentum,
+			// 3/4 Cd ρ U / (ρ_metal d) with a drag coefficient of 0.65.
 			const double Slowing = 0.75 * 0.65 * 1.2 * 8.0 / (4510.0 * Diameter);
 
 			TestTrue(FString::Printf(TEXT("a granule %.2f mm across"), Diameter * 1000.0), Diameter > 3.0e-4 && Diameter < 1.0e-3);
@@ -302,7 +320,8 @@ void FEffectsSpec::Define()
 				return EffectDevices::FountainMiddleAt(FSparkMachineState{.bIsArmed = true, .Shot = ShotOf(SinceFiredSeconds, 0.5), .HeightMetres = 5.0});
 			};
 
-			// A granule at the mean launch speed, 15 m/s, is 1.3 m up after .1 s, 4.1 m after .5 s and 4.5 m after .7 s, against its drag and gravity.
+			// A granule at the mean launch speed, 15 m/s, is 1.3 m up after .1 s,
+			// 4.1 m after .5 s and 4.5 m after .7 s, against its drag and gravity.
 			TestTrue(*FString::Printf(TEXT("a tenth of a second in, %.2f m"), MiddleAt(0.1)), MiddleAt(0.1) > 0.4 && MiddleAt(0.1) < 1.0);
 			TestTrue(*FString::Printf(TEXT("half a second after the valve closed, %.2f m"), MiddleAt(1.0)), MiddleAt(1.0) > 3.8 && MiddleAt(1.0) < 4.8);
 			TestEqual(TEXT("with no granule in the air, m"), MiddleAt(0.0), 0.0);
@@ -399,7 +418,9 @@ void FEffectsSpec::Define()
 	});
 
 	Describe(TEXT("The devices' clock"), [this]() {
-		// The score fires the flames at 7.5 s; at 7.6 s they are rising.
+		/**
+		 * The score fires the flames at 7.5 s; at 7.6 s they are rising.
+		 */
 		const auto HeldAt = [](FDesk& Desk, const double Seconds, const bool bIsPlaying) {
 			FPerihelionTransport Transport;
 			Transport.Seconds = Seconds;
@@ -456,7 +477,8 @@ void FEffectsSpec::Define()
 		});
 
 		It(TEXT("fires what the desk cues in its hold from that moment, while the shots it fired before burn on"), [this, HeldAt, FlameShot, Run]() {
-			// At 20 s the score fires nothing; the desk, holding there, fires the flames and a quarter of a second later the sparks.
+			// At 20 s the score fires nothing; the desk, holding there,
+			// fires the flames and a quarter of a second later the sparks.
 			FDesk Desk;
 			HeldAt(Desk, 20.0, false);
 			FPerihelionShowParameters Show;
@@ -475,8 +497,8 @@ void FEffectsSpec::Define()
 		});
 
 		It(TEXT("lets the smoke of a machine's last burst hang on where the desk fires it again"), [this, HeldAt, Run]() {
-			// The desk, holding at 20 s, throws the columns for five seconds, and four seconds after they stop once
-			// more.
+			// The desk, holding at 20 s, throws the columns for five
+			// seconds, and four seconds after they stop once more.
 			FDesk Desk;
 			HeldAt(Desk, 20.0, false);
 			FPerihelionShowParameters Show;
@@ -526,8 +548,8 @@ void FEffectsSpec::Define()
 			TestTrue(TEXT("the first one's pieces lie until these come down"), Cannons(Desk).Earlier.bHasFired);
 			TestNearlyEqual(TEXT("the first one's age, s"), Cannons(Desk).Earlier.SinceFiredSeconds, 91.5, 0.1);
 
-			// Held where it stands, the pieces fall on; at another moment the hall is as that moment of a first show
-			// has it.
+			// Held where it stands, the pieces fall on; at another
+			// moment the hall is as that moment of a first show has it.
 			HeldAt(Desk, Desk.Seconds(), false);
 			Run(Desk, 2 * 60);
 			TestNearlyEqual(TEXT("two seconds on in a hold, s"), Cannons(Desk).Shot.SinceFiredSeconds, 3.5, 0.1);
@@ -569,7 +591,8 @@ void FEffectsSpec::Define()
 			HeldAt(Detoured, 7.6, false);
 			Run(Detoured, 60);
 
-			// The flames fired at 0 s and at 7.5 s: by 7.6 s their valves stood open for the first shot and a tenth of a second of the second.
+			// The flames fired at 0 s and at 7.5 s: by 7.6 s their valves stood
+			// open for the first shot and a tenth of a second of the second.
 			const FDeviceShot First = Score::FrameAt(7.4).Show.Effects.Devices.FlameUnits[0].Shot;
 			const FShowFrame Shown = Straight.Frame();
 			const int32 FirstUnit = JetCount;
@@ -711,7 +734,8 @@ void FEffectsSpec::Define()
 				return;
 			}
 
-			// The fog keeps of its last frame what the weight says and takes the rest from this one's light, as `VolumetricFog.usf` blends them. A shot of .55 s at 30 frames a second, dark by 1 s.
+			// The fog keeps of its last frame what the weight says and takes the rest from this one's light,
+			// as `VolumetricFog.usf` blends them. A shot of .55 s at 30 frames a second, dark by 1 s.
 			const float Settled = Weight->GetFloat();
 			double Held = 0.0;
 			double Brightest = 0.0;
@@ -794,7 +818,8 @@ void FEffectsSpec::Define()
 				return;
 			}
 
-			// A capture's `--set` is this switch, and the engine applies its line at this priority (`UE::ConfigUtilities::ApplyCVarSettingsFromIni`).
+			// A capture's `--set` is this switch, and the engine applies its line
+			// at this priority (`UE::ConfigUtilities::ApplyCVarSettingsFromIni`).
 			const FString CommandLine = FCommandLine::Get();
 			FCommandLine::Set(*(CommandLine + TEXT(" -ini:Engine:[ConsoleVariables]:r.VolumetricFog.HistoryWeight=0.5")));
 			Weight->Set(0.5f, ECVF_SetBySystemSettingsIni);
@@ -804,7 +829,8 @@ void FEffectsSpec::Define()
 			TestEqual(TEXT("the weight a capture set, as a flame rises"), Weight->GetFloat(), 0.5f);
 			FCommandLine::Set(*CommandLine);
 
-			// The same line in a settings file, which nobody chose for this run: said once, however many frames it holds for.
+			// The same line in a settings file, which nobody chose for
+			// this run: said once, however many frames it holds for.
 			AddExpectedErrorPlain(TEXT("A flame's glow stays in the haze after the flame"), EAutomationExpectedErrorFlags::Contains, 1);
 			ShowRisingFlame(Since);
 			ShowRisingFlame(Since);
@@ -943,7 +969,8 @@ void FEffectsSpec::Define()
 						Section = Said;
 					}
 
-					// The renderer's own settings are applied at the effects' priority, so a weight there is the one they give back.
+					// The renderer's own settings are applied at the effects'
+					// priority, so a weight there is the one they give back.
 					if (!Said.StartsWith(TEXT(";")) && Said.Contains(TEXT("r.VolumetricFog.HistoryWeight")) && !Section.StartsWith(TEXT("[/Script/Engine.RendererSettings]")))
 					{
 						AddError(FString::Printf(TEXT("%s sets it in %s: %s. Set it in [/Script/Engine.RendererSettings] or not at all."), *FPaths::GetCleanFilename(File), *Section, *Said));

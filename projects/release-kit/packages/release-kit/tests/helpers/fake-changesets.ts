@@ -139,8 +139,8 @@ const plannedReleases = (state: World, request: VersionRequest) => {
 };
 
 /**
- * The pending changesets once the requested ones are consumed: deleted, or moved under `pre/` in a prerelease train
- * (one already there stays where it is).
+ * The pending changesets once the requested ones are consumed: deleted, or moved
+ * under `pre/` in a prerelease train (one already there stays where it is).
  */
 const consumed = (state: World, request: VersionRequest) => {
   const ids = Array.map(request.changesets, Struct.get('id'));
@@ -195,12 +195,12 @@ const versioned = (request: VersionRequest) => {
 };
 
 /**
- * Changesets over the world, with the live service's interface (`Changesets.of`): `pending` reads the checkout's
- * changesets and `preState` its `.changeset/pre.json`, `bumps` plans each named workspace at its largest bump over the
- * world's versions (no dependents, nothing written), and `version` applies them in one write, answering with each
- * changelog entry. Both apply every changeset the request names, those a prerelease train consumed under `pre/`
- * included: leaving those out is release-kit's own work, which a scenario would not see if the fake did it too. It runs
- * no `version` script.
+ * Changesets over the world, with the live service's interface (`Changesets.of`): `pending` reads the
+ * checkout's changesets and `preState` its `.changeset/pre.json`, `bumps` plans each named workspace at
+ * its largest bump over the world's versions (no dependents, nothing written), and `version` applies
+ * them in one write, answering with each changelog entry. Both apply every changeset the request names,
+ * those a prerelease train consumed under `pre/` included: leaving those out is release-kit's own work,
+ * which a scenario would not see if the fake did it too. It runs no `version` script.
  */
 export const fakeChangesets = (world: FakeWorld) => {
   return {

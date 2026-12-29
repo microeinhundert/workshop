@@ -8,8 +8,8 @@ import { loadConfig } from '#src/features/config/lib/config-loading.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 
 /**
- * A failure as the command line reads it: its message, and its fix or what git wrote to its standard error where it
- * carries them.
+ * A failure as the command line reads it: its message, and its fix
+ * or what git wrote to its standard error where it carries them.
  */
 interface RunFailure {
   readonly _tag?: unknown;
@@ -72,8 +72,8 @@ const messageOf = (failure: RunFailure) => {
 };
 
 /**
- * A failure of the configuration, the repository or a Check as the command line reports it: its message and its fix,
- * the one it names or the one its cause calls for.
+ * A failure of the configuration, the repository or a Check as the command line reports
+ * it: its message and its fix, the one it names or the one its cause calls for.
  */
 export const commandFailure = (failure: RunFailure) => {
   return CommandFailed.make({
@@ -83,8 +83,8 @@ export const commandFailure = (failure: RunFailure) => {
 };
 
 /**
- * What a run of the command line runs on: the repository root `--root` names, else the one of the working directory,
- * and the entries `--check` names.
+ * What a run of the command line runs on: the repository root `--root` names,
+ * else the one of the working directory, and the entries `--check` names.
  */
 const runOptions = Effect.fnUntraced(function* (flags: RunFlags) {
   const path = yield* Path.Path;

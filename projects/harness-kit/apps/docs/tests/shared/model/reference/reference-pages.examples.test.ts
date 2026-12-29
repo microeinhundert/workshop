@@ -69,8 +69,8 @@ interface NamedExample {
 }
 
 /**
- * Every Schema the reference pages write an example of: each configuration key, each built-in Policy's options, the
- * refusal and each operation's request and response.
+ * Every Schema the reference pages write an example of: each configuration key, each
+ * built-in Policy's options, the refusal and each operation's request and response.
  */
 const examplesOf = (reference: HarnessKitReference): readonly NamedExample[] => {
   const keys = Array.map(reference.configuration.keys, (key) => {
@@ -135,8 +135,8 @@ const configCheck = Effect.fnUntraced(function* (folder: string, code: string) {
 });
 
 /**
- * A folder below this package, so that a configuration in it resolves `@microeinhundert/harness-kit`, with the
- * configuration the `extend` example names.
+ * A folder below this package, so that a configuration in it resolves
+ * `@microeinhundert/harness-kit`, with the configuration the `extend` example names.
  */
 const configFolder = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -231,7 +231,7 @@ layer(NodeServices.layer)('The examples of the reference pages', (it) => {
   it.effect('decodes the commented Deny the protocol guide shows, its comments taken out, as a decide response', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const text = yield* fileSystem.readFileString('examples/adapters/deny-decision.jsonc');
+      const text = yield* fileSystem.readFileString('examples/extending/external-adapter/deny-decision.jsonc');
 
       const value = yield* Effect.fromResult(Jsonc.parse(text));
       const response = yield* decodeDecideResponse(value);

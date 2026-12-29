@@ -36,8 +36,8 @@ const forks = (level: number) => {
 };
 
 /**
- * A script nested the given number of times, each level through the given way of running a script, after four parts
- * that may not run.
+ * A script nested the given number of times, each level through the
+ * given way of running a script, after four parts that may not run.
  */
 const nested = (levels: number, run: (script: string, level: number) => string) => {
   return Array.reduce(Array.range(1, levels), 'A=1', (script, level) => {

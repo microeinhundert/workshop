@@ -10,10 +10,10 @@ class FAudioDevice;
 class UReverbEffect;
 
 /**
- * The sound of the hall: the PA, which plays cues of the opening from any of its moments, heard from where the View's
- * camera stands and with what the hall adds to it (`Perihelion::HallAcoustics`). It is one sound that runs for as long
- * as the stage plays and is silent between two runs, so a run starts within a block of the audio device's and the
- * moment it stands at can be read from that device's clock.
+ * The sound of the hall: the PA, which plays cues of the opening from any of its moments, heard from
+ * where the View's camera stands and with what the hall adds to it (`Perihelion::HallAcoustics`). It is
+ * one sound that runs for as long as the stage plays and is silent between two runs, so a run starts
+ * within a block of the audio device's and the moment it stands at can be read from that device's clock.
  */
 UCLASS()
 class UPerihelionHallSoundComponent : public USynthComponent
@@ -37,8 +37,8 @@ public:
 	void Close();
 
 	/**
-	 * Lays out what the PA plays, in place of what it held: each clip is brought to the audio device's rate here,
-	 * once, and not again as a run starts.
+	 * Lays out what the PA plays, in place of what it held: each clip is brought
+	 * to the audio device's rate here, once, and not again as a run starts.
 	 */
 	void Lay(TConstArrayView<Perihelion::FSoundCue> Cues);
 
@@ -97,15 +97,15 @@ protected:
 
 private:
 	/**
-	 * What was laid out, and laid over it, at a sample rate: made anew only where the device has another rate than
-	 * the sheet.
+	 * What was laid out, and laid over it, at a sample rate: made
+	 * anew only where the device has another rate than the sheet.
 	 */
 	TSharedRef<const Perihelion::FSoundCueSheet> SheetAt(int32 SampleRate);
 
 	/**
-	 * How far ahead of the moment the rendering thread last said, or of a run's start it has not spoken of yet, a cue
-	 * has to start to be laid over a run that plays, seconds: that thread may have rendered some blocks more since,
-	 * of up to 1,024 frames each.
+	 * How far ahead of the moment the rendering thread last said, or of a run's start it
+	 * has not spoken of yet, a cue has to start to be laid over a run that plays, seconds:
+	 * that thread may have rendered some blocks more since, of up to 1,024 frames each.
 	 */
 	static constexpr double LaysAheadSeconds = 0.25;
 

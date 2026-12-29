@@ -36,8 +36,8 @@ const runInPlaywright = ({ options, workspace }: RunOptions) => {
 };
 
 /**
- * Runs one case to its verdict and saves what the browser kept of the last run of its spec. The author provides the
- * spec and judges its failures (`settleCase`).
+ * Runs one case to its verdict and saves what the browser kept of the last run of
+ * its spec. The author provides the spec and judges its failures (`settleCase`).
  */
 export const runCase = Effect.fn('runCase')(function* (planned: PlannedCase, author: CaseAuthor, options: RunOptions) {
   const settlement = yield* settleCase(author, runInPlaywright(options));

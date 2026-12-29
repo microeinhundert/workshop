@@ -75,8 +75,8 @@ const installedBuilds = Effect.fnUntraced(function* (browsers: string, browser: 
 });
 
 /**
- * The folder name of the headless shell Playwright launches by default for a build of Chromium (`chromium-1255` →
- * `chromium_headless_shell-1255`).
+ * The folder name of the headless shell Playwright launches by default for
+ * a build of Chromium (`chromium-1255` → `chromium_headless_shell-1255`).
  */
 const shellFolder = (revision: number) => {
   return `chromium_headless_shell-${revision}`;
@@ -147,8 +147,8 @@ interface ExecutableOptions {
 }
 
 /**
- * The launch options that start the executable `installedChromium` chose: its `executablePath`, or none for
- * Playwright's own launch.
+ * The launch options that start the executable `installedChromium`
+ * chose: its `executablePath`, or none for Playwright's own launch.
  */
 export const executableOptions = (executable: Option.Option<string>): ExecutableOptions => {
   return Option.match(executable, {

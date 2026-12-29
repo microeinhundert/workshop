@@ -27,8 +27,8 @@ const readSetting = Effect.map(
 );
 
 /**
- * Opens the setting as it was kept. It carries out one choice after the other, each to its end, so that the file holds
- * what the Launcher shows.
+ * Opens the setting as it was kept. It carries out one choice after the
+ * other, each to its end, so that the file holds what the Launcher shows.
  */
 const openSetting = Effect.gen(function* () {
   const services = yield* Effect.map(Effect.context<FileSystem.FileSystem | LauncherFolder | Path.Path>(), Context.pick(FileSystem.FileSystem, LauncherFolder, Path.Path));

@@ -5,9 +5,9 @@
 #include "ScreenDrawingLook.h"
 
 /**
- * What the LED screens show, as the show and the desk hold it: pictures made of layers, each a generator with its
- * parameters, its effects and its colours. Lengths are in picture space, whose origin is the frame's centre and whose
- * unit is half the frame's height.
+ * What the LED screens show, as the show and the desk hold it: pictures made of layers,
+ * each a generator with its parameters, its effects and its colours. Lengths are in picture
+ * space, whose origin is the frame's centre and whose unit is half the frame's height.
  */
 namespace Perihelion
 {
@@ -328,8 +328,8 @@ namespace Perihelion
 	enum class EScreenFrame : uint8
 	{
 		/**
-		 * One picture for all: its frame is the main wall and its wings, and each panel is a window onto it where it
-		 * hangs.
+		 * One picture for all: its frame is the main wall and its
+		 * wings, and each panel is a window onto it where it hangs.
 		 */
 		Canvas,
 
@@ -685,14 +685,14 @@ namespace Perihelion
 		FScreenDrawingLook DrawingLook;
 
 		/**
-		 * Its drawing at each picture before that its `Echo` lays over it, the latest first. Left empty, an echo repeats
-		 * only what runs along the lines.
+		 * Its drawing at each picture before that its `Echo` lays over it, the
+		 * latest first. Left empty, an echo repeats only what runs along the lines.
 		 */
 		TArray<FScreenDrawingMoment> DrawingBefore;
 
 		/**
-		 * What masks it, after its effects and with its blend: a layer of the generator `Drawing` that only its cover is
-		 * read of, or none.
+		 * What masks it, after its effects and with its blend: a layer of
+		 * the generator `Drawing` that only its cover is read of, or none.
 		 */
 		TArray<FScreenLayer> Mask;
 

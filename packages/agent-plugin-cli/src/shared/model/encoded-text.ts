@@ -24,8 +24,8 @@ const decodeJson = Schema.decodeResult(Schema.fromJsonString(Schema.Json));
 const decodeYamlValue = Schema.decodeUnknownResult(Schema.Json);
 
 /**
- * The text of bytes that are valid UTF-8, or none: invalid bytes decode to replacement characters, which do not encode
- * back to the same bytes.
+ * The text of bytes that are valid UTF-8, or none: invalid bytes decode
+ * to replacement characters, which do not encode back to the same bytes.
  */
 export const utf8Text = (bytes: Uint8Array): Option.Option<string> => {
   const text = decoder.decode(bytes);
@@ -57,8 +57,8 @@ export const requireJson = (text: string): Result.Result<Schema.Json, string> =>
 };
 
 /**
- * The value of a YAML document as JSON, or the parser's message when its syntax is invalid or it holds a value JSON
- * cannot.
+ * The value of a YAML document as JSON, or the parser's message
+ * when its syntax is invalid or it holds a value JSON cannot.
  */
 export const requireYaml = (text: string): Result.Result<Schema.Json, string> => {
   return pipe(

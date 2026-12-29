@@ -10,8 +10,8 @@ import type { ProjectPackageManager } from '#src/features/package-manager/model/
 export type Detections = MutableHashMap.MutableHashMap<string, Effect.Effect<ProjectPackageManager, PackageManagerFailure>>;
 
 /**
- * The process's detections, made on its first use; a test provides a fresh one where a folder changes between two
- * detections.
+ * The process's detections, made on its first use; a test provides
+ * a fresh one where a folder changes between two detections.
  */
 export const DetectionCache = Context.Reference<Detections>('@microeinhundert/harness-kit/features/package-manager/model/detection-cache/DetectionCache', {
   defaultValue: MutableHashMap.empty,

@@ -2,7 +2,7 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Effect, Number, Option, Record, Schema } from 'effect';
 
 /**
- * What the stand-in GitHub knows of one issue of `acme/web`.
+ * What the stand-in GitHub knows of one issue of `acme/shop`.
  */
 export interface FakeIssue {
   readonly assignee: boolean;
@@ -12,7 +12,7 @@ export interface FakeIssue {
 }
 
 /**
- * What the stand-in GitHub knows of one pull request of `acme/web`.
+ * What the stand-in GitHub knows of one pull request of `acme/shop`.
  */
 export interface FakePullRequest {
   readonly draft: boolean;
@@ -78,7 +78,7 @@ const graphqlPullRequest = (head: string, pullRequest: FakePullRequest): Schema.
     reviewThreads: NO_THREADS,
     state: 'OPEN',
     title: 'Add the docs',
-    url: `https://github.com/acme/web/pull/${pullRequest.number}`,
+    url: `https://github.com/acme/shop/pull/${pullRequest.number}`,
   };
 };
 
@@ -116,8 +116,8 @@ const graphqlIssue = (number: string, issue: FakeIssue): Schema.Json => {
 };
 
 /**
- * The world as the stand-in `gh` answers from it: the pull requests by head branch and the issues by number, in the
- * shape of GitHub's GraphQL API.
+ * The world as the stand-in `gh` answers from it: the pull requests by head
+ * branch and the issues by number, in the shape of GitHub's GraphQL API.
  */
 const graphqlWorld = (world: FakeWorld): Schema.Json => {
   return {
@@ -136,28 +136,52 @@ const graphqlWorld = (world: FakeWorld): Schema.Json => {
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
- * The text of a stand-in `gh` that answers the calls the harness-kit's GitHub adapters make for a pull request of a
- * head branch (`pr_get`) and an issue (`get_issue`) from the given world, and fails every other call.
+ * The program of the stand-in `gh` below its `world`: it answers the calls harness-kit's GitHub adapters make for a
+ * pull request of a head branch (`pr_get`) and an issue (`get_issue`) from the world, and for `harness-kit tracker`
+ * through the REST API: a search that counts matches every issue, one by title finds none, a new issue is number 143
+ * and every other write succeeds. It fails every other call.
  */
-export const fakeGh = Effect.fn('fakeGh')(function* (world: FakeWorld) {
-  const worldText = yield* encodeJson(graphqlWorld(world));
-
-  return unindent`
-    #!/usr/bin/env node
-    const world = ${worldText};
+const ANSWERS = unindent`
     const args = process.argv.slice(2);
     const field = (name) => args.find((arg) => arg.startsWith(name + '='))?.slice(name.length + 1) ?? '';
     const query = field('query');
-    const answer = (repository) => process.stdout.write(JSON.stringify({ data: { repository } }));
+    const print = (value) => process.stdout.write(JSON.stringify(value));
+    const answer = (repository) => print({ data: { repository } });
+    const path = args.find((arg) => /^(?:repos|search)\\//.test(arg)) ?? '';
+    const number = /\\/issues\\/([0-9]+)$/.exec(path)?.[1];
+    const isWrite = args.includes('-X') && args[args.indexOf('-X') + 1] !== 'GET';
+    const issueOf = (id) => ({ html_url: 'https://github.com/acme/shop/issues/' + id, id: Number(id), labels: [], number: Number(id), state: 'open' });
 
     if (query.includes('pullRequests(headRefName: $branch')) {
       const found = world.pullRequests[field('branch')];
       answer({ pullRequests: { nodes: found ? [found] : [] } });
+    } else if (query.includes('pullRequest(number: $number)')) {
+      answer({ pullRequest: Object.values(world.pullRequests).find((found) => String(found.number) === field('number')) ?? null });
     } else if (query.includes('issue(number: $number)')) {
       answer({ issue: world.issues[field('number')] });
+    } else if (args[1] === 'user') {
+      print({ login: 'ada', name: 'Ada' });
+    } else if (path === 'search/issues') {
+      print(field('q').includes('in:title') ? { items: [] } : { total_count: Object.keys(world.issues).length });
+    } else if (path.endsWith('/comments')) {
+      print([[{ body: 'The design is in the wiki.', created_at: '2026-12-01T09:30:00Z', id: 1, user: { login: 'ada' } }]]);
+    } else if (isWrite && path.endsWith('/issues')) {
+      print(issueOf(143));
+    } else if (isWrite) {
+      print({});
+    } else if (number !== undefined) {
+      print(issueOf(number));
     } else {
       process.stderr.write('The stand-in gh does not answer: ' + args.join(' '));
       process.exit(1);
     }
-  `;
+`;
+
+/**
+ * The text of a stand-in `gh` that answers from the given world.
+ */
+export const fakeGh = Effect.fn('fakeGh')(function* (world: FakeWorld) {
+  const worldText = yield* encodeJson(graphqlWorld(world));
+
+  return `#!/usr/bin/env node\nconst world = ${worldText};\n${ANSWERS}`;
 });

@@ -69,8 +69,8 @@ const failedValue = (references: References, condition: ESTree.Node, holds = tru
 };
 
 /**
- * The exit a branch says has failed ({@link failedValue}): a `const` of the exit of an effect
- * (`yield* Effect.exit(…)`).
+ * The exit a branch says has failed ({@link failedValue}): a
+ * `const` of the exit of an effect (`yield* Effect.exit(…)`).
  */
 const failedExit = (references: References, test: ESTree.Expression): Option.Option<Variable> => {
   return pipe(
@@ -150,8 +150,8 @@ const holdsOwn = (references: References, branch: ESTree.IfStatement, statements
 };
 
 /**
- * Whether a branch comes right after its exit in one block, but for statements that run no effect: a tap would run its
- * own effect before one that stands between them.
+ * Whether a branch comes right after its exit in one block, but for statements that
+ * run no effect: a tap would run its own effect before one that stands between them.
  */
 const followsItsExit = (references: References, exit: Variable, branch: ESTree.IfStatement): boolean => {
   const before = Array.takeWhile(statementsAround(branch), (statement) => {
@@ -177,8 +177,8 @@ const followsItsExit = (references: References, exit: Variable, branch: ESTree.I
 };
 
 /**
- * Whether a branch on a failed exit does something and then hands the exit on, at its own end or right after itself,
- * and on every way through it.
+ * Whether a branch on a failed exit does something and then hands the exit
+ * on, at its own end or right after itself, and on every way through it.
  */
 const isTapped = (references: References, exit: Variable, branch: ESTree.IfStatement): boolean => {
   const statements = statementsOf(branch.consequent);
@@ -209,11 +209,11 @@ const isTapped = (references: References, exit: Variable, branch: ESTree.IfState
 };
 
 /**
- * Requires `Effect.tapCause` for a branch that rebuilds it: an effect's `Effect.exit` is asked with `Exit.isFailure`,
- * which holds for a defect as well as for a typed failure, an effect runs where it does, and the exit is then yielded
- * again (`return yield* exit`), at the end of the branch or right after it. `!Exit.isSuccess(exit)`, the tag of the
- * exit and a `const` of the test ask the same. `Effect.tapError` runs for a typed failure alone, so it is the narrower
- * choice and not the rewrite.
+ * Requires `Effect.tapCause` for a branch that rebuilds it: an effect's `Effect.exit` is asked with
+ * `Exit.isFailure`, which holds for a defect as well as for a typed failure, an effect runs where it
+ * does, and the exit is then yielded again (`return yield* exit`), at the end of the branch or right
+ * after it. `!Exit.isSuccess(exit)`, the tag of the exit and a `const` of the test ask the same.
+ * `Effect.tapError` runs for a typed failure alone, so it is the narrower choice and not the rewrite.
  *
  * A branch that drops the failure, fails with another one, ends early or has an `else` is no tap, and neither is one
  * after another effect, which a tap would run later. Left out on purpose: a branch in a block of its own, or with a

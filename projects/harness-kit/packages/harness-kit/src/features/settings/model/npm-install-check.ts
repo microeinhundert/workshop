@@ -3,15 +3,17 @@ import { Array } from 'effect';
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 /**
- * The Node program, an ES module, that a `SessionStart` hook of an npm project runs before the kit, given the project
- * root and the install that names it without the root (`npm ci --prefix`): it compares what the last install recorded
- * (`node_modules/.package-lock.json`) with the lockfile (`package-lock.json`), over the installed packages (the entries
- * below a `node_modules/`). An entry the lockfile lists that the record lacks (unless optional, which an install skips
- * on another platform), one whose version, source or link differs, or one the record holds that the lockfile no longer
- * lists, is stale: the program prints how many, the first three and the install that repairs them, and exits 3. It
- * exits 0 without a word when they match, and when the lockfile cannot be read. It lives in the settings, not in the
- * kit, so it judges also a checkout whose kit was built by the stale install. It holds no single quote, as the hook
- * entries put it in a single-quoted shell argument.
+ * The Node program, an ES module, that a `SessionStart` hook of an npm project runs before the kit, given the
+ * project root and the install that names it without the root (`npm ci --prefix`): it compares what the last
+ * install recorded (`node_modules/.package-lock.json`) with the lockfile (`package-lock.json`), over the installed
+ * packages (the entries below a `node_modules/`). An entry the lockfile lists that the record lacks (unless
+ * optional, which an install skips on another platform), one whose version, source or link differs, or one the
+ * record holds that the lockfile no longer lists, is stale: the program prints how many, the first three and the
+ * install that repairs them, and exits 3. It exits 0 without a word when they match, and when the lockfile cannot
+ * be read. It lives in the settings, not in the kit, so it judges also a checkout whose kit was built by the stale
+ * install. It does not run the install itself, which takes minutes where a session start has 60 seconds, and
+ * beside another install or a root check gets killed for memory (#1511) or empties `node_modules` under other
+ * agents (#1477). It holds no single quote, as the hook entries put it in a single-quoted shell argument.
  */
 const INSTALL_RECORD_PROGRAM = Array.join(
   [

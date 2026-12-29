@@ -8,8 +8,8 @@ import { logGitReadFailed } from '#src/shared/api/git-failure-log.ts';
  */
 export interface CheckoutBase {
   /**
-   * Whether the checkout's HEAD is an ancestor of the main checkout's HEAD, so a fast-forward reaches it: behind, not
-   * diverged. False for a checkout that is current.
+   * Whether the checkout's HEAD is an ancestor of the main checkout's HEAD, so a
+   * fast-forward reaches it: behind, not diverged. False for a checkout that is current.
    */
   readonly behind: boolean;
   /**
@@ -28,8 +28,8 @@ export interface CheckoutBase {
 const GIT_DEADLINE = Duration.seconds(5);
 
 /**
- * The lines a git command printed, none when it exits with an error (not a repository, a HEAD that does not exist yet)
- * or cannot be run.
+ * The lines a git command printed, none when it exits with an error
+ * (not a repository, a HEAD that does not exist yet) or cannot be run.
  */
 const gitLines = Effect.fnUntraced(function* (root: string, args: readonly string[]) {
   const output = yield* gitRead(root, args, GIT_DEADLINE).pipe(Effect.tapError(logGitReadFailed), Effect.orElseSucceed(Option.none<string>));
@@ -81,8 +81,8 @@ interface Directories {
 }
 
 /**
- * Whether the commit `ancestor` is an ancestor of `descendant` (or the same commit) in the repository at `root`, none
- * where git cannot tell.
+ * Whether the commit `ancestor` is an ancestor of `descendant` (or the
+ * same commit) in the repository at `root`, none where git cannot tell.
  */
 const isAncestor = Effect.fnUntraced(function* (root: string, ancestor: string, descendant: string) {
   const found = yield* gitFind(root, ['merge-base', '--is-ancestor', ancestor, descendant], GIT_DEADLINE).pipe(Effect.tapError(logGitReadFailed), Effect.option);
@@ -145,8 +145,8 @@ const baseOf = Effect.fnUntraced(function* (root: string, { commonDirectory, git
 });
 
 /**
- * The checkout at `root` against the main checkout it belongs to, none when `root` is no git checkout or a HEAD cannot
- * be read.
+ * The checkout at `root` against the main checkout it belongs to,
+ * none when `root` is no git checkout or a HEAD cannot be read.
  */
 export const checkoutBase = Effect.fn('checkoutBase')(function* (root: string) {
   const directories = yield* directoriesOf(root);

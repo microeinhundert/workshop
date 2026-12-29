@@ -3,8 +3,8 @@ import { Schema } from 'effect';
 import { between } from '#src/shared/model/measure-range.ts';
 
 /**
- * A moving head's pan, degrees about its base's axis, -270 to 270: 0 faces the audience, positive turns toward the
- * base's +x.
+ * A moving head's pan, degrees about its base's axis, -270 to
+ * 270: 0 faces the audience, positive turns toward the base's +x.
  */
 export const PanDegrees = Schema.Finite.check(between(-270, 270)).pipe(Schema.brand('PanDegrees'));
 
@@ -14,8 +14,8 @@ export const PanDegrees = Schema.Finite.check(between(-270, 270)).pipe(Schema.br
 export type PanDegrees = typeof PanDegrees.Type;
 
 /**
- * A moving head's tilt, degrees from its base's axis, 0 to 180: 0 points straight out of the base (up when upright,
- * down when hung), 90 level; the head stops at 135.
+ * A moving head's tilt, degrees from its base's axis, 0 to 180: 0 points straight out
+ * of the base (up when upright, down when hung), 90 level; the head stops at 135.
  */
 export const TiltDegrees = Schema.Finite.check(between(0, 180)).pipe(Schema.brand('TiltDegrees'));
 

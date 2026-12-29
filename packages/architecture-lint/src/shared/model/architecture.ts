@@ -31,8 +31,8 @@ export interface Architecture<Role extends string> {
    */
   readonly layers: readonly string[];
   /**
-   * Roles whose modules may import higher layers, such as a contract that describes its calls with the views of
-   * every layer.
+   * Roles whose modules may import higher layers, such as a contract
+   * that describes its calls with the views of every layer.
    */
   readonly layerSpanningRoles: readonly Role[];
   /**

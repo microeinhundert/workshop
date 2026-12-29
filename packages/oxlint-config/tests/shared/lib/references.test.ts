@@ -50,8 +50,8 @@ const reportsPaths = defineRule({
 });
 
 /**
- * The diagnostic of one probed argument, with the path it resolves to against the packages, against the packages and
- * the globals, and against the globals.
+ * The diagnostic of one probed argument, with the path it resolves to against
+ * the packages, against the packages and the globals, and against the globals.
  */
 const resolved = (path: string, both: string, global: string) => {
   return {

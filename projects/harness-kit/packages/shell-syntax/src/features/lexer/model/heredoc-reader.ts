@@ -78,8 +78,8 @@ const holdBodies = (lexer: Lexer, bodyStart: number, resume: number) => {
 };
 
 /**
- * Where the line that closes a heredoc starts in the text after its opener, and how long it is; none when the
- * delimiter never arrives.
+ * Where the line that closes a heredoc starts in the text after its
+ * opener, and how long it is; none when the delimiter never arrives.
  */
 const closingLineIn = (text: string, opener: HeredocOpener) => {
   return pipe(
@@ -139,9 +139,9 @@ const bodyParts = (body: Lexer, opener: HeredocOpener): readonly DoubleQuotedPar
 };
 
 /**
- * Reads the body of a heredoc opened on the current line, given how to find where the next line starts, which the lexer
- * then skips, or nothing when its delimiter never arrives: the held lines are then read as commands, as if the opener
- * were none.
+ * Reads the body of a heredoc opened on the current line, given how to find where the
+ * next line starts, which the lexer then skips, or nothing when its delimiter never
+ * arrives: the held lines are then read as commands, as if the opener were none.
  */
 export const readHeredocBody = (lexer: Lexer, opener: HeredocOpener, nextLine: NextLine): Option.Option<HeredocBody> => {
   return Option.flatMap(nextBodyStart(lexer, nextLine), (bodyStart) => {
@@ -170,8 +170,8 @@ export const readHeredocBody = (lexer: Lexer, opener: HeredocOpener, nextLine: N
 };
 
 /**
- * Skips the heredoc bodies of the line that just ended, when there are any, after the lexer consumed the line's
- * newline.
+ * Skips the heredoc bodies of the line that just ended, when
+ * there are any, after the lexer consumed the line's newline.
  */
 export const skipHeldBodies = (lexer: Lexer) => {
   Option.match(MutableRef.getAndSet(lexer.heredocLine, Option.none()), {

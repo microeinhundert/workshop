@@ -3,9 +3,9 @@
 #include "/Project/Perihelion/StageScreenAtlasLayout.ush"
 
 /**
- * What the screens show in the frame, read from the texture their content is drawn into: a share of full white by
- * colour, before the walls' master level. Its mips hold the picture's mean, so whatever is lit by a region of a screen
- * reads that region's light in a few steps.
+ * What the screens show in the frame, read from the texture their content is drawn into: a
+ * share of full white by colour, before the walls' master level. Its mips hold the picture's
+ * mean, so whatever is lit by a region of a screen reads that region's light in a few steps.
  */
 
 /**

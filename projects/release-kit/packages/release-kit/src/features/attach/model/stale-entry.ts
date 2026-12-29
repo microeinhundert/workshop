@@ -20,9 +20,9 @@ const newestUnproven = ({ places }: BuiltEntry, proven: HashSet.HashSet<string>)
 };
 
 /**
- * The first entry whose build is older than the released commit, with when it was last written. Each entry counts by
- * the newest of its files that need proof, those that git does not vouch for (`proven`): a build may copy a file with
- * the time it had, but writes something anew.
+ * The first entry whose build is older than the released commit, with when it was last written.
+ * Each entry counts by the newest of its files that need proof, those that git does not vouch
+ * for (`proven`): a build may copy a file with the time it had, but writes something anew.
  */
 export const staleEntry = (entries: readonly BuiltEntry[], proven: HashSet.HashSet<string>, committedAt: DateTime.Utc) => {
   return Array.findFirst(entries, (entry) => {

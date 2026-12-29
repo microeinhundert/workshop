@@ -14,8 +14,8 @@ import { builtCheck } from '#tests/helpers/built-check.ts';
 const ENTRY = CheckIdSchema.make('lint-overrides');
 
 /**
- * A configuration the packages of a repository take their shared overrides from: one for every suite, and one for a
- * file none of them holds.
+ * A configuration the packages of a repository take their shared overrides
+ * from: one for every suite, and one for a file none of them holds.
  */
 const SHARED = unindent`
   export const SHARED = [

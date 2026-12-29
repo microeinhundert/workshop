@@ -1,10 +1,10 @@
 import { Array, Option, pipe, Predicate, Schema, String } from 'effect';
 
 /**
- * A flag of a command, as its help shows it; `description` is empty when the flag has none. `negation` is the form that
- * sets a boolean flag to false (`--no-<name>` unless the flag renames it), `null` when it has none, and `isOnByDefault`
- * says whether a boolean flag is on in every run whose command line leaves it out; a reference that leaves either out
- * is refused, since nothing else in it tells.
+ * A flag of a command, as its help shows it; `description` is empty when the flag has none. `negation`
+ * is the form that sets a boolean flag to false (`--no-<name>` unless the flag renames it), `null`
+ * when it has none, and `isOnByDefault` says whether a boolean flag is on in every run whose command
+ * line leaves it out; a reference that leaves either out is refused, since nothing else in it tells.
  */
 export const ReferenceFlagSchema = Schema.Struct({
   aliases: Schema.String.pipe(Schema.Array),
@@ -29,8 +29,8 @@ export const flagForms = ({ aliases, name, negation }: ReferenceFlag): readonly 
 };
 
 /**
- * The flag a word of a command line names, without the brackets of an optional one or the value written with `=` or, as
- * one that may be left out, `[=value]`.
+ * The flag a word of a command line names, without the brackets of an optional
+ * one or the value written with `=` or, as one that may be left out, `[=value]`.
  */
 export const flagOf = (word: string): string => {
   return pipe(word, String.replace(/^\[/u, ''), String.replace(/\[?[=\]].*$/u, ''));
@@ -44,9 +44,9 @@ export const clusteredFlags = (word: string): readonly string[] => {
 };
 
 /**
- * Whether a word is one `effect/cli` reads as a value: no flag, where a lone `-` and a negative number are none. A
- * placeholder stands for a value, `<name>`; a word with any other bracket, a lone quote or a sign of the shell is a
- * piece of a usage line, `[flags]`, which stands for none.
+ * Whether a word is one `effect/cli` reads as a value: no flag, where a lone `-` and a negative
+ * number are none. A placeholder stands for a value, `<name>`; a word with any other bracket, a
+ * lone quote or a sign of the shell is a piece of a usage line, `[flags]`, which stands for none.
  */
 const isValue = (word: string) => {
   return /^(?:"[^"]*"|'[^']*'|<[^<>]+>|[^-[\]<>"'(){}|&;][^[\]<>"'(){}|&;]*|-(?:(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)?)$/iu.test(word);
@@ -80,8 +80,8 @@ const takesWord = ({ negation, type }: ReferenceFlag, word: string) => {
 export type FlagRounds = readonly (readonly ReferenceFlag[])[];
 
 /**
- * The flag of the rounds that a word names, with the rounds taken before it. Of two flags with one name the command's
- * own is meant.
+ * The flag of the rounds that a word names, with the rounds taken
+ * before it. Of two flags with one name the command's own is meant.
  */
 const flagIn = (rounds: FlagRounds, word: string) => {
   const form = flagOf(word);
@@ -101,9 +101,9 @@ const flagIn = (rounds: FlagRounds, word: string) => {
 };
 
 /**
- * The words of a command line past the flags of the rounds it starts with and the words they take. The flags of an
- * earlier round are gone from the line once a flag looks for its value, so it takes the word after them:
- * `--profile --help ci` gives the profile `ci`.
+ * The words of a command line past the flags of the rounds it starts with and the words
+ * they take. The flags of an earlier round are gone from the line once a flag looks for its
+ * value, so it takes the word after them: `--profile --help ci` gives the profile `ci`.
  */
 const pastFlags = (rounds: FlagRounds, words: readonly string[]): readonly string[] => {
   const first = Array.head(words);

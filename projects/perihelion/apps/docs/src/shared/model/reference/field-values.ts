@@ -91,8 +91,8 @@ type NumberValue = Extract<
 >;
 
 /**
- * What a number takes in words: whether it is whole, 0 where it takes that beside its range, its range, and the steps
- * it goes in.
+ * What a number takes in words: whether it is whole, 0 where it
+ * takes that beside its range, its range, and the steps it goes in.
  */
 const numberText = ({ highest, isWhole, lowest, mayBeOff, step }: NumberValue) => {
   const whole = isWhole ? 'whole number, ' : '';
@@ -304,8 +304,8 @@ interface NamedValues {
 }
 
 /**
- * The table of the words a value or a list's elements take, none for one that takes no words or whose words say all
- * there is to say.
+ * The table of the words a value or a list's elements take, none for
+ * one that takes no words or whose words say all there is to say.
  */
 const tableOf = (value: StageValue) => {
   return pipe(wordsOf(value), Option.liftPredicate(Array.isReadonlyArrayNonEmpty), Option.flatMap(valuesTable));

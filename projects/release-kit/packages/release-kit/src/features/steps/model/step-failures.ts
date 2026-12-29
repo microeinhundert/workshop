@@ -3,8 +3,8 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * The fields every step failure carries: what is wrong, naming both values where a write found another one, and the
- * step that clears it.
+ * The fields every step failure carries: what is wrong, naming both
+ * values where a write found another one, and the step that clears it.
  */
 const STEP_FAILURE_FIELDS = {
   fix: Schema.NonEmptyString,
@@ -12,8 +12,8 @@ const STEP_FAILURE_FIELDS = {
 };
 
 /**
- * A site build whose downloaded bytes differ from the digest GitHub recorded at its upload: changed since, or broken
- * on the way. Actionable: release-kit never deploys it.
+ * A site build whose downloaded bytes differ from the digest GitHub recorded at its
+ * upload: changed since, or broken on the way. Actionable: release-kit never deploys it.
  */
 export class SiteAssetAltered extends Schema.TaggedError<
   SiteAssetAltered,
@@ -30,9 +30,9 @@ export class SiteAssetAltered extends Schema.TaggedError<
 }
 
 /**
- * A Pages deployment of a version whose GitHub Release carries no site build: one released before release-kit built
- * Pages sites, or one whose release was never finished. Actionable: a rollback deploys a release's asset and never
- * rebuilds, so the version cannot be deployed.
+ * A Pages deployment of a version whose GitHub Release carries no site build: one released
+ * before release-kit built Pages sites, or one whose release was never finished. Actionable:
+ * a rollback deploys a release's asset and never rebuilds, so the version cannot be deployed.
  */
 export class SiteAssetMissing extends Schema.TaggedError<
   SiteAssetMissing,
@@ -66,8 +66,8 @@ export class TagConflict extends Schema.TaggedError<
 }
 
 /**
- * The registry holds the version from another commit than the one the run releases. Final: a version on npm is never
- * replaced.
+ * The registry holds the version from another commit than the one
+ * the run releases. Final: a version on npm is never replaced.
  */
 export class VersionConflict extends Schema.TaggedError<
   VersionConflict,
@@ -137,8 +137,7 @@ export class ArtifactMismatch extends Schema.TaggedError<
 }
 
 /**
- * A job after the publish job found the version it acts on missing from the registry: the publish job did not stage
- * it.
+ * A job after the publish job found the version it acts on missing from the registry: the publish job did not stage it.
  */
 export class PublishMissing extends Schema.TaggedError<
   PublishMissing,

@@ -12,8 +12,8 @@ import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
 const SCRIPT_NAME = 'harness-kit-codegraph-index';
 
 /**
- * Runs the command of its arguments after the first, appending everything it prints to the log the first names, then
- * appends the end line with its exit code.
+ * Runs the command of its arguments after the first, appending everything it
+ * prints to the log the first names, then appends the end line with its exit code.
  */
 const BUILD_SCRIPT = unindent`
   log=$1
@@ -23,8 +23,8 @@ const BUILD_SCRIPT = unindent`
 `;
 
 /**
- * The base path of the logs of the index builds of the checkout with the given git dir, whose generations are
- * `<base>.<n>` ({@link latestGeneration}).
+ * The base path of the logs of the index builds of the checkout with the given
+ * git dir, whose generations are `<base>.<n>` ({@link latestGeneration}).
  */
 export const buildLogOf = Effect.fnUntraced(function* (gitDir: string) {
   const path = yield* Path.Path;
@@ -43,8 +43,8 @@ export const hasIndex = Effect.fn('hasIndex')(function* (root: string) {
 });
 
 /**
- * How long ago the file at `file` last changed; none when it does not exist. A file the file system gives no time for
- * counts as just changed.
+ * How long ago the file at `file` last changed; none when it does not
+ * exist. A file the file system gives no time for counts as just changed.
  */
 const idleSince = Effect.fn('idleSince')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -70,9 +70,9 @@ const idleSince = Effect.fn('idleSince')(function* (file: string) {
 });
 
 /**
- * Where the index build whose log is at `log` stands; none when no build was started or the log is gone (a newer
- * generation's build removed it). A log the file system gives no time for counts as just changed, so its build counts
- * as running.
+ * Where the index build whose log is at `log` stands; none when no build was started
+ * or the log is gone (a newer generation's build removed it). A log the file system
+ * gives no time for counts as just changed, so its build counts as running.
  */
 export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -90,10 +90,10 @@ export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string
 });
 
 /**
- * Removes a build log by name; one that is gone already is no failure. It runs where nothing may change the answer (a
- * release, a best-effort cleanup), so one that fails is logged (`codegraph_build_log_removal_failed`, with the
- * failure's reason) and dropped, and one that dies is logged (`codegraph_build_log_removal_died`, with the defect) and
- * dropped too.
+ * Removes a build log by name; one that is gone already is no failure. It runs where nothing
+ * may change the answer (a release, a best-effort cleanup), so one that fails is logged
+ * (`codegraph_build_log_removal_failed`, with the failure's reason) and dropped, and one
+ * that dies is logged (`codegraph_build_log_removal_died`, with the defect) and dropped too.
  */
 const removeLog = (log: string) => {
   return FileSystem.FileSystem.use((fileSystem) => {
@@ -120,9 +120,9 @@ const removeLog = (log: string) => {
 };
 
 /**
- * Creates a build log, owner-only, with an exclusive create (`wx`), and closes it: false when it exists, so of two hook
- * calls that try at once one gets it. A close that fails or dies is logged (`codegraph_build_log_close_failed`) and
- * dropped: the log exists and is this call's all the same.
+ * Creates a build log, owner-only, with an exclusive create (`wx`), and closes it: false when it
+ * exists, so of two hook calls that try at once one gets it. A close that fails or dies is logged
+ * (`codegraph_build_log_close_failed`) and dropped: the log exists and is this call's all the same.
  */
 const createLog = Effect.fnUntraced(function* (log: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -170,10 +170,10 @@ const BUILD_FORKED = 'forked';
 const CLAIM_TAKEN = 'taken';
 
 /**
- * Whether a claim's scope ended so that its log stands for nothing and goes: the claim was given up (a newer generation
- * exists), or the call failed with a platform error before the build's process ran (the listing, or the spawn of
- * `sh`). An interruption, a defect or any failure once `sh` ran (a signal) leaves the log, which reads as running and
- * goes stale after 15 minutes, as a killed call's does.
+ * Whether a claim's scope ended so that its log stands for nothing and goes: the claim was given up (a
+ * newer generation exists), or the call failed with a platform error before the build's process ran (the
+ * listing, or the spawn of `sh`). An interruption, a defect or any failure once `sh` ran (a signal)
+ * leaves the log, which reads as running and goes stale after 15 minutes, as a killed call's does.
  */
 const standsForNothing = <Failure>(exit: Exit.Exit<unknown, Failure>) => {
   if (Exit.isSuccess(exit)) {
@@ -215,8 +215,8 @@ const generationNames = Effect.fnUntraced(function* (log: string) {
 });
 
 /**
- * The highest generation of the build log whose base path is `log` ({@link latestOf}), with its file's path; none
- * when no build ever started.
+ * The highest generation of the build log whose base path is `log`
+ * ({@link latestOf}), with its file's path; none when no build ever started.
  */
 export const latestGeneration = Effect.fn('latestGeneration')(function* (log: string) {
   const path = yield* Path.Path;
@@ -231,10 +231,10 @@ export const latestGeneration = Effect.fn('latestGeneration')(function* (log: st
 });
 
 /**
- * Removes the generations older than `generation`, best-effort, once the build runs: lists the generations of the build
- * log whose base path is `log` once and removes those older by those names, one at a time, each removal that fails
- * logged and dropped. A listing that fails is logged (`codegraph_build_log_listing_failed`) and one that fails or dies
- * removes nothing.
+ * Removes the generations older than `generation`, best-effort, once the build runs: lists the
+ * generations of the build log whose base path is `log` once and removes those older by those
+ * names, one at a time, each removal that fails logged and dropped. A listing that fails is
+ * logged (`codegraph_build_log_listing_failed`) and one that fails or dies removes nothing.
  */
 const removeOlder = Effect.fnUntraced(
   function* (log: string, generation: number) {
@@ -279,9 +279,9 @@ const removeOlder = Effect.fnUntraced(
 );
 
 /**
- * Starts the build script in the background, detached from the hook ({@link DETACHED_START_SCRIPT}), and waits for the
- * start to end. So the build outlives the hook, which Claude Code waits for no longer than the Policy's deadline, at a
- * session start or a call of `codegraph_explore`.
+ * Starts the build script in the background, detached from the hook ({@link DETACHED_START_SCRIPT}),
+ * and waits for the start to end. So the build outlives the hook, which Claude Code waits for no
+ * longer than the Policy's deadline, at a session start or a call of `codegraph_explore`.
  */
 const spawnBuild = (bin: string, root: string, log: string) => {
   // Not detached: the spawner stops the process group of a detached process once it ends, the build with it.

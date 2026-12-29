@@ -40,11 +40,11 @@ const PRESETS_GUIDE: Guide = {
 };
 
 /**
- * The guide that builds pictures for the screens and stores them as presets.
+ * The guide that stores and removes the pictures of the screens.
  */
-const PICTURES_GUIDE: Guide = {
-  page: 'visuals/pictures',
-  says: 'Make your own pictures',
+const SCREEN_PRESETS_GUIDE: Guide = {
+  page: 'visuals/screen-presets',
+  says: 'Store a picture',
 };
 
 /**
@@ -74,7 +74,7 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
   },
   RemoveColorPresets: PRESETS_GUIDE,
   RemoveScreenDrawings: DRAWINGS_GUIDE,
-  RemoveScreenPresets: PICTURES_GUIDE,
+  RemoveScreenPresets: SCREEN_PRESETS_GUIDE,
   SetColorPresets: PRESETS_GUIDE,
   SetFixtures: {
     page: 'lights/heads',
@@ -93,8 +93,11 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     says: 'Draw with the pixel lines',
   },
   SetScreenDrawings: DRAWINGS_GUIDE,
-  SetScreenPresets: PICTURES_GUIDE,
-  SetScreens: PICTURES_GUIDE,
+  SetScreenPresets: SCREEN_PRESETS_GUIDE,
+  SetScreens: {
+    page: 'visuals/pictures',
+    says: 'Make your own pictures',
+  },
   SetShow: {
     page: 'lights/show',
     says: 'Program the whole Stage',
@@ -114,8 +117,8 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
 });
 
 /**
- * A function's name as its page's file, its examples and the command of `unreal:remote` have it: `SetView` as
- * `set-view`.
+ * A function's name as its page's file, its examples and the
+ * command of `unreal:remote` have it: `SetView` as `set-view`.
  */
 export const functionSlug = (name: string) => {
   return pipe(name, String.pascalToSnake, String.snakeToKebab);
@@ -134,8 +137,8 @@ const example = (folder: 'answers' | 'requests', slug: string, title: string) =>
 const REPEATED_FORM = '"Field": {"Field": …}';
 
 /**
- * How a request writes the fields that repeat their names, by the first of a command's that does, after what becomes of
- * one it leaves out.
+ * How a request writes the fields that repeat their names, by the first
+ * of a command's that does, after what becomes of one it leaves out.
  */
 const repeatedNote = (wireName: string, leftOut: string, hasChannels: boolean) => {
   const plain = hasChannels ? 'Channels and the groups that hold fields are plain too.' : 'The groups that hold fields are plain too.';
@@ -191,11 +194,11 @@ const leftOutOf = (fields: readonly StageField[], repeated: readonly StageField[
 /**
  * What a command with anything wrong in it answers.
  */
-const REFUSAL = 'A command with anything in it that the Stage does not take answers 403 and changes nothing, as [What the Stage refuses](/docs/remote-control/refusals) shows.';
+const REFUSAL = 'A command with anything in it that the Stage does not take answers 403 and changes nothing, as [When a request is refused](/docs/remote-control/requests#when-a-request-is-refused) shows.';
 
 /**
- * What a command takes and answers, as the blocks of its page: its fields, the values their words may be, and what
- * comes back, unless the answer leaves the command out.
+ * What a command takes and answers, as the blocks of its page: its fields, the values
+ * their words may be, and what comes back, unless the answer leaves the command out.
  */
 const commandBlocks = (fields: readonly StageField[], isAnswerAlone: boolean) => {
   if (Array.isReadonlyArrayEmpty(fields)) {
@@ -218,16 +221,16 @@ const commandBlocks = (fields: readonly StageField[], isAnswerAlone: boolean) =>
 };
 
 /**
- * What a function that returns a value answers, as the blocks of its page: an answer, its fields and the values their
- * words may be.
+ * What a function that returns a value answers, as the blocks of its
+ * page: an answer, its fields and the values their words may be.
  */
 const answerBlocks = (slug: string, fields: readonly StageField[]) => {
   return ['It answers 200 with what it read as `ReturnValue`.', example('answers', slug, '200'), ...fieldBlocks(fields, false), ...channelBlocks(fields, false), ...valueBlocks(fields)];
 };
 
 /**
- * What a command answers beside the `Command` it read, or in its place, as the blocks of its page: its fields and the
- * values their words may be.
+ * What a command answers beside the `Command` it read, or in its place, as
+ * the blocks of its page: its fields and the values their words may be.
  */
 const verdictBlocks = (fields: readonly StageField[], isAnswerAlone: boolean) => {
   const introduction = isAnswerAlone ? 'It answers 200 with a `ReturnValue` and without the `Command`:' : 'Beside the `Command` it answers a `ReturnValue`:';

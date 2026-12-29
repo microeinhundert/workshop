@@ -8,8 +8,8 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { failureMessage, harnessKitIn, settingsIn } from '#tests/helpers/settings-project.ts';
 
 /**
- * The deny rules `settings sync` writes into every project's settings for the kit's own files, the configuration
- * being `harness.config.json` at the project's root.
+ * The deny rules `settings sync` writes into every project's settings for the kit's
+ * own files, the configuration being `harness.config.json` at the project's root.
  */
 const PROTECTION = ['Edit(/harness.config.json)', 'Edit(/.claude/settings.json)', 'Edit(/.claude/settings.local.json)', 'Edit(/.git/harness-kit/**)'];
 

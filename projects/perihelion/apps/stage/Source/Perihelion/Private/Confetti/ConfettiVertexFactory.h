@@ -5,11 +5,10 @@
 #include "VertexFactory.h"
 
 /**
- * How the engine's passes draw the pieces of confetti in the picture (`Shaders/ConfettiVertexFactory.ush`): each is a
- * quad, or a sheet of them where it is seen large enough to show its bend, worked out from the list the confetti's pass
- * wrote, with no vertex buffer at all. Only a material used with
- * point clouds is compiled for it, a usage nothing else on the stage has. The engine's macros take a factory in no
- * namespace.
+ * How the engine's passes draw the pieces of confetti in the picture (`Shaders/ConfettiVertexFactory.ush`):
+ * each is a quad, or a sheet of them where it is seen large enough to show its bend, worked out from the list
+ * the confetti's pass wrote, with no vertex buffer at all. Only a material used with point clouds is compiled
+ * for it, a usage nothing else on the stage has. The engine's macros take a factory in no namespace.
  */
 class FPerihelionConfettiVertexFactory final : public FVertexFactory
 {

@@ -22,8 +22,8 @@ const NEEDS = LookupTable.make({
 });
 
 /**
- * The npm script whose step started the run, without its `pre` (`lint` for a `prelint` step), read from the variable
- * npm sets for a script; none where no script did.
+ * The npm script whose step started the run, without its `pre` (`lint` for a `prelint`
+ * step), read from the variable npm sets for a script; none where no script did.
  */
 const waitingScript = Effect.gen(function* () {
   const event = yield* Config.String('npm_lifecycle_event').pipe(Config.option);

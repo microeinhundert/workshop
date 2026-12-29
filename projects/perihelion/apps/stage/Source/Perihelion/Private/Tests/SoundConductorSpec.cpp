@@ -127,8 +127,8 @@ double LightAt(const int32 Frame) const
 }
 
 /**
- * Checks every tick that is heard from a frame of sound on: that it falls on a beat, by the light, within a frame of
- * the picture. Gives how many there were.
+ * Checks every tick that is heard from a frame of sound on: that it falls on a
+ * beat, by the light, within a frame of the picture. Gives how many there were.
  */
 int32 TestTogether(const TCHAR* const What, const int32 From)
 {

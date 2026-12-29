@@ -12,10 +12,10 @@ namespace Perihelion
 	 * The one limit on flicker, behind the desk: it plays what playback and the programmer ask of every light that can
 	 * flash a large part of the picture, and leaves out a flash that would come too soon (`FlashLimits`).
 	 *
-	 * It counts what the room does and not what a light does. A flash is a rise of the room's light, all sources
-	 * together, by a tenth of what one of its systems gives at full (`FFlashCount`). So a chase, a sparkle and a slow
-	 * fade pass, two halves of the room flashing in turn count as one room, and it makes no difference who asked for
-	 * which flash.
+	 * It counts what the room does and not what a light does. A flash is a rise of the room's
+	 * light, all sources together, by a tenth of what one of its systems gives at full
+	 * (`FFlashCount`). So a chase, a sparkle and a slow fade pass, two halves of the room
+	 * flashing in turn count as one room, and it makes no difference who asked for which flash.
 	 *
 	 * Sources that fill a part of the picture of their own are a group, and the light of the groups is counted beside
 	 * the room's: that of each group, and that of any of them together. A group that flashes against the rest of the
@@ -175,8 +175,8 @@ namespace Perihelion
 		static TStaticArray<FCounted, 1 << GroupCount> Combinations();
 
 		/**
-		 * What a source would play now: nothing of a flash that is left out, no more than it waits at, and otherwise
-		 * what it is asked for.
+		 * What a source would play now: nothing of a flash that is left out,
+		 * no more than it waits at, and otherwise what it is asked for.
 		 */
 		static double LightOf(FPlayed& Source, const FSource& Asked);
 
@@ -186,8 +186,8 @@ namespace Perihelion
 		FSums Sum(const FStep& Step, TConstArrayView<FSource> Asked) const;
 
 		/**
-		 * Holds back every source of what is counted that would brighten in this step. Says whether any did not wait
-		 * already.
+		 * Holds back every source of what is counted that would
+		 * brighten in this step. Says whether any did not wait already.
 		 */
 		bool HoldBack(const FCounted& Of, TConstArrayView<FSource> Asked);
 

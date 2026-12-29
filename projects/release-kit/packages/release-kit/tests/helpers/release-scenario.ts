@@ -14,8 +14,8 @@ import { worldFacts } from '#tests/helpers/world-facts.ts';
 import { inWorld, type PortOverrides } from '#tests/helpers/world-services.ts';
 
 /**
- * A Project of one npm target, `@acme/widgets`, tagged `widgets@<version>`, with one `prod` lane fed by releases and
- * approved on npm.
+ * A Project of one npm target, `@acme/widgets`, tagged `widgets@<version>`,
+ * with one `prod` lane fed by releases and approved on npm.
  */
 export const WIDGETS_CONFIG: ReleaseConfigInput = {
   lanes: {
@@ -76,8 +76,8 @@ export const GADGETS_CONFIG: ReleaseConfigInput = {
 export const WIDGETS_ENTRY = '### Minor Changes\n\n- 1a2b3c4: Widgets fold flat.';
 
 /**
- * The `prod` Deployment of `@acme/widgets` 1.3.0 a reviewer rejected: a `failure` status carrying the marker, and a
- * later status that does not undo it.
+ * The `prod` Deployment of `@acme/widgets` 1.3.0 a reviewer rejected: a `failure`
+ * status carrying the marker, and a later status that does not undo it.
  */
 export const REJECTED_DEPLOYMENT: Deployment = {
   environment: 'widgets/prod',
@@ -119,9 +119,9 @@ export const pushRun = (configFlag: string) => {
 };
 
 /**
- * A repository of workspaces under `packages/`, with `@acme/widgets` (manifest at the given version, naming
- * `acme/widgets`, with a changelog that has 1.3.0's entry) and the given release configuration at its root: the path
- * of the configuration file.
+ * A repository of workspaces under `packages/`, with `@acme/widgets` (manifest at the
+ * given version, naming `acme/widgets`, with a changelog that has 1.3.0's entry) and
+ * the given release configuration at its root: the path of the configuration file.
  */
 export const widgetsRepository = Effect.fn('widgetsRepository')(function* (version: string, config: Schema.Json = WIDGETS_CONFIG) {
   const path = yield* Path.Path;
@@ -160,9 +160,9 @@ export const JOB_ENV = ConfigProvider.fromEnv({
 });
 
 /**
- * Runs an effect as a maintainer's command on their machine against the world: the platform services are the world's
- * fakes (with the case's overrides), standing for the maintainer's npm and `gh` logins, and no job environment is set
- * beyond the repository.
+ * Runs an effect as a maintainer's command on their machine against the world: the
+ * platform services are the world's fakes (with the case's overrides), standing for the
+ * maintainer's npm and `gh` logins, and no job environment is set beyond the repository.
  */
 export const onMaintainersMachine = (world: FakeWorld, overrides: PortOverrides = {}) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
@@ -182,8 +182,8 @@ export const onMaintainersMachine = (world: FakeWorld, overrides: PortOverrides 
 };
 
 /**
- * A maintainer's decision on npmjs.com about a version of `@acme/widgets` the registry holds: the entry it leaves, none
- * where the version is freed.
+ * A maintainer's decision on npmjs.com about a version of `@acme/widgets`
+ * the registry holds: the entry it leaves, none where the version is freed.
  */
 const decideOnNpm = (world: FakeWorld, version: string, decision: (entry: RegistryEntry) => Option.Option<RegistryEntry>) => {
   return Ref.update(world.state, (state): World => {
@@ -217,8 +217,8 @@ const decideOnNpm = (world: FakeWorld, version: string, decision: (entry: Regist
 };
 
 /**
- * A maintainer approves a staged version of `@acme/widgets` on npmjs.com: the registry publishes it and points the
- * dist-tag it was staged under at it.
+ * A maintainer approves a staged version of `@acme/widgets` on npmjs.com: the
+ * registry publishes it and points the dist-tag it was staged under at it.
  */
 export const approveOnNpm = (world: FakeWorld, version: string) => {
   return decideOnNpm(world, version, (entry) => {

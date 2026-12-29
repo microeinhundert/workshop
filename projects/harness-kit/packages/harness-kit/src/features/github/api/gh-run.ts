@@ -96,8 +96,8 @@ const ghUnfinished = (connection: GhEndpoint, operation: string) => {
 };
 
 /**
- * The call `gh` makes for a request on the connection's host: the request's arguments with the host's, and the folder
- * and standard input only where the request names them.
+ * The call `gh` makes for a request on the connection's host: the request's arguments
+ * with the host's, and the folder and standard input only where the request names them.
  */
 const ghCallOf = (connection: GhEndpoint, request: GhRequest): GhCall => {
   return {

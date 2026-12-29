@@ -38,7 +38,7 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 ## The review of a change of look
 
 - **When.** After a change of how a part or a screen looks, before its pull request: run `npm run storybook:review` at the root in the background, open the address it prints and look through it yourself. The address lives as long as the command and answers on this machine alone, so the pull request into `main` names the command, for the owner to run on the branch before he merges.
-- **A page of now.** It shows no "before", so say in the pull request what looked different, with the files the page names as shown by no story. Such a file needs a story or a picture of its own; a change of this shell always needs pictures, light and dark.
+- **A page of now.** It shows no "before", which the screenshots in the pull request do; say there what looked different, with the files the page names as shown by no story. Such a file needs a story or a picture of its own; a change of this shell always needs pictures, light and dark.
 
 ## The server for agents
 

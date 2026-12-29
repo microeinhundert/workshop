@@ -20,8 +20,8 @@ export interface OutputLog {
 }
 
 /**
- * The output log of the check of the given Policy for the stopping agent: one per agent, since subagents may stop at
- * the same time.
+ * The output log of the check of the given Policy for the stopping
+ * agent: one per agent, since subagents may stop at the same time.
  */
 export const outputLog = Effect.fnUntraced(function* (id: PolicyId, input: StopInput) {
   const sessionState = yield* SessionState;

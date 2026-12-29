@@ -83,7 +83,7 @@ layer(NodeServices.layer)('Generate command first run', (it) => {
       deepStrictEqual(
         failure,
         ContentNotReproducible.make({
-          message: `A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Maps/Stage.umap; the first run's Content/ is kept in ${path.join(project, FIRST_RUN)}`,
+          message: `A second run of the Generator saved 1 file of Content/ otherwise than the first: Generated/Maps/Stage.umap; the first run's Content/ is kept in ${path.join(project, FIRST_RUN)}`,
         }),
       );
 

@@ -12,8 +12,8 @@ class UWorld;
 namespace Perihelion::Alternation
 {
 	/**
-	 * The console variables the variants set (a command whose first word names one), each once, with the value it held
-	 * before the first variant ran.
+	 * The console variables the variants set (a command whose first word names
+	 * one), each once, with the value it held before the first variant ran.
 	 */
 	class FStartingValues
 	{

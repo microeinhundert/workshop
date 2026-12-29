@@ -5,8 +5,8 @@ import { noVariadicCallback } from '#src/app/lint/no-variadic-callback.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
- * The functions whose second argument may be left out and which take the index an array hands them for it without a
- * type error.
+ * The functions whose second argument may be left out and which
+ * take the index an array hands them for it without a type error.
  */
 const OPTIONAL_SECOND = [
   'BigDecimal.ceil',

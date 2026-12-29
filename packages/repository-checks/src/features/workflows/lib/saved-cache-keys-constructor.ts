@@ -5,10 +5,10 @@ import { repositoryWorkflowsAndActions } from '#src/features/workflows/lib/repos
 import { unsavedCacheKeys } from '#src/features/workflows/lib/saved-cache-keys.ts';
 
 /**
- * Builds the `saved-cache-keys` Check: every `key:` an `actions/cache/restore` step asks for is one some
- * `actions/cache/save` step writes, and every `restore-keys:` line a prefix of one, since a restore nothing saves
- * always misses without a message. It reads the cache steps of the repository's composite actions too, beside the
- * workflows' jobs.
+ * Builds the `saved-cache-keys` Check: every `key:` an `actions/cache/restore` step asks
+ * for is one some `actions/cache/save` step writes, and every `restore-keys:` line a
+ * prefix of one, since a restore nothing saves always misses without a message. It reads
+ * the cache steps of the repository's composite actions too, beside the workflows' jobs.
  */
 export const SAVED_CACHE_KEYS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

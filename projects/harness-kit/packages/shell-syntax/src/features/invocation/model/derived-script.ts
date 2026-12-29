@@ -30,8 +30,8 @@ const substitutedInput = (command: SimpleCommand, unwrapped: Unwrapped, reader: 
 };
 
 /**
- * The script a shell reads as its input when the line holds it: its heredoc or here-string when it reads its input, or
- * the output of the process substitution it runs as a file.
+ * The script a shell reads as its input when the line holds it: its heredoc or here-string
+ * when it reads its input, or the output of the process substitution it runs as a file.
  */
 const shellInput = (command: SimpleCommand, unwrapped: Unwrapped, reader: TextReader) => {
   const held = Match.value(unwrapped.runs).pipe(

@@ -34,8 +34,8 @@ const spawnerEnding = (end: ProcessEnd) => {
 };
 
 /**
- * A spawner whose process starts and whose exit cannot be observed: its `exitCode` and `exitStatus` fail with the given
- * error. Its standard output is empty where none is given.
+ * A spawner whose process starts and whose exit cannot be observed: its `exitCode` and
+ * `exitStatus` fail with the given error. Its standard output is empty where none is given.
  */
 export const failingExitSpawner = (failure: PlatformError.PlatformError, stdout: ProcessEnd['stdout'] = Stream.empty) => {
   return spawnerEnding({
@@ -57,8 +57,8 @@ export const failingOutputSpawner = (failure: PlatformError.PlatformError) => {
 };
 
 /**
- * A spawner whose process has exited with 0 as soon as it started, and whose standard output carries the given text
- * from then on.
+ * A spawner whose process has exited with 0 as soon as it started,
+ * and whose standard output carries the given text from then on.
  */
 export const exitedSpawner = (stdout: Stream.Stream<string>) => {
   const exitCode = ChildProcessSpawner.ExitCode(0);

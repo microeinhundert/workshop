@@ -39,8 +39,8 @@ export const RemoveLinkSchema = Schema.Struct({
 export const LINK_OPERATION = defineOperation('link', Schema.Union([AddLinkSchema, RemoveLinkSchema]), NothingSchema);
 
 /**
- * `children`: which of the given issues are parents, `{keys[]}` → `{parents[]}`, the keys among them that some other
- * issue names as its parent, in their given order.
+ * `children`: which of the given issues are parents, `{keys[]}` → `{parents[]}`, the
+ * keys among them that some other issue names as its parent, in their given order.
  */
 export const CHILDREN_OPERATION = defineOperation(
   'children',
@@ -131,8 +131,8 @@ export const RankBeforeSchema = Schema.Struct({
 });
 
 /**
- * `rank`: orders issues on the board, `{keys[], after}` or `{keys[], before}` → `{}`. An issue the tracker could not
- * move fails the call, named with the tracker's reason.
+ * `rank`: orders issues on the board, `{keys[], after}` or `{keys[], before}` → `{}`.
+ * An issue the tracker could not move fails the call, named with the tracker's reason.
  */
 export const RANK_OPERATION = defineOperation('rank', Schema.Union([RankAfterSchema, RankBeforeSchema]), NothingSchema);
 
@@ -157,8 +157,8 @@ export const ACTIVE_SPRINT_OPERATION = defineOperation(
 );
 
 /**
- * `fields`: the tracker's ids of the fields the kit names, for a project, `{project}` →
- * `{estimate: id, sprint: id, …}`.
+ * `fields`: the tracker's ids of the fields the kit names, for
+ * a project, `{project}` → `{estimate: id, sprint: id, …}`.
  */
 export const FIELDS_OPERATION = defineOperation(
   'fields',
@@ -178,7 +178,7 @@ export const FIELDS_OPERATION = defineOperation(
 );
 
 /**
- * `whoami` of a tracker: the account the tracker acts as, `{}` → `{account_id, name}`; the same messages as a forge's
- * `whoami`.
+ * `whoami` of a tracker: the account the tracker acts as, `{}` →
+ * `{account_id, name}`; the same messages as a forge's `whoami`.
  */
 export const TRACKER_WHOAMI_OPERATION = defineOperation('whoami', NothingSchema, PersonSchema);

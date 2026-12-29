@@ -1,6 +1,6 @@
 /**
- * Presses Enter in a field, and again as soon as the page has taken that, which is before the Launcher has answered. It
- * runs in the page.
+ * Presses Enter in a field, and again as soon as the page has taken
+ * that, which is before the Launcher has answered. It runs in the page.
  */
 export const enterTwiceInPage = (field: Element) => {
   /**

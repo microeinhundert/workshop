@@ -57,8 +57,8 @@ export interface MacAppProduct extends Product<MacAppVersion> {
  */
 interface MacApp {
   /**
-   * The bundle identifier of the app, which never changes: a person's settings and permissions hang on it, and every
-   * list names it.
+   * The bundle identifier of the app, which never changes: a person's
+   * settings and permissions hang on it, and every list names it.
    */
   readonly identifier: string;
   /**

@@ -3,8 +3,8 @@ import { Array, Function, HashMap, Match, Option, pipe, Predicate, String } from
 import { type ProseLine, proseLines } from '#src/shared/lib/prose-lines.ts';
 
 /**
- * A reference to a section of a document: the document as written (empty for the document that holds a link), the
- * anchor, and the line it stands on, numbered from 1.
+ * A reference to a section of a document: the document as written (empty for the
+ * document that holds a link), the anchor, and the line it stands on, numbered from 1.
  */
 export interface SectionReference {
   readonly anchor: string;
@@ -49,8 +49,8 @@ const LINK = /!?\[([^\]]*)\]\([^)]*\)/gu;
 const TAG = /<[^>]+>/gu;
 
 /**
- * The characters GitHub drops from a heading's text when it makes the anchor: everything but letters, marks,
- * numbers, connector punctuation, spaces and hyphens.
+ * The characters GitHub drops from a heading's text when it makes the anchor:
+ * everything but letters, marks, numbers, connector punctuation, spaces and hyphens.
  */
 const DROPPED = /[^\p{L}\p{M}\p{N}\p{Pc} -]/gu;
 
@@ -122,8 +122,8 @@ const explicitAnchors = (prose: readonly ProseLine[]): readonly string[] => {
 };
 
 /**
- * The anchors a document has: the GitHub anchor of each heading outside its code blocks, numbered where repeated, and
- * each explicit `<a id>` or `<a name>`.
+ * The anchors a document has: the GitHub anchor of each heading outside its code
+ * blocks, numbered where repeated, and each explicit `<a id>` or `<a name>`.
  */
 export const sectionAnchors = (text: string): readonly string[] => {
   const prose = proseLines(text);
@@ -194,8 +194,8 @@ export const sectionLinks = (text: string): readonly SectionReference[] => {
 };
 
 /**
- * The citations of a section in a file that is no document: each `<path>#<anchor>` whose path, written from the
- * repository root, names a Markdown or MDX document.
+ * The citations of a section in a file that is no document: each `<path>#<anchor>`
+ * whose path, written from the repository root, names a Markdown or MDX document.
  */
 export const sectionCitations = (text: string): readonly SectionReference[] => {
   return references(
@@ -210,8 +210,8 @@ export const sectionCitations = (text: string): readonly SectionReference[] => {
 };
 
 /**
- * A section named by a quotation: the quoted text, the document as written before it (empty where none is), whether
- * that is the target of a link, and the line.
+ * A section named by a quotation: the quoted text, the document as written before
+ * it (empty where none is), whether that is the target of a link, and the line.
  */
 export interface QuotedSection {
   readonly isLink: boolean;
@@ -306,8 +306,8 @@ const followSegment = (segments: readonly string[], segment: string): readonly s
 };
 
 /**
- * The repository path a link of a document names: its target read against the document's folder, the document
- * itself for an empty target.
+ * The repository path a link of a document names: its target read against
+ * the document's folder, the document itself for an empty target.
  */
 export const linkedDocument = (from: string, target: string): string => {
   if (String.isEmpty(target)) {

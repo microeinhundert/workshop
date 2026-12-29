@@ -143,8 +143,8 @@ layer(StageCpp.layer)('The client against the stage’s tables of the screens’
 
       const fields = yield* Effect.fromResult(requireFieldsOnce(LAYER));
 
-      // The stage draws a mask from its layer's own `bIsMaskInverted`, which a request writes as the mask's
-      // `bIsInverted`.
+      // The stage draws a mask from its layer's own `bIsMaskInverted`,
+      // which a request writes as the mask's `bIsInverted`.
       const starts = Struct.omit(layerStarts(sources), ['Generator', 'bIsMaskInverted', ...HANGS_ON_GENERATOR]);
 
       assert.lengthOf(Record.keys(starts), 26);

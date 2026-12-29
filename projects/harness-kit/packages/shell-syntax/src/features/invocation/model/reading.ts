@@ -11,9 +11,9 @@ import type { AndOr, Command, FunctionDefinition, Heredoc, Pipeline, Script, Sim
 import type { Meter } from '#src/features/syntax/model/work-meter.ts';
 
 /**
- * The shells a part of a line may leave: those where it succeeded and where it failed, which an `&&` and an `||` after
- * it run in, those the next statement starts from, and those an `&&` after it leaves as they are, since the part may
- * have failed there without a change.
+ * The shells a part of a line may leave: those where it succeeded and where it failed, which
+ * an `&&` and an `||` after it run in, those the next statement starts from, and those an
+ * `&&` after it leaves as they are, since the part may have failed there without a change.
  */
 export interface Outcome {
   readonly after: readonly Shell[];
@@ -53,14 +53,14 @@ export const moved = (after: readonly Shell[], failed: readonly Shell[]): Outcom
 export type CurrentShellCompound = Exclude<Command, FunctionDefinition | SimpleCommand | Subshell>;
 
 /**
- * The value of a word a command is given as an argument, or that names a folder or a file; none where the walk cannot
- * know it.
+ * The value of a word a command is given as an argument, or that
+ * names a folder or a file; none where the walk cannot know it.
  */
 export type ArgumentReader = (word: Word) => Option.Option<string>;
 
 /**
- * A call of a builtin: its name, its argument words, their texts, how a word and the variables read there, what it
- * stands behind (`command`) and the walk that came to it.
+ * A call of a builtin: its name, its argument words, their texts, how a word and the
+ * variables read there, what it stands behind (`command`) and the walk that came to it.
  */
 export interface BuiltinCall {
   readonly args: readonly Word[];
@@ -145,12 +145,12 @@ export interface TextReader {
 }
 
 /**
- * How a walk reads what a command line does to the shell it runs in. Every step takes and gives the shells the line may
- * be in, so that one traversal (`invocations.ts`) serves a reading that follows one shell, the line as it is written
- * (`written-reading.ts`), one that follows the shells the line may leave (`possible-reading.ts`), and one that says of
- * them only what is certain (`certain-reading.ts`). A step that walks parts of the line does so with the walk's own
- * functions rather than with one made for the call, which would add a frame to the call stack for every level a line
- * nests.
+ * How a walk reads what a command line does to the shell it runs in. Every step takes and gives the
+ * shells the line may be in, so that one traversal (`invocations.ts`) serves a reading that follows one
+ * shell, the line as it is written (`written-reading.ts`), one that follows the shells the line may
+ * leave (`possible-reading.ts`), and one that says of them only what is certain (`certain-reading.ts`).
+ * A step that walks parts of the line does so with the walk's own functions rather than with one made
+ * for the call, which would add a frame to the call stack for every level a line nests.
  */
 export interface Reading {
   /**
@@ -189,8 +189,8 @@ export interface Reading {
    */
   readonly doubtsPartial: boolean;
   /**
-   * Whether a program of the current shell ends it, so that nothing after it runs there; the walk then leaves out the
-   * command itself too.
+   * Whether a program of the current shell ends it, so that nothing after
+   * it runs there; the walk then leaves out the command itself too.
    */
   readonly endsShell: Predicate.Predicate<string>;
   /**
@@ -231,8 +231,8 @@ export interface Walk {
    */
   readonly meter: Meter;
   /**
-   * Whether the parser read a script a wrapper runs only in part; one on a remote host counts where the reading says so
-   * (`doubtsPartial`).
+   * Whether the parser read a script a wrapper runs only in part; one on
+   * a remote host counts where the reading says so (`doubtsPartial`).
    */
   readonly partial: MutableRef.MutableRef<boolean>;
   /**

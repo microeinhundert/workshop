@@ -84,8 +84,8 @@ const applyCap = (cases: readonly PlannedCase[], { maxCases, testPlanItems }: Se
 };
 
 /**
- * Accepts the planner's finding that nothing is to test, unless the pull request's `## Test plan` section asks for a
- * case.
+ * Accepts the planner's finding that nothing is to test, unless
+ * the pull request's `## Test plan` section asks for a case.
  */
 const requireNothingToTest = (nothing: typeof NothingToTestSchema.Type, rules: SelectionRules): Result.Result<Plan, ToolFailed> => {
   return Option.match(Array.head(rules.testPlanItems), {

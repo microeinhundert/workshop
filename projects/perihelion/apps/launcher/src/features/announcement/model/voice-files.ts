@@ -1,6 +1,6 @@
 /**
- * A file of the voice that is downloaded: its name in the folder of the voice, where it comes from, and by what it is
- * known to be the one that is meant.
+ * A file of the voice that is downloaded: its name in the folder of the voice,
+ * where it comes from, and by what it is known to be the one that is meant.
  */
 export interface DownloadedFile {
   readonly address: string;
@@ -23,8 +23,8 @@ interface PackagedFile {
 }
 
 /**
- * The model, at one version of its repository. Of its maker's models only this one may be shipped: the others are not
- * for commercial use.
+ * The model, at one version of its repository. Of its maker's models
+ * only this one may be shipped: the others are not for commercial use.
  */
 const MODEL_ADDRESS = 'https://huggingface.co/gradium/phonon-31m-en/resolve/a924866d9e6e2ad91fc3c797d3ef28587f021026';
 
@@ -104,8 +104,8 @@ export const PACKAGED_FILES: readonly PackagedFile[] = [
 ];
 
 /**
- * Which voice the announcements are in. Raise it with whatever changes how the same words sound, such as another file,
- * another version of `phonon-tts` or another treatment of the sound: an announcement of an earlier one is then made
- * anew.
+ * Which voice the announcements are in. Raise it with whatever changes how the same
+ * words sound, such as another file, another version of `phonon-tts` or another
+ * treatment of the sound: an announcement of an earlier one is then made anew.
  */
 export const VOICE_VERSION = 1;

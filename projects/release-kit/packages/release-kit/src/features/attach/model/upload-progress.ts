@@ -48,8 +48,8 @@ const progressLine = (name: string, progress: UploadProgress, elapsed: Duration.
 };
 
 /**
- * What was told of an upload: the bytes sent by its last piece, the tenths of them, and when the upload started, in
- * nanoseconds of the monotonic clock.
+ * What was told of an upload: the bytes sent by its last piece, the tenths of
+ * them, and when the upload started, in nanoseconds of the monotonic clock.
  */
 interface ToldProgress {
   readonly sent: number;

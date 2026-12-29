@@ -54,8 +54,8 @@ namespace Perihelion::AnnouncementFetch
 	TOptional<int32> Port();
 
 	/**
-	 * The address of a sound on the loopback address; none where the ID is not one of 64 small hexadecimal digits, as a
-	 * path or an address is not.
+	 * The address of a sound on the loopback address; none where the ID is
+	 * not one of 64 small hexadecimal digits, as a path or an address is not.
 	 */
 	TOptional<FString> AddressOf(int32 Port, FStringView Id, EPart Part);
 

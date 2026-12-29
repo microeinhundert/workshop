@@ -15,9 +15,9 @@ class IHttpRouter;
 namespace Perihelion
 {
 	/**
-	 * What answers in the Launcher's place while a check runs: a server on the loopback address that serves what the
-	 * check hands it, for as long as it lives. Nothing of it works by itself: the check has the server and the client
-	 * take their turns.
+	 * What answers in the Launcher's place while a check runs: a server on the loopback
+	 * address that serves what the check hands it, for as long as it lives. Nothing of
+	 * it works by itself: the check has the server and the client take their turns.
 	 */
 	class FStandInLauncher : public FNoncopyable
 	{
@@ -43,8 +43,8 @@ namespace Perihelion
 		void Serve(const FString& Path, const TArray<uint8>& Bytes, EHttpServerResponseCodes Code = EHttpServerResponseCodes::Ok, const FString& Location = FString());
 
 		/**
-		 * Takes what is asked at a path and does not answer it until it is told to, as a voice that is still speaking
-		 * does for a while.
+		 * Takes what is asked at a path and does not answer it until it
+		 * is told to, as a voice that is still speaking does for a while.
 		 */
 		void Hold(const FString& Path);
 
@@ -74,8 +74,8 @@ namespace Perihelion
 		static void Work(const TFunctionRef<bool()>& IsDone);
 
 		/**
-		 * A tone of a pitch, Hz, some seconds long and loud from its first swing, in the kind of file the Launcher's
-		 * voice comes in: 24 kHz, 16 bits, one channel.
+		 * A tone of a pitch, Hz, some seconds long and loud from its first swing, in
+		 * the kind of file the Launcher's voice comes in: 24 kHz, 16 bits, one channel.
 		 */
 		static TArray<uint8> Tone(double Pitch, double Seconds);
 
@@ -86,15 +86,15 @@ namespace Perihelion
 		static TArray<uint8> Noise(double Seconds);
 
 		/**
-		 * The loudest sound such a file can hold, some seconds long: a low tone that stands at full scale, up or
-		 * down, all through.
+		 * The loudest sound such a file can hold, some seconds long: a
+		 * low tone that stands at full scale, up or down, all through.
 		 */
 		static TArray<uint8> Loudest(double Seconds);
 
 		/**
-		 * Something like speech, some seconds long, in the same kind of file: a low voice's tone with its overtones,
-		 * loudest where a mouth makes them loud, in syllables, and as loud as the Launcher's voice is, whose loudest
-		 * sample is 1 dB under full scale. It says nothing.
+		 * Something like speech, some seconds long, in the same kind of file: a low voice's tone
+		 * with its overtones, loudest where a mouth makes them loud, in syllables, and as loud as
+		 * the Launcher's voice is, whose loudest sample is 1 dB under full scale. It says nothing.
 		 */
 		static TArray<uint8> Speech(double Seconds);
 

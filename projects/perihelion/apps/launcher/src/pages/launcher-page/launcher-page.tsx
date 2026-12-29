@@ -20,8 +20,8 @@ export const loader = routes.handler(() => {
 });
 
 /**
- * The Launcher's one page: what the Launcher says, followed from then on, and the window that shows it. It alone knows
- * where all of that comes from.
+ * The Launcher's one page: what the Launcher says, followed from then on,
+ * and the window that shows it. It alone knows where all of that comes from.
  */
 const LauncherPage = (): ReactElement => {
   const loaded = useLoaderData<typeof loader>();

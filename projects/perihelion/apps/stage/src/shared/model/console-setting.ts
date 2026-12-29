@@ -26,8 +26,8 @@ export type ConsoleSetting = typeof ConsoleSetting.Type;
 const SETTING = /^(?:r|sg|fx|t|perihelion)(?:\.\w+)+=-?\d+(?:\.\d+)?$/iu;
 
 /**
- * A setting as `<name>=<value>` once it has the form {@link SETTING} allows, read into its name and value at the first
- * `=`, and written back the same way.
+ * A setting as `<name>=<value>` once it has the form {@link SETTING} allows,
+ * read into its name and value at the first `=`, and written back the same way.
  */
 const SettingTemplate = Schema.TemplateLiteralParser([Schema.String, '=', Schema.String]).pipe(
   Schema.decodeTo(ConsoleSetting, {
@@ -83,9 +83,9 @@ const sameName = (setting: ConsoleSetting) => {
 };
 
 /**
- * The settings of a capture once each variable has one value. Fails with `CaptureSettingRepeated`, naming each variable
- * set more than once (`--screen-percentage` sets `r.ScreenPercentage`), since only one of its values would reach the
- * run and the capture's record would name both.
+ * The settings of a capture once each variable has one value. Fails with `CaptureSettingRepeated`,
+ * naming each variable set more than once (`--screen-percentage` sets `r.ScreenPercentage`), since
+ * only one of its values would reach the run and the capture's record would name both.
  */
 export const requireDistinctSettings = (settings: readonly ConsoleSetting[]): Result.Result<readonly ConsoleSetting[], CaptureSettingRepeated> => {
   const groups = Record.values(Array.groupBy(settings, sameName));

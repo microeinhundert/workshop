@@ -70,8 +70,8 @@ const isLayerBlockCall = (references: References, node: ESTree.Node | null | und
 };
 
 /**
- * Whether an identifier is a parameter of the body of a `layer(…)` block, which `@effect/vitest` passes its `it`:
- * `layer(TestLayer)('files', (nodeIt) => …)`.
+ * Whether an identifier is a parameter of the body of a `layer(…)` block, which
+ * `@effect/vitest` passes its `it`: `layer(TestLayer)('files', (nodeIt) => …)`.
  */
 const isLayerParameter = (references: References, identifier: ESTree.IdentifierReference): boolean => {
   return Option.exists(resolveVariable(references.sourceCode, identifier), (variable) => {
@@ -139,8 +139,8 @@ export const passedBooleanOption = (options: ESTree.Node | undefined, name: stri
 };
 
 /**
- * Whether a `layer(layer, options)` call passes the option of the given name as `true` in an object literal, such as
- * `{ buildPerTest: true }`.
+ * Whether a `layer(layer, options)` call passes the option of the given
+ * name as `true` in an object literal, such as `{ buildPerTest: true }`.
  */
 export const passesTrueOption = (opening: ESTree.CallExpression, name: string): boolean => {
   return Option.contains(passedBooleanOption(opening.arguments[1], name), true);

@@ -11,8 +11,8 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
 
 /**
- * The entries the cases configure: a stand-in that names the folder it works in, once for the node stack and once for
- * the ruby stack.
+ * The entries the cases configure: a stand-in that names the folder
+ * it works in, once for the node stack and once for the ruby stack.
  */
 const STACK_ENTRIES: readonly Schema.Json[] = [
   {

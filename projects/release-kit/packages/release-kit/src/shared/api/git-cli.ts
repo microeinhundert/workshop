@@ -16,8 +16,8 @@ import { GitCommandFailed, GitUnavailable } from '#src/shared/model/git-failures
 const GIT_TIMEOUT = Duration.minutes(5);
 
 /**
- * The author of a release pull request's commit: GitHub Actions' bot, since a job's checkout has no identity of its
- * own.
+ * The author of a release pull request's commit: GitHub Actions'
+ * bot, since a job's checkout has no identity of its own.
  */
 const BOT_IDENTITY = ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com'];
 
@@ -43,9 +43,9 @@ const spawnGit = (spawner: Spawner, args: readonly string[]) => {
 };
 
 /**
- * Runs git with the given arguments in the job's checkout, answering what it printed: a remote it cannot reach now is
- * transient and retried on the bounded transient schedule (a command that reaches no remote never meets that), any
- * other non-zero exit fails with the fix given.
+ * Runs git with the given arguments in the job's checkout, answering what it printed: a remote
+ * it cannot reach now is transient and retried on the bounded transient schedule (a command
+ * that reaches no remote never meets that), any other non-zero exit fails with the fix given.
  */
 const runGitRetried = Effect.fnUntraced(
   function* (spawner: Spawner, args: readonly string[], fix: string) {

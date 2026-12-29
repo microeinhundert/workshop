@@ -27,8 +27,8 @@ const Crossing = Schema.Struct({
 const writeCrossing = Schema.encodeEffect(Crossing);
 
 /**
- * Where and how the panels show the picture, as the flags give it, written as the client's use with only the fields
- * given.
+ * Where and how the panels show the picture, as the flags give
+ * it, written as the client's use with only the fields given.
  */
 const Showing = Schema.Struct({
   fit: given(ScreenFit),

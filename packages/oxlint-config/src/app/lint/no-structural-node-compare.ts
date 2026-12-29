@@ -10,8 +10,8 @@ import { resolveExpressionBinding } from '../../shared/lib/scope.ts';
 const STRUCTURAL_COMPARISONS = ['Array.contains', 'Equal.equals', 'Option.contains'];
 
 /**
- * Whether the text of a type annotation names a type of the syntax tree (`ESTree.Node`, `ESTree.Identifier`, an array
- * or an option of them).
+ * Whether the text of a type annotation names a type of the syntax tree
+ * (`ESTree.Node`, `ESTree.Identifier`, an array or an option of them).
  */
 const namesSyntaxTreeType = (annotation: string): boolean => {
   return String.includes(annotation, 'ESTree.');

@@ -90,10 +90,10 @@ const WORKSPACE_FILES: FileTree = {
 };
 
 /**
- * The files of a repository of three workspaces sharing `.changeset/`, with no pending changeset: widgets and gadgets,
- * each a Project configured in its own folder, gadgets depending on widgets' 1.x, and a test helper only gadgets'
- * `devDependencies` name, which no Project ships. The given files are added or replace, and each Project's
- * configuration can be given.
+ * The files of a repository of three workspaces sharing `.changeset/`, with no pending
+ * changeset: widgets and gadgets, each a Project configured in its own folder, gadgets depending
+ * on widgets' 1.x, and a test helper only gadgets' `devDependencies` name, which no Project
+ * ships. The given files are added or replace, and each Project's configuration can be given.
  */
 export const checkedFiles = Effect.fn('checkedFiles')(function* (files: FileTree = {}, widgets: ReleaseConfigInput = WIDGETS_PROJECT, gadgets: ReleaseConfigInput = GADGETS_PROJECT) {
   const tree: FileTree = {

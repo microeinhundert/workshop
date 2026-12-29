@@ -13,8 +13,8 @@ import { capturedLogs } from '#tests/helpers/captured-logs.ts';
 import { ALLOWING, judging, reading, refusal, refusals, REFUSING } from '#tests/helpers/main-checkout-line-readings.ts';
 
 /**
- * The reading of a line whose parse, or that of a script it runs, stopped for the given kind of reason: what the line
- * runs beside is known.
+ * The reading of a line whose parse, or that of a script it runs, stopped
+ * for the given kind of reason: what the line runs beside is known.
  */
 const stopped = (line: string, kind: ParseStop['kind']): LineReading => {
   return {

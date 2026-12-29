@@ -6,12 +6,12 @@ class FProperty;
 struct FPerihelionStageState;
 
 /**
- * What the stage pushes of its state to a client: `{"Type": "StageStateChanged", "Extent": "Whole", "State": {...}}`
- * with every field of the state, or the extent `Changes` with those fields alone that changed since the push before,
- * each whole, which a client lays over the state it has. UTF-8 JSON, the fields named and written as `GetState` answers
- * them, but shorter: below the state's own fields, an empty list, an empty name, an unset optional value, a parameter
- * that gives nothing (no values, phaser or swing) and a mask that gives nothing are left out, as a command of the
- * screens may leave them out.
+ * What the stage pushes of its state to a client:
+ * `{"Type": "StageStateChanged", "Extent": "Whole", "State": {...}}` with every field of the state, or the extent
+ * `Changes` with those fields alone that changed since the push before, each whole, which a client lays over the
+ * state it has. UTF-8 JSON, the fields named and written as `GetState` answers them, but shorter: below the state's
+ * own fields, an empty list, an empty name, an unset optional value, a parameter that gives nothing (no values,
+ * phaser or swing) and a mask that gives nothing are left out, as a command of the screens may leave them out.
  */
 namespace Perihelion::StatePush
 {

@@ -6,8 +6,8 @@ import { decodeHarnessKitReference } from '#src/shared/model/harness-kit-referen
 import { HarnessKitReferenceMissing, HarnessKitReferenceStale } from '#src/shared/model/reference-failures.ts';
 
 /**
- * The folder of harness-kit's bundled entries, beside which its build writes `reference.json`: the folder of the
- * module `@microeinhundert/harness-kit` resolves to.
+ * The folder of harness-kit's bundled entries, beside which its build writes
+ * `reference.json`: the folder of the module `@microeinhundert/harness-kit` resolves to.
  */
 export const harnessKitDist = Effect.gen(function* () {
   const path = yield* Path.Path;

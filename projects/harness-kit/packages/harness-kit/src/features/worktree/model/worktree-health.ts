@@ -101,8 +101,8 @@ const installsSentence = (modules: readonly InstalledModules[]) => {
 };
 
 /**
- * How the installs' files are freed: for a package manager that hard-links them from its store (`storePrune`), only
- * once the store lets go of what no install uses any more.
+ * How the installs' files are freed: for a package manager that hard-links them from its
+ * store (`storePrune`), only once the store lets go of what no install uses any more.
  */
 const cleanupSentence = (storePrune: Option.Option<string>) => {
   const removal = 'Free space by removing the `node_modules` of worktrees that are finished (`rm -rf <worktree>/node_modules`), or the worktrees themselves (`git worktree remove --force <worktree>`, then `git worktree prune`)';
@@ -118,10 +118,10 @@ const cleanupSentence = (storePrune: Option.Option<string>) => {
 };
 
 /**
- * The session context when the disk of the checkout at `root` has less free space than the limit: the free space, the
- * other worktrees' installs (`modules`) with their sizes, and how to clear them under the project's package manager
- * (`storePrune`, see `ProjectPackageManager`). A failed install or tests that fail at random are what a full disk looks
- * like.
+ * The session context when the disk of the checkout at `root` has less free space than the
+ * limit: the free space, the other worktrees' installs (`modules`) with their sizes, and how to
+ * clear them under the project's package manager (`storePrune`, see `ProjectPackageManager`). A
+ * failed install or tests that fail at random are what a full disk looks like.
  */
 export const lowDiskContext = (root: string, free: ByteSize.ByteSize, { modules, storePrune }: { readonly modules: readonly InstalledModules[]; readonly storePrune: Option.Option<string> }) => {
   return Array.join([`Only ${sizeLabel(free)} are free on the disk of ${shownName(root)}; an install in a worktree fails with a bare "Disk full" and gates that run meanwhile fail tests at random.`, installsSentence(modules), cleanupSentence(storePrune)], ' ');

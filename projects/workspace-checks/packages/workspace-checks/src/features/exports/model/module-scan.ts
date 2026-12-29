@@ -1,8 +1,8 @@
 import { Array, Function, Option, pipe, Result, String } from 'effect';
 
 /**
- * The name that stands for every export of a module: a namespace import, a dynamic import and `export * as` reach all
- * of them.
+ * The name that stands for every export of a module: a namespace
+ * import, a dynamic import and `export * as` reach all of them.
  */
 export const ALL_NAMES = '*';
 
@@ -24,8 +24,8 @@ interface ReExport {
 }
 
 /**
- * What the check reads of one module: the names it declares and exports, the names it imports, the names it re-exports
- * and the modules it re-exports in full (`export * from`).
+ * What the check reads of one module: the names it declares and exports, the names it
+ * imports, the names it re-exports and the modules it re-exports in full (`export * from`).
  */
 export interface ModuleScan {
   readonly declared: readonly string[];
@@ -101,8 +101,8 @@ const OPAQUE =
   /\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?<string>'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|(?<template>`[^`\\$\n]*`)|`(?:\\.|\$\{(?:'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|\$\{[^{}`]*\}|[^`\\])*`|\{(?:[^{}`]|`(?:\\.|\$\{[^{}`]*\}|[^`\\])*`)*\}|[^{}`'"])*\}|[^`\\])*`|(?:(?<=(?:^|[^\w$)\]'"`\s])\s*)|(?<=\b(?:await|case|delete|do|else|in|instanceof|new|of|return|throw|typeof|void|yield)\s*))\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*/gu;
 
 /**
- * The text of a module without its comments, template literals and regex literals; string literals stay, since a
- * specifier is one.
+ * The text of a module without its comments, template literals and
+ * regex literals; string literals stay, since a specifier is one.
  */
 const withoutComments = (text: string): string => {
   return pipe(text, String.replaceAll(OPAQUE, '$<string>$<template>'));
@@ -262,8 +262,8 @@ const namedLocalExportsOf = (code: string): readonly string[] => {
 };
 
 /**
- * What the `export * as name from` statements of a module text export: the name, which reaches every name of the
- * module.
+ * What the `export * as name from` statements of a module text
+ * export: the name, which reaches every name of the module.
  */
 const namespaceExportsOf = (code: string): readonly ReExport[] => {
   return Array.flatMap(groupsOf(code, STAR_EXPORT), (groups): readonly ReExport[] => {
@@ -309,9 +309,9 @@ const boundName = (item: string): string => {
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u;
 
 /**
- * The names the destructured exports of a module text declare. A nested pattern or a default holding a comma splits
- * into items that name no identifier, which are left out: the check then misses a name rather than reporting a wrong
- * one.
+ * The names the destructured exports of a module text declare. A nested pattern
+ * or a default holding a comma splits into items that name no identifier, which
+ * are left out: the check then misses a name rather than reporting a wrong one.
  */
 const destructuredOf = (code: string): readonly string[] => {
   return Array.flatMap(groupsOf(code, DESTRUCTURED), (groups) => {
@@ -332,8 +332,8 @@ const destructuredOf = (code: string): readonly string[] => {
 };
 
 /**
- * The names a module text declares and exports: its declarations at the start of a line, its default export and its
- * braced exports without a `from`.
+ * The names a module text declares and exports: its declarations at the start
+ * of a line, its default export and its braced exports without a `from`.
  */
 const declaredOf = (code: string): readonly string[] => {
   const declarations = Array.map(groupsOf(code, DECLARATION), (groups) => {

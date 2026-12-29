@@ -1,8 +1,8 @@
 #pragma once
 
 /**
- * The generators of the screens' content by their numbers, which the C++ reads too (`Perihelion::ScreenText`). Each is
- * described where it is drawn, in `StageGenerators….ush`.
+ * The generators of the screens' content by their numbers, which the C++ reads too
+ * (`Perihelion::ScreenText`). Each is described where it is drawn, in `StageGenerators….ush`.
  */
 
 /**

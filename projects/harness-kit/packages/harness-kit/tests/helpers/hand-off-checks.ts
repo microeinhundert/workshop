@@ -52,8 +52,8 @@ export const handOffRule = Effect.fnUntraced(function* (name: string, options: S
 });
 
 /**
- * A stop of the session in the given working copy, its transcript (with the given lines) outside it, and the final
- * reply Claude Code hands the hook, if any.
+ * A stop of the session in the given working copy, its transcript (with the given
+ * lines) outside it, and the final reply Claude Code hands the hook, if any.
  */
 export const stopWith = Effect.fnUntraced(function* (root: string, transcript: string = '', reply: Option.Option<string> = Option.none()) {
   const transcripts = yield* temporaryDirectory({
@@ -187,8 +187,8 @@ const REPOSITORY = {
 };
 
 /**
- * A forge that knows the given pull requests by head branch (any other is `not_found`), whose default branch is
- * `develop`, and records what it was asked for.
+ * A forge that knows the given pull requests by head branch (any other is
+ * `not_found`), whose default branch is `develop`, and records what it was asked for.
  */
 export const pullRequestForge = Effect.fnUntraced(function* (byBranch: { readonly [key: string]: PullRequest }) {
   const asked = yield* Ref.make<readonly string[]>([]);

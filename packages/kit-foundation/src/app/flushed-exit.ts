@@ -1,8 +1,8 @@
 import { Array, Cause, Function, Option, pipe } from 'effect';
 
 /**
- * Ends the process with the given exit code, running a last step right before; a kit's command line passes
- * `exitProcess`, a test a stand-in.
+ * Ends the process with the given exit code, running a last step right
+ * before; a kit's command line passes `exitProcess`, a test a stand-in.
  */
 export type ExitProcess = (code: number, beforeExit?: () => void) => void;
 
@@ -57,8 +57,8 @@ const reportLate = (ended: EndedProcess, defect: Cause.Cause<never>) => {
 };
 
 /**
- * Ends a process with the given code. A listener to the exit that throws is reported and stops the end once: Node
- * ends the second time without the listeners.
+ * Ends a process with the given code. A listener to the exit that throws is
+ * reported and stops the end once: Node ends the second time without the listeners.
  */
 const endProcess = (ended: EndedProcess, code: number) => {
   try {
@@ -70,17 +70,17 @@ const endProcess = (ended: EndedProcess, code: number) => {
 };
 
 /**
- * The end of a process with a given code once its standard output and standard error have flushed. An exception that
- * comes too late to be caught is reported on standard error, where that still has a reader, and leaves the code as it
- * is.
+ * The end of a process with a given code once its standard output and standard
+ * error have flushed. An exception that comes too late to be caught is reported
+ * on standard error, where that still has a reader, and leaves the code as it is.
  */
 export const endingProcess = (ended: EndedProcess): ExitProcess => {
   return (code, beforeExit) => {
-    // The code is decided, and a hook that blocks with 2 lets its tool call run on any other. While the outputs flush,
-    // Node would end the process with 0 where the event loop empties, with 1 on an exception that nothing catches, and
-    // without a code on SIGHUP, SIGINT and SIGTERM, which `runMain` does not listen to by then: each ends it with the
-    // code instead. These signals end the wait at once, and are listened to until the end, so a second one takes no
-    // code away either.
+    // The code is decided, and a hook that blocks with 2 lets its tool call run on any other. While
+    // the outputs flush, Node would end the process with 0 where the event loop empties, with 1 on an
+    // exception that nothing catches, and without a code on SIGHUP, SIGINT and SIGTERM, which
+    // `runMain` does not listen to by then: each ends it with the code instead. These signals end the
+    // wait at once, and are listened to until the end, so a second one takes no code away either.
     ended.exitCode = code;
     ended.on('uncaughtException', (error) => {
       reportLate(ended, Cause.die(error));

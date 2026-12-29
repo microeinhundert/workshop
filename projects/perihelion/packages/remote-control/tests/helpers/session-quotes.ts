@@ -148,8 +148,8 @@ const Answer = Schema.Struct({
 });
 
 /**
- * The quotes by their names: the parameters of each call (`setFixtures`, …) and the answers (`…Answer`, the refusals,
- * the state and its push).
+ * The quotes by their names: the parameters of each call (`setFixtures`,
+ * …) and the answers (`…Answer`, the refusals, the state and its push).
  */
 const SessionQuotes = Schema.Struct({
   api: Answer,
@@ -187,8 +187,8 @@ const SessionQuotes = Schema.Struct({
 export const sessionQuotes = Schema.decodeEffect(Schema.fromJsonString(SessionQuotes))(SESSION_TEXT).pipe(Effect.orDie);
 
 /**
- * The body of a call of a function of the stage actor, as the document quotes it: the object path, the function, its
- * parameters and no transaction.
+ * The body of a call of a function of the stage actor, as the document quotes
+ * it: the object path, the function, its parameters and no transaction.
  */
 export const stageCallOf = (functionName: string, parameters: Schema.Json) => {
   return {

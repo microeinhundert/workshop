@@ -23,10 +23,10 @@ interface ProfileReading {
 }
 
 /**
- * Prints what the frames of a CSV profile the engine wrote with `-csvGpuStats` took, as JSON: for each variant of an
- * alternated run, or for the whole profile, the median frame time, GPU total and time of every pass. Fails with
- * `ProfileUnreadable` where the file is no whole profile of the GPU, and with `ProfileTooShort` where fewer frames than
- * asked for hold the GPU's passes.
+ * Prints what the frames of a CSV profile the engine wrote with `-csvGpuStats` took, as JSON: for
+ * each variant of an alternated run, or for the whole profile, the median frame time, GPU total
+ * and time of every pass. Fails with `ProfileUnreadable` where the file is no whole profile of
+ * the GPU, and with `ProfileTooShort` where fewer frames than asked for hold the GPU's passes.
  */
 export const profileGpu = Effect.fn('profileGpu')(function* ({ file, frames }: ProfileReading) {
   const profile = yield* readProfile(file);

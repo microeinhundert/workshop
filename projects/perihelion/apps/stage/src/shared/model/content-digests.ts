@@ -9,9 +9,9 @@ import { counted } from '#src/shared/model/counted.ts';
 export type ContentDigests = HashMap.HashMap<string, string>;
 
 /**
- * The digests of what a run of the Generator saved into a folder, to set beside a second run's. Fails with
- * `ContentNotSaved`, naming the folder, where it holds no file: two runs that save nothing would compare as the same,
- * though a Generator that saves nothing is broken.
+ * The digests of what a run of the Generator saved into a folder, to set beside a second run's.
+ * Fails with `ContentNotSaved`, naming the folder, where it holds no file: two runs that save
+ * nothing would compare as the same, though a Generator that saves nothing is broken.
  */
 export const requireSavedContent = (folder: string, digests: ContentDigests): Result.Result<ContentDigests, ContentNotSaved> => {
   if (HashMap.isEmpty(digests)) {
@@ -48,18 +48,18 @@ const changedFiles = (first: ContentDigests, second: ContentDigests): readonly s
 };
 
 /**
- * The verdict on what two runs of the Generator saved into `Content/`: fails with `ContentNotReproducible`, naming
- * every file whose bytes differ or that only one run saved, and, where the second run saved no file, every file of the
- * first as only the first run's; and with `ContentNotSaved` where neither run saved a file, which would otherwise pass
- * as the same content twice (the command refuses an empty first run before the second with
- * {@link requireSavedContent}, which names the folder). A `ContentNotReproducible` names the folder the first run's
- * content is kept in, to set beside the second's.
+ * The verdict on what two runs of the Generator saved into `Content/`: fails with `ContentNotReproducible`,
+ * naming every file whose bytes differ or that only one run saved, and, where the second run saved no file,
+ * every file of the first as only the first run's; and with `ContentNotSaved` where neither run saved a
+ * file, which would otherwise pass as the same content twice (the command refuses an empty first run before
+ * the second with {@link requireSavedContent}, which names the folder). A `ContentNotReproducible` names
+ * the folder the first run's content is kept in, to set beside the second's.
  */
 export const requireSameContent = (first: ContentDigests, second: ContentDigests, kept: string): Result.Result<void, ContentNotReproducible | ContentNotSaved> => {
   if (HashMap.isEmpty(first) && HashMap.isEmpty(second)) {
     return Result.fail(
       ContentNotSaved.make({
-        message: "Neither run of the Generator saved a file of Content/ (ADR 0034): two runs that save nothing would pass as two that save the same, so read the runs' logs for why they saved nothing.",
+        message: "Neither run of the Generator saved a file of Content/: two runs that save nothing would pass as two that save the same, so read the runs' logs for why they saved nothing.",
       }),
     );
   }
@@ -69,7 +69,7 @@ export const requireSameContent = (first: ContentDigests, second: ContentDigests
   if (HashMap.isEmpty(second) && Array.isReadonlyArrayNonEmpty(changed)) {
     return Result.fail(
       ContentNotReproducible.make({
-        message: `A second run of the Generator saved no file of Content/, where the first saved ${counted(changed.length, 'file')} (ADR 0034): only the first run saved ${Array.join(changed, ', ')}; the first run's Content/ is kept in ${kept}`,
+        message: `A second run of the Generator saved no file of Content/, where the first saved ${counted(changed.length, 'file')}: only the first run saved ${Array.join(changed, ', ')}; the first run's Content/ is kept in ${kept}`,
       }),
     );
   }
@@ -77,7 +77,7 @@ export const requireSameContent = (first: ContentDigests, second: ContentDigests
   if (Array.isReadonlyArrayNonEmpty(changed)) {
     return Result.fail(
       ContentNotReproducible.make({
-        message: `A second run of the Generator saved ${counted(changed.length, 'file')} of Content/ otherwise than the first (ADR 0034): ${Array.join(changed, ', ')}; the first run's Content/ is kept in ${kept}`,
+        message: `A second run of the Generator saved ${counted(changed.length, 'file')} of Content/ otherwise than the first: ${Array.join(changed, ', ')}; the first run's Content/ is kept in ${kept}`,
       }),
     );
   }

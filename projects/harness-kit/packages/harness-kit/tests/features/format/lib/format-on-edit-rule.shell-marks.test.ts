@@ -10,8 +10,8 @@ import { ALLOWED, EXTENSION, markProject, marksAfter, markTextsAfter, markTextsA
 import { SILENT_GIT } from '#tests/helpers/silent-git.ts';
 
 /**
- * How many untracked files, with names this long, the working copy holds before the mark is taken: together their paths
- * make a mark far above the 64 KiB a state entry is read to.
+ * How many untracked files, with names this long, the working copy holds before the mark is
+ * taken: together their paths make a mark far above the 64 KiB a state entry is read to.
  */
 const UNTRACKED_FILES = 400;
 
@@ -21,8 +21,8 @@ const UNTRACKED_FILES = 400;
 const LONG_NAME_REPEAT = 20;
 
 /**
- * Writes the untracked files whose long names make the mark of the working copy above the size a state entry is read
- * to.
+ * Writes the untracked files whose long names make the mark of
+ * the working copy above the size a state entry is read to.
  */
 const writeManyLongNames = Effect.fnUntraced(function* (project: FormatProject) {
   yield* Effect.forEach(

@@ -7,8 +7,8 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * The refusal of the session state of a repository of the given name, whose state folder is a link to another one, and
- * the folder the repository lies in.
+ * The refusal of the session state of a repository of the given name, whose
+ * state folder is a link to another one, and the folder the repository lies in.
  */
 const refusalIn = Effect.fnUntraced(function* (name: string) {
   const folder = yield* temporaryDirectory();

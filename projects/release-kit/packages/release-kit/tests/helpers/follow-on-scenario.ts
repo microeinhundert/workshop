@@ -18,8 +18,8 @@ export const EARLIER_COMMIT = 'c0ffee0000000000000000000000000000000000';
 export const ASIDE_COMMIT = 'a51de00000000000000000000000000000000000';
 
 /**
- * The gadgets Project, whose `@acme/gadgets` ships with `@acme/widgets` and follows it: tagged `gadgets@<version>`,
- * into `prod`.
+ * The gadgets Project, whose `@acme/gadgets` ships with `@acme/widgets`
+ * and follows it: tagged `gadgets@<version>`, into `prod`.
  */
 export const GADGETS_FOLLOWING_CONFIG: ReleaseConfigInput = {
   ...WIDGETS_CONFIG,
@@ -79,9 +79,9 @@ const workspaceFiles = (widgetsVersion: string, gadgetsVersion: string): FileTre
 };
 
 /**
- * A repository of two Projects, each configured in its workspace: widgets (`@acme/widgets` at the given version, with
- * 1.3.0's changelog entry) and gadgets (`@acme/gadgets` at the given version, shipping with `@acme/widgets` and
- * following it).
+ * A repository of two Projects, each configured in its workspace: widgets
+ * (`@acme/widgets` at the given version, with 1.3.0's changelog entry) and gadgets
+ * (`@acme/gadgets` at the given version, shipping with `@acme/widgets` and following it).
  */
 export const followingRepository = Effect.fn('followingRepository')(function* (widgetsVersion: string, gadgetsVersion: string = '2.0.0') {
   const path = yield* Path.Path;
@@ -149,8 +149,8 @@ export const PUBLISHED: SeededFlags = {
 };
 
 /**
- * Seeds a release of `@acme/widgets` a run made earlier: its tag on the given commit and its GitHub Release with the
- * given flags.
+ * Seeds a release of `@acme/widgets` a run made earlier: its tag
+ * on the given commit and its GitHub Release with the given flags.
  */
 export const widgetsRelease = (tag: string, commit: string, flags: SeededFlags = PUBLISHED) => {
   return (state: World): World => {

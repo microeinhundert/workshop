@@ -29,8 +29,8 @@ namespace Perihelion::HeadForm
 		}
 
 		/**
-		 * How far inside the opening between the lids a point seen from before the face lies, centimetres; negative
-		 * outside it.
+		 * How far inside the opening between the lids a point seen
+		 * from before the face lies, centimetres; negative outside it.
 		 */
 		double InOpening(const FVector& Point)
 		{
@@ -47,8 +47,8 @@ namespace Perihelion::HeadForm
 		}
 
 		/**
-		 * The skull: the cranium, the forehead before it and the bulge of the back of the head, flattened at the
-		 * temples.
+		 * The skull: the cranium, the forehead before it and the
+		 * bulge of the back of the head, flattened at the temples.
 		 */
 		double Skull(const FShape& Shape, const FVector& Point)
 		{
@@ -60,8 +60,8 @@ namespace Perihelion::HeadForm
 		}
 
 		/**
-		 * The mass of the face onto the skull: its middle, the jaw from its corner to the chin, the cheeks and their
-		 * bones, the ridge of the brows.
+		 * The mass of the face onto the skull: its middle, the jaw from its
+		 * corner to the chin, the cheeks and their bones, the ridge of the brows.
 		 */
 		double FaceMass(const FShape& Shape, const FVector& Point, double Distance)
 		{
@@ -99,8 +99,8 @@ namespace Perihelion::HeadForm
 		}
 
 		/**
-		 * The nose onto the face: its bridge, tip, flanks and wings, the nostrils hollowed from below once it has grown
-		 * onto the lip, so none of the lip's flesh fills them.
+		 * The nose onto the face: its bridge, tip, flanks and wings, the nostrils hollowed
+		 * from below once it has grown onto the lip, so none of the lip's flesh fills them.
 		 */
 		double Nose(const FShape& Shape, const FVector& Point, const double Face)
 		{
@@ -119,8 +119,8 @@ namespace Perihelion::HeadForm
 		}
 
 		/**
-		 * The mouth into the face: the muzzle, both lips and the line between them, the hollow under the lower lip, the
-		 * groove under the nose and the fold beside the mouth.
+		 * The mouth into the face: the muzzle, both lips and the line between them, the hollow
+		 * under the lower lip, the groove under the nose and the fold beside the mouth.
 		 */
 		double Mouth(const FShape& Shape, const FVector& Point, double Distance)
 		{
@@ -245,8 +245,8 @@ namespace Perihelion::HeadForm
 
 	double JawShare(const FVector& Point)
 	{
-		// Below a line from the mouth's back to the ear, and before the neck; softly toward the mouth's corners, where
-		// the lips stay together.
+		// Below a line from the mouth's back to the ear, and before the neck;
+		// softly toward the mouth's corners, where the lips stay together.
 		const double Under =
 			FMath::SmoothStep(0.0, 1.0, (-6.95 - 0.42 * FMath::Max(0.0, 7.0 - Point.Y) - Point.Z + 0.1) / FMath::Lerp(FMath::Lerp(0.18, 1.6, FMath::SmoothStep(1.1, 2.6, FMath::Abs(Point.X))), 3.2, FMath::Clamp((8.0 - Point.Y) / 6.0, 0.0, 1.0)));
 		const double Before = FMath::SmoothStep(-1.5, 3.0, Point.Y + 0.35 * (Point.Z + 11.0));
@@ -313,8 +313,8 @@ namespace Perihelion::HeadForm
 
 	double ScalpDepth(const FVector& Point, const double Receding)
 	{
-		// Places along the head with the hairline's height there: from the nape round behind the ear, over it, down the
-		// sideburn before it, up the temple and to the forehead.
+		// Places along the head with the hairline's height there: from the nape round behind
+		// the ear, over it, down the sideburn before it, up the temple and to the forehead.
 		constexpr double Line[][2] = {{-9.5, -6.2}, {-6.0, -5.6}, {-3.2, -2.6}, {-1.6, 1.6}, {0.8, 1.7}, {1.6, -1.8}, {2.9, -1.6}, {4.0, 2.2}, {6.0, 4.6}, {8.2, 6.0}, {9.6, 6.4}};
 		double Height = Line[0][1];
 

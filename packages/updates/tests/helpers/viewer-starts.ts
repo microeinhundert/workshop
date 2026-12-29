@@ -31,8 +31,8 @@ const toldOf = (manner: Manner, { begun, failed, working }: VersionTrial) => {
 };
 
 /**
- * Starts the viewer once, as a person does who presses the button once, and gives the numbers of the Versions that were
- * started for it, one after the other.
+ * Starts the viewer once, as a person does who presses the button once, and gives
+ * the numbers of the Versions that were started for it, one after the other.
  */
 export const startViewer = Effect.fnUntraced(function* ({ starter }: VersionInstall, manners: Manners = {}) {
   const started = MutableRef.make<readonly string[]>([]);

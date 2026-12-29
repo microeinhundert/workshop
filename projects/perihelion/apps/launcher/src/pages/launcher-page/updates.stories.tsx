@@ -21,8 +21,8 @@ const meta = preview.meta({
 });
 
 /**
- * The Launcher asks whether there is a newer Stage, as it does each time it opens and every few hours after. The light
- * passes through the number of the installed one.
+ * The Launcher asks whether there is a newer Stage, as it does each time it opens and
+ * every few hours after. The light passes through the number of the installed one.
  */
 export const LookingForANewerStage = meta.story({
   args: {
@@ -92,8 +92,8 @@ NewerStageReady.test('fits the smallest window', SMALLEST_WINDOW, fits);
 NewerStageReady.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * It did not start, so the Stage that was there before it did, on the same press. The notice says it once, until the
- * Stage is started again.
+ * It did not start, so the Stage that was there before it did, on the
+ * same press. The notice says it once, until the Stage is started again.
  */
 export const NewerStageSetAside = meta.story({
   args: {
@@ -147,8 +147,8 @@ NewerStageWaiting.test('says what helps to whoever asks', SMALLEST_WINDOW, async
 });
 
 /**
- * The page about reports says what the Stage does, in its longest words, and the notice stands at the edge, since the
- * line that opens the page is not there.
+ * The page about reports says what the Stage does, in its longest words, and the
+ * notice stands at the edge, since the line that opens the page is not there.
  */
 export const BesideTheQuestion = meta.story({
   args: {

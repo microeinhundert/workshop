@@ -5,8 +5,8 @@ import { hasWorked, isDamaged, isRefused, refusedOf, type VersionHistory } from 
 import type { Version, VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
- * Whether a Version is newer than every one that did not start. An older one is no way on from there: it is only gone
- * back to.
+ * Whether a Version is newer than every one that did not start.
+ * An older one is no way on from there: it is only gone back to.
  */
 const isPastRefused = (history: VersionHistory) => {
   return ({ version }: NumberedVersion) => {
@@ -26,10 +26,10 @@ const isUnrefused = (history: VersionHistory) => {
 };
 
 /**
- * The installed Version that starts next, none while there is none: the newest one, and where that one did not start
- * the newest that has worked. Where none has, it is one nothing is known of, as one that was installed before there was
- * a history. One that did not start is started again only where there is no other, since a person is never left without
- * the product by what is known of it.
+ * The installed Version that starts next, none while there is none: the newest one, and where that
+ * one did not start the newest that has worked. Where none has, it is one nothing is known of, as
+ * one that was installed before there was a history. One that did not start is started again only
+ * where there is no other, since a person is never left without the product by what is known of it.
  */
 export const chooseToStart = <Installed extends NumberedVersion>(installed: readonly Installed[], history: VersionHistory) => {
   return Option.firstSomeOf([
@@ -43,8 +43,8 @@ export const chooseToStart = <Installed extends NumberedVersion>(installed: read
 };
 
 /**
- * The listed Version to fetch where none is installed, none where none is listed. One that did not start is fetched
- * again only where the source has no other.
+ * The listed Version to fetch where none is installed, none where none is listed.
+ * One that did not start is fetched again only where the source has no other.
  */
 export const chooseToInstall = <Listed extends Version>(listed: readonly Listed[], history: VersionHistory) => {
   return pipe(

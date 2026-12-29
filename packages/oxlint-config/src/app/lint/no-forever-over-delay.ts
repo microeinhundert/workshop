@@ -59,8 +59,8 @@ const isForeverStep = (references: References, step: ESTree.Node): boolean => {
 };
 
 /**
- * The `Effect.forever` steps of a pipe that repeat a delayed effect: one right after the step `Effect.delay(duration)`,
- * or the first step where the value piped is delayed itself.
+ * The `Effect.forever` steps of a pipe that repeat a delayed effect: one right after the
+ * step `Effect.delay(duration)`, or the first step where the value piped is delayed itself.
  */
 const delayedForeverSteps = (references: References, call: ESTree.CallExpression): readonly ESTree.Node[] => {
   return Array.flatMap(Option.toArray(pipeCall(references, call)), ({ steps, value }) => {
@@ -106,8 +106,8 @@ const delayedForeverCall = (references: References, call: ESTree.CallExpression)
  * effect. It is a schedule written by hand: `Effect.schedule(effect, Schedule.spaced(duration))` waits the duration
  * before each run as the loop does, names the policy, and takes a limit, a jitter or a backoff as one more step.
  *
- * Left alone on purpose: a delay that is not the last step of what repeats, a sleep among the statements of a
- * generator, and a delayed effect another module gives.
+ * Left alone on purpose: a delay that is not the last step of what repeats, a sleep
+ * among the statements of a generator, and a delayed effect another module gives.
  */
 export const noForeverOverDelay = defineRule({
   create: (context) => {

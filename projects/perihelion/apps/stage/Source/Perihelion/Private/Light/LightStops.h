@@ -10,14 +10,14 @@
 class AActor;
 
 /**
- * Where light stops by the triangles of the stage's collision, asked on the processor: a second opinion on the reaches
- * the graphics card traces (`UPerihelionLightReach`), for a spec, which has no graphics card, and for the check that
- * sets the two side by side (`Perihelion.LightReach.Compare`). The stage itself never asks it: the rays of one frame
- * take it 24 ms.
+ * Where light stops by the triangles of the stage's collision, asked on the processor: a second
+ * opinion on the reaches the graphics card traces (`UPerihelionLightReach`), for a spec, which has no
+ * graphics card, and for the check that sets the two side by side (`Perihelion.LightReach.Compare`).
+ * The stage itself never asks it: the rays of one frame take it 24 ms.
  *
- * A mesh's collision is the engine's simplified copy of it, within 3 mm of the mesh as the graphics card's own copy is
- * (`MeshAssetWriter::Solid`), and whole for the trusses (`MeshAssetWriter::Thin`). A posed body, such as the performer,
- * has none: its skin is worked out from its bones.
+ * A mesh's collision is the engine's simplified copy of it, within 3 mm of the mesh as the graphics
+ * card's own copy is (`MeshAssetWriter::Solid`), and whole for the trusses (`MeshAssetWriter::Thin`).
+ * A posed body, such as the performer, has none: its skin is worked out from its bones.
  */
 namespace Perihelion
 {
@@ -38,9 +38,9 @@ namespace Perihelion
 	};
 
 	/**
-	 * Everything on the stage that stops light, where it stands as this is made. What stops light is every static mesh
-	 * with an opaque or a masked material, so the light the stage draws as meshes of its own drops out by its material
-	 * and a new prop is in by its.
+	 * Everything on the stage that stops light, where it stands as this is made. What stops
+	 * light is every static mesh with an opaque or a masked material, so the light the stage
+	 * draws as meshes of its own drops out by its material and a new prop is in by its.
 	 */
 	class FLightStops
 	{

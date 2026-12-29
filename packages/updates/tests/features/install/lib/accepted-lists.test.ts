@@ -32,8 +32,8 @@ const Arrival = Schema.Struct({
 const REPLAYED = 'The list is older than one that was accepted before.';
 
 /**
- * An app that knows of no list yet, and what asks for the one with a number: `accepted`, or why the app refuses it.
- * `reopen` closes the app and opens it again.
+ * An app that knows of no list yet, and what asks for the one with a number:
+ * `accepted`, or why the app refuses it. `reopen` closes the app and opens it again.
  */
 const listeningApp = Effect.gen(function* () {
   const key = yield* newKey;

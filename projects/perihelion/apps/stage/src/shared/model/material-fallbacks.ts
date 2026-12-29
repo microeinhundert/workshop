@@ -5,11 +5,11 @@ import type { EngineResult } from '#src/shared/model/engine-result.ts';
 import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 
 /**
- * The engine's warning that a material failed to compile for a platform, so that the renderer draws its default
- * material in its place, after the time and frame the engine puts first, with the errors on the lines after
- * (`ShaderCompiler.cpp`): `LogShaderCompilers: Warning: Failed to compile Material <material> for platform <platform>,
- * Default Material will be used in game.`, the material as the engine names it while it compiles (a material
- * instance's parent followed by `(MI:<instance>)`).
+ * The engine's warning that a material failed to compile for a platform, so that the renderer draws its
+ * default material in its place, after the time and frame the engine puts first, with the errors on the
+ * lines after (`ShaderCompiler.cpp`): `LogShaderCompilers: Warning: Failed to compile
+ * Material <material> for platform <platform>, Default Material will be used in game.`, the material as
+ * the engine names it while it compiles (a material instance's parent followed by `(MI:<instance>)`).
  */
 const CompileFallbackLine = Schema.String.pipe(
   Schema.decodeTo(
@@ -68,8 +68,7 @@ const AssetInstanceFallbackLine = Schema.String.pipe(
 );
 
 /**
- * Reads a line as the warning of a material instance whose shaders could not be cached, none where it is not that
- * line.
+ * Reads a line as the warning of a material instance whose shaders could not be cached, none where it is not that line.
  */
 const decodeAssetInstanceFallbackLine = Schema.decodeOption(AssetInstanceFallbackLine);
 
@@ -188,10 +187,10 @@ const fallbackInWords = (entry: string) => {
 };
 
 /**
- * The fallbacks to the default material the result file records, in words, the first it lists by name and the rest
- * counted: `3 materials its result file records: <a> (<reason>), <b> (<reason>) and 1 more`; none where it records
- * none, as the log names what the engine compiles while it plays, but only the result file what it caches when it
- * loads.
+ * The fallbacks to the default material the result file records, in words, the first it lists by name and
+ * the rest counted: `3 materials its result file records: <a> (<reason>), <b> (<reason>) and 1 more`;
+ * none where it records none, as the log names what the engine compiles while it plays, but only the
+ * result file what it caches when it loads.
  */
 const recordedPart = ({ fallbacks }: EngineResult) => {
   const recorded = Record.get(fallbacks, 'default_material');
@@ -212,10 +211,10 @@ const recordedPart = ({ fallbacks }: EngineResult) => {
 };
 
 /**
- * The verdict of a run of the game, titled as its message names it, from the log it wrote and its result file: fails
- * with `EngineRunUnclean` where the engine drew its grey default material in place of one, which it warns of but does
- * not count as an error, naming each material that did not compile and each that misses a usage flag with its usages,
- * and the fallbacks to it the result file records.
+ * The verdict of a run of the game, titled as its message names it, from the log it wrote and its
+ * result file: fails with `EngineRunUnclean` where the engine drew its grey default material in place
+ * of one, which it warns of but does not count as an error, naming each material that did not compile
+ * and each that misses a usage flag with its usages, and the fallbacks to it the result file records.
  */
 export const requireOwnMaterials = (title: string, log: string, result: EngineResult): Result.Result<void, EngineRunUnclean> => {
   const lines = String.split(log, '\n');

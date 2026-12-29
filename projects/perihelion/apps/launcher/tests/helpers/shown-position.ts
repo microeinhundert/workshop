@@ -16,8 +16,8 @@ interface Said {
 }
 
 /**
- * Props of {@link Showing}: what the Stage says, what asks it to go somewhere, and what is told of what moves the Show
- * each time the page has changed.
+ * Props of {@link Showing}: what the Stage says, what asks it to go somewhere,
+ * and what is told of what moves the Show each time the page has changed.
  */
 interface ShowingProps extends Said {
   readonly move: (move: TransportMove) => Promise<void>;
@@ -139,8 +139,8 @@ const noting = (asked: MutableRef.MutableRef<readonly Asked[]>) => {
 };
 
 /**
- * The props the component has as the Stage says something: with what notes the commands, and the Show's latest
- * position.
+ * The props the component has as the Stage says something: with
+ * what notes the commands, and the Show's latest position.
  */
 const propsOf = (said: Said, asked: MutableRef.MutableRef<readonly Asked[]>, latest: MutableRef.MutableRef<Option.Option<ShowPosition>>): ShowingProps => {
   return {
@@ -153,9 +153,9 @@ const propsOf = (said: Said, asked: MutableRef.MutableRef<readonly Asked[]>, lat
 };
 
 /**
- * Mounts the component for as long as the test runs, with a Stage that answers a command only when the test says so:
- * gives what moves the Show now, what makes the Stage say something, what it was asked so far, and what answers the
- * oldest command that waits.
+ * Mounts the component for as long as the test runs, with a Stage that answers a command
+ * only when the test says so: gives what moves the Show now, what makes the Stage say
+ * something, what it was asked so far, and what answers the oldest command that waits.
  */
 export const mounted = Effect.gen(function* () {
   const asked = MutableRef.make<readonly Asked[]>([]);

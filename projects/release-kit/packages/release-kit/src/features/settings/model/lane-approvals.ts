@@ -32,8 +32,8 @@ export const lanesByName = (config: ReleaseConfig) => {
 };
 
 /**
- * How an npm target's lane with approval is approved: its first `release` lane, the one versions are staged into, by
- * npm staging; any other by a manual run.
+ * How an npm target's lane with approval is approved: its first `release` lane,
+ * the one versions are staged into, by npm staging; any other by a manual run.
  */
 const npmMechanism = (lane: Lane): ApprovalMechanism => {
   if (lane.source !== 'release' || Predicate.isNotUndefined(lane.after)) {
@@ -44,9 +44,9 @@ const npmMechanism = (lane: Lane): ApprovalMechanism => {
 };
 
 /**
- * How a lane with approval of a target of a kind other than npm is approved: by the environment's reviewers where the
- * repository can have them, else by a manual run of the release workflow, since `release-kit deploy` deploys npm
- * targets only.
+ * How a lane with approval of a target of a kind other than npm is approved: by the
+ * environment's reviewers where the repository can have them, else by a manual run
+ * of the release workflow, since `release-kit deploy` deploys npm targets only.
  */
 const otherMechanism = (reviewersAvailable: boolean): ApprovalMechanism => {
   if (!reviewersAvailable) {

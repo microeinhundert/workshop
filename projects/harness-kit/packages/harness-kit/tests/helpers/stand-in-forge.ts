@@ -95,8 +95,8 @@ export type Listing = 'fails' | readonly OpenPullRequest[];
 const listingAnswer = (listing: Listing) => {
   return Match.value(listing).pipe(
     Match.when('fails', Function.constant(notInstalled)),
-    // The rest is the readonly array of pull requests, which no Match pattern narrows to (`Array.isArray` matches a
-    // mutable array only), so it stays the fallback.
+    // The rest is the readonly array of pull requests, which no Match pattern narrows
+    // to (`Array.isArray` matches a mutable array only), so it stays the fallback.
     Match.orElse((pullRequests) => {
       return Effect.succeed({
         pullRequests: Array.map(pullRequests, (pullRequest) => {
@@ -126,8 +126,8 @@ export const listingForge = Effect.fnUntraced(function* (listing: Listing) {
 });
 
 /**
- * A forge whose `pr_get` answers every pull request, by number or by branch, with the given base branch, and records
- * what it was asked.
+ * A forge whose `pr_get` answers every pull request, by number or by
+ * branch, with the given base branch, and records what it was asked.
  */
 export const basedForge = Effect.fnUntraced(function* (base: string) {
   const inputs = yield* Ref.make<readonly PullRequestInput[]>([]);
@@ -153,8 +153,8 @@ export const basedForge = Effect.fnUntraced(function* (base: string) {
 });
 
 /**
- * A forge whose `pr_list` never answers, and completes `asked` once it is called, so a test moves the clock only once
- * the guard waits on it.
+ * A forge whose `pr_list` never answers, and completes `asked` once it
+ * is called, so a test moves the clock only once the guard waits on it.
  */
 export const hangingForge = (asked: Deferred.Deferred<void>) => {
   return standInForge({

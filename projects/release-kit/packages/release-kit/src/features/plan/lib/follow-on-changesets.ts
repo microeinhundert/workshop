@@ -57,8 +57,8 @@ const releasesSince = (since: string) => {
 };
 
 /**
- * The tag of a target's current version, the one its manifest has, where the repository has it; none for a version
- * never released or one whose release is still in flight.
+ * The tag of a target's current version, the one its manifest has, where the repository
+ * has it; none for a version never released or one whose release is still in flight.
  */
 const currentReleaseTag = Effect.fnUntraced(function* ({ target, workspace }: TargetWorkspace) {
   const version = Option.fromUndefinedOr(workspace.manifest.version);

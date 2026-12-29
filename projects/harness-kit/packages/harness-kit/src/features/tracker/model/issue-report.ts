@@ -81,8 +81,8 @@ const descriptionSection = (issue: IssueDetails): readonly string[] => {
 };
 
 /**
- * A comment as a subsection: its author (`unknown author` when the tracker names none) and the UTC date it was written
- * (`YYYY-MM-DD`), then its text.
+ * A comment as a subsection: its author (`unknown author` when the tracker
+ * names none) and the UTC date it was written (`YYYY-MM-DD`), then its text.
  */
 const commentLines = (comment: IssueComment) => {
   const author = Option.match(comment.author, {

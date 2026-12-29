@@ -13,8 +13,8 @@ import { GUARDED_PULL_REQUESTS, NEAR_GUARDED_PULL_REQUESTS, PULL_REQUESTS } from
 const CASE_TIMEOUT = 60_000;
 
 /**
- * Whether the `merge-target` Policy refused the merge of a pull request into `main` for the rule of a low-risk one it
- * breaks.
+ * Whether the `merge-target` Policy refused the merge of a pull
+ * request into `main` for the rule of a low-risk one it breaks.
  */
 const isRefusedAs = (number: number, finding: string) => {
   return isRefusedFor(`Pull request #${number} merges into main and is not low-risk: ${finding}.`);

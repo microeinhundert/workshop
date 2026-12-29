@@ -97,8 +97,8 @@ void Call(const TCHAR* const Name, const FString& Parameters)
 }
 
 /**
- * Sends a command to the stage through the guard, and answers with the guard's status, 200 where it let it through and
- * the stage took it.
+ * Sends a command to the stage through the guard, and answers with the
+ * guard's status, 200 where it let it through and the stage took it.
  */
 int32 Send(const TCHAR* const Function, const FString& Command)
 {

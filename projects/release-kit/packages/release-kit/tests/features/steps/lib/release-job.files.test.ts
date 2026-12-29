@@ -14,8 +14,8 @@ import { factsOf, PUSH_TO_MAIN, summaryOf, workflowRun, writesOf } from '#tests/
 import { inJob, SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
- * A Project of `@acme/widgets`' file, released into `downloads` without approval, and the npm package of another
- * workspace, `@acme/gadgets`, staged into `prod`.
+ * A Project of `@acme/widgets`' file, released into `downloads` without approval,
+ * and the npm package of another workspace, `@acme/gadgets`, staged into `prod`.
  */
 const SHARED_CONFIG: ReleaseConfigInput = {
   ...FILES_CONFIG,

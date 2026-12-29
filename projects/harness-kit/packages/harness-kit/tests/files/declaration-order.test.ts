@@ -5,8 +5,8 @@ import { Array, Effect, FileSystem, Order, Path, String, Tuple } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
- * How many times the declarations are emitted: the unordered union members differed between two runs in about every
- * run, so three runs make a pass by luck rare.
+ * How many times the declarations are emitted: the unordered union members differed
+ * between two runs in about every run, so three runs make a pass by luck rare.
  */
 const EMITS = 3;
 

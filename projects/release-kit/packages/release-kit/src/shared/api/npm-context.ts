@@ -7,8 +7,8 @@ import type { RunPlace } from '#src/shared/api/run-place.ts';
 import { NpmCommandFailed, type NpmUnavailable } from '#src/shared/model/npm-failures.ts';
 
 /**
- * What the npm operations past packing need: the spawner, the registry, the npm floor's check, run once, and where
- * release-kit runs.
+ * What the npm operations past packing need: the spawner, the registry,
+ * the npm floor's check, run once, and where release-kit runs.
  */
 export interface NpmContext {
   readonly floor: Effect.Effect<void, NpmCommandFailed>;

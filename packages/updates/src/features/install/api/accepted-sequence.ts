@@ -25,9 +25,9 @@ const decodeAccepted = Schema.decodeEffect(AcceptedList);
 const encodeAccepted = Schema.encodeEffect(AcceptedList);
 
 /**
- * The highest number of a list this folder has accepted, 0 where it has accepted none. It is 0 too where the file
- * cannot be read, which is a line in the log: nobody is kept from the product by a damaged file, and the next list
- * writes it anew.
+ * The highest number of a list this folder has accepted, 0 where it has accepted
+ * none. It is 0 too where the file cannot be read, which is a line in the log: nobody
+ * is kept from the product by a damaged file, and the next list writes it anew.
  */
 export const readAcceptedSequence = Effect.fn('readAcceptedSequence')(
   function* () {
@@ -55,8 +55,8 @@ export const readAcceptedSequence = Effect.fn('readAcceptedSequence')(
 );
 
 /**
- * Keeps the number of a list that is accepted now. Nobody is kept from the product because it could not, so that is a
- * line in the log.
+ * Keeps the number of a list that is accepted now. Nobody is kept from
+ * the product because it could not, so that is a line in the log.
  */
 export const keepAcceptedSequence = Effect.fn('keepAcceptedSequence')(
   function* (sequence: number) {

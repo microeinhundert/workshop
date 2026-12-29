@@ -8,8 +8,8 @@ export const counted = (count: number, singular: string, plural = `${singular}s`
 };
 
 /**
- * A Violation as the command line prints it: the entry's id and the message, then the `Fix:` line, which carries the
- * entry's `hint` and `ruleDoc` where it has them.
+ * A Violation as the command line prints it: the entry's id and the message, then
+ * the `Fix:` line, which carries the entry's `hint` and `ruleDoc` where it has them.
  */
 export const violationText = (violation: Violation) => {
   return `${violation.entry}: ${violation.message}\nFix: ${violation.fix}`;

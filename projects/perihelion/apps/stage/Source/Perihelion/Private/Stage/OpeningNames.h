@@ -9,9 +9,9 @@
 namespace Perihelion
 {
 	/**
-	 * The names the openings put on the LED wall. The stage's own is there from the start. An artist's can take longer
-	 * to set and draw than a frame may, so a worker thread does it, one name after another, and no call waits for it.
-	 * The game thread asks for them and takes them.
+	 * The names the openings put on the LED wall. The stage's own is there from the start. An
+	 * artist's can take longer to set and draw than a frame may, so a worker thread does it, one
+	 * name after another, and no call waits for it. The game thread asks for them and takes them.
 	 */
 	class FOpeningNames : public FNoncopyable
 	{
@@ -48,8 +48,8 @@ namespace Perihelion
 		bool IsAwaited() const;
 
 		/**
-		 * The name asked for last, once and as soon as it is drawn: the stage's own where the artist's is empty or
-		 * cannot be drawn. Null while there is none to take.
+		 * The name asked for last, once and as soon as it is drawn: the stage's own where
+		 * the artist's is empty or cannot be drawn. Null while there is none to take.
 		 */
 		TSharedPtr<const FWallName> Take();
 

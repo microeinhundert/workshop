@@ -9,8 +9,8 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { failureMessage, harnessKitIn } from '#tests/helpers/settings-project.ts';
 
 /**
- * The hook entries of a project whose kit's bin lies at the given path below it and whose install command, with the
- * option of it that names the folder to install, is given.
+ * The hook entries of a project whose kit's bin lies at the given path below it and whose
+ * install command, with the option of it that names the folder to install, is given.
  */
 const projectTarget = (bin: string, [install, rootOption]: readonly [string, string]): HookTarget => {
   return {

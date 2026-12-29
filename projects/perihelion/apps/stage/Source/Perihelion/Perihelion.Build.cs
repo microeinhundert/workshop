@@ -2,8 +2,8 @@ using System.IO;
 using UnrealBuildTool;
 
 /**
- * The runtime module: the stage actor and its parts, the show's score and views, the conversion from the stage plan's
- * frame and the stage's HLSL folder.
+ * The runtime module: the stage actor and its parts, the show's score and views,
+ * the conversion from the stage plan's frame and the stage's HLSL folder.
  */
 public class Perihelion : ModuleRules
 {
@@ -19,16 +19,16 @@ public class Perihelion : ModuleRules
 		// The layout the shaders and the C++ share (`LightReachLayout.ush`).
 		PublicIncludePaths.Add(Path.Combine(ModuleDirectory, "..", "..", "Shaders"));
 
-		// Set the name on the LED wall (`LetterOutlines.cpp`): the one its letters, the other their outlines, which the
-		// engine's build of HarfBuzz leaves out.
+		// Set the name on the LED wall (`LetterOutlines.cpp`): the one its letters,
+		// the other their outlines, which the engine's build of HarfBuzz leaves out.
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "HarfBuzz");
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "FreeType2");
-		// Unicode's own word on the name's characters, which the engine asks for itself and passes on to no module
-		// (`WrittenText.cpp`).
+		// Unicode's own word on the name's characters, which the engine
+		// asks for itself and passes on to no module (`WrittenText.cpp`).
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "ICU");
 
-		// Sentry's plugin is fetched by `npm run unreal:sentry` and lies in no checkout by itself, so the module is
-		// built without it too, and then reports nothing.
+		// Sentry's plugin is fetched by `npm run unreal:sentry` and lies in no checkout
+		// by itself, so the module is built without it too, and then reports nothing.
 		string SentryPlugin = Path.Combine(ModuleDirectory, "..", "..", "Plugins", "Sentry", "Sentry.uplugin");
 		bool bHasSentry = Target.Platform == UnrealTargetPlatform.Mac && File.Exists(SentryPlugin);
 		PrivateDefinitions.Add($"WITH_PERIHELION_SENTRY={(bHasSentry ? 1 : 0)}");

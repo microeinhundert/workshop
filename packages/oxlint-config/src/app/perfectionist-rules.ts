@@ -9,9 +9,9 @@ export const PERFECTIONIST_RULES: NonNullable<OxlintConfig['rules']> = {
   'perfectionist/sort-decorators': 'error',
   'perfectionist/sort-enums': 'error',
   'perfectionist/sort-export-attributes': 'error',
-  // A re-export carries no documentation of its own, so a block comment above one heads the module or a group of
-  // re-exports; as a partition it stays where it is, where the fix would otherwise move an entry's header comment down
-  // with the first re-export it sorts.
+  // A re-export carries no documentation of its own, so a block comment above one heads the
+  // module or a group of re-exports; as a partition it stays where it is, where the fix
+  // would otherwise move an entry's header comment down with the first re-export it sorts.
   'perfectionist/sort-exports': [
     'error',
     {

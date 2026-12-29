@@ -1,0 +1,4 @@
+## Deployments of widgets-app
+
+- @acme/widgets-app 1.4.0: given up, so its files are never released.
+- @acme/widgets-app 1.4.0: rejected; no draft GitHub Release is left on @acme/widgets-app@1.4.0, its files deleted with it and the tag kept.

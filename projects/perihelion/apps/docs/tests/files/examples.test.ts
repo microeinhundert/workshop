@@ -2,25 +2,15 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { guideText } from '@microeinhundert/docs/testing';
 import { STAGE_FUNCTIONS } from '@microeinhundert/perihelion-remote-control/stage-reference';
-import { Array, Effect, FileSystem, Option, pipe, Schema, String } from 'effect';
+import { Array, Effect, Option, pipe, Schema, String } from 'effect';
 
 import { callProblem } from '#tests/helpers/call-problems.ts';
-import { callsIn, compacted, type ExampleCall, type JsonExample, jsonExamples, StageCall } from '#tests/helpers/examples.ts';
+import { callsIn, compacted, encodeParameters, type ExampleCall, type JsonExample, jsonExamples, REFUSED_FOLDER, sessionText } from '#tests/helpers/examples.ts';
 
 /**
- * The text of the document that records what a running stage was sent and answered, without its white space.
+ * The recorded session without its white space.
  */
-const recordedSession = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const text = yield* fileSystem.readFileString('../../docs/remote-control.md');
-
-  return compacted(text);
-});
-
-/**
- * Writes the parameters of a call as JSON.
- */
-const encodeParameters = Schema.encodeEffect(Schema.fromJsonString(StageCall.fields.parameters));
+const recordedSession = Effect.map(sessionText, compacted);
 
 /**
  * The requests of an example as the session records them: a call by its function and its parameters, and anything else
@@ -146,7 +136,11 @@ layer(NodeServices.layer)('The examples the pages show', (it) => {
     return Effect.gen(function* () {
       const examples = yield* jsonExamples('');
 
-      const calls = Array.flatMap(examples, ({ file, json }) => {
+      const taken = Array.filter(examples, ({ file }) => {
+        return !pipe(file, String.startsWith(REFUSED_FOLDER));
+      });
+
+      const calls = Array.flatMap(taken, ({ file, json }) => {
         return Array.map(callsIn(json), (call): ExampleCall => {
           return {
             call,
@@ -219,7 +213,7 @@ layer(NodeServices.layer)('The examples the pages show', (it) => {
 
   it.effect('caption each picture of a head with channels the stage takes', () => {
     return Effect.gen(function* () {
-      const text = yield* guideText('(guides)/lights/heads.mdx');
+      const text = yield* guideText('(guides)/lights/beams.mdx');
 
       const matches = pipe(text, String.matchAll(/ fields='(?<fields>[^']+)'/gu), Array.fromIterable);
 

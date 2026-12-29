@@ -39,8 +39,8 @@ export const countBySearch = (search: TrackerPort['search'], query: string) => {
 };
 
 /**
- * How many issues of the tracker match the query: its `count`, or, when the tracker does not support `count`, the
- * issues of every page of its `search`.
+ * How many issues of the tracker match the query: its `count`, or, when the
+ * tracker does not support `count`, the issues of every page of its `search`.
  */
 export const countIssues = Effect.fn('countIssues')(function* (tracker: ExternalExecutable, query: string) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;

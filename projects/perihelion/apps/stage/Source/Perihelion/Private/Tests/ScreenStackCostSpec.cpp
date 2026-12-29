@@ -10,8 +10,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * How many pictures a stack counts for that shows a drawing. What the other generators count for the guard's Specs
- * hold.
+ * How many pictures a stack counts for that shows a drawing.
+ * What the other generators count for the guard's Specs hold.
  */
 BEGIN_DEFINE_SPEC(FScreenStackCostSpec, "Perihelion.ScreenStackCost", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -42,8 +42,8 @@ static Perihelion::FScreenDrawings::FShared Lines(const int32 Count)
 }
 
 /**
- * A drawing of so many surfaces with their edges close to one another, whose outline costs more the more they are: a
- * line has none.
+ * A drawing of so many surfaces with their edges close to one another,
+ * whose outline costs more the more they are: a line has none.
  */
 static Perihelion::FScreenDrawings::FShared Surfaces(const int32 Count)
 {

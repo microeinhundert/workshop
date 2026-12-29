@@ -16,8 +16,8 @@ import { encodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } fr
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
- * What a project's `react-router.config.ts` gives the shell: its docs app's folder, which holds `content/docs/` and
- * receives `dist/`, and its profile.
+ * What a project's `react-router.config.ts` gives the shell: its docs app's
+ * folder, which holds `content/docs/` and receives `dist/`, and its profile.
  */
 interface DocsRouterOptions {
   /**
@@ -35,8 +35,8 @@ interface DocsRouterOptions {
 }
 
 /**
- * The folder of the shell's app, which React Router reads the root layout and the route table from: the folder of this
- * module's own folder.
+ * The folder of the shell's app, which React Router reads the root layout
+ * and the route table from: the folder of this module's own folder.
  */
 const APP_DIRECTORY = Effect.gen(function* () {
   const path = yield* Path.Path;
@@ -59,8 +59,8 @@ const contentFiles = Effect.fn('contentFiles')(function* (directory: string) {
 });
 
 /**
- * What the landing page of the documented projects lists a project by, with the release its docs cover where they
- * cover one.
+ * What the landing page of the documented projects lists a project
+ * by, with the release its docs cover where they cover one.
  */
 const metadataOf = (project: string, profile: DocsProfile, covered: Option.Option<CoveredRelease>): ProjectMetadata => {
   const metadata: ProjectMetadata = {

@@ -9,8 +9,8 @@ import { CaptureIncomplete } from '#src/shared/model/capture-failures.ts';
 const SEQUENCE_FRAME_NAME = 'MovieFrame';
 
 /**
- * Removes the files and folders of an earlier capture under the same names, so that what the next capture leaves is its
- * own.
+ * Removes the files and folders of an earlier capture under the
+ * same names, so that what the next capture leaves is its own.
  */
 export const clearCaptureFiles = Effect.fn('clearCaptureFiles')(function* (folder: string, files: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -60,9 +60,9 @@ export const verifyCaptureFiles = Effect.fn('verifyCaptureFiles')(function* (fol
 });
 
 /**
- * The verdict of a sequence whose run exited with zero, from the frames it left in its folder: fails with
- * `CaptureIncomplete`, saying how many of them were written and where, where any is missing, since the change from
- * frame to frame would then be measured over a gap.
+ * The verdict of a sequence whose run exited with zero, from the frames it left in its folder:
+ * fails with `CaptureIncomplete`, saying how many of them were written and where, where any is
+ * missing, since the change from frame to frame would then be measured over a gap.
  */
 export const verifySequence = Effect.fn('verifySequence')(function* (folder: string, frames: number) {
   const fileSystem = yield* FileSystem.FileSystem;

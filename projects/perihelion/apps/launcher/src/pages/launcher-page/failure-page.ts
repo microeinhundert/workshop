@@ -17,8 +17,8 @@ interface FailureWords<Key extends StageKey> extends Pick<PageScreen<Key>, 'acti
 }
 
 /**
- * The page of something that failed: what happened, what helps, and below it the one step on from there. The light is
- * out.
+ * The page of something that failed: what happened, what helps,
+ * and below it the one step on from there. The light is out.
  */
 export const failurePage = <const Key extends StageKey>({ actions, help, key, title, what }: FailureWords<Key>): PageScreen<Key> => {
   return {

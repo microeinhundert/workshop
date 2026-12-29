@@ -6,8 +6,8 @@ import { Effect } from 'effect';
 const CHANNEL = 'a voice that hangs';
 
 /**
- * Says so, and holds the thread up for ever: as the model does, it does not look up from its work, so that only an end
- * by force ends it.
+ * Says so, and holds the thread up for ever: as the model does, it does
+ * not look up from its work, so that only an end by force ends it.
  */
 export const hang = Effect.sync(() => {
   const channel = new BroadcastChannel(CHANNEL);

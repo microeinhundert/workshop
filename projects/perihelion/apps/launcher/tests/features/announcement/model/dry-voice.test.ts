@@ -11,8 +11,8 @@ const samplesOf = (seconds: number) => {
 };
 
 /**
- * What the model gives for one word with a pause before and after it: a tone whose first half is as loud as `first` and
- * whose second as `second`.
+ * What the model gives for one word with a pause before and after it: a
+ * tone whose first half is as loud as `first` and whose second as `second`.
  */
 const spoken = (first: number, second: number) => {
   const start = samplesOf(0.5);

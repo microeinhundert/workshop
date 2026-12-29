@@ -7,8 +7,8 @@ import { DRAFT, EARLIER_WAITING, planOf, PUBLISHED, stateWith, TAGGED, UNRELEASE
 import { PUSH_TO_MAIN, WIDGETS_CONFIG } from '#tests/helpers/release-scenario.ts';
 
 /**
- * The row, but for its title, where staging's 1.3.0 awaits its sign-off for prod, which holds 1.2.0: the given
- * deployments are all there are.
+ * The row, but for its title, where staging's 1.3.0 awaits its sign-off
+ * for prod, which holds 1.2.0: the given deployments are all there are.
  */
 const awaitingSignOff = (deployments: readonly Deployment[]): Omit<PlanRow, 'title'> => {
   return {

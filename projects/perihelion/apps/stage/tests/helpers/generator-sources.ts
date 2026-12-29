@@ -7,8 +7,8 @@ import { type GeneratedContent, withGeneratedContent } from '#tests/helpers/gene
 import type { EngineWrites } from '#tests/helpers/stage-runs.ts';
 
 /**
- * The C++ of a step of the Generator that registers it under the name, as a step's file does, needing the steps named
- * after its order.
+ * The C++ of a step of the Generator that registers it under the name,
+ * as a step's file does, needing the steps named after its order.
  */
 const stepSource = (name: string, order: string, ...needs: readonly string[]) => {
   const registration = Array.join([name, `Perihelion::StepOrder::${order}`, ...needs], ', ');
@@ -30,9 +30,9 @@ export const GENERATOR_SOURCES: FileTree = {
 };
 
 /**
- * Runs an effect in a stand-in project whose `Source/` holds the given sources of the Generator
- * ({@link GENERATOR_SOURCES} by default), written before it starts: a source that cannot be written is a defect of the
- * test.
+ * Runs an effect in a stand-in project whose `Source/` holds the given
+ * sources of the Generator ({@link GENERATOR_SOURCES} by default), written
+ * before it starts: a source that cannot be written is a defect of the test.
  */
 export const withGeneratorSources = (sources: FileTree = GENERATOR_SOURCES) => {
   return Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {

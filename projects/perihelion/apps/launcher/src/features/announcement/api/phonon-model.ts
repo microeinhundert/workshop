@@ -27,8 +27,8 @@ const SEED = 4_242_424_242_424_242n;
 const decodePiece = Schema.decodeUnknownEffect(Schema.UndefinedOr(Schema.instanceOf(Float32Array)));
 
 /**
- * Turns what the model threw as it loaded into the failure of the voice. It has not been given any words by then, so
- * its own may stand in a log.
+ * Turns what the model threw as it loaded into the failure of the voice.
+ * It has not been given any words by then, so its own may stand in a log.
  */
 const notLoaded = (cause: unknown) => {
   return VoiceFailed.make({
@@ -38,8 +38,8 @@ const notLoaded = (cause: unknown) => {
 };
 
 /**
- * Turns what the model threw as it spoke into the failure of the voice. Its reason leaves out the model's own words,
- * which may name the artist.
+ * Turns what the model threw as it spoke into the failure of the voice.
+ * Its reason leaves out the model's own words, which may name the artist.
  */
 const brokeOff = (cause: unknown) => {
   return VoiceFailed.make({
@@ -84,8 +84,8 @@ const loadVoice = Effect.fnUntraced(function* ({ config, model, runtime, tokeniz
 });
 
 /**
- * What the model says of the text it was last given: sentence by sentence, and each in pieces of 80 ms, until it gives
- * no more.
+ * What the model says of the text it was last given: sentence by
+ * sentence, and each in pieces of 80 ms, until it gives no more.
  */
 const piecesOf = (loaded: Model) => {
   /**

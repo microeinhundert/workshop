@@ -113,8 +113,8 @@ namespace Perihelion::Score
 			case ECueFocus::Iris:
 				if (Fixture.Group == EFixtureGroup::GapColumns)
 				{
-					// The columns go out and turn on the audience in black, ready to strike on the next phrase's first
-					// beat.
+					// The columns go out and turn on the audience in black,
+					// ready to strike on the next phrase's first beat.
 					return FCueShape{.Level = 0.0, .Spread = {}, .Focus = FanOverAudience(Fixture)};
 				}
 

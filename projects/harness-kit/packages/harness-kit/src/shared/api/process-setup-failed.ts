@@ -4,9 +4,9 @@ import { Function, Match } from 'effect';
 import { callFailureFields, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
 
 /**
- * The failure of a call whose process never ran to a result for the platform's reason: `ExternalSetupFailed` for a
- * process that could not be started (`it could not be run: …`) and for one lost after it started (`it was lost after it
- * started: …`), keeping the platform error as its cause.
+ * The failure of a call whose process never ran to a result for the platform's reason:
+ * `ExternalSetupFailed` for a process that could not be started (`it could not be run: …`) and for one
+ * lost after it started (`it was lost after it started: …`), keeping the platform error as its cause.
  */
 export const processSetupFailed = (executable: string, operation: string) => {
   return (reason: ProcessLost | ProcessNotStarted) => {

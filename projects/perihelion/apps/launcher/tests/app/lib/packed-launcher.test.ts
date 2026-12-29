@@ -13,8 +13,8 @@ import { packedLauncher } from '#src/app/lib/packed-launcher.ts';
 import { LAUNCHER_FACTS, WHOLE_LAUNCHER_APP } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
- * A program every Mac has and nothing else: a test that packs is skipped without it, since only a Mac's `tar` can leave
- * out what a Mac keeps beside a file.
+ * A program every Mac has and nothing else: a test that packs is skipped without
+ * it, since only a Mac's `tar` can leave out what a Mac keeps beside a file.
  */
 const CODESIGN = '/usr/bin/codesign';
 

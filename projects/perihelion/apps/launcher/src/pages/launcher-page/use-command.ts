@@ -38,8 +38,8 @@ interface Commands {
 }
 
 /**
- * A command that was sent: the path it went to, the key of the place it was sent from, and whether the page has been
- * without that place since.
+ * A command that was sent: the path it went to, the key of the place it
+ * was sent from, and whether the page has been without that place since.
  */
 interface SentCommand extends Pick<CommandForm, 'path'> {
   readonly isLeft: boolean;
@@ -47,8 +47,8 @@ interface SentCommand extends Pick<CommandForm, 'path'> {
 }
 
 /**
- * Posts forms, and says at once that one is under way. The fetcher alone says so a moment late, in which a second press
- * would send a command again.
+ * Posts forms, and says at once that one is under way. The fetcher alone
+ * says so a moment late, in which a second press would send a command again.
  */
 const usePost = () => {
   const { data, state, submit } = useFetcher<CommandOutcome>();
@@ -122,10 +122,10 @@ const isStopSent = Option.exists<SentCommand>(({ path }) => {
 });
 
 /**
- * Sends commands to the Launcher's routes from the places the page has now, given by their keys, and says what became
- * of the last one where it was sent from. A refusal is said only until the page is without the place the command was
- * sent from, such as its screen: by then the Stage has said itself what it does, and anywhere else the words are of no
- * use.
+ * Sends commands to the Launcher's routes from the places the page has now, given by their
+ * keys, and says what became of the last one where it was sent from. A refusal is said only
+ * until the page is without the place the command was sent from, such as its screen: by
+ * then the Stage has said itself what it does, and anywhere else the words are of no use.
  */
 export const useCommand = (places: readonly string[]): Commands => {
   const { data, isBusy, post } = usePost();

@@ -3,9 +3,9 @@ import { type BundleConfig, bundledSources } from '@microeinhundert/bundle-fresh
 import { BUNDLED_PACKAGES } from '#tooling/bundled-packages.ts';
 
 /**
- * What `npm run build` bundles of the package itself, relative to the package: its sources, the configuration of the
- * build (the manifest, `vite.config.ts` and the configuration its declarations are emitted with) and the compile hints
- * it applies to the bundle.
+ * What `npm run build` bundles of the package itself, relative to the package: its sources,
+ * the configuration of the build (the manifest, `vite.config.ts` and the configuration its
+ * declarations are emitted with) and the compile hints it applies to the bundle.
  */
 export const OWN_SOURCES: readonly string[] = ['src', 'tooling/compile-hints', 'tsconfig.declarations.json', 'vite.config.ts', 'package.json'];
 

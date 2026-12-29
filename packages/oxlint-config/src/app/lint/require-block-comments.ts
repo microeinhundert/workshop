@@ -150,8 +150,7 @@ const isMultilineBlockComment = (comment: ESTree.Comment): boolean => {
 };
 
 /**
- * Builds the check that reports a node whose directly preceding comment is missing or not a multiline block
- * comment.
+ * Builds the check that reports a node whose directly preceding comment is missing or not a multiline block comment.
  */
 const commentRequirement = (context: Context) => {
   return (node: ESTree.Node) => {

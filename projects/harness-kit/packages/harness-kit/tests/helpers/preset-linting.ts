@@ -5,15 +5,15 @@ import { lintConfig, type LintOutcome, type LintProject, lintProject, lintStop, 
 import { writeProgram } from '#tests/helpers/recorded-programs.ts';
 
 /**
- * What a project a preset lints is made of: the files its first commit holds, those the session changed since, and the
- * stand-in programs it has.
+ * What a project a preset lints is made of: the files its first commit
+ * holds, those the session changed since, and the stand-in programs it has.
  */
 interface PresetProject {
   readonly changed: FileTree;
   readonly files?: FileTree;
   /**
-   * The installed programs, as a preset names them: `rubocop` is put on `PATH`, `node_modules/.bin/eslint` into the
-   * project.
+   * The installed programs, as a preset names them: `rubocop` is
+   * put on `PATH`, `node_modules/.bin/eslint` into the project.
    */
   readonly programs?: readonly string[];
 }
@@ -75,8 +75,8 @@ const presetProject = Effect.fnUntraced(function* (linters: readonly Schema.Json
 });
 
 /**
- * Ends a turn in a project of the given entries and files. `PATH` holds nothing but the installed programs, since the
- * machine's own folders may hold the real ones.
+ * Ends a turn in a project of the given entries and files. `PATH` holds nothing but
+ * the installed programs, since the machine's own folders may hold the real ones.
  */
 export const presetStop = Effect.fnUntraced(function* (linters: readonly Schema.Json[], made: PresetProject) {
   const project = yield* presetProject(linters, made);

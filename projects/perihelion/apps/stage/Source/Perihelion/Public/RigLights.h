@@ -25,33 +25,33 @@ namespace Perihelion::RigLights
 	inline constexpr const TCHAR* BeamMesh = TEXT("SM_FixtureBeam");
 
 	/**
-	 * The beams' material: the light the haze scatters out of a beam toward the camera (`Shaders/StageBeam.ush`), added
-	 * over the scene. The Generator writes it.
+	 * The beams' material: the light the haze scatters out of a beam toward the camera
+	 * (`Shaders/StageBeam.ush`), added over the scene. The Generator writes it.
 	 */
 	inline constexpr const TCHAR* BeamMaterial = TEXT("M_FixtureBeam");
 
 	/**
-	 * The beam as the beams' instances carry it, for their material, in Unreal's world (centimetres): `BeamDataFloats`
-	 * custom data floats, the apex (3), the axis (3), the tangent of the half angle its field fills, the lens's and the
-	 * end's distances from the apex along the axis, the intensity on the axis as linear colour times candela (3), the
-	 * image's right (3; its up is the axis crossed with it), the image's tile in the images' atlas (-1 for a disc,
-	 * `FixtureOptics`), the share of the field a disc is flat over, the focus distance, the frosts' share and spread, a
-	 * Gaussian's deviation over the field's radius, and where from and to along the axis the jets' fog cuts the beam
-	 * and the share of its light that passes (3, `BeamCut`), and which head it is, whose tile of the reach texture says
-	 * where its light ends (`RaysOf`).
+	 * The beam as the beams' instances carry it, for their material, in Unreal's world (centimetres):
+	 * `BeamDataFloats` custom data floats, the apex (3), the axis (3), the tangent of the half angle its field
+	 * fills, the lens's and the end's distances from the apex along the axis, the intensity on the axis as
+	 * linear colour times candela (3), the image's right (3; its up is the axis crossed with it), the image's
+	 * tile in the images' atlas (-1 for a disc, `FixtureOptics`), the share of the field a disc is flat over,
+	 * the focus distance, the frosts' share and spread, a Gaussian's deviation over the field's radius, and
+	 * where from and to along the axis the jets' fog cuts the beam and the share of its light that passes (3,
+	 * `BeamCut`), and which head it is, whose tile of the reach texture says where its light ends (`RaysOf`).
 	 */
 	inline constexpr int32 BeamDataFloats = 24;
 
 	/**
-	 * The texture parameter of the beams' material that the rig sets to the stage's reach texture
-	 * (`UPerihelionLightReach`).
+	 * The texture parameter of the beams' material that the rig
+	 * sets to the stage's reach texture (`UPerihelionLightReach`).
 	 */
 	inline constexpr const TCHAR* ReachesParameter = TEXT("Reaches");
 
 	/**
-	 * The heads' custom data the lens glass's finish reads (`LensLight`): the light each lens scatters, seen from
-	 * outside the beam. What a viewer inside the beam sees through the lens, the head's image (`FixtureOptics`), the
-	 * beams' material draws.
+	 * The heads' custom data the lens glass's finish reads (`LensLight`): the light each
+	 * lens scatters, seen from outside the beam. What a viewer inside the beam sees
+	 * through the lens, the head's image (`FixtureOptics`), the beams' material draws.
 	 */
 	inline constexpr int32 LensDataFloats = LensLight::CustomDataCount;
 
@@ -116,8 +116,8 @@ namespace Perihelion::RigLights
 		double OuterConeDegrees = 0.0;
 
 		/**
-		 * The half angle inside which the beam is at full, degrees: a disc's flat share; for a shaped image its outer
-		 * half angle, the image itself giving its shape.
+		 * The half angle inside which the beam is at full, degrees: a disc's flat share;
+		 * for a shaped image its outer half angle, the image itself giving its shape.
 		 */
 		double InnerConeDegrees = 0.0;
 
@@ -176,8 +176,8 @@ namespace Perihelion::RigLights
 	};
 
 	/**
-	 * A head's beam in the air, in the stage plan: the cone its shaft fills, from the lens to the first surface of the
-	 * hall its axis meets.
+	 * A head's beam in the air, in the stage plan: the cone its shaft
+	 * fills, from the lens to the first surface of the hall its axis meets.
 	 */
 	struct FHeadBeam
 	{
@@ -244,14 +244,14 @@ namespace Perihelion::RigLights
 	};
 
 	/**
-	 * What a viewer outside a head's beam sees in its front lens, as the lens glass takes it (`LensLight`): dark where
-	 * the head is.
+	 * What a viewer outside a head's beam sees in its front lens, as
+	 * the lens glass takes it (`LensLight`): dark where the head is.
 	 */
 	struct FLensGlow
 	{
 		/**
-		 * The light the optics scatter out of the beam over the front lens's area, lumens a square metre, linear
-		 * colour.
+		 * The light the optics scatter out of the beam over the
+		 * front lens's area, lumens a square metre, linear colour.
 		 */
 		FLinearColor Scattered = FLinearColor::Black;
 
@@ -284,9 +284,9 @@ namespace Perihelion::RigLights
 	PERIHELION_API double FullCandelas(double Zoom);
 
 	/**
-	 * A head's light for a state of its channels, its train's image and how far its beam throws, metres: the field its
-	 * image fills, the disc's cones softened by the lens's defocus at the throw, the colour of its filters with the
-	 * colour wheel's envelope, and the intensity on its axis.
+	 * A head's light for a state of its channels, its train's image and how far its beam throws,
+	 * metres: the field its image fills, the disc's cones softened by the lens's defocus at the throw,
+	 * the colour of its filters with the colour wheel's envelope, and the intensity on its axis.
 	 */
 	PERIHELION_API FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, double ThrowMetres);
 
@@ -297,8 +297,8 @@ namespace Perihelion::RigLights
 	PERIHELION_API double PassedShare(const FixtureOptics::FHeadImage& Image);
 
 	/**
-	 * The glow of a head's front lens for its light and its train's image: `LensScatter` of the flux the image lets
-	 * through, the two halves of a split colour wheel mixed.
+	 * The glow of a head's front lens for its light and its train's image: `LensScatter`
+	 * of the flux the image lets through, the two halves of a split colour wheel mixed.
 	 */
 	PERIHELION_API FLensGlow GlowFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, const FHeadLight& Light);
 
@@ -324,9 +324,9 @@ namespace Perihelion::RigLights
 	PERIHELION_API double LastLanding(const FHeadBeam& Beam);
 
 	/**
-	 * The rays that find where a head's beam ends (`UPerihelionLightReach`): a square of them over its field, from its
-	 * image's lower left, in the head's tile of the reach texture (`LightReachLayout`). They start at the beam's apex
-	 * and count from its lens on.
+	 * The rays that find where a head's beam ends (`UPerihelionLightReach`): a square of them
+	 * over its field, from its image's lower left, in the head's tile of the reach texture
+	 * (`LightReachLayout`). They start at the beam's apex and count from its lens on.
 	 */
 	PERIHELION_API FLightRays RaysOf(const FHeadBeam& Beam, const FVector& ImageRight, int32 Head);
 
@@ -342,8 +342,8 @@ namespace Perihelion::RigLights
 	PERIHELION_API const FTrussState* CarrierState(const FShowFrame& Frame, const FRigFixture& Fixture);
 
 	/**
-	 * Where a head and its beam stand for its channels, on its carrier as the carrier stands now (null for a fixed
-	 * head).
+	 * Where a head and its beam stand for its channels, on its
+	 * carrier as the carrier stands now (null for a fixed head).
 	 */
 	PERIHELION_API FHeadPose PoseFor(const FRigFixture& Fixture, const FFixtureState& State, const FTrussState* Carrier);
 }

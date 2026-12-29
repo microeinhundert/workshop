@@ -1,0 +1,7 @@
+{
+  "RequestId": 102,
+  "ResponseCode": 403,
+  "ResponseBody": {
+    "errorMessage": "An http message is answered at once, and drawings take a while to build: send this call as a stage.setScreenDrawings message, with the same Parameters."
+  }
+}

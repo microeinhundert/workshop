@@ -15,8 +15,8 @@ namespace Perihelion::OpeningCues
 	namespace
 	{
 		/**
-		 * A sound the Generator built, by its name; none where it did not build it or it cannot be read, which the log
-		 * says.
+		 * A sound the Generator built, by its name; none where it
+		 * did not build it or it cannot be read, which the log says.
 		 */
 		TSharedPtr<const FSoundClip> Built(const TCHAR* const Name)
 		{

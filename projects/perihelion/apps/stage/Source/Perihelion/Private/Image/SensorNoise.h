@@ -34,8 +34,8 @@ namespace Perihelion
 	namespace SensorNoise
 	{
 		/**
-		 * The noise at a tone, a standard deviation as a share of white. The tone is a share of white too, 1 where a
-		 * surface of 2^EV100 nits shows.
+		 * The noise at a tone, a standard deviation as a share of white. The
+		 * tone is a share of white too, 1 where a surface of 2^EV100 nits shows.
 		 */
 		double Deviation(double Tone, double Iso);
 

@@ -7,16 +7,16 @@ import { PagesNotGenerated } from '#src/app/vite/generated-pages-failures.ts';
 import { generatePages } from '#src/app/vite/generated-pages-setup.ts';
 
 /**
- * A docs app in a temporary folder whose page generator (`src/app/cli.ts`) has the given body.
+ * A docs app in a temporary folder whose page generator (`src/app/generate-pages.ts`) has the given body.
  */
 const appWithGenerator = Effect.fn('appWithGenerator')(function* (body: string) {
   return yield* temporaryDirectory({
-    'src/app/cli.ts': body,
+    'src/app/generate-pages.ts': body,
   });
 });
 
 layer(NodeServices.layer)('The page generator of a docs contribution’s test run', (it) => {
-  it.effect('runs the contribution’s src/app/cli.ts in its folder', () => {
+  it.effect('runs the contribution’s src/app/generate-pages.ts in its folder', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -36,7 +36,7 @@ layer(NodeServices.layer)('The page generator of a docs contribution’s test ru
       const failure = yield* Effect.flip(generatePages(directory));
 
       assert.instanceOf(failure, PagesNotGenerated);
-      assert.include(failure.message, 'node src/app/cli.ts');
+      assert.include(failure.message, 'node src/app/generate-pages.ts');
       assert.include(failure.message, 'another test run of this app');
       assert.include(failure.message, 'exit code 3');
     });
@@ -48,7 +48,7 @@ layer(NodeServices.layer)('The page generator of a docs contribution’s test ru
       const failure = yield* Effect.flip(generatePages(directory));
 
       assert.instanceOf(failure, PagesNotGenerated);
-      assert.include(failure.message, 'node src/app/cli.ts');
+      assert.include(failure.message, 'node src/app/generate-pages.ts');
       assert.include(failure.message, 'was ended by SIGKILL');
     });
   });

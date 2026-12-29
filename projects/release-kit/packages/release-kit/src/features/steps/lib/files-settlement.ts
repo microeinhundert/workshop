@@ -70,10 +70,10 @@ export const publishWithSite = Effect.fn('publishWithSite')(function* (config: R
 });
 
 /**
- * The publication of a version of files whose gate is open, on its Deployment: the GitHub Release read once more
- * ({@link completeRelease}), the Deployment `in_progress`, the draft published ({@link publishDraft}), then the
- * Deployment `success`. A version older than one released or published in the lane does not take its place: its
- * Deployment ends `inactive`.
+ * The publication of a version of files whose gate is open, on its Deployment: the GitHub
+ * Release read once more ({@link completeRelease}), the Deployment `in_progress`, the draft
+ * published ({@link publishDraft}), then the Deployment `success`. A version older than one
+ * released or published in the lane does not take its place: its Deployment ends `inactive`.
  */
 const publishOn = Effect.fn('publishOn')(function* (config: ReleaseConfig, publication: FilePublication, deployment: Deployment) {
   const release = yield* completeRelease(publication);
@@ -99,8 +99,8 @@ const publishOn = Effect.fn('publishOn')(function* (config: ReleaseConfig, publi
 });
 
 /**
- * What the deploy job did about versions of files: those it published, the rejected ones it cleared the rest of, and
- * those that wait for a person's files.
+ * What the deploy job did about versions of files: those it published, the
+ * rejected ones it cleared the rest of, and those that wait for a person's files.
  */
 interface Settlement {
   readonly published: readonly PublishedFiles[];
@@ -130,9 +130,9 @@ const settledByPublishing = (config: ReleaseConfig, publication: FilePublication
 };
 
 /**
- * A version of files whose gate is open published ({@link publishOn}), its Deployment in the lane made or gone on with
- * first, so that the version is known by it from the first write on: whatever stops the job after it, a later run goes
- * on.
+ * A version of files whose gate is open published ({@link publishOn}), its
+ * Deployment in the lane made or gone on with first, so that the version is known by
+ * it from the first write on: whatever stops the job after it, a later run goes on.
  */
 const publishFiles = Effect.fn('publishFiles')(function* (config: ReleaseConfig, publication: FilePublication) {
   const deployment = yield* openOrNewDeployment(config, publication, publication.tag);
@@ -151,8 +151,8 @@ const publicationOf = (release: FileRelease, files: readonly RecordedFile[]): Fi
 };
 
 /**
- * A release of files whose rejection was recorded on npm's Deployment after the job planned: cleared as if the plan
- * had known ({@link sweepFiles}).
+ * A release of files whose rejection was recorded on npm's Deployment after
+ * the job planned: cleared as if the plan had known ({@link sweepFiles}).
  */
 const settledByRejection = Effect.fn('settledByRejection')(function* (config: ReleaseConfig, release: FileRelease) {
   const rejection: FileRejection = Struct.pick(release, ['lane', 'prerelease', 'tag', 'version', 'workspace']);
@@ -168,8 +168,8 @@ const settledByRejection = Effect.fn('settledByRejection')(function* (config: Re
 });
 
 /**
- * A release of files recorded as waiting ({@link recordWaiting}). One that waits for npm alone is no news: npm's own
- * Deployment and the lists of what awaits approval say it.
+ * A release of files recorded as waiting ({@link recordWaiting}). One that waits for npm
+ * alone is no news: npm's own Deployment and the lists of what awaits approval say it.
  */
 const settledByWaiting = Effect.fn('settledByWaiting')(function* (release: FileRelease, opened: OpenedRelease) {
   const waiting = yield* recordWaiting(release, opened);
@@ -220,13 +220,13 @@ const attemptEach = <Version, Value, Failure, Requirements>(versions: readonly V
 };
 
 /**
- * The deploy job's steps for the versions of files in its scope: what is left of the rejected ones cleared
- * ({@link sweepFiles}), then the others oldest first, those whose gate is open published ({@link publishFiles}) and
- * those whose gate was closed settled ({@link settleIncomplete}). They share one order because the gate of the latter
- * may be open by now: the newest version is published last and ends with the latest badge. No version waits for
- * another: each is tried though one before it failed, and it never fails itself. Answers with the rejected versions it
- * cleared, the versions it published, those that wait for a person's files and every failure, for the job to report
- * before it ends with one.
+ * The deploy job's steps for the versions of files in its scope: what is left of the rejected ones
+ * cleared ({@link sweepFiles}), then the others oldest first, those whose gate is open published
+ * ({@link publishFiles}) and those whose gate was closed settled ({@link settleIncomplete}). They share
+ * one order because the gate of the latter may be open by now: the newest version is published last and
+ * ends with the latest badge. No version waits for another: each is tried though one before it failed,
+ * and it never fails itself. Answers with the rejected versions it cleared, the versions it published,
+ * those that wait for a person's files and every failure, for the job to report before it ends with one.
  */
 export const settleFiles = Effect.fn('settleFiles')(function* (config: ReleaseConfig, scoped: Pick<ReleasePlan, 'filePublications' | 'fileReleases' | 'rejectedFiles'>) {
   const [cleared, uncleared] = yield* attemptEach(scoped.rejectedFiles, (rejection) => {

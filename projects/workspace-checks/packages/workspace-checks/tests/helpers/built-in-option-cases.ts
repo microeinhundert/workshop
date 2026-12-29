@@ -1,9 +1,9 @@
 import { type BuiltInCase, rootManifest } from '#tests/helpers/built-in-cases.ts';
 
 /**
- * A case per built-in constructor that its entry's options steer, in the order of the constructors, as
- * `DESCRIBED_CASES` gives them: each entry's options depart from the defaults, with paths relative to the repository
- * root, where the configuration sits.
+ * A case per built-in constructor that its entry's options steer, in the order of the
+ * constructors, as `DESCRIBED_CASES` gives them: each entry's options depart from the
+ * defaults, with paths relative to the repository root, where the configuration sits.
  */
 export const OPTION_CASES: readonly BuiltInCase[] = [
   {

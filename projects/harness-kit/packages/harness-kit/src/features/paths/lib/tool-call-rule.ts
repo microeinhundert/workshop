@@ -8,8 +8,8 @@ import type { PolicyServices } from '#src/features/project/model/policy-root.ts'
 import type { ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 
 /**
- * The `run` of a Policy that decides `PreToolUse` calls, of the tools its constructor's matchers name; every other call
- * is allowed.
+ * The `run` of a Policy that decides `PreToolUse` calls, of the tools
+ * its constructor's matchers name; every other call is allowed.
  */
 export const toolCallRule = (decide: (call: ToolCall) => Effect.Effect<Decision, Error, ConstructorServices | PolicyServices>): RuleRun => {
   return (input) => {

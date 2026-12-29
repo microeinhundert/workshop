@@ -13,8 +13,8 @@ const isEmptyArray = (expression: ESTree.Expression): boolean => {
 };
 
 /**
- * Whether an initializer is a list that can be empty or short: a property read (`node.arguments`), or a value with
- * an empty array literal as its fallback (`list ?? []`).
+ * Whether an initializer is a list that can be empty or short: a property read
+ * (`node.arguments`), or a value with an empty array literal as its fallback (`list ?? []`).
  */
 const isListSource = (init: ESTree.Expression): boolean => {
   return Match.value(unwrapParentheses(init)).pipe(

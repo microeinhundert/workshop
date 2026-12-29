@@ -7,8 +7,8 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 type TypedWrapper = ESTree.ParenthesizedExpression | ESTree.TSAsExpression | ESTree.TSNonNullExpression | ESTree.TSSatisfiesExpression | ESTree.TSTypeAssertion;
 
 /**
- * Syntax-only wrappers around an expression: parentheses, `as` and `<T>` assertions, non-null assertions, `satisfies`
- * clauses and optional chains.
+ * Syntax-only wrappers around an expression: parentheses, `as` and `<T>`
+ * assertions, non-null assertions, `satisfies` clauses and optional chains.
  */
 type SyntaxWrapper = ESTree.ChainExpression | TypedWrapper;
 
@@ -23,8 +23,8 @@ const TYPED_WRAPPERS = HashSet.make('ParenthesizedExpression', 'TSAsExpression',
 const SYNTAX_WRAPPERS = HashSet.add(TYPED_WRAPPERS, 'ChainExpression');
 
 /**
- * Node types of the wrappers that check a value without claiming a new type for it: parentheses, non-null assertions
- * and `satisfies` clauses.
+ * Node types of the wrappers that check a value without claiming a new
+ * type for it: parentheses, non-null assertions and `satisfies` clauses.
  */
 const CHECKED_WRAPPERS = HashSet.make('ParenthesizedExpression', 'TSNonNullExpression', 'TSSatisfiesExpression');
 
@@ -34,8 +34,8 @@ const CHECKED_WRAPPERS = HashSet.make('ParenthesizedExpression', 'TSNonNullExpre
 const PARENTHESES = HashSet.make('ParenthesizedExpression');
 
 /**
- * Whether a node only wraps another expression syntactically, in parentheses, an optional chain, a type assertion, a
- * non-null assertion or a `satisfies` clause.
+ * Whether a node only wraps another expression syntactically, in parentheses, an
+ * optional chain, a type assertion, a non-null assertion or a `satisfies` clause.
  */
 export const isSyntaxWrapper = (node: ESTree.Node): node is SyntaxWrapper => {
   return HashSet.has(SYNTAX_WRAPPERS, node.type);

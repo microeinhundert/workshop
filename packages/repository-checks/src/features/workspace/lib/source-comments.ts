@@ -47,14 +47,14 @@ const SYNTAXES: readonly CommentSyntax[] = [
 const SCRIPT_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 
 /**
- * The code in a document that the formatter lays out, with its language: what a fence holds, and the front matter,
- * which is YAML.
+ * The code in a document that the formatter lays out, with its
+ * language: what a fence holds, and the front matter, which is YAML.
  */
 const EMBEDDED_CODE = /^(?<fence> *(?:```+|~~~+))(?<name>\w*)[^\n]*\n(?<code>[^]*?)^\k<fence>|(?<![^])---\n(?<matter>[^]*?)^---$/gmu;
 
 /**
- * The kind of file whose comments the code of a fence has, by the language the fence names: those the formatter lays
- * out.
+ * The kind of file whose comments the code of a fence has, by
+ * the language the fence names: those the formatter lays out.
  */
 const FENCE_EXTENSIONS = LookupTable.make({
   css: 'css',
@@ -92,8 +92,8 @@ const breaksIn = (text: string, start: number, end: number): number => {
 };
 
 /**
- * The comments found in a text, in their order, with the lines they are on. Each line is counted on from the comment
- * before, so a long file is read once.
+ * The comments found in a text, in their order, with the lines they are on.
+ * Each line is counted on from the comment before, so a long file is read once.
  */
 const placed = (text: string, comments: readonly FoundComment[], firstLine: number): readonly SourceComment[] => {
   const start = {
@@ -241,8 +241,8 @@ const embeddedComments = (text: string): readonly FileComments[] => {
 };
 
 /**
- * The comments of a file, by the language they are read in: those of the file, and of a document's code; none for a
- * file no tool of the repository reads.
+ * The comments of a file, by the language they are read in: those of the file,
+ * and of a document's code; none for a file no tool of the repository reads.
  */
 export const commentsOf = (path: string, text: string): readonly FileComments[] => {
   const own = Option.toArray(commentsIn(path, text, 1));

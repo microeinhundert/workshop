@@ -29,8 +29,8 @@ export interface SentryTransport {
 }
 
 /**
- * What the transport's sends share: the endpoint, the client, the rate limits Sentry named, the sends in flight, the
- * fibers they run in and what every text is scrubbed with.
+ * What the transport's sends share: the endpoint, the client, the rate limits Sentry
+ * named, the sends in flight, the fibers they run in and what every text is scrubbed with.
  */
 interface TransportState {
   readonly authHeader: Redacted.Redacted;
@@ -51,8 +51,8 @@ const logDropped = (reason: string) => {
 };
 
 /**
- * The reading of the monotonic clock the rate limits are counted on, so that a time of day that is set meanwhile
- * neither ends nor prolongs a limit.
+ * The reading of the monotonic clock the rate limits are counted on, so that
+ * a time of day that is set meanwhile neither ends nor prolongs a limit.
  */
 const monotonicNow = Effect.map(Clock.monotonicTimeNanos, Duration.nanos);
 
@@ -93,9 +93,9 @@ const requestOf = (state: TransportState, body: string) => {
 };
 
 /**
- * Posts an envelope without the items of a rate-limited category and keeps the limits Sentry answers with; untraced,
- * so the send never shows up as a span of its own, logging a failure instead of failing, and counted out of the sends
- * in flight once it ends.
+ * Posts an envelope without the items of a rate-limited category and keeps the limits
+ * Sentry answers with; untraced, so the send never shows up as a span of its own, logging
+ * a failure instead of failing, and counted out of the sends in flight once it ends.
  */
 const sendInBackground = Effect.fnUntraced(
   function* (state: TransportState, envelope: SentryEnvelope) {

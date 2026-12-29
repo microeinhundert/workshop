@@ -33,8 +33,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // A test moves the clock on only once the installation waits on it, and `TestClock.stateUnsafe()` alone lists what
-    // waits. It is read inside `Effect.sync`.
+    // A test moves the clock on only once the installation waits on it, and
+    // `TestClock.stateUnsafe()` alone lists what waits. It is read inside `Effect.sync`.
     files: ['tests/helpers/update-states.ts'],
     rules: {
       'house/no-unsafe-effect-apis': 'off',

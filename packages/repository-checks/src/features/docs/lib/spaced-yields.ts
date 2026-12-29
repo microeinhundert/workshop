@@ -20,8 +20,8 @@ interface Reading {
 }
 
 /**
- * Reads one line of a document, numbered from 1: a fence opens or closes a code block, and a line inside one that holds
- * a spaced `yield*` is found.
+ * Reads one line of a document, numbered from 1: a fence opens or closes a
+ * code block, and a line inside one that holds a spaced `yield*` is found.
  */
 const readLine = (reading: Reading, text: string, line: number): Reading => {
   if (FENCE.test(text)) {

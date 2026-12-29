@@ -6,8 +6,8 @@ import { externalAdapterCalls } from '#src/shared/api/external-adapter.ts';
 import { CAPABILITIES_OPERATION, type ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 
 /**
- * The forge an executable answers, on the process spawner of the context: its `capabilities` are asked once and every
- * other operation runs only when they list it.
+ * The forge an executable answers, on the process spawner of the context: its
+ * `capabilities` are asked once and every other operation runs only when they list it.
  */
 const makeExternalForge = Effect.fn('makeExternalForge')(function* (external: ExternalExecutable) {
   const { capabilities, listed } = yield* externalAdapterCalls(external, CAPABILITIES_OPERATION);

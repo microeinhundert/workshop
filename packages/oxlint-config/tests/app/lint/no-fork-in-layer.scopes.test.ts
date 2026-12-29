@@ -11,8 +11,8 @@ const ERROR = {
 };
 
 /**
- * A layer that captures its scope, its context and a state that holds the scope, and makes a service of one method as
- * given.
+ * A layer that captures its scope, its context and a state that
+ * holds the scope, and makes a service of one method as given.
  */
 const serviceOf = (method: string): string => {
   return `import { closeScope, makeRelease, OPTIONS, scopes } from './fork-options.ts'; const jobs = Layer.effect(Jobs, Effect.gen(function* () { const layerScope = yield* Effect.scope; const context = yield* Effect.context(); const state = { scope: layerScope }; return Jobs.of({ start: ${method} }); }));`;

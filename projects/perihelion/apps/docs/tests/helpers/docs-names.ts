@@ -19,8 +19,8 @@ const FLAG = /^--[a-z][a-z-]*$/u;
 const SCRIPT = /^npm run (?:--silent )?(?<script>unreal:[a-z]+)/u;
 
 /**
- * A name in the stage's own spelling, which starts with a capital or, for a switch, with a `b` before it, and is no
- * word in capitals alone (`PUT`).
+ * A name in the stage's own spelling, which starts with a capital or, for a
+ * switch, with a `b` before it, and is no word in capitals alone (`PUT`).
  */
 const STAGE_NAME = /^b?[A-Z][A-Za-z]*[a-z][A-Za-z]*$/u;
 
@@ -48,8 +48,8 @@ const matched = (text: string, pattern: RegExp, group: string) => {
 };
 
 /**
- * What is wrong with one code span or one line of a code block: a command, a flag, a script or a name of the stage that
- * does not exist.
+ * What is wrong with one code span or one line of a code block: a
+ * command, a flag, a script or a name of the stage that does not exist.
  */
 const codeProblems = ({ commandLine, scripts, stageNames }: KnownNames, code: string): readonly string[] => {
   const flags = Array.flatMap(
@@ -87,8 +87,8 @@ const codeProblems = ({ commandLine, scripts, stageNames }: KnownNames, code: st
 };
 
 /**
- * Every name a page gives in code that neither the stage nor its client has. A page that names only what exists has
- * none.
+ * Every name a page gives in code that neither the stage nor
+ * its client has. A page that names only what exists has none.
  */
 export const unknownNames = (known: KnownNames, text: string) => {
   return pipe(

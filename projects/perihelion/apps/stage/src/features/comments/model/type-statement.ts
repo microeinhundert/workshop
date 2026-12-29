@@ -56,8 +56,8 @@ const membersOf = ({ readBlock, source }: Walk, { first, head }: Reading, scope:
 };
 
 /**
- * The index after a type whose braces end before an index: past the `;` of a C++ or HLSL type, and past a variable
- * declared with it.
+ * The index after a type whose braces end before an index: past the
+ * `;` of a C++ or HLSL type, and past a variable declared with it.
  */
 const afterType = (source: SourceText, index: number) => {
   const { kind, text } = tokenAt(source, index);

@@ -29,8 +29,8 @@ namespace
 	constexpr double Reach = 45.0;
 
 	/**
-	 * How far under the middle of the tubes' diffusers their lights lie, metres: clear of the tubes, whose profiles
-	 * stop their light upward.
+	 * How far under the middle of the tubes' diffusers their lights lie,
+	 * metres: clear of the tubes, whose profiles stop their light upward.
 	 */
 	constexpr double UnderFace = 0.045;
 
@@ -40,8 +40,8 @@ namespace
 	constexpr float DarkCandelas = 0.5f;
 
 	/**
-	 * Sets a light up as a stretch of a line: movable, in candela, under MegaLights with ray-traced shadows on what
-	 * stands in its way and in the haze.
+	 * Sets a light up as a stretch of a line: movable, in candela, under MegaLights
+	 * with ray-traced shadows on what stands in its way and in the haze.
 	 */
 	void SetUp(UPointLightComponent& Light)
 	{
@@ -84,8 +84,8 @@ void UPerihelionPixelLinesPart::Build()
 
 	if (Faces)
 	{
-		// The lights under a diffuser carry its light, so it gives none to the hall itself. It stands proud of the body
-		// and stops others' light as the body does.
+		// The lights under a diffuser carry its light, so it gives none to the hall
+		// itself. It stands proud of the body and stops others' light as the body does.
 		Faces->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Faces->SetAffectDistanceFieldLighting(false);
 		Faces->SetAffectDynamicIndirectLighting(false);

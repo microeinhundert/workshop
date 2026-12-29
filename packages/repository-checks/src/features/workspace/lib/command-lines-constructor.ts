@@ -1,0 +1,30 @@
+import { checkConstructor, NoOptionsSchema } from '@microeinhundert/workspace-checks';
+import { Array, Effect } from 'effect';
+
+import { callFindings, workspaceFindings } from '#src/features/workspace/lib/command-lines.ts';
+
+/**
+ * Builds the `command-lines` Check: every command line has one form. A private workspace runs it
+ * from `src/app/cli.ts`, a published one from `bin/<name>.mjs`; the `bin` of its manifest names it
+ * as its own `Command.make` does; and documents, workflows, shell scripts and manifests call it by
+ * that name. A wrapper that hands its arguments to another tool has no `Command`, and is the module
+ * `src/app/<name>.ts`. It does not read calls in TypeScript, nor whether a file is executable.
+ */
+export const COMMAND_LINES_CONSTRUCTOR = checkConstructor({
+  make: (_options, entry) => {
+    return {
+      id: entry.id,
+      run: ({ files, workspaces }) => {
+        const definitions = Array.flatMap(workspaces, (workspace) => {
+          return workspaceFindings(workspace, files);
+        });
+
+        const calls = Array.flatMap(files, callFindings);
+
+        return Effect.succeed(Array.appendAll(definitions, calls));
+      },
+    };
+  },
+  name: 'command-lines',
+  options: NoOptionsSchema,
+});

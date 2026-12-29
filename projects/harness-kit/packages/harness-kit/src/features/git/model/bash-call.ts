@@ -3,8 +3,8 @@ import { Option, Predicate } from 'effect';
 import { type AgentIdSchema, type HookInput, isToolUse } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 /**
- * A Bash tool call as the command guards read it: the command line, the folder it starts in and the agent that makes
- * it.
+ * A Bash tool call as the command guards read it: the command
+ * line, the folder it starts in and the agent that makes it.
  */
 interface BashCall {
   readonly agentId: Option.Option<typeof AgentIdSchema.Type>;
@@ -17,8 +17,8 @@ interface BashCall {
 }
 
 /**
- * The Bash call a hook call makes, before it runs or after it succeeded or failed; none for any other call, or one
- * without a command.
+ * The Bash call a hook call makes, before it runs or after it succeeded
+ * or failed; none for any other call, or one without a command.
  */
 export const bashCallOf = (input: HookInput): Option.Option<BashCall> => {
   return Option.flatMap(Option.liftPredicate(input, isToolUse), (toolCall) => {

@@ -7,8 +7,8 @@
  */
 
 /**
- * The flame age while the flames do not burn (`ShowParameters::FlameAgeWhenOut`): a material tests
- * `Show.FlameAge >= 0.0`.
+ * The flame age while the flames do not burn
+ * (`ShowParameters::FlameAgeWhenOut`): a material tests `Show.FlameAge >= 0.0`.
  */
 static const float PerihelionFlameAgeWhenOut = -1.0;
 

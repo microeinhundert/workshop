@@ -39,9 +39,9 @@ namespace Perihelion::FormMesher
 		}
 
 		/**
-		 * What two runs of one step in a row agree on. The engine's own steps give another mesh once in some thirty
-		 * people, with nothing different in what they are given, and the Generator has to write the same person every
-		 * time.
+		 * What two runs of one step in a row agree on. The engine's own steps give
+		 * another mesh once in some thirty people, with nothing different in what
+		 * they are given, and the Generator has to write the same person every time.
 		 */
 		FDynamicMesh3 Agreed(const TCHAR* const Step, const TFunctionRef<FDynamicMesh3()>& Make)
 		{
@@ -65,8 +65,8 @@ namespace Perihelion::FormMesher
 		}
 
 		/**
-		 * The surface of a form as marching cubes find it between its samples at their corners; `Settle` lays it onto
-		 * the form itself.
+		 * The surface of a form as marching cubes find it between its
+		 * samples at their corners; `Settle` lays it onto the form itself.
 		 */
 		FDynamicMesh3 March(const FForm& Form, const FBox& Bounds, const double CellSize)
 		{
@@ -110,8 +110,8 @@ namespace Perihelion::FormMesher
 
 				for (int32 Step = 0; Step < 3 && IsAsked(Vertex); ++Step)
 				{
-					// A function that is no true distance everywhere may ask for a leap: a vertex goes a short way at
-					// a time and stays near its neighbours.
+					// A function that is no true distance everywhere may ask for a leap:
+					// a vertex goes a short way at a time and stays near its neighbours.
 					At -= Facing(Onto, At) * FMath::Clamp(Onto(At), -LongestStep, LongestStep);
 				}
 

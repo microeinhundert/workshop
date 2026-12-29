@@ -19,8 +19,8 @@ const APP_DIRECTORY = `${import.meta.dirname}/..`;
 const encodeVariables = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)));
 
 /**
- * The settings of the Launcher, where the Stage and its own newer Versions are downloaded from and where reports go, as
- * the expression a build writes into the main program.
+ * The settings of the Launcher, where the Stage and its own newer Versions are downloaded
+ * from and where reports go, as the expression a build writes into the main program.
  */
 const settingsText = Effect.gen(function* () {
   const versionSources = yield* versionSourcesOfBuild;

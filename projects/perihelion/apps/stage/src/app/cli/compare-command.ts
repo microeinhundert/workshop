@@ -95,8 +95,8 @@ const compareReachesCommand = Command.make('reaches', {}, compareReaches).pipe(
 );
 
 /**
- * `compare`: the stage's captures measured against each other (two images, a sequence of frames, the heads' shafts),
- * and the lights' reaches against the stage's triangles.
+ * `compare`: the stage's captures measured against each other (two images, a sequence
+ * of frames, the heads' shafts), and the lights' reaches against the stage's triangles.
  */
 export const compareCommand = Command.make('compare').pipe(
   Command.withDescription("Compare the stage's captures (two images with each other, each frame of a sequence with the next, shaped shafts with an open one), or where its lights end with the stage's triangles"),

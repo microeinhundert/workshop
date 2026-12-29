@@ -13,8 +13,8 @@ import { soleParameter } from '../../shared/lib/sole-parameters.ts';
 const CONVERSIONS = ['BigInt', 'Boolean', 'Number', 'String'];
 
 /**
- * Whether a parameter may be left out (`size?`): the function then converts `undefined`, where the constructor called
- * with no argument gives an empty text or 0.
+ * Whether a parameter may be left out (`size?`): the function then converts
+ * `undefined`, where the constructor called with no argument gives an empty text or 0.
  */
 const isOptional: Predicate.Predicate<IdentifierNode> = ({ optional }) => {
   return Predicate.isTruthy(optional);
@@ -35,8 +35,8 @@ const hasParameter = (node: ESTree.ArrowFunctionExpression, test: Predicate.Pred
 };
 
 /**
- * The constructor an arrow function without a name does nothing but call with its one parameter, written as the export
- * of Effect's module (`String.String`).
+ * The constructor an arrow function without a name does nothing but call with
+ * its one parameter, written as the export of Effect's module (`String.String`).
  */
 const calledConstructor = (globals: References, node: ESTree.ArrowFunctionExpression): Option.Option<ESTree.MemberExpression> => {
   return pipe(

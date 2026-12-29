@@ -64,8 +64,8 @@ const isNamed = (touch: Touch, options: PrExistsOptions, globs: readonly string[
 };
 
 /**
- * The remote branches a work branch may be cut from: the shared ones, then the integration branches other than its
- * own, in that order.
+ * The remote branches a work branch may be cut from: the shared ones,
+ * then the integration branches other than its own, in that order.
  */
 const baseCandidates = Effect.fnUntraced(function* (touch: Touch, options: PrExistsOptions, shared: readonly string[]) {
   const remotes = yield* remoteBranches(touch.root, options.remote);
@@ -74,8 +74,8 @@ const baseCandidates = Effect.fnUntraced(function* (touch: Touch, options: PrExi
 });
 
 /**
- * The remote branches the work branch builds on that no base holds yet: merged into it, not its own or its copies',
- * with a commit beyond the bases.
+ * The remote branches the work branch builds on that no base holds yet:
+ * merged into it, not its own or its copies', with a commit beyond the bases.
  */
 const dependencies = Effect.fnUntraced(function* (touch: Touch, candidates: readonly string[], options: PrExistsOptions) {
   const merged = yield* remoteBranches(touch.root, options.remote, Option.some(touch.branch));
@@ -252,8 +252,8 @@ const siblingAnswer = Effect.fnUntraced(function* (touched: TouchedTip) {
 });
 
 /**
- * The bases and dependencies of a work branch, when it holds a commit of its own beyond them (`ownCommit`); none when
- * it holds none or has no base fetched.
+ * The bases and dependencies of a work branch, when it holds a commit of its own
+ * beyond them (`ownCommit`); none when it holds none or has no base fetched.
  */
 const pendingCandidates = Effect.fnUntraced(function* (touch: Touch, options: PrExistsOptions, shared: readonly string[]) {
   const bases = yield* baseCandidates(touch, options, shared);
@@ -306,8 +306,8 @@ const ownRequest = Effect.fnUntraced(function* (context: ExistsContext, { tip, t
 });
 
 /**
- * What a branch with pending commits owes: its sibling's push, else nothing when it has a pull request in any state,
- * else its own pull request against its base.
+ * What a branch with pending commits owes: its sibling's push, else nothing when
+ * it has a pull request in any state, else its own pull request against its base.
  */
 const owedRequest = Effect.fnUntraced(function* (context: ExistsContext, touch: Touch, candidates: readonly string[]) {
   const commit = yield* commitOf(touch.root, touch.branch);
@@ -354,7 +354,7 @@ const owedBy = Effect.fnUntraced(function* (context: ExistsContext, touch: Touch
 });
 
 /**
- * The `judge` of the PR-exists check (P13): every touched work branch with commits beyond the branches it was cut from
+ * The `judge` of the PR-exists check: every touched work branch with commits beyond the branches it was cut from
  * must have a pull request (in any state), or push to its worktree sibling's open one. It objects once per state.
  */
 export const judgePullRequestExists = (options: PrExistsOptions) => {

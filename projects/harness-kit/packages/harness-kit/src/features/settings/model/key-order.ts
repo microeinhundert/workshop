@@ -2,8 +2,8 @@ import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, Order, Record, type Schema } from 'effect';
 
 /**
- * An entry of a JSON object with where it goes: its place among the reference's keys, else after all of them in its
- * own order.
+ * An entry of a JSON object with where it goes: its place among
+ * the reference's keys, else after all of them in its own order.
  */
 interface PlacedEntry {
   readonly entry: readonly [string, Schema.Json];
@@ -39,8 +39,8 @@ const placedEntries = (referenceKeys: readonly string[], value: Schema.JsonObjec
 type JsonOrder = (reference: Schema.Json, value: Schema.Json) => Schema.Json;
 
 /**
- * A child of a value ordered like the reference's child at the same key or index, through the given ordering; as it is
- * where the reference has none.
+ * A child of a value ordered like the reference's child at the same key or
+ * index, through the given ordering; as it is where the reference has none.
  */
 const orderedChild = (order: JsonOrder, reference: Option.Option<Schema.Json>, child: Schema.Json) => {
   return Option.match(reference, {

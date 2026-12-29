@@ -53,8 +53,8 @@ interface HeldVersion {
 }
 
 /**
- * A version whose Deployment was closed without a rejection: the states of the statuses added to it, oldest first, and
- * what the refusal of its rejection says.
+ * A version whose Deployment was closed without a rejection: the states of the
+ * statuses added to it, oldest first, and what the refusal of its rejection says.
  */
 interface ClosedVersion {
   readonly message: string;

@@ -11,9 +11,9 @@
  */
 
 /**
- * Tunnel: flight down a tube whose hoops of light pass on the beat, each lighting the panels of the wall behind it,
- * with the far end dark. `Count` is how many hoops there are, `Distortion` how far the tube bends ahead, and `First`
- * how square it is, round at 0 to square at 1.
+ * Tunnel: flight down a tube whose hoops of light pass on the beat, each lighting the panels of
+ * the wall behind it, with the far end dark. `Count` is how many hoops there are, `Distortion`
+ * how far the tube bends ahead, and `First` how square it is, round at 0 to square at 1.
  */
 FStageInk StageTunnel(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -71,8 +71,8 @@ float StageRidgeHeight(float Across, float Pitch, int Seed)
 }
 
 /**
- * The light of a ridge of hills at a height over the horizon: a hot crest whose light runs out down its face. `Tall` is
- * how high the highest crest stands.
+ * The light of a ridge of hills at a height over the horizon: a hot crest whose
+ * light runs out down its face. `Tall` is how high the highest crest stands.
  */
 float StageRidgeLight(float Across, float Above, float Tall, float Pitch, int Seed, FStageLayer Layer, float Footprint)
 {
@@ -85,10 +85,10 @@ float StageRidgeLight(float Across, float Above, float Tall, float Pitch, int Se
 }
 
 /**
- * Floor grid: a lit grid that runs under the viewer from a glowing horizon, a wave of light rolling in along it on the
- * beat, before a ridge of wire hills. `Count` is how many lines run away from the viewer to the picture's height,
- * `First` how high the horizon stands, from the picture's lower quarter at 0 to its upper at 1, and `Second` how high
- * the hills are, none at 0.
+ * Floor grid: a lit grid that runs under the viewer from a glowing horizon, a wave of light
+ * rolling in along it on the beat, before a ridge of wire hills. `Count` is how many lines run
+ * away from the viewer to the picture's height, `First` how high the horizon stands, from the
+ * picture's lower quarter at 0 to its upper at 1, and `Second` how high the hills are, none at 0.
  */
 FStageInk StageFloorGrid(FStagePicturePoint Point, FStageLayer Layer)
 {

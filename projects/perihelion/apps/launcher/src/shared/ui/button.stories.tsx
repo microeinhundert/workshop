@@ -85,8 +85,8 @@ Main.test(
 );
 
 /**
- * All of them from the loudest to the quietest: the slab of a poster, the main step of a page, one beside it, and a way
- * out.
+ * All of them from the loudest to the quietest: the slab of a
+ * poster, the main step of a page, one beside it, and a way out.
  */
 export const Looks = meta.story({
   render: ({ look: _look, ...args }) => {

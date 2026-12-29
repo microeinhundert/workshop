@@ -77,8 +77,8 @@ const useLastAnswer = (reports: ReportsState, { isBusy, refusal }: CommandSender
 };
 
 /**
- * Keeps whether the person has opened the page about reports, and sends their answer. What that means for the window
- * the view decides.
+ * Keeps whether the person has opened the page about reports, and
+ * sends their answer. What that means for the window the view decides.
  */
 export const useReportsPlace = (reports: ReportsState): ReportsControl => {
   const command = useCommand([REPORTS_KEY]).from(REPORTS_KEY);

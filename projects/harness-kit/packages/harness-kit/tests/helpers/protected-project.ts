@@ -10,10 +10,10 @@ import { providePolicy } from '#src/features/hook/model/policy.ts';
 import { hookInputOf } from '#src/features/testing/lib/hook-payloads.ts';
 
 /**
- * A stand-in project for the built-in Policies: a git working copy holding a harness configuration and other files, and
- * the home folder of the user who runs the session. Its guarded configuration file is `harness.config.json`, unlike the
- * repository's, which is a `.ts` file: a test script that names the `.ts` file touches nothing the stand-in guards, so
- * the Policies allow it.
+ * A stand-in project for the built-in Policies: a git working copy holding a harness configuration
+ * and other files, and the home folder of the user who runs the session. Its guarded configuration
+ * file is `harness.config.json`, unlike the repository's, which is a `.ts` file: a test script
+ * that names the `.ts` file touches nothing the stand-in guards, so the Policies allow it.
  */
 export interface ProtectedProject {
   readonly home: string;
@@ -21,8 +21,8 @@ export interface ProtectedProject {
 }
 
 /**
- * A git working copy on `main` holding `harness.config.json` with the given configuration and the given files, with a
- * home folder of its own.
+ * A git working copy on `main` holding `harness.config.json` with the
+ * given configuration and the given files, with a home folder of its own.
  */
 export const protectedProject = Effect.fnUntraced(function* (config: Schema.Json, files: FileTree = {}) {
   const root = yield* temporaryDirectory({
@@ -59,9 +59,9 @@ type ToolCall = Extract<
 >;
 
 /**
- * The Policies the built-in constructors build from the project's configuration, loaded and run as a hook in the
- * project loads and runs them: in an environment with `CLAUDE_PROJECT_DIR`, `HOME` and `TMPDIR` set for the project and
- * the given variables of the session's environment.
+ * The Policies the built-in constructors build from the project's configuration, loaded and run
+ * as a hook in the project loads and runs them: in an environment with `CLAUDE_PROJECT_DIR`,
+ * `HOME` and `TMPDIR` set for the project and the given variables of the session's environment.
  */
 export const projectPolicies = Effect.fnUntraced(function* (project: ProtectedProject, variables: SessionVariables = {}) {
   const environment = ConfigProvider.fromUnknown({
@@ -188,9 +188,9 @@ export const refuses = Effect.fn('refuses')(function* (list: HookPolicyList, cal
 });
 
 /**
- * Whether the given Policies refuse each of the given Bash commands, run at the given folder: one `boolean` per command
- * in order, `true` for a refusal and `false` for anything else (an ask and an allowance alike; `outcomes` tells those
- * apart, with the words `'refuse' | 'ask' | 'allow'`).
+ * Whether the given Policies refuse each of the given Bash commands, run at the given folder: one
+ * `boolean` per command in order, `true` for a refusal and `false` for anything else (an ask and
+ * an allowance alike; `outcomes` tells those apart, with the words `'refuse' | 'ask' | 'allow'`).
  */
 export const refusals = (list: HookPolicyList, cwd: string, commands: readonly string[]) => {
   return Effect.forEach(
@@ -238,8 +238,8 @@ export const outcomes = (list: HookPolicyList, cwd: string, commands: readonly s
 };
 
 /**
- * Each of the given Bash commands paired with how the Policies of a new project with the given configuration answer
- * it at the project's root.
+ * Each of the given Bash commands paired with how the Policies of a new
+ * project with the given configuration answer it at the project's root.
  */
 export const answeredIn = Effect.fnUntraced(function* (config: Schema.Json, commands: readonly string[]) {
   const project = yield* protectedProject(config);

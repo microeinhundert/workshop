@@ -24,14 +24,14 @@ namespace Perihelion::CrowdSettlement
 		using CrowdSweeps::FSweep;
 
 		/**
-		 * How deep two sweeps may lie in each other, centimetres: a sweep bulges over every hollow of the body in it,
-		 * so this much of two is never the bodies.
+		 * How deep two sweeps may lie in each other, centimetres: a sweep bulges over
+		 * every hollow of the body in it, so this much of two is never the bodies.
 		 */
 		constexpr float Allowed = 0.5f;
 
 		/**
-		 * How much deeper than that two may still lie once everyone stands: two who press each other to and fro come to
-		 * rest a hair past it.
+		 * How much deeper than that two may still lie once everyone stands:
+		 * two who press each other to and fro come to rest a hair past it.
 		 */
 		constexpr float Slack = 0.4f;
 
@@ -56,8 +56,8 @@ namespace Perihelion::CrowdSettlement
 		constexpr float Leash = 60.0f;
 
 		/**
-		 * How often the whole floor is gone over at most: some 600 times settle it, and the last ones are quick, since
-		 * only who is still pressed is looked at.
+		 * How often the whole floor is gone over at most: some 600 times settle it,
+		 * and the last ones are quick, since only who is still pressed is looked at.
 		 */
 		constexpr int32 MostRounds = 2000;
 
@@ -381,9 +381,9 @@ namespace Perihelion::CrowdSettlement
 			}
 
 			/**
-			 * Lets a person who is pressed, or moves in step with a neighbour, look for a gap round where the layout
-			 * laid them, the nearest first, in which one of the tracks of their band has all the room it takes; where
-			 * there is none, they take the widest.
+			 * Lets a person who is pressed, or moves in step with a neighbour, look for a gap
+			 * round where the layout laid them, the nearest first, in which one of the tracks of
+			 * their band has all the room it takes; where there is none, they take the widest.
 			 */
 			void FindGap(const int32 Index)
 			{
@@ -605,8 +605,8 @@ namespace Perihelion::CrowdSettlement
 			}
 
 			/**
-			 * Whether a person or a neighbour of theirs moved in this round or the last: where nobody did, nothing
-			 * presses that did not before.
+			 * Whether a person or a neighbour of theirs moved in this round or
+			 * the last: where nobody did, nothing presses that did not before.
 			 */
 			bool IsStirred(const FSettler& Settler) const
 			{
@@ -616,8 +616,8 @@ namespace Perihelion::CrowdSettlement
 			}
 
 			/**
-			 * Lets everyone who is pressed step out of it, one after the other; returns how many were pressed by more
-			 * than a hair.
+			 * Lets everyone who is pressed step out of it, one after the
+			 * other; returns how many were pressed by more than a hair.
 			 */
 			int32 GiveWay()
 			{
@@ -699,8 +699,8 @@ namespace Perihelion::CrowdSettlement
 			}
 
 			/**
-			 * Lets a person who is pressed, or moves in step with a neighbour, take the track of their band whose
-			 * motion has the most room where they stand.
+			 * Lets a person who is pressed, or moves in step with a neighbour, take
+			 * the track of their band whose motion has the most room where they stand.
 			 */
 			void ChangeTrack(const int32 Index)
 			{

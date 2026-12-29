@@ -27,8 +27,8 @@ export const A_CHANGED: Files = {
 };
 
 /**
- * A committed git working copy of {@link COMMITTED} whose configuration holds one `shell-edits` entry with the given
- * options.
+ * A committed git working copy of {@link COMMITTED} whose
+ * configuration holds one `shell-edits` entry with the given options.
  */
 export const editsProject = Effect.fnUntraced(function* (options: Schema.Json = {}) {
   const project = yield* formatProject(
@@ -53,8 +53,8 @@ export const editsProject = Effect.fnUntraced(function* (options: Schema.Json = 
 });
 
 /**
- * What a note says before its last sentence, the step: what the call changed and through what, and what a program may
- * have changed.
+ * What a note says before its last sentence, the step: what the call
+ * changed and through what, and what a program may have changed.
  */
 export const withoutStep = (note: string) => {
   return pipe(
@@ -74,8 +74,8 @@ export const withoutStep = (note: string) => {
 export const NONE = 'none';
 
 /**
- * Runs a Bash call of the given command that writes the given files: its `PreToolUse`, the write, its `PostToolUse`;
- * the context the Policy gave the agent after it.
+ * Runs a Bash call of the given command that writes the given files: its `PreToolUse`,
+ * the write, its `PostToolUse`; the context the Policy gave the agent after it.
  */
 export const noteAfter = Effect.fnUntraced(function* (project: FormatProject, command: string, files: Files) {
   yield* formatOutcome(project, bashBefore(project.root, command));
@@ -111,24 +111,24 @@ export const notesOf = (commands: readonly string[], files: Files) => {
 };
 
 /**
- * What the note says, without its step, on a call that changed `src/a.ts` alone, which its line gives the given program
- * to write.
+ * What the note says, without its step, on a call that changed
+ * `src/a.ts` alone, which its line gives the given program to write.
  */
 export const namesA = (program: string) => {
   return `This Bash call changed a tracked file through \`${program}\`: \`src/a.ts\``;
 };
 
 /**
- * What the note says, without its step, on a call that changed `src/a.ts` alone, which the given program may have
- * changed.
+ * What the note says, without its step, on a call that changed
+ * `src/a.ts` alone, which the given program may have changed.
  */
 export const guessesA = (program: string) => {
   return `A tracked file changed during this Bash call, and \`${program}\` may have changed it: \`src/a.ts\``;
 };
 
 /**
- * A linked worktree of a committed project, below its `.claude/worktrees/agent` as the harness places an agent's; its
- * root.
+ * A linked worktree of a committed project, below its
+ * `.claude/worktrees/agent` as the harness places an agent's; its root.
  */
 export const worktreeOf = Effect.fnUntraced(function* (project: FormatProject) {
   const path = yield* Path.Path;

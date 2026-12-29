@@ -147,11 +147,11 @@ export const differsFromSynced = Effect.fnUntraced(function* (recorded: Baseline
 });
 
 /**
- * Runs the configuration's Checks, or the ones the options name, over the repository at the root, and compares their
- * Violations with the baseline (a missing one is empty), limited to the ids that ran when the options name some: the
- * Violations it finds, those the baseline does not record, the recorded ones that no longer occur, and whether a
- * baseline that records exactly the Violations is still not in the order `baseline sync` writes, so that one run covers
- * what `baseline check` checks.
+ * Runs the configuration's Checks, or the ones the options name, over the repository at the root, and
+ * compares their Violations with the baseline (a missing one is empty), limited to the ids that ran
+ * when the options name some: the Violations it finds, those the baseline does not record, the
+ * recorded ones that no longer occur, and whether a baseline that records exactly the Violations is
+ * still not in the order `baseline sync` writes, so that one run covers what `baseline check` checks.
  */
 export const runChecks = Effect.fn('runChecks')(function* (config: LoadedConfig, options: RunOptions) {
   const path = yield* Path.Path;

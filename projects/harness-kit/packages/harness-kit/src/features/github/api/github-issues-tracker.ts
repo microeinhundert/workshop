@@ -29,8 +29,8 @@ const CLI_WRITE_PATTERNS = [RegExpTextSchema.make(String.raw`^gh issue (close|co
 const CREATE_PATTERNS = [RegExpTextSchema.make(String.raw`^gh issue create\b`)];
 
 /**
- * What the GitHub Issues tracker of the configured repository says of itself: its keys are issue numbers, and its issue
- * URLs are on the configured host.
+ * What the GitHub Issues tracker of the configured repository says of itself:
+ * its keys are issue numbers, and its issue URLs are on the configured host.
  */
 const capabilitiesOf = (config: GitHubIssuesConfig) => {
   return {

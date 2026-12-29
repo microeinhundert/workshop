@@ -10,8 +10,8 @@ import { runLauncher, serveList, signingArguments } from '#tests/helpers/signing
 import { WHOLE_LAUNCHER_APP } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
- * A launcher that has never been opened, whose source serves a list the commands have signed: a Stage it can drive,
- * and a newer one for the Launchers after it.
+ * A launcher that has never been opened, whose source serves a list the commands
+ * have signed: a Stage it can drive, and a newer one for the Launchers after it.
  */
 const servedList = Effect.gen(function* () {
   const path = yield* Path.Path;

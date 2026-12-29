@@ -169,8 +169,8 @@ const constructorCallReplacement = (references: References, { steps, value }: Pi
 };
 
 /**
- * The replacement of a pipe whose steps hold a constructor followed by a test: `pipe(x, Option.fromNullishOr,
- * Option.isSome)`.
+ * The replacement of a pipe whose steps hold a constructor followed
+ * by a test: `pipe(x, Option.fromNullishOr, Option.isSome)`.
  */
 const stepsReplacement = (references: References, { steps, value }: PipeCall): Option.Option<Replacement> => {
   return Option.map(guardOfPair(references, steps), (guard) => {
@@ -240,8 +240,8 @@ const replacementOf = (references: References, call: ESTree.CallExpression): Opt
 };
 
 /**
- * The arrow function a call is the whole result of: the one whose expression body it is, or whose block holds only
- * `return` of it.
+ * The arrow function a call is the whole result of: the one whose
+ * expression body it is, or whose block holds only `return` of it.
  */
 const enclosingArrow = (call: ESTree.CallExpression): Option.Option<ESTree.ArrowFunctionExpression> => {
   return Match.value(call.parent).pipe(

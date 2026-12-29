@@ -18,8 +18,8 @@ namespace Perihelion::HeartSynth
 	inline constexpr double Seconds = 0.7;
 
 	/**
-	 * How loud its loudest sample is, a share of full scale. Two strokes that overlap stay below it, as the second
-	 * comes when little of the first is left.
+	 * How loud its loudest sample is, a share of full scale. Two strokes that
+	 * overlap stay below it, as the second comes when little of the first is left.
 	 */
 	inline constexpr double Peak = 0.7;
 

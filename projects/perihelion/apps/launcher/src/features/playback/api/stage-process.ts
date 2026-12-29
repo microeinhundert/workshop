@@ -8,8 +8,8 @@ import { StageEnvironment } from '#src/features/playback/model/stage-environment
 import { sentryFreeEnvironment } from '#src/shared/api/sentry-free-environment.ts';
 
 /**
- * The switches of a packaged Stage: a window of its own, its Remote Control servers, and no trace server, which would
- * listen beyond this machine.
+ * The switches of a packaged Stage: a window of its own, its Remote Control
+ * servers, and no trace server, which would listen beyond this machine.
  */
 const STAGE_SWITCHES = ['-windowed', '-RCWebControlEnable', '-notraceserver'];
 
@@ -51,8 +51,8 @@ const endingOf = ({ exitCode }: ProcessRun) => {
 };
 
 /**
- * How the process of a Stage ended that has no exit code: a signal ended it, or its end could not be observed, which
- * says nothing against the Stage.
+ * How the process of a Stage ended that has no exit code: a signal ended it,
+ * or its end could not be observed, which says nothing against the Stage.
  */
 const brokenEndingOf = Match.typeTags<PlatformError.PlatformError | ProcessSignalled, StageEnded>()({
   PlatformError: ({ reason }) => {

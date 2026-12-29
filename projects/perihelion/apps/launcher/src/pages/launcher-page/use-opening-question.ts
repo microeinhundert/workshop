@@ -31,16 +31,16 @@ export interface OpeningControl extends Pick<StartControl, 'isStarting'> {
 }
 
 /**
- * What the page sends its commands with: those to the Stage, and the choice of the Opening beside them, so that one
- * never waits for the other.
+ * What the page sends its commands with: those to the Stage, and the choice
+ * of the Opening beside them, so that one never waits for the other.
  */
 interface OpeningSenders extends StartSenders {
   readonly choice: CommandSender;
 }
 
 /**
- * Keeps whether the Opening plays: what the person has just chosen, until the Launcher says the same, and otherwise
- * what the Launcher says.
+ * Keeps whether the Opening plays: what the person has just chosen, until
+ * the Launcher says the same, and otherwise what the Launcher says.
  */
 const useOpeningChoice = (isPlayed: boolean, { isBusy, send }: CommandSender) => {
   const [asked, setAsked] = useState(Option.none<boolean>);
@@ -84,8 +84,8 @@ const useOpeningFields = () => {
 };
 
 /**
- * Keeps what the page before a Show asks, and starts the Show with it. Without the Opening nobody is announced, so
- * nothing that stands in the fields holds the Show up.
+ * Keeps what the page before a Show asks, and starts the Show with it. Without the
+ * Opening nobody is announced, so nothing that stands in the fields holds the Show up.
  */
 export const useOpeningQuestion = (isPlayed: boolean, senders: OpeningSenders): OpeningControl => {
   const { choice } = senders;

@@ -63,8 +63,8 @@ const ClientNodeSchema = Schema.Struct({
 });
 
 /**
- * The keywords of a node of the wire's schema a field is read from: how it is written. What it takes is the client's
- * to say, so the others are left alone.
+ * The keywords of a node of the wire's schema a field is read from: how it is
+ * written. What it takes is the client's to say, so the others are left alone.
  */
 const WireNodeSchema = Schema.Struct({
   anyOf: Members,

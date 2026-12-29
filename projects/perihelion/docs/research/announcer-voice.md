@@ -4,14 +4,7 @@ Which voice speaks the Opening's words on a Mac with Apple silicon, offline: wha
 
 Read and measured on 27 December 2026; every source below was read on that day. **Measured** is what ran on this Mac (an M2 Max with 12 cores, macOS 15, shared with other work, so times may be somewhat high). **Judged** is an opinion. **Inference** follows from a source but was not tried. The author of this note cannot hear: what is said of the sound comes from numbers, from two speech recognizers and from the makers' own descriptions.
 
-**Decided since, by the owner's ear:** the voice is Phonon 31m's **Vyrmathrax**, as it is and not lowered. Sterling, which the note put first, is not used. [What the Launcher does](#what-the-launcher-does) says what was built (#3079), and where building it proved this note wrong the text below is corrected.
-
-## The answer in short
-
-- **The model: Phonon 31m.** The model, its voices and the runtime are under Apache 2.0 or MIT, it needs no phonemizer, it adds about 70 MB, and it speaks the ten-word sentence in 0.6 to 0.9 s. It ran inside a packaged Electron app with the Launcher's own fuses. The note's own choice of voice was Sterling, lowered by four semitones; the owner chose Vyrmathrax.
-- **Second choice: Kokoro 82M with its voice am_onyx.** It is deeper by nature and takes a name as exact sounds, but it adds about 145 MB, a native library, and a text front end we would have to write.
-- **Piper is out**: its engine is GPL, and so is what makes its phonemes.
-- **No model reads artist names right by itself.** The Launcher needs a short list of names with their spoken form, and a person needs a field to correct one.
+**Decided since, by the owner's ear:** the voice is Phonon 31m's **Vyrmathrax**, as it is and not lowered. Sterling, which the note put first, is not used. Where building it (#3079) proved this note wrong, the text below is corrected. What is left here are the sources and the measurements.
 
 ## The candidates
 
@@ -65,21 +58,8 @@ The sentence is "Ladies and gentlemen, please welcome to the stage... Daft Punk.
 | [Paradee 8M](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.3)  | 8.5 MB and Apache 2.0, but only Kokoro's lighter male voices, and Kokoro's front end                                                                        |
 | [NeuTTS Mini 1](https://github.com/neuphonic/neutts)                   | A licence of its own, and files behind a form                                                                                                               |
 
-## How it runs in the packaged Launcher
+## How long the voice takes
 
-- **Measured.** A small app was packaged with the Launcher's versions (Electron 45.8.2, `@electron/packager` 20.3.1, `@electron/fuses` 2.1.3), its archive with the integrity hash, and all nine fuses set as in `electron-fuses.ts`. Phonon loaded from inside `app.asar` and spoke, in the main process and in a utility process alike: 0.12 s to load, 0.86 s for the first sentence, 0.74 s after it, some 350 MB of memory in the utility process.
-- **Nothing is unpacked.** The WebAssembly and the model are read as bytes from the archive, so its hash covers them, and no fuse has to change. `WasmTrapHandlers` is already on.
-- **Use the package's `phonon-tts/raw`.** Its main entry is made for browsers (a web worker, a cache, downloads). The raw module takes bytes: `initSync({ module })`, `Model.load(...)`, `add_voice(...)`, then a step for each 80 ms of sound.
-- **A thread of its own, not a utility process (measured).** A step blocks its thread, so it cannot be the Launcher's own. A worker thread started from inside `app.asar` loaded the model and spoke in 0.92 s, and its end gave the memory back (from 380 MB to 181 MB for the whole program). It needs no process beside the Launcher, and the tests run the same thread without Electron.
-- **Nothing is sent (measured).** Under `node --permission` without `--allow-net`, where every connection is refused, in a worker thread too, it made the very same file. `real-voice.test.ts` of the Launcher holds it to that.
-- **The model's 64.5 MB do not lie in Git.** `launcher fetch-voice` fetches the files from their pinned commits, checks each SHA-256 and puts them into `voice/` beside the build, not into `dist/`, whose content Turborepo would copy into its cache with every build.
-- **Kokoro would need more. Inference:** ONNX Runtime is a native add-on with a library beside it. Electron copies an add-on out of the archive to load it ([its docs](https://github.com/electron/electron/blob/main/docs/tutorial/asar-archives.md)) and would not find that library, so both would lie unpacked beside the archive, where [its hash](https://github.com/electron/electron/blob/main/docs/tutorial/asar-integrity.md) does not reach. That weakens "runs only the code of its own archive".
-
-## What the Launcher does
-
-- **The files, pinned.** From [`gradium/phonon-31m-en`](https://huggingface.co/gradium/phonon-31m-en) at `a924866d9e6e2ad91fc3c797d3ef28587f021026`: `model.q8.gguf`, `tokenizer.json`, `config.json` and `LICENSE`. From [`gradium/phonon-voices`](https://huggingface.co/gradium/phonon-voices) at `6eb682034a8b7ddf8b0cc14664975b93f1bcb403`: `voices/xO8xQo3BrB8FuI6J.safetensors`, which is Vyrmathrax. From npm: `phonon-tts` 0.10.2. The hashes are in `voice-files.ts` of the Launcher.
-- **What it asks of the model.** `duration_delta=0.15`, a temperature of 0.3 and always the same seed, as the owner heard it.
-- **What it does to the sound.** It cuts the silence before and after the words, evens them out with a light compressor (3 to 1 above -20 dB) and brings each part to one peak, -1 dB. All three are part of what the owner heard. The voice is not lowered, and no room is added.
 - **Two files, one for each of the Stage's moments (measured).** "Ladies and gentlemen." lasts 1.45 s, "Please welcome... Daft Punk!" 2.86 s and "Welcome to Perihelion." 1.72 s as the model gives them. Each took 0.5 to 0.9 s to make.
 - **How long the files are that the Stage gets (measured, 29 December 2026, the Launcher's own thread of the voice on the M-series Mac this is built on).** A file is the words with 0.12 s before and after them. "Ladies and gentlemen." is 1.59 s and "Welcome to Perihelion." 1.85 s. A whole announcement, both files, took 1.7 to 2.9 s from the start of a program to its end, the model's loading included. The welcome by the weight the Launcher gives a name (a letter, a space or a sign 1, a digit 4):
 
@@ -99,8 +79,6 @@ The sentence is "Ladies and gentlemen, please welcome to the stage... Daft Punk.
 
   The Opening has room for 5 s. A welcome passes that from a weight of about 45 on, so the weight of 64 the fields allow is no bound on it, and a digit takes longer than the 4 letters it is weighed as: sixteen of them take 7.4 s beyond "Please welcome". The Launcher therefore measures each welcome and serves the generic words in place of one that is longer.
 
-- **Letters the model does not know.** Its vocabulary holds the letters a to z and some thirty with an accent. Any other, `ë`, `ß` or a capital `Ö` among them, reaches it as single bytes, which it reads as something else. So the Launcher writes such a letter as one the model knows before it asks.
-
 ## The voice
 
 | Voice, over eleven lines              | Pitch, Hz | Pitch moves by, semitones | The maker says                                              |
@@ -119,10 +97,6 @@ All measured, as the mean over the lines of the median pitch and of its standard
 - **Why the note put Sterling first. Judged, and overruled by the owner's ear:** an announcer lives from a pitch that climbs and falls, and Sterling's moves two to three times as far as the voices that are deep by nature, which speak nearly on one note. Depth can be added afterwards, movement cannot. It also read the most names right as written.
 - **Another voice** of the catalogue is another file of 256 KB for the same model.
 - **A voice of our own is possible.** Gradium's studio designs a voice from a description and gives a file for Phonon ([README](https://github.com/gradium-ai/xn-ptts#download-a-voice-from-gradium-studio)). It needs an account, and the free plan is for non-commercial use only ([its page](https://gradium.ai/voice-design)). Whether such a file may be shipped inside an app is not said there, and the terms could not be read. Ask before relying on it.
-
-### Making it deeper
-
-Not used: the owner heard Vyrmathrax at three depths and chose it as it is. For Sterling, our own code did it, some 40 lines without a dependency: play the voice slower and lower like a tape (pitch and formants fall together, and it slows by 26 %), a high-pass, a little more bass and presence, the name 2.5 dB up, a light compressor, the peak at -1 dBFS, 48 kHz. After it both recognizers still heard all ten names and the generic words as before (measured). It adds no room, so the hall's reverb stays the Stage's.
 
 ## How they say names
 
@@ -144,21 +118,6 @@ Each name was spoken in the sentence and heard by two recognizers: [Whisper larg
 - **With the spoken form, all ten came out right** in both, dry and deep, but for one doubt: the phoneme recognizer wrote Kokoro's AC/DC with a blurred C and D, where Whisper heard it right. In Phonon each was tried with five more seeds, and all 50 were right.
 - **Other names, as written, in Phonon.** Right: Swedish House Mafia, Armin van Buuren, Calvin Harris, Above & Beyond, Skrillex, Marshmello, M83, 50 Cent, UB40, KSHMR (as letters), and a name of 13 words. Wrong: Kygo ("kay-go"), Röyksopp, MØ ("moo"), P!nk ("P ank"), A$AP Rocky ("app Rocky"), and a stray sound before blink-182.
 - **What it cannot speak it makes up.** `!!!` became "duh", a Japanese name four seconds of nonsense, a Russian one a guess. The Launcher has to catch these before the model does.
-
-### What the Launcher should do
-
-1. **Look the name up** in a small list of names with a spoken form, which ships with it.
-2. **Let a person correct it.** A second field, "say it as", beside the artist's. The wall always shows the name as written.
-3. **Give the generic words** where a letter is not Latin, or no letter or digit is there.
-4. **Write the text for the pause:** `Ladies and gentlemen. Please welcome... Tee-esto!`
-
-### The pause and the weight
-
-- **Three dots make the pause (measured, Sterling, slowed a little with `duration_delta=0.15`):** about 0.6 s before the name, 0.75 s once deepened. A colon gives a quarter of a second, a dash none. The runtime turns a colon into a comma, so the words as the spec writes them would run on.
-- **`!` after the name** made it 1.4 dB louder than a full stop did. Capitals gained nothing, and may be read as letters.
-- **Do not ask for a name alone.** Slowed by 0.3 or more, a lone "Tiësto!" was followed by two seconds of silence and another sound in some voices. In the full sentence that did not happen.
-- **For the Stage's two moments** ("Ladies and gentlemen." 13 s before the hit, "Please welcome" 8 s before), speak two texts and keep two files. The second still carries the name in its sentence. The Launcher does so ([above](#what-the-launcher-does)).
-- **Kokoro hardly pauses.** am_onyx left about 0.1 s whatever the sign; its samples have half a second of silence put in. In return it takes stress and sounds exactly, as the marks in the table.
 
 ## What is open
 

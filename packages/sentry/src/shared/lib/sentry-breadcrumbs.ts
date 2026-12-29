@@ -4,16 +4,16 @@ import type { SentryBreadcrumb } from '#src/shared/lib/sentry-event.ts';
 import type { SentryTraceId } from '#src/shared/lib/sentry-ids.ts';
 
 /**
- * A breadcrumb as the program records it: without a timestamp it is stamped with the time it is recorded, as the
- * official SDK does.
+ * A breadcrumb as the program records it: without a timestamp it is
+ * stamped with the time it is recorded, as the official SDK does.
  */
 export type SentryBreadcrumbInput = Omit<SentryBreadcrumb, 'timestamp'> & {
   readonly timestamp?: number;
 };
 
 /**
- * What one client recorded so far, oldest first. The client is named by the trace it sends its own logs in, which no
- * other client shares, so another client reads none of it.
+ * What one client recorded so far, oldest first. The client is named by the trace it sends
+ * its own logs in, which no other client shares, so another client reads none of it.
  */
 interface RecordedBreadcrumbs {
   readonly breadcrumbs: readonly SentryBreadcrumb[];
@@ -49,8 +49,8 @@ export const breadcrumbsIn = (buffer: SentryBreadcrumbBuffer, client: SentryTrac
 };
 
 /**
- * The breadcrumbs of the isolation scope the running fiber is in, as the official SDK keeps one per request; outside
- * one, the client's own buffer holds them.
+ * The breadcrumbs of the isolation scope the running fiber is in, as the official
+ * SDK keeps one per request; outside one, the client's own buffer holds them.
  */
 export const CurrentIsolationBreadcrumbs = Context.Reference<Option.Option<SentryBreadcrumbBuffer>>('@microeinhundert/sentry/shared/lib/sentry-breadcrumbs/CurrentIsolationBreadcrumbs', {
   defaultValue: Option.none,

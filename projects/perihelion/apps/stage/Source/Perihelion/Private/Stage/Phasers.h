@@ -5,8 +5,8 @@
 #include "Stage/Between.h"
 
 /**
- * Where a phaser stands at a moment: a pure function of the show's beat, so a jump of the transport lands it where
- * playing there would have.
+ * Where a phaser stands at a moment: a pure function of the show's beat,
+ * so a jump of the transport lands it where playing there would have.
  */
 namespace Perihelion::Phasers
 {
@@ -24,8 +24,8 @@ namespace Perihelion::Phasers
 	}
 
 	/**
-	 * Which two steps a phaser stands between at a beat of the show, for a place that runs behind the clock by a delay,
-	 * passes. The phaser has a step.
+	 * Which two steps a phaser stands between at a beat of the show, for a place
+	 * that runs behind the clock by a delay, passes. The phaser has a step.
 	 */
 	template <typename TPhaser> FBetween At(const TPhaser& Phaser, const double Beat, const double Delay)
 	{

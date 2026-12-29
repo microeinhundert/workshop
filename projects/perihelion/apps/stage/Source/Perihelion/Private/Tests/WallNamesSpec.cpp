@@ -132,8 +132,8 @@ Perihelion::FSvgDrawing FWallNamesSpec::TestName(const FString& Artist, const in
 		Farthest = FMath::Max(Farthest, FVector2D(Segment.From.x, Segment.From.y).Size());
 	}
 
-	// As far as it is built to reach: in the eclipse's own ring a share of that, and in a wider one, whose rim many
-	// lines end at, no farther than in the widest.
+	// As far as it is built to reach: in the eclipse's own ring a share of that, and
+	// in a wider one, whose rim many lines end at, no farther than in the widest.
 	const double Reach = FMath::GetMappedRangeValueClamped(FVector2D(Eclipse::RingRadius, WallNames::WidestRing), FVector2D(WallNames::InsideRing * Eclipse::RingRadius, WallNames::WidestReach), Ring);
 	TestTrue(FString::Printf(TEXT("\"%s\" keeps its margin to its ring: it reaches %.4f of %.4f"), *Artist, Farthest, Reach), Farthest <= Reach + 1e-3);
 	// Seen from the floor, the performer's head and his decks reach this far up the wall.

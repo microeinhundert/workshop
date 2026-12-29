@@ -63,8 +63,8 @@ export const SandboxConfigSchema = Schema.JsonObject.annotate({
 export type SandboxConfig = typeof SandboxConfigSchema.Type;
 
 /**
- * The permission rules of a configuration once its `extend` chain is applied, each list in the order it was written,
- * the central configuration's first, each rule once.
+ * The permission rules of a configuration once its `extend` chain is applied, each
+ * list in the order it was written, the central configuration's first, each rule once.
  */
 export interface NativePermissions {
   readonly ask: readonly string[];

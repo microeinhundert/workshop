@@ -6,8 +6,8 @@ import { PRE_EFFECT_MODULE_RULES } from '#src/app/pre-effect-module.ts';
 import { HOUSE_PRESET } from '#src/app/preset.ts';
 
 /**
- * The rules a lint run can enable: the preset's own entries and those of Effect's `effect-native` preset, which the
- * effect-tsgo wrapper reports.
+ * The rules a lint run can enable: the preset's own entries and those of
+ * Effect's `effect-native` preset, which the effect-tsgo wrapper reports.
  */
 const KNOWN_RULES = [...Struct.keys(HOUSE_PRESET.rules ?? {}), ...Struct.keys(effectNative.rules ?? {})];
 

@@ -3,9 +3,9 @@
 import { Effect, Schema } from 'effect';
 
 /**
- * The options of the main-checkout-commands Policy, as a configuration writes them. Each option's meaning and default
- * are on the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`)
- * and the docs site's option tables render.
+ * The options of the main-checkout-commands Policy, as a configuration writes them. Each option's
+ * meaning and default are on the option itself, its `description` annotation and decoding
+ * default, which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const MainCheckoutCommandsOptionsSchema = Schema.Struct({
   decision: Schema.Literals(['ask', 'deny'])

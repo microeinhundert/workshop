@@ -7,9 +7,9 @@
 #include "PerihelionScreenOverride.generated.h"
 
 /**
- * What a use changes in one layer of what it shows: the parameters given take the place of the layer's, and those left
- * out stay as the layer has them. It adds no layer: while there is none of its name it does nothing, and works again
- * once there is.
+ * What a use changes in one layer of what it shows: the parameters given take the place
+ * of the layer's, and those left out stay as the layer has them. It adds no layer:
+ * while there is none of its name it does nothing, and works again once there is.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionScreenOverride : public FPerihelionScreenLayerParameters

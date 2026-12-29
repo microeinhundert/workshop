@@ -177,8 +177,8 @@ const WireFlownParameters = FlownParameters.mapFields(
 );
 
 /**
- * `FPerihelionTrussParameters` of a Rail, where it hangs: the stage refuses a Rail's travel, so it is never written
- * (and an echo's empty `Travel` is passed over).
+ * `FPerihelionTrussParameters` of a Rail, where it hangs: the stage refuses a Rail's
+ * travel, so it is never written (and an echo's empty `Travel` is passed over).
  */
 const WireRailParameters = RailParameters.mapFields(
   Struct.evolve({

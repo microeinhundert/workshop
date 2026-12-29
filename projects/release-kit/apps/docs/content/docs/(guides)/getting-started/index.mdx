@@ -1,0 +1,145 @@
+---
+title: Get started
+description: From an empty folder to a passing release-kit check, on your machine alone.
+---
+
+At the end of this page you have a repository that release-kit accepts, and you have seen it catch a change that would never have shipped. Everything runs on your machine: you need no GitHub repository and no npm account, and nothing is published.
+
+You need git, npm, and Node.js 26 or later, on macOS or Linux.
+
+<Steps>
+<Step>
+
+## Make a repository with one package
+
+This makes the repository `acme` with the package `@acme/widgets`:
+
+<include lang="bash">../../../../examples/getting-started/repository.sh</include>
+
+If you have a repository, use it, and check three things in it:
+
+- The root `package.json` has `"type": "module"` and lists your packages under `workspaces`.
+- The package's own `package.json` names your GitHub repository in `repository.url`. npm compares it with the repository that publishes.
+- A `.node-version` file at the root names Node.js 26 or later.
+
+</Step>
+<Step>
+
+## Install release-kit and Changesets
+
+[Changesets](https://changesets.dev) is the tool that keeps the notes release-kit makes versions from.
+
+```bash
+npm install --save-dev --save-exact @microeinhundert/release-kit@0.4.1 @changesets/cli
+```
+
+Create the settings file of Changesets, which names your default branch:
+
+<include lang="json" meta='title=".changeset/config.json"'>
+  ../../../../examples/getting-started/config.json
+</include>
+
+`npx changeset init` writes this file too, but it asks questions, so it stops in a script or for a coding agent.
+
+</Step>
+<Step>
+
+## Say what you ship
+
+<include meta='title="release.config.ts"'>../../../../examples/getting-started/release.config.ts</include>
+
+- **`name`** is the Project's name, in lower case with hyphens.
+- **`lanes`** has one lane, `prod`. It takes every release, and a person approves each one. npm requires that approval for the lane new versions go to.
+- **`targets`** ships the workspace `@acme/widgets` to npm.
+- **`verify`** names the GitHub Actions workflow that runs your tests. It has to pass on the exact commit before that commit ships. You add it when you [make a release](/docs/getting-started/first-release).
+
+</Step>
+<Step>
+
+## Write the release workflow
+
+release-kit brings the workflow that builds and publishes. This command copies it into your repository:
+
+```bash
+npx release-kit workflow
+```
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/getting-started/workflow.txt
+</include>
+
+Commit everything:
+
+<include lang="bash">../../../../examples/getting-started/commit.sh</include>
+
+</Step>
+<Step>
+
+## Run the check
+
+`check` compares your branch with a base, as it later does on every pull request:
+
+```bash
+npx release-kit check --base main
+```
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/getting-started/passed.txt
+</include>
+
+</Step>
+<Step>
+
+## See it catch a change that ships nothing
+
+Change the package on a branch, and forget the changeset:
+
+<include lang="bash">../../../../examples/getting-started/change.sh</include>
+
+```bash
+npx release-kit check --base main
+```
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/getting-started/missing-changeset.txt
+</include>
+
+The command exits with `1`. Merged like this, the two sizes would reach nobody until some later release. The check reads what git tracks, so commit a new file before you expect to see it.
+
+</Step>
+<Step>
+
+## Add the changeset
+
+<include lang="bash">../../../../examples/getting-started/changeset.sh</include>
+
+It writes a file like this one, under a random name:
+
+<include lang="md" meta='title=".changeset/two-large-cats.md"'>
+  ../../../../examples/getting-started/changeset.md.txt
+</include>
+
+Run the check again:
+
+```bash
+npx release-kit check --base main
+```
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/getting-started/passed.txt
+</include>
+
+The branch is ready to merge.
+
+</Step>
+</Steps>
+
+<Callout title="Two commands of Changesets to leave alone" type="warn">
+  Do not run `changeset version`: it versions every package at once, and release-kit makes the versions itself, in a pull request. Do not run `changeset pre enter`: release-kit refuses the file it writes. For prereleases, use a [prerelease
+  train](/docs/concepts/prerelease-trains).
+</Callout>
+
+## Next
+
+- [Your first release](/docs/getting-started/first-release) connects the repository to GitHub and npm and ships this change.
+- [Check every pull request](/docs/operate/pull-request-check) runs the check in GitHub Actions.

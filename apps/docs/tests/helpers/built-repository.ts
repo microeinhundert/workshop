@@ -27,8 +27,8 @@ export const builtRepository = Effect.fn('builtRepository')(function* () {
         build: 'echo built > rebuilt.txt',
       },
     },
-    [`${APP}/src/app/cli.ts`]: 'export {};',
     [`${APP}/src/app/contribution.ts`]: 'export {};',
+    [`${APP}/src/app/generate-pages.ts`]: 'export {};',
     'apps/docs/src/app/app.css': 'body {}',
   });
 

@@ -9,8 +9,8 @@ import type { InnerPath } from '#src/features/version-list/model/version.ts';
 const FILLER_NUMBERS = 40_000;
 
 /**
- * The files of a stand-in for a packaged app of macOS, by the program inside its bundle: the program with its text, and
- * filler.
+ * The files of a stand-in for a packaged app of macOS, by the
+ * program inside its bundle: the program with its text, and filler.
  */
 export const bundleFiles = Effect.fnUntraced(function* (program: InnerPath, text: string) {
   const bundle = Array.headNonEmpty(String.split(program, '/'));

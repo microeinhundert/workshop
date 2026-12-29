@@ -39,8 +39,8 @@ const SHELL_WORD = /(?<word>(?:'[^']*'|"[^"]*"|[^\s'"])+)/gu;
 const STAGE_FILE = /```\w+ title="projects\/perihelion\/apps\/stage\/(?<name>[^"]+)"\n(?<text>[\s\S]*?)\n```/gu;
 
 /**
- * A request in the forms a page shows it in: the tabs it has, the JSON file and the client program they include, and
- * the command lines of its shell tab.
+ * A request in the forms a page shows it in: the tabs it has, the JSON file
+ * and the client program they include, and the command lines of its shell tab.
  */
 export interface ExampleTabs {
   readonly client: Option.Option<string>;

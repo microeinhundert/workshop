@@ -70,9 +70,9 @@ export const isNonGuard = (references: References, callee: ESTree.Node): boolean
 };
 
 /**
- * Whether a call is `Owner.is…(value)` that returns a boolean: the name is `is` and a capitalized word, the call has an
- * argument, the function is no `is…` of `effect` that returns a predicate or an effect, and the call is not a data-last
- * dual given only its first argument.
+ * Whether a call is `Owner.is…(value)` that returns a boolean: the name is `is` and a
+ * capitalized word, the call has an argument, the function is no `is…` of `effect` that returns
+ * a predicate or an effect, and the call is not a data-last dual given only its first argument.
  */
 const isGuardCall = (references: References, call: ESTree.CallExpression): boolean => {
   const { callee } = call;
@@ -141,8 +141,8 @@ const isBooleanCase = (references: References, step: ESTree.Node): boolean => {
 };
 
 /**
- * Whether the cases of a pipeline are all on booleans, and there is one: a matcher that also has a case on `null` or a
- * string is choosing among more than two values.
+ * Whether the cases of a pipeline are all on booleans, and there is one: a matcher
+ * that also has a case on `null` or a string is choosing among more than two values.
  */
 const casesOnBooleans = (references: References, steps: readonly ESTree.Node[]): boolean => {
   const cases = Array.filter(steps, (step) => {

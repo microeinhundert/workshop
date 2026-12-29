@@ -13,8 +13,8 @@ const LEAST_WIDTH = 2;
 const LEAST_CONTRAST = 3;
 
 /**
- * How far past the edge of a box that clips the ring may seem to reach, in CSS pixels: layout rounds to fractions of
- * one.
+ * How far past the edge of a box that clips the ring may seem
+ * to reach, in CSS pixels: layout rounds to fractions of one.
  */
 const SUBPIXEL = 0.5;
 
@@ -96,9 +96,9 @@ const isCutBy = (ring: DrawnRing) => {
 };
 
 /**
- * What is wrong with the ring that marks the element with the focus, held to the site's one focus style: a solid
- * outline in the ring's colour, round at its corners, with no other ring beside it, that stands out against what is
- * behind it and that no box cuts off.
+ * What is wrong with the ring that marks the element with the focus, held to the site's one
+ * focus style: a solid outline in the ring's colour, round at its corners, with no other
+ * ring beside it, that stands out against what is behind it and that no box cuts off.
  */
 export const ringProblems = ({ behind, clips, ring }: FocusedStop): readonly string[] => {
   if (ring.style === 'none' || ring.width === 0) {

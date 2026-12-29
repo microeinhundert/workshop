@@ -8,8 +8,8 @@ import type { VersionSource } from '#src/features/version-list/model/version-sou
 import type { Version } from '#src/features/version-list/model/version.ts';
 
 /**
- * How many steps a whole download is reported in at most, beside its beginning: enough for a bar that moves smoothly,
- * and few whatever the size of the network's pieces.
+ * How many steps a whole download is reported in at most, beside its beginning: enough
+ * for a bar that moves smoothly, and few whatever the size of the network's pieces.
  */
 const REPORTED_STEPS = 1000;
 

@@ -18,8 +18,8 @@ const FlashesChoice = Schema.Struct({
 const flashesCommandOf = Schema.encodeEffect(FlashesChoice);
 
 /**
- * Softens the flashes or lets them flash, says whether the viewer has been warned of them, and prints how the stage has
- * both then.
+ * Softens the flashes or lets them flash, says whether the viewer
+ * has been warned of them, and prints how the stage has both then.
  */
 const setFlashes = Effect.fn('setFlashes')(function* ({ webSocket, ...choice }: ConnectionFlags & typeof FlashesChoice.Type) {
   const command = yield* flashesCommandOf(choice).pipe(Effect.orDie);

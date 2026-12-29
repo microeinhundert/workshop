@@ -52,8 +52,8 @@ export const refsText = (refs: readonly RefPolicy[]) => {
 };
 
 /**
- * The refs of an environment's custom policies `setup` adds and the stored ones it removes so that the environment
- * accepts the given refs, from the refs it has.
+ * The refs of an environment's custom policies `setup` adds and the stored ones it
+ * removes so that the environment accepts the given refs, from the refs it has.
  */
 export const refChanges = (refs: readonly RefPolicy[], stored: readonly StoredRefPolicy[]) => {
   return {

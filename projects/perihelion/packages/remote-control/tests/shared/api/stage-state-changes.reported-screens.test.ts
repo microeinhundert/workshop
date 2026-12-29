@@ -9,8 +9,8 @@ import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
 import { changesPush, pushedForm, wholePush } from '#tests/helpers/state-pushes.ts';
 
 /**
- * What the stage pushes once a reader has the state of an act, from the first act on: the next act alone, then with the
- * presets removed.
+ * What the stage pushes once a reader has the state of an act, from
+ * the first act on: the next act alone, then with the presets removed.
  */
 const CHANGES_AFTER: readonly Schema.JsonObject[] = [
   {

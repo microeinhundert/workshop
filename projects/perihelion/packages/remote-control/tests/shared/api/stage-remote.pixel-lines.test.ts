@@ -20,8 +20,8 @@ const NO_TUBE = 'the stretch holds the middle of no tube: the tubes are a metre 
 const uncheckedSpeed = Brand.nominal<typeof RunnerSpeed.Type>();
 
 /**
- * Stretches the stage programs no tube of: one that ends where it begins, one between two middles, and one turned
- * round.
+ * Stretches the stage programs no tube of: one that ends where
+ * it begins, one between two middles, and one turned round.
  */
 const EMPTY_STRETCHES: readonly PixelLineEntry[] = [
   {

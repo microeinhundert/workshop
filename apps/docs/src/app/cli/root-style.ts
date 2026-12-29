@@ -18,8 +18,8 @@ const STYLESHEET_FILE = 'root.css';
 const FAMILY_STYLES = `:root { --sans: ${SITE_FONTS.text}; --mono: ${SITE_FONTS.code}; }`;
 
 /**
- * The stylesheet of the root pages: the look the site shares, its typeface's files below the deployment's base path,
- * and what `root.css` draws with it.
+ * The stylesheet of the root pages: the look the site shares, its typeface's
+ * files below the deployment's base path, and what `root.css` draws with it.
  */
 export const rootStylesheet = Effect.fn('rootStylesheet')(function* (basePath: string) {
   const fileSystem = yield* FileSystem.FileSystem;

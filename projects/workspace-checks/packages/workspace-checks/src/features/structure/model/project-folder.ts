@@ -8,8 +8,8 @@ import type { Layout } from '#src/features/config/model/repository-description.t
 const TRAILING_SLASHES = /\/+$/u;
 
 /**
- * The folder that holds the projects, relative to the root and with its trailing slash; none for a layout without
- * projects.
+ * The folder that holds the projects, relative to the root and
+ * with its trailing slash; none for a layout without projects.
  */
 const projectsPrefix = (layout: Layout): Option.Option<string> => {
   return Option.map(Option.fromUndefinedOr(layout.projects), ({ folder }) => {
@@ -33,8 +33,8 @@ export const isInProject = (layout: Layout, file: string, project: string): bool
 };
 
 /**
- * The project whose folder holds a path relative to the repository root, if any: the folder directly below the
- * projects folder that the path lies inside.
+ * The project whose folder holds a path relative to the repository root, if
+ * any: the folder directly below the projects folder that the path lies inside.
  */
 export const projectOf = (layout: Layout, file: string): Option.Option<string> => {
   return pipe(

@@ -17,8 +17,8 @@ export const scriptUntil = (parser: Parser, words: readonly string[]) => {
 };
 
 /**
- * The `((…))` at the head of the stream, taken, as a word of one `Arithmetic` part: nothing when the head is no `(`,
- * or its parentheses close as nested subshells.
+ * The `((…))` at the head of the stream, taken, as a word of one `Arithmetic` part:
+ * nothing when the head is no `(`, or its parentheses close as nested subshells.
  */
 export const takeArithmetic = (parser: Parser) => {
   return pipe(

@@ -35,8 +35,8 @@ export const IssueStatusSchema = Schema.Struct({
 export type IssueStatus = typeof IssueStatusSchema.Type;
 
 /**
- * The type of an issue: its name, such as `Bug`, and its level in the tracker's hierarchy (0 for a plain issue, higher
- * for a parent such as an epic, lower for a sub-task).
+ * The type of an issue: its name, such as `Bug`, and its level in the tracker's hierarchy
+ * (0 for a plain issue, higher for a parent such as an epic, lower for a sub-task).
  */
 export const IssueTypeSchema = Schema.Struct({
   level: Schema.Int.annotate({

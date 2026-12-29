@@ -17,21 +17,21 @@ namespace Perihelion
 	class FTransientDynamicMesh;
 
 	/**
-	 * A mesh being modelled with Geometry Script in the stage plan's frame: every measurement in metres along the
-	 * plan's axes (x across the stage, y up, z toward the audience), every rotation about them. Each call adds one
-	 * piece by its design dimensions, with the material id it is drawn with, which indexes the slots the mesh is
-	 * written with (`FinishMaterialId` for the finishes). Every piece is laid out in both of `SurfaceLayout`'s texture
-	 * coordinate layers: in metres along its surface, and from 0 to 1 over each face (a block's, a plane's) or over the
-	 * whole piece.
+	 * A mesh being modelled with Geometry Script in the stage plan's frame: every measurement in
+	 * metres along the plan's axes (x across the stage, y up, z toward the audience), every rotation
+	 * about them. Each call adds one piece by its design dimensions, with the material id it is drawn
+	 * with, which indexes the slots the mesh is written with (`FinishMaterialId` for the finishes).
+	 * Every piece is laid out in both of `SurfaceLayout`'s texture coordinate layers: in metres along
+	 * its surface, and from 0 to 1 over each face (a block's, a plane's) or over the whole piece.
 	 *
-	 * How finely a piece follows its shape comes from the model's detail (`FPlanModelDetail`): a round piece gets the
-	 * sides, a curve the samples and a rounded edge the faces that keep within its tolerance, so a piece costs the
-	 * triangles a camera can tell apart and no more.
+	 * How finely a piece follows its shape comes from the model's detail (`FPlanModelDetail`):
+	 * a round piece gets the sides, a curve the samples and a rounded edge the faces that keep
+	 * within its tolerance, so a piece costs the triangles a camera can tell apart and no more.
 	 *
-	 * The model hides three habits of the engine's tools: it models in centimetres (the revolve welds the profile's
-	 * points within 0.1 units of its axis, a tolerance made for centimetres), it gives a revolved piece its material id
-	 * afterwards (the revolve keeps none of its options'), and it names the material id of a bevel's new faces (the
-	 * bevel leaves a corner where three faces meet at id 0).
+	 * The model hides three habits of the engine's tools: it models in centimetres (the revolve welds
+	 * the profile's points within 0.1 units of its axis, a tolerance made for centimetres), it gives a
+	 * revolved piece its material id afterwards (the revolve keeps none of its options'), and it names
+	 * the material id of a bevel's new faces (the bevel leaves a corner where three faces meet at id 0).
 	 */
 	class FPlanModel
 	{
@@ -43,9 +43,9 @@ namespace Perihelion
 		static FPlanModel ForStructure();
 
 		/**
-		 * A model for a prop (a fixture, the booth, the apron's kit), which the front row sees from about 1.5 m (68° at
-		 * a zoom of 7, a pixel is 0.2 mm): within 0.1 mm, every edge rounded at least 1 mm, as a machined or moulded
-		 * edge is.
+		 * A model for a prop (a fixture, the booth, the apron's kit), which the front
+		 * row sees from about 1.5 m (68° at a zoom of 7, a pixel is 0.2 mm): within
+		 * 0.1 mm, every edge rounded at least 1 mm, as a machined or moulded edge is.
 		 */
 		static FPlanModel ForProp();
 
@@ -93,8 +93,8 @@ namespace Perihelion
 		void Rod(const FVector& Start, const FVector& End, double Radius, int32 Material, int32 Sides = 0);
 
 		/**
-		 * A disc or short cylinder of a radius and a thickness centred on a point, its axis along a direction, its rims
-		 * rounded with a radius, at least the detail's.
+		 * A disc or short cylinder of a radius and a thickness centred on a point, its
+		 * axis along a direction, its rims rounded with a radius, at least the detail's.
 		 */
 		void Drum(const FVector& Centre, const FVector& Axis, double Radius, double Thickness, double EdgeRadius, int32 Material);
 
@@ -115,9 +115,9 @@ namespace Perihelion
 		void Cable(TConstArrayView<FVector> Points, double Radius, int32 Material);
 
 		/**
-		 * One tube of a radius as a tube bender bends it: straight between corners, turned at each of them on an arc of
-		 * a bend radius (to the tube's axis) that begins and ends on the runs either side, its ends capped flat. The
-		 * runs are long enough for the arcs at their ends.
+		 * One tube of a radius as a tube bender bends it: straight between corners, turned at each
+		 * of them on an arc of a bend radius (to the tube's axis) that begins and ends on the runs
+		 * either side, its ends capped flat. The runs are long enough for the arcs at their ends.
 		 */
 		void BentTube(TConstArrayView<FVector> Corners, double BendRadius, double Radius, int32 Material);
 
@@ -139,16 +139,16 @@ namespace Perihelion
 		static constexpr double PieceOverlap = 0.01;
 
 		/**
-		 * A section drawn as a closed outline and run from one point to another, as rolled steel, a folded sheet or a
-		 * flight of terraces is, its ends capped and its hard edges kept. The outline's points are metres to the left
-		 * of the way from the start to the end and up along `Up`, wound either way. A run over `LongestWhole` is built
-		 * of pieces.
+		 * A section drawn as a closed outline and run from one point to another, as rolled
+		 * steel, a folded sheet or a flight of terraces is, its ends capped and its hard edges
+		 * kept. The outline's points are metres to the left of the way from the start to the end
+		 * and up along `Up`, wound either way. A run over `LongestWhole` is built of pieces.
 		 */
 		void Profile(TConstArrayView<FVector2D> Outline, const FVector& Start, const FVector& End, const FVector& Up, int32 Material);
 
 		/**
-		 * A one-sided rectangle of a size in the placement's xy plane, facing its +z, with a grid of steps across it;
-		 * its piece layout runs 0 to 1, u along x and v down y.
+		 * A one-sided rectangle of a size in the placement's xy plane, facing its +z, with
+		 * a grid of steps across it; its piece layout runs 0 to 1, u along x and v down y.
 		 */
 		void Plane(const FVector2D& Size, const FTransform& Placement, int32 Material, int32 StepsAcross = 0, int32 StepsUp = 0);
 
@@ -158,8 +158,8 @@ namespace Perihelion
 		void Append(const FPlanModel& Other, const FTransform& Placement = FTransform::Identity);
 
 		/**
-		 * Changes the mesh as it stands (centimetres along the plan's axes) where no piece shapes it: a drape's folds,
-		 * a face's material by where it faces.
+		 * Changes the mesh as it stands (centimetres along the plan's axes) where
+		 * no piece shapes it: a drape's folds, a face's material by where it faces.
 		 */
 		void Reshape(const TFunctionRef<void(UE::Geometry::FDynamicMesh3&)>& Change);
 
@@ -169,10 +169,10 @@ namespace Perihelion
 		const UE::Geometry::FDynamicMesh3& Mesh() const;
 
 		/**
-		 * The model carried into Unreal's world (centimetres, Unreal's axes, `StageSpace`), each triangle wound with
-		 * the flip of handedness, which keeps every layout the right way round; the triangles drawn with a slot laid
-		 * out on faces (`ETextureLayout::Face`) read the piece layout in the first layer. It takes the model's mesh
-		 * rather than copy it.
+		 * The model carried into Unreal's world (centimetres, Unreal's axes, `StageSpace`), each
+		 * triangle wound with the flip of handedness, which keeps every layout the right way
+		 * round; the triangles drawn with a slot laid out on faces (`ETextureLayout::Face`) read
+		 * the piece layout in the first layer. It takes the model's mesh rather than copy it.
 		 */
 		UE::Geometry::FDynamicMesh3 InWorld(TConstArrayView<FMeshSlot> SlotsByMaterialId) &&;
 
@@ -199,8 +199,8 @@ namespace Perihelion
 
 	private:
 		/**
-		 * The sides of a round piece of a radius, metres: the fewest, a multiple of four and at least eight, whose
-		 * facets keep within the detail's tolerance.
+		 * The sides of a round piece of a radius, metres: the fewest, a multiple of
+		 * four and at least eight, whose facets keep within the detail's tolerance.
 		 */
 		int32 SidesFor(double Radius) const;
 
@@ -210,14 +210,14 @@ namespace Perihelion
 		int32 FacesFor(double Radius, double Angle) const;
 
 		/**
-		 * The faces an edge rounded with a radius (metres) turns through: as many as keep within the tolerance, and
-		 * never so few that the round shades faceted.
+		 * The faces an edge rounded with a radius (metres) turns through: as many as
+		 * keep within the tolerance, and never so few that the round shades faceted.
 		 */
 		int32 RoundFaces(double Radius) const;
 
 		/**
-		 * A profile turned about the z axis (centimetres) into `Piece` with a number of sides, laid out, given its
-		 * material id and placed into the model.
+		 * A profile turned about the z axis (centimetres) into `Piece` with a number
+		 * of sides, laid out, given its material id and placed into the model.
 		 */
 		void Revolve(TConstArrayView<FVector2D> Profile, bool bIsCapped, int32 Sides, int32 Material, const FTransform& Placement);
 

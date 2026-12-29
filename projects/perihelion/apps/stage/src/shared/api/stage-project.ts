@@ -10,8 +10,8 @@ import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 const MAC_ENGINE_LINE = 'Library/Caches/Perihelion/EngineLine-3';
 
 /**
- * The layout of the stage's Unreal project in a folder, its runs taking their turn on the engine line in the
- * given folder outside it.
+ * The layout of the stage's Unreal project in a folder, its runs
+ * taking their turn on the engine line in the given folder outside it.
  */
 const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: string) {
   const path = yield* Path.Path;
@@ -40,8 +40,8 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: str
 });
 
 /**
- * The layout of the workspace this module belongs to, which is the Unreal project, its runs taking their turn on the
- * home folder's engine line.
+ * The layout of the workspace this module belongs to, which is the Unreal
+ * project, its runs taking their turn on the home folder's engine line.
  */
 const make = Effect.gen(function* () {
   const path = yield* Path.Path;
@@ -52,8 +52,8 @@ const make = Effect.gen(function* () {
 });
 
 /**
- * The layout of a stand-in project in a folder, its runs taking their turn on a line of its own below its `Saved`, so
- * that no test waits for the host's engine runs.
+ * The layout of a stand-in project in a folder, its runs taking their turn on a line
+ * of its own below its `Saved`, so that no test waits for the host's engine runs.
  */
 const standInLayoutAt = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;

@@ -5,9 +5,9 @@ import { Duration, Effect, Option, Schema } from 'effect';
 import { SESSION_START_DEADLINE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
- * The options of the workspace-links Policy, as a configuration writes them. Each option's meaning and default are on
- * the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and
- * the docs site's option tables render.
+ * The options of the workspace-links Policy, as a configuration writes them. Each option's
+ * meaning and default are on the option itself, its `description` annotation and decoding
+ * default, which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const WorkspaceLinksOptionsSchema = Schema.Struct({
   deadlineMillis: Schema.Int.check(Schema.isGreaterThan(0))
@@ -42,8 +42,8 @@ export const WorkspaceLinksOptionsSchema = Schema.Struct({
 export type WorkspaceLinksOptions = typeof WorkspaceLinksOptionsSchema.Type;
 
 /**
- * The workspace-links options as the Policy uses them; the install command only where the options name one, since the
- * default is the project's package manager's.
+ * The workspace-links options as the Policy uses them; the install command only
+ * where the options name one, since the default is the project's package manager's.
  */
 export interface WorkspaceLinksSettings {
   readonly deadline: Duration.Duration;

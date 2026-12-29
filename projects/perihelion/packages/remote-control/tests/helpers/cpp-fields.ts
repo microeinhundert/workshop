@@ -9,9 +9,9 @@ import { type Dictionary, groupsOf } from '#tests/helpers/cpp-text.ts';
 export const COMMAND_STRUCTS_FILE = 'Public/Perihelion*.h';
 
 /**
- * A number of a command as the stage's C++ declares it, by its path from the function's name
- * (`SetFixtures.Command.Fixtures[].Parameters.Pan`), and whether its type holds whole numbers alone: the guard refuses
- * a fraction for such a field.
+ * A number of a command as the stage's C++ declares it, by its path from the
+ * function's name (`SetFixtures.Command.Fixtures[].Parameters.Pan`), and whether its
+ * type holds whole numbers alone: the guard refuses a fraction for such a field.
  */
 export interface CppNumber {
   readonly isWhole: boolean;
@@ -19,8 +19,8 @@ export interface CppNumber {
 }
 
 /**
- * A type of the C++ at a path of a command, and the text of the value a property of it starts with, empty where the
- * C++ gives none.
+ * A type of the C++ at a path of a command, and the text of the value
+ * a property of it starts with, empty where the C++ gives none.
  */
 interface Place {
   readonly initial?: string;
@@ -130,8 +130,8 @@ const innerPlace = ({ path, type }: Place): Option.Option<Place> => {
 };
 
 /**
- * Reads the numbers of a struct, each property by the reader. A type that is no struct of the stage fails, since it
- * could hold a number.
+ * Reads the numbers of a struct, each property by the reader. A type
+ * that is no struct of the stage fails, since it could hold a number.
  */
 const requireStructNumbers = ({ path, type }: Place, structs: Dictionary<string>, read: Reader) => {
   return pipe(
@@ -196,8 +196,8 @@ const requireCommandPlace = (text: string, functionName: string) => {
 };
 
 /**
- * The numbers of the command a function of the stage actor takes, read from the headers' text by the function's
- * declaration and the structs it leads to.
+ * The numbers of the command a function of the stage actor takes, read from
+ * the headers' text by the function's declaration and the structs it leads to.
  */
 export const requireCommandNumbers = (text: string, functionName: string) => {
   return Result.flatMap(requireCommandPlace(text, functionName), readerOf(structsOf(text)));
@@ -232,8 +232,8 @@ const initialsAt = (place: Place, structs: Dictionary<string>): readonly CppInit
 };
 
 /**
- * The value the stage takes for each plain property of a function's command that a request leaves out, as the C++
- * writes it (`2.8`, `true`, `EPerihelionView::Floor`).
+ * The value the stage takes for each plain property of a function's command that a
+ * request leaves out, as the C++ writes it (`2.8`, `true`, `EPerihelionView::Floor`).
  */
 export const requireCommandInitials = (text: string, functionName: string) => {
   return Result.map(requireCommandPlace(text, functionName), (place) => {

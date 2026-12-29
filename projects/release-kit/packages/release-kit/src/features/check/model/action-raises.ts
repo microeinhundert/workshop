@@ -6,9 +6,9 @@ import { isRaisedRange } from '#src/features/check/model/range-raises.ts';
 import { isRaisedVersion, partialVersion } from '#src/features/check/model/version-raises.ts';
 
 /**
- * A line that uses an action, or a workflow, of a repository: its text up to the ref, the ref, and the comment behind
- * it. An owner's name holds no dot, so a folder of the repository at hand (`./`) is none, whatever its name; nor is an
- * image.
+ * A line that uses an action, or a workflow, of a repository: its text up to the
+ * ref, the ref, and the comment behind it. An owner's name holds no dot, so a folder
+ * of the repository at hand (`./`) is none, whatever its name; nor is an image.
  */
 const USES_LINE = /^(?<action>\s*(?:- +)?uses: +(?<quote>["']?)[\w-]+(?:\/[\w.-]+)+@)(?<ref>[^\s"'@#]+)\k<quote>(?:\s+(?<comment>#(?:.*\S)?))?\s*$/u;
 
@@ -75,11 +75,11 @@ const isRaisedComment = (before: string, after: string) => {
 };
 
 /**
- * Whether a line raises the version of the action it uses: another ref of the same action, of the same kind, whose
- * comment stays or raises its version with it. A tag has to raise the version it names. A commit names none, so its
- * comment tells: one that stays may name no version or a part of one (`# v5`), which does not say which commit is
- * newer, but a whole version that stays says that nothing was raised. A branch is neither, so a change from or to one
- * is no raise.
+ * Whether a line raises the version of the action it uses: another ref of the same action, of the
+ * same kind, whose comment stays or raises its version with it. A tag has to raise the version it
+ * names. A commit names none, so its comment tells: one that stays may name no version or a part
+ * of one (`# v5`), which does not say which commit is newer, but a whole version that stays says
+ * that nothing was raised. A branch is neither, so a change from or to one is no raise.
  */
 const raisesAction = (before: Uses, after: Uses) => {
   const { comment: oldComment = '' } = before;

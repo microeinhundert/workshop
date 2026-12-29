@@ -47,7 +47,7 @@ Checks:
   - -modernize-use-nodiscard
   # The standard library's replacements, which the project does not use: it uses the engine's containers, strings,
   # smart pointers, formatting, maths constants and locks
-  # (projects/perihelion/docs/conventions/cpp.md#types-and-ownership).
+  # (projects/perihelion/CONVENTIONS.md#types-and-ownership).
   - -modernize-avoid-c-arrays
   - -modernize-make-shared
   - -modernize-make-unique
@@ -81,7 +81,7 @@ Checks:
   # A trailing comma decides how clang-format lays out a braced list, and the layout is clang-format's.
   - -readability-trailing-comma
   # The conventions write a Spec's lambdas with their empty parameter list, `It(TEXT("…"), [this]() {`
-  # (projects/perihelion/docs/conventions/layout.md#layout).
+  # (projects/perihelion/CONVENTIONS.md#layout).
   - -readability-redundant-lambda-parameter-list
   # Guesses swapped arguments from how alike the names are spelled: it takes the smoothstep of a distance named `Edge` for
   # one whose `Edge1` was swapped with its value, and names no mistake in the stage.

@@ -2,8 +2,8 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * A project's docs profile names a package that no workspace of the repository is, or one whose manifest has no
- * version, so the release its docs cover cannot be read.
+ * A project's docs profile names a package that no workspace of the repository is, or
+ * one whose manifest has no version, so the release its docs cover cannot be read.
  */
 export class DocumentedPackageMissing extends Schema.TaggedError<
   DocumentedPackageMissing,

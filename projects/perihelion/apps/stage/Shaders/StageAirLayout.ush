@@ -12,8 +12,8 @@
 static const int AirLayers = 3;
 
 /**
- * How long the air takes to come back to where it was, seconds: the show's loop, so the wisps run on as the show starts
- * over.
+ * How long the air takes to come back to where it was, seconds:
+ * the show's loop, so the wisps run on as the show starts over.
  */
 static const float AirLoopSeconds = 90.0;
 
@@ -23,15 +23,15 @@ static const float AirLoopSeconds = 90.0;
 static const int AirVoxels = 128;
 
 /**
- * The share of a voxel's largest value that the block's mean density is stored as: the densest thread, under four times
- * the mean, still fits.
+ * The share of a voxel's largest value that the block's mean density is
+ * stored as: the densest thread, under four times the mean, still fits.
  */
 static const float AirMean = 0.25;
 
 /**
- * How wide the block of each layer is, metres. The widest layer's clouds are as large as the arches of beams they drift
- * through, the middle one's folds as wide as a beam is across the stage, and the finest one's threads are under a
- * centimetre and its folds a third of a head's lens.
+ * How wide the block of each layer is, metres. The widest layer's clouds are as large as the arches
+ * of beams they drift through, the middle one's folds as wide as a beam is across the stage, and
+ * the finest one's threads are under a centimetre and its folds a third of a head's lens.
  */
 static const float AirSizes[3] = {17.0, 2.7, 0.5};
 
@@ -73,9 +73,9 @@ static const int AirTurns[3] = {0, 5, 9};
 static const int Hazers = 4;
 
 /**
- * Where the hazers let their haze out, through the deck: two before the risers, either side of the booth, and one at
- * each end of the stage. It is where the beams of the apron and the rails want it, and leaves the way from the audience
- * to the LED wall as clear as it can be.
+ * Where the hazers let their haze out, through the deck: two before the risers, either side
+ * of the booth, and one at each end of the stage. It is where the beams of the apron and the
+ * rails want it, and leaves the way from the audience to the LED wall as clear as it can be.
  */
 static const float HazerOutlets[4][3] = {{-12.0, 1.6, -8.0}, {12.0, 1.6, -8.0}, {-32.0, 1.6, 1.0}, {32.0, 1.6, 1.0}};
 

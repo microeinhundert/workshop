@@ -48,9 +48,9 @@ const guardCalls = (context: Context, operands: readonly ESTree.Expression[], pa
 };
 
 /**
- * What guard calls joined by an operator are: guards of the parameter itself or mixed with fields of it, which a chain
- * of `and`/`or` joins, or, only joined by `&&`, guards that each check a different field of the parameter, which
- * `Predicate.Struct` checks.
+ * What guard calls joined by an operator are: guards of the parameter itself or mixed
+ * with fields of it, which a chain of `and`/`or` joins, or, only joined by `&&`, guards
+ * that each check a different field of the parameter, which `Predicate.Struct` checks.
  */
 const joinKind = (calls: readonly GuardCall[], operator: ESTree.LogicalExpression['operator']): Option.Option<Kind> => {
   const fields = Array.getSomes(
@@ -90,8 +90,8 @@ const isOnParameter = ({ field }: GuardCall): boolean => {
 };
 
 /**
- * What the lambda is made of: a negated guard, guards joined by `&&` or `||`, or guards of different fields joined by
- * `&&`.
+ * What the lambda is made of: a negated guard, guards joined by
+ * `&&` or `||`, or guards of different fields joined by `&&`.
  */
 const kindOf = (context: Context, expression: ESTree.Expression, parameter: string): Option.Option<Kind> => {
   return Match.value(unwrapParentheses(expression)).pipe(

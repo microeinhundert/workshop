@@ -140,8 +140,8 @@ const listDiagnostics = (file: string, target: Target, entries: readonly Schema.
 };
 
 /**
- * The problems of the listing's starter prompts: a string or a list of at most three one-line strings, and at
- * submission no mentions or repeats.
+ * The problems of the listing's starter prompts: a string or a list of at
+ * most three one-line strings, and at submission no mentions or repeats.
  */
 export const defaultPromptDiagnostics = (file: string, iface: Schema.JsonObject, target: Target): readonly Diagnostic[] => {
   return Option.match(fieldOf(iface, 'defaultPrompt'), {

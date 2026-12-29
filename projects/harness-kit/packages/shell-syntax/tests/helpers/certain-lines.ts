@@ -29,8 +29,8 @@ const wordLine = ({ text, value }: CertainWord) => {
 };
 
 /**
- * A command as a test reads it: its folder, the programs it stands behind, outermost first, and its words
- * (`/work/repo$ [sudo] git push`).
+ * A command as a test reads it: its folder, the programs it stands
+ * behind, outermost first, and its words (`/work/repo$ [sudo] git push`).
  */
 const commandLine = ({ folder, words, wrappers }: CertainCommand) => {
   const programs = Array.map(wrappers, ({ argv }) => {

@@ -7,8 +7,8 @@ import { prepareBuilds } from '#tooling/instruction-count/hook-builds.ts';
 import { BuildSource, labelOf, requestOf } from '#tooling/instruction-count/measurement-request.ts';
 
 /**
- * Two built `dist` folders, as a copy of the package's own made to try a change by hand leaves them: each with a
- * bundled bin of its own.
+ * Two built `dist` folders, as a copy of the package's own made to try
+ * a change by hand leaves them: each with a bundled bin of its own.
  */
 const twoDistFolders = Effect.gen(function* () {
   const path = yield* Path.Path;

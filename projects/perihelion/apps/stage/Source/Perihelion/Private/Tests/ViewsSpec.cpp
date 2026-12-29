@@ -42,7 +42,7 @@ namespace
 	constexpr double CraneStep = 1.0 / 60.0;
 
 	/**
-	 * One of the crane's holds as the design sheet has them (`projects/perihelion/docs/design-sheet.md`).
+	 * One of the crane's holds as the design sheet has them (`projects/perihelion/docs/design-sheet/views.md`).
 	 */
 	struct FCraneMark
 	{
@@ -102,8 +102,8 @@ namespace
 	};
 
 	/**
-	 * Follows the crane through a show, frame by frame, and on into the next until its first move, which the hold over
-	 * the end belongs to.
+	 * Follows the crane through a show, frame by frame, and on into the
+	 * next until its first move, which the hold over the end belongs to.
 	 */
 	FCraneRun RunCrane()
 	{
@@ -135,8 +135,8 @@ namespace
 }
 
 /**
- * Where each View's camera stands, what it looks at and through which lens, over the show and under the watcher's turn
- * and zoom.
+ * Where each View's camera stands, what it looks at and through
+ * which lens, over the show and under the watcher's turn and zoom.
  */
 BEGIN_DEFINE_SPEC(FViewsSpec, "Perihelion.Views", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FViewsSpec)

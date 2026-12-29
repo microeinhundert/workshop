@@ -3,7 +3,7 @@ title: Draw with the pixel lines
 description: Send light running along the roof, draw a slow wave, colour a stretch, or let the screens' picture run on over the hall.
 ---
 
-Seven lines of light hang under the roof, side by side, each running the length of the hall from the Stage to the back. Each has fifty pixels a metre and a short gap under every strobe, which leaves the flash its way down. `SetPixelLines` takes a list of entries, each naming a stretch of a line and what it draws.
+Seven lines of light hang under the roof, side by side, each running the length of the hall from the Stage to the back. You send light along them, over the heads of the crowd. Each has fifty pixels a metre and a short gap under every strobe. `SetPixelLines` takes a list of entries, each naming a stretch of a line and what it draws.
 
 Six brighter bars of LED hang between them. Those play the show's own chase, and no command reaches them.
 
@@ -87,6 +87,8 @@ npm run unreal:remote -- set-pixel-lines --line 3 --from 20 --to 40 --level 0.2 
 
 </Tab>
 </Tabs>
+
+To hold a stretch still in its `Color`, set its `Source` to `Plain`.
 
 A line is made of tubes a metre long, and an entry programs whole tubes: those whose middles lie between `From` and `To`. A stretch that holds none is refused.
 

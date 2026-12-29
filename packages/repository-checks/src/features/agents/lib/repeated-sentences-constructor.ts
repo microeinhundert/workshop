@@ -24,8 +24,8 @@ interface Placed {
 }
 
 /**
- * The sentences of the instruction files that are long enough to compare, but for the one that opens a nested
- * `AGENTS.md`, which every one of them says.
+ * The sentences of the instruction files that are long enough to compare, but
+ * for the one that opens a nested `AGENTS.md`, which every one of them says.
  */
 const placedSentences = (files: readonly TextFile[]): readonly Placed[] => {
   return Array.flatMap(instructionFiles(files), ({ path, text }) => {
@@ -69,10 +69,10 @@ const requireRepeated = (placed: readonly [Placed, ...Placed[]]) => {
 };
 
 /**
- * Builds the `repeated-sentences` Check: no sentence of 60 characters or more stands in two of the files that instruct
- * an agent, since a rule changed in one place would still be read as it was in the other. Upper and lower case, links,
- * emphasis and the marks of code make no difference; a sentence put in other words is not found. It reports each
- * sentence once, by the first place, with all of them.
+ * Builds the `repeated-sentences` Check: no sentence of 60 characters or more stands in two of the
+ * files that instruct an agent, since a rule changed in one place would still be read as it was in the
+ * other. Upper and lower case, links, emphasis and the marks of code make no difference; a sentence put
+ * in other words is not found. It reports each sentence once, by the first place, with all of them.
  */
 export const REPEATED_SENTENCES_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

@@ -29,8 +29,7 @@ namespace Perihelion
 
 	/**
 	 * Cues whose clips all have one sample rate, as a timeline of that rate plays them. It is made once, where cues
-	 * enter the sound, and never changes: the thread that renders the sound reads it while the game thread hands it
-	 * on.
+	 * enter the sound, and never changes: the thread that renders the sound reads it while the game thread hands it on.
 	 */
 	class FSoundCueSheet
 	{

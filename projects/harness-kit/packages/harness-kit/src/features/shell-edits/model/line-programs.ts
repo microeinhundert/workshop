@@ -13,8 +13,8 @@ import type { ScreenedCommand } from '#src/shared/model/screened-commands.ts';
 export type LineFiles = readonly Option.Option<string>[];
 
 /**
- * What a program moves or copies: the files and folders it takes, and the one it puts them at or in, each none where
- * the line does not tell it.
+ * What a program moves or copies: the files and folders it takes, and the
+ * one it puts them at or in, each none where the line does not tell it.
  */
 export interface LineCopy {
   readonly sources: LineFiles;
@@ -22,15 +22,15 @@ export interface LineCopy {
 }
 
 /**
- * What a program does with files, as its name and its arguments say: it writes what it reads into those it is given
- * (`tee`), edits those it is given in place (`sed -i`), only filters what it reads (`sed` without `-i`), or runs code
- * of its own, which may write any (`python3`).
+ * What a program does with files, as its name and its arguments say: it writes what it reads
+ * into those it is given (`tee`), edits those it is given in place (`sed -i`), only filters
+ * what it reads (`sed` without `-i`), or runs code of its own, which may write any (`python3`).
  */
 type ProgramRole = 'edits-in-place' | 'filters' | 'runs-code' | 'writes-input';
 
 /**
- * A program a line runs, by its name without a folder: its role, the files it is given to write, for one that writes
- * no other, and what it copies.
+ * A program a line runs, by its name without a folder: its role, the files
+ * it is given to write, for one that writes no other, and what it copies.
  */
 export interface LineProgram {
   readonly copy: Option.Option<LineCopy>;
@@ -49,8 +49,8 @@ interface ReadCommand {
 }
 
 /**
- * What a command moves or copies as its arguments write it: the sources, the file or folder it puts them at or in, and
- * the folder that relative ones are read from.
+ * What a command moves or copies as its arguments write it: the sources, the file
+ * or folder it puts them at or in, and the folder that relative ones are read from.
  */
 interface CopyWords {
   readonly cwd: Option.Option<string>;
@@ -108,8 +108,8 @@ const inputWriterFiles = ({ args, command }: ReadCommand) => {
 };
 
 /**
- * Whether another program hands a command further arguments, which the line does not tell (`git ls-files | xargs sed -i
- * …`).
+ * Whether another program hands a command further arguments,
+ * which the line does not tell (`git ls-files | xargs sed -i …`).
  */
 const isHandedArguments = ({ command }: ReadCommand) => {
   return Array.some(command.wrappers, ({ argv }) => {
@@ -120,8 +120,8 @@ const isHandedArguments = ({ command }: ReadCommand) => {
 };
 
 /**
- * The files a stream editor is given to edit in place, with one the line does not tell beside them where another
- * program hands it more or the line gives it none.
+ * The files a stream editor is given to edit in place, with one the line does not
+ * tell beside them where another program hands it more or the line gives it none.
  */
 const inPlaceFiles = (read: ReadCommand): LineFiles => {
   const files = pathsOf(read.command.cwd, filesInPlace(read.program, read.args));
@@ -213,8 +213,8 @@ const lineProgram = (command: ScreenedCommand) => {
 };
 
 /**
- * The programs the commands of a line run here: one that runs on a remote host (`ssh host 'sed -i …'`) changes no file
- * of this checkout.
+ * The programs the commands of a line run here: one that runs on a
+ * remote host (`ssh host 'sed -i …'`) changes no file of this checkout.
  */
 export const linePrograms = (commands: readonly ScreenedCommand[]): readonly LineProgram[] => {
   return Array.filterMap(commands, (command) => {

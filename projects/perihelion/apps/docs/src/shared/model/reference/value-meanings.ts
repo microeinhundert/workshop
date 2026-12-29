@@ -199,8 +199,8 @@ const MEANINGS: readonly MeaningOf[] = [
 ];
 
 /**
- * The rows of a set of words: each word as a request writes it and what it means, none where the meanings lack one of
- * them.
+ * The rows of a set of words: each word as a request writes it
+ * and what it means, none where the meanings lack one of them.
  */
 const meaningRows = (words: readonly StageWord[], meaningOf: MeaningOf) => {
   const rows = Array.map(words, ({ name, wireName }) => {
@@ -213,8 +213,8 @@ const meaningRows = (words: readonly StageWord[], meaningOf: MeaningOf) => {
 };
 
 /**
- * The values of a set of words as a table: each word and what it means, none for words no set here has, which say all
- * there is to say (`Playback`, `Programmer`).
+ * The values of a set of words as a table: each word and what it means, none for
+ * words no set here has, which say all there is to say (`Playback`, `Programmer`).
  */
 const meaningsTable = (words: readonly StageWord[]) => {
   const rows = Array.findFirst(MEANINGS, (meaningOf) => {
@@ -238,8 +238,8 @@ const groupOf = ({ name, wireName }: StageWord) => {
 };
 
 /**
- * The groups of Fixtures as a table: each with its heads, their ids, counted on in the groups' order, and where they
- * are; none for words that are no groups.
+ * The groups of Fixtures as a table: each with its heads, their ids, counted on
+ * in the groups' order, and where they are; none for words that are no groups.
  */
 const groupsTable = (words: readonly StageWord[]) => {
   const found = Option.all(Array.map(words, groupOf));
@@ -267,8 +267,8 @@ export const valuesTable = (words: readonly StageWord[]): Option.Option<string> 
 };
 
 /**
- * What the table of a field's words is named after: the field, or its place where a page has two fields of the name
- * with words of their own.
+ * What the table of a field's words is named after: the field, or its
+ * place where a page has two fields of the name with words of their own.
  */
 export const valuesTitle = (words: readonly StageWord[], wireName: string) => {
   const titled = Array.findFirst(SCREEN_TITLES, ({ meaningOf }) => {

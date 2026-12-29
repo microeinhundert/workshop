@@ -14,8 +14,8 @@ import { PRIVATE_LAUNCHER, stillUpdateLayer } from '#tests/helpers/this-launcher
 import { LAUNCHER_MACHINE } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
- * Runs a Launcher whose services also do what the layer does, and quits it once its page is there: gives how it ended,
- * and its log.
+ * Runs a Launcher whose services also do what the layer does, and
+ * quits it once its page is there: gives how it ended, and its log.
  */
 const endedWith = Effect.fnUntraced(function* (addedLayer: Layer.Layer<never>) {
   const fileSystem = yield* FileSystem.FileSystem;

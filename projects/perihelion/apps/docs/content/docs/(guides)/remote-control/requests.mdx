@@ -1,60 +1,92 @@
 ---
-title: Requests and answers
-description: The address, the routes and the form of a request, for any language that speaks HTTP.
+title: Write a request
+description: The address, the one form every request has, the answer it gets, and how to read a refusal.
 ---
 
-The Stage serves Unreal's Remote Control on your own Mac. You call one of its functions with a `PUT` that carries JSON, and it answers with JSON.
+You program the Stage by calling one of its functions: a `PUT` with JSON goes to an address on your Mac, and JSON comes back.
 
-This page shows the JSON alone, since it is about how that JSON is written. [The client](/docs/clients/client) and [the command line](/docs/clients/shell) write it for you.
-
-| Server    | Address                  | Use it for                                                                            |
-| --------- | ------------------------ | ------------------------------------------------------------------------------------- |
-| HTTP      | `http://127.0.0.1:30010` | Single requests                                                                       |
-| WebSocket | `ws://127.0.0.1:30020`   | [Many requests a second, and the state as it changes](/docs/remote-control/websocket) |
-
-Both run while the Stage plays in its window. Neither can be reached from another machine.
+This page shows the JSON alone, since it is about how that JSON is written. [The client](/docs/clients/client) and [the command line](/docs/command-line) write it for you.
 
 ## Call a function
 
-Send every call to `PUT /remote/object/call`, with this body:
+Send every call to `PUT http://127.0.0.1:30010/remote/object/call`, with a body like this:
 
 <include meta='title="Body"'>../../../../examples/requests/set-view.json</include>
 
-- `objectPath` names the Stage. It is the same in every request.
-- `functionName` is one of those in the [API reference](/docs/reference/set-transport).
-- `parameters` holds the command as `Command`. `GetState` and `GetApi` take an empty object.
-- `generateTransaction` belongs to the editor's undo. Send `false`.
+Two parts change from call to call:
 
-A body needs a `Content-Length` header. `fetch`, Node and `curl` set it for a body that is text or a file. A body you stream has none, and the Stage answers it with 411.
+- **`functionName`** is what you call, one of those in the [API reference](/docs/reference/set-transport).
+- **`Command`** holds its fields. `GetState` and `GetApi` have none: send them `"parameters": {}`.
+
+Copy the other two as they are. `objectPath` names the Stage, and `generateTransaction` stays `false`.
 
 ## Read the answer
 
-A command answers 200 with the `Command` as the Stage took it:
+An answer of 200 means that the Stage took the command. It repeats the `Command`, with every field in it:
 
 <include meta='title="200"'>../../../../examples/answers/set-trusses.json</include>
 
-A field you left out comes back empty, like `Travel` here. `GetState` and `GetApi` answer with `ReturnValue` instead.
+A field you left out comes back empty, like `Travel` here.
 
-A command that can make the hall flash, such as `SetStrobes` or `SetScreens`, answers with both: its `ReturnValue` says whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash. `SetScreenDrawings` answers with the `ReturnValue` alone, so the files you sent do not come back. It answers once it has read them: about a second for a large file, and up to seven where others wait before it.
+Two kinds of function add a `ReturnValue`:
 
-Any other status means nothing was changed. [What the Stage refuses](/docs/remote-control/refusals) explains the answers.
+- `GetState` and `GetApi` answer with it alone, since it holds what you asked for.
+- A command that can make the hall flash says in it whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash.
 
-## Write optional fields twice
+## Repeat the name of a field
 
-In `SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes` and `SetPixelLines` you can leave out any field, and you write one you set as an object that repeats its name:
+Most fields can be left out, and the Stage has to tell a field you left out from one you set. So you write one you set as an object that repeats its name:
 
 <include meta='title="Dim one head"'>../../../../examples/remote-control/dim-one-head.json</include>
 
-A bare `"Index": 3` is refused, so a slip never goes unnoticed. These are written plain:
+Three things in this request are written plain:
 
-- a channel of a moving head or a laser, which holds its value in a list: `"Dimmer": {"Values": [1]}`, so that it can take [several](/docs/lights/selection-rules) or [a phaser](/docs/lights/phasers);
-- a group of fields, such as `Clock` or `Parameters`;
-- a list, such as `Fixtures` or `Framing`;
-- the `Index` of `SetTrusses` and `SetLasers`.
+- **A list**, such as `Fixtures`.
+- **A group of fields**, such as `Parameters`.
+- **A channel of a light**, such as `Dimmer`. It holds its value in a list, because it can take [several](/docs/lights/selection-rules) or [move by itself](/docs/lights/phasers).
 
-`SetTransport` repeats the name of `Seconds` and `Rate`, and its `bIsPlaying` is plain. `SetView`, `Release` and `SetScreenDrawings` have only plain fields. The [API reference](/docs/reference/set-fixtures) marks every plain field that stands among repeated ones.
+A value without its name is refused:
 
-In `SetScreens` and `SetScreenPresets` only the values of a layer and its effects repeat their name, such as `Blend` and `Beats`; the rest is plain. There, empty means left out: an empty list, an empty name and an empty object count as if you had not written them, and so does a number or a truth value that is the field's own default. That is why you can [send a picture back](/docs/remote-control/state#what-the-state-leaves-out) as the state gives it.
+<include meta='title="PUT /remote/object/call"'>../../../../examples/refused/bare-value.json</include>
+
+<include meta='title="403"'>../../../../examples/answers/refused-bare-value.json</include>
+
+**Fix:** repeat the name, `"Group": {"Group": "Rails"}`.
+
+So is a bare number for a channel:
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/refused/bare-channel.json</include>
+
+<include meta='title="403"'>../../../../examples/answers/refused-bare-channel.json</include>
+
+**Fix:** put the number in a list of `Values`, `"Dimmer": {"Values": [1]}`.
+
+### Which functions repeat names
+
+| Function                                                                                | How you write its fields                                                                                |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes`, `SetPixelLines`      | Repeated. The `Index` of `SetTrusses` and `SetLasers` is plain.                                         |
+| `SetScreens`, `SetScreenPresets`                                                        | Plain, but for the values of a layer and its effects that are no channels, such as `Blend` and `Beats`. |
+| `SetTransport`, `StartShow` | Repeated. `bIsPlaying` and `bHasOpening` are plain. |
+| `SetView`, `Release`, `SetScreenDrawings` and those that remove by name | Plain. |
+
+The [API reference](/docs/reference/set-fixtures) marks each field that differs from the others of its function.
+
+## When a request is refused
+
+The Stage takes a command whole or not at all. When one value is wrong it answers 403 and changes nothing, so you never have to work out how much of a request arrived. It never rounds a value for you.
+
+- **`errorMessage`** says what is wrong.
+- **`field`** is the path to the value, ready for your program to read. Lists count from 0, so `Command.Fixtures[1]` is the second entry of `Fixtures`.
+
+[Troubleshooting](/docs/troubleshooting#messages) lists the messages with their fix.
+
+## Units
+
+- **Distances** are metres. Heights count from the hall floor.
+- **Angles** are degrees.
+- **Colours** are linear red, green and blue from 0 to 1. The colour codes of a design tool are not linear, so convert them first.
+- **Time** is seconds of the Show, from 0 to 90, or beats.
 
 ## Call it from a web page
 
@@ -67,16 +99,9 @@ A browser may call the Stage only from a page at `http://127.0.0.1:5173`, the ad
 | `GET /remote/info`            | The routes Unreal has. The Stage refuses most of them.              |
 | `PUT /remote/object/property` | [One value of the state](/docs/remote-control/state#read-one-value) |
 
-Every other route answers 403.
-
-## Units
-
-- **Distances** are metres. Heights count from the hall floor.
-- **Angles** are degrees.
-- **Colours** are linear red, green and blue from 0 to 1. The colour codes of a design tool are not linear, so convert them first.
-- **Time** is seconds of the Show, from 0 to 90, or beats.
+For many requests a second, [send them over WebSocket](/docs/remote-control/websocket).
 
 ## Related
 
-- [What the Stage refuses](/docs/remote-control/refusals)
-- [Check the API version](/docs/remote-control/api-version) before you send anything else
+- [Name the lights](/docs/lights/the-rig), the next step
+- [Check the API version](/docs/remote-control/api-version), before your program sends anything else

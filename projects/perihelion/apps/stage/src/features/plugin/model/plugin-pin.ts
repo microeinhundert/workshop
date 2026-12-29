@@ -1,8 +1,8 @@
 import type { Option } from 'effect';
 
 /**
- * A plugin for Unreal the workspace fetches rather than holds: where its archive is, by what that is known to be the
- * one that is meant, and what becomes of it.
+ * A plugin for Unreal the workspace fetches rather than holds: where its archive
+ * is, by what that is known to be the one that is meant, and what becomes of it.
  */
 export interface PluginPin {
   readonly address: string;

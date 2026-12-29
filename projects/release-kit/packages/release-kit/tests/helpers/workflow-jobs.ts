@@ -11,8 +11,8 @@ import { buildStage, filesStage, laterStages, type PlannedJobs, planOutputs, pla
 import { inWorld, type PortOverrides } from '#tests/helpers/world-services.ts';
 
 /**
- * The services a suite of scenarios runs on: Node's, and the `Digest` over Web Crypto a case computes the digests
- * with that it expects.
+ * The services a suite of scenarios runs on: Node's, and the `Digest`
+ * over Web Crypto a case computes the digests with that it expects.
  */
 export const SCENARIO_SERVICES = Layer.merge(NodeServices.layer, Digest.layerWebCrypto);
 
@@ -120,8 +120,8 @@ const fromFailed = Effect.fnUntraced(function* ({ planned, workflow }: PlannedAt
 });
 
 /**
- * The jobs of an attempt after its plan job. Fails as the first leg that failed. Concurrent runs given one meeting
- * point start their publish jobs together.
+ * The jobs of an attempt after its plan job. Fails as the first leg that failed.
+ * Concurrent runs given one meeting point start their publish jobs together.
  */
 const attemptJobs = Effect.fnUntraced(function* ({ planned, workflow }: PlannedAttempt, meeting: Effect.Effect<void>) {
   const verified = yield* shippedJobRun(workflow, 'verify', oneLeg(Effect.void));
@@ -179,10 +179,10 @@ interface RunStart {
 }
 
 /**
- * A run of the reusable workflow whose attempts can be told apart: `all` runs every job, for the first time or as
- * "Re-run all jobs" does; `failed` runs the failed jobs of the last attempt again and every job behind them, as "Re-run
- * failed jobs" does, and every job where the plan job itself failed. The artifacts of earlier attempts stay. Each ends
- * as {@link workflowRunOn} says.
+ * A run of the reusable workflow whose attempts can be told apart: `all` runs every job, for the
+ * first time or as "Re-run all jobs" does; `failed` runs the failed jobs of the last attempt
+ * again and every job behind them, as "Re-run failed jobs" does, and every job where the plan job
+ * itself failed. The artifacts of earlier attempts stay. Each ends as {@link workflowRunOn} says.
  */
 export const workflowAttempts = ({ event, meeting = Effect.void }: RunStart) => {
   return Effect.fnUntraced(function* (world: FakeWorld, configFile: string, run: string) {
@@ -211,17 +211,17 @@ export const workflowAttempts = ({ event, meeting = Effect.void }: RunStart) => 
 };
 
 /**
- * One run of the reusable workflow for an event against the world, as GitHub Actions runs it in jobs of `acme/widgets`
- * (the run's id is its name, which a rerun of the run keeps). The jobs are those of the shipped workflow file, each
- * observing and planning afresh: the plan job, a failure of which ends the run; the verify job, whose verify workflow
- * succeeds; the build job and the `files` legs, which hand their artifacts over under the names and to the jobs the
- * file's upload and download steps say (`run-artifacts.ts`); then the publish, release, deploy and `pages` jobs. Each
- * job starts or is skipped as its `needs` and `if` say of the plan job's outputs and of the jobs before it, with the
- * token its `permissions` grant and inside the concurrency group it names, and a failed job or leg stops only the jobs
- * the file puts behind it (`shippedJobRun`). The helper fixes only the order it starts the jobs in, which a job started
- * before one it needs fails. Concurrent runs given one meeting point (`meetingPoint`) start their publish jobs
- * together. The suite provides `SCENARIO_SERVICES`. Its exit: the first failed leg's where one failed, interrupted
- * where the world cut it off.
+ * One run of the reusable workflow for an event against the world, as GitHub Actions runs it in jobs of
+ * `acme/widgets` (the run's id is its name, which a rerun of the run keeps). The jobs are those of the shipped
+ * workflow file, each observing and planning afresh: the plan job, a failure of which ends the run; the verify
+ * job, whose verify workflow succeeds; the build job and the `files` legs, which hand their artifacts over under
+ * the names and to the jobs the file's upload and download steps say (`run-artifacts.ts`); then the publish,
+ * release, deploy and `pages` jobs. Each job starts or is skipped as its `needs` and `if` say of the plan job's
+ * outputs and of the jobs before it, with the token its `permissions` grant and inside the concurrency group it
+ * names, and a failed job or leg stops only the jobs the file puts behind it (`shippedJobRun`). The helper fixes
+ * only the order it starts the jobs in, which a job started before one it needs fails. Concurrent runs given one
+ * meeting point (`meetingPoint`) start their publish jobs together. The suite provides `SCENARIO_SERVICES`. Its
+ * exit: the first failed leg's where one failed, interrupted where the world cut it off.
  */
 export const workflowRunOn = (event: ReleaseEvent, meeting: Effect.Effect<void> = Effect.void) => {
   const attemptsOf = workflowAttempts({

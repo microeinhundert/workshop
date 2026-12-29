@@ -36,8 +36,8 @@ const HAND_WRITTEN_TAGGED: ResolvedTypeMatcher = (type, matches) => {
 };
 
 /**
- * Whether a type is a union of object types each written by hand with a `_tag` property, which `Data.TaggedEnum`
- * writes for it.
+ * Whether a type is a union of object types each written by hand
+ * with a `_tag` property, which `Data.TaggedEnum` writes for it.
  */
 const isHandWrittenTaggedUnion = (type: ESTree.TSType): boolean => {
   return type.type === 'TSUnionType' && Array.every(type.types, isTaggedTypeLiteral);

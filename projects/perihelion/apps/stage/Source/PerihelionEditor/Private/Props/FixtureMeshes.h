@@ -24,8 +24,8 @@ namespace Perihelion::FixtureMeshes
 	inline constexpr double HeadDiameter = 0.41;
 
 	/**
-	 * The base: a bevelled housing on rubber skids, with a control panel and vents on its faces, a carry handle at each
-	 * end and the pan bearing on top.
+	 * The base: a bevelled housing on rubber skids, with a control panel and
+	 * vents on its faces, a carry handle at each end and the pan bearing on top.
 	 */
 	FPlanModel Base();
 
@@ -35,14 +35,14 @@ namespace Perihelion::FixtureMeshes
 	FPlanModel Yoke();
 
 	/**
-	 * The head: a turned barrel with cooling fins and ribs, a recessed front lens of its own material, a fan grille at
-	 * the back and the trunnions the yoke holds it by.
+	 * The head: a turned barrel with cooling fins and ribs, a recessed front lens of its
+	 * own material, a fan grille at the back and the trunnions the yoke holds it by.
 	 */
 	FPlanModel Head();
 
 	/**
-	 * The clamp that grips a truss's two bottom chords above a hung fixture, modelled under the upright base as the
-	 * fixture's 180 degree turn carries it over.
+	 * The clamp that grips a truss's two bottom chords above a hung fixture, modelled
+	 * under the upright base as the fixture's 180 degree turn carries it over.
 	 */
 	FPlanModel Clamp();
 

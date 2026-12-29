@@ -107,10 +107,10 @@ export interface CheckResult {
 }
 
 /**
- * Runs a stop command with `bash` in the given folder, after its environment setup in the same shell, and once more
- * when it exits with one of its retry codes (an interruption, say); gives how its last run ended and whether it ran
- * twice; none where it did not end in its time, or had none left to start in. Fails with `StopCommandFailed` when
- * `bash` cannot run or is stopped by a signal.
+ * Runs a stop command with `bash` in the given folder, after its environment setup in the same
+ * shell, and once more when it exits with one of its retry codes (an interruption, say); gives how
+ * its last run ended and whether it ran twice; none where it did not end in its time, or had none
+ * left to start in. Fails with `StopCommandFailed` when `bash` cannot run or is stopped by a signal.
  */
 export const runCheckCommand = Effect.fn('runCheckCommand')(function* (root: string, { command, deadline, envSetup, retryOn }: CheckCommand) {
   const run = runOnce(root, scriptOf(command, envSetup), deadline);

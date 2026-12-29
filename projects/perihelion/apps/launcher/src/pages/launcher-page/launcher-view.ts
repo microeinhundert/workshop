@@ -50,8 +50,8 @@ interface ScreenStatus {
 }
 
 /**
- * What stands in the header because of the screen below it: the way to the page about reports, what starts the Stage,
- * and what the Stage does.
+ * What stands in the header because of the screen below it: the way to
+ * the page about reports, what starts the Stage, and what the Stage does.
  */
 interface ScreenHeader {
   readonly link: Option.Option<string>;
@@ -60,16 +60,16 @@ interface ScreenHeader {
 }
 
 /**
- * What stands in the header: what the screen below it asks for, and on every screen what is installed and how far a
- * newer Stage is.
+ * What stands in the header: what the screen below it asks for, and
+ * on every screen what is installed and how far a newer Stage is.
  */
 export interface LauncherHeader extends ScreenHeader {
   readonly notice: LauncherNotice;
 }
 
 /**
- * Everything the window shows: its header, its screen, and the screen of the Stage, which is the same one unless a page
- * about reports stands in its place.
+ * Everything the window shows: its header, its screen, and the screen of the
+ * Stage, which is the same one unless a page about reports stands in its place.
  */
 export interface LauncherView {
   readonly header: LauncherHeader;
@@ -156,8 +156,8 @@ const headerOver = (stage: StageScreen): ScreenHeader => {
 };
 
 /**
- * Whether a page about reports that was opened over one screen of the Stage may stay over another: a warning that comes
- * meanwhile takes its place.
+ * Whether a page about reports that was opened over one screen of the Stage
+ * may stay over another: a warning that comes meanwhile takes its place.
  */
 const isStaying = (openedOver: StageKey, key: StageKey): boolean => {
   return key !== 'flash-warning' || openedOver === 'flash-warning';
@@ -204,8 +204,8 @@ const reportsActions = (reports: ReportsAnswer, isAsked: boolean): readonly Scre
 };
 
 /**
- * The page about reports over a screen of the Stage, whose light it keeps: the question until it is answered, and what
- * holds from then on.
+ * The page about reports over a screen of the Stage, whose light it
+ * keeps: the question until it is answered, and what holds from then on.
  */
 const reportsPage = (reports: ReportsAnswer, { light }: StageScreen, isAsked: boolean): PageScreen => {
   const { key, note, title } = REPORTS_WORDS[reports];
@@ -280,8 +280,8 @@ const screenView = (snapshot: LauncherSnapshot, state: PageState): ScreenView =>
 };
 
 /**
- * What the window shows for what the Launcher and the page know: one screen, and over each the same notice of what
- * is installed.
+ * What the window shows for what the Launcher and the page know:
+ * one screen, and over each the same notice of what is installed.
  */
 export const launcherView = (snapshot: LauncherSnapshot, state: PageState): LauncherView => {
   const { header, screen, stageKey } = screenView(snapshot, state);

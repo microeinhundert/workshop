@@ -51,9 +51,9 @@ const unavailable = (cause: unknown) => {
 const unsupported = Effect.logDebug('build_lock_socket_unsupported').pipe(Effect.as(true));
 
 /**
- * The answer to a refused bind: false where another process holds the name (`EADDRINUSE`); true, with a debug line,
- * where the system binds no abstract name (`EINVAL`); true, with a warning, where it refused the bind for another
- * reason.
+ * The answer to a refused bind: false where another process holds the name
+ * (`EADDRINUSE`); true, with a debug line, where the system binds no abstract name
+ * (`EINVAL`); true, with a warning, where it refused the bind for another reason.
  */
 export const bindRefusal = (cause: unknown) => {
   return Match.value(codeOf(cause)).pipe(
@@ -91,10 +91,10 @@ export const bindName = (name: string) => {
 };
 
 /**
- * Runs the attempt while this run holds the checkout's socket mutex, and gives its answer; false, with no attempt,
- * where another process holds the mutex. The system releases a mutex whose holder was killed at once, so only a holder
- * that is stopped for ever keeps it, and no one judges a holder by looking at it. The mutex excludes only the runs of
- * one host and network namespace whose bind succeeds.
+ * Runs the attempt while this run holds the checkout's socket mutex, and gives its answer; false, with
+ * no attempt, where another process holds the mutex. The system releases a mutex whose holder was killed
+ * at once, so only a holder that is stopped for ever keeps it, and no one judges a holder by looking at
+ * it. The mutex excludes only the runs of one host and network namespace whose bind succeeds.
  */
 export const underSocketMutex = Effect.fn('underSocketMutex')(function* <Failure, Services>(root: string, attempt: Effect.Effect<boolean, Failure, Services>) {
   const name = yield* socketName(root);

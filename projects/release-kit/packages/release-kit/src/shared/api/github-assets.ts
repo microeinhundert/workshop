@@ -43,9 +43,9 @@ const DOWNLOAD_TIME = Duration.minutes(10);
 const MOST_REDIRECTS = 5;
 
 /**
- * The connection whose retried requests follow redirects themselves, so that a redirect to another host is sent
- * without the token (`HttpClient.followRedirects` drops `authorization` across origins), where `fetch` would follow it
- * with whatever headers it keeps.
+ * The connection whose retried requests follow redirects themselves, so that a redirect to
+ * another host is sent without the token (`HttpClient.followRedirects` drops `authorization`
+ * across origins), where `fetch` would follow it with whatever headers it keeps.
  */
 const followingRedirects = (connection: GitHubConnection): GitHubConnection => {
   return {
@@ -55,8 +55,8 @@ const followingRedirects = (connection: GitHubConnection): GitHubConnection => {
 };
 
 /**
- * Streams an answer's bytes into a file, failing where the file cannot be written; a GitHub that breaks off the answer
- * midway cannot answer now, which a rerun clears.
+ * Streams an answer's bytes into a file, failing where the file cannot be written; a
+ * GitHub that breaks off the answer midway cannot answer now, which a rerun clears.
  */
 const streamedTo = (fileSystem: FileSystem.FileSystem, call: GitHubCall, file: string) => {
   return (response: HttpClientResponse.HttpClientResponse) => {

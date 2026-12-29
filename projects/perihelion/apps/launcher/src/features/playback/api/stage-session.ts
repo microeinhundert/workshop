@@ -18,8 +18,8 @@ import { traced } from '#src/shared/lib/launcher-trace.ts';
 const REDIAL_WAIT = Duration.millis(250);
 
 /**
- * What a session of the Stage writes and the control of it reads: the client of the Stage while it is connected, and
- * what the Launcher knows of the Stage.
+ * What a session of the Stage writes and the control of it reads: the client of
+ * the Stage while it is connected, and what the Launcher knows of the Stage.
  */
 export interface StageBoard {
   readonly remote: Ref.Ref<Option.Option<StageRemote['Service']>>;

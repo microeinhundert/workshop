@@ -20,21 +20,21 @@ const ALLOW = DecisionSchema.cases.Allow.make({});
 const OPEN_FIX = 'if the Policy may let calls through without deciding, give it the fail mode `open` in the harness configuration.';
 
 /**
- * The step that clears a closed Policy whose cause can pass: a timeout, a failure of its own, a transient file system
- * reason.
+ * The step that clears a closed Policy whose cause can pass: a
+ * timeout, a failure of its own, a transient file system reason.
  */
 const TRANSIENT_FIX = `Retry the call once what the Policy needs is back; ${OPEN_FIX}`;
 
 /**
- * The step for a closed Policy whose cause stays (a defect, a file system reason such as a folder where a file is
- * meant): a retry meets it again.
+ * The step for a closed Policy whose cause stays (a defect, a file system
+ * reason such as a folder where a file is meant): a retry meets it again.
  */
 const PERMANENT_FIX = `A retry meets the same problem: fix what it names (the Policy, or the path or input it was given); ${OPEN_FIX}`;
 
 /**
- * The reasons of a file system failure that can pass by themselves: another call is using the file, or the operation
- * ran out of time or was cut short. Every other reason (a missing file, a permission, a folder where a file is meant)
- * stays until something changes.
+ * The reasons of a file system failure that can pass by themselves: another call is using
+ * the file, or the operation ran out of time or was cut short. Every other reason (a missing
+ * file, a permission, a folder where a file is meant) stays until something changes.
  */
 const TRANSIENT_REASONS: readonly PlatformError.SystemErrorTag[] = ['Busy', 'TimedOut', 'UnexpectedEof', 'WouldBlock'];
 
@@ -58,9 +58,9 @@ const canPassOnRetry = (error: Error): boolean => {
 const UNREAD_FIX = 'Retry the call; if it keeps failing, update harness-kit to a version that reads the payloads of this Claude Code version.';
 
 /**
- * What a Policy's fail mode answers in place of the Decision it could not make, for the given problem: `open` allows
- * and logs `policy_failed_open` with the Policy and the problem (the error, the defect or the timeout), and `closed`
- * answers the given refusal.
+ * What a Policy's fail mode answers in place of the Decision it could not make, for the
+ * given problem: `open` allows and logs `policy_failed_open` with the Policy and the
+ * problem (the error, the defect or the timeout), and `closed` answers the given refusal.
  */
 const failModeDecision = (policy: Pick<Policy, 'failMode' | 'id'>, problem: string, refusal: Decision): Effect.Effect<Decision> => {
   return Match.value(policy.failMode).pipe(
@@ -161,9 +161,9 @@ const tracked = <Requirements>(policy: Policy<Requirements>, input: HookInput, s
 };
 
 /**
- * Runs one Policy on the call under its timeout; a failure, a defect or a timeout gives the Decision of its fail mode.
- * An interruption is not a Policy's failure: it stops the whole hook call, which then fails closed. A timeout names the
- * Policies running with it or overrun (`running`).
+ * Runs one Policy on the call under its timeout; a failure, a defect or a timeout gives the Decision
+ * of its fail mode. An interruption is not a Policy's failure: it stops the whole hook call, which
+ * then fails closed. A timeout names the Policies running with it or overrun (`running`).
  */
 const decide = <Requirements>(policy: Policy<Requirements>, input: HookInput, running: Running) => {
   return tracked(policy, input, running).pipe(
@@ -202,8 +202,8 @@ const afterVerdictFailed = (policy: Pick<Policy, 'id'>, problem: string) => {
 };
 
 /**
- * Runs what a Policy does after the Verdict, if anything, under its timeout; a failure, a defect or a timeout is logged
- * and changes nothing.
+ * Runs what a Policy does after the Verdict, if anything, under its
+ * timeout; a failure, a defect or a timeout is logged and changes nothing.
  */
 const settle = <Requirements>(policy: Policy<Requirements>, input: HookInput, verdict: Verdict) => {
   const { afterVerdict } = policy;
@@ -231,8 +231,8 @@ const settle = <Requirements>(policy: Policy<Requirements>, input: HookInput, ve
 };
 
 /**
- * What one Policy tells the agent after the Verdict ({@link settle}, `tellAgent`), up to where a failure or its timeout
- * ended it.
+ * What one Policy tells the agent after the Verdict ({@link settle},
+ * `tellAgent`), up to where a failure or its timeout ended it.
  */
 const settledNotes = Effect.fnUntraced(function* <Requirements>(policy: Policy<Requirements>, input: HookInput, verdict: Verdict) {
   const notes = yield* Ref.make<readonly string[]>([]);
@@ -265,9 +265,9 @@ const logOutcome = (policy: PolicyId, decision: Decision, duration: Duration.Dur
 };
 
 /**
- * Runs every Policy that applies to a hook call concurrently, each under its own timeout, and gives what each decided
- * and how long it took, in the order the Policies are given. Nothing runs after the Verdict. The Policies of the call
- * share each read of a transcript (`CallTranscripts`).
+ * Runs every Policy that applies to a hook call concurrently, each under its own timeout, and
+ * gives what each decided and how long it took, in the order the Policies are given. Nothing runs
+ * after the Verdict. The Policies of the call share each read of a transcript (`CallTranscripts`).
  */
 export const decideEach = Effect.fn('decideEach')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) {
   const running: Running = {

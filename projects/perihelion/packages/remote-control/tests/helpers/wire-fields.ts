@@ -13,8 +13,8 @@ const NO_FIELDS: readonly WireField[] = [];
 type Walk = (ast: SchemaAST.AST, place: Place) => readonly WireField[];
 
 /**
- * Whether a check refuses every key of an object but one name, as `Schema.isPropertyNames(Schema.Literal(name))` does,
- * read from the representation it keeps.
+ * Whether a check refuses every key of an object but one name, as
+ * `Schema.isPropertyNames(Schema.Literal(name))` does, read from the representation it keeps.
  */
 const refusesAllBut = (name: string) => {
   return (check: SchemaAST.Check<unknown>) => {
@@ -30,10 +30,10 @@ const refusesAllBut = (name: string) => {
 };
 
 /**
- * The fields of an object, an object of one field that repeats the name it is written under, and that a check keeps to
- * that one key, taken as that field (the `TOptional` of Remote Control, whose rest record holds only keys its check
- * refuses). Any other object with an index signature could hold a number under a key the check cannot name, and is
- * named as unreadable.
+ * The fields of an object, an object of one field that repeats the name it is written under,
+ * and that a check keeps to that one key, taken as that field (the `TOptional` of Remote
+ * Control, whose rest record holds only keys its check refuses). Any other object with an index
+ * signature could hold a number under a key the check cannot name, and is named as unreadable.
  */
 const objectFields = (ast: SchemaAST.Objects, place: Place, fieldsAt: Walk): readonly WireField[] => {
   const keptToOneKey = ast.propertySignatures.length === 1 && Array.some(ast.checks ?? [], refusesAllBut(place.name));
@@ -84,8 +84,8 @@ const arrayFields = (ast: SchemaAST.Arrays, place: Place, fieldsAt: Walk): reado
 };
 
 /**
- * The fields of a union: its names as one set of names, and every other member's fields (a number literal the one
- * value it takes).
+ * The fields of a union: its names as one set of names, and every
+ * other member's fields (a number literal the one value it takes).
  */
 const unionFields = (ast: SchemaAST.Union, place: Place, fieldsAt: Walk): readonly WireField[] => {
   const [names, others] = Array.partition(ast.types, (member) => {
@@ -115,9 +115,9 @@ const unionFields = (ast: SchemaAST.Union, place: Place, fieldsAt: Walk): readon
 };
 
 /**
- * The fields under a node of an encoded schema, every kind of node named: those that hold no number read as none, and
- * those that could hold one the check cannot read (an opaque declaration, a lazy schema, an unknown, an enum, any
- * object) named as unreadable.
+ * The fields under a node of an encoded schema, every kind of node named: those that hold
+ * no number read as none, and those that could hold one the check cannot read (an opaque
+ * declaration, a lazy schema, an unknown, an enum, any object) named as unreadable.
  */
 const fieldsAt: Walk = (ast, place) => {
   return Match.value(ast).pipe(

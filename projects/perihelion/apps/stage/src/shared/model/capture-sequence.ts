@@ -5,8 +5,8 @@ import { CaptureSequenceRefused } from '#src/shared/model/capture-failures.ts';
 import type { FlashWarningControl } from '#src/shared/model/flash-warning.ts';
 
 /**
- * Consecutive frames a capture writes: how many, and at what rate, which is how far the show moves on from one to the
- * next.
+ * Consecutive frames a capture writes: how many, and at what
+ * rate, which is how far the show moves on from one to the next.
  */
 export interface FrameSequence {
   readonly frameRate: number;
@@ -14,8 +14,8 @@ export interface FrameSequence {
 }
 
 /**
- * What a command line gives of a sequence, each where given, and what it asks for beside it: the seconds of frame times
- * and the flash warning over the stage.
+ * What a command line gives of a sequence, each where given, and what it asks for
+ * beside it: the seconds of frame times and the flash warning over the stage.
  */
 interface SequenceFlags {
   readonly frameRate: Option.Option<number>;
@@ -99,8 +99,8 @@ const FRAMES_BEFORE = 1;
 const FREEZING_FRAMES = FIRST_FRAME + 3;
 
 /**
- * How many frames after the last of a held sequence the settled frame is taken, so that the engine is done with the
- * sequence's own files.
+ * How many frames after the last of a held sequence the settled frame
+ * is taken, so that the engine is done with the sequence's own files.
  */
 const STILL_AFTER = 7;
 
@@ -134,17 +134,17 @@ export const playedInFrom = (seconds: number, settleFrames: number, sequence: Fr
 };
 
 /**
- * The moment of the Opening a playing sequence's run starts at, so that the sequence's first frame shows the moment
- * asked. Nothing comes before the Opening, so a sequence of its first moments starts with it, and its first frame shows
- * the moment the image has settled by.
+ * The moment of the Opening a playing sequence's run starts at, so that the sequence's first
+ * frame shows the moment asked. Nothing comes before the Opening, so a sequence of its first
+ * moments starts with it, and its first frame shows the moment the image has settled by.
  */
 export const openedInFrom = (seconds: number, settleFrames: number, sequence: FrameSequence) => {
   return Number.round(Number.max(seconds - secondsBefore(settleFrames, sequence), 0), 6);
 };
 
 /**
- * What a sequence's run is made from: the name of its capture and the captures folder, whether the Score plays on, and
- * how many frames the image settles for.
+ * What a sequence's run is made from: the name of its capture and the captures
+ * folder, whether the Score plays on, and how many frames the image settles for.
  */
 interface SequenceRun {
   readonly captures: string;
@@ -173,12 +173,12 @@ const commandsOf = ({ isPlaying, name, settleFrames }: SequenceRun, { frames }: 
 
 /**
  * The switches of a run that writes a sequence (`r.DumpingMovie`, which writes each rendered frame as
- * `MovieFrame<number>.png` into the folder of the engine's screenshots, set here to the sequence's own) and its
- * capture's settled frame, then quits with the end of the CSV profile, whose frame count its console commands are
- * placed by (`-csvExecCmds`). A console command starts the profile, since `-csvCaptureFrames=` starts one before the
- * engine knows its project, which then writes every file it would save in the project's `Saved` into the user's own
- * folder. Every frame moves the world on by one frame of the sequence's rate, however long it takes to render and write
- * (`-Deterministic -FPS=`).
+ * `MovieFrame<number>.png` into the folder of the engine's screenshots, set here to the sequence's own)
+ * and its capture's settled frame, then quits with the end of the CSV profile, whose frame count its
+ * console commands are placed by (`-csvExecCmds`). A console command starts the profile, since
+ * `-csvCaptureFrames=` starts one before the engine knows its project, which then writes every file it
+ * would save in the project's `Saved` into the user's own folder. Every frame moves the world on by one
+ * frame of the sequence's rate, however long it takes to render and write (`-Deterministic -FPS=`).
  */
 export const sequenceSwitches = (run: SequenceRun, sequence: FrameSequence): readonly string[] => {
   return [

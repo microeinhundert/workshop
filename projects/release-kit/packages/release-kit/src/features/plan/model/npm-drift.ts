@@ -31,8 +31,8 @@ const deployFix = (lane: NpmLane) => {
 };
 
 /**
- * A notice of a lane whose dist-tag release-kit leaves alone, since it never guesses: what is wrong, then what clears
- * it.
+ * A notice of a lane whose dist-tag release-kit leaves alone,
+ * since it never guesses: what is wrong, then what clears it.
  */
 const leftAlone = (lane: NpmLane, notice: string): LaneDrift => {
   return {
@@ -105,8 +105,8 @@ const driftFrom = (observed: ObservedNpmTarget, lane: NpmLane) => {
 };
 
 /**
- * The drift of one lane of a target ({@link driftFrom}); only a notice where the lane has no intended release yet its
- * dist-tag points somewhere.
+ * The drift of one lane of a target ({@link driftFrom}); only a notice
+ * where the lane has no intended release yet its dist-tag points somewhere.
  */
 const driftOf = (observed: ObservedNpmTarget, lane: NpmLane): LaneDrift => {
   return Option.match(intendedVersion(observed.deployments, lane.history), {

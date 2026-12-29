@@ -90,9 +90,9 @@ export const runNpmCommand = (spawner: Spawner, line: readonly [string, ...strin
 };
 
 /**
- * How an npm command run in the person's terminal ended (`stdin`, `stdout` and `stderr` shared): its exit status, read
- * rather than its exit code, which Node fails with a `PlatformError` where a signal ended the process; one that could
- * not start needs the tool.
+ * How an npm command run in the person's terminal ended (`stdin`, `stdout` and `stderr`
+ * shared): its exit status, read rather than its exit code, which Node fails with a
+ * `PlatformError` where a signal ended the process; one that could not start needs the tool.
  */
 const terminalStatus = Effect.fnUntraced(
   function* (spawner: Spawner, line: readonly [string, ...string[]]) {
@@ -119,8 +119,8 @@ const terminalStatus = Effect.fnUntraced(
 );
 
 /**
- * The run of a terminal command that exited, or the rerun failure of one a signal ended (the person pressing Ctrl-C,
- * the machine out of memory).
+ * The run of a terminal command that exited, or the rerun failure of one
+ * a signal ended (the person pressing Ctrl-C, the machine out of memory).
  */
 const terminalRun = (line: readonly [string, ...string[]]) => {
   return Match.type<ChildProcessSpawner.ExitStatus>().pipe(
@@ -166,8 +166,8 @@ export const checkNpmFloor = Effect.fnUntraced(function* (spawner: Spawner) {
 });
 
 /**
- * The failure of an npm command that failed: transient where the registry cannot answer now, actionable with the
- * given fix otherwise.
+ * The failure of an npm command that failed: transient where the
+ * registry cannot answer now, actionable with the given fix otherwise.
  */
 export const failedRun = (doing: string, run: NpmRun, fix: string) => {
   const named = pipe(
@@ -199,8 +199,8 @@ export const failedRun = (doing: string, run: NpmRun, fix: string) => {
 };
 
 /**
- * Retries an npm operation while the registry cannot answer now, on the bounded transient schedule, then fails as one
- * that needs a rerun.
+ * Retries an npm operation while the registry cannot answer now, on the
+ * bounded transient schedule, then fails as one that needs a rerun.
  */
 export const retryingNpm = <Value, Failure>(effect: Effect.Effect<Value, Failure | NpmUnavailable>) => {
   return effect.pipe(

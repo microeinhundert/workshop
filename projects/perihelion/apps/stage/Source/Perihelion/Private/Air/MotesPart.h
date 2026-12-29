@@ -20,8 +20,8 @@ namespace Perihelion::Motes
  * of air the camera looks into, lights by the heads' beams and the lasers that cross it and draws through the camera's
  * own lens. Where no beam crosses the block, as before most Views, nothing is drawn.
  *
- * Game thread per frame: the beams of the frame held against the block, and a texture of the lights where they changed
- * (`PerihelionParts/Motes` of a CSV profile).
+ * Game thread per frame: the beams of the frame held against the block, and a texture
+ * of the lights where they changed (`PerihelionParts/Motes` of a CSV profile).
  */
 UCLASS()
 class UPerihelionMotesPart : public UPerihelionStagePart

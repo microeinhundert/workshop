@@ -9,8 +9,8 @@ import { NO_SUCH_FIELD } from '#src/shared/model/forbidden-field.ts';
 const formatRefusals = SchemaIssue.makeFormatterStandardSchemaV1();
 
 /**
- * One refusal as Effect writes it in an error's message: with its path beneath it, `at ["uses"][0]`, where it is about
- * a part of the command.
+ * One refusal as Effect writes it in an error's message: with its path
+ * beneath it, `at ["uses"][0]`, where it is about a part of the command.
  */
 const textOf = ({ message, path = [] }: StandardSchemaV1.Issue) => {
   const keys = Array.filter(path, Predicate.isPropertyKey);
@@ -34,9 +34,9 @@ const textsOf = (issues: readonly StandardSchemaV1.Issue[]) => {
 };
 
 /**
- * Why the client refuses a command. A choice between forms, such as a use's preset or its layers, is refused by each of
- * them: the form that was not meant refuses the other's field, which says nothing while any other refusal does, and
- * what several forms refuse in the same words is said once.
+ * Why the client refuses a command. A choice between forms, such as a use's preset or its layers, is
+ * refused by each of them: the form that was not meant refuses the other's field, which says nothing
+ * while any other refusal does, and what several forms refuse in the same words is said once.
  */
 export const refusalText = (issue: SchemaIssue.Issue) => {
   const { issues } = formatRefusals(issue);

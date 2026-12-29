@@ -7,9 +7,9 @@
 namespace Perihelion
 {
 	/**
-	 * Which warnings and errors of the log a report takes: none of the categories the engine fills on every start of
-	 * this Mac, and of each other one a few lines at once and then one a minute, so that a line of every frame leaves a
-	 * trace and never floods.
+	 * Which warnings and errors of the log a report takes: none of the categories the
+	 * engine fills on every start of this Mac, and of each other one a few lines at once
+	 * and then one a minute, so that a line of every frame leaves a trace and never floods.
 	 */
 	class FLogSieve
 	{

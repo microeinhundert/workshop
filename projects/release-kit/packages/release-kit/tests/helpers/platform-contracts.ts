@@ -157,9 +157,9 @@ export interface GitCase {
 const MISSING_REVISION = 'origin/missing';
 
 /**
- * The git reads contract over a checkout of {@link GitFacts}: the commit checked out, the tags since a release, and
- * what `plan`'s notices and `check` read, a file a revision lacks reading as none and a revision the checkout lacks
- * failing.
+ * The git reads contract over a checkout of {@link GitFacts}: the commit checked
+ * out, the tags since a release, and what `plan`'s notices and `check` read, a
+ * file a revision lacks reading as none and a revision the checkout lacks failing.
  */
 export const GIT_READ_CONTRACT: readonly GitCase[] = [
   {

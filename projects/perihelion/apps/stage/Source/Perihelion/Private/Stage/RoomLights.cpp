@@ -20,8 +20,8 @@ namespace Perihelion
 		constexpr double BrightestPicture = 1.39;
 
 		/**
-		 * How far ahead of a command the limit is asked whether it will leave a flash out, seconds: as long as the
-		 * longest span it counts flashes over.
+		 * How far ahead of a command the limit is asked whether it will leave a
+		 * flash out, seconds: as long as the longest span it counts flashes over.
 		 */
 		constexpr double AheadSeconds = 5.0;
 
@@ -98,8 +98,8 @@ namespace Perihelion
 		Asked.Sources.SetNum(LightCount);
 
 		/**
-		 * Takes a light down: its level, that of its own at full, the flash it is in and when that began on the
-		 * devices' clock.
+		 * Takes a light down: its level, that of its own at full, the
+		 * flash it is in and when that began on the devices' clock.
 		 */
 		const auto Take = [&Asked](const int32 Light, const double Level, const double Full, const double Flashed, const TOptional<double>& BeganAt) {
 			Asked.Levels[Light] = Level;
@@ -124,8 +124,8 @@ namespace Perihelion
 
 		for (int32 Line = 0; Line < PixelLineCount; ++Line)
 		{
-			// A line in one colour is at full where that colour is: a red line's full light is under a third of a white
-			// one's, and it strikes as hard.
+			// A line in one colour is at full where that colour is: a red line's
+			// full light is under a third of a white one's, and it strikes as hard.
 			const FLinearColor Light = PixelLines::AskedOf(Frame, Line);
 			const double Level = Light.GetLuminance();
 			// Not `GetMax`, which counts the opacity too: a dim colour's light would then be its own full.
@@ -256,8 +256,8 @@ namespace Perihelion
 			Frame.Strobes[Index].Flashed = Shown[FixtureCount + Index];
 		}
 
-		// Between two steps the pictures and what runs along the lines have gone on, each light no brighter than the
-		// step let pass where the limit holds it.
+		// Between two steps the pictures and what runs along the lines have gone on,
+		// each light no brighter than the step let pass where the limit holds it.
 		TStaticArray<double, LightCount> Passed = Shown;
 		FStray Stray;
 
@@ -280,8 +280,8 @@ namespace Perihelion
 			Take(FirstGroup + Group, ShareOfGroup(Frame, Group));
 		}
 
-		// A flash that falls between two steps, bright or dark, is one the limit never sees: the frame shows them as
-		// they were at the step.
+		// A flash that falls between two steps, bright or dark, is one the
+		// limit never sees: the frame shows them as they were at the step.
 		if (Stray.CanFlash())
 		{
 			Frame.ScreenUses = Step.ScreenUses;
@@ -314,8 +314,8 @@ namespace Perihelion
 	{
 		for (int32 Light = FirstGroup; Light < LightCount; ++Light)
 		{
-			// Both over the frame's steps, and neither more than the last of them asks for, which is all a frame shows.
-			// A swell keeps both back alike.
+			// Both over the frame's steps, and neither more than the last of them
+			// asks for, which is all a frame shows. A swell keeps both back alike.
 			if (Most[Light] < FMath::Min(MostUnheld[Light], Last.Levels[Light]))
 			{
 				return true;

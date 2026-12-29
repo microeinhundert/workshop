@@ -45,7 +45,7 @@ command -v node > /dev/null 2>&1 || unchecked 'there is no node on the PATH'
 export NODE_COMPILE_CACHE="$PWD/node_modules/.cache/commit-subject"
 
 # The command by its path and not through node_modules/.bin, which lacks it where the install is older than the hook.
-printf '%s\n' "$subject" | node packages/repository-checks/src/app/cli.ts
+printf '%s\n' "$subject" | node packages/repository-checks/src/app/cli.ts commit-subject
 status=$?
 
 case "$status" in

@@ -96,8 +96,8 @@ struct PERIHELION_API FPerihelionStageState
 	double Zoom = 1.0;
 
 	/**
-	 * `Programmer` while the programmer holds any value on any channel, `Playback` while playback plays every channel
-	 * untouched.
+	 * `Programmer` while the programmer holds any value on any channel,
+	 * `Playback` while playback plays every channel untouched.
 	 */
 	UPROPERTY()
 	EPerihelionControlSource ControlSource = EPerihelionControlSource::Playback;
@@ -163,16 +163,16 @@ struct PERIHELION_API FPerihelionStageState
 	int32 FlashesHeldBack = 0;
 
 	/**
-	 * Whether that limit will leave out any of the flashes to come, looked ahead from the last command that can change
-	 * the room's light: the show, a head, a strobe, a pixel line, the screens, a preset, a release, the transport or
-	 * the softening.
+	 * Whether that limit will leave out any of the flashes to come, looked ahead from
+	 * the last command that can change the room's light: the show, a head, a strobe,
+	 * a pixel line, the screens, a preset, a release, the transport or the softening.
 	 */
 	UPROPERTY()
 	EPerihelionFlashForecast FlashForecast = EPerihelionFlashForecast::NoneHeldBack;
 
 	/**
-	 * Whether the viewer chose a show whose flashes are softened to glows, which the stage keeps from one session to
-	 * the next.
+	 * Whether the viewer chose a show whose flashes are softened to
+	 * glows, which the stage keeps from one session to the next.
 	 */
 	UPROPERTY()
 	bool bAreFlashesSoftened = false;
@@ -209,8 +209,8 @@ struct PERIHELION_API FPerihelionStageState
 	TArray<FPerihelionScreenUseState> Screens;
 
 	/**
-	 * Whether the stage holds back the light of the LED panels: a picture brighter than they are rated for, or a flash
-	 * that would be one too many.
+	 * Whether the stage holds back the light of the LED panels: a picture
+	 * brighter than they are rated for, or a flash that would be one too many.
 	 */
 	UPROPERTY()
 	bool bAreScreensHeldBack = false;

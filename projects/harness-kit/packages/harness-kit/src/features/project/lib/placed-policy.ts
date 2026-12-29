@@ -60,8 +60,8 @@ const scopedRoots = (resolver: ProjectResolverApi, scope: Option.Option<PolicySc
 };
 
 /**
- * The folders a configured Policy works in for a call: {@link scopedRoots}, none when the Policy is limited to project
- * kinds and the repository's project is of none of them.
+ * The folders a configured Policy works in for a call: {@link scopedRoots}, none when the
+ * Policy is limited to project kinds and the repository's project is of none of them.
  */
 const rootsFor = (resolver: ProjectResolverApi, where: PolicyPlace, input: HookInput): Effect.Effect<readonly string[], ProjectUnresolved, Path.Path> => {
   return Option.match(where.kinds, {
@@ -89,9 +89,9 @@ interface PolicyPlace {
 }
 
 /**
- * Runs part of a configured Policy for a call once in each folder it works in, one after the other, with that folder
- * as its `PolicyRoot` and the resolver as its `ProjectResolver`, and combines its answers into one (from none where its
- * scope is not found or its project is of another kind).
+ * Runs part of a configured Policy for a call once in each folder it works in, one after the other,
+ * with that folder as its `PolicyRoot` and the resolver as its `ProjectResolver`, and combines its
+ * answers into one (from none where its scope is not found or its project is of another kind).
  */
 const placement = (resolver: ProjectResolverApi, where: PolicyPlace) => {
   return <Success, Failure, Requirements>(input: HookInput, combine: (answers: readonly Success[]) => Success, effect: Effect.Effect<Success, Failure, PolicyServices | Requirements>) => {
@@ -148,12 +148,11 @@ const checkField = (kinds: PolicyPlace['kinds']) => {
  * scoped Policy works, for a tool call, at the nearest folder of its scope above each file the call touches (an editing
  * tool's file, a Bash command's writes), else, and for any other call, above the session folder; a call that touches
  * files in two folders of its scope runs it once in each, its Decisions combined as `mergeDecisions` weighs them, so a
- * deny in either folder refuses the call. A scoped Policy whose scope no folder holds allows without running, as the
- * reference harness's stack launcher kept a stack's hooks inert outside it. A Policy limited to project kinds
- * (`projectKinds`) runs only where the catalog resolves the repository to a project of one of them, at the repository
- * root unless it is scoped too, which then must hold as well; its `projectKindCheck` tells `explain` why it ran or not.
- * The lookup runs inside the Policy's `run`, under its timeout and fail mode, so a closed Policy stays closed. The
- * Policy keeps the other services it needs, and reads the call's paths (`Path`).
+ * deny in either folder refuses the call. A scoped Policy whose scope no folder holds allows without running. A Policy
+ * limited to project kinds (`projectKinds`) runs only where the catalog resolves the repository to a project of one of
+ * them, at the repository root unless it is scoped too, which then must hold as well; its `projectKindCheck` tells
+ * `explain` why it ran or not. The lookup runs inside the Policy's `run`, under its timeout and fail mode, so a closed
+ * Policy stays closed. The Policy keeps the other services it needs, and reads the call's paths (`Path`).
  */
 export const placePolicy = (resolver: ProjectResolverApi) => {
   return <Requirements>(configured: ConfiguredPolicy<Requirements>): Policy<Path.Path | Requirements> => {

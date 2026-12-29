@@ -39,14 +39,14 @@ namespace Perihelion::ScreenPictures
 		constexpr double CanvasAspect = (Backdrop::WingOffset(Backdrop::WingsPerSide - 1) + Backdrop::WingWidth / 2.0) / CanvasUnit;
 
 		/**
-		 * Where the audience's camera stands on the floor (`Views`), whose eye the opening's canvas is laid out for,
-		 * metres.
+		 * Where the audience's camera stands on the floor (`Views`),
+		 * whose eye the opening's canvas is laid out for, metres.
 		 */
 		const FVector FloorEye(0.0, 2.58, 34.0);
 
 		/**
-		 * As far toward the audience as a face counts on that canvas, metres: the banks over the eye and behind it
-		 * would else be windows onto infinity.
+		 * As far toward the audience as a face counts on that canvas, metres: the
+		 * banks over the eye and behind it would else be windows onto infinity.
 		 */
 		constexpr double FarthestToward = 12.0;
 
@@ -80,8 +80,8 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * The corona's ragged rim, 6 m from the wall's centre, in streams that fill the wall as far as they reach, 0 to
-		 * 1.
+		 * The corona's ragged rim, 6 m from the wall's centre, in
+		 * streams that fill the wall as far as they reach, 0 to 1.
 		 */
 		FScreenLayer Corona(const FScreenState& Screens, const double Level, const double Streams)
 		{
@@ -147,8 +147,8 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * A look at a beat, sunk to the backdrop's level where a cue's graphic stands over it, and that graphic at the
-		 * phrase's beat.
+		 * A look at a beat, sunk to the backdrop's level where a cue's
+		 * graphic stands over it, and that graphic at the phrase's beat.
 		 */
 		TArray<FScreenLayerDrawing> StackOf(const FScreenState& Screens, const EScreenLook Look, const double Beat, const double PhraseBeat)
 		{
@@ -244,8 +244,8 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * Every LED face's window onto the canvas in a frame, as it hangs or as it is seen from the floor, numbered
-		 * from the left.
+		 * Every LED face's window onto the canvas in a frame, as it
+		 * hangs or as it is seen from the floor, numbered from the left.
 		 */
 		TArray<FStageFaceMap> WindowsIn(const FShowFrame& Frame, const bool bIsFromFloor)
 		{
@@ -278,8 +278,8 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * The opening's pictures on every face and on the LED wall at a beat of it or of the show it rings on in,
-		 * coming in some way as far as they have.
+		 * The opening's pictures on every face and on the LED wall at a beat of it
+		 * or of the show it rings on in, coming in some way as far as they have.
 		 */
 		TArray<FScreenUseDrawing> OpeningOf(const FScreenState& Screens, const double Beat, const int32 Crossing, const double Crossed)
 		{

@@ -16,8 +16,8 @@ namespace Perihelion::RemoteControlGuard
 		FString Message;
 
 		/**
-		 * The path of the field refused (`Command.Fixtures[3].Parameters.Pan`); none where the request is refused as a
-		 * whole.
+		 * The path of the field refused (`Command.Fixtures[3].Parameters.Pan`);
+		 * none where the request is refused as a whole.
 		 */
 		TOptional<FString> Field;
 	};

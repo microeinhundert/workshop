@@ -1,4 +1,4 @@
 {
-  "errorMessage": "Command.Fixtures[3].Parameters.Pan.Values[0] is 400, outside -270 to 270.",
-  "field": "Command.Fixtures[3].Parameters.Pan.Values[0]"
+  "errorMessage": "Command.Zoom is 0.5, outside 1 to 7.",
+  "field": "Command.Zoom"
 }

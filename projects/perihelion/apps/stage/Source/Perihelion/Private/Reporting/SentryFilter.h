@@ -12,9 +12,9 @@
 namespace Perihelion
 {
 	/**
-	 * What everything passes on its way into Sentry's SDK, on whichever thread it comes: each event, breadcrumb, line
-	 * of the log and trace is cleaned, and what cannot be cleaned is dropped. A crash alone does not pass it
-	 * (`SentryLeftReports`).
+	 * What everything passes on its way into Sentry's SDK, on whichever thread it comes:
+	 * each event, breadcrumb, line of the log and trace is cleaned, and what cannot be
+	 * cleaned is dropped. A crash alone does not pass it (`SentryLeftReports`).
 	 */
 	class FSentryFilter
 	{
@@ -46,8 +46,8 @@ namespace Perihelion
 		sentry_value_t Cleaned(sentry_value_t Value, FCleaning Cleaning) const;
 
 		/**
-		 * A line of the log or a breadcrumb of a category, cleaned in the given way; null where the sieve leaves it
-		 * out. It takes the value over.
+		 * A line of the log or a breadcrumb of a category, cleaned in the given
+		 * way; null where the sieve leaves it out. It takes the value over.
 		 */
 		sentry_value_t Sifted(sentry_value_t Value, sentry_value_t Category, FLogSieve& Sieve, FCleaning Cleaning);
 

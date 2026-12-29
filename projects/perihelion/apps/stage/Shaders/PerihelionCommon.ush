@@ -1,8 +1,8 @@
 #pragma once
 
 /**
- * What every stage material's custom HLSL may use for generative content: a hash, and the fade of a pattern too fine
- * for the pixel.
+ * What every stage material's custom HLSL may use for generative
+ * content: a hash, and the fade of a pattern too fine for the pixel.
  */
 
 /**
@@ -16,8 +16,8 @@ float PerihelionHash(float2 Point)
 }
 
 /**
- * How much of a pattern survives when one pixel spans the given cycles of it: 1 for a sharp pattern, 0 for one the
- * pixel averages away.
+ * How much of a pattern survives when one pixel spans the given cycles
+ * of it: 1 for a sharp pattern, 0 for one the pixel averages away.
  */
 float PerihelionResolved(float Cycles)
 {

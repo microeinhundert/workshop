@@ -26,9 +26,9 @@ export type PassingRepair = Exclude<HandOverRepair, 'give-way' | 'try'>;
 const LOOK_PAUSE = Duration.millis(200);
 
 /**
- * The change that has begun, once nothing moves its apps any more. A script does so in a moment: one that still seems
- * to after the wait was ended in the middle of it, and one whose record is older than a script ever works is not waited
- * for.
+ * The change that has begun, once nothing moves its apps any more. A script does
+ * so in a moment: one that still seems to after the wait was ended in the middle
+ * of it, and one whose record is older than a script ever works is not waited for.
  */
 export const awaitMoved = Effect.fn('awaitMoved')(function* () {
   const { overdue, settling } = yield* HandOverMeans;

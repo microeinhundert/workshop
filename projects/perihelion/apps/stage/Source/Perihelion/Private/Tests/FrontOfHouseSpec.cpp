@@ -9,8 +9,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The front-of-house position against where an arena tour stands, the Views and the crowd round it. Positions are
- * metres in the stage plan's frame.
+ * The front-of-house position against where an arena tour stands, the Views
+ * and the crowd round it. Positions are metres in the stage plan's frame.
  */
 BEGIN_DEFINE_SPEC(FFrontOfHouseSpec, "Perihelion.FrontOfHouse", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

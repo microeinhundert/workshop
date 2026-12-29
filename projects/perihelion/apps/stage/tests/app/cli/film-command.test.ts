@@ -15,8 +15,8 @@ import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 const FILM_DEADLINE = Duration.minutes(10);
 
 /**
- * A folder `<name>.frames` with as many frames as asked, named as the engine names them, beside a note that is no
- * frame.
+ * A folder `<name>.frames` with as many frames as asked, named
+ * as the engine names them, beside a note that is no frame.
  */
 const framesFolder = Effect.fnUntraced(function* (count: number) {
   const fileSystem = yield* FileSystem.FileSystem;

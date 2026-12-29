@@ -11,9 +11,9 @@ import { type CodeStyle, commentedCode, type SchemaExample } from '#src/shared/m
 const CONFIG_IMPORT = "import { defineConfig } from '@microeinhundert/harness-kit';";
 
 /**
- * A configuration file in TypeScript, as a code block: the given keys passed to `defineConfig`, each property with the
- * description its JSON Schema gives it as a comment above it, and the properties a value leaves out commented out or
- * left out.
+ * A configuration file in TypeScript, as a code block: the given keys passed to
+ * `defineConfig`, each property with the description its JSON Schema gives it as a
+ * comment above it, and the properties a value leaves out commented out or left out.
  */
 export const configBlock = (example: SchemaExample, absent: CodeStyle['absent']) => {
   const code = commentedCode(example, {
@@ -78,8 +78,8 @@ const listsUse = (alternative: Schema.Json) => {
 };
 
 /**
- * The JSON Schema of an entry of `policies` that names a built-in Policy: the alternative of the entries that lists
- * `use`.
+ * The JSON Schema of an entry of `policies` that names a built-in
+ * Policy: the alternative of the entries that lists `use`.
  */
 const builtInEntrySchema = (policies: JsonRecord): JsonRecord => {
   return pipe(alternativesOf(keywordsOf(objectAt(policies, 'items'))), Array.findFirst(listsUse), Option.filter(isJsonObject), Option.getOrElse(Function.constant(NO_OBJECT)));

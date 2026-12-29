@@ -9,8 +9,8 @@ import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 const UNIT_NAMED = /_(?:MILLIS|MILLISECONDS|MS|SECONDS|MINUTES|HOURS|DAYS)$/u;
 
 /**
- * Whether an expression is written with number literals alone: a number, a signed number, or arithmetic over them
- * (`60 * 1000`), looking through `as` and `satisfies`.
+ * Whether an expression is written with number literals alone: a number, a signed
+ * number, or arithmetic over them (`60 * 1000`), looking through `as` and `satisfies`.
  */
 const isNumeric = (expression: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(expression)).pipe(

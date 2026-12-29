@@ -23,8 +23,8 @@ const OPTIONS = packageOptions('/launcher', {
 });
 
 /**
- * A stand-in for the packager that has unpacked an Electron into the folder: it calls what is to be done with it, then
- * writes down that it goes on to sign.
+ * A stand-in for the packager that has unpacked an Electron into the folder: it
+ * calls what is to be done with it, then writes down that it goes on to sign.
  */
 const packagerOf = (buildPath: string, isSigned: MutableRef.MutableRef<boolean>) => {
   return ({ afterExtract = [] }: Options) => {

@@ -14,15 +14,15 @@ import { Page } from '#src/shared/ui/page.tsx';
 import { Title } from '#src/shared/ui/title.tsx';
 
 /**
- * A screen to read and to decide on. A person who must know something before they press takes a page; one who only
- * watches takes a poster.
+ * A screen to read and to decide on. A person who must know something
+ * before they press takes a page; one who only watches takes a poster.
  *
- * - It is read from the upper left to the lower right: what it is about, the sentence that matters, a line, what is to
- *   be known, and what can be done.
- * - Its two columns begin below the P and the second E of the name, and nothing begins anywhere else but the facts,
- *   halfway between.
- * - A button is half the first column wide, alone as well as beside another, so every page has the same buttons, and
- *   one more can join while the page stands.
+ * - It is read from the upper left to the lower right: what it is about, the
+ *   sentence that matters, a line, what is to be known, and what can be done.
+ * - Its two columns begin below the P and the second E of the name,
+ *   and nothing begins anywhere else but the facts, halfway between.
+ * - A button is half the first column wide, alone as well as beside another, so
+ *   every page has the same buttons, and one more can join while the page stands.
  * - It has three groups with one space between them. The window's height never takes from it: the name below does.
  *
  * @summary A screen to read and decide on before a person presses; where they only watch, take the poster.
@@ -121,8 +121,8 @@ const JoinedButtons = (): ReactElement => {
 };
 
 /**
- * With one step, which another joins while the page stands. It comes behind the first, and the first stays as it is, so
- * that nobody presses the wrong one.
+ * With one step, which another joins while the page stands. It comes behind the
+ * first, and the first stays as it is, so that nobody presses the wrong one.
  */
 export const Joined = meta.story({
   args: {

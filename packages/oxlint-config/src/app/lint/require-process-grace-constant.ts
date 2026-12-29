@@ -22,10 +22,10 @@ const EFFECT_KIT = '@microeinhundert/effect-kit';
 const GRACE_CONSTANTS = ['PROCESS_GRACE', 'WRITE_GRACE'];
 
 /**
- * Whether a value is one of the grace constants imported from effect-kit (under any local name, or as a member of a
- * namespace import), a fallback to one (`limits.grace ?? PROCESS_GRACE`), which is how a caller's own choice still ends
- * in a constant, or a choice between them (`writes ? WRITE_GRACE : PROCESS_GRACE`), for a command that writes in one
- * mode only.
+ * Whether a value is one of the grace constants imported from effect-kit (under any local name,
+ * or as a member of a namespace import), a fallback to one (`limits.grace ?? PROCESS_GRACE`),
+ * which is how a caller's own choice still ends in a constant, or a choice between them
+ * (`writes ? WRITE_GRACE : PROCESS_GRACE`), for a command that writes in one mode only.
  */
 const isGraceConstant = (references: References, value: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(value)).pipe(

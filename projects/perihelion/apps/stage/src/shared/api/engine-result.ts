@@ -56,12 +56,12 @@ const readEngineResult = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * Runs an agent-mode run of the engine, whose turn it is, with its log and its result file where the given files are,
- * and passes on the result, since a run that exits with 0 may still have failed: succeeds with it, and fails with
- * `EngineRunUnclean` where the engine does not call the run ok, naming the reason, or it logged an error, naming the
- * count of each category and the first errors. A run that did not exit with 0 fails as under `runEngine`, once a line
- * on standard error has named its log, since such a failure prints nothing of its own. Leaves the result file without
- * its markers, which only the log keeps.
+ * Runs an agent-mode run of the engine, whose turn it is, with its log and its result file where the given
+ * files are, and passes on the result, since a run that exits with 0 may still have failed: succeeds with
+ * it, and fails with `EngineRunUnclean` where the engine does not call the run ok, naming the reason, or
+ * it logged an error, naming the count of each category and the first errors. A run that did not exit with
+ * 0 fails as under `runEngine`, once a line on standard error has named its log, since such a failure
+ * prints nothing of its own. Leaves the result file without its markers, which only the log keeps.
  */
 const runEngineInto = Effect.fn('runEngineInto')(function* (run: EngineRun, files: RunFiles) {
   yield* runEngine(writingInto(run, files)).pipe(
@@ -79,8 +79,8 @@ const runEngineInto = Effect.fn('runEngineInto')(function* (run: EngineRun, file
 });
 
 /**
- * Runs an agent-mode run of the engine as {@link runEngineInto} does, with a log and a result file of its own, and
- * passes on where its log is with the result.
+ * Runs an agent-mode run of the engine as {@link runEngineInto} does, with a log
+ * and a result file of its own, and passes on where its log is with the result.
  */
 export const runEngineCleanly = Effect.fn('runEngineCleanly')(function* (run: EngineRun) {
   const files = yield* runFilesOf(run);
@@ -93,8 +93,8 @@ export const runEngineCleanly = Effect.fn('runEngineCleanly')(function* (run: En
 });
 
 /**
- * Fails with what the log of a failed run tells of it, and with the run's own failure where the log tells nothing or
- * cannot be read.
+ * Fails with what the log of a failed run tells of it, and with the
+ * run's own failure where the log tells nothing or cannot be read.
  */
 const failAsLogged = Effect.fnUntraced(function* <Failure, Told>(failure: Failure, file: string, toldBy: (text: string, log: string) => Option.Option<Told>) {
   const log = yield* Effect.option(readRunLog(file));

@@ -7,8 +7,8 @@ namespace Perihelion::SvgFill
 	namespace
 	{
 		/**
-		 * How close two points are for one, as a share of how far they are from the drawing's middle: the shaders'
-		 * numbers are no finer.
+		 * How close two points are for one, as a share of how far they are
+		 * from the drawing's middle: the shaders' numbers are no finer.
 		 */
 		constexpr double Close = 5e-7;
 
@@ -194,8 +194,8 @@ namespace Perihelion::SvgFill
 		constexpr int32 RoundsACrossing = 5;
 
 		/**
-		 * Cuts every edge where it meets another. False where more than `Most` pieces come of it, or more pairs have to
-		 * be looked at than are left.
+		 * Cuts every edge where it meets another. False where more than `Most`
+		 * pieces come of it, or more pairs have to be looked at than are left.
 		 */
 		bool CrossAll(TArray<FEdge>& Edges, const int32 Most, FSvgLineBudget& Left)
 		{
@@ -380,8 +380,8 @@ namespace Perihelion::SvgFill
 		};
 
 		/**
-		 * Whether the ray from a piece, by which its sides are told, runs up: it does from one that runs across, and to
-		 * the right from one that runs up.
+		 * Whether the ray from a piece, by which its sides are told, runs up: it
+		 * does from one that runs across, and to the right from one that runs up.
 		 */
 		bool IsRayUp(const FEdge& Piece)
 		{

@@ -53,8 +53,8 @@ const pixelsOf = Effect.fn('pixelsOf')(function* (part: WindowPart) {
 });
 
 /**
- * How many pixels the focus changes at the element that has it, which has it again afterwards. Meanwhile another one
- * has it, which has nothing to see.
+ * How many pixels the focus changes at the element that has it, which has it
+ * again afterwards. Meanwhile another one has it, which has nothing to see.
  */
 export const changeByFocus = Effect.fn('changeByFocus')(function* (element: HTMLElement, other: HTMLElement) {
   const part = partOf(element);

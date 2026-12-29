@@ -22,8 +22,8 @@ const WHOLE_FILE: readonly LineRange[] = [
 ];
 
 /**
- * The question git answers with the lines changed since a commit: without context, under fixed prefixes, and free of
- * what a person's configuration does to a difference.
+ * The question git answers with the lines changed since a commit: without context,
+ * under fixed prefixes, and free of what a person's configuration does to a difference.
  */
 const differenceSince = (commit: string) => {
   return ['-c', 'core.quotePath=false', 'diff', '--unified=0', '--inter-hunk-context=0', '--no-color', '--no-ext-diff', '--no-textconv', '--find-renames', '--src-prefix=a/', '--dst-prefix=b/', '--relative', commit, '--', ...SOURCE_FOLDERS];
@@ -48,10 +48,10 @@ const namedByGit = (changes: Changes) => {
 };
 
 /**
- * The lines of `Source/` and `Shaders/` changed since a commit, or since the one it shares with `HEAD` where its branch
- * went on: committed since, staged, or in the working copy alone, and every line of a file git does not know yet. Fails
- * with `SourceGitUnanswered` where git knows no such commit, or none the two share, and where it quotes the name of a
- * changed file.
+ * The lines of `Source/` and `Shaders/` changed since a commit, or since the one it shares
+ * with `HEAD` where its branch went on: committed since, staged, or in the working copy alone,
+ * and every line of a file git does not know yet. Fails with `SourceGitUnanswered` where git
+ * knows no such commit, or none the two share, and where it quotes the name of a changed file.
  */
 export const changesSince = Effect.fn('changesSince')(function* (root: string, base: string) {
   const shared = yield* sharedCommit(root, base);

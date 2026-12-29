@@ -53,8 +53,8 @@ const timedOnClock = Effect.fnUntraced(function* <Value, Failure>(effect: Effect
 });
 
 /**
- * What a run gives for a process that has exited, whose standard output carries the given text from then on, with how
- * long the run took.
+ * What a run gives for a process that has exited, whose standard output
+ * carries the given text from then on, with how long the run took.
  */
 const readAfterExit = (stdout: Stream.Stream<string>) => {
   return timedOnClock(untilExit(exitedSpawner(stdout)));

@@ -90,8 +90,8 @@ export const sourceSettings = (source: ProjectSource, name: string): ProjectSett
 };
 
 /**
- * A git repository in a folder named `checkout`, with the given `origin` URL (none when not given) and files, as git
- * reads it; its root.
+ * A git repository in a folder named `checkout`, with the given `origin`
+ * URL (none when not given) and files, as git reads it; its root.
  */
 export const repository = Effect.fnUntraced(function* (origin: Option.Option<string>, files: FileTree = {}) {
   const remote = Option.match(origin, {

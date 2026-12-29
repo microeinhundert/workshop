@@ -46,8 +46,8 @@ const refused = Effect.fnUntraced(function* (external: ExternalExecutable, opera
 });
 
 /**
- * The output of a run that ended with the given exit code, or its failure: 0 answers, 1 is a remote refusal, 2 a local
- * setup failure, and any other code breaks the protocol.
+ * The output of a run that ended with the given exit code, or its failure: 0 answers, 1
+ * is a remote refusal, 2 a local setup failure, and any other code breaks the protocol.
  */
 const answer = <Input, InputEncoded, Output, OutputEncoded>(external: ExternalExecutable, operation: Operation<Input, InputEncoded, Output, OutputEncoded>, run: ProcessRun) => {
   const exitCode: number = run.exitCode;
@@ -76,9 +76,9 @@ const answer = <Input, InputEncoded, Output, OutputEncoded>(external: ExternalEx
 };
 
 /**
- * Runs the executable on the operation alone, with the request on its standard input, under its timeout: a process that
- * cannot be started is a setup failure, one a signal ends breaks the protocol, and one still running at the timeout is
- * stopped.
+ * Runs the executable on the operation alone, with the request on its standard input,
+ * under its timeout: a process that cannot be started is a setup failure, one a
+ * signal ends breaks the protocol, and one still running at the timeout is stopped.
  */
 const runOperation = (external: ExternalExecutable, operation: string, request: string) => {
   return runBoundedProcess(

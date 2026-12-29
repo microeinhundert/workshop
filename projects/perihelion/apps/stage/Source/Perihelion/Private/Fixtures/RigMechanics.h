@@ -30,8 +30,8 @@ namespace Perihelion
 		FRigMechanics();
 
 		/**
-		 * Places every head at rest on its target, as a head stands after it has had time to settle, with the heads'
-		 * clock at a moment, seconds.
+		 * Places every head at rest on its target, as a head stands after it
+		 * has had time to settle, with the heads' clock at a moment, seconds.
 		 */
 		void Settle(TConstArrayView<FFixtureState> Targets, double Moment);
 
@@ -48,8 +48,8 @@ namespace Perihelion
 		void Show(TArrayView<FFixtureState> Targets, double Seconds) const;
 
 		/**
-		 * The heads' clock a span of seconds after the last run, seconds: the rig's devices' clock
-		 * (`FShowFrame::DeviceSeconds`).
+		 * The heads' clock a span of seconds after the last run, seconds:
+		 * the rig's devices' clock (`FShowFrame::DeviceSeconds`).
 		 */
 		double ClockAt(double Seconds) const;
 
@@ -57,8 +57,8 @@ namespace Perihelion
 		struct FMotorTargets;
 
 		/**
-		 * The motors that carry mass and sweep slowly in a look, where a step of the acceleration or a ripple of the
-		 * speed shows: each move is smoothed.
+		 * The motors that carry mass and sweep slowly in a look, where a step of
+		 * the acceleration or a ripple of the speed shows: each move is smoothed.
 		 */
 		struct FMotors
 		{
@@ -73,8 +73,8 @@ namespace Perihelion
 			Mechanics::FSmoothedMotion Tilt;
 
 			/**
-			 * The zoom's carriage, 0 at the narrowest to 1 at the widest, the angle growing by the same factor over
-			 * equal travel.
+			 * The zoom's carriage, 0 at the narrowest to 1 at the widest,
+			 * the angle growing by the same factor over equal travel.
 			 */
 			Mechanics::FSmoothedMotion Zoom;
 
@@ -185,8 +185,8 @@ namespace Perihelion
 			Mechanics::FMotion FramingRotation;
 
 			/**
-			 * The prism on the arm: a change of prism draws the arm out of the beam, swaps the prism and swings it back
-			 * in.
+			 * The prism on the arm: a change of prism draws the arm
+			 * out of the beam, swaps the prism and swings it back in.
 			 */
 			EPrism Prism = EPrism::None;
 		};
@@ -208,9 +208,9 @@ namespace Perihelion
 		};
 
 		/**
-		 * What a head's motors head for: a state's pan and tilt within the head's travel, and the carriages' shares of
-		 * theirs, at the state's move speed. The state alone sets them, never where the head is, so heads that reach a
-		 * cue by different ways end it alike.
+		 * What a head's motors head for: a state's pan and tilt within the head's travel, and
+		 * the carriages' shares of theirs, at the state's move speed. The state alone sets them,
+		 * never where the head is, so heads that reach a cue by different ways end it alike.
 		 */
 		static FMotorTargets MotorTargetsOf(const FFixtureState& Target, const FFixturePersonality& Personality);
 
@@ -221,14 +221,14 @@ namespace Perihelion
 		static bool RunParts(FParts& Head, const FFixtureState& Target, const FFixturePersonality& Personality, double Seconds);
 
 		/**
-		 * Writes a head's motors a part of a step after their last over its target: the beam's aim, its angle and its
-		 * focus where the mechanics have them.
+		 * Writes a head's motors a part of a step after their last over its target:
+		 * the beam's aim, its angle and its focus where the mechanics have them.
 		 */
 		static void Write(const FMotors& Motors, FFixtureState& Target, const FFixturePersonality& Personality, double Seconds);
 
 		/**
-		 * Writes a head's light parts over its target: where the head has them, the instant functions (shutter, strobe,
-		 * move speed) as the target sets them.
+		 * Writes a head's light parts over its target: where the head has them, the
+		 * instant functions (shutter, strobe, move speed) as the target sets them.
 		 */
 		static void Write(const FParts& Head, FFixtureState& Target, const FFixturePersonality& Personality);
 
@@ -238,8 +238,8 @@ namespace Perihelion
 		TArray<FHead> Heads;
 
 		/**
-		 * The heads' clock, seconds: the time they have run since they were settled, from the moment they were settled
-		 * at. The rig's strobes flash on it.
+		 * The heads' clock, seconds: the time they have run since they were settled,
+		 * from the moment they were settled at. The rig's strobes flash on it.
 		 */
 		double Clock = 0.0;
 	};

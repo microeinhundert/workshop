@@ -79,8 +79,8 @@ const PosterFigure = ({ screen: { progress } }: Pick<PosterPartProps, 'screen'>)
 };
 
 /**
- * What a poster says: its sentences and what has arrived of a download, or in their place what became of a refused
- * command.
+ * What a poster says: its sentences and what has arrived of a
+ * download, or in their place what became of a refused command.
  */
 const PosterWords = ({ hands: { refusal }, screen: { progress, words } }: PosterPartProps) => {
   if (Option.isSome(refusal)) {

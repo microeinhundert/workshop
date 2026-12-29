@@ -110,8 +110,8 @@ const isPlainValue = (expression: ESTree.Argument): boolean => {
 };
 
 /**
- * Whether a call compares the parameter with another value: one argument is the parameter, read nowhere else, the other
- * is a plain value.
+ * Whether a call compares the parameter with another value: one argument
+ * is the parameter, read nowhere else, the other is a plain value.
  */
 const comparesParameter = (context: Context, call: ESTree.CallExpression, parameter: string): boolean => {
   return pipe(
@@ -176,8 +176,8 @@ const equivalenceOf = (context: Context, references: References, lambda: ESTree.
 };
 
 /**
- * The lambda that an `Array.some` call is given as its predicate, written data-first (`Array.some(xs, f)`) or data-last
- * (`Array.some(f)`).
+ * The lambda that an `Array.some` call is given as its predicate, written
+ * data-first (`Array.some(xs, f)`) or data-last (`Array.some(f)`).
  */
 const predicateLambda = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.ArrowFunctionExpression | ESTree.Function> => {
   return pipe(
@@ -202,8 +202,8 @@ const predicateLambda = (references: References, call: ESTree.CallExpression): O
  * Requires `Array.containsWith(equivalence)(items, value)` for a membership test written as `Array.some(items, (item)
  * => equivalence(value, item))`, where `equivalence` is an `Equivalence` (a `const` of `Array.makeEquivalence(…)`,
  * `Record.makeEquivalence(…)`, `Schema.toEquivalence(…)` or any `Equivalence.*` helper, or a member such as
- * `String.Equivalence`) that the lambda applies to its parameter and one other value, in either order, as an expression
- * or a returned block.
+ * `String.Equivalence`) that the lambda applies to its parameter and one other value, in either order, as an
+ * expression or a returned block.
  */
 export const preferContainsWith = defineRule({
   create: (context) => {

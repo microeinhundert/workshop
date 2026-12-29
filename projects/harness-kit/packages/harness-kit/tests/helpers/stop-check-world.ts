@@ -28,8 +28,8 @@ export const stopIn = (root: string, stopHookActive: boolean) => {
 };
 
 /**
- * A `SubagentStop` of the agent with the given id in the given working copy, in the session of {@link stopIn}, with a
- * transcript of the agent's own beside the session's.
+ * A `SubagentStop` of the agent with the given id in the given working copy, in the
+ * session of {@link stopIn}, with a transcript of the agent's own beside the session's.
  */
 export const subagentStopIn = (root: string, agentId: string) => {
   return HookInputSchema.cases.SubagentStop.make({
@@ -50,8 +50,8 @@ export const subagentStopIn = (root: string, agentId: string) => {
 export type StopCall = typeof HookInputSchema.cases.Stop.Type;
 
 /**
- * What the stand-in check named `name` objects to while the state in the given reference is not `clean`, counting how
- * often it judged.
+ * What the stand-in check named `name` objects to while the state in
+ * the given reference is not `clean`, counting how often it judged.
  */
 const judgeWith = Effect.fnUntraced(function* (name: string, state: Ref.Ref<string>, judged: Ref.Ref<number>) {
   yield* Ref.update(judged, Number.increment);
@@ -71,8 +71,8 @@ const judgeWith = Effect.fnUntraced(function* (name: string, state: Ref.Ref<stri
 });
 
 /**
- * A stand-in stop check, named `name`, that objects while the state in the given reference is not `clean`, and
- * counts how often it judged.
+ * A stand-in stop check, named `name`, that objects while the state in
+ * the given reference is not `clean`, and counts how often it judged.
  */
 export const checkOf = (name: string, state: Ref.Ref<string>, judged: Ref.Ref<number>) => {
   const run = stopCheck({

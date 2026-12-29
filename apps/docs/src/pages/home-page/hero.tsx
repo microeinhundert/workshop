@@ -97,10 +97,10 @@ const HeroBeside = (): ReactElement => {
 };
 
 /**
- * The opening with the project's backdrop behind its words, across the whole screen from the navigation bar down: the
- * picture has the room above, and the words stand at its foot, on a wide screen the headline over what the project is
- * and the command to start with side by side. It is in the dark theme whatever the reader's, since the words stand on a
- * picture.
+ * The opening with the project's backdrop behind its words, across the whole screen from the
+ * navigation bar down: the picture has the room above, and the words stand at its foot, on a
+ * wide screen the headline over what the project is and the command to start with side by
+ * side. It is in the dark theme whatever the reader's, since the words stand on a picture.
  */
 const HeroBehind = (): ReactElement => {
   return (

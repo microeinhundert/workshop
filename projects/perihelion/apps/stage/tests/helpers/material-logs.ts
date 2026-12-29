@@ -13,10 +13,10 @@ export const VERTEX_FACTORY_ERROR = String.trim(unindent`
 `);
 
 /**
- * The log of a run of the Generator whose confetti's vertex factory does not compile (Unreal 5.9.0, 28 December 2026),
- * as the engine wrote it, with the lines around the failure taken out and the stage in `/stage`: the engine's warning
- * with the compiler's error and a job that ended without one, the Generator's own error with the same, and the summary,
- * which holds both again.
+ * The log of a run of the Generator whose confetti's vertex factory does not compile (Unreal
+ * 5.9.0, 28 December 2026), as the engine wrote it, with the lines around the failure taken out
+ * and the stage in `/stage`: the engine's warning with the compiler's error and a job that ended
+ * without one, the Generator's own error with the same, and the summary, which holds both again.
  */
 export const VERTEX_FACTORY_LOG = unindent`
   [2026.12.28-09.47.56:922][  0]LogPerihelionGenerate: Display: Running the step ShowCollection

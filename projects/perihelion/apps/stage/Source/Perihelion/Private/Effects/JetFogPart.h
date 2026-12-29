@@ -12,9 +12,9 @@ class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 
 /**
- * The fog of the six CO2 jets on the apron, each a box around its jet whose material marches the jet's plume
- * (`JetFog.h`), lit by the heads of the frame whose beams cross it. A jet with no fog in the air is hidden and costs
- * nothing.
+ * The fog of the six CO2 jets on the apron, each a box around its jet whose
+ * material marches the jet's plume (`JetFog.h`), lit by the heads of the frame
+ * whose beams cross it. A jet with no fog in the air is hidden and costs nothing.
  */
 UCLASS()
 class UPerihelionJetFogPart : public UPerihelionStagePart
@@ -23,8 +23,8 @@ class UPerihelionJetFogPart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Has the engine compile the fog's material before a jet fires: until it has, the engine draws its grey default in
-	 * the fog's place.
+	 * Has the engine compile the fog's material before a jet fires: until
+	 * it has, the engine draws its grey default in the fog's place.
 	 */
 	void BeginPlay() override;
 

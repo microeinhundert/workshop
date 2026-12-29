@@ -3,9 +3,9 @@
 #include "CoreMinimal.h"
 
 /**
- * The confetti cannons under the roof's trusses and what they throw: twelve twin-barrelled single shots, loaded before
- * the show and fired together once. Positions are the stage plan's, metres, angles degrees. Where the figures come from
- * is in `projects/perihelion/docs/research/confetti.md`.
+ * The confetti cannons under the roof's trusses and what they throw: twelve twin-barrelled single
+ * shots, loaded before the show and fired together once. Positions are the stage plan's, metres,
+ * angles degrees. Where the figures come from is in `projects/perihelion/docs/research/confetti.md`.
  */
 namespace Perihelion::ConfettiCannons
 {
@@ -56,8 +56,8 @@ namespace Perihelion::ConfettiCannons
 	inline constexpr double MuzzleAhead = 0.36;
 
 	/**
-	 * Every cannon: the middle of its truss's lower chords over it, row by row from the stage on, each row from the
-	 * audience's left to its right. All aim down the hall.
+	 * Every cannon: the middle of its truss's lower chords over it, row by row from the
+	 * stage on, each row from the audience's left to its right. All aim down the hall.
 	 */
 	PERIHELION_API TConstArrayView<FVector> Cannons();
 

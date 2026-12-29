@@ -15,8 +15,8 @@ interface RunningStorybook {
 export class StorybookAtWork extends Context.Service<StorybookAtWork, RunningStorybook>()('@microeinhundert/storybook/tests/helpers/storybook-at-work/StorybookAtWork') {}
 
 /**
- * Starts it, and is there once it is up. It ends with the layer. The caller provides the processes, and with them what
- * the Storybook reaches.
+ * Starts it, and is there once it is up. It ends with the layer. The
+ * caller provides the processes, and with them what the Storybook reaches.
  */
 export const storybookAtWorkLayer = Layer.effect(
   StorybookAtWork,

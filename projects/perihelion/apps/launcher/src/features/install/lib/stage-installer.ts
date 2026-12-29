@@ -41,8 +41,8 @@ const WARNINGS = LookupTable.make<FetchPurpose, Effect.Effect<void>>({
 });
 
 /**
- * Writes the reason of a failure to the log, since the state carries no cause out of this process, and no screen shows
- * that a newer Stage failed to arrive.
+ * Writes the reason of a failure to the log, since the state carries no cause
+ * out of this process, and no screen shows that a newer Stage failed to arrive.
  */
 const logFailure = (failure: InstallFailure, purpose: FetchPurpose) => {
   return Effect.annotateLogs(WARNINGS.get(purpose), {

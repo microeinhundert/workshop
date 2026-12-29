@@ -108,8 +108,8 @@ const markUsed = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * Whether an announcement is kept whole, which counts as asking for it. One that another takes the room of meanwhile
- * is not.
+ * Whether an announcement is kept whole, which counts as asking
+ * for it. One that another takes the room of meanwhile is not.
  */
 export const isKept = Effect.fn('isKept')(function* (id: AnnouncementId) {
   const folder = yield* folderOf(id);
@@ -125,8 +125,8 @@ export const isKept = Effect.fn('isKept')(function* (id: AnnouncementId) {
 }, orNotKept);
 
 /**
- * How long a part of a kept announcement lasts, none where it is not kept. Read off the size of its file,
- * so nothing of the sound is read.
+ * How long a part of a kept announcement lasts, none where it is not
+ * kept. Read off the size of its file, so nothing of the sound is read.
  */
 export const keptLength = Effect.fn('keptLength')(function* (id: AnnouncementId, part: AnnouncementPart) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -19,8 +19,8 @@ export type Files = {
 };
 
 /**
- * A plugin of the compatibility layout: the codex manifest with the given fields in place of its content paths, plus
- * the given files and entries.
+ * A plugin of the compatibility layout: the codex manifest with the given
+ * fields in place of its content paths, plus the given files and entries.
  */
 export const codexPlugin = (fields: Fields, files: Files = {}, extra: readonly PackageEntry[] = []) => {
   return snapshotOf(

@@ -8,8 +8,8 @@ import { guides, requestOf, withoutQuestions } from '#tests/helpers/guide-reques
 import { sentBy, type SentRequests, ShellRequests } from '#tests/helpers/shell-requests.ts';
 
 /**
- * Whether a command line goes over WebSocket, which the stand-in for the stage does not answer: `watch` and any command
- * with `--websocket`.
+ * Whether a command line goes over WebSocket, which the stand-in for the
+ * stage does not answer: `watch` and any command with `--websocket`.
  */
 const goesOverWebSocket = (commandLine: readonly string[]) => {
   return Array.head(commandLine).pipe(Option.contains('watch')) || Array.contains(commandLine, '--websocket');
@@ -36,8 +36,8 @@ const MADE_UP_PAGE = unindent`
 `;
 
 /**
- * The command lines every guide shows, and the made-up page's, that go over HTTP, and the files the guides have the
- * reader save in the stage's folder.
+ * The command lines every guide shows, and the made-up page's, that go over
+ * HTTP, and the files the guides have the reader save in the stage's folder.
  */
 const shownCommandLines = Effect.gen(function* () {
   const pages = yield* guides;
@@ -109,9 +109,10 @@ const tabsIn = (pages: readonly WrittenPage[]) => {
 };
 
 /**
- * Whether an example is a request a guide shows: JSON that is neither an answer nor a WebSocket message.
+ * Whether an example is a request a guide shows in every form: JSON that is neither an answer, nor a WebSocket message,
+ * nor a request the stage refuses, which a page shows as JSON alone with its answer.
  */
-const isRequest = pipe(String.endsWith('.json'), Predicate.and(Predicate.not(String.startsWith('answers/'))), Predicate.and(Predicate.not(String.startsWith('web-socket/'))));
+const isRequest = pipe(String.endsWith('.json'), Predicate.and(Predicate.not(String.startsWith('answers/'))), Predicate.and(Predicate.not(String.startsWith('refused/'))), Predicate.and(Predicate.not(String.startsWith('web-socket/'))));
 
 /**
  * The page about how the JSON of a request is written, which shows that JSON alone and says why.

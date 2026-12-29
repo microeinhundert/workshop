@@ -6,8 +6,8 @@ import { CLEAN } from '#tests/helpers/bin-repositories.ts';
 import { type BinLaunch, binRepository, runBin } from '#tests/helpers/bundled-bin.ts';
 
 /**
- * A platform and Node version a run of the bin reports in place of the machine's (`process.platform`,
- * `process.versions.node`).
+ * A platform and Node version a run of the bin reports in place
+ * of the machine's (`process.platform`, `process.versions.node`).
  */
 interface SimulatedEnvironment {
   readonly node: string;
@@ -15,8 +15,8 @@ interface SimulatedEnvironment {
 }
 
 /**
- * A launch of the bin whose Node loads, before the bin, a module that makes the process report the given platform and
- * Node version.
+ * A launch of the bin whose Node loads, before the bin, a module
+ * that makes the process report the given platform and Node version.
  */
 const launchOn = (environment: SimulatedEnvironment): BinLaunch => {
   return {

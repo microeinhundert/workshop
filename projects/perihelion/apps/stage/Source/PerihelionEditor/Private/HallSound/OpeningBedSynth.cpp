@@ -20,8 +20,8 @@ namespace Perihelion::OpeningBedSynth
 		constexpr double HitSeconds = 3.6;
 
 		/**
-		 * A noise that is the same every time: a generator of the simplest kind, whose numbers depend on nothing but
-		 * its start.
+		 * A noise that is the same every time: a generator of the
+		 * simplest kind, whose numbers depend on nothing but its start.
 		 */
 		class FNoise
 		{
@@ -144,8 +144,8 @@ namespace Perihelion::OpeningBedSynth
 		}
 
 		/**
-		 * The throb of a pulse some way through its beat, 0 to 1: it comes fast, though not at once, and dies away
-		 * before the next.
+		 * The throb of a pulse some way through its beat, 0 to 1: it
+		 * comes fast, though not at once, and dies away before the next.
 		 */
 		double Throb(const double Through)
 		{
@@ -212,8 +212,8 @@ namespace Perihelion::OpeningBedSynth
 			const double Pulse = 1.0 - Depth + Depth * Throb(FMath::Frac(Beats));
 			double Sample = Level * Pulse * FMath::Tanh(Drive * Swing) / FMath::Tanh(Drive * 1.2);
 
-			// The fall toward the star: a tone that climbs an octave and a wind that climbs with it, gone before the
-			// voice speaks.
+			// The fall toward the star: a tone that climbs an octave and
+			// a wind that climbs with it, gone before the voice speaks.
 			const double Falling = Risen * (1.0 - Way(At, Marks.Disc, Marks.Greeting - Marks.Beat));
 			Sample += 0.05 * Falling * Glide.Next(2.0 * Tone * FMath::Pow(2.0, Risen));
 			Sample += 0.05 * Falling * Risen * Windy.Next(Wind.Next(), 200.0 * FMath::Pow(6.0, Risen), 2.0);
@@ -222,8 +222,8 @@ namespace Perihelion::OpeningBedSynth
 			const double Shimmer = 0.5 + 0.5 * FMath::Sin(UE_DOUBLE_TWO_PI * 0.23 * At);
 			Sample += 0.012 * Way(At, Marks.Disc - 2.0 * Marks.Beat, Marks.Disc + 2.0 * Marks.Beat) * Shimmer * Airy[1].Above(Airy[0].Above(Air.Next(), 6000.0), 6000.0);
 
-			// The last rise, once the longest announcement has ended: a rush that climbs through the voice's tones
-			// and a tone that climbs two octaves.
+			// The last rise, once the longest announcement has ended: a rush that
+			// climbs through the voice's tones and a tone that climbs two octaves.
 			Sample += 0.22 * FMath::Square(Last) * Rushing.Next(Rush.Next(), VoiceLowest * FMath::Pow(20.0, Last), 3.0);
 			Sample += 0.12 * FMath::Pow(Last, 1.5) * Climb.Next(2.0 * Tone * FMath::Pow(4.0, Last));
 

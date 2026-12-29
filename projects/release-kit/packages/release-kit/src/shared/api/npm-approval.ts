@@ -7,8 +7,8 @@ import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import type { StagedVersion, StageId } from '#src/shared/model/npm-records.ts';
 
 /**
- * The fix of a stage command npm refused on a maintainer's machine: these commands run as the maintainer, never in a
- * job.
+ * The fix of a stage command npm refused on a maintainer's
+ * machine: these commands run as the maintainer, never in a job.
  */
 const MAINTAINER_FIX = 'Sign in to npm as a maintainer of the package (`npm login`), then run the command again.';
 
@@ -37,9 +37,9 @@ export const stagedPublishes = (context: NpmContext) => {
 };
 
 /**
- * Runs a stage command on a maintainer's machine in their terminal, where npm asks for their 2FA and writes what went
- * wrong: nothing for a success, the failure with the sign-in fix otherwise. It is not retried, since it asks the person
- * again.
+ * Runs a stage command on a maintainer's machine in their terminal, where npm asks
+ * for their 2FA and writes what went wrong: nothing for a success, the failure with
+ * the sign-in fix otherwise. It is not retried, since it asks the person again.
  */
 const inTerminal = Effect.fnUntraced(function* (context: NpmContext, args: readonly [string, ...string[]], doing: string) {
   yield* context.floor;
@@ -64,8 +64,8 @@ export const approveStage = (context: NpmContext) => {
 };
 
 /**
- * Rejects a staged publish (`npm stage reject <id>`), which deletes it and frees the version, in the maintainer's
- * terminal.
+ * Rejects a staged publish (`npm stage reject <id>`), which
+ * deletes it and frees the version, in the maintainer's terminal.
  */
 export const rejectStage = (context: NpmContext) => {
   return Effect.fn('Npm.rejectStage')(function* (stageId: StageId) {

@@ -18,10 +18,10 @@ interface Count {
 }
 
 /**
- * The counts the client keeps of the stage's heads, Fixtures, projectors, gap columns, strobes, pixel lines and LED
- * panels, the most entries of the lists of the screens' content and the most pictures its layers draw, the most
- * drawings of a command and of the Desk, the longest name of an artist, the Opening's length in seconds and the version
- * of the stage's API.
+ * The counts the client keeps of the stage's heads, Fixtures, projectors, gap columns, strobes,
+ * pixel lines and LED panels, the most entries of the lists of the screens' content and the
+ * most pictures its layers draw, the most drawings of a command and of the Desk, the longest
+ * name of an artist, the Opening's length in seconds and the version of the stage's API.
  */
 export const COUNTS: readonly Count[] = [
   {

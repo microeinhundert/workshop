@@ -16,23 +16,25 @@
  * times the share of a pass the beam spends on it: a beam alone carries it all, a sheet spreads it over its angle, and
  * the ends of a line, where the controller holds the beam while it switches, stand brighter than the line between.
  *
- * The light leaves the aperture, stops at the first solid thing in its way (`UPerihelionLightReach`), and is seen by
- * what the haze scatters out of it toward the camera, by the spot it lights where it lands, and by the glow of the
- * projector's window. The projector draws only within its scan field, and its safety zone blanks whatever would cross
- * the audience under the clearance.
+ * The light leaves the aperture, stops at the first solid thing in its way (`UPerihelionLightReach`),
+ * and is seen by what the haze scatters out of it toward the camera, by the spot it lights where it
+ * lands, and by the glow of the projector's window. The projector draws only within its scan field,
+ * and its safety zone blanks whatever would cross the audience under the clearance.
  *
  * Positions are metres in the stage plan's frame, angles degrees.
  */
 namespace Perihelion::LaserBeams
 {
 	/**
-	 * The mesh every stretch of light is drawn with: a box from -1 to 1 across and up and from 0 to 1 along the plan's +z, its faces turned
-	 * inward so each ray through it draws one face, which the material shapes to the stretch. The Generator writes it with its material.
+	 * The mesh every stretch of light is drawn with: a box from -1 to 1 across and up and from 0
+	 * to 1 along the plan's +z, its faces turned inward so each ray through it draws one face,
+	 * which the material shapes to the stretch. The Generator writes it with its material.
 	 */
 	inline constexpr const TCHAR* BeamMesh = TEXT("SM_LaserBeam");
 
 	/**
-	 * The material: light added over the scene, integrated along each view ray through the stretch (`Shaders/StageLaser.ush`).
+	 * The material: light added over the scene, integrated along
+	 * each view ray through the stretch (`Shaders/StageLaser.ush`).
 	 */
 	inline constexpr const TCHAR* BeamMaterial = TEXT("M_LaserBeam");
 
@@ -42,16 +44,16 @@ namespace Perihelion::LaserBeams
 	inline constexpr const TCHAR* ReachesParameter = TEXT("Reaches");
 
 	/**
-	 * The custom data floats of an instance, in Unreal's world: the aperture (3, centimetres), the unit directions of
-	 * the stretch's two edges (3 each), how far each edge runs to the hall's own surfaces (2, centimetres), the flux in
-	 * linear colour (3, lumens), the points along the figure its edges lie at (2), and the first texel of its run in
-	 * the reach texture (2).
+	 * The custom data floats of an instance, in Unreal's world: the aperture (3, centimetres), the
+	 * unit directions of the stretch's two edges (3 each), how far each edge runs to the hall's
+	 * own surfaces (2, centimetres), the flux in linear colour (3, lumens), the points along the
+	 * figure its edges lie at (2), and the first texel of its run in the reach texture (2).
 	 */
 	inline constexpr int32 InstanceDataFloats = 18;
 
 	/**
-	 * How far an instance's box reaches past its stretch of light on every side, metres: room for the soft edge and for the pixels the
-	 * material keeps a thin beam on, so the engine never culls light the box holds.
+	 * How far an instance's box reaches past its stretch of light on every side, metres: room for the soft edge
+	 * and for the pixels the material keeps a thin beam on, so the engine never culls light the box holds.
 	 */
 	inline constexpr double BoxMargin = 0.5;
 
@@ -77,8 +79,9 @@ namespace Perihelion::LaserBeams
 	inline constexpr double StretchDegrees = 1.0;
 
 	/**
-	 * The most stretches a figure is cut into, and the most a projector draws with the held ends of its lit runs (a lit stretch that wraps
-	 * round the figure's end, and a wave that leaves the scan field at its crests, make at most six runs).
+	 * The most stretches a figure is cut into, and the most a projector draws with
+	 * the held ends of its lit runs (a lit stretch that wraps round the figure's end,
+	 * and a wave that leaves the scan field at its crests, make at most six runs).
 	 */
 	inline constexpr int32 MaximumSteps = 60;
 	inline constexpr int32 MaximumStretches = MaximumSteps + 12;
@@ -105,8 +108,9 @@ namespace Perihelion::LaserBeams
 		double Share = 0.0;
 
 		/**
-		 * Which of the controller's points along the figure its two ends lie at, counted from the figure's start: the mirrors slow a little
-		 * at every point, which a sheet shows as fine streaks. The same number where the beam is held.
+		 * Which of the controller's points along the figure its two ends lie at,
+		 * counted from the figure's start: the mirrors slow a little at every point,
+		 * which a sheet shows as fine streaks. The same number where the beam is held.
 		 */
 		double FirstPoint = 0.0;
 		double LastPoint = 0.0;
@@ -129,7 +133,8 @@ namespace Perihelion::LaserBeams
 	};
 
 	/**
-	 * One stretch of light in the hall: the wedge between two edges that leave the aperture together, a single beam where they are one.
+	 * One stretch of light in the hall: the wedge between two edges that
+	 * leave the aperture together, a single beam where they are one.
 	 */
 	struct FBeamLine
 	{
@@ -171,9 +176,9 @@ namespace Perihelion::LaserBeams
 	PERIHELION_API FScan ScanOf(const FLaserState& Look);
 
 	/**
-	 * Every stretch of light the lasers draw in a frame, projector by projector, among the cameras that stand in the
-	 * hall, metres; what a safety zone blanks is left out and what it dims carries less. The lines replace what the
-	 * array held, whose room is kept.
+	 * Every stretch of light the lasers draw in a frame, projector by projector, among the
+	 * cameras that stand in the hall, metres; what a safety zone blanks is left out and
+	 * what it dims carries less. The lines replace what the array held, whose room is kept.
 	 */
 	PERIHELION_API void LinesOf(const FShowFrame& Frame, TConstArrayView<FVector> Cameras, TArray<FBeamLine>& Lines);
 
@@ -184,14 +189,14 @@ namespace Perihelion::LaserBeams
 	PERIHELION_API FLightRays RaysOf(const FBeamLine& Line, int32 Place);
 
 	/**
-	 * The direction in the stage plan, of unit length, of a point of a projector's scan field: its two angles are projected on a plane across
-	 * the projector's axis, so a straight line in the field is a flat sheet in the hall.
+	 * The direction in the stage plan, of unit length, of a point of a projector's scan field: its two angles are
+	 * projected on a plane across the projector's axis, so a straight line in the field is a flat sheet in the hall.
 	 */
 	PERIHELION_API FVector Direction(const FLaserProjector& Projector, const FVector2D& Angles);
 
 	/**
-	 * The point of a projector's scan field a direction in the stage plan lies at, the inverse of `Direction`: how the score turns an aim
-	 * in the hall into a look's pan and tilt. The direction must point ahead of the projector.
+	 * The point of a projector's scan field a direction in the stage plan lies at, the inverse of `Direction`: how
+	 * the score turns an aim in the hall into a look's pan and tilt. The direction must point ahead of the projector.
 	 */
 	PERIHELION_API FVector2D AnglesTo(const FLaserProjector& Projector, const FVector& Direction);
 
@@ -206,14 +211,14 @@ namespace Perihelion::LaserBeams
 	PERIHELION_API double ReachInHall(const FVector& Origin, const FVector& Direction);
 
 	/**
-	 * The least height over the floor at which a line crosses the audience (in front of the apron's edge, between the side walls), metres;
-	 * none where it does not cross it.
+	 * The least height over the floor at which a line crosses the audience (in front of
+	 * the apron's edge, between the side walls), metres; none where it does not cross it.
 	 */
 	PERIHELION_API TOptional<double> AudienceClearance(const FVector& Start, const FVector& End);
 
 	/**
-	 * The luminous flux of a projector's beam at full output, linear colour times lumens, for a colour's channels, each the modulation of
-	 * its diode line, 0 to 1.
+	 * The luminous flux of a projector's beam at full output, linear colour times
+	 * lumens, for a colour's channels, each the modulation of its diode line, 0 to 1.
 	 */
 	PERIHELION_API FLinearColor DrawnFlux(const FLinearColor& Channels);
 }

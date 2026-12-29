@@ -178,10 +178,10 @@ const restoreReadme = (fileSystem: FileSystem.FileSystem, target: string) => {
 };
 
 /**
- * Runs an effect (packing) with the README written for npm in the place of the workspace's `README.md`, where the
- * target names one (`readme`, relative to the workspace's folder), so that the package page does not link into files
- * the package does not ship. The workspace's own README is put back afterwards, whatever happens, and one the workspace
- * did not have is removed.
+ * Runs an effect (packing) with the README written for npm in the place of the workspace's
+ * `README.md`, where the target names one (`readme`, relative to the workspace's folder), so that
+ * the package page does not link into files the package does not ship. The workspace's own README
+ * is put back afterwards, whatever happens, and one the workspace did not have is removed.
  */
 export const withNpmReadme = (fileSystem: FileSystem.FileSystem, path: Path.Path) => {
   return (folder: string, readme: Option.Option<string>) => {
@@ -199,10 +199,10 @@ export const withNpmReadme = (fileSystem: FileSystem.FileSystem, path: Path.Path
 };
 
 /**
- * Packs the workspace in a folder with the commit stamped into its manifest as `gitHead`, which the registry keeps for
- * a version published from a tarball, where npm records none itself: a rerun tells a rebuild of the same commit from
- * other contents by it, and with the README written for npm where the target names one ({@link withNpmReadme}). The
- * manifest is restored afterwards, whatever happens.
+ * Packs the workspace in a folder with the commit stamped into its manifest as `gitHead`, which the
+ * registry keeps for a version published from a tarball, where npm records none itself: a rerun tells
+ * a rebuild of the same commit from other contents by it, and with the README written for npm where
+ * the target names one ({@link withNpmReadme}). The manifest is restored afterwards, whatever happens.
  */
 export const packWithCommit = (packing: Packing) => {
   return Effect.fn('Npm.pack')(function* (folder: string, readme: Option.Option<string>) {

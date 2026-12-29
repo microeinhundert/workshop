@@ -15,8 +15,8 @@
 BEGIN_DEFINE_SPEC(FMeasuredPictureSpec, "Perihelion.MeasuredPicture", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * The command that shows a stack of so many layers of turning tunnels on every second LED panel, each layer laid six
- * times where it echoes.
+ * The command that shows a stack of so many layers of turning tunnels
+ * on every second LED panel, each layer laid six times where it echoes.
  */
 static FPerihelionScreens StackOf(const int32 LayerCount, const bool bDoesEcho)
 {

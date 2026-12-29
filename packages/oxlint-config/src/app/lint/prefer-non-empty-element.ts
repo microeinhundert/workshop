@@ -10,8 +10,8 @@ import { isReferenceTo, packageReferences, referencePath, type References } from
 const NON_EMPTY_TWINS: HashMap.HashMap<string, string> = HashMap.make(Tuple.make('Array.head', 'Array.headNonEmpty'), Tuple.make('Array.last', 'Array.lastNonEmpty'));
 
 /**
- * The reader of `Array` a node refers to (`Array.head`, `Array.last`) with its twin, whatever name the program imports
- * it under.
+ * The reader of `Array` a node refers to (`Array.head`, `Array.last`)
+ * with its twin, whatever name the program imports it under.
  */
 const readerOf = (references: References, node: ESTree.Node | undefined): Option.Option<readonly [string, string]> => {
   return Option.flatMap(Option.fromUndefinedOr(node), (found) => {
@@ -24,8 +24,8 @@ const readerOf = (references: References, node: ESTree.Node | undefined): Option
 };
 
 /**
- * Whether a node is a call of `String.split`, data-first (`String.split(text, ',')`), as a step (`String.split(',')`)
- * or curried and applied (`String.split(',')(text)`).
+ * Whether a node is a call of `String.split`, data-first (`String.split(text, ',')`),
+ * as a step (`String.split(',')`) or curried and applied (`String.split(',')(text)`).
  */
 const isSplitCall = (references: References, node: ESTree.Node | undefined): boolean => {
   return Match.value(node).pipe(
@@ -68,8 +68,8 @@ const pipedReaders = (references: References, node: ESTree.CallExpression): read
 };
 
 /**
- * The reads of a call that this rule rejects: the piped readers of a pipe, or the call itself when it is a reader
- * applied to a `String.split(...)` call.
+ * The reads of a call that this rule rejects: the piped readers of a pipe, or
+ * the call itself when it is a reader applied to a `String.split(...)` call.
  */
 const rejectedReads = (references: References, node: ESTree.CallExpression): readonly (readonly [ESTree.Node, string, string])[] => {
   return Option.match(readerOf(references, node.callee), {

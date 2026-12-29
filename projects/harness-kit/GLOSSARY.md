@@ -1,6 +1,6 @@
 # harness-kit
 
-The terms of harness-kit, the guardrails around coding agents: the kit (`projects/harness-kit/packages/harness-kit`, published to the npm registry as `@microeinhundert/harness-kit`), the reference harness it is measured against ([`docs/reference-harness/`](docs/reference-harness/)) and its decisions ([`docs/adr/`](docs/adr/), 0008 to 0014, 0016 to 0019, 0028, 0032, 0045 and 0048).
+The terms of harness-kit, the guardrails around coding agents: the kit (`projects/harness-kit/packages/harness-kit`, published to the npm registry as `@microeinhundert/harness-kit`) and its decisions ([`docs/adr/`](docs/adr/)).
 
 ## Language
 

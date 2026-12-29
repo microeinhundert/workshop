@@ -14,8 +14,8 @@ import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
 
 /**
- * The widgets Project with four release files: two of the `compile` script around one of the `manual` script, and one
- * as it lies in the repository.
+ * The widgets Project with four release files: two of the `compile` script
+ * around one of the `manual` script, and one as it lies in the repository.
  */
 const MANY_FILES: ReleaseConfigInput = {
   ...FILES_CONFIG,
@@ -63,8 +63,8 @@ const withManual = (empty: World): World => {
 };
 
 /**
- * Builds a release's files in a fresh widgets repository, as the build job does: the scripts run, the files handed over
- * and the text of each, by its name.
+ * Builds a release's files in a fresh widgets repository, as the build job does:
+ * the scripts run, the files handed over and the text of each, by its name.
  */
 const built = Effect.fnUntraced(function* (config: ReleaseConfigInput, release: FileRelease) {
   const path = yield* Path.Path;

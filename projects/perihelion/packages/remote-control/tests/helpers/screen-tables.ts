@@ -40,8 +40,8 @@ const rowsOf = (text: string, enumName: string): readonly Row[] => {
 };
 
 /**
- * The values the plain members of a struct start with (`double Wet = 1.0;`), each as written, a place at the centre as
- * its two.
+ * The values the plain members of a struct start with
+ * (`double Wet = 1.0;`), each as written, a place at the centre as its two.
  */
 const startsOf = (text: string, struct: string): Dictionary<string> => {
   const body = pipe(
@@ -72,8 +72,8 @@ export const layerStarts = ({ screenContent, screenDrawingLook }: StageSources) 
 };
 
 /**
- * What a layer of each generator takes for each field it leaves out: the generator's own, and what a layer starts with
- * where the generator gives none.
+ * What a layer of each generator takes for each field it leaves out: the
+ * generator's own, and what a layer starts with where the generator gives none.
  */
 export const generatorTable = (sources: StageSources): Table => {
   const starts = layerStarts(sources);
@@ -102,8 +102,8 @@ const readField = (field: string) => {
 };
 
 /**
- * What an effect of each kind takes for each field it reads and a request leaves out, the kinds and their fields in the
- * order of the table of what they read.
+ * What an effect of each kind takes for each field it reads and a request leaves
+ * out, the kinds and their fields in the order of the table of what they read.
  */
 export const effectDefaults = ({ screenContent, screenDefaults, screenEffectFields }: StageSources): Table => {
   const starts = startsOf(screenContent, 'FScreenEffect');

@@ -11,9 +11,9 @@ interface HeldShow {
 }
 
 /**
- * The Shows that want an announcement: the one the Stage was asked for and has not answered yet, and those whose
- * Opening may be playing. The Stage plays one Show at a time, so there is more than one of these only where nobody
- * knows whether the Stage has begun the last.
+ * The Shows that want an announcement: the one the Stage was asked for and has not answered
+ * yet, and those whose Opening may be playing. The Stage plays one Show at a time, so there
+ * is more than one of these only where nobody knows whether the Stage has begun the last.
  */
 interface Shows {
   readonly asked: MutableRef.MutableRef<Option.Option<AnnouncementId>>;
@@ -29,8 +29,8 @@ interface Shows {
 }
 
 /**
- * Whether the Stage has surely not begun the Show: it said so. Without an answer, or where who asked went away before
- * it, the Show may have begun.
+ * Whether the Stage has surely not begun the Show: it said so. Without an
+ * answer, or where who asked went away before it, the Show may have begun.
  */
 const isSurelyRefused = <Failure>(cause: Cause.Cause<Failure>, isRefused: Predicate.Predicate<Failure>): boolean => {
   return !Cause.hasInterrupts(cause) && Option.exists(Cause.findErrorOption(cause), isRefused);

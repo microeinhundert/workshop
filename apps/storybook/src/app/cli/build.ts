@@ -28,8 +28,8 @@ interface StorybookBuild {
 }
 
 /**
- * The folders the Storybook is built from, each by its path from the repository's root: those of the one that shows
- * the stories and of every contributor.
+ * The folders the Storybook is built from, each by its path from the repository's
+ * root: those of the one that shows the stories and of every contributor.
  */
 const sourceFolders = Effect.fn('sourceFolders')(function* ({ host, root }: StorybookBuild) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -86,10 +86,10 @@ const runStorybook = Effect.fn('runStorybook')(function* ({ host, pages }: Story
 });
 
 /**
- * Builds the Storybook of every contributor as static pages, and writes beside them what they were built from, read
- * before the build: a file edited while it runs then counts as changed. The record of an earlier build goes first,
- * since Storybook empties the folder of the pages as it starts, and a build that fails would leave none a record
- * vouches for.
+ * Builds the Storybook of every contributor as static pages, and writes beside them what
+ * they were built from, read before the build: a file edited while it runs then counts as
+ * changed. The record of an earlier build goes first, since Storybook empties the folder
+ * of the pages as it starts, and a build that fails would leave none a record vouches for.
  */
 export const buildStorybook = Effect.fn('buildStorybook')(function* (build: StorybookBuild) {
   const fileSystem = yield* FileSystem.FileSystem;

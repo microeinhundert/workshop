@@ -26,8 +26,8 @@ const decodeTransitions = HttpClientResponse.schemaBodyJson(JiraTransitionsSchem
 const isAddLink = Schema.is(AddLinkSchema);
 
 /**
- * The fields of an issue as Jira takes them: a `description` given as Markdown text becomes rich text, every other
- * field goes as it is given.
+ * The fields of an issue as Jira takes them: a `description` given as
+ * Markdown text becomes rich text, every other field goes as it is given.
  */
 const jiraFields = (fields: IssueFields) => {
   return Record.map(fields, (value, name) => {
@@ -40,8 +40,8 @@ const jiraFields = (fields: IssueFields) => {
 };
 
 /**
- * The body of a create: the given fields, then the parent, the description converted from Markdown, the type by name,
- * the project and the title as summary.
+ * The body of a create: the given fields, then the parent, the description
+ * converted from Markdown, the type by name, the project and the title as summary.
  */
 const createBody = (input: Parameters<TrackerCall<typeof CREATE_ISSUE_OPERATION>>[0]) => {
   const parent = Option.match(input.parent, {
@@ -180,8 +180,8 @@ export const transition = (jira: JiraConnection): TrackerCall<typeof TRANSITION_
 };
 
 /**
- * The request of a link input: adding the link, the type by its configured Jira name and `from` as the inward issue, or
- * removing the link of an id.
+ * The request of a link input: adding the link, the type by its configured
+ * Jira name and `from` as the inward issue, or removing the link of an id.
  */
 const linkRequest = Effect.fnUntraced(function* (jira: JiraConnection, input: Parameters<TrackerCall<typeof LINK_OPERATION>>[0]) {
   if (!isAddLink(input)) {

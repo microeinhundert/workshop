@@ -1,0 +1,4 @@
+{
+  "errorMessage": "Command.Drawings[0].Svg is refused at line 5, <text> \"t\": text is not taken, since the stage has no fonts; convert the lettering to outlines.",
+  "field": "Command.Drawings[0].Svg"
+}

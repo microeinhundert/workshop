@@ -19,8 +19,8 @@ export const workSavedRuleWith = (options: WorkSavedOptions, { id }: Constructed
 };
 
 /**
- * The work-saved Policy's rule ({@link workSavedRuleWith}), on the git reads of the process spawner and file system the
- * Policies are given.
+ * The work-saved Policy's rule ({@link workSavedRuleWith}), on the git
+ * reads of the process spawner and file system the Policies are given.
  */
 export const workSavedRule = (options: WorkSavedOptions, entry: ConstructedEntry): RuleRun => {
   const run = workSavedRuleWith(options, entry);

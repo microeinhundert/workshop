@@ -35,8 +35,7 @@ const oneTimePasswordFix = (place: RunPlace, command: string) => {
 
 /**
  * Points a dist-tag at a version (`npm dist-tag add <name>@<version> <tag>`). A refusal of the credentials (401, 403)
- * or a one-time password asked for is actionable, never retried, and names how to allow the move or make it by
- * hand.
+ * or a one-time password asked for is actionable, never retried, and names how to allow the move or make it by hand.
  */
 export const addDistTag = (context: NpmContext) => {
   return Effect.fn('Npm.addDistTag')(function* (name: string, version: string, distTag: string) {

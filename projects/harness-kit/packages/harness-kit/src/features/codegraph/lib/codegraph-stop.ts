@@ -43,9 +43,9 @@ const isDebounced = (recorded: Option.Option<string>, now: number, settings: Cod
 };
 
 /**
- * Syncs the index of the checkout at `root` with the `codegraph` of the settings, where the checkout has both the
- * command and an index; one without either is left to the session start, which skips or builds. What a sync that exits
- * with an error printed, if it did; none otherwise.
+ * Syncs the index of the checkout at `root` with the `codegraph` of the settings, where the
+ * checkout has both the command and an index; one without either is left to the session start,
+ * which skips or builds. What a sync that exits with an error printed, if it did; none otherwise.
  */
 const syncCheckout = Effect.fnUntraced(function* (root: string, settings: CodeGraphSettings) {
   const { installed } = yield* installedIn(root, settings);
@@ -115,11 +115,11 @@ const syncAndLog = Effect.fnUntraced(function* (root: string, settings: CodeGrap
 });
 
 /**
- * The rule of the codegraph Policy at a stop of the main agent, run with `syncAtStop`: when the session touched the
- * checkout it works in (a Touch of its root) and no sync at a stop began within the debounce time ({@link claimSync}),
- * it syncs the checkout's index ({@link syncAndLog}), so the next session or subagent reads the index current where no
- * CodeGraph MCP server watched the edits. The stop is always allowed: a sync that cannot be run is logged and nothing
- * more.
+ * The rule of the codegraph Policy at a stop of the main agent, run with `syncAtStop`: when the
+ * session touched the checkout it works in (a Touch of its root) and no sync at a stop began within
+ * the debounce time ({@link claimSync}), it syncs the checkout's index ({@link syncAndLog}), so the
+ * next session or subagent reads the index current where no CodeGraph MCP server watched the edits.
+ * The stop is always allowed: a sync that cannot be run is logged and nothing more.
  */
 export const codeGraphStopSync = (settings: CodeGraphSettings, entry: ConstructedEntry) => {
   return Effect.fn('codeGraphStopSync')(function* (input: HookInput) {

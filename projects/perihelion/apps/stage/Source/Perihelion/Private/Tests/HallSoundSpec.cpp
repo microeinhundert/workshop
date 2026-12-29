@@ -13,8 +13,8 @@
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 /**
- * The PA in the hall as the engine's mixer renders it: when a run is heard, how loud it is at each View and what the
- * hall adds.
+ * The PA in the hall as the engine's mixer renders it: when a run
+ * is heard, how loud it is at each View and what the hall adds.
  */
 BEGIN_DEFINE_SPEC(FHallSoundSpec, "Perihelion.HallSound", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

@@ -101,8 +101,8 @@ const NO_MARKS: readonly Mark[] = [];
 const LAYOUT_TOKEN = /^--(?:space|page|name)-/u;
 
 /**
- * The tokens of the layout as the stylesheet defines them. One that is made of another is only worth something else
- * where both are defined anew.
+ * The tokens of the layout as the stylesheet defines them. One that is made
+ * of another is only worth something else where both are defined anew.
  */
 const LAYOUT_TOKENS = pipe(
   TOKEN_GROUPS,
@@ -211,8 +211,8 @@ const placesIn = (window: Element, scale: number, marks: readonly Mark[]): reado
 };
 
 /**
- * Where the window begins, so that the middle of what is marked is in the middle of the frame, and nothing beyond the
- * window is.
+ * Where the window begins, so that the middle of what is marked is
+ * in the middle of the frame, and nothing beyond the window is.
  */
 const startOf = (frame: number, window: number, middle: number): number => {
   return Number.clamp(frame / 2 - middle, {
@@ -311,8 +311,8 @@ const windowStyle = ({ left, scale, top }: Layout, otherTokens: OtherTokens): CS
 };
 
 /**
- * A screen of the Launcher made small, to look at and not to work with: the same views as in the app, laid out for the
- * window this page is in.
+ * A screen of the Launcher made small, to look at and not to work with:
+ * the same views as in the app, laid out for the window this page is in.
  */
 export const Miniature = ({ isBlurred = false, marks = NO_MARKS, otherTokens = {}, screen, zoom }: MiniatureProps): ReactElement => {
   const { ref, value: layout } = useLayout(marks, zoom);

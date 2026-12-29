@@ -24,8 +24,8 @@ export class SourceUnformattable extends Schema.TaggedError<
 }
 
 /**
- * Laying out a file would change more of its bytes than the layout: some of them are no UTF-8, which a text cannot
- * hold.
+ * Laying out a file would change more of its bytes than the
+ * layout: some of them are no UTF-8, which a text cannot hold.
  */
 export class SourceUndecodable extends Schema.TaggedError<
   SourceUndecodable,
@@ -67,8 +67,8 @@ export class SourcePlaceholderHeld extends Schema.TaggedError<
 }
 
 /**
- * Laying out a file's HLSL would change what it says: clang-format, which reads HLSL as C++, moves, adds or takes away
- * a token of it.
+ * Laying out a file's HLSL would change what it says: clang-format,
+ * which reads HLSL as C++, moves, adds or takes away a token of it.
  */
 export class SourceTokensChanged extends Schema.TaggedError<
   SourceTokensChanged,

@@ -142,11 +142,11 @@ const holdingFolder = Effect.fnUntraced(function* (absolute: string) {
 });
 
 /**
- * What stands for Git's answer where Git refuses to say whether it ignores a path, told by the file system and never by
- * Git's words. With a `.git` entry in the path's folder or above it, what Git ignores stays open, so this fails with
- * the refusal. With none, the path is taken to lie in no repository, which ignores nothing, although a `GIT_DIR`
- * inherited from a hook names one without an entry. The walk starts at the path and not at the checkout, which may be
- * no repository and hold one.
+ * What stands for Git's answer where Git refuses to say whether it ignores a path, told by the file
+ * system and never by Git's words. With a `.git` entry in the path's folder or above it, what Git
+ * ignores stays open, so this fails with the refusal. With none, the path is taken to lie in no
+ * repository, which ignores nothing, although a `GIT_DIR` inherited from a hook names one without an
+ * entry. The walk starts at the path and not at the checkout, which may be no repository and hold one.
  */
 const ignoredWhereGitRefuses = Effect.fnUntraced(function* (absolute: string, refusal: string) {
   const folder = yield* holdingFolder(absolute);
@@ -160,10 +160,10 @@ const ignoredWhereGitRefuses = Effect.fnUntraced(function* (absolute: string, re
 });
 
 /**
- * Whether Git ignores a path, asked at the checkout's root, for the paths that may hold local secrets: those of the
- * checkout outside the installed packages, and false for any other. Where Git refuses, `ignoredWhereGitRefuses`
- * answers, failing with `refusal` where it cannot (a repository of another user, one it cannot read, one inside a
- * checkout that is none).
+ * Whether Git ignores a path, asked at the checkout's root, for the paths that may hold local
+ * secrets: those of the checkout outside the installed packages, and false for any other.
+ * Where Git refuses, `ignoredWhereGitRefuses` answers, failing with `refusal` where it cannot
+ * (a repository of another user, one it cannot read, one inside a checkout that is none).
  */
 const ignoredByGit = Effect.fnUntraced(function* (access: FileAccess, resolved: ReadablePath, refusal: string) {
   const path = yield* Path.Path;
@@ -253,8 +253,8 @@ const listFiles = Effect.fnUntraced(function* (access: FileAccess, requested: st
 });
 
 /**
- * Git's search over a folder of a readable root: in the checkout it skips what Git ignores, in the scratch folder it
- * searches everything.
+ * Git's search over a folder of a readable root: in the checkout it
+ * skips what Git ignores, in the scratch folder it searches everything.
  */
 const searchArguments = (pattern: string, folder: string, ignoresGitIgnored: boolean) => {
   const ignored = ignoresGitIgnored ? ['--exclude-standard'] : [];
@@ -263,8 +263,8 @@ const searchArguments = (pattern: string, folder: string, ignoresGitIgnored: boo
 };
 
 /**
- * The matching lines of a search, at most `MATCH_LIMIT`, each starting with a path `read_file` takes, and saying
- * when more were found.
+ * The matching lines of a search, at most `MATCH_LIMIT`, each starting
+ * with a path `read_file` takes, and saying when more were found.
  */
 const matchList = (stdout: string, pathPrefix: string) => {
   const lines = pipe(
@@ -284,8 +284,8 @@ const matchList = (stdout: string, pathPrefix: string) => {
 };
 
 /**
- * What a match's path starts with: nothing in the checkout, whose relative paths `read_file` resolves, and the
- * folder itself elsewhere.
+ * What a match's path starts with: nothing in the checkout, whose
+ * relative paths `read_file` resolves, and the folder itself elsewhere.
  */
 const matchPathPrefix = (root: string, checkout: string) => {
   if (root === checkout) {

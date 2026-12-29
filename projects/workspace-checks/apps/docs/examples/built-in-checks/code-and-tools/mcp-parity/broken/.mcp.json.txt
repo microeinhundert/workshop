@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "docs": {
+      "type": "http",
+      "url": "https://docs.acme.example/mcp"
+    },
+    "tickets": {
+      "command": "npx",
+      "args": [
+        "@acme/tickets-mcp"
+      ]
+    }
+  }
+}

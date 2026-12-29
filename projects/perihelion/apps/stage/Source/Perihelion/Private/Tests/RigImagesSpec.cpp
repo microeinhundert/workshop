@@ -115,8 +115,8 @@ UWorld* World = nullptr;
 APerihelionStage* Stage = nullptr;
 
 /**
- * Plays the show between two beats on a desk that holds a command, and tests at every frame that no lit head stands
- * without the image its channels make.
+ * Plays the show between two beats on a desk that holds a command, and tests
+ * at every frame that no lit head stands without the image its channels make.
  */
 void TestImagesShow(const FPerihelionFixtures& Command, double FromBeat, double ToBeat);
 

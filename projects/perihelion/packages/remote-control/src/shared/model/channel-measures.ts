@@ -11,8 +11,8 @@ import { between } from '#src/shared/model/measure-range.ts';
 export type Swing = number;
 
 /**
- * What a channel of numbers takes, and what a step of a swing adds to it: the channel's whole range at most, either
- * way.
+ * What a channel of numbers takes, and what a step of a swing
+ * adds to it: the channel's whole range at most, either way.
  */
 export interface SwungMeasure<Measure extends Schema.Top> {
   readonly measure: Measure;

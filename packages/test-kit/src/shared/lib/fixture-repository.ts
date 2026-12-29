@@ -19,19 +19,19 @@ interface FixtureRepositoryOptions {
    */
   readonly files?: FileTree;
   /**
-   * `'init'` makes the folder a git repository on `main` with nothing staged; `'commit'` also commits every file as
-   * `Start`. None leaves git out.
+   * `'init'` makes the folder a git repository on `main` with nothing staged;
+   * `'commit'` also commits every file as `Start`. None leaves git out.
    */
   readonly git?: 'commit' | 'init';
   /**
-   * The root manifest's fields beside the `workspaces` list the tree derives: `{ name: 'root', private: true }` unless
-   * given.
+   * The root manifest's fields beside the `workspaces` list the
+   * tree derives: `{ name: 'root', private: true }` unless given.
    */
   readonly root?: Manifest;
   /**
-   * The workspaces by their folder (`packages/ui`), each with the fields of its manifest: the tree holds a manifest for
-   * each, and a root manifest whose `workspaces` lists the folders they sit in as globs (`packages/*`). A tree without
-   * workspaces holds no root manifest of its own.
+   * The workspaces by their folder (`packages/ui`), each with the fields of its manifest: the
+   * tree holds a manifest for each, and a root manifest whose `workspaces` lists the folders they
+   * sit in as globs (`packages/*`). A tree without workspaces holds no root manifest of its own.
    */
   readonly workspaces?: { readonly [Folder in string]: Manifest };
 }
@@ -50,9 +50,9 @@ const globOf = (folder: string) => {
 };
 
 /**
- * The files of a repository of workspaces: their manifests, a root manifest listing them, and the given files. It only
- * names files, so a test writes it where it needs it, as `writeFiles` does, such as into a folder inside another
- * fixture.
+ * The files of a repository of workspaces: their manifests, a root manifest listing
+ * them, and the given files. It only names files, so a test writes it where it
+ * needs it, as `writeFiles` does, such as into a folder inside another fixture.
  */
 export const fixtureTree = ({
   files = {},

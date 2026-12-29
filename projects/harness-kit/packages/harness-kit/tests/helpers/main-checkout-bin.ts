@@ -40,8 +40,8 @@ export const BY_DEFAULT: PolicySettings = {
 const READER = "{ id: 'new-file', options: { glob: 'db/migrate/*.rb', hint: 'a UTC timestamp', nameRegex: '^([0-9]{14})_' }, use: 'new-file' },";
 
 /**
- * A configuration with a Policy that refuses {@link FORBIDDEN}, listed first so that its reason is the one shown, and
- * `main-checkout-commands` under the given settings.
+ * A configuration with a Policy that refuses {@link FORBIDDEN}, listed first so that
+ * its reason is the one shown, and `main-checkout-commands` under the given settings.
  */
 const configWith = ({ besideReader, failMode, unknown }: PolicySettings) => {
   return unindent`
@@ -84,17 +84,17 @@ interface NamedFolders {
 }
 
 /**
- * A line with its placeholders filled in: `COMMIT`, a commit in the main checkout, `MAIN`, the main checkout, and
- * `UNENTERED`, the folder of {@link unenteredFolders}.
+ * A line with its placeholders filled in: `COMMIT`, a commit in the main checkout,
+ * `MAIN`, the main checkout, and `UNENTERED`, the folder of {@link unenteredFolders}.
  */
 const filled = (line: string, { main, unentered }: NamedFolders) => {
   return pipe(line, String.replaceAll('COMMIT', `git -C ${main} commit`), String.replaceAll('MAIN', main), String.replaceAll('UNENTERED', unentered));
 };
 
 /**
- * A folder of paths the file system does not resolve: `locked/link`, a link to the main checkout in a folder without
- * permissions, which are given back as the scope ends so that it can be removed; `loop`, a link to itself; and
- * `file/below`, below a file.
+ * A folder of paths the file system does not resolve: `locked/link`, a link to the main
+ * checkout in a folder without permissions, which are given back as the scope ends so
+ * that it can be removed; `loop`, a link to itself; and `file/below`, below a file.
  */
 const unenteredFolders = Effect.fnUntraced(function* (main: string) {
   const fileSystem = yield* FileSystem.FileSystem;

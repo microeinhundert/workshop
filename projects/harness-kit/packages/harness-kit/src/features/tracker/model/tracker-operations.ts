@@ -7,8 +7,8 @@ import { IssueCommentSchema, IssueDetailsSchema, IssueStatusSchema, TrackerCapab
 import { defineOperation } from '#src/shared/model/protocol-message.ts';
 
 /**
- * An issue of a tracker as the kit reads it so far: its key, such as `T-1`. An operation that needs more fields adds
- * them here; decoding ignores the fields it does not name.
+ * An issue of a tracker as the kit reads it so far: its key, such as `T-1`. An operation
+ * that needs more fields adds them here; decoding ignores the fields it does not name.
  */
 export const TrackerIssueSchema = Schema.Struct({
   key: Schema.String.annotate({
@@ -36,9 +36,9 @@ export const COUNT_OPERATION = defineOperation(
 );
 
 /**
- * `search`: one page of the issues that match a query, `{query, fields[], limit, cursor?}` → `{issues[], next_cursor}`;
- * the next page is asked for with the `cursor` the last one gave, and the last page has no `next_cursor` (absent or
- * `null`).
+ * `search`: one page of the issues that match a query, `{query, fields[], limit, cursor?}`
+ * → `{issues[], next_cursor}`; the next page is asked for with the `cursor` the last one
+ * gave, and the last page has no `next_cursor` (absent or `null`).
  */
 export const SEARCH_OPERATION = defineOperation(
   'search',
@@ -89,22 +89,22 @@ export const SEARCH_OPERATION = defineOperation(
 );
 
 /**
- * An empty object, the input or output of an operation that has nothing to say; a record of no values, since the JSON
- * Schema of an empty struct reads "anything but null".
+ * An empty object, the input or output of an operation that has nothing to say; a record
+ * of no values, since the JSON Schema of an empty struct reads "anything but null".
  */
 export const NothingSchema = Schema.Record(Schema.String, Schema.Never);
 
 /**
- * `capabilities` of a tracker, `{}` → `{operations[], key_pattern, issue_url_template, mcp_write_tools[],
- * cli_write_patterns[], create_patterns[]}`: the same operation every adapter answers, read with the fields a tracker
- * adds.
+ * `capabilities` of a tracker, `{}` → `{operations[], key_pattern,
+ * issue_url_template, mcp_write_tools[], cli_write_patterns[], create_patterns[]}`:
+ * the same operation every adapter answers, read with the fields a tracker adds.
  */
 export const TRACKER_CAPABILITIES_OPERATION = defineOperation('capabilities', NothingSchema, TrackerCapabilitiesSchema);
 
 /**
- * `get_issue`: one issue, `{key, fields[]}` → `{key, title, status, type, assignee, description_md, parent, links[]}`;
- * `fields` names the tracker-specific fields the caller also needs. An issue that does not exist is refused as
- * `not_found`.
+ * `get_issue`: one issue, `{key, fields[]}` →
+ * `{key, title, status, type, assignee, description_md, parent, links[]}`; `fields` names the
+ * tracker-specific fields the caller also needs. An issue that does not exist is refused as `not_found`.
  */
 export const GET_ISSUE_OPERATION = defineOperation(
   'get_issue',

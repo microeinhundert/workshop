@@ -53,9 +53,9 @@ const STILL: Transport = {
 };
 
 /**
- * What works a screen: its commands to the Stage and those of the notice over it, the answers about reports, what the
- * page asks before a Show, and the Show. A Launcher that moves takes no more commands, also once the one that moved it
- * was answered, since it is about to quit.
+ * What works a screen: its commands to the Stage and those of the notice over it, the answers
+ * about reports, what the page asks before a Show, and the Show. A Launcher that moves takes
+ * no more commands, also once the one that moved it was answered, since it is about to quit.
  */
 interface LauncherControls {
   readonly commands: CommandSender;
@@ -71,8 +71,8 @@ interface LauncherControls {
 }
 
 /**
- * What the window shows now. The Stage says where its Show is only from time to time, and the page counts on from
- * there.
+ * What the window shows now. The Stage says where its Show is
+ * only from time to time, and the page counts on from there.
  */
 const useView = (latest: LauncherSnapshot, { isStopAsked, opening: { fields, isChecked, isOpeningPlayed }, reports, show: { seconds } }: LauncherControls): LauncherView => {
   const { answering, isUnsaved, openedOn } = reports.place;
@@ -126,8 +126,8 @@ const useShow = ({ run }: LauncherSnapshot, { refusal, send }: CommandSender, is
 };
 
 /**
- * Everything that works the page. The commands are the page's own and not a screen's, since closing the Stage takes its
- * screen away before the answer is there.
+ * Everything that works the page. The commands are the page's own and not a screen's,
+ * since closing the Stage takes its screen away before the answer is there.
  */
 const useControls = (latest: LauncherSnapshot): LauncherControls => {
   const screen = launcherScreen(latest, {
@@ -201,8 +201,8 @@ const busyOf = ({ commands, isMoving, opening, reports }: LauncherControls): rea
 };
 
 /**
- * Does a command unless its button takes no press just now. Enter in a field asks for what a button does, and no button
- * holds it back, so both come through here.
+ * Does a command unless its button takes no press just now. Enter in a field asks
+ * for what a button does, and no button holds it back, so both come through here.
  */
 const unlessBusy = (busyCommands: readonly ScreenCommand[], onCommand: ScreenHands['onCommand']): ScreenHands['onCommand'] => {
   return (command) => {

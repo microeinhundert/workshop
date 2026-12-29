@@ -88,9 +88,9 @@ const oldestRefused = (nodes: readonly VersionedNode[]) => {
 };
 
 /**
- * The oldest Node.js this machine has that the kit launcher refuses ({@link oldestRefused}), `null` where it has none:
- * nvm's versions in the home folder, as a developer's machine holds them, and the tool cache of a GitHub-hosted Linux
- * runner.
+ * The oldest Node.js this machine has that the kit launcher refuses
+ * ({@link oldestRefused}), `null` where it has none: nvm's versions in the home folder, as
+ * a developer's machine holds them, and the tool cache of a GitHub-hosted Linux runner.
  */
 export const probeOldNode = Effect.gen(function* () {
   const path = yield* Path.Path;

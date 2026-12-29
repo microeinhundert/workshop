@@ -62,8 +62,8 @@ const standInRegistry = HttpRouter.serve(HttpRouter.add('GET', '/*', answer), {
 }).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
 
 /**
- * What the stand-in says of the named package. The registry's address is empty, so the request names a path alone,
- * which the test's client sends to the stand-in.
+ * What the stand-in says of the named package. The registry's address is empty, so
+ * the request names a path alone, which the test's client sends to the stand-in.
  */
 const askedOf = (name: string) => {
   return releasedVersion('', name).pipe(inRealTime(`the stand-in registry's answer for ${name}`));

@@ -65,8 +65,8 @@ interface ContributorPreview {
 type GlobalType = NonNullable<ProjectAnnotations<ReactRenderer>['globalTypes']>[string];
 
 /**
- * The toolbar's menu for one media feature: as the reader's machine has it, or on. The first is no choice, so the menu
- * stands out only once something is chosen.
+ * The toolbar's menu for one media feature: as the reader's machine has it, or on.
+ * The first is no choice, so the menu stands out only once something is chosen.
  */
 const featureMenu = (title: string, icon: 'contrast' | 'stop', on: string): GlobalType => {
   return {
@@ -166,9 +166,9 @@ interface StoryGlobals {
 }
 
 /**
- * What happens before a contributor's story is drawn, and gives back what ends it: the focus stays with a page that
- * shows the story as a picture, the tests' browser takes on the story's media features, and the contributor's
- * stylesheet is put into the page.
+ * What happens before a contributor's story is drawn, and gives back what ends it: the
+ * focus stays with a page that shows the story as a picture, the tests' browser takes
+ * on the story's media features, and the contributor's stylesheet is put into the page.
  */
 const beforeStory = ({ ground, styles }: ContributorPreview) => {
   return ({ globals }: StoryGlobals) => {

@@ -14,21 +14,21 @@ import { outputTail } from '#src/shared/model/lint-finding.ts';
 const PINNED_MAJOR = Array.headNonEmpty(String.split(formatter.version, '.'));
 
 /**
- * The Homebrew roots of the Mac, for Apple silicon and for Intel, where clang-tidy is looked for when `brew` itself
- * does not answer.
+ * The Homebrew roots of the Mac, for Apple silicon and for Intel,
+ * where clang-tidy is looked for when `brew` itself does not answer.
  */
 const KNOWN_HOMEBREW_ROOTS = ['/opt/homebrew', '/usr/local'];
 
 /**
- * The formulas of Homebrew that hold clang-tidy, the pinned major's own first: `llvm` is keg-only, so its clang-tidy is
- * only in the keg's `bin` and never on the path.
+ * The formulas of Homebrew that hold clang-tidy, the pinned major's own first: `llvm`
+ * is keg-only, so its clang-tidy is only in the keg's `bin` and never on the path.
  */
 const LLVM_FORMULAS = [`llvm@${PINNED_MAJOR}`, 'llvm'];
 
 /**
- * The line in which a clang-tidy prints its version of LLVM for `--version` (`Homebrew LLVM version 23.1.7`), with
- * whatever a build of its own adds after the three numbers (`23.1.7git`, `23.1.7-rc2`, `23.1.7.1`); a digit right after
- * the third number belongs to it (`23.1.70` is patch 70).
+ * The line in which a clang-tidy prints its version of LLVM for `--version` (`Homebrew LLVM version 23.1.7`),
+ * with whatever a build of its own adds after the three numbers (`23.1.7git`, `23.1.7-rc2`, `23.1.7.1`); a
+ * digit right after the third number belongs to it (`23.1.70` is patch 70).
  */
 const VersionLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralParser([Schema.String, 'LLVM version ', Schema.Int, '.', Schema.Int, '.', Schema.Int, Schema.String]), SchemaTransformation.passthroughSupertype()));
 
@@ -55,8 +55,8 @@ const printedVersion = (printed: string) => {
 const TIDY_DEADLINE = Duration.minutes(10);
 
 /**
- * How long `brew --prefix` and `clang-tidy --version` may take before they are stopped: each answers in well under a
- * second.
+ * How long `brew --prefix` and `clang-tidy --version` may take
+ * before they are stopped: each answers in well under a second.
  */
 const QUERY_DEADLINE = Duration.seconds(30);
 
@@ -118,8 +118,8 @@ const installedClangTidies = Effect.fnUntraced(function* (knownRoots: readonly s
 });
 
 /**
- * The last lines a process printed where a signal ended it; nothing where it did not run to its end otherwise, since
- * then it had nothing to say or its output was not read.
+ * The last lines a process printed where a signal ended it; nothing where it did not run
+ * to its end otherwise, since then it had nothing to say or its output was not read.
  */
 const printedBeforeEnd = (reason: ProcessUnfinished['reason']) => {
   return Match.value(reason).pipe(
@@ -188,8 +188,8 @@ const argumentsOf = ({ database, file, fixes }: TidyRequest) => {
 };
 
 /**
- * What the failure of a run that started but did not finish adds where the run was applying fixes: it may have stopped
- * part way through writing the file.
+ * What the failure of a run that started but did not finish adds where the run
+ * was applying fixes: it may have stopped part way through writing the file.
  */
 const partlyFixed = ({ fixes }: TidyRequest, name: string) => {
   return Option.match(fixes, {
@@ -237,8 +237,8 @@ const unfinishedRun = (request: TidyRequest, name: string) => {
 };
 
 /**
- * The command of a run of clang-tidy: a run that applies fixes writes the sources, so once stopped it gets a writer's
- * grace to end, and an analysis that of a read.
+ * The command of a run of clang-tidy: a run that applies fixes writes the sources,
+ * so once stopped it gets a writer's grace to end, and an analysis that of a read.
  */
 const commandOf = (binary: string, request: TidyRequest) => {
   return ChildProcess.make(binary, argumentsOf(request), {
@@ -268,8 +268,8 @@ const runWith = (binary: string, services: Context.Context<ChildProcessSpawner.C
 };
 
 /**
- * The version of LLVM of a clang-tidy, failing with `ClangTidyUnusable`, naming the install step, where it is not of
- * the major the workspace pins or names no version.
+ * The version of LLVM of a clang-tidy, failing with `ClangTidyUnusable`, naming the
+ * install step, where it is not of the major the workspace pins or names no version.
  */
 const pinnedVersionOf = Effect.fnUntraced(function* (binary: string) {
   const version = yield* versionOf(binary);
@@ -291,10 +291,10 @@ const pinnedVersionOf = Effect.fnUntraced(function* (binary: string) {
 });
 
 /**
- * The clang-tidy of the pinned LLVM in a Homebrew root on the machine. Fails with `ClangTidyUnusable`, naming the
- * install step, where none is installed or the one found is of another LLVM, with `ClangTidyUnsearchable` where a
- * place it may be installed in cannot be searched, and with `ClangTidyNotRunnable` where the one found does not answer
- * for its version.
+ * The clang-tidy of the pinned LLVM in a Homebrew root on the machine. Fails with
+ * `ClangTidyUnusable`, naming the install step, where none is installed or the one found is of
+ * another LLVM, with `ClangTidyUnsearchable` where a place it may be installed in cannot be
+ * searched, and with `ClangTidyNotRunnable` where the one found does not answer for its version.
  */
 const locate = Effect.fnUntraced(function* (knownRoots: readonly string[]) {
   const installed = yield* installedClangTidies(knownRoots);
@@ -322,8 +322,8 @@ const locate = Effect.fnUntraced(function* (knownRoots: readonly string[]) {
  */
 export class ClangTidy extends Context.Service<ClangTidy, ClangTidyPort>()('@microeinhundert/perihelion-stage/shared/api/clang-tidy/ClangTidy') {
   /**
-   * clang-tidy as it is found, when a command looks for it, in the Homebrew root `brew --prefix` names, or else in the
-   * given roots.
+   * clang-tidy as it is found, when a command looks for it, in the
+   * Homebrew root `brew --prefix` names, or else in the given roots.
    */
   static readonly layerFrom = (knownRoots: readonly string[]) => {
     return Layer.effect(

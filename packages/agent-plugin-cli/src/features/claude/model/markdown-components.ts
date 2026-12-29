@@ -19,9 +19,9 @@ interface MarkdownFile {
 }
 
 /**
- * How Claude Code reads one kind of Markdown component: the manifest field and default folder it is found in, the
- * prefix of its codes, whether a declared path may name a folder, whether a file without front matter is reported, and
- * the kind's own rules for its front matter and name.
+ * How Claude Code reads one kind of Markdown component: the manifest field and default folder it
+ * is found in, the prefix of its codes, whether a declared path may name a folder, whether a
+ * file without front matter is reported, and the kind's own rules for its front matter and name.
  */
 export interface MarkdownKind {
   readonly code: string;
@@ -132,8 +132,8 @@ const defaultFiles = (snapshot: PluginSnapshot, kind: MarkdownKind): readonly Ma
 };
 
 /**
- * The Markdown files a declared path names, or the problem: a file must be Markdown, and a folder is taken only where
- * the kind allows one.
+ * The Markdown files a declared path names, or the problem: a file must
+ * be Markdown, and a folder is taken only where the kind allows one.
  */
 const requireDeclaredFiles = (snapshot: PluginSnapshot, kind: MarkdownKind, declared: DeclaredPath): Result.Result<readonly MarkdownFile[], Diagnostic> => {
   if (declared.entry.type !== 'directory') {
@@ -177,8 +177,8 @@ const unreadFrontMatter = (diagnostic: Diagnostic, text: string) => {
 };
 
 /**
- * Reads a file's front matter the way Claude Code does: a file without it, or with front matter it cannot read, still
- * loads, without metadata, so either is at most a warning.
+ * Reads a file's front matter the way Claude Code does: a file without it, or with front
+ * matter it cannot read, still loads, without metadata, so either is at most a warning.
  */
 const readFrontMatter = (
   kind: MarkdownKind,
@@ -252,8 +252,8 @@ const validName = (check: ComponentCheck): readonly string[] => {
 };
 
 /**
- * Checks every component of a Markdown kind: those of its default folder and those the manifest's field declares,
- * which Claude Code loads beside them.
+ * Checks every component of a Markdown kind: those of its default folder and
+ * those the manifest's field declares, which Claude Code loads beside them.
  */
 export const checkMarkdownComponents = (snapshot: PluginSnapshot, json: Schema.JsonObject, kind: MarkdownKind): MarkdownCheck => {
   const declared = declaredPaths(snapshot, json, kind.field);
@@ -281,8 +281,8 @@ export const checkMarkdownComponents = (snapshot: PluginSnapshot, json: Schema.J
 };
 
 /**
- * Commands: Markdown prompts in `commands/`, a folder or file the manifest declares, named by their path below it with
- * `:` between folders. `allowed-tools` lists tools by name.
+ * Commands: Markdown prompts in `commands/`, a folder or file the manifest declares, named
+ * by their path below it with `:` between folders. `allowed-tools` lists tools by name.
  */
 export const COMMANDS: MarkdownKind = {
   code: 'command',
@@ -332,8 +332,8 @@ export const AGENTS: MarkdownKind = {
 };
 
 /**
- * Output styles: Markdown system prompts in `output-styles/` or a folder or file the manifest declares, named by their
- * front matter or their file. Front matter is optional.
+ * Output styles: Markdown system prompts in `output-styles/` or a folder or file the
+ * manifest declares, named by their front matter or their file. Front matter is optional.
  */
 export const OUTPUT_STYLES: MarkdownKind = {
   code: 'output_style',

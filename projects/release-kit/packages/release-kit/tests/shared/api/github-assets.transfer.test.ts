@@ -15,8 +15,8 @@ import { BEYOND_BUFFERS, MEBIBYTE, requestsOf, smallFile, sparseFile, UPLOADED, 
 import { answerAsset, takeUpload, uploadServer } from '#tests/helpers/upload-server.ts';
 
 /**
- * How long the upload of a large file may take, in milliseconds: it takes under a second alone, and many times that
- * where the machine is busy with other work.
+ * How long the upload of a large file may take, in milliseconds: it takes under
+ * a second alone, and many times that where the machine is busy with other work.
  */
 const LARGE_UPLOAD_TIMEOUT = 30_000;
 

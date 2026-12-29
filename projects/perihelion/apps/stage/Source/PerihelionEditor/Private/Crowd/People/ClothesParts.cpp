@@ -33,8 +33,8 @@ namespace Perihelion::PersonParts
 		}
 
 		/**
-		 * Joins a ring of a sheet's vertices to the next ring over by two faces a piece, wound as the faces on the
-		 * ring's other side are.
+		 * Joins a ring of a sheet's vertices to the next ring over by two
+		 * faces a piece, wound as the faces on the ring's other side are.
 		 */
 		void JoinRings(FDynamicMesh3& Sheet, const TArray<int32>& Ring, const TArray<int32>& Next)
 		{
@@ -110,9 +110,9 @@ namespace Perihelion::PersonParts
 		}
 
 		/**
-		 * How far the top's pattern stands off the clothed body at a point of it, centimetres, negative where the cloth
-		 * is gathered: the cut is easy over the belly and the back and as wide at a shirt's hem, and close on the
-		 * shoulders.
+		 * How far the top's pattern stands off the clothed body at a point of it,
+		 * centimetres, negative where the cloth is gathered: the cut is easy over the
+		 * belly and the back and as wide at a shirt's hem, and close on the shoulders.
 		 */
 		double SlackAt(const FPersonMeasures& Person, const FVector& At)
 		{
@@ -141,8 +141,8 @@ namespace Perihelion::PersonParts
 				return Slack;
 			}
 
-			// A long sleeve lies along the arm: with cloth to spare it sags at the elbow and swings out as the arm goes
-			// up.
+			// A long sleeve lies along the arm: with cloth to spare
+			// it sags at the elbow and swings out as the arm goes up.
 			return Slack * (Top == ETop::Tee ? 0.5 : 0.1);
 		}
 

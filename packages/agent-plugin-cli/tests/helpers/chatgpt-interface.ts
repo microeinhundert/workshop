@@ -45,8 +45,8 @@ export interface Expectation {
 }
 
 /**
- * An expectation of the portable MCP plugin with `plugin.json` fields or listing fields replaced; a `null` field is
- * absent.
+ * An expectation of the portable MCP plugin with `plugin.json`
+ * fields or listing fields replaced; a `null` field is absent.
  */
 export interface FieldsExpectation extends Expectation {
   /**

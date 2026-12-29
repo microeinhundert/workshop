@@ -1,8 +1,8 @@
 import { pipe, Schema, String } from 'effect';
 
 /**
- * The media features a story can be seen under, as its globals name them; `system` leaves a feature as the reader's
- * machine has it.
+ * The media features a story can be seen under, as its globals name
+ * them; `system` leaves a feature as the reader's machine has it.
  */
 const MediaFeaturesSchema = Schema.Struct({
   contrast: Schema.Literals(['system', 'more']),
@@ -80,9 +80,9 @@ const withFeature = (condition: string, isPresent: boolean, { absent, present }:
 };
 
 /**
- * A stylesheet's media condition as it reads where the features hold: what asks for a feature the story is seen under
- * always holds, and what asks for its absence never does. Forced colours are left alone, since a stylesheet's rules are
- * only half of them: the browser's own palette is the other.
+ * A stylesheet's media condition as it reads where the features hold: what asks for a feature the
+ * story is seen under always holds, and what asks for its absence never does. Forced colours are left
+ * alone, since a stylesheet's rules are only half of them: the browser's own palette is the other.
  */
 export const emulatedCondition = (condition: string, { contrast, motion }: MediaFeatures): string => {
   return withFeature(withFeature(condition, contrast === 'more', CONTRAST_QUERIES), motion === 'reduce', MOTION_QUERIES);

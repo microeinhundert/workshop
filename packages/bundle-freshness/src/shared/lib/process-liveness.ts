@@ -26,9 +26,9 @@ const SCRIPT_NAME = 'bundle-freshness-lock';
 const PARENT_SCRIPT = 'echo "$PPID"';
 
 /**
- * Defines `signalable TARGET`, which succeeds where a signal 0 reaches the process, or is refused for want of
- * permission: a process of another user, or of another user's namespace, lives. Only a process that is not there
- * (ESRCH) fails. The refusal is read in the C locale.
+ * Defines `signalable TARGET`, which succeeds where a signal 0 reaches the process, or is
+ * refused for want of permission: a process of another user, or of another user's namespace,
+ * lives. Only a process that is not there (ESRCH) fails. The refusal is read in the C locale.
  */
 const SIGNALABLE_FUNCTION = unindent`
   signalable() {
@@ -113,9 +113,9 @@ export const LIVENESS_SCRIPT = unindent`
 `;
 
 /**
- * Whether the process with the given id lives, where a lock is concerned: a process of another user counts as alive
- * (the gate's probe, `isAlive`, counts it so too), and a shell that cannot be asked counts as alive, so that no lock is
- * taken over on a guess.
+ * Whether the process with the given id lives, where a lock is concerned: a process of
+ * another user counts as alive (the gate's probe, `isAlive`, counts it so too), and a
+ * shell that cannot be asked counts as alive, so that no lock is taken over on a guess.
  */
 export const isProcessLive = Effect.fn('isProcessLive')(function* (pid: number) {
   const run = yield* runProcess(

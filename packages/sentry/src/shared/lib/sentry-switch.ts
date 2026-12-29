@@ -39,8 +39,8 @@ interface OpenClient {
 type SwitchState = MutableRef.MutableRef<Option.Option<OpenClient>>;
 
 /**
- * Gives a switch a client of its own, unless it has one. Its DSN was read as the switch was built, so building it has
- * no failure left.
+ * Gives a switch a client of its own, unless it has one. Its DSN was
+ * read as the switch was built, so building it has no failure left.
  */
 const openClient = Effect.fnUntraced(function* (state: SwitchState, options: SentryOptions) {
   if (Option.isSome(MutableRef.get(state))) {
@@ -60,8 +60,8 @@ const openClient = Effect.fnUntraced(function* (state: SwitchState, options: Sen
 });
 
 /**
- * Takes the client from a switch, so that nothing reaches it any more, lets it settle, and closes it with whatever it
- * still holds.
+ * Takes the client from a switch, so that nothing reaches it any
+ * more, lets it settle, and closes it with whatever it still holds.
  */
 const closeClient = (state: SwitchState, settle: (client: SentryClientPort) => Effect.Effect<unknown>) => {
   return Effect.suspend(() => {
@@ -98,9 +98,9 @@ const holderOf = (state: SwitchState) => {
 };
 
 /**
- * Builds the switch of a set of options, off, with the holder of its client. A client exists only while it is on, so
- * nothing can be collected or sent at any other time. Closing the scope it is built in sends what a switch that is on
- * has collected, as closing `layer` does.
+ * Builds the switch of a set of options, off, with the holder of its client. A client exists
+ * only while it is on, so nothing can be collected or sent at any other time. Closing the
+ * scope it is built in sends what a switch that is on has collected, as closing `layer` does.
  */
 const makeSentrySwitch = Effect.fnUntraced(function* (options: SentryOptions) {
   yield* parseSentryDsn(options.dsn);
@@ -125,10 +125,10 @@ const makeSentrySwitch = Effect.fnUntraced(function* (options: SentryOptions) {
 });
 
 /**
- * Sends the program's errors, spans and logs to Sentry only while its `SentrySwitch` is on, which it is not at first:
- * installs what `layer` installs and provides the switch. What happens while it is off is neither sent nor kept, so it
- * never leaves with a later report either, and a span that began while it was off, or before it was last turned off,
- * is part of no transaction.
+ * Sends the program's errors, spans and logs to Sentry only while its `SentrySwitch` is on,
+ * which it is not at first: installs what `layer` installs and provides the switch. What happens
+ * while it is off is neither sent nor kept, so it never leaves with a later report either, and a
+ * span that began while it was off, or before it was last turned off, is part of no transaction.
  */
 export const layerSwitch = (options: SentryOptions) => {
   return Layer.provideMerge(layerInstrumentation, Layer.effectContext(makeSentrySwitch(options)));

@@ -10,8 +10,8 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(30));
 
 /**
- * Runs `tests/helpers/json-printer-run.ts` in Node with the given case, as the docs' generator runs the reference
- * printer, and returns its exit code and what it wrote.
+ * Runs `tests/helpers/json-printer-run.ts` in Node with the given case, as the docs'
+ * generator runs the reference printer, and returns its exit code and what it wrote.
  */
 const printerRun = Effect.fn('printerRun')(function* (printerCase: string) {
   const path = yield* Path.Path;

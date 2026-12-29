@@ -39,8 +39,8 @@ const optionRow = (name: string, schema: Schema.Json, required: boolean) => {
 };
 
 /**
- * The ways an entry of a list option may be written as an object: the entry itself, or each of its alternatives; none
- * for an option that is no list of objects.
+ * The ways an entry of a list option may be written as an object: the entry itself,
+ * or each of its alternatives; none for an option that is no list of objects.
  */
 const entryWays = (schema: Schema.Json) => {
   return pipe(
@@ -56,9 +56,9 @@ const entryWays = (schema: Schema.Json) => {
 };
 
 /**
- * The rows of the fields a list option's entries have, each named `<option>[].<field>`. Where an entry may be written
- * in several ways, a field has one row, as the first way that takes it describes it, and is required only where every
- * way needs it.
+ * The rows of the fields a list option's entries have, each named `<option>[].<field>`.
+ * Where an entry may be written in several ways, a field has one row, as the first way
+ * that takes it describes it, and is required only where every way needs it.
  */
 const entryRows = (name: string, schema: Schema.Json) => {
   const ways = entryWays(schema);
@@ -86,9 +86,9 @@ const entryRows = (name: string, schema: Schema.Json) => {
 };
 
 /**
- * The options of a built-in Policy as a Markdown table, each with its type, its default (or that an entry must write
- * it) and its description, and below a list option the fields of its entries, generated from the JSON Schema of its
- * options; none for a Policy without options.
+ * The options of a built-in Policy as a Markdown table, each with its type, its default (or
+ * that an entry must write it) and its description, and below a list option the fields of its
+ * entries, generated from the JSON Schema of its options; none for a Policy without options.
  */
 export const optionsTable = (policy: ReferencePolicy) => {
   return pipe(

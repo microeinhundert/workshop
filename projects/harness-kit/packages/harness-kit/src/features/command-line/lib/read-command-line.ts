@@ -10,8 +10,8 @@ import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
- * The reader of a command line, with the shell parser it reads it by, loaded on the first Bash call a Policy asks
- * about, so no other hook call loads the parser for it.
+ * The reader of a command line, with the shell parser it reads it by, loaded on the
+ * first Bash call a Policy asks about, so no other hook call loads the parser for it.
  */
 const lineReader = loadChunk(() => {
   return import('#src/features/command-line/lib/line-reader.ts');

@@ -1,0 +1,67 @@
+---
+title: Use several lanes
+description: Test a version before everybody gets it, offer a beta, or keep a lane you move by hand.
+---
+
+One lane, `prod`, is enough for many packages. Add another when some users should get a version earlier than others.
+
+On npm, a lane is a dist-tag of the same name, and `prod` is `latest`. Users of the lane `staging` install `@acme/widgets@staging`. To use another dist-tag, set [`distTags`](/docs/targets/npm#declare-the-package).
+
+## Test a version before everybody gets it
+
+`after` puts one lane behind another. Here, each version goes to `staging` first, and to `prod` only when somebody says so:
+
+<include meta='title="release.config.ts"'>../../../../examples/concepts/promotion.config.ts</include>
+
+You merge the release pull request and [approve](/docs/operate/approve-and-reject) 1.4.0. It is live on `staging`, where your testers install it with `npm install @acme/widgets@staging`. The next run lists it for `prod`:
+
+<include lang="md" meta='title="Summary of the run"'>
+  ../../../../examples/concepts/sign-off.txt
+</include>
+
+When you are content, move it on, with that manual run or from your machine:
+
+```bash
+npx release-kit deploy --config release.config.ts --lane prod @acme/widgets@1.4.0
+```
+
+Everybody now gets the same package your testers had. With `approval: false` on `prod`, the next run does this by itself.
+
+A version cannot skip a lane:
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/concepts/skipped-lane.txt
+</include>
+
+## Keep a lane you move by hand
+
+A lane with `source: 'dispatch'` never receives a version by itself. Use it for a dist-tag that customers pin, such as a long-lived `partners`:
+
+<include meta='title="release.config.ts"'>../../../../examples/concepts/dispatch.config.ts</include>
+
+[Deploy](/docs/operate/deploy-and-roll-back) a version to it when you choose:
+
+<include lang="md" meta='title="Summary of the run"'>
+  ../../../../examples/concepts/dispatched.txt
+</include>
+
+## Offer a beta
+
+To ship versions such as `2.0.0-next.0` ahead of a release, use a [prerelease train](/docs/concepts/prerelease-trains).
+
+## Where a new version goes first
+
+A new stable version goes to the lane with `source: 'release'` and without `after`. If you have several of those, it goes to the one npm serves as `latest`, which is `prod`. If none is, the run says so and ships nothing: put one behind another with `after`, or [limit the target](#limit-a-target-to-some-lanes).
+
+## Limit a target to some lanes
+
+A target goes to every lane it can. To limit it, list the lanes in the target's `lanes`:
+
+```ts
+{ kind: 'npm', lanes: ['prod'], workspace: '@acme/widgets' }
+```
+
+## Limits
+
+- The configuration accepts `source: 'pull_request'` and `source: { push: { branches: ['main'] } }`, but release-kit does not release into such lanes.
+- npm holds back every new version, so the lane it goes to first needs `approval: true`.

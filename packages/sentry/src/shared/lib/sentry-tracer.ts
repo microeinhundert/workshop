@@ -74,8 +74,8 @@ const incomingSampleRandOf = (incoming: Option.Option<DynamicSamplingContext>) =
 };
 
 /**
- * Starts a transaction of a client with a span as its root, sampled as the trace it continues decided or by the
- * client's sampler.
+ * Starts a transaction of a client with a span as its root, sampled
+ * as the trace it continues decided or by the client's sampler.
  */
 const startTransaction = (client: SentryClientPort, spanOptions: SpanOptions) => {
   const incoming = incomingOf(spanOptions.parent);
@@ -125,11 +125,11 @@ const unrecordedSpan = (spanOptions: SpanOptions) => {
 };
 
 /**
- * A tracer whose spans form the transactions of the client a program has as each begins: a span under a transaction's
- * span joins it, and any other starts one, continuing the trace of an external parent. A new trace is sampled by the
- * sampler, from the draw its incoming sampling context names or a fresh one; a continued trace keeps its parent's
- * decision, and a span asked unsampled stays so. Without a client, or below a span of a client that was taken away, a
- * span is part of no transaction.
+ * A tracer whose spans form the transactions of the client a program has as each begins: a span under
+ * a transaction's span joins it, and any other starts one, continuing the trace of an external parent.
+ * A new trace is sampled by the sampler, from the draw its incoming sampling context names or a fresh
+ * one; a continued trace keeps its parent's decision, and a span asked unsampled stays so. Without a
+ * client, or below a span of a client that was taken away, a span is part of no transaction.
  */
 export const makeSentryTracer = (holder: (typeof SentryClient)['Service']) => {
   return Tracer.make({

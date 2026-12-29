@@ -12,13 +12,13 @@ import { OpeningSeconds, ShowPhase } from '#src/shared/model/show-start.ts';
 import { StageView } from '#src/shared/model/stage-view.ts';
 
 /**
- * What the stage reports of itself (`state`, and each push of `stateChanges`): whether the Show plays or its Opening,
- * and how long that still does; the transport's moment, whether it plays and at what rate; the tempo, beat and Act the
- * Looks stand on; the View with its added turn, tilt and zoom; where the values come from, overall and per channel; the
- * colour and screen presets and the drawings; what is programmed on the LED panels and whether their light is held
- * back; how many heads go without the image they were asked for; the limit on flicker, how many flashes it has left out
- * and whether it will leave out more; and what the viewer chose about the flashes, with whether the viewer has been
- * warned of them.
+ * What the stage reports of itself (`state`, and each push of `stateChanges`): whether the Show plays or
+ * its Opening, and how long that still does; the transport's moment, whether it plays and at what rate;
+ * the tempo, beat and Act the Looks stand on; the View with its added turn, tilt and zoom; where the
+ * values come from, overall and per channel; the colour and screen presets and the drawings; what is
+ * programmed on the LED panels and whether their light is held back; how many heads go without the image
+ * they were asked for; the limit on flicker, how many flashes it has left out and whether it will leave
+ * out more; and what the viewer chose about the flashes, with whether the viewer has been warned of them.
  */
 export const StageState = Schema.Struct({
   act: ActIndex.annotate({

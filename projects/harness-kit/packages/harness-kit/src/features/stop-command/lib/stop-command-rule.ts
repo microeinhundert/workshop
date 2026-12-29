@@ -11,8 +11,8 @@ import { coversAny } from '#src/features/stop-command/model/covered-files.ts';
 import type { StopCommandOptions } from '#src/features/stop-command/model/stop-command-options.ts';
 
 /**
- * Whether `git status` shows a changed file the options cover (any, without `whenChanged`) in the folder the Policy
- * works in.
+ * Whether `git status` shows a changed file the options cover
+ * (any, without `whenChanged`) in the folder the Policy works in.
  */
 const coveredStatus = Effect.fnUntraced(function* (options: StopCommandOptions) {
   const { root } = yield* PolicyRoot;

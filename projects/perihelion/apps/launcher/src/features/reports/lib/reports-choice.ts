@@ -86,8 +86,8 @@ export const keptStanding = Effect.gen(function* () {
 });
 
 /**
- * Carries out a yes, which sends nothing before it is kept, since nobody would know of it at the next start. A yes
- * after a yes is the same one still.
+ * Carries out a yes, which sends nothing before it is kept, since nobody would
+ * know of it at the next start. A yes after a yes is the same one still.
  */
 const agree = Effect.fnUntraced(function* (standing: StandingRef) {
   const { turnOn } = yield* ReportService;
@@ -108,8 +108,8 @@ const agree = Effect.fnUntraced(function* (standing: StandingRef) {
 });
 
 /**
- * What holds from a no on, before it is kept. One that was not kept before does not count as kept while it is tried
- * again.
+ * What holds from a no on, before it is kept. One that was not
+ * kept before does not count as kept while it is tried again.
  */
 const declinedFrom = (current: ReportsStanding): ReportsStanding => {
   if (REPORTS_STANDING.$is('DeclinedUnkept')(current)) {

@@ -6,8 +6,8 @@ import { parse } from '#src/features/parser/model/parse.ts';
 import { TEST_LOCATION } from '#tests/helpers/invocation-summary.ts';
 
 /**
- * The file redirections of a command line started at `TEST_LOCATION`, each as its operator and the file it names (`?`
- * when the walk cannot tell the folder or the target).
+ * The file redirections of a command line started at `TEST_LOCATION`, each as its operator
+ * and the file it names (`?` when the walk cannot tell the folder or the target).
  */
 const redirectionsOf = (source: string) => {
   return Array.map(fileRedirections(parse(source).script, TEST_LOCATION), ({ path, redirection }) => {

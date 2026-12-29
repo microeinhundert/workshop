@@ -32,8 +32,8 @@ export const trackerCallFailed = (failure: ExternalFailure, fix: string) => {
 };
 
 /**
- * The failure of a `harness-kit tracker` command used wrongly, found before the tracker is asked anything: it ends with
- * 2, as a usage error does.
+ * The failure of a `harness-kit tracker` command used wrongly, found before
+ * the tracker is asked anything: it ends with 2, as a usage error does.
  */
 export const trackerUsageRefused = (message: string) => {
   return CommandFailed.make({

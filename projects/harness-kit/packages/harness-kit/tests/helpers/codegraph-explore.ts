@@ -59,8 +59,8 @@ export const mainCheckout = temporaryDirectory({
 });
 
 /**
- * Runs the Policy with the given options on a call of codegraph_explore from an agent in `cwd`, in a session started
- * in `project`, and returns its answer ({@link answerOf}).
+ * Runs the Policy with the given options on a call of codegraph_explore from an agent in
+ * `cwd`, in a session started in `project`, and returns its answer ({@link answerOf}).
  */
 export const exploreWith = (options: typeof CodeGraphOptionsSchema.Encoded) => {
   return Effect.fnUntraced(function* (project: string, cwd: string, projectPath: Option.Option<string>) {

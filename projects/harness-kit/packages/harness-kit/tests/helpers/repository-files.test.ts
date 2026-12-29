@@ -9,8 +9,8 @@ import { NO_PUSH_MODULES } from '#tests/helpers/config-modules.ts';
 import { repositoryConfigProject, repositoryPath } from '#tests/helpers/repository-files.ts';
 
 /**
- * The project of the repository's configuration, made as the suites make it where the variable that names a proposed
- * configuration holds the given folder, or is not set.
+ * The project of the repository's configuration, made as the suites make it where the
+ * variable that names a proposed configuration holds the given folder, or is not set.
  */
 const projectWhere = (variables: { readonly HARNESS_KIT_TEST_CONFIG?: string }) => {
   return Effect.provideService(repositoryConfigProject(), ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(variables));

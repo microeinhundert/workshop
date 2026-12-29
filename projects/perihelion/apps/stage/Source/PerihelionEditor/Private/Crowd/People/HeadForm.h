@@ -3,10 +3,10 @@
 #include "CoreMinimal.h"
 
 /**
- * A person's head and neck as one form: a skull, a face with lids over its eyes, ears and a neck, laid down in the
- * measures of an adult head (15.4 cm wide, 19.5 cm long, 23 cm from chin to crown, the pupils 6.3 cm apart) and varied
- * from person to person. The lids stand open over a hollow for an eyeball of its own, and close by turning about it, so
- * the face can blink.
+ * A person's head and neck as one form: a skull, a face with lids over its eyes, ears and a
+ * neck, laid down in the measures of an adult head (15.4 cm wide, 19.5 cm long, 23 cm from chin
+ * to crown, the pupils 6.3 cm apart) and varied from person to person. The lids stand open over
+ * a hollow for an eyeball of its own, and close by turning about it, so the face can blink.
  */
 namespace Perihelion::HeadForm
 {
@@ -117,8 +117,8 @@ namespace Perihelion::HeadForm
 	inline constexpr double LidTurn = 41.0;
 
 	/**
-	 * The margins of the left eye's lids, from the corner by the nose (0) to the outer one (1): a point on the upper
-	 * and one on the lower, on the eyeball's skin.
+	 * The margins of the left eye's lids, from the corner by the nose (0) to the outer
+	 * one (1): a point on the upper and one on the lower, on the eyeball's skin.
 	 */
 	FVector UpperMargin(double Share);
 
@@ -133,15 +133,15 @@ namespace Perihelion::HeadForm
 	double LidShare(const FVector& Point);
 
 	/**
-	 * How far a point of the face goes with the jaw as it drops, 0 to 1: the chin and the lower lip wholly, the cheeks
-	 * less and less up to the ears.
+	 * How far a point of the face goes with the jaw as it drops, 0 to 1: the
+	 * chin and the lower lip wholly, the cheeks less and less up to the ears.
 	 */
 	double JawShare(const FVector& Point);
 
 	/**
-	 * How far a point lies outside a head, centimetres, in the head's own frame: from the middle of the line between
-	 * the ear canals, x to the person's left, y the way the face looks, z up to the crown, the eyes at z 0. The neck
-	 * ends 22 cm below, inside the chest.
+	 * How far a point lies outside a head, centimetres, in the head's own frame: from the
+	 * middle of the line between the ear canals, x to the person's left, y the way the face
+	 * looks, z up to the crown, the eyes at z 0. The neck ends 22 cm below, inside the chest.
 	 */
 	double Distance(const FShape& Shape, const FVector& Point);
 
@@ -156,8 +156,8 @@ namespace Perihelion::HeadForm
 	double LipShare(const FVector& Point);
 
 	/**
-	 * How far a point of the face lies in the mouth, 0 to 1: the line between the lips, which a dropped jaw stretches
-	 * into the open mouth's dark.
+	 * How far a point of the face lies in the mouth, 0 to 1: the line between
+	 * the lips, which a dropped jaw stretches into the open mouth's dark.
 	 */
 	double MouthShare(const FVector& Point);
 

@@ -40,8 +40,8 @@ const lineOf = (folder: string, diagnostic: Diagnostic): string => {
 };
 
 /**
- * The lines of the diagnostics that a rule reported, one each, where `code` is the rule as the report reads it
- * (`house(no-throw)`).
+ * The lines of the diagnostics that a rule reported, one each, where
+ * `code` is the rule as the report reads it (`house(no-throw)`).
  */
 export const hitsOf = (folder: string, diagnostics: readonly Diagnostic[], code: string): readonly string[] => {
   return Array.filterMap(diagnostics, (diagnostic) => {
@@ -54,9 +54,9 @@ export const hitsOf = (folder: string, diagnostics: readonly Diagnostic[], code:
 };
 
 /**
- * The diagnostics with no rule. Oxlint reports a file it cannot parse this way (`oxlint --format json` on a syntax
- * error writes the diagnostic with no `code` and nothing else that marks it), whatever rule the run asked for, and the
- * file's reports of any rule are missing.
+ * The diagnostics with no rule. Oxlint reports a file it cannot parse this way
+ * (`oxlint --format json` on a syntax error writes the diagnostic with no `code` and nothing else
+ * that marks it), whatever rule the run asked for, and the file's reports of any rule are missing.
  */
 export const withoutRule = (diagnostics: readonly Diagnostic[]): readonly Diagnostic[] => {
   return Array.filter(diagnostics, (diagnostic) => {
@@ -74,16 +74,16 @@ export const parseErrorsOf = (folder: string, unruled: readonly Diagnostic[]): r
 };
 
 /**
- * The message of a failed lint run of a package, with what went wrong after the prefix
- * `The lint run of <package> failed:`.
+ * The message of a failed lint run of a package, with what went
+ * wrong after the prefix `The lint run of <package> failed:`.
  */
 export const lintRunMessage = (name: string, detail: string): string => {
   return `The lint run of ${name} failed: ${detail}`;
 };
 
 /**
- * The package a lint report comes from: its package name, which a failure names, and its folder from the repository
- * root, which each report line starts with.
+ * The package a lint report comes from: its package name, which a failure names,
+ * and its folder from the repository root, which each report line starts with.
  */
 export interface ReportedPackage {
   readonly folder: string;

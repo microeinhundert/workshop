@@ -9,8 +9,8 @@ namespace Perihelion::Score
 	namespace
 	{
 		/**
-		 * The level a plume is lit at, 0 to 1 of a head's full output, the seconds the light takes to rise with the blast, and those it takes to go with the cloud that hangs once the valve
-		 * has closed.
+		 * The level a plume is lit at, 0 to 1 of a head's full output, the seconds the light takes to rise
+		 * with the blast, and those it takes to go with the cloud that hangs once the valve has closed.
 		 */
 		constexpr double PlumeLevel = 0.1;
 		constexpr double RiseSeconds = 0.3;
@@ -22,7 +22,8 @@ namespace Perihelion::Score
 		constexpr double MiddleHeight = 3.5;
 
 		/**
-		 * How far apart the rear truss's heads hang, metres: the two within this of a nozzle's place across the stage hang on either side of it.
+		 * How far apart the rear truss's heads hang, metres: the two within
+		 * this of a nozzle's place across the stage hang on either side of it.
 		 */
 		constexpr double HeadPitch = 1.2;
 
@@ -32,12 +33,14 @@ namespace Perihelion::Score
 		constexpr double MarkBeats = 6.0;
 
 		/**
-		 * The beat the heads start for their marks, under the drop's last cue, which leaves the rear truss dark; they stand on them a beat before the finale's first blast.
+		 * The beat the heads start for their marks, under the drop's last cue, which leaves
+		 * the rear truss dark; they stand on them a beat before the finale's first blast.
 		 */
 		constexpr double MarkBeat = 4.0 * BeatsPerAct - MarkBeats - 1.0;
 
 		/**
-		 * The beats the heads leave their marks at: the outer jets' after act 4's last blast, in time for the blade, and the inner jets', which blast through act 5, after the show's last.
+		 * The beats the heads leave their marks at: the outer jets' after act 4's last blast, in
+		 * time for the blade, and the inner jets', which blast through act 5, after the show's last.
 		 */
 		constexpr double OuterLeaveBeat = 5.0 * BeatsPerAct - MarkBeats;
 		constexpr double InnerLeaveBeat = 6.0 * BeatsPerAct - MarkBeats;

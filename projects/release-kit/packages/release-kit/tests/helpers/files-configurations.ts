@@ -83,8 +83,8 @@ interface FilesConfiguration {
 }
 
 /**
- * Every configuration of that appendix, typed as a `release.config.ts` types it, so the type check holds them as well
- * as the decoder.
+ * Every configuration of that appendix, typed as a `release.config.ts`
+ * types it, so the type check holds them as well as the decoder.
  */
 export const FILES_CONFIGURATIONS: readonly FilesConfiguration[] = [
   {

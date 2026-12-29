@@ -14,8 +14,8 @@ const ContentBlockSchema = Schema.Struct({
 });
 
 /**
- * A transcript line of an assistant message: the message's id, shared by every line Claude Code writes for one message,
- * and its blocks.
+ * A transcript line of an assistant message: the message's id, shared
+ * by every line Claude Code writes for one message, and its blocks.
  */
 const AssistantLineSchema = Schema.Struct({
   message: Schema.Struct({
@@ -55,8 +55,8 @@ const lineText = (line: AssistantLine): readonly string[] => {
 };
 
 /**
- * The final reply of a transcript: every text block of the last assistant message in its last lines, joined; none
- * when they hold no assistant message.
+ * The final reply of a transcript: every text block of the last assistant
+ * message in its last lines, joined; none when they hold no assistant message.
  */
 export const transcriptReply = (transcript: string): Option.Option<string> => {
   const lines = pipe(String.split(transcript, '\n'), Array.takeRight(TAIL_LINES));

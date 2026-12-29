@@ -7,8 +7,8 @@ import { Duration, Number, Option, pipe, String } from 'effect';
 type SweepStep = 'removing' | 'swept';
 
 /**
- * What a sweep names a folder it takes by: the session whose state the folder holds, the step, the moment (epoch
- * milliseconds) and a token that no other sweep has.
+ * What a sweep names a folder it takes by: the session whose state the folder holds,
+ * the step, the moment (epoch milliseconds) and a token that no other sweep has.
  */
 export interface SetAside {
   readonly now: number;
@@ -72,10 +72,10 @@ export const readSetAsideName = (name: string): Option.Option<SetAsideName> => {
 };
 
 /**
- * Whether another sweep took a folder so short a time ago that it may still be at work on it ({@link ASIDE_LEASE}).
- * Node's removal takes entries that another process moved away for removed, so a sweep that took over a folder being
- * removed would leave both counting its session. A time further ahead than that is of a clock set back since, and holds
- * no other sweep off.
+ * Whether another sweep took a folder so short a time ago that it may still be at work on it
+ * ({@link ASIDE_LEASE}). Node's removal takes entries that another process moved away for removed,
+ * so a sweep that took over a folder being removed would leave both counting its session. A time
+ * further ahead than that is of a clock set back since, and holds no other sweep off.
  */
 export const isTaken = ({ time }: SetAsideName, now: number) => {
   return Option.exists(time, (takenAt) => {

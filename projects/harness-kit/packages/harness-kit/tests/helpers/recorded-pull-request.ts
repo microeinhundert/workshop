@@ -47,9 +47,9 @@ const CI = 141_365_520_821;
 const DRAFT_CI = 141_365_414_643;
 
 /**
- * The check runs of the recorded commit, the latest first as GitHub lists them: the jobs of CI and the title's check,
- * each beside the skipped run of the draft or the cancelled run of an edit, and the checks that are not required,
- * but for the skipped job of the tests' matrix.
+ * The check runs of the recorded commit, the latest first as GitHub lists them: the jobs of CI
+ * and the title's check, each beside the skipped run of the draft or the cancelled run of an
+ * edit, and the checks that are not required, but for the skipped job of the tests' matrix.
  */
 const CHECK_RUNS: readonly RecordedRun[] = [
   [161_683_970_796, 'Coverage', 'success', CI, '2026-12-28T11:06:32Z', '2026-12-28T11:07:40Z'],

@@ -28,8 +28,8 @@ interface PosterProps {
 }
 
 /**
- * A screen to look at while something goes on: below the name, at the foot of the window, one or two sentences over the
- * title they belong to, with what can be done beside it.
+ * A screen to look at while something goes on: below the name, at the foot of the window,
+ * one or two sentences over the title they belong to, with what can be done beside it.
  */
 export const Poster = ({ actions, alert, figure, timeline, title, words, wordsAnchor }: PosterProps): ReactElement => {
   return (

@@ -109,8 +109,8 @@ export const WireStageState = stateWith({
 });
 
 /**
- * `FPerihelionStageState` as `GetState` answers it and as each push of the stage's state carries it, where the
- * screens' content is written with every field.
+ * `FPerihelionStageState` as `GetState` answers it and as each push of the stage's
+ * state carries it, where the screens' content is written with every field.
  */
 export const WireReportedState = stateWith({
   preset: reported(WireScreenPreset),

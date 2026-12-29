@@ -15,8 +15,8 @@ namespace Perihelion::OutputLatency
 	inline constexpr double LongestSeconds = 0.4;
 
 	/**
-	 * What buffers of so many frames keep rendered ahead of an output, seconds: every one that is queued, and the one
-	 * that plays.
+	 * What buffers of so many frames keep rendered ahead of an output,
+	 * seconds: every one that is queued, and the one that plays.
 	 */
 	double OfBuffers(int32 Queued, int32 Frames, double SampleRate);
 
@@ -33,8 +33,8 @@ namespace Perihelion::OutputLatency
 	double OfHardware();
 
 	/**
-	 * How long a sound a device has rendered takes to be heard, seconds: the engine's share and, where the device has
-	 * hardware, the Mac's.
+	 * How long a sound a device has rendered takes to be heard, seconds:
+	 * the engine's share and, where the device has hardware, the Mac's.
 	 */
 	double Of(const FAudioDevice& Device);
 }

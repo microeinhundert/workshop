@@ -12,8 +12,8 @@ import { CommandExited } from '#src/shared/model/command-failures.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
- * The exit code of `gates resolve` for a repository whose gates cannot be resolved: not listed, deprecated, without
- * gates, or a project source that cannot tell.
+ * The exit code of `gates resolve` for a repository whose gates cannot be resolved:
+ * not listed, deprecated, without gates, or a project source that cannot tell.
  */
 const UNRESOLVED = 1;
 
@@ -122,7 +122,7 @@ const resolvedProject = Effect.fnUntraced(function* (flag: Option.Option<string>
  * with exit code 1 for a repository the catalog does not list, a deprecated project, a project without gates or a
  * source that cannot tell, and with 2 for a configuration that cannot be used.
  */
-export const resolveGates = Effect.fn('resolveGates')(function* (flag: Option.Option<string>) {
+const resolveGates = Effect.fn('resolveGates')(function* (flag: Option.Option<string>) {
   const { derived, project, root } = yield* resolvedProject(flag);
   const own = yield* projectGates(project);
 
@@ -160,8 +160,8 @@ const GateJsonSchema = Schema.Struct({
 const encodeGates = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(GateJsonSchema)));
 
 /**
- * Prints the resolved gates: one command line per line, or with `json` one JSON array of `{name, run, exclusive,
- * timeout}`.
+ * Prints the resolved gates: one command line per line, or with
+ * `json` one JSON array of `{name, run, exclusive, timeout}`.
  */
 export const printGates = Effect.fn('printGates')(function* (flag: Option.Option<string>, json: boolean) {
   const gates = yield* resolveGates(flag).pipe(

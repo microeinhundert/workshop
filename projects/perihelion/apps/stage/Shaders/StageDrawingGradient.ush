@@ -17,8 +17,8 @@ StructuredBuffer<FStageDrawingStop> StageDrawingStops;
 #endif
 
 /**
- * Where along a radial gradient a place of its space lies: by the circle through it, of those that grow from the focus
- * to the rim.
+ * Where along a radial gradient a place of its space lies: by the
+ * circle through it, of those that grow from the focus to the rim.
  */
 float StageDrawingRadialAt(float2 InGradient, float2 Focus)
 {

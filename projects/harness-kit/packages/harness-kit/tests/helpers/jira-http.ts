@@ -162,8 +162,8 @@ const takeRecording = (pending: Ref.Ref<readonly Recording[]>, method: string, p
 };
 
 /**
- * A stand-in Jira: an HTTP client that answers each request with the first unused recording of its method and path,
- * in order, and records every request it gets.
+ * A stand-in Jira: an HTTP client that answers each request with the first unused
+ * recording of its method and path, in order, and records every request it gets.
  */
 export const recordedJira = Effect.fnUntraced(function* (recordings: readonly Recording[]) {
   const pending = yield* Ref.make(recordings);

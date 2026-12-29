@@ -18,8 +18,8 @@ import { type VariableLookup, wordValue } from '#src/features/invocation/model/w
 const ENDING = ['exit', 'return'];
 
 /**
- * The shell with what a command hands a script it runs: its `NAME=value` prefixes, then the environment its wrappers
- * set.
+ * The shell with what a command hands a script it runs: its
+ * `NAME=value` prefixes, then the environment its wrappers set.
  */
 const startingShell = (shell: Shell, { given }: ScriptStart) => {
   return Array.reduce(Record.toEntries(given()), shell, (current, [name, value]) => {

@@ -3,7 +3,7 @@ title: Spread values over a group
 description: Lay a gradient over a group, let heads take turns and mirror the two halves of the Stage, in one entry.
 ---
 
-A channel takes more than one value. Give it two, and the Stage spreads them over the heads the entry names: the first head takes the first value, the last head the last, and those between blend from one to the other. A `Selection` says which of the heads take part and in which places. Both work in `SetFixtures` and in `SetLasers`.
+Give a channel two values, and the Stage spreads them over the heads the entry names: the first head takes the first value, the last head the last, and those between blend from one to the other. Beside the values, a `Selection` says which of the heads take part and how they are counted. Both work in `SetFixtures` and in `SetLasers`.
 
 ## Lay a gradient
 
@@ -65,7 +65,7 @@ npm run unreal:remote -- set-fixtures --group rear-truss --dimmer 1 --color 1,0,
 </Tab>
 </Tabs>
 
-To give each value a stretch of its own, set `bIsStepped` on the channel: two values then cut the truss into a red and a blue half.
+To give each value a stretch of its own instead, set `bIsStepped` beside the `Values` and leave `Groups` out: two colours then cut the truss into a red and a blue half. `Blocks` puts neighbours together, so `Blocks` 5 and `Groups` 2 change the colour after every fifth head.
 
 ## Mirror the two halves
 
@@ -115,9 +115,9 @@ npm run unreal:remote -- set-fixtures --group apron --every 2 --offset 1 --dimme
 </Tab>
 </Tabs>
 
-## How the rules work together
+## Combine the rules
 
-The Stage applies the rules in one order, each to what the one before it left: `Offset` and `Every`, then `Blocks`, `Wings` and `Groups`. The places ten heads in a row get:
+The Stage applies them in one order, each to what the one before it left: `Offset` and `Every`, then `Blocks`, `Wings` and `Groups`. The places ten heads in a row get:
 
 | Rules                                           | Places                | Values are spread over |
 | ----------------------------------------------- | --------------------- | ---------------------- |
@@ -132,9 +132,9 @@ The Stage applies the rules in one order, each to what the one before it left: `
 
 Heads with the same place get the same value. In an odd row under two wings the head in the middle has the last place to itself.
 
-## What goes wrong
+## When something goes wrong
 
-- **The request answers 403 and names `Selection.Offset`.** The entry names fewer heads than the offset passes over, so none is left.
+- **403, and `field` ends in `Selection.Offset`.** The entry names fewer heads than the offset passes over, so none is left.
 - **Every head has the first value.** They all have one place. An entry with an `Id` or an `Index` names one head: name the group.
 - **A colour between two others looks grey.** The Stage blends red, green and blue each by itself. Put a third colour between the two.
 

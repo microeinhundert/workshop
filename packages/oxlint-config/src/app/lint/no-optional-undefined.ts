@@ -4,14 +4,14 @@ import { type Context, defineRule, type ESTree, type Fix, type Fixer } from 'vit
 import { createTypeAliasEnvironment, keywordMatcher, matchesResolvedTypeThrough, type TypeAliasEnvironment, UNDEFINED_KEEPING_WRAPPERS } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
- * Declarations of a property that can be marked optional with `?`: members of interfaces and object type literals, and
- * class fields.
+ * Declarations of a property that can be marked optional with `?`:
+ * members of interfaces and object type literals, and class fields.
  */
 type OptionalProperty = ESTree.PropertyDefinition | ESTree.TSPropertySignature;
 
 /**
- * Matches `undefined`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper other
- * than `NonNullable`.
+ * Matches `undefined`, alone, parenthesized, in a union, through a
+ * local alias or inside a transparent wrapper other than `NonNullable`.
  */
 const UNDEFINED_TYPE = keywordMatcher('TSUndefinedKeyword');
 
@@ -64,8 +64,8 @@ const propertySlot = (property: OptionalProperty): Option.Option<OptionalSlot> =
 };
 
 /**
- * The slot of a mapped type whose members are made optional (`[K in Keys]?: T`, `+?`) and that names their type, or
- * none.
+ * The slot of a mapped type whose members are made optional
+ * (`[K in Keys]?: T`, `+?`) and that names their type, or none.
  */
 const mappedSlot = (mapped: ESTree.TSMappedType): Option.Option<OptionalSlot> => {
   return pipe(
@@ -112,8 +112,8 @@ const undefinedPositions = (members: readonly ESTree.TSType[]) => {
 };
 
 /**
- * The span that removes the first member of a union together with the `|` after it, keeping whatever opens the next
- * member, such as its parenthesis.
+ * The span that removes the first member of a union together with the `|`
+ * after it, keeping whatever opens the next member, such as its parenthesis.
  */
 const leadingSpan = (text: string, member: ESTree.TSType, next: ESTree.TSType): Span => {
   const between = pipe(text, String.slice(member.range[1], next.range[0]));
@@ -129,8 +129,8 @@ const leadingSpan = (text: string, member: ESTree.TSType, next: ESTree.TSType): 
 };
 
 /**
- * The span that removes a later member of a union together with the `|` before it, keeping whatever closes the
- * previous member, such as its parenthesis.
+ * The span that removes a later member of a union together with the `|` before
+ * it, keeping whatever closes the previous member, such as its parenthesis.
  */
 const trailingSpan = (text: string, previous: ESTree.TSType, member: ESTree.TSType): Span => {
   const between = pipe(text, String.slice(previous.range[1], member.range[0]));
@@ -162,8 +162,8 @@ const undefinedSpan = (text: string, members: readonly ESTree.TSType[], index: n
 };
 
 /**
- * The fix that drops a union's one `undefined` member; a union that names it more than once is left to be fixed by
- * hand.
+ * The fix that drops a union's one `undefined` member; a union
+ * that names it more than once is left to be fixed by hand.
  */
 const undefinedRemoval = (text: string, members: readonly ESTree.TSType[], positions: readonly number[]) => {
   const span = Option.flatMap(Option.liftPredicate(positions, Array.isReadonlyArrayNonEmpty), (named) => {

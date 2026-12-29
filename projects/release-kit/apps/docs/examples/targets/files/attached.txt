@@ -1,0 +1,6 @@
+acme/widgets, @acme/widgets-app@1.4.0 at 3f9c2ab, draft; 1 of 2 files is missing.
+Packing widgets-app-1.4.0-macos-arm64.tar.gz from dist/Widgets.app
+Packed 30 B into 328 B (limit 2 GiB)
+Uploading widgets-app-1.4.0-macos-arm64.tar.gz: 100 % (328 B of 328 B, 1.2 MiB/s)
+Attached widgets-app-1.4.0-macos-arm64.tar.gz with sha256:ad3a89af945479cf62b26ad171ae61668bc72ac6d3375365ed7fe8ae5b5c119a, as GitHub recorded it.
+Every file is attached. Started .github/workflows/release.yml on main, which publishes the release.

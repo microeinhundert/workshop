@@ -5,20 +5,20 @@ import { Duration, Effect, pipe, String } from 'effect';
 import { bashCall, type Caller, IN_MAIN, IN_WORKTREE, isPassed, isRefusedFor, timedAnswer } from '#tests/helpers/repository-policies.ts';
 
 /**
- * The most CPU time the hook may use to answer a line, from starting Node to its exit; it used 217 to 433 ms for the
- * lines below on the owner's Mac at a load of 20 (#3438). Two of the Policies read no line longer than 10,000
- * characters (`READ_LIMIT` of the configuration), up to which a pattern whose time grows with the square of the line
- * stays within the bound. One that grows faster, or reads a far longer line, goes past it: the `merge-target` Policy
- * reads every line whole, since it would let the merge of a line it left unread pass, so its time may grow only with
- * the line's length. The bound is CPU time, not the time the run took, so that a hook that waits for a loaded machine
- * is not held for it.
+ * The most CPU time the hook may use to answer a line, from starting Node to its exit; it used 217 to 433
+ * ms for the lines below on the owner's Mac at a load of 20 (#3438). Two of the Policies read no line
+ * longer than 10,000 characters (`READ_LIMIT` of the configuration), up to which a pattern whose time
+ * grows with the square of the line stays within the bound. One that grows faster, or reads a far longer
+ * line, goes past it: the `merge-target` Policy reads every line whole, since it would let the merge of a
+ * line it left unread pass, so its time may grow only with the line's length. The bound is CPU time, not
+ * the time the run took, so that a hook that waits for a loaded machine is not held for it.
  */
 const ANSWER_TIME = Duration.seconds(1);
 
 /**
- * How often a slow answer is measured again: other work on the machine inflates CPU time too, for seconds at a time
- * (`cli.startup.test.ts`), while a slow pattern is slow in every run. A run that never ends is stopped by the test's
- * timeout.
+ * How often a slow answer is measured again: other work on the machine inflates CPU
+ * time too, for seconds at a time (`cli.startup.test.ts`), while a slow pattern is
+ * slow in every run. A run that never ends is stopped by the test's timeout.
  */
 const RETRIES = 2;
 
@@ -47,9 +47,9 @@ interface LongLine {
 }
 
 /**
- * Lines that keep a pattern that searches for `node` trying: a run of what may stand in front of a command or between
- * its words. The first five are far longer than the Policy reads, the others as long as it does, and the last runs
- * CommonJS at its end.
+ * Lines that keep a pattern that searches for `node` trying: a run of what may stand
+ * in front of a command or between its words. The first five are far longer than the
+ * Policy reads, the others as long as it does, and the last runs CommonJS at its end.
  */
 const NODE_LINES: readonly LongLine[] = [
   {
@@ -167,8 +167,8 @@ const STASH_LINES: readonly LongLine[] = [
 ];
 
 /**
- * Lines that keep a pattern that searches for a merge trying: a run of what it searches for, and of what may stand
- * between two words of a merge.
+ * Lines that keep a pattern that searches for a merge trying: a run of what
+ * it searches for, and of what may stand between two words of a merge.
  */
 const MERGE_LINES: readonly LongLine[] = [
   {

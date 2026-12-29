@@ -38,16 +38,16 @@ const failureSummary = (report: CheckReport) => {
 };
 
 /**
- * The failure of a run whose baseline records exactly the Violations found, but in another order than `baseline sync`
- * writes.
+ * The failure of a run whose baseline records exactly the Violations
+ * found, but in another order than `baseline sync` writes.
  */
 const unsortedText = (file: string) => {
   return `workspace-checks check found the baseline ${file} in another order than \`workspace-checks baseline sync\` writes.\nFix: Run \`workspace-checks baseline sync\` and commit ${file}.`;
 };
 
 /**
- * What `check` prints when it fails without `--json`: the summary, then every new Violation and stale baseline entry
- * with its fix, or what an unsorted baseline needs.
+ * What `check` prints when it fails without `--json`: the summary, then every new
+ * Violation and stale baseline entry with its fix, or what an unsorted baseline needs.
  */
 const failureText = (file: string, report: CheckReport) => {
   if (report.unsorted) {
@@ -65,8 +65,8 @@ const failureText = (file: string, report: CheckReport) => {
 };
 
 /**
- * What `check` prints when it passes: how many Checks ran and how many Violations they found, all recorded; nothing
- * with `--json`, whose report says it.
+ * What `check` prints when it passes: how many Checks ran and how many Violations
+ * they found, all recorded; nothing with `--json`, whose report says it.
  */
 const passed = (report: CheckReport, json: boolean) => {
   if (json) {

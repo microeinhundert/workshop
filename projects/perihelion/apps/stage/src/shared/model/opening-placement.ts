@@ -4,8 +4,8 @@ import { Array, Option, Result, Schema } from 'effect';
 import { OpeningUnplaced } from '#src/shared/model/capture-failures.ts';
 
 /**
- * A moment of the Opening a run of the game starts at: how many seconds since it began, and whose name it shows, the
- * Stage's own where none is given.
+ * A moment of the Opening a run of the game starts at: how many seconds since
+ * it began, and whose name it shows, the Stage's own where none is given.
  */
 export interface OpeningPlacement {
   readonly artist: Option.Option<string>;
@@ -13,8 +13,8 @@ export interface OpeningPlacement {
 }
 
 /**
- * What a command line gives of a moment of the Opening, each where given, and the second of the Show it may ask for
- * beside it.
+ * What a command line gives of a moment of the Opening, each where
+ * given, and the second of the Show it may ask for beside it.
  */
 export interface OpeningFlags {
   readonly artist: Option.Option<string>;
@@ -23,8 +23,8 @@ export interface OpeningFlags {
 }
 
 /**
- * An artist's name a command line of the engine can carry: the engine ends a text at a quotation mark, and reads a
- * dollar sign as one on the Mac.
+ * An artist's name a command line of the engine can carry: the engine ends
+ * a text at a quotation mark, and reads a dollar sign as one on the Mac.
  */
 export const LaunchArtistName = ArtistName.check(
   Schema.isPattern(/^[^"$]*$/u, {
@@ -64,8 +64,8 @@ export const requireOpeningPlacement = ({ artist, opening, time }: OpeningFlags)
 };
 
 /**
- * The switches that start a run in the Opening: the second of it and whose name it shows (`-PerihelionOpening=`,
- * `-PerihelionArtist=`).
+ * The switches that start a run in the Opening: the second of it and
+ * whose name it shows (`-PerihelionOpening=`, `-PerihelionArtist=`).
  */
 export const openingSwitches = ({ artist, seconds }: OpeningPlacement): readonly string[] => {
   const named = Option.map(artist, (name) => {

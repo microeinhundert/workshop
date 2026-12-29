@@ -5,10 +5,10 @@
 #include "OpeningSound.h"
 
 /**
- * The bed of sound under the opening, computed: a drone that is barely there while the heart beats, rises with the
- * fall toward the star, holds and leaves the voice its room, rises once more and is cut for a beat of silence. And the
- * hit that follows it, which is the show's first beat. Nothing of them is recorded, and the same moments give the same
- * samples.
+ * The bed of sound under the opening, computed: a drone that is barely there while the heart
+ * beats, rises with the fall toward the star, holds and leaves the voice its room, rises once
+ * more and is cut for a beat of silence. And the hit that follows it, which is the show's
+ * first beat. Nothing of them is recorded, and the same moments give the same samples.
  */
 namespace Perihelion::OpeningBedSynth
 {
@@ -38,14 +38,14 @@ namespace Perihelion::OpeningBedSynth
 	inline constexpr double VoiceHighest = 3400.0;
 
 	/**
-	 * The bed's samples, one channel, -1 to 1, from the opening's start to the hit: silent on the first, and from the
-	 * dark on.
+	 * The bed's samples, one channel, -1 to 1, from the opening's
+	 * start to the hit: silent on the first, and from the dark on.
 	 */
 	TArray<float> Bed(const OpeningSound::FMarks& Marks);
 
 	/**
-	 * The hit's samples, one channel, -1 to 1: silent on the first and the last, and no longer than it rings on in the
-	 * show.
+	 * The hit's samples, one channel, -1 to 1: silent on the first
+	 * and the last, and no longer than it rings on in the show.
 	 */
 	TArray<float> Hit(const OpeningSound::FMarks& Marks);
 }

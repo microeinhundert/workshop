@@ -31,8 +31,8 @@ const namespacedTag = ({ computed, object, property }: ESTree.MemberExpression):
 };
 
 /**
- * The name of the service an expression yields, when it is a bare tag (`Drafts`) or a namespaced one
- * (`FileSystem.FileSystem`).
+ * The name of the service an expression yields, when it is a bare
+ * tag (`Drafts`) or a namespaced one (`FileSystem.FileSystem`).
  */
 const tagName = (expression: ESTree.Node): Option.Option<string> => {
   return Match.value(expression).pipe(
@@ -96,8 +96,8 @@ const USE_METHODS: readonly string[] = ['use', 'useSync'];
 const EFFECT_USE_FUNCTIONS: readonly string[] = ['Pool.use'];
 
 /**
- * The tag a call hands to its callback (`Drafts` of `Drafts.use(…)`), when its callee is a `use` method of a tag and
- * not one of Effect's own `use` functions.
+ * The tag a call hands to its callback (`Drafts` of `Drafts.use(…)`), when its
+ * callee is a `use` method of a tag and not one of Effect's own `use` functions.
  */
 const usedTag = (references: References, { callee }: ESTree.CallExpression): Option.Option<string> => {
   return pipe(

@@ -24,8 +24,8 @@ const failureBefore = <Expected extends Tagged>(crashes: readonly Cause.Die[], i
 };
 
 /**
- * Makes what reports each crash of a cause. An expected failure that a finalizer crashed after is none, and only
- * logged.
+ * Makes what reports each crash of a cause. An expected failure
+ * that a finalizer crashed after is none, and only logged.
  */
 export const crashReporterFor = <Expected extends Tagged>(isExpected: Predicate.Refinement<unknown, Expected>) => {
   return Effect.fnUntraced(function* <Failure>(cause: Cause.Cause<Failure>) {

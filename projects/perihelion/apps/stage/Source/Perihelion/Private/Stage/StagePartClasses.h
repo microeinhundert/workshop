@@ -8,8 +8,8 @@
 namespace Perihelion::StagePartClasses
 {
 	/**
-	 * The classes of candidates the stage creates a part of: native, neither abstract nor deprecated nor replaced by a
-	 * newer version, in the order of their names.
+	 * The classes of candidates the stage creates a part of: native, neither abstract
+	 * nor deprecated nor replaced by a newer version, in the order of their names.
 	 */
 	TArray<UClass*> Select(TConstArrayView<UClass*> Candidates);
 

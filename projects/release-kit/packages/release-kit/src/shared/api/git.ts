@@ -5,8 +5,8 @@ import { gitOverCli } from '#src/shared/api/git-cli.ts';
 import type { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 
 /**
- * A checkout as it stands: the commit it is on, when that was committed, and the files that differ from it, relative to
- * the repository's root.
+ * A checkout as it stands: the commit it is on, when that was committed,
+ * and the files that differ from it, relative to the repository's root.
  */
 export interface WorkingTree {
   readonly changed: readonly string[];
@@ -23,10 +23,10 @@ export interface WorkingTree {
  */
 export interface GitPort {
   /**
-   * Where a commit since the given one (one the checked-out commit reaches and the given one does not) adds a file,
-   * by its path relative to the repository's root: the files that differ between the given commit and the newest such
-   * commit, the file itself included; none where no commit since adds it. A history read: it reads the repository at
-   * the given root.
+   * Where a commit since the given one (one the checked-out commit reaches and the given one
+   * does not) adds a file, by its path relative to the repository's root: the files that
+   * differ between the given commit and the newest such commit, the file itself included; none
+   * where no commit since adds it. A history read: it reads the repository at the given root.
    */
   readonly addedWith: (root: string, since: string, path: string) => Effect.Effect<Option.Option<readonly string[]>, GitCommandFailed>;
   /**
@@ -45,10 +45,10 @@ export interface GitPort {
    */
   readonly head: Effect.Effect<string, GitCommandFailed>;
   /**
-   * The commit where the checked-out commit's history meets the given revision's (a pull request's base, a release
-   * tag): the point its changes are counted from. Fails, naming the revision, where the histories share no commit or
-   * the checkout does not hold the revision, such as a shallow clone. A history read: it reads the repository at the
-   * given root.
+   * The commit where the checked-out commit's history meets the given revision's (a pull
+   * request's base, a release tag): the point its changes are counted from. Fails, naming the
+   * revision, where the histories share no commit or the checkout does not hold the revision,
+   * such as a shallow clone. A history read: it reads the repository at the given root.
    */
   readonly mergeBase: (root: string, revision: string) => Effect.Effect<string, GitCommandFailed>;
   /**
@@ -58,9 +58,9 @@ export interface GitPort {
    */
   readonly nearestTag: (root: string, pattern: string) => Effect.Effect<Option.Option<string>, GitCommandFailed>;
   /**
-   * Commits every change of the working tree on top of the commit checked out and force-pushes it as the given branch,
-   * so that the branch is rewritten from that commit on every run: what a release pull request's branch gets. A
-   * stage's operation: it acts on the job's checkout.
+   * Commits every change of the working tree on top of the commit checked out and force-pushes
+   * it as the given branch, so that the branch is rewritten from that commit on every run: what
+   * a release pull request's branch gets. A stage's operation: it acts on the job's checkout.
    */
   readonly pushBranch: (branch: string, message: string) => Effect.Effect<void, GitCommandFailed>;
   /**

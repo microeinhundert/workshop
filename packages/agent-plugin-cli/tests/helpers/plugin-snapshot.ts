@@ -9,9 +9,9 @@ import { CLAUDE_PLUGIN_FILES, MCP_PLUGIN_FILES, PLUGIN_FILES } from '#tests/help
 export type SnapshotContent = Schema.Json | Uint8Array;
 
 /**
- * Encodes fixture manifests as compact JSON, for the in-memory snapshots of the model tests. A fixture folder holds the
- * same manifests as test-kit writes them (indented by two spaces, ended by a line break), so a snapshot is not
- * byte-equal to the folder `readPlugin` reads.
+ * Encodes fixture manifests as compact JSON, for the in-memory snapshots of the model tests.
+ * A fixture folder holds the same manifests as test-kit writes them (indented by two spaces,
+ * ended by a line break), so a snapshot is not byte-equal to the folder `readPlugin` reads.
  */
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
@@ -51,8 +51,8 @@ const byPath = Order.mapInput(Array.makeOrder(Order.String), (entry: PackageEntr
 });
 
 /**
- * A snapshot of the given files, with an entry for every folder they lie in, in path order, as `readPlugin` would read
- * them from disk.
+ * A snapshot of the given files, with an entry for every folder they
+ * lie in, in path order, as `readPlugin` would read them from disk.
  */
 export const snapshotOf = Effect.fnUntraced(function* (files: { readonly [path: string]: SnapshotContent }, extra: readonly PackageEntry[] = []) {
   const fileEntries = yield* Effect.forEach(
@@ -88,8 +88,8 @@ export const snapshotOf = Effect.fnUntraced(function* (files: { readonly [path: 
 });
 
 /**
- * A snapshot of the valid bound plugin (two manifests, an app and a skill), with only the files a scenario changes
- * replaced or added.
+ * A snapshot of the valid bound plugin (two manifests, an app and a
+ * skill), with only the files a scenario changes replaced or added.
  */
 export const pluginSnapshot = (
   overrides: {
@@ -100,8 +100,8 @@ export const pluginSnapshot = (
 };
 
 /**
- * A snapshot of the valid portable plugin (one manifest, an MCP server and a skill), with only the files a scenario
- * changes replaced or added.
+ * A snapshot of the valid portable plugin (one manifest, an MCP server
+ * and a skill), with only the files a scenario changes replaced or added.
  */
 export const mcpPluginSnapshot = (
   overrides: {
@@ -123,8 +123,8 @@ export const withoutFile = (snapshot: PluginSnapshot, path: string): PluginSnaps
 };
 
 /**
- * A snapshot of the valid Claude Code plugin (a skill, a command and an MCP server), with only the files a scenario
- * changes replaced or added.
+ * A snapshot of the valid Claude Code plugin (a skill, a command and an
+ * MCP server), with only the files a scenario changes replaced or added.
  */
 export const claudePluginSnapshot = (
   overrides: {

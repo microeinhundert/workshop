@@ -13,8 +13,8 @@ import { type ClassificationsByName, HelperClassifications } from '#tests/helper
 const PARSE_TIMEOUT = Duration.minutes(2);
 
 /**
- * How long a case that imports the modules of Effect it checks may take, which is seconds on a loaded machine (a root
- * check runs every package's tests at once).
+ * How long a case that imports the modules of Effect it checks may take, which is
+ * seconds on a loaded machine (a root check runs every package's tests at once).
  */
 const IMPORT_TIMEOUT = Duration.toMillis(Duration.minutes(1));
 
@@ -24,21 +24,21 @@ const IMPORT_TIMEOUT = Duration.toMillis(Duration.minutes(1));
 const PURE_MODULES: readonly string[] = ['Array', 'BigInt', 'Boolean', 'Chunk', 'DateTime', 'Duration', 'Equivalence', 'Function', 'HashMap', 'HashSet', 'Iterable', 'Number', 'Option', 'Order', 'Predicate', 'Record', 'Result', 'String', 'Struct', 'Tuple'];
 
 /**
- * The listed dual helpers a sentinel does not tell apart at runtime, with the reason: `withSpan` decides by `typeof
- * arguments[0] !== "string"`, so a sentinel in the place of the name is the data, and the others take a semaphore or a
- * command name first and dispatch on it.
+ * The listed dual helpers a sentinel does not tell apart at runtime, with the reason:
+ * `withSpan` decides by `typeof arguments[0] !== "string"`, so a sentinel in the place of the
+ * name is the data, and the others take a semaphore or a command name first and dispatch on it.
  */
 const SENTINEL_EXEMPT: readonly string[] = ['Effect.withSpan', 'Effect.withSpanScoped', 'Layer.withSpan', 'Semaphore.withPermit', 'Semaphore.withPermits', 'Semaphore.withPermitsIfAvailable', 'process.ChildProcess.make'];
 
 /**
- * The configured duals that take a Schema as their configuration, which a sentinel does not stand in for: they build
- * their codec from it as they are called.
+ * The configured duals that take a Schema as their configuration, which a sentinel
+ * does not stand in for: they build their codec from it as they are called.
  */
 const SCHEMA_CONFIGURED: readonly string[] = ['http.HttpClientRequest.schemaBodyJson', 'http.Multipart.schemaJson'];
 
 /**
- * Helpers that return a type literal of two call signatures that only overload one call, not a dual that takes its data
- * first or last.
+ * Helpers that return a type literal of two call signatures that only
+ * overload one call, not a dual that takes its data first or last.
  */
 const OVERLOADED_ONLY: readonly string[] = ['Schema.Class', 'Schema.Error', 'Schema.TaggedClass', 'Schema.TaggedError', 'http-api.HttpApiEndpoint.make', 'reactivity.Atom.fnSync'];
 

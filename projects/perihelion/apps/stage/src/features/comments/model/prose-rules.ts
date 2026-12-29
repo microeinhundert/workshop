@@ -5,8 +5,8 @@ import type { CommentFinding, CommentRule } from '#src/features/comments/model/c
 import type { CommentedSource } from '#src/features/comments/model/commented-source.ts';
 
 /**
- * Something a comment must not say: how it is found in its text, whose lines a line break apart are read as one, and
- * what a finding says of the words found.
+ * Something a comment must not say: how it is found in its text, whose lines a
+ * line break apart are read as one, and what a finding says of the words found.
  */
 interface Prohibition {
   /**

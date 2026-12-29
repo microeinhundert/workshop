@@ -51,8 +51,8 @@ const configFiles = Effect.fn('configFiles')(function* (root: string, workspaces
 });
 
 /**
- * A loaded configuration as the changeset partition sees its Project: its name, its file relative to the root and the
- * package names of its targets' workspaces.
+ * A loaded configuration as the changeset partition sees its Project: its name,
+ * its file relative to the root and the package names of its targets' workspaces.
  */
 export const projectWorkspaces = (path: Path.Path, root: string) => {
   return ({ config, file }: LoadedConfig): ProjectWorkspaces => {

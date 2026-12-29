@@ -114,9 +114,9 @@ static bool AreColorsWithin(const TConstArrayView<FLinearColor> Colors, const fl
 }
 
 /**
- * Whether every colour is one a layer may give: up to half more than the panels' full white, by which a core that runs
- * to white tells how far past full it is. It is what a generator gives before the composite, which holds every panel to
- * full white (`ScreenLight::HeldToWhite`).
+ * Whether every colour is one a layer may give: up to half more than the panels' full white, by
+ * which a core that runs to white tells how far past full it is. It is what a generator gives
+ * before the composite, which holds every panel to full white (`ScreenLight::HeldToWhite`).
  */
 static bool AreColorsSound(const TConstArrayView<FLinearColor> Colors)
 {
@@ -137,8 +137,8 @@ static double EndOf(const int32 Mask, const int32 Bit, const double Least, const
 static constexpr int32 EndBits = 30;
 
 /**
- * A generator's layer at its defaults in five colours, with the parameters a mask names each at the end another mask
- * picks for it, every parameter by a bit of its own.
+ * A generator's layer at its defaults in five colours, with the parameters a mask names
+ * each at the end another mask picks for it, every parameter by a bit of its own.
  */
 static Perihelion::FScreenLayer AtEnds(const Perihelion::EScreenGenerator Generator, const int32 Moved, const int32 Ends)
 {

@@ -66,8 +66,8 @@ export const newEventId = (state: ClientState) => {
 };
 
 /**
- * The nearest span that is one of a trace: a program that turned its tracer off gives work spans without ids, which
- * stand for the span around them.
+ * The nearest span that is one of a trace: a program that turned its tracer
+ * off gives work spans without ids, which stand for the span around them.
  */
 const tracedSpan = (span: Tracer.AnySpan): Option.Option<Tracer.AnySpan> => {
   if (!Context.get(span.annotations, Tracer.DisablePropagation)) {

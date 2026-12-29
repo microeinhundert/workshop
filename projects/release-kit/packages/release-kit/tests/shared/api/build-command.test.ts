@@ -23,9 +23,9 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(40));
 type Build = 'script' | 'site';
 
 /**
- * Builds with a shell command in a process of its own (`build-program.ts`), as a script of a manifest or as a site's
- * turbo task, for which the repository's `turbo` is the command itself; what reached the process's two outputs, or a
- * failure where it had not ended by {@link RUN_DEADLINE}.
+ * Builds with a shell command in a process of its own (`build-program.ts`), as a script of a
+ * manifest or as a site's turbo task, for which the repository's `turbo` is the command itself; what
+ * reached the process's two outputs, or a failure where it had not ended by {@link RUN_DEADLINE}.
  */
 const builtWith = Effect.fnUntraced(function* (build: Build, command: string) {
   const fileSystem = yield* FileSystem.FileSystem;

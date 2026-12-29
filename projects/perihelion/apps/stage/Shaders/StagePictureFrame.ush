@@ -5,8 +5,8 @@
 #endif
 
 /**
- * What a face shows where it reaches past the frame of a use's picture. The C++ compiles this same text for the stage's
- * own estimate of the picture's light and for the Specs.
+ * What a face shows where it reaches past the frame of a use's picture. The C++ compiles
+ * this same text for the stage's own estimate of the picture's light and for the Specs.
  */
 
 /**
@@ -55,8 +55,8 @@ float2 StageFramedPlace(FStageFaceMap Map, float2 Place)
 }
 
 /**
- * How much of the picture shows at a point of picture space, 0 to 1: none past the frame of one that stands in black,
- * its edge a texel wide.
+ * How much of the picture shows at a point of picture space, 0 to 1: none
+ * past the frame of one that stands in black, its edge a texel wide.
  */
 float StageFramedShare(FStageFaceMap Map, float2 Place)
 {

@@ -2,8 +2,8 @@ import { Array, Deferred, Duration, Effect, Fiber, Function, Option } from 'effe
 import { TestClock } from 'effect/testing';
 
 /**
- * How far the test clock moves per turn: a second, so that a retry starts on the second its pause ends and a case can
- * pin the pauses.
+ * How far the test clock moves per turn: a second, so that a retry
+ * starts on the second its pause ends and a case can pin the pauses.
  */
 const STEP = Duration.seconds(1);
 

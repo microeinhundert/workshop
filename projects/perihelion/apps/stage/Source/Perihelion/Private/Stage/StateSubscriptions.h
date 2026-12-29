@@ -13,13 +13,13 @@ struct FRemoteControlWebSocketMessage;
 namespace Perihelion
 {
 	/**
-	 * The WebSocket clients of Remote Control's own server that asked for the stage's state, and the pushes to them. A
-	 * client sends `{"MessageName": "stage.subscribe", "Parameters": {}}` to start and `stage.unsubscribe` to stop; it
-	 * then gets the whole state at once (`StatePush`), as it does when it subscribes again, and what changed of it
-	 * whenever the state differs from the one it was pushed last, up to a bound a second, so no client gets the same
-	 * twice. The server does not say whether a push arrived: a client whose connection breaks is forgotten, and starts
-	 * from a whole state on its next. The routes take nothing else, change nothing on the stage and answer no other
-	 * client.
+	 * The WebSocket clients of Remote Control's own server that asked for the stage's state, and the
+	 * pushes to them. A client sends `{"MessageName": "stage.subscribe", "Parameters": {}}` to start and
+	 * `stage.unsubscribe` to stop; it then gets the whole state at once (`StatePush`), as it does when
+	 * it subscribes again, and what changed of it whenever the state differs from the one it was pushed
+	 * last, up to a bound a second, so no client gets the same twice. The server does not say whether a
+	 * push arrived: a client whose connection breaks is forgotten, and starts from a whole state on its
+	 * next. The routes take nothing else, change nothing on the stage and answer no other client.
 	 */
 	class FStateSubscriptions : public TSharedFromThis<FStateSubscriptions>
 	{
@@ -45,15 +45,15 @@ namespace Perihelion
 		using FSend = TFunction<void(const FGuid& Client, const TArray<uint8>& Push)>;
 
 		/**
-		 * Registers the routes on Remote Control's WebSocket server, with where the stage's current state comes from
-		 * for a client that subscribes; without the server's module loaded, nothing is served and `GetState` is the
-		 * only way to read the state.
+		 * Registers the routes on Remote Control's WebSocket server, with where the stage's
+		 * current state comes from for a client that subscribes; without the server's module
+		 * loaded, nothing is served and `GetState` is the only way to read the state.
 		 */
 		void Start(TFunction<FPerihelionStageState()> CurrentState);
 
 		/**
-		 * Serves the subscribers through a sender of its own, with no route registered: what `Start` does once it found
-		 * the server, through the server.
+		 * Serves the subscribers through a sender of its own, with no route
+		 * registered: what `Start` does once it found the server, through the server.
 		 */
 		void Serve(TFunction<FPerihelionStageState()> CurrentState, FSend Send);
 

@@ -45,8 +45,8 @@ export const setScreensOn = (stageConnection: StageConnection) => {
 };
 
 /**
- * Stores pictures for the screens under names, which every use of the screens may show (`SetScreenPresets`), and gives
- * whether the stage plays what shows them as asked.
+ * Stores pictures for the screens under names, which every use of the screens may show
+ * (`SetScreenPresets`), and gives whether the stage plays what shows them as asked.
  */
 export const setScreenPresetsOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setScreenPresets', functionSpan('SetScreenPresets'))(function* (command: ScreenPresetsCommand) {
@@ -75,8 +75,8 @@ export const setScreenDrawingsOn = (stageConnection: StageConnection) => {
 };
 
 /**
- * Removes stored drawings by their names, one that is still being built too; what shows one goes on showing it
- * (`RemoveScreenDrawings`).
+ * Removes stored drawings by their names, one that is still being built
+ * too; what shows one goes on showing it (`RemoveScreenDrawings`).
  */
 export const removeScreenDrawingsOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.removeScreenDrawings', functionSpan('RemoveScreenDrawings'))(function* (command: ScreenDrawingRemoval) {

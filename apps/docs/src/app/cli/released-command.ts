@@ -9,8 +9,8 @@ import { npmRegistry } from '#src/shared/api/npm-registry.ts';
 import { builtAtCommit } from '#src/shared/api/release-checkout.ts';
 
 /**
- * Makes the built docs of the workspace this package belongs to describe the versions npm's `latest` names, and prints
- * what became of each package's sub-site.
+ * Makes the built docs of the workspace this package belongs to describe the
+ * versions npm's `latest` names, and prints what became of each package's sub-site.
  */
 const releasedFromWorkspace = Effect.fn('releasedFromWorkspace')(function* () {
   const root = yield* workspaceRoot(import.meta.dirname);

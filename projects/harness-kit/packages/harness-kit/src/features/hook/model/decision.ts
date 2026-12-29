@@ -17,8 +17,8 @@ const FactsSchema = Schema.Record(Schema.String, Schema.String)
   .pipe(Schema.optionalKey);
 
 /**
- * Whether the fix is written by an option of the Policy itself (a `hint` or `message` it takes), which an entry's
- * `hint` does not replace.
+ * Whether the fix is written by an option of the Policy itself (a `hint`
+ * or `message` it takes), which an entry's `hint` does not replace.
  */
 const OwnFixSchema = Schema.Boolean.annotate({
   description: "Whether an option of the Policy itself wrote the fix, so that an entry's `hint` does not replace it.",
@@ -28,8 +28,8 @@ const OwnFixSchema = Schema.Boolean.annotate({
  * What a Policy answers for one hook call; build one with `DecisionSchema.cases.<Case>.make({ … })`.
  *
  * - `Allow`: no objection.
- * - `Deny`: refuse the tool call or the prompt; `reason` says what is wrong and `fix` the exact command or step that
- *   clears it.
+ * - `Deny`: refuse the tool call or the prompt; `reason` says what
+ *   is wrong and `fix` the exact command or step that clears it.
  * - `Ask`: let the user confirm the tool call; `reason` says what to weigh.
  * - `Context`: text for the agent's context, such as a session-start notice.
  * - `BlockStop`: keep the agent working instead of stopping; `reason` and `fix` as for `Deny`.
@@ -37,8 +37,8 @@ const OwnFixSchema = Schema.Boolean.annotate({
  * A `Deny` or `BlockStop` may carry `facts` (placeholders an entry's `hint` fills) and `ownFix` (the Policy's own
  * option wrote the fix, which an entry's `hint` leaves alone).
  *
- * The dispatcher merges the Decisions of every matching Policy into one `Verdict`, and the codec answers Claude Code
- * with it in the way each event takes.
+ * The dispatcher merges the Decisions of every matching Policy into one `Verdict`,
+ * and the codec answers Claude Code with it in the way each event takes.
  */
 export const DecisionSchema = Schema.TaggedUnion({
   Allow: {},
@@ -88,8 +88,8 @@ export const DecisionSchema = Schema.TaggedUnion({
 export type Decision = typeof DecisionSchema.Type;
 
 /**
- * The `ownFix` field of a refusal whose fix a Policy's own option wrote: set when `written`, absent otherwise, as the
- * refusal's constructor takes it.
+ * The `ownFix` field of a refusal whose fix a Policy's own option wrote: set
+ * when `written`, absent otherwise, as the refusal's constructor takes it.
  */
 export const ownFixWhen = (written: boolean) => {
   if (written) {

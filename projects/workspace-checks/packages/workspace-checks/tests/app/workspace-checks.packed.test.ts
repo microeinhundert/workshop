@@ -12,14 +12,14 @@ import { temporaryRepository } from '#src/features/testing/lib/temporary-reposit
 import { packageRoot } from '#tests/helpers/bundled-bin.ts';
 
 /**
- * How long the case may run: a build, packing, an install that may fetch Effect into a cold npm cache and three runs of
- * Node.
+ * How long the case may run: a build, packing, an install that
+ * may fetch Effect into a cold npm cache and three runs of Node.
  */
 const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 
 /**
- * The files the tarball holds beside the build: the manifest, the committed stand-in bin, the README, the license and
- * the changelog.
+ * The files the tarball holds beside the build: the manifest, the
+ * committed stand-in bin, the README, the license and the changelog.
  */
 const PACKED_SOURCES = ['CHANGELOG.md', 'LICENSE', 'README.md', 'bin/kit-launcher.mjs', 'bin/workspace-checks.mjs', 'package.json'];
 
@@ -51,9 +51,9 @@ const decodePackReport = Schema.decodeEffect(
 );
 
 /**
- * A configuration as another repository writes it against the installed package: `defineConfig` from the package
- * itself, a Check written in code with Effect from its `./effect`, which reports a tracked `.env`, and the built-in
- * `broken-link`.
+ * A configuration as another repository writes it against the installed package:
+ * `defineConfig` from the package itself, a Check written in code with Effect from
+ * its `./effect`, which reports a tracked `.env`, and the built-in `broken-link`.
  */
 const CONFIG = unindent`
   import { defineConfig } from '@microeinhundert/workspace-checks';
@@ -83,8 +83,8 @@ const PROJECT_MANIFEST = {
 };
 
 /**
- * The specifier another repository imports a published entry by: the package itself for `.`, every other entry as a
- * subpath under its name.
+ * The specifier another repository imports a published entry by: the
+ * package itself for `.`, every other entry as a subpath under its name.
  */
 const specifierOf = (entry: string) => {
   return pipe(entry, String.replace(/^\./u, manifest.name));
@@ -96,8 +96,7 @@ const specifierOf = (entry: string) => {
 const SPECIFIERS = pipe(manifest.exports, Record.keys, Array.map(specifierOf));
 
 /**
- * A module of the other repository that imports every published entry and prints how many exports each specifier
- * loads.
+ * A module of the other repository that imports every published entry and prints how many exports each specifier loads.
  */
 const entriesModule = (specifiers: readonly string[]) => {
   const imports = Array.map(specifiers, (specifier, index) => {

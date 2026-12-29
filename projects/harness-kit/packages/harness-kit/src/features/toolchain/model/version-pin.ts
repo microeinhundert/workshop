@@ -133,8 +133,8 @@ const prereleaseOf = (version: string): Option.Option<readonly string[]> => {
 };
 
 /**
- * The order of two prerelease tags: a release is above its prereleases, and tags compare identifier by identifier, a
- * longer tag above its own prefix.
+ * The order of two prerelease tags: a release is above its prereleases, and
+ * tags compare identifier by identifier, a longer tag above its own prefix.
  */
 const prereleaseOrder: Order.Order<Option.Option<readonly string[]>> = Order.make((self, that) => {
   if (Option.isNone(self) || Option.isNone(that)) {
@@ -150,14 +150,14 @@ const prereleaseOrder: Order.Order<Option.Option<readonly string[]>> = Order.mak
 const versionOrder: Order.Order<string> = Order.combine(Order.mapInput(Order.Array(Order.Number), numbersOf), Order.mapInput(prereleaseOrder, prereleaseOf));
 
 /**
- * How an installed version stands to its pin: the `same`, `newer` (which `atLeast` accepts with a note) or `different`
- * (which is a mismatch).
+ * How an installed version stands to its pin: the `same`, `newer` (which
+ * `atLeast` accepts with a note) or `different` (which is a mismatch).
  */
 type VersionVerdict = 'different' | 'newer' | 'same';
 
 /**
- * How an installed version stands to its pin under `atLeast`: another major or an older version differs, the pin itself
- * is the same, a newer one of the same major is newer.
+ * How an installed version stands to its pin under `atLeast`: another major or an older
+ * version differs, the pin itself is the same, a newer one of the same major is newer.
  */
 const atLeastVerdict = (installed: string, pin: string): VersionVerdict => {
   const order = versionOrder(installed, pin);
@@ -185,8 +185,8 @@ const sameWhen = (matches: boolean): VersionVerdict => {
 };
 
 /**
- * Whether the installed version is older than the pin or of another major, newer, or the same, under the given way of
- * comparing them.
+ * Whether the installed version is older than the pin or of another
+ * major, newer, or the same, under the given way of comparing them.
  */
 export const versionVerdict = (match: VersionMatch, installed: string, pin: string): VersionVerdict => {
   return Match.value(match).pipe(

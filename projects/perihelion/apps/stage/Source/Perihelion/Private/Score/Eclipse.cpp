@@ -24,8 +24,8 @@ namespace Perihelion::Eclipse
 		constexpr double ArrivedRadius = 0.86;
 
 		/**
-		 * How far away the body is as it passes, a share of its distance as it stands before the star: ten times as
-		 * near, it is ten times as large.
+		 * How far away the body is as it passes, a share of its distance as it
+		 * stands before the star: ten times as near, it is ten times as large.
 		 */
 		constexpr double PassingDistance = 0.1;
 
@@ -50,8 +50,8 @@ namespace Perihelion::Eclipse
 		constexpr double FrontStart = 1.0;
 
 		/**
-		 * How much of a pulse is left at a moment after its stroke, in the heart's own cycle: up at once, gone in a
-		 * fifth.
+		 * How much of a pulse is left at a moment after its stroke,
+		 * in the heart's own cycle: up at once, gone in a fifth.
 		 */
 		double StrokeAt(const double Since)
 		{

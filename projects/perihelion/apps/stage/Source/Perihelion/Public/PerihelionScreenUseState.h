@@ -21,8 +21,8 @@ struct PERIHELION_API FPerihelionScreenUseState
 	FPerihelionScreenUse Use;
 
 	/**
-	 * How far it has come in over what its panels showed before, 0 to 1: 0 while it waits for its start, 1 once its
-	 * crossing is over.
+	 * How far it has come in over what its panels showed before, 0 to
+	 * 1: 0 while it waits for its start, 1 once its crossing is over.
 	 */
 	UPROPERTY()
 	double Crossed = 1.0;

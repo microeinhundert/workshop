@@ -7,7 +7,7 @@ import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/sessio
 import { toolchainLoosenings, ToolchainOptionsSchema, toolchainSettings } from '#src/features/toolchain/model/toolchain-options.ts';
 
 /**
- * The constructor `toolchain` (P2): `{ "use": "toolchain", "id": "toolchain", "options": { "required": [{ "name":
+ * The constructor `toolchain`: `{ "use": "toolchain", "id": "toolchain", "options": { "required": [{ "name":
  * "jq", "hint": "brew install jq" }], "pins": [{ "name": "node", "versionCommand": ["node", "-v"], "expectFromFile":
  * ".nvmrc", "match": "major" }] } }`. At a session start it names each required tool missing from `PATH` with its hint
  * and compares each pinned tool's version with its pin; a mismatch is named and recorded for the session, and every

@@ -56,8 +56,8 @@ export interface WorldSettings {
    */
   readonly pages: Option.Option<PagesSource>;
   /**
-   * The names of the secrets the repository's jobs can read, none where the token may not list them, as a job's
-   * workflow token may not: GitHub answers 403.
+   * The names of the secrets the repository's jobs can read, none where the token
+   * may not list them, as a job's workflow token may not: GitHub answers 403.
    */
   readonly secrets: Option.Option<readonly string[]>;
   readonly viewer: number;
@@ -79,8 +79,8 @@ interface WorldCounters {
  */
 export interface World {
   /**
-   * The contents of the files GitHub Releases carry, by `<release id>/<asset name>`: what uploading the asset read from
-   * its file, and what downloading it gives back.
+   * The contents of the files GitHub Releases carry, by `<release id>/<asset name>`:
+   * what uploading the asset read from its file, and what downloading it gives back.
    */
   readonly assetContents: { readonly [Asset in string]: string };
   /**
@@ -92,8 +92,8 @@ export interface World {
    */
   readonly changesets: readonly PendingChangeset[];
   /**
-   * The folder the checkout is in: git's history reads at any other root fail, as outside a checkout. None where a case
-   * does not say, and then every root reads as the checkout.
+   * The folder the checkout is in: git's history reads at any other root fail, as outside
+   * a checkout. None where a case does not say, and then every root reads as the checkout.
    */
   readonly checkoutRoot: Option.Option<string>;
   /**
@@ -117,8 +117,8 @@ export interface World {
    */
   readonly distTags: { readonly [Name in string]: { readonly [Tag in string]: string } };
   /**
-   * The default branch's commits, oldest first: a commit reaches itself and every commit before it. A commit outside
-   * it reaches only itself.
+   * The default branch's commits, oldest first: a commit reaches itself
+   * and every commit before it. A commit outside it reaches only itself.
    */
   readonly history: readonly string[];
   /**
@@ -196,8 +196,8 @@ export interface World {
 }
 
 /**
- * A world, the concurrency groups the reusable workflow runs its jobs in, and the signal the world gives the running
- * run's harness when it cuts the run off.
+ * A world, the concurrency groups the reusable workflow runs its jobs in, and
+ * the signal the world gives the running run's harness when it cuts the run off.
  */
 export interface FakeWorld {
   /**
@@ -217,8 +217,8 @@ export interface FakeWorld {
 export const RELEASED_COMMIT = 'c0ffee0000000000000000000000000000000001';
 
 /**
- * When a world's commit was committed unless a case says otherwise: before any test runs, so that a file a case writes
- * is newer.
+ * When a world's commit was committed unless a case says otherwise:
+ * before any test runs, so that a file a case writes is newer.
  */
 export const COMMITTED_AT = pipe(DateTime.make('2026-12-01T09:00:00Z'), Option.getOrThrow);
 
@@ -341,8 +341,8 @@ const counted = (state: World): World => {
 };
 
 /**
- * Signals the current run's harness that the world cut the run off, and waits there to be interrupted: no handler of
- * the run can carry it past the cut.
+ * Signals the current run's harness that the world cut the run off, and waits
+ * there to be interrupted: no handler of the run can carry it past the cut.
  */
 const cutOff = (world: FakeWorld) => {
   return Effect.andThen(
@@ -354,9 +354,9 @@ const cutOff = (world: FakeWorld) => {
 };
 
 /**
- * Writes to the world in one atomic change, first letting other runs' fibers go: the change answers or fails, the
- * write is counted, and where the world cuts runs off after this write the run stops right after it, its fiber
- * interrupted by {@link runExit}.
+ * Writes to the world in one atomic change, first letting other runs' fibers go: the
+ * change answers or fails, the write is counted, and where the world cuts runs off after
+ * this write the run stops right after it, its fiber interrupted by {@link runExit}.
  */
 export const writeWorld = <Answer, Failure>(world: FakeWorld, change: (state: World) => Result.Result<Written<Answer>, Failure>) => {
   const outcome = Ref.modify(world.state, (state): readonly [Result.Result<WriteOutcome<Answer>, Failure>, World] => {

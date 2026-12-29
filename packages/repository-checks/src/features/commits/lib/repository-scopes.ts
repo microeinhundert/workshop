@@ -2,14 +2,14 @@ import { folderEntries } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Order, Path, pipe, Result, String } from 'effect';
 
 /**
- * The scopes no folder stands for: `harness` for the agent instructions, skills, hooks and tooling, and `release` for
- * the release pull requests.
+ * The scopes no folder stands for: `harness` for the agent instructions,
+ * skills, hooks and tooling, and `release` for the release pull requests.
  */
 const FIXED_SCOPES: readonly string[] = ['harness', 'release'];
 
 /**
- * A folder whose own folders are a scope each, and the file that tells such a folder from what a checkout keeps of a
- * removed one: the files git ignores.
+ * A folder whose own folders are a scope each, and the file that tells such a
+ * folder from what a checkout keeps of a removed one: the files git ignores.
  */
 interface ScopeFolder {
   readonly folder: string;

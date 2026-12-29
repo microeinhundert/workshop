@@ -50,16 +50,16 @@ namespace Perihelion::VenueModels
 		}
 
 		/**
-		 * How long a piece of a chord is at most, metres. The copy of a mesh the graphics card traces draws a straight
-		 * tube with triangles as long as the piece, and it measures the way to one 80 m long and a centimetre wide 20
-		 * cm short.
+		 * How long a piece of a chord is at most, metres. The copy of a mesh the graphics
+		 * card traces draws a straight tube with triangles as long as the piece, and it
+		 * measures the way to one 80 m long and a centimetre wide 20 cm short.
 		 */
 		constexpr double ChordPiece = 4.0;
 
 		/**
-		 * Lays a chord along a truss at a height and depth, from half its length before the middle to as far behind it,
-		 * in pieces that run a centimetre into each other, so it shows as one tube; its rounded ends run as far into
-		 * the couplers' sleeves, which hide them.
+		 * Lays a chord along a truss at a height and depth, from half its length before the middle
+		 * to as far behind it, in pieces that run a centimetre into each other, so it shows as one
+		 * tube; its rounded ends run as far into the couplers' sleeves, which hide them.
 		 */
 		void AddChord(FPlanModel& Model, const double Y, const double Z, const double HalfLength, const double Radius)
 		{
@@ -75,8 +75,8 @@ namespace Perihelion::VenueModels
 		}
 
 		/**
-		 * A conical coupler over a chord's end, its spigot pin across it along z with the pin's head on the outer face
-		 * and its R-clip on the inner.
+		 * A conical coupler over a chord's end, its spigot pin across it along
+		 * z with the pin's head on the outer face and its R-clip on the inner.
 		 */
 		void AddCoupler(FPlanModel& Model, const FVector& End, const double Inward, const double ChordRadius, const double OuterSide)
 		{
@@ -84,8 +84,8 @@ namespace Perihelion::VenueModels
 			const double Taper = 0.25 * TrussCouplerLength;
 			const double Round = 0.004;
 
-			// The sleeve's profile from its taper on the chord to its flat mating face at the truss's end, (radius,
-			// distance in from the end).
+			// The sleeve's profile from its taper on the chord to its flat mating
+			// face at the truss's end, (radius, distance in from the end).
 			const TArray<FVector2D> Profile = {{0.0, 0.0}, {Radius - Round, 0.0}, {Radius - 0.3 * Round, 0.3 * Round}, {Radius, Round}, {Radius, TrussCouplerLength - Taper}, {ChordRadius * 1.02, TrussCouplerLength}};
 			Model.Turned(End, FVector(Inward, 0.0, 0.0), Profile, Machined);
 
@@ -119,8 +119,8 @@ namespace Perihelion::VenueModels
 		}
 
 		/**
-		 * Lays a truss's lattice over its bays: a diagonal on both sides, up in one bay and down in the next, and one
-		 * across the top and the bottom in every other.
+		 * Lays a truss's lattice over its bays: a diagonal on both sides, up in one bay
+		 * and down in the next, and one across the top and the bottom in every other.
 		 */
 		void AddLattice(FPlanModel& Model, const FTrussType& Type)
 		{
@@ -150,8 +150,8 @@ namespace Perihelion::VenueModels
 		}
 
 		/**
-		 * Lays a truss's square frames: a vertical on both sides at every node that has one, and at the ends the bars
-		 * across the top and the bottom that close the frame.
+		 * Lays a truss's square frames: a vertical on both sides at every node that has
+		 * one, and at the ends the bars across the top and the bottom that close the frame.
 		 */
 		void AddFrames(FPlanModel& Model, const FTrussType& Type)
 		{
@@ -249,8 +249,8 @@ namespace Perihelion::VenueModels
 		}
 
 		/**
-		 * A beam clamp on a carrier's bottom flange, gripping its edges with its spindle and handle across, and the
-		 * shackle down to a hoist's top hook.
+		 * A beam clamp on a carrier's bottom flange, gripping its edges with its
+		 * spindle and handle across, and the shackle down to a hoist's top hook.
 		 */
 		void CarrierClamp(FPlanModel& Steel, const double X, const double Z)
 		{
@@ -312,8 +312,8 @@ namespace Perihelion::VenueModels
 		}
 
 		/**
-		 * A hang bar's seven drops, 1.5 m in from its ends: a pick, a chain down to the bar and a bridle onto its top
-		 * chords.
+		 * A hang bar's seven drops, 1.5 m in from its ends: a pick,
+		 * a chain down to the bar and a bridle onto its top chords.
 		 */
 		void HangBarDrops(FPlanModel& Steel, const FHangBar& Bar)
 		{
@@ -410,8 +410,8 @@ namespace Perihelion::VenueModels
 			const double Angle = UE_TWO_PI * static_cast<float>(Point) / static_cast<float>(WeldPoints);
 			const FVector Out = OnBrace * (FMath::Cos(Angle) * Across + FMath::Sin(Angle) * Up);
 
-			// Where the line along the brace at this angle leaves the chord's surface: the larger root of |(Along t +
-			// Out) across the chord's axis| = OnChordSurface.
+			// Where the line along the brace at this angle leaves the chord's surface: the
+			// larger root of |(Along t + Out) across the chord's axis| = OnChordSurface.
 			const double B = 2.0 * (Along.Y * Out.Y + Along.Z * Out.Z);
 			const double C = FMath::Square(Out.Y) + FMath::Square(Out.Z) - FMath::Square(OnChordSurface);
 			const double Leaves = (-B + FMath::Sqrt(FMath::Max(B * B - 4.0 * A * C, 0.0))) / (2.0 * A);
@@ -485,8 +485,8 @@ namespace Perihelion::VenueModels
 		FPlanModel Model = FPlanModel::ForStructure();
 		const FPlanModel Frame = DisplayFrame(Screen.Width, Screen.Height);
 
-		// The two cabinets stand back to back, each screen facing out of the lattice, each frame a centimetre behind
-		// its screen.
+		// The two cabinets stand back to back, each screen facing out
+		// of the lattice, each frame a centimetre behind its screen.
 		Model.Append(Frame, FTransform(FVector(Screen.Centre.X, Screen.Centre.Y, Screen.Centre.Z - 0.01)));
 		Model.Append(Frame, FTransform(FPlanModel::Turn(FVector::YAxisVector, 180.0), FVector(Screen.Centre.X, Screen.Centre.Y, 0.01 - Screen.Centre.Z)));
 		Suspension(Model, 0.78);

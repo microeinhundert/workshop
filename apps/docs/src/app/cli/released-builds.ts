@@ -15,9 +15,9 @@ import { ReleasedVersion } from '#src/shared/model/released-version.ts';
 const HEAD_DEADLINE = Duration.seconds(30);
 
 /**
- * Where the deployed sub-site of a package's docs comes from: a build of the commit npm's `latest` was published from
- * (`AtCommit`); the build of this checkout, which stands at that commit (`Current`); or nowhere, since npm holds no
- * release of the package (`LeftOut`).
+ * Where the deployed sub-site of a package's docs comes from: a build of the commit npm's
+ * `latest` was published from (`AtCommit`); the build of this checkout, which stands at that
+ * commit (`Current`); or nowhere, since npm holds no release of the package (`LeftOut`).
  */
 type ReleasedSource = Data.TaggedEnum<{
   readonly AtCommit: {
@@ -38,8 +38,8 @@ type ReleasedSource = Data.TaggedEnum<{
 const ReleasedSource = Data.taggedEnum<ReleasedSource>();
 
 /**
- * What the step needs: the repository's root, the registry it asks, the base path the site is served at and how a
- * commit is built.
+ * What the step needs: the repository's root, the registry it asks,
+ * the base path the site is served at and how a commit is built.
  */
 interface ReleasedBuildsOptions<Failure, Requirements> {
   readonly basePath: string;
@@ -86,9 +86,9 @@ const requirePublishedFrom = (release: CoveredRelease, commit: Option.Option<str
 };
 
 /**
- * Where the deployed docs of a package come from, by what the registry says of its `latest` and the commit this
- * checkout stands at; fails where the registry could not tell, or names a release it records no commit for, since the
- * docs would then describe a version nobody checked.
+ * Where the deployed docs of a package come from, by what the registry says of its `latest` and
+ * the commit this checkout stands at; fails where the registry could not tell, or names a
+ * release it records no commit for, since the docs would then describe a version nobody checked.
  */
 const requireReleasedSource = (name: string, answer: ReleasedVersion, head: string): Result.Result<ReleasedSource, ReleasedVersionUnknown> => {
   return ReleasedVersion.match(answer, {

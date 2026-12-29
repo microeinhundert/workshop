@@ -1,0 +1,3 @@
+ERROR
+  release-kit needs npm 11.21.0 or later, whose `npm dist-tag` signs in with the job's OIDC token, but found npm 10.9.2.
+Fix: Install npm 11.21.0 or later before release-kit runs: `npm install --global npm@^11.21.0`.

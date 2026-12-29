@@ -23,8 +23,8 @@ const BranchPolicyBodySchema = Schema.NullOr(
 );
 
 /**
- * An environment as `GET /environments` lists it: its name, its protection rules (reviewers among them) and its ref
- * policy setting.
+ * An environment as `GET /environments` lists it: its name, its
+ * protection rules (reviewers among them) and its ref policy setting.
  */
 const EnvironmentBodySchema = Schema.Struct({
   deployment_branch_policy: BranchPolicyBodySchema.pipe(Schema.optionalKey),
@@ -61,8 +61,8 @@ const decodeEnvironments = HttpClientResponse.schemaBodyJson(
 );
 
 /**
- * A page of `GET /environments/{name}/deployment-branch-policies`; a policy made before tags could be named is a
- * branch's.
+ * A page of `GET /environments/{name}/deployment-branch-policies`;
+ * a policy made before tags could be named is a branch's.
  */
 const decodeRefPolicies = HttpClientResponse.schemaBodyJson(
   Schema.Struct({

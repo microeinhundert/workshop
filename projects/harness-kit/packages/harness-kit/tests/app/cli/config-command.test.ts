@@ -77,6 +77,33 @@ layer(SESSION_STATE_LAYER, {
     });
   });
 
+  it.effect('prints the adapters in the order the configuration names them, also where the first answers last', () => {
+    return Effect.gen(function* () {
+      const forge = yield* fixtureExecutable(`sleep 0.3; ${CAPABLE_TRACKER}`);
+      const tracker = yield* fixtureExecutable(CAPABLE_TRACKER);
+
+      const root = yield* temporaryDirectory({
+        'harness.config.json': {
+          adapters: {
+            forge: {
+              executable: forge.executable,
+            },
+            tracker: {
+              executable: tracker.executable,
+            },
+          },
+          policies: [],
+        },
+      });
+
+      yield* harnessKitIn(root, ['settings', 'sync']);
+      yield* harnessKitIn(root, ['config', 'check']);
+
+      const lines = yield* TestConsole.logLines;
+      assert.include(printedText(lines), 'The adapter forge supports count, search.\nThe adapter tracker supports count, search.');
+    });
+  });
+
   it.effect('checks the configuration and settings of the folder --root names, from another project', () => {
     return Effect.gen(function* () {
       const root = yield* projectWithTracker(CAPABLE_TRACKER);

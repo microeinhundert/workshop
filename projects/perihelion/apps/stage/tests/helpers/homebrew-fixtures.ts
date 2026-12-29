@@ -24,8 +24,8 @@ export const brewNaming = (root: string) => {
 };
 
 /**
- * Answers `brew --prefix` as `brew` says, a clang-tidy's `--version` as `version` says, and any other command, a run of
- * clang-tidy, as `tidy` says.
+ * Answers `brew --prefix` as `brew` says, a clang-tidy's `--version` as
+ * `version` says, and any other command, a run of clang-tidy, as `tidy` says.
  */
 export const homebrewAnswers = (brew: ProcessAnswer, version: ProcessAnswer, tidy: ProcessAnswer = printing('')) => {
   return (line: string): ProcessAnswer => {

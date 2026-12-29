@@ -13,8 +13,8 @@ import { modulePaths, type ProjectPackageManager } from '#src/features/package-m
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 
 /**
- * The one-line note for a checkout without `codegraph`, naming the install command of the settings, else the project's
- * package manager's.
+ * The one-line note for a checkout without `codegraph`, naming the
+ * install command of the settings, else the project's package manager's.
  */
 const skippedContexts = (root: string, settings: CodeGraphSettings, manager: ProjectPackageManager): readonly string[] => {
   return [
@@ -101,8 +101,8 @@ const syncedContexts = Effect.fnUntraced(function* (checkout: CodeGraphCheckout)
 });
 
 /**
- * The context while CodeGraph builds the index of the checkout in the background, its output in the log at `log`,
- * `started` by this hook call or an earlier one.
+ * The context while CodeGraph builds the index of the checkout in the background,
+ * its output in the log at `log`, `started` by this hook call or an earlier one.
  */
 const buildContext = ({ manager, root, settings }: CodeGraphCheckout, log: string, started: boolean) => {
   return buildingContext(root, log, {
@@ -131,9 +131,9 @@ interface BuildGeneration {
 }
 
 /**
- * The build this hook call begins in the background as the given generation of the build log whose base path is `log`,
- * without waiting for it ({@link startIndexBuild}); another call may claim that generation first, whose build it then
- * is.
+ * The build this hook call begins in the background as the given generation of the
+ * build log whose base path is `log`, without waiting for it ({@link startIndexBuild});
+ * another call may claim that generation first, whose build it then is.
  */
 const newBuild = Effect.fnUntraced(function* (checkout: CodeGraphCheckout, next: NextBuild) {
   const path = yield* Path.Path;
@@ -143,8 +143,8 @@ const newBuild = Effect.fnUntraced(function* (checkout: CodeGraphCheckout, next:
 });
 
 /**
- * The logs of a checkout's index builds as a hook call found them: the latest generation, if any, and how its build
- * stands, if its log is still there.
+ * The logs of a checkout's index builds as a hook call found them: the latest
+ * generation, if any, and how its build stands, if its log is still there.
  */
 interface FoundLogs {
   readonly build: Option.Option<IndexBuild>;
@@ -202,9 +202,9 @@ const latestBuild = (checkout: CodeGraphCheckout, { build, log }: FoundLogs, lat
 };
 
 /**
- * The build for a git checkout without an index, or with one a build still writes, whose build logs' base path is
- * `log`: the first generation's build this call begins where no build ever started, else that of the latest
- * generation ({@link latestBuild}).
+ * The build for a git checkout without an index, or with one a build still writes, whose
+ * build logs' base path is `log`: the first generation's build this call begins where no
+ * build ever started, else that of the latest generation ({@link latestBuild}).
  */
 const unindexedBuild = (checkout: CodeGraphCheckout, logs: FoundLogs) => {
   return Option.match(logs.latest, {
@@ -246,8 +246,8 @@ export const pendingBuild = Effect.fnUntraced(function* (checkout: CodeGraphChec
 });
 
 /**
- * The contexts for the checkout: the context of the build of its index where one is pending (`pendingBuild`), else
- * those of a sync of its index.
+ * The contexts for the checkout: the context of the build of its index
+ * where one is pending (`pendingBuild`), else those of a sync of its index.
  */
 const indexContexts = Effect.fnUntraced(function* (checkout: CodeGraphCheckout) {
   const pending = yield* pendingBuild(checkout);
@@ -262,8 +262,8 @@ const indexContexts = Effect.fnUntraced(function* (checkout: CodeGraphCheckout) 
 });
 
 /**
- * The project's package manager at `root` and the first `codegraph` command of the settings' `bin` in its module
- * folders, if any.
+ * The project's package manager at `root` and the first `codegraph`
+ * command of the settings' `bin` in its module folders, if any.
  */
 export const installedIn = Effect.fnUntraced(function* (root: string, settings: CodeGraphSettings) {
   const path = yield* Path.Path;

@@ -5,8 +5,8 @@ import { ProcessGone } from '#src/app/lib/process-failures.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
 
 /**
- * What tells of faults no Effect sees: Electron, of the processes beside the Launcher's own, and Node, of errors
- * nobody caught.
+ * What tells of faults no Effect sees: Electron, of the processes
+ * beside the Launcher's own, and Node, of errors nobody caught.
  */
 export interface FaultSources {
   readonly app: Pick<App, 'off' | 'on'>;

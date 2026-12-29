@@ -229,8 +229,8 @@ namespace Perihelion::WallNames
 			}
 
 			/**
-			 * The name in its composed form, with one space for each stretch of white space, and without the letters no
-			 * typeface has, which the log counts.
+			 * The name in its composed form, with one space for each stretch of white
+			 * space, and without the letters no typeface has, which the log counts.
 			 */
 			FString Settable(const FStringView Name) const
 			{
@@ -266,8 +266,8 @@ namespace Perihelion::WallNames
 			}
 
 			/**
-			 * The outlines of the letters of a text that `Settable` gave, each where it stands, in ems from the middle
-			 * of the first line's foot.
+			 * The outlines of the letters of a text that `Settable` gave, each
+			 * where it stands, in ems from the middle of the first line's foot.
 			 */
 			TArray<FLetterOutline> Set(const FString& Given)
 			{
@@ -502,8 +502,8 @@ namespace Perihelion::WallNames
 			}
 
 			/**
-			 * The text on the number of lines it comes out largest on, each as wide as the others as near as its pieces
-			 * allow.
+			 * The text on the number of lines it comes out largest on,
+			 * each as wide as the others as near as its pieces allow.
 			 */
 			FLines Broken(const EBreaks Breaks) const
 			{

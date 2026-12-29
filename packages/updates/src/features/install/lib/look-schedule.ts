@@ -9,15 +9,15 @@ import type { InstallFailure } from '#src/features/install/model/install-failure
 export const LOOK_INTERVAL = Duration.hours(4);
 
 /**
- * How long it waits to look again where the source could not be reached. The network is often back within minutes, and
- * a download that broke off then goes on where it stopped.
+ * How long it waits to look again where the source could not be reached. The network is
+ * often back within minutes, and a download that broke off then goes on where it stopped.
  */
 const UNREACHABLE_PAUSE = Duration.minutes(15);
 
 /**
- * Makes what waits until it is time for the next look after one that failed. What is wrong with a list, an archive or
- * the folder does not mend itself within minutes. A disk without room is asked for it meanwhile, by the given wait, so
- * that a person who frees some does not wait for hours.
+ * Makes what waits until it is time for the next look after one that failed. What is wrong with a
+ * list, an archive or the folder does not mend itself within minutes. A disk without room is asked
+ * for it meanwhile, by the given wait, so that a person who frees some does not wait for hours.
  */
 export const awaitNextLook = <Requirements>(awaitRoom: Effect.Effect<void, PlatformError.PlatformError, Requirements>) => {
   return Match.type<InstallFailure>().pipe(

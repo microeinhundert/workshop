@@ -24,8 +24,8 @@ const CONTENT_FOLDER = 'content';
 const isVersionNumber = Schema.is(VersionNumber);
 
 /**
- * A product as its Versions are installed: what one has to pass before it takes its place, which program starts one,
- * and the record that says which one a folder holds.
+ * A product as its Versions are installed: what one has to pass before it takes its
+ * place, which program starts one, and the record that says which one a folder holds.
  */
 export interface StoredProduct<Listed extends Version> {
   readonly executableOf: Product<Listed>['executableOf'];
@@ -38,8 +38,8 @@ export interface StoredProduct<Listed extends Version> {
 }
 
 /**
- * A folder among the installed Versions: its name, and what its record says it holds, none where that says nothing
- * readable.
+ * A folder among the installed Versions: its name, and what its
+ * record says it holds, none where that says nothing readable.
  */
 interface VersionFolder<Listed extends Version> {
   readonly number: VersionNumber;
@@ -175,8 +175,8 @@ const ranOutOfSpace = Effect.fnUntraced(function* ({ unpackedSize }: Version) {
 });
 
 /**
- * Unpacks a Version's archive into an empty folder, and checks that the program that starts the Version is there and
- * whatever else its product asks of it.
+ * Unpacks a Version's archive into an empty folder, and checks that the program
+ * that starts the Version is there and whatever else its product asks of it.
  */
 const unpackContent = Effect.fnUntraced(function* <Listed extends Version>({ executableOf, inspect }: StoredProduct<Listed>, version: Listed, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -232,9 +232,9 @@ const unpackVersion = Effect.fnUntraced(function* <Listed extends Version>(store
 });
 
 /**
- * Installs a Version from its archive, once {@link makeWay} has made way for it. Its record is written once it is
- * unpacked, and it takes its place among the installed ones in one step at the end, so an interruption never leaves a
- * part of one there.
+ * Installs a Version from its archive, once {@link makeWay} has made way for it. Its
+ * record is written once it is unpacked, and it takes its place among the installed
+ * ones in one step at the end, so an interruption never leaves a part of one there.
  */
 export const installArchive = Effect.fn('installArchive')(function* <Listed extends Version>(stored: StoredProduct<Listed>, version: Listed) {
   const fileSystem = yield* FileSystem.FileSystem;

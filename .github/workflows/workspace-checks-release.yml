@@ -1,6 +1,6 @@
 name: 'Release: workspace-checks'
 
-# Releases workspace-checks through release-kit's reusable workflow (ADR 0031,
+# Releases workspace-checks through release-kit's reusable workflow (
 # projects/workspace-checks/packages/workspace-checks/AGENTS.md#releasing): its Project is the package's
 # release.config.ts, and every job builds release-kit's command line and the package before it runs. A push to main
 # versions the pending changesets in workspace-checks' release pull request, or releases the version its merge left: CI

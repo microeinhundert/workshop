@@ -3,8 +3,8 @@ import { Array, String } from 'effect';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
 
 /**
- * The marker a rejection's Deployment status carries in its description, which tells it from a plain failure that a
- * rerun retries.
+ * The marker a rejection's Deployment status carries in its description,
+ * which tells it from a plain failure that a rerun retries.
  */
 export const REJECTION_MARKER = 'release-kit: rejected';
 
@@ -16,8 +16,8 @@ const isRejection = (status: DeploymentStatus) => {
 };
 
 /**
- * Whether any of the Deployments records a target's version as rejected: a `failure` status with the marker, at any
- * point of its history, not only the latest.
+ * Whether any of the Deployments records a target's version as rejected: a `failure`
+ * status with the marker, at any point of its history, not only the latest.
  */
 export const recordsRejection = (deployments: readonly Deployment[], workspace: string, version: string) => {
   return Array.some(deployments, (deployment) => {

@@ -132,10 +132,10 @@ const contractVisitor = (context: Context, unnamed: readonly Vendor[]) => {
 };
 
 /**
- * Requires a module that holds one vendor's code to say so: where the name of an export or a string names a vendor of
- * `VENDORS`, the file's name or a folder below `src/` names it too. So code that works for any vendor stays apart from
- * the code of one, which is a value handed in or a module of its own (`stage-control.ts` beside
- * `unreal-stage-control.ts`).
+ * Requires a module that holds one vendor's code to say so: where the name of an export or
+ * a string names a vendor of `VENDORS`, the file's name or a folder below `src/` names it
+ * too. So code that works for any vendor stays apart from the code of one, which is a value
+ * handed in or a module of its own (`stage-control.ts` beside `unreal-stage-control.ts`).
  *
  * Not a mention: a comment, the path of an import, a bare lower-case name (`'github'`), by which code chooses among
  * vendors, and the documentation of a schema, a command or a flag (`description`, `withDescription`). A package that is

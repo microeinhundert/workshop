@@ -3,8 +3,8 @@ import { Array, Effect, Function, Layer, MutableRef, Option, PlatformError, Sche
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
- * One call of the scripted `gh`: its arguments, the folder it ran in (none for the process's own) and what it read on
- * standard input.
+ * One call of the scripted `gh`: its arguments, the folder it ran in
+ * (none for the process's own) and what it read on standard input.
  */
 export interface GhCall {
   readonly args: readonly string[];
@@ -87,9 +87,9 @@ export const finishedHandle = (reply: GhReply) => {
 };
 
 /**
- * A scripted `gh`, in place of GitHub's CLI: a process spawner that answers every `gh` command with the reply `answer`
- * gives for its call and records the call in `calls`, as a `layer` or the `spawner` itself. Any other command is a
- * defect.
+ * A scripted `gh`, in place of GitHub's CLI: a process spawner that answers every
+ * `gh` command with the reply `answer` gives for its call and records the call in
+ * `calls`, as a `layer` or the `spawner` itself. Any other command is a defect.
  */
 export const scriptedGh = (answer: (call: GhCall) => Effect.Effect<GhReply, Schema.SchemaError>) => {
   const calls = MutableRef.make<readonly GhCall[]>([]);
@@ -137,8 +137,8 @@ export const runOnSpawner = Effect.fnUntraced(function* <Success, Failure, Servi
 });
 
 /**
- * Runs an effect on an adapter's layer built on a scripted `gh` that answers with `answer`, and returns its result
- * beside the calls `gh` received.
+ * Runs an effect on an adapter's layer built on a scripted `gh` that answers
+ * with `answer`, and returns its result beside the calls `gh` received.
  */
 export const runOnScriptedGh = Effect.fnUntraced(function* <Success, Failure, Service>(
   answer: (call: GhCall) => Effect.Effect<GhReply, Schema.SchemaError>,

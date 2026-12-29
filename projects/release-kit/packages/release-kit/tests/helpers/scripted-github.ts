@@ -108,8 +108,8 @@ export interface GitHubScript {
    */
   readonly fetch: FetchStub;
   /**
-   * How the commands of a maintainer's machine (`gh auth token`, `git remote get-url origin`) end; each fails
-   * unless the case answers it.
+   * How the commands of a maintainer's machine (`gh auth token`,
+   * `git remote get-url origin`) end; each fails unless the case answers it.
    */
   readonly processes?: (line: string) => ProcessAnswer;
   /**

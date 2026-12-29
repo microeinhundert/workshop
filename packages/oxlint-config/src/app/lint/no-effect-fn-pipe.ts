@@ -10,10 +10,10 @@ import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 const EFFECT = 'effect';
 
 /**
- * Bans `.pipe` on a function built by `Effect.fn`: that function has no `.pipe`, so the call is a type error and throws
- * at runtime. `Effect.fn` takes its combinators as extra arguments after the body
- * (`Effect.fn('Mailer.send')(function* …, Effect.mapError(toMailerError))`), and they apply to each call's effect
- * inside its span.
+ * Bans `.pipe` on a function built by `Effect.fn`: that function has no `.pipe`, so the call
+ * is a type error and throws at runtime. `Effect.fn` takes its combinators as extra arguments
+ * after the body (`Effect.fn('Mailer.send')(function* …, Effect.mapError(toMailerError))`),
+ * and they apply to each call's effect inside its span.
  */
 export const noEffectFnPipe = defineRule({
   create: (context) => {

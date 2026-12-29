@@ -15,8 +15,8 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 const FILE_READS_CONCURRENCY = 8;
 
 /**
- * What tells a file from every other state of it: its name and the fingerprint of what it holds, or its name alone for
- * one that is not there or cannot be read.
+ * What tells a file from every other state of it: its name and the fingerprint of
+ * what it holds, or its name alone for one that is not there or cannot be read.
  */
 const fileState = (root: string) => {
   return Effect.fnUntraced(function* (file: string) {
@@ -75,8 +75,8 @@ interface RanLinter {
 }
 
 /**
- * Remembers what a linter passed on, unless one of its files changed while it ran, as those of a linter that corrects
- * what it can do: it then runs once more, on what it left.
+ * Remembers what a linter passed on, unless one of its files changed while it ran, as
+ * those of a linter that corrects what it can do: it then runs once more, on what it left.
  */
 const rememberPass = Effect.fnUntraced(function* ({ after, stop, subject }: RanLinter) {
   const left = yield* fingerprintOf(lintedSubject(after));
@@ -116,8 +116,8 @@ const countProblems = Effect.fnUntraced(function* ({ after, stop }: RanLinter, p
 });
 
 /**
- * Runs a linter on what the given fingerprint stands for and answers what it objects to with what that does to the
- * stop. The session remembers how it ended.
+ * Runs a linter on what the given fingerprint stands for and answers what it
+ * objects to with what that does to the stop. The session remembers how it ended.
  */
 const runOn = Effect.fnUntraced(function* (subject: string, stop: LintStop, planned: PlannedLinter) {
   const problems = yield* lintWith(stop, planned);
@@ -138,8 +138,8 @@ const runOn = Effect.fnUntraced(function* (subject: string, stop: LintStop, plan
 });
 
 /**
- * Judges a linter by a run on the changed files it takes, unless it passed on just these when it last ran, and answers
- * what it objects to.
+ * Judges a linter by a run on the changed files it takes, unless it
+ * passed on just these when it last ran, and answers what it objects to.
  */
 export const judgeLinter = (stop: LintStop) => {
   return Effect.fnUntraced(function* (planned: PlannedLinter) {

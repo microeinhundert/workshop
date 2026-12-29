@@ -17,10 +17,10 @@ namespace Perihelion::ScreenPictures
 	FScreenDrawing DrawingOf(const FShowFrame& Frame);
 
 	/**
-	 * The show's own pictures with the screens in a state at a moment, on no face yet: the act's and, once the next act
-	 * crosses in, that one's over it. While the opening plays they are its own (`OpeningPictures`), one for every
-	 * face and one for the LED wall; with the hit they open from the wall's middle over the dark, and as they ring out
-	 * the act's comes up from beneath them.
+	 * The show's own pictures with the screens in a state at a moment, on no face yet: the act's and,
+	 * once the next act crosses in, that one's over it. While the opening plays they are its own
+	 * (`OpeningPictures`), one for every face and one for the LED wall; with the hit they open from
+	 * the wall's middle over the dark, and as they ring out the act's comes up from beneath them.
 	 */
 	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock);
 
@@ -31,16 +31,16 @@ namespace Perihelion::ScreenPictures
 	TArray<FScreenLayer> LookOf(EScreenLook Look, const FScreenState& Screens, double Level);
 
 	/**
-	 * The window an LED face, by its place in `ScreenAtlas::Faces()`, is onto the canvas where it hangs in a frame, as
-	 * the only panel of its picture. A back face shows its window the right way round for whoever looks at it from the
-	 * stage.
+	 * The window an LED face, by its place in `ScreenAtlas::Faces()`, is onto the
+	 * canvas where it hangs in a frame, as the only panel of its picture. A back face
+	 * shows its window the right way round for whoever looks at it from the stage.
 	 */
 	ScreenText::FStageFaceMap WindowIn(const FShowFrame& Frame, int32 Face);
 
 	/**
-	 * The window such a face is onto a canvas that stands in the LED wall's plane, for whoever stands on the floor
-	 * where the audience's camera does: the picture runs on from the wall over the wings and the canopy as one, in
-	 * perspective, and shows nowhere twice.
+	 * The window such a face is onto a canvas that stands in the LED wall's plane, for
+	 * whoever stands on the floor where the audience's camera does: the picture runs on from
+	 * the wall over the wings and the canopy as one, in perspective, and shows nowhere twice.
 	 */
 	ScreenText::FStageFaceMap WindowFromFloor(const FShowFrame& Frame, int32 Face);
 

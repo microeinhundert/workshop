@@ -17,9 +17,9 @@ const GITHUB_DEFAULT_TIMEOUT = Duration.seconds(10);
 const RepositorySchema = Schema.String.check(Schema.isPattern(/^[^/\s]+\/[^/\s]+$/u));
 
 /**
- * The host, repository and call timeout every GitHub adapter is configured with: `host`, a GitHub Enterprise Server's
- * host name (`gh`'s default, `github.com`, when absent), `repository` as `owner/name`, and `timeoutMillis`, how long
- * one `gh` call may take (10 seconds when absent).
+ * The host, repository and call timeout every GitHub adapter is configured with: `host`, a GitHub
+ * Enterprise Server's host name (`gh`'s default, `github.com`, when absent), `repository` as
+ * `owner/name`, and `timeoutMillis`, how long one `gh` call may take (10 seconds when absent).
  */
 const CONNECTION_FIELDS = {
   host: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[^/\s]+$/u))),
@@ -28,9 +28,9 @@ const CONNECTION_FIELDS = {
 };
 
 /**
- * The options of the GitHub forge as a configuration writes them (`adapters.forge: { use: 'github', options }`): the
- * repository (the working copy of each call gives it when absent), the call timeout and the marker of the comment that
- * says a pull request is finished.
+ * The options of the GitHub forge as a configuration writes them
+ * (`adapters.forge: { use: 'github', options }`): the repository (the working copy of each call gives
+ * it when absent), the call timeout and the marker of the comment that says a pull request is finished.
  */
 export const GitHubForgeOptionsSchema = Schema.Struct({
   ...CONNECTION_FIELDS,

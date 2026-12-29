@@ -50,8 +50,8 @@ const abandoned = Effect.gen(function* () {
 });
 
 /**
- * Begins the Show of Justice while the voice still speaks for another, does something, and lets the voice go on: gives
- * what the Stage then gets for Justice.
+ * Begins the Show of Justice while the voice still speaks for another, does
+ * something, and lets the voice go on: gives what the Stage then gets for Justice.
  */
 const heardAfter = Effect.fnUntraced(function* <Failure>(next: Effect.Effect<unknown, Failure, Announcements>) {
   const folder = yield* launcherFolder;

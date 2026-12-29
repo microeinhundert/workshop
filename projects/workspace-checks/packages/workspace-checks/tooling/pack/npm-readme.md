@@ -1,18 +1,23 @@
 # @microeinhundert/workspace-checks
 
-Whole-repository checks for an npm-workspaces monorepo, written as one TypeScript configuration and run by one command: where each workspace sits and what it is called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files and the Markdown links. Each Check reports its Violations with a fix, and a baseline of the Violations the repository already has lets the checks pass today and fail on anything new.
+This package is a configurable kit of checks for a whole monorepo with npm workspaces. You write one TypeScript configuration, and one command runs the Checks. Each Check reports its Violations with a fix. A baseline records the Violations that the repository already has, so the command fails only on a change.
 
-The package is public on npm. Its only runtime dependencies are `effect` and `@effect/platform-node`.
+- The built-in Checks cover:
+  - the place and the name of each workspace, and the dependencies between workspaces;
+  - where the name of a project can appear, retired names, and the files that each project owns;
+  - Markdown links, unused exports, equal MCP configurations, and the vite-plus pins.
+- You write your own Checks with the same library and put them beside the built-in ones.
+- The only runtime dependencies are `effect` and `@effect/platform-node`.
 
 ## Usage
 
-Requirements: Node.js 26 or newer, on macOS or Linux; git; a repository whose root `package.json` declares npm-style `workspaces`.
+You need Node.js 26 or newer on macOS or Linux, git, and a repository whose root `package.json` declares npm-style `workspaces` and has `"type": "module"`, which Node.js needs to load the TypeScript configuration. Install the package as a development dependency:
 
 ```sh
 npm install --save-dev @microeinhundert/workspace-checks@0.2.2
 ```
 
-1. Create `workspace-checks.config.ts` at the root of the repository:
+1. Create `workspace-checks.config.ts` at the root of the repository. The monorepo of this example has shared workspaces in `apps/` and `packages/`, named `@acme/<name>`. Its projects are in `projects/<project>/`, with workspaces named `@acme/<project>-<name>`:
 
    ```ts
    import { defineConfig } from '@microeinhundert/workspace-checks';
@@ -32,7 +37,7 @@ npm install --save-dev @microeinhundert/workspace-checks@0.2.2
    });
    ```
 
-2. Check it. A misspelt key or option is an error, so a typo never turns a Check off:
+2. Check it. A misspelt key or option is an error, so a typing mistake never turns a Check off:
 
    ```sh
    npx workspace-checks config check
@@ -44,12 +49,16 @@ npm install --save-dev @microeinhundert/workspace-checks@0.2.2
    npx workspace-checks baseline sync
    ```
 
-4. Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`, and run `npx workspace-checks check` in CI. A script reads `npx workspace-checks check --json`: the result as one JSON value on standard output, and, when the check fails, its one-line summary on standard error.
+4. Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`. Run `npx workspace-checks check` in CI. It fails on:
+   - a Violation that the baseline does not record;
+   - a recorded Violation that no longer occurs.
+
+For a script, use `npx workspace-checks check --json`. It prints the result as one JSON value on standard output. If the check fails, it also prints a summary of one line on standard error.
 
 ## Documentation
 
-**[microeinhundert.com/workspace-checks](https://microeinhundert.com/workspace-checks/)** lists the built-in Checks, the configuration, the command line and its exit codes, and shows how to write a repository's own Checks.
+The [documentation site](https://microeinhundert.com/workspace-checks/) has the guides and the reference: the built-in Checks, the configuration, the command line with its exit codes, and how to write your own Checks.
 
 ## License
 
-MIT. The license text ships with the package, in `LICENSE`.
+MIT. The package contains the text of the license in `LICENSE`.

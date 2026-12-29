@@ -25,8 +25,8 @@ interface Board {
 }
 
 /**
- * Where a status stands among a board's roles: at a role that reads it, or, read from its category, at a rank (0 for a
- * status not started, after every role for a done one).
+ * Where a status stands among a board's roles: at a role that reads it, or, read from
+ * its category, at a rank (0 for a status not started, after every role for a done one).
  */
 type Standing = Data.TaggedEnum<{
   readonly AtRank: {
@@ -43,8 +43,8 @@ type Standing = Data.TaggedEnum<{
 const Standing = Data.taggedEnum<Standing>();
 
 /**
- * An issue whose status lags behind its pull request: the request and its stage, the issue's key and status, and the
- * role and status it belongs in.
+ * An issue whose status lags behind its pull request: the request and its
+ * stage, the issue's key and status, and the role and status it belongs in.
  */
 export interface OwedStatus {
   readonly expected: BoardRole;
@@ -79,8 +79,8 @@ export const branchIssueKey = (branch: string, options: StatusSyncOptions): Opti
 };
 
 /**
- * The stage of a pull request a status follows; none for a closed one or one merged elsewhere, such as into an epic
- * branch.
+ * The stage of a pull request a status follows; none for a closed
+ * one or one merged elsewhere, such as into an epic branch.
  */
 export const pullRequestStage = (pullRequest: PullRequest, defaultBranch: string): Option.Option<PullRequestStage> => {
   return Match.value(pullRequest.state).pipe(
@@ -128,8 +128,8 @@ const boardOf = (key: string, options: StatusSyncOptions): Board => {
 };
 
 /**
- * Where a status no role names stands, by its category: before every role when not started, after every role when
- * done; none in progress.
+ * Where a status no role names stands, by its category: before every
+ * role when not started, after every role when done; none in progress.
  */
 const categoryStanding = (status: IssueStatus, board: Board) => {
   const rank = Match.value(status.category).pipe(Match.when('to_do', Function.constant(Option.some(0))), Match.when('done', Function.constant(Option.some(board.count + 1))), Match.when('in_progress', Option.none<number>), Match.exhaustive);
@@ -204,9 +204,9 @@ const expectedRole = (stage: PullRequestStage, board: Board, options: StatusSync
 };
 
 /**
- * The role an issue owes its pull request: the one the request's stage asks for, when the issue's status stands before
- * it or is a role `regressFrom` takes it back from; none when its board does not name the role (switched off or not
- * configured), or its status is in progress under no role.
+ * The role an issue owes its pull request: the one the request's stage asks for, when the issue's
+ * status stands before it or is a role `regressFrom` takes it back from; none when its board does
+ * not name the role (switched off or not configured), or its status is in progress under no role.
  */
 export const owedRole = (issue: IssueStage, options: StatusSyncOptions): Option.Option<BoardRole> => {
   const board = boardOf(issue.key, options);

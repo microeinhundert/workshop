@@ -22,8 +22,8 @@ interface Step {
 }
 
 /**
- * Schemas that say nothing of what their values are: records, whose fields have no names to print, and values of any
- * kind.
+ * Schemas that say nothing of what their values are: records,
+ * whose fields have no names to print, and values of any kind.
  */
 const OPEN_VALUES = [
   {

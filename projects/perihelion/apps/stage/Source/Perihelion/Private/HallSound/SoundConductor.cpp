@@ -12,8 +12,8 @@ namespace Perihelion
 	namespace
 	{
 		/**
-		 * The most of a frame that counts as waiting, seconds: a frame that took long, as the first does, held up the
-		 * game and not the sound.
+		 * The most of a frame that counts as waiting, seconds: a frame that
+		 * took long, as the first does, held up the game and not the sound.
 		 */
 		constexpr double LongestWait = 0.1;
 	}

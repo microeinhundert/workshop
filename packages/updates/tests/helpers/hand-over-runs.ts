@@ -8,9 +8,9 @@ import { recordName } from '#src/features/app-update/model/hand-over-stage.ts';
 import { LOCK_NAME, putStandIn, runningApp, type StandInManner, type StandInPlaces, standInPlaces } from '#tests/helpers/stand-in-apps.ts';
 
 /**
- * What the script is told beside where everything lies: the process of the old app, and in seconds how long it waits
- * for it to end, for the new one to confirm, and for one that no longer runs to turn up again. They are short in a
- * test.
+ * What the script is told beside where everything lies: the process of the old
+ * app, and in seconds how long it waits for it to end, for the new one to confirm,
+ * and for one that no longer runs to turn up again. They are short in a test.
  */
 const TIMES = {
   confirming: '2',

@@ -12,8 +12,8 @@ import { EMPTY_FIELDS } from '#src/pages/launcher-page/opening-fields.ts';
 import { type StartControl, type StartSenders, TELLING_WAIT, useStart } from '#src/pages/launcher-page/use-start.ts';
 
 /**
- * What the page knows as it starts a Show: whether the command is under way, whether it was refused, and whether the
- * Stage still waits at the beginning.
+ * What the page knows as it starts a Show: whether the command is under way,
+ * whether it was refused, and whether the Stage still waits at the beginning.
  */
 interface Told {
   readonly isAsked: boolean;

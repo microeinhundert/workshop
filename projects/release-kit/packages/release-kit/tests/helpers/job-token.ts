@@ -8,8 +8,8 @@ import { grants, type ShippedJob } from '#tests/helpers/shipped-jobs.ts';
 import type { PortOverrides } from '#tests/helpers/world-services.ts';
 
 /**
- * How GitHub answers an operation the job's token is not granted: the request fails, naming the permission the job
- * lacks.
+ * How GitHub answers an operation the job's token is not granted:
+ * the request fails, naming the permission the job lacks.
  */
 const refused = (operation: string, permission: string) => {
   return Effect.failSync(() => {
@@ -94,10 +94,10 @@ const unless = (granted: boolean, replacements: Partial<GitHubPort>): Partial<Gi
 };
 
 /**
- * What a job of the reusable workflow sees of GitHub through its token: every operation of the world's GitHub its
- * `permissions` grant, and a refusal of each they do not (its contents, Deployments and Pages configuration; a token
- * that only reads contents also sees no draft GitHub Release). A job whose code writes what its permissions do not
- * grant fails as it does on GitHub.
+ * What a job of the reusable workflow sees of GitHub through its token: every operation of the
+ * world's GitHub its `permissions` grant, and a refusal of each they do not (its contents,
+ * Deployments and Pages configuration; a token that only reads contents also sees no draft GitHub
+ * Release). A job whose code writes what its permissions do not grant fails as it does on GitHub.
  */
 export const jobToken = (world: FakeWorld, job: ShippedJob): PortOverrides => {
   const gitHub = fakeGitHub(world);

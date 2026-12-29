@@ -51,8 +51,8 @@ const writingFault = Effect.fnUntraced(function* (place: string) {
 });
 
 /**
- * Whether an app, or a folder one is to be in, is on another volume than the folder its newer Versions are kept in,
- * which is made where there is none.
+ * Whether an app, or a folder one is to be in, is on another volume than the
+ * folder its newer Versions are kept in, which is made where there is none.
  */
 const volumeFault = Effect.fnUntraced(function* (place: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -73,10 +73,10 @@ const volumeFault = Effect.fnUntraced(function* (place: string, folder: string) 
 });
 
 /**
- * Whether an app may be moved out of its folder and another one in: none where it may, and otherwise why not. An app is
- * replaced by moving the old folder aside and the new one in, so both the folder and the one it is in are asked. A
- * volume that takes no changes says so of either, and is told of before the account: no other account could write
- * there.
+ * Whether an app may be moved out of its folder and another one in: none where it may, and
+ * otherwise why not. An app is replaced by moving the old folder aside and the new one in,
+ * so both the folder and the one it is in are asked. A volume that takes no changes says
+ * so of either, and is told of before the account: no other account could write there.
  */
 const movingFault = Effect.fnUntraced(function* (bundle: string) {
   const path = yield* Path.Path;
@@ -114,8 +114,8 @@ export const findPlaceFault = Effect.fn('findPlaceFault')(function* (bundle: str
 const PLACES: readonly ApplicationsPlace[] = ['shared', 'home'];
 
 /**
- * Whether an app could be replaced in a folder of apps. One that is not there yet is made as the app moves, so the
- * folder it would lie in is asked in its place.
+ * Whether an app could be replaced in a folder of apps. One that is not there yet
+ * is made as the app moves, so the folder it would lie in is asked in its place.
  */
 const takesApps = Effect.fnUntraced(function* (applications: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -21,8 +21,8 @@ export const writtenAt = ({ mtime }: FileSystem.File.Info): BuiltPlace['written'
 };
 
 /**
- * A release file to make ready: the absolute folder of its workspace, its configuration, its name at the version, and
- * the version.
+ * A release file to make ready: the absolute folder of its workspace,
+ * its configuration, its name at the version, and the version.
  */
 export interface UnreadyReleaseFile<File extends ReleaseFile> {
   readonly file: File;

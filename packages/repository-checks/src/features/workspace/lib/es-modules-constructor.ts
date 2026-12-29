@@ -1,18 +1,14 @@
 import { checkConstructor, NoOptionsSchema, type TextFile } from '@microeinhundert/workspace-checks';
-import { Array, Effect, String } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { commonJsLines, isCommonJsModule } from '#src/features/workspace/lib/es-modules.ts';
+import { isChangelog } from '#src/shared/lib/own-documents.ts';
 import { ownFiles } from '#src/shared/lib/own-files.ts';
 
 /**
  * The fix for a CommonJS module.
  */
 const MODULE_FIX = 'Write it as an ES module: `.mjs`, or `.ts` inside a workspace package.';
-
-/**
- * Whether a file is a changelog, which records what was, CommonJS included.
- */
-const isChangelog = String.endsWith('CHANGELOG.md');
 
 /**
  * The findings of one file: the file itself where it is a CommonJS module, then each construct on each of its lines.

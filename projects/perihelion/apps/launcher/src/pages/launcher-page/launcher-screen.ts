@@ -144,9 +144,9 @@ const STARTING_POSTER: StagePoster = {
 };
 
 /**
- * The poster of a Stage that is gone without the Launcher having closed it: the person closed its window, or it ended
- * or stopped answering by itself. Which of them it was is not known, so the poster claims none, and its light is low
- * and not out.
+ * The poster of a Stage that is gone without the Launcher having closed it: the
+ * person closed its window, or it ended or stopped answering by itself. Which of them
+ * it was is not known, so the poster claims none, and its light is low and not out.
  */
 const LOST_POSTER: StagePoster = {
   ...STILL_POSTER,
@@ -160,8 +160,8 @@ const LOST_POSTER: StagePoster = {
 };
 
 /**
- * The page of a Stage that found something else in its place: most likely another Stage, started from the project or
- * left over from a Launcher that was ended by force.
+ * The page of a Stage that found something else in its place: most likely another
+ * Stage, started from the project or left over from a Launcher that was ended by force.
  */
 const PORT_TAKEN_PAGE: PageScreen<StageKey> = failurePage({
   actions: startWith('Start the Stage'),
@@ -185,8 +185,8 @@ const CLOSING_POSTER: StagePoster = {
 };
 
 /**
- * What the page itself knows of the Stage beside the Launcher: whether it was asked to close, last of all commands, and
- * what it knows of its Show.
+ * What the page itself knows of the Stage beside the Launcher: whether it
+ * was asked to close, last of all commands, and what it knows of its Show.
  */
 export interface PageOfStage {
   readonly isStopAsked: boolean;

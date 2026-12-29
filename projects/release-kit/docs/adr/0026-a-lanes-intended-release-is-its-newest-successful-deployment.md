@@ -10,7 +10,9 @@ A lane's platform pointer (an npm dist-tag, an active Worker version, an image t
 
 ## Decision
 
-A lane's **intended release** for a target is the release of the lane's newest successful Deployment. Every plan reads the platform's **current release** and compares it with the intended release; where they differ (drift, in either direction) release-kit moves the pointer back on its own: on npm with an OIDC `npm dist-tag add` from the reusable workflow (npm 11.21+, the trusted-publisher entry allowing dist-tags). A late approval of an older version is recorded as superseded (`inactive`), never as intended. Rollback is a Deployment of an older release, through the same inputs and approval as a promotion; nothing is pinned, and the next version deploys as usual. Each Deployment's payload records the platform's handle.
+A lane's **intended release** for a target is the release of the lane's newest successful Deployment. Every plan reads the platform's **current release** and compares it with the intended release; where they differ (drift, in either direction) release-kit moves the pointer back on its own: on npm with an OIDC `npm dist-tag add` from the reusable workflow (npm 11.21+, the trusted-publisher entry allowing dist-tags). A late approval of an older version is recorded as superseded (`inactive`), never as intended.
+
+Rollback is a Deployment of an older release, through the same inputs and approval as a promotion; nothing is pinned, and the next version deploys as usual. Each Deployment's payload records the platform's handle.
 
 ## Considered options
 

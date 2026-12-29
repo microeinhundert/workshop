@@ -11,19 +11,19 @@ import { SUBSCRIBE_MESSAGE, UNSUBSCRIBE_MESSAGE } from '#src/shared/model/stage-
  */
 interface StageStateFeedPort {
   /**
-   * The stage's whole state as the pushes give it, by its fields as JSON: at once where one has come and otherwise with
-   * the first, then each later one, the newest next for a reader that falls behind. Fails with
-   * `RemoteControlUnreachable` once the connection closes, or where it closed before the read began, with
-   * `RemoteAnswerUnreadable` on a push of another shape, and as the check of the stage's version does, before anything
-   * is subscribed.
+   * The stage's whole state as the pushes give it, by its fields as JSON: at once where one
+   * has come and otherwise with the first, then each later one, the newest next for a reader
+   * that falls behind. Fails with `RemoteControlUnreachable` once the connection closes, or
+   * where it closed before the read began, with `RemoteAnswerUnreadable` on a push of another
+   * shape, and as the check of the stage's version does, before anything is subscribed.
    */
   readonly states: Stream.Stream<Schema.JsonObject, RemoteAnswerUnreadable | StageRequestFailure>;
 }
 
 /**
- * The stage's state as a WebSocket connection to its Remote Control pushes it, one feed per connection, shared by its
- * readers, since the stage subscribes a connection, not a reader (`webSocketRemoteControlLayer` builds it with the
- * connection).
+ * The stage's state as a WebSocket connection to its Remote Control pushes it, one
+ * feed per connection, shared by its readers, since the stage subscribes a connection,
+ * not a reader (`webSocketRemoteControlLayer` builds it with the connection).
  */
 export class StageStateFeed extends Context.Service<StageStateFeed, StageStateFeedPort>()('@microeinhundert/perihelion-remote-control/shared/api/stage-state-feed/StageStateFeed') {}
 
@@ -55,9 +55,9 @@ const join = (feed: Feed) => {
 };
 
 /**
- * Counts a reader out, and unsubscribes the connection for the last: the stage keeps one subscription per connection, a
- * flag that one `stage.unsubscribe` clears. On a closed connection the post fails at once, unseen, since the stage
- * forgets a closed connection's subscription.
+ * Counts a reader out, and unsubscribes the connection for the last: the stage keeps one
+ * subscription per connection, a flag that one `stage.unsubscribe` clears. On a closed connection
+ * the post fails at once, unseen, since the stage forgets a closed connection's subscription.
  */
 const leave = (feed: Feed) => {
   return SynchronizedRef.updateEffect(feed.readers, (readers) => {
@@ -107,9 +107,9 @@ const keep = Effect.fnUntraced(function* (feed: Feed, push: StatePushRead) {
 });
 
 /**
- * The state a reader of the feed reads: the latest at once where one has come, then each later one; a reader that falls
- * behind gets the newest next, not the states it missed. It subscribes only to a stage of the client's version, and
- * fails once the connection closes.
+ * The state a reader of the feed reads: the latest at once where one has come, then each
+ * later one; a reader that falls behind gets the newest next, not the states it missed. It
+ * subscribes only to a stage of the client's version, and fails once the connection closes.
  */
 const statesOf = (feed: Feed) => {
   const joined = Effect.acquireRelease(join(feed), () => {
@@ -123,8 +123,8 @@ const statesOf = (feed: Feed) => {
       SubscriptionRef.changes(feed.latest).pipe(
         Stream.filterMap(Filter.fromPredicateOption(Function.identity)),
         Stream.interruptWhen(feed.remoteControlPushes.closed),
-        // After what waits: a stage before it (`interruptWhen` among them) may hold a state of its own, which would
-        // come next.
+        // After what waits: a stage before it (`interruptWhen` among
+        // them) may hold a state of its own, which would come next.
         Stream.buffer({
           capacity: 1,
           strategy: 'sliding',

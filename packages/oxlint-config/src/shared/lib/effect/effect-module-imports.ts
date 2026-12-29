@@ -15,8 +15,8 @@ interface EffectModuleImport {
 }
 
 /**
- * Whether a binding is a value import: an import binding that no `type` modifier, on the declaration or on its
- * specifier, makes a type.
+ * Whether a binding is a value import: an import binding that no `type`
+ * modifier, on the declaration or on its specifier, makes a type.
  */
 const isValueImport = ({ defs }: Variable): boolean => {
   return Array.some(defs, (definition) => {
@@ -64,8 +64,8 @@ export const effectModuleName = (sourceCode: SourceCode, node: ESTree.Node, modu
 };
 
 /**
- * Whether no binding of a name reaches a node: no import, declaration or parameter of it, a global of the platform
- * such as `Function` aside.
+ * Whether no binding of a name reaches a node: no import, declaration or
+ * parameter of it, a global of the platform such as `Function` aside.
  */
 const isNameFree = (sourceCode: SourceCode, node: ESTree.Node, name: string): boolean => {
   return !Option.exists(bindingNamedAt(sourceCode, node, name), ({ defs }) => {
@@ -90,9 +90,9 @@ const effectNamedImports = (sourceCode: SourceCode): Option.Option<readonly ESTr
 };
 
 /**
- * The fix that adds a module to the named imports of `effect`, in the place the sorted list gives it (the order of
- * `perfectionist/sort-named-imports`, which ignores case): before the first name that sorts after it, or after the
- * last.
+ * The fix that adds a module to the named imports of `effect`, in the place the
+ * sorted list gives it (the order of `perfectionist/sort-named-imports`, which
+ * ignores case): before the first name that sorts after it, or after the last.
  */
 const addToNamedImports = (fixer: Fixer, specifiers: readonly ESTree.ImportSpecifier[], module: string): Option.Option<Fix> => {
   const key = String.toLowerCase(module);
@@ -111,8 +111,8 @@ const addToNamedImports = (fixer: Fixer, specifiers: readonly ESTree.ImportSpeci
 };
 
 /**
- * The fix that adds a declaration importing the module from `effect`: after the last import, or at the top of the
- * module, below a hashbang line.
+ * The fix that adds a declaration importing the module from `effect`: after
+ * the last import, or at the top of the module, below a hashbang line.
  */
 const addImportDeclaration = (fixer: Fixer, sourceCode: SourceCode, module: string): Fix => {
   const declaration = `import { ${module} } from 'effect';`;

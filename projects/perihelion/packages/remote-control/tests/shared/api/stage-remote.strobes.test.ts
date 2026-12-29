@@ -25,8 +25,8 @@ const uncheckedRate = Brand.nominal<typeof FlashRate.Type>();
 const uncheckedSegments = Brand.nominal<typeof StrobeSegments.Type>();
 
 /**
- * Looks the stage cannot play: more flashes a second than its limit on flicker allows, a thirteenth segment and a part
- * of one.
+ * Looks the stage cannot play: more flashes a second than its
+ * limit on flicker allows, a thirteenth segment and a part of one.
  */
 const WRONG_LOOKS: readonly StrobeParameters[] = [
   {

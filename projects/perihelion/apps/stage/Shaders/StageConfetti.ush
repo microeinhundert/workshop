@@ -7,8 +7,8 @@
 #include "/Project/Perihelion/StageConfettiFall.ush"
 
 /**
- * A piece of confetti as the pass that picks the pieces in the picture hands it to the draw (`ConfettiAir.usf`,
- * `ConfettiVertexFactory.ush`).
+ * A piece of confetti as the pass that picks the pieces in the picture
+ * hands it to the draw (`ConfettiAir.usf`, `ConfettiVertexFactory.ush`).
  */
 
 /**

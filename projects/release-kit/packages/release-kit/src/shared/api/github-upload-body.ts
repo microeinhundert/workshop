@@ -43,8 +43,8 @@ export interface SentContent {
  */
 export interface UploadBody {
   /**
-   * Ends only with a failure: a file that could not be read to its end, or an upload GitHub no longer takes or never
-   * answers. The request is raced with it.
+   * Ends only with a failure: a file that could not be read to its end, or an
+   * upload GitHub no longer takes or never answers. The request is raced with it.
    */
   readonly failed: Effect.Effect<never, GitHubRequestFailed | GitHubUnavailable>;
   readonly sent: Effect.Effect<SentContent>;
@@ -72,8 +72,8 @@ const unreadableFile = (upload: AssetUpload, detail: string) => {
 };
 
 /**
- * The failure of an upload that stood still for its limit: before its last byte GitHub takes no more of it, after it
- * GitHub gives no answer.
+ * The failure of an upload that stood still for its limit: before its
+ * last byte GitHub takes no more of it, after it GitHub gives no answer.
  */
 const stoodStill = (progress: UploadProgress, doing: string) => {
   if (progress.sent < progress.size) {
@@ -200,8 +200,8 @@ const sentContent = Effect.fnUntraced(function* ({ hash, movement }: OpenUpload)
 });
 
 /**
- * The file's pieces, each passed on ({@link passPiece}) as the connection takes it, failing where the file cannot be
- * read to its size.
+ * The file's pieces, each passed on ({@link passPiece}) as the connection
+ * takes it, failing where the file cannot be read to its size.
  */
 const pieces = (fileSystem: FileSystem.FileSystem, open: OpenUpload) => {
   const file = fileSystem.stream(open.source.upload.file, {

@@ -51,8 +51,8 @@ const run = Effect.fn('run')(function* (command: string, args: readonly string[]
 const WORKTREE_DEADLINE = Duration.minutes(2);
 
 /**
- * Runs a git command that changes the repository's worktrees and fails unless it exits 0, naming it and its standard
- * error.
+ * Runs a git command that changes the repository's worktrees and
+ * fails unless it exits 0, naming it and its standard error.
  */
 const worktreeGit = (repository: string, args: readonly string[]) => {
   return gitStdout(repository, args, WORKTREE_DEADLINE).pipe(
@@ -81,9 +81,9 @@ const checkoutAt = Effect.fn('checkoutAt')(function* (repository: string, revisi
 });
 
 /**
- * A project whose hooks run the given build: the repository's `harness.config.ts` with the modules and packages it
- * imports, and `@microeinhundert/harness-kit` linked to the build's package folder, so the configuration loads the same
- * build as the bin.
+ * A project whose hooks run the given build: the repository's `harness.config.ts` with
+ * the modules and packages it imports, and `@microeinhundert/harness-kit` linked to
+ * the build's package folder, so the configuration loads the same build as the bin.
  */
 const projectFor = Effect.fn('projectFor')(function* (repository: string, packageRoot: string, project: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -99,8 +99,8 @@ const projectFor = Effect.fn('projectFor')(function* (repository: string, packag
 });
 
 /**
- * Where the measurement works: the package folder of the working tree, the repository it is in and the scratch folder
- * the builds and their projects go to.
+ * Where the measurement works: the package folder of the working tree, the
+ * repository it is in and the scratch folder the builds and their projects go to.
  */
 interface Workspace {
   readonly packageRoot: string;
@@ -125,9 +125,9 @@ const builtAtRevision = Effect.fn('builtAtRevision')(function* (workspace: Works
 });
 
 /**
- * A package folder in the scratch folder for a `dist` folder built already, which runs it as it is: the working tree's
- * `package.json`, whose exports a configuration's import of `@microeinhundert/harness-kit` resolves through, and `dist`
- * linked to the folder.
+ * A package folder in the scratch folder for a `dist` folder built already, which runs
+ * it as it is: the working tree's `package.json`, whose exports a configuration's import
+ * of `@microeinhundert/harness-kit` resolves through, and `dist` linked to the folder.
  */
 const packageOfDist = Effect.fn('packageOfDist')(function* (workspace: Workspace, folder: string, name: Build['name']) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -180,9 +180,9 @@ const prepareBuild = Effect.fn('prepareBuild')(function* (workspace: Workspace, 
 });
 
 /**
- * Prepares both builds the request compares, the one before the change first, each with a project in the scratch
- * folder: a revision is built in a detached worktree, the working tree in place, and a built `dist` folder runs as it
- * is.
+ * Prepares both builds the request compares, the one before the change first,
+ * each with a project in the scratch folder: a revision is built in a detached
+ * worktree, the working tree in place, and a built `dist` folder runs as it is.
  */
 export const prepareBuilds = Effect.fn('prepareBuilds')(function* (request: MeasurementRequest, scratch: string) {
   const path = yield* Path.Path;

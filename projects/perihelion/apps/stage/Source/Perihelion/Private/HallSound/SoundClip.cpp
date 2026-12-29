@@ -63,8 +63,8 @@ namespace Perihelion
 			constexpr uint32 PlainFormat = 1;
 
 			/**
-			 * The number that two or four bytes of a file spell from one on, the lowest first. The caller has seen that
-			 * they are there.
+			 * The number that two or four bytes of a file spell from one on,
+			 * the lowest first. The caller has seen that they are there.
 			 */
 			uint32 NumberAt(const TConstArrayView<uint8> Bytes, const int32 At, const int32 Size)
 			{
@@ -79,8 +79,8 @@ namespace Perihelion
 			}
 
 			/**
-			 * Whether four letters stand in a file from a byte on, to the letter: `riff` is no `RIFF`. The caller has
-			 * seen that the bytes are there.
+			 * Whether four letters stand in a file from a byte on, to the letter:
+			 * `riff` is no `RIFF`. The caller has seen that the bytes are there.
 			 */
 			bool IsNamed(const TConstArrayView<uint8> Bytes, const int32 At, const FAnsiStringView Name)
 			{
@@ -125,8 +125,8 @@ namespace Perihelion
 
 				if (!bIsStreamed)
 				{
-					// What is not streamed comes whole or filled up with silence, which the sound's own word on its
-					// length is held against.
+					// What is not streamed comes whole or filled up with silence,
+					// which the sound's own word on its length is held against.
 					Decoder.ReadCompressedData(Bytes, false, static_cast<uint32>(Wanted));
 
 					return Wanted;

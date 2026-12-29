@@ -18,8 +18,8 @@ const HARNESS_RULES = {
 };
 
 /**
- * The options that copy the always-on rules flat, each stack's rules into its own subfolder and the group variants over
- * the stack rules.
+ * The options that copy the always-on rules flat, each stack's rules
+ * into its own subfolder and the group variants over the stack rules.
  */
 const scopedFrom = (harness: string): Schema.Json => {
   return {

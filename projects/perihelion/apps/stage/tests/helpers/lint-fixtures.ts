@@ -7,8 +7,8 @@ import type { TidyRequest, TidyRun } from '#src/shared/model/clang-tidy-port.ts'
 import { ClangTidyUnusable } from '#src/shared/model/lint-failures.ts';
 
 /**
- * The major version of the LLVM the workspace pins: the pinned clang-format's, read from the same package as production
- * reads it.
+ * The major version of the LLVM the workspace pins: the pinned
+ * clang-format's, read from the same package as production reads it.
  */
 export const PINNED_MAJOR = Array.headNonEmpty(String.split(formatter.version, '.'));
 
@@ -43,14 +43,14 @@ export const STOPPED_IN_HEADER = `The lint stopped while it fixed a header throu
 export const LINT_FOLDER = 'Intermediate/Lint';
 
 /**
- * The words the response file every translation unit names in turn holds, a line each, as the build tool writes them:
- * what the analysis keeps and what it drops.
+ * The words the response file every translation unit names in turn holds, a line
+ * each, as the build tool writes them: what the analysis keeps and what it drops.
  */
 const SHARED_RESPONSE_FILE = '-std=c++20\n-Werror\n-I"Runtime/Core/Public"\n-include-pch "/build/SharedPCH.h.pch"\n';
 
 /**
- * A translation unit of the compile database the build tool writes: Xcode's compiler with the unit's response file,
- * relative to the command's folder.
+ * A translation unit of the compile database the build tool writes: Xcode's
+ * compiler with the unit's response file, relative to the command's folder.
  */
 const compileCommand = (project: string, source: string) => {
   return {
@@ -76,9 +76,9 @@ const responseFile = (project: string, source: string) => {
 };
 
 /**
- * Writes into a project the compile database the build tool would write for it, with the response files its commands
- * name: a translation unit for each of the given sources, and one of the engine's and one the reflection tool
- * generated, which the lint leaves out.
+ * Writes into a project the compile database the build tool would write for it, with the
+ * response files its commands name: a translation unit for each of the given sources, and
+ * one of the engine's and one the reflection tool generated, which the lint leaves out.
  */
 export const withCompileDatabase = Effect.fnUntraced(function* (project: string, sources: readonly string[]) {
   const engineUnit = {
@@ -105,9 +105,9 @@ export const withCompileDatabase = Effect.fnUntraced(function* (project: string,
 });
 
 /**
- * How the stand-in clang-tidy answers a run: what it prints for a request (an analysis, or a run that applies fixes),
- * given whether a run has applied fixes to its file already and the requests of the runs before it, and the exit code
- * it ends with.
+ * How the stand-in clang-tidy answers a run: what it prints for a request (an
+ * analysis, or a run that applies fixes), given whether a run has applied fixes to its
+ * file already and the requests of the runs before it, and the exit code it ends with.
  */
 export type TidyAnswer = (request: TidyRequest, isFixed: boolean, earlier: readonly TidyRequest[]) => TidyRun;
 

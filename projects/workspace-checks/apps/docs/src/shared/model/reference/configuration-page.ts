@@ -4,8 +4,8 @@ import { Effect, Function, Option, Record } from 'effect';
 import type { WorkspaceChecksReference } from '#src/shared/model/workspace-checks-reference.ts';
 
 /**
- * What an alternative of an array's elements is, by the key only it has: an entry names a constructor with `use`, a
- * Check written in code has its `run`; none for any other.
+ * What an alternative of an array's elements is, by the key only it has: an entry names
+ * a constructor with `use`, a Check written in code has its `run`; none for any other.
  */
 const alternativeLabel = (node: Keywords) => {
   const keys = propertiesOf(node);

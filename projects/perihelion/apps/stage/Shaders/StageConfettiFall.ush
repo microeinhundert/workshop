@@ -1,17 +1,17 @@
 #pragma once
 
 /**
- * How a piece of confetti goes from its cannon to where it lies (`projects/perihelion/docs/research/confetti.md`). A
- * piece cannot be thrown: what leaves a barrel is one slug of pieces and air that swallows the still air before it and
- * is spent after some metres. There each piece is on its own: it spins about its long side, which lies level, glides
- * off square to it as fast as it sinks, and rides air that moves as fast as it does. The C++ compiles this same text
- * for the Specs (`Perihelion::ConfettiFall`), so it is written in what HLSL and C++ share. Positions are the stage
- * plan's, metres, times seconds since the shot.
+ * How a piece of confetti goes from its cannon to where it lies (`projects/perihelion/docs/research/confetti.md`).
+ * A piece cannot be thrown: what leaves a barrel is one slug of pieces and air that swallows the still air before
+ * it and is spent after some metres. There each piece is on its own: it spins about its long side, which lies
+ * level, glides off square to it as fast as it sinks, and rides air that moves as fast as it does. The C++
+ * compiles this same text for the Specs (`Perihelion::ConfettiFall`), so it is written in what HLSL and C++ share.
+ * Positions are the stage plan's, metres, times seconds since the shot.
  */
 
 /**
- * How long one step of the fall is. The place of a piece is worked out step by step from the shot on, so one moment of
- * a shot is one picture, however it was come to.
+ * How long one step of the fall is. The place of a piece is worked out step by step
+ * from the shot on, so one moment of a shot is one picture, however it was come to.
  */
 static const float StageConfettiStep = 0.1;
 
@@ -46,8 +46,8 @@ static const float StageConfettiMuzzleSpeed = 35.0;
 static const float StageConfettiSpentSpeed = 1.5;
 
 /**
- * How wide the slug has opened, as a share of its way: a jet widens to a fifth of its way on every side, and this is a
- * deviation, half of that.
+ * How wide the slug has opened, as a share of its way: a jet widens to a
+ * fifth of its way on every side, and this is a deviation, half of that.
  */
 static const float StageConfettiWidening = 0.1;
 
@@ -202,15 +202,15 @@ float StageConfettiSpread(float First, float Second)
 }
 
 /**
- * How many stacks a shot is loaded in, forty to a barrel, some five hundred pieces in each: they are cut through many
- * sheets at once and loaded as they were cut, leaf on leaf. A piece's number, which gives its barrel by turns, gives
- * its stack the same way.
+ * How many stacks a shot is loaded in, forty to a barrel, some five hundred pieces in
+ * each: they are cut through many sheets at once and loaded as they were cut, leaf on
+ * leaf. A piece's number, which gives its barrel by turns, gives its stack the same way.
  */
 static const int StageConfettiStacks = 960;
 
 /**
- * How far a piece has come loose of its stack by the time it is on its own, 0 to 1: most hold together to the end, and
- * those on the outside are torn off in the barrel.
+ * How far a piece has come loose of its stack by the time it is on its own, 0 to 1:
+ * most hold together to the end, and those on the outside are torn off in the barrel.
  */
 float StageConfettiLoose(int Piece)
 {
@@ -235,8 +235,8 @@ float StageConfettiSharedTurn(int Piece, int Thing)
 }
 
 /**
- * How far a slug of a mass has come, metres along its aim: it shares its push with the air it swallows, so its speed is
- * the muzzle's over one and that air's mass over its own.
+ * How far a slug of a mass has come, metres along its aim: it shares its push with the air
+ * it swallows, so its speed is the muzzle's over one and that air's mass over its own.
  */
 float StageConfettiWay(float Seconds, float Load)
 {
@@ -336,9 +336,9 @@ float3 StageConfettiAside(float3 Way)
 }
 
 /**
- * Where a piece is in its slug: it left the barrel within the blast's thirtieth of a second, some stacks keep up with
- * the slug's front and some trail it, and the air that rolls up round its rim makes it a cauliflower rather than a
- * ball.
+ * Where a piece is in its slug: it left the barrel within the blast's thirtieth
+ * of a second, some stacks keep up with the slug's front and some trail it, and
+ * the air that rolls up round its rim makes it a cauliflower rather than a ball.
  */
 float3 StageConfettiInSlug(int Piece, float3 Muzzle, float3 Aim, float Load, float Seconds)
 {
@@ -355,8 +355,8 @@ float3 StageConfettiInSlug(int Piece, float3 Muzzle, float3 Aim, float Load, flo
 }
 
 /**
- * How fast a piece goes that has fallen out of its slug: with the hall's air, along its heading and down, and at first
- * with what is left of the push behind it.
+ * How fast a piece goes that has fallen out of its slug: with the hall's air, along
+ * its heading and down, and at first with what is left of the push behind it.
  */
 float3 StageConfettiVelocity(int Piece, FStageConfettiTraits Traits, float3 Place, float3 Aim, float Seconds)
 {
@@ -450,10 +450,10 @@ FStageConfettiPiece StageConfettiLanded(float3 Before, float3 Next, float Ground
 }
 
 /**
- * How a piece is bent: film keeps the curl of the roll it was cut from along its length, one way or the other, and
- * tissue has a soft bow, a little twist and in every other piece a corner turned up. On the ground, as far as it
- * `Rests`, tissue sinks all but flat but for its corner, which lifts off the ground the way `Up` its face points, 1 or
- * -1.
+ * How a piece is bent: film keeps the curl of the roll it was cut from along its length,
+ * one way or the other, and tissue has a soft bow, a little twist and in every other piece
+ * a corner turned up. On the ground, as far as it `Rests`, tissue sinks all but flat but
+ * for its corner, which lifts off the ground the way `Up` its face points, 1 or -1.
  */
 FStageConfettiBend StageConfettiBendOf(int Piece, float Rests, float Up)
 {
@@ -473,9 +473,9 @@ FStageConfettiBend StageConfettiBendOf(int Piece, float Rests, float Up)
 }
 
 /**
- * Where a point of a bent piece is from the piece's middle, metres: along its length there, across it and out of its
- * face. `Along` and `Across` say where on the slip it is, each from -0.5 to 0.5. A slip bends and does not stretch, so
- * along a curl it stays as long as it was cut.
+ * Where a point of a bent piece is from the piece's middle, metres: along its length there,
+ * across it and out of its face. `Along` and `Across` say where on the slip it is, each from -0.5
+ * to 0.5. A slip bends and does not stretch, so along a curl it stays as long as it was cut.
  */
 float3 StageConfettiBent(FStageConfettiBend Bend, float Along, float Across)
 {

@@ -14,8 +14,8 @@ import { AnnouncementPart } from '#src/features/announcement/model/announcement.
 const LOOPBACK = '127.0.0.1';
 
 /**
- * What a request names: a part of an announcement, by the announcement's ID. Whatever is not listed here names nothing,
- * a path of the disk included.
+ * What a request names: a part of an announcement, by the announcement's ID.
+ * Whatever is not listed here names nothing, a path of the disk included.
  */
 const askedPart = HttpRouter.schemaPathParams(
   Schema.Struct({

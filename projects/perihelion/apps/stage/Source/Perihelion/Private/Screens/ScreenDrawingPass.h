@@ -10,8 +10,8 @@ namespace Perihelion
 	struct FScreenPlaces;
 
 	/**
-	 * Draws the layers that show an SVG, and keeps each SVG on the graphics card for as long as anyone shows it. All of
-	 * it on the render thread.
+	 * Draws the layers that show an SVG, and keeps each SVG on the graphics
+	 * card for as long as anyone shows it. All of it on the render thread.
 	 */
 	class FScreenDrawingPass final
 	{
@@ -89,8 +89,8 @@ namespace Perihelion
 		};
 
 		/**
-		 * Runs the shader over a layer's SVG: to draw it, or to mask with it where it is given the stack beneath the
-		 * layer it masks.
+		 * Runs the shader over a layer's SVG: to draw it, or to mask with
+		 * it where it is given the stack beneath the layer it masks.
 		 */
 		void Run(FRDGBuilder& GraphBuilder, ERHIFeatureLevel::Type Level, const FScreenPlaces& Places, const FScreenLayerDrawing& Layer, FRDGTexture* Beneath, FRDGTexture& Stack);
 

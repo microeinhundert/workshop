@@ -53,10 +53,10 @@ const nested = (depth: number, [open, close]: readonly [string, string], command
 };
 
 /**
- * A line of the given number of substitutions round groups round a command in the main checkout that reads a variable:
- * the parser makes its first node of that kind there, at the deepest point of the line. A group takes a small part of
- * the stack a substitution does, so that the four numbers of substitutions put the end of the stack at different places
- * within what the innermost command takes.
+ * A line of the given number of substitutions round groups round a command in the main checkout that
+ * reads a variable: the parser makes its first node of that kind there, at the deepest point of the
+ * line. A group takes a small part of the stack a substitution does, so that the four numbers of
+ * substitutions put the end of the stack at different places within what the innermost command takes.
  */
 const groupsBelow = (substitutions: number): NestedLine => {
   return {
@@ -125,8 +125,8 @@ layer(NodeServices.layer, {
         const hook = yield* bundledHook;
 
         /**
-         * The depths halved once, by what one process answers in the middle; an answer that is no refusal for either
-         * reason ends the test, as it does at the edge.
+         * The depths halved once, by what one process answers in the middle; an answer
+         * that is no refusal for either reason ends the test, as it does at the edge.
          */
         const halved = ([held, lost]: Depths) => {
           const middle = Math.floor((held + lost) / 2);

@@ -10,12 +10,12 @@
 namespace Perihelion
 {
 	/**
-	 * The voice of the opening: the two sounds of an announcement, fetched from the Launcher by the announcement's ID
-	 * as a show starts, and handed on as cues at their beats (`Opening::GreetingBeat`, `Opening::WelcomeBeat`). The
-	 * opening never waits for it. A part is spoken only where it is ready, whole and as a sound of the output's rate,
-	 * before the moment it starts at, and is no longer than the opening has room for; any other is left out, and the
-	 * log says once which and why. Another announcement, or none, takes the place of the one before: its fetches end,
-	 * and nothing of it comes after.
+	 * The voice of the opening: the two sounds of an announcement, fetched from the Launcher by the
+	 * announcement's ID as a show starts, and handed on as cues at their beats (`Opening::GreetingBeat`,
+	 * `Opening::WelcomeBeat`). The opening never waits for it. A part is spoken only where it is ready, whole
+	 * and as a sound of the output's rate, before the moment it starts at, and is no longer than the opening
+	 * has room for; any other is left out, and the log says once which and why. Another announcement, or
+	 * none, takes the place of the one before: its fetches end, and nothing of it comes after.
 	 *
 	 * A part is brought to the output's rate on a thread of the engine's tasks as its fetch ends, never on the game
 	 * thread: the conversion of the longest welcome takes a few hundredths of a second, which the picture would
@@ -137,8 +137,8 @@ namespace Perihelion
 			AnnouncementFetch::FFetch Asked;
 
 			/**
-			 * Where its outcome goes. The fetch and the task that converts hold it too, and either may outlive the
-			 * voice.
+			 * Where its outcome goes. The fetch and the task that
+			 * converts hold it too, and either may outlive the voice.
 			 */
 			TSharedRef<FReady> Ready;
 		};

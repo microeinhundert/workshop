@@ -19,9 +19,9 @@ namespace Perihelion::Score
 	bool LightsThePerformer(const FRigFixture& Fixture);
 
 	/**
-	 * The channels of a head that lights the performer for a show state, from where it hangs now in the stage plan,
-	 * metres, on a carrier tilted by so many degrees: it follows him with its zoom and its dimmer as its batten flies,
-	 * so the light on him stays as it is.
+	 * The channels of a head that lights the performer for a show state, from where it hangs
+	 * now in the stage plan, metres, on a carrier tilted by so many degrees: it follows him
+	 * with its zoom and its dimmer as its batten flies, so the light on him stays as it is.
 	 */
 	FFixtureState KeyLightAt(const FShowState& State, const FRigFixture& Fixture, const FVector& PlanPosition, double CarrierTilt);
 }

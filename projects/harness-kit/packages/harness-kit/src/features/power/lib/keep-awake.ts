@@ -43,9 +43,9 @@ const stopRecorded = Effect.fnUntraced(function* (record: KeepAwakeRecord) {
 });
 
 /**
- * Releases the session's keep-awake process: stops the process its PID file records, only while it still is that
- * process, so a PID handed since to another program or to another session's keep-awake process is left alive; then
- * removes the PID file.
+ * Releases the session's keep-awake process: stops the process its PID file records,
+ * only while it still is that process, so a PID handed since to another program or
+ * to another session's keep-awake process is left alive; then removes the PID file.
  */
 const releaseKeepAwake = Effect.fn('releaseKeepAwake')(function* (call: SessionCall) {
   const sessionState = yield* SessionState;
@@ -107,9 +107,9 @@ const stopUnrecorded = (pid: number) => {
 };
 
 /**
- * Starts the first installed of the commands and records it, as one acquire with its release: the start runs
- * uninterruptibly (short `sh` and `ps` calls), and a write of the record that fails or is interrupted, by the Policy's
- * timeout say, stops the process again.
+ * Starts the first installed of the commands and records it, as one acquire with its
+ * release: the start runs uninterruptibly (short `sh` and `ps` calls), and a write of the
+ * record that fails or is interrupted, by the Policy's timeout say, stops the process again.
  */
 const startAndRecord = (call: SessionCall, commands: readonly KeepAwakeCommand[]) => {
   return Effect.uninterruptibleMask((restore) => {
@@ -172,12 +172,12 @@ export const keepAwakeAfterVerdict = (options: KeepAwakeOptions) => {
 };
 
 /**
- * The keep-awake Policy (P20): holds the machine awake during an agent's turn. It decides nothing itself, so every
- * call is allowed and nothing is printed; once the other Policies have decided (`afterVerdict`), a prompt they let
- * through arms the session's keep-awake process (replacing the one it holds), and a stop releases it, or arms it again
- * when a stop check blocked the stop and `rearmOnStopBlock` is not `false`, since the turn then goes on. The decision
- * waits for every stop check, so a release never races a re-arm (`tooling/models/KeepAwake.tla`). It fails open: a
- * machine that cannot be held awake never blocks the agent.
+ * The keep-awake Policy: holds the machine awake during an agent's turn. It decides nothing itself, so every
+ * call is allowed and nothing is printed; once the other Policies have decided (`afterVerdict`), a prompt they
+ * let through arms the session's keep-awake process (replacing the one it holds), and a stop releases it, or
+ * arms it again when a stop check blocked the stop and `rearmOnStopBlock` is not `false`, since the turn then
+ * goes on. The decision waits for every stop check, so a release never races a re-arm
+ * (`tooling/models/KeepAwake.tla`). It fails open: a machine that cannot be held awake never blocks the agent.
  */
 export const keepAwakePolicy = (options: KeepAwakeOptions): Policy<KeepAwakeProcesses | SessionState> => {
   return {

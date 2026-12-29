@@ -3,10 +3,10 @@ import { Schema } from 'effect';
 import { Rate, TransportSeconds } from '#src/shared/model/show-measures.ts';
 
 /**
- * What the transport does from now on (`setTransport`): the moment of the Score it jumps to, in seconds (wrapped into
- * the Score's 90), whether it plays on from there, and its rate, a multiple of real time. Without a moment it stays
- * where it is, in the Opening or in the Show, which is how a client pauses and resumes. A field's `default` is what the
- * stage takes where a request leaves the field out.
+ * What the transport does from now on (`setTransport`): the moment of the Score it jumps to, in seconds
+ * (wrapped into the Score's 90), whether it plays on from there, and its rate, a multiple of real time.
+ * Without a moment it stays where it is, in the Opening or in the Show, which is how a client pauses
+ * and resumes. A field's `default` is what the stage takes where a request leaves the field out.
  */
 export const StageTransport = Schema.Struct({
   isPlaying: Schema.Boolean.annotate({

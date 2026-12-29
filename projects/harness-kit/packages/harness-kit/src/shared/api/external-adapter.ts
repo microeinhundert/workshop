@@ -18,8 +18,8 @@ interface ListedOperations {
 }
 
 /**
- * The given effect, run until it succeeds once and then answered with that success: a failure (a timeout, a missing
- * CLI) is not remembered, so the next run tries again.
+ * The given effect, run until it succeeds once and then answered with that success: a
+ * failure (a timeout, a missing CLI) is not remembered, so the next run tries again.
  */
 const rememberingSuccess = <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => {
   return Effect.map(Ref.make(Option.none<Success>()), (answered) => {
@@ -43,8 +43,8 @@ const rememberingSuccess = <Success, Failure, Requirements>(effect: Effect.Effec
  *
  * - `capabilities`: its `capabilities`, asked until it answers once and then remembered.
  * - `call`: a call of an operation, whatever the capabilities say, for an operation with a fallback.
- * - `listed`: a call of an operation that runs only when the capabilities list it, and fails with
- *   `ExternalUnsupported` otherwise.
+ * - `listed`: a call of an operation that runs only when the capabilities
+ *   list it, and fails with `ExternalUnsupported` otherwise.
  */
 export const externalAdapterCalls = Effect.fn('externalAdapterCalls')(function* <Capabilities extends ListedOperations, CapabilitiesEncoded, InputEncoded>(
   external: ExternalExecutable,

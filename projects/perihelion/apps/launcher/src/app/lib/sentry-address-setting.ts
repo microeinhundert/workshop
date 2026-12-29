@@ -10,8 +10,8 @@ import { SentryAddressInvalid } from '#src/app/lib/sentry-address-failures.ts';
 const VARIABLE = 'PERIHELION_SENTRY_DSN';
 
 /**
- * The address the variable holds, none where it is not set or empty, as a CI writes a variable that has no value. One
- * that names no project in Sentry fails.
+ * The address the variable holds, none where it is not set or empty, as a CI
+ * writes a variable that has no value. One that names no project in Sentry fails.
  */
 const sentryAddress = Effect.gen(function* () {
   const address = yield* Config.withDefault(Config.Redacted(VARIABLE), Redacted.make(''));
@@ -30,8 +30,8 @@ const sentryAddress = Effect.gen(function* () {
 });
 
 /**
- * Reads the address from the environment of a build, to be written into it, nothing where it is not set. One that
- * cannot be read stops the build.
+ * Reads the address from the environment of a build, to be written into it,
+ * nothing where it is not set. One that cannot be read stops the build.
  */
 export const sentryAddressOfBuild: Effect.Effect<BuiltVariables, Config.ConfigError | SentryAddressInvalid> = Effect.map(
   sentryAddress,
@@ -46,8 +46,8 @@ export const sentryAddressOfBuild: Effect.Effect<BuiltVariables, Config.ConfigEr
 );
 
 /**
- * Reads the address as the Launcher starts: what its build carries, which the environment may replace only in a
- * Launcher that is not packaged.
+ * Reads the address as the Launcher starts: what its build carries, which
+ * the environment may replace only in a Launcher that is not packaged.
  */
 export const sentryAddressOfLauncher = (built: BuiltVariables, isPackaged: boolean) => {
   return settingOfLauncher(sentryAddress, built, isPackaged);

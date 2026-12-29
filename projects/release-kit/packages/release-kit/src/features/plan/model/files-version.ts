@@ -6,9 +6,9 @@ import type { ObservedFiles, ObservedFilesVersion } from '#src/features/observe/
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 
 /**
- * A version of a `files` target in its lane, as a run on a commit finds it, with the target's Deployments and every
- * version observed of it, the version included. `releasedWithoutFiles` names the versions npm has released into the
- * lane that never had files.
+ * A version of a `files` target in its lane, as a run on a commit finds it, with the target's
+ * Deployments and every version observed of it, the version included. `releasedWithoutFiles`
+ * names the versions npm has released into the lane that never had files.
  */
 export interface FilesInLane {
   readonly commit: string;

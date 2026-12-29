@@ -33,8 +33,8 @@ interface CaptureFlags extends PlacementFlags {
 }
 
 /**
- * How many frames a capture lets the image settle for where none are asked, the engine's own number: enough for two
- * captures of one held moment to agree to about 0.1/255.
+ * How many frames a capture lets the image settle for where none are asked, the engine's
+ * own number: enough for two captures of one held moment to agree to about 0.1/255.
  */
 const DEFAULT_CAPTURE_FRAMES = 30;
 
@@ -72,8 +72,8 @@ const verifyCapture = Effect.fn('verifyCapture')(function* (captures: string, re
 });
 
 /**
- * Prints the files a capture wrote into the captures folder: its frame and, where it wrote them, its frame times and
- * the folder of its sequence.
+ * Prints the files a capture wrote into the captures folder: its frame and,
+ * where it wrote them, its frame times and the folder of its sequence.
  */
 const printCaptured = Effect.fn('printCaptured')(function* (captures: string, request: CaptureRequest) {
   const path = yield* Path.Path;
@@ -107,8 +107,8 @@ const takeCapture = Effect.fnUntraced(function* (run: EngineRun, captures: strin
 });
 
 /**
- * Captures one settled frame of the built stage and, where asked, its frame times or a sequence of frames, and prints
- * the files written.
+ * Captures one settled frame of the built stage and, where asked, its
+ * frame times or a sequence of frames, and prints the files written.
  */
 const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const request = yield* captureRequest(flags);

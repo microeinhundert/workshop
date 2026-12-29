@@ -8,8 +8,8 @@ import { StageTransport } from '#src/shared/model/stage-transport.ts';
 import { ViewCommand } from '#src/shared/model/view-command.ts';
 
 /**
- * The functions of the stage actor that say what plays and where it is watched from: the start of the Show with its
- * Opening, the skip of it, the transport and the View.
+ * The functions of the stage actor that say what plays and where it is watched from:
+ * the start of the Show with its Opening, the skip of it, the transport and the View.
  */
 export const TRANSPORT_FUNCTIONS: readonly StageFunctionReference[] = [
   {

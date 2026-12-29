@@ -9,8 +9,8 @@ import { AutomationTestsFailed } from '#src/shared/model/stage-failures.ts';
 const PASSED_STATES = ['Success', 'SuccessWithWarnings'];
 
 /**
- * One test of a report: its full name (`Perihelion.StageSpace.Position.…`) and how it ended (`Success`, `Fail`,
- * `NotRun`, `InProcess`).
+ * One test of a report: its full name (`Perihelion.StageSpace.Position.…`)
+ * and how it ended (`Success`, `Fail`, `NotRun`, `InProcess`).
  */
 const AutomationTest = Schema.Struct({
   fullTestPath: Schema.String,
@@ -18,9 +18,9 @@ const AutomationTest = Schema.Struct({
 });
 
 /**
- * The report the engine's Automation tests write as `index.json` into the folder of `-ReportExportPath`
- * (`FAutomatedTestPassResults`): how many tests passed, with warnings or without, failed, did not run or did not end,
- * and each test.
+ * The report the engine's Automation tests write as `index.json` into the folder
+ * of `-ReportExportPath` (`FAutomatedTestPassResults`): how many tests passed,
+ * with warnings or without, failed, did not run or did not end, and each test.
  */
 export const AutomationReport = Schema.Struct({
   failed: Schema.Int,
@@ -62,9 +62,9 @@ const testsLookedFor = (prefix: Option.Option<string>) => {
 };
 
 /**
- * How many tests passed: fails with `AutomationTestsFailed`, naming each test that did not pass, where one failed, did
- * not run or did not end, and where none ran, as a test filter that matches no test leaves a run, naming the prefix the
- * run was given.
+ * How many tests passed: fails with `AutomationTestsFailed`, naming each test that did
+ * not pass, where one failed, did not run or did not end, and where none ran, as a
+ * test filter that matches no test leaves a run, naming the prefix the run was given.
  */
 export const requireTestsPassed = (report: AutomationReport, prefix: Option.Option<string>): Result.Result<number, AutomationTestsFailed> => {
   const passed = report.succeeded + report.succeededWithWarnings;

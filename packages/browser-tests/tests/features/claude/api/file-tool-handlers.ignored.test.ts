@@ -76,8 +76,8 @@ const excludedByInfo = Effect.fnUntraced(function* (checkout: string) {
 });
 
 /**
- * Makes the checkout a Git repository that ignores `.env` by an excludes file of its own configuration, and whose
- * `HEAD` Git cannot read.
+ * Makes the checkout a Git repository that ignores `.env` by an excludes
+ * file of its own configuration, and whose `HEAD` Git cannot read.
  */
 const excludedByConfiguredFile = Effect.fnUntraced(function* (checkout: string) {
   yield* git(checkout, ['init', '--quiet']);

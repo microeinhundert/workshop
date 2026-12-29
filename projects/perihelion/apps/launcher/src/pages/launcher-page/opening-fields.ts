@@ -94,8 +94,8 @@ const shorten = (excess: number): string => {
 };
 
 /**
- * What to do about a name the Stage would not take: one with more characters than fit on the wall, or without one that
- * can be seen.
+ * What to do about a name the Stage would not take: one with more
+ * characters than fit on the wall, or without one that can be seen.
  */
 const wallWords = (name: string): string => {
   const excess = pipe(name, String.normalize('NFC'), String.length) - LONGEST_ARTIST_NAME;

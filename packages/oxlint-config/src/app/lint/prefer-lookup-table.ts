@@ -55,8 +55,8 @@ const isConstObjectTable = (declarator: ESTree.VariableDeclarator): boolean => {
 };
 
 /**
- * Whether an expression is a type assertion or a `satisfies` clause: the wrappers a `LookupTable.make` argument does
- * not need, since its type arguments check the entries.
+ * Whether an expression is a type assertion or a `satisfies` clause: the wrappers a
+ * `LookupTable.make` argument does not need, since its type arguments check the entries.
  */
 const isTypeCheckedArgument = (expression: ESTree.Node): expression is ESTree.TSAsExpression | ESTree.TSSatisfiesExpression => {
   return expression.type === 'TSSatisfiesExpression' || expression.type === 'TSAsExpression';
@@ -88,8 +88,8 @@ const checkedInitializer = (sourceCode: SourceCode, identifier: ESTree.Node): Op
 };
 
 /**
- * The wrapper to report on the entries a `LookupTable.make` call is given: the `satisfies` or `as` on the argument, or
- * on the `const` it names.
+ * The wrapper to report on the entries a `LookupTable.make` call is given:
+ * the `satisfies` or `as` on the argument, or on the `const` it names.
  */
 const checkedEntries = (sourceCode: SourceCode, argument: ESTree.Node) => {
   return Option.orElse(Option.liftPredicate(argument, isTypeCheckedArgument), () => {
@@ -114,8 +114,8 @@ const wrapperMessageId = (wrapper: ESTree.TSAsExpression | ESTree.TSSatisfiesExp
 const SCREAMING_CASE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$|^[A-Z]{2,}$/u;
 
 /**
- * Whether a type is a table's: a mapped type (`{ readonly [Key in Scene]: Label }`) or an object type with an index
- * signature (`{ readonly [key: string]: Label }`).
+ * Whether a type is a table's: a mapped type (`{ readonly [Key in Scene]: Label }`)
+ * or an object type with an index signature (`{ readonly [key: string]: Label }`).
  */
 const isTableType = (type: ESTree.Node): boolean => {
   return Match.value(type).pipe(
@@ -149,9 +149,9 @@ const hasLiteralEntries = (declarator: ESTree.VariableDeclarator): boolean => {
 };
 
 /**
- * Whether a declarator names an object literal a table by its declaration, wherever it is used: a SCREAMING_CASE
- * `const` whose entries are all literals and whose type annotation, `satisfies` or `as` is a mapped type or an index
- * signature.
+ * Whether a declarator names an object literal a table by its declaration, wherever
+ * it is used: a SCREAMING_CASE `const` whose entries are all literals and whose
+ * type annotation, `satisfies` or `as` is a mapped type or an index signature.
  */
 const isTypedTable = (declarator: ESTree.VariableDeclarator): boolean => {
   const { id, init } = declarator;
@@ -180,9 +180,9 @@ const isTypedTable = (declarator: ESTree.VariableDeclarator): boolean => {
 };
 
 /**
- * Reports the `satisfies` or `as` on the entries of a `LookupTable.make` call, directly or on the `const` they are read
- * from, and entries that are not an object literal: a variable skips the excess-property check of the type arguments
- * and widens what `isKey` narrows to.
+ * Reports the `satisfies` or `as` on the entries of a `LookupTable.make` call, directly or
+ * on the `const` they are read from, and entries that are not an object literal: a variable
+ * skips the excess-property check of the type arguments and widens what `isKey` narrows to.
  */
 const reportMakeEntries = (context: Context, effectKit: References, call: ESTree.CallExpression) => {
   if (!isReferenceTo(effectKit, call.callee, ['LookupTable.make'])) {
@@ -252,17 +252,17 @@ const isLookupTableDeclarator = (sourceCode: SourceCode, declarator: ESTree.Vari
 };
 
 /**
- * Requires a static lookup table to be a `LookupTable`: an exported SCREAMING_CASE `const` object literal typed by a
- * mapped type or an index signature (annotation, `satisfies` or `as`), which is a table wherever it is used, and a
- * `const` object literal that is listed (`Record.toEntries`, `Record.keys`, `Record.values`, `Struct.keys`,
- * `Object.keys`, `Object.values`, `Object.entries`) or read by a computed key that is not a literal, passed to a keyed
- * reader (`Record.get`, `Record.has`, `Struct.get`, `Predicate.hasProperty`, `Object.hasOwn`, data-first or data-last),
- * tested with `in` or destructured by a computed key. A computed write is not a read. An object read only by property
- * name stays a plain object. It also rejects a `satisfies` or `as` on the entries passed to `LookupTable.make`,
- * directly or on the `const` they are read from, which take type arguments to make the entries exhaustive, and
- * `as const`, which `make` does by itself. A module-scope array searched by a key,
- * `Array.findFirst(TABLE, (entry) => entry.key === key)`, data-first or as a pipe step, is reported too: nothing makes
- * it cover the union of its keys.
+ * Requires a static lookup table to be a `LookupTable`: an exported SCREAMING_CASE `const` object literal
+ * typed by a mapped type or an index signature (annotation, `satisfies` or `as`), which is a table wherever it
+ * is used, and a `const` object literal that is listed (`Record.toEntries`, `Record.keys`, `Record.values`,
+ * `Struct.keys`, `Object.keys`, `Object.values`, `Object.entries`) or read by a computed key that is not a
+ * literal, passed to a keyed reader (`Record.get`, `Record.has`, `Struct.get`, `Predicate.hasProperty`,
+ * `Object.hasOwn`, data-first or data-last), tested with `in` or destructured by a computed key. A computed
+ * write is not a read. An object read only by property name stays a plain object. It also rejects a
+ * `satisfies` or `as` on the entries passed to `LookupTable.make`, directly or on the `const` they are read
+ * from, which take type arguments to make the entries exhaustive, and `as const`, which `make` does by itself.
+ * A module-scope array searched by a key, `Array.findFirst(TABLE, (entry) => entry.key === key)`, data-first
+ * or as a pipe step, is reported too: nothing makes it cover the union of its keys.
  */
 export const preferLookupTable = defineRule({
   create: (context) => {

@@ -1,0 +1,3 @@
+ERROR
+  @acme/widgets 1.4.0 is already published on npm, which no rejection undoes.
+Fix: Release a newer version of @acme/widgets instead, or deprecate this one with `npm deprecate`.

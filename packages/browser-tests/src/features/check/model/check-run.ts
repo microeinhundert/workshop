@@ -14,8 +14,8 @@ export const CHECK_RUN_VARIABLE = 'BROWSER_TESTS_CHECK';
 const DEFAULT_PAGES = Tuple.make('/');
 
 /**
- * A run of `browser-tests check`: the options of its Playwright run and the pages it checks, as paths of the tested
- * URL.
+ * A run of `browser-tests check`: the options of its Playwright
+ * run and the pages it checks, as paths of the tested URL.
  */
 const CheckRunSchema = Schema.Struct({
   options: BrowserTestsOptionsSchema,
@@ -38,8 +38,8 @@ export const encodeCheckRun = Schema.encodeEffect(Schema.fromJsonString(CheckRun
 export const decodeCheckRun = Schema.decodeEffect(Schema.fromJsonString(CheckRunSchema));
 
 /**
- * What the command line of `check` asks for: the URL, the pages and what it leaves out of the defaults, with its paths
- * as given (relative to the working directory).
+ * What the command line of `check` asks for: the URL, the pages and what it leaves
+ * out of the defaults, with its paths as given (relative to the working directory).
  */
 export interface CheckRequest {
   readonly baselines: Option.Option<string>;
@@ -168,9 +168,9 @@ const withViewports = (request: CheckRequest) => {
 };
 
 /**
- * The run a request of `check` makes, with its paths made absolute by `resolve`: Playwright reads a relative path of
- * its configuration from this package's folder, where `check` runs its configuration, not from where it was called. The
- * start command runs in `workingDirectory`.
+ * The run a request of `check` makes, with its paths made absolute by `resolve`: Playwright
+ * reads a relative path of its configuration from this package's folder, where `check` runs its
+ * configuration, not from where it was called. The start command runs in `workingDirectory`.
  */
 export const checkRun = (request: CheckRequest, workingDirectory: string, resolve: Resolve): CheckRun => {
   const options = pipe(

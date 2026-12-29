@@ -12,8 +12,8 @@ const isClassMember = (member: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a class member runs code of its own: a method with a body or a static block. An overload signature and an
- * abstract method have none.
+ * Whether a class member runs code of its own: a method with a body or a
+ * static block. An overload signature and an abstract method have none.
  */
 const hasBody = (member: ESTree.Node): boolean => {
   return Match.value(member).pipe(
@@ -33,8 +33,8 @@ const isMultilineOrDocumented = (member: ESTree.Node, sourceCode: SourceCode): b
 };
 
 /**
- * Whether a class member stands apart from its neighbours: a method or static block, a member spanning more than one
- * line or a member with a leading comment of its own.
+ * Whether a class member stands apart from its neighbours: a method or static block,
+ * a member spanning more than one line or a member with a leading comment of its own.
  */
 const standsApart = (member: ESTree.Node, sourceCode: SourceCode): boolean => {
   return hasBody(member) || isMultilineOrDocumented(member, sourceCode);
@@ -55,8 +55,8 @@ const isSinglelineWithoutBody = (member: ESTree.Node, sourceCode: SourceCode): b
 };
 
 /**
- * Class members without code of their own written on one line: fields, accessors, index signatures and abstract
- * methods, which may stay together as a group.
+ * Class members without code of their own written on one line: fields, accessors,
+ * index signatures and abstract methods, which may stay together as a group.
  */
 export const isSinglelineField = (member: ESTree.Node, sourceCode: SourceCode): boolean => {
   return isClassMember(member) && isSinglelineWithoutBody(member, sourceCode);

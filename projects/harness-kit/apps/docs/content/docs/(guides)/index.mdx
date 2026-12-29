@@ -1,88 +1,61 @@
 ---
 title: Introduction
-description: What harness-kit is, what it refuses, and where to start.
+description: What harness-kit does, the words its docs use, and where to start.
 ---
 
-A coding agent such as Claude Code runs commands and edits files on its own. A **hook** is a check Claude Code runs around those actions: before and after each tool call, at a session's start, on each prompt and when the agent wants to stop.
+Claude Code runs commands and edits files on its own. harness-kit keeps that work inside your rules: it refuses what must not happen, checks the work before the agent calls it done, and tells the agent what to do instead.
 
-harness-kit is that check. You describe your rules once in `harness.config.ts`; it has Claude Code refuse the calls that break them, checks what Claude Code cannot, and tells the agent what to do instead.
-
-## See what a refusal looks like
-
-This configuration denies the git commands that lose work and every `kubectl` command that changes a cluster, formats every edited TypeScript file, and checks the timestamp of a new Rails migration:
+You describe the rules once, in one file:
 
 <include meta='title="harness.config.ts"'>../../../examples/getting-started/quick-start.config.ts</include>
 
-When the agent runs `kubectl delete pod web-1` or `git reset --hard`, Claude Code refuses the call by the rules `harness-kit settings sync` wrote into `.claude/settings.json`. When it creates a migration with a timestamp that is no real time, the hook refuses, and the agent reads:
+One command, `npx harness-kit settings sync`, turns them on in Claude Code. From then on, `git reset --hard` is refused by a permission rule. And when the agent creates the migration `db/migrate/20250230120000_add_orders.rb`, with February 30th in its name, it reads this instead of an answer:
 
-```text title="What the agent reads"
-The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
-Fix: Generate it with bin/rails generate migration <name>.
-```
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../examples/getting-started/refusal.txt
+</include>
 
-## Why use it
+Every refusal says why, and ends with a `Fix:` line, so the agent changes course instead of trying again.
 
-<Cards>
-  <Card title="One configuration for what Claude Code already does">Permission rules and the sandbox are Claude Code's own. You write them once in `harness.config.ts`, and `settings sync` puts them into `.claude/settings.json` and `.claude/rules/`.</Card>
-  <Card title="Checks that need code">Sixteen built-in Policies: format edits, lint before the agent stops, check a new file's name, keep a Jira issue in step with its pull request, warn about a stale worktree.</Card>
-  <Card title="A broken configuration never blocks the agent">If the configuration does not load, the session start and each prompt say what is wrong and how to fix it, and the calls go on.</Card>
-  <Card title="Answers the agent can act on">Every refusal of a Policy says why and what to do instead, so the agent changes course instead of retrying.</Card>
-  <Card title="Your own checks, in any language">Write a Policy in TypeScript beside the built-in ones, or an executable in any language that speaks a small JSON protocol.</Card>
-  <Card title="Shared configurations that only tighten">Each repository extends a team's central configuration. It can add rules, never drop one.</Card>
-</Cards>
+## The words to know
 
-## Find your way through the docs
+| Word         | Meaning                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hook**     | A command Claude Code runs around what the agent does: before and after a tool call, at a session's start, on a prompt, and when the agent wants to stop. |
+| **Policy**   | One check that answers a hook. `new-file`, above, is one of the nineteen built-in Policies.                                                               |
+| **Entry**    | One object in `policies`. It turns a Policy on; a Policy that no entry names does not run.                                                                |
+| **Decision** | What a Policy answers: let the call through, refuse it, ask you, add a note for the agent, or keep the agent working.                                     |
+| **Rule**     | One line in `permissions`, such as `Bash(git reset --hard*)`. Claude Code enforces it by itself; harness-kit writes it into Claude Code's settings.       |
 
-The **Guides** teach you harness-kit by doing. The **API reference**, the second tab of the sidebar, lists every command, key, Policy and message. Follow the guides in this order:
+The [glossary](/docs/glossary) holds the rest.
 
-<Steps>
-<Step>
+## What you need
 
-### Install it and see a first refusal
+- macOS or Linux, with Node.js 26 or newer on the `PATH` Claude Code starts with.
+- Claude Code. Other agents do not work with it.
+- A project installed with npm, pnpm or bun. Yarn is not supported.
 
-[Install the package](/docs/getting-started/installation), then follow the [quick start](/docs/getting-started/quick-start): one configuration and one command, and you see the agent's first refused call.
+The project itself can be in any language: the formatters and linters harness-kit runs are your own.
 
-</Step>
-<Step>
+## What it does not do
 
-### Copy a recipe
+It is a fence for the agent's usual commands, not a lock. A rule matches the text of a command, so a script can do what the command may not. Keep branch protection and CI as the last line, and turn on Claude Code's [sandbox](/docs/policies/permissions#turn-on-the-sandbox) where a write must not get through.
 
-Each [recipe](/docs/recipes) solves one real task, such as stopping force-pushes or running lint before the agent stops, with a tested configuration you paste in.
+It never gets in the way when it is broken itself: with a configuration that does not load or an install that is missing, the calls go on, and a note says what to fix.
 
-</Step>
-<Step>
-
-### Pick the Policies you need
-
-The [Built-in Policies](/docs/policies) guides show what each guardrail catches and what the agent reads when it fires.
-
-</Step>
-<Step>
-
-### Understand how it decides
-
-The [concepts](/docs/concepts/policies-and-decisions) explain Policies and Decisions, how a hook call is decided, and how configurations extend each other. Read them after your first configuration runs.
-
-</Step>
-<Step>
-
-### Connect, extend and operate
-
-Connect [GitHub](/docs/adapters/github) or [Jira](/docs/adapters/jira), [write your own Policy](/docs/extend/custom-policy), and [test](/docs/operate/testing) and [debug](/docs/operate/debugging) your configuration.
-
-</Step>
-</Steps>
+## Where to go next
 
 <Cards>
-  <Card title="Start: Installation" href="/docs/getting-started/installation">
-    Add the package from npm, then see your first refusal.
+  <Card href="/docs/getting-started" title="Get started">
+    From an empty folder to the first refused call.
   </Card>
-  <Card title="Look something up: API reference" href="/docs/reference/cli">
-    Every command, configuration key, built-in Policy, preset and protocol message.
+  <Card href="/docs/policies" title="Choose your Policies">
+    Look up a problem and find what stops it.
+  </Card>
+  <Card href="/docs/configuration/complete" title="A complete configuration">
+    See what a real repository switches on.
+  </Card>
+  <Card href="/docs/extending" title="Write your own Policy">
+    Check a rule only your team has.
   </Card>
 </Cards>
-
-<Callout title="Requirements">
-  macOS or Linux, Node.js 26 or newer, Claude Code, and a project installed with npm, pnpm or bun. Yarn is not supported. The [reference](/docs/reference/cli) is generated from the repository's `main` branch, so it can name something your installed version
-  lacks.
-</Callout>

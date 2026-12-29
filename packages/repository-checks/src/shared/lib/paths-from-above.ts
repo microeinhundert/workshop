@@ -12,8 +12,8 @@ export const foldersAbove = (path: string): readonly string[] => {
 };
 
 /**
- * The repository paths a path in a document may stand for: read from the repository root and from each folder the
- * document lies in, down to its own.
+ * The repository paths a path in a document may stand for: read from the
+ * repository root and from each folder the document lies in, down to its own.
  */
 export const pathsFromAbove = (from: string, path: string): readonly string[] => {
   return Array.map(foldersAbove(from), (folder) => {

@@ -6,8 +6,8 @@ import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 
 /**
- * A Policy source whose configuration named by `--config` denies every tool call, naming the configuration, and whose
- * configuration at the repository root has no Policies.
+ * A Policy source whose configuration named by `--config` denies every tool call, naming
+ * the configuration, and whose configuration at the repository root has no Policies.
  */
 export const CONFIGURED_SOURCE = PolicySource.of({
   policiesFor: (flag: Option.Option<string>) => {

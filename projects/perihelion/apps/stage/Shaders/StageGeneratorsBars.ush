@@ -6,8 +6,8 @@
 #endif
 
 /**
- * The generators of bars and blocks: columns that jump with the beat, a patchwork dealt anew each cycle, and the
- * stripes of the show.
+ * The generators of bars and blocks: columns that jump with the beat,
+ * a patchwork dealt anew each cycle, and the stripes of the show.
  */
 
 /**
@@ -27,10 +27,10 @@ float StageColumnHeight(int Column, float Aside, int Turn, int Seed)
 }
 
 /**
- * Columns: upright bars that jump on the beat and sink slowly, neighbours at like heights, each hot at its top and dark
- * towards its foot, with a cap that hangs above it and sinks more slowly. `Count` is how many the frame holds, `First`
- * how high the tallest jumps, from a third of the picture at 0 to all of it at 1, and `Second` how fast they sink, from
- * barely at 0 to down to the foot before the next beat at 1.
+ * Columns: upright bars that jump on the beat and sink slowly, neighbours at like heights, each hot at
+ * its top and dark towards its foot, with a cap that hangs above it and sinks more slowly. `Count` is how
+ * many the frame holds, `First` how high the tallest jumps, from a third of the picture at 0 to all of it
+ * at 1, and `Second` how fast they sink, from barely at 0 to down to the foot before the next beat at 1.
  */
 FStageInk StageColumns(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -75,10 +75,10 @@ float StageBlockLevel(int Column, int Row, int Turn, int Seed, float Lit)
 }
 
 /**
- * Patchwork: blocks of four shapes fitted together, a few of them lit, dealt new levels one after another as the cycle
- * starts and held for its rest. `Count` is how many blocks lie side by side in the frame, `Density` how many are lit,
- * `Width` how much of its place a block fills, and `First` how much of the cycle they are held, from none at 0 to all
- * but a snap at 1.
+ * Patchwork: blocks of four shapes fitted together, a few of them lit, dealt new levels one
+ * after another as the cycle starts and held for its rest. `Count` is how many blocks lie side
+ * by side in the frame, `Density` how many are lit, `Width` how much of its place a block fills,
+ * and `First` how much of the cycle they are held, from none at 0 to all but a snap at 1.
  */
 FStageInk StagePatchwork(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -123,8 +123,8 @@ FStageInk StagePatchwork(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
- * The level of a panel of the stripes' patchwork: it fades to its next over the cycle's first half and holds it for the
- * other.
+ * The level of a panel of the stripes' patchwork: it fades to its
+ * next over the cycle's first half and holds it for the other.
  */
 float StageStripePatch(int Column, int Row, FStageLayer Layer)
 {
@@ -135,10 +135,10 @@ float StageStripePatch(int Column, int Row, FStageLayer Layer)
 }
 
 /**
- * Stripes: dense upright bars, cut into rows, over a patchwork of panels dealt anew each cycle, with a brightness
- * sweeping across, on the picture's lower part only under a wall that is all but dark. `Count` is how many bars lie
- * side by side to the picture's height, `Density` how much of the patchwork is bright, and `Distortion` how far the
- * bars sway.
+ * Stripes: dense upright bars, cut into rows, over a patchwork of panels dealt anew each
+ * cycle, with a brightness sweeping across, on the picture's lower part only under a wall
+ * that is all but dark. `Count` is how many bars lie side by side to the picture's height,
+ * `Density` how much of the patchwork is bright, and `Distortion` how far the bars sway.
  */
 FStageInk StageStripes(FStagePicturePoint Point, FStageLayer Layer)
 {

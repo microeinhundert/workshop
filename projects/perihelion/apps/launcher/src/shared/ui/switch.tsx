@@ -14,8 +14,8 @@ interface SwitchProps extends Omit<FieldWords, 'fault'> {
 }
 
 /**
- * Something that is on or off and holds at once, with no button to confirm it. A word beside it says which, so that
- * neither its colour nor the side its knob is on has to.
+ * Something that is on or off and holds at once, with no button to confirm it. A word
+ * beside it says which, so that neither its colour nor the side its knob is on has to.
  */
 export const Switch = ({ help, isOn, label, onTurn }: SwitchProps): ReactElement => {
   const controlAnchor = useId();

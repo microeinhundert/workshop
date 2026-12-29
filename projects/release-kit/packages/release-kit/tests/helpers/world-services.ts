@@ -55,8 +55,8 @@ export interface PortOverrides {
  * A fake's operations with the case's replacements.
  */
 const withOverrides = <Port extends object>(port: Port, replaced: Partial<Port> | undefined) => {
-  // SAFETY: with `exactOptionalPropertyTypes` a key of `replaced` is either absent or an operation of `Port`'s type, so
-  // the merge has every operation of `Port` with its type.
+  // SAFETY: with `exactOptionalPropertyTypes` a key of `replaced` is either absent or an
+  // operation of `Port`'s type, so the merge has every operation of `Port` with its type.
   return Struct.assign(port, replaced ?? {}) as Port;
 };
 
@@ -73,9 +73,9 @@ const worldGitHub = (world: FakeWorld, fileSystem: FileSystem.FileSystem): GitHu
 };
 
 /**
- * Runs an effect with the world's GitHub, npm, git, Pages site build, packing and build scripts (with the case's
- * overrides), for a case that provides its own runner and Changesets: a command run in-process, or the check over a
- * checkout's own `.changeset/`.
+ * Runs an effect with the world's GitHub, npm, git, Pages site build, packing and build
+ * scripts (with the case's overrides), for a case that provides its own runner and
+ * Changesets: a command run in-process, or the check over a checkout's own `.changeset/`.
  */
 export const withWorldPlatforms = (world: FakeWorld, overrides: PortOverrides = {}) => {
   return Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
@@ -95,8 +95,8 @@ export const withWorldPlatforms = (world: FakeWorld, overrides: PortOverrides = 
 };
 
 /**
- * Runs an effect as one run against the world: every platform service is the world's fake (with the case's overrides),
- * and the runner reports to the world under the run's name.
+ * Runs an effect as one run against the world: every platform service is the world's fake
+ * (with the case's overrides), and the runner reports to the world under the run's name.
  */
 export const inWorld = (world: FakeWorld, run: string, overrides: PortOverrides = {}) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {

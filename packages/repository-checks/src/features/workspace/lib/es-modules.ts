@@ -1,10 +1,10 @@
 import { Array, Option, pipe, String } from 'effect';
 
 /**
- * A CommonJS construct a line can hold: what a finding calls it, its ES module form, the pattern that finds it in code,
- * and the pattern that finds it in a document's inline code, where prose may name a construct to say it is banned:
- * there only a call or a command with an argument counts (`require('x')`, `node -p 1`), and a construct that is only
- * named (`module.exports`, a `.cjs` file) has none.
+ * A CommonJS construct a line can hold: what a finding calls it, its ES module form, the pattern that
+ * finds it in code, and the pattern that finds it in a document's inline code, where prose may name a
+ * construct to say it is banned: there only a call or a command with an argument counts (`require('x')`,
+ * `node -p 1`), and a construct that is only named (`module.exports`, a `.cjs` file) has none.
  */
 interface Construct {
   readonly fix: string;
@@ -14,8 +14,8 @@ interface Construct {
 }
 
 /**
- * The CommonJS constructs, in the order a line's findings are listed. `__require(` of a bundler's output is no
- * `require(` call, since the word starts before it.
+ * The CommonJS constructs, in the order a line's findings are listed. `__require(`
+ * of a bundler's output is no `require(` call, since the word starts before it.
  */
 const CONSTRUCTS: readonly Construct[] = [
   {
@@ -133,8 +133,8 @@ interface Reading {
 }
 
 /**
- * Reads one line of a document: a fence opens or closes a code block, a line inside one is read as code, and a line
- * outside one for what its inline code runs.
+ * Reads one line of a document: a fence opens or closes a code block, a line inside
+ * one is read as code, and a line outside one for what its inline code runs.
  */
 const readDocumentLine = (reading: Reading, text: string, line: number): Reading => {
   if (FENCE.test(text)) {
@@ -176,9 +176,9 @@ const codeLines = (text: string): readonly CommonJsLine[] => {
 };
 
 /**
- * The CommonJS constructs of a file, by line: every construct on every line of a script, a workflow, a JavaScript
- * module or a manifest; in a Markdown or MDX document, every construct inside a code block and the calls and commands
- * of its inline code; none in any other file.
+ * The CommonJS constructs of a file, by line: every construct on every line of a script, a
+ * workflow, a JavaScript module or a manifest; in a Markdown or MDX document, every construct
+ * inside a code block and the calls and commands of its inline code; none in any other file.
  */
 export const commonJsLines = (path: string, text: string): readonly CommonJsLine[] => {
   if (CODE_FILE.test(path)) {

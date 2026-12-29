@@ -1,76 +1,81 @@
 ---
 title: The configuration
-description: How entries place Checks, how the configuration describes your repository, and how a repository extends a central configuration.
+description: Set options, choose your own ids and fix texts, and know where workspace-checks looks for the file.
 ---
 
-The configuration says which Checks run and describes your repository to them. It is `workspace-checks.config.ts`, a module whose default export is `defineConfig({ … })`, or the same object as `workspace-checks.config.json`. `workspace-checks` reads it from the repository root, the nearest folder at or above the working directory whose `package.json` declares `workspaces`, or from the folder `--root` names; `--config` names another file. Having both files at the root is an error.
-
-Every key and option is checked when the configuration loads: an unknown key, an unknown option or a value of the wrong type fails every command with a message that names it. [Configuration](/docs/reference/configuration) in the API reference lists every key.
-
-## Place a Check with an entry
-
-Each object in `checks` is an entry: it names a constructor with `use`, and the constructor builds the Check from the entry's options.
-
-| Key       | Required | What it does                                                                                                       |
-| --------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
-| `use`     | yes      | The constructor, such as `broken-link`.                                                                            |
-| `id`      | yes      | The entry's name, unique in the configuration: it names the Check in messages, in an `extend` and in the baseline. |
-| `options` | no       | The constructor's options. An option the constructor does not take fails the configuration.                        |
-| `hint`    | no       | Text that replaces the fix of every Violation of the entry's Check; the message stays the Check's own.             |
-| `ruleDoc` | no       | A document every Violation of the entry names after its fix, such as the page that explains your rule.             |
-
-In `workspace-checks.config.ts`, `defineConfig` types an entry's `options` by its `use`, so your editor completes them. You can use one constructor in several entries, each with its own `id` and options. A TypeScript configuration may also place a Check written in code in `checks`, beside the entries: see [Writing your own Checks](/docs/extending).
-
-### Teach your own procedure with a hint
-
-A `hint` replaces the `Fix:` line of the entry's Violations. It may name placeholders, each filled from the Violation:
-
-| Placeholder | Filled with                                                             |
-| ----------- | ----------------------------------------------------------------------- |
-| `{subject}` | The Violation's subject, as the baseline records it.                    |
-| `{entry}`   | The entry's id.                                                         |
-| `{config}`  | The configuration file the run loaded, relative to the repository root. |
-| `{fix}`     | The Check's own fix, so the hint can add to it rather than replace it.  |
-
-A hint that names any other placeholder fails the configuration when it loads:
-
-```text
-the hint of broken-link names {file}, which broken-link does not fill (it fills {config}, {entry}, {fix}, {subject})
-```
-
-## Describe your repository
-
-The structure Checks take no options of their own. They read the description of your repository from the configuration's top-level keys:
-
-| Key            | What it holds                                                                                                                                                               | When you leave it out                                                                                |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `layout`       | `shared`, the globs of the shared workspaces, and `projects`, the folder that holds one folder per project with the globs of the workspaces inside a project.               | shared `apps/*` and `packages/*`; projects in `projects`, with `apps/*` and `packages/*` inside each |
-| `naming`       | `scope`, the scope every package name starts with, its slash included, and `projectPackage`, the shape of a project's package names of `{scope}`, `{project}` and `{name}`. | an empty scope; `projectPackage` is `{scope}{project}-{name}`                                        |
-| `projectFiles` | `required`, the files every project's folder holds, and `glossary`, a project's glossary file and the map at the root that links them.                                      | `README.md` and `AGENTS.md` required; glossary `GLOSSARY.md`, map `GLOSSARY-MAP.md`                  |
-| `names`        | `consumptionPoints`, `retired` and `repository`: the files that may name a project, the names that must not come back, and your repository's name with where it may appear. | no name lists                                                                                        |
-
-The defaults describe one particular layout, so set `layout` and `projectFiles` when your repository has another shape. The workspaces themselves always come from the root `package.json`'s `workspaces` globs; `layout` only says where they may sit.
-
-The name lists give each name with the reason or the place it is allowed:
+`workspace-checks.config.ts` sits at the root of your repository, next to the `package.json` with your `workspaces`. This one shows every key an entry can have:
 
 <include meta='title="workspace-checks.config.ts"'>../../../examples/configuration/workspace-checks.config.ts</include>
 
-- A consumption point is a file outside a project's folder that may name the project because it consumes it, with the reason. A point that ends in `/` covers every file below that folder.
-- A retired name may appear only in the files and folders its `allowedIn` lists.
-- `names.repository` names your repository and the files it may appear in, each with the reason.
+| Key       | What it does                                                                                             |
+| --------- | -------------------------------------------------------------------------------------------------------- |
+| `use`     | The built-in Check to run. Required.                                                                     |
+| `id`      | Your name for it, in the output, in the baseline and for `--check`. Required, and unique in the file.    |
+| `options` | The settings of the Check. [Choose your Checks](/docs/built-in-checks) leads to the options of each one. |
+| `hint`    | Your own `Fix:` line.                                                                                    |
+| `ruleDoc` | A document to name after the fix, such as your team's guide.                                             |
 
-## Paths in options
+You can use one Check twice, with two ids and different options.
 
-A path in an option (`skip`, `skillsLock`, `claude`, `codex`, `vitePlus`) is read from the repository root, unless it starts with `./` or `../`: then it is read from the folder of the configuration file that writes the entry, so a central configuration can point at its own files. An absolute path is read as it is. A path in a Violation is always relative to the repository root. A path that starts with `~/` does not name your home folder: a Check reads the repository.
+Test the file without running a Check:
 
-## Extend a central configuration
+```bash
+npx workspace-checks config check
+```
 
-A team keeps one configuration that every repository starts from. A repository names it with `extend`, a path relative to its own configuration file, and may then only tighten it:
+A misspelt key or option is an error, so a typo never turns a Check off.
 
-- every Check of the central configuration stays;
-- an entry with the `id` of a central entry must use the same constructor, and may change its options only where that tightens the Check, such as `broken-link` skipping fewer files;
-- entries with new ids add Checks;
-- each top-level key but `checks` and `baseline` that your file sets replaces the central one;
-- `baseline` is always your repository's own: the central configuration's `baseline` is ignored.
+## Say how your team fixes it
 
-A change that loosens a central entry fails the whole configuration and names each loosening. So does an `extend` chain that comes back to itself. An entry that does not build (an unknown `use`, options that do not decode) fails it too, and the message names the file that writes the entry, the central one or yours. `mcp-parity`, `vite-plus-pins` and any constructor that does not say how its options tighten count every change to their options as a loosening. An entry that repeats a central entry's `./` or `../` path word for word counts as one too, since it would read a file of your folder rather than the central one.
+With the `hint` and the `ruleDoc` above, a Violation reads:
+
+<include lang="text" meta='title="Output"'>
+  ../../../examples/configuration/hinted.txt
+</include>
+
+A `hint` replaces the `Fix:` line of the Check. These placeholders are filled in for each Violation:
+
+| Placeholder | Becomes                                                             |
+| ----------- | ------------------------------------------------------------------- |
+| `{fix}`     | The Check's own fix, so that your text adds to it.                  |
+| `{subject}` | What the baseline records, such as `README.md links docs/guide.md`. |
+| `{entry}`   | The entry's `id`.                                                   |
+| `{config}`  | The path of the configuration file.                                 |
+
+## Describe your repository
+
+Some Checks take no options and read a key beside `checks` instead. Each key is explained with the Checks that read it:
+
+| Key            | What it describes                              | Explained in                                                           |
+| -------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |
+| `layout`       | The folders your packages and projects sit in. | [Packages and their places](/docs/built-in-checks/workspaces)          |
+| `naming`       | How packages are named.                        | [Packages and their places](/docs/built-in-checks/workspaces)          |
+| `names`        | The names that may appear only in some places. | [Names and where they appear](/docs/built-in-checks/names)             |
+| `projectFiles` | The files every project has.                   | [Files and links](/docs/built-in-checks/files-and-links#project-files) |
+
+[Configuration](/docs/reference/configuration) in the API reference lists every key with its type.
+
+## Write paths
+
+- Start a path at the root of the repository: `docs/archive`.
+- A path in `options` that starts with `./` or `../` starts at the folder of the configuration file instead.
+- `~/` does not mean your home folder.
+
+## Use JSON instead
+
+Name the file `workspace-checks.config.json` and write the same object. A repository can have one of the two files, not both.
+
+<include lang="json" meta='title="workspace-checks.config.json"'>
+  ../../../examples/configuration/workspace-checks.config.json
+</include>
+
+You lose completion in your editor, and you cannot [write your own Checks](/docs/extending).
+
+## Put the file somewhere else
+
+From inside a repository, workspace-checks takes the nearest folder at or above yours whose `package.json` has `workspaces`, and reads the configuration there. Name another file or another repository with a flag:
+
+```bash
+npx workspace-checks check --config config/checks.ts
+npx workspace-checks check --root ../other-repository
+```

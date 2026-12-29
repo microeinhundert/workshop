@@ -15,9 +15,9 @@ const FIRST_GUARDED = 2400;
 const FIRST_SHOUTED = 2700;
 
 /**
- * The pull requests into `main` that each change one of the `GUARDED_PATHS` and nothing else: the number of each
- * and the path it changes, and the same for the one that changes the path written in capitals, which is the same file
- * on a disk that takes no notice of case.
+ * The pull requests into `main` that each change one of the `GUARDED_PATHS` and nothing else:
+ * the number of each and the path it changes, and the same for the one that changes the path
+ * written in capitals, which is the same file on a disk that takes no notice of case.
  */
 export const GUARDED_PULL_REQUESTS = Array.map(GUARDED_PATHS, (path, index) => {
   return {
@@ -31,8 +31,8 @@ export const GUARDED_PULL_REQUESTS = Array.map(GUARDED_PATHS, (path, index) => {
 });
 
 /**
- * The pull requests of the tests, each named by what GitHub says of it. All but `intoBranch` merge into `main`;
- * `unknown` is one GitHub does not know.
+ * The pull requests of the tests, each named by what GitHub says of it. All
+ * but `intoBranch` merge into `main`; `unknown` is one GitHub does not know.
  */
 export const PULL_REQUESTS = {
   behind: 2345,
@@ -88,12 +88,12 @@ export const NEAR_GUARDED_PULL_REQUESTS = pipe(
 );
 
 /**
- * A low-risk pull request that holds every rule at its edge: as many lines and files as one may change, the files over
- * two pages and each near a guarded path (the first of the `UNGUARDED_PATHS`); each check passed at last, after the
- * failed run of a wrong title and the cancelled one of an edit, with the skipped runs of a draft numbered in front of
- * the passed one and behind it, all listed the earliest first, beside a later failed run another app reported under a
- * required name and a failed check that is not required; a reviewer who asked for changes and then approved, one whose
- * request was dismissed and one who only commented.
+ * A low-risk pull request that holds every rule at its edge: as many lines and files as one may change, the
+ * files over two pages and each near a guarded path (the first of the `UNGUARDED_PATHS`); each check passed
+ * at last, after the failed run of a wrong title and the cancelled one of an edit, with the skipped runs of
+ * a draft numbered in front of the passed one and behind it, all listed the earliest first, beside a later
+ * failed run another app reported under a required name and a failed check that is not required; a reviewer
+ * who asked for changes and then approved, one whose request was dismissed and one who only commented.
  */
 const LOW_RISK: PullRequestAnswers = {
   checkRuns: checkRuns(
@@ -113,9 +113,9 @@ const LOW_RISK: PullRequestAnswers = {
 };
 
 /**
- * What GitHub says of each pull request it knows: the low-risk one, those that change the rest of the
- * `UNGUARDED_PATHS`, one into another branch that breaks every rule its own answer decides, and the others, each a
- * {@link plain} one but for the one rule it breaks.
+ * What GitHub says of each pull request it knows: the low-risk one, those that change the
+ * rest of the `UNGUARDED_PATHS`, one into another branch that breaks every rule its own
+ * answer decides, and the others, each a {@link plain} one but for the one rule it breaks.
  */
 export const PULL_REQUEST_ANSWERS: readonly PullRequestAnswers[] = [
   LOW_RISK,

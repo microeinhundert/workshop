@@ -71,8 +71,8 @@ const NOT_INERT = ['$', '`', '"', "'", '\\', ';', '&', '|', '<', '>', '*', '?', 
 const INERT = ['a', 'Z', '7', 'ä', '日', '.', '_', '/', '@', '+', ',', '%', ':', '-'];
 
 /**
- * Characters that decide whether a name is one word of a shell as it stands, in quotes or not at all, beside plain
- * ones.
+ * Characters that decide whether a name is one word of a shell
+ * as it stands, in quotes or not at all, beside plain ones.
  */
 const WordCharacter = Schema.Literals(['$', '`', '"', "'", '\\', ';', '&', '|', '<', '>', '*', '?', '[', ']', '~', '#', '=', '{', '}', '(', ')', '!', ' ', '-', '+', 'a', 'ä', '日', '🎛', '\u00A0', '\u200D', '\n', '\u001B', '\u0085', '\u202E']);
 

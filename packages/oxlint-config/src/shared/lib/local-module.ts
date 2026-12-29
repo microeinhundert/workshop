@@ -25,8 +25,8 @@ const subpathTarget = (specifier: string, pattern: string, target: string): Opti
 };
 
 /**
- * The path of the module a subpath import (`#src/lib/x.ts`) of a file's package names, through the `imports` of the
- * package's `package.json`.
+ * The path of the module a subpath import (`#src/lib/x.ts`) of a file's
+ * package names, through the `imports` of the package's `package.json`.
  */
 const subpathModulePath = (filename: string, specifier: string): Option.Option<string> => {
   return Option.flatMap(packageRoot(filename), (root) => {

@@ -1,144 +1,158 @@
 import { NodeServices } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
+import { layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { fakeGh } from '#tests/helpers/fake-gh.ts';
-import { CASE_TIMEOUT, edited, ranBash, type RepositoryMessage, STOP, stoppedWith, unquotedMessages } from '#tests/helpers/repository-messages.ts';
+import { assertSession, type ExampleSession, SESSION_TIMEOUT } from '#tests/helpers/example-session.ts';
+import { command, edited, hook, ranBash, showing, stop, withOptions } from '#tests/helpers/example-steps.ts';
+import { fakeGh, type FakeWorld } from '#tests/helpers/fake-gh.ts';
 
 /**
- * The folder the page of the stop checks and hand-off names as the project.
+ * The branch of every session: it names issue 142 of `acme/shop`.
  */
-const HAND_OFF_PROJECT = '/work/repository';
-
-/**
- * The branch of every case: it names issue 12 of `acme/web`.
- */
-const BRANCH = 'feat/12-docs';
+const BRANCH = 'feat/142-cart';
 
 /**
  * A GitHub with no pull request and no issue, where a branch has none to find.
  */
-const emptyGithub = fakeGh({
+const EMPTY: FakeWorld = {
   issues: {},
   pullRequests: {},
-});
+};
 
 /**
- * A GitHub where the branch has a pull request ready for review and issue 12, which is open and still reads `Open`.
+ * A GitHub where the branch has a pull request ready for review and issue 142, which is open and still reads `Open`.
  */
-const reviewedGithub = fakeGh({
+const REVIEWED: FakeWorld = {
   issues: {
-    '12': {
+    '142': {
       assignee: true,
-      body: 'Write the setup guide.',
+      body: 'A customer sees the total of the cart.',
       labels: [],
-      title: 'Setup guide',
+      title: 'Show the total of the cart',
     },
   },
   pullRequests: {
     [BRANCH]: {
       draft: false,
-      number: 7,
+      number: 151,
     },
   },
-});
-
-/**
- * A GitHub where issue 12 is in progress, with no owner and no description.
- */
-const unownedGithub = fakeGh({
-  issues: {
-    '12': {
-      assignee: false,
-      body: '',
-      labels: ['in progress'],
-      title: 'Setup guide',
-    },
-  },
-  pullRequests: {},
-});
-
-/**
- * A message of the page, from the configuration it shows, in a repository on the branch of every case whose `gh` is the
- * given stand-in.
- */
-const handOffMessage = (gh: string, files: { readonly [File in string]: string }, message: Pick<RepositoryMessage, 'commits' | 'steps' | 'text'>): RepositoryMessage => {
-  return {
-    ...message,
-    branch: BRANCH,
-    config: 'policies/hand-off.config.ts',
-    files: {
-      ...files,
-      'node_modules/.bin/gh': gh,
-    },
-    pages: ['policies/stop-checks-and-hand-off.mdx'],
-    project: HAND_OFF_PROJECT,
-  };
 };
 
 /**
- * The messages the hand-off checks of the stop checks page write, each from a repository whose `gh` is a stand-in that
- * answers as GitHub would: one message for each check.
+ * A GitHub where issue 142 is in progress, with no owner and no description.
  */
-const handOffMessages = Effect.fn('handOffMessages')(function* () {
-  const empty = yield* emptyGithub;
-  const reviewed = yield* reviewedGithub;
-  const unowned = yield* unownedGithub;
+const UNOWNED: FakeWorld = {
+  issues: {
+    '142': {
+      assignee: false,
+      body: '',
+      labels: ['in progress'],
+      title: 'Show the total of the cart',
+    },
+  },
+  pullRequests: {},
+};
 
-  return [
-    handOffMessage(
-      empty,
-      {
-        'docs/setup.md': '# Setup\n',
-      },
-      {
-        commits: ['Add the setup guide'],
-        steps: [edited('docs/setup.md'), STOP],
-        text: 'No pull request carries the commits of `feat/12-docs`.\nFix: Push it and open a draft pull request against main:\ngit push -u origin HEAD\ngh pr create --draft --base main --title "<the issue’s title>" --body-file <file>\nIf the work rightly stays without a pull request, say why in your hand-off and end the turn again.',
-      },
-    ),
-    handOffMessage(
-      empty,
-      {
-        'docs/setup.md': '# Setup\n',
-      },
-      {
-        steps: [edited('docs/setup.md'), stoppedWith('Fixed #32 and PR 12.')],
-        text: "Bare reference: #32, PR 12.\nFix: Restate each with its link, the reference alone as the link's text and not a title, such as [#32](https://github.com/<owner>/<repo>/pull/32), and end the turn again.",
-      },
-    ),
-    handOffMessage(
-      reviewed,
-      {},
-      {
-        steps: [ranBash('git push -u origin HEAD'), STOP],
-        text: 'Pull request #7 is open and ready for review, and 12 still reads `Open`; it belongs in the first_review role, `In Review`.\nFix: harness-kit tracker transition 12 "In Review"\nIf an issue rightly stays where it is, say why in your hand-off and end the turn again.',
-      },
-    ),
-    handOffMessage(
-      unowned,
-      {},
-      {
-        steps: [ranBash('gh issue edit 12 --add-label "in progress"')],
-        text: 'The write landed, but the tracker is not true yet: these issues are in progress and incomplete.\nFix:   12: no owner → assign 12 to the person who works on it\n  12: no description → write what 12 is about into its description\nFill them in, or move the issue back off the board.',
-      },
-    ),
-  ];
-});
+/**
+ * The configuration of the hand-off checks, which a session runs under unless it names another.
+ */
+const HAND_OFF = 'adapters/hand-off/hand-off.config.ts';
+
+/**
+ * A session against a GitHub of its own.
+ */
+interface GitHubSession extends Partial<Pick<ExampleSession, 'config'>>, Pick<ExampleSession, 'name' | 'steps'> {
+  readonly world: FakeWorld;
+}
+
+/**
+ * The sessions whose output the pages of the hand-off through a tracker show.
+ */
+const SESSIONS: readonly GitHubSession[] = [
+  {
+    name: 'pull-request: commits that no pull request carries',
+    steps: [
+      edited('src/cart.ts'),
+      showing(
+        withOptions(stop(), {
+          commits: ['Show the total of the cart'],
+        }),
+        'adapters/hand-off/no-pull-request.txt',
+      ),
+    ],
+    world: EMPTY,
+  },
+  {
+    name: 'pull-request: a body that does not open with the issue',
+    steps: [
+      showing(
+        hook('PostToolUse', {
+          tool_input: {
+            command: 'gh pr create --draft --title "Show the total" --body "Adds the total."',
+          },
+          tool_name: 'Bash',
+          tool_response: {
+            stdout: 'https://github.com/acme/shop/pull/151\n',
+          },
+        }),
+        'adapters/hand-off/body.txt',
+      ),
+    ],
+    world: REVIEWED,
+  },
+  {
+    name: 'references: bare numbers in the final reply',
+    steps: [edited('src/cart.ts'), showing(stop('Fixed #32 and PR 12.'), 'adapters/hand-off/references.txt')],
+    world: EMPTY,
+  },
+  {
+    name: 'status-sync: an issue behind its pull request',
+    steps: [ranBash('git push -u origin HEAD'), showing(stop(), 'adapters/hand-off/status.txt')],
+    world: REVIEWED,
+  },
+  {
+    name: 'tracker-fields: an issue in progress without an owner',
+    steps: [showing(ranBash('gh issue edit 142 --add-label "in progress"'), 'adapters/hand-off/fields.txt')],
+    world: UNOWNED,
+  },
+  {
+    config: 'adapters/github/github.config.ts',
+    name: 'GitHub: the adapters checked, and the issues read and written with harness-kit tracker',
+    steps: [
+      command('settings', 'sync'),
+      showing(command('config', 'check'), 'adapters/github/check.txt'),
+      showing(command('tracker', 'show', '142', '--comments'), 'adapters/commands/show.txt'),
+      showing(command('tracker', 'create', 'acme/shop', 'Show the discount in the cart', '--parent', '142', '--field', 'labels=["in progress"]'), 'adapters/commands/create.txt'),
+      showing(command('tracker', 'transition', '142', 'In Review'), 'adapters/commands/transition.txt'),
+      showing(command('tracker', 'link', '142', '143', 'blocks'), 'adapters/commands/link.txt'),
+      showing(command('tracker', 'count', 'is:open label:"in progress"'), 'adapters/commands/count.txt'),
+      showing(command('tracker', 'rank', '142', '143'), 'adapters/commands/rank-unsupported.txt', 1),
+    ],
+    world: REVIEWED,
+  },
+];
 
 layer(NodeServices.layer, {
   excludeTestServices: true,
-})('What the page of the stop checks and hand-off says the hand-off checks write', (it) => {
-  it.effect(
-    'is what the hook writes for the session, from the configuration the page shows',
-    () => {
+})('What the pages of the hand-off through a tracker show', (it) => {
+  it.effect.each(SESSIONS)(
+    '$name',
+    ({ config = HAND_OFF, name, steps, world }) => {
       return Effect.gen(function* () {
-        const messages = yield* handOffMessages();
-        const problems = yield* unquotedMessages(messages);
+        const gh = yield* fakeGh(world);
 
-        assert.deepStrictEqual(problems, []);
+        yield* assertSession({
+          branch: BRANCH,
+          config,
+          ignored: {
+            'node_modules/.bin/gh': gh,
+          },
+          name,
+          steps,
+        });
       });
     },
-    CASE_TIMEOUT,
+    SESSION_TIMEOUT,
   );
 });

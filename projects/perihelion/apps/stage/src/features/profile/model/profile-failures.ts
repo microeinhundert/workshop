@@ -2,8 +2,8 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * A CSV profile could not be read for the GPU's passes: no file that can be read, one the engine never closed, or one
- * recorded without the GPU's times.
+ * A CSV profile could not be read for the GPU's passes: no file that can be
+ * read, one the engine never closed, or one recorded without the GPU's times.
  */
 export class ProfileUnreadable extends Schema.TaggedError<
   ProfileUnreadable,

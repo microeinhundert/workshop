@@ -159,8 +159,8 @@ const retryAfterFailure = Effect.fnUntraced(function* ({ retries, state }: Insta
 }, Effect.uninterruptible);
 
 /**
- * An installation that knows of nothing yet. A start keeps what it says of its Version from whichever program it runs
- * in, so what that needs is taken here.
+ * An installation that knows of nothing yet. A start keeps what it says of its
+ * Version from whichever program it runs in, so what that needs is taken here.
  */
 const makeInstallation = Effect.fnUntraced(function* <Listed extends Version>({ folder, onRefused, source }: InstallSettings<Listed>) {
   const files = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
@@ -183,11 +183,11 @@ const makeInstallation = Effect.fnUntraced(function* <Listed extends Version>({ 
 /**
  * Begins to get a product onto this machine and to keep it current, for as long as the scope is open.
  *
- * It looks for an installed Version that fits and downloads the newest one where there is none, at once, and again
- * after each failure as soon as that is asked for. Once a Version is installed it looks for a newer one, at once and
- * then at an interval of hours, and installs it beside the one before it. Once a newer one works, it removes the older
- * ones. The HTTP client it runs with must not follow redirects by itself, as `NodeHttpClient`'s do not, so that no
- * redirect leaves HTTPS unseen.
+ * It looks for an installed Version that fits and downloads the newest one where there is none, at
+ * once, and again after each failure as soon as that is asked for. Once a Version is installed it
+ * looks for a newer one, at once and then at an interval of hours, and installs it beside the one
+ * before it. Once a newer one works, it removes the older ones. The HTTP client it runs with must not
+ * follow redirects by itself, as `NodeHttpClient`'s do not, so that no redirect leaves HTTPS unseen.
  */
 export const openVersionInstall = Effect.fnUntraced(function* <Listed extends Version>(settings: InstallSettings<Listed>) {
   const installation = yield* makeInstallation(settings);

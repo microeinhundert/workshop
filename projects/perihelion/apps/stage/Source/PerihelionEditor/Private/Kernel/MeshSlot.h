@@ -10,8 +10,8 @@ namespace Perihelion
 	enum class ETextureLayout : uint8
 	{
 		/**
-		 * In metres along the surface: one unit a metre, u along the piece's long axis, never mirrored, so the material
-		 * tiles by physical size.
+		 * In metres along the surface: one unit a metre, u along the piece's
+		 * long axis, never mirrored, so the material tiles by physical size.
 		 */
 		Metres,
 
@@ -28,8 +28,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * The material a mesh's polygon group is drawn with: the group's slot name, the material's name as `StageAssets`
-	 * names it and how it reads the texture coordinates.
+	 * The material a mesh's polygon group is drawn with: the group's slot name, the
+	 * material's name as `StageAssets` names it and how it reads the texture coordinates.
 	 */
 	struct FMeshSlot
 	{

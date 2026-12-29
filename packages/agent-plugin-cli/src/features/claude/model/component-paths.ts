@@ -8,8 +8,8 @@ import { resolvePath } from '#src/shared/model/package-path.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
 
 /**
- * A component path the manifest declares that names an entry of the plugin: the field and index it is declared at,
- * and the entry.
+ * A component path the manifest declares that names an entry of the
+ * plugin: the field and index it is declared at, and the entry.
  */
 export interface DeclaredPath {
   readonly entry: PackageEntry;
@@ -60,8 +60,8 @@ const pathValues = (json: Schema.JsonObject, field: string): readonly (readonly 
 };
 
 /**
- * Requires a declared path to start with `./`, hold no `..` segment and name an entry of the plugin: the entry, or the
- * problem.
+ * Requires a declared path to start with `./`, hold no `..` segment
+ * and name an entry of the plugin: the entry, or the problem.
  */
 const requireDeclaredPath = (snapshot: PluginSnapshot, label: string, path: string): Result.Result<DeclaredPath, Diagnostic> => {
   if (!pipe(path, String.startsWith('./'))) {

@@ -92,16 +92,16 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // React Router takes a route's component, the route table and what answers a request for a page as a module's
-    // default export.
+    // React Router takes a route's component, the route table and
+    // what answers a request for a page as a module's default export.
     files: ['src/app/root.tsx', 'src/app/routes.ts', 'src/app/entry.server.tsx', 'src/pages/**/*-page.tsx'],
     rules: {
       'import/no-default-export': 'off',
     },
   },
   {
-    // React Router calls what answers a request for a page with four arguments and outside any runtime, so its nonce
-    // comes from the platform's own random source.
+    // React Router calls what answers a request for a page with four arguments and
+    // outside any runtime, so its nonce comes from the platform's own random source.
     files: ['src/app/entry.server.tsx'],
     rules: {
       'effecttsgo/crypto-random-uuid': 'off',
@@ -125,8 +125,8 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Vite reads the build's settings, the page tells of its errors, and React runs a component's effect and calls its
-    // handlers, each outside any runtime.
+    // Vite reads the build's settings, the page tells of its errors, and React
+    // runs a component's effect and calls its handlers, each outside any runtime.
     files: [
       'src/app/entry.client.tsx',
       'src/app/vite/launcher-build.ts',
@@ -160,12 +160,11 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The window is Electron's and no page's, and the page is React, which has no mounts of the UI kit: it takes over
-    // the whole document, puts a text on the clipboard, a screen takes the focus as it appears, and Escape hides
-    // details wherever the focus is.
+    // The window is Electron's and no page's, and the page takes over the whole document, puts a text on the
+    // clipboard, a screen takes the focus as it appears, and Escape hides details wherever the focus is.
     files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/copy-text.ts', 'src/pages/launcher-page/use-screen-focus.ts', 'src/shared/ui/use-details.ts'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {
@@ -179,12 +178,12 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     // What a token is worth, and how large something is, where and what lies there, only the page itself can say.
     files: ['.storybook/place-of-words.ts', '.storybook/timeline-hand.ts', '.storybook/token-worth.ts', '.storybook/use-measured.ts'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {
-    // A part of the design system brings its own styles, which have nothing to name: whoever renders it has them, on a
-    // page and alone.
+    // A part of the design system brings its own styles, which have
+    // nothing to name: whoever renders it has them, on a page and alone.
     files: ['src/shared/ui/*.tsx'],
     rules: {
       'import/no-unassigned-import': [
@@ -203,8 +202,8 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Only `createRequire` finds a package in a global setup, where Vitest does not support `import.meta.resolve`, and
-    // from where another package asks for it.
+    // Only `createRequire` finds a package in a global setup, where Vitest does not
+    // support `import.meta.resolve`, and from where another package asks for it.
     files: ['tests/files/one-library.test.ts', 'tests/helpers/electron.ts'],
     rules: {
       'import/no-nodejs-modules': [

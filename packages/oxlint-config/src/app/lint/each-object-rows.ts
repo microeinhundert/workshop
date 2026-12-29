@@ -9,8 +9,8 @@ import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { isVitestIt, vitestReferences } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
- * Whether a callee registers a table of cases on the `it` of `@effect/vitest`: `it.each` or the `each` of one of its
- * runners (`it.effect.each`, `it.live.each`).
+ * Whether a callee registers a table of cases on the `it` of `@effect/vitest`:
+ * `it.each` or the `each` of one of its runners (`it.effect.each`, `it.live.each`).
  */
 const isTableCallee = (references: References, callee: ESTree.Expression): boolean => {
   if (callee.type !== 'MemberExpression' || !isMemberNamed(callee, 'each')) {
@@ -66,9 +66,9 @@ const isNotSpread = (argument: ESTree.CallExpression['arguments'][number]): argu
 };
 
 /**
- * Requires the rows of an `it.each` or `it.effect.each` table to be object literals, so each case names its inputs and
- * expectation (`{ status, expected }`), its title reads them as `$status`, and its callback destructures them by name
- * rather than by position.
+ * Requires the rows of an `it.each` or `it.effect.each` table to be object literals, so
+ * each case names its inputs and expectation (`{ status, expected }`), its title reads
+ * them as `$status`, and its callback destructures them by name rather than by position.
  */
 export const eachObjectRows = defineRule({
   create: (context) => {

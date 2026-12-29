@@ -52,8 +52,8 @@ const { $match: matchPassedOptions, Absent, Unseen, Written } = Data.taggedEnum<
 const PRIMITIVE_EXPRESSIONS: HashSet.HashSet<string> = HashSet.make('BinaryExpression', 'Literal', 'TemplateLiteral', 'UnaryExpression');
 
 /**
- * Whether an argument, by what it stands for, comes right before the options and is none itself: a function, an effect
- * or a count, also a computed one.
+ * Whether an argument, by what it stands for, comes right before the options
+ * and is none itself: a function, an effect or a count, also a computed one.
  */
 const precedesOptions = (references: References, argument: ESTree.Node): boolean => {
   const value = writtenValue(references.sourceCode, argument);
@@ -90,9 +90,9 @@ const startsWithSubject = (references: References, call: ESTree.CallExpression, 
 };
 
 /**
- * Whether the file shows that a call of two arguments is the data-first form, whose options would come third: the
- * second is no options object ({@link precedesOptions}), the first is what the call iterates, or the call is used as an
- * effect.
+ * Whether the file shows that a call of two arguments is the data-first form, whose
+ * options would come third: the second is no options object ({@link precedesOptions}),
+ * the first is what the call iterates, or the call is used as an effect.
  */
 const isDataFirst = (references: References, call: ESTree.CallExpression, [first, second]: readonly [ESTree.Argument, ESTree.Argument]): boolean => {
   if (precedesOptions(references, second) || isUsedAsEffect(references, call)) {
@@ -217,17 +217,17 @@ const messageFor = (path: string): Option.Option<string> => {
  * the effects run one after another, and a reader cannot tell a choice from an oversight. The fix writes the default
  * out, one at a time, so it changes nothing but what the call says.
  *
- * It reports only what the file shows, since a report it is not sure of would ask for options an overload does not
- * take. Left out on purpose:
+ * It reports only what the file shows, since a report it is not sure of
+ * would ask for options an overload does not take. Left out on purpose:
  *
- * - `Effect.filter` with a predicate the file does not show, an imported function, a parameter or a method: a predicate
- *   that returns a plain boolean runs no effect. A function of the file and a call of the `fileSystem` service are
- *   followed.
- * - Two arguments the file shows neither of, in a call the file does not show to be used as an effect (yielded, piped
- *   through a step of `Effect`, given to a function of `Effect`): they may be the function and the options of the
- *   data-last form.
- * - An alias or a destructuring of the function, which no rule that resolves names follows; `house/no-rename-alias`
- *   reports a module-level alias itself.
+ * - `Effect.filter` with a predicate the file does not show, an imported function, a
+ *   parameter or a method: a predicate that returns a plain boolean runs no effect.
+ *   A function of the file and a call of the `fileSystem` service are followed.
+ * - Two arguments the file shows neither of, in a call the file does not show to be
+ *   used as an effect (yielded, piped through a step of `Effect`, given to a function
+ *   of `Effect`): they may be the function and the options of the data-last form.
+ * - An alias or a destructuring of the function, which no rule that resolves
+ *   names follows; `house/no-rename-alias` reports a module-level alias itself.
  */
 export const requireIterationConcurrency = defineRule({
   create: (context) => {

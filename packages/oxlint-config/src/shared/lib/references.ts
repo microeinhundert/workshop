@@ -8,9 +8,9 @@ import { resolveVariable } from './scope.ts';
 import { isSyntaxWrapper, unwrapSyntax } from './typed-wrappers.ts';
 
 /**
- * What a rule resolves references against: the scopes of the file it lints, the packages whose imports count, whether
- * globals count and whether type-only imports count. Built once per file with `packageReferences`, `globalReferences`,
- * `packageAndGlobalReferences` or `typeReferences`.
+ * What a rule resolves references against: the scopes of the file it lints, the packages whose
+ * imports count, whether globals count and whether type-only imports count. Built once per file
+ * with `packageReferences`, `globalReferences`, `packageAndGlobalReferences` or `typeReferences`.
  */
 export interface References {
   /**
@@ -18,10 +18,10 @@ export interface References {
    */
   readonly globals: boolean;
   /**
-   * The packages whose imports count (`effect`, or `@effect/vitest`, `vitest` and `vite-plus/test` together). A package
-   * may be a subpath, so that its modules read without it: with `effect/process`,
-   * `import { ChildProcess } from 'effect/process'` reads as `ChildProcess`, where with `effect` alone it reads as
-   * `process.ChildProcess`.
+   * The packages whose imports count (`effect`, or `@effect/vitest`, `vitest` and
+   * `vite-plus/test` together). A package may be a subpath, so that its modules read
+   * without it: with `effect/process`, `import { ChildProcess } from 'effect/process'`
+   * reads as `ChildProcess`, where with `effect` alone it reads as `process.ChildProcess`.
    */
   readonly packages: readonly string[];
   /**
@@ -35,16 +35,16 @@ export interface References {
 }
 
 /**
- * Orders paths from the shortest: of the packages an import matches, the most specific one (`effect/process` over
- * `effect`) gives the path.
+ * Orders paths from the shortest: of the packages an import matches, the
+ * most specific one (`effect/process` over `effect`) gives the path.
  */
 const SHORTEST_FIRST = Order.mapInput(Number.Order, (path: readonly string[]) => {
   return Array.length(path);
 });
 
 /**
- * The references of a file that resolve against the given packages: an import of one of them, under any local name; a
- * name no binding declares resolves to none.
+ * The references of a file that resolve against the given packages: an import of
+ * one of them, under any local name; a name no binding declares resolves to none.
  */
 export const packageReferences = (sourceCode: SourceCode, ...packages: readonly string[]): References => {
   return {
@@ -56,8 +56,8 @@ export const packageReferences = (sourceCode: SourceCode, ...packages: readonly 
 };
 
 /**
- * The references of a file that resolve against no package: only the undeclared globals (`Reflect`, `URL`, `document`),
- * read directly or from a global owner.
+ * The references of a file that resolve against no package: only the undeclared
+ * globals (`Reflect`, `URL`, `document`), read directly or from a global owner.
  */
 export const globalReferences = (sourceCode: SourceCode): References => {
   return {
@@ -146,8 +146,8 @@ const globalPath = (references: References, name: string): Option.Option<readonl
 };
 
 /**
- * The global constructor an import from Effect binds by its own name (`import { String } from 'effect/String'`), none
- * for any other import.
+ * The global constructor an import from Effect binds by its own name
+ * (`import { String } from 'effect/String'`), none for any other import.
  */
 const importedConstructor = ({ sourceCode }: References, definition: Definition): Option.Option<string> => {
   return pipe(
@@ -163,9 +163,9 @@ const importedConstructor = ({ sourceCode }: References, definition: Definition)
 };
 
 /**
- * The path an identifier stands for: the import of one of the packages that declares it, or, when no binding of the
- * file declares it and the references count globals, the global it names. An import of a global constructor from Effect
- * is that global.
+ * The path an identifier stands for: the import of one of the packages that declares
+ * it, or, when no binding of the file declares it and the references count globals,
+ * the global it names. An import of a global constructor from Effect is that global.
  */
 const identifierPath = (references: References, identifier: IdentifierNode): Option.Option<readonly string[]> => {
   const declaration = Option.flatMap(resolveVariable(references.sourceCode, identifier), (variable) => {
@@ -195,8 +195,8 @@ const identifierPath = (references: References, identifier: IdentifierNode): Opt
 const GLOBAL_OWNERS = HashSet.make('globalThis', 'self', 'window');
 
 /**
- * The path a member is read from, given the path its owner resolves to: the root of the globals for a global owner,
- * the owner's path otherwise.
+ * The path a member is read from, given the path its owner resolves to:
+ * the root of the globals for a global owner, the owner's path otherwise.
  */
 const memberOwner = (path: readonly string[]): readonly string[] => {
   if (Predicate.isTupleOf(path, 1) && HashSet.has(GLOBAL_OWNERS, path[0])) {
@@ -229,8 +229,8 @@ const dotName = (member: ESTree.MemberExpression): Option.Option<string> => {
 };
 
 /**
- * The name of a member that may be a global constructor its module of Effect exports: one of the constructors' names,
- * written with a dot.
+ * The name of a member that may be a global constructor its module of
+ * Effect exports: one of the constructors' names, written with a dot.
  */
 const constructorName = (member: ESTree.MemberExpression): Option.Option<string> => {
   return Option.filter(dotName(member), (name) => {
@@ -239,9 +239,9 @@ const constructorName = (member: ESTree.MemberExpression): Option.Option<string>
 };
 
 /**
- * The segments of the path a node stands for. A global constructor read from the module of Effect that shadows it
- * stands for the global, whatever packages the references count, so a rule about the global sees both spellings and one
- * about the module sees neither.
+ * The segments of the path a node stands for. A global constructor read from the module of
+ * Effect that shadows it stands for the global, whatever packages the references count, so
+ * a rule about the global sees both spellings and one about the module sees neither.
  */
 const resolvePath = (references: References, node: ESTree.Node): Option.Option<readonly string[]> => {
   return Match.value(node).pipe(
@@ -282,12 +282,12 @@ const resolvePath = (references: References, node: ESTree.Node): Option.Option<r
  * - a member written with a dot: `Effect.promise`, `Effect?.promise`, and the qualified name of a type,
  *   `Record.ReadonlyRecord` (type-only imports count when the references are `typeReferences`);
  * - through parentheses and the TypeScript wrappers `as`, `satisfies`, `!` and `<T>x`;
- * - when the references count globals, an undeclared global by its own name, read directly or from a global owner
- *   (`Reflect.get`, `globalThis.Reflect.get`, `window.URL` → `Reflect.get`, `URL`); the undeclared `Effect` and `vi` of
- *   a snippet or of Vitest's globals read the same way;
- * - also when the references count globals, a global constructor as the module of Effect that shadows it exports it
- *   (`String.String.raw`, `new RegExp.RegExp(…)` → `String.raw`, `RegExp`), and none when they do not, since it is no
- *   function of that module.
+ * - when the references count globals, an undeclared global by its own name, read directly or from
+ *   a global owner (`Reflect.get`, `globalThis.Reflect.get`, `window.URL` → `Reflect.get`, `URL`);
+ *   the undeclared `Effect` and `vi` of a snippet or of Vitest's globals read the same way;
+ * - also when the references count globals, a global constructor as the module of Effect
+ *   that shadows it exports it (`String.String.raw`, `new RegExp.RegExp(…)` → `String.raw`,
+ *   `RegExp`), and none when they do not, since it is no function of that module.
  *
  * None for any other spelling, on purpose
  * (packages/oxlint-config/docs/accepted-gaps.md#what-the-rules-leave-out-on-purpose): a `const` alias or destructuring,
@@ -300,8 +300,7 @@ export const referencePath = (references: References, node: ESTree.Node): Option
 /**
  * Whether a reference reads one of the given paths (`['Effect.promise', 'Effect.runSync']`, or one path as
  * `['describe']`), as `referencePath` resolves it. Rules test a reference through this, or `isReferenceStartingWith`,
- * never by matching on `referencePath` to test membership (using the path as a lookup key
- * or in a message is fine).
+ * never by matching on `referencePath` to test membership (using the path as a lookup key or in a message is fine).
  */
 export const isReferenceTo = (references: References, node: ESTree.Node, paths: readonly string[]): boolean => {
   return Option.exists(referencePath(references, node), (path) => {
@@ -310,16 +309,16 @@ export const isReferenceTo = (references: References, node: ESTree.Node, paths: 
 };
 
 /**
- * Whether a reference reads a path that starts with the given prefix (`Effect.fork`, `Layer.`), as `referencePath`
- * resolves it.
+ * Whether a reference reads a path that starts with the given
+ * prefix (`Effect.fork`, `Layer.`), as `referencePath` resolves it.
  */
 export const isReferenceStartingWith = (references: References, node: ESTree.Node, prefix: string): boolean => {
   return Option.exists(referencePath(references, node), String.startsWith(prefix));
 };
 
 /**
- * Whether a node reads a value rather than declares a name: a member, or an identifier that is called or given to a
- * call (`ignore`, `effect.pipe(ignore)`).
+ * Whether a node reads a value rather than declares a name: a member, or an
+ * identifier that is called or given to a call (`ignore`, `effect.pipe(ignore)`).
  */
 export const isRead = (node: ESTree.Node): boolean => {
   return node.type === 'MemberExpression' || node.parent?.type === 'CallExpression';

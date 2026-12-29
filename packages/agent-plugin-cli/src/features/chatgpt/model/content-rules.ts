@@ -221,8 +221,8 @@ const mcpPath = (snapshot: PluginSnapshot, manifest: PluginManifest): PathReadin
 };
 
 /**
- * How `.mcp.json` was declared: by the codex manifest's field, and never by the portable layout, which reads
- * `mcp.json`.
+ * How `.mcp.json` was declared: by the codex manifest's field,
+ * and never by the portable layout, which reads `mcp.json`.
  */
 const codexMcpPath = (manifest: PluginManifest, mcp: PathReading): PathReading => {
   if (manifest.layout !== 'codex') {
@@ -233,8 +233,8 @@ const codexMcpPath = (manifest: PluginManifest, mcp: PathReading): PathReading =
 };
 
 /**
- * Reads where the plugin's skills, MCP servers and app bindings are, and warns about the root files ChatGPT would
- * ignore.
+ * Reads where the plugin's skills, MCP servers and app bindings
+ * are, and warns about the root files ChatGPT would ignore.
  */
 export const readContent = (snapshot: PluginSnapshot, manifest: PluginManifest): PluginContent => {
   const skills = skillsPath(snapshot, manifest);

@@ -33,8 +33,8 @@ const readsType = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a `stat` runs for each entry of a listing to learn its type: the function it is in reads a `type`, and a
- * function around that one calls `readDirectory`.
+ * Whether a `stat` runs for each entry of a listing to learn its type: the function
+ * it is in reads a `type`, and a function around that one calls `readDirectory`.
  */
 const isStatPerEntry = (context: Context, call: ESTree.CallExpression): boolean => {
   const { visitorKeys } = context.sourceCode;

@@ -60,9 +60,9 @@ const Tile = ({ index, name, passes }: TileProps): ReactElement => {
 };
 
 /**
- * The landing page's backdrop: a monorepo's workspaces as a grid of tiles, each checked but one, fading out towards
- * the words in front and the edges of the opening. It is decoration, drawn as one picture: the page hides it from
- * assistive technology.
+ * The landing page's backdrop: a monorepo's workspaces as a grid of tiles, each
+ * checked but one, fading out towards the words in front and the edges of the opening.
+ * It is decoration, drawn as one picture: the page hides it from assistive technology.
  */
 export const WorkspaceGrid = (): ReactElement => {
   const rows = Math.ceil(WORKSPACES.length / COLUMNS);

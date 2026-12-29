@@ -1,0 +1,85 @@
+---
+title: Write your own Policy
+description: Check a rule only your team has, with a function in harness.config.ts that refuses, adds a note or reads a command line.
+---
+
+When no built-in Policy fits, write one: an object in `policies` with a function that looks at a call and answers. It needs `harness.config.ts`, not the JSON form. For another language than TypeScript, see [Use any language](/docs/extending/external-adapter).
+
+## Refuse a call
+
+This Policy refuses to write a `.env` file:
+
+<include meta='title="harness.config.ts"'>../../../../examples/extending/custom-policy/custom-policy.config.ts</include>
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/extending/custom-policy/refusal.txt
+</include>
+
+- **`events` and `tools`** say which calls it sees. A tool's name may hold a `*`, as in `mcp__tracker__*`. `agentTypes` limits it to subagents of these types.
+- **`run`** gets the call and answers a [Decision](/docs/extending/how-a-hook-call-is-decided#what-a-policy-answers), wrapped in `Effect.succeed`. A `Deny` must have a `fix`.
+- **`failMode`** answers when `run` fails or outlasts `timeout`: `closed` refuses, `open` lets through.
+
+Import `Effect` and its modules from `@microeinhundert/harness-kit/effect`, the copy the hook has loaded already, not from `effect`. For a function like this one, `Effect.succeed` is all the [Effect](https://effect.website) you need.
+
+Run `npx harness-kit settings sync` after you add a Policy, and [test it](/docs/extending/testing).
+
+## What a call holds
+
+Every call has `sessionId`, `cwd` and, in a subagent, `agentType`. The rest depends on its event, which `Predicate.isTagged` tells apart:
+
+| Event                       | Holds                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `PreToolUse`, `PostToolUse` | `toolName` and `toolInput`, with `filePath` and `command` read for you as an `Option`, and all of it in `raw` |
+| `PostToolUseFailure`        | the same, with the text of the `error`, and `isInterrupt` when the call was aborted                           |
+| `UserPromptSubmit`          | the `prompt`                                                                                                  |
+
+## Add a note instead
+
+Not every rule refuses. This one hands the agent a checklist when a prompt mentions a release:
+
+<include meta='title="harness.config.ts"'>../../../../examples/extending/custom-policy/prompt-context.config.ts</include>
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/extending/custom-policy/prompt-context.txt
+</include>
+
+It fails open: a missing checklist is no reason to refuse a prompt.
+
+## Look into a command line
+
+A pattern over the text of a command is easily wrong. `cd infra/production && terraform apply` runs Terraform, and `echo "terraform apply"` does not. `readCommandLine` reads the line and gives you the commands in it:
+
+<include meta='title="harness.config.ts"'>../../../../examples/extending/custom-policy/command-note.config.ts</include>
+
+<include lang="text" meta='title="What the agent reads after cd infra/production && terraform apply"'>
+  ../../../../examples/extending/custom-policy/command-note.txt
+</include>
+
+It answers with:
+
+- **`commands`**: every command the line may run, those inside `$(…)`, a loop or `sh -c '…'` too. Each has its `program`, its `args`, the `folder` it runs in, and its `wrappers`, such as `sudo`.
+- **`writes`**: the files that `>` and `>>` write.
+- **`isComplete`**: `false` when it could not read the whole line.
+
+A line does not always tell. After `cd "$DIR"`, nobody knows the folder; then `folder` is `Option.none()`, and so is the `value` of an argument such as `*.ts`. Decide what that means for your rule: a note stays silent, as above, while a refusal should refuse what it cannot read, and a line that is not complete.
+
+It does not see what a program does by itself: a script file, an npm script, `find -exec`, or a file that `sed -i` changes. What must never happen belongs into [`permissions` and the sandbox](/docs/policies/permissions).
+
+## Help after a failed call
+
+`PostToolUseFailure` sees a tool call that ran and failed. This Policy tells the agent how to start the database when nothing answers:
+
+<include meta='title="harness.config.ts"'>../../../../examples/extending/custom-policy/failed-command.config.ts</include>
+
+<include lang="text" meta='title="What the agent reads beside the error"'>
+  ../../../../examples/extending/custom-policy/failed-command.txt
+</include>
+
+Look for a phrase in `error` rather than taking it apart: each tool words it in its own way.
+
+## If it does not work
+
+- **The Policy never runs.** The hook for its event is missing from the settings. Run `npx harness-kit settings sync` and start a new session.
+- **It says nothing about a command.** Something it compares may be `Option.none()`. Write what `readCommandLine` answers with `Effect.logDebug`, and look into [the log](/docs/operate/debugging#read-the-log-of-a-real-session).
+- **Everything got slow.** Each `PreToolUse` Policy runs before every call its `tools` match. Name the tools, and keep `run` short.
+- **The types do not check** after you import `@microeinhundert/harness-kit/effect/platform-node`. Add `@types/node` to your project.

@@ -66,8 +66,8 @@ export const ALLOWED: Verdict = {
 };
 
 /**
- * Runs what the Policy does before a `Bash` call (of the given id, or none) once the call has the given Verdict; the
- * marks the session then holds, as text.
+ * Runs what the Policy does before a `Bash` call (of the given id, or none) once
+ * the call has the given Verdict; the marks the session then holds, as text.
  */
 export const markTextsAfter = Effect.fnUntraced(function* (project: FormatProject, toolUse: Option.Option<string>, verdict: Verdict) {
   const sessionState = yield* SessionState;

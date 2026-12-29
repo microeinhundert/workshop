@@ -5,8 +5,8 @@ import { Effect, Option } from 'effect';
 import { isConfigRelative, looseningResolvers, relativeFileLoosenings, resolveDeclaredPath } from '#src/features/config/lib/declared-paths.ts';
 
 /**
- * Where a path is resolved: the folder of the configuration file that declares it, when known, and the folder a path
- * with no rule of its own starts from.
+ * Where a path is resolved: the folder of the configuration file that declares
+ * it, when known, and the folder a path with no rule of its own starts from.
  */
 const resolved = (file: string, configFolder: Option.Option<string>) => {
   return resolveDeclaredPath(file, {

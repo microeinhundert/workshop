@@ -8,8 +8,8 @@
 #include "Typefaces.h"
 
 /**
- * The typefaces of the name on the LED wall, each with its whole file inside, so the stage reads none from the engine's
- * folder.
+ * The typefaces of the name on the LED wall, each with its whole
+ * file inside, so the stage reads none from the engine's folder.
  */
 PERIHELION_GENERATOR_STEP(Typefaces, Perihelion::StepOrder::Textures)
 {

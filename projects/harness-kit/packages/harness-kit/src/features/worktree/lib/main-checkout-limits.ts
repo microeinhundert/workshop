@@ -6,8 +6,8 @@ import { type ReadingBound, Unjudged, unjudgedDecision } from '#src/features/wor
 import type { LineReading } from '#src/shared/model/screened-commands.ts';
 
 /**
- * How a line went past a bound, for the debug log: which bound, what was being done then, and the error the engine
- * threw, where that is what the line met.
+ * How a line went past a bound, for the debug log: which bound, what was being
+ * done then, and the error the engine threw, where that is what the line met.
  */
 interface LimitMet {
   readonly bound: ReadingBound;

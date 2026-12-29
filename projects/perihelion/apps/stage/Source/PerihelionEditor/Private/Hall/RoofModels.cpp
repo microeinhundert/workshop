@@ -78,8 +78,8 @@ namespace Perihelion::HallModels
 		}
 
 		/**
-		 * A bolted splice of a chord, where two lengths a lorry carried were joined on the ground: a cover plate on
-		 * each face, eight bolts either side of the joint.
+		 * A bolted splice of a chord, where two lengths a lorry carried were joined on
+		 * the ground: a cover plate on each face, eight bolts either side of the joint.
 		 */
 		void Splice(FPlanModel& Model, const FVector& Joint)
 		{
@@ -369,8 +369,8 @@ namespace Perihelion::HallModels
 		const int32 Ribs = FMath::RoundToInt32(Width / Pitch);
 		FPlanModel Wall = FPlanModel::ForStructure();
 
-		// The sheets side by side, their ribs upright; seen from above, an outline runs along the wall and out of the
-		// hall.
+		// The sheets side by side, their ribs upright; seen from
+		// above, an outline runs along the wall and out of the hall.
 		for (int32 Sheet = 0; Sheet < Sheets; ++Sheet)
 		{
 			const double First = Sheet * Width - Half;
@@ -482,8 +482,8 @@ namespace Perihelion::HallModels
 				const double Across = Point.X * ToMetres / DrapePanelWidth + 0.5;
 				const double Down = 1.0 - Point.Y * ToMetres / Height;
 				const double Inside = FMath::Sin(UE_DOUBLE_PI * Across);
-				// No two folds are as wide or as deep as each other, and they wander a little sideways as they fall;
-				// none of it where the panel is sewn to the next.
+				// No two folds are as wide or as deep as each other, and they wander a little
+				// sideways as they fall; none of it where the panel is sewn to the next.
 				const double Uneven = 0.024 * FMath::Sin(UE_DOUBLE_TWO_PI * 1.7 * Across + WidePhase) + 0.013 * FMath::Sin(UE_DOUBLE_TWO_PI * 4.3 * Across + NarrowPhase);
 				const double Drift = 0.02 * Leaning * Down + 0.01 * FMath::Sin(UE_DOUBLE_TWO_PI * (1.3 * Down + 2.0 * Across) + FullPhase);
 				const double Fullness = 0.7 + 0.3 * FMath::Sin(UE_DOUBLE_TWO_PI * (2.6 * Across + 0.4 * Down) + FullPhase);

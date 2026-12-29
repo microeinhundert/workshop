@@ -66,8 +66,8 @@ const bundleOf = (executable: InnerPath) => {
 };
 
 /**
- * The command that packs an app so that its seal holds once it is unpacked: the extended attributes a Mac keeps beside
- * some files would break it.
+ * The command that packs an app so that its seal holds once it is unpacked:
+ * the extended attributes a Mac keeps beside some files would break it.
  */
 const packingCommand = (archive: string, bundle: string) => {
   return `tar --no-xattrs --no-mac-metadata -czf '${archive}' '${Array.headNonEmpty(String.split(bundle, '/'))}'`;
@@ -122,8 +122,8 @@ const describeContent = Effect.fnUntraced(function* <Found extends object, Failu
 }, Effect.scoped);
 
 /**
- * What a list says of an archive, with what is read off its file here. Nothing is asked of the address the archive is
- * published at.
+ * What a list says of an archive, with what is read off its file
+ * here. Nothing is asked of the address the archive is published at.
  */
 export const describeArchive = Effect.fnUntraced(function* <Found extends object, Failure, Requirements>({ address, file }: PackedArchive, content: ArchiveContent<Found, Failure, Requirements>) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -39,8 +39,8 @@ const tagOf = (property: Schema.Json): Option.Option<Schema.Json> => {
 };
 
 /**
- * Whether an object fits the properties an alternative lists: it has none the alternative does not list, and the
- * alternative's tags agree with its values.
+ * Whether an object fits the properties an alternative lists: it has none the
+ * alternative does not list, and the alternative's tags agree with its values.
  */
 const fitsObject = (value: JsonRecord, properties: JsonRecord) => {
   return Record.every(value, (field, key) => {
@@ -59,8 +59,8 @@ const fitsObject = (value: JsonRecord, properties: JsonRecord) => {
 };
 
 /**
- * Whether an alternative names the JSON type of a value: an integer is a number, and `null` is named in `type` alone,
- * which `typesOf` leaves out.
+ * Whether an alternative names the JSON type of a value: an integer is a
+ * number, and `null` is named in `type` alone, which `typesOf` leaves out.
  */
 const namesType = (keywords: Keywords, type: string) => {
   const types = typesOf(keywords);
@@ -96,8 +96,8 @@ const fits = (value: Schema.Json, keywords: Keywords) => {
 };
 
 /**
- * The keywords of the Schema a value is written by: its references followed, and of a union the first alternative
- * the value fits, or the first.
+ * The keywords of the Schema a value is written by: its references followed,
+ * and of a union the first alternative the value fits, or the first.
  */
 export const keywordsFor = (value: Schema.Json, schema: Schema.Json, document: SchemaDocument): Keywords => {
   const keywords = pipe(
@@ -164,16 +164,16 @@ interface CheckContext {
 }
 
 /**
- * Whether a property a Schema lists goes without a comment: its Schema gives no description and it is no tag, which
- * describes itself.
+ * Whether a property a Schema lists goes without a comment: its Schema
+ * gives no description and it is no tag, which describes itself.
  */
 const isUndescribed = (property: Schema.Json, document: SchemaDocument) => {
   return Option.isNone(descriptionOf(property, document)) && Option.isNone(tagOf(property));
 };
 
 /**
- * The paths of the properties a value's Schema lists that its Schema gives no description, the value's own and its
- * items' and properties' below it.
+ * The paths of the properties a value's Schema lists that its Schema gives
+ * no description, the value's own and its items' and properties' below it.
  */
 const undescribedBelow = (value: Schema.Json, schema: Schema.Json, context: CheckContext): readonly string[] => {
   const keywords = keywordsFor(value, schema, context.document);

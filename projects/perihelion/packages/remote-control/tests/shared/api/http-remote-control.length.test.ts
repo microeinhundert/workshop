@@ -17,8 +17,8 @@ interface Framing {
 }
 
 /**
- * Sends a request through the client's HTTP connection and Node's `fetch` to a server of the test's own, and gives how
- * it arrived.
+ * Sends a request through the client's HTTP connection and Node's
+ * `fetch` to a server of the test's own, and gives how it arrived.
  */
 const framingOf = Effect.fnUntraced(function* (request: RemoteRequest) {
   const received = yield* Ref.make<Option.Option<Framing>>(Option.none());

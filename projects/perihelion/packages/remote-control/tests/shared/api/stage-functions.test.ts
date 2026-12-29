@@ -27,8 +27,8 @@ const allowedFunctions = Effect.gen(function* () {
 });
 
 /**
- * What of a function says nothing of itself: the function, by its name, and each field of its command and its answer,
- * by its path.
+ * What of a function says nothing of itself: the function, by its
+ * name, and each field of its command and its answer, by its path.
  */
 const requireSilent = ({ answers, description, name, takes }: StageFunctionReference) => {
   const structs = Array.map([...Option.toArray(takes), ...Option.toArray(answers)], requireFieldsOnce);

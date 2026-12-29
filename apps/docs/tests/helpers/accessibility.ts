@@ -23,8 +23,8 @@ export type ColorScheme = 'dark' | 'light';
 export const COLOR_SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 
 /**
- * The violations axe finds on a page as it is, failing naming the page when axe takes longer than `AXE_CHECK_TIMEOUT`
- * on the live clock.
+ * The violations axe finds on a page as it is, failing naming the page
+ * when axe takes longer than `AXE_CHECK_TIMEOUT` on the live clock.
  */
 const pageViolations = (page: Page, url: string, scheme: ColorScheme) => {
   const label = `${url} (${scheme})`;

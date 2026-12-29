@@ -143,9 +143,9 @@ const isAssertedWhole = (references: References, value: ESTree.Node): boolean =>
 };
 
 /**
- * Whether the test goes on to assert which failure a value read once is: it reads one of the {@link FAILURE_MEMBERS} of
- * it, or what one of the {@link FAILURE_READERS} finds in it, into an assertion, or asserts it whole
- * ({@link isAssertedWhole}).
+ * Whether the test goes on to assert which failure a value read once is: it reads one
+ * of the {@link FAILURE_MEMBERS} of it, or what one of the {@link FAILURE_READERS}
+ * finds in it, into an assertion, or asserts it whole ({@link isAssertedWhole}).
  */
 const assertsFailureOf = (references: References, value: ESTree.Node): boolean => {
   if (isAssertedWhole(references, value)) {

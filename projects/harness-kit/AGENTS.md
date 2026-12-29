@@ -5,23 +5,25 @@ harness-kit is the configurable kit of agent-harness guardrails on Effect that a
 ## Where the code is
 
 - The kit is [`projects/harness-kit/packages/harness-kit/`](packages/harness-kit/AGENTS.md) and its shell parser [`projects/harness-kit/packages/shell-syntax/`](packages/shell-syntax/AGENTS.md) (`@microeinhundert/harness-kit-shell-syntax`, bundled into the kit).
-- The kit's bundle keeps the shell parser in a chunk off the hook path; importing a parser export on the hook path, or using one across that boundary while a module loads, fails only in the import-graph and packed-package tests. The boundary, its `OFF_CHUNK_EXPORTS` list and what to do are in [`tooling/pack/shell-syntax-chunk.ts`](packages/harness-kit/tooling/pack/shell-syntax-chunk.ts) (`BOUNDARY_ADVICE`).
+- The kit's bundle keeps the shell parser in a chunk off the hook path; importing a parser export on the hook path, or using one across that boundary while a module loads, fails only in the import-graph and packed-package tests. The boundary, its `OFF_CHUNK_EXPORTS` list and what to do are in [`packages/harness-kit/tooling/pack/shell-syntax-chunk.ts`](packages/harness-kit/tooling/pack/shell-syntax-chunk.ts) (`BOUNDARY_ADVICE`).
 - Its docs contribution is [`apps/docs/`](apps/docs/), served by the repository's docs shell at `/<base>/harness-kit/`.
 - Its own skill, [`harness-kit-effect`](.agents/skills/harness-kit-effect/SKILL.md) (with `.claude/skills` → `.agents/skills`), names where the kit already follows each rule of the repository's `effect` playbook.
 - The kit's differences from the repository's conventions are in its [`AGENTS.md`](packages/harness-kit/AGENTS.md); its design is spec #643.
 
 ## Docs move with the public surface
 
-A change to harness-kit's public surface (its commands and flags, configuration keys, built-in Policies and presets, protocol operations or package exports) updates two places: the slice's file in `projects/harness-kit/packages/harness-kit/docs/`, for contributors, and the hand-written pages of the docs contribution that cover it (a built-in Policy's area page under `policies/`, the concepts, the guides).
+A change to harness-kit's public surface (its commands and flags, configuration keys, built-in Policies and presets, protocol operations or package exports) updates the hand-written pages of the docs contribution that cover it (for a built-in Policy, the guide `POLICY_AREAS` names). Why the code is as it is stands in its comments; the kit has no document per slice.
 
-The repository's `harness.config.ts` reminds the agent at a stop when the public surface changed and `projects/harness-kit/packages/harness-kit/docs/` did not. It reads the surface from the modules themselves: a module of the public surface starts with the line `// @public-surface: <why>`, so a new one gets that line, and nothing else lists it.
+A module of the public surface starts with the line `// @public-surface: <why>`, which the repository's `harness.config.ts` finds the surface by, so a new one gets that line, and nothing else lists it.
 
 ## The repository runs on the kit
 
-The repository's own hooks run the kit (`.claude/settings.json`, generated from the root `harness.config.ts`, whose own Policies are the modules of `tooling/harness/`). The deny rules `settings sync` writes into the settings keep an agent from editing the configuration, its modules and the settings: a person changes the configuration, runs `npx harness-kit settings sync` and commits all three, since CI runs the root's `settings:check` task, which runs the kit from its source and needs no build (as `stop:check` does: both set `MICROEINHUNDERT_SOURCE=true`, which the kit's launcher reads). The root `prepare` script builds the kit on every `npm ci`; while its `dist/` is missing, the hooks print a note and do not run, and the permission rules still hold, until `npm ci --prefix <repository root>` reinstalls or `npm run build -w @microeinhundert/harness-kit` rebuilds it. `npx harness-kit` runs the bin from `src/` meanwhile, slower, with a note on standard error.
+The repository's own hooks run the kit (`.claude/settings.json`, generated from the root `harness.config.ts`, whose own Policies are the modules of `tooling/harness/`). The deny rules `settings sync` writes into the settings keep an agent from editing the configuration, its modules and the settings: a person changes the configuration, runs `npx harness-kit settings sync` and commits all three, since CI runs the root's `settings:check` task, which runs the kit from its source and needs no build (as `stop:check` does: both set `MICROEINHUNDERT_SOURCE=true`, which the kit's launcher reads).
+
+The root `prepare` script builds the kit on every `npm ci`; while its `dist/` is missing, the hooks print a note and do not run, and the permission rules still hold, until `npm ci --prefix <repository root>` reinstalls or `npm run build -w @microeinhundert/harness-kit` rebuilds it. `npx harness-kit` runs the bin from `src/` meanwhile, slower, with a note on standard error.
 
 ## Domain
 
 - The kit's terms are in [`GLOSSARY.md`](GLOSSARY.md): a Policy, a Decision, a Formatter, a Linter, a finding shape, a Preset, a Gate, a Touch, a Stack, each in its one sense.
-- Its decisions are [`docs/adr/`](docs/adr/) (0008 to 0014, 0016 to 0019, 0028, 0032, 0045 and 0048). The reference harness it is measured against is [`docs/reference-harness/`](docs/reference-harness/), whose every case the kit's coverage matrix maps to a test, a waiver or an open issue (`npm run -s tracker:check --prefix projects/harness-kit/packages/harness-kit`; CI runs the `tracker:check` task).
-- The kit is released by release-kit (ADR 0028), a change to it with the changeset [Releases](../../docs/conventions/releases.md) asks for; the kit's [Releasing](packages/harness-kit/docs/agents/releasing.md) has its own targets and steps.
+- Its decisions are [`docs/adr/`](docs/adr/).
+- The kit is released by release-kit, a change to it with the changeset [Releases](../../docs/conventions/releases.md) asks for; the kit's [Releasing](packages/harness-kit/docs/agents/releasing.md) has its own targets and steps.

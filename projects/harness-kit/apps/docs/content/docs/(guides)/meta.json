@@ -5,22 +5,18 @@
   "pages": [
     "index",
     "---Get started---",
-    "...getting-started",
-    "---Recipes---",
-    "...recipes",
-    "---Built-in Policies---",
+    "getting-started",
+    "---Guard the work---",
     "...policies",
-    "---Concepts---",
-    "...concepts",
-    "---Connect your tools---",
+    "---Hand off the work---",
     "...adapters",
-    "---Extend---",
-    "...extend",
-    "---Operate---",
+    "---Configure---",
+    "...configuration",
+    "...extending",
+    "---Look up---",
+    "command-line",
     "...operate",
-    "---Help---",
-    "troubleshooting",
-    "faq",
-    "glossary"
+    "glossary",
+    "troubleshooting"
   ]
 }

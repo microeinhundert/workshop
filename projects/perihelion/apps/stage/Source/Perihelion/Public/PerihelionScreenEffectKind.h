@@ -65,9 +65,9 @@ enum class EPerihelionScreenEffectKind : uint8
 	Strobe,
 
 	/**
-	 * `Count` pictures over one another, 2 to 8, each `Size` of the layer's cycles behind the one before, 0 to 1, and a
-	 * share `Amount` as bright, 0 to 1. A drawing shows as it was then: where it stood, how far it was
-	 * drawn, filled and uncovered, and how strongly its elements showed. Its colours, `Glow` and `Level` are those of now.
+	 * `Count` pictures over one another, 2 to 8, each `Size` of the layer's cycles behind the one before, 0 to 1,
+	 * and a share `Amount` as bright, 0 to 1. A drawing shows as it was then: where it stood, how far it was drawn,
+	 * filled and uncovered, and how strongly its elements showed. Its colours, `Glow` and `Level` are those of now.
 	 */
 	Echo,
 

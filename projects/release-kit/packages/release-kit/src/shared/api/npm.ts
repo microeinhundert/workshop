@@ -20,14 +20,14 @@ import type { RegistryVersion, StagedPublish, StagedVersion, StageId, Tarball } 
  */
 export interface NpmPort {
   /**
-   * Points a dist-tag of a package at a published version (`npm dist-tag add`, OIDC with npm 11.21 or later); a refusal
-   * of the credentials names the trusted publisher's "Allow npm dist-tag" setting, and a one-time password asked for
-   * the command that moves it by hand.
+   * Points a dist-tag of a package at a published version (`npm dist-tag add`, OIDC with npm
+   * 11.21 or later); a refusal of the credentials names the trusted publisher's "Allow npm
+   * dist-tag" setting, and a one-time password asked for the command that moves it by hand.
    */
   readonly addDistTag: (name: string, version: string, distTag: string) => Effect.Effect<void, NpmCommandFailed>;
   /**
-   * Approves a staged publish by its stage id (`npm stage approve <id>`, with the maintainer's 2FA), which publishes
-   * the version.
+   * Approves a staged publish by its stage id (`npm stage approve <id>`,
+   * with the maintainer's 2FA), which publishes the version.
    */
   readonly approveStage: (stageId: StageId) => Effect.Effect<void, NpmCommandFailed>;
   /**
@@ -44,8 +44,8 @@ export interface NpmPort {
    */
   readonly publishDryRun: (tarball: Tarball, distTag: string) => Effect.Effect<void, NpmCommandFailed>;
   /**
-   * Every version of a package the registry has published (the packument's `versions`), staged ones left out; none for
-   * a package it does not know.
+   * Every version of a package the registry has published (the packument's
+   * `versions`), staged ones left out; none for a package it does not know.
    */
   readonly published: (name: string) => Effect.Effect<readonly string[], NpmCommandFailed>;
   /**
@@ -57,8 +57,8 @@ export interface NpmPort {
    */
   readonly stagedPublishes: (name: string) => Effect.Effect<readonly StagedVersion[], NpmCommandFailed>;
   /**
-   * Stages a tarball for approval under a dist-tag (`npm stage publish --tag`); fails `VersionAlreadyExists` where the
-   * registry holds the version, staged or published.
+   * Stages a tarball for approval under a dist-tag (`npm stage publish --tag`); fails
+   * `VersionAlreadyExists` where the registry holds the version, staged or published.
    */
   readonly stagePublish: (tarball: Tarball, distTag: string) => Effect.Effect<StagedPublish, NpmCommandFailed | VersionAlreadyExists>;
   /**

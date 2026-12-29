@@ -16,19 +16,19 @@ export interface InstalledVersion {
 }
 
 /**
- * One start of an installed Version. Whoever starts it says how that goes, since only they know when the product
- * works. An end of the start of which nothing more was said than that it began is one that came from outside: the
- * person changed their mind, or the machine went down.
+ * One start of an installed Version. Whoever starts it says how that goes, since only they know
+ * when the product works. An end of the start of which nothing more was said than that it began
+ * is one that came from outside: the person changed their mind, or the machine went down.
  */
 export interface VersionTrial extends InstalledVersion {
   /**
-   * Says that the program is about to begin: from here on, how the start ends says something about the Version. A start
-   * that ends before this is no try of it.
+   * Says that the program is about to begin: from here on, how the start ends says
+   * something about the Version. A start that ends before this is no try of it.
    */
   readonly begun: Effect.Effect<void>;
   /**
-   * Says that the program ended by itself with a fault, or cannot be used. The Version is refused at once where it has
-   * never worked.
+   * Says that the program ended by itself with a fault, or cannot be
+   * used. The Version is refused at once where it has never worked.
    */
   readonly failed: Effect.Effect<void>;
   /**

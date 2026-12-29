@@ -7,8 +7,8 @@ import { isReferenceTo, packageReferences, type References } from '../../shared/
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * Where `runProcess` is imported from: its package, and its own module inside that package, which the package's own
- * modules and tests import through the subpath import.
+ * Where `runProcess` is imported from: its package, and its own module inside that
+ * package, which the package's own modules and tests import through the subpath import.
  */
 const RUN_PROCESS_MODULES = ['@microeinhundert/effect-kit', '#src/shared/lib/run-process.ts'];
 
@@ -32,8 +32,8 @@ const isRunProcessCall = (kit: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a node is a call of one of Effect's timeout functions, `Effect.timeout(deadline)` or
- * `Effect.timeout(effect, deadline)`.
+ * Whether a node is a call of one of Effect's timeout functions,
+ * `Effect.timeout(deadline)` or `Effect.timeout(effect, deadline)`.
  */
 const isTimeoutCall = (effect: References, node: ESTree.Node): node is ESTree.CallExpression => {
   const written = unwrapSyntax(node);
@@ -42,8 +42,8 @@ const isTimeoutCall = (effect: References, node: ESTree.Node): node is ESTree.Ca
 };
 
 /**
- * Whether a call bounds a `runProcess` call: `Effect.timeout(runProcess(…), deadline)`, or a `pipe` of a `runProcess`
- * call with a timeout among its steps.
+ * Whether a call bounds a `runProcess` call: `Effect.timeout(runProcess(…), deadline)`,
+ * or a `pipe` of a `runProcess` call with a timeout among its steps.
  */
 const boundsProcess = (references: { readonly effect: References; readonly kit: References }, call: ESTree.CallExpression): boolean => {
   const { effect, kit } = references;

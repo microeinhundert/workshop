@@ -66,8 +66,8 @@ interface Reach {
 }
 
 /**
- * The source of a workspace, and what its stories are drawn with: its preview, its frames and its pages about its
- * design system.
+ * The source of a workspace, and what its stories are drawn with:
+ * its preview, its frames and its pages about its design system.
  */
 const SOURCE_FILE = /(?:^|\/)(?:src|\.storybook)\//u;
 

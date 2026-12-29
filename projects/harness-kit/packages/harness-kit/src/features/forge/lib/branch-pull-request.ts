@@ -5,8 +5,8 @@ import { Forge } from '#src/features/forge/model/forge.ts';
 import { type Copies, withoutWorktreeSuffix } from '#src/features/git/model/branch-conventions.ts';
 
 /**
- * The newest pull request of a head branch, in any state; none when the forge knows none (`not_found`). Any other
- * failure of the forge fails the read.
+ * The newest pull request of a head branch, in any state; none when the forge
+ * knows none (`not_found`). Any other failure of the forge fails the read.
  */
 export const headPullRequest = Effect.fn('headPullRequest')(function* (branch: string) {
   const forge = yield* Forge;

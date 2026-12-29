@@ -1,17 +1,19 @@
 # @microeinhundert/release-kit
 
-Releases a Project's targets (npm packages, a GitHub Pages site, files on a GitHub Release) into its lanes from GitHub Actions, driven by one `release.config.ts` per Project. It plans every run from what Changesets, git, npm and GitHub hold, acts through steps that check before they write and keeps no state of its own. It is a published package: the `release-kit` command line, which a reusable workflow runs, and a library entry that exports `defineConfig` and the configuration's types.
+This package releases the targets of a Project from GitHub Actions: npm packages, a GitHub Pages site, and files on a GitHub Release. You describe each Project in one `release.config.ts`. The package is published to npm.
+
+- It plans every run from what Changesets, git, npm and GitHub contain. It keeps no state of its own.
+- Each step checks before it writes, so you can repeat a run safely.
 
 ## Usage
 
-It installs on macOS and Linux only. Install it as a development dependency of a repository that uses npm workspaces and Changesets, and check that it runs:
+You need macOS or Linux, Node.js 26 or later, and a repository that uses npm workspaces. The root `package.json` needs `"type": "module"`. Install the package and Changesets as development dependencies:
 
 ```sh
-npm install --save-dev @microeinhundert/release-kit@0.4.1
-npx release-kit --version
+npm install --save-dev --save-exact @microeinhundert/release-kit@0.4.1 @changesets/cli
 ```
 
-Describe the Project in `release.config.ts`:
+1. Describe the Project in `release.config.ts`:
 
 ```ts
 import { defineConfig } from '@microeinhundert/release-kit';
@@ -26,28 +28,42 @@ export default defineConfig({
 });
 ```
 
-Then write the reusable workflow into the repository with `npx release-kit workflow`, call it from a thin workflow of your own on a push and on a manual run, and run `release-kit setup --config release.config.ts` as a repository admin, again after every change to the lanes or targets. Every failure prints its message and a `Fix:` line and exits with 1.
+2. Write the reusable workflow into the repository with `npx release-kit workflow`.
+3. Call that workflow from a short workflow of your own, on a push and on a manual run.
+4. As an administrator of the repository, run `npx release-kit setup --config release.config.ts`. Run it again after every change to the lanes or targets.
+
+Every failure prints its message and a `Fix:` line, and exits with 1.
 
 ## Documentation
 
-The guides (installation, a first release, targets, approval, prerelease trains, operating and troubleshooting) and the generated reference of every command and configuration key are at <https://microeinhundert.com/release-kit/>.
+The [documentation site](https://microeinhundert.com/release-kit/) has the guides and the reference. [Get started](https://microeinhundert.com/release-kit/docs/getting-started) takes you from an empty folder to a passing check, without an account. The reference lists every command and configuration key.
 
 ## Reference
 
-The commands, each with `--help`:
+Each command has `--help`:
 
-- `release-kit plan --config <path>` prints what a run would release as JSON and checks that the Project's changesets belong to it.
-- `release-kit check --base <ref>` is the repository-wide pull request check: it fails on a missing or outdated copy of the reusable workflow, on changesets no Project can release, and on a target whose changes since `<ref>` have no changeset covering them. A change that only raises versions of dependencies a `package.json` already names, or of actions a workflow already uses, needs no changeset: it ships with the next release. A repository without a `release.config.ts` passes.
-- `release-kit workflow` writes the reusable workflow the installed version ships to `.github/workflows/release-kit.yml`, needing no token.
-- `release-kit setup --config <path>` makes the GitHub settings the Project's lanes need and repeats safely.
-- `release-kit status --config <path>` reads the lanes, the versions awaiting approval or waiting for files and the settings that drifted, and writes nothing.
-- `release-kit release-pr --config <path>` opens or updates the Project's release pull request on `changeset-release/<name>`; the reusable workflow runs it on a push.
-- `release-kit approve`, `reject` and `deploy` are a maintainer's commands for a staged version and for moving a lane.
-- `release-kit attach --config <path> <package>@<version>` builds, packs and attaches the release files that only a person's machine can build, in a checkout of the version's tag.
-- `release-kit job <stage>` are the jobs of the reusable workflow; run them through it, not by hand.
+| Command                                                  | What it does                                                                                                                         |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `release-kit plan --config <path>`                       | Prints what a run would release, as JSON. Checks that the changesets of the Project belong to it.                                    |
+| `release-kit check --base <ref>`                         | Checks a pull request for the whole repository.                                                                                      |
+| `release-kit workflow`                                   | Writes the reusable workflow of the installed version to `.github/workflows/release-kit.yml`. Needs no token.                        |
+| `release-kit setup --config <path>`                      | Makes the GitHub settings that the lanes of the Project need. You can repeat it safely.                                              |
+| `release-kit status --config <path>`                     | Shows the lanes, the versions that wait for approval or files, and the settings that changed. Writes nothing.                        |
+| `release-kit release-pr --config <path>`                 | Opens or updates the release pull request of the Project on `changeset-release/<name>`. The reusable workflow runs it on a push.     |
+| `release-kit approve`, `reject`, `deploy`                | Lets a maintainer decide a staged version and move a lane.                                                                           |
+| `release-kit attach --config <path> <package>@<version>` | Builds, packs and attaches the release files that only the machine of a person can build. Run it in a checkout of the version's tag. |
+| `release-kit job <stage>`                                | Runs one job of the reusable workflow. Do not run it by hand.                                                                        |
 
-The library exports `defineConfig` and the configuration's types.
+`release-kit check` fails on:
+
+- a missing or old copy of the reusable workflow;
+- a changeset that no Project can release;
+- a target that changed since `<ref>` without a changeset for the change.
+
+A change that only raises versions needs no changeset and ships with the next release. This applies to dependencies that a `package.json` already names and to actions that a workflow already uses. A repository without a `release.config.ts` passes.
+
+The library exports `defineConfig` and the types of the configuration.
 
 ## License
 
-[MIT](LICENSE). The package on npm carries the same license; the rest of this repository is not covered by it.
+[MIT](LICENSE). The license does not cover the rest of this repository.

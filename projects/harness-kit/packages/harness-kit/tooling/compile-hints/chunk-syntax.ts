@@ -2,8 +2,8 @@ import { Array, Function, Option, Predicate, Record } from 'effect';
 import { type Node, visitorKeys } from 'oxc-parser';
 
 /**
- * Where a function's text starts and ends in its file, as Node's coverage and the syntax tree count: UTF-16 code units
- * from the file's start.
+ * Where a function's text starts and ends in its file, as Node's coverage
+ * and the syntax tree count: UTF-16 code units from the file's start.
  */
 export interface FunctionRange {
   readonly end: number;

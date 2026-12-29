@@ -119,8 +119,8 @@ export const settlesIn = (lane: NpmLane) => {
 };
 
 /**
- * A lane's intended release once the run is done: the last version the run settles in it, else the newest that
- * succeeded there.
+ * A lane's intended release once the run is done: the last version
+ * the run settles in it, else the newest that succeeded there.
  */
 export const effectiveIntended = (observed: ObservedNpmTarget, lane: NpmLane, settled: readonly LaneSettled[]) => {
   return pipe(

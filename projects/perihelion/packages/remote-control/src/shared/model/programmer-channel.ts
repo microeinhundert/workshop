@@ -1,9 +1,9 @@
 import { Schema } from 'effect';
 
 /**
- * A part of the Show the programmer holds values on and releases on its own: the show's state beside the Rig
- * (`setShow`), the Fixtures, the trusses (the Rails and Flown battens), the lasers, the strobes, the pixel lines under
- * the roof and what the LED panels show (`setScreens`).
+ * A part of the Show the programmer holds values on and releases on its own: the show's state
+ * beside the Rig (`setShow`), the Fixtures, the trusses (the Rails and Flown battens), the lasers,
+ * the strobes, the pixel lines under the roof and what the LED panels show (`setScreens`).
  */
 export const ProgrammerChannel = Schema.Literals(['show', 'fixtures', 'trusses', 'lasers', 'strobes', 'pixel-lines', 'screens']);
 
@@ -24,8 +24,8 @@ export const ControlSource = Schema.Literals(['playback', 'programmer']);
 export type ControlSource = typeof ControlSource.Type;
 
 /**
- * Which channels to release (`release`), so playback plays them again from the transport's moment: those listed, every
- * channel where none is listed or the list is empty.
+ * Which channels to release (`release`), so playback plays them again from the transport's
+ * moment: those listed, every channel where none is listed or the list is empty.
  */
 export const ReleaseCommand = Schema.Struct({
   channels: Schema.Array(ProgrammerChannel)

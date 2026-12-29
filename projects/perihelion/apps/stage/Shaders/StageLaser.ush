@@ -7,18 +7,18 @@
 #include "/Project/Perihelion/StageSmokeKept.ush"
 
 /**
- * The light of one stretch of a laser's figure (`Perihelion::LaserBeams`), as a camera sees it. A stretch is a wedge of
- * light that leaves the aperture between two edges a degree or so apart, or a single beam where the edges are one.
- * Three things of it reach the camera:
- * - what the haze scatters out of it: the stretch is a thin Gaussian sheet (a Gaussian pencil for a beam) that widens
- *   with the beam's divergence, so the integral along a view ray has a closed form. Seen square on, a sheet is faint,
- *   since its light is spread over its angle; along its plane the ray runs in it for metres and it burns, which gives a
- *   tunnel its bright rims by itself;
+ * The light of one stretch of a laser's figure (`Perihelion::LaserBeams`), as a camera sees
+ * it. A stretch is a wedge of light that leaves the aperture between two edges a degree or
+ * so apart, or a single beam where the edges are one. Three things of it reach the camera:
+ * - what the haze scatters out of it: the stretch is a thin Gaussian sheet (a Gaussian pencil for a
+ *   beam) that widens with the beam's divergence, so the integral along a view ray has a closed form.
+ *   Seen square on, a sheet is faint, since its light is spread over its angle; along its plane the
+ *   ray runs in it for metres and it burns, which gives a tunnel its bright rims by itself;
  * - the spot or line it lights where it lands, on whatever surface the picture shows there;
  * - the glow of the projector's window, which scatters a little of the beam that leaves through it.
- * The pixel's own width is added to the sheet's in quadrature, so a beam thinner than a pixel keeps its energy and
- * never breaks up into dots. Lengths are metres from the aperture along Unreal's axes, except where a name says
- * centimetres.
+ * The pixel's own width is added to the sheet's in quadrature, so a beam thinner
+ * than a pixel keeps its energy and never breaks up into dots. Lengths are metres
+ * from the aperture along Unreal's axes, except where a name says centimetres.
  */
 
 /**
@@ -78,8 +78,8 @@ struct FStageLaserStretch
 static const float StageLaserBeamAngle = 1e-4;
 
 /**
- * How far past its reach a stretch still lights a surface it meets square on, metres: what the ray-traced copy of a
- * mesh and the picture's depth may lie apart.
+ * How far past its reach a stretch still lights a surface it meets square on,
+ * metres: what the ray-traced copy of a mesh and the picture's depth may lie apart.
  */
 static const float StageLaserLandingDepth = 0.05;
 
@@ -95,8 +95,8 @@ static const float StageLaserSameSurface = 0.02;
 static const int StageLaserMostReads = 8;
 
 /**
- * How many of a sheet's standard deviations its box is wide on each side: past it lies under a hundredth of its
- * brightest.
+ * How many of a sheet's standard deviations its box is wide on
+ * each side: past it lies under a hundredth of its brightest.
  */
 static const float StageLaserBoxDeviations = 3.2;
 
@@ -167,8 +167,8 @@ float StageLaserRayReach(FStageLaserStretch Stretch, Texture2D Reaches, int Ray)
 }
 
 /**
- * How far a stretch's light runs at a place across it, metres: along one surface as the surface runs, and at an edge as
- * far as the nearer of the two rays beside it.
+ * How far a stretch's light runs at a place across it, metres: along one surface as
+ * the surface runs, and at an edge as far as the nearer of the two rays beside it.
  */
 float StageLaserReach(FStageLaserStretch Stretch, Texture2D Reaches, float Along)
 {
@@ -226,10 +226,10 @@ float StageLaserLit(FStageLaserStretch Stretch, Texture2D Reaches, float3 Nearer
 }
 
 /**
- * The offset of a corner of the stretch's box from the aperture, metres: `Corner` is -1 or 1 across and up, and 0 at
- * the aperture or 1 at the far end, where the farthest of its rays ends. The box is as wide as the light with its soft
- * edge at each corner's distance from the camera, which grows no faster between two corners than along the straight
- * edge that joins them.
+ * The offset of a corner of the stretch's box from the aperture, metres: `Corner` is -1 or 1
+ * across and up, and 0 at the aperture or 1 at the far end, where the farthest of its rays ends.
+ * The box is as wide as the light with its soft edge at each corner's distance from the camera,
+ * which grows no faster between two corners than along the straight edge that joins them.
  */
 float3 StageLaserCorner(FStageLaserStretch Stretch, Texture2D Reaches, float3 Corner, float3 Camera, float2 Beam, float PixelAngle)
 {
@@ -238,8 +238,8 @@ float3 StageLaserCorner(FStageLaserStretch Stretch, Texture2D Reaches, float3 Co
 	const float3 At = Corner.z * (Edge + Stretch.Middle * 0.5);
 	const float Margin = StageLaserBoxDeviations * StageLaserDeviation(Beam, length(At), length(At - Camera), PixelAngle);
 
-	// The mesh's axes and these are of opposite hands, so its up is the normal's other way, which keeps its faces
-	// turned inward.
+	// The mesh's axes and these are of opposite hands, so its up is
+	// the normal's other way, which keeps its faces turned inward.
 	return At + (Corner.x * Stretch.Across - Corner.y * Stretch.Normal + (2.0 * Corner.z - 1.0) * Stretch.Middle) * Margin;
 }
 
@@ -359,9 +359,9 @@ struct FStageLaserSight
 };
 
 /**
- * The share of the light from a point, metres from the aperture, that the haze and the smoke let through to the camera:
- * taken where the light is and not by the engine, which would dim it by the haze in front of the face of the box it is
- * drawn on.
+ * The share of the light from a point, metres from the aperture, that the haze and the
+ * smoke let through to the camera: taken where the light is and not by the engine,
+ * which would dim it by the haze in front of the face of the box it is drawn on.
  */
 float StageLaserClear(FStageLaserSight Sight, float3 Point)
 {
@@ -388,8 +388,8 @@ float StageLaserSmoke(FStageLaserSight Sight, float3 Point, float Path)
 }
 
 /**
- * The share of a stretch's light that the smoke has let through on its way from the aperture to a place in it: `Along`
- * is where across the stretch the place lies, 0 to 1.
+ * The share of a stretch's light that the smoke has let through on its way from the
+ * aperture to a place in it: `Along` is where across the stretch the place lies, 0 to 1.
  */
 float StageLaserThroughSmoke(FStageLaserStretch Stretch, FStageLaserSight Sight, Texture2D SmokeOnLights, float Along, float FromAperture)
 {
@@ -398,12 +398,12 @@ float StageLaserThroughSmoke(FStageLaserStretch Stretch, FStageLaserSight Sight,
 }
 
 /**
- * The light a point of the stretch scatters toward the camera, per lumen that passes it and metre of its path, before
- * the light is spread: the haze there with its folds, how it throws light, what the beam has lost on its way and what
- * the haze before the point takes. `Path` is how much of the ray lies in the light, metres, and `Slant` the sine of the
- * angle it meets the light at, along which a pixel is drawn out: the folds are averaged over both. A sheet is a slice
- * of the air a few centimetres thick, so it shows them whole, where the metres of haze a head's shaft crosses even them
- * out.
+ * The light a point of the stretch scatters toward the camera, per lumen that passes it and metre of
+ * its path, before the light is spread: the haze there with its folds, how it throws light, what the
+ * beam has lost on its way and what the haze before the point takes. `Path` is how much of the ray lies
+ * in the light, metres, and `Slant` the sine of the angle it meets the light at, along which a pixel is
+ * drawn out: the folds are averaged over both. A sheet is a slice of the air a few centimetres thick,
+ * so it shows them whole, where the metres of haze a head's shaft crosses even them out.
  */
 float StageLaserScattered(FStageLaserSight Sight, Texture3D Air, SamplerState AirSampler, float3 Point, float FromAperture, float Path, float Slant)
 {
@@ -447,8 +447,8 @@ float StageLaserBeamInHaze(FStageLaserStretch Stretch, Texture2D Reaches, Textur
 }
 
 /**
- * The luminance the haze sends out of a sheet, nits per lumen: the ray's path through the Gaussian sheet between its
- * edges, where the sheet's light gets.
+ * The luminance the haze sends out of a sheet, nits per lumen: the ray's path
+ * through the Gaussian sheet between its edges, where the sheet's light gets.
  */
 float StageLaserSheetInHaze(FStageLaserStretch Stretch, Texture2D Reaches, Texture2D SmokeOnLights, FStageLaserSight Sight, float2 Beam, Texture3D Air, SamplerState AirSampler)
 {
@@ -475,8 +475,8 @@ float StageLaserSheetInHaze(FStageLaserStretch Stretch, Texture2D Reaches, Textu
 	const float Deviation = StageLaserDeviation(Beam, length(Point), At, Sight.PixelAngle);
 	const float FromAperture = max(length(Point), 2.0 * Deviation);
 
-	// Across the sheet the ray gathers the Gaussian's share over its slope; along it, where it hardly crosses, the
-	// length of its path times the density at its height.
+	// Across the sheet the ray gathers the Gaussian's share over its slope; along it,
+	// where it hardly crosses, the length of its path times the density at its height.
 	const float2 Ends = (Height + Rise * Span) / Deviation;
 	const float Middle = 0.5 * (Ends.x + Ends.y);
 	const float Path = abs(Ends.y - Ends.x) > 0.05 ? StageLaserShare(Ends.x, Ends.y) / abs(Rise) : (Span.y - Span.x) * exp(-0.5 * Middle * Middle) / (2.5066283 * Deviation);
@@ -531,8 +531,8 @@ float StageLaserLanded(FStageLaserStretch Stretch, Texture2D Reaches, FStageLase
 }
 
 /**
- * The luminance of a stretch's light on the scene's surface, nits per lumen; `Slant` is the cosine of the angle the
- * light meets it at.
+ * The luminance of a stretch's light on the scene's surface, nits per
+ * lumen; `Slant` is the cosine of the angle the light meets it at.
  */
 float StageLaserOnSurface(FStageLaserStretch Stretch, Texture2D Reaches, Texture2D SmokeOnLights, FStageLaserSight Sight, float2 Beam, float Slant, float Reflectance)
 {
@@ -542,9 +542,9 @@ float StageLaserOnSurface(FStageLaserStretch Stretch, Texture2D Reaches, Texture
 }
 
 /**
- * The luminance of the projector's window, nits per lumen: `Window` is its radius (metres), the share of the light it
- * scatters and how far forward (the phase function's anisotropy), so it blinds a watcher close to the beam and is a
- * spark seen from the side.
+ * The luminance of the projector's window, nits per lumen: `Window` is its radius
+ * (metres), the share of the light it scatters and how far forward (the phase function's
+ * anisotropy), so it blinds a watcher close to the beam and is a spark seen from the side.
  */
 float StageLaserWindow(FStageLaserStretch Stretch, FStageLaserSight Sight, float3 Window)
 {

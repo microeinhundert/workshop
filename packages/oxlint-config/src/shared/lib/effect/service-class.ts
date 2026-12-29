@@ -4,8 +4,8 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 import { isReferenceTo, type References } from '../references.ts';
 
 /**
- * The `Context.Service<…>()` call a service class definition starts with, when a call completes one
- * (`Context.Service<Self, Shape>()('id')`).
+ * The `Context.Service<…>()` call a service class definition starts with,
+ * when a call completes one (`Context.Service<Self, Shape>()('id')`).
  */
 export const serviceTypeCall = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.CallExpression> => {
   const { callee } = call;

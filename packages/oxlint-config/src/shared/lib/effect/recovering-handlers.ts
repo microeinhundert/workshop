@@ -69,9 +69,9 @@ const holdsFailing = (references: References, returned: ESTree.Node, helpers = 0
  * only some reasons, or where it ends with an effect the file does not show ({@link endsUnseen}), unless the handler
  * never looks at the error: what was never given the error is not the failure.
  *
- * The handler is a function or a `Function.constant(…)`, written in place or named in the file. Anything else is not
- * judged: an imported handler or a parameter, which the file does not show, a call that builds the handler and a
- * generator.
+ * The handler is a function or a `Function.constant(…)`, written in place or named
+ * in the file. Anything else is not judged: an imported handler or a parameter,
+ * which the file does not show, a call that builds the handler and a generator.
  */
 export const recovers = (references: References, handler: ESTree.Node): boolean => {
   const { sourceCode } = references;

@@ -30,9 +30,9 @@ const optionValues = (invocation: GitInvocation, name: string) => {
 };
 
 /**
- * Whether a path still holds what the shell replaces (`$X`, `$(…)`, a backtick, a leading `~`) once the values the
- * parser knows stand in its words: one whose value it could not know. A path that holds a `$` of its own (`'$x'`) reads
- * as unknown too.
+ * Whether a path still holds what the shell replaces (`$X`, `$(…)`, a backtick, a
+ * leading `~`) once the values the parser knows stand in its words: one whose value it
+ * could not know. A path that holds a `$` of its own (`'$x'`) reads as unknown too.
  */
 const isUnknownPath = (path: string) => {
   if (pipe(path, String.startsWith('~'))) {
@@ -43,8 +43,8 @@ const isUnknownPath = (path: string) => {
 };
 
 /**
- * The words of a command with the value the parser knows in place of each word, else as written: what reads where a
- * command works, as the shell would see it.
+ * The words of a command with the value the parser knows in place of each word,
+ * else as written: what reads where a command works, as the shell would see it.
  */
 const locatedWords = (command: ScreenedCommand) => {
   return Array.map(command.words, (text, index) => {
@@ -98,9 +98,9 @@ export const gitCommandFolder = (command: ScreenedCommand) => {
 };
 
 /**
- * The path a git option (`--git-dir`) or, without one, a variable of the command (`GIT_DIR`) gives, against the
- * command's folder; an absolute one stands even where the folder is unknown, and none stands whose value cannot be
- * known.
+ * The path a git option (`--git-dir`) or, without one, a variable of the command
+ * (`GIT_DIR`) gives, against the command's folder; an absolute one stands even
+ * where the folder is unknown, and none stands whose value cannot be known.
  */
 const pointedPath = (command: GitCommandParts, option: string, variable: string) => {
   const given = Option.orElse(Array.last(optionValues(command.invocation, option)), () => {
@@ -146,8 +146,8 @@ const gitLocation = (parts: GitCommandParts): Option.Option<GitLocation> => {
 };
 
 /**
- * The git commands a Bash command line would run, in the order written, each with its invocation and where it works,
- * from the given start (the payload's `cwd`).
+ * The git commands a Bash command line would run, in the order written, each with
+ * its invocation and where it works, from the given start (the payload's `cwd`).
  */
 export const gitCommands = (commandLine: string, start: Location): readonly GitCommand[] => {
   return Array.filterMap(screenedCommands(commandLine, start), (command) => {

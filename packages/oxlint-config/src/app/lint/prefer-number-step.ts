@@ -120,8 +120,8 @@ const stepIn = (direction: Step['direction']) => {
 };
 
 /**
- * The step a binary expression stands for when it adds or subtracts one from the parameter: `p + 1`, `1 + p` and
- * `p - 1`, with `1n` for a bigint.
+ * The step a binary expression stands for when it adds or subtracts one
+ * from the parameter: `p + 1`, `1 + p` and `p - 1`, with `1n` for a bigint.
  */
 const stepOf = (expression: ESTree.BinaryExpression | ESTree.PrivateInExpression, name: string): Option.Option<Step> => {
   const left = unwrapParentheses(expression.left);
@@ -196,8 +196,8 @@ const REF_STEPS: {
 };
 
 /**
- * The `MutableRef` call an arrow function of a number step is the last argument of, which the whole call is replaced
- * by.
+ * The `MutableRef` call an arrow function of a number step is
+ * the last argument of, which the whole call is replaced by.
  */
 const refStepOf = (references: References, arrow: ESTree.ArrowFunctionExpression, { direction, module }: Step): Option.Option<RefStep> => {
   return pipe(
@@ -220,13 +220,13 @@ const refStepOf = (references: References, arrow: ESTree.ArrowFunctionExpression
 };
 
 /**
- * Requires `Number.increment` and `Number.decrement` where a number is stepped by one, not an arrow function that only
- * returns its parameter plus one (`(count) => count + 1`, `(count) => 1 + count`) or minus one
- * (`(count) => count - 1`), which restate them; `BigInt.increment` and `BigInt.decrement` for `1n`. Where the arrow is
- * the step of `MutableRef.update`, `updateAndGet` or `getAndUpdate`, the whole call is reported, to be replaced by the
- * primitive of `MutableRef` that takes the ref (`MutableRef.increment(ref)`, `incrementAndGet`, `getAndIncrement`, or
- * the bare function in a pipeline). The rule has no type information: it also reports a string concatenation
- * (`(s) => s + 1`); disable such a case with a reason.
+ * Requires `Number.increment` and `Number.decrement` where a number is stepped by one, not an arrow function
+ * that only returns its parameter plus one (`(count) => count + 1`, `(count) => 1 + count`) or minus one
+ * (`(count) => count - 1`), which restate them; `BigInt.increment` and `BigInt.decrement` for `1n`. Where
+ * the arrow is the step of `MutableRef.update`, `updateAndGet` or `getAndUpdate`, the whole call is
+ * reported, to be replaced by the primitive of `MutableRef` that takes the ref (`MutableRef.increment(ref)`,
+ * `incrementAndGet`, `getAndIncrement`, or the bare function in a pipeline). The rule has no type
+ * information: it also reports a string concatenation (`(s) => s + 1`); disable such a case with a reason.
  */
 export const preferNumberStep = defineRule({
   create: (context) => {
@@ -272,7 +272,7 @@ export const preferNumberStep = defineRule({
     messages: {
       preferCallStep: 'Replace the whole `{{method}}` call with `{{replacement}}(ref)`, which takes the ref.',
       preferPipedCallStep: 'Replace the whole `{{method}}` call with the bare `{{replacement}}`, which takes the ref as the pipeline passes it.',
-      preferStep: 'Use `{{replacement}}` from `effect` instead of an arrow function that only steps its parameter by one; this form is reported even where the Effect UI docs show it, such as `(n) => n + 1` in the `$.evolve` example.',
+      preferStep: 'Use `{{replacement}}` from `effect` instead of an arrow function that only steps its parameter by one.',
     },
     type: 'suggestion',
   },

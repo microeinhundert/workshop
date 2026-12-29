@@ -36,8 +36,8 @@ const tailOf = (output: string) => {
 };
 
 /**
- * A command run in the checkout: what it is called in a failure, its arguments, how long it may take and the variables
- * it adds to the environment.
+ * A command run in the checkout: what it is called in a failure, its arguments,
+ * how long it may take and the variables it adds to the environment.
  */
 interface CheckoutStep {
   readonly args: readonly [string, ...string[]];
@@ -114,8 +114,8 @@ const ensureCommit = Effect.fn('ensureCommit')(function* (root: string, commit: 
 });
 
 /**
- * A git worktree of the repository at `root` at the given commit, in a temporary folder, removed with it when the scope
- * closes.
+ * A git worktree of the repository at `root` at the given commit,
+ * in a temporary folder, removed with it when the scope closes.
  */
 const worktreeAt = Effect.fn('worktreeAt')(function* (root: string, commit: string) {
   const fileSystem = yield* FileSystem.FileSystem;

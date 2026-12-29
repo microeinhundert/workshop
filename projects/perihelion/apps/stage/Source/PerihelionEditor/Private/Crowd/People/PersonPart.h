@@ -36,8 +36,8 @@ namespace Perihelion
 		Lenses,
 
 		/**
-		 * The hair of a person farther off, as solid locks: cut out to their strands, the cards of a whole crowd would
-		 * cost more than everything else on the stage.
+		 * The hair of a person farther off, as solid locks: cut out to their strands,
+		 * the cards of a whole crowd would cost more than everything else on the stage.
 		 */
 		Locks,
 	};
@@ -48,8 +48,8 @@ namespace Perihelion
 	inline constexpr int32 PersonSurfaceCount = static_cast<int32>(EPersonSurface::Locks) + 1;
 
 	/**
-	 * The parts of a person their look colours apart, written into the second texture coordinate's u as
-	 * `(Region + 0.5) / PersonRegionScale`.
+	 * The parts of a person their look colours apart, written into the
+	 * second texture coordinate's u as `(Region + 0.5) / PersonRegionScale`.
 	 */
 	enum class EPersonRegion : uint8
 	{
@@ -179,8 +179,8 @@ namespace Perihelion
 		bool bIsLaidOut = false;
 
 		/**
-		 * What the materials read at each vertex, or nothing for the plain mark. It may ask the measures the part was
-		 * built from, which outlive it.
+		 * What the materials read at each vertex, or nothing for the plain mark.
+		 * It may ask the measures the part was built from, which outlive it.
 		 */
 		TFunction<FPersonMark(int32 Vertex, const FVector& Point, const FVector& Normal)> Mark;
 
@@ -191,9 +191,9 @@ namespace Perihelion
 		TFunction<FBoneShares(int32 Vertex, const FVector& Point)> Follows;
 
 		/**
-		 * How much of what the arms' bones give a vertex it keeps, 0 to 1, the trunk taking the rest; nothing for all
-		 * of it. A garment hangs close to both, and where its side followed the arm it would open like a wing as the
-		 * arm goes up.
+		 * How much of what the arms' bones give a vertex it keeps, 0 to 1, the trunk
+		 * taking the rest; nothing for all of it. A garment hangs close to both, and
+		 * where its side followed the arm it would open like a wing as the arm goes up.
 		 */
 		TFunction<double(const FVector& Point)> OnArms;
 

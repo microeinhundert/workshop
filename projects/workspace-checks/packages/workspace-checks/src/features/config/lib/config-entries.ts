@@ -33,8 +33,8 @@ const repeatedCheckId = (id: CheckId) => {
 };
 
 /**
- * A configuration entry with the absolute path of the file of the `extend` chain that writes it, which a failure of the
- * entry names.
+ * A configuration entry with the absolute path of the file of the
+ * `extend` chain that writes it, which a failure of the entry names.
  */
 export interface SourcedEntry {
   readonly entry: ConfigEntry;
@@ -136,9 +136,9 @@ const constructorLoosenings = Effect.fnUntraced(function* (constructor: CheckCon
 });
 
 /**
- * Each way a local entry loosens the extended configuration's entry with its id, each naming the Check: the
- * constructor's `loosenings`, and a `./` or `../` path of the central entry the local one repeats from another folder
- * (`relativeFileLoosenings`).
+ * Each way a local entry loosens the extended configuration's entry with its id, each
+ * naming the Check: the constructor's `loosenings`, and a `./` or `../` path of the
+ * central entry the local one repeats from another folder (`relativeFileLoosenings`).
  */
 const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, pair: OverridingPair) {
   const { entry: central } = pair.central;
@@ -189,9 +189,9 @@ export const extendEntries = Effect.fn('extendEntries')(function* (constructors:
 });
 
 /**
- * The entries of the root of an `extend` chain with the Checks that are on by default: for each constructor with a
- * `defaultId` that no entry uses, an entry with its default options. A configuration changes one with an entry of its
- * own that uses the constructor.
+ * The entries of the root of an `extend` chain with the Checks that are on by default: for
+ * each constructor with a `defaultId` that no entry uses, an entry with its default
+ * options. A configuration changes one with an entry of its own that uses the constructor.
  */
 export const withDefaultEntries = (constructors: readonly CheckConstructor[], entries: readonly ConfigEntry[]): readonly ConfigEntry[] => {
   const used = Array.filterMap(entries, (entry) => {
@@ -245,8 +245,8 @@ const undecodableIn = (file: ConfigFile, entry: CheckEntry) => {
 };
 
 /**
- * The entry a constructor builds its Check for: its id, and the folder of the configuration file that writes it, which
- * its `./` and `../` paths start from.
+ * The entry a constructor builds its Check for: its id, and the folder of the
+ * configuration file that writes it, which its `./` and `../` paths start from.
  */
 const checkBuildEntry = Effect.fnUntraced(function* (file: ConfigFile, entry: CheckEntry) {
   const path = yield* Path.Path;
@@ -260,10 +260,10 @@ const checkBuildEntry = Effect.fnUntraced(function* (file: ConfigFile, entry: Ch
 });
 
 /**
- * The Check an entry configures: a Check written in code as it is, an entry's built by its constructor, its `./` and
- * `../` paths starting from the folder of the file that writes it, with the entry's `hint` and `ruleDoc` applied; the
- * configuration's failure when the constructor is unknown, the hint names a placeholder no Violation fills or the
- * options do not decode.
+ * The Check an entry configures: a Check written in code as it is, an entry's built by its
+ * constructor, its `./` and `../` paths starting from the folder of the file that writes it, with
+ * the entry's `hint` and `ruleDoc` applied; the configuration's failure when the constructor is
+ * unknown, the hint names a placeholder no Violation fills or the options do not decode.
  */
 const entryCheck = Effect.fn('entryCheck')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, entry: ConfigEntry) {
   if (!isCheckEntry(entry)) {

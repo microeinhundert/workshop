@@ -174,8 +174,8 @@ namespace Perihelion::CrowdContacts
 		}
 
 		/**
-		 * Which of the Views see a depth at a point large enough to tell, a bit each. Who stands in the way is not
-		 * asked.
+		 * Which of the Views see a depth at a point large enough
+		 * to tell, a bit each. Who stands in the way is not asked.
 		 */
 		uint32 SeenBy(const TConstArrayView<FEye> Eyes, const FVector3f& Where, const double Depth)
 		{

@@ -44,7 +44,7 @@ layer(NodeServices.layer, {
     },
     {
       change: 'the page generator writes another page than the build read',
-      file: `${APP}/src/app/cli.ts`,
+      file: `${APP}/src/app/generate-pages.ts`,
       text: "import { writeFileSync } from 'node:fs';\nwriteFileSync('content/reference.mdx', '# Reference');\n",
     },
   ])('builds the site when $change since the build, and says why', ({ file, text }) => {

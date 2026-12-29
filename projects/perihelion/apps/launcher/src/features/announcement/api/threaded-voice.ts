@@ -10,8 +10,8 @@ import { VOICE_FILES } from '#src/features/announcement/model/voice-files.ts';
 import { VoiceAnswer, type VoiceRequest } from '#src/features/announcement/model/voice-messages.ts';
 
 /**
- * How long an announcement may take to make. It takes about a second; a model that needs longer than this hangs, and
- * the Opening it was for is over.
+ * How long an announcement may take to make. It takes about a second; a model
+ * that needs longer than this hangs, and the Opening it was for is over.
  */
 const SPEAKING_LIMIT = Duration.seconds(25);
 
@@ -158,9 +158,9 @@ const speakIn = Effect.fnUntraced(function* (folder: string, words: Announcement
 });
 
 /**
- * The voice at a place, in a thread that lives as long as one announcement takes, since the model holds a few hundred
- * megabytes and is needed for a second in an hour. The thread is given its files and its words, and asks nothing of the
- * network.
+ * The voice at a place, in a thread that lives as long as one announcement takes,
+ * since the model holds a few hundred megabytes and is needed for a second in an
+ * hour. The thread is given its files and its words, and asks nothing of the network.
  */
 export const threadedVoiceLayer = ({ folder, program }: VoicePlace) => {
   return Layer.effect(

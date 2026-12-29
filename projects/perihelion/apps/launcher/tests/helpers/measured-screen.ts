@@ -2,14 +2,14 @@ import type { FilledField } from '#tests/helpers/filled-fields.ts';
 import type { HeldStateMaker } from '#tests/helpers/held-states.ts';
 
 /**
- * What lies where the Launcher keeps the answer about reports: a yes, a no, nothing yet, or something that keeps it
- * from being written down.
+ * What lies where the Launcher keeps the answer about reports: a yes, a
+ * no, nothing yet, or something that keeps it from being written down.
  */
 export type KeptAnswer = 'agreed' | 'blocked' | 'declined' | 'none';
 
 /**
- * A press on the way to a screen: what is written before it, the words of the button or the switch, and those that show
- * once it was answered.
+ * A press on the way to a screen: what is written before it, the words
+ * of the button or the switch, and those that show once it was answered.
  */
 export interface PressedButton {
   readonly button: string;
@@ -19,8 +19,8 @@ export interface PressedButton {
 }
 
 /**
- * A screen to measure: the answer that was given before, its name, the presses that lead to it, and the state the
- * stand-in is held in.
+ * A screen to measure: the answer that was given before, its name,
+ * the presses that lead to it, and the state the stand-in is held in.
  */
 export interface MeasuredScreen {
   readonly answer: KeptAnswer;

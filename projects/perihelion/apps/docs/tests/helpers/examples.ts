@@ -7,6 +7,18 @@ import { Array, Effect, FileSystem, Path, pipe, Record, Schema, String } from 'e
 const EXAMPLES = 'examples';
 
 /**
+ * The folder of the requests the stage refuses. The answer to each is the file `refused-<its name>` of `answers/`.
+ */
+export const REFUSED_FOLDER = 'refused/';
+
+/**
+ * The text of the document that records what a running stage was sent and answered.
+ */
+export const sessionText = FileSystem.FileSystem.use((fileSystem) => {
+  return fileSystem.readFileString('../../docs/remote-control.md');
+});
+
+/**
  * An example the pages embed: its file below `examples/`, its text and the JSON it holds.
  */
 export interface JsonExample {
@@ -63,6 +75,11 @@ export const StageCall = Schema.Struct({
 });
 
 /**
+ * Writes the parameters of a call as JSON.
+ */
+export const encodeParameters = Schema.encodeEffect(Schema.fromJsonString(StageCall.fields.parameters));
+
+/**
  * A call an example holds, with the file it is from.
  */
 export interface ExampleCall {
@@ -91,8 +108,8 @@ const membersOf = (json: Schema.Json): readonly Schema.Json[] => {
 };
 
 /**
- * Every call an example holds, however deep: a request is one, the landing page's demo a list of them, and a WebSocket
- * message carries one as its body.
+ * Every call an example holds, however deep: a request is one, the landing
+ * page's demo a list of them, and a WebSocket message carries one as its body.
  */
 export const callsIn = (json: Schema.Json): readonly (typeof StageCall.Type)[] => {
   if (isStageCall(json)) {

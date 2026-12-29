@@ -80,8 +80,8 @@ type PropertyDecoders = {
 };
 
 /**
- * Reads a property's value from the answer to its read, an object whose one key is the property's name, by the schema
- * of the same field of the stage's state.
+ * Reads a property's value from the answer to its read, an object whose one key
+ * is the property's name, by the schema of the same field of the stage's state.
  */
 const decodePropertyValue = <Value, Encoded>(property: StageProperty, schema: Schema.Codec<Value, Encoded>) => {
   const decode = Schema.decodeUnknownEffect(
@@ -104,8 +104,8 @@ const decodePropertyValue = <Value, Encoded>(property: StageProperty, schema: Sc
 };
 
 /**
- * The reader of each property's value, as `GetState` reads the same field: the View and the control source by their
- * enumerators' names.
+ * The reader of each property's value, as `GetState` reads the same
+ * field: the View and the control source by their enumerators' names.
  */
 const PROPERTY_DECODERS = LookupTable.make<PropertyDecoders>({
   ControlSource: decodePropertyValue('ControlSource', WireControlSource),
@@ -162,8 +162,8 @@ const setViewOn = (stageConnection: StageConnection) => {
 };
 
 /**
- * Softens the stage's flashes for its viewer or lets them flash, and says whether the viewer has been warned of them
- * (`SetFlashes`).
+ * Softens the stage's flashes for its viewer or lets them flash, and
+ * says whether the viewer has been warned of them (`SetFlashes`).
  */
 const setFlashesOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setFlashes', functionSpan('SetFlashes'))(function* (command: FlashesCommand) {
@@ -206,10 +206,10 @@ const info = Effect.fn('StageRemote.info', OPERATION_SPAN)(function* (remoteCont
 }, withOutcome);
 
 /**
- * Reads a property of the stage's state on the stage actor, as the stage's state holds it (`Seconds` a moment of the
- * Score, `View` a View, `ControlSource` a control source), failing with `RemoteAnswerUnreadable` where the answer holds
- * no value of it the client can read. The stage's guard reads no other property and writes none, so the client offers
- * neither.
+ * Reads a property of the stage's state on the stage actor, as the stage's state holds it
+ * (`Seconds` a moment of the Score, `View` a View, `ControlSource` a control source), failing
+ * with `RemoteAnswerUnreadable` where the answer holds no value of it the client can read.
+ * The stage's guard reads no other property and writes none, so the client offers neither.
  */
 const readPropertyOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.readProperty', OPERATION_SPAN)(function* <Property extends StageProperty>(property: Property) {
@@ -222,12 +222,12 @@ const readPropertyOn = (stageConnection: StageConnection) => {
 };
 
 /**
- * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state, the
- * Fixtures, the trusses, the lasers, the strobes, the pixel lines, the LED panels) and their release, the colour and
- * screen presets, the drawings for the panels, the start of the Show with its Opening and the skip of it, the jump to
- * the next Act, what its viewer chose about the flashes, its state read back whole or by property, its API's version
- * and messages, and the routes Remote Control serves. Every operation but the last two goes to a stage of the client's
- * own version alone (`checkedConnection`).
+ * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state,
+ * the Fixtures, the trusses, the lasers, the strobes, the pixel lines, the LED panels) and their release,
+ * the colour and screen presets, the drawings for the panels, the start of the Show with its Opening and
+ * the skip of it, the jump to the next Act, what its viewer chose about the flashes, its state read back
+ * whole or by property, its API's version and messages, and the routes Remote Control serves. Every
+ * operation but the last two goes to a stage of the client's own version alone (`checkedConnection`).
  */
 const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;

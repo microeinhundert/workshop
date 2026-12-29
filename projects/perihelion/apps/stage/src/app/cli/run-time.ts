@@ -29,9 +29,9 @@ const timedScript = (args: readonly string[]) => {
 };
 
 /**
- * Runs the program of the command line and tells on standard error, once everything else it had to say is said, how
- * long it ran, its wait on the engine line included: whether it passed, failed or was interrupted, for the commands of
- * the engine alone. The program's outcome stays as it is.
+ * Runs the program of the command line and tells on standard error, once everything else it had to
+ * say is said, how long it ran, its wait on the engine line included: whether it passed, failed or
+ * was interrupted, for the commands of the engine alone. The program's outcome stays as it is.
  */
 export const withRunTime = Effect.fnUntraced(function* <Value, Failure, Requirements>(program: Effect.Effect<Value, Failure, Requirements>) {
   const stdio = yield* Stdio.Stdio;

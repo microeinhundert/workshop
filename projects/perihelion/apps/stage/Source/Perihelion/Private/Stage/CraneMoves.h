@@ -15,8 +15,8 @@ namespace Perihelion
 		FVector Position = FVector::ZeroVector;
 
 		/**
-		 * How far its head is turned off the stage's centre, degrees, positive to the left: behind the arm while it
-		 * travels, and by the hand's wander.
+		 * How far its head is turned off the stage's centre, degrees, positive to
+		 * the left: behind the arm while it travels, and by the hand's wander.
 		 */
 		double Pan = 0.0;
 

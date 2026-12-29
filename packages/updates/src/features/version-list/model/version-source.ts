@@ -29,8 +29,8 @@ const isSafeAddress = (address: URL) => {
 };
 
 /**
- * The names that stand for this machine by themselves: `localhost` and every name below it, with or without the dot
- * that ends a full name.
+ * The names that stand for this machine by themselves: `localhost` and
+ * every name below it, with or without the dot that ends a full name.
  */
 const LOCAL_NAME = /(?:^|\.)localhost\.?$/u;
 

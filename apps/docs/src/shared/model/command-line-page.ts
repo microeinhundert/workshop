@@ -60,8 +60,8 @@ const commandSection = (command: ReferenceCommand) => {
 };
 
 /**
- * What a command-line reference page is: where it goes below `content/docs/`, its title and description, and the
- * kit's command line.
+ * What a command-line reference page is: where it goes below
+ * `content/docs/`, its title and description, and the kit's command line.
  */
 interface CommandLinePageInput {
   readonly description: string;
@@ -71,8 +71,8 @@ interface CommandLinePageInput {
 }
 
 /**
- * A kit's command-line reference page: the global flags every command takes, then every command of its `effect/cli`
- * tree, each with its arguments and flags.
+ * A kit's command-line reference page: the global flags every command takes, then
+ * every command of its `effect/cli` tree, each with its arguments and flags.
  */
 export const commandLinePage = Effect.fn('commandLinePage')(function* ({ description, file, reference, title }: CommandLinePageInput) {
   const header = yield* frontMatter(title, description);

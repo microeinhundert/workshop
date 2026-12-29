@@ -38,8 +38,8 @@ const placeholdersOf = (message: string): readonly string[] => {
 };
 
 /**
- * What an expected error's `data` gives that its message has no placeholder for, as a sentence; none for an error that
- * gives no data.
+ * What an expected error's `data` gives that its message has no
+ * placeholder for, as a sentence; none for an error that gives no data.
  */
 const unusedDataOf = (messages: Messages, entry: ErrorEntry): readonly string[] => {
   if (Predicate.isString(entry) || Predicate.isRegExp(entry) || Predicate.isUndefined(entry.data) || Predicate.isUndefined(entry.messageId)) {
@@ -58,9 +58,9 @@ const unusedDataOf = (messages: Messages, entry: ErrorEntry): readonly string[] 
 };
 
 /**
- * The expected errors whose `data` has a key that its message has no placeholder for, as sentences. The RuleTester
- * compares the message it rebuilds from `data` with the reported one, so such a key changes nothing and a wrong value
- * passes unnoticed.
+ * The expected errors whose `data` has a key that its message has no placeholder for,
+ * as sentences. The RuleTester compares the message it rebuilds from `data` with the
+ * reported one, so such a key changes nothing and a wrong value passes unnoticed.
  */
 export const unusedExpectedData = (rule: RunArguments[1], tests: RunArguments[2]): readonly string[] => {
   const messages: Messages = rule.meta?.messages ?? {};
@@ -77,8 +77,8 @@ export const unusedExpectedData = (rule: RunArguments[1], tests: RunArguments[2]
 };
 
 /**
- * The text of a house rule's module, `src/app/lint/<rule>.ts` for the rule `house/<rule>` (or `<rule>`); empty for a
- * rule of another plugin, whose module is elsewhere.
+ * The text of a house rule's module, `src/app/lint/<rule>.ts` for the rule `house/<rule>`
+ * (or `<rule>`); empty for a rule of another plugin, whose module is elsewhere.
  */
 const houseRuleSource = (ruleName: string): string => {
   const file = join(import.meta.dirname, '..', '..', 'app', 'lint', `${pipe(ruleName, String.replace('house/', ''))}.ts`);
@@ -123,9 +123,9 @@ const suiteNameProblems = (suiteName: string): readonly string[] => {
 };
 
 /**
- * How a failing test is registered for a suite that is not named as its rule, for a rule whose cases expect data their
- * messages do not use, or for one whose module names an Effect member that does not exist: its name and the problems as
- * sentences.
+ * How a failing test is registered for a suite that is not named as its rule, for a
+ * rule whose cases expect data their messages do not use, or for one whose module
+ * names an Effect member that does not exist: its name and the problems as sentences.
  */
 export type FailingRegistration = (ruleName: string, problems: readonly [string, ...string[]]) => void;
 
@@ -162,8 +162,8 @@ const errorWithImports = (imports: string) => {
 };
 
 /**
- * A rejected case with the imports of Effect it leaves out, in its code and, as no fix touches them, in what the fixes
- * and the suggestions of its errors leave.
+ * A rejected case with the imports of Effect it leaves out, in its code and, as
+ * no fix touches them, in what the fixes and the suggestions of its errors leave.
  */
 const rejectedWithImports = (testCase: RuleTester.InvalidTestCase): RuleTester.InvalidTestCase => {
   const { code, errors, output } = testCase;
@@ -231,9 +231,8 @@ const refusingFreeNames = (rule: RunArguments[1]): RunArguments[1] => {
 /**
  * A RuleTester that registers a failing test (`register`), instead of the rule's cases, for a house rule's suite that
  * adds something to the rule's name ({@link suiteNameProblems}), for an expected error whose `data` its message does
- * not use ({@link unusedExpectedData}), or for a house rule whose module quotes a `Module.name`
- * that Effect does not export ({@link unknownEffectMembers}), which the rule's own run then catches, not only the
- * helper-table test.
+ * not use ({@link unusedExpectedData}), or for a house rule whose module quotes a `Module.name` that Effect does not
+ * export ({@link unknownEffectMembers}), which the rule's own run then catches, not only the helper-table test.
  */
 export const checked = (tester: Pick<RuleTester, 'run'>, register: FailingRegistration = registerFailing, sourceOf: (ruleName: string) => string = houseRuleSource): Pick<RuleTester, 'run'> => {
   return {
@@ -271,7 +270,7 @@ export const ruleTester = checked(
 );
 
 /**
- * Runs Oxlint rule cases as Vitest tests with the default parser options, which read cases as JavaScript. An expected
- * error whose `data` the message does not use fails.
+ * Runs Oxlint rule cases as Vitest tests with the default parser options, which read
+ * cases as JavaScript. An expected error whose `data` the message does not use fails.
  */
 export const scriptRuleTester = checked(new RuleTester());

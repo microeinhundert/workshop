@@ -16,8 +16,8 @@ const LINE_BREAK = '\n';
 const LEADING_INDENTATION = /^[\t ]*/u;
 
 /**
- * The lines of one literal piece of a template: the text before its first line break, then the text after each line
- * break, which starts a line.
+ * The lines of one literal piece of a template: the text before its first
+ * line break, then the text after each line break, which starts a line.
  */
 type PieceLines = readonly string[];
 
@@ -89,8 +89,8 @@ const withoutBlankLastLine = (lines: PieceLines) => {
 };
 
 /**
- * The literal pieces of a template with the common indentation of their lines removed, the empty first line and the
- * blank last line dropped.
+ * The literal pieces of a template with the common indentation of their
+ * lines removed, the empty first line and the blank last line dropped.
  */
 const unindentPieces = (texts: readonly [string, ...string[]]) => {
   const pieces = Array.map(texts, (text): PieceLines => {

@@ -18,7 +18,6 @@ const MEMBERS = {
   'no-reflect-get': ['Reflect.get'],
   'no-schema-optional': ['Schema.optional'],
   'no-unbounded-byte-buffer': ['Stream.mkUint8Array', 'Stream.mkString'],
-  'router-subscription-in-root': ['Router.subscription'],
 };
 
 /**

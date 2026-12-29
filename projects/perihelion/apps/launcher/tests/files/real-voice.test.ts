@@ -13,8 +13,8 @@ import { FindingsText, WordsText } from '#tests/helpers/speaking-program.ts';
 const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(1));
 
 /**
- * The rights of a program that may read files and start threads, and nothing else: no address, this machine's own
- * included.
+ * The rights of a program that may read files and start threads,
+ * and nothing else: no address, this machine's own included.
  */
 const WITHOUT_NETWORK = ['--permission', '--allow-fs-read=*', '--allow-worker'];
 
@@ -50,8 +50,8 @@ const spokenOffline = Effect.fnUntraced(function* (words: AnnouncementWords) {
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('the real voice', (it) => {
-  // The hashes are of the very sounds the owner chose the voice by. Where one changes on purpose, listen to it and
-  // raise `VOICE_VERSION`.
+  // The hashes are of the very sounds the owner chose the voice by. Where
+  // one changes on purpose, listen to it and raise `VOICE_VERSION`.
   it.effect.skipIf(!inject('isVoiceFetched'))(
     'speaks an artist without the network, as the owner heard it',
     () => {

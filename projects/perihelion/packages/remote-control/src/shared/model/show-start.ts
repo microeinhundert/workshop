@@ -29,8 +29,8 @@ export const ArtistName = Schema.String.check(
 export type ArtistName = typeof ArtistName.Type;
 
 /**
- * What an announcement is asked for by: a SHA-256 in 64 small hexadecimal digits. The stage takes the ID and never a
- * path or an address.
+ * What an announcement is asked for by: a SHA-256 in 64 small hexadecimal
+ * digits. The stage takes the ID and never a path or an address.
  */
 export const AnnouncementId = Schema.String.check(
   Schema.isPattern(/^[\da-f]{64}$/u, {
@@ -64,9 +64,9 @@ export const OpeningSeconds = Schema.Finite.check(between(0, Duration.toSeconds(
 export type OpeningSeconds = typeof OpeningSeconds.Type;
 
 /**
- * How the Show starts from its beginning (`startShow`): with the Opening before it or on its first beat, whose name the
- * Opening shows and which announcement goes with it. A field's `default` is what the stage takes where a request leaves
- * the field out.
+ * How the Show starts from its beginning (`startShow`): with the Opening before it or
+ * on its first beat, whose name the Opening shows and which announcement goes with it.
+ * A field's `default` is what the stage takes where a request leaves the field out.
  */
 export const ShowStart = Schema.Struct({
   announcement: AnnouncementId.annotate({

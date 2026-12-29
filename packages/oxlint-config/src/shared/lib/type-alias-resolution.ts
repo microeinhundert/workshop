@@ -12,8 +12,8 @@ import { collectTypeBindings, nearestTypeBindings, type TypeBindingsByName } fro
 export const TRANSPARENT_WRAPPERS = HashSet.make('NonNullable', 'Partial', 'Readonly', 'Required');
 
 /**
- * The transparent wrappers that keep `undefined` in their first type argument: all but `NonNullable`, which removes it
- * (`NonNullable<string | undefined>` is `string`).
+ * The transparent wrappers that keep `undefined` in their first type argument: all but
+ * `NonNullable`, which removes it (`NonNullable<string | undefined>` is `string`).
  */
 export const UNDEFINED_KEEPING_WRAPPERS = HashSet.remove(TRANSPARENT_WRAPPERS, 'NonNullable');
 
@@ -187,8 +187,8 @@ const substitutedType = (name: string, reference: ESTree.TSTypeReference, frame:
 };
 
 /**
- * The body of the alias a reference names, with the reference's arguments substituted, unless that alias is already
- * being expanded.
+ * The body of the alias a reference names, with the reference's
+ * arguments substituted, unless that alias is already being expanded.
  */
 const expandedAlias = (
   name: string,
@@ -220,8 +220,8 @@ const expandedAlias = (
 };
 
 /**
- * The first type argument of a built-in transparent wrapper (`Readonly<unknown>` → `unknown`), unless a local
- * declaration shadows the wrapper's name.
+ * The first type argument of a built-in transparent wrapper (`Readonly<unknown>`
+ * → `unknown`), unless a local declaration shadows the wrapper's name.
  */
 const unwrappedWrapper = (
   name: string,
@@ -244,8 +244,8 @@ const unwrappedWrapper = (
 };
 
 /**
- * What a named type reference resolves to: a substituted parameter, an expanded alias or the argument of a transparent
- * wrapper; none for any other type.
+ * What a named type reference resolves to: a substituted parameter, an expanded
+ * alias or the argument of a transparent wrapper; none for any other type.
  */
 const resolveReference = (type: ESTree.TSType, frame: ResolutionFrame, match: MatchContext): Option.Option<ResolvedType> => {
   if (type.type !== 'TSTypeReference' || type.typeName.type !== 'Identifier') {
@@ -271,8 +271,8 @@ const resolveReference = (type: ESTree.TSType, frame: ResolutionFrame, match: Ma
 };
 
 /**
- * Matches a type after resolving visible aliases and substituting their type parameters, looking through the wrappers
- * of the context.
+ * Matches a type after resolving visible aliases and substituting
+ * their type parameters, looking through the wrappers of the context.
  */
 export const matchesResolvedTypeThrough = (type: ESTree.TSType, context: MatchContext, matcher: ResolvedTypeMatcher): boolean => {
   /**
@@ -298,8 +298,8 @@ export const matchesResolvedTypeThrough = (type: ESTree.TSType, context: MatchCo
 };
 
 /**
- * Matches a type after resolving visible aliases and substituting their type parameters, looking through every
- * transparent wrapper.
+ * Matches a type after resolving visible aliases and substituting
+ * their type parameters, looking through every transparent wrapper.
  */
 export const matchesResolvedType = (type: ESTree.TSType, environment: TypeAliasEnvironment, matcher: ResolvedTypeMatcher): boolean => {
   return matchesResolvedTypeThrough(
@@ -313,8 +313,8 @@ export const matchesResolvedType = (type: ESTree.TSType, environment: TypeAliasE
 };
 
 /**
- * Matcher for a keyword type such as `unknown`, `object` or `undefined`, also found inside parentheses and union
- * members.
+ * Matcher for a keyword type such as `unknown`, `object` or
+ * `undefined`, also found inside parentheses and union members.
  */
 export const keywordMatcher = (keyword: 'TSObjectKeyword' | 'TSUndefinedKeyword' | 'TSUnknownKeyword'): ResolvedTypeMatcher => {
   return (type, matches) => {

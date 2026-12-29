@@ -77,9 +77,9 @@ export const NO_PARAMETERS: Schema.JsonObject = {
 };
 
 /**
- * The fields the command of a layer gives, as the engine writes them: one that stands still under a hue shift, with a
- * swing on its level, a colour of a preset with its channels at zero, a black one with an empty preset, and an effect
- * with the fields its kind does not read.
+ * The fields the command of a layer gives, as the engine writes them: one that stands still
+ * under a hue shift, with a swing on its level, a colour of a preset with its channels at zero,
+ * a black one with an empty preset, and an effect with the fields its kind does not read.
  */
 const LAYER = unindent`
   {

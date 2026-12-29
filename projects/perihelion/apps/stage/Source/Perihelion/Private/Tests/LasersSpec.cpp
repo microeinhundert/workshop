@@ -41,8 +41,8 @@ static int32 LitCount(const Perihelion::FShowFrame& Frame)
 }
 
 /**
- * How far a look's figure moved between two moments, degrees: the farthest any end of its stretches went, or a whole field where it turned
- * into a figure cut otherwise.
+ * How far a look's figure moved between two moments, degrees: the farthest any end of
+ * its stretches went, or a whole field where it turned into a figure cut otherwise.
  */
 static double MovedBy(const Perihelion::FLaserState& Before, const Perihelion::FLaserState& After)
 {
@@ -89,8 +89,8 @@ static double LowestOverAudience(const Perihelion::FLaserProjector& Projector, c
 }
 
 /**
- * How near any of a frame's light passes to a point, metres: the distance to each stretch's whole wedge, its aperture
- * and its two ends.
+ * How near any of a frame's light passes to a point, metres: the
+ * distance to each stretch's whole wedge, its aperture and its two ends.
  */
 static double NearestTo(const FVector& Point, const TConstArrayView<Perihelion::LaserBeams::FBeamLine> Lines)
 {
@@ -163,7 +163,8 @@ void FLasersSpec::Define()
 	});
 
 	It(TEXT("keeps the lasers dark through act 1 but for a cue's look"), [this]() {
-		// Beat 4 of each of act 1's phrases, 16.875 and 24.375 s: a look would be fully up, and the answer cue has not begun.
+		// Beat 4 of each of act 1's phrases, 16.875 and 24.375 s: a
+		// look would be fully up, and the answer cue has not begun.
 		TestEqual(TEXT("Projectors lit in its first phrase"), LitCount(Score::FrameAt(36.0 * Beat)), 0);
 		TestEqual(TEXT("Projectors lit in its second phrase"), LitCount(Score::FrameAt(52.0 * Beat)), 0);
 	});
@@ -196,7 +197,8 @@ void FLasersSpec::Define()
 					continue;
 				}
 
-				// The same figure in the middle of the field, where nothing of it can be cut off, is what it is meant to be.
+				// The same figure in the middle of the field, where
+				// nothing of it can be cut off, is what it is meant to be.
 				FLaserState Centred = Look;
 				Centred.Pan = 0.0;
 				Centred.Tilt = 0.0;
@@ -347,7 +349,8 @@ void FLasersSpec::Define()
 	It(TEXT("leaves the lasers dark from the end of a cue to the next downbeat, the look before the cue not flashing back"), [this]() {
 		int32 Compared = 0;
 
-		// Every phrase of 16 beats, in steps of a twentieth of a beat over its last beat, once its cue is more than half gone.
+		// Every phrase of 16 beats, in steps of a twentieth of a beat
+		// over its last beat, once its cue is more than half gone.
 		for (int32 Phrase = 0; Phrase < Score::AnswerCues().Num(); ++Phrase)
 		{
 			for (int32 Step = 0; Step < 20; ++Step)

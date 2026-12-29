@@ -92,8 +92,8 @@ const WireLayersUse = LayersUse.mapFields(
 ).pipe(Schema.encodeKeys(USE_NAMES));
 
 /**
- * `FPerihelionScreenUse`, one picture on some of the LED panels. One that gives a preset and layers is not written, as
- * the stage refuses it.
+ * `FPerihelionScreenUse`, one picture on some of the LED panels. One that
+ * gives a preset and layers is not written, as the stage refuses it.
  */
 export const WireScreenUse = Schema.Union([WirePresetUse, WireLayersUse], {
   mode: 'oneOf',

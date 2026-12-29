@@ -3,8 +3,8 @@ import { Effect, Schema } from 'effect';
 import { ConsumptionPointSchema, ListedPlaceSchema, RetiredNameSchema } from '#src/features/structure/model/name-lists.ts';
 
 /**
- * Where a repository's projects sit: the folder that holds one folder per project, and the globs of the workspaces
- * inside a project's folder.
+ * Where a repository's projects sit: the folder that holds one folder per
+ * project, and the globs of the workspaces inside a project's folder.
  */
 const ProjectsLayoutSchema = Schema.Struct({
   folder: Schema.NonEmptyString.annotate({
@@ -18,8 +18,8 @@ const ProjectsLayoutSchema = Schema.Struct({
 });
 
 /**
- * Where a repository's workspaces sit: the globs of the shared ones, and where the projects are, if the repository has
- * projects.
+ * Where a repository's workspaces sit: the globs of the shared
+ * ones, and where the projects are, if the repository has projects.
  */
 export const LayoutSchema = Schema.Struct({
   projects: ProjectsLayoutSchema.annotate({
@@ -100,8 +100,13 @@ export const NamesSchema = Schema.Struct({
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   repository: Schema.Struct({
-    name: Schema.String,
-    places: Schema.Array(ListedPlaceSchema),
+    name: Schema.String.annotate({
+      description: "The repository's name, found as a word of its own in any case.",
+      examples: ['acme-shop'],
+    }),
+    places: Schema.Array(ListedPlaceSchema).annotate({
+      description: 'The files the name may appear in.',
+    }),
   })
     .annotate({
       description: "The repository's name and the files it may appear in, each with the reason.",
@@ -109,7 +114,7 @@ export const NamesSchema = Schema.Struct({
     .pipe(Schema.optionalKey),
   retired: Schema.Array(RetiredNameSchema)
     .annotate({
-      description: 'The names that must not come back, each with the folders where it still names something real.',
+      description: 'The names that must not come back, each with the files and folders where it still names something real.',
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
 });

@@ -35,9 +35,9 @@ const reviewersOf = Effect.fnUntraced(function* (intended: IntendedEnvironment, 
 });
 
 /**
- * The ref policies an environment held as it was read where it accepted only those, and otherwise as GitHub holds them
- * now that it does: GitHub keeps the policies of an environment that accepts the protected branches, hidden from its
- * listing.
+ * The ref policies an environment held as it was read where it accepted only those,
+ * and otherwise as GitHub holds them now that it does: GitHub keeps the policies of
+ * an environment that accepts the protected branches, hidden from its listing.
  */
 const storedRefs = Effect.fnUntraced(function* (name: string, actual: Option.Option<Environment>) {
   const gitHub = yield* GitHub;
@@ -51,9 +51,9 @@ const storedRefs = Effect.fnUntraced(function* (name: string, actual: Option.Opt
 });
 
 /**
- * Adds and removes the ref policies of an environment that accepts only those, after its protection was set, so that
- * it accepts the refs `setup` intends; whether it changed any. An environment that accepts any ref has none to settle,
- * since GitHub dropped its policies with the change.
+ * Adds and removes the ref policies of an environment that accepts only those, after its protection
+ * was set, so that it accepts the refs `setup` intends; whether it changed any. An environment that
+ * accepts any ref has none to settle, since GitHub dropped its policies with the change.
  */
 const settleRefs = Effect.fnUntraced(function* (intended: IntendedEnvironment, actual: Option.Option<Environment>) {
   const gitHub = yield* GitHub;
@@ -91,9 +91,9 @@ const settleRefs = Effect.fnUntraced(function* (intended: IntendedEnvironment, a
 });
 
 /**
- * Makes one lane's environment what `setup` intends: its protection set where it differs (or the environment is
- * missing), then its custom ref policies added and removed. What it did, as a line for the admin; none where the
- * environment already was so.
+ * Makes one lane's environment what `setup` intends: its protection set where it differs
+ * (or the environment is missing), then its custom ref policies added and removed. What
+ * it did, as a line for the admin; none where the environment already was so.
  */
 const settleEnvironment = (environments: readonly Environment[]) => {
   return Effect.fnUntraced(function* (intended: IntendedEnvironment) {
@@ -118,8 +118,8 @@ const settleEnvironment = (environments: readonly Environment[]) => {
 };
 
 /**
- * Makes each lane's environment what `setup` intends: the lines saying what it did, and the environments as they were
- * read before.
+ * Makes each lane's environment what `setup` intends: the lines
+ * saying what it did, and the environments as they were read before.
  */
 const settleEnvironments = Effect.fnUntraced(function* (config: ReleaseConfig) {
   const gitHub = yield* GitHub;
@@ -197,8 +197,8 @@ const settleImmutableReleases = Effect.gen(function* () {
 });
 
 /**
- * The secrets the Project's jobs read that the repository lacks, each as a line naming it; release-kit never writes
- * one.
+ * The secrets the Project's jobs read that the repository lacks,
+ * each as a line naming it; release-kit never writes one.
  */
 const missingSecrets = Effect.fnUntraced(function* (secrets: readonly string[]) {
   const gitHub = yield* GitHub;

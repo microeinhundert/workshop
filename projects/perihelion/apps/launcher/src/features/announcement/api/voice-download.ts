@@ -99,8 +99,8 @@ export const isPinned = Effect.fn('isPinned')(function* (target: string, { sha25
 });
 
 /**
- * Downloads a file. It takes its place only once it is known to be the pinned one, and nothing is left of another or of
- * a download that broke off.
+ * Downloads a file. It takes its place only once it is known to be the pinned
+ * one, and nothing is left of another or of a download that broke off.
  */
 export const downloadPinned = Effect.fn('downloadPinned')(function* (target: string, file: DownloadedFile) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -5,8 +5,8 @@
 #include "Stage/SelectedPlace.h"
 
 /**
- * The rules of a selection (`FPerihelionSelection`): which of the heads or projectors an entry names they pick, and the
- * place they give each.
+ * The rules of a selection (`FPerihelionSelection`): which of the heads
+ * or projectors an entry names they pick, and the place they give each.
  */
 namespace Perihelion::Selections
 {

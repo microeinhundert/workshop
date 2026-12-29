@@ -26,8 +26,8 @@ export interface Overload {
   readonly first: Option.Option<TSType>;
   readonly parameters: readonly Parameter[];
   /**
-   * The annotated return type of the overload, which `returnsDual` reads once the overloads of a type can be told
-   * apart.
+   * The annotated return type of the overload, which `returnsDual`
+   * reads once the overloads of a type can be told apart.
    */
   readonly returned: Option.Option<TSType>;
   readonly typeParameters: readonly string[];
@@ -141,8 +141,8 @@ const overloadOf = (signature: Signature): Overload => {
 };
 
 /**
- * The overloads a type declares: the call signatures of an object type, a function type, or each part of an
- * intersection.
+ * The overloads a type declares: the call signatures of an
+ * object type, a function type, or each part of an intersection.
  */
 const overloadsOfType = (type: TSType): readonly Overload[] => {
   return Match.value(type).pipe(
@@ -252,11 +252,11 @@ const argumentLimit = (overload: Overload): number => {
 };
 
 /**
- * The fewest arguments that prove a call data-first by the signatures: a data-first overload (one that returns no
- * function) takes one required argument more than a data-last one (one that returns a function and takes at least one
- * argument: a builder such as `Atom.fn()` is none), whatever the first parameter is called, so any call with more
- * arguments than the widest data-last overload takes can only be the data-first form. None when no overload pairs up or
- * a data-last overload takes a rest parameter.
+ * The fewest arguments that prove a call data-first by the signatures: a data-first overload (one that
+ * returns no function) takes one required argument more than a data-last one (one that returns a
+ * function and takes at least one argument: a builder such as `Atom.fn()` is none), whatever the first
+ * parameter is called, so any call with more arguments than the widest data-last overload takes can only
+ * be the data-first form. None when no overload pairs up or a data-last overload takes a rest parameter.
  */
 export const signatureThreshold = (overloads: readonly Overload[]): Option.Option<number> => {
   const dataLast = Array.filter(overloads, ({ curried }) => {
@@ -338,8 +338,8 @@ const typesItsData: Predicate.Predicate<Overload> = ({ first, typeParameters }) 
 };
 
 /**
- * Whether an overload is the one function of a unary helper: not curried, one required parameter, and that parameter is
- * the data.
+ * Whether an overload is the one function of a unary helper: not
+ * curried, one required parameter, and that parameter is the data.
  */
 const isUnaryOverload: Predicate.Predicate<Overload> = pipe(Predicate.not(isCurried), Predicate.and(hasOneParameter), Predicate.and(requiresOneArgument), Predicate.and(Predicate.or(namesItsData, typesItsData)));
 
@@ -375,9 +375,9 @@ const pairsUpAsDual = (overloads: readonly Overload[]): boolean => {
 };
 
 /**
- * Whether an overload returns a type literal whose call signatures pair up as a `dual` that takes its data first or
- * last, as `Option.containsWith(equivalence)` returns. A type literal of call signatures that only overload one call
- * (`Schema.Class`) is none.
+ * Whether an overload returns a type literal whose call signatures pair up as a `dual`
+ * that takes its data first or last, as `Option.containsWith(equivalence)` returns. A
+ * type literal of call signatures that only overload one call (`Schema.Class`) is none.
  */
 export const returnsDual = (overload: Overload): boolean => {
   return Option.exists(overload.returned, (type) => {

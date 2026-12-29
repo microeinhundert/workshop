@@ -15,8 +15,8 @@ interface LiveLauncherProps {
 }
 
 /**
- * The window of the Launcher as a person works it, wherever what it shows comes from: its buttons send their commands,
- * and its screens come and go.
+ * The window of the Launcher as a person works it, wherever what it shows
+ * comes from: its buttons send their commands, and its screens come and go.
  */
 export const LiveLauncher = ({ isLive, latest }: LiveLauncherProps): ReactElement => {
   const { hands, openReports, view } = useLauncher(latest);

@@ -20,8 +20,8 @@ namespace Perihelion
 	namespace
 	{
 		/**
-		 * Whether an entry names a strobe: by its index, or by the row and the column it gives, the whole field where
-		 * it gives none.
+		 * Whether an entry names a strobe: by its index, or by the row
+		 * and the column it gives, the whole field where it gives none.
 		 */
 		bool Names(const FPerihelionStrobe& Entry, const int32 Strobe)
 		{
@@ -29,8 +29,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * Whether an entry names a tube, by its place among all lines': on the line it gives, or any, with its middle
-		 * in the stretch it gives, or anywhere.
+		 * Whether an entry names a tube, by its place among all lines': on the line
+		 * it gives, or any, with its middle in the stretch it gives, or anywhere.
 		 */
 		bool Names(const FPerihelionPixelLine& Entry, const int32 Place)
 		{

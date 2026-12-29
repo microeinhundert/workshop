@@ -65,8 +65,8 @@ const RETIRED_VARIABLES = ['PERIHELION_STAGE_KEY', 'PERIHELION_STAGE_RELEASES'];
 const isUnset = Config.map(Config.all(Array.map(VARIABLES, textOf)), Array.every(String.isEmpty));
 
 /**
- * Fails where a variable is set that is no longer read, also beside the ones that took its place: whoever set it takes
- * it for what the build carries.
+ * Fails where a variable is set that is no longer read, also beside the ones
+ * that took its place: whoever set it takes it for what the build carries.
  */
 const refuseRetired = Effect.gen(function* () {
   const set = yield* Effect.filter(
@@ -118,8 +118,8 @@ const versionSourcesSetting = isUnset.pipe(
 const encodeVariables = Schema.encodeEffect(SourceVariables);
 
 /**
- * Reads the setting from the environment of a build, to be written into it. A setting that is there in part, cannot be
- * read or goes by the names it had before stops the build.
+ * Reads the setting from the environment of a build, to be written into it. A setting that
+ * is there in part, cannot be read or goes by the names it had before stops the build.
  */
 export const versionSourcesOfBuild: Effect.Effect<BuiltVariables, Config.ConfigError | Schema.SchemaError | VariablesRetired> = Effect.flatMap(
   Effect.andThen(refuseRetired, versionSourcesSetting),

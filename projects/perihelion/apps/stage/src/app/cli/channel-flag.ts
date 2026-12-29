@@ -33,9 +33,9 @@ interface Channel<Value, Encoded, Programmed> {
 type ReadValue<Value> = (text: string) => Effect.Effect<Value, string, Command.Environment>;
 
 /**
- * The optional flag of a channel, one value of which the reader reads: the channel's fields for a text that starts as a
- * JSON object does, which it refuses with a field the channel does not know, a spread for one that holds the separator
- * and a single value for any other.
+ * The optional flag of a channel, one value of which the reader reads: the channel's fields
+ * for a text that starts as a JSON object does, which it refuses with a field the channel
+ * does not know, a spread for one that holds the separator and a single value for any other.
  */
 const flagOf = <Value, Programmed>(name: string, readValue: ReadValue<Value>, programmed: Schema.Codec<Programmed, unknown>) => {
   const readFields = jsonReader(programmed);
@@ -85,8 +85,8 @@ export const channelFlag = <Value, Programmed>(primitive: Primitive.Primitive<nu
 };
 
 /**
- * The optional flag of a channel of colour, each its linear red, green and blue from 0 to 1 apart by commas, or the
- * name of the preset it follows.
+ * The optional flag of a channel of colour, each its linear red, green and
+ * blue from 0 to 1 apart by commas, or the name of the preset it follows.
  */
 export const channelColourFlag = <Value, Encoded, Programmed>(name: string, { members: [, programmed] }: Channel<Value, Encoded, Programmed>) => {
   return flagOf(name, textReader(Primitive.String, StageColourText), programmed).pipe(Flag.withMetavar('r,g,b or preset'));

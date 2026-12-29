@@ -11,8 +11,8 @@ import { fetchVoice } from '#src/features/announcement/lib/fetch-voice.ts';
 const VOICE_FOLDER = `${import.meta.dirname}/../../../voice`;
 
 /**
- * Brings the voice, and prints what it downloaded for it. It alone of the commands asks the network, so it builds the
- * client itself.
+ * Brings the voice, and prints what it downloaded for it. It alone
+ * of the commands asks the network, so it builds the client itself.
  */
 const bringVoice = Effect.fn('bringVoice')(function* () {
   const path = yield* Path.Path;

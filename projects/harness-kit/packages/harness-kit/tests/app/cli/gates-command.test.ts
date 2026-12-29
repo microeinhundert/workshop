@@ -8,8 +8,8 @@ import { refusalsOf } from '#tests/helpers/refused-command-lines.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * A catalog with stackless kinds, some with default gates, and projects that use them, set their own gates or are
- * deprecated.
+ * A catalog with stackless kinds, some with default gates, and
+ * projects that use them, set their own gates or are deprecated.
  */
 const CATALOG: Schema.Json = {
   groups: {
@@ -78,8 +78,8 @@ const TRANSLATIONS = {
 };
 
 /**
- * A repository named as the given project of {@link CATALOG}, with a configuration that derives the given gates, and
- * the given files.
+ * A repository named as the given project of {@link CATALOG}, with a
+ * configuration that derives the given gates, and the given files.
  */
 const repository = (project: string, derived: readonly Schema.Json[], files: FileTree) => {
   return temporaryDirectory({
@@ -103,8 +103,8 @@ const repository = (project: string, derived: readonly Schema.Json[], files: Fil
 };
 
 /**
- * What `gates resolve` with the given arguments printed in the repository and its exit code: 0, or the one it failed
- * with.
+ * What `gates resolve` with the given arguments printed in the
+ * repository and its exit code: 0, or the one it failed with.
  */
 const resolveIn = Effect.fn('resolveIn')(function* (root: string, args: readonly string[]) {
   const { errorLines, logLines, value } = yield* printedBy(

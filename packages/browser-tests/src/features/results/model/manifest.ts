@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * How a case ended: its spec passed; it failed because the app is at fault; or it is inconclusive because its spec
- * could not be made to work.
+ * How a case ended: its spec passed; it failed because the app is at
+ * fault; or it is inconclusive because its spec could not be made to work.
  */
 const VerdictSchema = Schema.Literals(['passed', 'failed', 'inconclusive']);
 
@@ -78,8 +78,8 @@ export const NothingToTestSchema = Schema.Struct({
 });
 
 /**
- * The manifest of a run that tested something: every case in the order they ran, with the planned cases that did not
- * run.
+ * The manifest of a run that tested something: every case in
+ * the order they ran, with the planned cases that did not run.
  */
 const CasesManifestSchema = Schema.Struct({
   cases: Schema.Array(CaseResultSchema),

@@ -1,188 +1,78 @@
 ---
 title: Files
-description: Attach programs, archives and other files to a version's GitHub Release, built by the workflow or on a person's machine.
+description: Attach programs, archives and other files to the GitHub Release of a version.
 ---
 
-A `files` target attaches files to the GitHub Release of each version of a workspace: a program for several platforms, a folder packed into an archive, a schema beside an npm package. The release stays a draft until every file you declared is attached, and is then published as a whole. A published release never changes.
+A `files` target attaches files to the GitHub Release of each version: a folder packed as an archive, a program for each platform, a schema beside an npm package. The release is a draft until every file is there, then it is published as a whole and never changes.
 
-The release workflow builds the files and attaches them. A file it cannot build, such as an app that needs software only your machine has, is attached by a person with one command.
+The workspace needs a `package.json` with a name and a version. It may be private, and files need no npm account.
 
-<Callout title="Before you start">
+If the workflow cannot build one of your files, such as an app that needs your own machine, read [Files a person builds](/docs/targets/files-from-a-person) after this page.
 
-- The workspace has a `package.json` with a name and a version. It may be private: a `files` target publishes nothing to npm and needs no npm token.
-- Your copy of the reusable workflow is the one your release-kit ships. After an update from a version without `files` targets, write it again with `npx release-kit workflow` and commit it.
-
-</Callout>
-
-## Declare the target
-
-Each entry of `files` is one file of the release. It has a `name` and either `file` or `pack`.
-
-### A packed folder
-
-This Project ships its themes as one archive. The workflow runs `npm run build` in the workspace, then packs the folder and the license:
+## Pack a folder
 
 <include meta='title="release.config.ts"'>../../../../examples/targets/files/packed-folder.config.ts</include>
 
-Version 1.4.0 carries `widgets-themes-1.4.0.tar.gz`, which unpacks to `themes/` and `LICENSE`.
+The workflow runs `npm run build` in the workspace, then packs the folder and the license. The summary of the run for version 1.4.0:
 
-### A single file beside an npm package
+<include lang="md" meta='title="Summary of the run"'>
+  ../../../../examples/targets/files/packed-folder-plan.txt
+</include>
 
-A `files` target of a workspace that has an npm target adds its files to the same GitHub Release. `file` attaches one file as it is:
+The archive holds each path of `pack` at its top level, under its own name:
+
+<include lang="text" meta='title="widgets-themes-1.4.0.tar.gz"'>
+  ../../../../examples/targets/files/packed-folder-content.txt
+</include>
+
+## Attach one file beside an npm package
+
+Give the same workspace two targets. Both share one version, one tag and one GitHub Release:
 
 <include meta='title="release.config.ts"'>../../../../examples/targets/files/single-file.config.ts</include>
 
-The name holds no version and the Project's releases take the latest badge (`github.latest`), so the newest schema is always at `https://github.com/acme/widgets/releases/latest/download/widgets.schema.json`.
+`file` attaches a file as it is. Because the name has no version in it and `github.latest` is on, the newest schema always has the same address: `https://github.com/acme/widgets/releases/latest/download/widgets.schema.json`.
 
-### A program per runner
+The GitHub Release is published once npm has the version **and** every file is attached. Set `lanes` and `tag` the same on both targets, or on neither.
 
-`builder: { runsOn }` builds a file in a job of its own on that runner. The configuration is TypeScript, so a `map` declares one file per platform:
+## Build a program on several systems
+
+`builder: { runsOn }` builds a file on the runner you name. The configuration is TypeScript, so a list of platforms becomes a list of files:
 
 <include meta='title="release.config.ts"'>../../../../examples/targets/files/runners.config.ts</include>
 
-release-kit runs on macOS and Linux only, so a Windows runner is refused. The program for Windows is cross-compiled here, by the workflow's build job.
+<include lang="md" meta='title="Summary of the run"'>
+  ../../../../examples/targets/files/runners-plan.txt
+</include>
 
-### A file a person builds
+release-kit runs on macOS and Linux, so a Windows runner is refused. The example compiles the Windows program on Linux.
 
-With `builder: 'person'`, the workflow leaves the file out and the release waits for it. Here the workflow makes the manual and a person builds the app:
+## The options of a file
 
-<include meta='title="release.config.ts"'>../../../../examples/targets/files/person.config.ts</include>
+Each entry of `files` has a `name`, and either `file` or `pack`. Paths are relative to the workspace, and may hold `{version}`.
 
-## The keys of a file
+| Key           | What it does                                                                                                | Default                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `name`        | The file's name on the GitHub Release, of letters, digits, `.`, `-` and `_`. `{version}` is the version.    | Required                   |
+| `file`        | The one file to attach.                                                                                     |                            |
+| `pack`        | The files and folders to pack. The `name` has to end in `.tar.gz`.                                          |                            |
+| `buildScript` | The script of the workspace's `package.json` that builds the file. Files that share one are built together. | The file is taken as it is |
+| `builder`     | Where the file is built: `{ runsOn }` for a runner of its own, or `'person'`.                               | The workflow's build job   |
 
-Each entry of `targets[].files` takes these keys:
+- **Another format**, such as `.zip`: make the archive in your build script and attach it with `file`.
+- **Patterns** such as `dist/*` are refused. Have the build put the files into one folder, and pack that.
+- **Nothing broken gets through.** A missing path, an empty file or folder, and a link that leads out of the archive stop the release.
 
-- **`name`** is the file's name on the GitHub Release. `{version}` stands for the version. Only letters, digits, `.`, `-` and `_` are allowed, with no `.` at either end, since GitHub changes other names. Each name is used once per release, and two names that differ only in upper and lower case count as one.
-- **`file`** attaches one file as it is.
-- **`pack`** packs files and folders into one archive, each at its top level under its own name. The `name` must end in `.tar.gz`. A Mac packs from macOS 15.4 on, since the `tar` of older ones writes some large files in a form that others unpack wrong. For another format, such as `.zip`, make the archive in a build script and attach it with `file`.
-- **`builder`** says where the file is built. Without it, that is the workflow's build job. `{ runsOn }` names a runner by its label, or by a list of labels it must all have, and gives it a job of its own. `'person'` leaves the file to a person's machine.
-- **`buildScript`** names a script of the workspace's `package.json` that builds the file. It runs as `npm run <script>` in the workspace's folder, without a GitHub token, and once for all files with the same builder and script. Without it, the file is taken as it lies there.
+## Attach files beside a website
 
-Paths are relative to the workspace, stay inside it and may hold `{version}`. Patterns such as `dist/*` are refused: have the build put the files into one folder and pack that.
-
-An archive keeps links and executable bits. release-kit refuses what would arrive broken or empty: a missing path, a `file` that is empty, a folder without a file in it, and a link that is absolute or leads out of the archive.
-
-The [configuration reference](/docs/reference/configuration) lists every key.
-
-## From a changeset to a published release
-
-This is version 1.4.0 of the last example, whose app a person builds. Where the workflow builds every file, the release is published in step 2 and you are done.
-
-<Steps>
-<Step>
-
-### Merge the change and the release pull request
-
-Merge a pull request with a changeset that names `@acme/widgets-app`. release-kit opens the release pull request `chore(release): widgets-app: @acme/widgets-app 1.4.0`; merge it when you want to ship.
-
-</Step>
-<Step>
-
-### The workflow attaches what it builds
-
-The run verifies the commit and builds the manual. Only when everything it builds is there does it tag `@acme/widgets-app@1.4.0`, draft the GitHub Release with the changelog entry and attach the manual.
-
-</Step>
-<Step>
-
-### The draft waits
-
-The app is missing, so the release stays a draft, which only people who may push to the repository see. The run still ends green. Its summary says what is missing and what to do, and [`release-kit status`](/docs/operate/setup-and-status) says so at any later time:
-
-```text
-- @acme/widgets-app 1.4.0 waits for 1 file: widgets-app-1.4.0-macos-arm64.tar.gz. In a checkout of @acme/widgets-app@1.4.0, attach with `npx release-kit attach @acme/widgets-app@1.4.0 --config release.config.ts`, or give the version up with a manual run of the release workflow whose `reject` input is `@acme/widgets-app@1.4.0`.
-```
-
-It may wait for days. A newer version does not wait for it.
-
-</Step>
-<Step>
-
-### Build the file at the tag
-
-On the machine that can build it, check out the release's tag and install the dependencies:
-
-```bash
-git fetch origin tag @acme/widgets-app@1.4.0
-git switch --detach @acme/widgets-app@1.4.0
-npm ci
-```
-
-Then build `dist/Widgets.app`. If the file names a `buildScript`, skip this: `attach` runs it.
-
-</Step>
-<Step>
-
-### Attach it
-
-Signed in to the GitHub command line (`gh auth login`) with an account that may push to the repository:
-
-```bash
-npx release-kit attach --config release.config.ts @acme/widgets-app@1.4.0
-```
-
-```text
-acme/widgets, @acme/widgets-app@1.4.0 at 3f9c2ab, draft; 1 of 2 files is missing.
-Packing widgets-app-1.4.0-macos-arm64.tar.gz from dist/Widgets.app
-Packed 312.38 MiB into 118.29 MiB (limit 2 GiB)
-Uploading widgets-app-1.4.0-macos-arm64.tar.gz: 10 % (11.8 MiB of 118.3 MiB, 10.8 MiB/s, 10s left)
-…
-Attached widgets-app-1.4.0-macos-arm64.tar.gz with sha256:5d41…c592, as GitHub recorded it.
-Every file is attached. Started .github/workflows/release.yml on main, which publishes the release.
-```
-
-The run it starts builds nothing again. It finds every file attached and publishes the release.
-
-</Step>
-</Steps>
-
-## Attach files
-
-`attach` checks everything before the first upload. It refuses a checkout that is not on the release's tag or has changed or untracked files, other than the files a person builds themselves. It also refuses a build older than the release's commit: each path of `pack` counts by its newest file, and files git tracks are left out. If your build only copies a file and keeps its old time, have it `touch` the copy. Changed files that git ignores are not looked at.
-
-- **Several machines.** Name the file each one builds with `--file`, as the release shows it. The flag can be repeated. The run starts once the last file is attached.
-
-  ```bash
-  npx release-kit attach --config release.config.ts --file widgets-app-1.4.0-macos-arm64.tar.gz @acme/widgets-app@1.4.0
-  ```
-
-- **An upload broke off.** Run the command again. Files already attached are kept, and the one that broke off starts over.
-- **The wrong file is attached.** While no run of the release workflow is in progress, delete it on the draft's page on GitHub, then run `attach` again. `attach` never replaces a file.
-
-## Beside an npm package
-
-The npm package and its files share one tag, one GitHub Release and the lane's approval. If you set `targets[].tag` or `targets[].lanes`, give both targets the same.
-
-The release is published once every file is attached and npm has published the version. You can run `release-kit attach` and [`release-kit approve`](/docs/operate/approve-and-reject) in either order: whichever comes last starts the run that publishes the release. If you approve on npmjs.com instead, the next run of the release workflow publishes it. npm serves the version as soon as you approve it, even while the release still waits for a file.
-
-## Beside a GitHub Pages site
-
-The site is deployed from the published release in the run that makes it, so that release cannot wait. Beside a Pages target, only files the workflow builds are allowed, and the lane needs `approval: false`. Put a file a person builds into a workspace of its own.
-
-A workspace with an npm target, a Pages target and a `files` target is refused, since npm's approval would hold back the release the site needs. Give the files, or the site, a workspace of their own.
-
-## Give up a version
-
-A version whose file will never come can be given up while it is not published. Its draft is deleted with the files on it, the tag stays, and the version number is never used again.
-
-- **Files alone.** Run the release workflow by hand on the default branch with the `reject` input set to `@acme/widgets-app@1.4.0` and every other input empty.
-- **Beside an npm package.** [Reject the version](/docs/operate/approve-and-reject#reject-a-version) with `release-kit reject`, which gives up the package and its files together. Once npm has published the version, it can no longer be given up: attach the missing file.
-- **Beside a Pages site.** Such a version waits for nobody and cannot be given up. Release a newer one.
-
-## Time and size
-
-- Each file must be under 2 GiB as it is uploaded, which is GitHub's limit. Split a larger one into several files.
-- The build job and each job of a runner may take 60 minutes. Give longer builds more with the release workflow's `build-timeout` input. A build script is stopped five minutes before the end, with a failure that says so. Its output shows in the job's log as it comes.
-- What a build needs on its runner is installed by the `build-setup` input, which runs in the build job and in every job of a runner. Where the command differs by system, read `RUNNER_OS` in it.
-- Files the workflow builds pass between its jobs as workflow artifacts, kept for seven days. They count toward your plan's [artifact storage](https://docs.github.com/en/billing/concepts/product-billing/github-actions), so very large files may need a larger plan.
-
-A dry run (the manual run's `dry-run` input) builds and packs the workflow's files and attaches nothing.
+Files can share a release with a [Pages site](/docs/targets/pages) too, if the workflow builds all of them and the lane has `approval: false`: the site goes online from the published release, so that release cannot wait. A workspace with an npm target, a Pages target and a `files` target is refused. Give one of them a workspace of its own.
 
 ## Limits
 
-- Files alone in their workspace with several such lanes need one named `prod`, where stable versions go. Beside an npm package, they go to the lane of the npm version.
-- Files are released into `release` lanes without `after`. There is nothing to promote or roll back: to correct a file, release a new version.
-- A lane with `approval: true` needs an npm target of the same workspace, whose approval on npm is the lane's. Files alone cannot be approved yet.
-- A `files` target removed while a version waits does not release that version without its files. Beside an npm package, the version is finished as before. With no target left in the workspace, it waits until you put the target back or give it up.
-- A `files` target added to a workspace that already has releases starts with the next version. That holds beside npm too: a version that was staged before can still be approved, but its GitHub Release stays a draft.
-- A version keeps the files it was released with. A later change to the configuration counts from the next version.
+- **Size.** Each file has to be under 2 GiB, GitHub's limit. The workflow also stores the files for seven days between its jobs, which counts toward your plan's [artifact storage](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+- **Time.** Each job that builds has 60 minutes. [Give it more](/docs/release-workflow#give-a-build-more-time) if you need to.
+- **No rollback.** A published file keeps its address. To correct one, release a new version.
+- **Lanes.** Files go to lanes with `source: 'release'` and without `after`. If a workspace with files alone has several, name one `prod`; it gets the stable versions. Beside an npm package, files go where the package goes.
+- **Approval.** Files alone cannot wait for an approval: `approval: true` needs an npm target of the same workspace.
+- **Changes to the list** count from the next version. A version keeps the files it was released with.
+- **The `tar` of macOS** packs some large files wrong before macOS 15.4. Pack on a newer one.

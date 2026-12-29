@@ -8,13 +8,16 @@ class UMaterialParameterCollection;
 class UWorld;
 
 /**
- * The plumes that stand in the air, where a beam's material reads them: the parameter collection `MPC_Plumes`, which the effects part writes with every frame that moves a plume. A beam that
- * crosses a CO2 jet's fog brightens there, since the plume scatters far more of its light than the haze does. A flame unit leaves no plume: the gas flame of the maker's film burns without smoke
- * (projects/perihelion/docs/research/effect-devices.md). This header is the block's one description;
- * `Shaders/StagePlumes.ush` reads it back, and the editor module's `Effects/PlumeExpressions.h` wires it into a material.
+ * The plumes that stand in the air, where a beam's material reads them: the parameter collection `MPC_Plumes`,
+ * which the effects part writes with every frame that moves a plume. A beam that crosses a CO2 jet's fog brightens
+ * there, since the plume scatters far more of its light than the haze does. A flame unit leaves no plume: the gas
+ * flame of the maker's film burns without smoke (projects/perihelion/docs/research/effect-devices.md). This header
+ * is the block's one description; `Shaders/StagePlumes.ush` reads it back, and the editor module's
+ * `Effects/PlumeExpressions.h` wires it into a material.
  *
- * The collection holds one scalar, `Count`, and `Capacity` × `VectorsPerPlume` vectors named `Plume<plume>_<vector>`, from `Plume0_0`. The plumes that show come first, `Count` of them; the
- * vectors after them are stale and not to be read. A plume's vectors, in the stage plan's metres (x across, y up, z toward the audience):
+ * The collection holds one scalar, `Count`, and `Capacity` × `VectorsPerPlume` vectors named `Plume<plume>_<vector>`,
+ * from `Plume0_0`. The plumes that show come first, `Count` of them; the vectors after them are stale and not to be
+ * read. A plume's vectors, in the stage plan's metres (x across, y up, z toward the audience):
  *
  * | Vector | x, y, z                 | w                    |
  * | ------ | ----------------------- | -------------------- |
@@ -26,8 +29,9 @@ class UWorld;
 namespace Perihelion::PlumeBlock
 {
 	/**
-	 * A plume as a beam's material lights it: a stem that stands straight up on its nozzle and a cap over it. A radius here is where the density across has fallen to e⁻² of the axis's, two
-	 * standard deviations of the Gaussian it follows. A shape that is not there has an extinction of 0.
+	 * A plume as a beam's material lights it: a stem that stands straight up on its nozzle and a cap
+	 * over it. A radius here is where the density across has fallen to e⁻² of the axis's, two standard
+	 * deviations of the Gaussian it follows. A shape that is not there has an extinction of 0.
 	 */
 	struct FPlume
 	{
@@ -42,7 +46,8 @@ namespace Perihelion::PlumeBlock
 		double StemRadius = 0.0;
 
 		/**
-		 * How much the stem's radius grows for each metre up: at h metres over the foot it is R(h) = `StemRadius` + `StemSpread` · h.
+		 * How much the stem's radius grows for each metre up: at h metres
+		 * over the foot it is R(h) = `StemRadius` + `StemSpread` · h.
 		 */
 		double StemSpread = 0.0;
 
@@ -52,9 +57,10 @@ namespace Perihelion::PlumeBlock
 		double StemLength = 0.0;
 
 		/**
-		 * The stem's extinction on its axis at its foot, per metre. At h metres up and r off the axis it is
-		 * `StemExtinction` · (`StemRadius` / R(h))² / (1 - h / `StallLength`) · exp(-2 r² / R(h)²): the snow that crosses each height a second is the same, so its density falls as the
-		 * column widens and rises as the air slows it.
+		 * The stem's extinction on its axis at its foot, per metre. At h metres up and r off
+		 * the axis it is `StemExtinction` · (`StemRadius` / R(h))² / (1 - h / `StallLength`)
+		 * · exp(-2 r² / R(h)²): the snow that crosses each height a second is the same, so
+		 * its density falls as the column widens and rises as the air slows it.
 		 */
 		double StemExtinction = 0.0;
 
@@ -64,7 +70,8 @@ namespace Perihelion::PlumeBlock
 		double StallLength = 0.0;
 
 		/**
-		 * The middle of the cap: the head that mushrooms over the stem while the valve is open, then the cloud that hangs and sinks.
+		 * The middle of the cap: the head that mushrooms over the stem
+		 * while the valve is open, then the cloud that hangs and sinks.
 		 */
 		FVector CapCentre = FVector::ZeroVector;
 
@@ -79,7 +86,8 @@ namespace Perihelion::PlumeBlock
 		double CapHalfHeight = 0.0;
 
 		/**
-		 * The cap's extinction at its middle, per metre. At a point x across, y up and z toward the audience of it, it is `CapExtinction` · exp(-2 ((x² + z²) / `CapRadius`² + y² / `CapHalfHeight`²)).
+		 * The cap's extinction at its middle, per metre. At a point x across, y up and z toward the audience
+		 * of it, it is `CapExtinction` · exp(-2 ((x² + z²) / `CapRadius`² + y² / `CapHalfHeight`²)).
 		 */
 		double CapExtinction = 0.0;
 
@@ -95,7 +103,8 @@ namespace Perihelion::PlumeBlock
 	};
 
 	/**
-	 * What scatters light in a jet's fog. Dry ice and water absorb nearly nothing of the visible, so the fog scatters all it stops; grains and droplets a few micrometres across throw light
+	 * What scatters light in a jet's fog. Dry ice and water absorb nearly nothing of the visible,
+	 * so the fog scatters all it stops; grains and droplets a few micrometres across throw light
 	 * forward, between ice crystals' g of 0.75 to 0.8 and a cloud's 0.85, taken as an estimate.
 	 */
 	inline constexpr double FogAlbedo = 1.0;
@@ -128,8 +137,9 @@ namespace Perihelion::PlumeBlock
 	};
 
 	/**
-	 * A jet's plume at its shot's moment, from its outlet (metres in the stage plan): the puffs its system draws (`Co2Plume`), gathered into a stem and a cap that hold their snow. Nothing before
-	 * the jet has fired and once its fog has thinned away.
+	 * A jet's plume at its shot's moment, from its outlet (metres in the stage plan):
+	 * the puffs its system draws (`Co2Plume`), gathered into a stem and a cap that hold
+	 * their snow. Nothing before the jet has fired and once its fog has thinned away.
 	 */
 	PERIHELION_API TOptional<FPlume> JetPlumeAt(const FDeviceShot& Shot, const FVector& Outlet);
 
@@ -154,14 +164,14 @@ namespace Perihelion::PlumeBlock
 	PERIHELION_API FString VectorName(int32 Plume, int32 Vector);
 
 	/**
-	 * The collection, to find once and keep in a property; null, with an error naming the asset, where the Generator
-	 * has not written it.
+	 * The collection, to find once and keep in a property; null, with an
+	 * error naming the asset, where the Generator has not written it.
 	 */
 	PERIHELION_API UMaterialParameterCollection* FindCollection();
 
 	/**
-	 * Writes a block into a world's instance of the collection: the count and the vectors of the plumes that show, by
-	 * names made once.
+	 * Writes a block into a world's instance of the collection: the
+	 * count and the vectors of the plumes that show, by names made once.
 	 */
 	PERIHELION_API void Write(const UWorld& World, const UMaterialParameterCollection& Plumes, const FBlock& Block);
 }

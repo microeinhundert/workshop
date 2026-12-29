@@ -96,9 +96,9 @@ namespace Perihelion
 	};
 
 	/**
-	 * What every View's camera has in common: a concert's 60p broadcast camera, its numbers in one place for everything
-	 * that depends on them, the exposure (`FCameraExposure`), the motion blur (`ImagePart`, the stage's lens) and the
-	 * effects' streaks (`EffectDevices::ShutterSeconds`).
+	 * What every View's camera has in common: a concert's 60p broadcast camera, its numbers in one
+	 * place for everything that depends on them, the exposure (`FCameraExposure`), the motion blur
+	 * (`ImagePart`, the stage's lens) and the effects' streaks (`EffectDevices::ShutterSeconds`).
 	 */
 	namespace ViewCamera
 	{
@@ -115,15 +115,15 @@ namespace Perihelion
 		inline constexpr double ShutterAngle = 180.0;
 
 		/**
-		 * How long the shutter is open, seconds: 1/120 s, the time the exposure meters and the motion blur and the
-		 * effects' streaks smear over.
+		 * How long the shutter is open, seconds: 1/120 s, the time the exposure
+		 * meters and the motion blur and the effects' streaks smear over.
 		 */
 		inline constexpr double ShutterSeconds = ShutterAngle / 360.0 / FrameRate;
 	}
 
 	/**
-	 * A cine camera's lens and sensor for a pose: what `UCineCameraComponent` takes beside its exposure
-	 * (`FCameraExposure`).
+	 * A cine camera's lens and sensor for a pose: what
+	 * `UCineCameraComponent` takes beside its exposure (`FCameraExposure`).
 	 */
 	struct FViewLens
 	{
@@ -159,32 +159,32 @@ namespace Perihelion
 	};
 
 	/**
-	 * Where the views' cameras stand at one moment, metres, in `EPerihelionView`'s order, and none where no stage has
-	 * placed them.
+	 * Where the views' cameras stand at one moment, metres, in
+	 * `EPerihelionView`'s order, and none where no stage has placed them.
 	 */
 	using FCameraPlaces = TArray<FVector, TFixedAllocator<ViewCount>>;
 
 	/**
-	 * The views' cameras: the design sheet of the seven positions and how each moves, zooms and focuses. Implemented in
-	 * `Private/Stage/Views.cpp`.
+	 * The views' cameras: the design sheet of the seven positions and how each
+	 * moves, zooms and focuses. Implemented in `Private/Stage/Views.cpp`.
 	 */
 	namespace Views
 	{
 		/**
-		 * A view's camera at a moment of the show, in an act, with the watcher's zoom and the turn and tilt they added,
-		 * degrees.
+		 * A view's camera at a moment of the show, in an act, with the
+		 * watcher's zoom and the turn and tilt they added, degrees.
 		 */
 		PERIHELION_API FViewPose At(EPerihelionView View, int32 Act, double Seconds, double Zoom, double Yaw, double Pitch);
 
 		/**
-		 * Whether the picture cuts from one pose to the next, to another view or to where an act takes a view, rather
-		 * than the camera moving, turning or zooming there.
+		 * Whether the picture cuts from one pose to the next, to another view or to where
+		 * an act takes a view, rather than the camera moving, turning or zooming there.
 		 */
 		PERIHELION_API bool IsCut(const FViewPose& Before, const FViewPose& After);
 
 		/**
-		 * Where every view's camera stands at a moment of the show, in an act: whichever is watched, the lasers keep
-		 * out of them all.
+		 * Where every view's camera stands at a moment of the show, in
+		 * an act: whichever is watched, the lasers keep out of them all.
 		 */
 		PERIHELION_API FCameraPlaces Places(int32 Act, double Seconds);
 
@@ -200,8 +200,8 @@ namespace Perihelion
 		PERIHELION_API FViewLens Lens(const FViewPose& Pose, double Aspect);
 
 		/**
-		 * The view a name names, ignoring case and hyphens, so `in-crowd` and `InCrowd` are the same view; none for a
-		 * name of no view.
+		 * The view a name names, ignoring case and hyphens, so `in-crowd`
+		 * and `InCrowd` are the same view; none for a name of no view.
 		 */
 		PERIHELION_API TOptional<EPerihelionView> FromName(FStringView Name);
 	}

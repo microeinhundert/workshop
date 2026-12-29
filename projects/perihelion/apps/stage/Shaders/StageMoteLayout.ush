@@ -1,9 +1,9 @@
 #pragma once
 
 /**
- * The dust in the hall's air as it is drawn near a camera, read by the shader (`StageMotes.ush`) and by the C++ that
- * finds its light (`Perihelion::StageMoteLayout`), so the two cannot drift apart. Where each figure comes from is in
- * `projects/perihelion/docs/research/hall-air.md`.
+ * The dust in the hall's air as it is drawn near a camera, read by the shader (`StageMotes.ush`)
+ * and by the C++ that finds its light (`Perihelion::StageMoteLayout`), so the two cannot drift
+ * apart. Where each figure comes from is in `projects/perihelion/docs/research/hall-air.md`.
  */
 
 /**
@@ -18,8 +18,8 @@ static const int MoteCount = 79000;
 static const float MoteBlock = 3.6;
 
 /**
- * How many cells the block has along each axis: a mote rests in one, which its quad's corners all read back from their
- * own place in the mesh.
+ * How many cells the block has along each axis: a mote rests in one, which
+ * its quad's corners all read back from their own place in the mesh.
  */
 static const int MoteCells = 4096;
 

@@ -3,9 +3,9 @@ import { Schema } from 'effect';
 import { shownLines } from '#src/shared/model/printed-text.ts';
 
 /**
- * The fields every failure of an adapter's call names: the adapter that answered it (an executable's path, or the name
- * of an in-process adapter such as `jira` or `gh`, which runs no executable of the protocol) and the operation it was
- * called with.
+ * The fields every failure of an adapter's call names: the adapter that answered it
+ * (an executable's path, or the name of an in-process adapter such as `jira` or `gh`,
+ * which runs no executable of the protocol) and the operation it was called with.
  */
 const CALL_FIELDS = {
   adapter: Schema.String,
@@ -14,9 +14,9 @@ const CALL_FIELDS = {
 };
 
 /**
- * The fields of a failure of an adapter's call: the adapter and the operation it was called with, and a message that
- * names both before the given problem (`<adapter> <operation>: <problem>`), which is often the remote's own text
- * ({@link shownLines}).
+ * The fields of a failure of an adapter's call: the adapter and the operation it was called with,
+ * and a message that names both before the given problem (`<adapter> <operation>: <problem>`),
+ * which is often the remote's own text ({@link shownLines}).
  */
 export const callFailureFields = (adapter: string, operation: string, problem: string) => {
   return {
@@ -48,8 +48,8 @@ export class ExternalUnsupported extends Schema.TaggedError<
 >()('ExternalUnsupported', CALL_FIELDS) {}
 
 /**
- * The remote refused the operation (exit 1) for a reason other than a missing thing or a missing operation: `auth`,
- * `invalid` or `network`.
+ * The remote refused the operation (exit 1) for a reason other than a
+ * missing thing or a missing operation: `auth`, `invalid` or `network`.
  */
 export class ExternalRefused extends Schema.TaggedError<
   ExternalRefused,
@@ -62,9 +62,9 @@ export class ExternalRefused extends Schema.TaggedError<
 }) {}
 
 /**
- * The executable could not do its work on this machine (exit 2), such as a missing CLI or credentials, or could not be
- * run at all; the message is what it wrote on standard error, and the `cause` the platform's error when it could not be
- * run.
+ * The executable could not do its work on this machine (exit 2), such as a missing
+ * CLI or credentials, or could not be run at all; the message is what it wrote on
+ * standard error, and the `cause` the platform's error when it could not be run.
  */
 export class ExternalSetupFailed extends Schema.TaggedError<
   ExternalSetupFailed,
@@ -77,8 +77,8 @@ export class ExternalSetupFailed extends Schema.TaggedError<
 }) {}
 
 /**
- * The executable broke the protocol: an exit code other than 0, 1 and 2, a signal, or a response that is not the JSON
- * the operation's schema and the protocol version require.
+ * The executable broke the protocol: an exit code other than 0, 1 and 2, a signal, or a
+ * response that is not the JSON the operation's schema and the protocol version require.
  */
 export class ExternalProtocolViolated extends Schema.TaggedError<
   ExternalProtocolViolated,

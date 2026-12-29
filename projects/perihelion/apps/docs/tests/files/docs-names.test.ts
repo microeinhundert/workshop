@@ -8,8 +8,8 @@ import { knownNames } from '#tests/helpers/known-names.ts';
 import { PrintedCommandLine } from '#tests/helpers/printed-reference.ts';
 
 /**
- * A page that names a field, a flag of a command, the `--no-` form of a boolean flag and a script the stage has, and
- * one of each it does not have.
+ * A page that names a field, a flag of a command, the `--no-` form of a
+ * boolean flag and a script the stage has, and one of each it does not have.
  */
 const MADE_UP_PAGE = Array.join(
   [

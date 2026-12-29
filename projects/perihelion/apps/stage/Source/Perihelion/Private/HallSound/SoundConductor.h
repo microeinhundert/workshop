@@ -32,8 +32,8 @@ namespace Perihelion
 		static constexpr double PatienceSeconds = 0.6;
 
 		/**
-		 * How far the light may be off the sound, seconds, before it is brought to it at once: a frame of a 30p
-		 * picture.
+		 * How far the light may be off the sound, seconds, before
+		 * it is brought to it at once: a frame of a 30p picture.
 		 */
 		static constexpr double JumpsFrom = 1.0 / 30.0;
 
@@ -55,15 +55,15 @@ namespace Perihelion
 		void Announce(FStringView Id);
 
 		/**
-		 * Has the sound follow what the desk does, and answers how far the desk is to move on in a frame that lasted
-		 * some seconds of the world's.
+		 * Has the sound follow what the desk does, and answers how far the desk
+		 * is to move on in a frame that lasted some seconds of the world's.
 		 */
 		double Follow(const FDesk& Desk, double WorldSeconds);
 
 		/**
-		 * How far the light moves on in a frame, seconds, from the moment it stands at to stay with the one that is
-		 * heard: by the frame's own length and a little of what it is off, or all the way where it is far off. It never
-		 * goes back.
+		 * How far the light moves on in a frame, seconds, from the moment it stands at
+		 * to stay with the one that is heard: by the frame's own length and a little
+		 * of what it is off, or all the way where it is far off. It never goes back.
 		 */
 		static double StepToward(double Heard, double Light, double WorldSeconds);
 
@@ -89,8 +89,8 @@ namespace Perihelion
 		FOpeningVoice Voice;
 
 		/**
-		 * Whether a voice was announced since the sound last followed the desk: the jump it then finds is that show's
-		 * start.
+		 * Whether a voice was announced since the sound last followed
+		 * the desk: the jump it then finds is that show's start.
 		 */
 		bool bIsAnnounced = false;
 

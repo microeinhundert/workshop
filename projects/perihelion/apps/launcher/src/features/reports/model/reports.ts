@@ -28,8 +28,8 @@ interface ReportsPort {
    */
   readonly reportPageFault: (fault: PageFault) => Effect.Effect<void>;
   /**
-   * What a Stage of the version is started with so that it reports too, in the trace of the span around the call.
-   * Nothing where it may not.
+   * What a Stage of the version is started with so that it reports too,
+   * in the trace of the span around the call. Nothing where it may not.
    */
   readonly stageVariables: (version: string) => Effect.Effect<EnvironmentVariables>;
 }

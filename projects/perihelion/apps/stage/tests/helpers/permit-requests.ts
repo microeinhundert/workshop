@@ -4,8 +4,8 @@ import { type PermitLine, withPermit } from '#src/shared/api/permit-line.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
 
 /**
- * A line of one permit in a folder, checked every second and waited on for ten seconds at most, whose requests leave no
- * work running once their process is gone.
+ * A line of one permit in a folder, checked every second and waited on for ten
+ * seconds at most, whose requests leave no work running once their process is gone.
  */
 export const lineIn = (folder: string): PermitLine => {
   return {
@@ -39,8 +39,8 @@ export const requestOf = (holder: string) => {
 };
 
 /**
- * The work of a holder that records its start in `started` and then holds the permit until released: the work, what
- * ends once it started, and what releases it.
+ * The work of a holder that records its start in `started` and then holds the
+ * permit until released: the work, what ends once it started, and what releases it.
  */
 export const heldWork = Effect.fnUntraced(function* (holder: string, started: Ref.Ref<readonly string[]>) {
   const begun = yield* Deferred.make<void>();
@@ -82,8 +82,8 @@ export const filesIn = (folder: string) => {
 };
 
 /**
- * Runs a request on the line in a folder on which another process left a request: what it answered, and the files left
- * after it.
+ * Runs a request on the line in a folder on which another process
+ * left a request: what it answered, and the files left after it.
  */
 export const runAlone = Effect.fnUntraced(function* (folder: string) {
   const ran = yield* withPermit(lineIn(folder), requestOf('next'))(Effect.succeed('ran'));

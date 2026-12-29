@@ -5,8 +5,8 @@ import { askGit, GIT_DEADLINE } from '#src/shared/lib/source-git.ts';
 import { SourcesLinked } from '#src/shared/model/source-failures.ts';
 
 /**
- * Whether a file or folder of the stage stands where its path says, behind no link; one that a link leads nowhere to
- * does not. The stage's own folder may stand behind one.
+ * Whether a file or folder of the stage stands where its path says, behind no link; one
+ * that a link leads nowhere to does not. The stage's own folder may stand behind one.
  */
 const standsInPlace = Effect.fnUntraced(function* (root: string, place: string) {
   const fileSystem = yield* FileSystem.FileSystem;

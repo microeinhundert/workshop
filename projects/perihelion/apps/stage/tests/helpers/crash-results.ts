@@ -13,8 +13,8 @@ export const CRASHED: ProcessAnswer = {
 };
 
 /**
- * The result file of a run that crashed as it exited, as the engine writes it over the one of its clean end, beside the
- * fields the command does not read.
+ * The result file of a run that crashed as it exited, as the engine writes it
+ * over the one of its clean end, beside the fields the command does not read.
  */
 export const CRASHED_RESULT_TEXT = unindent`
   {
@@ -31,13 +31,13 @@ export const CRASHED_RESULT_TEXT = unindent`
 `;
 
 /**
- * The short result file the engine writes first as it crashes, which stays where it cannot write the whole one
- * (`WriteCrashRecordNoAlloc`).
+ * The short result file the engine writes first as it crashes, which
+ * stays where it cannot write the whole one (`WriteCrashRecordNoAlloc`).
  */
 export const SHORT_CRASHED_RESULT_TEXT = '{"schema": 1, "kind": "ue_process_result", "exit_code": 3, "reason": "fatal_or_crash", "partial": true}';
 
 /**
- * Runs an effect whose engine writes the result file of a crash where its command line names it; for an effect run
- * under `withScriptedProcesses`.
+ * Runs an effect whose engine writes the result file of a crash where its
+ * command line names it; for an effect run under `withScriptedProcesses`.
  */
 export const withCrashResult = withEngineResult(CRASHED_RESULT_TEXT);

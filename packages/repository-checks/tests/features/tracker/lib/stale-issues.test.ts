@@ -31,8 +31,8 @@ const listing = (...entries: readonly string[]) => {
 const SOUND = '{"blockers":{"all":0,"open":0},"body":"","changedAt":"2026-12-27T12:00:00Z","isReopened":false,"number":8,"title":"Issue 8"}';
 
 /**
- * A tracker of three issues: one a merged pull request was to close, one that waits for a dropped one, and one that is
- * neither.
+ * A tracker of three issues: one a merged pull request was to
+ * close, one that waits for a dropped one, and one that is neither.
  */
 const TRACKER: Answers = {
   blockers: listing('{"body":"","isDropped":true,"isOpen":false,"number":4}'),
@@ -67,8 +67,8 @@ const answerOf = ({ blockers, issues, pulls, remote }: Answers) => {
 };
 
 /**
- * Runs the command on a tracker that answers so: gives what it printed, how it failed where it did, and the command
- * lines it ran.
+ * Runs the command on a tracker that answers so: gives what it
+ * printed, how it failed where it did, and the command lines it ran.
  */
 const runOn = Effect.fnUntraced(function* (answers: Partial<Answers>) {
   const started = yield* Ref.make<readonly StartedProcess[]>([]);
@@ -164,7 +164,7 @@ layer(NodeServices.layer)('printStaleIssues', (it) => {
         blockers: offline,
       });
 
-      const expected = 'GitHub could not be read, so nothing is known of its issues: gh failed with exit code 1.\nerror connecting to api.github.com';
+      const expected = 'GitHub could not be read: gh failed with exit code 1.\nerror connecting to api.github.com';
 
       assert.deepStrictEqual([ofIssues, ofPulls, ofBlockers], [expected, expected, expected]);
     });

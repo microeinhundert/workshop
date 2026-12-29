@@ -118,7 +118,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
       deepStrictEqual(
         failure,
         ContentNotReproducible.make({
-          message: `A second run of the Generator saved 4 files of Content/ otherwise than the first (ADR 0034): Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset, Generated/Textures/T_New.uasset, Generated/Textures/T_Old.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
+          message: `A second run of the Generator saved 4 files of Content/ otherwise than the first: Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset, Generated/Textures/T_New.uasset, Generated/Textures/T_Old.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
         }),
       );
     });
@@ -145,7 +145,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
       deepStrictEqual(
         failure,
         ContentNotReproducible.make({
-          message: `A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Textures/T_Old.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
+          message: `A second run of the Generator saved 1 file of Content/ otherwise than the first: Generated/Textures/T_Old.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
         }),
       );
     });
@@ -171,7 +171,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
       deepStrictEqual(
         failure,
         ContentNotReproducible.make({
-          message: `A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Materials/M_Brass.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
+          message: `A second run of the Generator saved 1 file of Content/ otherwise than the first: Generated/Materials/M_Brass.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
         }),
       );
     });
@@ -198,7 +198,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
       deepStrictEqual(
         failure,
         ContentNotReproducible.make({
-          message: `A second run of the Generator saved no file of Content/, where the first saved 2 files (ADR 0034): only the first run saved Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
+          message: `A second run of the Generator saved no file of Content/, where the first saved 2 files: only the first run saved Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
         }),
       );
     });

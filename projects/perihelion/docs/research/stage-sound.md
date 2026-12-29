@@ -1,16 +1,8 @@
 # The stage's sound: what Unreal Engine 5.9 does for it on the Mac
 
-How a sound the Generator computes, and one the Launcher makes, are heard in the Hall together with the light. For the issue #3076, which [decision 27 of the design sheet](../design-sheet.md#4-decisions) builds on.
+How a sound the Generator computes, and one the Launcher makes, are heard in the Hall together with the light. For the issue #3076, which [decision 27 of the design sheet](../design-sheet/sound.md#decision-27) builds on.
 
 Read and measured on 28 December 2026. Sources are the engine's own, under `/Users/Shared/Epic Games/UE_5.9/Engine/Source/Runtime` (`<R>` below). **Measured** is what ran here, on samples that a device without hardware rendered under `-nullrhi`. **Read** is what the source says and nothing here has run. The author of this note cannot hear: every claim about the sound comes from numbers.
-
-## The answers in short
-
-- **A sound asset can save alike twice**, once two of its identifiers are fixed. Generated sounds are assets, and nothing has to be built as the game starts.
-- **A WAV fetched into memory plays without an asset**, through the same source as a generated sound.
-- **The moment a sound stands at can be read** to within a block of the device, 21 ms on the Mac, and between blocks by the engine's interpolated clock. The engine leaves out how long the output itself takes; the stage asks the Mac.
-- **The engine's audio runs whole without a loudspeaker or a graphics card**, so level, timing, clicks and silence are checked on samples.
-- **The engine mutes an app that is not in front.** One setting ends that.
 
 ## A sound that saves alike twice
 
@@ -43,7 +35,7 @@ The engine starts a sound at the next update of the audio thread and mixes it fr
 - **Asked once, as a run starts, of the system's default output.** Accepted, with what it leaves open:
   - An output that changes while a run plays, as headphones that connect do, keeps the latency of the one before until the next run starts: a hold and a resume, a skip or a jump. The light is then off by the difference of the two. **Read:** the engine plays through the system's default output unit (`kAudioUnitSubType_DefaultOutput`, `<R>/Apple/AudioMixerCoreAudio/Private/AudioMixerPlatformCoreAudio.cpp`), which goes with the default as it changes, so the sound itself moves to the new output at once.
   - The engine's output and the one that is asked are the same for that reason: on the Mac the engine takes no other than the default. An engine that is told an output of its own, as on other systems, would be asked for the wrong one's latency.
-  - The question is five calls to Core Audio on the game thread, each of which waits for the audio server: the default output, its rate, its streams, its latency and safety offset, and its stream's latency. They are made as a run starts, when the light waits for the sound anyway, and not in a frame of a run. **Not measured:** how long they take.
+  - The question is five calls to Core Audio on the game thread, each of which waits for the audio server: the default output, its rate, its streams, its latency and safety offset, and its stream's latency. They are made as a run starts, when the light waits for the sound anyway, and not in a frame of a run. **Measured** in a game on 29 December 2026: the five together take 0.8 to 1.2 ms.
 - **Not measured:** the time a finished picture takes to the screen, some frames, which makes the light later than the clock says. It takes a run that draws, and a microphone and a light sensor to be sure.
 
 ## What the hall adds
@@ -68,29 +60,20 @@ The engine starts a sound at the next update of the audio thread and mixes it fr
 
 `FApp::GetUnfocusedVolumeMultiplier()` is 0 by default, and the reverberation's submix is muted with it. `[Audio] UnfocusedVolumeMultiplier=1.0` in `DefaultEngine.ini` keeps both. A device without hardware ignores the app's volume, so what was checked is the setting; hearing the stage behind the Launcher takes a run that draws.
 
-## Checking sound without hearing it
-
-`NonRealtimeAudioRenderer` renders on request, into memory, as fast as the processor can, with the whole mixer: attenuation, panning, reverberation and the limits of the output. `Private/Tests/RenderedSound.h` holds a world with such a device of 256 frames a block, plays the picture's frames and the sound's blocks side by side, and keeps every sample of the main submix.
-
-- The device has to be asked for with its world (`FAudioDeviceParams::AssociatedWorld`); the engine refuses another's.
-- The audio thread is suspended while the device lives (`FAudioThreadSuspendContext`), so its commands run at once and two runs give the same samples.
-- The main submix records between a start and a stop; the harness records each block by itself and checks that it got the whole of it.
-
 ## A sound that comes while a run plays
 
 - **A run goes on under a cue that is laid over it.** The order to the rendering thread carries the run's own number and a sheet made of the one it plays (`FSoundCueSheet::With`): what both hold is the same clip, so the thread goes on at the frame it stood at, without the fade a new run starts with. **Measured:** what is heard until the new cue starts is sample for sample what plays without it, and the cue starts within two blocks of its moment.
 - **The rendering thread is ahead of what it last said.** A cue is laid over only where it starts a quarter of a second or more after the moment the thread last reported (`UPerihelionHallSoundComponent::Reachable`); a closer one would start cut. The quarter is a margin against the blocks rendered since, of up to 1,024 frames each, and is not measured on a loudspeaker. A run that was asked for and has reported nothing yet gets the same quarter from its start: the thread may have taken the order and rendered its first blocks before the game thread sees it say so.
-- **A cue that is laid over has the device's rate already.** The best resampler brings a welcome of 5.25 s from the Launcher's 24,000 frames a second to 48,000 in 97 ms, **measured** by `Perihelion.OpeningVoice` on the M-series Mac this is built on, with other checks running beside it. That is six frames of the picture at 60 a second, so it is done by a task as the part's fetch ends (`FOpeningVoice::Take`), and a part counts as there only once the task has ended: the quarter of a second is counted from a sound that is ready to be played. `LayOver` takes no cue of another rate, so nothing is converted on the game thread while a run plays. The task holds the clip and the place its result goes and nothing else, so it outlives a Show that is dropped and a world that ends without harm, and what it made is thrown away with it.
-- **A device keeps its rate for as long as it lives.** **Read** in 5.9: `FAudioDevice::Init` sets `SampleRate` once from the platform's settings (`<R>/Engine/Private/AudioDevice.cpp:520`) and nothing sets it again. On the Mac the platform reads the rate of the default output as it starts (`FMixerPlatformCoreAudio::InitializeHardware`, `<R>/Apple/AudioMixerCoreAudio/Private/AudioMixerPlatformCoreAudio.cpp:64-98`), and moving a stream to another output is not written: `MoveAudioStreamToNewAudioDevice` returns false under a `TODO` (`:333-337`). So another loudspeaker with another rate does not change the rate the stage renders at, the sheet of what is laid out is made once, and a part that was made ready for the rate is never left over for another. `FOpeningVoice::Due` still refuses a clip of another rate, which costs a comparison. **Not measured:** what is heard when the output is changed while a Show plays.
-- **A check hears a voice as a difference.** `Perihelion.OpeningVoice` renders the same show with an announcement and without one; the device gives the same samples for the same show, so what differs is the voice alone, with the hall's answer. **Measured:** a stand-in greeting starts with the light at beat 28 within a frame of the picture, at -21 dB of full scale at the Floor View for a tone of -15 dB, and 0.2 s after its end the hall answers 19 dB under it.
-
-- **The loudest voice there can be does not clip.** A file holds nothing louder than a square wave at full scale, the stage speaks no part longer than 3.75 s and 5.25 s, and it speaks at 0.7. **Measured** with both parts so, over the heart, the bed and the hit, at each of the seven Views: the loudest sample is at -2.7 dB of full scale (Hall), -3.2 (Booth, FrontRow), -3.3 (Stage), -3.7 (InCrowd), -4.2 (Floor) and -4.8 (Crane). At 1.0 instead of 0.7 the Hall View is 0.3 dB over. This holds for the places the Views stand at with the stage's hall; a View that is turned or zoomed stands at the same place. It is not measured for the Launcher's own voice at each View, which is far softer (-8.3 dB at the Floor), nor on a loudspeaker.
-- **A hold and a resume keep the voice at the sample.** **Measured** with a noise for a greeting, whose every stretch is found in it at one place only: the voice goes on at the very frame the light stood at through the hold. The check allows the two blocks a run takes to start.
+- **A cue that is laid over has the device's rate already.** The best resampler brings a welcome of 5.25 s from the Launcher's 24,000 frames a second to 48,000 in 97 ms, **measured** by `Perihelion.OpeningVoice` on the M-series Mac this is built on, with other checks running beside it.
+  - That is six frames of the picture at 60 a second, so it is done by a task as the part's fetch ends (`FOpeningVoice::Take`), and a part counts as there only once the task has ended: the quarter of a second is counted from a sound that is ready to be played. `LayOver` takes no cue of another rate, so nothing is converted on the game thread while a run plays.
+  - The task holds the clip and the place its result goes and nothing else, so it outlives a Show that is dropped and a world that ends without harm, and what it made is thrown away with it.
+- **A device keeps its rate for as long as it lives.** **Read** in 5.9: `FAudioDevice::Init` sets `SampleRate` once from the platform's settings (`<R>/Engine/Private/AudioDevice.cpp:520`) and nothing sets it again.
+  - On the Mac the platform reads the rate of the default output as it starts (`FMixerPlatformCoreAudio::InitializeHardware`, `<R>/Apple/AudioMixerCoreAudio/Private/AudioMixerPlatformCoreAudio.cpp:64-98`), and moving a stream to another output is not written: `MoveAudioStreamToNewAudioDevice` returns false under a `TODO` (`:333-337`).
+  - So another loudspeaker with another rate does not change the rate the stage renders at, the sheet of what is laid out is made once, and a part that was made ready for the rate is never left over for another. `FOpeningVoice::Due` still refuses a clip of another rate, which costs a comparison. **Not measured:** what is heard when the output is changed while a Show plays.
 
 ## Silence in a hall
 
 - **A sound that is cut is not silence where it is heard.** The bed is silent to the sample for the beat before the hit, and the hall goes on answering what came before. **Measured** at the Floor View: the last beat of the rise is at -26.0 dB of full scale and the second half of the dark at -47.3 dB, 21 dB under it. A dark that is silent where it is heard would need the hall's answer taken away for that beat, which the stage does not do.
-- **A noise has large steps of its own.** A skip lands 0.9 s before the hit, in the last 0.43 s of the rise (0.92 of a beat), whose rush steps by up to 0.07 from sample to sample, so a click cannot be told from it by the largest step. That a run starts and ends without one is held where the sound is low: by a hold and a resume within the fall, whose largest step stays that of the drone.
 
 ## A sound over HTTP
 
@@ -101,4 +84,3 @@ The engine starts a sound at the next update of the audio thread and mixes it fr
 - **A request ends with who holds it.** `Fetch` returns what holds the request; letting it go cancels the request, and its answer finds no one. **Measured:** of a fetch that was let go and of one another took the place of, nothing is handed over.
 - **A fetched file is read by the stage's own code.** The engine's reader of a WAV file (`FWaveModInfo::ReadWaveInfo`, `<R>/Engine/Private/Audio.cpp`) reads the twelve bytes a file begins with and each chunk's header without asking whether they are there, and writes a clamped length back into the bytes it was given to read. It is made for files an editor imports. The stage walks the chunks itself, within the bytes, and refuses a file that is cut off anywhere.
 - `LexTryParseString` reads the number at the start of a text and passes over the rest: "49152@example.com" is 49152 to it. The port is taken only where every character is a digit.
-- The Launcher's voice arrives with 24,000 frames a second and one channel. The engine's resampler brings it to the device's rate once, where its cue is laid out on the PA, and a run that starts resamples nothing; the sheet is made anew only where the device has another rate than it was made for. **Measured:** its length and its level stay the same.

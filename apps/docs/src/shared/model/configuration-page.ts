@@ -128,8 +128,8 @@ const keySectionsOf = (naming: SectionNaming): SectionsOf => {
 };
 
 /**
- * A section's text: its heading, the object's description, and a table of its keys with their types, whether a
- * configuration must write them and what they are for.
+ * A section's text: its heading, the object's description, and a table of its keys
+ * with their types, whether a configuration must write them and what they are for.
  */
 const sectionText = (section: KeySection) => {
   const required = section.node.required ?? [];
@@ -142,9 +142,9 @@ const sectionText = (section: KeySection) => {
 };
 
 /**
- * The configuration reference of a kit, generated from the JSON Schema of the Schema the kit decodes its file with:
- * every key with its type, whether it is required and its description, the top-level keys first, each key that holds
- * keys of its own after.
+ * The configuration reference of a kit, generated from the JSON Schema of the Schema
+ * the kit decodes its file with: every key with its type, whether it is required and
+ * its description, the top-level keys first, each key that holds keys of its own after.
  */
 export const configurationReferencePage = Effect.fn('configurationReferencePage')(function* (options: ConfigurationPageOptions) {
   const header = yield* frontMatter('Configuration', options.description);

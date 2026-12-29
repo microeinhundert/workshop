@@ -14,8 +14,8 @@ import { wordText } from '#src/features/syntax/model/word-text.ts';
  * child shell sees every variable and no function. A line that skips a part, declares a variable (`export`) or hands a
  * child shell a function may leave another shell, which `possible-reading.ts` follows.
  *
- * A list of one pipeline and a compound command of one script are walked without a loop around them, whose frames would
- * count against how deeply a line may nest.
+ * A list of one pipeline and a compound command of one script are walked without a
+ * loop around them, whose frames would count against how deeply a line may nest.
  */
 export const WRITTEN_READING: Reading = {
   afterBuiltin: (shell, call) => {

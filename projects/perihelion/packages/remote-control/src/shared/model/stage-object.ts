@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * The name of the stage actor in the map, which the Generator gives it (`APerihelionStage`, the one class whose
- * functions Remote Control may call, ADR 0037).
+ * The name of the stage actor in the map, which the Generator gives it
+ * (`APerihelionStage`, the one class whose functions Remote Control may call, ADR 0037).
  */
 export const STAGE_ACTOR_NAME = 'PerihelionStage';
 
@@ -65,14 +65,14 @@ export const SUBSCRIBE_MESSAGE = 'stage.subscribe';
 export const UNSUBSCRIBE_MESSAGE = 'stage.unsubscribe';
 
 /**
- * The WebSocket message of the stage's own route that carries a call of `SetScreenDrawings`, with the parameters of an
- * `http` message. Remote Control answers an `http` message at once, and the stage has the drawings to build first, so
- * it refuses the call in one.
+ * The WebSocket message of the stage's own route that carries a call of `SetScreenDrawings`,
+ * with the parameters of an `http` message. Remote Control answers an `http` message at
+ * once, and the stage has the drawings to build first, so it refuses the call in one.
  */
 export const STORE_DRAWINGS_MESSAGE = 'stage.setScreenDrawings';
 
 /**
- * The `Type` of the message the stage pushes its state in: `{"Type": "StageStateChanged", "Extent": "Whole", "State":
- * {…}}`.
+ * The `Type` of the message the stage pushes its state in:
+ * `{"Type": "StageStateChanged", "Extent": "Whole", "State": {…}}`.
  */
 export const STATE_PUSH_TYPE = 'StageStateChanged';

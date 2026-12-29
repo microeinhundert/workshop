@@ -12,8 +12,8 @@
 namespace Perihelion::Backdrop
 {
 	/**
-	 * The screens' tile: a 0.5 m square LED panel, of which every screen of the backdrop is a whole number across and
-	 * up.
+	 * The screens' tile: a 0.5 m square LED panel, of which every
+	 * screen of the backdrop is a whole number across and up.
 	 */
 	inline constexpr double TileSize = 0.5;
 
@@ -43,8 +43,8 @@ namespace Perihelion::Backdrop
 	inline constexpr int32 WingTilesAcross = 5;
 
 	/**
-	 * Each wing's height in tiles, the innermost first: as tall as the wall there, and a metre shorter with every wing
-	 * further out.
+	 * Each wing's height in tiles, the innermost first: as tall as the
+	 * wall there, and a metre shorter with every wing further out.
 	 */
 	inline constexpr int32 WingTilesHigh[WingsPerSide] = {34, 32, 30, 28, 26};
 
@@ -114,8 +114,8 @@ namespace Perihelion::Backdrop
 	}
 
 	/**
-	 * The centre line of the gap inside wing `Out`, its distance from the stage's centre line: gap 0 lies between the
-	 * wall and the innermost wing.
+	 * The centre line of the gap inside wing `Out`, its distance from the
+	 * stage's centre line: gap 0 lies between the wall and the innermost wing.
 	 */
 	constexpr double GapOffset(const int32 Out)
 	{
@@ -148,8 +148,8 @@ namespace Perihelion::Backdrop
 	inline constexpr double ShelfThickness = 0.094;
 
 	/**
-	 * A hand: the clearance a column keeps inside its screens' top and bottom edges and its heads' sweep keeps from
-	 * their side edges.
+	 * A hand: the clearance a column keeps inside its screens' top and
+	 * bottom edges and its heads' sweep keeps from their side edges.
 	 */
 	inline constexpr double Hand = 0.1;
 
@@ -159,8 +159,8 @@ namespace Perihelion::Backdrop
 	inline constexpr double PlaceHeight = Personalities::Profile.FrontReach + ShelfRise + ShelfThickness / 2.0;
 
 	/**
-	 * The places of the column in gap `Out`: as many as fit at `HeadPitch` a hand inside the shorter neighbouring
-	 * screen's top and bottom.
+	 * The places of the column in gap `Out`: as many as fit at `HeadPitch`
+	 * a hand inside the shorter neighbouring screen's top and bottom.
 	 */
 	constexpr int32 ColumnPlaces(const int32 Out)
 	{

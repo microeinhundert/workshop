@@ -40,9 +40,9 @@ const recordCompoundRedirections = (walk: Walk, { redirections }: Exclude<Comman
 };
 
 /**
- * Records the file redirections of a compound command, then walks the scripts it runs, from the shells it starts in, as
- * the walk's reading takes them, or apart from those shells for a subshell and a function body. One past what the walk
- * may cost is left out.
+ * Records the file redirections of a compound command, then walks the scripts it runs,
+ * from the shells it starts in, as the walk's reading takes them, or apart from those
+ * shells for a subshell and a function body. One past what the walk may cost is left out.
  */
 const walkCompound = (command: Exclude<Command, SimpleCommand>, shells: readonly Shell[], walk: Walk): Outcome => {
   if (!affordsCompound(walk, command)) {
@@ -205,8 +205,8 @@ const stagesOf = ({ stage }: SimpleOutcome) => {
 };
 
 /**
- * Emits what a simple command that is a pipeline of its own runs, from its outcome in each shell it may run in, and
- * gives the shells it leaves from any of them.
+ * Emits what a simple command that is a pipeline of its own runs, from its outcome
+ * in each shell it may run in, and gives the shells it leaves from any of them.
  */
 const loneOutcome = (pipeline: Pipeline, outcomes: readonly SimpleOutcome[], walk: Walk): Outcome => {
   emitEach(walk, pipeline, Array.flatMap(outcomes, stagesOf));
@@ -301,9 +301,9 @@ export const startedWalk = ({ location, meter }: WalkStart, reading: Reading): W
 };
 
 /**
- * Walks a parsed command line from `location` once under a reading: what it finds, and the folders the line may leave
- * the shell in. It throws where the line nests too deeply for the call stack, and leaves out the rest once it reaches a
- * bound of its meter.
+ * Walks a parsed command line from `location` once under a reading: what it finds, and
+ * the folders the line may leave the shell in. It throws where the line nests too deeply
+ * for the call stack, and leaves out the rest once it reaches a bound of its meter.
  */
 const walkLine = (script: Script, start: WalkStart, reading: Reading) => {
   const walk = startedWalk(start, reading);

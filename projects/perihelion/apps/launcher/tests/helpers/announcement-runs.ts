@@ -32,8 +32,8 @@ export const soundsOf = ({ greeting, welcome }: AnnouncementWords, bytes = 64): 
 };
 
 /**
- * How many bytes the file of a welcome has that lasts so long: its header, and two bytes for each of the 24,000
- * samples of a second.
+ * How many bytes the file of a welcome has that lasts so long: its
+ * header, and two bytes for each of the 24,000 samples of a second.
  */
 const bytesLasting = (length: Duration.Duration) => {
   return 44 + Math.round(Duration.toSeconds(length) * 24_000) * 2;
@@ -50,8 +50,8 @@ export const soundsLasting = (words: AnnouncementWords, welcome: Duration.Durati
 };
 
 /**
- * A voice that waits before it says anything, so that what comes meanwhile waits for it, and tells when it is asked.
- * Once it may go on it gives the sounds it is told to.
+ * A voice that waits before it says anything, so that what comes meanwhile waits for
+ * it, and tells when it is asked. Once it may go on it gives the sounds it is told to.
  */
 export const heldVoiceOf = Effect.fnUntraced(function* (sounds: (words: AnnouncementWords) => AnnouncementSounds) {
   const goOn = yield* Deferred.make<void>();

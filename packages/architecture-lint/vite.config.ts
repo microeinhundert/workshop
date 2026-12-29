@@ -15,8 +15,8 @@ export default defineConfig(
       },
     ],
     test: {
-      // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them
-      // explicitly.
+      // Oxlint's RuleTester reports every rule case through the global
+      // `describe` and `it`; suites still import them explicitly.
       globals: true,
     },
   }),

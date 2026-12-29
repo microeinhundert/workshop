@@ -91,8 +91,8 @@ const isWritten = (check: SchemaAST.Check<never>, type: JsonSchema.Type | undefi
 };
 
 /**
- * Whether a list or a union has checks of the form it is written in (`Schema.flip` moves a list's checks there), which
- * its document leaves out.
+ * Whether a list or a union has checks of the form it is written in
+ * (`Schema.flip` moves a list's checks there), which its document leaves out.
  */
 const hasEncodingChecks = (ast: SchemaAST.AST) => {
   if (SchemaAST.isArrays(ast) || SchemaAST.isUnion(ast)) {
@@ -144,8 +144,8 @@ const isStructNode = (ast: SchemaAST.AST) => {
 };
 
 /**
- * Whether the members of a union are a channel's: a single value, or the struct whose fields spread values or run a
- * phaser.
+ * Whether the members of a union are a channel's: a single value,
+ * or the struct whose fields spread values or run a phaser.
  */
 const isChannel = ({ types: [, programmed] }: SchemaAST.Union) => {
   if (Predicate.isUndefined(programmed) || !SchemaAST.isObjects(programmed)) {
@@ -201,9 +201,9 @@ const isChoice = ({ options, types }: SchemaAST.Union) => {
 const PLAIN_KINDS = [SchemaAST.isNumber, SchemaAST.isBoolean, SchemaAST.isString, SchemaAST.isSuspend];
 
 /**
- * Whether a node is of a kind the reference prints: a plain kind, a word, a set of words, a list, a struct, a channel,
- * a number that may be off or a union of structs that takes exactly one. A kind not named here is not printed, one of a
- * later version of Effect included.
+ * Whether a node is of a kind the reference prints: a plain kind, a word, a set of words, a
+ * list, a struct, a channel, a number that may be off or a union of structs that takes exactly
+ * one. A kind not named here is not printed, one of a later version of Effect included.
  */
 const isPrinted = (ast: SchemaAST.AST) => {
   const isPlain = Array.some(PLAIN_KINDS, (isKind) => {
@@ -232,10 +232,10 @@ const isPrinted = (ast: SchemaAST.AST) => {
 };
 
 /**
- * Whether the JSON Schema document of a node says what the node takes: the node is of a kind the reference prints, is
- * not decoded from another form (`Schema.FiniteFromString`), which the document writes as the plain value of that form,
- * and has no check the document leaves out. Of the checks, those of a whole struct are let through, since its fields'
- * descriptions tell them.
+ * Whether the JSON Schema document of a node says what the node takes: the node is of a kind the
+ * reference prints, is not decoded from another form (`Schema.FiniteFromString`), which the
+ * document writes as the plain value of that form, and has no check the document leaves out. Of
+ * the checks, those of a whole struct are let through, since its fields' descriptions tell them.
  */
 const isTold = (ast: SchemaAST.AST) => {
   if (!isPrinted(ast) || Predicate.isNotUndefined(ast.encoding)) {
@@ -298,9 +298,9 @@ const membersOf = (ast: SchemaAST.Union) => {
 };
 
 /**
- * The nodes a told node holds: the elements of a list, the fields of a struct by their paths, the words of a set and
- * members of a union of structs, the range of a number that may be off, and the node a suspended schema stands for,
- * each but a field by the name of the node that holds it.
+ * The nodes a told node holds: the elements of a list, the fields of a struct by their paths, the
+ * words of a set and members of a union of structs, the range of a number that may be off, and
+ * the node a suspended schema stands for, each but a field by the name of the node that holds it.
  */
 const heldBy = ({ ast, name, path }: NamedAst): readonly NamedAst[] => {
   /**

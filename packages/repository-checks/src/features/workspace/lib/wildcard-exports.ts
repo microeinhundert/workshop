@@ -2,8 +2,8 @@ import type { PackageManifest } from '@microeinhundert/workspaces';
 import { Array, pipe, Predicate, Record, String } from 'effect';
 
 /**
- * A manifest's `exports` and every value nested in it: a target, `null` that excludes a subpath, a list of fallbacks,
- * or an object of subpaths or conditions.
+ * A manifest's `exports` and every value nested in it: a target, `null` that
+ * excludes a subpath, a list of fallbacks, or an object of subpaths or conditions.
  */
 type ExportsTree = Exclude<PackageManifest['exports'], undefined>;
 
@@ -36,8 +36,8 @@ const wildcardsIn = (value: ExportsTree): readonly string[] => {
 };
 
 /**
- * Every subpath and every target of a manifest's `exports` that holds a wildcard, in the order the manifest lists them;
- * none when it has no `exports`.
+ * Every subpath and every target of a manifest's `exports` that holds a
+ * wildcard, in the order the manifest lists them; none when it has no `exports`.
  */
 export const wildcardExports = (exports: PackageManifest['exports']): readonly string[] => {
   if (Predicate.isUndefined(exports)) {

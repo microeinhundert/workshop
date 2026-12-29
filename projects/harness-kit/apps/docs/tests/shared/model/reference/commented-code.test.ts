@@ -5,8 +5,8 @@ import { commentedCode, commentLines } from '#src/shared/model/reference/comment
 import { OPTIONS, TAGGED } from '#tests/helpers/json-schema-fixtures.ts';
 
 /**
- * A description of 17 words of four letters, which fill a comment line at an indentation of four, then a span of code
- * that does not fit after them.
+ * A description of 17 words of four letters, which fill a comment line at
+ * an indentation of four, then a span of code that does not fit after them.
  */
 const LONG_WORDS = 'word word word word word word word word word word word word word word word word word';
 

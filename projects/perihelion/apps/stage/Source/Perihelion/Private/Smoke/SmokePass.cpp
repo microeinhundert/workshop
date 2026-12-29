@@ -28,8 +28,8 @@ namespace Perihelion::SmokeAir
 		using namespace StageSmokeLayout;
 
 		/**
-		 * How often the light in the smoke is handed from cell to cell: enough that it fills a fresh column, whose
-		 * middle lies two or three cells in.
+		 * How often the light in the smoke is handed from cell to cell: enough
+		 * that it fills a fresh column, whose middle lies two or three cells in.
 		 */
 		TAutoConsoleVariable<int32> Spreads(TEXT("Perihelion.Smoke.Spreads"), 16, TEXT("How often the light in the smoke machines' smoke is handed from cell to cell in a frame, 0 leaves it where it falls."), ECVF_RenderThreadSafe);
 

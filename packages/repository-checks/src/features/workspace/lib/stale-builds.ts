@@ -2,9 +2,9 @@ import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Function, Option, pipe, Record, Result, Schema, String } from 'effect';
 
 /**
- * The step of a kit that builds it where its build is missing or older than its sources, from the kit's folder.
+ * The script of a kit that builds it where its build is missing or older than its sources.
  */
-export const BUILD_STEP = 'tooling/pack/build-if-stale.ts';
+export const BUILD_SCRIPT = 'build-if-stale';
 
 /**
  * The part of a workspace's `turbo.json` that says which tasks run before which.
@@ -26,8 +26,8 @@ const TurboSchema = Schema.fromJsonString(
 export const decodeTurbo = Schema.decodeOption(TurboSchema);
 
 /**
- * A package that builds itself where it is stale, with the command that does so from the folder of the workspace that
- * reads its build.
+ * A package that builds itself where it is stale, with the command
+ * that does so from the folder of the workspace that reads its build.
  */
 export interface SteppedKit {
   readonly name: string;
@@ -66,8 +66,8 @@ const awaitedTasks = ({ tasks }: typeof TurboSchema.Type, task: string): readonl
 };
 
 /**
- * The given tasks and every task they wait for, through the tasks of the same `turbo.json`: a docs app's `test` waits
- * for its `build`, which waits for the kit's.
+ * The given tasks and every task they wait for, through the tasks of the same
+ * `turbo.json`: a docs app's `test` waits for its `build`, which waits for the kit's.
  */
 const withAwaited = (turbo: typeof TurboSchema.Type, tasks: readonly string[]): readonly string[] => {
   const awaited = Array.flatMap(tasks, (task) => {
@@ -84,8 +84,8 @@ const withAwaited = (turbo: typeof TurboSchema.Type, tasks: readonly string[]): 
 };
 
 /**
- * The names a workspace's `turbo.json` may give the build of a kit, the usual one first: `<package>#build`, and `build`
- * for its own.
+ * The names a workspace's `turbo.json` may give the build of a kit,
+ * the usual one first: `<package>#build`, and `build` for its own.
  */
 const buildTasks = (workspace: Workspace, kit: SteppedKit): readonly [string, ...string[]] => {
   const named = `${kit.name}#build`;
@@ -98,9 +98,9 @@ const buildTasks = (workspace: Workspace, kit: SteppedKit): readonly [string, ..
 };
 
 /**
- * The scripts of a workspace, with each kit whose build the workspace's `turbo.json` says they read and whose step
- * their `pre` script does not run, or the other way round. A script does not read what it writes itself: a kit's
- * `build` has no step to rebuild its own.
+ * The scripts of a workspace, with each kit whose build the workspace's `turbo.json` says
+ * they read and whose step their `pre` script does not run, or the other way round. A script
+ * does not read what it writes itself: a kit's `build` has no step to rebuild its own.
  */
 export const stepDepartures = (workspace: Workspace, turbo: typeof TurboSchema.Type, kits: readonly SteppedKit[]): readonly StepDeparture[] => {
   const scripts = workspace.manifest.scripts ?? {};

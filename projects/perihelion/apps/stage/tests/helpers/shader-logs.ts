@@ -45,8 +45,8 @@ export const STRUCT_CHOICE_LOG = unindent`
 `;
 
 /**
- * The end of the log of a run whose global shaders all compiled (Unreal 5.9.0, 27 December 2026), as the engine wrote
- * it, with most of its statistics taken out.
+ * The end of the log of a run whose global shaders all compiled (Unreal 5.9.0, 27
+ * December 2026), as the engine wrote it, with most of its statistics taken out.
  */
 export const COMPILED_LOG = unindent`
   [2026.12.27-09.12.09:647][  0]LogCookGlobalShaders: Cooking Global Shaders...

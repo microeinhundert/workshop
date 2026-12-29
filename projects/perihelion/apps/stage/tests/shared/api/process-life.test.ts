@@ -24,8 +24,8 @@ const MOMENT = pipe(DateTime.make('2026-12-22T01:00:00Z'), Option.getOrThrow, Da
 const hostNow = TestClock.withLive(DateTime.now);
 
 /**
- * Whether the host's first process lives since the moment, as the process list answers for its start, and the command
- * lines that asked.
+ * Whether the host's first process lives since the moment, as the
+ * process list answers for its start, and the command lines that asked.
  */
 const hostLives = Effect.fnUntraced(function* (answer: ProcessAnswer) {
   const { processes, result } = yield* withScriptedProcesses(livesSince(HOST_PROCESS, MOMENT), Function.constant(answer));

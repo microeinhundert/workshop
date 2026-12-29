@@ -12,8 +12,8 @@ import type { Platform, VersionNumber } from '#src/features/version-list/model/v
  */
 export interface RunningApp {
   /**
-   * The path of the app's folder, such as `/Applications/Viewer.app`, none where the program that runs lies in no app
-   * of its own, as one that a developer starts does.
+   * The path of the app's folder, such as `/Applications/Viewer.app`, none where the
+   * program that runs lies in no app of its own, as one that a developer starts does.
    */
   readonly bundle: Option.Option<string>;
   readonly platform: Platform;
@@ -25,8 +25,8 @@ export interface RunningApp {
 }
 
 /**
- * The path of each folder a Mac keeps apps in: `/Applications`, and `Applications` in the home folder of the person,
- * which need not be there.
+ * The path of each folder a Mac keeps apps in: `/Applications`, and
+ * `Applications` in the home folder of the person, which need not be there.
  */
 export type ApplicationsFolders = { readonly [Place in ApplicationsPlace]: string };
 
@@ -68,8 +68,8 @@ export interface AppUpdateSettings {
    */
   readonly quit: Effect.Effect<void>;
   /**
-   * Where newer Versions of the app are downloaded from, none where it was built without a source: it then asks for
-   * none.
+   * Where newer Versions of the app are downloaded from, none
+   * where it was built without a source: it then asks for none.
    */
   readonly source: Option.Option<VersionSource>;
 }

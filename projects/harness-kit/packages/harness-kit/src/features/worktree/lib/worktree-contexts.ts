@@ -40,8 +40,8 @@ const diskContext = Effect.fnUntraced(function* (root: string, mainRoot: string,
 });
 
 /**
- * The context when the `node_modules` of the checkout at `root` lacks packages its lockfile asks for: none while it
- * holds them all, or no install or lockfile is there.
+ * The context when the `node_modules` of the checkout at `root` lacks packages its
+ * lockfile asks for: none while it holds them all, or no install or lockfile is there.
  */
 const installContext = Effect.fnUntraced(function* (root: string) {
   const missing = yield* missingPackages(root);
@@ -56,10 +56,10 @@ const installContext = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
- * The contexts for the checkout at `root`: the warning when a worktree is not based on the main checkout's HEAD, the
- * one when the disk is nearly full, and the one when its `node_modules` is half installed. Any of them, or none (an
- * empty array). It runs git, `df` and `du` and reads the lockfile, so the rule loads it only when a check runs
- * (`worktree-health-rule.ts`).
+ * The contexts for the checkout at `root`: the warning when a worktree is not based on the main
+ * checkout's HEAD, the one when the disk is nearly full, and the one when its `node_modules` is
+ * half installed. Any of them, or none (an empty array). It runs git, `df` and `du` and reads
+ * the lockfile, so the rule loads it only when a check runs (`worktree-health-rule.ts`).
  */
 export const worktreeContexts = Effect.fn('worktreeContexts')(function* (root: string, settings: WorktreeHealthSettings) {
   const base = yield* checkoutBase(root);

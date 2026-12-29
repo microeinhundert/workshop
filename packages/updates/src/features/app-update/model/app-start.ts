@@ -27,15 +27,15 @@ export interface AppOpening {
    */
   readonly hasToConfirm: boolean;
   /**
-   * The newer Version that did not work or could not be put in place, where this is the first start since. No other
-   * start says so again.
+   * The newer Version that did not work or could not be put in place,
+   * where this is the first start since. No other start says so again.
    */
   readonly setAside: Option.Option<SetAsideVersion>;
 }
 
 /**
- * What an app is to do as it starts, before it opens a window: open, or quit since another one takes its place, which
- * then opens by itself.
+ * What an app is to do as it starts, before it opens a window: open, or
+ * quit since another one takes its place, which then opens by itself.
  */
 export type AppStart = Data.TaggedEnum<{
   readonly Leave: { readonly [Key in never]: never };

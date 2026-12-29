@@ -10,8 +10,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * What the programmer holds on the LED panels: presets that stay live, cycles that carry on through a change, and
- * crossings that follow from the beat alone.
+ * What the programmer holds on the LED panels: presets that stay live, cycles
+ * that carry on through a change, and crossings that follow from the beat alone.
  */
 BEGIN_DEFINE_SPEC(FHeldScreensSpec, "Perihelion.HeldScreens", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

@@ -24,16 +24,24 @@
 BEGIN_DEFINE_SPEC(FLaserBeamsSpec, "Perihelion.LaserBeams", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 private:
-/** A millimetre, in metres. */
+/**
+ * A millimetre, in metres.
+ */
 static constexpr double Millimetre = 0.001;
 
-/** The world the stage stands in while a test runs. */
+/**
+ * The world the stage stands in while a test runs.
+ */
 UWorld* World = nullptr;
 
-/** The stage, built from the Generator's meshes. */
+/**
+ * The stage, built from the Generator's meshes.
+ */
 APerihelionStage* Stage = nullptr;
 
-/** A colour's luminance, its lumens where it is a flux: the Y row of the sRGB primaries (Rec. 709, D65). */
+/**
+ * A colour's luminance, its lumens where it is a flux: the Y row of the sRGB primaries (Rec. 709, D65).
+ */
 static double Luminance(const FLinearColor& Color)
 {
 	return 0.2126729 * Color.R + 0.7151522 * Color.G + 0.0721750 * Color.B;
@@ -123,7 +131,9 @@ static Perihelion::FShowFrame Alone(const int32 Projector, const Perihelion::FLa
 	return Frame;
 }
 
-/** The lasers' instances of a stage: each instance's transform, and every instance's custom data. */
+/**
+ * The lasers' instances of a stage: each instance's transform, and every instance's custom data.
+ */
 static TPair<TArray<FTransform>, TArray<float>> LaserInstances(const APerihelionStage& Shown)
 {
 	const UInstancedStaticMeshComponent* const Beams = FindObjectFast<UInstancedStaticMeshComponent>(const_cast<APerihelionStage*>(&Shown), FName(TEXT("LaserBeams")));
@@ -160,8 +170,8 @@ static int32 ShownOn(const APerihelionStage& Shown)
 }
 
 /**
- * The desk's command that holds one projector's single beam at a point of its scan field and darkens every other
- * projector.
+ * The desk's command that holds one projector's single beam at
+ * a point of its scan field and darkens every other projector.
  */
 static FPerihelionLasers OneBeam(const int32 Projector, const FVector2D& Aim)
 {
@@ -225,8 +235,8 @@ static TOptional<double> ReachToward(const APerihelionStage& Shown, const FVecto
 }
 
 /**
- * How far past the end of its light a laser still lights a surface, metres, read from the beams' shader; none where the
- * shader names no such depth.
+ * How far past the end of its light a laser still lights a surface, metres,
+ * read from the beams' shader; none where the shader names no such depth.
  */
 static TOptional<double> LandingDepth()
 {
@@ -244,7 +254,8 @@ static TOptional<double> LandingDepth()
 }
 
 /**
- * How a world comes to a held moment: where its show plays from, at what rate and for how many frames, and how many it is then held for.
+ * How a world comes to a held moment: where its show plays from, at
+ * what rate and for how many frames, and how many it is then held for.
  */
 struct FApproach
 {
@@ -342,7 +353,8 @@ void FLaserBeamsSpec::Define()
 			const FVector Left = LaserBeams::Direction(Projector, FVector2D(-22.0, -9.0));
 			const FVector Middle = LaserBeams::Direction(Projector, FVector2D(4.0, -9.0));
 			const FVector Right = LaserBeams::Direction(Projector, FVector2D(22.0, -9.0));
-			// Three edges from one aperture lie in one plane where the volume they span is nothing: here, under a millimetre off at 40 m.
+			// Three edges from one aperture lie in one plane where the volume
+			// they span is nothing: here, under a millimetre off at 40 m.
 			TestEqual(TEXT("Off the plane at 40 m, metres"), 40.0 * Left.Cross(Right).GetSafeNormal().Dot(Middle), 0.0, Millimetre);
 		});
 
@@ -559,9 +571,9 @@ void FLaserBeamsSpec::Define()
 		});
 
 		It(TEXT("lets no light within half a cell of its map and 10 cm of a camera, and brings it back by the second cell"), [this]() {
-			// A cell of a map of 64 across 50 degrees is 0.78125 degrees. Ten metres out the zone is so dark within
-			// 0.1 + 10 tan(0.390625) = 0.168 m of the lens and done from 0.1 + 10 tan(1.5625) = 0.373 m on, and halfway
-			// between, 0.2705 m off, half the light passes.
+			// A cell of a map of 64 across 50 degrees is 0.78125 degrees. Ten metres out the zone
+			// is so dark within 0.1 + 10 tan(0.390625) = 0.168 m of the lens and done from 0.1 + 10
+			// tan(1.5625) = 0.373 m on, and halfway between, 0.2705 m off, half the light passes.
 			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
 			const FVector Camera = Projector.Aperture() + 10.0 * LaserBeams::Direction(Projector, FVector2D::ZeroVector);
 			const auto ShareAt = [&Camera](const double Metres) {
@@ -580,7 +592,8 @@ void FLaserBeamsSpec::Define()
 
 	Describe(TEXT("The light over the audience"), [this]() {
 		It(TEXT("blanks what would cross the audience less than 3 m over the floor, and draws the rest"), [this]() {
-			// The low pair stands 4.7 m up at the stage's front: level it clears the audience, 8 degrees down it does not.
+			// The low pair stands 4.7 m up at the stage's front: level
+			// it clears the audience, 8 degrees down it does not.
 			const FLaserProjector& Projector = RigLayout::LaserProjectors()[0];
 			const auto Aimed = [&Projector](const double Elevation) {
 				const double Radians = FMath::DegreesToRadians(Elevation);
@@ -632,8 +645,8 @@ void FLaserBeamsSpec::Define()
 			}
 
 			/**
-			 * How long the fullest frame's lines take, milliseconds, with the show's cameras to keep clear or with
-			 * none.
+			 * How long the fullest frame's lines take, milliseconds,
+			 * with the show's cameras to keep clear or with none.
 			 */
 			const auto MillisecondsOf = [&Lines, &Fullest](const bool bHasCameras) {
 				constexpr int32 Frames = 200;
@@ -910,7 +923,8 @@ void FLaserBeamsSpec::Define()
 		});
 
 		It(TEXT("lays the same beams in two worlds, whatever frames led each there (#2423)"), [this]() {
-			// The first world plays up to the moment at 60 frames a second, the second from further back at 24, and each then holds it for a different number of frames.
+			// The first world plays up to the moment at 60 frames a second, the second from
+			// further back at 24, and each then holds it for a different number of frames.
 			const TPair<TArray<FTransform>, TArray<float>> Runs[] = {
 				InstancesHeldAt(41.75, {.StartSeconds = 40.0, .FrameRate = 60.0f, .PlayedFrames = 105, .HeldFrames = 10}),
 				InstancesHeldAt(41.75, {.StartSeconds = 12.0, .FrameRate = 24.0f, .PlayedFrames = 30, .HeldFrames = 37}),

@@ -7,9 +7,9 @@ import { CONTRIBUTION } from 'virtual:docs-site';
 import { Story } from '#src/shared/ui/story.tsx';
 
 /**
- * The components a page of `content/docs/` may use without importing them: fumadocs' defaults (code blocks, cards,
- * callouts), its steps, tabs and accordions, a story of the repository's Storybook, and the project's own, which its
- * contribution lists.
+ * The components a page of `content/docs/` may use without importing them: fumadocs'
+ * defaults (code blocks, cards, callouts), its steps, tabs and accordions, a story of
+ * the repository's Storybook, and the project's own, which its contribution lists.
  */
 export const MDX_COMPONENTS = {
   ...defaultMdxComponents,

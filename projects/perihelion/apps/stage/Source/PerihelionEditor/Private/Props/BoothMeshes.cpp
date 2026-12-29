@@ -41,8 +41,8 @@ namespace Perihelion::BoothMeshes
 		using VenueLayout::BoothDeskTop;
 
 		/**
-		 * The console between the players, around its foot: five channels of knobs, faders and meters, a crossfader and
-		 * the leads to the players.
+		 * The console between the players, around its foot: five channels of
+		 * knobs, faders and meters, a crossfader and the leads to the players.
 		 */
 		FPlanModel Console()
 		{
@@ -94,8 +94,8 @@ namespace Perihelion::BoothMeshes
 		}
 
 		/**
-		 * A monitor stack's steel saddle, in the stack's frame: a plinth, a cradle, two side cheeks with the rack's
-		 * tilt pivots and raked struts.
+		 * A monitor stack's steel saddle, in the stack's frame: a plinth, a
+		 * cradle, two side cheeks with the rack's tilt pivots and raked struts.
 		 */
 		FPlanModel Saddle()
 		{
@@ -135,8 +135,8 @@ namespace Perihelion::BoothMeshes
 		}
 
 		/**
-		 * The operator's accessories on the desk: patch leads, two side units with keys, the handheld mic on its rest
-		 * and a bottle on a coaster.
+		 * The operator's accessories on the desk: patch leads, two side units
+		 * with keys, the handheld mic on its rest and a bottle on a coaster.
 		 */
 		void AddAccessories(FPlanModel& Model)
 		{
@@ -369,8 +369,8 @@ namespace Perihelion::BoothMeshes
 
 	FPlanModel Skirt()
 	{
-		// The drape in its own frame: 3.28 m wide and .948 m deep, gathered on the desk's edge into 24 folds that
-		// deepen toward the hem.
+		// The drape in its own frame: 3.28 m wide and .948 m deep, gathered
+		// on the desk's edge into 24 folds that deepen toward the hem.
 		constexpr double Width = 3.28;
 		constexpr double Depth = 0.948;
 		constexpr int32 Folds = 24;

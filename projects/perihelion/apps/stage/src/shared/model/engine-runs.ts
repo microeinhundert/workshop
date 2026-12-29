@@ -10,8 +10,8 @@ import { placementSwitches, type StagePlacement } from '#src/shared/model/stage-
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
- * The target the build compiles: the editor with the project's runtime and editor modules, which also runs the game
- * with `-game`, the Generator and the tests.
+ * The target the build compiles: the editor with the project's runtime and editor
+ * modules, which also runs the game with `-game`, the Generator and the tests.
  */
 const EDITOR_TARGET = 'PerihelionEditor';
 
@@ -23,10 +23,10 @@ const EDITOR_TARGET = 'PerihelionEditor';
 const UNATTENDED_BOUNDS = ['-ExitTimeout=3600', '-NoProgressTimeout=600'];
 
 /**
- * How long an unattended run may take before it is stopped from outside: past the hour the engine gives itself
- * ({@link UNATTENDED_BOUNDS}) and the two minutes it then takes at most to end. The engine keeps its bounds in a
- * thread of its own process (`FWatchdog`, `RunResult.cpp`), so a process that hangs as it crashes may outlive them, and
- * would hold the host's engine line.
+ * How long an unattended run may take before it is stopped from outside: past the hour the engine
+ * gives itself ({@link UNATTENDED_BOUNDS}) and the two minutes it then takes at most to end. The
+ * engine keeps its bounds in a thread of its own process (`FWatchdog`, `RunResult.cpp`), so a
+ * process that hangs as it crashes may outlive them, and would hold the host's engine line.
  */
 const UNATTENDED_DEADLINE = Duration.minutes(65);
 
@@ -37,10 +37,10 @@ const UNATTENDED_DEADLINE = Duration.minutes(65);
 const COMPILE_DATABASE_DEADLINE = Duration.minutes(30);
 
 /**
- * The switches every run of the engine takes: `-notraceserver` keeps the engine from starting Unreal Insights' trace
- * server, which listens on every interface (ports 1981 and 1989) and which nothing here reads, and `-culture=en` writes
- * the engine's messages in English whatever the Mac's language, so a log reads, and is searched, the same on every
- * machine.
+ * The switches every run of the engine takes: `-notraceserver` keeps the engine from starting
+ * Unreal Insights' trace server, which listens on every interface (ports 1981 and 1989) and
+ * which nothing here reads, and `-culture=en` writes the engine's messages in English
+ * whatever the Mac's language, so a log reads, and is searched, the same on every machine.
  */
 const ENGINE_SWITCHES = ['-notraceserver', '-culture=en'];
 
@@ -56,11 +56,11 @@ const ENGINE_SWITCHES = ['-notraceserver', '-culture=en'];
  *   configuration from Epic and starting an EOS analytics session; nothing of the stage uses it.
  * - The home panel, which asks `www.google.com/generate_204` every few seconds whether the internet answers
  *   (`SHomeScreen::CheckInternetConnection`), behind the read-only `HomeScreen.EnableHomeScreen`.
- * - The report of a crash or an ensure that nobody is asked about, the log and the command line with it, which the
- *   engine's crash program posts to `datarouter.ol.epicgames.com` where `bSendUnattendedBugReports` of
- *   `UCrashReportsPrivacySettings` allows it, as it does by default; off, the program does not start, and the engine
- *   writes no folder for it (`FMacCrashContext::GenerateInfoAndLaunchCrashReporter`). An ensure asks nobody in a game a
- *   person plays either.
+ * - The report of a crash or an ensure that nobody is asked about, the log and the command line with it,
+ *   which the engine's crash program posts to `datarouter.ol.epicgames.com` where `bSendUnattendedBugReports`
+ *   of `UCrashReportsPrivacySettings` allows it, as it does by default; off, the program does not start, and
+ *   the engine writes no folder for it (`FMacCrashContext::GenerateInfoAndLaunchCrashReporter`). An ensure
+ *   asks nobody in a game a person plays either.
  *
  * None of them is saved: the editor a person opens keeps the owner's own choices (Editor Preferences, Privacy, Usage
  * Data and Send Unattended Bug Reports; the Fab plugin; the home panel).
@@ -80,10 +80,10 @@ const INHERITED = {};
 
 /**
  * The environment of every run of the editor binary but the editor a person opens: it skips the check of every
- * platform's SDK that the editor starts UnrealBuildTool for (`-Mode=ValidatePlatforms -AllPlatforms`), whose reports of
- * the Win64, Linux and Wasm SDKs a Mac never has read like errors, and takes every platform as valid, as the engine
- * does for its programs (`NeedsToRunSetupPlatformsUBT` in `TargetPlatformManagerModule.cpp`). The editor a person opens
- * keeps the check, so its platform menus stay true.
+ * platform's SDK that the editor starts UnrealBuildTool for (`-Mode=ValidatePlatforms -AllPlatforms`), whose
+ * reports of the Win64, Linux and Wasm SDKs a Mac never has read like errors, and takes every platform as valid,
+ * as the engine does for its programs (`NeedsToRunSetupPlatformsUBT` in `TargetPlatformManagerModule.cpp`). The
+ * editor a person opens keeps the check, so its platform menus stay true.
  */
 const NO_SDK_CHECK = {
   UE_SKIP_UBT_SDK_SETUP: '1',
@@ -123,10 +123,10 @@ export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): En
 };
 
 /**
- * The Generator (`UPerihelionGenerateCommandlet`), headless, in agent mode: no dialogs, crashes as exit codes and a
- * result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/` on the Mac). It lists the
- * files it saved below `Content/` in the stage's saved list (`-SavedList=`), which a result file cannot hold: the
- * engine keeps no more than 200 of a run's records in it.
+ * The Generator (`UPerihelionGenerateCommandlet`), headless, in agent mode: no dialogs, crashes as exit
+ * codes and a result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/`
+ * on the Mac). It lists the files it saved below `Content/` in the stage's saved list (`-SavedList=`),
+ * which a result file cannot hold: the engine keeps no more than 200 of a run's records in it.
  */
 export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Option.Option<string>): EngineRun => {
   return {
@@ -166,10 +166,10 @@ const testsMatched = (prefix: Option.Option<string>) => {
 };
 
 /**
- * The project's Automation tests (every test named `Perihelion.*`, or those under a name prefix), headless and without
- * rendering, writing their report as `index.json` in the stage's report folder and quitting once they ran. The engine's
- * exit code says nothing about the tests on the Mac, where an exit requested with a code ends the process with 0, so
- * the report is the verdict.
+ * The project's Automation tests (every test named `Perihelion.*`, or those under a name prefix),
+ * headless and without rendering, writing their report as `index.json` in the stage's report
+ * folder and quitting once they ran. The engine's exit code says nothing about the tests on the
+ * Mac, where an exit requested with a code ends the process with 0, so the report is the verdict.
  */
 export const testRun = (engine: UnrealEngine, stage: StageLayout, prefix: Option.Option<string>): EngineRun => {
   return {
@@ -183,10 +183,10 @@ export const testRun = (engine: UnrealEngine, stage: StageLayout, prefix: Option
 };
 
 /**
- * The engine's commandlet that compiles the global shaders, its own and the project's, for the Mac
- * (`CookGlobalShaderCommandlet.cpp`), headless and in agent mode, into the stage's folder of cooked shaders. It is
- * given the null renderer by name, so nothing hangs on the engine's choice of one for a commandlet, and none of the
- * switches that deploy or reload shaders on a device.
+ * The engine's commandlet that compiles the global shaders, its own and the project's, for the
+ * Mac (`CookGlobalShaderCommandlet.cpp`), headless and in agent mode, into the stage's folder of
+ * cooked shaders. It is given the null renderer by name, so nothing hangs on the engine's choice
+ * of one for a commandlet, and none of the switches that deploy or reload shaders on a device.
  */
 export const globalShadersRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
   return {
@@ -214,8 +214,8 @@ export const editorRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =
 };
 
 /**
- * The engine's MCP client, waiting until the editor's MCP server answers: it fails once the wait is over without an
- * answer.
+ * The engine's MCP client, waiting until the editor's MCP server
+ * answers: it fails once the wait is over without an answer.
  */
 export const mcpWaitRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
   return {
@@ -229,9 +229,9 @@ export const mcpWaitRun = (engine: UnrealEngine, stage: StageLayout): EngineRun 
 };
 
 /**
- * The engine's MCP client, listing the editor's tools and, where a call is given, calling one tool with its arguments
- * (JSON text) and writing the record of the call, with what it answered, as `mcp.json` into the project's MCP record
- * folder (the client prints only whether the call passed).
+ * The engine's MCP client, listing the editor's tools and, where a call is given, calling one tool
+ * with its arguments (JSON text) and writing the record of the call, with what it answered, as
+ * `mcp.json` into the project's MCP record folder (the client prints only whether the call passed).
  */
 export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Option.Option<McpCall>): EngineRun => {
   const callSwitches = Option.match(call, {
@@ -278,10 +278,10 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, { isWarned, re
 };
 
 /**
- * The game in agent mode, capturing one frame settled for the frames asked (`-AgentCaptureFrames=`) as
- * `Saved/Agent/<name>.png` (with its `.json`) and, where asked, frame times as `Saved/Agent/<name>.perf.json`, then
- * quitting: exit 0 once the frame is written, 1 where it is not. A sequence's frames go into
- * `Saved/Agent/<name>.frames`.
+ * The game in agent mode, capturing one frame settled for the frames asked
+ * (`-AgentCaptureFrames=`) as `Saved/Agent/<name>.png` (with its `.json`) and, where asked,
+ * frame times as `Saved/Agent/<name>.perf.json`, then quitting: exit 0 once the frame is
+ * written, 1 where it is not. A sequence's frames go into `Saved/Agent/<name>.frames`.
  */
 export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): EngineRun => {
   return {
@@ -295,8 +295,8 @@ export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: Ca
 };
 
 /**
- * What a run of the game by console commands is made from: the commands, which end it too, where it places the stage,
- * the size of its window and what it is called.
+ * What a run of the game by console commands is made from: the commands, which end
+ * it too, where it places the stage, the size of its window and what it is called.
  */
 interface CommandedRun {
   readonly commands: readonly string[];
@@ -306,8 +306,8 @@ interface CommandedRun {
 }
 
 /**
- * The arguments of a run of the game in agent mode by console commands that quit once they are done, with switches of
- * the engine's beside them.
+ * The arguments of a run of the game in agent mode by console commands
+ * that quit once they are done, with switches of the engine's beside them.
  */
 const commandedArgs = (stage: StageLayout, { commands, placement, resolution }: Omit<CommandedRun, 'title'>, switches: readonly string[]) => {
   return Array.flatten([[stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', ...switches, `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]);

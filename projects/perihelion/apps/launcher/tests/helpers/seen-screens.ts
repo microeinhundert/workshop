@@ -46,8 +46,8 @@ const RESTING: Pick<LauncherSnapshot, 'install' | 'isOpeningPlayed' | 'launcherU
 };
 
 /**
- * The screen of an installed Stage that rests, but for what is changed, on a page nobody has touched but to close the
- * Stage where that is said.
+ * The screen of an installed Stage that rests, but for what is changed,
+ * on a page nobody has touched but to close the Stage where that is said.
  */
 export const screenWhere = (changed: Partial<typeof RESTING>, isStopAsked = false): StageScreen => {
   return launcherScreen(

@@ -13,8 +13,8 @@ interface Piece {
  */
 export interface PlainCode {
   /**
-   * The code, without the lines that hold none and with the line breaks inside a literal marked, so that a change of
-   * one shows.
+   * The code, without the lines that hold none and with the line
+   * breaks inside a literal marked, so that a change of one shows.
    */
   readonly code: string;
   /**

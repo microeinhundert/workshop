@@ -12,8 +12,8 @@ interface Walk {
 }
 
 /**
- * The expressions a statement or expression returns from the function around it, leaving the functions nested in it
- * out.
+ * The expressions a statement or expression returns from the
+ * function around it, leaving the functions nested in it out.
  */
 const returnedFrom = (walk: Walk, node: ESTree.Node): readonly ESTree.Node[] => {
   return Match.value(node).pipe(

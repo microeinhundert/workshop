@@ -7,10 +7,10 @@ import { defineConfig } from 'vite-plus';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // Playwright loads its configuration outside any application runtime, and a configuration file exports the
-    // configuration itself, so `defineBrowserTests` hands it over as a promise; the runs that the configurations of
-    // `check` and of a case's spec take their options from are read from the environment once at module scope, before
-    // any test runs.
+    // Playwright loads its configuration outside any application runtime, and a configuration
+    // file exports the configuration itself, so `defineBrowserTests` hands it over as a
+    // promise; the runs that the configurations of `check` and of a case's spec take their
+    // options from are read from the environment once at module scope, before any test runs.
     files: ['src/features/config/lib/define-browser-tests.ts', 'src/features/check/api/specs/check-environment.ts', 'src/features/run/api/specs/case-environment.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
@@ -30,7 +30,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     files: ['src/features/page-checks/api/specs/in-page.ts'],
     rules: {
       ...PRE_EFFECT_MODULE_RULES,
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
       'house/no-import-in-page-function': [
         'error',
         {

@@ -7,9 +7,9 @@ import { checkRun } from '#src/features/check/model/check-run.ts';
 import { PositiveIntSchema } from '#src/features/config/model/browser-tests-options.ts';
 
 /**
- * `check <url>`: opens each page of a URL in Chromium, at each viewport width, and fails on what the page reports (an
- * error it throws or logs, a request that fails, a 4xx or 5xx response), on what axe finds, and, with `--baselines`,
- * on a screenshot that differs from its baseline.
+ * `check <url>`: opens each page of a URL in Chromium, at each viewport width, and fails on what
+ * the page reports (an error it throws or logs, a request that fails, a 4xx or 5xx response), on
+ * what axe finds, and, with `--baselines`, on a screenshot that differs from its baseline.
  */
 export const checkCommand = Command.make(
   'check',

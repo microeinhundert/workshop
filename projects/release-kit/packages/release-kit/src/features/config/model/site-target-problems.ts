@@ -23,8 +23,8 @@ const siteLaneProblems = (lanes: ReleaseConfig['lanes'], target: Target, index: 
 };
 
 /**
- * The problem of a second Pages target: GitHub Pages serves one site per repository, so a later one would deploy over
- * the first.
+ * The problem of a second Pages target: GitHub Pages serves one
+ * site per repository, so a later one would deploy over the first.
  */
 const secondSiteProblems = (targets: readonly Target[], index: number): readonly string[] => {
   const earlier = Array.some(Array.take(targets, index), (other) => {

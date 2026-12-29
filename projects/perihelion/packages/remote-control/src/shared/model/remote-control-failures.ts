@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * The stage's Remote Control server did not answer: nothing listens at its address, as when the stage is not running,
- * the connection broke, or no answer came in time.
+ * The stage's Remote Control server did not answer: nothing listens at its address,
+ * as when the stage is not running, the connection broke, or no answer came in time.
  */
 export class RemoteControlUnreachable extends Schema.TaggedError<
   RemoteControlUnreachable,
@@ -71,8 +71,8 @@ export class StageVersionUnsupported extends Schema.TaggedError<
 }) {}
 
 /**
- * A command the stage cannot take, such as a zoom outside 1 to 7 or a Fixture index past the Rig's last, refused before
- * anything is sent.
+ * A command the stage cannot take, such as a zoom outside 1 to 7 or a
+ * Fixture index past the Rig's last, refused before anything is sent.
  */
 export class RemoteCommandInvalid extends Schema.TaggedError<
   RemoteCommandInvalid,

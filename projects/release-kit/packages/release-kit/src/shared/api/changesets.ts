@@ -17,8 +17,8 @@ import { ChangesetsFailed } from '#src/shared/model/changesets-failures.ts';
 import { isThrownDefect } from '#src/shared/model/thrown-defect.ts';
 
 /**
- * What to version: the changesets a Project's release pull request consumes, and the tag of its prerelease train while
- * one runs.
+ * What to version: the changesets a Project's release pull request
+ * consumes, and the tag of its prerelease train while one runs.
  */
 export interface VersionRequest {
   readonly changesets: readonly PendingChangeset[];
@@ -60,9 +60,9 @@ type ChangedRelease = Exclude<
 >;
 
 /**
- * How a call into Changesets ends that threw or rejected: a bug's throw (a `TypeError`, say) is a defect, kept with its
- * stack, which the command line reports as one; any other throw is the failure, naming it after what the call was
- * doing, with the given fix.
+ * How a call into Changesets ends that threw or rejected: a bug's throw (a `TypeError`,
+ * say) is a defect, kept with its stack, which the command line reports as one; any other
+ * throw is the failure, naming it after what the call was doing, with the given fix.
  */
 const endedWith = (doing: string, fix: string) => {
   return (cause: unknown): Cause.Cause<ChangesetsFailed> => {
@@ -305,11 +305,11 @@ const finishRelease = (root: string, packages: Packages) => {
 };
 
 /**
- * Applies the requested changesets: each versioned workspace's manifest and `CHANGELOG.md` (with its blank lines
- * emptied of the changelog module's indentation), the internal dependency
- * ranges, and the consumed changeset files, deleted (moved to `.changeset/pre/` in a train); then runs each versioned
- * workspace's `version` script, in its folder, and refreshes npm's `package-lock.json` (`refreshLockfile`). Returns
- * what was versioned, with each changelog entry.
+ * Applies the requested changesets: each versioned workspace's manifest and `CHANGELOG.md` (with
+ * its blank lines emptied of the changelog module's indentation), the internal dependency ranges,
+ * and the consumed changeset files, deleted (moved to `.changeset/pre/` in a train); then runs
+ * each versioned workspace's `version` script, in its folder, and refreshes npm's
+ * `package-lock.json` (`refreshLockfile`). Returns what was versioned, with each changelog entry.
  */
 const version = Effect.fn('Changesets.version')(function* (root: string, request: VersionRequest) {
   const { config, packages, plan } = yield* planOf(root, request);
@@ -328,8 +328,8 @@ const version = Effect.fn('Changesets.version')(function* (root: string, request
 });
 
 /**
- * Changesets over the machine's files and processes: each operation runs on the file system, path and process spawner
- * the layer is built with.
+ * Changesets over the machine's files and processes: each operation runs
+ * on the file system, path and process spawner the layer is built with.
  */
 const make = Effect.gen(function* () {
   const services = yield* Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path));

@@ -1,8 +1,8 @@
 import { Array, Function, HashMap, Number, Option, pipe, String } from 'effect';
 
 /**
- * The single-character escapes of ANSI-C quoting, by the character after the backslash, and the characters they stand
- * for.
+ * The single-character escapes of ANSI-C quoting, by the character
+ * after the backslash, and the characters they stand for.
  */
 const CHARACTER_ESCAPES = HashMap.make(['"', '"'], ["'", "'"], ['?', '?'], ['\\', '\\'], ['a', '\u0007'], ['b', '\b'], ['e', '\u001B'], ['E', '\u001B'], ['f', '\f'], ['n', '\n'], ['r', '\r'], ['t', '\t'], ['v', '\v']);
 
@@ -42,8 +42,8 @@ const NUMERIC_ESCAPES: readonly NumericEscape[] = [
 const CONTROL_ESCAPE = /^\\c([\s\S])$/u;
 
 /**
- * An escape of ANSI-C quoting, captured so that splitting a text on it keeps it: a numeric one, a control character
- * (`\cX`) or a single character.
+ * An escape of ANSI-C quoting, captured so that splitting a text on it keeps
+ * it: a numeric one, a control character (`\cX`) or a single character.
  */
 const ESCAPE = /(\\(?:[0-7]{1,3}|x[\dA-Fa-f]{1,2}|u[\dA-Fa-f]{1,4}|U[\dA-Fa-f]{1,8}|c[\s\S]|[\s\S]))/u;
 

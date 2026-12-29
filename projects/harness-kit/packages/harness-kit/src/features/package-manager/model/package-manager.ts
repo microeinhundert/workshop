@@ -42,8 +42,8 @@ const PACKAGE_MANAGERS = LookupTable.make<SupportedPackageManager, ProjectPackag
 });
 
 /**
- * The lockfiles the kit reads, each with the manager that writes it; `yarn.lock` names yarn, which the kit does not run
- * under.
+ * The lockfiles the kit reads, each with the manager that writes
+ * it; `yarn.lock` names yarn, which the kit does not run under.
  */
 const LOCKFILE_MANAGERS = LookupTable.make({
   'bun.lock': 'bun',
@@ -59,8 +59,8 @@ const LOCKFILE_MANAGERS = LookupTable.make({
 export const LOCKFILES: readonly string[] = ['bun.lock', 'bun.lockb', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock'];
 
 /**
- * What a folder tells of its package manager: the `packageManager` field of its `package.json` (`pnpm@9.12.0`), and
- * which of the {@link LOCKFILES} it holds.
+ * What a folder tells of its package manager: the `packageManager` field of its
+ * `package.json` (`pnpm@9.12.0`), and which of the {@link LOCKFILES} it holds.
  */
 export interface ManagerFacts {
   readonly field: Option.Option<string>;

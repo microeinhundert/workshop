@@ -51,9 +51,9 @@ const emittedFiles = (stdout: string): readonly string[] => {
 };
 
 /**
- * Where the emit is rooted, the root of the file system as the build's generator roots it, and which folders its
- * program may reach: the package and the `src/` of each workspace package its build bundles, whose declarations the
- * build carries.
+ * Where the emit is rooted, the root of the file system as the build's generator
+ * roots it, and which folders its program may reach: the package and the `src/` of
+ * each workspace package its build bundles, whose declarations the build carries.
  */
 interface EmitScope {
   readonly folders: readonly string[];
@@ -108,9 +108,9 @@ const emitDeclarations = (packageRoot: string, scope: EmitScope, emit: { readonl
 };
 
 /**
- * The files a declaration emit wrote, as `--listEmittedFiles` names them; it fails when `tsc` did not emit (an exit
- * code other than 0 or 2) or emitted nothing, since a run that emitted nothing cannot show the build writes nothing
- * outside.
+ * The files a declaration emit wrote, as `--listEmittedFiles` names them; it fails
+ * when `tsc` did not emit (an exit code other than 0 or 2) or emitted nothing,
+ * since a run that emitted nothing cannot show the build writes nothing outside.
  */
 const writtenDeclarations = Effect.fnUntraced(function* (run: ProcessRun) {
   const emitted = emittedFiles(run.stdout);

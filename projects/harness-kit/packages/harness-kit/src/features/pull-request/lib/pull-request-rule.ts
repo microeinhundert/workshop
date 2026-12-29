@@ -82,8 +82,8 @@ const currencyObjection = (options: PullRequestOptions, touches: readonly [Touch
 };
 
 /**
- * The `judge` of the pull request stop check: the exists and currency sections that are on, their objections joined,
- * so the check blocks once per state of both.
+ * The `judge` of the pull request stop check: the exists and currency sections that
+ * are on, their objections joined, so the check blocks once per state of both.
  */
 const judgePullRequests = (options: PullRequestOptions) => {
   return Effect.fnUntraced(function* (touches: readonly [Touch, ...Touch[]], input: StopInput) {
@@ -95,7 +95,7 @@ const judgePullRequests = (options: PullRequestOptions) => {
 };
 
 /**
- * The `run` of the pull request Policy (P13), leaving the `GitReads` it asks to its context: after a Bash call, records
+ * The `run` of the pull request Policy, leaving the `GitReads` it asks to its context: after a Bash call, records
  * the branch of a commit, push, merge, revert or cherry-pick for the currency section, and checks a created or edited
  * pull request's body; at a stop, judges the touched branches' pull requests once per state.
  */
@@ -128,8 +128,8 @@ export const pullRequestRuleWith = (options: PullRequestOptions, { id }: Constru
 };
 
 /**
- * The `run` of the pull request Policy ({@link pullRequestRuleWith}), on the git reads of the process spawner and file
- * system the Policies are given.
+ * The `run` of the pull request Policy ({@link pullRequestRuleWith}), on the
+ * git reads of the process spawner and file system the Policies are given.
  */
 export const pullRequestRule = (options: PullRequestOptions, entry: ConstructedEntry): RuleRun => {
   const run = pullRequestRuleWith(options, entry);

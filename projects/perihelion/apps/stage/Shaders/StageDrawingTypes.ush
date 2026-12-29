@@ -89,8 +89,8 @@ static const int StageDrawingFillEvenOdd = 1;
 static const int StageDrawingStroke = 2;
 
 /**
- * How a segment of a line ends, by `FStageDrawingSegment::StartJoint` and its like: in a half circle, which also joins
- * it to the next one.
+ * How a segment of a line ends, by `FStageDrawingSegment::StartJoint`
+ * and its like: in a half circle, which also joins it to the next one.
  */
 static const int StageDrawingJointRound = 0;
 
@@ -508,8 +508,8 @@ struct FStageDrawingFieldTexel
 	float Strength;
 
 	/**
-	 * The part's own colour where the light comes from, in sRGB's own steps, and how much it covers: 8 bits each, red
-	 * the lowest.
+	 * The part's own colour where the light comes from, in sRGB's own
+	 * steps, and how much it covers: 8 bits each, red the lowest.
 	 */
 	int Colour;
 

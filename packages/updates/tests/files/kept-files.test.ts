@@ -11,9 +11,9 @@ import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
 import { EDITOR } from '#tests/helpers/example-products.ts';
 
 /**
- * A file an app keeps on people's machines, to the letter as it is written today. An app that is put back reads what
- * the newer one has written, and the newer one what the old one has: a text is changed only by adding what an older app
- * can pass over.
+ * A file an app keeps on people's machines, to the letter as it is written today. An
+ * app that is put back reads what the newer one has written, and the newer one what
+ * the old one has: a text is changed only by adding what an older app can pass over.
  */
 interface KeptFile {
   readonly name: string;
@@ -58,8 +58,8 @@ const VERSION: KeptFile = {
 const RECORD = versionRecord(EDITOR, VERSION.name);
 
 /**
- * What a file holds once an app has read all of it in one folder and written that into another, where one it could not
- * read or write is missed.
+ * What a file holds once an app has read all of it in one folder and written
+ * that into another, where one it could not read or write is missed.
  */
 const rewritten = Effect.fnUntraced(function* <Value, ReadFailure, WriteFailure, Requirements>({ name, text }: KeptFile, read: Effect.Effect<Value, ReadFailure, Requirements>, write: (value: Value) => Effect.Effect<unknown, WriteFailure, Requirements>) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -142,7 +142,7 @@ layer(NodeServices.layer)('referencePages', (it) => {
 
       assert.include(meta, '"root": true');
       assert.include(meta, '"pages": [\n    "cli",\n    "configuration",\n    "presets",\n    "protocol",\n    "---Built-in Policies---",\n    "...policies"\n  ]');
-      assert.include(policies, '"---Stop checks and hand-off---",\n    "stop-command",\n    "work-saved"');
+      assert.include(policies, '"---Stop checks---",\n    "stop-command",\n    "work-saved"');
     });
   });
 });

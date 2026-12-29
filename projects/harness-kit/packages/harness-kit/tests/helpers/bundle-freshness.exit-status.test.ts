@@ -19,8 +19,8 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 const PACKAGE_ROOT = ['..', '..'];
 
 /**
- * What the package's run reads of the package itself, linked into the stand-in package: everything but `dist/`, which
- * each case lays out itself.
+ * What the package's run reads of the package itself, linked into the
+ * stand-in package: everything but `dist/`, which each case lays out itself.
  */
 const PACKAGE_ENTRIES = ['package.json', 'src', 'tests', 'tooling', 'tsconfig.declarations.json', 'vite.config.ts'];
 
@@ -30,8 +30,8 @@ const PACKAGE_ENTRIES = ['package.json', 'src', 'tests', 'tooling', 'tsconfig.de
 const BUNDLED_BIN_SUITE = 'tests/app/cli.debug.test.ts';
 
 /**
- * Coverage thresholds of zero, so that only the suite's outcome, not the coverage of one suite, decides the exit
- * status.
+ * Coverage thresholds of zero, so that only the suite's outcome,
+ * not the coverage of one suite, decides the exit status.
  */
 const NO_THRESHOLDS = ['--coverage.thresholds.lines=0', '--coverage.thresholds.branches=0', '--coverage.thresholds.functions=0'];
 

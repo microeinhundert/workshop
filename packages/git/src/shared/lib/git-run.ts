@@ -5,10 +5,9 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
 
 /**
- * The environment every command of a working copy runs with beside the inherited one, a write (a tool's add,
- * commit and push) as much as a read: no optional locks, so `git status` never writes the index another git holds, and
- * no prompt for credentials, so a git that needs a password fails at once instead of waiting for input that never
- * comes.
+ * The environment every command of a working copy runs with beside the inherited one, a write (a tool's add, commit
+ * and push) as much as a read: no optional locks, so `git status` never writes the index another git holds, and no
+ * prompt for credentials, so a git that needs a password fails at once instead of waiting for input that never comes.
  */
 const GIT_ENVIRONMENT = {
   GIT_OPTIONAL_LOCKS: '0',
@@ -16,10 +15,10 @@ const GIT_ENVIRONMENT = {
 };
 
 /**
- * The variables that point git at another repository, work tree, index or object store, or add configuration, each set
- * to `undefined`, which removes it from what a command inherits. A git hook sets them for what it starts (a pre-commit
- * hook runs with `GIT_DIR` and `GIT_INDEX_FILE`), so a command that must act on its folder alone, whoever started the
- * tool, passes them as its `environment`.
+ * The variables that point git at another repository, work tree, index or object store, or add
+ * configuration, each set to `undefined`, which removes it from what a command inherits. A git hook sets
+ * them for what it starts (a pre-commit hook runs with `GIT_DIR` and `GIT_INDEX_FILE`), so a command
+ * that must act on its folder alone, whoever started the tool, passes them as its `environment`.
  */
 export const REDIRECTING_GIT = {
   GIT_ALTERNATE_OBJECT_DIRECTORIES: undefined,
@@ -124,9 +123,9 @@ export interface GitRunSettings extends GitLimits {
 }
 
 /**
- * Runs git with the given arguments in a working copy under the given limits and gives its exit code and both outputs,
- * whatever the exit code; fails with `GitFailed` when git cannot run, is lost, is stopped by a signal or has not ended
- * after the deadline.
+ * Runs git with the given arguments in a working copy under the given limits and gives
+ * its exit code and both outputs, whatever the exit code; fails with `GitFailed` when
+ * git cannot run, is lost, is stopped by a signal or has not ended after the deadline.
  */
 export const gitRunWithin = Effect.fn('gitRunWithin')(function* (root: string, args: readonly string[], limits: GitRunSettings) {
   return yield* runBoundedProcess(
@@ -208,8 +207,8 @@ export const gitRead = Effect.fn('gitRead')(function* (root: string, args: reado
 });
 
 /**
- * The standard output of a git whose exit code 1 answers no, as written: none for 1, and a failure for any other exit
- * code but 0.
+ * The standard output of a git whose exit code 1 answers no, as
+ * written: none for 1, and a failure for any other exit code but 0.
  */
 export const foundOutput = Effect.fnUntraced(function* (command: GitCommand, ran: ProcessRun) {
   if (ran.exitCode === ChildProcessSpawner.ExitCode(1)) {

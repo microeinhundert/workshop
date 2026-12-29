@@ -18,8 +18,8 @@ const DARK_LINES = Array.map(REACH_MOMENTS, (moment) => {
 });
 
 /**
- * The log of a run that compared its 30 moments, all but the first with every laser dark, as the engine writes its
- * lines.
+ * The log of a run that compared its 30 moments, all but the
+ * first with every laser dark, as the engine writes its lines.
  */
 const COMPARED_LOG = Array.join(
   ["[2026.12.22-15.52.12:118][ 46]LogPerihelionStage: Display: The lights' reaches at Floor, 4.00 s: of 18704 rays 18703 end where the stage's triangles have it, 1 graze an edge and 0 are apart.", ...Array.drop(DARK_LINES, 1)],

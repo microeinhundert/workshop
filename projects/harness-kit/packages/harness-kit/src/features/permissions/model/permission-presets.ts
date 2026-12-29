@@ -51,8 +51,8 @@ export const GIT_SAFETY: readonly PermissionRule[] = [
 ];
 
 /**
- * Deny rules that keep `kubectl` to reading: every verb that changes a cluster, and `exec`, `cp`, `port-forward` and
- * `proxy`, which reach into it.
+ * Deny rules that keep `kubectl` to reading: every verb that changes a
+ * cluster, and `exec`, `cp`, `port-forward` and `proxy`, which reach into it.
  */
 export const KUBECTL_READ_ONLY: readonly PermissionRule[] = [
   'Bash(kubectl annotate*)',

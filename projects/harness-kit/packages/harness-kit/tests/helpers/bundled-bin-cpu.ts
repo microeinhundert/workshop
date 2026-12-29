@@ -46,9 +46,9 @@ const runCpuIn = Effect.fn('runCpuIn')(function* ({ bin, env }: Pick<BinRun, 'bi
 });
 
 /**
- * Runs the bundled bin as `runBundledBinIn` does and returns, beside its run, the CPU time the process used, user and
- * system together, as it reported it when it exited: unlike the time the run took, it hardly grows when other work
- * loads the machine.
+ * Runs the bundled bin as `runBundledBinIn` does and returns, beside its run, the CPU
+ * time the process used, user and system together, as it reported it when it exited:
+ * unlike the time the run took, it hardly grows when other work loads the machine.
  */
 export const runBundledBinCpuIn = (project: string, args: readonly string[], input: Effect.Effect<string>) => {
   return runCpuIn(
@@ -65,8 +65,8 @@ export const runBundledBinCpuIn = (project: string, args: readonly string[], inp
 };
 
 /**
- * Runs the bundled bin and measures its CPU time as {@link runBundledBinCpuIn} does, with the programs of the given
- * folder first (`programsFirst`).
+ * Runs the bundled bin and measures its CPU time as {@link runBundledBinCpuIn}
+ * does, with the programs of the given folder first (`programsFirst`).
  */
 export const runBundledBinCpuWithPrograms = (folder: string) => {
   return Effect.fnUntraced(function* (project: string, args: readonly string[], input: Effect.Effect<string>) {

@@ -21,8 +21,8 @@ const branchPolicyBody = (refMode: RefMode) => {
 };
 
 /**
- * An environment's reviewers as one protection rule, with whether they may review their own deployment; none for an
- * environment without reviewers.
+ * An environment's reviewers as one protection rule, with whether they may
+ * review their own deployment; none for an environment without reviewers.
  */
 const reviewersRule = (environment: Environment) => {
   return Array.match(environment.reviewers, {
@@ -155,8 +155,8 @@ const listedSecretsAnswer = (secrets: Option.Option<readonly string[]>, url: URL
 };
 
 /**
- * GitHub's answer to a read of the repository's settings, 404 for one it does not hold or a repository scripted
- * without settings.
+ * GitHub's answer to a read of the repository's settings, 404 for
+ * one it does not hold or a repository scripted without settings.
  */
 export const settingsAnswer = (scripted: undefined | WorldSettings, path: string, url: URL) => {
   return Option.match(Option.fromUndefinedOr(scripted), {

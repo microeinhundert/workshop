@@ -5,8 +5,8 @@
 #include "ShowFrame.h"
 
 /**
- * The score's colours, as the design sheet gives them in sRGB hex (`projects/perihelion/docs/design-sheet.md`), made
- * linear once here.
+ * The score's colours, as the design sheet gives them in sRGB hex
+ * (`projects/perihelion/docs/design-sheet.md`), made linear once here.
  */
 namespace Perihelion::ScoreColors
 {
@@ -34,8 +34,8 @@ namespace Perihelion::ScoreColors
 	inline constexpr uint32 WashViolet = 0x9940ff;
 
 	/**
-	 * The colour of the low pair's and the gap columns' lasers in act 0; the wing and the upper pair play the act's key
-	 * colour in every act.
+	 * The colour of the low pair's and the gap columns' lasers in act 0;
+	 * the wing and the upper pair play the act's key colour in every act.
 	 */
 	inline constexpr uint32 LaserGreen = 0x00ffac;
 

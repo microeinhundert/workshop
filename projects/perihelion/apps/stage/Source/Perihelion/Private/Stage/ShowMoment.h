@@ -6,9 +6,9 @@
 namespace Perihelion
 {
 	/**
-	 * A moment of what the desk plays: of the show, or of the opening before it. The opening has a clock of its own and
-	 * the show stands at its start until it is over, so no moment of the show is negative and the show's loop never
-	 * leads into the opening.
+	 * A moment of what the desk plays: of the show, or of the opening before it. The
+	 * opening has a clock of its own and the show stands at its start until it is over, so
+	 * no moment of the show is negative and the show's loop never leads into the opening.
 	 */
 	struct FShowMoment
 	{

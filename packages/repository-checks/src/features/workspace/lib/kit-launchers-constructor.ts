@@ -2,8 +2,8 @@ import { checkConstructor, NoOptionsSchema, type TextFile } from '@microeinhunde
 import { Array, Effect, Function, Option, String } from 'effect';
 
 /**
- * The kit launcher every kit's stand-in runs, as kit-foundation holds it; each kit ships a copy in its `bin/`, since a
- * published kit installs without kit-foundation.
+ * The kit launcher every kit's stand-in runs, as kit-foundation holds it; each kit
+ * ships a copy in its `bin/`, since a published kit installs without kit-foundation.
  */
 const LAUNCHER = 'packages/kit-foundation/src/app/kit-launcher.mjs';
 
@@ -23,8 +23,8 @@ const LAUNCHER_IMPORT = '#bin/kit-launcher.mjs';
 const BIN_MODULE = /\/bin\/[^/]+\.mjs$/u;
 
 /**
- * The findings of one file against the launcher's text: a copy that differs from it, or a stand-in that runs the
- * launcher with no copy beside it.
+ * The findings of one file against the launcher's text: a copy that differs
+ * from it, or a stand-in that runs the launcher with no copy beside it.
  */
 const fileFindings = (launcher: string, paths: readonly string[]) => {
   return ({ path, text }: TextFile) => {

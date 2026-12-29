@@ -39,8 +39,8 @@ namespace Perihelion::FrontOfHouseMeshes
 		constexpr int32 KeyColours[] = {FinishMaterialId(EFinish::LitControlCyan), FinishMaterialId(EFinish::LitControlAmber), FinishMaterialId(EFinish::LitControlGreen)};
 
 		/**
-		 * A road case standing on the origin: a box with aluminium edges, a recessed handle on its two long sides and
-		 * four castors.
+		 * A road case standing on the origin: a box with aluminium edges,
+		 * a recessed handle on its two long sides and four castors.
 		 */
 		FPlanModel RoadCase(const FVector& Size)
 		{
@@ -68,8 +68,8 @@ namespace Perihelion::FrontOfHouseMeshes
 		}
 
 		/**
-		 * A rack of outboard gear standing on the origin, its fronts toward the crew (+z): units of one to three
-		 * heights with a few lamps each.
+		 * A rack of outboard gear standing on the origin, its fronts toward
+		 * the crew (+z): units of one to three heights with a few lamps each.
 		 */
 		FPlanModel Rack(const int32 Seed)
 		{

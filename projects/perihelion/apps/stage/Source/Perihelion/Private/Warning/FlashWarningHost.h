@@ -25,8 +25,8 @@ namespace Perihelion
 		using FAnswer = TFunction<void(const FPerihelionFlashes&)>;
 
 		/**
-		 * Takes the control the warning opens on, where the run asked to see it (`FLaunchSwitches::Warning`), and who
-		 * hears the viewer's answers.
+		 * Takes the control the warning opens on, where the run asked to see
+		 * it (`FLaunchSwitches::Warning`), and who hears the viewer's answers.
 		 */
 		FFlashWarningHost(const TOptional<EFlashWarningControl>& Asked, FAnswer Answer);
 
@@ -46,8 +46,8 @@ namespace Perihelion
 		FFlashWarningHost& operator=(const FFlashWarningHost&) = delete;
 
 		/**
-		 * Puts the warning up, moves its switch or sends it away as the desk has it now (`FDesk::Flashes`): once a
-		 * tick.
+		 * Puts the warning up, moves its switch or sends it away
+		 * as the desk has it now (`FDesk::Flashes`): once a tick.
 		 */
 		void Follow(UWorld& World, const FPerihelionFlashes& Flashes);
 

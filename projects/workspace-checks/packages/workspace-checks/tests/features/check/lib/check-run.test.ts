@@ -11,8 +11,8 @@ import { type FileTree, temporaryRepository } from '#src/features/testing/lib/te
 import { FORBIDDEN_FILE } from '#tests/helpers/stand-in-check.ts';
 
 /**
- * A repository that tracks a secret and a key, configured to forbid both: the secret's entry with a hint and a rule
- * document, the key's without.
+ * A repository that tracks a secret and a key, configured to forbid both:
+ * the secret's entry with a hint and a rule document, the key's without.
  */
 const FORBIDDING_REPOSITORY: FileTree = {
   '.env': 'TOKEN=1\n',

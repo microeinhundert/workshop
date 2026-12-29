@@ -8,8 +8,8 @@ import { AppSeal } from '#src/shared/api/app-seal.ts';
 import { WHOLE_SEAL } from '#tests/helpers/whole-seal.ts';
 
 /**
- * The platform of the commands: Node's own services, with keys and signatures, on a machine that finds every seal
- * whole.
+ * The platform of the commands: Node's own services, with keys
+ * and signatures, on a machine that finds every seal whole.
  */
 export const COMMAND_PLATFORM = Layer.mergeAll(NodeServices.layer, Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)), Layer.succeed(AppSeal, WHOLE_SEAL));
 

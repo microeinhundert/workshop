@@ -84,8 +84,8 @@ namespace Perihelion
 		TMap<FName, bool> Switches;
 
 		/**
-		 * The shading model the instance draws with in place of its parent's (a clear coat over a finish, cloth for a
-		 * drape), none to keep the parent's.
+		 * The shading model the instance draws with in place of its parent's (a
+		 * clear coat over a finish, cloth for a drape), none to keep the parent's.
 		 */
 		TOptional<EMaterialShadingModel> ShadingModel;
 	};
@@ -117,10 +117,10 @@ namespace Perihelion
 		TValueOrError<UMaterialInstanceConstant*, FString> WriteMaterialInstance(FGeneratorContext& Context, FStringView Name, FStringView Parent, const FMaterialInstanceSpec& Spec);
 
 		/**
-		 * Compiles every material and every instance with a static permutation of its own for `ShaderPlatform`, all at
-		 * once, and waits for them: the shaders behind every switch, each under the key its material's state gives, so
-		 * a second run finds them in the cache. Fails, naming the material and the compiler's words, at the first that
-		 * does not compile.
+		 * Compiles every material and every instance with a static permutation of its own for
+		 * `ShaderPlatform`, all at once, and waits for them: the shaders behind every switch, each
+		 * under the key its material's state gives, so a second run finds them in the cache.
+		 * Fails, naming the material and the compiler's words, at the first that does not compile.
 		 */
 		TValueOrError<void, FString> Compile(TConstArrayView<UMaterialInterface*> Materials);
 	}

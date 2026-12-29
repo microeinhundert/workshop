@@ -41,8 +41,7 @@ export const opensRight = (body: string, firstLine: string, capabilities: Tracke
 };
 
 /**
- * The issue URL the body should open with, from the key the title names; a description of it when the title names
- * none.
+ * The issue URL the body should open with, from the key the title names; a description of it when the title names none.
  */
 const expectedLink = (pullRequest: PullRequest, capabilities: TrackerCapabilities) => {
   const key = pipe(

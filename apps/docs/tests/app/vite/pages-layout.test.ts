@@ -5,8 +5,8 @@ import { Array, Effect, FileSystem, Path, String } from 'effect';
 import { layOutForPages } from '#src/app/vite/pages-layout.ts';
 
 /**
- * The files of a browser build as React Router writes them under the base path `/base/`, with a page left in
- * `pages/` by an earlier build.
+ * The files of a browser build as React Router writes them under the
+ * base path `/base/`, with a page left in `pages/` by an earlier build.
  */
 const BUILD_FILES: readonly (readonly [string, string])[] = [
   ['client/base/index.html', 'landing'],
@@ -17,9 +17,8 @@ const BUILD_FILES: readonly (readonly [string, string])[] = [
 ];
 
 /**
- * The files React Router writes for the resource routes and a page's navigation: each prerendered file with the data
- * a navigation in the browser would load in its place, which no navigation loads, and the data of a page, which one
- * does.
+ * The files React Router writes for the resource routes and a page's navigation: each prerendered file with the data a
+ * navigation in the browser would load in its place, which no navigation loads, and the data of a page, which one does.
  */
 const RESOURCE_FILES: readonly (readonly [string, string])[] = [
   ['client/base/llms.txt', 'index'],

@@ -38,8 +38,8 @@ const encodeAnswer = Schema.encodeEffect(
 );
 
 /**
- * Answers a wrapped request as Remote Control does, echoing what it read: a `/remote/info` with an empty body, any
- * other route with its verb, route and body.
+ * Answers a wrapped request as Remote Control does, echoing what it read: a
+ * `/remote/info` with an empty body, any other route with its verb, route and body.
  */
 const answerFor = Effect.fnUntraced(function* (text: string) {
   const request = yield* decodeRequest(text);
@@ -158,8 +158,8 @@ const standInAnswering = Effect.fnUntraced(function* (frameOf: (answer: string, 
 });
 
 /**
- * A stand-in for Remote Control's WebSocket server on a free port of the loopback address, answering every request in
- * a text frame.
+ * A stand-in for Remote Control's WebSocket server on a free port
+ * of the loopback address, answering every request in a text frame.
  */
 export const standInServer = standInAnswering(Function.identity);
 
@@ -174,8 +174,8 @@ const UTF8 = new TextEncoder();
 const BYTE_ORDER_MARK = '\uFEFF';
 
 /**
- * An answer as a binary frame, as Unreal sends every answer: the first request's alone, every later one's after a byte
- * order mark.
+ * An answer as a binary frame, as Unreal sends every answer: the
+ * first request's alone, every later one's after a byte order mark.
  */
 const binaryFrame = (answer: string, requestId: number) => {
   if (requestId === 0) {
@@ -186,14 +186,14 @@ const binaryFrame = (answer: string, requestId: number) => {
 };
 
 /**
- * A stand-in for Remote Control's WebSocket server that answers every request in a binary frame, every one but the
- * first after a byte order mark.
+ * A stand-in for Remote Control's WebSocket server that answers every request
+ * in a binary frame, every one but the first after a byte order mark.
  */
 export const binaryStandInServer = standInAnswering(binaryFrame);
 
 /**
- * The services of the connection over WebSocket to the port, through the sockets the constructor makes: the requests
- * and the server's pushes.
+ * The services of the connection over WebSocket to the port, through the
+ * sockets the constructor makes: the requests and the server's pushes.
  */
 const servicesWith = (port: number, constructor: Layer.Layer<Socket.WebSocketConstructor>) => {
   return webSocketRemoteControlLayer({
@@ -210,8 +210,8 @@ export const webSocketServicesTo = (port: number) => {
 };
 
 /**
- * The services of the connection over WebSocket to the port, built in the memo map for the scope, as an application
- * that builds its layers together does.
+ * The services of the connection over WebSocket to the port, built in the memo
+ * map for the scope, as an application that builds its layers together does.
  */
 export const webSocketServicesIn = Effect.fnUntraced(function* (port: number, memoMap: Layer.MemoMap) {
   const scope = yield* Scope.Scope;

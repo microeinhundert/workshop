@@ -24,9 +24,9 @@ const VOICE_AFTER = LookupTable.make<MadeAnnouncement, (unsaid: Unsaid) => Voice
 });
 
 /**
- * How the voice is once the announcement was made or was not. What makes it says which, and has said in the log why
- * there is none. An announcement that is there says the name unless that was known not to be said, or its welcome came
- * out too long.
+ * How the voice is once the announcement was made or was not. What makes it says
+ * which, and has said in the log why there is none. An announcement that is there says
+ * the name unless that was known not to be said, or its welcome came out too long.
  */
 const voiceAfter = Effect.fnUntraced(function* (making: Fiber.Fiber<MadeAnnouncement>, unsaid: Unsaid) {
   const exit = yield* Fiber.await(making);
@@ -40,8 +40,8 @@ const voiceAfter = Effect.fnUntraced(function* (making: Fiber.Fiber<MadeAnnounce
 });
 
 /**
- * Tells how the voice is, for the scope: of one announcement at a time, the last. Where the Stage cannot be served any,
- * the voice stays silent.
+ * Tells how the voice is, for the scope: of one announcement at a time,
+ * the last. Where the Stage cannot be served any, the voice stays silent.
  */
 export const voiceTeller = Effect.fnUntraced(function* (isServed: boolean) {
   const handle = yield* FiberHandle.make<void>();

@@ -14,8 +14,8 @@ import { builtApp, FIXTURE_BASE, fixtureWorkspace } from '#tests/helpers/fixture
 const PAGE = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"/><title>A page</title></head><body><header>A page</header></body></html>';
 
 /**
- * A page whose head starts with a script and has an attribute, below a comment that names a head, much as Storybook
- * writes its frame.
+ * A page whose head starts with a script and has an attribute, below
+ * a comment that names a head, much as Storybook writes its frame.
  */
 const FRAME = '<!doctype html>\n<!-- The <head> of a frame -->\n<html lang="en">\n  <head data-frame="story"><script type="module" src="./mocker.js"></script>\n<title>Storybook</title></head><body></body></html>';
 

@@ -172,8 +172,8 @@ const Light = ({ token }: TokenProps): ReactElement => {
 const REMAINDERS = ['--dim-busy', '--dim-outdated'];
 
 /**
- * How much of the ground lies over something, or how much is left of it: the light as it is on the left, and dimmed on
- * the right.
+ * How much of the ground lies over something, or how much is left
+ * of it: the light as it is on the left, and dimmed on the right.
  */
 const Dimming = ({ token: { name } }: TokenProps): ReactElement => {
   return (

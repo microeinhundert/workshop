@@ -15,7 +15,7 @@ describe('The llms.txt route', () => {
         assert.strictEqual(index.status, 200);
         assert.include(index.type, 'text/plain');
         assert.include(index.text, '# harness-kit');
-        assert.include(index.text, `(${SITE_URL}markdown/docs/getting-started/quick-start.md)`);
+        assert.include(index.text, `(${SITE_URL}markdown/docs/getting-started.md)`);
         assert.include(index.text, `(${SITE_URL}markdown/docs/reference/cli.md)`);
       });
     },

@@ -20,8 +20,8 @@ const meta = preview.meta({
 });
 
 /**
- * The Stage and the Launcher do not speak the same language, so the Launcher closed it. No newer Launcher is known of
- * yet.
+ * The Stage and the Launcher do not speak the same language, so
+ * the Launcher closed it. No newer Launcher is known of yet.
  */
 export const OtherVersion = meta.story({
   args: {
@@ -75,8 +75,8 @@ OtherVersionWhileReady.test('takes one press of the restart, and none while it i
 });
 
 /**
- * No newer Launcher can come where this one lies, and the page says where to move it. Nothing over the buttons is
- * longer.
+ * No newer Launcher can come where this one lies, and the page
+ * says where to move it. Nothing over the buttons is longer.
  */
 export const OtherVersionNotReplaceable = meta.story({
   args: {
@@ -91,8 +91,8 @@ OtherVersionNotReplaceable.test('fits the smallest window', SMALLEST_WINDOW, fit
 OtherVersionNotReplaceable.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * The Launcher can move to where a newer one comes, and the button behind the page's own one does it. Nothing over the
- * buttons is longer than these three lines.
+ * The Launcher can move to where a newer one comes, and the button behind the page's
+ * own one does it. Nothing over the buttons is longer than these three lines.
  */
 export const OtherVersionMovable = meta.story({
   args: {

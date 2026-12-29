@@ -15,8 +15,8 @@
 namespace Perihelion
 {
 	/**
-	 * One layer the programmer has on the screens, over its generator's own defaults: each number a value, a phaser or
-	 * a swing.
+	 * One layer the programmer has on the screens, over its generator's
+	 * own defaults: each number a value, a phaser or a swing.
 	 */
 	class FHeldScreenLayer
 	{
@@ -43,8 +43,8 @@ namespace Perihelion
 		bool IsRunning() const;
 
 		/**
-		 * The layer at a moment, where the screens' own colours are its palette unless it has one, and its drawing is
-		 * the one stored under the name it gives.
+		 * The layer at a moment, where the screens' own colours are its palette unless
+		 * it has one, and its drawing is the one stored under the name it gives.
 		 */
 		FScreenLayer At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors, const FScreenDrawings& Drawings) const;
 
@@ -100,8 +100,8 @@ namespace Perihelion
 		FScreenDrawingMoment DrawingAt(const FDeskMoment& Moment) const;
 
 		/**
-		 * Its drawing at each picture before that an echo lays over it at a moment, as its effects are there. Empty
-		 * where nothing of the drawing moves.
+		 * Its drawing at each picture before that an echo lays over it at a moment,
+		 * as its effects are there. Empty where nothing of the drawing moves.
 		 */
 		TArray<FScreenDrawingMoment> DrawingBefore(const FDeskMoment& Moment, TConstArrayView<FScreenEffect> EffectsNow) const;
 

@@ -19,8 +19,8 @@ const PRESET_NAME = /\bpreset"?:\s*['"](?<name>[a-z0-9-]+)['"]/gu;
 const FINDINGS_NAME = /\bfindings"?:\s*['"](?<name>[a-z0-9-]+)['"]/gu;
 
 /**
- * A permission preset as a configuration spreads it into a rule list: `...GIT_SAFETY`. A name in prose, such as a
- * removed one the migration guide lists, is no spread.
+ * A permission preset as a configuration spreads it into a rule list: `...GIT_SAFETY`.
+ * A name in prose, such as a removed one the migration guide lists, is no spread.
  */
 const PERMISSION_PRESET_SPREAD = /\.\.\.(?<name>[A-Z][A-Z0-9_]*)\b/gu;
 
@@ -73,8 +73,8 @@ const namesOf = (listed: readonly Named[]): readonly string[] => {
 };
 
 /**
- * The names an entry's `use` may give: the built-in Policies and the kit's own adapters, as the configuration's
- * Schema lists them.
+ * The names an entry's `use` may give: the built-in Policies and
+ * the kit's own adapters, as the configuration's Schema lists them.
  */
 const useNames = (reference: HarnessKitReference) => {
   return [...namesOf(reference.policies), ...reference.adapters];
@@ -101,10 +101,10 @@ const contractOperations = (text: string) => {
 };
 
 /**
- * Every name a page of the docs gives that harness-kit's code does not have: a command or flag of a `harness-kit`
- * command line, the constructor or adapter of an entry's `use`, a formatter or linter preset, a finding shape, a
- * permission preset a rule list spreads, an operation of a contract, or a top-level key of the configuration. A page
- * that names only what exists has none.
+ * Every name a page of the docs gives that harness-kit's code does not have: a command or flag of
+ * a `harness-kit` command line, the constructor or adapter of an entry's `use`, a formatter or
+ * linter preset, a finding shape, a permission preset a rule list spreads, an operation of a
+ * contract, or a top-level key of the configuration. A page that names only what exists has none.
  */
 export const unknownDocsNames = (reference: HarnessKitReference, text: string): readonly string[] => {
   const { findingReaders, presets } = reference;

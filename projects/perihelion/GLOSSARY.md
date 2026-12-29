@@ -1,6 +1,6 @@
 # Perihelion
 
-The terms of Perihelion, a concert stage rendered in Unreal Engine and played from the **Launcher**: the Unreal project (`projects/perihelion/apps/stage`, `@microeinhundert/perihelion-stage`), the **Launcher** and their decisions ([`docs/adr/`](docs/adr/), from 0033).
+The terms of Perihelion, a concert stage rendered in Unreal Engine and played from the **Launcher**: the Unreal project (`projects/perihelion/apps/stage`, `@microeinhundert/perihelion-stage`), the **Launcher** and their decisions ([`docs/adr/`](docs/adr/)).
 
 ## Language
 

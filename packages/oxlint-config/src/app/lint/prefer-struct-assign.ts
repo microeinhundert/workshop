@@ -62,9 +62,9 @@ const mergesPartial = (context: Context, node: ESTree.ObjectExpression): boolean
 };
 
 /**
- * Requires `Struct.assign(a, b)` for an object literal that only merges two objects, `{ ...a, ...b }`. A merge whose
- * second object is annotated `Partial<…>` keeps its spreads, since `Struct.assign` types the result by the second
- * object's optional keys.
+ * Requires `Struct.assign(a, b)` for an object literal that only merges two objects,
+ * `{ ...a, ...b }`. A merge whose second object is annotated `Partial<…>` keeps its
+ * spreads, since `Struct.assign` types the result by the second object's optional keys.
  */
 export const preferStructAssign = defineRule({
   create: (context) => {

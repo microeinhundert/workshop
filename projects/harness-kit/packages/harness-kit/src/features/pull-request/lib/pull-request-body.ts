@@ -60,7 +60,7 @@ const writtenPullRequest = Effect.fnUntraced(function* (input: HookInput, option
 });
 
 /**
- * The `run` of the PR-body check (P13): after a Bash call that creates or edits a pull request (`enforceOn`), reads the
+ * The `run` of the PR-body check: after a Bash call that creates or edits a pull request (`enforceOn`), reads the
  * pull request its answer names back from the forge and objects when the first non-blank line of its body does not
  * match `firstLine`, naming the key its title suggests. A call that names no pull request is allowed.
  */

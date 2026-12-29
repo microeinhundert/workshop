@@ -6,8 +6,8 @@ import { commandFields, type StateCommand } from '#tests/helpers/playback/stand-
 import { openingFields, openingLeft } from '#tests/helpers/playback/stand-in-opening.ts';
 
 /**
- * What a client sends that the stand-in reads: the name of a message, and of a wrapped request its id and the function
- * it calls with its command.
+ * What a client sends that the stand-in reads: the name of a message, and
+ * of a wrapped request its id and the function it calls with its command.
  */
 const Message = Schema.fromJsonString(
   Schema.Struct({
@@ -187,8 +187,8 @@ const dropConnections = Effect.fnUntraced(function* (stage: StandInState) {
 });
 
 /**
- * Takes a command that changes the state. Where the connections break as a Show is started, the Show starts all the
- * same, and nobody is left to be answered.
+ * Takes a command that changes the state. Where the connections break as a Show
+ * is started, the Show starts all the same, and nobody is left to be answered.
  */
 const commandTaken = Effect.fnUntraced(function* (stage: StandInState, taken: Pick<StateCommand, 'command' | 'functionName'>) {
   if (stage.isDropping && taken.functionName === 'StartShow') {

@@ -11,8 +11,8 @@ import { hang } from '#tests/helpers/hanging-voice.ts';
 const decodeRequest = Schema.decodeUnknownEffect(VoiceRequest);
 
 /**
- * The answer of a voice that works: what it was handed in place of the greeting, so that a test sees that every file
- * arrived.
+ * The answer of a voice that works: what it was handed in place
+ * of the greeting, so that a test sees that every file arrived.
  */
 const spoken = ({ bytes, words }: typeof VoiceRequest.Type) => {
   const files = pipe(

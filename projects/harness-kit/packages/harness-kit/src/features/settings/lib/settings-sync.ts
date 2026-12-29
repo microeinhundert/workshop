@@ -25,10 +25,10 @@ const fileExists = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * Where the hook entries find the kit's bin, relative to `root` (or absolute), and whether it is there yet: the bin the
- * configuration names with `hookBin`, else the bundled bin of the first module folder of the package manager's layout
- * whose `@microeinhundert/harness-kit` holds it (pnpm's `node_modules/.pnpm/node_modules` too), else that of
- * `node_modules`.
+ * Where the hook entries find the kit's bin, relative to `root` (or absolute), and whether it
+ * is there yet: the bin the configuration names with `hookBin`, else the bundled bin of the
+ * first module folder of the package manager's layout whose `@microeinhundert/harness-kit`
+ * holds it (pnpm's `node_modules/.pnpm/node_modules` too), else that of `node_modules`.
  */
 const kitInstall = Effect.fnUntraced(function* (root: string, manager: ProjectPackageManager, hookBin: Option.Option<string>) {
   const path = yield* Path.Path;
@@ -69,10 +69,10 @@ const kitInstall = Effect.fnUntraced(function* (root: string, manager: ProjectPa
 });
 
 /**
- * Where the hook entries of a place find the kit and which Node program they run: the given bin, the package
- * manager's install command and its option that names the folder to install, a session start's check of the install
- * against the lockfile where the place's target asks for it and the manager records its install, and the
- * configuration's `hookRuntime`, else `node`.
+ * Where the hook entries of a place find the kit and which Node program they run: the given
+ * bin, the package manager's install command and its option that names the folder to install, a
+ * session start's check of the install against the lockfile where the place's target asks for
+ * it and the manager records its install, and the configuration's `hookRuntime`, else `node`.
  */
 const configuredTarget = (target: HookTarget, hookRuntime: Option.Option<string>, { bin, manager }: { readonly bin: HookBin; readonly manager: ProjectPackageManager }): HookTarget => {
   return {
@@ -102,11 +102,11 @@ const configuredPlace = Effect.fnUntraced(function* (scope: SettingsScope, flag:
 });
 
 /**
- * The settings file of the scope, as it is (and as it was read) and as it is once synced with its configuration, with
- * the rules it holds that the configuration does not write, beside the configuration itself and the project's package
- * manager, which lays out where the hooks find the kit; fails with `SettingsConfigBroken` when the configuration cannot
- * be used or the package manager cannot be named. The configuration counts as lying at its own path unless `placing`
- * gives another.
+ * The settings file of the scope, as it is (and as it was read) and as it is once synced with its
+ * configuration, with the rules it holds that the configuration does not write, beside the
+ * configuration itself and the project's package manager, which lays out where the hooks find the
+ * kit; fails with `SettingsConfigBroken` when the configuration cannot be used or the package manager
+ * cannot be named. The configuration counts as lying at its own path unless `placing` gives another.
  */
 export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScope, flag: Option.Option<string>, placing: ConfigPlacing = ownConfigPlace) {
   const { config, place } = yield* configuredPlace(scope, flag, placing);
@@ -205,10 +205,10 @@ export const syncSettings = Effect.fn('syncSettings')(function* (scope: Settings
 type DriftedPlace = Pick<SettingsPlace, 'configFile' | 'configPlace' | 'file' | 'target'>;
 
 /**
- * The step that clears a drift: the sync, for a configuration in its place; for one proposed for another place, first
- * putting it there (and removing the one it replaces, where that has another format), then a sync that names that
- * place where the hook entries pass it, since one with the same options would write the path it lies at now into the
- * settings.
+ * The step that clears a drift: the sync, for a configuration in its place; for one proposed
+ * for another place, first putting it there (and removing the one it replaces, where that
+ * has another format), then a sync that names that place where the hook entries pass it,
+ * since one with the same options would write the path it lies at now into the settings.
  */
 const driftFix = ({ configFile, configPlace, target }: DriftedPlace) => {
   if (configFile === configPlace.path) {
@@ -232,9 +232,9 @@ export const driftMessage = (place: DriftedPlace, drift: readonly string[]) => {
 };
 
 /**
- * Fails with `SettingsDrifted`, naming each event whose entry is missing, stale or changed, each permission rule or
- * sandbox that differs and each rules target that is out of date, when the scope's settings file and rules do not
- * hold what the configuration needs.
+ * Fails with `SettingsDrifted`, naming each event whose entry is missing, stale or changed,
+ * each permission rule or sandbox that differs and each rules target that is out of date,
+ * when the scope's settings file and rules do not hold what the configuration needs.
  */
 export const checkSettings = Effect.fn('checkSettings')(function* (scope: SettingsScope, flag: Option.Option<string>) {
   const { current, place, synced } = yield* settingsOf(scope, flag);

@@ -51,8 +51,8 @@ export class StageEnded extends Schema.TaggedError<
 }) {}
 
 /**
- * The Stage has started and runs, but has not answered in the time a start may take. What kept the last attempt to
- * reach it from an answer is its cause.
+ * The Stage has started and runs, but has not answered in the time a start may
+ * take. What kept the last attempt to reach it from an answer is its cause.
  */
 export class StageNeverReady extends Schema.TaggedError<
   StageNeverReady,

@@ -149,8 +149,8 @@ namespace
 }
 
 /**
- * The rotating gobo wheel of a head whose light a client holds: it waits, since the show turns it under its own dark
- * cues, which the client's light no longer has.
+ * The rotating gobo wheel of a head whose light a client holds: it waits, since the
+ * show turns it under its own dark cues, which the client's light no longer has.
  */
 BEGIN_DEFINE_SPEC(FHeldWheelsSpec, "Perihelion.HeldWheels", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 

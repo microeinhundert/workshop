@@ -17,9 +17,9 @@ import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 import { readsNoParameter } from '../../shared/lib/unread-parameters.ts';
 
 /**
- * The functions whose callback receives the failure and returns the new failure (`mapError`, and the `onError` argument
- * of `Stream.fromAsyncIterable`) or an effect that fails with it (`catch`, `catchIf`, `catchFilter`, `catchCause`,
- * `catchTag`, `catchReason`).
+ * The functions whose callback receives the failure and returns the new failure (`mapError`,
+ * and the `onError` argument of `Stream.fromAsyncIterable`) or an effect that fails with it
+ * (`catch`, `catchIf`, `catchFilter`, `catchCause`, `catchTag`, `catchReason`).
  */
 const FAILURE_HANDLERS = [...BROAD_EFFECT_CATCH_METHODS, 'Effect.catchCause', 'Effect.catchReason', 'Effect.catchTag', 'Effect.mapError', 'Effect.mapErrorEager', 'Stream.fromAsyncIterable', 'Stream.mapError'];
 
@@ -249,9 +249,9 @@ const standingHandlers = ({ sourceCode }: References, handler: ESTree.Node): rea
 };
 
 /**
- * Whether a handler, written out, named in the file or made by a function of it, returns a new failure without having
- * seen the one it handles, on one of its branches at least; the new one is written in place or built by a helper of the
- * file.
+ * Whether a handler, written out, named in the file or made by a function of it,
+ * returns a new failure without having seen the one it handles, on one of its branches
+ * at least; the new one is written in place or built by a helper of the file.
  */
 const discardsFailure = (handling: HandlerCall, handler: ESTree.Node): boolean => {
   const { references } = handling;
@@ -291,32 +291,32 @@ const discardingHandlers = (references: References, call: ESTree.CallExpression)
 
 /**
  * Rejects a failure handler of `Effect.mapError`, `Effect.mapErrorEager`, `Stream.mapError`, `Effect.mapBoth`
- * (`onFailure`), `Effect.try`, `Effect.tryPromise` and `Result.try` (`catch`), `Stream.fromReadableStream` (`onError`),
- * `Stream.fromAsyncIterable` (its second argument), `Effect.matchEffect` and `matchCauseEffect` (`onFailure`), and
- * `Effect.catch`, `catchEager`, `catchIf`, `catchFilter`, `catchCause`, `catchTag`, `catchTags`, `catchReason` and
- * `catchReasons` that reads no parameter and returns a failure built with `X.make({ … })` or `new X({ … })` (directly,
- * or as `Effect.fail(…)` or `Effect.failSync(…)`), or by a function of the file that returns nothing else
- * (`() => notFound(root)`): the failure it handles is thrown away, so the new one cannot name it as its `cause`. A
- * handler may be named (`Effect.mapError(refusal)`, a function of the file), a constant
- * (`Function.constant(X.make({ … }))`) or made by a function of the file (`Effect.mapError(unread('manifest'))`, where
- * `unread` returns such a handler).
+ * (`onFailure`), `Effect.try`, `Effect.tryPromise` and `Result.try` (`catch`), `Stream.fromReadableStream`
+ * (`onError`), `Stream.fromAsyncIterable` (its second argument), `Effect.matchEffect` and `matchCauseEffect`
+ * (`onFailure`), and `Effect.catch`, `catchEager`, `catchIf`, `catchFilter`, `catchCause`, `catchTag`,
+ * `catchTags`, `catchReason` and `catchReasons` that reads no parameter and returns a failure built with
+ * `X.make({ … })` or `new X({ … })` (directly, or as `Effect.fail(…)` or `Effect.failSync(…)`), or by a
+ * function of the file that returns nothing else (`() => notFound(root)`): the failure it handles is thrown
+ * away, so the new one cannot name it as its `cause`. A handler may be named (`Effect.mapError(refusal)`, a
+ * function of the file), a constant (`Function.constant(X.make({ … }))`) or made by a function of the file
+ * (`Effect.mapError(unread('manifest'))`, where `unread` returns such a handler).
  *
- * Only the handler's own returned expressions are looked at. Left alone on purpose: a handler made by an imported
- * function or by a second function of the file, a failure built in a nested or an imported function, held by a name
- * (`() => failure`), written as a cause (`Effect.failCause(…)`) or yielded by a generator, an effect that the file
- * shows to be no failure where the handler returns it itself, not given to `Effect.fail` (`PubSub.make({ … })`), and
- * the handlers of failures that carry nothing (those of the tags `NoSuchElementError` and `TimeoutError`, one or a list
- * of them, and a handler mapping the failure of an effect built directly with `Effect.fromNullishOr` or `fromOption`,
- * called or passed as the pipe step before it).
+ * Only the handler's own returned expressions are looked at. Left alone on purpose: a handler made by an
+ * imported function or by a second function of the file, a failure built in a nested or an imported function,
+ * held by a name (`() => failure`), written as a cause (`Effect.failCause(…)`) or yielded by a generator, an
+ * effect that the file shows to be no failure where the handler returns it itself, not given to `Effect.fail`
+ * (`PubSub.make({ … })`), and the handlers of failures that carry nothing (those of the tags
+ * `NoSuchElementError` and `TimeoutError`, one or a list of them, and a handler mapping the failure of an effect
+ * built directly with `Effect.fromNullishOr` or `fromOption`, called or passed as the pipe step before it).
  *
- * It also rejects an `onFailure` of a `Result.match` over a `Result.try` that reads no parameter, whatever it returns
- * ({@link droppedThrow}): `Result.try` catches everything the call throws, a bug's throw too, and the match drops it
- * unseen.
+ * It also rejects an `onFailure` of a `Result.match` over a `Result.try` that reads
+ * no parameter, whatever it returns ({@link droppedThrow}): `Result.try` catches
+ * everything the call throws, a bug's throw too, and the match drops it unseen.
  *
- * And it rejects a `catch` of `Effect.try`, `Effect.tryPromise` or `Result.try` that reads what was thrown and builds a
- * failure without a `cause`, itself or in the reason it names ({@link lostCauses}): its message may tell the value, but
- * the stack and the cause it wraps are gone. The failure of a typed error, whose fields say what a caller needs, is not
- * asked for one.
+ * And it rejects a `catch` of `Effect.try`, `Effect.tryPromise` or `Result.try` that reads what
+ * was thrown and builds a failure without a `cause`, itself or in the reason it names
+ * ({@link lostCauses}): its message may tell the value, but the stack and the cause it wraps are
+ * gone. The failure of a typed error, whose fields say what a caller needs, is not asked for one.
  */
 export const noDiscardedFailureCause = defineRule({
   create: (context) => {

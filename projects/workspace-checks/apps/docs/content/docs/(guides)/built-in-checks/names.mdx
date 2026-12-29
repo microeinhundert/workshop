@@ -1,0 +1,79 @@
+---
+title: Names and where they appear
+description: Keep a project's name in its folder, an old name out of the repository, and the repository's name in few places.
+---
+
+A name that spreads makes a rename expensive. These three Checks report a name outside the places you listed for it. They take no options. They read `names`:
+
+<include meta='title="workspace-checks.config.ts"'>../../../../examples/built-in-checks/names/workspace-checks.config.ts</include>
+
+You give a `reason` with each file, so the next reader knows why the name is there.
+
+## The Checks
+
+### `mention`
+
+Reports the name of a project outside the project's folder. The projects are the folders in `projects/`, or in the folder you set in `layout.projects`. A shared document that names one of them goes stale when that project changes:
+
+<include lang="md" meta='title="docs/release.md"'>
+  ../../../../examples/built-in-checks/names/mention/broken/docs/release.md.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/names/mention/violation.txt
+</include>
+
+**Fix:** write the text so that it holds for every project:
+
+<include lang="md" meta='title="docs/release.md"'>
+  ../../../../examples/built-in-checks/names/mention/fixed/docs/release.md.txt
+</include>
+
+Some files have to name a project, such as its workflow or `package-lock.json`. List them in `names.consumptionPoints`, as the configuration above does for the workflow. A `file` that ends in `/` covers everything in that folder.
+
+What counts as the name:
+
+- The name as a word of its own, in upper or lower case. For `billing`, both `@acme/billing-invoices` and `BILLING_URL` count, and `rebilling` does not.
+- Not a web address, so you can link to a project's site from anywhere.
+
+### `retired-name`
+
+Reports a name you gave up. Here, `paygate` became `payments`, and a document brings the old name back:
+
+<include lang="md" meta='title="docs/refunds.md"'>
+  ../../../../examples/built-in-checks/names/retired-name/broken/docs/refunds.md.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/names/retired-name/violation.txt
+</include>
+
+**Fix:** use the name that replaced it:
+
+<include lang="md" meta='title="docs/refunds.md"'>
+  ../../../../examples/built-in-checks/names/retired-name/fixed/docs/refunds.md.txt
+</include>
+
+A file that tells the history, such as a changelog, may keep the old name. List the file in `allowedIn`, or its folder with a `/` at the end.
+
+It finds the name exactly as you write it. `PAYGATE` and `paygate-client` are other names; list them too if they must not come back.
+
+### `repository-name`
+
+Reports the name of the repository outside the files in `names.repository.places`:
+
+<include lang="md" meta='title="docs/setup.md"'>
+  ../../../../examples/built-in-checks/names/repository-name/broken/docs/setup.md.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/names/repository-name/violation.txt
+</include>
+
+**Fix:** write "the repository":
+
+<include lang="md" meta='title="docs/setup.md"'>
+  ../../../../examples/built-in-checks/names/repository-name/fixed/docs/setup.md.txt
+</include>
+
+If the file needs the name, add it to `places`. Each place is one file, not a folder.

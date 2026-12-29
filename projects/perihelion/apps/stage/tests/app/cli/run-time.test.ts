@@ -9,7 +9,7 @@ import { withRunTime } from '#src/app/cli/run-time.ts';
 /**
  * How a script of the workspace starts the command line, before the command's own words.
  */
-const COMMAND_LINE = 'node src/app/cli.ts ';
+const COMMAND_LINE = 'stage ';
 
 /**
  * How long the program of a case runs on the test clock.

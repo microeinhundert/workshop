@@ -16,8 +16,8 @@ import { untilHanging } from '#tests/helpers/hanging-voice.ts';
 const HELPERS = `${import.meta.dirname}/../../../helpers`;
 
 /**
- * How long a case may take on a machine that is busy: nearly each starts a thread, and one loads all that the Launcher
- * speaks with.
+ * How long a case may take on a machine that is busy: nearly each
+ * starts a thread, and one loads all that the Launcher speaks with.
  */
 const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(30));
 

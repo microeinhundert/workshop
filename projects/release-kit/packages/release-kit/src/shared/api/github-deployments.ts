@@ -13,8 +13,8 @@ import { type Deployment, DeploymentPayloadSchema, type DeploymentRequest, type 
 const STATUS_READS = 4;
 
 /**
- * The body of `POST /deployments`: no merge of the default branch into the ref and no required checks, since the ref
- * is a release's tag, and an environment that stays.
+ * The body of `POST /deployments`: no merge of the default branch into the ref and no
+ * required checks, since the ref is a release's tag, and an environment that stays.
  */
 const CreateDeploymentBodySchema = Schema.Struct({
   auto_merge: Schema.Boolean,
@@ -68,8 +68,8 @@ const withStatuses = Effect.fnUntraced(function* (connection: GitHubConnection, 
 });
 
 /**
- * The Deployments release-kit made, those whose payload names a target, a version, a run and a handle, each with its
- * payload.
+ * The Deployments release-kit made, those whose payload names a
+ * target, a version, a run and a handle, each with its payload.
  */
 const releaseKitDeployments = (listed: readonly DeploymentBody[]) => {
   return Array.flatMap(listed, (deployment) => {
@@ -84,8 +84,8 @@ const releaseKitDeployments = (listed: readonly DeploymentBody[]) => {
 };
 
 /**
- * The Deployments of an environment that release-kit made (those whose payload is release-kit's), each with
- * its statuses.
+ * The Deployments of an environment that release-kit made (those
+ * whose payload is release-kit's), each with its statuses.
  */
 export const deploymentsOf = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.deployments')(function* (environment: string) {

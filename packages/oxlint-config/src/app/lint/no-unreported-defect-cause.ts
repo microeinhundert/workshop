@@ -213,11 +213,11 @@ const ignoresDefect = (references: References, handler: ESTree.Node): boolean =>
  * `tapDefect` of the same effect: the handler turns a defect or an interruption into its fallback without a report.
  *
  * Checked for the `onFailure` handler of `Effect.matchCause`, `matchCauseEager`, `matchCauseEffect` and
- * `matchCauseEffectEager`, and the last argument of `Effect.catchCause`, `catchCauseIf` and `catchCauseFilter`, where
- * it is an inline function. Also requires an `Effect.catchDefect` whose handler ignores the defect (a
- * `Function.constant(...)`, a function without parameters or with an unused first parameter) to be preceded by an
- * observer of the cause. A handler that reads the cause another way (`Cause.hasDies`, `Cause.pretty`, a helper) or
- * that is not an inline function is not judged.
+ * `matchCauseEffectEager`, and the last argument of `Effect.catchCause`, `catchCauseIf` and
+ * `catchCauseFilter`, where it is an inline function. Also requires an `Effect.catchDefect` whose handler
+ * ignores the defect (a `Function.constant(...)`, a function without parameters or with an unused first
+ * parameter) to be preceded by an observer of the cause. A handler that reads the cause another way
+ * (`Cause.hasDies`, `Cause.pretty`, a helper) or that is not an inline function is not judged.
  */
 export const noUnreportedDefectCause = defineRule({
   create: (context) => {

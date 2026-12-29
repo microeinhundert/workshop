@@ -28,8 +28,8 @@ const recordFiles = Effect.fnUntraced(function* ({ folder }: TestEditor) {
 });
 
 /**
- * Asks an editor to leave for the newer one that is ready, after something else has happened, and gives whether it does
- * and what is known of its update then.
+ * Asks an editor to leave for the newer one that is ready, after something else
+ * has happened, and gives whether it does and what is known of its update then.
  */
 const leavesAfter = <Failure, Requirements>(editor: TestEditor, happening: Effect.Effect<unknown, Failure, Requirements>) => {
   return whileRunning(

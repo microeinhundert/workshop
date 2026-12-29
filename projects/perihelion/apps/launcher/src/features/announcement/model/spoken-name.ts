@@ -84,8 +84,8 @@ const excessOf = (name: string): number => {
 const tidied = Function.flow(String.replaceAll(/([ '+,./-])\1+/gu, '$1'), String.replaceAll(/^[ '+,./-]+|[ '+,./-]+$/gu, ''));
 
 /**
- * Why the voice cannot say a name: it has a letter the voice does not know, nothing but signs, or more than there is
- * time to say.
+ * Why the voice cannot say a name: it has a letter the voice does
+ * not know, nothing but signs, or more than there is time to say.
  */
 export const SpokenFault = Schema.TaggedUnion({
   LetterUnknown: {},

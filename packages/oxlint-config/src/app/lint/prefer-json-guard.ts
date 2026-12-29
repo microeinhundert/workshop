@@ -177,13 +177,13 @@ const builtGuard = (references: References, call: ESTree.CallExpression): Option
 };
 
 /**
- * Requires `isJsonArray` and `isJsonObject` of `@microeinhundert/effect-kit` to ask whether a JSON value is an array or
- * an object, instead of a guard a module writes for itself: a function that takes a `Schema.Json` (also beside
- * `undefined`) and narrows it to `Schema.JsonArray` or `Schema.JsonObject`, one that returns only `Array.isArray` or
- * `Predicate.isObject` of it, and `Schema.is` of either schema, which walks the whole value to answer about its kind.
- * That `Schema.is` is reported whatever it is given: an unknown value, which the guards do not take, is decoded. The
- * test written where it is asked, `if (Array.isArray(value))`, is left alone, and so is a guard that asks more of the
- * value than its kind.
+ * Requires `isJsonArray` and `isJsonObject` of `@microeinhundert/effect-kit` to ask whether a JSON value
+ * is an array or an object, instead of a guard a module writes for itself: a function that takes a
+ * `Schema.Json` (also beside `undefined`) and narrows it to `Schema.JsonArray` or `Schema.JsonObject`, one
+ * that returns only `Array.isArray` or `Predicate.isObject` of it, and `Schema.is` of either schema, which
+ * walks the whole value to answer about its kind. That `Schema.is` is reported whatever it is given: an
+ * unknown value, which the guards do not take, is decoded. The test written where it is asked,
+ * `if (Array.isArray(value))`, is left alone, and so is a guard that asks more of the value than its kind.
  */
 export const preferJsonGuard = defineRule({
   create: (context) => {

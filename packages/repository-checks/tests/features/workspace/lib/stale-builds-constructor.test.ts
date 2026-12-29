@@ -9,11 +9,11 @@ import { newViolations } from '#tests/helpers/new-violations.ts';
 /**
  * A step that builds the kit of the fixture, from the docs app beside it.
  */
-const KIT_STEP = 'node ../kit/tooling/pack/build-if-stale.ts';
+const KIT_STEP = 'npm run -s build-if-stale --prefix ../kit';
 
 /**
- * A repository with a kit that builds itself where it is stale, a library that has no such step, and a docs app with
- * the given scripts and `turbo.json`.
+ * A repository with a kit that builds itself where it is stale, a library that
+ * has no such step, and a docs app with the given scripts and `turbo.json`.
  */
 const repositoryWith = ({ scripts, turbo }: { readonly scripts: { readonly [Name in string]: string }; readonly turbo: string }) => {
   return {
@@ -28,8 +28,10 @@ const repositoryWith = ({ scripts, turbo }: { readonly scripts: { readonly [Name
     'packages/docs/turbo.json': turbo,
     'packages/kit/package.json': {
       name: '@demo/kit',
+      scripts: {
+        'build-if-stale': 'node tooling/pack/build-if-stale.ts',
+      },
     },
-    'packages/kit/tooling/pack/build-if-stale.ts': 'export {};\n',
     'packages/library/package.json': {
       name: '@demo/library',
       scripts: {
@@ -58,7 +60,7 @@ layer(NodeServices.layer)('Stale builds', (it) => {
       assert.deepStrictEqual(violations, [
         {
           entry: CheckIdSchema.make('stale-builds'),
-          fix: 'Give packages/docs/package.json a `prelint` script that runs `node ../kit/tooling/pack/build-if-stale.ts`, joined with ` && ` to any other step.',
+          fix: 'Give packages/docs/package.json a `prelint` script that runs `npm run -s build-if-stale --prefix ../kit`, joined with ` && ` to any other step.',
           message: '`npm run lint` in packages/docs reads the build of @demo/kit, as its turbo.json says, but nothing rebuilds a stale one before it, so it reads the package as it was last built.',
           subject: 'packages/docs lint @demo/kit',
         },
@@ -77,19 +79,19 @@ layer(NodeServices.layer)('Stale builds', (it) => {
           name: '@demo/kit',
           scripts: {
             build: 'node tooling/pack/build.ts',
-            pretest: 'node tooling/pack/build-if-stale.ts',
+            'build-if-stale': 'node tooling/pack/build-if-stale.ts',
+            pretest: 'npm run -s build-if-stale',
             test: 'vp test',
             typecheck: 'tsc',
           },
         },
-        'packages/kit/tooling/pack/build-if-stale.ts': 'export {};\n',
         'packages/kit/turbo.json': '{ "tasks": { "test": { "dependsOn": ["build"] }, "typecheck": { "dependsOn": ["$TURBO_EXTENDS$", "build"] } } }',
       });
 
       assert.deepStrictEqual(violations, [
         {
           entry: CheckIdSchema.make('stale-builds'),
-          fix: 'Give packages/kit/package.json a `pretypecheck` script that runs `node tooling/pack/build-if-stale.ts`, joined with ` && ` to any other step.',
+          fix: 'Give packages/kit/package.json a `pretypecheck` script that runs `npm run -s build-if-stale`, joined with ` && ` to any other step.',
           message: '`npm run typecheck` in packages/kit reads the build of @demo/kit, as its turbo.json says, but nothing rebuilds a stale one before it, so it reads the package as it was last built.',
           subject: 'packages/kit typecheck @demo/kit',
         },
@@ -115,11 +117,11 @@ layer(NodeServices.layer)('Stale builds', (it) => {
         'packages/kit/package.json': {
           name: '@demo/kit',
           scripts: {
-            pretest: 'node tooling/pack/build-if-stale.ts',
+            'build-if-stale': 'node tooling/pack/build-if-stale.ts',
+            pretest: 'npm run -s build-if-stale',
             test: 'vp test',
           },
         },
-        'packages/kit/tooling/pack/build-if-stale.ts': 'export {};\n',
         'packages/kit/turbo.json': '{ "tags": ["tooling"] }',
       });
 
@@ -201,10 +203,10 @@ layer(NodeServices.layer)('Stale builds', (it) => {
           name: '@demo/kit',
           scripts: {
             build: 'node tooling/pack/build.ts',
-            prebuild: 'node tooling/pack/build-if-stale.ts',
+            'build-if-stale': 'node tooling/pack/build-if-stale.ts',
+            prebuild: 'npm run -s build-if-stale',
           },
         },
-        'packages/kit/tooling/pack/build-if-stale.ts': 'export {};\n',
         'packages/kit/turbo.json': '{ "tags": ["tooling"] }',
       });
 

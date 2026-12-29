@@ -58,8 +58,8 @@ const PAGES = LookupTable.make({
 });
 
 /**
- * The first block of the document's root, which defines the tokens. The later ones only change some, where a reader
- * asks for something else.
+ * The first block of the document's root, which defines the tokens. The
+ * later ones only change some, where a reader asks for something else.
  */
 const ROOT_BLOCK = /:root \{\n(?<body>[\s\S]*?)\n\}/u;
 
@@ -126,8 +126,8 @@ const groupOf = ({ comment = '', definitions = '' }: { readonly [key: string]: s
 };
 
 /**
- * Every token of the design system, in the groups its stylesheet makes: what a page says of a token is what stands
- * beside the token.
+ * Every token of the design system, in the groups its stylesheet
+ * makes: what a page says of a token is what stands beside the token.
  */
 export const TOKEN_GROUPS: readonly TokenGroup[] = pipe(
   stylesheet,

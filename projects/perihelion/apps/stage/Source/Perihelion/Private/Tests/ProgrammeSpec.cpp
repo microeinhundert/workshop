@@ -29,8 +29,8 @@ namespace
 	constexpr int32 LoopSteps = 90 * 44;
 
 	/**
-	 * The beats the score strikes an accent on (`projects/perihelion/docs/design-sheet.md`, decision 15): the gap
-	 * columns' hits of act 3, on the first beat of each phrase and of its answer.
+	 * The beats the score strikes an accent on (`projects/perihelion/docs/design-sheet/programme.md#decision-15`): the
+	 * gap columns' hits of act 3, on the first beat of each phrase and of its answer.
 	 */
 	constexpr double AccentBeats[] = {96.0, 104.0, 112.0, 120.0};
 
@@ -65,8 +65,8 @@ namespace
 		double Tilt = 0.0;
 
 		/**
-		 * The light that leaves the head, 0 to 1 of its full output: what its dimmer's curve makes of the dimmer,
-		 * less what a gobo stops.
+		 * The light that leaves the head, 0 to 1 of its full output: what
+		 * its dimmer's curve makes of the dimmer, less what a gobo stops.
 		 */
 		double Light = 0.0;
 	};
@@ -88,8 +88,8 @@ namespace
 	};
 
 	/**
-	 * The whole loop as the score asks it of the rig, step by step, with the two steps after its end, which are its
-	 * first two again.
+	 * The whole loop as the score asks it of the rig, step by step,
+	 * with the two steps after its end, which are its first two again.
 	 */
 	struct FPlayedLoop
 	{
@@ -204,8 +204,8 @@ namespace
 	}
 
 	/**
-	 * The steps at which a level has swung by a share of its peak and turned: one per flash, a rise and the fall after
-	 * it.
+	 * The steps at which a level has swung by a share of its peak
+	 * and turned: one per flash, a rise and the fall after it.
 	 */
 	TArray<int32> FlashesOf(const TConstArrayView<double> Levels, const double Swing)
 	{
@@ -434,8 +434,8 @@ namespace
 	}
 
 	/**
-	 * How far the rig's light rises and falls back, or falls and comes back, within a span of steps: the smaller of its
-	 * largest rise and its largest fall.
+	 * How far the rig's light rises and falls back, or falls and comes back, within
+	 * a span of steps: the smaller of its largest rise and its largest fall.
 	 */
 	double ThereAndBack(const TConstArrayView<double> Levels)
 	{
@@ -456,8 +456,8 @@ namespace
 	}
 
 	/**
-	 * How fast one of a head's angles moves from a step to the next, degrees a second: as the head is asked for it, so
-	 * a turn all the way round to the same aim counts whole.
+	 * How fast one of a head's angles moves from a step to the next, degrees a second: as
+	 * the head is asked for it, so a turn all the way round to the same aim counts whole.
 	 */
 	double SpeedOf(const FPlayedLoop& Loop, double FPlayedHead::* const Angle, const int32 Step, const int32 Head)
 	{
@@ -481,7 +481,7 @@ namespace
 	};
 
 	/**
-	 * The score's aiming cues (`projects/perihelion/docs/design-sheet.md`, decision 15).
+	 * The score's aiming cues (`projects/perihelion/docs/design-sheet/programme.md#decision-15`).
 	 */
 	TArray<FAimingCue> AimingCues()
 	{
@@ -603,8 +603,8 @@ namespace
 	}
 
 	/**
-	 * The light of the dimmest and of the brightest of the gap columns' heads that strike, every second one up
-	 * each column, at a beat of the score.
+	 * The light of the dimmest and of the brightest of the gap columns' heads
+	 * that strike, every second one up each column, at a beat of the score.
 	 */
 	TPair<double, double> ColumnLightAt(const double Beat)
 	{
@@ -654,14 +654,14 @@ namespace
 
 /**
  * The score's light and movement over the whole loop, step by step of the desk, held to what a viewer can watch and
- * a rig can do (`projects/perihelion/docs/design-sheet.md`, decision 15).
+ * a rig can do (`projects/perihelion/docs/design-sheet/programme.md#decision-15`).
  */
 BEGIN_DEFINE_SPEC(FProgrammeSpec, "Perihelion.Programme", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * Tests that two heads light each plume of a blast that starts at a moment, seconds, soon after it and just
- * before its valve closes, and none its cloud's place once that has gone. Every jet blasts, or every third: the
- * one nearest the centre on each side.
+ * Tests that two heads light each plume of a blast that starts at a moment, seconds,
+ * soon after it and just before its valve closes, and none its cloud's place once that
+ * has gone. Every jet blasts, or every third: the one nearest the centre on each side.
  */
 void TestBlast(const double Start, const int32 EveryJet)
 {
@@ -846,8 +846,8 @@ void FProgrammeSpec::Define()
 					return Beat >= Span.Key && Beat <= Span.Value;
 				});
 
-				// The measure is luminance, of which the breakdown's deep blue, clear to see on a dark roof, holds
-				// a sixth of white's.
+				// The measure is luminance, of which the breakdown's deep
+				// blue, clear to see on a dark roof, holds a sixth of white's.
 				if (bIsLit && PlayedLoop().Lines[Step] < 0.002)
 				{
 					AddError(FString::Printf(TEXT("The lines give %.4f of their light at beat %.2f"), PlayedLoop().Lines[Step], Beat));
@@ -962,8 +962,8 @@ void FProgrammeSpec::Define()
 
 			for (const double PhraseBeat : {0.0, 64.0})
 			{
-				// The front bank turns from halfway through the fifth beat of the phrase to its ninth, and back
-				// over the first five of the next.
+				// The front bank turns from halfway through the fifth beat of the
+				// phrase to its ninth, and back over the first five of the next.
 				const FWorst Turning = LargestOver([PhraseBeat](const int32 Step) {
 					const double Since = BeatAt(Step) - PhraseBeat;
 					return (Since > 4.6 && Since < 9.0) || (Since > 16.1 && Since < 21.0);

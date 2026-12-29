@@ -17,8 +17,8 @@ import { DEAD_PID, GATE_SERVICES, inGateStore, locksIn, onlyRunFile, ownGroup, p
 const DEAD_HOLDER = RunIdSchema.make(`holder.20261130T205137123.${DEAD_PID}`);
 
 /**
- * A gate store and a working copy whose lock the given run holds, its command's process group written as given (none:
- * no group file).
+ * A gate store and a working copy whose lock the given run holds, its
+ * command's process group written as given (none: no group file).
  */
 const heldBy = Effect.fn('heldBy')(function* (holder: typeof DEAD_HOLDER, group: Option.Option<number>) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -99,9 +99,9 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
     return Effect.gen(function* () {
       const store = yield* temporaryDirectory({});
       const opened = yield* openStore().pipe(inGateStore(store));
-      // The runner is this test's own process (its id from a shell it starts, as a gate run reads its own), which lives
-      // for the test whatever process group a nested or background shell put it in; the group of the test's process
-      // would name a leader that may be gone.
+      // The runner is this test's own process (its id from a shell it starts, as a gate run
+      // reads its own), which lives for the test whatever process group a nested or background
+      // shell put it in; the group of the test's process would name a leader that may be gone.
       const runner = yield* runnerPid();
       const alive = yield* isRunAlive(opened, RunIdSchema.make(`holder.20261130T205137123.${runner}`));
       const dead = yield* isRunAlive(opened, DEAD_HOLDER);

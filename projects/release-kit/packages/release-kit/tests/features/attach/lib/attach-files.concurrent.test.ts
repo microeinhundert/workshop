@@ -12,8 +12,8 @@ import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 import type { PortOverrides } from '#tests/helpers/world-services.ts';
 
 /**
- * How often `attach` of two files reads the version's GitHub Releases: for its checks, before each upload, and to see
- * whether the version is complete.
+ * How often `attach` of two files reads the version's GitHub Releases: for
+ * its checks, before each upload, and to see whether the version is complete.
  */
 const ATTACH_READS = 4;
 
@@ -60,8 +60,8 @@ layer(SCENARIO_SERVICES)('Attaching while others work on the version', (it) => {
       const meeting = yield* meetingPoint(2);
 
       /**
-       * A person with a checkout of their own. Both read a draft without the files before either uploads the first, so
-       * GitHub refuses the second one's name.
+       * A person with a checkout of their own. Both read a draft without the files
+       * before either uploads the first, so GitHub refuses the second one's name.
        */
       const person = Effect.fnUntraced(function* (checkout: string) {
         const uploads = yield* Ref.make(0);

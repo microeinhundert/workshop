@@ -58,8 +58,8 @@ const numbered = (table: {
 export const DUAL_THRESHOLDS: HashMap.HashMap<string, number> = numbered(DUAL_THRESHOLD_NAMES);
 
 /**
- * The helpers a call with a `pipe` as its first argument is data-first for, by `Module.helper`: the first argument of
- * their data-last form is never a `pipe`.
+ * The helpers a call with a `pipe` as its first argument is data-first for, by
+ * `Module.helper`: the first argument of their data-last form is never a `pipe`.
  */
 export const FIRST_ARGUMENTS: HashSet.HashSet<string> = HashSet.fromIterable(qualified(FIRST_ARGUMENT_NAMES));
 
@@ -69,7 +69,7 @@ export const FIRST_ARGUMENTS: HashSet.HashSet<string> = HashSet.fromIterable(qua
 export const UNARY_STEPS: HashSet.HashSet<string> = HashSet.fromIterable(qualified(UNARY_NAMES));
 
 /**
- * The helpers that take their configuration first and return a `dual` that takes its data first or last, by
- * `Module.helper`.
+ * The helpers that take their configuration first and return a
+ * `dual` that takes its data first or last, by `Module.helper`.
  */
 export const CONFIGURED_DUALS: HashSet.HashSet<string> = HashSet.fromIterable(qualified(CONFIGURED_DUAL_NAMES));

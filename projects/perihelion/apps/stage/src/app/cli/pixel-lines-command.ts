@@ -10,8 +10,8 @@ import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { type PixelLineTarget, requirePixelLineEntry } from '#src/shared/model/programmer-targets.ts';
 
 /**
- * What a stretch of a pixel line shows as its flags give it, written as the client's parameters with only the fields
- * given.
+ * What a stretch of a pixel line shows as its flags give it,
+ * written as the client's parameters with only the fields given.
  */
 const PixelLineLook = Schema.Struct({
   color: given(StageColour),

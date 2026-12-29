@@ -23,11 +23,11 @@ namespace Perihelion
 	};
 
 	/**
-	 * What a run's command line fixes before the first frame, so a capture shows the same moment from the same place
-	 * every time: `-PerihelionTime=<seconds>`, `-PerihelionOpening=<seconds>` with `-PerihelionArtist="<name>"`,
-	 * `-PerihelionView=<view>` (the view's name, `InCrowd`, or in kebab case, `in-crowd`), `-PerihelionPaused`,
-	 * `-PerihelionSoftFlashes`, `-PerihelionWarned` and `-PerihelionWarning=start|choice`. The workspace's capture and
-	 * game commands pass them.
+	 * What a run's command line fixes before the first frame, so a capture shows the same moment
+	 * from the same place every time: `-PerihelionTime=<seconds>`, `-PerihelionOpening=<seconds>`
+	 * with `-PerihelionArtist="<name>"`, `-PerihelionView=<view>` (the view's name, `InCrowd`, or in
+	 * kebab case, `in-crowd`), `-PerihelionPaused`, `-PerihelionSoftFlashes`, `-PerihelionWarned`
+	 * and `-PerihelionWarning=start|choice`. The workspace's capture and game commands pass them.
 	 */
 	struct FLaunchSwitches
 	{
@@ -37,8 +37,8 @@ namespace Perihelion
 		TOptional<double> Seconds;
 
 		/**
-		 * The moment of the opening the show starts from, seconds from the opening's start; none starts it in the show
-		 * itself.
+		 * The moment of the opening the show starts from, seconds from
+		 * the opening's start; none starts it in the show itself.
 		 */
 		TOptional<double> OpeningSeconds;
 
@@ -68,8 +68,8 @@ namespace Perihelion
 		bool bIsWarned = false;
 
 		/**
-		 * The control the flash warning opens on, in a run that shows it whether or not it meets a viewer; none leaves
-		 * that to `Warns`.
+		 * The control the flash warning opens on, in a run that shows it
+		 * whether or not it meets a viewer; none leaves that to `Warns`.
 		 */
 		TOptional<EFlashWarningControl> Warning;
 
@@ -84,8 +84,8 @@ namespace Perihelion
 		TArray<FString> Unreadable;
 
 		/**
-		 * The switches of a command line, `FCommandLine::Get()` in a run; a value that names nothing the switch takes
-		 * is reported in `Unreadable` and otherwise ignored.
+		 * The switches of a command line, `FCommandLine::Get()` in a run; a value that
+		 * names nothing the switch takes is reported in `Unreadable` and otherwise ignored.
 		 */
 		static FLaunchSwitches Parse(const TCHAR* CommandLine);
 
@@ -95,8 +95,8 @@ namespace Perihelion
 		bool Warns(bool bIsWatched) const;
 
 		/**
-		 * Whether the run takes up what its viewer kept and keeps what that viewer changes: nobody's choice changes
-		 * the pictures of a run that nobody watches.
+		 * Whether the run takes up what its viewer kept and keeps what that viewer
+		 * changes: nobody's choice changes the pictures of a run that nobody watches.
 		 */
 		bool KeepsSettings(bool bIsWatched) const;
 	};

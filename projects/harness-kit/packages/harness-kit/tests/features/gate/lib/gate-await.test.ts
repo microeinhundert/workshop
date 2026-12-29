@@ -26,8 +26,8 @@ const awaitCode = (store: string, target: string, limit: Option.Option<string>) 
 };
 
 /**
- * Starts a run of the given script in the background and returns its fiber and the path of its record once its command
- * started.
+ * Starts a run of the given script in the background and returns
+ * its fiber and the path of its record once its command started.
  */
 const startRun = Effect.fn('startRun')(function* (store: string, script: string) {
   const copy = yield* temporaryDirectory({});

@@ -55,8 +55,8 @@ namespace
 	}
 
 	/**
-	 * Sets a light up as the flash of a few strobes: movable, in candela, under MegaLights with ray-traced shadows on
-	 * what stands in its way and in the haze.
+	 * Sets a light up as the flash of a few strobes: movable, in candela, under
+	 * MegaLights with ray-traced shadows on what stands in its way and in the haze.
 	 */
 	void SetUp(USpotLightComponent& Light)
 	{
@@ -96,8 +96,8 @@ void UPerihelionStrobeFieldPart::Build()
 
 	if (Faces)
 	{
-		// The light before a face carries its light, so it gives none to the hall itself. It stops others' light as the
-		// body does.
+		// The light before a face carries its light, so it gives none
+		// to the hall itself. It stops others' light as the body does.
 		Faces->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Faces->SetNumCustomDataFloats(StrobeField::FaceDataFloats);
 		Faces->SetAffectDistanceFieldLighting(false);

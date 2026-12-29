@@ -48,8 +48,8 @@ const answerNextWith = (fetch: FetchStub, status: number, headers: { readonly [N
   });
 };
 
-// A test clock per case: on a shared one, every case would start where the pauses of the ones before it left off, and a
-// reset written as a fixed second would be past by then.
+// A test clock per case: on a shared one, every case would start where the pauses of the
+// ones before it left off, and a reset written as a fixed second would be past by then.
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('GitHub over REST: the retry protocol', (it) => {

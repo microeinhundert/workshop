@@ -6,8 +6,8 @@ import { measureCutOff, measurePageWidth, measureWideElements, type WideElement 
 import { measureSplitLandingNames, measureSplitTableWords } from '#tests/helpers/in-page-line-breaks.ts';
 
 /**
- * The width of a phone the site is read on, in CSS pixels: an iPhone's, between the 360 px of a small Android phone and
- * the 430 px of a large iPhone.
+ * The width of a phone the site is read on, in CSS pixels: an iPhone's, between
+ * the 360 px of a small Android phone and the 430 px of a large iPhone.
  */
 export const PHONE_WIDTH = 375;
 
@@ -42,8 +42,8 @@ export const READING_WIDTHS = [
 ];
 
 /**
- * The widths a table is read at: those of the phones, a laptop's, and an upright tablet's, where the sidebar leaves the
- * page less room than a wide phone has.
+ * The widths a table is read at: those of the phones, a laptop's, and an upright
+ * tablet's, where the sidebar leaves the page less room than a wide phone has.
  */
 export const TABLE_WIDTHS = [
   ...PHONE_WIDTHS,
@@ -64,8 +64,8 @@ const BY_REACH = Order.mapInput(Number.Order, (element: WideElement) => {
 });
 
 /**
- * How long one measurement in a page may take, a `page.evaluate` that takes no timeout of its own: walking every
- * element of the longest page takes well under a second.
+ * How long one measurement in a page may take, a `page.evaluate` that takes no timeout
+ * of its own: walking every element of the longest page takes well under a second.
  */
 export const MEASURE_TIMEOUT = Duration.seconds(5);
 
@@ -82,8 +82,8 @@ export const scopedWidthContext = (browser: Browser, width: number) => {
 };
 
 /**
- * A measurement in a page: the page and its URL, what it measures, and the function of an `in-page-*.ts` module that
- * measures it inside the page.
+ * A measurement in a page: the page and its URL, what it measures, and the
+ * function of an `in-page-*.ts` module that measures it inside the page.
  */
 export interface Measurement<Value> {
   readonly awaited: string;
@@ -93,8 +93,8 @@ export interface Measurement<Value> {
 }
 
 /**
- * What a measurement in a page finds, failing with the page and what it measured when it does not answer within its
- * time.
+ * What a measurement in a page finds, failing with the page and
+ * what it measured when it does not answer within its time.
  */
 export const measured = <Value>(measurement: Measurement<Value>) => {
   return Effect.promise(() => {
@@ -152,8 +152,8 @@ export const widthProblems = Effect.fn('widthProblems')(function* (context: Brow
 }, Effect.scoped);
 
 /**
- * What is wrong with the code of the landing page at the URL in the context: a name that breaks although a line holds
- * it whole.
+ * What is wrong with the code of the landing page at the URL in
+ * the context: a name that breaks although a line holds it whole.
  */
 export const landingCodeProblems = Effect.fn('landingCodeProblems')(function* (context: BrowserContext, url: string) {
   const page = yield* scopedPage(context, url);

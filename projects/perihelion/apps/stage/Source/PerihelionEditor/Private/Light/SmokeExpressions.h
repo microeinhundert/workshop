@@ -59,8 +59,8 @@ namespace Perihelion::SmokeExpressions
 	)hlsl");
 
 	/**
-	 * The share of a surface's own light that the smoke before it lets through to the camera, for a material that glows
-	 * where it stands: a flame, a spark.
+	 * The share of a surface's own light that the smoke before it lets through to
+	 * the camera, for a material that glows where it stands: a flame, a spark.
 	 */
 	FGraphValue Clear(FMaterialGraph& Graph, const FTargets& Targets);
 }

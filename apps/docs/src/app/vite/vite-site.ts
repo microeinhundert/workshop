@@ -25,8 +25,8 @@ const CONTRIBUTION_STYLESHEET = 'src/app/contribution.css';
 export const CONTRIBUTION_STYLES = 'docs-contribution-styles';
 
 /**
- * What a project's `vite.config.ts` gives the shell: its docs app's folder, and what differs when the shell builds its
- * own fixture instead.
+ * What a project's `vite.config.ts` gives the shell: its docs app's
+ * folder, and what differs when the shell builds its own fixture instead.
  */
 interface DocsSiteOptions {
   /**
@@ -46,8 +46,8 @@ interface DocsSiteOptions {
    */
   readonly profile: DocsProfile;
   /**
-   * The folder whose `package.json` names the repository the pages link; the repository's root, four folders above
-   * the app's, when omitted.
+   * The folder whose `package.json` names the repository the pages link;
+   * the repository's root, four folders above the app's, when omitted.
    */
   readonly repositoryRoot?: string;
   /**
@@ -73,8 +73,8 @@ export const docsSiteConfig = ({ basePath = environmentBasePath(), directory, fr
   });
 
   return {
-    // The build's asset URLs start with the path the sub-site is served under, as React Router's `basename` does for
-    // routes.
+    // The build's asset URLs start with the path the sub-site is
+    // served under, as React Router's `basename` does for routes.
     base: location.base,
     plugins: framework ? [sourceRecordPlugin(directory), fumadocsMdx(), tailwindcss(), site, reactRouter()] : [fumadocsMdx(), tailwindcss(), site],
     resolve: {

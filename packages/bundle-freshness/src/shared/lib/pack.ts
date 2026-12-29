@@ -6,8 +6,8 @@ import { packEnvironment } from '#src/shared/lib/pack-environment.ts';
 import { PackFailed } from '#src/shared/model/pack-failures.ts';
 
 /**
- * Bundles the package's entries into the given folder with `vp pack`, its output written to the build's own, as it
- * comes, and fails unless it exits 0.
+ * Bundles the package's entries into the given folder with `vp pack`, its
+ * output written to the build's own, as it comes, and fails unless it exits 0.
  */
 export const pack = Effect.fn('pack')(function* (packageRoot: string, folder: string) {
   const environment = yield* packEnvironment(packageRoot);

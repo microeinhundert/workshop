@@ -31,10 +31,10 @@ export const rootCommand = (commands: readonly CommandReference[]) => {
 };
 
 /**
- * Everything release-kit's docs generate their reference pages from, read from the code: every command of the
- * `effect/cli` tree with the global flags, and the JSON Schema of `release.config.ts`, from the Schema that decodes it.
- * Nothing in it is written by hand, so the pages cannot drift from the code. Help runs no command, so the services the
- * tree names (`REFERENCE_LAYER`) are never used.
+ * Everything release-kit's docs generate their reference pages from, read from the code: every
+ * command of the `effect/cli` tree with the global flags, and the JSON Schema of `release.config.ts`,
+ * from the Schema that decodes it. Nothing in it is written by hand, so the pages cannot drift from
+ * the code. Help runs no command, so the services the tree names (`REFERENCE_LAYER`) are never used.
  */
 export const referenceModel = Effect.gen(function* () {
   const commands = yield* commandReferences(releaseKitCommand);

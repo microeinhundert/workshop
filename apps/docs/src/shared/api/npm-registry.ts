@@ -62,10 +62,10 @@ const answerOf = (response: HttpClientResponse.HttpClientResponse) => {
 };
 
 /**
- * What the registry at the given address says the released version of the named package is: the version its `latest`
- * dist-tag names, with the commit it was published from. A registry that cannot be reached, does not answer in time or
- * answers something else is a state of the answer, `RegistryUnreachable`, and never a failure, so its caller can say
- * so.
+ * What the registry at the given address says the released version of the named package is:
+ * the version its `latest` dist-tag names, with the commit it was published from. A registry
+ * that cannot be reached, does not answer in time or answers something else is a state of
+ * the answer, `RegistryUnreachable`, and never a failure, so its caller can say so.
  */
 export const releasedVersion = Effect.fn('releasedVersion')(function* (registry: string, name: string) {
   const httpClient = yield* HttpClient.HttpClient;

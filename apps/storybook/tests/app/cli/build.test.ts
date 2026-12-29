@@ -60,8 +60,8 @@ const CLIPPED: Look = {
 };
 
 /**
- * What the other contributor's stylesheet makes of its note: it sets a colour and leaves the rest as the browser has
- * it.
+ * What the other contributor's stylesheet makes of its note:
+ * it sets a colour and leaves the rest as the browser has it.
  */
 const PLAIN: Look = {
   color: 'rgb(0, 0, 200)',

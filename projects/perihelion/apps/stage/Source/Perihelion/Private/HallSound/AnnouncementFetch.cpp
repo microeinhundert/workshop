@@ -20,8 +20,8 @@ namespace Perihelion::AnnouncementFetch
 		const FInt32Interval Ports(1024, 65535);
 
 		/**
-		 * What has come of an answer, which the thread that receives it writes and the game thread reads once the
-		 * request has ended.
+		 * What has come of an answer, which the thread that receives it
+		 * writes and the game thread reads once the request has ended.
 		 */
 		struct FBody
 		{

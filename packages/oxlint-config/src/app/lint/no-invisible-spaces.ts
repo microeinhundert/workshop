@@ -2,10 +2,10 @@ import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
- * The characters that print as a space or as nothing, so a reader cannot tell them from a plain space or from no
- * character: the no-break spaces (U+00A0, U+202F, U+2007), the other Unicode spaces (U+1680, U+2000–U+200A, U+205F,
- * U+3000), the line and paragraph separators (U+2028, U+2029) and the zero-width characters (U+180E, U+200B, U+2060,
- * U+FEFF).
+ * The characters that print as a space or as nothing, so a reader cannot tell them from a
+ * plain space or from no character: the no-break spaces (U+00A0, U+202F, U+2007), the other
+ * Unicode spaces (U+1680, U+2000–U+200A, U+205F, U+3000), the line and paragraph separators
+ * (U+2028, U+2029) and the zero-width characters (U+180E, U+200B, U+2060, U+FEFF).
  */
 const INVISIBLE_SPACE = /[\u00A0\u1680\u180E\u2000-\u200B\u2028\u2029\u202F\u205F\u2060\u3000\uFEFF]/gu;
 

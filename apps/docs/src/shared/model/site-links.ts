@@ -1,8 +1,8 @@
 import { Array, Function, Option, pipe, Record, String } from 'effect';
 
 /**
- * A page of the built site: its path below the base path, without a trailing slash (the landing page's is empty), and
- * its HTML.
+ * A page of the built site: its path below the base path, without
+ * a trailing slash (the landing page's is empty), and its HTML.
  */
 export interface BuiltPage {
   readonly html: string;
@@ -131,9 +131,9 @@ const linkProblem = (ids: { readonly [page: string]: readonly string[] }, files:
 };
 
 /**
- * Every link of the built site that leads nowhere: to a page or file the site does not serve, or to a heading (an
- * element id) its page does not have. `files` holds the paths, below `base`, of the files the site serves besides its
- * pages. A link off the site is not followed.
+ * Every link of the built site that leads nowhere: to a page or file the site does not serve,
+ * or to a heading (an element id) its page does not have. `files` holds the paths, below
+ * `base`, of the files the site serves besides its pages. A link off the site is not followed.
  */
 export const brokenLinks = (pages: readonly BuiltPage[], base: string, files: readonly string[]): readonly string[] => {
   const ids = Record.fromEntries(

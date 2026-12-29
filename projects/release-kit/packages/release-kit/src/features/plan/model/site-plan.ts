@@ -172,9 +172,8 @@ const notDeployed = (site: ObservedSite, history: LaneOfTarget, lane: string): O
 
 /**
  * What the plan does about one Pages target's manifest version in its lane: nothing where the lane does not take it
- * ({@link notDeployed}); its release and deployment while the release is
- * unfinished (no tag, or no published GitHub Release with the site build); only the deployment where the release is
- * finished but the Deployment is not.
+ * ({@link notDeployed}); its release and deployment while the release is unfinished (no tag, or no published GitHub
+ * Release with the site build); only the deployment where the release is finished but the Deployment is not.
  */
 const planSite = (config: ReleaseConfig, state: ObservedState) => {
   return (site: ObservedSite, lane: string): SitePlan => {
@@ -207,10 +206,9 @@ const planSite = (config: ReleaseConfig, state: ObservedState) => {
 };
 
 /**
- * What the plan does about one Pages target where the event releases versions: an untagged version whose workspace
- * the pending changesets bump waits for the release pull request that versions them, and a stable version of a Project
- * in a prerelease train for the train's end (a notice each); a version with no lane is left, any other is
- * {@link planSite}.
+ * What the plan does about one Pages target where the event releases versions: an untagged version whose workspace the
+ * pending changesets bump waits for the release pull request that versions them, and a stable version of a Project in a
+ * prerelease train for the train's end (a notice each); a version with no lane is left, any other is {@link planSite}.
  */
 const planReleasedSite = (config: ReleaseConfig, state: ObservedState) => {
   return (site: ObservedSite): SitePlan => {

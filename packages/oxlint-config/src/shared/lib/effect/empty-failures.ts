@@ -81,10 +81,10 @@ const isMissingValueStep = (references: References, node: ESTree.Node): boolean 
 };
 
 /**
- * Whether a handler call maps the failure of such an effect directly: given it as its first argument (data-first), or
- * run as the pipe step right after the effect is made, whether the effect is piped
- * (`Effect.fromOption(option).pipe(…)`) or made by an earlier step (`option.pipe(Effect.fromOption, …)`,
- * `pipe(option, Effect.fromOption, …)`).
+ * Whether a handler call maps the failure of such an effect directly: given it as its
+ * first argument (data-first), or run as the pipe step right after the effect is made,
+ * whether the effect is piped (`Effect.fromOption(option).pipe(…)`) or made by an earlier
+ * step (`option.pipe(Effect.fromOption, …)`, `pipe(option, Effect.fromOption, …)`).
  */
 export const mapsMissingValue = (references: References, call: ESTree.CallExpression): boolean => {
   const dataFirst = Option.exists(Array.head(call.arguments), (argument) => {

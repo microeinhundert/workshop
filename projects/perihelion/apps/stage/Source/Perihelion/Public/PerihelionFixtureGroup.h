@@ -56,8 +56,8 @@ enum class EPerihelionFixtureGroup : uint8
 	FlownRear UMETA(DisplayName = "FlownRear"),
 
 	/**
-	 * The 114 heads of the ten gap columns in the backdrop's gaps, column by column from the audience's left, each from
-	 * the floor up, ids 384 to 497.
+	 * The 114 heads of the ten gap columns in the backdrop's gaps, column by
+	 * column from the audience's left, each from the floor up, ids 384 to 497.
 	 */
 	GapColumns UMETA(DisplayName = "GapColumns"),
 };

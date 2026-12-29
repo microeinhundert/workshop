@@ -109,9 +109,9 @@ namespace Perihelion::CrowdMotion
 		};
 
 		/**
-		 * The raise that brings arms to a motion over the head, or a phone before the face; the motion itself where its
-		 * hands are before the chest as they are at rest, whose elbows cross over to any other such motion's
-		 * (`CrowdRepertoire.cpp` says why the others may not).
+		 * The raise that brings arms to a motion over the head, or a phone before the face; the
+		 * motion itself where its hands are before the chest as they are at rest, whose elbows cross
+		 * over to any other such motion's (`CrowdRepertoire.cpp` says why the others may not).
 		 */
 		constexpr EPerihelionCrowdMotion RaiseTo(const EPerihelionCrowdMotion Motion, const bool bFromRail = false)
 		{
@@ -137,8 +137,8 @@ namespace Perihelion::CrowdMotion
 		}
 
 		/**
-		 * How far along its raise a motion's hands wait, 0 to 1: over the head for all but those held loosely by the
-		 * brow, which would go up past it and drop again.
+		 * How far along its raise a motion's hands wait, 0 to 1: over the head for all
+		 * but those held loosely by the brow, which would go up past it and drop again.
 		 */
 		constexpr double RaisedShare(const EPerihelionCrowdMotion Motion)
 		{
@@ -146,8 +146,8 @@ namespace Perihelion::CrowdMotion
 		}
 
 		/**
-		 * Whether arms may go from one motion straight into another: both hold the elbows below the shoulder, or the
-		 * same raise lifts both.
+		 * Whether arms may go from one motion straight into another: both
+		 * hold the elbows below the shoulder, or the same raise lifts both.
 		 */
 		constexpr bool MayCrossOver(const EPerihelionCrowdMotion From, const EPerihelionCrowdMotion To)
 		{
@@ -178,8 +178,8 @@ namespace Perihelion::CrowdMotion
 		};
 
 		/**
-		 * Whether arms may go from what a track does in a drop to what it does for the flames on every track, however
-		 * near the one follows the other.
+		 * Whether arms may go from what a track does in a drop to what it does
+		 * for the flames on every track, however near the one follows the other.
 		 */
 		consteval bool TracksCrossOver()
 		{
@@ -199,8 +199,8 @@ namespace Perihelion::CrowdMotion
 		static_assert(TracksCrossOver(), "A track's drop and its cheer are lifted by one clip, or an arm swings out before its person between them.");
 
 		/**
-		 * The arms of each track at the barrier in a drop, which come up from its rail: both, since the one that stayed
-		 * on it would slide as the body bounces.
+		 * The arms of each track at the barrier in a drop, which come up from its
+		 * rail: both, since the one that stayed on it would slide as the body bounces.
 		 */
 		constexpr EPerihelionCrowdMotion RailDrops[RailTrackCount] = {EPerihelionCrowdMotion::HandsUp, EPerihelionCrowdMotion::FistsUp, EPerihelionCrowdMotion::HandsLoose};
 
@@ -339,10 +339,10 @@ namespace Perihelion::CrowdMotion
 		}
 
 		/**
-		 * What a track decides on a beat of the show: what it feels, but that nobody throws an arm down. Who comes from
-		 * a drop into the quiet keeps bouncing until their arms are down too, and who films has their arms down two
-		 * beats before, and stands still for the beat before and the one after, to take the phone up and to put it
-		 * away.
+		 * What a track decides on a beat of the show: what it feels, but that nobody throws
+		 * an arm down. Who comes from a drop into the quiet keeps bouncing until their arms
+		 * are down too, and who films has their arms down two beats before, and stands still
+		 * for the beat before and the one after, to take the phone up and to put it away.
 		 */
 		FDecision Decide(const FTrackCharacter& Track, const int32 Beat, const FCrowdState& Desk)
 		{
@@ -451,8 +451,8 @@ namespace Perihelion::CrowdMotion
 		}
 
 		/**
-		 * Whether the arms of a body that nothing lies over hang at its sides, where every other body's are before its
-		 * chest or on the rail.
+		 * Whether the arms of a body that nothing lies over hang at its sides,
+		 * where every other body's are before its chest or on the rail.
 		 */
 		bool HangsArms(const EPerihelionCrowdMotion Body)
 		{
@@ -460,8 +460,8 @@ namespace Perihelion::CrowdMotion
 		}
 
 		/**
-		 * Lays over a body that takes its hands up from its sides, at a share of the way they have come, the arms
-		 * recorded for it; run backwards it lets them down.
+		 * Lays over a body that takes its hands up from its sides, at a share of the way
+		 * they have come, the arms recorded for it; run backwards it lets them down.
 		 */
 		void TakeUp(const double Share, FTrackPose& Pose)
 		{
@@ -496,8 +496,8 @@ namespace Perihelion::CrowdMotion
 			}
 			else if (Leaves.Weight > 0.0 && Takes.Weight > 0.0 && Leaves.Motion != Takes.Motion)
 			{
-				// Two motions that may cross over: the new one rises over the old, which stays whole until it is
-				// covered.
+				// Two motions that may cross over: the new one rises
+				// over the old, which stays whole until it is covered.
 				Fading = Share < 1.0 ? Leaves : Fading;
 				Arms = Takes;
 				Arms.Weight = Ease(Share);
@@ -510,8 +510,8 @@ namespace Perihelion::CrowdMotion
 		}
 
 		/**
-		 * Takes some of a person's neighbours into how far away the nearest on each track of the person's kind stands,
-		 * metres; those tracks run on from `First`.
+		 * Takes some of a person's neighbours into how far away the nearest on each
+		 * track of the person's kind stands, metres; those tracks run on from `First`.
 		 */
 		void FindNearer(const CrowdLayout::FPerson& Person, const TConstArrayView<int32> Neighbours, const TConstArrayView<CrowdLayout::FPerson> People, const TConstArrayView<int32> Tracks, const int32 First, const TArrayView<double> Nearest)
 		{

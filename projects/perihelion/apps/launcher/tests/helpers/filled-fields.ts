@@ -20,8 +20,8 @@ export const LONGEST_NAME = String.repeat('W', LONGEST_ARTIST_NAME);
 export const LONGEST_SAID = String.repeat('W', 64);
 
 /**
- * Writes into both fields of the page before a Show: the artist first, without which nothing can be written into the
- * other.
+ * Writes into both fields of the page before a Show: the artist
+ * first, without which nothing can be written into the other.
  */
 export const filled = (artist: string, sayAs: string): readonly FilledField[] => {
   return [

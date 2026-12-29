@@ -6,8 +6,8 @@ import { Array, Cause, ErrorReporter, type LogLevel, Option, pipe, Predicate } f
 const isAsking = Predicate.hasProperty(ErrorReporter.severity);
 
 /**
- * The severity a thrown value asks for, none where it asks for none: Effect then gives `Info`, by which a crash would
- * be no error.
+ * The severity a thrown value asks for, none where it asks for none:
+ * Effect then gives `Info`, by which a crash would be no error.
  */
 export const askedSeverity = (cause: unknown): Option.Option<LogLevel.Severity> => {
   return pipe(cause, Option.liftPredicate(isAsking), Option.map(ErrorReporter.getSeverity));

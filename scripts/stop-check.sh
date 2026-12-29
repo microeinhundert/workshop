@@ -11,7 +11,7 @@
 set -e
 
 answer=$(printf '{"hook_event_name":"Stop","session_id":"stop-check-%s","cwd":"%s","transcript_path":"/dev/null","stop_hook_active":false,"permission_mode":"default"}' \
-  "$(git rev-parse HEAD)" "$PWD" | MICROEINHUNDERT_SOURCE=true node "$(dirname "$0")/../projects/harness-kit/packages/harness-kit/bin/harness-kit.mjs" hook Stop)
+  "$(git rev-parse HEAD)" "$PWD" | MICROEINHUNDERT_SOURCE=true npx --no-install harness-kit hook Stop)
 
 # The answer is empty, or one JSON object: a block fails with its reason, and a system message is shown either way.
 # shellcheck disable=SC2016 # the module is JavaScript, whose template literal the shell must not expand.

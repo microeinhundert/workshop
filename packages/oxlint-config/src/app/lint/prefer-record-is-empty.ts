@@ -15,10 +15,10 @@ const ARRAY_EMPTINESS_TESTS = ['Array.isArrayEmpty', 'Array.isArrayNonEmpty', 'A
 const KEY_LISTS = ['Object.keys', 'Record.keys', 'Struct.keys'];
 
 /**
- * Requires `Record.isEmptyReadonlyRecord` (or `Record.isEmptyRecord`) to test whether a record is empty, instead of an
- * array emptiness test (`Array.isReadonlyArrayEmpty`, `isArrayEmpty` and their `NonEmpty` forms) applied to the list of
- * its keys (`Struct.keys(x)`, `Object.keys(x)`, `Record.keys(x)`), which hides the intent behind a list built to be
- * counted.
+ * Requires `Record.isEmptyReadonlyRecord` (or `Record.isEmptyRecord`) to test whether a record
+ * is empty, instead of an array emptiness test (`Array.isReadonlyArrayEmpty`, `isArrayEmpty` and
+ * their `NonEmpty` forms) applied to the list of its keys (`Struct.keys(x)`, `Object.keys(x)`,
+ * `Record.keys(x)`), which hides the intent behind a list built to be counted.
  */
 export const preferRecordIsEmpty = defineRule({
   create: (context) => {

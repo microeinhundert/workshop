@@ -110,8 +110,8 @@ export const behindBy = (behind: number) => {
 };
 
 /**
- * A changed file: its path, what the pull request does with it, and the path it came from, which GitHub gives for a
- * renamed or a copied file alone.
+ * A changed file: its path, what the pull request does with it, and the path
+ * it came from, which GitHub gives for a renamed or a copied file alone.
  */
 export const changedFile = (filename: string, status = 'modified', cameFrom: null | string = null) => {
   return {

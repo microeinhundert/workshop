@@ -8,8 +8,8 @@ import { isRequired, type WorkSavedOptions } from '#src/features/work-saved/mode
  */
 export interface BranchStatus {
   /**
-   * The commits its upstream lacks, or, with no upstream, that no remote has; the failure where git gives no count, and
-   * 0 where nobody asked for one.
+   * The commits its upstream lacks, or, with no upstream, that no remote has;
+   * the failure where git gives no count, and 0 where nobody asked for one.
    */
   readonly ahead: Result.Result<number, GitReadFailed>;
   /**
@@ -50,8 +50,8 @@ export interface OwedWork {
 }
 
 /**
- * The work a branch owes under the options; none when it owes nothing. Commits git gives no count of are owed, since
- * they may be unpushed.
+ * The work a branch owes under the options; none when it owes nothing.
+ * Commits git gives no count of are owed, since they may be unpushed.
  */
 export const owedWork = (status: BranchStatus, options: WorkSavedOptions): Option.Option<OwedWork> => {
   const owed: OwedWork = {

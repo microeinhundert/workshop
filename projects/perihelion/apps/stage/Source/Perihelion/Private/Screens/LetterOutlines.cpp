@@ -16,9 +16,9 @@ THIRD_PARTY_INCLUDES_START
 THIRD_PARTY_INCLUDES_END
 
 #if !IS_MONOLITHIC
-// The memory HarfBuzz works in, which the engine's build of it asks its user for: taken, taken as so many items of 0,
-// taken in place of other, and given back. In a program of one piece Slate's own (`FontCacheHarfBuzz.cpp`) serve every
-// module.
+// The memory HarfBuzz works in, which the engine's build of it asks its user for:
+// taken, taken as so many items of 0, taken in place of other, and given back. In
+// a program of one piece Slate's own (`FontCacheHarfBuzz.cpp`) serve every module.
 extern "C"
 {
 	void* HarfBuzzMalloc(const size_t Bytes)

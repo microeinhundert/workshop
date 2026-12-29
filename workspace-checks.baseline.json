@@ -1,6 +1,8 @@
 {
-  "adr-numbers": [
-    "ADR 0028"
+  "document-length": [
+    "projects/harness-kit/docs/research/linter-commands.md",
+    "projects/perihelion/docs/remote-control.md",
+    "projects/perihelion/docs/research/metahuman-terms.md"
   ],
   "unused-exports": [
     "apps/docs/src/app/cli/assemble.ts: test-only export assemble",
@@ -54,8 +56,8 @@
     "packages/bundle-freshness/src/shared/lib/process-liveness.ts: test-only export LIVENESS_SCRIPT",
     "packages/effect-kit/src/shared/lib/atomic-write.ts: test-only export TEMPORARY_PREFIX",
     "packages/kit-foundation/src/features/config/model/hint-placeholders.ts: test-only export placeholdersIn",
-    "packages/oxlint-config/scripts/lint-fix-command.ts: test-only export fixAndFormat",
-    "packages/oxlint-config/scripts/new-rule-command.ts: test-only export scaffoldRule",
+    "packages/oxlint-config/src/app/cli/lint-fix-command.ts: test-only export fixAndFormat",
+    "packages/oxlint-config/src/app/cli/new-rule-command.ts: test-only export scaffoldRule",
     "packages/oxlint-config/src/features/lint-runs/lib/effect-tsgo-wrapper.ts: test-only export WRAPPER_MISSING_MESSAGE",
     "packages/oxlint-config/src/features/lint-runs/lib/lint-report.ts: test-only export hitsOf",
     "packages/oxlint-config/src/features/lint-runs/lib/lint-report.ts: test-only export parseErrorsOf",
@@ -113,7 +115,6 @@
     "projects/harness-kit/packages/harness-kit/src/features/gate/lib/gate-lock.ts: test-only export LockWait",
     "projects/harness-kit/packages/harness-kit/src/features/gate/lib/gate-lock.ts: test-only export isRunAlive",
     "projects/harness-kit/packages/harness-kit/src/features/gate/lib/gate-run.ts: test-only export runGate",
-    "projects/harness-kit/packages/harness-kit/src/features/gate/lib/gates-resolve.ts: test-only export resolveGates",
     "projects/harness-kit/packages/harness-kit/src/features/jira/api/jira-client.ts: test-only export JIRA_DEADLINE",
     "projects/harness-kit/packages/harness-kit/src/features/jira/lib/jira-tracker.ts: test-only export jiraTracker",
     "projects/harness-kit/packages/harness-kit/src/features/package-manager/model/detection-cache.ts: test-only export Detections",
@@ -126,17 +127,10 @@
     "projects/harness-kit/packages/harness-kit/src/features/session/model/background-agents.ts: test-only export LaunchSchema",
     "projects/harness-kit/packages/harness-kit/src/features/session/model/background-agents.ts: test-only export NoticeSchema",
     "projects/harness-kit/packages/harness-kit/src/features/settings/lib/settings-sync-policies.ts: test-only export policyReports",
-    "projects/harness-kit/packages/harness-kit/src/features/settings/lib/settings-sync-policies.ts: test-only export syncPolicyReports",
     "projects/harness-kit/packages/harness-kit/src/features/settings/model/hook-settings.ts: test-only export hookCommand",
     "projects/harness-kit/packages/harness-kit/src/features/tracker/lib/tracker-source.ts: test-only export ConfiguredTracker",
     "projects/harness-kit/packages/harness-kit/src/features/worktree/model/worktree-health-options.ts: test-only export WrittenWorktreeHealthOptions",
     "projects/harness-kit/packages/harness-kit/src/shared/model/package-launchers.ts: test-only export launchedAs",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/coverage-check.ts: test-only export INVENTORY_DIRECTORY",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/coverage-matrix.ts: test-only export CoverageMatrixSchema",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/inventory-cases.ts: test-only export fingerprintOf",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/issue-states.ts: test-only export GH_DEADLINE",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/issue-states.ts: test-only export IssueState",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/matrix-problems.ts: test-only export DeclaredTests",
     "projects/harness-kit/packages/harness-kit/tooling/instruction-count/instruction-counts.ts: test-only export medianOf",
     "projects/harness-kit/packages/harness-kit/tooling/pack/bundle-config.ts: test-only export OWN_SOURCES",
     "projects/harness-kit/packages/harness-kit/tooling/pack/declaration-emit.ts: test-only export declarationsOutside",
@@ -146,7 +140,6 @@
     "projects/harness-kit/packages/harness-kit/tooling/pack/shell-syntax-boundary.ts: test-only export loadTimeBoundaryUses",
     "projects/harness-kit/packages/harness-kit/tooling/pack/shell-syntax-boundary.ts: test-only export offChunkExportsOf",
     "projects/harness-kit/packages/harness-kit/tooling/pack/staged-build.ts: test-only export RETIREMENT",
-    "projects/harness-kit/packages/harness-kit/tooling/reference-config/reference-harness.ts: test-only export default",
     "projects/harness-kit/packages/harness-kit/tooling/reference/reference-model.ts: test-only export HarnessKitReference",
     "projects/harness-kit/packages/harness-kit/tooling/reference/reference-model.ts: test-only export PolicyReference",
     "projects/harness-kit/packages/shell-syntax/src/features/invocation/model/command-rendering.ts: test-only export standardCommands",

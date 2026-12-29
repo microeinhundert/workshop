@@ -28,9 +28,9 @@ interface Answer {
 }
 
 /**
- * Runs the command line against a Remote Control over HTTP that answers every request with the status and body but a
- * call of `GetApi`, which it answers with the version of the stage's API, and gives what it sent, printed (to the
- * standard output, and as errors) and ended with.
+ * Runs the command line against a Remote Control over HTTP that answers every request with the
+ * status and body but a call of `GetApi`, which it answers with the version of the stage's
+ * API, and gives what it sent, printed (to the standard output, and as errors) and ended with.
  */
 const againstVersion = Effect.fnUntraced(function* (version: number, args: readonly string[], { body, status }: Answer) {
   const fetch = scriptedFetch((_input, init) => {
@@ -117,9 +117,9 @@ export const againstOtherVersion = Effect.fnUntraced(function* (version: number,
 });
 
 /**
- * Runs the command line against a stage of the client's API version that answers every request with the status and
- * body, and gives what it sent, the question for the version left out, printed (to the standard output, and as errors)
- * and ended with.
+ * Runs the command line against a stage of the client's API version that answers every
+ * request with the status and body, and gives what it sent, the question for the
+ * version left out, printed (to the standard output, and as errors) and ended with.
  */
 export const againstStage = Effect.fnUntraced(function* (args: readonly string[], status: number, body: Schema.Json) {
   const { errored, printed, requests, result } = yield* againstVersion(STAGE_API_VERSION, args, {

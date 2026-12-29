@@ -31,8 +31,8 @@ const realOrGiven = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * The real paths of the home folder and of the Claude Code configuration folder (`CLAUDE_CONFIG_DIR`, else
- * `~/.claude`), each when known.
+ * The real paths of the home folder and of the Claude Code configuration
+ * folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`), each when known.
  */
 const HOME_AND_CONFIG = Effect.gen(function* () {
   const homeValue = yield* sessionVariable('HOME');
@@ -57,9 +57,9 @@ const isFolder = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * Why no rules are written into the session's folder, if they are not: it is no folder, it is the home folder, or it
- * is the Claude Code configuration folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`) or lies inside it, compared as real
- * paths so a link to one of them counts as well.
+ * Why no rules are written into the session's folder, if they are not: it is no folder, it is the
+ * home folder, or it is the Claude Code configuration folder (`CLAUDE_CONFIG_DIR`, else
+ * `~/.claude`) or lies inside it, compared as real paths so a link to one of them counts as well.
  */
 export const skipReason = Effect.fn('skipReason')(function* (folder: string) {
   const path = yield* Path.Path;
@@ -87,9 +87,9 @@ export const skipReason = Effect.fn('skipReason')(function* (folder: string) {
 });
 
 /**
- * Whether an entry of a folder of rules is a rule file: a regular file, or a symbolic link to one, since a person may
- * link a rule they keep elsewhere into the folder. A link that names nothing fails with the platform's error, naming
- * it.
+ * Whether an entry of a folder of rules is a rule file: a regular file, or a
+ * symbolic link to one, since a person may link a rule they keep elsewhere into the
+ * folder. A link that names nothing fails with the platform's error, naming it.
  */
 const isRuleFile = Effect.fnUntraced(function* (folder: string, { name, type }: FileSystem.DirectoryEntry) {
   if (type !== 'SymbolicLink') {
@@ -104,8 +104,8 @@ const isRuleFile = Effect.fnUntraced(function* (folder: string, { name, type }: 
 });
 
 /**
- * The rule files directly in a folder, every `*.md` file by name ({@link isRuleFile}); none when the folder does not
- * exist.
+ * The rule files directly in a folder, every `*.md` file by name
+ * ({@link isRuleFile}); none when the folder does not exist.
  */
 export const ruleFilesIn = Effect.fn('ruleFilesIn')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -178,8 +178,8 @@ const changedRules = Effect.fnUntraced(function* (target: string, files: readonl
 });
 
 /**
- * What {@link clearTarget} clears a target for: the owner's manifest as it was read (`readManifest`), whether another
- * owner has a manifest there, and the files the run writes.
+ * What {@link clearTarget} clears a target for: the owner's manifest as it was read
+ * (`readManifest`), whether another owner has a manifest there, and the files the run writes.
  */
 interface Cleared {
   readonly files: readonly RuleFile[];
@@ -281,8 +281,8 @@ const fillTarget = Effect.fnUntraced(function* (target: string, manifestFile: st
 });
 
 /**
- * What a refill changes in a target: the rules that are new or whose text changed, and the rules the owner wrote before
- * and no longer writes, by their paths below the target.
+ * What a refill changes in a target: the rules that are new or whose text changed, and
+ * the rules the owner wrote before and no longer writes, by their paths below the target.
  */
 export interface RefilledTarget {
   readonly changed: readonly ChangedRule[];
@@ -304,15 +304,15 @@ const removedRules = Effect.fnUntraced(function* (target: string, manifestFile: 
 });
 
 /**
- * Writes the given rule files into the target, byte for byte, and records them in the owner's manifest (a file beside
- * them, written atomically), after removing the files this owner wrote before and no longer writes; the files of
- * another owner stay. A target with no manifest, neither this owner's nor another's (written by an older kit), is
- * cleared first of what no manifest lists, once. The manifest is recorded before the target is cleared and filled
- * ({@link fillTarget}), so two owners that fill one target at once, in one hook call or in two sessions, keep each
- * other's files (`removeUnlisted`), and a sync that is interrupted leaves no file behind that no manifest lists. A
- * target that ends up holding nothing is removed. Nothing outside the target is touched. Returns what it changes (the
- * rules that are new or whose text changed, and those it removes); under a dry run (`DryRun`) it only returns them, and
- * writes nothing.
+ * Writes the given rule files into the target, byte for byte, and records them in the owner's manifest (a
+ * file beside them, written atomically), after removing the files this owner wrote before and no longer
+ * writes; the files of another owner stay. A target with no manifest, neither this owner's nor another's
+ * (written by an older kit), is cleared first of what no manifest lists, once. The manifest is recorded
+ * before the target is cleared and filled ({@link fillTarget}), so two owners that fill one target at once,
+ * in one hook call or in two sessions, keep each other's files (`removeUnlisted`), and a sync that is
+ * interrupted leaves no file behind that no manifest lists. A target that ends up holding nothing is
+ * removed. Nothing outside the target is touched. Returns what it changes (the rules that are new or whose
+ * text changed, and those it removes); under a dry run (`DryRun`) it only returns them, and writes nothing.
  */
 export const refillTarget = Effect.fn('refillTarget')(function* (target: string, files: readonly RuleFile[], owner: string) {
   const changed = yield* changedRules(target, files);

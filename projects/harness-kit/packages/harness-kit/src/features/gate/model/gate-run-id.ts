@@ -5,8 +5,8 @@ import type { GateName } from '#src/features/gate/model/gate.ts';
 import { PidSchema } from '#src/shared/model/pid.ts';
 
 /**
- * The id of a gate run, which names its files and the lock it holds: the gate's name, the time it started and its
- * runner's process id (`test.20261130T205137123.4242`).
+ * The id of a gate run, which names its files and the lock it holds: the gate's name,
+ * the time it started and its runner's process id (`test.20261130T205137123.4242`).
  */
 export const RunIdSchema = Schema.NonEmptyString.pipe(Schema.brand('RunId'));
 
@@ -35,8 +35,8 @@ const stampOf = (now: DateTime.Utc) => {
 };
 
 /**
- * The id of a run: the gate's name, the time it started and its runner's process id, so two runs of one gate never
- * share their files.
+ * The id of a run: the gate's name, the time it started and its
+ * runner's process id, so two runs of one gate never share their files.
  */
 export const runIdOf = (name: GateName, now: DateTime.Utc, pid: number) => {
   return RunIdSchema.make(`${name}.${stampOf(now)}.${pid}`);

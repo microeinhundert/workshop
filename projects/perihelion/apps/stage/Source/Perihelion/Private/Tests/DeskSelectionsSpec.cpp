@@ -56,8 +56,8 @@ static Perihelion::FShowFrame With(const FPerihelionFixture& Entry)
 }
 
 /**
- * The place of a gap column's projector among its bank's: how many stand further to the audience's left, or beneath it
- * in its own column.
+ * The place of a gap column's projector among its bank's: how many stand
+ * further to the audience's left, or beneath it in its own column.
  */
 static int32 PlaceOf(const Perihelion::FLaserProjector& Projector)
 {

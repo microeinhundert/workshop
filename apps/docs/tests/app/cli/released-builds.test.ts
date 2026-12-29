@@ -69,8 +69,8 @@ const answer = Effect.fn('answer')(function* (request: HttpServerRequest.HttpSer
 });
 
 /**
- * A stand-in for the npm registry on a free loopback port, with an HTTP client that sends a path to it, and the
- * platform's services.
+ * A stand-in for the npm registry on a free loopback port, with an
+ * HTTP client that sends a path to it, and the platform's services.
  */
 const standInRegistry = HttpRouter.serve(HttpRouter.add('GET', '/*', answer), {
   disableListenLog: true,
@@ -78,8 +78,8 @@ const standInRegistry = HttpRouter.serve(HttpRouter.add('GET', '/*', answer), {
 }).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(HeadPublished.layer), Layer.provideMerge(NodeServices.layer));
 
 /**
- * A build of a commit that writes, for each folder, the pages and metadata an older shell's build leaves (no release),
- * with the commit in the page, and records each call.
+ * A build of a commit that writes, for each folder, the pages and metadata an older
+ * shell's build leaves (no release), with the commit in the page, and records each call.
  */
 const standInBuild = (calls: Ref.Ref<readonly string[]>): BuildAtCommit<PlatformError.PlatformError | Schema.SchemaError, FileSystem.FileSystem | Path.Path> => {
   return Effect.fn('standInBuild')(function* ({ commit, folders }) {
@@ -187,8 +187,8 @@ const subSite = Effect.fn('subSite')(function* (root: string, project: string) {
 });
 
 /**
- * The failure the step stops with for a workspace whose one project documents the named package, recording any build
- * in `calls`.
+ * The failure the step stops with for a workspace whose one project
+ * documents the named package, recording any build in `calls`.
  */
 const stoppedFor = Effect.fn('stoppedFor')(function* (name: string, calls: Ref.Ref<readonly string[]>) {
   const { root } = yield* fixtureWorkspace([

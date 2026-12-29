@@ -14,8 +14,8 @@ export interface LimitReached {
 }
 
 /**
- * The bounds of a reading: the work it may do, and whether its time is up, which the caller tells, since the parser
- * reads no clock.
+ * The bounds of a reading: the work it may do, and whether its time
+ * is up, which the caller tells, since the parser reads no clock.
  */
 interface MeterBounds {
   readonly isTimeUp: Function.LazyArg<boolean>;
@@ -23,8 +23,8 @@ interface MeterBounds {
 }
 
 /**
- * The bound over everything the reading of one line does: the parser, every walk and what judges their result take from
- * one meter, so that no part of it is outside the bound.
+ * The bound over everything the reading of one line does: the parser, every walk and what
+ * judges their result take from one meter, so that no part of it is outside the bound.
  *
  * Work is counted in units of about 30 ns, up to twice that on the worst lines found: a character read, copied, joined
  * or hashed costs one, and what is made of characters (a token, a node, a command walked from a shell) the units its

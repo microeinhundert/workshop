@@ -47,8 +47,8 @@ const missingServer = (name: string, declared: Declared, missing: Declared): Fin
 };
 
 /**
- * The finding for a server both configurations declare, about how they differ: one lacks it, or they start it
- * differently; none when they agree.
+ * The finding for a server both configurations declare, about how they
+ * differ: one lacks it, or they start it differently; none when they agree.
  */
 const serverFindings = (name: string, claude: Declared, codex: Declared): readonly Finding[] => {
   const inClaude = Record.get(claude.servers, name);
@@ -89,8 +89,8 @@ const mcpDifferences = (claude: Declared, codex: Declared): readonly Finding[] =
 };
 
 /**
- * The servers a configuration declares, read with the given reader from the file the options name, which a Violation
- * names relative to the repository root.
+ * The servers a configuration declares, read with the given reader from the file
+ * the options name, which a Violation names relative to the repository root.
  */
 const declaredServers = Effect.fnUntraced(function* <Failure, Services>(base: OptionsBase, file: string, servers: (text: string) => Effect.Effect<McpServers, Failure, Services>) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -106,9 +106,9 @@ const declaredServers = Effect.fnUntraced(function* <Failure, Services>(base: Op
 });
 
 /**
- * The `mcp-parity` constructor: its Check reports every MCP server that Claude Code's and Codex's configurations
- * declare differently, so that both agents see the same servers. A configuration it cannot read fails the run instead
- * of passing.
+ * The `mcp-parity` constructor: its Check reports every MCP server that Claude
+ * Code's and Codex's configurations declare differently, so that both agents see the
+ * same servers. A configuration it cannot read fails the run instead of passing.
  */
 export const MCP_PARITY_CONSTRUCTOR = checkConstructor({
   make: (options, entry) => {

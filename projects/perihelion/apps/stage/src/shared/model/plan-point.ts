@@ -3,9 +3,9 @@ import { Function, Schema, SchemaGetter, SchemaTransformation, Tuple } from 'eff
 import { refusedAsForm } from '#src/shared/model/text-form.ts';
 
 /**
- * A point in the stage plan's frame, metres, along its three axes (`StageSpace.h`): `across` the stage (its x,
- * positive to the audience's right), `up` from the hall's floor (its y), and `toward` the audience from the stage's
- * centre line (its z).
+ * A point in the stage plan's frame, metres, along its three axes (`StageSpace.h`):
+ * `across` the stage (its x, positive to the audience's right), `up` from the hall's
+ * floor (its y), and `toward` the audience from the stage's centre line (its z).
  */
 export const PlanPoint = Schema.Struct({
   across: Schema.Finite,
@@ -23,8 +23,7 @@ export type PlanPoint = typeof PlanPoint.Type;
  * number as the template reads one, so blank text, a space, `0x10` or `0b11` is no coordinate (which `Number()` would
  * read as 0, 16 or 3), and neither is `1.`, a point with no digit after it; a sign and a leading point are, so `+1`
  * reads 1, `.5` reads 0.5 and `-0` reads negative zero, which {@link planPointText} writes as `0`; scientific notation
- * is a decimal number to the template, so `1e3` reads 1000. Decode-only:
- * {@link planPointText} writes a point.
+ * is a decimal number to the template, so `1e3` reads 1000. Decode-only: {@link planPointText} writes a point.
  */
 const PlanPointTemplate = Schema.TemplateLiteralParser([Schema.Finite, ',', Schema.Finite, ',', Schema.Finite]).pipe(
   Schema.decodeTo(PlanPoint, {
@@ -40,8 +39,8 @@ const PlanPointTemplate = Schema.TemplateLiteralParser([Schema.Finite, ',', Sche
 );
 
 /**
- * A point as a command line passes it, any text, which decodes only in the form `<x>,<y>,<z>` and is otherwise refused
- * as such.
+ * A point as a command line passes it, any text, which decodes
+ * only in the form `<x>,<y>,<z>` and is otherwise refused as such.
  */
 export const PlanPointText = Schema.String.pipe(Schema.decodeTo(PlanPointTemplate, SchemaTransformation.passthroughSupertype()), refusedAsForm('across,up,toward in metres, such as -7.6,2.1,2.8'));
 

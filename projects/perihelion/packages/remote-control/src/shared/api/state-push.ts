@@ -55,8 +55,8 @@ export const pushUnreadable = ({ message }: Schema.SchemaError) => {
 };
 
 /**
- * What a pushed message says of the stage's state, a failure where it is of another shape, and none for any other
- * message the server pushes.
+ * What a pushed message says of the stage's state, a failure where it is
+ * of another shape, and none for any other message the server pushes.
  */
 export const statePushOf = (text: string) => {
   return decodeMessage(text).pipe(

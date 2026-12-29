@@ -3,8 +3,8 @@ import { Effect, Schema } from 'effect';
 import { type ReleaseConfigInput, ReleaseConfigSchema } from '#src/features/config/model/release-config.ts';
 
 /**
- * A valid release configuration: one npm target on a `prod` lane fed by releases, a `next` lane promoted after it and a
- * `staging` lane of pushes to `main`.
+ * A valid release configuration: one npm target on a `prod` lane fed by releases,
+ * a `next` lane promoted after it and a `staging` lane of pushes to `main`.
  */
 export const VALID_CONFIG: ReleaseConfigInput = {
   lanes: {
@@ -63,8 +63,8 @@ export const NAMED_SECRET_CONFIG: ReleaseConfigInput = {
 const decodeConfig = Schema.decodeUnknownEffect(ReleaseConfigSchema);
 
 /**
- * A configuration as it is written (or a partial override of one), decoded; a fixture that does not decode is a broken
- * test, so it dies.
+ * A configuration as it is written (or a partial override of one),
+ * decoded; a fixture that does not decode is a broken test, so it dies.
  */
 export const decodedConfig = (config: Schema.Json) => {
   return decodeConfig(config).pipe(Effect.orDie);
@@ -76,8 +76,8 @@ export const decodedConfig = (config: Schema.Json) => {
 export const encodeJsonText = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
- * The text of a `release.config.ts` that default-exports the given value, as `defineConfig` would return it; a value
- * that does not encode is a broken test, so it dies.
+ * The text of a `release.config.ts` that default-exports the given value, as `defineConfig`
+ * would return it; a value that does not encode is a broken test, so it dies.
  */
 export const configModuleText = Effect.fn('configModuleText')(function* (config: Schema.Json) {
   const json = yield* encodeJsonText(config).pipe(Effect.orDie);

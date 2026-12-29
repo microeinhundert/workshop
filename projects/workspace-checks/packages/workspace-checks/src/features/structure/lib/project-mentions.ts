@@ -58,8 +58,8 @@ const withoutUrls = (line: string): string => {
 };
 
 /**
- * Whether a consumption point covers a file: the file itself, or, for a point whose path ends in a slash, every file
- * below that folder.
+ * Whether a consumption point covers a file: the file itself, or, for
+ * a point whose path ends in a slash, every file below that folder.
  */
 const covers = (point: ConsumptionPoint, file: string): boolean => {
   if (point.file === file) {
@@ -108,8 +108,8 @@ const mentionIn = (scope: NamedScope, file: TextFile, project: string): Option.O
 };
 
 /**
- * Where a project's name appears outside its folder, but in the names of the files the run reads itself: one finding
- * per file and project, naming the lines.
+ * Where a project's name appears outside its folder, but in the names of the
+ * files the run reads itself: one finding per file and project, naming the lines.
  */
 export const mentionViolations = (scope: MentionScope): readonly Finding[] => {
   const named: NamedScope = {

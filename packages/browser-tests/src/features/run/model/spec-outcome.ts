@@ -48,8 +48,8 @@ const failedSteps = (steps: readonly ReportedStep[]): readonly string[] => {
 };
 
 /**
- * Why a failed test run failed, after the title of its test and the step it was in, in Playwright's words without its
- * terminal colors.
+ * Why a failed test run failed, after the title of its test and the
+ * step it was in, in Playwright's words without its terminal colors.
  */
 const failureMessage = (result: TestResult) => {
   const steps = failedSteps(result.steps ?? []);
@@ -59,8 +59,8 @@ const failureMessage = (result: TestResult) => {
 };
 
 /**
- * Why a spec that ran no test did not: the errors Playwright reported, such as a file that does not load, or that it
- * holds no test.
+ * Why a spec that ran no test did not: the errors Playwright reported,
+ * such as a file that does not load, or that it holds no test.
  */
 const noTestsRun = (errors: readonly string[], skipped: number) => {
   if (Array.isReadonlyArrayNonEmpty(errors)) {
@@ -75,9 +75,9 @@ const noTestsRun = (errors: readonly string[], skipped: number) => {
 };
 
 /**
- * Why the spec did not pass, or none when it ran at least one test and no run failed: every failed run, each with the
- * title of its test, one after the other. A skipped run is neither a pass nor a failure, so a spec whose runs were all
- * skipped ran no test.
+ * Why the spec did not pass, or none when it ran at least one test and no run failed:
+ * every failed run, each with the title of its test, one after the other. A skipped run
+ * is neither a pass nor a failure, so a spec whose runs were all skipped ran no test.
  */
 const failureOf = ({ errors, results }: ReportedRun) => {
   const ran = Array.filter(results, (result) => {
@@ -109,8 +109,8 @@ export interface SpecOutcome {
 }
 
 /**
- * What running a spec produced: why it failed, or none when it passed, the Playwright trace of the session, and the
- * screenshot Playwright takes of a failure.
+ * What running a spec produced: why it failed, or none when it passed, the
+ * Playwright trace of the session, and the screenshot Playwright takes of a failure.
  */
 export const specOutcome = (run: ReportedRun): SpecOutcome => {
   return {

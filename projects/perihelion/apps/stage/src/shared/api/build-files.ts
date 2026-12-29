@@ -10,8 +10,8 @@ import { lastWritten } from '#src/shared/api/file-times.ts';
 const RESPONSE_FILE_END = '.rsp';
 
 /**
- * How the name of the file the build tool notes a build's actions in ends, which a build writes and the run that writes
- * the compile database does not.
+ * How the name of the file the build tool notes a build's actions in ends,
+ * which a build writes and the run that writes the compile database does not.
  */
 const MAKEFILE_END = 'Makefile.bin';
 
@@ -120,9 +120,9 @@ const rewritten = (before: FileTimes, after: FileTimes) => {
 };
 
 /**
- * Moves the version before of every response file written since back into its place, which keeps its text and its time.
- * Every one is tried, and the first the disk refuses to move is the failure. Where a build ran meanwhile, which writes
- * its makefile, all stay: they may be that build's own.
+ * Moves the version before of every response file written since back into its place, which keeps
+ * its text and its time. Every one is tried, and the first the disk refuses to move is the failure.
+ * Where a build ran meanwhile, which writes its makefile, all stay: they may be that build's own.
  */
 const putBack = Effect.fnUntraced(function* (folder: string, before: BuildTimes) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -170,10 +170,10 @@ const orUnkept = (folder: string) => {
 };
 
 /**
- * Does work that has the build tool write the response files in the build's folder anew, and puts those of the build
- * back once it has ended, however it ends. An installed engine's build tool writes the commands of a compile database,
- * without a precompiled header, into the very files of the build (`UEBuildTarget`, `IntermediateEnvironment`), and the
- * next build would then compile every file again.
+ * Does work that has the build tool write the response files in the build's folder anew, and puts those
+ * of the build back once it has ended, however it ends. An installed engine's build tool writes the
+ * commands of a compile database, without a precompiled header, into the very files of the build
+ * (`UEBuildTarget`, `IntermediateEnvironment`), and the next build would then compile every file again.
  */
 export const keepingResponseFiles = (folder: string) => {
   return <Value, Failure, Requirements>(work: Effect.Effect<Value, Failure, Requirements>) => {

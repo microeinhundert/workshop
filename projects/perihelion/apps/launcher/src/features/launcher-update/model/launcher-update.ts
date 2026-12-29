@@ -25,7 +25,7 @@ interface LauncherUpdating extends Pick<AppUpdate, 'changes' | 'hasMoved'> {
 }
 
 /**
- * Keeps the Launcher current: a layer of it looks for a newer Launcher and gets it ready beside the one that runs, for
- * as long as its scope is open.
+ * Keeps the Launcher current: a layer of it looks for a newer Launcher and
+ * gets it ready beside the one that runs, for as long as its scope is open.
  */
 export class LauncherUpdate extends Context.Service<LauncherUpdate, LauncherUpdating>()('@microeinhundert/perihelion-launcher/features/launcher-update/model/launcher-update/LauncherUpdate') {}

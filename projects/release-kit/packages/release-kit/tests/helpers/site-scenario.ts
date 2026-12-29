@@ -7,8 +7,8 @@ import type { FakeWorld, World } from '#tests/helpers/fake-world.ts';
 import { configModuleText } from '#tests/helpers/release-config-files.ts';
 
 /**
- * A Project of one Pages target, `@acme/site`, tagged `site@<version>`, built into its `dist` folder and deployed to
- * one `prod` lane fed by releases, without approval.
+ * A Project of one Pages target, `@acme/site`, tagged `site@<version>`, built into its
+ * `dist` folder and deployed to one `prod` lane fed by releases, without approval.
  */
 export const SITE_CONFIG: ReleaseConfigInput = {
   lanes: {
@@ -37,9 +37,8 @@ export const SITE_CONFIG: ReleaseConfigInput = {
 const SITE_CHANGELOG = '# @acme/site\n\n## 1.4.0\n\n### Minor Changes\n\n- 2b3c4d5: The site gains a search.\n\n## 1.3.0\n\n### Minor Changes\n\n- 1a2b3c4: The site gains a dark theme.\n';
 
 /**
- * A repository of workspaces under `packages/`, with `@acme/site` (manifest at the given version, with a changelog
- * that has 1.3.0's and 1.4.0's entries) and the given release configuration at its root: the path of the
- * configuration file.
+ * A repository of workspaces under `packages/`, with `@acme/site` (manifest at the given version, with a changelog that
+ * has 1.3.0's and 1.4.0's entries) and the given release configuration at its root: the path of the configuration file.
  */
 export const siteRepository = Effect.fn('siteRepository')(function* (version: string, config: ReleaseConfigInput = SITE_CONFIG) {
   const path = yield* Path.Path;
@@ -116,8 +115,8 @@ export const SITE_DRY_RUN = ReleaseEventSchema.cases.dispatch.make({
 });
 
 /**
- * The page the world's site build of a version writes, as the fake Pages build writes it: the version, the commit it
- * was built from and the base path it was built under.
+ * The page the world's site build of a version writes, as the fake Pages build writes
+ * it: the version, the commit it was built from and the base path it was built under.
  */
 export const builtPage = (version: string, commit: string) => {
   return `@acme/site ${version} from ${commit} under /widgets`;

@@ -29,14 +29,14 @@ namespace Perihelion
 		TArray<ScreenText::FStageDrawingChange> Changes;
 
 		/**
-		 * What fades as one, look by look, empty where the layer fades no element of several parts: such elements and
-		 * the SVG's own groups.
+		 * What fades as one, look by look, empty where the layer fades no
+		 * element of several parts: such elements and the SVG's own groups.
 		 */
 		TArray<ScreenText::FStageDrawingGroup> Fades;
 
 		/**
-		 * What masks it, a layer with an SVG that only its cover is read of; none where nothing does, or where the mask
-		 * is at none of its strength.
+		 * What masks it, a layer with an SVG that only its cover is read of;
+		 * none where nothing does, or where the mask is at none of its strength.
 		 */
 		TArray<FScreenLayerDrawing> Mask;
 	};
@@ -67,14 +67,14 @@ namespace Perihelion
 		float Crossed = 1.0f;
 
 		/**
-		 * Whether it is for the LED wall alone, where it takes the place of the picture before it. Of a picture that no
-		 * face has been chosen for yet, as the next.
+		 * Whether it is for the LED wall alone, where it takes the place of the picture
+		 * before it. Of a picture that no face has been chosen for yet, as the next.
 		 */
 		bool bIsForWall = false;
 
 		/**
-		 * Whether the faces are windows onto it as they are seen from the floor (`ScreenPictures::WindowFromFloor`),
-		 * and not as they hang before the LED wall.
+		 * Whether the faces are windows onto it as they are seen from the floor
+		 * (`ScreenPictures::WindowFromFloor`), and not as they hang before the LED wall.
 		 */
 		bool bIsFromFloor = false;
 	};

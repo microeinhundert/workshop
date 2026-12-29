@@ -760,8 +760,8 @@ namespace Perihelion
 
 		FRDGBufferSRV* const Barrels = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("Perihelion.Confetti.Barrels"), BarrelRows()));
 
-		// On the way to its moment the confetti is where no moment of the show has it, so it is left out of the
-		// picture.
+		// On the way to its moment the confetti is where no moment
+		// of the show has it, so it is left out of the picture.
 		if (!CatchUp(GraphBuilder, View, Barrels))
 		{
 			return;
@@ -821,8 +821,8 @@ namespace Perihelion
 		const FIntRect Rect = UE::FXRenderingUtils::GetRawViewRectUnsafe(View);
 
 		/**
-		 * A shot at the frame's moment as the picture sees it, its place among the counts and in the list of the picked
-		 * ones being the last shot's or the earlier one's.
+		 * A shot at the frame's moment as the picture sees it, its place among the counts
+		 * and in the list of the picked ones being the last shot's or the earlier one's.
 		 */
 		const auto SeenOf = [&](const FShot& Shot, const double Seconds) {
 			const bool bIsEarlier = &Shot == &Earlier;

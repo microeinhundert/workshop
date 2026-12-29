@@ -4,8 +4,8 @@ import { changedSinceBuild } from '#src/shared/lib/site-hashes.ts';
 import { BUILT_SITE, INDEX_FILE, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
- * What the built site in the given folder lacks: the folder itself, its index page, or the record of its sources; none
- * for a whole one.
+ * What the built site in the given folder lacks: the folder itself,
+ * its index page, or the record of its sources; none for a whole one.
  */
 const missingPart = Effect.fn('missingPart')(function* (folder: string, recordFile: string) {
   const fileSystem = yield* FileSystem.FileSystem;

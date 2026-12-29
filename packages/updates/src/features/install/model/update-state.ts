@@ -31,8 +31,8 @@ export const UpdateState = Schema.TaggedUnion({
     version: VersionNumber,
   },
   /**
-   * A Version did not start, so it is never started again and the one before it is in use. It is told until the next
-   * start, or until a newer Version is ready.
+   * A Version did not start, so it is never started again and the one before it is
+   * in use. It is told until the next start, or until a newer Version is ready.
    */
   SetAside: {
     inUse: VersionNumber,
@@ -45,8 +45,8 @@ export const UpdateState = Schema.TaggedUnion({
     version: VersionNumber,
   },
   /**
-   * The disk has too little room for the newer Version, which is fetched as soon as there is enough. Nothing is removed
-   * for it.
+   * The disk has too little room for the newer Version, which is
+   * fetched as soon as there is enough. Nothing is removed for it.
    */
   WaitingForRoom: {
     /**

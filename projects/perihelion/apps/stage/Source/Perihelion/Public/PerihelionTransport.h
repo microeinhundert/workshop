@@ -6,9 +6,9 @@
 
 /**
  * Whether the show plays, from which moment on its timeline and how fast: the command of
- * `APerihelionStage::SetTransport`. The timeline is 90 s long (six acts of 32 beats at 128 BPM) and loops. The moment
- * and the rate stay as they are where they are left out, so a command without a moment holds the show or the opening
- * where it is, or plays it on from there.
+ * `APerihelionStage::SetTransport`. The timeline is 90 s long (six acts of 32 beats at 128 BPM)
+ * and loops. The moment and the rate stay as they are where they are left out, so a command
+ * without a moment holds the show or the opening where it is, or plays it on from there.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionTransport
@@ -21,8 +21,8 @@ struct PERIHELION_API FPerihelionTransport
 	static constexpr double LaunchSeconds = 2.8;
 
 	/**
-	 * The moment on the timeline to jump to, seconds, from 0 up to 90; a value outside is wrapped into it. A jump ends
-	 * the opening, one to 0 too.
+	 * The moment on the timeline to jump to, seconds, from 0 up to 90; a value
+	 * outside is wrapped into it. A jump ends the opening, one to 0 too.
 	 */
 	UPROPERTY()
 	TOptional<double> Seconds;

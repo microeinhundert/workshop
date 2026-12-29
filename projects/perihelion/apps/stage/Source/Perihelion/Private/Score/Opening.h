@@ -6,11 +6,11 @@
 #include "ShowFrame.h"
 
 /**
- * The opening: what the stage plays before a show that is started from its beginning, a fall toward a star that a dark
- * world hides, the artist's name inside the ring it leaves, and one hit as the star breaks free, which is the show's
- * first beat. It is counted on a clock of its own from 0, in the score's beats, and it always plays in real time. A
- * pure function of that clock, as the score is of the show's. Whatever else keys to it, a voice or a bed of sound, keys
- * to the beats below.
+ * The opening: what the stage plays before a show that is started from its beginning, a fall toward
+ * a star that a dark world hides, the artist's name inside the ring it leaves, and one hit as the
+ * star breaks free, which is the show's first beat. It is counted on a clock of its own from 0, in
+ * the score's beats, and it always plays in real time. A pure function of that clock, as the score
+ * is of the show's. Whatever else keys to it, a voice or a bed of sound, keys to the beats below.
  */
 namespace Perihelion::Opening
 {
@@ -25,8 +25,8 @@ namespace Perihelion::Opening
 	inline constexpr double LengthSeconds = Beats * 60.0 / Score::Tempo;
 
 	/**
-	 * The beat the fall toward the star begins on: until then the hall is dark but for a point of light on the LED wall
-	 * that beats like a heart.
+	 * The beat the fall toward the star begins on: until then the hall is
+	 * dark but for a point of light on the LED wall that beats like a heart.
 	 */
 	inline constexpr double FallBeat = 6.0;
 
@@ -41,8 +41,8 @@ namespace Perihelion::Opening
 	inline constexpr double TotalityBeat = 32.0;
 
 	/**
-	 * The beat the eclipse's ring begins to grow to the size the name asks for on: from here on the pictures follow
-	 * from the name.
+	 * The beat the eclipse's ring begins to grow to the size the name
+	 * asks for on: from here on the pictures follow from the name.
 	 */
 	inline constexpr double NameRingBeat = TotalityBeat + 2.0;
 
@@ -57,8 +57,8 @@ namespace Perihelion::Opening
 	inline constexpr double BlackBeat = Beats - 1.0;
 
 	/**
-	 * How fast the front of the hit runs out from the LED wall's middle, metres a beat: over every screen and to the
-	 * back of the hall within a beat and a half.
+	 * How fast the front of the hit runs out from the LED wall's middle, metres a
+	 * beat: over every screen and to the back of the hall within a beat and a half.
 	 */
 	inline constexpr double FrontSpeed = 55.0;
 
@@ -68,8 +68,8 @@ namespace Perihelion::Opening
 	inline constexpr double GreetingBeat = 28.0;
 
 	/**
-	 * The beat its welcome starts on: a bar before the name, so the artist is named as it rises, and
-	 * the longest welcome ends before the dark.
+	 * The beat its welcome starts on: a bar before the name, so the artist
+	 * is named as it rises, and the longest welcome ends before the dark.
 	 */
 	inline constexpr double WelcomeBeat = NameBeat - Score::BeatsPerBar;
 
@@ -84,8 +84,8 @@ namespace Perihelion::Opening
 	inline constexpr uint32 Gold = 0xffb347;
 
 	/**
-	 * How long what it struck on the show's first beat rings on in the show, beats: two bars, after which the show is
-	 * as it is without an opening.
+	 * How long what it struck on the show's first beat rings on in the show,
+	 * beats: two bars, after which the show is as it is without an opening.
 	 */
 	inline constexpr int32 RingBeats = 2 * Score::BeatsPerBar;
 
@@ -95,8 +95,8 @@ namespace Perihelion::Opening
 	inline constexpr double RingSeconds = RingBeats * 60.0 / Score::Tempo;
 
 	/**
-	 * The show's state at a moment of the opening, seconds since it began, and in the show it led into while it rings
-	 * on.
+	 * The show's state at a moment of the opening, seconds since
+	 * it began, and in the show it led into while it rings on.
 	 */
 	FShowState StateAt(double Seconds);
 

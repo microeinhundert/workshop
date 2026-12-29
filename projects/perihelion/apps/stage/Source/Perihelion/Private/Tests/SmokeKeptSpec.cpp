@@ -99,8 +99,8 @@ void FSmokeKeptSpec::Define()
 	It(TEXT("throws half of what falls on a deep column back over all ways, however far its droplets throw light on"), [this]() {
 		for (const double Strays : {0.1, 0.27, 1.0})
 		{
-			// What an eye that looks along the light gathers of it: the smoke fades to the eye by all it stops, and the
-			// light on its way in by what strays alone.
+			// What an eye that looks along the light gathers of it: the smoke fades to
+			// the eye by all it stops, and the light on its way in by what strays alone.
 			const double Gathered = Perihelion::SmokeKeptText::StageSmokeThrows(1.0f, 0.0f, static_cast<float>(Strays)) / (1.0 + Strays);
 			TestEqual(FString::Printf(TEXT("With %.0f %% straying"), 100.0 * Strays), Gathered, 0.5 / (4.0 * UE_DOUBLE_PI), 1e-6);
 		}

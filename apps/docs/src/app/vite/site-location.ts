@@ -53,8 +53,8 @@ export const environmentBasePath = (): string => {
 };
 
 /**
- * The folder name below `projects/` of the docs app at the given folder (`projects/<project>/apps/docs`), none for a
- * folder that is not one.
+ * The folder name below `projects/` of the docs app at the given folder
+ * (`projects/<project>/apps/docs`), none for a folder that is not one.
  */
 export const projectOf = (directory: string): Option.Option<string> => {
   const [projects, project, apps, docs] = pipe(directory, String.split('/'), Array.takeRight(4));
@@ -67,8 +67,8 @@ export const projectOf = (directory: string): Option.Option<string> => {
 };
 
 /**
- * The root of the repository the docs app at the given folder belongs to: four folders above it, since the app is
- * `projects/<project>/apps/docs`.
+ * The root of the repository the docs app at the given folder belongs to:
+ * four folders above it, since the app is `projects/<project>/apps/docs`.
  */
 export const repositoryRootOf = (directory: string) => {
   return pipe(directory, String.split('/'), Array.dropRight(4), Array.join('/'));

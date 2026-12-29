@@ -6,4 +6,3 @@ Adds to the root `AGENTS.md`.
 - **The host is the oracle.** A rule states what the host does: ChatGPT's own codes where it has them, and for Claude Code what `claude plugin validate` and the plugin loader do. Before adding or changing a Claude Code rule, run `claude plugin validate` (with `--profile directory` for a submission rule) on a fixture that breaks it and match its severity. A rule the host does not enforce is a warning at most, and its message says what the host does instead.
 - **What it checks**: the shape of a plugin, never what a skill makes the host do. A project that wants a skill's wording checked keeps that check in its own folder, as a test of its own or a manual check its `AGENTS.md` describes.
 - **A rule that only one plugin needs** takes its names from a flag, as `--catalog-skill` and `--catalog-tool` do.
-- **The README lists every code.** A new or renamed diagnostic code changes the code tables of `README.md` in the same change.

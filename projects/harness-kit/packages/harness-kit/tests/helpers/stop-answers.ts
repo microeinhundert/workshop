@@ -20,9 +20,9 @@ export const stopIn = (root: string, transcriptFolder: string) => {
 };
 
 /**
- * The end of a subagent of the given type in the session of {@link stopIn}, the agent `agent-1`, in the given working
- * copy. Its own transcript lies beside the session's in the given folder; without one there the kit cannot tell when
- * the subagent started.
+ * The end of a subagent of the given type in the session of {@link stopIn}, the agent
+ * `agent-1`, in the given working copy. Its own transcript lies beside the session's in
+ * the given folder; without one there the kit cannot tell when the subagent started.
  */
 export const subagentStopIn = (root: string, transcriptFolder: string, agentType: string) => {
   return HookInputSchema.cases.SubagentStop.make({

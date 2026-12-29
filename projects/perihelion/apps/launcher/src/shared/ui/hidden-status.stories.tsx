@@ -6,9 +6,9 @@ import { Ground } from '#.storybook/surroundings.tsx';
 import { HiddenStatus } from '#src/shared/ui/hidden-status.tsx';
 
 /**
- * What a screen reader is told of a change it would not read by itself, where the words stand in sight in another
- * place. It cannot be seen, so these stories look empty: read them in the panel of the accessibility checks, or with a
- * screen reader.
+ * What a screen reader is told of a change it would not read by itself, where the
+ * words stand in sight in another place. It cannot be seen, so these stories look
+ * empty: read them in the panel of the accessibility checks, or with a screen reader.
  *
  * - It is on the page before there is anything to say, and stays.
  * - Its words are those in sight, not others.

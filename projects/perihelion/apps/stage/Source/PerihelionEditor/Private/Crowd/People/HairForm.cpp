@@ -39,8 +39,8 @@ namespace Perihelion::HairForm
 		}
 
 		/**
-		 * The way a cut combs the hair at a place of the scalp. `Astray` moves a lock's root across the parting, which
-		 * a comb never draws clean.
+		 * The way a cut combs the hair at a place of the scalp. `Astray` moves
+		 * a lock's root across the parting, which a comb never draws clean.
 		 */
 		FVector Combed(const FCut& Cut, const FVector& Root, const FVector& Normal, const double Astray)
 		{
@@ -131,8 +131,8 @@ namespace Perihelion::HairForm
 		TArray<FLock> Locks;
 
 		/**
-		 * How far a point lies outside what the locks fall on, and the air before the eyes, or with a parting before
-		 * the whole face, which their wearer keeps clear.
+		 * How far a point lies outside what the locks fall on, and the air before the
+		 * eyes, or with a parting before the whole face, which their wearer keeps clear.
 		 */
 		const FObstacle Around = [&](const FVector& Point) {
 			return FMath::Min(Obstacle(Point), 0.6 * FormShapes::Ellipsoid(Point, FVector(0.0, 12.0, -6.0), Cut.Flow == EFlow::Parted ? FVector(6.6, 11.0, 12.5) : FVector(6.8, 10.0, 9.6)));
@@ -205,8 +205,8 @@ namespace Perihelion::HairForm
 				}
 
 				At += (Way + FVector::CrossProduct(Out, Way) * Swing) * Step;
-				// Off the head by its place in the hair's body, reached over the first centimetres; a tied lock comes
-				// back down to the knot.
+				// Off the head by its place in the hair's body, reached over the
+				// first centimetres; a tied lock comes back down to the knot.
 				const double Reached = FMath::Min(1.0, (Grown + Step) / FMath::Max(1.5, 1.6 * Cut.Volume));
 				const double Knotted = bIsTied ? 1.0 - 0.7 * FMath::Square(static_cast<double>(Place + 1) / Steps) : 1.0;
 				const double Inside = Off * Reached * Knotted - Around(At);

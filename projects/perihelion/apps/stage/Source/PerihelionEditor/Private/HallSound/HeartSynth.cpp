@@ -35,8 +35,8 @@ namespace Perihelion::HeartSynth
 		constexpr double ReleaseSeconds = 0.08;
 
 		/**
-		 * How hard the tone is driven: what it bends adds overtones, by which loudspeakers too small for the tone
-		 * itself still tell it.
+		 * How hard the tone is driven: what it bends adds overtones, by
+		 * which loudspeakers too small for the tone itself still tell it.
 		 */
 		constexpr double Drive = 2.2;
 	}

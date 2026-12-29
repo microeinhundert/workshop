@@ -48,8 +48,8 @@ float StageStrobeShare(float Middle, float Footprint, float Size)
 }
 
 /**
- * What the pixel round a place sees of the face. `Segments` holds a bit for each segment that burns, the first at the
- * face's left.
+ * What the pixel round a place sees of the face. `Segments` holds
+ * a bit for each segment that burns, the first at the face's left.
  */
 FStageStrobeFace StageStrobeFace(float2 Place, float Footprint, float2 BarSize, float2 PlateSize, float PlateOffset, float CellPitch, float CellRadius, int Segments, int SegmentCount)
 {

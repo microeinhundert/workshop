@@ -17,9 +17,9 @@ import type { Stacks } from '#src/features/project/model/stacks.ts';
 import type { TrackerSettings } from '#src/features/tracker/model/tracker-settings.ts';
 
 /**
- * A loaded configuration: its adapters, entries and permission rules once every `extend` is applied, the files of its
- * `extend` chain, and the gates, project lookup, package manager, sandbox, stacks and tracker settings of the nearest
- * file of the chain that sets them.
+ * A loaded configuration: its adapters, entries and permission rules once every `extend` is
+ * applied, the files of its `extend` chain, and the gates, project lookup, package manager,
+ * sandbox, stacks and tracker settings of the nearest file of the chain that sets them.
  */
 interface LoadedConfig {
   readonly adapters: readonly ConfiguredAdapter[];
@@ -39,14 +39,14 @@ interface LoadedConfig {
 }
 
 /**
- * What one configuration file sets itself: its adapters and entries, and its project lookup and stacks where it sets
- * them.
+ * What one configuration file sets itself: its adapters and
+ * entries, and its project lookup and stacks where it sets them.
  */
 type FileConfig = Omit<LoadedConfig, 'files'>;
 
 /**
- * A configuration file being loaded, with the folder the paths it declares start from: its own, or that of the place
- * the file is proposed for.
+ * A configuration file being loaded, with the folder the paths it declares
+ * start from: its own, or that of the place the file is proposed for.
  */
 interface PlacedFile {
   readonly file: ConfigFile;
@@ -54,8 +54,8 @@ interface PlacedFile {
 }
 
 /**
- * What gives each file of a chain the folder it counts as lying in: the folder of its place for the configuration the
- * chain starts with, its own for every other.
+ * What gives each file of a chain the folder it counts as lying in: the folder of
+ * its place for the configuration the chain starts with, its own for every other.
  */
 const placedIn = (configFile: string, configPlace: ConfigPlace) => {
   return (path: Path.Path, file: ConfigFile): PlacedFile => {
@@ -216,8 +216,8 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
 });
 
 /**
- * The configuration a file holds, the path its `extend` names made absolute against the folder the file counts as
- * lying in.
+ * The configuration a file holds, the path its `extend` names
+ * made absolute against the folder the file counts as lying in.
  */
 const readConfig = Effect.fnUntraced(function* ({ file, folder }: PlacedFile) {
   const path = yield* Path.Path;
@@ -236,9 +236,9 @@ const readConfig = Effect.fnUntraced(function* ({ file, folder }: PlacedFile) {
 });
 
 /**
- * Loads the configuration file at the given path and every configuration it extends (`loadChain`), checking that each
- * one only tightens the one it extends. The paths the file declares start from the folder of its place, those of a
- * configuration it extends from that one's own.
+ * Loads the configuration file at the given path and every configuration it extends (`loadChain`),
+ * checking that each one only tightens the one it extends. The paths the file declares start from
+ * the folder of its place, those of a configuration it extends from that one's own.
  */
 const loadConfigFile = (constructors: readonly PolicyConstructor[], configFile: string, configPlace: ConfigPlace) => {
   const placed = placedIn(configFile, configPlace);

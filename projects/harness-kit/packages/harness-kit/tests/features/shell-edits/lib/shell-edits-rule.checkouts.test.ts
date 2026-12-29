@@ -40,8 +40,8 @@ const callIn = (folder: string, command: string): AgentCall => {
 };
 
 /**
- * The note the project's Policies gave the agent after a Bash call, without its step, while which the given writes were
- * made; none where they gave none.
+ * The note the project's Policies gave the agent after a Bash call, without
+ * its step, while which the given writes were made; none where they gave none.
  */
 const noteAfter = Effect.fnUntraced(function* <Failure, Requirements>(project: FormatProject, call: AgentCall, writes: Effect.Effect<void, Failure, Requirements>) {
   yield* formatOutcome(project, bashBefore(call.from, call.command));

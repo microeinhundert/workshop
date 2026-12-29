@@ -14,8 +14,8 @@ interface StampRequest {
 }
 
 /**
- * Writes the release into one file where an install command of it names another version or none; gives whether it
- * changed the file.
+ * Writes the release into one file where an install command of it
+ * names another version or none; gives whether it changed the file.
  */
 const stampFile = Effect.fn('stampFile')(function* (file: string, release: CoveredRelease) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -33,16 +33,16 @@ const uint16Be = (value: number) => {
 const WEBP_HEADER = [...ascii('RIFF'), 0, 0, 0, 0, ...ascii('WEBP')];
 
 /**
- * A JPEG image of the given size: its start marker, an application segment and a baseline start-of-frame segment,
- * which is all the checks read.
+ * A JPEG image of the given size: its start marker, an application segment
+ * and a baseline start-of-frame segment, which is all the checks read.
  */
 export const jpegBytes = (width: number, height: number) => {
   return new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0x00, 0x0b, 0x08, ...uint16Be(height), ...uint16Be(width), 0x01]);
 };
 
 /**
- * A JPEG image whose first segment after the start marker is the given bytes, then a start-of-frame segment of the
- * given size, for markers the reader must skip.
+ * A JPEG image whose first segment after the start marker is the given bytes, then
+ * a start-of-frame segment of the given size, for markers the reader must skip.
  */
 export const jpegBytesAfter = (segment: readonly number[], width: number, height: number) => {
   return new Uint8Array([0xff, 0xd8, ...segment, 0xff, 0xc0, 0x00, 0x0b, 0x08, ...uint16Be(height), ...uint16Be(width), 0x01]);

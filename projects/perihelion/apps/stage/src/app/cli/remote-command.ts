@@ -79,8 +79,8 @@ const getStateCommand = Command.make(
 const encodeApi = Schema.encodeEffect(Schema.fromJsonString(StageApi));
 
 /**
- * Prints what the stage's API is, its version and its own WebSocket messages, as one line of JSON in the client's
- * words.
+ * Prints what the stage's API is, its version and its own
+ * WebSocket messages, as one line of JSON in the client's words.
  */
 const getApi = Effect.fn('getApi')(function* ({ webSocket }: ConnectionFlags) {
   const api = yield* onStage(webSocket, (stageRemote) => {

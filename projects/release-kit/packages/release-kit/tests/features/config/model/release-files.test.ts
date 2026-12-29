@@ -30,8 +30,8 @@ const DescribedKeysSchema = Schema.Struct({
 });
 
 /**
- * A release file that is refused, with the message that says what to do instead and the key it names, none for the
- * file as a whole.
+ * A release file that is refused, with the message that says what
+ * to do instead and the key it names, none for the file as a whole.
  */
 interface RefusedFile {
   readonly at: string;

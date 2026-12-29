@@ -42,8 +42,8 @@ const SIZE = ByteSize.toNumberUnsafe(ByteSize.gibibytes(2));
 const ARRIVED = [0, 0.25, 0.5, 0.75, 1];
 
 /**
- * What the stand-in is held in, as JSON: what the page shows but for the Launcher itself and the reports, which are its
- * own here too.
+ * What the stand-in is held in, as JSON: what the page shows but for
+ * the Launcher itself and the reports, which are its own here too.
  */
 export const HeldState = Schema.fromJsonString(LauncherSnapshot.mapFields(Struct.omit(['launcher', 'reports'])));
 
@@ -166,8 +166,8 @@ const goNowhere = () => {
 };
 
 /**
- * What plays the Show or holds it, and goes to a moment first where one is named. It takes a step to, as a busy Stage
- * does, and tells where the Show is meanwhile.
+ * What plays the Show or holds it, and goes to a moment first where one is named.
+ * It takes a step to, as a busy Stage does, and tells where the Show is meanwhile.
  */
 const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
   return ({ isPlaying, seconds }: TransportMove) => {
@@ -197,8 +197,8 @@ const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
 };
 
 /**
- * Plays the Show on by one telling, or the Opening before it: where it plays, which it does only once its warning is
- * answered.
+ * Plays the Show on by one telling, or the Opening before it:
+ * where it plays, which it does only once its warning is answered.
  */
 const playedOn = (run: StageRun): Option.Option<StageRun> => {
   if (!StageRun.guards.Running(run)) {
@@ -225,8 +225,8 @@ const playedOn = (run: StageRun): Option.Option<StageRun> => {
 };
 
 /**
- * Starts the Stage in a step, up to its warning. As on the Stage, the Show plays by itself once that is answered,
- * unless it is held first.
+ * Starts the Stage in a step, up to its warning. As on the Stage, the
+ * Show plays by itself once that is answered, unless it is held first.
  */
 const startIn = Effect.fnUntraced(function* (run: SubscriptionRef.SubscriptionRef<StageRun>) {
   yield* SubscriptionRef.set(run, StageRun.cases.Starting.make({}));
@@ -242,8 +242,8 @@ const startIn = Effect.fnUntraced(function* (run: SubscriptionRef.SubscriptionRe
 });
 
 /**
- * What starts the Show. As the Stage does, it answers at once and tells of the Show a little later. Its answer is lost
- * where a test asks for that.
+ * What starts the Show. As the Stage does, it answers at once and tells of
+ * the Show a little later. Its answer is lost where a test asks for that.
  */
 const startsShow = Effect.fnUntraced(function* (run: SubscriptionRef.SubscriptionRef<StageRun>) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -277,8 +277,8 @@ const obeying = (run: SubscriptionRef.SubscriptionRef<StageRun>, startShow: Stag
 };
 
 /**
- * What takes the commands to a Stage that is held in one state: it refuses them all, and does not answer the one that
- * skips the Opening, so that the page has both to say.
+ * What takes the commands to a Stage that is held in one state: it refuses them all,
+ * and does not answer the one that skips the Opening, so that the page has both to say.
  */
 const REFUSING: StageCommands = {
   answerFlashWarning: goNowhere,
@@ -330,8 +330,8 @@ const standInOpeningLayer = Layer.unwrap(
 );
 
 /**
- * Makes an update of the Launcher that stays as far as it is, and restarts for a newer one or moves as the Launcher
- * does, unless a test wants to see that refused.
+ * Makes an update of the Launcher that stays as far as it is, and restarts for a
+ * newer one or moves as the Launcher does, unless a test wants to see that refused.
  */
 const standInUpdate = Effect.gen(function* () {
   const held = yield* heldSnapshot;

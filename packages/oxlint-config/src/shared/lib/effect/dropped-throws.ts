@@ -16,8 +16,8 @@ import { previousStep } from './pipe-calls.ts';
 const TRY = ['Result.try'];
 
 /**
- * Whether an expression is the `Result` of a `Result.try`: a call of it, the function itself as a pipe step, or a
- * `const` of a call.
+ * Whether an expression is the `Result` of a `Result.try`: a call of
+ * it, the function itself as a pipe step, or a `const` of a call.
  */
 const isTryResult = (references: References, expression: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(expression)).pipe(
@@ -40,8 +40,8 @@ const isTryResult = (references: References, expression: ESTree.Node): boolean =
 };
 
 /**
- * The value a call of a dual function works on: its first argument when it has the handlers after it, else what a pipe
- * runs before it.
+ * The value a call of a dual function works on: its first argument
+ * when it has the handlers after it, else what a pipe runs before it.
  */
 const subjectOf = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   if (Option.isSome(Array.get(call.arguments, 1))) {

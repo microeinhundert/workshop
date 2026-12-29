@@ -24,8 +24,8 @@ export interface ConfigLookup {
 }
 
 /**
- * The repository root: the given folder, else the nearest folder at or above the working directory whose
- * `package.json` declares `workspaces`.
+ * The repository root: the given folder, else the nearest folder at or
+ * above the working directory whose `package.json` declares `workspaces`.
  */
 export const repositoryRootOf = (root: Option.Option<string>) => {
   return Option.match(root, {

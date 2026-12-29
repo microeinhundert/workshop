@@ -2,8 +2,8 @@ import { Array, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
- * Whether a template literal only joins two or more values, with no text before, between or after them:
- * `` `${a}${b}` ``.
+ * Whether a template literal only joins two or more values,
+ * with no text before, between or after them: `` `${a}${b}` ``.
  */
 const isBareJoin = (node: ESTree.TemplateLiteral): boolean => {
   return (
@@ -15,11 +15,11 @@ const isBareJoin = (node: ESTree.TemplateLiteral): boolean => {
 };
 
 /**
- * Requires `String.concat` for a template literal that only joins strings, `` `${a}${b}` ``. A tagged template, such as
- * a `sql` query, hands its parts to its tag rather than joining them, so it is left alone. A RuleTester fixture built
- * from shared constants is joined with `String.concat` as well (`code: String.concat(IMPORT_EFFECT, STATEMENT)`); a
- * template with text of its own around the constants (`` `${IMPORT}\nconst a = 1;` ``) is not a bare join and stays
- * valid.
+ * Requires `String.concat` for a template literal that only joins strings, `` `${a}${b}` ``. A
+ * tagged template, such as a `sql` query, hands its parts to its tag rather than joining them, so
+ * it is left alone. A RuleTester fixture built from shared constants is joined with `String.concat`
+ * as well (`code: String.concat(IMPORT_EFFECT, STATEMENT)`); a template with text of its own around
+ * the constants (`` `${IMPORT}\nconst a = 1;` ``) is not a bare join and stays valid.
  */
 export const preferStringConcat = defineRule({
   create: (context) => {

@@ -7,16 +7,16 @@ import { HiddenStatus } from '#src/shared/ui/hidden-status.tsx';
 import '#src/shared/ui/text-field.css';
 
 /**
- * Props of {@link TextField}: the words round it, what stands in it, whether it can be filled in, what follows the
- * person's typing, and what holds the element.
+ * Props of {@link TextField}: the words round it, what stands in it, whether it
+ * can be filled in, what follows the person's typing, and what holds the element.
  */
 interface TextFieldProps extends FieldWords {
   readonly fieldRef: Ref<HTMLInputElement>;
   readonly isDisabled: boolean;
   readonly onChange: (value: string) => void;
   /**
-   * The person has pressed Enter, and not to choose from what an input method offers. A key that is held down is one
-   * press.
+   * The person has pressed Enter, and not to choose from what an
+   * input method offers. A key that is held down is one press.
    */
   readonly onEnter: () => void;
   readonly value: string;
@@ -43,9 +43,9 @@ const useTelling = () => {
 };
 
 /**
- * Keeps what a screen reader is to be told of a fault by itself: only what comes or changes while the keyboard is in
- * the field, or stands there still as the person presses Enter once more. One that takes the keyboard to the field is
- * read with it, and would be heard twice.
+ * Keeps what a screen reader is to be told of a fault by itself: only what comes or changes
+ * while the keyboard is in the field, or stands there still as the person presses Enter once
+ * more. One that takes the keyboard to the field is read with it, and would be heard twice.
  */
 const useToldFault = (fault: Option.Option<string>, onEnter: () => void) => {
   const [isFocused, setIsFocused] = useState(false);

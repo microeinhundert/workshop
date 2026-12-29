@@ -3,10 +3,10 @@
 // `in-page-*.ts` modules in `vite.config.ts` says what else that changes.
 
 /**
- * The code in the page's tables that breaks inside a word, as it stands with a `⏎` where it does: between two letters
- * or digits, or between one and the quote beside it. A name may break before a capital, as `setColour⏎Presets` does. A
- * column of a table is narrow, so its names may break where a reader breaks them, but a word in one never does, however
- * wide it is.
+ * The code in the page's tables that breaks inside a word, as it stands with a `⏎` where it
+ * does: between two letters or digits, or between one and the quote beside it. A name may break
+ * before a capital, as `setColour⏎Presets` does. A column of a table is narrow, so its names
+ * may break where a reader breaks them, but a word in one never does, however wide it is.
  */
 export const measureSplitTableWords = (): readonly string[] => {
   /**

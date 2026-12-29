@@ -16,8 +16,8 @@ namespace Perihelion
 	namespace MeshAssetWriter
 	{
 		/**
-		 * An opaque body's mesh: Nanite, with its fallback and what ray tracing sees of it within 3 mm, the smallest
-		 * rounding of an edge a shadow or reflection shows.
+		 * An opaque body's mesh: Nanite, with its fallback and what ray tracing sees of
+		 * it within 3 mm, the smallest rounding of an edge a shadow or reflection shows.
 		 */
 		inline constexpr FMeshAssetSettings Solid{};
 
@@ -36,8 +36,8 @@ namespace Perihelion
 		double RelativeErrorFor(const FMeshDescription& Description, double Error);
 
 		/**
-		 * A mesh Nanite does not render: the screens and emitters, which light the stage as emissive light sources, and
-		 * a face whose material shades with screen derivatives.
+		 * A mesh Nanite does not render: the screens and emitters, which light the stage as
+		 * emissive light sources, and a face whose material shades with screen derivatives.
 		 */
 		inline constexpr FMeshAssetSettings NotNanite{.bIsNanite = false};
 
@@ -59,11 +59,11 @@ namespace Perihelion
 		FMeshSlot MaterialSlot(const FString& Material);
 
 		/**
-		 * Builds a static mesh asset at `StageAssets::MeshPath(Name)` from a mesh description (normals as given, no
-		 * light map UVs, tangents from the build), each polygon group drawn with the material its slot names. The
-		 * build's derived data is keyed by the description's hash, so the same description builds the same asset.
-		 * Fails, saying why, where a polygon group has no slot, the run has no material for a slot, or the engine
-		 * cannot build the mesh.
+		 * Builds a static mesh asset at `StageAssets::MeshPath(Name)` from a mesh description
+		 * (normals as given, no light map UVs, tangents from the build), each polygon group drawn
+		 * with the material its slot names. The build's derived data is keyed by the description's
+		 * hash, so the same description builds the same asset. Fails, saying why, where a polygon
+		 * group has no slot, the run has no material for a slot, or the engine cannot build the mesh.
 		 */
 		TValueOrError<UStaticMesh*, FString> WriteStaticMesh(FGeneratorContext& Context, FStringView Name, const FMeshDescription& Description, TConstArrayView<FMeshSlot> Slots, const FMeshAssetSettings& Settings);
 	}

@@ -18,8 +18,8 @@ interface Resolution {
 }
 
 /**
- * The package as misresolved when Node, importing it from the checkout at `root`, finds a folder other than its own,
- * or none where that is not fine.
+ * The package as misresolved when Node, importing it from the checkout at
+ * `root`, finds a folder other than its own, or none where that is not fine.
  */
 const misresolution = Effect.fnUntraced(function* (root: string, resolution: Resolution, { directory, name }: WorkspacePackage) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -59,9 +59,9 @@ const foreignModules = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
- * How the check resolves the packages of the checkout at `root` under the package manager: in its module folders, an
- * unlinked package being fine where the manager links a workspace only into its dependents and the checkout has a
- * `node_modules` of its own (none foreign).
+ * How the check resolves the packages of the checkout at `root` under the package manager:
+ * in its module folders, an unlinked package being fine where the manager links a workspace
+ * only into its dependents and the checkout has a `node_modules` of its own (none foreign).
  */
 const resolutionIn = Effect.fnUntraced(function* (root: string, manager: ProjectPackageManager, modules: Option.Option<string>) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -112,9 +112,9 @@ export const workspaceLinkContexts = Effect.fn('workspaceLinkContexts')(function
 });
 
 /**
- * The contexts for the checkout at `root`, with a manifest that is not JSON with a name reported as the reason the
- * check could not finish. It reads every workspace manifest and detects the package manager, so the rule loads it only
- * when a check runs (`workspace-links-rule.ts`).
+ * The contexts for the checkout at `root`, with a manifest that is not JSON with a name reported
+ * as the reason the check could not finish. It reads every workspace manifest and detects the
+ * package manager, so the rule loads it only when a check runs (`workspace-links-rule.ts`).
  */
 export const checkedContexts = (root: string, settings: WorkspaceLinksSettings) => {
   return workspaceLinkContexts(root, settings).pipe(

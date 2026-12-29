@@ -1,8 +1,7 @@
 ---------------------------- MODULE StopOncePerState ----------------------------
 (***************************************************************************)
 (* Block once per state, across several stop checks and the shared        *)
-(* `stop_hook_active` flag (spec #643, docs/reference-harness/spec.md      *)
-(* §2.2 rules 3 and 5; ticket #649).                                       *)
+(* `stop_hook_active` flag (spec #643, ticket #649).                       *)
 (*                                                                         *)
 (* The agent works, then stops. At each stop every stop check runs (in any *)
 (* order) and either allows or blocks. A stop with a block hands the turn  *)

@@ -25,9 +25,9 @@ const exitCodeOf = (exit: Exit.Exit<unknown, unknown>) => {
 const decodePrinted = Schema.decodeUnknownEffect(Schema.Array(Schema.String));
 
 /**
- * Runs `harness-kit tracker` with the given arguments on a fake tracker with the given answers and settings: the exit
- * code the process would end with, what it printed on standard output and standard error, and the calls the tracker
- * received, in their order.
+ * Runs `harness-kit tracker` with the given arguments on a fake tracker with the given
+ * answers and settings: the exit code the process would end with, what it printed on
+ * standard output and standard error, and the calls the tracker received, in their order.
  */
 export const runTrackerWith = Effect.fn('runTrackerWith')(function* (settings: TrackerSettings, answers: TrackerAnswers, args: readonly string[]) {
   const fake = yield* recordingTracker(answers);

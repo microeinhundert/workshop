@@ -24,8 +24,8 @@ namespace Perihelion::JetFogMaterial
 	namespace
 	{
 		/**
-		 * What a view ray meets in the jet's fog: its light and how much it hides. Every position is on the stage plan,
-		 * where the plumes are; the ray is measured in metres.
+		 * What a view ray meets in the jet's fog: its light and how much it hides. Every
+		 * position is on the stage plan, where the plumes are; the ray is measured in metres.
 		 */
 		const TCHAR* const Marched = TEXT(R"hlsl(
 			const float3 ToPixel = GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin;

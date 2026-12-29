@@ -24,8 +24,8 @@ export const attachedAsset = (release: number, name: string): ReleaseAsset => {
 };
 
 /**
- * The asset an upload adds to the release of an id: numbered as {@link attachedAsset} does where the release has none,
- * and after its newest otherwise.
+ * The asset an upload adds to the release of an id: numbered as {@link attachedAsset}
+ * does where the release has none, and after its newest otherwise.
  */
 export const uploadedAsset = (releases: readonly GitHubRelease[], id: number, name: string): ReleaseAsset => {
   const asset = attachedAsset(id, name);

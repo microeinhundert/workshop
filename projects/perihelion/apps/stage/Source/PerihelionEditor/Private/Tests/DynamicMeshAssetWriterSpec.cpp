@@ -31,9 +31,9 @@ BEGIN_DEFINE_SPEC(FDynamicMeshAssetWriterSpec, "Perihelion.DynamicMeshAssetWrite
 static constexpr const TCHAR* SpecMesh = TEXT("SM_DynamicMeshAssetWriterSpec");
 
 /**
- * Models a loudspeaker cabinet such as the stage's: a box 0.6 m across, 0.9 m high and 0.5 m deep with its edges
- * rounded by 2 cm, in the coated body finish, and on its front, toward the audience, a perforated grille 0.5 by 0.7 m
- * and 1 cm proud, 0.1 m above the floor.
+ * Models a loudspeaker cabinet such as the stage's: a box 0.6 m across, 0.9 m high and 0.5 m
+ * deep with its edges rounded by 2 cm, in the coated body finish, and on its front, toward
+ * the audience, a perforated grille 0.5 by 0.7 m and 1 cm proud, 0.1 m above the floor.
  */
 static void ModelCabinet(const Perihelion::FTransientDynamicMesh& Mesh)
 {
@@ -188,8 +188,8 @@ void FDynamicMeshAssetWriterSpec::Define()
 			TestTrue(TEXT("Nanite"), Mesh.GetNaniteSettings().bEnabled);
 			TestEqual(TEXT("Triangles"), Mesh.GetMeshDescription(0)->Triangles().Num(), TriangleCount(Cabinet));
 
-			// 0.5 m deep toward the audience (-X) with the grille 1 cm proud, 0.6 m across (Y), 0.9 m up (Z) from the
-			// floor.
+			// 0.5 m deep toward the audience (-X) with the grille 1 cm
+			// proud, 0.6 m across (Y), 0.9 m up (Z) from the floor.
 			const FBox Bounds = Mesh.GetBoundingBox();
 			TestEqual(TEXT("Bounds' minimum"), Bounds.Min, FVector(-26.0, -30.0, 0.0), 0.1);
 			TestEqual(TEXT("Bounds' maximum"), Bounds.Max, FVector(25.0, 30.0, 90.0), 0.1);
@@ -271,8 +271,8 @@ void FDynamicMeshAssetWriterSpec::Define()
 		});
 
 		It(TEXT("fails, in Geometry Script's words, for a mesh a call on it failed on"), [this]() {
-			// Geometry Script logs the failure too, in the editor's language; its name for the missing input is the
-			// same in every language.
+			// Geometry Script logs the failure too, in the editor's language;
+			// its name for the missing input is the same in every language.
 			AddExpectedMessagePlain(TEXT("ApplyMeshBoolean: ToolMesh"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, 1);
 			const Perihelion::FTransientDynamicMesh Cabinet;
 			ModelCabinet(Cabinet);

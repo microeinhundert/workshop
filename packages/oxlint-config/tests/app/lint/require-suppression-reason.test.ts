@@ -5,8 +5,8 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
- * The directive of the Effect diagnostics, on its own: the type check reads one in a string too, and reports that it
- * silences nothing.
+ * The directive of the Effect diagnostics, on its own: the type check
+ * reads one in a string too, and reports that it silences nothing.
  */
 const EFFECT_DIRECTIVE = '@effect-diagnostics';
 

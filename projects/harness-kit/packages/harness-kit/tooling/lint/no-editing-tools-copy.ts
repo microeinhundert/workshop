@@ -13,10 +13,10 @@ const EDITING_TOOL_NAMES = ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'];
 const COPY_SIZE = 2;
 
 /**
- * Forbids an array literal that names two or more different editing tools (`'Edit'`, `'MultiEdit'`, `'NotebookEdit'`,
- * `'Write'`) as strings: a copy of harness-kit's `EDITING_TOOLS` (`src/features/protection/model/editing-tools.ts`),
- * which leaves whatever reads it blind to a tool added to the one list. The list itself is exempted in harness-kit's
- * configuration.
+ * Forbids an array literal that names two or more different editing tools (`'Edit'`,
+ * `'MultiEdit'`, `'NotebookEdit'`, `'Write'`) as strings: a copy of harness-kit's `EDITING_TOOLS`
+ * (`src/features/protection/model/editing-tools.ts`), which leaves whatever reads it blind to a
+ * tool added to the one list. The list itself is exempted in harness-kit's configuration.
  */
 export const noEditingToolsCopy = defineRule({
   create: (context) => {

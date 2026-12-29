@@ -6,8 +6,8 @@ import { Array, HashMap, HashSet, Option, Result, String, Struct, Tuple } from '
 const MAX_HOPS = 40;
 
 /**
- * A symbolic link in an archive: the names that lead to it from the archive's top, whether it leads anywhere where it
- * is packed, and what it holds.
+ * A symbolic link in an archive: the names that lead to it from the archive's
+ * top, whether it leads anywhere where it is packed, and what it holds.
  */
 export interface ArchiveLink {
   readonly at: readonly string[];
@@ -16,8 +16,8 @@ export interface ArchiveLink {
 }
 
 /**
- * What an archive holds: its links, everything in it by the names that lead there, and the folder each entry at its top
- * is packed from, by the entry's name.
+ * What an archive holds: its links, everything in it by the names that lead there,
+ * and the folder each entry at its top is packed from, by the entry's name.
  */
 interface ArchiveTree {
   readonly folders: HashMap.HashMap<string, string>;
@@ -50,9 +50,9 @@ interface LinkedArchive {
 }
 
 /**
- * A path being followed through an archive: the names from the top to where it has come, the folder on disk the top
- * stands for there, the names it has yet to go through, how many links it led through so far, and whether the system
- * finds something at its end.
+ * A path being followed through an archive: the names from the top to where it has come,
+ * the folder on disk the top stands for there, the names it has yet to go through, how
+ * many links it led through so far, and whether the system finds something at its end.
  */
 interface Walk {
   readonly at: readonly string[];
@@ -104,8 +104,8 @@ const requireFolderAbove = (walk: Walk): Step => {
 };
 
 /**
- * What is wrong with entering a name from the archive's top: only an entry is there, and one packed from another folder
- * is not what lies beside the link on disk.
+ * What is wrong with entering a name from the archive's top: only an entry is there,
+ * and one packed from another folder is not what lies beside the link on disk.
  */
 const entryFault = (archive: LinkedArchive, folder: string, name: string): Option.Option<LinkFault> => {
   return Option.match(HashMap.get(archive.folders, name), {
@@ -179,8 +179,8 @@ const requireNextPlace = (archive: LinkedArchive, walk: Walk, name: string): Ste
 };
 
 /**
- * One step of a walk. A path that ends at the archive's top is at fault: the top is the folder a person unpacks into,
- * which holds more than the archive.
+ * One step of a walk. A path that ends at the archive's top is at fault: the
+ * top is the folder a person unpacks into, which holds more than the archive.
  */
 const requireStep = (archive: LinkedArchive, walk: Walk): Step => {
   return Array.match(walk.names, {
@@ -253,10 +253,10 @@ const linkFault = (archive: LinkedArchive, link: ArchiveLink): Option.Option<Lin
 };
 
 /**
- * The links of an archive that would not lead on another machine to what they lead to where they are packed, each with
- * what is wrong with it: an absolute one, one that leaves the archive on its way, one to an entry packed from another
- * folder, and one spelled otherwise than what it leads to. A link to an entry packed from the same folder keeps its
- * meaning, and so does a dangling one inside.
+ * The links of an archive that would not lead on another machine to what they lead to where they are
+ * packed, each with what is wrong with it: an absolute one, one that leaves the archive on its way,
+ * one to an entry packed from another folder, and one spelled otherwise than what it leads to. A
+ * link to an entry packed from the same folder keeps its meaning, and so does a dangling one inside.
  */
 export const brokenLinks = ({ folders, links, places }: ArchiveTree) => {
   const archive: LinkedArchive = {

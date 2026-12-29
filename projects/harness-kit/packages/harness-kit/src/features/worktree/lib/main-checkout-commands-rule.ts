@@ -16,10 +16,10 @@ import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
 import { screenedReadings } from '#src/shared/model/screened-commands.ts';
 
 /**
- * The checkouts of the repository the linked worktree at `cwd` belongs to, each folder resolved: none for a folder in
- * a main checkout or outside a repository, for a worktree of a bare repository, which has no main checkout, and where
- * git cannot list the worktrees or name the calling one, so that the Policy allows rather than refuses what it cannot
- * judge.
+ * The checkouts of the repository the linked worktree at `cwd` belongs to, each folder
+ * resolved: none for a folder in a main checkout or outside a repository, for a worktree of
+ * a bare repository, which has no main checkout, and where git cannot list the worktrees or
+ * name the calling one, so that the Policy allows rather than refuses what it cannot judge.
  */
 const checkoutsOf = Effect.fnUntraced(function* (cwd: string) {
   const directories = yield* directoriesOf(cwd);

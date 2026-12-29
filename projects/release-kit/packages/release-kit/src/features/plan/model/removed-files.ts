@@ -19,9 +19,9 @@ export const isTargeted = ({ targets }: ReleaseConfig, workspace: string) => {
 };
 
 /**
- * What a run says of an unpublished version of files whose workspace has no target any more: what its draft lacks, and
- * the two ways out, both of which need its tag. A version npm may hold is given up only on npm, for which its targets
- * have to be back.
+ * What a run says of an unpublished version of files whose workspace has no target any
+ * more: what its draft lacks, and the two ways out, both of which need its tag. A
+ * version npm may hold is given up only on npm, for which its targets have to be back.
  */
 export const untargetedNotice = ({ heldByNpm, workspace }: Pick<RemovedFiles, 'heldByNpm' | 'workspace'>, { files, releases, tag, version }: ObservedFilesVersion) => {
   const draft = Array.match(lackedFiles(files), {

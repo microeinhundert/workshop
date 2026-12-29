@@ -2,8 +2,8 @@ import { ServerOnlyCause } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 
 /**
- * A route sends its visitor to another address instead of answering: a handler fails with it, and the browser goes
- * there as after React Router's own `redirect`.
+ * A route sends its visitor to another address instead of answering: a handler
+ * fails with it, and the browser goes there as after React Router's own `redirect`.
  */
 export class RouteRedirect extends Schema.TaggedError<
   RouteRedirect,

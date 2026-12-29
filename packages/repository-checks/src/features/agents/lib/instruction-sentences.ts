@@ -69,9 +69,9 @@ const bodyLines = (text: string): readonly ProseLine[] => {
 };
 
 /**
- * The sentences of a document's prose as a reader hears them, each with the number of its line: without code blocks,
- * frontmatter, list markers, emphasis, the marks of inline code and the targets of links. A clause that ends in a colon
- * or a semicolon counts as a sentence of its own.
+ * The sentences of a document's prose as a reader hears them, each with the number of its line:
+ * without code blocks, frontmatter, list markers, emphasis, the marks of inline code and the
+ * targets of links. A clause that ends in a colon or a semicolon counts as a sentence of its own.
  */
 export const instructionSentences = (text: string): readonly ProseLine[] => {
   return Array.flatMap(bodyLines(text), ({ line, text: content }) => {

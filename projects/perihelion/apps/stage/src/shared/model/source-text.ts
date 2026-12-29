@@ -216,8 +216,8 @@ export const openerOf = ({ closes }: SourceText, index: number): Option.Option<n
 };
 
 /**
- * The first bracket of the code that opens and is not closed, or closes and was not opened: past it, the brackets no
- * longer say what lies in what.
+ * The first bracket of the code that opens and is not closed, or closes and
+ * was not opened: past it, the brackets no longer say what lies in what.
  */
 export const unpairedBracket = ({ closes, code }: SourceText): Option.Option<CodeToken> => {
   const closed = HashSet.fromIterable(HashMap.values(closes));

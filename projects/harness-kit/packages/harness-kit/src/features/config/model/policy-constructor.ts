@@ -11,17 +11,17 @@ import type { SessionState } from '#src/features/session/api/session-state.ts';
 import type { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
- * The services a constructor's Policy may use in its `run` and `afterVerdict`: processes, files, paths, the session
- * state, the `Forge` and the `Tracker` the configuration's `forge` and `tracker` adapters answer, and the configured
- * adapters themselves (`ConfigAdapters`). `PolicySource` provides them where the configured Policies are listed, so a
- * rule only names what it uses.
+ * The services a constructor's Policy may use in its `run` and `afterVerdict`: processes, files,
+ * paths, the session state, the `Forge` and the `Tracker` the configuration's `forge` and `tracker`
+ * adapters answer, and the configured adapters themselves (`ConfigAdapters`). `PolicySource`
+ * provides them where the configured Policies are listed, so a rule only names what it uses.
  */
 export type ConstructorServices = ChildProcessSpawner.ChildProcessSpawner | ConfigAdapters | FileSystem.FileSystem | Forge | Path.Path | SessionState | Tracker;
 
 /**
- * What a constructor builds from its options: the parts of a Policy that do not come from the entry itself, which may
- * use the {@link ConstructorServices}, the folder it works in (`PolicyRoot`) and the repository's project
- * (`ProjectResolver`).
+ * What a constructor builds from its options: the parts of a Policy that do not come
+ * from the entry itself, which may use the {@link ConstructorServices}, the folder
+ * it works in (`PolicyRoot`) and the repository's project (`ProjectResolver`).
  */
 export type PolicyRule = Omit<Policy<ConstructorServices | PolicyServices>, 'failMode' | 'id' | 'override' | 'timeout'>;
 
@@ -30,13 +30,13 @@ export type PolicyRule = Omit<Policy<ConstructorServices | PolicyServices>, 'fai
  */
 export interface ConstructedEntry {
   /**
-   * The folder of the configuration file that names the entry (none for a rule built alone), which its relative paths
-   * start from.
+   * The folder of the configuration file that names the entry (none
+   * for a rule built alone), which its relative paths start from.
    */
   readonly configFolder: Option.Option<string>;
   /**
-   * The fail mode of the entry's Policy, which a rule reads only to answer for itself what the dispatcher would answer
-   * by it: a command that did not finish.
+   * The fail mode of the entry's Policy, which a rule reads only to answer for
+   * itself what the dispatcher would answer by it: a command that did not finish.
    */
   readonly failMode: FailMode;
   /**
@@ -44,8 +44,8 @@ export interface ConstructedEntry {
    */
   readonly id: PolicyId;
   /**
-   * The entry's override, which a rule reads only to word or widen what the override already lets through (the command
-   * Policy's allow items in its allow file).
+   * The entry's override, which a rule reads only to word or widen what the override
+   * already lets through (the command Policy's allow items in its allow file).
    */
   readonly override: Option.Option<PolicyOverride>;
   /**
@@ -69,13 +69,13 @@ export interface RuleEntry {
 /**
  * A Policy constructor, as the configuration loader uses it.
  *
- * Build one with {@link policyConstructor}. Its `Options` type is what the written options decode to; a list of
- * constructors of any options takes the default.
+ * Build one with {@link policyConstructor}. Its `Options` type is what the written
+ * options decode to; a list of constructors of any options takes the default.
  */
 export interface PolicyConstructor<Options = unknown> {
   /**
-   * Decodes written options to the options the Policy's rule reads, with their type; the Schema's failure when they do
-   * not decode.
+   * Decodes written options to the options the Policy's rule reads,
+   * with their type; the Schema's failure when they do not decode.
    */
   readonly decodeOptions: (options: Schema.Json) => Result.Result<Options, Schema.SchemaError>;
   /**
@@ -83,8 +83,8 @@ export interface PolicyConstructor<Options = unknown> {
    */
   readonly failMode: FailMode;
   /**
-   * The placeholders besides the call's (`{branch}`, `{command}`, `{path}`) that an entry's `hint` may name because the
-   * Policy's refusals carry them as `facts`; none for most.
+   * The placeholders besides the call's (`{branch}`, `{command}`, `{path}`) that an entry's
+   * `hint` may name because the Policy's refusals carry them as `facts`; none for most.
    */
   readonly hintFacts: readonly string[];
   /**
@@ -96,8 +96,8 @@ export interface PolicyConstructor<Options = unknown> {
    */
   readonly options: Schema.Top;
   /**
-   * Decodes the options of an extended configuration's entry and of the entry that overrides it, and names each way the
-   * second loosens the first; none when it only tightens it.
+   * Decodes the options of an extended configuration's entry and of the entry that overrides
+   * it, and names each way the second loosens the first; none when it only tightens it.
    */
   readonly requireLoosenings: (central: Schema.Json, local: Schema.Json) => Result.Result<readonly string[], Schema.SchemaError>;
   /**
@@ -105,8 +105,8 @@ export interface PolicyConstructor<Options = unknown> {
    */
   readonly requireOptions: (options: Schema.Json) => Result.Result<void, Schema.SchemaError>;
   /**
-   * Decodes the entry's options and builds the Policy's rule from them and the entry's other fields
-   * ({@link RuleEntry}).
+   * Decodes the entry's options and builds the Policy's rule
+   * from them and the entry's other fields ({@link RuleEntry}).
    */
   readonly requireRule: (options: Schema.Json, entry?: RuleEntry) => Result.Result<PolicyRule, Schema.SchemaError>;
   /**
@@ -126,9 +126,9 @@ export interface PolicyConstructorDefinition<Options> {
    */
   readonly hintFacts?: readonly string[];
   /**
-   * Names each way the local options loosen the central ones (narrower allows are fine, wider ones are not). Without
-   * it, a local entry must keep the central options unchanged, since nothing can tell a change that tightens from one
-   * that loosens.
+   * Names each way the local options loosen the central ones (narrower allows are
+   * fine, wider ones are not). Without it, a local entry must keep the central options
+   * unchanged, since nothing can tell a change that tightens from one that loosens.
    */
   readonly loosenings?: (central: Options, local: Options) => readonly string[];
   /**
@@ -177,9 +177,9 @@ const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>, 
 };
 
 /**
- * Builds a constructor the configuration loader can use from its typed definition: the generic part (its name, options,
- * option decoding and loosenings) from `entryConstructor` of `@microeinhundert/kit-foundation`, and what a
- * Policy adds (its fail mode, hint facts, timeout and rule).
+ * Builds a constructor the configuration loader can use from its typed definition: the generic part (its
+ * name, options, option decoding and loosenings) from `entryConstructor` of
+ * `@microeinhundert/kit-foundation`, and what a Policy adds (its fail mode, hint facts, timeout and rule).
  */
 export const policyConstructor = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor<Options> => {
   const generic = entryConstructor(definition);

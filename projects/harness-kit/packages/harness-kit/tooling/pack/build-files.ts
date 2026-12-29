@@ -8,9 +8,9 @@ import { Array, Effect, FileSystem, Function, Option, Order, Path, pipe, String 
 export const BUILD_FILES_FILE = 'dist/files.txt';
 
 /**
- * The files below a folder, relative to it, in path order, the build's own list left out. A file or a folder that
- * vanishes while the folder is read (a concurrent swap of `dist/`) does not fail the read ({@link filesBelow}): the
- * files it held are not there.
+ * The files below a folder, relative to it, in path order, the build's own list left
+ * out. A file or a folder that vanishes while the folder is read (a concurrent swap of
+ * `dist/`) does not fail the read ({@link filesBelow}): the files it held are not there.
  */
 const builtFiles = Effect.fn('builtFiles')(function* (folder: string) {
   const path = yield* Path.Path;
@@ -60,8 +60,8 @@ export interface BuildFilesDeparture {
 }
 
 /**
- * The departures between the files present and the files listed: those present but unlisted, then those listed but
- * gone.
+ * The departures between the files present and the files listed:
+ * those present but unlisted, then those listed but gone.
  */
 const departures = (present: readonly string[], listed: readonly string[]): readonly BuildFilesDeparture[] => {
   return [

@@ -9,19 +9,19 @@
 namespace Perihelion
 {
 	/**
-	 * Every light that can flash a large part of the picture, as the desk plays it: the heads through their shutters,
-	 * the strobe field, the pixel lines and the screens, all behind the one limit on flicker (`FFlickerLimit`), which
-	 * counts each group of LED panels for itself as well, by its share of their area. The desk plays it step by step,
-	 * and a frame shows the most each light gave in the steps since the frame before, so no flash falls between two
-	 * frames however short it is.
+	 * Every light that can flash a large part of the picture, as the desk plays it: the heads through
+	 * their shutters, the strobe field, the pixel lines and the screens, all behind the one limit on
+	 * flicker (`FFlickerLimit`), which counts each group of LED panels for itself as well, by its
+	 * share of their area. The desk plays it step by step, and a frame shows the most each light gave
+	 * in the steps since the frame before, so no flash falls between two frames however short it is.
 	 */
 	class FRoomLights
 	{
 	public:
 		/**
-		 * Softens the flashes from the next step on, or lets them flash again: the strobes, the heads whose shutters
-		 * flash and what strikes, the screens among it, swell and fade (`FSoftenedLight`), before the limit on flicker
-		 * takes them.
+		 * Softens the flashes from the next step on, or lets them flash again: the
+		 * strobes, the heads whose shutters flash and what strikes, the screens among
+		 * it, swell and fade (`FSoftenedLight`), before the limit on flicker takes them.
 		 */
 		void Soften(bool bShouldSoften);
 
@@ -144,8 +144,8 @@ namespace Perihelion
 		};
 
 		/**
-		 * Reads off a frame what it asks of each light at a moment of the devices' clock, a flash by the most of it
-		 * over a span up to that.
+		 * Reads off a frame what it asks of each light at a moment of the
+		 * devices' clock, a flash by the most of it over a span up to that.
 		 */
 		static void Ask(const FShowFrame& Frame, double DeviceSeconds, double Span, FAsked& Asked);
 

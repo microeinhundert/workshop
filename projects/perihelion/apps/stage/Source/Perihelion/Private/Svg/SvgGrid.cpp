@@ -11,8 +11,8 @@ namespace Perihelion::SvgGrid
 		using namespace ScreenText;
 
 		/**
-		 * How many cells the grids have over the view box's height, the coarsest first. In any finer one a texel would
-		 * have to look in several cells.
+		 * How many cells the grids have over the view box's height, the coarsest
+		 * first. In any finer one a texel would have to look in several cells.
 		 */
 		constexpr int32 Finenesses[] = {32, 48, 64, 96, 128};
 
@@ -22,8 +22,8 @@ namespace Perihelion::SvgGrid
 		constexpr int32 MostCells = 160 * 1024;
 
 		/**
-		 * The most pieces all cells of a grid find together, near and far: what bounds the time a drawing takes to be
-		 * sorted, whatever its text asks for.
+		 * The most pieces all cells of a grid find together, near and far: what
+		 * bounds the time a drawing takes to be sorted, whatever its text asks for.
 		 */
 		constexpr int32 MostFound = 2 * 1024 * 1024;
 
@@ -139,8 +139,8 @@ namespace Perihelion::SvgGrid
 				OnLeft += LeftOf(Way, Corner - From) > 0.0 ? 1 : 0;
 			}
 
-			// A segment passes through the square where its line parts the corners and it reaches over the square both
-			// ways.
+			// A segment passes through the square where its line parts
+			// the corners and it reaches over the square both ways.
 			const bool bIsParted = OnLeft != 0 && OnLeft != 4;
 			const bool bIsOver = FMath::Max(From.X, To.X) >= Low.X && FMath::Min(From.X, To.X) <= Low.X + Size && FMath::Max(From.Y, To.Y) >= Low.Y && FMath::Min(From.Y, To.Y) <= Low.Y + Size;
 
@@ -161,8 +161,8 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
-		 * The column or row a place lies in, given in sides of a cell from the grid's edge. One outside the grid gives
-		 * the first beyond it, however far off it is.
+		 * The column or row a place lies in, given in sides of a cell from the grid's
+		 * edge. One outside the grid gives the first beyond it, however far off it is.
 		 */
 		int32 CellAt(const double Place, const int32 Count)
 		{
@@ -204,8 +204,8 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
-		 * Whether one piece in a cell comes before another: by the cells, the near ones first, those farther off by how
-		 * far they are.
+		 * Whether one piece in a cell comes before another: by the cells,
+		 * the near ones first, those farther off by how far they are.
 		 */
 		bool IsBefore(const FFound& First, const FFound& Second)
 		{
@@ -469,8 +469,8 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
-		 * Gives the part that is placed next the segments one cell found of it, those far off with what an outline and
-		 * the glow choose among them by.
+		 * Gives the part that is placed next the segments one cell found of it,
+		 * those far off with what an outline and the glow choose among them by.
 		 */
 		void Hold(FHeld& Held, const FSvgPart& Part, const int32 FirstPiece, const TConstArrayView<FFound> Finds)
 		{
@@ -514,8 +514,8 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
-		 * Puts a part into the cells it is seen in. False where one comes to hold more than the limits, or the work is
-		 * spent.
+		 * Puts a part into the cells it is seen in. False where one
+		 * comes to hold more than the limits, or the work is spent.
 		 */
 		bool Place(FHeld& Held, const FSvgRaster& Raster, const TConstArrayView<FStageDrawingGroup> Groups, const FSvgPart& Part, const int32 Index, const int32 FirstPiece, FSvgWork& Work)
 		{
@@ -609,8 +609,8 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
-		 * The most elements with an `id` that one cell of a drawing shows and that a layer has drawn by themselves to
-		 * fade them.
+		 * The most elements with an `id` that one cell of a drawing
+		 * shows and that a layer has drawn by themselves to fade them.
 		 */
 		int32 FadesInCellOf(const FSvgDrawing& Drawing)
 		{

@@ -32,8 +32,8 @@ export interface ManifestGlobs {
 }
 
 /**
- * The manifest globs of a list of workspace globs: one `<glob>/package.json` per glob, and the negated globs that take
- * folders out.
+ * The manifest globs of a list of workspace globs: one `<glob>/package.json`
+ * per glob, and the negated globs that take folders out.
  */
 export const manifestGlobs = (globs: readonly string[]): ManifestGlobs => {
   const included = Array.filter(globs, Predicate.not(String.startsWith(NEGATION)));
@@ -47,8 +47,8 @@ export const manifestGlobs = (globs: readonly string[]): ManifestGlobs => {
 };
 
 /**
- * The first glob that reaches outside the repository root, a `!` taken off: an absolute path (`/etc/*`, `C:/work/*`) or
- * one with a `..` segment.
+ * The first glob that reaches outside the repository root, a `!` taken off:
+ * an absolute path (`/etc/*`, `C:/work/*`) or one with a `..` segment.
  */
 export const outsideGlob = (globs: readonly string[]): Option.Option<string> => {
   return Array.findFirst(globs, (glob) => {

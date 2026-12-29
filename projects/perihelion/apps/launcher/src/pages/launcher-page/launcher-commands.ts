@@ -78,8 +78,8 @@ const formName = <Name extends string>(name: Schema.Codec<Name, string>) => {
 };
 
 /**
- * What the page sends to start the Show: whether the Opening plays before it, and who it announces, where the person
- * said so. How a name is said comes only with the name.
+ * What the page sends to start the Show: whether the Opening plays before it, and who
+ * it announces, where the person said so. How a name is said comes only with the name.
  */
 export const ShowForm = Schema.Struct({
   artist: Schema.optionalKey(formName(ArtistName)),
@@ -216,9 +216,9 @@ const emptyForm = (path: string): CommandForm => {
 export const STOP_FORM = emptyForm('/stage/stop');
 
 /**
- * What a button of a screen asks the page to do: to send a form to the Launcher, to answer whether reports are sent, to
- * begin the Show with what stands in the fields, to play or pause it where the timeline stands, or to close the page
- * about reports.
+ * What a button of a screen asks the page to do: to send a form to the Launcher, to
+ * answer whether reports are sent, to begin the Show with what stands in the fields,
+ * to play or pause it where the timeline stands, or to close the page about reports.
  */
 interface CommandWork {
   readonly answer: (areSent: boolean) => void;

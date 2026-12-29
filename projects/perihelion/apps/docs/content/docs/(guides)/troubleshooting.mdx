@@ -1,77 +1,107 @@
 ---
 title: Troubleshooting
-description: What to check when the Stage does not answer, refuses a request or does not show what you sent.
+description: What a message means and how to fix it, and what to check when the Stage does not do what you sent.
 ---
 
-## The Stage does not answer
+Find the message you got below, or go to [what goes wrong without one](#what-goes-wrong-without-a-message). [When a request is refused](/docs/remote-control/requests#when-a-request-is-refused) explains how to read a refusal.
 
-**`Failed to connect`, `Connection refused` or `RemoteControlUnreachable`.** The Stage is not running, or it is still starting. Its window has to show the picture first. If you opened it in Unreal's editor instead, start it with `npm run unreal:game`.
+## Messages
 
-**A WebSocket message gets no answer.** Its name is not one the Stage takes. [These are the names](/docs/remote-control/websocket#messages-the-stage-takes).
+### `Failed to connect`
 
-**A web page logs `Failed to fetch`.** The page is not at `http://127.0.0.1:5173`. [Serve it there](/docs/remote-control/requests#call-it-from-a-web-page).
+Also `Connection refused`, or `RemoteControlUnreachable` in the client. The Stage is not running, or it is still starting.
 
-## The Stage refuses a request
+**Fix:** start it with `npm run unreal:game` and wait for the picture in its window. If you opened it in Unreal's editor, close that and start it so.
 
-The answer's `errorMessage` says what is wrong, and `field` where. [What the Stage refuses](/docs/remote-control/refusals) goes through each kind.
+### `Failed to fetch`
 
-If a request worked yesterday, the Stage may have been updated: [check the API version](/docs/remote-control/api-version).
+A browser logs this for a web page the Stage does not know. The answer itself is a 401:
 
-## The request answers 200 and nothing changes
+<include meta='title="401"'>../../../examples/answers/refused-origin.json</include>
 
-- **You programmed it before.** A field you programmed earlier stays, so a change to the palette or the Act passes a head you coloured yourself. [Release the channel](/docs/lights/playback-and-programmer#give-a-channel-back).
+**Fix:** [serve the page at the address the Stage accepts](/docs/remote-control/requests#call-it-from-a-web-page).
+
+### `is 0.5, outside 1 to 7`
+
+A value is out of the range the message gives:
+
+<include meta='title="PUT /remote/object/call"'>../../../examples/refused/range.json</include>
+
+<include meta='title="403"'>../../../examples/answers/refused-range.json</include>
+
+**Fix:** send a value within it. Only what goes round is taken whatever its size: a moment of the Show, and the angle of a gobo, a prism or a laser's figure.
+
+### `is no enumerator of`
+
+The field takes a fixed set of words, and yours is not one of them:
+
+<include meta='title="PUT /remote/object/call"'>../../../examples/refused/word.json</include>
+
+<include meta='title="403"'>../../../examples/answers/refused-word.json</include>
+
+**Fix:** look the words up in the [API reference](/docs/reference/set-view#values-of-view), which lists them for each field.
+
+### `is no field of`
+
+You misspelled a field, or put it where it does not belong. Here a channel repeats its name, which only other fields do:
+
+<include meta='title="PUT /remote/object/call"'>../../../examples/refused/unknown-field.json</include>
+
+<include meta='title="403"'>../../../examples/answers/refused-unknown-field.json</include>
+
+**Fix:** compare the path in `field` with the [API reference](/docs/reference/set-fixtures). For a channel, write `"Dimmer": {"Values": [1]}`. Upper and lower case do not matter.
+
+### `is not served`
+
+You called a route the Stage does not answer:
+
+<include meta='title="403"'>../../../examples/answers/refused-route.json</include>
+
+**Fix:** use [one of its routes](/docs/remote-control/requests#the-other-routes). Everything else Unreal's Remote Control can do is closed: presets, batches, console commands, other objects, and writing a property. `is not a function of the stage actor` and `is not the stage's state` mean the same for a function and a property.
+
+### Status 411
+
+The body came without a `Content-Length` header, and the Stage never read it.
+
+**Fix:** send the body as text or as a file, not as a stream. `fetch`, Node and `curl` then set the header.
+
+### Messages explained elsewhere
+
+| The message says                                         | Read                                                                                   |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `a bare value is not read`, `is a number, not an object` | [Repeat the name of a field](/docs/remote-control/requests#repeat-the-name-of-a-field) |
+| `past the last head`                                     | [Name one head or many](/docs/lights/the-rig#name-one-head-or-many)                    |
+| `shows nothing`                                          | [Make your own pictures](/docs/visuals/pictures#when-something-goes-wrong)             |
+| `is not read by the effect`                              | [Wind up the stars](/docs/visuals/effects#wind-up-the-stars)                           |
+| `a stack draws 24 at most`                               | [Stay within 24 pictures](/docs/visuals/effects#stay-within-24-pictures)               |
+| `the desk holds no preset of that name`                  | [Show a stored picture](/docs/visuals/screen-presets#show-it)                          |
+| `the desk holds no drawing of that name`                 | [Show a drawing](/docs/visuals/drawings#show-it)                                       |
+| `Svg is refused at line 5`                               | [Store the drawing](/docs/visuals/drawings#store-the-drawing)                          |
+| `which works on colours or light`                        | [Bend the mask](/docs/visuals/masks#bend-the-mask)                                     |
+| `An http message is answered at once`                    | [Store a drawing over WebSocket](/docs/remote-control/websocket#store-a-drawing)       |
+
+## What goes wrong without a message
+
+### The request answers 200 and nothing changes
+
+- **You programmed it before.** A field you programmed earlier stays, so a change to the colours or the Act passes a head you coloured yourself. [Release the channel](/docs/lights/playback-and-programmer#give-it-back).
 - **The head is dark for another reason.** Set the Dimmer and the Shutter together with the rest.
 - **The truss is on its way.** Hoists take seconds: [give it time](/docs/lights/trusses#give-it-time).
 - **The laser is blanked.** It lies outside the scan field, too low over the crowd or into a camera. [Where a beam goes dark](/docs/lights/lasers#where-a-beam-goes-dark) lists the reasons.
 
-## The Show looks stuck
+### The Show looks stuck
 
-**A warning stands in the window.** The Show waits for someone to [answer it](/docs/lights/flash-warning). Until then your strobes glow and do not flash.
+- **A warning stands in the window.** The Show waits for someone to [answer it](/docs/lights/flash-warning). Until then nothing flashes.
+- **No warning is there.** Someone still holds values, or the Show is held at a moment. [Release every channel](/docs/lights/playback-and-programmer#give-it-back), then [play the Show from the start](/docs/lights/transport-and-views#play-it-from-the-start).
 
-**No warning is there.** Someone still holds values, or the transport is held. Give everything back to Playback:
+### Requests worked before and are refused now
 
-<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
-<Tab value="JSON">
+The Stage may have been updated. [Check the version of its API](/docs/remote-control/api-version).
 
-<include meta='title="PUT /remote/object/call"'>../../../examples/lights/release-everything.json</include>
+### A WebSocket message gets no answer
 
-</Tab>
-<Tab value="Client">
+Its name or its form is not one the Stage takes. [These are the names](/docs/remote-control/websocket#messages-the-stage-takes).
 
-<include meta='title="release-everything.ts"'>../../../examples/client/release-everything.ts</include>
-
-</Tab>
-<Tab value="Shell">
-
-```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- release
-```
-
-</Tab>
-</Tabs>
-
-Then play the Show from the start:
-
-<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
-<Tab value="JSON">
-
-<include meta='title="PUT /remote/object/call"'>../../../examples/lights/play-from-the-start.json</include>
-
-</Tab>
-<Tab value="Client">
-
-<include meta='title="play-from-the-start.ts"'>../../../examples/client/play-from-the-start.ts</include>
-
-</Tab>
-<Tab value="Shell">
-
-```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-transport --time 0 --playing
-```
-
-</Tab>
-</Tabs>
-
-## The Stage does not start
+### The Stage does not start
 
 The command that failed names what is missing and how to install it: Xcode's license, its Metal toolchain or the engine. Another run of the engine on the same Mac makes yours wait, and the terminal says who is ahead.

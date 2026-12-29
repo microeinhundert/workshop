@@ -27,8 +27,8 @@ const SCALING_OPERATORS = ['*', '/'];
 const UNIT_SHIFTS = [10, 20, 30];
 
 /**
- * The text after the last hole of a template literal that labels a number in a unit a power of 1024 is mistaken for:
- * `${…} KB`, `${…} MB`, `${…} GB`.
+ * The text after the last hole of a template literal that labels a number in
+ * a unit a power of 1024 is mistaken for: `${…} KB`, `${…} MB`, `${…} GB`.
  */
 const DECIMAL_UNIT_LABEL = /^\s?[KMG]B$/u;
 
@@ -140,8 +140,8 @@ const shiftsByUnit = (node: Binary): boolean => {
 const BYTE_STEPS = [scalesByKibibyte, powersKibibyte, powersUnitBase, shiftsByUnit];
 
 /**
- * Whether a node is a step of a size computed by hand: scaled by 1024, a power of 1024, a unit base raised to a
- * computed power or a shift by a unit's bits.
+ * Whether a node is a step of a size computed by hand: scaled by 1024, a power
+ * of 1024, a unit base raised to a computed power or a shift by a unit's bits.
  */
 const isByteStep = (node: ESTree.Node | null | undefined): boolean => {
   if (Predicate.isNullish(node) || node.type !== 'BinaryExpression') {

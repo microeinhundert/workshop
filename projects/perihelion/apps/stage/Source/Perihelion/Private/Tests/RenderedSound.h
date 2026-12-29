@@ -38,8 +38,8 @@ namespace Perihelion
 		TOptional<int32> FirstLouder(TConstArrayView<float> Samples, float Level, int32 From = 0);
 
 		/**
-		 * The largest step from one sample to the next of the same channel between two frames: what a click is heard
-		 * by.
+		 * The largest step from one sample to the next of the same
+		 * channel between two frames: what a click is heard by.
 		 */
 		float LargestStep(TConstArrayView<float> Samples, int32 From, int32 To);
 
@@ -60,10 +60,10 @@ namespace Perihelion
 	}
 
 	/**
-	 * A world whose sound is rendered block by block on a check's word and kept, so the check reads the samples an
-	 * output would get. The device is the engine's own, whole, with no hardware behind it, and the same check gives the
-	 * same samples every time. The device comes with the editor alone (`NonRealtimeAudioRenderer`), and so do the
-	 * checks that use it.
+	 * A world whose sound is rendered block by block on a check's word and kept, so the check
+	 * reads the samples an output would get. The device is the engine's own, whole, with no
+	 * hardware behind it, and the same check gives the same samples every time. The device comes
+	 * with the editor alone (`NonRealtimeAudioRenderer`), and so do the checks that use it.
 	 */
 	class FRenderedSound : public FNoncopyable
 	{
@@ -150,8 +150,8 @@ namespace Perihelion
 		TOptional<int32> FirstLouder(float Level, int32 From = 0) const;
 
 		/**
-		 * The largest step from one sample to the next of the same channel between two frames: what a click is heard
-		 * by.
+		 * The largest step from one sample to the next of the same
+		 * channel between two frames: what a click is heard by.
 		 */
 		float LargestStep(int32 From, int32 To) const;
 

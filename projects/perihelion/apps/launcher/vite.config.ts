@@ -16,8 +16,8 @@ const CHECKS = packageConfig({
     coverage: {
       ...HOUSE_COVERAGE,
       exclude: [
-        // Only runs inside Electron, and `package-main.ts` only calls its packager: the test that opens the Launcher
-        // runs the first two.
+        // Only runs inside Electron, and `package-main.ts` only calls its
+        // packager: the test that opens the Launcher runs the first two.
         'src/app/main.ts',
         'src/app/lib/open-launcher.ts',
         'src/app/package-main.ts',

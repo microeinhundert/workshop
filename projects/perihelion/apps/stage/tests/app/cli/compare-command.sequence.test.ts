@@ -16,8 +16,8 @@ import { runStage } from '#tests/helpers/stage-runs.ts';
 const decodeReport = Schema.decodeEffect(Schema.fromJsonString(Schema.JsonObject));
 
 /**
- * A folder of frames of 4 × 4 pixels, each of one of the greys given, numbered from 0 as the engine names them, beside
- * a note that is no frame.
+ * A folder of frames of 4 × 4 pixels, each of one of the greys given,
+ * numbered from 0 as the engine names them, beside a note that is no frame.
  */
 const framesOf = Effect.fnUntraced(function* (greys: readonly number[]) {
   const path = yield* Path.Path;

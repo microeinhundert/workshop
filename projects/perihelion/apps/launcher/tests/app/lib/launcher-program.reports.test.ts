@@ -19,8 +19,8 @@ import { PRIVATE_LAUNCHER, stillUpdateLayer } from '#tests/helpers/this-launcher
 import { LAUNCHER_MACHINE } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
- * Runs a Launcher whose person agreed to the reports or not, lets something happen once its page is there and quits it:
- * gives its log and what was sent.
+ * Runs a Launcher whose person agreed to the reports or not, lets something
+ * happen once its page is there and quits it: gives its log and what was sent.
  */
 const reportsOf = Effect.fnUntraced(function* (areSent: boolean, happen: (electron: FakeShell) => void, addedLayer: Layer.Layer<never> = Layer.empty) {
   const fileSystem = yield* FileSystem.FileSystem;

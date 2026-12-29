@@ -27,8 +27,8 @@ const WireLightColour = LightColour.pipe(
 );
 
 /**
- * The names of the fields of a colour that may follow a preset, in either form: each names the other's too, to refuse
- * them.
+ * The names of the fields of a colour that may follow a preset,
+ * in either form: each names the other's too, to refuse them.
  */
 const COLOUR_NAMES = {
   blue: 'B',
@@ -38,8 +38,8 @@ const COLOUR_NAMES = {
 } as const satisfies { readonly [Key in keyof typeof PresetColour.fields]: string };
 
 /**
- * `FPerihelionColor`, a colour by its own channels or by the preset it follows. One that gives both is not written, as
- * the stage refuses it.
+ * `FPerihelionColor`, a colour by its own channels or by the preset it
+ * follows. One that gives both is not written, as the stage refuses it.
  */
 export const WireColour = Schema.Union([ChannelsColour.pipe(Schema.encodeKeys(COLOUR_NAMES)), PresetColour.pipe(Schema.encodeKeys(COLOUR_NAMES))], {
   mode: 'oneOf',

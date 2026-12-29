@@ -28,8 +28,8 @@ export interface Objection {
    */
   readonly reason: string;
   /**
-   * The state it objects to, as text that changes whenever the state does (a branch's head, its changed files, a lint
-   * report).
+   * The state it objects to, as text that changes whenever the
+   * state does (a branch's head, its changed files, a lint report).
    */
   readonly state: string;
 }
@@ -69,8 +69,8 @@ const ALLOW = DecisionSchema.cases.Allow.make({});
 const MARKERS = 'stop';
 
 /**
- * The transcript of the agent that stops: a subagent's own, since `transcript_path` is its session's, and none where
- * Claude Code names none.
+ * The transcript of the agent that stops: a subagent's own, since
+ * `transcript_path` is its session's, and none where Claude Code names none.
  */
 export const stoppingTranscript = Match.type<StopInput>().pipe(
   Match.tag('Stop', ({ transcriptPath }) => {
@@ -97,9 +97,9 @@ const runningAgents = Effect.fnUntraced(function* (input: StopInput) {
 });
 
 /**
- * The name of a stop check's marker of the stopping agent in the session state: one for the main agent and one per
- * subagent (`agent_id`), since a subagent's stop carries its session's id, and what one agent was blocked for must
- * still block another.
+ * The name of a stop check's marker of the stopping agent in the session state: one for
+ * the main agent and one per subagent (`agent_id`), since a subagent's stop carries its
+ * session's id, and what one agent was blocked for must still block another.
  */
 const markerOf = (id: PolicyId, input: StopInput) => {
   return `${MARKERS}/${agentStateName(stateName(id), input.agentId)}`;
@@ -138,8 +138,8 @@ const givenUp = (id: PolicyId, objection: Objection) => {
 };
 
 /**
- * What an objection to a new state answers after the given number of blocks since the check last passed
- * (`blockAnswer`).
+ * What an objection to a new state answers after the given
+ * number of blocks since the check last passed (`blockAnswer`).
  */
 const countedBlock = (id: PolicyId, objection: Objection, blocks: number) => {
   return Match.value(blockAnswer(blocks)).pipe(
@@ -212,8 +212,8 @@ interface StopScope<Failure, Requirements> {
 }
 
 /**
- * A stop check that may also run in a session with no Touch: like a {@link StopCheck}, but it judges the session's
- * Touches, which may be none.
+ * A stop check that may also run in a session with no Touch: like a
+ * {@link StopCheck}, but it judges the session's Touches, which may be none.
  */
 interface ScopedStopCheck<Failure, Requirements, ChangedFailure = Failure, ChangedRequirements = Requirements> extends StopScope<ChangedFailure, ChangedRequirements> {
   readonly id: PolicyId;
@@ -224,8 +224,8 @@ interface ScopedStopCheck<Failure, Requirements, ChangedFailure = Failure, Chang
 }
 
 /**
- * A scoped stop check that answers a stop itself, since it remembers more of what it judged than the one state it
- * blocked on.
+ * A scoped stop check that answers a stop itself, since it remembers
+ * more of what it judged than the one state it blocked on.
  */
 interface ScopedStopAnswer<Failure, Requirements, ChangedFailure, ChangedRequirements> extends StopScope<ChangedFailure, ChangedRequirements> {
   /**
@@ -249,14 +249,14 @@ interface Judged<Failure, Requirements, AdmitFailure, AdmitRequirements> {
 }
 
 /**
- * The Touches the stopping agent is judged by: the session's for the main agent, which answers for its subagents too,
- * and a subagent's own.
+ * The Touches the stopping agent is judged by: the session's for the
+ * main agent, which answers for its subagents too, and a subagent's own.
  */
 const stoppingTouches = Match.type<StopInput>().pipe(Match.tag('Stop', sessionTouches), Match.tag('SubagentStop', subagentTouches), Match.exhaustive);
 
 /**
- * What a held subagent is told beside the objection. The one that started it gets the last report alone, which would
- * else speak of the fix and not of the work.
+ * What a held subagent is told beside the objection. The one that started it gets
+ * the last report alone, which would else speak of the fix and not of the work.
  */
 const REPORT_AGAIN = 'Once this is cleared, give your whole report again: whoever started you reads only the last one.';
 
@@ -386,8 +386,7 @@ const onStop = <Failure, Requirements>(judge: (stop: StopInput) => Effect.Effect
 };
 
 /**
- * The `run` of a stop check's Policy (events `Stop`, `SubagentStop`), from what it judges. It keeps the reference
- * harness's stop contract:
+ * The `run` of a stop check's Policy (events `Stop`, `SubagentStop`), from what it judges:
  *
  * - **It judges only what the session touched**: a session with no Touch is never blocked, and its check never runs.
  * - **It waits for running background subagents**: while the transcript shows one launched and not finished, it allows
@@ -395,11 +394,11 @@ const onStop = <Failure, Requirements>(judge: (stop: StopInput) => Effect.Effect
  * - **It blocks once per state**: it stores the fingerprint of the state it blocked on, as its own marker in the
  *   session state, and does not block again until the state changes. It never reads `stop_hook_active`, which every
  *   Stop hook shares: after another check's block this one still blocks, and after its own it does not.
- * - **It gives up after three blocks in a row**: a fourth state it objects to lets the session stop with a note for the
- *   user, and it does not block again until it passes.
+ * - **It gives up after three blocks in a row**: a fourth state it objects to lets the
+ *   session stop with a note for the user, and it does not block again until it passes.
  *
- * Every other event is allowed. A marker that is a symbolic link or owned by another user fails the check with
- * `StateEntryRefused`, which its fail mode answers.
+ * Every other event is allowed. A marker that is a symbolic link or owned by another
+ * user fails the check with `StateEntryRefused`, which its fail mode answers.
  */
 export const stopCheck = <Failure, Requirements>(check: StopCheck<Failure, Requirements>) => {
   return onStop((stop) => {
@@ -408,9 +407,9 @@ export const stopCheck = <Failure, Requirements>(check: StopCheck<Failure, Requi
 };
 
 /**
- * The `run` of the Policy of a scoped stop check that answers a stop itself: `when` says whether it runs in a session
- * with no Touch, and it waits for running background subagents as every stop check does. How often it blocks, and for
- * what, is its own to remember (`blockAnswer`).
+ * The `run` of the Policy of a scoped stop check that answers a stop itself: `when` says whether
+ * it runs in a session with no Touch, and it waits for running background subagents as every
+ * stop check does. How often it blocks, and for what, is its own to remember (`blockAnswer`).
  */
 export const scopedStopAnswer = <Failure, Requirements, ChangedFailure, ChangedRequirements>(check: ScopedStopAnswer<Failure, Requirements, ChangedFailure, ChangedRequirements>) => {
   return onStop((stop) => {

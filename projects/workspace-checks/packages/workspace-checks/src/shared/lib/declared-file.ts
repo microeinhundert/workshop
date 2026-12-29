@@ -2,8 +2,8 @@ import { resolveDeclaredPath } from '@microeinhundert/kit-foundation';
 import { Effect, type Option, Path } from 'effect';
 
 /**
- * Where the paths of an entry's options start from: the repository root, and the folder of the configuration file that
- * writes the entry (none for a Check built alone).
+ * Where the paths of an entry's options start from: the repository root, and the folder
+ * of the configuration file that writes the entry (none for a Check built alone).
  */
 export interface OptionsBase {
   readonly configFolder: Option.Option<string>;
@@ -11,8 +11,8 @@ export interface OptionsBase {
 }
 
 /**
- * A path an entry's options name: absolute, to read it, and relative to the repository root, to match it with the
- * tracked paths and to name it in a Violation.
+ * A path an entry's options name: absolute, to read it, and relative to the
+ * repository root, to match it with the tracked paths and to name it in a Violation.
  */
 interface DeclaredFile {
   readonly absolute: string;

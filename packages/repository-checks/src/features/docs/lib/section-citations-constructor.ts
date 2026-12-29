@@ -62,8 +62,8 @@ const finding = (texts: Texts, resolved: Resolved): readonly Finding[] => {
 };
 
 /**
- * The findings for the section links of the repository's own documents. A link to a document that does not exist is
- * left to `broken-link`.
+ * The findings for the section links of the repository's own documents.
+ * A link to a document that does not exist is left to `broken-link`.
  */
 const linkFindings = (texts: Texts, files: readonly TextFile[]): readonly Finding[] => {
   return Array.flatMap(ownDocuments(files), ({ path, text }) => {
@@ -170,12 +170,12 @@ interface CitationContext {
 }
 
 /**
- * Builds the `section-citations` Check: every citation of a section of a document names one the document has. A
- * document cites a section with a Markdown link whose target ends in `#<anchor>`; a file that is no document (code, a
- * prompt, a workflow) with `<path from the repository root>#<anchor>`. The anchor is the GitHub slug of a heading of
- * the document, or an explicit `<a id>`. A document that cites a section by its heading's text in quotes, right after
- * the document or alone in parentheses, is reported too. It reports each citation by the citing file's path and the
- * line number.
+ * Builds the `section-citations` Check: every citation of a section of a document names one the document
+ * has. A document cites a section with a Markdown link whose target ends in `#<anchor>`; a file that is
+ * no document (code, a prompt, a workflow) with `<path from the repository root>#<anchor>`. The anchor
+ * is the GitHub slug of a heading of the document, or an explicit `<a id>`. A document that cites a
+ * section by its heading's text in quotes, right after the document or alone in parentheses, is reported
+ * too. It reports each citation by the citing file's path and the line number.
  */
 export const SECTION_CITATIONS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

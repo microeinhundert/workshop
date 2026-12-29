@@ -2,8 +2,8 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * The comments of the checked files break a rule: each finding is printed above, as `file:line rule: what is wrong and
- * what to write`.
+ * The comments of the checked files break a rule: each finding is
+ * printed above, as `file:line rule: what is wrong and what to write`.
  */
 export class CommentFindingsReported extends Schema.TaggedError<
   CommentFindingsReported,

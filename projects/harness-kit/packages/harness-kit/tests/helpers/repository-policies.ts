@@ -17,9 +17,9 @@ import { repositoryConfigProject } from '#tests/helpers/repository-files.ts';
 const EXECUTABLE_MODE = 0o755;
 
 /**
- * A stand-in for `df`, so that no test hangs on how full the machine's own disk is: whatever it is asked about has a
- * terabyte free, and the `worktree-health` Policy, which warns of a full disk at the first call from a worktree, has
- * nothing to say.
+ * A stand-in for `df`, so that no test hangs on how full the machine's own disk is:
+ * whatever it is asked about has a terabyte free, and the `worktree-health` Policy,
+ * which warns of a full disk at the first call from a worktree, has nothing to say.
  */
 const DF = unindent`
   #!/bin/sh
@@ -108,16 +108,16 @@ export const isRefusedFor = (reason: string): Predicate.Predicate<HookAnswer> =>
 };
 
 /**
- * Whether the hook let a call pass and wrote nothing: a Policy that failed and let the call pass for it says so on
- * standard error.
+ * Whether the hook let a call pass and wrote nothing: a Policy that
+ * failed and let the call pass for it says so on standard error.
  */
 export const isPassed: Predicate.Predicate<HookAnswer> = (answer) => {
   return answer.exitCode === 0 && String.isEmpty(answer.stderr + answer.stdout);
 };
 
 /**
- * What the `gh` of a hook run does: it answers for the pull requests of the tests (`ghStandIn`), it never answers
- * (`HANGING_GH`), or it is not there to start.
+ * What the `gh` of a hook run does: it answers for the pull requests of the tests
+ * (`ghStandIn`), it never answers (`HANGING_GH`), or it is not there to start.
  */
 export type Gh = 'answering' | 'hanging' | 'missing';
 
@@ -266,8 +266,7 @@ const repositoryCalls = Effect.gen(function* () {
 
 /**
  * The commands of a caller's Bash calls that the bundled hook, under the repository's own configuration, does not
- * answer as expected, each with its answer, where the hook's `gh` is the given one; a test asserts that there are
- * none.
+ * answer as expected, each with its answer, where the hook's `gh` is the given one; a test asserts that there are none.
  */
 export const straysWith = (gh: Gh) => {
   return Effect.fnUntraced(function* (caller: Caller, commands: readonly string[], isExpected: Predicate.Predicate<HookAnswer>) {
@@ -309,8 +308,8 @@ export const straysWith = (gh: Gh) => {
 export const strays = straysWith('answering');
 
 /**
- * What the bundled hook, under the repository's own configuration, answers a caller's tool call, with the CPU time its
- * process used.
+ * What the bundled hook, under the repository's own configuration,
+ * answers a caller's tool call, with the CPU time its process used.
  */
 export const timedAnswer = Effect.fnUntraced(function* (caller: Caller, call: ToolCall) {
   const { payloadOf, project } = yield* repositoryCalls;

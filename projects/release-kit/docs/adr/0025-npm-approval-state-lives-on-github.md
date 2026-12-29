@@ -22,4 +22,3 @@ GitHub holds the approval state npm hides. The release's tag marks a version as 
 
 - A rejected npm version leaves a tag with no release, and the next changeset bumps past it.
 - `release-kit approve` and `release-kit reject` are local commands for the maintainer, and a `reject` input of the manual run records a rejection.
-- An npm target's first release must be stable (ADR 0027).

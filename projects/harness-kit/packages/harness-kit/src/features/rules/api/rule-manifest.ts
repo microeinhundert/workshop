@@ -43,10 +43,10 @@ export const manifestName = (owner: string): string => {
 };
 
 /**
- * What a manifest's file holds: none when it is missing; else the paths it lists, none inside when its text is no
- * manifest (a file cut short by a kit that wrote it in place, or written by hand). A manifest that is there but cannot
- * be read is never taken for a missing one, since only a target without any manifest is cleared of what no manifest
- * lists.
+ * What a manifest's file holds: none when it is missing; else the paths it lists, none
+ * inside when its text is no manifest (a file cut short by a kit that wrote it in place, or
+ * written by hand). A manifest that is there but cannot be read is never taken for a missing
+ * one, since only a target without any manifest is cleared of what no manifest lists.
  */
 export const readManifest = Effect.fnUntraced(function* (manifest: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -66,9 +66,9 @@ export const readManifest = Effect.fnUntraced(function* (manifest: string) {
 });
 
 /**
- * Records the paths below the target in the manifest, sorted, atomically (`writeFileAtomic`), so a reader sees the old
- * manifest or the new one, never a part of either; the temporary file is made beside the target, never in it, where a
- * sync of another owner would meet it.
+ * Records the paths below the target in the manifest, sorted, atomically (`writeFileAtomic`),
+ * so a reader sees the old manifest or the new one, never a part of either; the temporary
+ * file is made beside the target, never in it, where a sync of another owner would meet it.
  */
 export const writeManifest = Effect.fnUntraced(function* (manifest: string, destinations: readonly string[]) {
   const path = yield* Path.Path;
@@ -92,8 +92,8 @@ const isManifestName = (name: string): boolean => {
 };
 
 /**
- * The paths every manifest in the target lists, of every owner; none when one of them cannot be read, so what it lists
- * is unknown.
+ * The paths every manifest in the target lists, of every owner; none
+ * when one of them cannot be read, so what it lists is unknown.
  */
 const listedByAnyOwner = Effect.fnUntraced(function* (target: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -116,8 +116,8 @@ const listedByAnyOwner = Effect.fnUntraced(function* (target: string) {
 });
 
 /**
- * Whether the target holds the manifest of an owner other than the one named: someone has migrated to manifests
- * already.
+ * Whether the target holds the manifest of an owner other than
+ * the one named: someone has migrated to manifests already.
  */
 export const hasOtherManifest = Effect.fnUntraced(function* (target: string, own: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -168,8 +168,8 @@ export const removeIfEmpty = Effect.fnUntraced(function* (target: string) {
 });
 
 /**
- * Removes the files an earlier run listed and this one no longer writes, and the folders they leave empty. A listed
- * path that leaves the target is ignored.
+ * Removes the files an earlier run listed and this one no longer writes, and the
+ * folders they leave empty. A listed path that leaves the target is ignored.
  */
 export const removeStale = Effect.fnUntraced(function* (target: string, previous: readonly string[], kept: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -198,8 +198,8 @@ export const removeStale = Effect.fnUntraced(function* (target: string, previous
 });
 
 /**
- * Removes an entry of a target that is a file or a link, and the folders that leaves empty; a folder, and an entry that
- * is gone, stay as they are.
+ * Removes an entry of a target that is a file or a link, and the folders
+ * that leaves empty; a folder, and an entry that is gone, stay as they are.
  */
 const removeFile = Effect.fnUntraced(function* (target: string, entry: string) {
   const fileSystem = yield* FileSystem.FileSystem;

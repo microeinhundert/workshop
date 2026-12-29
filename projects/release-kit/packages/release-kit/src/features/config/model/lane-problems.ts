@@ -70,8 +70,8 @@ const afterTargetProblem = (lanes: Lanes, name: string, after: string): readonly
 };
 
 /**
- * The problems of a lane's `after`: it chains a lane that is not a release lane, names no lane or a lane that is not a
- * release lane, or loops.
+ * The problems of a lane's `after`: it chains a lane that is not a release
+ * lane, names no lane or a lane that is not a release lane, or loops.
  */
 const afterProblems = (lanes: Lanes, name: string, lane: Lane): readonly string[] => {
   if (Predicate.isUndefined(lane.after)) {

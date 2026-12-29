@@ -14,8 +14,8 @@ interface FormRowProps {
 }
 
 /**
- * What a page asks for, beside each other on the columns of its facts: the first has the room of two, since it is what
- * the page is about.
+ * What a page asks for, beside each other on the columns of its facts:
+ * the first has the room of two, since it is what the page is about.
  */
 export const FormRow = ({ children, label }: FormRowProps): ReactElement => {
   return (

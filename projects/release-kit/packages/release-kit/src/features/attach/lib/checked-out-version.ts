@@ -57,8 +57,8 @@ const noFilesTarget = (config: ReleaseConfig, workspace: string) => {
 };
 
 /**
- * The version a reference names, which the checkout must hold: the workspace has a `files` target in the configuration
- * `--config` names, and its manifest is at that version.
+ * The version a reference names, which the checkout must hold: the workspace has a `files`
+ * target in the configuration `--config` names, and its manifest is at that version.
  */
 export const checkedOutVersion = Effect.fn('checkedOutVersion')(function* (configFlag: string, reference: VersionReference) {
   const { config, file } = yield* loadReleaseConfig(configFlag);

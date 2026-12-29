@@ -44,8 +44,8 @@ export const hasLetter: Predicate.Predicate<string> = (text) => {
 };
 
 /**
- * A person's whole name, each part of it, the words of each, and the words joined, as in the name of an account; no
- * part without a letter.
+ * A person's whole name, each part of it, the words of each, and the
+ * words joined, as in the name of an account; no part without a letter.
  */
 export const namesOfPerson = (whole: string): readonly string[] => {
   const parts = pipe(
@@ -63,9 +63,9 @@ export const namesOfPerson = (whole: string): readonly string[] => {
 };
 
 /**
- * A name in every form it is written in: its accents as part of their letters and behind them, both of which paths
- * use, none, as in the name of a machine or an account, and `ue` for `ü`. An apostrophe is the typewriter's, since the
- * pattern takes any for it.
+ * A name in every form it is written in: its accents as part of their letters and behind
+ * them, both of which paths use, none, as in the name of a machine or an account, and
+ * `ue` for `ü`. An apostrophe is the typewriter's, since the pattern takes any for it.
  */
 const formsOf = (name: string): readonly string[] => {
   const plain = String.replaceAll(name, /[’‘ʼ]/gu, "'");
@@ -92,8 +92,8 @@ const isLookedFor = pipe(
 );
 
 /**
- * The pattern of a name that is found as a word. One of two letters is found only in capitals and small letters as it
- * is given, since it is a word of its own too often.
+ * The pattern of a name that is found as a word. One of two letters is found only in
+ * capitals and small letters as it is given, since it is a word of its own too often.
  */
 const wordPattern = (name: string) => {
   if (name.length === FEWEST_LETTERS) {

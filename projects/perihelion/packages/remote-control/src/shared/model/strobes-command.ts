@@ -26,8 +26,8 @@ export const STROBE_COLUMN_COUNT = 7;
 export const StrobeMode = Schema.Literals(['steady', 'flash', 'sparkle']);
 
 /**
- * Which of the twelve segments of a strobe's white bar are lit, a bit each, 0 to 4095, the lowest bit its house left
- * end's.
+ * Which of the twelve segments of a strobe's white bar are lit,
+ * a bit each, 0 to 4095, the lowest bit its house left end's.
  */
 export const StrobeSegments = Schema.Int.check(between(0, 4095)).pipe(Schema.brand('StrobeSegments'));
 
@@ -47,8 +47,8 @@ export const FlashSeconds = Schema.Finite.check(between(0.007, 0.65)).pipe(Schem
 export const TailSeconds = Schema.Finite.check(between(0, 1)).pipe(Schema.brand('TailSeconds'));
 
 /**
- * How much later the last row or column of the field flashes than the first, beats, -4 to 4: a chase, and under 0 the
- * other way.
+ * How much later the last row or column of the field flashes than
+ * the first, beats, -4 to 4: a chase, and under 0 the other way.
  */
 export const ChaseSpread = Schema.Finite.check(between(-4, 4)).pipe(Schema.brand('ChaseSpread'));
 
@@ -58,8 +58,8 @@ export const ChaseSpread = Schema.Finite.check(between(-4, 4)).pipe(Schema.brand
 export const SparkleDensity = Schema.Finite.check(between(0, 0.05)).pipe(Schema.brand('SparkleDensity'));
 
 /**
- * What to program on a strobe, each field left out where it is not programmed: the light of its bar and its plates of
- * colour, and how it flashes.
+ * What to program on a strobe, each field left out where it is not programmed:
+ * the light of its bar and its plates of colour, and how it flashes.
  */
 export const StrobeParameters = Schema.Struct({
   color: StageColour.annotate({
@@ -158,8 +158,8 @@ const namingRefusal = ({ column, index, row }: StrobeNaming) => {
 };
 
 /**
- * Strobes to program and with what: one by its index, a row, a column, the one where a row and a column cross, or the
- * whole field where the entry names none.
+ * Strobes to program and with what: one by its index, a row, a column, the one
+ * where a row and a column cross, or the whole field where the entry names none.
  */
 export const StrobeEntry = Schema.Struct({
   column: StrobeColumn.annotate({

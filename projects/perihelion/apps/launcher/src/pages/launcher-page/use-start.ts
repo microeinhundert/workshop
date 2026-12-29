@@ -81,9 +81,9 @@ const useWait = (isDue: boolean, wait: Effect.Effect<void>, onOver: () => void) 
 };
 
 /**
- * Starts the Show once. The Stage takes the command before it tells what it does, and one more in between would start
- * the Show anew, so none is sent until the page has left its question, the start has failed or the Stage has had its
- * time, which is as long as the wait takes.
+ * Starts the Show once. The Stage takes the command before it tells what it does, and one more
+ * in between would start the Show anew, so none is sent until the page has left its question,
+ * the start has failed or the Stage has had its time, which is as long as the wait takes.
  */
 export const useStart = ({ commands: { isBusy, refusal, send }, isAsked }: StartSenders, wait: Effect.Effect<void>): StartControl => {
   const [phase, setPhase] = useState<StartPhase>('idle');

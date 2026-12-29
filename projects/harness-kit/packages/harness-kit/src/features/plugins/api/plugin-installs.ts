@@ -6,8 +6,8 @@ import { oldestVersion } from '#src/features/plugins/model/plugin-version.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
- * One install of a plugin in Claude Code's registry (`plugins/installed_plugins.json`), reduced to what the check
- * reads.
+ * One install of a plugin in Claude Code's registry
+ * (`plugins/installed_plugins.json`), reduced to what the check reads.
  */
 const InstallSchema = Schema.Struct({
   installPath: Schema.optionalKey(Schema.String),
@@ -119,10 +119,10 @@ const installedPlugin = (path: Path.Path, config: string, root: string) => {
 };
 
 /**
- * The installed plugins the session's checkout runs, read from the registry of the configuration folder: those whose
- * install lies in the plugin cache (`plugins/cache/<marketplace>/<plugin>/<version>`, not a folder a plugin is loaded
- * from), on a plain version, and made for every project or for the checkout. Nothing for a registry that is missing,
- * unreadable or of another shape.
+ * The installed plugins the session's checkout runs, read from the registry of the configuration folder:
+ * those whose install lies in the plugin cache (`plugins/cache/<marketplace>/<plugin>/<version>`, not a
+ * folder a plugin is loaded from), on a plain version, and made for every project or for the checkout.
+ * Nothing for a registry that is missing, unreadable or of another shape.
  */
 export const installedPlugins = Effect.fn('installedPlugins')(function* (config: string, root: string) {
   const path = yield* Path.Path;

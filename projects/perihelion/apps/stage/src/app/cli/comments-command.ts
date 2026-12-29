@@ -5,8 +5,8 @@ import { checkComments } from '#src/features/comments/lib/comment-check.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
 /**
- * Whether the check of the whole source, which `fmt:source:check` runs, lists what it finds and fails on it, as a check
- * of named files does, or only counts it.
+ * Whether the check of the whole source, which `fmt:source:check` runs, fails on
+ * all that it finds, as a check of named files does, or on the layout alone.
  */
 const SHOULD_FAIL_ON_WHOLE_SOURCE = false;
 
@@ -35,15 +35,15 @@ const comments = Effect.fn('comments')(function* ({ names, shouldFix, since }: C
 });
 
 /**
- * `comments`: holds the comments of the C++, C# and HLSL to the project's rules, printing each problem as
- * `file:line rule: what is wrong and what to write`.
+ * `comments`: holds the comments of the C++, C# and HLSL to the project's rules,
+ * printing each problem as `file:line rule: what is wrong and what to write`.
  */
 export const commentsCommand = Command.make(
   'comments',
   {
     names: Argument.String('file').pipe(
       Argument.withDescription(
-        "A file or folder to check, from the stage's folder or the repository's, on whose problems it fails; a file in no language but C++, C# and HLSL is left out. Without one, Source/ and Shaders/ are checked and what is wrong is counted",
+        "A file or folder to check, from the stage's folder or the repository's, on whose problems it fails; a file in no language but C++, C# and HLSL is left out. Without one, Source/ and Shaders/ are checked: it fails on the layout of a comment, and counts what else is wrong",
       ),
       Argument.variadic(),
     ),

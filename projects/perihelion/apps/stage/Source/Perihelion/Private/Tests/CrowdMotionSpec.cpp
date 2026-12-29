@@ -116,8 +116,8 @@ void FCrowdMotionSpec::Define()
 			}
 		});
 
-		// The design sheet's crowd: two people within reach of each other who do the same thing in the same instant
-		// read as copies.
+		// The design sheet's crowd: two people within reach of each other
+		// who do the same thing in the same instant read as copies.
 		It(TEXT("puts no two people who could touch on the same track, but for a few among the phones"), [this]() {
 			const TArray<CrowdLayout::FPerson> Crowd = CrowdLayout::Lay(2026, {1.80, 1.67});
 			const TArray<int32> Tracks = TracksOf(Crowd);
@@ -283,8 +283,8 @@ void FCrowdMotionSpec::Define()
 			TestTrue(FString::Printf(TEXT("%d changes of body in the first 64 beats"), Changes), Changes > 0);
 		});
 
-		// Halfway between two of its poses joint by joint, an arm swings as wide as it is long, through whoever stands
-		// there.
+		// Halfway between two of its poses joint by joint, an arm
+		// swings as wide as it is long, through whoever stands there.
 		It(TEXT("takes arms up and down along the way recorded for it, close before the body, never half faded"), [this]() {
 			int32 Raises = 0;
 
@@ -331,8 +331,8 @@ void FCrowdMotionSpec::Define()
 
 					++Swaps;
 					const FTrackPose Middle = PoseAt(Character(Track), Heard + 0.5 * ArmsChangeBeats * Beat, FollowsMusic);
-					// The new motion lies over the old: what the arms show of either is the old one's weight, covered
-					// by the new one's.
+					// The new motion lies over the old: what the arms show of
+					// either is the old one's weight, covered by the new one's.
 					const double Shown = 1.0 - (1.0 - Middle.Layer(ELayer::FadingArms).Weight) * (1.0 - Middle.Layer(ELayer::Arms).Weight);
 					TestEqual(FString::Printf(TEXT("Track %d at beat %d, the arms shown"), Track, ShowBeat), Shown, 1.0, 1e-9);
 				}

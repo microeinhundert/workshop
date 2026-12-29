@@ -33,8 +33,7 @@ const readSegment = (climbs: number, segment: string): readonly [number, readonl
 };
 
 /**
- * The lexical segments of an absolute path, with `.` and `..` resolved, so a path cannot leave a folder by walking
- * up.
+ * The lexical segments of an absolute path, with `.` and `..` resolved, so a path cannot leave a folder by walking up.
  */
 const pathSegments = (path: string) => {
   const [, kept] = pipe(path, String.split('/'), Array.reverse, (segments) => {
@@ -63,8 +62,8 @@ const isInside = (path: string) => {
 };
 
 /**
- * The folder Claude may read an absolute path in: the scratch folder, which may lie inside the checkout, before the
- * checkout; none for a path outside both.
+ * The folder Claude may read an absolute path in: the scratch folder, which may
+ * lie inside the checkout, before the checkout; none for a path outside both.
  */
 export const readableRoot = ({ checkout, scratch }: FileAccess) => {
   return (path: string): Option.Option<string> => {

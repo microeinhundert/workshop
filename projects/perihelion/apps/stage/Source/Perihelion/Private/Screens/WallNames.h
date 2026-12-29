@@ -30,8 +30,8 @@ namespace Perihelion
 }
 
 /**
- * A name as the LED wall shows it in the opening: a drawing of its letters' outlines, so it is as sharp at every size
- * as any other drawing.
+ * A name as the LED wall shows it in the opening: a drawing of its
+ * letters' outlines, so it is as sharp at every size as any other drawing.
  */
 namespace Perihelion::WallNames
 {
@@ -77,15 +77,15 @@ namespace Perihelion::WallNames
 	inline constexpr double MostHalfHeight = 0.62;
 
 	/**
-	 * The most em a name is set in, in half the wall's height: what a name of two short words comes out at in the
-	 * eclipse's own ring ("Nova Kestrel"). So a name of one small sign is as small as it is beside others, and no shape
-	 * that fills the ring.
+	 * The most em a name is set in, in half the wall's height: what a name of two short
+	 * words comes out at in the eclipse's own ring ("Nova Kestrel"). So a name of one
+	 * small sign is as small as it is beside others, and no shape that fills the ring.
 	 */
 	inline constexpr double LargestEm = 0.5126;
 
 	/**
-	 * The typefaces of the names (`Typefaces::All`), opened together. They are opened and let go on the game thread,
-	 * and one thread at a time may read them.
+	 * The typefaces of the names (`Typefaces::All`), opened together. They are
+	 * opened and let go on the game thread, and one thread at a time may read them.
 	 */
 	class FNameTypefaces : public FNoncopyable
 	{

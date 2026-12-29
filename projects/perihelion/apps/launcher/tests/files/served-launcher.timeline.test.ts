@@ -23,8 +23,8 @@ const SILENCE = Duration.millis(800);
 const REPEAT = Duration.millis(60);
 
 /**
- * Starts the ready Stage, answers its warning, skips the Opening and pauses the Show, so that nothing but a hand moves
- * the timeline.
+ * Starts the ready Stage, answers its warning, skips the Opening and
+ * pauses the Show, so that nothing but a hand moves the timeline.
  */
 const paused = Effect.fnUntraced(function* (page: Page) {
   yield* stageStarted(page);
@@ -113,8 +113,8 @@ const stepped = (page: Page, ...moments: readonly number[]) => {
 };
 
 /**
- * Stops the clock of the page, so that nothing it waits for comes until the test lets time pass, however slow the
- * machine is.
+ * Stops the clock of the page, so that nothing it waits for comes
+ * until the test lets time pass, however slow the machine is.
  */
 const clockStopped = Effect.fnUntraced(function* (page: Page) {
   yield* Effect.promise(() => {
@@ -131,8 +131,8 @@ const clockStopped = Effect.fnUntraced(function* (page: Page) {
 });
 
 /**
- * Lets as much time pass on the stopped clock of the page as any pause of it takes, and then waits for a request that
- * should not come.
+ * Lets as much time pass on the stopped clock of the page as any pause
+ * of it takes, and then waits for a request that should not come.
  */
 const passed = (page: Page) => {
   return Effect.promise(() => {

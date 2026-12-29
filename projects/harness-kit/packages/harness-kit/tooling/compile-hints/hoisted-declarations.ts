@@ -76,10 +76,10 @@ const executedDeclaration = (statement: Node, executed: HashSet.HashSet<string>)
 };
 
 /**
- * The function declarations of a chunk's top level that ran (by {@link rangeKey}) and that nothing in the chunk assigns
- * to; a name assigned anywhere in the chunk, even to another variable of that name in an inner scope, keeps its
- * declaration where it is. The value of each never changes, so a `var` assigned before the chunk's first statement
- * holds the same function wherever the chunk calls it.
+ * The function declarations of a chunk's top level that ran (by {@link rangeKey}) and that nothing in
+ * the chunk assigns to; a name assigned anywhere in the chunk, even to another variable of that name
+ * in an inner scope, keeps its declaration where it is. The value of each never changes, so a `var`
+ * assigned before the chunk's first statement holds the same function wherever the chunk calls it.
  */
 const unassignedDeclarations = (program: Program, executed: HashSet.HashSet<string>): readonly HoistedDeclaration[] => {
   const assigned = HashSet.fromIterable(Array.flatMap(descendants(program), assignedNames));
@@ -92,8 +92,8 @@ const unassignedDeclarations = (program: Program, executed: HashSet.HashSet<stri
 };
 
 /**
- * The function declarations of a chunk's top level to hoist: those that ran and that nothing in the chunk assigns to,
- * unless the placement keeps every declaration where it is.
+ * The function declarations of a chunk's top level to hoist: those that ran and that nothing
+ * in the chunk assigns to, unless the placement keeps every declaration where it is.
  */
 export const hoistedDeclarations = (program: Program, executed: HashSet.HashSet<string>, placement: DeclarationPlacement): readonly HoistedDeclaration[] => {
   return Match.value(placement).pipe(

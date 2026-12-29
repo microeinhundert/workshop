@@ -93,8 +93,8 @@ const clearOtherArchives = Effect.fnUntraced(function* ({ sha256 }: Version) {
 });
 
 /**
- * How many bytes of a Version's archive are here already, once the disk has room for the rest and for what the
- * archive holds.
+ * How many bytes of a Version's archive are here already, once
+ * the disk has room for the rest and for what the archive holds.
  */
 export const prepareArchive = Effect.fn('prepareArchive')(function* (version: Version) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -148,8 +148,8 @@ const writePieces = Effect.fnUntraced(function* (version: Version, { bytes, star
 }, Effect.scoped);
 
 /**
- * What a failed write means: that the disk is full where it has no room left for the rest by now, and otherwise that
- * the folder cannot be used.
+ * What a failed write means: that the disk is full where it has no room
+ * left for the rest by now, and otherwise that the folder cannot be used.
  */
 const writeFailed = Effect.fnUntraced(function* (version: Version, cause: unknown) {
   const arrived = yield* arrivedBytes(version);

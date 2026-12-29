@@ -5,8 +5,8 @@
 #include "Screens/ScreenDrawing.h"
 
 /**
- * The pictures the programmer has on the LED panels: how each panel shows its use's picture, and how much light the
- * panels give with them.
+ * The pictures the programmer has on the LED panels: how each panel
+ * shows its use's picture, and how much light the panels give with them.
  */
 namespace Perihelion::ScreenUses
 {
@@ -42,21 +42,21 @@ namespace Perihelion::ScreenUses
 	TArray<int32> FacesCovered(TConstArrayView<FScreenUse> Uses);
 
 	/**
-	 * The light of all the LED faces with the show's own pictures in a state on them and over those some uses at a
-	 * beat, before the walls' master level. Every face counts where it hangs at rest, so that a use that shows what the
-	 * show does there leaves the light as it is.
+	 * The light of all the LED faces with the show's own pictures in a state on them and over
+	 * those some uses at a beat, before the walls' master level. Every face counts where it hangs
+	 * at rest, so that a use that shows what the show does there leaves the light as it is.
 	 */
 	FPanelsLight LightOver(const FShowState& State, TConstArrayView<FScreenUse> Uses, double Beat);
 
 	/**
-	 * That light of some uses at a beat, over the show's own pictures as they were when it was made; any thread may
-	 * ask.
+	 * That light of some uses at a beat, over the show's own
+	 * pictures as they were when it was made; any thread may ask.
 	 */
 	using FLight = TFunction<FPanelsLight(TConstArrayView<FScreenUse> Uses, double Beat)>;
 
 	/**
-	 * Makes one for many beats, where only some panels, by their places in `ScreenPanels::All()`, change: the others
-	 * keep the light they have with the uses at a beat.
+	 * Makes one for many beats, where only some panels, by their places in `ScreenPanels::All()`,
+	 * change: the others keep the light they have with the uses at a beat.
 	 */
 	FLight LightFrom(const FShowState& State, TConstArrayView<FScreenUse> Uses, double Beat, const TSet<int32>& Changing);
 }

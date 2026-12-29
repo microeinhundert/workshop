@@ -45,8 +45,8 @@ const captured = (pattern: RegExp) => {
 };
 
 /**
- * The git dir a linked worktree's `.git` file names, resolved from the worktree's root; none when the file is missing,
- * cannot be read or names none.
+ * The git dir a linked worktree's `.git` file names, resolved from the
+ * worktree's root; none when the file is missing, cannot be read or names none.
  */
 const linkedGitDir = Effect.fnUntraced(function* (root: string, dotGit: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -136,9 +136,9 @@ const climb = Effect.fnUntraced(function* (folder: string): Effect.fn.Return<Opt
 });
 
 /**
- * The git working copy the given folder lies in, found by climbing from it to the first folder that holds a `.git`
- * (a folder that does not exist yet climbs too); none outside a repository. Reads files only, never runs git, so it
- * costs a hook no process.
+ * The git working copy the given folder lies in, found by climbing from it to the first
+ * folder that holds a `.git` (a folder that does not exist yet climbs too); none outside
+ * a repository. Reads files only, never runs git, so it costs a hook no process.
  */
 export const findCheckout = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
@@ -156,9 +156,9 @@ export const counterpartIn = Effect.fnUntraced(function* (checkout: Checkout, ow
 });
 
 /**
- * The git dir every working copy of the checkout's repository shares, where the file system puts it: the one a linked
- * worktree's `commondir` file names, else the checkout's own. Two checkouts are of one repository exactly where it is
- * the same; a submodule's is its own.
+ * The git dir every working copy of the checkout's repository shares, where the file system
+ * puts it: the one a linked worktree's `commondir` file names, else the checkout's own. Two
+ * checkouts are of one repository exactly where it is the same; a submodule's is its own.
  */
 export const commonGitDir = Effect.fnUntraced(function* ({ gitDir }: Checkout) {
   const fileSystem = yield* FileSystem.FileSystem;

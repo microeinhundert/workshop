@@ -1,8 +1,8 @@
 import type { ByteSize, DateTime, Option } from 'effect';
 
 /**
- * A file or link a release file is made of: its absolute path on disk, reached through no link, and when it was last
- * written, none where the disk keeps no such time.
+ * A file or link a release file is made of: its absolute path on disk, reached through
+ * no link, and when it was last written, none where the disk keeps no such time.
  */
 export interface BuiltPlace {
   readonly source: string;

@@ -28,8 +28,8 @@ const childPath = (folder: string, name: string) => {
 };
 
 /**
- * Reads the children of a folder of the plugin, the plugin's root included, in name order, leaving out file metadata
- * and installed dependencies.
+ * Reads the children of a folder of the plugin, the plugin's root included,
+ * in name order, leaving out file metadata and installed dependencies.
  */
 const readChildren = Effect.fnUntraced(function* (
   site: EntrySite,
@@ -105,8 +105,8 @@ const readFile = Effect.fnUntraced(function* (site: EntrySite): Effect.fn.Return
 });
 
 /**
- * Reads one entry and, for a folder, everything below it. A symbolic link is recorded, never followed, so nothing
- * outside the plugin is read through it.
+ * Reads one entry and, for a folder, everything below it. A symbolic link is
+ * recorded, never followed, so nothing outside the plugin is read through it.
  */
 const readEntry = Effect.fnUntraced(function* (site: EntrySite): Effect.fn.Return<readonly PackageEntry[], PlatformError.PlatformError, ReadingServices> {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -130,9 +130,9 @@ const readEntry = Effect.fnUntraced(function* (site: EntrySite): Effect.fn.Retur
 });
 
 /**
- * Reads a plugin folder once: every entry at its package path and every file with its bytes, leaving out file metadata
- * and installed dependencies, and without following a symbolic link. Which of the entries a platform packages is the
- * platform's to say.
+ * Reads a plugin folder once: every entry at its package path and every file with its
+ * bytes, leaving out file metadata and installed dependencies, and without following
+ * a symbolic link. Which of the entries a platform packages is the platform's to say.
  */
 export const readPlugin = Effect.fn('readPlugin')(
   function* (directory: string): Effect.fn.Return<PluginSnapshot, PlatformError.PlatformError, ReadingServices> {

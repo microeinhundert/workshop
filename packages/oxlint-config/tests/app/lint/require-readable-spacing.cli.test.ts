@@ -90,8 +90,8 @@ const makeProbe = Effect.fn('makeProbe')(function* ([firstText, secondText]: Pro
 });
 
 /**
- * Exit code and printed report of one Oxlint run on the probe files, with extra flags such as `--fix`. Each start loads
- * the whole plugin, so a case runs Oxlint once.
+ * Exit code and printed report of one Oxlint run on the probe files, with extra flags
+ * such as `--fix`. Each start loads the whole plugin, so a case runs Oxlint once.
  */
 const lintRun = (probe: Probe, flags: readonly string[]) => {
   return oxlintRun(['--config', probe.config, ...flags, probe.first, probe.second]);

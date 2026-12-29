@@ -44,9 +44,9 @@ export const filesFact = (config: ReleaseConfig, { removedFiles = [] }: Pick<Obs
 };
 
 /**
- * What the gate of a release with release files reads: the files, each whole on the GitHub Release or not, whether npm
- * has published the version of the workspace's npm target (nothing where it has none), and whether the version's
- * rejection is recorded.
+ * What the gate of a release with release files reads: the files, each whole on the
+ * GitHub Release or not, whether npm has published the version of the workspace's npm
+ * target (nothing where it has none), and whether the version's rejection is recorded.
  */
 interface GatedRelease {
   readonly files: readonly ObservedFile[];

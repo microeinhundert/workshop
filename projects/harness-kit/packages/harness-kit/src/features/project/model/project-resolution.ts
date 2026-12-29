@@ -13,8 +13,8 @@ const NO_KIND: ProjectKind = {};
 const NO_GROUP: ProjectGroup = {};
 
 /**
- * The stack of a listed project: none for a stackless kind, else its own, else its kind's default; the files of the
- * repository never override it.
+ * The stack of a listed project: none for a stackless kind, else its own,
+ * else its kind's default; the files of the repository never override it.
  */
 const stackOf = (entry: ProjectEntry, kind: ProjectKind) => {
   if (kind.stackless === true) {
@@ -76,8 +76,8 @@ const resolveEntry = (catalog: ProjectCatalog, entry: ProjectEntry): Project => 
 };
 
 /**
- * The project a valid catalog lists under the given name, resolved; none when no project has that name (an excluded
- * name included).
+ * The project a valid catalog lists under the given name, resolved;
+ * none when no project has that name (an excluded name included).
  */
 export const projectOf = (catalog: ProjectCatalog, name: string) => {
   return Option.map(

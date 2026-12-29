@@ -38,9 +38,9 @@ float2 StageConfettiKind(int Piece)
 }
 
 /**
- * What such a piece is cut from: white tissue lets through twice what it throws back, so a piece shines most with the
- * light behind it; a third of the tissue is dyed gold, more saturated in the light that comes through, and the film is
- * half gold and half silver.
+ * What such a piece is cut from: white tissue lets through twice what it throws back, so
+ * a piece shines most with the light behind it; a third of the tissue is dyed gold, more
+ * saturated in the light that comes through, and the film is half gold and half silver.
  */
 FStageConfettiStock StageConfettiStockOf(float2 Kind)
 {
@@ -67,8 +67,8 @@ float3 StageConfettiShine(FStageConfettiStock Stock, float3 Face, float3 ToLight
 		return (bIsBacklit ? Stock.Through : Stock.Back) * abs(Lit) / PI;
 	}
 
-	// Film is a mirror, curled a little: it flashes as its face stands halfway between the light and the camera, and
-	// is dark otherwise.
+	// Film is a mirror, curled a little: it flashes as its face stands
+	// halfway between the light and the camera, and is dark otherwise.
 	const float Spread = 0.0081;
 	const float Halfway = dot(Face, normalize(ToLight + ToCamera));
 	const float Off = Halfway * Halfway * (Spread - 1.0) + 1.0;

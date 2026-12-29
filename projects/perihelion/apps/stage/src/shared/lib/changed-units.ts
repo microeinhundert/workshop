@@ -69,8 +69,8 @@ const projectFiles = Effect.fnUntraced(function* (root: string, text: string) {
 });
 
 /**
- * What a dependency file of the build notes of a unit's includes; none where it is not there, as before the first
- * build.
+ * What a dependency file of the build notes of a unit's includes;
+ * none where it is not there, as before the first build.
  */
 const noteIn = (root: string) => {
   return Effect.fnUntraced(function* (dependencyFile: string) {
@@ -182,8 +182,8 @@ export const holdsBuiltStage = Effect.fn('holdsBuiltStage')((buildFiles: string)
 });
 
 /**
- * The commit a lint looks back to, none where it looks back to none. Fails with `SourceGitUnanswered` where git knows
- * no such commit, or none it shares with `HEAD`.
+ * The commit a lint looks back to, none where it looks back to none. Fails with
+ * `SourceGitUnanswered` where git knows no such commit, or none it shares with `HEAD`.
  */
 export const lookBack = Effect.fn('lookBack')(function* (root: string, since: Option.Option<string>) {
   return yield* Effect.transposeOption(
@@ -199,10 +199,10 @@ export const lookBack = Effect.fn('lookBack')(function* (root: string, since: Op
 });
 
 /**
- * The source files of the translation units the change since a commit reaches, held to the most units the lint may
- * check: tells how many of how many they are and why those, or that there is none. What has changed is asked here,
- * right before the dependency files are read: a file changed and built between the two would count neither as changed
- * nor as newer than what names it.
+ * The source files of the translation units the change since a commit reaches, held to the most
+ * units the lint may check: tells how many of how many they are and why those, or that there is
+ * none. What has changed is asked here, right before the dependency files are read: a file changed
+ * and built between the two would count neither as changed nor as newer than what names it.
  */
 const reachedFiles = Effect.fnUntraced(function* (root: string, units: readonly AnalysisUnit[], { atMost, base, commit }: ReachAsked) {
   const changed = yield* filesChangedSince(root, commit);

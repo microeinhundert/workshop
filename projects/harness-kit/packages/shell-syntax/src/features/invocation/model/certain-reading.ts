@@ -41,8 +41,8 @@ const FOLDER_WRAPPERS = ['env', 'parallel', 'sudo'];
 const HIDING_OPTION = /^(?:--(?:chdir|workdir|wd)=|-[CD].|-i$|--login$)/u;
 
 /**
- * Whether a program of the current shell may do to it what the walk does not follow: one whose name it does not know
- * may be any.
+ * Whether a program of the current shell may do to it what the walk
+ * does not follow: one whose name it does not know may be any.
  */
 const isUnread = pipe(
   isSourcing,
@@ -68,8 +68,8 @@ const hidesFolder = ({ wrappers }: Unwrapped) => {
 };
 
 /**
- * The names a declaration (`export NAME=value`) assigns a value the shells do not read alike; none for any other
- * command.
+ * The names a declaration (`export NAME=value`) assigns a value
+ * the shells do not read alike; none for any other command.
  */
 const unreadNames = ({ args, lookup, program, texts }: BuiltinCall) => {
   if (!isDeclaring(program)) {
@@ -89,8 +89,8 @@ const unreadNames = ({ args, lookup, program, texts }: BuiltinCall) => {
 };
 
 /**
- * The shells after a command that ends no shell and moves none out of sight: every variable is unknown after a builtin
- * that may change one whose name the walk cannot read.
+ * The shells after a command that ends no shell and moves none out of sight: every
+ * variable is unknown after a builtin that may change one whose name the walk cannot read.
  */
 const afterChanges = (shell: Shell, call: BuiltinCall) => {
   const after = POSSIBLE_READING.afterBuiltin(shell, call);
@@ -107,9 +107,9 @@ const afterChanges = (shell: Shell, call: BuiltinCall) => {
 };
 
 /**
- * The shells after a builtin of the current shell: none after an `exit`, and one in no folder the walk knows after a
- * move in a form it does not read. A `cd` to an empty home folder leaves the shell where it is, with or without a
- * folder it comes from.
+ * The shells after a builtin of the current shell: none after an `exit`, and one in no
+ * folder the walk knows after a move in a form it does not read. A `cd` to an empty
+ * home folder leaves the shell where it is, with or without a folder it comes from.
  */
 const afterCertainBuiltin = (shell: Shell, call: BuiltinCall): readonly Shell[] => {
   if (Array.contains(ENDING, call.program)) {
@@ -225,15 +225,15 @@ const expandedShell: Reading['expandedShell'] = (shell, command, lookup) => {
  * - The body of a function starts in no folder it knows, and nothing is known after a call (`certain-functions.ts`).
  * - The script another shell runs knows no variable, `HOME` included: whether one is exported cannot be told from the
  *   line alone, and `sudo` gives another home folder. What the line itself writes into the script is known.
- * - Nothing is known after a script of the current shell that could be read only in part: a shell runs its first lines,
- *   or nothing of it.
+ * - Nothing is known after a script of the current shell that could be
+ *   read only in part: a shell runs its first lines, or nothing of it.
  * - A script `echo` or `printf` prints is known only where every shell prints it as the line writes it.
  * - The last command of a pipe may run in the current shell, as zsh runs it, or not, as bash does.
  * - A builtin behind `command` may change the current shell, as in bash, or not, as in zsh.
  * - An `exit` is a command like any other, after which no shell is left, where `endsShell` leaves it out; a `return`
  *   ends no script, since bash goes on after one outside a function.
- * - A command of the current shell whose name the line does not tell, or that changes it in a way the walk does not
- *   follow, leaves nothing known.
+ * - A command of the current shell whose name the line does not tell, or
+ *   that changes it in a way the walk does not follow, leaves nothing known.
  */
 export const CERTAIN_READING: Reading = {
   ...POSSIBLE_READING,

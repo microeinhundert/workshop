@@ -8,8 +8,8 @@ type Named<Value> = {
 };
 
 /**
- * A table of a section: the heading it stands under, which names the kind whose fields it lists where it is a kind's
- * own, and its rows by their first cell.
+ * A table of a section: the heading it stands under, which names the kind whose
+ * fields it lists where it is a kind's own, and its rows by their first cell.
  */
 interface RowTable {
   readonly heading: string;
@@ -170,8 +170,8 @@ export const rowAt = (page: PageRows, path: string, kind: Option.Option<string> 
 };
 
 /**
- * The row a reference page has for the field at a path below a channel (`.Phaser.Beats`), in the section all channels
- * share.
+ * The row a reference page has for the field at a path below a
+ * channel (`.Phaser.Beats`), in the section all channels share.
  */
 export const channelRowAt = (page: PageRows, path: string) => {
   const { group, name } = placeOf(path);

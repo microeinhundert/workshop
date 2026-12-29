@@ -13,8 +13,8 @@ import { repositoryPath } from '#tests/helpers/repository-files.ts';
 import { PACKAGE_ENTRIES } from '#tooling/pack/package-entries.ts';
 
 /**
- * How long the case may run: packing, an install that may fetch Effect into a cold npm cache, a type check and four
- * runs of the bin.
+ * How long the case may run: packing, an install that may fetch Effect
+ * into a cold npm cache, a type check and four runs of the bin.
  */
 const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 
@@ -97,8 +97,8 @@ const TSCONFIG = unindent`
 `;
 
 /**
- * The specifier another project imports a published entry by: the core library as the package itself, every other
- * entry as a subpath under its name.
+ * The specifier another project imports a published entry by: the core library
+ * as the package itself, every other entry as a subpath under its name.
  */
 const specifierOf = (name: string) => {
   if (name !== 'harness-kit') {
@@ -114,9 +114,9 @@ const specifierOf = (name: string) => {
 const SUBPATH_SPECIFIERS = pipe(PACKAGE_ENTRIES, Record.remove('cli'), Record.keys, Array.map(specifierOf));
 
 /**
- * A module of the other project that imports every published entry: run, it prints how many exports each specifier
- * loads; type-checked, each entry must refuse an export it does not have, which fails when the entry's declarations are
- * missing or type it as `any`.
+ * A module of the other project that imports every published entry: run, it prints how many
+ * exports each specifier loads; type-checked, each entry must refuse an export it does not
+ * have, which fails when the entry's declarations are missing or type it as `any`.
  */
 const subpathsModule = (specifiers: readonly string[]) => {
   const imports = Array.map(specifiers, (specifier, index) => {

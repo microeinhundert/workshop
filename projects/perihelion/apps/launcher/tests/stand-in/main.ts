@@ -16,9 +16,9 @@ const REMOVAL_PAUSE = Duration.millis(100);
 const REMOVAL_RETRIES = 10;
 
 /**
- * Removes the folder of a run, as a best effort: Electron may still write into it, since the app has not exited yet, so
- * a removal that fails is tried again. One that keeps failing is logged as `stand_in_folder_not_removed` and dropped,
- * so a leftover folder never changes how the Launcher quits.
+ * Removes the folder of a run, as a best effort: Electron may still write into it, since the app has
+ * not exited yet, so a removal that fails is tried again. One that keeps failing is logged as
+ * `stand_in_folder_not_removed` and dropped, so a leftover folder never changes how the Launcher quits.
  */
 const removeFolder = (fileSystem: FileSystem.FileSystem, folder: string) => {
   return fileSystem

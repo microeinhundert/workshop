@@ -9,13 +9,13 @@ import { DEADLINE } from '#tests/helpers/hooked-repositories.ts';
 // A live clock, since the run is bounded by a real deadline.
 layer(NodeServices.layer, {
   excludeTestServices: true,
-})('commit-subject bin', (it) => {
+})('repository-checks', (it) => {
   it.effect('exits 2 where --help skips the check, so a help text never reads as a pass', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
 
       const run = yield* runBoundedProcess(
-        ChildProcess.make('node', [path.join(import.meta.dirname, '../../src/app/cli.ts'), '--help'], {
+        ChildProcess.make('node', [path.join(import.meta.dirname, '../../src/app/cli.ts'), 'commit-subject', '--help'], {
           forceKillAfter: PROCESS_GRACE,
           stdin: 'ignore',
         }),

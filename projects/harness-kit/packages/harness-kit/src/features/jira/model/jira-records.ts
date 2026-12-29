@@ -69,8 +69,8 @@ const JiraIssueFieldsSchema = Schema.Struct({
 });
 
 /**
- * A Jira issue as `GET /rest/api/3/issue/{key}` answers it: the fields the adapter reads, and every other field it was
- * asked for as Jira sends it, by its id.
+ * A Jira issue as `GET /rest/api/3/issue/{key}` answers it: the fields the adapter
+ * reads, and every other field it was asked for as Jira sends it, by its id.
  */
 export const JiraIssueSchema = Schema.Struct({
   fields: Schema.StructWithRest(JiraIssueFieldsSchema, [Schema.Record(Schema.String, Schema.Unknown)]),
@@ -110,8 +110,8 @@ export const JiraSearchPageSchema = Schema.Struct({
 export type JiraSearchPage = typeof JiraSearchPageSchema.Type;
 
 /**
- * A comment on a Jira issue: its author (absent for an anonymous one), its body (rich text, or a string from an older
- * API) and when it was written.
+ * A comment on a Jira issue: its author (absent for an anonymous one), its
+ * body (rich text, or a string from an older API) and when it was written.
  */
 const JiraCommentSchema = Schema.Struct({
   author: Schema.Struct({

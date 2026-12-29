@@ -32,8 +32,8 @@ const sourceRoot = Effect.fnUntraced(function* (packageName: string) {
 });
 
 /**
- * Whether a source file of the installed Effect is a module that holds helpers: not the index of a folder, an internal
- * module or a declaration file.
+ * Whether a source file of the installed Effect is a module that holds helpers:
+ * not the index of a folder, an internal module or a declaration file.
  */
 const isModule: Predicate.Predicate<string> = pipe(String.endsWith('.ts'), Predicate.and(Predicate.not(String.endsWith('.d.ts'))), Predicate.and(Predicate.not(String.endsWith('index.ts'))), Predicate.and(Predicate.not(String.includes('internal/'))));
 
@@ -179,9 +179,9 @@ const helpersOfPackage = ({ prefix }: HelperPackage, { files }: InstalledPackage
 };
 
 /**
- * The helpers of every module of the installed Effect packages, by `Module.helper` (with the prefix of the package for
- * those other than `effect`), read from the syntax tree of each module: `dual` helpers with the arguments that make a
- * call data-first, and unary helpers.
+ * The helpers of every module of the installed Effect packages, by `Module.helper` (with the
+ * prefix of the package for those other than `effect`), read from the syntax tree of each
+ * module: `dual` helpers with the arguments that make a call data-first, and unary helpers.
  */
 export const installedHelpers = Effect.gen(function* () {
   const path = yield* Path.Path;

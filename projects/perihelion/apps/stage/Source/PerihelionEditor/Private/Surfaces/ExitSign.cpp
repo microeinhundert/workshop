@@ -7,8 +7,8 @@ namespace Perihelion::ExitSign
 	namespace
 	{
 		/**
-		 * A stroke of the running figure with round ends. Places and lengths are shares of the square field, x to the
-		 * right and y down.
+		 * A stroke of the running figure with round ends. Places and lengths
+		 * are shares of the square field, x to the right and y down.
 		 */
 		struct FStroke
 		{
@@ -110,8 +110,8 @@ namespace Perihelion::ExitSign
 		}
 
 		/**
-		 * Whether a point of the left field is white: the doorway and its light on the floor, and the outline round the
-		 * foot that has not come through it, all but the figure.
+		 * Whether a point of the left field is white: the doorway and its light on the floor,
+		 * and the outline round the foot that has not come through it, all but the figure.
 		 */
 		bool IsLit(const FVector2D& At)
 		{

@@ -9,8 +9,8 @@ import { type CheckConstructorName, CheckConstructorNameSchema } from '#src/feat
  */
 export interface ConstructedCheckEntry {
   /**
-   * The folder of the configuration file that writes the entry (none for a Check built alone), which its `./` and
-   * `../` paths start from (`resolveDeclaredPath`).
+   * The folder of the configuration file that writes the entry (none for a Check
+   * built alone), which its `./` and `../` paths start from (`resolveDeclaredPath`).
    */
   readonly configFolder: Option.Option<string>;
   /**
@@ -20,8 +20,8 @@ export interface ConstructedCheckEntry {
 }
 
 /**
- * The entry `requireCheck` builds a Check for: the id is the constructor's name when none is given, as in a test of
- * the Check alone, and the configuration's folder none.
+ * The entry `requireCheck` builds a Check for: the id is the constructor's name when
+ * none is given, as in a test of the Check alone, and the configuration's folder none.
  */
 export interface CheckBuildEntry {
   readonly configFolder?: string;
@@ -33,8 +33,8 @@ export interface CheckBuildEntry {
  */
 export interface CheckConstructorDefinition<Options, Name extends string, Encoded> {
   /**
-   * Makes an entry with the default options part of every configuration under this id; none for a constructor that
-   * runs only where an entry names it.
+   * Makes an entry with the default options part of every configuration under
+   * this id; none for a constructor that runs only where an entry names it.
    */
   readonly defaultId?: CheckId;
   /**
@@ -52,8 +52,8 @@ export interface CheckConstructorDefinition<Options, Name extends string, Encode
    */
   readonly name: Name;
   /**
-   * The Schema of its options, whose encoded side is the options as an entry writes them and whose defaults an entry
-   * without options gets.
+   * The Schema of its options, whose encoded side is the options as an
+   * entry writes them and whose defaults an entry without options gets.
    */
   readonly options: Schema.Codec<Options, Encoded>;
 }
@@ -105,9 +105,9 @@ export interface CheckConstructor<Name extends string = string, Encoded = unknow
 }
 
 /**
- * Builds a constructor the configuration loader can use from its typed definition: the generic part (its name, options,
- * default id, option decoding and loosenings) from `entryConstructor` of `@microeinhundert/kit-foundation`, and the
- * Check it builds for an entry.
+ * Builds a constructor the configuration loader can use from its typed definition: the generic
+ * part (its name, options, default id, option decoding and loosenings) from `entryConstructor`
+ * of `@microeinhundert/kit-foundation`, and the Check it builds for an entry.
  */
 export const checkConstructor = <const Name extends string, Options, Encoded>(definition: CheckConstructorDefinition<Options, Name, Encoded>): CheckConstructor<Name, Encoded> => {
   const generic = entryConstructor<Options, Name, CheckId>(definition);

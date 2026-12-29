@@ -32,8 +32,8 @@ export const withoutRefused = (files: readonly FileRelease[], outcomes: readonly
 };
 
 /**
- * What the run's jobs made for the releases of files the plan makes, or the failure that names the first file none of
- * them made. The release job asks before its first write.
+ * What the run's jobs made for the releases of files the plan makes, or the failure that
+ * names the first file none of them made. The release job asks before its first write.
  */
 export const builtFiles = (artifacts: readonly BuiltArtifact[], releases: readonly FileRelease[]) => {
   return Effect.forEach(

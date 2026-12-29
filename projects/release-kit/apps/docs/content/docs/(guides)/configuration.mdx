@@ -1,0 +1,57 @@
+---
+title: The configuration
+description: What release.config.ts looks like, and which key to change for which task.
+---
+
+`release.config.ts` describes one Project. This one has most of what a library needs:
+
+<include meta='title="release.config.ts"'>../../../examples/targets/npm.config.ts</include>
+
+| Key          | What it does                                                                         |
+| ------------ | ------------------------------------------------------------------------------------ |
+| `name`       | The Project's name, in lower case with hyphens. Required.                            |
+| `lanes`      | The places releases go to, each with its rules. Required.                            |
+| `targets`    | What the Project ships. Required.                                                    |
+| `verify`     | The workflow that has to pass on a commit before it is released. Required.           |
+| `prerelease` | The name of the [prerelease train](/docs/concepts/prerelease-trains) while one runs. |
+| `github`     | How GitHub Releases are marked.                                                      |
+
+## Find the key for a task
+
+| You want to                                       | Set                                                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Publish to npm                                    | A target with [`kind: 'npm'`](/docs/targets/npm)                                  |
+| Release a website                                 | A target with [`kind: 'pages'`](/docs/targets/pages)                              |
+| Attach files to the GitHub Release                | A target with [`kind: 'files'`](/docs/targets/files)                              |
+| Test versions before everybody gets them          | [`after`](/docs/concepts/lanes#test-a-version-before-everybody-gets-it) on a lane |
+| Install a lane under another dist-tag             | [`distTags`](/docs/targets/npm#declare-the-package) on the target                 |
+| Need no changeset for tests                       | [`ignore`](/docs/targets/npm#declare-the-package) on the target                   |
+| Need a changeset for code your build copies in    | [`bundles`](/docs/targets/npm#count-the-code-you-bundle) on the target            |
+| Release again when another package does           | [`follows`](/docs/concepts/follow-on-releases) on the target                      |
+| Give the newest GitHub Release the "Latest" badge | `latest: true` in `github`                                                        |
+
+One Project per repository should set `latest`, since GitHub has one badge for all of them.
+
+[Configuration](/docs/reference/configuration) in the API reference lists every key with its type.
+
+## Set up a lane
+
+Each lane says where its releases come from and whether a person approves them:
+
+| Key        | What it does                                                                                                                                      | Default  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `source`   | `'release'` takes the versions you release. `'dispatch'` takes only what you [deploy by hand](/docs/concepts/lanes#keep-a-lane-you-move-by-hand). | Required |
+| `approval` | `true` waits for [a person's approval](/docs/operate/approve-and-reject#who-approves-what).                                                       | Required |
+| `after`    | Names the lane a version has to be live on first.                                                                                                 | None     |
+
+## Test the file
+
+`release-kit check` reads the file and needs no account. A misspelt key is an error, so a typo is never ignored:
+
+<include lang="text" meta='title="Output of release-kit check"'>
+  ../../../examples/troubleshooting/unknown-key.txt
+</include>
+
+## Where the file goes
+
+Put it at the root of the repository, or in the folder of a workspace if you [release several parts on their own](/docs/concepts/several-projects). Its nearest `package.json` needs `"type": "module"`.

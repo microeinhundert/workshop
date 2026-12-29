@@ -18,8 +18,8 @@ const PLENTY = 1_000_000_000;
 const SIXTEEN_SHELLS = 'a && A=1; b && B=1; c && C=1; d && D=1; ';
 
 /**
- * Lines with one long command, whose every word or part of a word each shell the line may be in reads again, by what
- * they are made of the given number of times.
+ * Lines with one long command, whose every word or part of a word each shell the
+ * line may be in reads again, by what they are made of the given number of times.
  */
 const LONG_COMMANDS: readonly {
   readonly kind: string;
@@ -138,8 +138,8 @@ describe('The steps of a reading', () => {
     const oneShell = meteredReading(line(1000), PLENTY).spent;
     const sixteenShells = meteredReading(String.concat(SIXTEEN_SHELLS, line(1000)), PLENTY).spent;
 
-    // A part takes a shell about two microseconds, fifty units and more; the parse and the line as it is written take
-    // what they take from one shell.
+    // A part takes a shell about two microseconds, fifty units and more; the
+    // parse and the line as it is written take what they take from one shell.
     assert.isAbove((sixteenShells - oneShell) / 1000, 15 * 50);
   });
 

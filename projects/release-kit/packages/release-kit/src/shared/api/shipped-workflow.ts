@@ -5,8 +5,8 @@ import { Url } from 'effect/http';
 import { ShippedWorkflowUnreadable, WorkflowCopyFailed } from '#src/shared/model/workflow-failures.ts';
 
 /**
- * Where a repository keeps its copy of the reusable workflow, relative to its root: the path its thin workflows call
- * (`uses: ./.github/workflows/release-kit.yml`).
+ * Where a repository keeps its copy of the reusable workflow, relative to its root:
+ * the path its thin workflows call (`uses: ./.github/workflows/release-kit.yml`).
  */
 export const WORKFLOW_COPY = '.github/workflows/release-kit.yml';
 
@@ -21,8 +21,8 @@ export const WRITE_COPY = `Run \`npx release-kit workflow\`, which writes the wo
 const SHIPPED_FIX = 'Reinstall `@microeinhundert/release-kit` (`npm ci`), whose package ships `workflow/release-kit.yml`.';
 
 /**
- * The failure where the installed release-kit cannot find the workflow it ships, for the given reason, with what the
- * lookup threw or failed with.
+ * The failure where the installed release-kit cannot find the workflow it
+ * ships, for the given reason, with what the lookup threw or failed with.
  */
 const shippedMissing = (cause: unknown, reason: string) => {
   return ShippedWorkflowUnreadable.make({
@@ -112,8 +112,8 @@ export const workflowCopy = Effect.fn('workflowCopy')(function* (root: string) {
 });
 
 /**
- * Writes the given text as the repository's copy of the reusable workflow ({@link WORKFLOW_COPY} under its root),
- * making its folder where it is missing.
+ * Writes the given text as the repository's copy of the reusable workflow
+ * ({@link WORKFLOW_COPY} under its root), making its folder where it is missing.
  */
 export const writeWorkflowCopy = Effect.fn('writeWorkflowCopy')(function* (root: string, text: string) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -36,8 +36,8 @@ const isWaitedFor = (call: ESTree.CallExpression): boolean => {
 };
 
 /**
- * Whether a function is the function of an `Effect.tryPromise` or `Effect.promise` call: the `try` property of its
- * options or its first argument.
+ * Whether a function is the function of an `Effect.tryPromise` or
+ * `Effect.promise` call: the `try` property of its options or its first argument.
  */
 const isTryOfTryPromise = (references: References, candidate: ESTree.Node): boolean => {
   const { parent } = candidate;

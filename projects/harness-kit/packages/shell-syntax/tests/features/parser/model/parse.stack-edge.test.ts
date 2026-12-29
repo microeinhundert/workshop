@@ -7,8 +7,8 @@ import { freshParser } from '#tests/helpers/fresh-parser.ts';
 import { calledBelow, deepestCall } from '#tests/helpers/stack-edge.ts';
 
 /**
- * A line with every kind of node the parser makes and every pattern it reads by, so that its first parse builds and
- * compiles them all.
+ * A line with every kind of node the parser makes and every pattern
+ * it reads by, so that its first parse builds and compiles them all.
  */
 const LINE = `A=(a b) B=$C c[1]=2; for x in "$D" \${E:-f} $((1 + g)); do cat <<-F > h 2>&1 | sh; done\n\ti $(j) $'k'\n\tF\ncase l in m) n;; esac; o() { if p; then q <(r); fi; }`;
 

@@ -43,9 +43,9 @@ const met = Match.type<DetailsState>().pipe(Match.withReturnType<DetailsState>()
 const shownFrom = Match.type<DetailsState>().pipe(Match.withReturnType<DetailsState>(), Match.when('hidden', Function.constant('hidden')), Match.whenOr('met', 'shown', Function.constant('shown')), Match.exhaustive);
 
 /**
- * Follows the pointer. Only its own movement shows the details, once each time it has come: what glides under a pointer
- * that rests was not asked for, and what Escape has hidden stays hidden. The library's `useHover` tells that the
- * pointer is there, however it came to be.
+ * Follows the pointer. Only its own movement shows the details, once each time it has come:
+ * what glides under a pointer that rests was not asked for, and what Escape has hidden stays
+ * hidden. The library's `useHover` tells that the pointer is there, however it came to be.
  */
 const pointerProps = (setState: Dispatch<SetStateAction<DetailsState>>): AroundProps => {
   return {
@@ -97,9 +97,9 @@ const useDetailsState = (isAnswer: boolean) => {
 };
 
 /**
- * Details that are shown while they are asked for, and as they come to hold the answer to something the person did,
- * wherever that person is by then. Escape hides them, wherever the keyboard is, and nothing else then. So does a press
- * on something else.
+ * Details that are shown while they are asked for, and as they come to hold the answer
+ * to something the person did, wherever that person is by then. Escape hides them,
+ * wherever the keyboard is, and nothing else then. So does a press on something else.
  *
  * No part of the library shows such details: its popover takes the focus into itself and writes its place into the page
  * as a style, which the policy of the page refuses, and its tooltip holds nothing that can be pressed.

@@ -1,103 +1,103 @@
 ---
-title: GitHub
-description: Use GitHub as the forge and GitHub Issues as the tracker, through the GitHub CLI, for the hand-off checks and harness-kit tracker.
+title: Connect GitHub
+description: Let the Policies read your pull requests and issues on GitHub, and give the agent harness-kit tracker for the issues.
 ---
 
-**You'll:** let Policies ask GitHub about pull requests and issues, and let the agent (and you) use `harness-kit tracker` on GitHub Issues. harness-kit asks through two **adapters**: a **forge** (pull requests) and a **tracker** (issues). The GitHub adapters answer both through the GitHub CLI, `gh`.
+Some checks have to know what your pull requests and issues say. harness-kit reads them through two **adapters**: the `forge` for pull requests and the `tracker` for issues. GitHub can be both, through its command line, `gh`.
 
-<Callout title="Before you start">
+You need `gh` where Claude Code runs, signed in with `gh auth login` or with `GH_TOKEN` in the environment. The adapters act as that account.
 
-- `gh` is installed on the machine that runs the session.
-- You have run `gh auth login`, or `GH_TOKEN` is set in the environment Claude Code starts with. The adapters act as that account, so it needs access to the repository's pull requests and issues.
-- GitHub Issues has no board: ranking, sprints and custom fields are not supported, and the checks that need them say so. For those, use [Jira](/docs/adapters/jira).
+## Name GitHub in the configuration
 
-</Callout>
+<include meta='title="harness.config.ts"'>../../../../examples/adapters/github/github.config.ts</include>
 
-## Connect GitHub as forge and tracker
+- **`repository`** is the one the calls go to. Leave it out, and each working copy uses its own GitHub remote, so one configuration serves many repositories.
+- **`statuses`** gives your issues the statuses of a board. An issue is `Open` or `Closed`; each entry adds a status in between, which an issue has while it carries the labels.
 
-<Steps>
-<Step>
+Run `npx harness-kit settings sync`, then ask the adapters who they are:
 
-Name both adapters in the configuration, `forge` and `tracker`, each `{ use: 'github', options }`:
-
-<include meta='title="harness.config.ts"'>../../../../examples/adapters/github.config.ts</include>
-
-`status-sync` finds an issue by the key in the branch's name, and by default it looks for a Jira-style key such as `WEB-12`. GitHub issues have numbers, so set `branchKey` to a pattern that reads the number, as above for branches such as `feat/12-checkout`. Without it, `status-sync` finds no issue and lets every stop through.
-
-</Step>
-<Step>
-
-Check them. `harness-kit config check` asks each adapter what it can do and which account it is signed in as, which proves the credentials:
-
-```sh
+```npm
 npx harness-kit config check
 ```
 
-</Step>
-</Steps>
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/adapters/github/check.txt
+</include>
 
-If a step fails, see [If something goes wrong](#if-something-goes-wrong).
+The name at the end is the account they are signed in as. Now add [the checks that use them](/docs/adapters/hand-off).
 
-## Use the tracker from the command line
+Both adapters also take `host`, for a GitHub Enterprise Server, and `timeoutMillis`, how long one call may take (10 seconds). If the agent writes issues through an MCP server, name those tools in the tracker's `mcpWriteTools`, such as `['mcp__github__issue_write']`, so that the checks see the writes.
 
-`harness-kit tracker` gives the agent, and you, the configured tracker with checked arguments. An issue key is its number, `12` or `#12`:
+## Read and change issues
 
-```sh
-npx harness-kit tracker show 12 --comments
-npx harness-kit tracker count "is:open label:bug"
-npx harness-kit tracker transition 12 "In Review"
+`harness-kit tracker` gives you and the agent the tracker on the command line. An issue is its number:
+
+```bash
+npx harness-kit tracker show 142 --comments
 ```
 
-The exit code is 0 when the command is done, 1 when the tracker refused it, and 2 for a usage or setup problem.
+<include lang="md" meta='title="Output"'>
+  ../../../../examples/adapters/commands/show.txt
+</include>
 
-<Callout title="explain never writes">Under `harness-kit explain`, the tracker refuses every operation that would change an issue.</Callout>
+Create an issue below another one. `--field` sets a field of the tracker, here GitHub's labels:
 
-## If something goes wrong
+```bash
+npx harness-kit tracker create acme/shop "Show the discount in the cart" --parent 142 --field 'labels=["in progress"]'
+```
 
-- **`gh` is missing or signed out.** The adapter reports a setup failure that names the problem. Install `gh` and run `gh auth login`, or set `GH_TOKEN`. A Policy that needed the answer follows its fail mode.
-- **A call fails.** The adapter reports one of the protocol's kinds: not found (404), not allowed (401, 403), invalid, or a network problem. A 401 or 403 means the signed-in account lacks access to the repository.
-- **A call takes too long.** One `gh` call may take 10 seconds; raise `timeoutMillis`.
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/adapters/commands/create.txt
+</include>
 
-[Troubleshooting](/docs/troubleshooting) lists more.
+Running it twice does no harm: `create` looks for an issue with the same title from the last hour first.
 
-## Options and behaviour
+Move an issue to a status, which sets its labels:
 
-<Accordions>
-<Accordion title="Forge options">
+```bash
+npx harness-kit tracker transition 142 "In Review"
+```
 
-| Option          | What it holds                                                                       |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `repository`    | `owner/name`; when absent, `gh` infers it from the working copy of each call        |
-| `host`          | a GitHub Enterprise Server's host name; `github.com` when absent                    |
-| `timeoutMillis` | how long one `gh` call may take (10 seconds)                                        |
-| `finishMarker`  | the marker of the comment that says a pull request is finished (for `pull-request`) |
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/adapters/commands/transition.txt
+</include>
 
-Without `repository`, one configuration serves many repositories: each call asks `gh` for the repository of the working copy it runs in (`gh repo view`: `GH_REPO`, `gh repo set-default`, else the GitHub remote), once per working copy, and the repository a command names with `--repo`, `-R` or `GH_REPO` is read for the checks that look at one. A working copy with no GitHub remote answers as if no forge were configured. A configured `repository` is used for every call except one a command names.
+Link two issues. GitHub knows `blocks` and `parent`:
 
-The forge reads pull requests, their review threads, files and commits, and the repository's default branch. The hand-off Policies ([`pull-request`](/docs/policies/stop-checks-and-hand-off#pull-request) and the others) use it. Refusing a merge or an approval of a pull request is for your forge's branch protection and for a permission rule such as `Bash(gh pr merge*)`, which `GIT_SAFETY` holds.
+```bash
+npx harness-kit tracker link 142 143 blocks
+```
 
-</Accordion>
-<Accordion title="Tracker options">
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/adapters/commands/link.txt
+</include>
 
-| Option          | What it holds                                                                                                                                   |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `repository`    | `owner/name`                                                                                                                                    |
-| `host`          | as for the forge                                                                                                                                |
-| `timeoutMillis` | as for the forge                                                                                                                                |
-| `statuses`      | the statuses between `Open` and `Closed`, each `{ name, state, labels, category }`: an issue has the first status whose state and labels it has |
-| `mcpWriteTools` | the MCP tools that write issues, for `tracker-fields`                                                                                           |
+Count the issues a search finds, in the tracker's own search language:
 
-Moving an issue to a status sets its state and labels. Two link types are known: `parent` (a sub-issue) and `blocks` (an issue dependency).
+```bash
+npx harness-kit tracker count 'is:open label:"in progress"'
+```
 
-</Accordion>
-<Accordion title="How create avoids duplicates">
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/adapters/commands/count.txt
+</include>
 
-`create` never creates an issue twice. It first looks for an issue with exactly the same title created within the last hour, and after a failed create it looks again before it reports a failure.
+The commands exit with `0` when it is done, `1` when the tracker refused, and `2` when the command or the setup is wrong.
 
-</Accordion>
-</Accordions>
+## What GitHub does not have
 
-## Related
+GitHub Issues has no sprints, estimates or ranking. `tracker rank`, which orders issues on a board, says so:
 
-- [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): the checks that read the forge and the tracker.
-- [Jira](/docs/adapters/jira): Jira Cloud as the tracker.
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/adapters/commands/rank-unsupported.txt
+</include>
+
+[Jira](/docs/adapters/jira) has all three.
+
+## If it does not work
+
+- **`gh` is missing or signed out.** Install it and run `gh auth login`, or set `GH_TOKEN` where Claude Code starts.
+- **Not allowed (401, 403), or not found (404).** The account cannot see the repository.
+- **A call takes too long.** Raise the adapter's `timeoutMillis`.
+
+A Policy that gets no answer lets the agent go on.

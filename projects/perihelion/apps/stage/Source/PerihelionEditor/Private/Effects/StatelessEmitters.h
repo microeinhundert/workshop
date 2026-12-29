@@ -11,10 +11,10 @@ class UMaterialInterface;
 class UNiagaraSystem;
 
 /**
- * Niagara's lightweight (stateless) emitters built from code: every particle's place, speed, size and colour is a
- * closed function of its age, solved on the GPU, so a system held at an age shows exactly what one that played to it
- * does. The engine authors them only in its editor; this is the same construction its "add lightweight emitter" action
- * makes, without the editor.
+ * Niagara's lightweight (stateless) emitters built from code: every particle's place, speed,
+ * size and colour is a closed function of its age, solved on the GPU, so a system held at an age
+ * shows exactly what one that played to it does. The engine authors them only in its editor;
+ * this is the same construction its "add lightweight emitter" action makes, without the editor.
  */
 namespace Perihelion::StatelessEmitters
 {
@@ -34,8 +34,8 @@ namespace Perihelion::StatelessEmitters
 	void Bind(FNiagaraDistributionBase& Distribution, const TCHAR* Name);
 
 	/**
-	 * Makes a distribution a curve over the particle's normalised age from samples taken evenly from birth (0) to death
-	 * (1), each `Channels` floats.
+	 * Makes a distribution a curve over the particle's normalised age from
+	 * samples taken evenly from birth (0) to death (1), each `Channels` floats.
 	 */
 	void Curve(FNiagaraDistributionBase& Distribution, int32 Channels, int32 Samples, const TFunctionRef<void(float Age, TArray<float>& Values)>& Sample);
 
@@ -57,8 +57,8 @@ namespace Perihelion::StatelessEmitters
 	}
 
 	/**
-	 * Seeds an emitter's random streams, so every run and every held moment draws the same particles, and bounds it
-	 * (centimetres, about the component).
+	 * Seeds an emitter's random streams, so every run and every held moment draws
+	 * the same particles, and bounds it (centimetres, about the component).
 	 */
 	void Settle(UNiagaraStatelessEmitter& Emitter, int32 Seed, const FBox& Bounds);
 

@@ -42,8 +42,8 @@ export const releaseDeployments = Effect.fn('releaseDeployments')(function* (con
 type DeploymentsRead = 'optional' | 'required';
 
 /**
- * What the caller decides of an observation: the workspaces its pending changesets bump, and whether the Deployments
- * may stay unread.
+ * What the caller decides of an observation: the workspaces its pending
+ * changesets bump, and whether the Deployments may stay unread.
  */
 interface ObserveOptions {
   readonly bumped: readonly string[];
@@ -51,8 +51,8 @@ interface ObserveOptions {
 }
 
 /**
- * The Deployments of the Project's lanes where they may be unread: none, and the refusal's message and fix, where
- * GitHub refused the read.
+ * The Deployments of the Project's lanes where they may be unread: none,
+ * and the refusal's message and fix, where GitHub refused the read.
  */
 const readableDeployments = Effect.fn('readableDeployments')(function* (config: ReleaseConfig, read: DeploymentsRead) {
   if (read !== 'required') {
@@ -127,8 +127,8 @@ const observeVersion = Effect.fn('observeVersion')(function* ({ tag: name, versi
 });
 
 /**
- * The Deployments of a target's versions other than the given one that are open or record a rejection, one per
- * version, the newest.
+ * The Deployments of a target's versions other than the given one
+ * that are open or record a rejection, one per version, the newest.
  */
 const earlierDeployments = (deployments: readonly Deployment[], workspace: string, version: string) => {
   const unsettled = Array.filter(deployments, (deployment) => {
@@ -145,8 +145,8 @@ const earlierDeployments = (deployments: readonly Deployment[], workspace: strin
 };
 
 /**
- * A target's release facts at each version other than its manifest's whose Deployment is open or rejected, under the
- * tag the Deployment's ref names.
+ * A target's release facts at each version other than its manifest's whose
+ * Deployment is open or rejected, under the tag the Deployment's ref names.
  */
 const observeEarlier = (workspace: string, version: string, deployments: readonly Deployment[]) => {
   return Effect.forEach(
@@ -217,9 +217,9 @@ const wellFormedVersions = Effect.fn('wellFormedVersions')(function* (observed: 
 });
 
 /**
- * An npm target's release facts at its manifest's version and at each earlier version ({@link observeEarlier}), its
- * dist-tags and published versions on the registry ({@link observeRegistry}), and its Deployments in the Project's
- * lanes.
+ * An npm target's release facts at its manifest's version and at each earlier
+ * version ({@link observeEarlier}), its dist-tags and published versions on the
+ * registry ({@link observeRegistry}), and its Deployments in the Project's lanes.
  */
 const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target, workspace: Workspace, deployments: readonly Deployment[]) {
   const version = yield* manifestVersion(target, workspace);
@@ -285,10 +285,10 @@ const observeTargets = Effect.fn('observeTargets')(function* (targets: readonly 
 });
 
 /**
- * One Project's durable state, read in one snapshot through the platform services: the commit checked out, the
- * repository's default branch and each target's release facts ({@link observeTargets}), with the workspaces the caller
- * read its pending changesets to bump. Where `read` is `optional`, a refused read of the Deployments leaves them out
- * and says so in `deploymentsUnread`.
+ * One Project's durable state, read in one snapshot through the platform services: the commit checked
+ * out, the repository's default branch and each target's release facts ({@link observeTargets}), with
+ * the workspaces the caller read its pending changesets to bump. Where `read` is `optional`, a
+ * refused read of the Deployments leaves them out and says so in `deploymentsUnread`.
  */
 export const observeProject = Effect.fn('observeProject')(function* (config: ReleaseConfig, targets: readonly TargetWorkspace[], { bumped, read }: ObserveOptions) {
   const git = yield* Git;

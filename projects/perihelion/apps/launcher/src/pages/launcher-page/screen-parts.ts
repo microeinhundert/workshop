@@ -13,8 +13,8 @@ import type { TitleTone } from '#src/shared/ui/title.tsx';
 export type ScreenCommand = 'agree' | 'begin' | 'close' | 'decline' | 'flash' | 'move' | 'pause' | 'play' | 'restart' | 'retry' | 'rewind' | 'skip' | 'soften' | 'start' | 'stop';
 
 /**
- * How much a button asks to be pressed: the step most people take next, of which a screen has one at most, a step
- * beside it, or a way out that stays quiet.
+ * How much a button asks to be pressed: the step most people take next, of which
+ * a screen has one at most, a step beside it, or a way out that stays quiet.
  */
 type ActionRank = 'main' | 'other' | 'quiet';
 
@@ -57,8 +57,8 @@ export type StageKey =
 export type ScreenKey = 'question' | 'reports' | StageKey;
 
 /**
- * What goes on while a screen is shown: nothing, work of unknown length, a download, the Opening, whose rest counts
- * down, or the Show's 90 seconds.
+ * What goes on while a screen is shown: nothing, work of unknown length, a
+ * download, the Opening, whose rest counts down, or the Show's 90 seconds.
  */
 export const ScreenProgress = Schema.TaggedUnion({
   Download: {
@@ -95,8 +95,8 @@ interface ScreenBase<Key extends ScreenKey> {
 }
 
 /**
- * A screen to look at while something goes on: the name in its light, a sentence or two, and the title with what can
- * be done.
+ * A screen to look at while something goes on: the name in its
+ * light, a sentence or two, and the title with what can be done.
  */
 export interface PosterScreen<Key extends ScreenKey = ScreenKey> extends ScreenBase<Key> {
   readonly kind: 'poster';
@@ -200,8 +200,8 @@ export const roomAmount = (missing: number) => {
 };
 
 /**
- * How much of a download has arrived: in both amounts, as a part from 0 to 1, and in percent. What is not all there
- * yet is never called so.
+ * How much of a download has arrived: in both amounts, as a part from 0
+ * to 1, and in percent. What is not all there yet is never called so.
  */
 export const arrivedOf = (received: number, size: number) => {
   const amount = amountsUpTo(size);

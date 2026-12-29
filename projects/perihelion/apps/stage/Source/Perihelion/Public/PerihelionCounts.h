@@ -7,9 +7,9 @@
 #include "PerihelionCounts.generated.h"
 
 /**
- * What a command sets a channel of whole numbers to: one value, several shared out across the selection, or a phaser.
- * Left empty, the channel keeps what it had. Remote Control refuses one that gives both, and a number outside the
- * channel's range.
+ * What a command sets a channel of whole numbers to: one value, several shared out
+ * across the selection, or a phaser. Left empty, the channel keeps what it had. Remote
+ * Control refuses one that gives both, and a number outside the channel's range.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionCounts

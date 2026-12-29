@@ -480,8 +480,8 @@ void FPhasersSpec::Define()
 
 		It(TEXT("cannot flash the room faster than its limit, which the answer says"), [this]() {
 			/**
-			 * Whether the desk says it holds back flashes of a dimmer that snaps on and off over so many beats, and how
-			 * many it held back in four seconds.
+			 * Whether the desk says it holds back flashes of a dimmer that snaps on
+			 * and off over so many beats, and how many it held back in four seconds.
 			 */
 			const auto Strike = [](const double Beats) {
 				FDesk Desk;

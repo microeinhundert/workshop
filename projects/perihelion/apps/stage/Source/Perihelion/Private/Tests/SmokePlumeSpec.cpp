@@ -94,9 +94,9 @@ static TPair<double, double> SliceAt(const TConstArrayView<Perihelion::SmokePlum
 }
 
 /**
- * How far a class's young jet, from half a metre to three, departs from a straight-sided cone: the root mean square of
- * how far its edge lies from the straight line nearest it, as a share of the jet's own width there, over its upper side
- * or its lower one.
+ * How far a class's young jet, from half a metre to three, departs from a straight-sided
+ * cone: the root mean square of how far its edge lies from the straight line nearest it,
+ * as a share of the jet's own width there, over its upper side or its lower one.
  */
 static double UnevennessOf(const Perihelion::SmokeMachines::EKind Kind, const double Side)
 {

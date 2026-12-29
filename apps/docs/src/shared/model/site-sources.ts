@@ -10,8 +10,8 @@ export const SITE_SOURCES = ['content', 'examples', 'src'];
 export const SHELL_SOURCES = 'apps/docs/src';
 
 /**
- * The folder React Router names a route's typings by, which it writes into a docs app's own source and which no build
- * reads.
+ * The folder React Router names a route's typings by, which it
+ * writes into a docs app's own source and which no build reads.
  */
 export const TYPINGS_FOLDER = '+types';
 
@@ -26,8 +26,8 @@ export const BUILT_SITE = 'dist/pages';
 export const INDEX_FILE = 'index.html';
 
 /**
- * The file below a docs app's `dist/`, beside `pages/`, in which the build records what it was built from: the hash of
- * every file of {@link SITE_SOURCES} and {@link SHELL_SOURCES}, one line each. A build the Turborepo cache restores
- * brings it along.
+ * The file below a docs app's `dist/`, beside `pages/`, in which the build records what it
+ * was built from: the hash of every file of {@link SITE_SOURCES} and {@link SHELL_SOURCES},
+ * one line each. A build the Turborepo cache restores brings it along.
  */
 export const SOURCE_HASHES_FILE = 'sources.sha256';

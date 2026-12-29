@@ -119,7 +119,8 @@ USceneComponent& UPerihelionStagePart::NewPieceOf(UClass* const Class, const FNa
 {
 	AActor& Owner = *GetOwner();
 
-	// A rebuild keeps the names Remote Control reaches the pieces by, so the earlier piece of a name moves out of the way first.
+	// A rebuild keeps the names Remote Control reaches the pieces
+	// by, so the earlier piece of a name moves out of the way first.
 	if (UObject* const Earlier = StaticFindObjectFast(nullptr, &Owner, Name))
 	{
 		if (UActorComponent* const Component = Cast<UActorComponent>(Earlier))

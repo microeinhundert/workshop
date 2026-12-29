@@ -21,8 +21,8 @@ const PACKAGE_FILES = {
 };
 
 /**
- * Brings the voice into a folder from a source that answers each address as told: what came of it, and the addresses
- * that were asked for.
+ * Brings the voice into a folder from a source that answers each address
+ * as told: what came of it, and the addresses that were asked for.
  */
 const broughtInto = Effect.fnUntraced(function* (folder: string, answer: (url: URL) => Effect.Effect<Response>) {
   const packageFolder = yield* temporaryDirectory(PACKAGE_FILES);

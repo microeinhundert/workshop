@@ -14,9 +14,9 @@ export const appSigningFlags = (word: string) => {
 };
 
 /**
- * Makes the handler of the signing command of a product that is an app of macOS: it adds one packaged Version to the
- * signed list of a file as `signingHandler` does, with the code hash of the app, and refuses an app that says another
- * identifier, version or minimum system of itself.
+ * Makes the handler of the signing command of a product that is an app of macOS: it adds one
+ * packaged Version to the signed list of a file as `signingHandler` does, with the code hash of
+ * the app, and refuses an app that says another identifier, version or minimum system of itself.
  */
 export const appSigningHandler = (product: MacAppProduct) => {
   return signingWith(product, appDescriber(product));

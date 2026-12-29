@@ -194,8 +194,8 @@ const BY_EXCLUSION = Order.mapInput(Order.Boolean, (end: End) => {
 });
 
 /**
- * Ends at the bottom of a range by how tightly they bound it, the tightest greatest: the higher, an excluded end where
- * both are the same number.
+ * Ends at the bottom of a range by how tightly they bound it, the tightest
+ * greatest: the higher, an excluded end where both are the same number.
  */
 const LOWEST_BY_TIGHTNESS = Order.combine(
   Order.mapInput(Order.Number, (end: End) => {
@@ -205,8 +205,8 @@ const LOWEST_BY_TIGHTNESS = Order.combine(
 );
 
 /**
- * Ends at the top of a range by how tightly they bound it, the tightest greatest: the lower, an excluded end where both
- * are the same number.
+ * Ends at the top of a range by how tightly they bound it, the tightest
+ * greatest: the lower, an excluded end where both are the same number.
  */
 const HIGHEST_BY_TIGHTNESS = Order.combine(
   Order.mapInput(Order.flip(Order.Number), (end: End) => {
