@@ -1,9 +1,7 @@
-import { PROCESS_GRACE, ToolFailed, unfinishedReport } from '@microeinhundert/effect-kit';
-import { ghRun } from '@microeinhundert/git';
 import { Array, Duration, Effect, pipe, String } from 'effect';
-import { ChildProcessSpawner } from 'effect/process';
 
 import { type Branch, BranchPullRequestSchema, BranchSchema } from '#src/features/branches/model/merged-branches.ts';
+import { githubCall } from '#src/shared/api/github-call.ts';
 import { entriesWith, listOf } from '#src/shared/api/github-lists.ts';
 
 /**
@@ -55,24 +53,13 @@ export const branchPullRequests = (repository: string) => {
 export const deleteBranch = Effect.fn('deleteBranch')(function* (repository: string, { name }: Branch) {
   const reference = pipe(name, String.split('/'), Array.map(encodeURIComponent), Array.join('/'));
 
-  const { exitCode, stderr } = yield* ghRun(
+  yield* githubCall(
     {
       args: ['api', '--method', 'DELETE', `repos/${repository}/git/refs/heads/${reference}`],
     },
     {
       deadline: DEADLINE,
-      grace: PROCESS_GRACE,
+      refusal: `GitHub did not delete the branch ${name}`,
     },
-  ).pipe(
-    Effect.mapError(({ reason }) => {
-      return ToolFailed.make(unfinishedReport('gh', reason));
-    }),
   );
-
-  if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return yield* ToolFailed.make({
-      message: `GitHub did not delete the branch ${name}: gh failed with exit code ${exitCode}.`,
-      output: stderr,
-    });
-  }
 });

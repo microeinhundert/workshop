@@ -1,7 +1,7 @@
-import { PROCESS_GRACE, ToolFailed, unfinishedReport } from '@microeinhundert/effect-kit';
-import { ghRun } from '@microeinhundert/git';
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Schema, String } from 'effect';
-import { ChildProcessSpawner } from 'effect/process';
+
+import { githubCall } from '#src/shared/api/github-call.ts';
 
 /**
  * How long GitHub's command line may take for one list, every page of it.
@@ -34,26 +34,15 @@ export const entriesWith = (...fields: readonly string[]) => {
  * with `ToolFailed` where it does not run to its end or answers with an error.
  */
 const printedList = Effect.fnUntraced(function* (repository: string, { filter, path }: RestList) {
-  const { exitCode, stderr, stdout } = yield* ghRun(
+  const stdout = yield* githubCall(
     {
       args: ['api', '--paginate', `repos/${repository}/${path}`, '--jq', filter],
     },
     {
       deadline: DEADLINE,
-      grace: PROCESS_GRACE,
+      refusal: 'GitHub could not be read',
     },
-  ).pipe(
-    Effect.mapError(({ reason }) => {
-      return ToolFailed.make(unfinishedReport('gh', reason));
-    }),
   );
-
-  if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return yield* ToolFailed.make({
-      message: `GitHub could not be read: gh failed with exit code ${exitCode}.`,
-      output: stderr,
-    });
-  }
 
   return Array.filter(String.split(stdout, '\n'), String.isNonEmpty);
 });

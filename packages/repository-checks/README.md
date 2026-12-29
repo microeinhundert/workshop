@@ -31,6 +31,17 @@ printf '%s' "$TITLE" | npx --no-install repository-checks commit-subject --title
 
 This command lists each branch that a pull request merged into `main`. With `--delete` it deletes them. A branch stays if a pull request is open on it, or if it has commits that were not merged. The command does not see a branch that was merged without a pull request. A [daily workflow](../../.github/workflows/merged-branches.yml) runs it.
 
+### `repository-checks screenshots`
+
+This command shows screenshots in the "Artifacts" tab of a pull request, without a commit. Put them into a folder of their own, and name each pair `before-<what>.png` and `after-<what>.png`. Each pair becomes one artifact. If you run the command again, it replaces the artifacts with the same names.
+
+```sh
+npx --no-install repository-checks screenshots <folder> <pull-request>
+```
+
+- To see the tab, turn on "Pull Request Artifacts" under "Feature preview" in the menu of your GitHub account.
+- If GitHub refuses a pair because it is too large, take the screenshot of a shorter part of the page.
+
 ### `repository-checks stale-issues`
 
 `npm run -s issues:stale` at the root lists the open issues that look finished or abandoned, each with its reasons. The command only reads. If it cannot read GitHub, it exits with 2. It does not find an issue without checkboxes that a pull request only mentions.

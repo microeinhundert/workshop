@@ -26,15 +26,14 @@ A subagent takes none of these steps but the building and checking it was briefe
    - Go [red first](#testing-first), and have a change to Effect code [audited](../conventions/effect.md#the-effect-audit) before you commit it.
    - For work judged by eye, look at each picture yourself and rework what falls short.
    - Every call the ticket leaves open and that is no [reason to ask](#when-to-ask) is yours: decide it, and list it in the pull request.
-   - Tick a box once a passing check proves it, and comment when the plan or the scope changes.3. **Check.** Run the **ticket's checks**, each under `time`: the tests of what you changed, the lint and type checks of the files you changed, and what the project's `AGENTS.md` adds. Run `npm run -s workspace:check` at the root before each commit, on the tree to be committed. The root check is CI's to run.
-3. **Open the pull request** against the base, ready for review, since CI skips a draft. Its title has [the form of a commit's subject](../conventions/commits.md). Its body (the `pr` skill) lists the decisions you made, what is unverified, and each check's last line with its time; the slowest gets a ticket.
+   - Tick a box once a passing check proves it, and comment when the plan or the scope changes.
+3. **Check.** Run the **ticket's checks**, each under `time`: the tests of what you changed, the lint and type checks of the files you changed, and what the project's `AGENTS.md` adds. Run `npm run -s workspace:check` at the root before each commit, on the tree to be committed. The root check is CI's to run.
+4. **Open the pull request** against the base, ready for review, since CI skips a draft. Its title has [the form of a commit's subject](../conventions/commits.md). Its body (the `pr` skill) lists the decisions you made, what is unverified, and each check's last line with its time; the slowest gets a ticket.
    - **Every visual change shows a screenshot before and one after**, of the same screen at the same size, however small it is and also below the first screen. The one before comes from the base.
-     - Commit the pictures and remove them in the next commit: a link by the first commit's id holds.
-     - Embed each as `![<what it shows>](<repository URL>/blob/<commit>/<path>?raw=true)`, then count what renders: `gh api -H "Accept: application/vnd.github.full+json" repos/<owner>/<repository>/pulls/<n> --jq .body_html | grep -o "<img" | wc -l`.
-     - A cloud session's GitHub proxy can turn embeds and links to picture files into text. Do not work around it: link their folder at the commit and name each page's files in a table.
+     - `npx --no-install repository-checks screenshots <folder> <n>` puts them into the pull request's "Artifacts" tab, from a folder of `before-<what>.png` and `after-<what>.png`; the body names the tab. Commit no picture for it.
    - **It links the Claude session that made it**, where it has an address (`https://claude.ai/code/session_…`).
    - **It ends with a line for every issue it touches**: `Closes #<n>`, or `Part of #<n>: <what is still missing>`.
-4. **Watch the pull request until it is merged or closed.** End your turn while you wait, and be woken, never poll.
+5. **Watch the pull request until it is merged or closed.** End your turn while you wait, and be woken, never poll.
    - **In a cloud session**, `subscribe_pr_activity` wakes you for its checks, its reviews and its merge.
    - **On the Mac**, the desktop app's Auto-fix wakes you on a failed check, a conflict or a review comment: bind the pull request with `mcp__ccd_pr__bind_pr` where `mcp__ccd_pr__get_status` does not report it, and turn `auto_fix` on with `mcp__ccd_pr__set_monitor`. Leave `auto_archive_on_close` off: it would end the session before step 7.
    - **On the Mac, also** run `gh pr checks <number> --watch --fail-fast` in the background after each push, since Auto-fix does not report a green run, and once it is green the waiter of [Issue tracker](issue-tracker.md#a-tickets-own-pull-request) for the merge. Without Auto-fix this command is the whole watch: at each wake read `mergeable_state` and the review comments too.
@@ -42,11 +41,11 @@ A subagent takes none of these steps but the building and checking it was briefe
    - **Green** means that `Tasks`, `Coverage` and `Workflows` are all listed and passed, and into `main` `Title` too. `Coverage` is listed only once the tests are through. Where no check is listed at all, the pull request may conflict with its base: merge the base in (but never into the branch of a [release pull request](#a-low-risk-pull-request)).
    - **Red**: read the failed job's log, fix it and push, at most three rounds; after the third, you are [blocked](#when-to-ask). A failure your change cannot reach is run again once and filed as a papercut.
    - **A wrong title** is corrected by editing it; a run of the job `Title` by hand reads the old one.
-5. **Merge and close**, once it is green, squashed, in the form [Merging](issue-tracker.md#merging) gives.
+6. **Merge and close**, once it is green, squashed, in the form [Merging](issue-tracker.md#merging) gives.
    - **Into the spec's branch**, merge it yourself. GitHub closes an issue only on a merge into `main`, so close the ticket by hand: its boxes ticked, a comment with what was built, the tests that cover it, what is unverified and the pull request, and [the issues that lean on it](#closing-an-issue) corrected.
    - **Into `main`, a [low-risk](#a-low-risk-pull-request) one**: merge it yourself, and put the same comment on the ticket.
    - **Into `main`, any other** is the owner's to merge: say so on the ticket with ["Ready to merge"](issue-tracker.md#a-sessions-comments), and wait.
-6. **Clean up after the merge, and end.** Do what [After a merge into main](#after-a-merge-into-main) says, [start the sessions](#starting-a-tickets-session) of the issues that are free now and name them in your `## Session` comment, and leave nothing of yours behind: no worktree, no remote branch, no background command, no `in-progress`. A pull request closed unmerged gets a comment on its ticket saying so, and the same clean-up.
+7. **Clean up after the merge, and end.** Do what [After a merge into main](#after-a-merge-into-main) says, [start the sessions](#starting-a-tickets-session) of the issues that are free now and name them in your `## Session` comment, and leave nothing of yours behind: no worktree, no remote branch, no background command, no `in-progress`. A pull request closed unmerged gets a comment on its ticket saying so, and the same clean-up.
    - **Archive yourself as the last act** (the owner agreed to this for every session that finished its ticket or asked its question, #3342): on the Mac `mcp__ccd_session_mgmt__archive_session` with `"self"`, in the cloud `archive_session` with your own id from `get_session`.
 
 ### A low-risk pull request
