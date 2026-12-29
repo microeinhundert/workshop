@@ -1,4 +1,4 @@
-import { type Schema, Struct } from 'effect';
+import { Record, type Schema, Struct } from 'effect';
 
 import type { RecipeCamera } from '#src/features/recipes/model/recipe.ts';
 import { stageRecipe } from '#src/features/recipes/model/stage-recipe.ts';
@@ -12,9 +12,9 @@ const LEAVES = 'lights/leaves-on-the-deck.json';
  * The camera over the pool of light that head throws on the deck, which no View shows close up.
  */
 const OVER_THE_POOL: RecipeCamera = {
-  camera: '9.6,9,2.5',
-  focalLength: 35,
-  target: '9.6,1.8,-3.6',
+  camera: '9.6,9.8,1.7',
+  focalLength: 47,
+  target: '9.6,1.8,-3.2',
 };
 
 /**
@@ -28,9 +28,19 @@ const DARK_SECOND = 16.25;
 const LOOK_WIDTH = 640;
 
 /**
- * What takes the gobo of that example out of the beam.
+ * White as a request writes it: every channel of the colour full.
  */
-const NO_GOBO = {
+const WHITE = Record.fromIterableWith(['R', 'G', 'B'], (channel) => {
+  return [channel, 1];
+});
+
+/**
+ * What makes that head's beam open and white, whatever colour the Show gives it.
+ */
+const OPEN_BEAM = {
+  Color: {
+    Values: [WHITE],
+  },
   RotatingGobo: null,
   RotatingGoboAngle: null,
 };
@@ -53,7 +63,7 @@ const headLook = (channels: Schema.JsonObject) => {
     requests: [
       {
         example: LEAVES,
-        parameters: Struct.assign(NO_GOBO, channels),
+        parameters: Struct.assign(OPEN_BEAM, channels),
       },
     ],
     seconds: DARK_SECOND,
