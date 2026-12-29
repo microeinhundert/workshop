@@ -44,7 +44,7 @@ export class PictureUnconverted extends Schema.TaggedError<
 /**
  * A file the pictures are taken by that does not hold what it should.
  */
-export class RecipeFileUnreadable extends Schema.TaggedError<
+class RecipeFileUnreadable extends Schema.TaggedError<
   RecipeFileUnreadable,
   {
     readonly brand: unique symbol;
