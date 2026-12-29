@@ -69,9 +69,9 @@ const HARNESS_KIT = 'projects/harness-kit/packages/harness-kit';
 const HARNESS_KIT_SOURCE = `${HARNESS_KIT}/src`;
 
 /**
- * The folder of harness-kit's docs, one file per slice of its public surface.
+ * The folder of harness-kit's docs: the hand-written pages of its docs site.
  */
-const HARNESS_KIT_DOCS = `${HARNESS_KIT}/docs`;
+const HARNESS_KIT_DOCS = 'projects/harness-kit/apps/docs/content/docs';
 
 /**
  * The files `whenChanged` wakes the docs check for: all of harness-kit's source, which the check narrows to its public
@@ -111,7 +111,7 @@ const HARNESS_KIT_DOCS_CHECK = Array.join(
   [
     `changed="$(${CHANGED_SURFACE})";`,
     `if [ -n "$changed" ] && git diff --quiet {diff_base} -- ${HARNESS_KIT_DOCS} && [ -z "$(git ls-files --others --exclude-standard -- ${HARNESS_KIT_DOCS})" ]; then`,
-    `echo "harness-kit's public surface changed, but ${HARNESS_KIT_DOCS} did not: update the slice's file in ${HARNESS_KIT_DOCS} (and the pages of projects/harness-kit/apps/docs/content/docs that cover it) in the same change, or say in the hand-off why no doc changes. Changed:";`,
+    `echo "harness-kit's public surface changed, but ${HARNESS_KIT_DOCS} did not: update the pages there that cover it in the same change, or say in the hand-off why no doc changes. Changed:";`,
     'echo "$changed";',
     'exit 1;',
     'fi',
