@@ -75,9 +75,25 @@ To change them, program `Color` for those heads or lasers, or the [Cue's](/docs/
 
 ## Remove it
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/remove-color-presets.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="remove-house-red.ts"'>../../../../examples/client/remove-house-red.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- remove-color-presets --name "House red"
 ```
+
+</Tab>
+</Tabs>
 
 What followed the preset keeps the colour it had last, and nothing changes on the Stage.
 

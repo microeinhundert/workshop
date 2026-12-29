@@ -1,0 +1,21 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetShow",
+  "parameters": {
+    "Command": {
+      "Screens": {
+        "Primary": {
+          "Primary": {
+            "Preset": "Accent"
+          }
+        },
+        "Secondary": {
+          "Secondary": {
+            "Preset": "Key"
+          }
+        }
+      }
+    }
+  },
+  "generateTransaction": false
+}

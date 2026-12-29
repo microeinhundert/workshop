@@ -450,3 +450,50 @@ Over the WebSocket a drawing is stored by its own message, since an `http` messa
 → {"MessageName":"http","Parameters":{"Body":{"functionName":"SetScreenDrawings","generateTransaction":false,"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","parameters":{"Command":{"Drawings":[{"Name":"Lamp","Svg":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'><g id='beam'><path d='M12 2.75 4.75 18.25'/><path d='M12 2.75 19.25 18.25'/></g><ellipse id='pool' cx='12' cy='18.25' rx='7.25' ry='2.75'/></svg>"}]}}},"RequestId":102,"URL":"/remote/object/call","Verb":"PUT"}}
 ← {"RequestId":102,"ResponseCode":403,"ResponseBody":{"errorMessage":"An http message is answered at once, and drawings take a while to build: send this call as a stage.setScreenDrawings message, with the same Parameters."}}
 ```
+
+### A session with the guides' last examples
+
+Real requests and answers of a stage of version 11, sent from Node to a game started as `unreal:game` starts it, with `-PerihelionView=Floor -PerihelionTime=2.8 -AgentMode` and the confetti left out (`-ini:Engine:[ConsoleVariables]:Perihelion.Confetti.Show=0`) (Unreal 5.9.0, 29 December 2026), in one run: the examples that gave each request of the guides its JSON beside its command line, the show held at 2.8 s until the two of the transport. A game on the null driver cannot take them, since the engine starts Remote Control only where it can render.
+
+`"Command":…` stands for the form of a function, shown above:
+
+```json
+SetTransport {"Command":{"Seconds":2.8,"bIsPlaying":false,"Rate":1}}
+→ 200 {"Command":{"Seconds":2.7999999999999998,"bIsPlaying":false,"Rate":1}}
+GetApi {}
+→ 200 {"ReturnValue":{"Version":11,"WebSocketMessages":["stage.subscribe","stage.unsubscribe","stage.setScreenDrawings"]}}
+SetFixtures {"Command":{"Fixtures":[{"Group":{"Group":"FlownFront"},"Parameters":{"Zoom":{"Values":[45]},"HeavyFrost":{"Values":[1]},"Dimmer":{"Values":[0.4]}}}]}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetFixtures {"Command":{"Fixtures":[{"Group":{"Group":"Apron"},"Parameters":{"ShutterMode":{"ShutterMode":"Strobe"},"StrobeRate":{"Values":[3]},"Dimmer":{"Values":[1]}}}]}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"SomeHeldBack"}}
+SetLasers {"Command":{"Lasers":[{"Bank":{"Bank":"Gaps"},"Parameters":{"Phase":{"Phaser":{"Beats":8,"Steps":[{"Value":0,"Transition":0,"Width":0.01},{"Value":360}]}}}}]}}
+→ 200 {"Command":…}
+SetPixelLines {"Command":{"Lines":[{"Parameters":{"Source":{"Source":"Wave"},"Level":{"Level":0.05},"Color":{"Color":{"R":1,"G":0.1,"B":0}},"SecondColor":{"SecondColor":{"R":0.1,"G":0,"B":0.4}},"Length":{"Length":40},"Speed":{"Speed":5}}}]}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"SomeHeldBack"}}
+SetPixelLines {"Command":{"Lines":[{"Parameters":{"Source":{"Source":"Screens"},"Level":{"Level":0.2}}}]}}
+→ 200 {"Command":{"Lines":[{"Line":{},"From":{},"To":{},"Parameters":{"Level":{"Level":0.20000000000000001},"Color":{},"SecondColor":{},"Source":{"Source":"Screens"},"Length":{},"Spacing":{},"Speed":{},"Tail":{}}}]},"ReturnValue":{"FlashForecast":"SomeHeldBack"}}
+SetFixtures {"Command":{"Fixtures":[{"Group":{"Group":"Apron"},"Parameters":{"Dimmer":{"Values":[0]}},"Selection":{"Every":2,"Offset":1}}]}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetShow {"Command":{"Effects":{"Confetti":{"StartSeconds":{"StartSeconds":12}},"ConfettiPieces":{"ConfettiPieces":250000}}}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetStrobes {"Command":{"Strobes":[{"Parameters":{"Mode":{"Mode":"Sparkle"},"Density":{"Density":0.05},"Intensity":{"Intensity":0.6},"FlashSeconds":{"FlashSeconds":0.05}}}]}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetStrobes {"Command":{"Strobes":[{"Parameters":{"Mode":{"Mode":"Steady"},"Plates":{"Plates":0.2},"Color":{"Color":{"R":1,"G":0.1,"B":0}}}}]}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetShow {"Command":{"Screens":{"Primary":{"Primary":{"R":0,"G":0.6,"B":1}},"Secondary":{"Secondary":{"Preset":"Accent"}}}}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetShow {"Command":{"Screens":{"Primary":{"Primary":{"Preset":"Accent"}},"Secondary":{"Secondary":{"Preset":"Key"}}}}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetShow {"Command":{"Screens":{"WallLevel":{"WallLevel":0}}}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+Release {"Command":{"Channels":["Screens"]}}
+→ 200 {"Command":{"Channels":["Screens"]}}
+SetTransport {"Command":{"Seconds":0,"bIsPlaying":true,"Rate":0.9375}}
+→ 200 {"Command":{"Seconds":0,"bIsPlaying":true,"Rate":0.9375}}
+SetTransport {"Command":{"Seconds":0,"bIsPlaying":true,"Rate":1}}
+→ 200 {"Command":{"Seconds":0,"bIsPlaying":true,"Rate":1}}
+Release {"Command":{}}
+→ 200 {"Command":{"Channels":[]}}
+SetTransport {"Command":{"Seconds":2.8,"bIsPlaying":false,"Rate":1}}
+→ 200 {"Command":{"Seconds":2.7999999999999998,"bIsPlaying":false,"Rate":1}}
+```

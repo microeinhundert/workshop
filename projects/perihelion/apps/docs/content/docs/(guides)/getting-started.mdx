@@ -44,11 +44,29 @@ A window opens and [warns you of the flashing lights](/docs/lights/flash-warning
 
 Ask the Stage for its state, in another terminal:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
 ```sh
 curl -X PUT http://127.0.0.1:30010/remote/object/call \
   -H 'Content-Type: application/json' \
   --data '{"objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage", "functionName": "GetState", "parameters": {}}'
 ```
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="read-the-stage.ts"'>../../../examples/client/read-the-stage.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh
+npm run unreal:remote --workspace=@microeinhundert/perihelion-stage -- get-state
+```
+
+</Tab>
+</Tabs>
 
 It answers with where the Show stands:
 
@@ -57,6 +75,9 @@ It answers with where the Show stands:
 `Playback` says that the Show's own values play on every channel. Nobody has programmed anything yet.
 
 ## Move the camera
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
 
 Save this as `set-view.json`:
 
@@ -69,6 +90,21 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call \
   -H 'Content-Type: application/json' \
   --data @set-view.json
 ```
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="watch-from-the-crane.ts"'>../../../examples/client/watch-from-the-crane.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh
+npm run unreal:remote --workspace=@microeinhundert/perihelion-stage -- set-view --view crane --zoom 1.5
+```
+
+</Tab>
+</Tabs>
 
 The window cuts to the crane at the back of the hall. The answer repeats what the Stage took:
 
