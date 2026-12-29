@@ -1,15 +1,8 @@
 {
   "name": "@microeinhundert/perihelion-stage",
   "private": true,
-  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs, captures and drives it over Remote Control, compares and films its captures, and lays out and lints its C++, its shaders and its comments.",
-  "bin": {
-    "stage": "src/app/cli.ts"
-  },
+  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project: Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, and Remote Control. Its scripts run the stage's command line (@microeinhundert/perihelion-stage-cli) on it.",
   "type": "module",
-  "imports": {
-    "#src/*": "./src/*",
-    "#tests/*": "./tests/*"
-  },
   "scripts": {
     "comments": "stage comments",
     "compare:images": "stage compare images",
@@ -21,13 +14,8 @@
     "fmt:check": "vp fmt --check && npm run -s fmt:source:check",
     "fmt:source": "stage format",
     "fmt:source:check": "stage format --check && npm run -s shaders && npm run -s comments -- Shaders && npm run -s comments",
-    "lint": "house-lint",
     "profile:gpu": "stage profile gpu",
     "shaders": "stage shaders",
-    "test": "vp test",
-    "test:coverage": "HOUSE_COVERAGE=true vp test",
-    "test:models": "vp test run --config model-checks.config.ts",
-    "typecheck": "effect-tsgo tsc -p tsconfig.json",
     "unreal:bench": "stage bench",
     "unreal:build": "stage build",
     "unreal:capture": "stage capture",
@@ -42,31 +30,8 @@
     "unreal:sitting": "stage sitting",
     "unreal:test": "stage test"
   },
-  "dependencies": {
-    "@effect/platform-node": "4.2.2",
-    "@microeinhundert/effect-kit": "*",
-    "@microeinhundert/git": "*",
-    "@microeinhundert/kit-foundation": "*",
-    "@microeinhundert/oxlint-config": "*",
-    "@microeinhundert/perihelion-remote-control": "*",
-    "@microeinhundert/workspaces": "*",
-    "@wasm-fmt/clang-format": "23.1.8",
-    "effect": "4.2.2",
-    "sharp": "0.35.6"
-  },
   "devDependencies": {
-    "@effect/tsgo": "0.80.0",
-    "@effect/vitest": "4.2.2",
-    "@microeinhundert/test-kit": "*",
-    "@microeinhundert/typescript-config": "*",
-    "@types/node": "26.6.12",
-    "@vitest/coverage-v8": "5.1.2",
-    "eslint-plugin-perfectionist": "5.14.0",
-    "typescript": "7.1.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "@microeinhundert/perihelion-stage-cli": "*",
     "vite-plus": "1.12.0"
-  },
-  "engines": {
-    "node": ">=26.0.0"
   }
 }
