@@ -3,7 +3,7 @@ title: Name your colours
 description: Store a colour under a name, use the name wherever a request takes a colour, and change everything that uses it at once.
 ---
 
-A colour preset is a colour under a name. Heads, lasers, strobes, pixel lines, the palette, the LED wall and [your own pictures](/docs/visuals/pictures) can all follow one. Change the preset, and everything that follows it changes with it.
+Store a colour under a name and use the name wherever a request takes a colour: on heads, lasers, strobes, pixel lines, the LED wall and [your own pictures](/docs/visuals/pictures). Change the colour, and everything that follows the name changes with it. Such a colour is a **colour preset**.
 
 ## Store a colour
 
@@ -27,13 +27,13 @@ npm run unreal:remote -- set-color-presets --name "House red" --color 1,0.1,0.05
 </Tab>
 </Tabs>
 
-A name starts with a letter and has at most 32 characters: letters, digits, spaces, `-` and `_`. Capitals make no difference, so `House red` and `house red` are one preset. The Desk holds 64.
+A name starts with a letter and has at most 32 characters: letters, digits, spaces, `-` and `_`. Capitals make no difference, so `House red` and `house red` are one preset. The Stage holds 64.
 
 Storing a preset lights nothing by itself.
 
 ## Use it
 
-Give a colour its `Preset` in place of its channels:
+Give a colour its `Preset` in place of its red, green and blue:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
@@ -55,7 +55,7 @@ npm run unreal:remote -- set-fixtures --group rails --dimmer 1 --color "House re
 </Tab>
 </Tabs>
 
-A colour has either channels or a preset, never both. A name the Desk does not hold is refused, so store a preset before you use it.
+A colour has either its red, green and blue or a preset, never both. A name you have not stored is refused, so store a preset before you use it.
 
 ## Change it
 
@@ -105,4 +105,4 @@ What followed the preset keeps the colour it had last, and nothing changes on th
 
 - [SetColorPresets in the API reference](/docs/reference/set-color-presets)
 - [RemoveColorPresets in the API reference](/docs/reference/remove-color-presets)
-- [Read and follow the state](/docs/remote-control/state), which lists the presets the Desk holds
+- [Read and follow the state](/docs/remote-control/state), which lists the presets you stored

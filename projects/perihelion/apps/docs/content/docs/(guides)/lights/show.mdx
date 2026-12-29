@@ -1,6 +1,6 @@
 ---
 title: Program the whole Stage
-description: Set the beat, the Act, the colours and the Cue every light follows, and fire the flames, the CO2 jets, the smoke machines and the confetti.
+description: Set the Act, the two colours, the beat and the Cue that every light follows.
 ---
 
 `SetShow` programs what everything on the Stage is worked out from. Change one field here and hundreds of heads change with it, except for what you programmed on them yourself.
@@ -9,7 +9,7 @@ Its fields sit in groups. Write a group plain, and each field in it as an object
 
 ## Play another Act in another colour
 
-Acts count from 0, so this plays the Looks of the fifth, in a red of your own:
+Acts count from 0, so this plays the fifth, in a red of your own:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
@@ -31,8 +31,10 @@ npm run unreal:remote -- set-show --act 4 --primary 1,0.1,0.05
 </Tab>
 </Tabs>
 
-- `Primary` colours the apron, the Rails and the highlights on the screens.
-- `Secondary` colours the rear truss, the ladders, the back row and the depths of the screens.
+The whole Stage shares two colours, its `Palette`:
+
+- **`Primary`** colours the apron, the Rails and the highlights on the screens.
+- **`Secondary`** colours the rear truss, the ladders, the back row and the depths of the screens.
 
 The LED wall can have [two colours of its own](/docs/visuals/screens#give-the-wall-its-own-colours).
 
@@ -64,74 +66,26 @@ npm run unreal:remote -- set-show --tempo 124 --beat 32.5
 
 A programmed beat stands still until you send the next, so send one every frame. [WebSocket](/docs/remote-control/websocket) suits that best.
 
-If the track only runs at another steady tempo, leave the clock alone and [change the transport's rate](/docs/lights/transport-and-views#play-it-faster-or-slower).
-
-## Fire the flames
-
-<Capture name="flames">The ten flame units, 7.9 seconds into the Show.</Capture>
-
-Say when they fire, as a moment of the Show in seconds, and for how long:
-
-<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
-<Tab value="JSON">
-
-<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/fire-the-flames.json</include>
-
-</Tab>
-<Tab value="Client">
-
-<include meta='title="fire-the-flames.ts"'>../../../../examples/client/fire-the-flames.ts</include>
-
-</Tab>
-<Tab value="Shell">
-
-`set-show` has no flag for `DurationSeconds`: `--flames-at 61.25` fires the flames for as long as Playback's own firing runs.
-
-</Tab>
-</Tabs>
-
-To fire them now, read `Seconds` from [the state](/docs/remote-control/state) and send that. `Sparks` and `Jets` work the same way, and `JetMask` picks which of the six CO2 jets blast.
-
-## Fill the Stage with smoke
-
-`SmokeColumns` throws six columns of smoke straight up along the Stage's lip, and `SmokeBed` lays a bed of it over the deck from upstage and the wings. Both fire like the flames, with a `StartSeconds`. The smoke needs time: a column stands after about ten seconds and hangs for most of a minute after its machine stops, so fire it before the moment it is for.
-
-## Fire the confetti
-
-`Confetti` fires the twelve cannons under the roof, all at once, and `ConfettiPieces` says how many pieces they throw. The pieces take a minute and more to come down, so keep the Stage bright while they fall: a piece shows only where light reaches it. They stay on the ground until you fire the cannons again, also when the Show starts over. A jump to another moment sweeps them away.
-
-<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
-<Tab value="JSON">
-
-<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/fire-the-confetti.json</include>
-
-</Tab>
-<Tab value="Client">
-
-<include meta='title="fire-the-confetti.ts"'>../../../../examples/client/fire-the-confetti.ts</include>
-
-</Tab>
-<Tab value="Shell">
-
-```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-show --confetti-at 12 --confetti-pieces 250000
-```
-
-</Tab>
-</Tabs>
+If the track runs at one steady tempo, leave the clock alone and [change the transport's rate](/docs/lights/transport-and-views#play-it-faster-or-slower).
 
 ## Call a Cue
 
-A Cue is the second half of a Phrase: for eight beats some of the heads aim elsewhere, and the LED wall and the lasers answer them. Program `Cue.Cue` to choose what it shows, `Cue.Level` for how far it has taken over and `Cue.Beat` for where it stands.
+A **Cue** is a change of picture that lasts eight beats: some of the heads aim elsewhere, and the LED wall and the lasers answer them. The Show plays one in the second half of every 16 beats. You choose your own with the group `Cue`:
 
-Give the `Beat` as well as the `Level`. The heads of a Cue move to their Marks in the dark during the eight beats before it, and without a beat they turn there with the light on.
+- **`Cue`** inside it says what the Cue shows: where its heads aim (`Focus`), what the lasers draw (`Laser`), the colour (`Gel`) and the graphic on the LED wall (`Motif`).
+- **`Level`** is how far it has taken over, from 0 to 1.
+- **`Beat`** is where it stands. It starts at 0, and before that it counts from -8.
+
+Give the `Beat` as well as the `Level`. The heads of a Cue turn to their new aim in the dark during the eight beats before it, and without a beat they turn there with the light on.
+
+[The reference](/docs/reference/set-show#values-of-focus) describes each `Focus`, `Laser` and `Motif`. The command line has no flags for a Cue.
 
 ## Close the space over the Stage
 
-`"bAreBafflesFlownIn": {"bAreBafflesFlownIn": true}` lowers three baffles over the Rig. They take 6 seconds.
+`"bAreBafflesFlownIn": {"bAreBafflesFlownIn": true}` lowers three baffles over the Rig. They take 6 seconds. In the shell, the flag is `--baffles`.
 
 ## Related
 
+- [Fire the flames, the smoke and the confetti](/docs/lights/effects), the `Effects` of `SetShow`
+- [Choose what the screens show](/docs/visuals/screens), its `Screens`
 - [SetShow in the API reference](/docs/reference/set-show), with every group and field
-- [The screens](/docs/visuals/screens), the group of `SetShow` for the LED wall
-- [Playback and the Programmer](/docs/lights/playback-and-programmer)

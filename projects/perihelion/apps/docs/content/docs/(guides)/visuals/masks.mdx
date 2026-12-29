@@ -1,0 +1,100 @@
+---
+title: Mask a layer with a drawing
+description: Fill a logo with a moving picture, or cut the logo out of one.
+---
+
+A drawing can cut the shape of another layer: the layer shows only where the drawing is, or everywhere but there. [Store the drawing](/docs/visuals/drawings#store-the-drawing) first. The examples use the lamp stored there.
+
+## Fill a drawing
+
+Give any layer a `Mask` that names the drawing. This fills the lamp with bands from orange to pink, over dim curtains of light:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/fill-the-lamp.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="fill-the-lamp.ts"'>../../../../examples/client/fill-the-lamp.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Curtains", "generator": "aurora", "level": 0.1}' --layer '{"name": "Haze", "generator": "plasma", "palette": [{"red": 1, "green": 0.25, "blue": 0.05}, {"red": 1, "green": 0.05, "blue": 0.6}], "width": 1, "contrast": 0.3, "mask": {"drawing": "Lamp"}}'
+```
+
+</Tab>
+</Tabs>
+
+<Capture name="lamp-fill">The bands show only in the lamp, and the dim curtains round it.</Capture>
+
+The shape is only as clear as the layer in it is light: where the layer is dark, a piece of the lamp is missing. That is why the bands have full `Width` and a low `Contrast`, which lifts their dark parts.
+
+The mask cuts this one layer, with its glow, after its effects. The colours of the drawing do not matter, only how much it covers, so a black logo masks as well as a white one.
+
+## Cut the drawing out
+
+`bIsInverted` turns the mask round: the layer shows everywhere but in the drawing. Here the lamp is a dark gap in the bands. It grows and shrinks once in two beats, and a light `Glitch` tears its edges:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/cut-out-the-lamp.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="cut-out-the-lamp.ts"'>../../../../examples/client/cut-out-the-lamp.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Haze", "generator": "plasma", "palette": [{"red": 1, "green": 0.25, "blue": 0.05}, {"red": 1, "green": 0.05, "blue": 0.6}], "width": 1, "contrast": 0.3, "mask": {"drawing": "Lamp", "isInverted": true, "scale": {"phaser": {"beats": 2, "steps": [{"value": 0.9}, {"value": 1.1}]}}, "effects": [{"kind": "glitch", "amount": 0.15}]}}'
+```
+
+</Tab>
+</Tabs>
+
+<Capture name="lamp-cut-out">The bands fill the wall but for the lamp, which the glitch has just thrown apart.</Capture>
+
+## Move the mask
+
+The mask has a place of its own. `PositionAcross`, `PositionUp`, `Scale`, `Stretch` and `Rotation` of the layer leave it where it is, and the same fields inside `Mask` move it.
+
+It also takes `Draw`, `DrawOrder`, `Trace`, `Outline`, `Fill` and the `Reveal` fields, which work as they do on [a layer that shows the drawing](/docs/visuals/drawings#draw-it-line-by-line). Every number takes a phaser.
+
+To fade the mask itself, set its `Level`: at 0 the layer shows whole.
+
+## Bend the mask
+
+A mask takes only the effects that move the drawing or repeat it. One that works on colour is refused:
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/refused/mask-effect.json</include>
+
+<include meta='title="403"'>../../../../examples/answers/refused-mask-effect.json</include>
+
+**Fix:** put that effect on the layer itself, or choose one the message lists.
+
+### Count its pictures
+
+A mask counts towards the [24 pictures](/docs/visuals/effects#stay-within-24-pictures) as its drawing does on a layer, times its own `Echo` and beside the layer it cuts. A `Glitch` does not raise it, because a mask has no colours to pull apart.
+
+## Choose between a mask and `Blend` `Mask`
+
+Both cut shapes, but not out of the same thing:
+
+- **`Mask` on a layer** cuts that one layer, and the layers beneath show round it. Use it to fill a logo with a moving picture, or to keep one layer out of a shape.
+- **`Blend` set to `Mask`** makes a layer a window onto everything beneath it. The layers below show only where it is light, and the rest goes dark. Use it when any generator should do the cutting, such as rings or smoke, or when one shape should cut the whole picture.
+
+## When something goes wrong
+
+- **403, `gives no Drawing to mask with`.** The `Mask` of the layer names no drawing. Add one you stored.
+- **403, `the desk holds no drawing of that name`.** [Store the drawing](/docs/visuals/drawings#store-the-drawing), wait for the answer and send the layer again.
+
+## Related
+
+- [SetScreens in the API reference](/docs/reference/set-screens#the-mask)

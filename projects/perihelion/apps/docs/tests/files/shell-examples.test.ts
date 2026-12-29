@@ -109,9 +109,10 @@ const tabsIn = (pages: readonly WrittenPage[]) => {
 };
 
 /**
- * Whether an example is a request a guide shows: JSON that is neither an answer nor a WebSocket message.
+ * Whether an example is a request a guide shows in every form: JSON that is neither an answer, nor a WebSocket message,
+ * nor a request the stage refuses, which a page shows as JSON alone with its answer.
  */
-const isRequest = pipe(String.endsWith('.json'), Predicate.and(Predicate.not(String.startsWith('answers/'))), Predicate.and(Predicate.not(String.startsWith('web-socket/'))));
+const isRequest = pipe(String.endsWith('.json'), Predicate.and(Predicate.not(String.startsWith('answers/'))), Predicate.and(Predicate.not(String.startsWith('refused/'))), Predicate.and(Predicate.not(String.startsWith('web-socket/'))));
 
 /**
  * The page about how the JSON of a request is written, which shows that JSON alone and says why.

@@ -1,0 +1,19 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetFixtures",
+  "parameters": {
+    "Command": {
+      "Fixtures": [
+        {},
+        {
+          "Group": { "Group": "Apron" },
+          "Index": { "Index": 55 },
+          "Parameters": {
+            "Dimmer": { "Values": [1] }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

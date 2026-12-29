@@ -15,7 +15,7 @@ export const HEADLINE = 'Light a concert with one request.';
  */
 export const HIGHLIGHTS_BAND: DocsBand = {
   lead: 'Everything the Show moves, you can move too.',
-  title: 'What you program',
+  title: 'Why use it',
 };
 
 /**
@@ -49,15 +49,15 @@ export const DEMO_BAND: DocsBand = {
 };
 
 /**
- * The command that starts the stage, and the guide to read first.
+ * The command that builds the stage, and the guide that goes on from there.
  */
 export const INSTALL: DocsInstall = {
-  command: 'npm run unreal:game --workspace=@microeinhundert/perihelion-stage',
+  command: 'npm run unreal:build --workspace=@microeinhundert/perihelion-stage',
   guide: {
-    label: 'See what it needs first',
+    label: 'See what it needs and what comes next',
     to: `${DOCS_ROUTE}/getting-started`,
   },
-  title: 'Start the Stage',
+  title: 'Install',
 };
 
 /**
@@ -69,7 +69,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
     lead: 'From a dark terminal to a Rail of red beams.',
     pages: [
       {
-        description: 'Start the Stage, make the first call and read its answer.',
+        description: 'Build the Stage, start it and light a Rail with your first request.',
         title: 'Get started',
         to: `${DOCS_ROUTE}/getting-started`,
       },
@@ -96,7 +96,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
         to: `${DOCS_ROUTE}/lights/lasers`,
       },
       {
-        description: 'The clock, the colours, the Cue, the flames, the smoke and the confetti.',
+        description: 'The clock, the Act, the two colours and the brightness of the screens.',
         title: 'Program the whole Stage',
         to: `${DOCS_ROUTE}/lights/show`,
       },

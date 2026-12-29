@@ -1,0 +1,4 @@
+{
+  "errorMessage": "Command.Uses[0].Layers[0].Mask.Effects[0].Kind is HueShift, which works on colours or light, and a mask has neither. It takes Pixelate, Twirl, Warp, Glitch, ZoomPulse and Echo.",
+  "field": "Command.Uses[0].Layers[0].Mask.Effects[0].Kind"
+}

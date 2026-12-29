@@ -1,0 +1,90 @@
+---
+title: Fire the flames, the smoke and the confetti
+description: Fire the flames, the sparks, the CO2 jets, the smoke machines and the confetti cannons at a moment of the Show.
+---
+
+The `Effects` group of `SetShow` fires what stands on and over the Stage. For each effect you say when it fires, as a moment of the Show in seconds, and it fires when the Show gets there.
+
+To fire one now, read `Seconds` from [the state](/docs/remote-control/state#read-one-value) and send that.
+
+## Fire the flames
+
+<Capture name="flames">The ten flame units, 7.9 seconds into the Show.</Capture>
+
+This fires them 61.25 seconds into the Show, for 1.9 seconds:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/fire-the-flames.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="fire-the-flames.ts"'>../../../../examples/client/fire-the-flames.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+`set-show` has no flag for `DurationSeconds`: `--flames-at 61.25` fires the flames for as long as the Show's own firing runs.
+
+</Tab>
+</Tabs>
+
+- **`StartSeconds`** alone is enough to fire an effect.
+- **`DurationSeconds`** is how long it runs. Without it, it runs as long as the Show's own.
+
+`FlameLevel` sets how bright the fireballs are. They light the Stage, and the heads dim while they burn.
+
+## Fire the other effects
+
+They take the same fields under their own name:
+
+| Effect         | Fires                                                    | Good to know                                                                       |
+| -------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `Sparks`       | Sparks from the ten flame units                          |                                                                                    |
+| `Jets`         | Six CO2 jets                                             | `JetMask` [picks which of the six](/docs/reference/set-show#effects) blast.        |
+| `SmokeColumns` | Six columns of smoke, straight up along the Stage's lip  | A column stands after about ten seconds. The machines blow for 15 seconds at most. |
+| `SmokeBed`     | A bed of smoke over the deck, from upstage and the wings | The machines blow for 30 seconds at most.                                          |
+| `Confetti`     | Twelve cannons under the roof, all at once               | [Fire the confetti](#fire-the-confetti) says how it falls.                         |
+
+In the shell their flags are `--sparks-at`, `--jets-at` with `--jet-mask`, `--smoke-columns-at` and `--smoke-bed-at`.
+
+Smoke hangs for most of a minute after its machine stops. Fire it before the moment it is for.
+
+## Fire the confetti
+
+`ConfettiPieces` says how many pieces the cannons throw together:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/fire-the-confetti.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="fire-the-confetti.ts"'>../../../../examples/client/fire-the-confetti.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --confetti-at 12 --confetti-pieces 250000
+```
+
+</Tab>
+</Tabs>
+
+The pieces take a minute and more to come down. Keep the Stage bright while they fall, because a piece shows only where light reaches it.
+
+They stay on the ground until you fire the cannons again, also when the Show starts over. A jump to another moment sweeps them away.
+
+## Give them back
+
+The effects belong to the `Show` channel. [Release it](/docs/lights/playback-and-programmer#give-it-back), and they fire where the Show has them. That also releases the Act, the colours, the beat and the look of the screens you set with `SetShow`.
+
+## Related
+
+- [Program the whole Stage](/docs/lights/show), the rest of `SetShow`
+- [SetShow in the API reference](/docs/reference/set-show#effects)

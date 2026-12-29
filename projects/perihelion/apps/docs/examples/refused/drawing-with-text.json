@@ -1,0 +1,15 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreenDrawings",
+  "parameters": {
+    "Command": {
+      "Drawings": [
+        {
+          "Name": "Lamp",
+          "Svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>\n<g>\n<rect width='24' height='24'/>\n</g>\n<text id='t'>Lamp</text>\n</svg>"
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}
