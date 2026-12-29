@@ -159,10 +159,7 @@ const nearestBroken = (from: string, ceiling: string | undefined) => {
  * The failure of a search for the workspaces, which names a broken `package.json` it passed: that one may declare them.
  */
 const withBrokenManifest = Effect.fn('withBrokenManifest')(function* (missing: ManifestFolderMissing, ceiling: string | undefined) {
-  const broken = yield* nearestBroken(missing.from, ceiling).pipe(
-    Effect.asSome,
-    Effect.catchTag('ManifestFolderMissing', Function.constant(Effect.succeedNone)),
-  );
+  const broken = yield* nearestBroken(missing.from, ceiling).pipe(Effect.asSome, Effect.catchTag('ManifestFolderMissing', Function.constant(Effect.succeedNone)));
 
   return Option.match(broken, {
     onNone: Function.constant(missing),
