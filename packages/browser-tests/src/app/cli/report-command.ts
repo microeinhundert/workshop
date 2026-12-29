@@ -5,8 +5,10 @@ import { Command, Flag } from 'effect/cli';
 import { resultsFlag } from '#src/app/cli/results-flag.ts';
 import { PositiveIntSchema } from '#src/features/config/model/browser-tests-options.ts';
 import { upsertComment } from '#src/features/pull-request/lib/comment-upsert.ts';
+import { showScreenshots } from '#src/features/report/lib/case-screenshots.ts';
 import { REPORT_MARKER, reportComment } from '#src/features/report/model/report-comment.ts';
 import { readManifest } from '#src/features/results/api/results-folder.ts';
+import type { Manifest } from '#src/features/results/model/manifest.ts';
 import { commandFailed } from '#src/shared/model/command-failed.ts';
 
 /**
@@ -30,15 +32,23 @@ const writeLocally = Effect.fnUntraced(function* (file: string, body: string) {
 });
 
 /**
- * Posts the report as the pull request's one browser-tests comment, replacing an earlier one.
+ * Shows the screenshots of a run in the pull request, and posts the report as its
+ * one browser-tests comment; both take the place of an earlier run's.
  */
-const postToPullRequest = Effect.fnUntraced(function* (pullRequest: Option.Option<number>, body: string) {
+const postToPullRequest = Effect.fnUntraced(function* (manifest: Manifest, { artifactUrl, pr: pullRequest, results }: ReportRequest) {
   if (Option.isNone(pullRequest)) {
     return yield* ToolFailed.make({
       message: 'Name the pull request to comment on with --pr, or a local file to write the report to with --out.',
       output: '',
     });
   }
+
+  const hasScreenshots = yield* showScreenshots(pullRequest.value, results, manifest);
+
+  const body = reportComment(manifest, {
+    artifactUrl,
+    hasScreenshots,
+  });
 
   yield* upsertComment(pullRequest.value, REPORT_MARKER, body);
   yield* Console.log(`Report posted to pull request #${pullRequest.value}`);
@@ -47,22 +57,27 @@ const postToPullRequest = Effect.fnUntraced(function* (pullRequest: Option.Optio
 /**
  * Turns the results folder into the report and writes it to `--out` or posts it to `--pr`.
  */
-const report = Effect.fnUntraced(function* ({ artifactUrl, out, pr, results }: ReportRequest) {
+const report = Effect.fnUntraced(function* (request: ReportRequest) {
   const path = yield* Path.Path;
-  const manifest = yield* readManifest(path.resolve(results));
-  const body = reportComment(manifest, artifactUrl);
+  const manifest = yield* readManifest(path.resolve(request.results));
 
-  if (Option.isSome(out)) {
-    return yield* writeLocally(path.resolve(out.value), body);
+  if (Option.isSome(request.out)) {
+    const body = reportComment(manifest, {
+      artifactUrl: request.artifactUrl,
+      hasScreenshots: false,
+    });
+
+    return yield* writeLocally(path.resolve(request.out.value), body);
   }
 
-  return yield* postToPullRequest(pr, body);
+  return yield* postToPullRequest(manifest, request);
 });
 
 /**
- * `report --pr <n>`: turns a results folder that `run` wrote into the pull request's one browser-tests comment,
- * replacing the earlier one its account wrote; `--out <file>` writes it to a file and contacts no one. It runs no
- * code of the pull request, so a workflow can give it the token that writes comments and keep that token from `run`.
+ * `report --pr <n>`: turns a results folder that `run` wrote into the pull request's one browser-tests
+ * comment, replacing the earlier one its account wrote, and shows its screenshots in the "Artifacts"
+ * tab; `--out <file>` writes it to a file and contacts no one. It runs no code of the pull request, so
+ * a workflow can give it the token that writes comments and keep that token from `run`.
  */
 export const reportCommand = Command.make(
   'report',
@@ -73,4 +88,4 @@ export const reportCommand = Command.make(
     results: resultsFlag('The folder `run` wrote'),
   },
   Effect.fn('reportCommand')(report, Effect.catchTag('PlatformError', commandFailed('report')), answering),
-).pipe(Command.withDescription('Post the results of a run as one comment on a pull request, or write them to a file'));
+).pipe(Command.withDescription('Post the results of a run as one comment on a pull request, with the screenshots in its "Artifacts" tab, or write them to a file'));

@@ -107,7 +107,7 @@ A failed case does not make the command fail. The command fails only if it canno
 
 ### `browser-tests report`
 
-This command turns a results folder into one comment on the pull request. It replaces its earlier comment. `--artifact-url` links the traces to the workflow artifact that contains them. With `--out <file>`, it writes the comment to a file and does not contact GitHub.
+This command turns a results folder into one comment on the pull request. It replaces its earlier comment. The screenshots of failed cases go into the "Artifacts" tab of the pull request. To see the tab, turn on "Pull Request Artifacts" under "Feature preview" in the menu of your GitHub account. If GitHub refuses the screenshots, the command prints the reason and still writes the comment. `--artifact-url` links the traces to the workflow artifact that contains them. With `--out <file>`, it writes the comment to a file and does not contact GitHub.
 
 ### `defineBrowserTests(options)`
 
