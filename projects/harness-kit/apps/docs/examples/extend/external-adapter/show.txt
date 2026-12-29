@@ -1,0 +1,12 @@
+# OPS-1 Rotate the staging certificates
+
+| Field | Value |
+| --- | --- |
+| URL | https://tracker.example.com/browse/OPS-1 |
+| Type | Task |
+| Status | In Progress (in_progress) |
+| Assignee | Sam Lee |
+
+## Description
+
+The certificates expire on Friday.

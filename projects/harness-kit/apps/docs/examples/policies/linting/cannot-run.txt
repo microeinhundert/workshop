@@ -1,0 +1,10 @@
+`node_modules/.bin/eslint --no-warn-ignored src/cart.ts` could not run (exit 2), so the changed files it takes were not linted.
+
+Oops! Something went wrong! :(
+
+ESLint: 10.15.0
+
+ESLint couldn't find an eslint.config.* file.
+
+The full output is in /work/acme/.git/harness-kit/session-1/stop-output/lint.log.
+Fix: Make every linter run in /work/acme, then end the turn again, which lints the changed files again.

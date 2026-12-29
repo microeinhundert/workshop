@@ -1,12 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { checkoutAt, hookInputOf, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
-import { Array, Effect, FileSystem, Layer, Order, Path, pipe, Result, String } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { Array, Effect, FileSystem, Layer, Order, Path, pipe, String } from 'effect';
 
-import { harnessKitDist } from '#src/shared/lib/harness-kit-sources.ts';
-import { CASE_TIMEOUT } from '#tests/helpers/repository-messages.ts';
+import { includedFiles } from '#src/shared/model/code-examples.ts';
+import { handWrittenPages } from '#tests/helpers/docs-files.ts';
+import { SESSION_TIMEOUT } from '#tests/helpers/example-session.ts';
 
 /**
  * The folder of the guides' examples, below this package.
@@ -19,11 +18,21 @@ const EXAMPLES = 'examples';
 const REPOSITORY = '/work/repository';
 
 /**
- * Every example configuration of the guides, `*.config.ts` below the examples folder, by its absolute path.
+ * The examples that extend a package only their own repository has
+ * installed: the sessions of `code-examples.guides` load them there.
  */
-const exampleConfigs = Effect.gen(function* () {
+const EXTENDING = ['configuration/share/loosened.config.ts', 'configuration/share/repository.config.ts'];
+
+/**
+ * Where the outputs the pages show are compared with what a real run prints.
+ */
+const SESSION_TESTS = 'tests/shared/model';
+
+/**
+ * The files of the guides' examples with the given endings, relative to the examples folder.
+ */
+const exampleFiles = Effect.fn('exampleFiles')(function* (...endings: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
 
   const files = yield* fileSystem.readDirectory(EXAMPLES, {
     recursive: true,
@@ -31,12 +40,10 @@ const exampleConfigs = Effect.gen(function* () {
 
   return pipe(
     files,
-    Array.filterMap((file) => {
-      if (!pipe(file, String.endsWith('.config.ts'))) {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(path.resolve(EXAMPLES, file));
+    Array.filter((file) => {
+      return Array.some(endings, (ending) => {
+        return pipe(file, String.endsWith(ending));
+      });
     }),
     Array.sort(Order.String),
   );
@@ -44,23 +51,26 @@ const exampleConfigs = Effect.gen(function* () {
 
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITORY, 'feature/docs')])), {
   buildPerTest: true,
-})('The code examples of the guides, run', (it) => {
+})('The code examples of the guides', (it) => {
   it.effect(
     'load as the hook loads them: a prompt gets no notice of an invalid configuration, and a call goes through',
     () => {
       return Effect.gen(function* () {
-        const configs = yield* exampleConfigs;
+        const path = yield* Path.Path;
+        const files = yield* exampleFiles('.config.ts', '.config.mjs');
+        const configs = Array.difference(files, EXTENDING);
 
         const runs = yield* Effect.forEach(
           configs,
-          Effect.fnUntraced(function* (config: string) {
+          Effect.fnUntraced(function* (file: string) {
+            const config = path.resolve(EXAMPLES, file);
             const run = yield* runHook(config, preToolUse('touch notes.txt'));
             const prompt = yield* runHook(config, hookInputOf('UserPromptSubmit'));
-            // A broken configuration no longer refuses a call: the session start and each prompt carry a notice
-            // instead, and every notice (invalid, unloadable, loosened, not found) names the configuration's path.
+            // A broken configuration refuses no call: the session start and each prompt carry a notice instead, and
+            // every notice (invalid, unloadable, loosened, not found) names the configuration's path.
             const notice = pipe(prompt.stdout, String.includes(config)) ? prompt.stdout : '';
 
-            return `${config}: ${run.exitCode} ${run.stderr}${notice}`;
+            return `${file}: ${run.exitCode} ${run.stderr}${notice}`;
           }),
           {
             concurrency: 1,
@@ -70,52 +80,49 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
         assert.isAbove(configs.length, 4);
         assert.deepStrictEqual(
           runs,
-          Array.map(configs, (config) => {
-            return `${config}: 0 `;
+          Array.map(configs, (file) => {
+            return `${file}: 0 `;
           }),
         );
       });
     },
-    CASE_TIMEOUT,
+    SESSION_TIMEOUT,
   );
 
-  it.effect(
-    "refuses a forced push through the external Policy's executable, and lets other calls through",
-    () => {
-      return Effect.gen(function* () {
-        const path = yield* Path.Path;
-        const config = path.resolve(EXAMPLES, 'guides', 'external-policy.config.ts');
-        const forced = yield* runHook(config, preToolUse('git push --force origin main'));
-        const plain = yield* runHook(config, preToolUse('git push origin feature/docs'));
+  it.effect('show no output that no test compares with a real run, and keep none that no page shows', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const pages = yield* handWrittenPages;
+      const outputs = yield* exampleFiles('.txt');
+      const tests = yield* fileSystem.readDirectory(SESSION_TESTS);
 
-        assert.strictEqual(forced.exitCode, 2);
-        assert.include(forced.stderr, 'A forced push rewrites history others build on.');
-        assert.strictEqual(plain.exitCode, 0);
+      const sessions = yield* Effect.forEach(
+        Array.filter(tests, String.startsWith('code-examples.')),
+        (test) => {
+          return fileSystem.readFileString(path.join(SESSION_TESTS, test));
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const compared = Array.join(sessions, '\n');
+
+      const embedded = Array.flatMap(pages, (page) => {
+        return Array.map(includedFiles(page.text), (file) => {
+          return path.relative(EXAMPLES, path.join(path.dirname(page.file), file));
+        });
       });
-    },
-    CASE_TIMEOUT,
-  );
 
-  it.effect(
-    "answers harness-kit tracker through the tracker adapter's executable, as the guide shows",
-    () => {
-      return Effect.gen(function* () {
-        const path = yield* Path.Path;
-        const dist = yield* harnessKitDist;
-
-        const shown = yield* runProcess(
-          ChildProcess.make('node', [path.join(dist, 'cli.mjs'), 'tracker', 'show', 'OPS-1', '--config', path.resolve(EXAMPLES, 'guides', 'external-tracker.config.ts')], {
-            forceKillAfter: PROCESS_GRACE,
-            stdin: 'ignore',
-          }),
-        );
-
-        assert.strictEqual(shown.exitCode, 0, shown.stderr);
-        assert.include(shown.stdout, '# OPS-1 Rotate the staging certificates');
-        assert.include(shown.stdout, '| Status | In Progress (in_progress) |');
-        assert.include(shown.stdout, 'The certificates expire on Friday.');
-      });
-    },
-    CASE_TIMEOUT,
-  );
+      assert.isNotEmpty(outputs);
+      assert.deepStrictEqual(
+        Array.filter(outputs, (output) => {
+          return !pipe(compared, String.includes(`'${output}'`));
+        }),
+        [],
+      );
+      assert.deepStrictEqual(Array.difference(outputs, embedded), []);
+    });
+  });
 });

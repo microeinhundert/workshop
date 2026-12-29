@@ -1,0 +1,2 @@
+An agent does not write .env files, which hold secrets.
+Fix: Write the variable into .env.example and ask a person to set it.

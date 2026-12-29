@@ -1,0 +1,1 @@
+Wrote the settings /work/acme/harness.config.ts needs into /work/acme/.claude/settings.json.

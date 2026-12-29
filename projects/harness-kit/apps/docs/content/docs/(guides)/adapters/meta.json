@@ -1,4 +1,4 @@
 {
-  "title": "Connect your tools",
-  "pages": ["github", "jira"]
+  "title": "Hand off the work",
+  "pages": ["github", "jira", "hand-off"]
 }

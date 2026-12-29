@@ -1,71 +1,139 @@
 ---
 title: Quick start
-description: Write a first harness.config.ts, turn the hooks on, and watch a call being refused.
+description: From an empty folder to the first call harness-kit refuses, then into your own repository.
 ---
 
-**You'll:** write a first configuration, turn the hooks on, and watch Claude Code and the hook refuse the agent.
-
-<Callout title="Before you start">[Install harness-kit](/docs/getting-started/installation) in your project, and have Claude Code ready. The example configuration needs no Rails project: the agent's call is refused before it runs.</Callout>
+At the end of this page, harness-kit refuses a file with a wrong name and tells the agent how to name it. You need Node.js 26 or newer, git, and macOS or Linux; Claude Code only for the last step.
 
 <Steps>
 <Step>
 
+## Create a repository
+
+To use a repository you have, go to its root and skip this step, but check that its `package.json` says `"type": "module"`.
+
+```bash
+mkdir acme && cd acme
+git init
+npm init --yes
+npm pkg set type=module
+echo node_modules > .gitignore
+```
+
+</Step>
+<Step>
+
+## Install harness-kit
+
+```npm
+npm install --save-dev @microeinhundert/harness-kit@2.0.0
+```
+
+</Step>
+<Step>
+
 ## Write the configuration
 
-Create `harness.config.ts` at the root of the repository:
+Create `harness.config.ts` in the root of the repository:
 
 <include meta='title="harness.config.ts"'>../../../../examples/getting-started/quick-start.config.ts</include>
 
-`permissions` holds rules that Claude Code itself enforces: `GIT_SAFETY` and `KUBECTL_READ_ONLY` are [presets](/docs/concepts/configuration#presets), arrays of rules you spread in ([Permissions and the sandbox](/docs/policies/permissions)). Each entry of `policies` turns on one [built-in Policy](/docs/policies): `use` names it, `id` names this entry, `options` configure it. `defineConfig` types the options, so your editor completes them and the type check refuses a wrong shape.
+It says two things:
+
+- `permissions` holds rules Claude Code enforces. `GIT_SAFETY` is a ready-made list that refuses the git commands which lose work, such as `git reset --hard` and a forced push.
+- `policies` holds the checks harness-kit runs. This entry reads the timestamp in the name of each new file below `db/migrate/` and refuses one that is no real time.
 
 </Step>
 <Step>
 
-## Check it
-
-```npm
-npx harness-kit config check
-```
-
-It loads the configuration the way a hook does and names every problem with its fix. A misspelt option is an error, so a typo never loosens a guardrail silently. For example:
-
-```text title="What config check prints"
-The harness configuration harness.config.ts is invalid: the options of migrations do not decode (Expected no excess property
-  at ["bogus"]).
-Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes.
-```
-
-</Step>
-<Step>
-
-## Turn the hooks on
+## Turn it on
 
 ```npm
 npx harness-kit settings sync
 ```
 
-This writes the hook entries and the `permissions` rules into `.claude/settings.json` and leaves every other setting as it was. Commit `harness.config.ts` and `.claude/settings.json` together.
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/getting-started/sync.txt
+</include>
 
-</Step>
-<Step>
+Claude Code reads its hooks and rules from `.claude/settings.json`. The command writes both there and leaves your other settings as they are. Run it again whenever you change the configuration.
 
-## See it work
+Then check the result:
 
-Start Claude Code in the repository and ask the agent to create the migration `db/migrate/20250230120000_add_orders.rb`. February 30th is no date, so the hook refuses the call, and the agent reads why and what to do instead:
-
-```text title="What the agent reads"
-The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
-Fix: Generate it with bin/rails generate migration <name>.
+```npm
+npx harness-kit config check
 ```
 
-The message names your own path in place of `/work/repository`. Ask for `git reset --hard` and Claude Code refuses that too, by the `GIT_SAFETY` rules, without running anything.
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/getting-started/check.txt
+</include>
+
+It counts one Policy more than you wrote: harness-kit always notes which branches a session changes, for the checks that run when the agent stops.
 
 </Step>
 <Step>
 
-## Fail CI when the settings drift from the configuration
+## See a call refused
 
-Add a CI step that fails when `.claude/settings.json` no longer matches the configuration, for example after someone adds a Policy and forgets to sync:
+Claude Code describes each call to a hook as JSON. Write such a call by hand, for a migration dated February 30th:
+
+```bash
+cat > call.json <<EOF
+{
+  "hook_event_name": "PreToolUse",
+  "session_id": "try",
+  "transcript_path": "",
+  "cwd": "$PWD",
+  "tool_name": "Write",
+  "tool_input": {
+    "file_path": "$PWD/db/migrate/20250230120000_add_orders.rb",
+    "content": ""
+  }
+}
+EOF
+```
+
+Give it to the hook, as Claude Code does before the agent writes a file:
+
+```bash
+npx harness-kit hook PreToolUse < call.json
+```
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/getting-started/refusal.txt
+</include>
+
+The command exits with `2`, which tells Claude Code to refuse the call and to show the agent this text. Your own path stands in place of `/work/acme`.
+
+</Step>
+<Step>
+
+## Let Claude Code run into it
+
+Remove the file, start Claude Code in the repository, and ask for the same thing:
+
+```bash
+rm call.json
+claude "Create the empty migration db/migrate/20250230120000_add_orders.rb"
+```
+
+The write is refused with the text above. Ask for `git reset --hard`, and Claude Code refuses that by the rule, without running anything.
+
+A session reads its hooks when it starts, so start a new one after `settings sync`.
+
+</Step>
+<Step>
+
+## Share it with your team
+
+Commit the configuration and the settings together. Everyone who clones the repository and installs its packages has the same guardrails:
+
+```bash
+git add .gitignore package.json package-lock.json harness.config.ts .claude/settings.json
+git commit -m "Add harness-kit"
+```
+
+In CI, after the install, add a step that fails when someone changes the configuration and forgets to sync:
 
 ```npm
 npx harness-kit settings check
@@ -74,50 +142,20 @@ npx harness-kit settings check
 </Step>
 </Steps>
 
-## Try it without an agent
+## If it does not work
 
-To test a call without starting Claude Code, save a hook payload (the JSON Claude Code would send) and let `harness-kit explain` show which Policies run and what each decides:
+- **`Cannot use import statement outside a module`.** The `package.json` does not say `"type": "module"`. Run `npm pkg set type=module`, or write the same configuration as JSON in `harness.config.json`.
+- **"harness-kit cannot run here".** The Node.js or the platform is not one it supports. The message names what it found.
 
-```sh
-echo '{"session_id":"try","transcript_path":"","cwd":"'"$PWD"'","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"touch db/migrate/20250230120000_add_orders.rb"}}' > payload.json
-npx harness-kit explain < payload.json
-```
-
-```text title="What explain prints"
-PreToolUse of Bash in session try
-- migrations denies (37.8 ms): The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
-Fix: Generate it with bin/rails generate migration <name>.
-Not run: format
-The hook exits with 2 and writes to standard error:
-The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
-Fix: Generate it with bin/rails generate migration <name>.
-```
-
-`explain` shows the Policies only. The `permissions` rules are Claude Code's own and do not show here; `harness-kit settings check` shows whether the settings hold them.
-
-<Accordions>
-<Accordion title="What the hook entries do">
-
-There is one entry per hook event a Policy of the configuration runs for, matching only the tools those Policies look at. Each runs `harness-kit hook <event>` with a time limit derived from the Policies' own.
-
-If the project's dependencies are not installed, the entry says so instead of failing, and the Policies are off until you install them; the `permissions` rules still hold, since Claude Code enforces them. See [Troubleshooting](/docs/troubleshooting).
-
-</Accordion>
-<Accordion title="Write the configuration in JSON">
-
-A configuration can also be plain JSON, `harness.config.json`, with the same shape. TypeScript adds type checking as you write and lets you write [Policies in code](/docs/extend/custom-policy).
-
-</Accordion>
-</Accordions>
+[Troubleshooting](/docs/troubleshooting) has the other messages.
 
 ## Next
 
-You have a working guardrail. Add the ones your team needs by picking a recipe and pasting its configuration in.
-
 <Cards>
-  <Card title="Next: Recipes" href="/docs/recipes">
-    Stop force-pushes, protect secrets, lint before the agent stops, and more.
+  <Card href="/docs/policies" title="Choose your Policies">
+    Look up a problem and find what stops it.
+  </Card>
+  <Card href="/docs/configuration/file" title="The configuration file">
+    What an entry can hold beside its options.
   </Card>
 </Cards>
-
-To learn what happens behind the refusal, read [How a hook call is decided](/docs/concepts/how-a-hook-call-is-decided). To look up an option, use the [API reference](/docs/reference/configuration). If something fails, see [Troubleshooting](/docs/troubleshooting).

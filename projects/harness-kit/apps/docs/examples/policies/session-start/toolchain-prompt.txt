@@ -1,0 +1,2 @@
+ruby 3.3.6 is installed, but /work/acme/.ruby-version pins ruby 3.4.7. This session refuses every prompt: rbenv install, then start a new session.
+Fix: Start a new session on the pinned version. If your shell sets the version up in its init file and the check misread it, start Claude Code with HARNESS_ALLOW_ENV_SKEW=1 to go on.

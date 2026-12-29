@@ -1,95 +1,98 @@
 ---
-title: Writing an external Policy or adapter
-description: Decide hook calls, or stand in for an issue tracker, with an executable in any language that speaks harness-kit's protocol.
+title: Use any language
+description: Decide hook calls, or connect your own issue tracker, with a program in any language that reads and writes JSON.
 ---
 
-**You'll:** build two executables as shell scripts, an **external Policy** that decides hook calls and an **adapter** that stands in for an issue tracker. Any language works the same way.
+harness-kit can ask a program of yours, a shell script or anything else that runs. It hands over one JSON object on standard input and reads one from standard output. With that you can write:
 
-<Callout title="Before you start">
+- an **external Policy**, which decides calls;
+- an **adapter**, which answers for your issue tracker, your forge or your catalog of projects.
 
-- A working `harness.config.ts` (see the [quick start](/docs/getting-started/quick-start)).
-- Executables that read one JSON object on standard input and write one on standard output, as the [protocol](/docs/extend/protocol) describes.
-- Permission to make the script executable (`chmod +x`), and anything it needs, such as a token, in its environment.
+## Decide calls with a script
 
-</Callout>
-
-## Refuse forced pushes with an external Policy
-
-The kit runs the executable as `<executable> decide` for every call the Policy applies to, with the call on standard input. This one refuses a forced push and allows everything else:
+This script refuses a forced push:
 
 <include lang="sh" meta='title="adapters/no-force-push"'>
-  ../../../../examples/guides/adapters/no-force-push
+  ../../../../examples/extend/external-adapter/adapters/no-force-push
 </include>
 
-1. **It answers `capabilities`** with the operations it supports. `harness-kit config check` calls it, so a broken script shows up before a hook needs it.
-2. **It answers `decide`** with `{"decision": …}`, a [Decision](/docs/concepts/policies-and-decisions#decisions) tagged by `_tag`: `Allow`, `Deny` with `reason` and `fix`, `Ask` with `reason`, `Context` with `text`, or `BlockStop` with `reason` and `fix`.
-3. **Anything else exits with 2**, a setup problem, with the reason on standard error.
+Its only argument is what harness-kit wants of it:
 
-Name the script under `adapters`, with a path relative to the configuration, and run it with the built-in [`external`](/docs/reference/policies/external) Policy for `Bash` calls before they run:
+- **`capabilities`**: which operations it knows.
+- **`decide`**: what to do with the call on standard input, whose fields are those Claude Code sends, such as `tool_name` and `tool_input`.
 
-<include meta='title="harness.config.ts"'>../../../../examples/guides/external-policy.config.ts</include>
+Name the program under `adapters`, and turn it on with the Policy [`external`](/docs/reference/policies/external):
 
-Make the script executable, then check it:
+<include meta='title="harness.config.ts"'>../../../../examples/extend/external-adapter/external-policy.config.ts</include>
 
-```sh
+Make it executable and sync:
+
+```bash
 chmod +x adapters/no-force-push
 npx harness-kit config check
-npx harness-kit explain < payload.json
+npx harness-kit settings sync
 ```
 
-When the agent tries `git push --force origin main`, it reads:
+`config check` asks each program for its `capabilities`, so a broken one shows here first. When the agent runs `git push --force origin main`, it now reads:
 
-```text title="What the agent reads"
-A forced push rewrites history others build on.
-Fix: Push without --force, or ask a person to.
-```
-
-## Answer for a tracker with an adapter
-
-An adapter stands in for one of the kit's contracts. This tracker answers `capabilities` and `get_issue` from a fixed list; a real one would ask your tracker's API, with a token read from its environment:
-
-<include lang="sh" meta='title="adapters/tracker"'>
-  ../../../../examples/guides/adapters/tracker
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/extend/external-adapter/refusal.txt
 </include>
 
-- `capabilities` tells the kit the key pattern of its issues, the URL of each issue, and which command lines and MCP tools write to it (none here).
-- `get_issue` answers with the issue's fields, or exits with 1 and the error kind `not_found`, which the kit tells apart from every other failure.
+An `external` Policy fails closed: when the program crashes or takes too long, the call is refused. `failMode: 'open'` on the entry changes that.
 
-Name it `tracker`, which makes it the tracker every Policy and `harness-kit tracker` use:
+## The messages
 
-<include meta='title="harness.config.ts"'>../../../../examples/guides/external-tracker.config.ts</include>
+Each message carries `"protocol": 1`. A request holds its fields under `input`, an answer under `output`. This is a refusal, with what each part means:
 
-Then read an issue through it:
+<include lang="jsonc" meta='title="An answer to decide"'>
+  ../../../../examples/extend/external-adapter/deny-decision.jsonc
+</include>
 
-```sh
+`Ask` has a `reason`, `Context` a `text`, `BlockStop` a `reason` and a `fix`, and `Allow` nothing. [What each one does](/docs/extend/how-a-hook-call-is-decided#what-a-policy-answers) depends on the event.
+
+The exit code says how it went:
+
+| Exit code | Standard output                                                   | Meaning                                                                                    |
+| --------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `0`       | `{"protocol": 1, "output": …}`                                    | Here is the answer.                                                                        |
+| `1`       | `{"protocol": 1, "error": {"kind": "not_found", "message": "…"}}` | The service said no. `kind` is `not_found`, `unsupported`, `auth`, `invalid` or `network`. |
+| `2`       | anything, with the reason on standard error                       | Something is missing on this machine, such as a token.                                     |
+
+Every other exit code, and an answer of another shape, counts as a broken program. `npx harness-kit protocol schema` prints the JSON Schema of each message, and the [reference](/docs/reference/protocol) shows them with examples.
+
+## Answer for a forge, a tracker or a catalog
+
+An adapter answers more operations. This one knows a single issue:
+
+<include lang="sh" meta='title="adapters/tracker"'>
+  ../../../../examples/extend/external-adapter/adapters/tracker
+</include>
+
+The name under `adapters` says what it stands for:
+
+<include meta='title="harness.config.ts"'>../../../../examples/extend/external-adapter/external-tracker.config.ts</include>
+
+Now every check and command that needs the tracker asks this program:
+
+```bash
 npx harness-kit tracker show OPS-1
 ```
 
-```md
-# OPS-1 Rotate the staging certificates
+<include lang="md" meta='title="Output"'>
+  ../../../../examples/extend/external-adapter/show.txt
+</include>
 
-| Field    | Value                                    |
-| -------- | ---------------------------------------- |
-| URL      | https://tracker.example.com/browse/OPS-1 |
-| Type     | Task                                     |
-| Status   | In Progress (in_progress)                |
-| Assignee | Sam Lee                                  |
+| It stands for | Named by                  | Operations besides `capabilities`                                                                                                                                      |
+| ------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a forge       | `adapters.forge`          | `pr_get`, `pr_list`, `pr_threads`, `pr_files`, `pr_commits`, `compare`, `repo_get`, `whoami`                                                                           |
+| a tracker     | `adapters.tracker`        | `get_issue`, `get_comments`, `search`, `count`, `create_issue`, `update`, `transition`, `link`, `children`, `find_recent`, `rank`, `active_sprint`, `fields`, `whoami` |
+| a catalog     | `projects.source.command` | `resolve_project`                                                                                                                                                      |
 
-## Description
+You need only those your checks use. harness-kit never calls one that `capabilities` does not list: it says "unsupported", or finds another way, such as counting by paging through `search`.
 
-The certificates expire on Friday.
-```
+## If it does not work
 
-## If something goes wrong
-
-- **The script crashes, prints something that is not a Decision, or runs too long.** The `external` Policy fails closed: it refuses the call and names the problem. The time limit is the entry's `timeoutMillis` (10 seconds by default, or the adapter's own when that is shorter).
-- **The check should never block.** Open it with the entry's `failMode: 'open'`.
-- **`config check` reports the adapter as broken.** Run the script by hand with the operation as its argument and a request on standard input, and read standard error.
-- **An operation fails as unsupported.** The adapter does not list it under `capabilities`. The kit never calls an unlisted operation: it fails it as unsupported, or falls back where it can (a `count` by paging through `search`). Start with the operations the Policies you use need, and add more as you go.
-
-`harness-kit protocol schema` prints the exact shape of every request and answer.
-
-## Related
-
-- [External Policies and adapters](/docs/extend/protocol): the protocol in full.
-- [Protocol reference](/docs/reference/protocol): every message's schema.
+- **`config check` says that the adapter does not answer.** Run it by hand, as in `echo '{"protocol": 1, "input": {}}' | ./adapters/tracker capabilities`, and look at what it prints.
+- **It is stopped.** A call may take 10 seconds. Raise `timeoutMillis` under `adapters`.
+- **It lacks a token.** Export the token where Claude Code starts. It never belongs into the configuration or an argument.

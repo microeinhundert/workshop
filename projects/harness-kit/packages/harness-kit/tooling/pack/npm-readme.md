@@ -45,16 +45,18 @@ npm install --save-dev @microeinhundert/harness-kit@2.0.0
    });
    ```
 
-2. Check it. A misspelt option is an error, so a typing mistake never weakens a guardrail:
+   The `package.json` of the project needs `"type": "module"`. If it has another type, run `npm pkg set type=module` first, or write the configuration as JSON in `harness.config.json`.
 
-   ```sh
-   npx harness-kit config check
-   ```
-
-3. Turn it on. This command writes the permission rules and the hook entries into `.claude/settings.json`. It does not change your other settings:
+2. Turn it on. This command writes the permission rules and the hook entries into `.claude/settings.json`. It keeps your other settings:
 
    ```sh
    npx harness-kit settings sync
+   ```
+
+3. Check the result. A misspelt option is an error, so a typing mistake never weakens a guardrail:
+
+   ```sh
+   npx harness-kit config check
    ```
 
 4. Commit `harness.config.ts` and `.claude/settings.json` together. Run `npx harness-kit settings check` in CI, so that the two files always agree.

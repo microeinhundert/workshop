@@ -1,193 +1,140 @@
 ---
-title: Migrating
-description: Replacing a project's hook scripts with permission rules and harness-kit Policies, and moving a configuration to harness-kit 2.0 and 3.0.
+title: Migrate
+description: Replace the hook scripts of a project with one configuration, or move a configuration to harness-kit 3.0 or 2.0.
 ---
 
-**You'll:** replace the hook scripts registered in `.claude/settings.json` with one command line, permission rules and a list of Policies. Hand-written hooks each read the payload themselves and must get Claude Code's exit codes right: a crash, or an exit code other than 0 and 2, lets the tool call through. The harness-kit hook gets them right, and a failure of the kit itself never blocks the agent.
+Find the case that is yours:
 
-<Callout title="Before you start">
+- [You have hook scripts of your own](#from-your-own-hook-scripts) in `.claude/settings.json`.
+- [You upgrade from 2.x to 3.0](#from-2x-to-30).
+- [You upgrade from 1.x to 2.0](#from-1x-to-20).
 
-- harness-kit is installed and a first `harness.config.ts` works ([quick start](/docs/getting-started/quick-start)).
-- You can read each existing hook script, and you know which events and tools it is registered for.
-- Settings are rewritten by `harness-kit settings sync`; every other setting is kept.
+## Upgrade a version
 
-</Callout>
+Every upgrade takes the same four commands. Name the version you want in place of `2.0.0`:
+
+```npm
+npm install --save-dev @microeinhundert/harness-kit@2.0.0
+npx harness-kit config check
+npx harness-kit settings sync
+npx harness-kit settings check
+```
+
+The second one names what your configuration must change. A patch version fixes something, a minor version adds something, and only a major version needs you to change your configuration. `node_modules/@microeinhundert/harness-kit/CHANGELOG.md` says what each version brought.
+
+## From your own hook scripts
+
+A hook script reads the call itself and has to get Claude Code's exit codes right: a script that crashes lets the call through. Most scripts become a rule or a built-in Policy:
+
+| A script that …                                 | Becomes                                                                                                                                                     |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| refuses commands or edits                       | a rule in [`permissions`](/docs/policies/permissions)                                                                                                       |
+| formats an edited file                          | [`format-on-edit`](/docs/policies/formatting)                                                                                                               |
+| runs linters before the agent stops             | [`lint-on-stop`](/docs/policies/linting)                                                                                                                    |
+| runs tests before the agent stops               | [`stop-command`](/docs/policies/stop-checks#run-the-tests)                                                                                                  |
+| looks at the checkout or the tools at the start | [`worktree-health`, `workspace-links`](/docs/policies/worktrees#check-the-checkout-at-the-start), [`toolchain`](/docs/policies/session-start#pin-the-tools) |
+| does something else                             | [a Policy of your own](/docs/extend/custom-policy), or [the script itself](/docs/extend/external-adapter), taught the protocol                              |
 
 <Steps>
 <Step>
 
-**List what each hook decides**
-
-For each hook script, write down the event and tools it is registered for, what it refuses or adds to the context, and what happens when it fails. Most map to a [built-in Policy](/docs/policies):
-
-| A hook script that…                                   | becomes                                                                                                                 |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| refuses commands, or edits of files                   | a [permission rule](/docs/policies/permissions) in `permissions.deny` or `ask`, Claude Code's own                       |
-| runs linters before the agent stops                   | `lint-on-stop`, on the files that changed                                                                               |
-| runs tests before the agent stops                     | `stop-command`, scoped to the files that changed                                                                        |
-| checks the checkout or the toolchain at session start | `workspace-links`, `worktree-health`, `toolchain`                                                                       |
-| formats an edited file                                | `format-on-edit`, with a formatter preset                                                                               |
-| anything else                                         | a [Policy in code](/docs/extend/custom-policy), or an [external Policy](/docs/extend/external-adapter) in your language |
+**Write the configuration.** [A complete configuration](/docs/configuration/complete) shows all of these together.
 
 </Step>
 <Step>
 
-**Write the configuration**
-
-A project's hooks go through these steps like so. Its session-start scripts become `workspace-links` and `worktree-health`. The script that refused `git reset --hard` and publishing becomes `GIT_SAFETY` and `PUBLISHING` rules, and the lockfile and `secrets/` become `Edit` rules. A stop check reminds an agent that changed the public surface to update the docs. The result is [a complete setup](/docs/recipes/complete-setup):
-
-<include meta='title="harness.config.ts"'>../../../../examples/recipes/complete-setup.config.ts</include>
-
-An agent file declares no hook of its own: the project's `PreToolUse` entry fires inside subagents too, and a Policy with `agentTypes` runs only for those agents.
+**Replace the hooks.** Remove your scripts' entries from `.claude/settings.json`, then run `npx harness-kit settings sync`, which adds its own.
 
 </Step>
 <Step>
 
-**Replace the hook entries**
-
-Remove the old scripts' entries from `.claude/settings.json` and let the kit write its own:
-
-```sh
-npx harness-kit settings sync
-```
-
-It writes one entry per event a Policy runs for, matching only the tools the Policies name, and the `permissions` rules. Commit the configuration and the settings together, and have CI run `harness-kit settings check`, which fails when the two drift apart.
-
-</Step>
-<Step>
-
-**Check it**
-
-```sh
-npx harness-kit config check
-npx harness-kit explain < payload.json
-```
-
-`config check` names every problem of the configuration with its fix. `explain` prints each Policy that runs for a saved call, with its Decision and timing, and the merged answer ([Debugging a configuration](/docs/operate/debugging)).
+**Try the old cases.** For each call a script refused, look at what happens to it now, with [`harness-kit explain`](/docs/operate/debugging) or [a test](/docs/extend/testing). Rules in `permissions` show only in Claude Code itself.
 
 </Step>
 </Steps>
 
-Then port the cases your old scripts were written for into tests of the new configuration ([Testing a configuration](/docs/operate/testing)), so the migration keeps every check it replaced.
+A hook inside an agent's file is not needed either: the hooks of the project run in subagents too, and `agentTypes` limits a Policy of your own to some of them.
 
 ## From 2.x to 3.0
 
-3.0 asks for a change in two cases. A project with neither needs none:
-
-- **A `stop-command` sets `output.dedupe`.** The option is gone, and a configuration that still sets it does not load: `npx harness-kit config check` names the entry, and until you change it your Policies do not run.
-- **`format-on-edit` names the `oxfmt` preset, and your project has no oxfmt configuration file.** Edited files are no longer formatted until you [add one](#give-oxfmt-a-configuration-file).
+Two things need a change. If your configuration has neither, you are done.
 
 ### Replace `output.dedupe`
 
-The option listed a TypeScript error once when several places had it. A linter of [`lint-on-stop`](/docs/policies/linting) does that now, with `findings: 'tsc'`:
+A `stop-command` with `output.dedupe` no longer loads:
 
-| In 2.x, on a `stop-command`                                                           | In 3.0                                                                                 |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `dedupe: 'none'`                                                                      | nothing: remove the option                                                             |
-| `dedupe: 'tsc'`, where `run` is a type check                                          | a `lint-on-stop` entry whose linter runs the same command with `findings: 'tsc'`       |
-| `dedupe: 'tsc'`, where the entry also sets `envSetup`, `fallbackRun` or `retryOnExit` | still a `stop-command`, without `dedupe`: the agent reads every line, up to `maxLines` |
+<include lang="text" meta='title="Output of config check"'>
+  ../../../../examples/operate/troubleshooting/removed-option.txt
+</include>
 
-<Steps>
-<Step>
+| Your entry has                                                  | Do this                                                                               |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `dedupe: 'none'`                                                | Remove the option.                                                                    |
+| `dedupe: 'tsc'`                                                 | Turn the entry into a linter, as below.                                               |
+| `dedupe: 'tsc'`, and `envSetup`, `fallbackRun` or `retryOnExit` | Remove `dedupe`. A linter has none of the others, so the agent reads repeated errors. |
 
-**Turn the entry into a linter.** Set `use` to `lint-on-stop` and write the command as one linter:
+`lint-on-stop` shows a TypeScript error once, however many files have it, with `findings: 'tsc'`:
 
-<include meta='title="harness.config.ts"'>../../../../examples/policies/type-check.config.ts</include>
+<include meta='title="harness.config.ts"'>../../../../examples/operate/migrating/type-check.config.ts</include>
 
-- `run` becomes a list, the program and each argument. No shell reads it, so `npx tsc --noEmit` is `['node_modules/.bin/tsc', '--noEmit']`.
-- `whenChanged` becomes the linter's `glob`, and the `hint` of `require` its `missingHint`.
-- `diffBase`, `when` and the `maxLines` and `maxLineChars` of `output` stay as they are.
-
-A linter has no `envSetup`, `fallbackRun` or `retryOnExit`, so an entry that needs one of them stays a `stop-command`.
-
-</Step>
-<Step>
-
-**Check it.** Run `npx harness-kit config check`, then `npx harness-kit settings sync`, and commit the configuration with the settings.
-
-</Step>
-</Steps>
+- `run` becomes a list, the program and each argument, since no shell reads it.
+- `whenChanged` becomes `glob`, and the `hint` of `require` becomes `missingHint`.
+- `diffBase`, `when`, `output.maxLines` and `output.maxLineChars` stay.
 
 ### Give oxfmt a configuration file
 
-In 2.x the `oxfmt` preset formatted every edited file, with oxfmt's defaults where your project chose none. In 3.0 it runs only where the Policy's folder holds a `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`. Without one it leaves every file as it is, and nothing tells you or the agent.
+The `oxfmt` preset of `format-on-edit` formats only where the project has a `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`. Without one it leaves every file as it is, and nobody is told.
 
-- **To keep oxfmt's defaults**, run `npx oxfmt --init`, which writes a `.oxfmtrc.json`, and commit the file.
-- **In a Vite+ project**, the `fmt` block of `vite.config.ts` does not count, since only `vp` has oxfmt read it. Export the block from an `oxfmt.config.ts`, or run `vp fmt` instead: [Formatting](/docs/policies/formatting#format-edited-files) shows both.
-- **If the file is in another folder**, name one the Policy's folder does hold: `{ preset: 'oxfmt', whenFile: 'package.json' }`.
+- **To keep oxfmt's defaults**, run `npx oxfmt --init` and commit the file it writes.
+- **With Vite+**, the `fmt` block of `vite.config.ts` does not count. Export it from an `oxfmt.config.ts`: `import config from './vite.config.ts'; export default config.fmt;`. Or write out [a formatter that runs `vp fmt`](/docs/policies/formatting#use-several-formatters).
+- **With the file in another folder**, name one that is in the folder of `harness.config.ts`: `{ preset: 'oxfmt', whenFile: 'package.json' }`.
 
-### Move lint from `stop-command` to `lint-on-stop`
+### Lint with `lint-on-stop`, if you like
 
-A `stop-command` that runs your linter works in 3.0 as it did in 2.x, so this step is optional. Take it to have the agent held up only for the files it changed, and to have it read the findings of several linters at once. In 2.x:
+A `stop-command` that runs a linter still works:
 
-<include meta='title="harness.config.ts"'>../../../../examples/policies/lint-stop-command.config.ts</include>
+<include meta='title="harness.config.ts"'>../../../../examples/operate/migrating/lint-stop-command.config.ts</include>
 
-In 3.0:
+As a linter, it checks the changed files alone and shows what several linters found at once:
 
-<include meta='title="harness.config.ts"'>../../../../examples/recipes/lint-before-stop.config.ts</include>
+<include meta='title="harness.config.ts"'>../../../../examples/operate/migrating/lint-on-stop.config.ts</include>
 
-- The [preset](/docs/policies/linting#name-a-linter-the-kit-knows) brings the command and the hint for a missing program, so `run` and `require` go.
-- `whenChanged` goes too, or becomes a `glob` beside `preset` if you lint only some folders.
-- An argument your command passed, such as `--max-warnings=0`, needs the linter [written out](/docs/policies/linting#write-a-linter-out).
-- The linter reports only changed files. Run it on the whole project in CI.
-
-Stay with `stop-command` if a task runner such as Turborepo starts your linter.
+Stay with `stop-command` where a task runner such as Turborepo starts your linter.
 
 ## From 1.x to 2.0
 
-harness-kit 2.0 stops reimplementing what Claude Code does itself. Claude Code's `permissions.deny` and `ask` rules refuse a command or a file edit (deny, then ask, then allow), its sandbox confines commands, and `.claude/rules/` holds the rules a project gives its agent. The kit writes all of these from your configuration and keeps its Policies for what Claude Code cannot do. Because Claude Code's rules match text, a `Bash` rule does not match `sh -c 'git clean -fd'`: the sandbox, auto mode's classifier, branch protection and CI cover the rest.
-
-### What replaced each removed Policy
-
-| In 1.x                                                                          | In 2.0                                                                                                                                        |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `self-protection`                                                               | `settings sync` puts `Edit` rules for the configuration, the settings and the session state first in `deny`                                   |
-| `hook-bypass`                                                                   | the `GIT_SAFETY` rules for `--no-verify`                                                                                                      |
-| `protected-paths`, `generated-paths`, `allowed-paths`                           | `Edit(...)` rules in `permissions.deny`                                                                                                       |
-| `command-policy`                                                                | `Bash(...)` rules, or the `GIT_SAFETY`, `KUBECTL_READ_ONLY`, `HELM_READ_ONLY`, `ARGOCD_READ_ONLY`, `DATABASE_RESETS` and `PUBLISHING` presets |
-| `readonly-agents`, `forge-guard`                                                | a `Bash(gh pr merge*)` rule (in `GIT_SAFETY`), and your forge's branch protection                                                             |
-| `push-target`, `branch-switch`, `stash-safety`, `stage-scope`, `merge-method`   | rules such as `Bash(git push --force*)` and `Bash(git stash drop*)`, and branch protection and CI                                             |
-| `branch-name`, `commit-subject`                                                 | a CI check, which holds for people too                                                                                                        |
-| `GIT_CONVENTIONS`, the command presets and `defaultId`                          | the permission presets; an entry names its `id`                                                                                               |
-| `unresolvedCommands`                                                            | nothing: a rule matches text, and the sandbox covers what text cannot say                                                                     |
-| the `classify_command` operation of a forge adapter                             | nothing: remove it from an adapter that answered it                                                                                           |
-| the exports `CommandKind`, `CommandKindSchema` and `CLASSIFY_COMMAND_OPERATION` | none                                                                                                                                          |
-
-### Other changes
-
-- **`rules` is written on sync.** It no longer runs at a session start: `harness-kit settings sync` writes the rules into `.claude/rules/harness`, which you commit. Its options are `sources`, `target` and `deadlineMillis`; `announceChanged`, `announceBudget` and `ignore` are gone ([Toolchain and rules](/docs/policies/toolchain-and-rules#rules)). 1.x added the target to `.git/info/exclude`; the first sync removes that line, and only that line, so `git add` sees the rules, and `settings check` fails while the line is still there.
-- **A stop check gives up.** It blocks once per state, and after 3 blocks in a row since it last passed it lets the session stop with a note ([Sessions and stop checks](/docs/concepts/sessions-and-stop-checks#a-stop-check-gives-up)).
-- **A broken configuration fails open.** The agent is no longer blocked: the session start and each prompt carry a notice that names the problem and its fix, and a missing install or an unsupported environment blocks nothing either. A hook that crashes exits with 1.
-- **`settings sync` owns `permissions.deny` and `permissions.ask`.** It keeps `allow`, `defaultMode` and every other key, and drops a deny or ask rule your configuration does not write, naming it. It writes `sandbox` only when your configuration sets one.
-
-### The steps
+2.0 leaves to Claude Code what Claude Code can do: `permissions` rules, the sandbox and the files in `.claude/rules/`. The Policies that did the same are gone.
 
 <Steps>
 <Step>
 
-**Update the configuration.** Remove each entry of a removed Policy and write its replacement from the table: rules in `permissions`, a sandbox in `sandbox`. Remove an `unresolvedCommands` key and the `announceChanged`, `announceBudget` and `ignore` options of `rules`. `npx harness-kit config check` names what is left.
+**Replace the removed Policies.** `npx harness-kit config check` names those you still use.
+
+| In 1.x                                                                        | In 2.0                                                                                                                                 |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `self-protection`                                                             | nothing: `settings sync` adds these rules                                                                                              |
+| `hook-bypass`                                                                 | `GIT_SAFETY`                                                                                                                           |
+| `protected-paths`, `generated-paths`, `allowed-paths`                         | `Edit(…)` rules in `permissions.deny`                                                                                                  |
+| `command-policy`                                                              | `Bash(…)` rules, or a preset: `GIT_SAFETY`, `KUBECTL_READ_ONLY`, `HELM_READ_ONLY`, `ARGOCD_READ_ONLY`, `DATABASE_RESETS`, `PUBLISHING` |
+| `readonly-agents`, `forge-guard`                                              | the rule `Bash(gh pr merge*)`, which `GIT_SAFETY` holds, and branch protection                                                         |
+| `push-target`, `branch-switch`, `stash-safety`, `stage-scope`, `merge-method` | rules such as `Bash(git push --force*)`, and branch protection                                                                         |
+| `branch-name`, `commit-subject`                                               | a check in CI, which holds for people too                                                                                              |
+| `GIT_CONVENTIONS`, the command presets, `defaultId`                           | the permission presets; every entry names its `id`                                                                                     |
+| `unresolvedCommands`                                                          | nothing: remove the key                                                                                                                |
+| `classify_command` of a forge adapter                                         | nothing: remove the operation                                                                                                          |
+| `CommandKind`, `CommandKindSchema`, `CLASSIFY_COMMAND_OPERATION`              | nothing: remove the imports                                                                                                            |
 
 </Step>
 <Step>
 
-**Sync.** Run `npx harness-kit settings sync`. It names every rule it dropped, so a rule you added to `.claude/settings.json` by hand does not vanish unseen: move it into `permissions`, or into `.claude/settings.local.json`.
+**Change `rules`.** Remove `announceChanged`, `announceBudget` and `ignore`. The files are copied by `settings sync` now, not at a session's start, and you commit them.
 
 </Step>
 <Step>
 
-**Commit** `.claude/settings.json` and `.claude/rules/` with the configuration, and have CI run `npx harness-kit settings check`.
+**Sync and commit.** `npx harness-kit settings sync` names each `deny` or `ask` rule it drops because your configuration does not have it. Move the ones you want into `permissions`. Then commit `.claude/settings.json` and `.claude/rules/` with the configuration.
 
 </Step>
 </Steps>
 
-## If something goes wrong
-
-- **The old hook still runs.** Its entry is still in `.claude/settings.json`; remove it and run `harness-kit settings sync` again.
-- **No Policy runs.** The configuration does not load: the agent reads a notice at the session start and on each prompt. Run `harness-kit config check`; [Debugging a configuration](/docs/operate/debugging) goes through it.
-- **A call your script refused now passes.** No rule or Policy covers it yet. Write a test for the call, then add a rule or a Policy until the test passes.
-
-## Related
-
-- [Writing a custom Policy](/docs/extend/custom-policy).
-- [Testing a configuration](/docs/operate/testing).
-- [Debugging a configuration](/docs/operate/debugging).
+Two things behave differently. A stop check lets the agent go [after three times in a row](/docs/policies/stop-checks#when-a-stop-check-runs), and a configuration that does not load [no longer blocks the agent](/docs/extend/how-a-hook-call-is-decided#when-something-breaks).

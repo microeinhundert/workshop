@@ -1,0 +1,3 @@
+Pull request #151 is open and ready for review, and 142 still reads `Open`; it belongs in the first_review role, `In Review`.
+Fix: harness-kit tracker transition 142 "In Review"
+If an issue rightly stays where it is, say why in your hand-off and end the turn again.

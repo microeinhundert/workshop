@@ -1,0 +1,80 @@
+---
+title: Share one configuration
+description: Give every repository of a team the same guardrails, through a package they extend or through a Claude Code plugin.
+---
+
+There are two ways to share a configuration. Choose by who should be in charge of it:
+
+| You want                                                                 | Use                                                        |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| each repository to add checks of its own to the team's, reviewed in it   | [a central configuration](#extend-a-central-configuration) |
+| the checks to follow the person, with nothing to install in a repository | [a Claude Code plugin](#ship-a-plugin)                     |
+
+## Extend a central configuration
+
+Publish the team's configuration in a package, here `@acme/harness`:
+
+<include meta='title="@acme/harness/central.config.mjs"'>../../../../examples/configuration/share/central.config.mjs</include>
+
+Write it as `.mjs` or `.json`: Node.js does not run TypeScript from inside `node_modules`.
+
+Each repository installs the package beside harness-kit, and names the file in `extend`:
+
+<include meta='title="harness.config.ts"'>../../../../examples/configuration/share/repository.config.ts</include>
+
+It now has the central rules and Policies, and its own on top. `npx harness-kit config check` counts them together:
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/configuration/share/check.txt
+</include>
+
+### A repository can only tighten
+
+It may add rules, entries and adapters. To change a central entry, it repeats the `id`, and may close the `failMode`, raise the `timeoutMillis` or make the options stricter. Anything looser fails the whole configuration. Here, a repository wants `work-saved` to accept work that is not pushed:
+
+<include meta='title="harness.config.ts"'>../../../../examples/configuration/share/loosened.config.ts</include>
+
+<include lang="text" meta='title="Output of config check"'>
+  ../../../../examples/configuration/share/loosened.txt
+</include>
+
+**Fix:** remove the entry, or change it in the central package for everyone. Until then, no Policy runs in this repository, and the agent is told so at each prompt. An [override](/docs/configuration/file#let-a-person-override-one-policy) can only be set in the central configuration too.
+
+### Files beside the central configuration
+
+A path in it that starts with `./` counts from its own folder. So the package can carry the team's [rules](/docs/policies/session-start#hand-the-agent-your-teams-rules) or a version file beside the configuration.
+
+## Ship a plugin
+
+A Claude Code plugin brings its hooks to every repository that enables it. In the folder of the plugin, beside `.claude-plugin/`, install harness-kit:
+
+```npm
+npm install @microeinhundert/harness-kit@2.0.0
+```
+
+Write `harness.config.ts` there:
+
+<include meta='title="acme-guardrails/harness.config.ts"'>../../../../examples/configuration/share/plugin.config.ts</include>
+
+`hookRuntime` is the Node.js that runs the hooks, on every machine at the same place. Leave it out to use the `node` on the `PATH`.
+
+From the folder above, write the plugin's hooks, and check them:
+
+```npm
+npx harness-kit settings sync --plugin ./acme-guardrails
+npx harness-kit config check --plugin ./acme-guardrails
+```
+
+<include lang="text" meta='title="Output of settings sync"'>
+  ../../../../examples/configuration/share/plugin-sync.txt
+</include>
+
+<include lang="text" meta='title="Output of config check"'>
+  ../../../../examples/configuration/share/plugin-check.txt
+</include>
+
+The first line of the sync appears only where the plugin's packages are not installed. Commit `hooks/hooks.json` with the plugin, and sync again after each change.
+
+A plugin cannot carry `permissions`, a `sandbox` or a `rules` entry, since Claude Code takes those from the repository alone. The commands name one you set by mistake.
+
+**If no check runs** where the plugin is enabled, the note at the session's start says what is missing: the Node.js that `hookRuntime` names, or the plugin's own `node_modules`.

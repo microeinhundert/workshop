@@ -1,0 +1,45 @@
+---
+title: Test a configuration
+description: Prove which calls your configuration refuses and which it lets through, in your own test suite.
+---
+
+A test hands your configuration a call and looks at the answer, the way the hook would give it. It catches a refusal that no longer refuses, and one that hits your everyday commands.
+
+This test holds [the Policy that refuses `.env` files](/docs/extend/custom-policy#refuse-a-call) to its word. It uses [`@effect/vitest`](https://www.npmjs.com/package/@effect/vitest), and lies beside the configuration:
+
+<include meta='title="custom-policy.test.ts"'>../../../../examples/extend/custom-policy/custom-policy.test.ts</include>
+
+`runHook` loads the configuration from its file, so a misspelt option fails the test too. It answers with the `exitCode`, where `2` is a refusal, and what the hook wrote: a refusal to `stderr`, a note to `stdout`.
+
+For a rule about command lines, try the ways an agent may write them:
+
+<include meta='title="command-note.test.ts"'>../../../../examples/extend/custom-policy/command-note.test.ts</include>
+
+## What to test
+
+- **Each refusal you count on**, with the text the agent reads.
+- **The commands of every day**, such as `git status` and `npm test`. They must pass.
+
+`permissions` are Claude Code's, and no test here sees them.
+
+## What the module offers
+
+All of it comes from `@microeinhundert/harness-kit/testing`:
+
+| Function                                                      | What it gives you                                                            |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `runHook(config, input)`                                      | the answer to a call, from the path of a configuration or a list of Policies |
+| `preToolUse(command)`                                         | the call before a `Bash` command                                             |
+| `postToolUseEdit(file)`                                       | the call after an edit of a file                                             |
+| `stop(stopHookActive)`                                        | the agent ending its turn                                                    |
+| `sessionStartIn(cwd)`                                         | a session starting in a folder                                               |
+| `hookInputOf(event)`                                          | a call of any event                                                          |
+| `hookPayloadOf(input)`                                        | the JSON Claude Code would send for a call                                   |
+| `inMemorySessionState(checkouts)`, `checkoutAt(root, branch)` | what the session did so far, without writing to the disk                     |
+
+The calls come from a session in `/work/repository`.
+
+## If it does not work
+
+- **An old configuration keeps answering.** Node.js loads a file once for each process. Write each variant into a file of its own.
+- **A stop check or a check of the checkout behaves differently on your machine.** These run git and commands for real. Give the test a temporary repository.

@@ -1,0 +1,33 @@
+---
+title: A complete configuration
+description: One configuration for a Node.js project that covers a session from its start to its stop, to borrow from.
+---
+
+This is what a repository may end up with after a while. Take the entries you need, not the whole file:
+
+<include meta='title="harness.config.ts"'>../../../../examples/configuration/complete/complete.config.ts</include>
+
+| When                        | What runs                     | What it does                                                                                                       |
+| --------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Before a command or an edit | `permissions`                 | Refuses what loses work, publishes a package or touches the lockfile and `secrets/`. Asks before a push to `main`. |
+| During a command            | `sandbox`                     | Confines the command, a script's own programs included.                                                            |
+| At the start                | `worktree-health`             | Warns about a stale checkout, a broken install and a full disk.                                                    |
+| After an edit               | `format`                      | Formats the file.                                                                                                  |
+| Before the agent stops      | `lint`, `tests`, `work-saved` | Wants linters and tests to pass, and the work committed and pushed.                                                |
+| Before the agent stops      | `docs-reminder`               | Wants the docs updated when the command line changed.                                                              |
+
+## A stop check of your own
+
+`docs-reminder` shows how far `stop-command` goes without a line of TypeScript. It runs a script of the repository that looks at what changed since the session started:
+
+<include lang="sh" meta='title="bin/check-docs"'>
+  ../../../../examples/configuration/complete/check-docs
+</include>
+
+Say the agent adds `src/cli/export.ts` and wants to stop. The linters and tests pass, so two checks remain, and it reads both at once:
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/configuration/complete/stop.txt
+</include>
+
+It writes the page, commits and pushes, and the turn ends. If no page needs a change, it says so and ends the turn again: a stop check [asks once for the same problem](/docs/policies/stop-checks#when-a-stop-check-runs).

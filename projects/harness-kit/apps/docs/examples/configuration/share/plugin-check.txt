@@ -1,0 +1,2 @@
+/work/acme/acme-guardrails/harness.config.ts loads, with 3 Policies.
+/work/acme/acme-guardrails/hooks/hooks.json holds the hook entries and permission rules the configuration needs.

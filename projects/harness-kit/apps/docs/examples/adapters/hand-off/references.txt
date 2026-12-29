@@ -1,0 +1,2 @@
+Bare reference: #32, PR 12.
+Fix: Restate each with its link, the reference alone as the link's text and not a title, such as [#32](https://github.com/<owner>/<repo>/pull/32), and end the turn again.

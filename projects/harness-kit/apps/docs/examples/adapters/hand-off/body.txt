@@ -1,0 +1,2 @@
+The body of pull request #151 must open with a line that matches the configured first line (^{issue_url}$, {issue_url} standing for an issue's URL).
+Fix: gh pr view 151 --json body -q .body > pr-151-body.md, put its issue’s URL (the title names no key to guess it from) alone on its first line, then gh pr edit 151 --body-file pr-151-body.md

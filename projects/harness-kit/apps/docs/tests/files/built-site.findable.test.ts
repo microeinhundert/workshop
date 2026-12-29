@@ -4,16 +4,16 @@ import { Effect } from 'effect';
 import { SITE_BASE, SITE_URL } from 'virtual:docs-site';
 
 layer(builtSiteLayer)('The harness-kit site built for GitHub Pages, for link previews and agents', (it) => {
-  it.effect('serves coding agents llms.txt and the Markdown of the concepts', () => {
+  it.effect('serves coding agents llms.txt and the Markdown of a guide', () => {
     return Effect.gen(function* () {
       const index = yield* servedText('llms.txt');
       const full = yield* servedText('llms-full.txt');
-      const markdown = yield* servedText('markdown/docs/concepts/policies-and-decisions.md');
-      const page = yield* servedText('docs/concepts/policies-and-decisions/');
+      const markdown = yield* servedText('markdown/docs/extend/how-a-hook-call-is-decided.md');
+      const page = yield* servedText('docs/extend/how-a-hook-call-is-decided/');
 
-      assert.include(index, `(${SITE_URL}markdown/docs/concepts/policies-and-decisions.md)`);
-      assert.include(full, '# Policies and Decisions');
-      assert.match(markdown, /^# Policies and Decisions\n/u);
+      assert.include(index, `(${SITE_URL}markdown/docs/extend/how-a-hook-call-is-decided.md)`);
+      assert.include(full, '# How a hook call is decided');
+      assert.match(markdown, /^# How a hook call is decided\n/u);
       assert.include(page, 'Copy Markdown');
     });
   });
@@ -21,13 +21,13 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages, for link pre
   it.effect('has a Glossary page of the harness terms, which a page links where it first uses one', () => {
     return Effect.gen(function* () {
       const glossary = yield* servedText('docs/glossary/');
-      const concepts = yield* servedText('docs/concepts/policies-and-decisions/');
+      const guide = yield* servedText('docs/extend/how-a-hook-call-is-decided/');
 
       assert.include(glossary, '<title>Glossary | harness-kit</title>');
       assert.include(glossary, 'id="policy"');
       assert.include(glossary, 'id="package-manager"');
-      assert.include(concepts, `href="${SITE_BASE}docs/glossary#policy"`);
-      assert.include(concepts, `href="${SITE_BASE}docs/glossary#decision"`);
+      assert.include(guide, `href="${SITE_BASE}docs/glossary#policy"`);
+      assert.include(guide, `href="${SITE_BASE}docs/glossary#decision"`);
     });
   });
 

@@ -7,7 +7,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 ## Checking a change
 
 - **A change to the kit's code**: build the kit before `npx vp test`, which reads its `dist/reference.json` as it is. One of another shape than the docs read stops the run, but an older one that reads the same goes unnoticed. `npm test` builds it.
-- **A change to one page** does not need the full run (about 3 minutes, most of it the browser suites). Build once (`npm run build`), then run the suites that read pages by file, limited to the page by `DOCS_PAGES`: `DOCS_PAGES=getting-started/first-steps npx vp test run tests/shared/model/docs-names.docs.test.ts tests/shared/model/code-examples.docs.test.ts tests/files/built-site.accessibility.test.ts tests/files/built-site.copy-markdown.test.ts tests/files/built-site.phone-width.test.ts` (about 15 seconds). Run `npm test` once before the change is done.
+- **A change to one page** does not need the full run (about 3 minutes, most of it the browser suites). Build once (`npm run build`), then run the suites that read pages by file, limited to the page by `DOCS_PAGES`: `DOCS_PAGES=getting-started/quick-start npx vp test run tests/shared/model/docs-names.docs.test.ts tests/shared/model/code-examples.docs.test.ts tests/files/built-site.accessibility.test.ts tests/files/built-site.copy-markdown.test.ts tests/files/built-site.phone-width.test.ts` (about 15 seconds). Run `npm test` once before the change is done.
 
 ## Where things are
 

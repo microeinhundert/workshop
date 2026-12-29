@@ -1,99 +1,92 @@
 ---
-title: Session start
-description: codegraph, workspace-links and worktree-health check the session's own checkout when it starts and tell the agent what to fix.
+title: Session and machine
+description: Start each session with the right tools, plugins and team rules, a current code index, and a machine that stays awake.
 ---
 
-Start every session knowing its checkout is healthy. A fresh git worktree has no installed packages, may be based on an old commit, and many of them fill a disk.
+Five Policies prepare the ground an agent works on. Take the ones you need; each is an entry of its own.
 
-These checks look at the checkout the session works in and add what they find to the agent's context, with the command that fixes it: <Decision kind="context" />. A healthy checkout adds nothing.
+## Pin the tools
 
-<Callout title="Never blocking">A check that cannot finish says why, and the session starts anyway.</Callout>
+`toolchain` compares the tools of the session with those your project needs:
 
-<Callout title="API reference">
-  The defaults and every option, with its type: [`codegraph`](/docs/reference/policies/codegraph), [`workspace-links`](/docs/reference/policies/workspace-links), [`worktree-health`](/docs/reference/policies/worktree-health).
-</Callout>
+<include meta='title="harness.config.ts"'>../../../../examples/policies/session-start/toolchain.config.ts</include>
 
-## Configure the session-start checks
+- `required` names programs that must be on the `PATH`.
+- `pins` names versions. `versionCommand` prints the installed one, and `expectFromFile` holds the wanted one; `expect` writes it into the configuration instead.
 
-<include meta='title="harness.config.ts"'>../../../../examples/policies/session-start.config.ts</include>
+With another Ruby and no `overmind`, the session starts like this:
 
-## `codegraph`
+<include lang="text" meta='title="What the agent reads at the start"'>
+  ../../../../examples/policies/session-start/toolchain.txt
+</include>
 
-Keeps a [CodeGraph](https://github.com/colbymchenry/codegraph) index of the checkout current, and tells the agent to ask it before reading files. It runs `codegraph sync`; a checkout without an index (a fresh worktree) gets `codegraph init` in the background, and the context names its log.
+A missing program is only named. A wrong version stops the session: Claude Code cannot refuse a start, so each prompt is refused, and you read:
 
-A sync that finds the index locked by a process that no longer runs (the lock file in `.codegraph/` names it, as after a restart of the session's worker process) clears the stale lock with `codegraph unlock` and syncs again. A lock whose process runs, such as the MCP server's, stays. The context then says that the index is locked by a running process (its PID, most likely the CodeGraph MCP server, which keeps the index current while it runs) and that the sync runs again at the next session start. It never advises `codegraph unlock`, which removes a lock even when its holder lives.
+<include lang="text" meta='title="What you read at each prompt"'>
+  ../../../../examples/policies/session-start/toolchain-prompt.txt
+</include>
 
-A lock file that cannot be read, or an unlock that fails, leaves the lock, and the context says how to sync by hand.
+- **To warn only**, set `blocking: false` on the pin.
+- **To accept more than the exact version**, set `match`: `major`, `prefix` (`3.3` takes `3.3.6`) or `atLeast` (a newer one of the same major is only noted).
+- **To go on once**, start Claude Code with `HARNESS_ALLOW_ENV_SKEW=1`.
 
-The kit unlocks at most once per sync: a retried sync that is turned away again is looked at once more, and a live holder is named as above, never advised against with `codegraph unlock`. One window remains: two hook runs at once (parallel `codegraph_explore` calls, or a session start beside one) may both see the same stale lock, the first unlocks and its sync takes the lock, and the second then runs `codegraph unlock` and removes that live lock, so a third sync may run beside it; SQLite still serialises the writes, and the sync it turns away reports "database is locked".
+A tool that is not installed, or a version file that is missing, is no mismatch: the pin says nothing. To insist on the tool, name it in `required` too.
 
-Reading the lock again right before the unlock only narrows the window (the unlock is a process of its own), so the kit accepts it until CodeGraph offers an unlock that removes a lock only while it names the same holder. Where the lock that remains is again that of a process that is gone, the context says so and names `codegraph unlock <root>` followed by the sync, since the holder is known to be gone; the call before a `codegraph_explore` says the same.
+## Notice an outdated plugin
 
-The same handling serves the sync before a `codegraph_explore` call and the sync at a stop, each with its own note.
+`plugin-freshness` compares each installed Claude Code plugin with the versions on your machine, its marketplace's checkout and the plugin cache:
 
-It also screens calls of the `codegraph_explore` MCP tool, whose server answers from the index of the checkout the session started in. An agent in a git worktree would read another branch's code, so its call is refused until it passes the worktree as `projectPath`. The worktree then gets an index of its own:
+<include meta='title="harness.config.ts"'>../../../../examples/policies/session-start/plugin-freshness.config.ts</include>
 
-- built in the background where it has none, the call refused until it exists;
-- synced before each call, since no server watches it. A lock left by a process that is gone is cleared and the sync runs again; a lock whose process runs lets the call through with a note that names it (its PID, most likely the CodeGraph MCP server) and does not advise `codegraph unlock`; any other failed sync lets the call through with how to sync by hand.
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/session-start/plugin.txt
+</include>
 
-When the checkout has no CodeGraph installed, the agent reads:
+`plugins` limits it to the ones you name, as `review` or `review@acme`. It does not ask the network, so a version your marketplace has not fetched yet stays unknown.
 
-```text title="What the agent reads"
-CodeGraph sync skipped: /work/repository has no node_modules/.bin/codegraph. Run `npm ci` in /work/repository, then `npx codegraph sync`.
-```
+## Hand the agent your team's rules
 
-<Callout title="API reference">Every option of [`codegraph`](/docs/reference/policies/codegraph), with its type and default.</Callout>
+Claude Code reads the Markdown files below `.claude/rules/`. `rules` copies your team's files there, so that one source can serve many repositories:
 
-**Turn it off** by removing the entry.
+<include meta='title="harness.config.ts"'>../../../../examples/policies/session-start/rules.config.ts</include>
 
-<Accordions>
-<Accordion title="Sync the index when a session stops">
+`from` counts from the configuration file that names it. `{stack}` is what the repository is built with, such as `ruby`; [Projects and stacks](/docs/configuration/projects) says how it is found. `settings sync` copies the files, and you commit them:
 
-With `syncAtStop` (off by default) it also syncs the index when a session that touched files stops, so the next session or subagent reads it current without a CodeGraph MCP server watching it. A lock left by a process that is gone is cleared first, as at a session start; a sync that fails is logged, naming a live holder of the lock without advising `codegraph unlock`.
+<include lang="text" meta='title="Output of settings sync"'>
+  ../../../../examples/policies/session-start/rules-sync.txt
+</include>
 
-A stop within `debounceMillis` (60 seconds) of the last sync at a stop skips it, and a sync that fails or outlasts `deadlineMillis` never holds the stop. Turning it on needs `harness-kit settings sync` once, since it adds the `Stop` hook.
+When a source changes, `settings check` fails until someone syncs again:
 
-</Accordion>
-</Accordions>
+<include lang="text" meta='title="Output of settings check"'>
+  ../../../../examples/policies/session-start/rules-check.txt
+</include>
 
-## `workspace-links`
+Sync removes a rule whose source is gone, and leaves a file you put there yourself.
 
-Warns when the checkout would load **another checkout's** packages, so the agent would test code it did not change:
+## Keep a CodeGraph index current
 
-- its `node_modules` is a link into another folder, or
-- a workspace package resolves, as Node would find it, to a folder other than its own (a worktree without `node_modules` finds the main clone's).
+[CodeGraph](https://github.com/colbymchenry/codegraph) indexes your code so that an agent can ask instead of reading file after file. `codegraph` syncs that index at each session's start and tells the agent to use it:
 
-The context names the first such package, counts the rest, and tells the agent to run the install command there. The workspace packages are the folders the `workspaces` of the checkout's root `package.json` names, as npm and Yarn write them; a checkout that declares its workspaces elsewhere, such as pnpm's `pnpm-workspace.yaml`, names them with the `manifests` glob.
+<include meta='title="harness.config.ts"'>../../../../examples/policies/session-start/codegraph.config.ts</include>
 
-<Callout title="API reference">Every option of [`workspace-links`](/docs/reference/policies/workspace-links), with its type and default.</Callout>
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/session-start/codegraph.txt
+</include>
 
-**Turn it off** by removing the entry. No message of its own is quoted here: it is the context described above.
+- **CodeGraph is a package of your project.** Where it is not installed, the agent reads how to install it.
+- **A checkout without an index gets one**, built in the background.
+- **In a worktree**, a call of the `codegraph_explore` tool is refused until it names the worktree as `projectPath`, since the answer would come from another branch's code.
+- **A sync has 6 seconds** and then lets the session start without it. After a large branch switch, raise `deadlineMillis` and run `settings sync`.
 
-## `worktree-health`
+With `syncAtStop: true` it also syncs when a session that changed files stops.
 
-Warns about a linked worktree whose `HEAD` is neither the main checkout's nor a descendant of it, and names the `git -C <worktree> merge --ff-only <sha>` that brings it up. Warns when the disk holding the checkout has less than `lowDisk` free, listing the `node_modules` of every other worktree with its size and the commands that remove them. Warns when the checkout's `node_modules` is half installed, as an install killed half-way leaves it while its log looks finished: a package the root `package-lock.json` asks for has no `package.json`. It names the first few and says to run the install command again.
+## Keep the machine awake
 
-<Callout title="API reference">Every option of [`worktree-health`](/docs/reference/policies/worktree-health), with its type and default.</Callout>
+`keep-awake` keeps a laptop from sleeping between your prompt and the end of the turn:
 
-**Turn it off** by removing the entry. Like `workspace-links`, it adds context only.
+<include meta='title="harness.config.ts"'>../../../../examples/policies/session-start/keep-awake.config.ts</include>
 
-## Agents in a worktree
+It says nothing and refuses nothing. It uses `caffeinate` on macOS and `systemd-inhibit` on Linux, for an hour at most, and does nothing on a machine that has neither. To keep the display on too, give it a command of your own with a time limit: `command: ['caffeinate', '-d', '-t', '7200']`.
 
-A subagent Claude Code starts in a worktree of its own gets no session start, so `workspace-links` and `worktree-health` also run at its first Bash or editing call from the worktree and add what they find to that call: the call goes ahead.
-
-<Callout title="Once per worktree">A mark per check in the worktree's git dir keeps it to once per worktree. A call from the main checkout, which its session start already checked, costs a few file reads.</Callout>
-
-## If a check times out
-
-Claude Code stops a session-start hook after its `timeout`, and the checks run at the same time. Each check gets `deadlineMillis` (6 seconds) and its Policy 3 seconds more, time to stop a slow command and say why.
-
-<Callout type="warn" title="Sync after raising a deadline">
-  A longer deadline, say for a CodeGraph sync after a large branch switch, needs `harness-kit settings sync` again, so the hook's own timeout grows with it.
-</Callout>
-
-Since these checks guard nothing, no change of their options counts as loosening a central configuration.
-
-## Related
-
-- [Toolchain and rules](/docs/policies/toolchain-and-rules): the other session-start checks.
-- [Troubleshooting](/docs/troubleshooting): the common messages and how to clear them.
+The reference lists every option of [`toolchain`](/docs/reference/policies/toolchain), [`plugin-freshness`](/docs/reference/policies/plugin-freshness), [`rules`](/docs/reference/policies/rules), [`codegraph`](/docs/reference/policies/codegraph) and [`keep-awake`](/docs/reference/policies/keep-awake).

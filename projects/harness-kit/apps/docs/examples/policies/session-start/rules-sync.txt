@@ -1,0 +1,2 @@
+Wrote the settings /work/acme/harness.config.ts needs into /work/acme/.claude/settings.json.
+Wrote the new or changed rules commits.md, tests.md into .claude/rules/harness.

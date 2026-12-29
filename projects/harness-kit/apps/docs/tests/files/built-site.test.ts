@@ -22,14 +22,14 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
         Array.map(
           [
             'docs',
-            'docs/getting-started/installation',
             'docs/getting-started/quick-start',
-            'docs/concepts/how-a-hook-call-is-decided',
-            'docs/recipes',
-            'docs/concepts/policies-and-decisions',
             'docs/policies',
+            'docs/configuration/complete',
+            'docs/configuration/share',
             'docs/extend/custom-policy',
+            'docs/extend/how-a-hook-call-is-decided',
             'docs/adapters/github',
+            'docs/troubleshooting',
             'docs/reference/cli',
           ],
           below,
@@ -84,7 +84,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const quickStart = yield* servedText('docs/getting-started/quick-start/');
       const custom = yield* servedText('docs/extend/custom-policy/');
       const external = yield* servedText('docs/extend/external-adapter/');
-      const testing = yield* servedText('docs/operate/testing/');
+      const testing = yield* servedText('docs/extend/testing/');
       const migrating = yield* servedText('docs/operate/migrating/');
 
       assert.include(quickStart, 'GIT_SAFETY');
@@ -92,7 +92,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       assert.include(external, 'A forced push rewrites history others build on.');
       assert.include(external, 'Rotate the staging certificates');
       assert.include(testing, 'refuses a write of a .env file');
-      assert.include(migrating, 'docs-reminder');
+      assert.include(migrating, 'missingHint');
     });
   });
 

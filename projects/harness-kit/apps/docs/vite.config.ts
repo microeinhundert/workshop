@@ -39,6 +39,14 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The central configuration of a team is JavaScript, since Node runs no TypeScript below `node_modules`, and the
+    // kit takes the default export of a configuration, as it does of the `*.config.ts` beside it.
+    files: ['examples/configuration/share/central.config.mjs'],
+    rules: {
+      'import/no-default-export': 'off',
+    },
+  },
+  {
     // The pages document a kit that answers the hooks of Claude Code and of no other agent.
     files: ['src/**'],
     rules: {

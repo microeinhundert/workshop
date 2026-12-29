@@ -1,101 +1,64 @@
 ---
-title: Debugging a configuration
-description: Find out why a call was refused or let through, with config check, explain and the debug log.
+title: See why a call was decided
+description: Find out why a call was refused or let through, with a dry run of one call and the log of a real session.
 ---
 
-**You'll:** find out why the hook refused a call you expected to pass, or let through one it should have refused. Three tools show what the hook did and why; the sections below are organised by what you want to know.
+First find out who decided. A refusal that ends with `Fix:` comes from a Policy; the tools below explain it. One without comes from Claude Code, by a rule in `.claude/settings.json`.
 
-<Callout title="Before you start">
+## Try one call
 
-- harness-kit is installed and the hook entries are in `.claude/settings.json` ([quick start](/docs/getting-started/quick-start)).
-- For a real session you can restart Claude Code with an environment variable set.
-- `config check` changes nothing, and `explain` runs the built-in Policies as a dry run, so they are safe to run anywhere; `explain` still runs your own Policies' code, the command of a `stop-command` and the linters of `lint-on-stop`.
+`harness-kit explain` takes a call as JSON and shows what every Policy makes of it. Write the call into a file, as [the quick start does](/docs/getting-started/quick-start#see-a-call-refused), and hand it over:
 
-</Callout>
-
-## Does the configuration load?
-
-Rule this out first: a configuration that does not load turns every Policy off. The agent is not blocked; the session start and each prompt carry a notice that names the problem and its fix.
-
-```sh
-npx harness-kit config check
+```bash
+npx harness-kit explain < call.json
 ```
 
-It loads the configuration exactly as a hook does, asks every adapter what it can do and who it is signed in as, and checks the hook entries and the permission rules in `.claude/settings.json` and the rules in `.claude/rules/`. Each problem comes with its fix.
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/operate/debugging/explain.txt
+</include>
 
-`settings check` checks the hook entries, the `permissions` rules, the sandbox and the written rules; CI runs it so the configuration and the settings never drift apart. A rule the settings lack, or one the configuration does not write, is named ([Permissions and the sandbox](/docs/policies/permissions#what-settings-sync-writes)).
+It is a dry run: nothing is recorded, formatted, synced or written to the tracker. But your own Policies, the command of a `stop-command` and the linters of `lint-on-stop` do run, since the answer is theirs.
 
-## Is a changed configuration ready to replace yours?
+A Policy that does not look at such a call is listed under `Not run`. Rules in `permissions` do not show at all.
 
-Write the change to a file of its own and check that file. Your configuration and your settings stay as they are:
+## Read the log of a real session
 
-```sh
+Start Claude Code with `HARNESS_KIT_DEBUG=1`:
+
+```bash
+HARNESS_KIT_DEBUG=1 claude
+```
+
+Every hook call then writes a file below `.git/harness-kit/<session id>/debug/`, with a line for each Policy:
+
+<include lang="text" meta='title="A line of the log"'>
+  ../../../../examples/operate/debugging/log.txt
+</include>
+
+A line `policy_failed_open` names a Policy that failed or ran out of time and let the call through. The agent is not told of it.
+
+Claude Code keeps [a debug log of its own](https://code.claude.com/docs/en/hooks#debug-hooks), which holds these lines too: start it with `claude --debug`, or type `/debug` in a session.
+
+## Try a new configuration first
+
+Write the new version into another file of the project and check that:
+
+```bash
 npx harness-kit config check --config drafts/harness.config.ts
 ```
 
-The check treats the file as if it were already in place of the configuration your hooks run, and names that place. Paths the file declares, such as `extend`, start from there too. Only the relative imports of a TypeScript configuration still start from the draft's own folder.
+It is checked as if it were in place. When the change needs a sync, the output lists what would change in your settings, so you can look it through before you take it over:
 
-- **It passes** when your settings already hold everything the new configuration needs.
-- **It names a difference** when the change needs a sync, for example `permissions.deny lacks Bash(npm publish*), which the configuration writes`. Look through the list for anything you did not mean to change, then follow the fix below it: where to put the file, which one to remove if the format changes, and the sync to run.
-- **It refuses the file** when the draft extends the configuration it replaces. Copy that configuration into the draft instead.
-- **It cannot load the file** when a TypeScript configuration lies outside your project, where `@microeinhundert/harness-kit` is not installed. Keep the draft in a folder of the project.
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/operate/debugging/draft.txt
+</include>
 
-To prove that the hooks run one particular file, use `npx harness-kit settings check --config <file>`.
+Neither your configuration nor your settings are touched.
 
-## What does one call get?
+## Common surprises
 
-`harness-kit explain` takes a hook payload on standard input and shows every configured Policy that runs for it with its Decision and time, those that do not run, and the hook's answer with its exit code:
+- **A stop check let the agent go although nothing was repaired.** It [asks once for the same problem](/docs/policies/stop-checks#when-a-stop-check-runs).
+- **A rule missed a command.** It [compares text](/docs/policies/permissions#what-a-rule-cannot-do), and the command was written another way.
+- **Nothing happens at all.** The session is older than the settings. Start a new one.
 
-```sh
-npx harness-kit explain < payload.json
-```
-
-```text title="What explain prints"
-PreToolUse of Bash in session try
-- migrations denies (37.8 ms): The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
-Fix: Generate it with bin/rails generate migration <name>.
-Not run: format
-The hook exits with 2 and writes to standard error:
-The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
-Fix: Generate it with bin/rails generate migration <name>.
-```
-
-`explain` shows the Policies only: the `permissions` rules are Claude Code's, so a call a rule denies shows no refusal here.
-
-A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and for a tool call `tool_name` and `tool_input`. The [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows a one-line way to write one.
-
-`explain` is a dry run of the kit: it records no session state, the built-in Policies start nothing and write no file (`codegraph` runs no sync, `rules` copies nothing), the tracker refuses every write, and the Policies that act after the decision, such as `format-on-edit`, do not run. What it cannot hold back is code of your own: a Policy you wrote runs as written, a `stop-command` runs its command and `lint-on-stop` its linters, since the result is their answer. The kit's internal `touches` Policy runs too but is not listed.
-
-## What happened in a real session?
-
-Start Claude Code with `HARNESS_KIT_DEBUG=1` (or `true`, `yes`, `on`) to turn the debug log on. Every hook call then writes its log lines, each Policy's Decision and timing among them, to a file of the session's state, `.git/harness-kit/<session id>/debug/<time>-<event>-<n>.log`:
-
-```log
-timestamp=2026-12-01T10:17:05.617Z level=DEBUG fiber=#10 message=policy_decided decision=Deny duration_ms=11.44887 policy=migrations
-timestamp=2026-12-01T10:17:05.624Z level=DEBUG fiber=#13 message=policy_decided decision=Allow duration_ms=17.506628 policy=format
-```
-
-The log never reaches the agent, and a log that cannot be written is dropped without changing the answer.
-
-### Claude Code's debug log
-
-Claude Code has a debug log of its own. What a hook that exits with 0 writes to standard error is there, and the agent never reads it. To get that log, do one of these:
-
-- Start Claude Code with `claude --debug`. It writes the log to `~/.claude/debug/<session-id>.txt` and prints none of it in the terminal.
-- Start it with `claude --debug-file <path>` to choose the file.
-- In a running session, type `/debug`. It turns the log on and names the file.
-
-## Why did it behave this way?
-
-- **A call went through that should not have, and the debug log holds `policy_failed_open`.** The Policy failed or ran out of time, and its fail mode let the call through. The line names the Policy and the problem. The agent is not told: the line is in [Claude Code's debug log](#claude-codes-debug-log), and in [the kit's](#what-happened-in-a-real-session) when that is on. Fix the cause, or raise the entry's `timeoutMillis`.
-- **A call is refused and no Policy decided it.** A `permissions` rule did: Claude Code refuses a call a deny rule matches. Look in `.claude/settings.json` for the rule, and in your configuration for where it comes from ([Permissions and the sandbox](/docs/policies/permissions)).
-- **Claude Code asks you about a command.** An `ask` rule matched it, or Claude Code's own permission mode does.
-- **A rule did not catch a command.** A `Bash` rule matches the text of a command, so `sh -c '…'` does not match it.
-- **A stop check let the agent stop despite an objection.** It blocks once for each state, so a second stop with nothing changed goes through. See [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks).
-
-[Troubleshooting](/docs/troubleshooting) lists more.
-
-## Related
-
-- [Testing a configuration](/docs/operate/testing): turn what you found into a test.
-- [Command line reference](/docs/reference/cli).
+[Troubleshooting](/docs/troubleshooting) lists the messages.

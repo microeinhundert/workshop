@@ -1,4 +1,4 @@
 {
-  "title": "Extend",
-  "pages": ["custom-policy", "external-adapter", "protocol"]
+  "title": "Understand and extend",
+  "pages": ["how-a-hook-call-is-decided", "custom-policy", "testing", "external-adapter"]
 }

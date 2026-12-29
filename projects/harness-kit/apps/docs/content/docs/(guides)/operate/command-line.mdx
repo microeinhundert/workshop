@@ -1,0 +1,68 @@
+---
+title: The command line
+description: Find the harness-kit command for a task, and what its exit codes and environment variables mean.
+---
+
+Run each command from the repository with `npx harness-kit`. `--help` after any of them prints its arguments, and the [reference](/docs/reference/cli) has them all.
+
+| You want to …                                          | Run                                                                                     |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| put a changed configuration into effect                | `harness-kit settings sync`                                                             |
+| check in CI that nobody forgot to                      | `harness-kit settings check`                                                            |
+| check the configuration, the adapters and the settings | `harness-kit config check`                                                              |
+| see what one call gets, and why                        | [`harness-kit explain`](/docs/operate/debugging)                                        |
+| read and change issues                                 | [`harness-kit tracker`](/docs/adapters/github#read-and-change-issues)                   |
+| run a heavy check alone, or wait for it                | [`harness-kit gate run`, `gate await`](/docs/configuration/gates)                       |
+| list the checks a repository must pass                 | [`harness-kit gates resolve`](/docs/configuration/gates#list-the-gates-of-a-repository) |
+| read the messages of an external program               | [`harness-kit protocol schema`](/docs/extend/external-adapter#the-messages)             |
+
+`harness-kit hook <event>` is what Claude Code runs. You need it only to [try a call by hand](/docs/getting-started/quick-start#see-a-call-refused).
+
+## Work on another configuration
+
+By default a command takes the configuration in the root of the repository you are in.
+
+- `--config <path>` takes another file.
+- `--root <folder>` on `settings` and `config check` works on the repository in that folder.
+- `--plugin <folder>` on the same ones works on [a plugin](/docs/configuration/share#ship-a-plugin).
+
+## Exit codes
+
+`0` is success everywhere. The others:
+
+| Command                                           | Code             | Meaning                                                                                                     |
+| ------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `settings sync`, `settings check`, `config check` | `2`              | Something is wrong or differs. The output names it, with the fix.                                           |
+| `hook`                                            | `2`              | The call is refused.                                                                                        |
+|                                                   | `1`              | The hook itself crashed. Claude Code goes on.                                                               |
+| `tracker`                                         | `1`              | The tracker refused.                                                                                        |
+|                                                   | `2`              | The command or the setup is wrong.                                                                          |
+| `gates resolve`                                   | `1`              | The repository has no gates.                                                                                |
+| `gate run`                                        | the command's    | The command failed.                                                                                         |
+|                                                   | `124`            | It ran out of time.                                                                                         |
+|                                                   | `128` and up     | It was killed by a signal, whose number is added to 128.                                                    |
+| `gate await`                                      | `75`, `125`, `2` | [It still runs, was killed, or never started.](/docs/configuration/gates#wait-for-a-gate-in-the-background) |
+
+## Environment variables
+
+Set the first two where Claude Code starts:
+
+| Variable                         | What it does                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `HARNESS_KIT_DEBUG`              | `1` writes [a log of every hook call](/docs/operate/debugging#read-the-log-of-a-real-session).         |
+| `HARNESS_ALLOW_ENV_SKEW`         | `1` lets a session go on with [a wrong version of a tool](/docs/policies/session-start#pin-the-tools). |
+| `HARNESS_KIT_GATE_DIR`           | The folder for the logs and locks of [gates](/docs/configuration/gates).                               |
+| `HARNESS_KIT_GATE_POLL_MILLIS`   | How often a waiting gate looks again (5000).                                                           |
+| `GH_TOKEN`, `GH_HOST`, `GH_REPO` | The account, the host and the repository `gh` uses for [GitHub](/docs/adapters/github).                |
+
+## Imports
+
+A configuration imports `defineConfig`, the permission presets, `DecisionSchema`, `readCommandLine` and the types from `@microeinhundert/harness-kit`. The rest is behind a path after that name, as in `@microeinhundert/harness-kit/testing`:
+
+| Path                                                | What it holds                                                                      |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `/testing`                                          | what [a test](/docs/extend/testing) needs                                          |
+| `/effect`                                           | the Effect the hook runs on                                                        |
+| `/effect/platform-node`                             | its Node.js modules: files, paths, processes. Needs `@types/node` in your project. |
+| `/effect/cli`, `/effect/process`, `/effect/testing` | its modules for command lines, processes and tests                                 |
+| `/github`, `/jira`                                  | the adapters as Effect layers, for a program of your own                           |
