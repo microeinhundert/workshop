@@ -130,7 +130,7 @@ void FHallSoundSpec::Define()
 	It(TEXT("plays the left channel to the audience's left, and to the right of who faces it from the deck"), [this]() {
 		TArray<FSoundCue> Cues = Noise(0.5, 0.5f);
 		const TSharedRef<FSoundClip> Left = MakeShared<FSoundClip>();
-		Left->Channels = 2;
+		Left->Channels = ESoundChannels::Stereo;
 
 		for (const float Sample : Cues[0].Clip->Samples)
 		{

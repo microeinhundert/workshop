@@ -84,11 +84,11 @@ namespace Perihelion
 			for (int64 Frame = From; Frame < To; ++Frame)
 			{
 				const float Come = bIsCutInto ? FMath::Min(static_cast<float>(Frame - Run.First) / static_cast<float>(FadeFrames), 1.0f) : 1.0f;
-				const int32 Source = static_cast<int32>(Frame - CueFirst) * Clip.Channels;
+				const int32 Source = static_cast<int32>(Frame - CueFirst) * Clip.FrameSamples();
 				const int32 Target = static_cast<int32>(Frame - Run.Next) * Channels;
 				const float Gain = Cue.Gain * Come;
 				Out[Target] += Clip.Samples[Source] * Gain;
-				Out[Target + 1] += Clip.Samples[Source + Clip.Channels - 1] * Gain;
+				Out[Target + 1] += Clip.Samples[Source + Clip.FrameSamples() - 1] * Gain;
 			}
 		}
 	}

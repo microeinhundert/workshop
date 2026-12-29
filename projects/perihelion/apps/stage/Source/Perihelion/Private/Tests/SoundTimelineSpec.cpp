@@ -92,7 +92,7 @@ void FSoundTimelineSpec::Define()
 
 	It(TEXT("keeps the left and the right of a clip that has both"), [this]() {
 		const TSharedRef<FSoundClip> Clip = MakeShared<FSoundClip>();
-		Clip->Channels = 2;
+		Clip->Channels = ESoundChannels::Stereo;
 		Clip->Samples = {0.1f, -0.2f, 0.3f, -0.4f};
 		FSoundTimeline Timeline(Rate);
 		Timeline.Play({{.Clip = Clip}}, 0.0);

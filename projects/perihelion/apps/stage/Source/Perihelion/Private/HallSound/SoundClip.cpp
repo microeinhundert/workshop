@@ -1,15 +1,21 @@
 #include "HallSound/SoundClip.h"
 
 #include "Audio.h"
+#include "AudioDecompress.h"
 #include "AudioResampler.h"
+#include "Interfaces/IAudioFormat.h"
 #include "Sound/SoundWave.h"
-#include "Sound/SoundWaveProxyPlayer.h"
 
 namespace Perihelion
 {
+	int32 FSoundClip::FrameSamples() const
+	{
+		return static_cast<int32>(Channels);
+	}
+
 	int32 FSoundClip::Frames() const
 	{
-		return Samples.Num() / Channels;
+		return Samples.Num() / FrameSamples();
 	}
 
 	double FSoundClip::Seconds() const
@@ -24,46 +30,176 @@ namespace Perihelion
 			/**
 			 * The lowest and the highest sample rate a file may have.
 			 */
-			const FInt32Interval SampleRates(8000, 96000);
+			const FInt32Interval SampleRates(8000, HighestRate);
 
 			/**
 			 * How many bits a file's sample has.
 			 */
-			constexpr uint16 SampleBits = 16;
+			constexpr uint32 SampleBits = 16;
 
 			/**
 			 * What a 16-bit sample is divided by to lie between -1 and 1.
 			 */
 			constexpr float FullScale = 32768.0f;
+
+			/**
+			 * How many bytes a WAV file begins with before its chunks: its kind, its length and what it holds.
+			 */
+			constexpr int32 WavHeadBytes = 12;
+
+			/**
+			 * How many bytes a chunk of a WAV file begins with: its name and its length.
+			 */
+			constexpr int32 ChunkHeadBytes = 8;
+
+			/**
+			 * How many bytes of a WAV file's format the stage reads: all that 16-bit PCM has.
+			 */
+			constexpr int32 FormatBytes = 16;
+
+			/**
+			 * The format of a WAV file whose samples are plain numbers.
+			 */
+			constexpr uint32 PlainFormat = 1;
+
+			/**
+			 * The number that two or four bytes of a file spell from one on, the lowest first. The caller has seen that
+			 * they are there.
+			 */
+			uint32 NumberAt(const TConstArrayView<uint8> Bytes, const int32 At, const int32 Size)
+			{
+				uint32 Number = 0;
+
+				for (int32 Byte = 0; Byte < Size; ++Byte)
+				{
+					Number |= static_cast<uint32>(Bytes[At + Byte]) << (8 * Byte);
+				}
+
+				return Number;
+			}
+
+			/**
+			 * Whether four letters stand in a file from a byte on. The caller has seen that the bytes are there.
+			 */
+			bool IsNamed(const TConstArrayView<uint8> Bytes, const int32 At, const FAnsiStringView Name)
+			{
+				return FAnsiStringView(reinterpret_cast<const ANSICHAR*>(Bytes.GetData()) + At, Name.Len()) == Name;
+			}
+
+			/**
+			 * What the first chunk of a name holds, among the chunks of a WAV file; none where there is none before
+			 * the file ends or a chunk says to hold more than is left of it.
+			 */
+			TOptional<TConstArrayView<uint8>> ChunkOf(TConstArrayView<uint8> Chunks, const FAnsiStringView Name)
+			{
+				while (Chunks.Num() >= ChunkHeadBytes)
+				{
+					const uint32 Length = NumberAt(Chunks, 4, 4);
+					const TConstArrayView<uint8> Rest = Chunks.RightChop(ChunkHeadBytes);
+
+					if (Length > static_cast<uint32>(Rest.Num()))
+					{
+						return {};
+					}
+
+					if (IsNamed(Chunks, 0, Name))
+					{
+						return Rest.Left(static_cast<int32>(Length));
+					}
+
+					// A chunk of an odd length is followed by a byte that belongs to none.
+					Chunks = Rest.RightChop(static_cast<int32>(FMath::Min<uint32>(Length + Length % 2, Rest.Num())));
+				}
+
+				return {};
+			}
+
+			/**
+			 * Has the engine decode a sound into 16-bit samples, and gives how many bytes of them came.
+			 */
+			int64 DecodedBytes(ICompressedAudioInfo& Decoder, const bool bIsStreamed, const TArrayView<int16> Out)
+			{
+				uint8* const Bytes = reinterpret_cast<uint8*>(Out.GetData());
+				const int64 Wanted = static_cast<int64>(Out.NumBytes());
+
+				if (!bIsStreamed)
+				{
+					// What is not streamed comes whole or filled up with silence, which the sound's own word on its
+					// length is held against.
+					Decoder.ReadCompressedData(Bytes, false, static_cast<uint32>(Wanted));
+
+					return Wanted;
+				}
+
+				int64 Got = 0;
+				bool bIsEnded = false;
+
+				while (!bIsEnded && Got < Wanted)
+				{
+					int32 Came = 0;
+					bIsEnded = Decoder.StreamCompressedData(Bytes + Got, false, static_cast<uint32>(Wanted - Got), Came);
+
+					if (Came <= 0)
+					{
+						break;
+					}
+
+					Got += Came;
+				}
+
+				return Got;
+			}
+		}
+
+		TOptional<ESoundChannels> ChannelsOf(const int32 Count)
+		{
+			switch (Count)
+			{
+				case 1:
+					return ESoundChannels::Mono;
+				case 2:
+					return ESoundChannels::Stereo;
+				default:
+					return {};
+			}
 		}
 
 		TValueOrError<FSoundClip, FString> Of(USoundWave& Wave)
 		{
-			const int32 Channels = Wave.NumChannels;
-			const int32 SampleRate = FMath::RoundToInt32(Wave.GetSampleRateForCurrentPlatform());
+			const TSharedRef<const FSoundWaveData> Data = Wave.GetSoundWaveProxy()->GetSoundWaveDataRef();
+			const TUniquePtr<ICompressedAudioInfo> Decoder(IAudioInfoFactoryRegistry::Get().Create(Data->GetRuntimeFormat(), Data->GetFName()));
+			const bool bIsStreamed = Data->IsStreaming();
+			FSoundQualityInfo Told{};
 
-			if (Channels < 1 || Channels > 2 || SampleRate <= 0)
-			{
-				return MakeError(FString::Printf(TEXT("%s has %d channels at %d Hz."), *Wave.GetPathName(), Channels, SampleRate));
-			}
-
-			// The class is internal to the engine, and still what its own deprecated reader of a sound names in its
-			// place.
-			PRAGMA_DISABLE_INTERNAL_WARNINGS
-			const TUniquePtr<FSoundWaveProxyPlayer> Player = FSoundWaveProxyPlayer::Create({static_cast<float>(SampleRate), Channels});
-			PRAGMA_ENABLE_INTERNAL_WARNINGS
-
-			if (!Player || !Player->SetSoundWave(Wave.GetSoundWaveProxy()->GetSoundWaveDataRef()))
+			if (!Decoder || !(bIsStreamed ? Decoder->StreamCompressedInfo(Data, &Told) : Decoder->ReadCompressedInfo(Data->GetResourceData(), static_cast<uint32>(Data->GetResourceSize()), &Told)))
 			{
 				return MakeError(FString::Printf(TEXT("%s cannot be decoded."), *Wave.GetPathName()));
 			}
 
-			FSoundClip Clip{.Channels = Channels, .SampleRate = SampleRate};
-			Clip.Samples.SetNumZeroed(Player->GetSourceNumFrames() * Channels);
+			const TOptional<ESoundChannels> Channels = ChannelsOf(static_cast<int32>(Told.NumChannels));
+			const int32 SampleRate = static_cast<int32>(Told.SampleRate);
 
-			if (Player->GenerateSourceAudio(Clip.Samples) <= 0)
+			if (!Channels || SampleRate <= 0)
 			{
-				return MakeError(FString::Printf(TEXT("%s gave no samples."), *Wave.GetPathName()));
+				return MakeError(FString::Printf(TEXT("%s has %u channels at %d Hz."), *Wave.GetPathName(), Told.NumChannels, SampleRate));
+			}
+
+			FSoundClip Clip{.Channels = *Channels, .SampleRate = SampleRate};
+			TArray<int16> Decoded;
+			Decoded.SetNumZeroed(Data->GetNumFrames() * Clip.FrameSamples());
+			const int64 Named = static_cast<int64>(Decoded.NumBytes());
+			const int64 Got = FMath::Min<int64>(DecodedBytes(*Decoder, bIsStreamed, Decoded), Told.SampleDataSize);
+
+			if (Named == 0 || Got != Named)
+			{
+				return MakeError(FString::Printf(TEXT("%s gave %lld bytes of samples of the %lld it names."), *Wave.GetPathName(), Got, Named));
+			}
+
+			Clip.Samples.Reserve(Decoded.Num());
+
+			for (const int16 Sample : Decoded)
+			{
+				Clip.Samples.Add(static_cast<float>(Sample) / FullScale);
 			}
 
 			return MakeValue(MoveTemp(Clip));
@@ -71,41 +207,43 @@ namespace Perihelion
 
 		TValueOrError<FSoundClip, FString> OfWav(const TConstArrayView<uint8> Bytes)
 		{
-			FWaveModInfo Info;
-			FString Why;
-
-			if (!Info.ReadWaveInfo(Bytes.GetData(), Bytes.Num(), &Why))
+			if (Bytes.Num() < WavHeadBytes || Bytes.Num() > LongestWavBytes || !IsNamed(Bytes, 0, ANSITEXTVIEW("RIFF")) || !IsNamed(Bytes, 8, ANSITEXTVIEW("WAVE")))
 			{
-				return MakeError(FString::Printf(TEXT("It is no WAV file: %s"), *Why));
+				return MakeError(FString::Printf(TEXT("Its %d bytes are no WAV file of at most %d."), Bytes.Num(), LongestWavBytes));
 			}
 
-			const int32 Channels = *Info.pChannels;
-			const int32 SampleRate = static_cast<int32>(*Info.pSamplesPerSec);
+			const TConstArrayView<uint8> Chunks = Bytes.RightChop(WavHeadBytes);
+			const TOptional<TConstArrayView<uint8>> Format = ChunkOf(Chunks, ANSITEXTVIEW("fmt "));
+			const TOptional<TConstArrayView<uint8>> Data = ChunkOf(Chunks, ANSITEXTVIEW("data"));
 
-			if (*Info.pFormatTag != FWaveModInfo::WAVE_INFO_FORMAT_PCM || *Info.pBitsPerSample != SampleBits || Channels < 1 || Channels > 2 || !SampleRates.Contains(SampleRate))
+			if (!Format || Format->Num() < FormatBytes || !Data)
 			{
-				return MakeError(FString::Printf(TEXT("It holds format %d of %d bits and %d channels at %d Hz, not 16-bit PCM of one or two channels."), *Info.pFormatTag, *Info.pBitsPerSample, Channels, SampleRate));
+				return MakeError(FString(TEXT("It is a WAV file without its format or its samples, or one that is cut off.")));
 			}
 
-			// The header's own word on the length is not to be trusted past the file's end.
-			const int64 Held = FMath::Min<int64>(Info.SampleDataSize, Bytes.GetData() + Bytes.Num() - Info.SampleDataStart);
-			const int32 FrameBytes = Channels * static_cast<int32>(sizeof(int16));
-			const int64 Frames = Held / FrameBytes;
+			const uint32 Kind = NumberAt(*Format, 0, 2);
+			const TOptional<ESoundChannels> Channels = ChannelsOf(static_cast<int32>(NumberAt(*Format, 2, 2)));
+			const uint32 Rate = NumberAt(*Format, 4, 4);
+			const uint32 Bits = NumberAt(*Format, 14, 2);
 
-			if (Frames <= 0 || Frames > static_cast<int64>(LongestSeconds * SampleRate))
+			if (Kind != PlainFormat || Bits != SampleBits || !Channels || !SampleRates.Contains(static_cast<int32>(Rate)))
 			{
-				return MakeError(FString::Printf(TEXT("It holds %lld frames at %d Hz, not between one and %.0f seconds' worth."), Frames, SampleRate, LongestSeconds));
+				return MakeError(FString::Printf(TEXT("It holds format %u of %u bits and %u channels at %u Hz, not 16-bit PCM of one or two channels."), Kind, Bits, NumberAt(*Format, 2, 2), Rate));
 			}
 
-			FSoundClip Clip{.Channels = Channels, .SampleRate = SampleRate};
-			Clip.Samples.SetNumUninitialized(static_cast<int32>(Frames) * Channels);
+			FSoundClip Clip{.Channels = *Channels, .SampleRate = static_cast<int32>(Rate)};
+			const int32 Frames = Data->Num() / (Clip.FrameSamples() * static_cast<int32>(sizeof(int16)));
 
-			for (int32 Sample = 0; Sample < Clip.Samples.Num(); ++Sample)
+			if (Frames <= 0 || Frames > static_cast<int64>(LongestSeconds * Clip.SampleRate))
 			{
-				// A chunk of a file may begin on any byte.
-				int16 Value = 0;
-				FMemory::Memcpy(&Value, Info.SampleDataStart + Sample * sizeof(int16), sizeof(int16));
-				Clip.Samples[Sample] = static_cast<float>(Value) / FullScale;
+				return MakeError(FString::Printf(TEXT("It holds %d frames at %d Hz, not between one and %.0f seconds' worth."), Frames, Clip.SampleRate, LongestSeconds));
+			}
+
+			Clip.Samples.Reserve(Frames * Clip.FrameSamples());
+
+			for (int32 Sample = 0; Sample < Frames * Clip.FrameSamples(); ++Sample)
+			{
+				Clip.Samples.Add(static_cast<float>(static_cast<int16>(NumberAt(*Data, Sample * static_cast<int32>(sizeof(int16)), 2))) / FullScale);
 			}
 
 			return MakeValue(MoveTemp(Clip));
@@ -120,7 +258,7 @@ namespace Perihelion
 
 			Audio::VectorOps::FAlignedFloatBuffer Input(Clip->Samples);
 			Audio::VectorOps::FAlignedFloatBuffer Output;
-			const Audio::FResamplingParameters Parameters{Audio::EResamplingMethod::BestSinc, Clip->Channels, static_cast<float>(Clip->SampleRate), static_cast<float>(SampleRate), Input};
+			const Audio::FResamplingParameters Parameters{Audio::EResamplingMethod::BestSinc, Clip->FrameSamples(), static_cast<float>(Clip->SampleRate), static_cast<float>(SampleRate), Input};
 			Output.SetNumZeroed(Audio::GetOutputBufferSize(Parameters));
 			Audio::FResamplerResults Results;
 			Results.OutBuffer = &Output;
@@ -130,7 +268,7 @@ namespace Perihelion
 			const TSharedRef<FSoundClip> Resampled = MakeShared<FSoundClip>();
 			Resampled->Channels = Clip->Channels;
 			Resampled->SampleRate = SampleRate;
-			Resampled->Samples.Append(Output.GetData(), Results.OutputFramesGenerated * Clip->Channels);
+			Resampled->Samples.Append(Output.GetData(), Results.OutputFramesGenerated * Clip->FrameSamples());
 
 			return Resampled;
 		}

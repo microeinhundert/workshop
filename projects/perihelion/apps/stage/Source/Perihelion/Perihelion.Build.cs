@@ -13,6 +13,9 @@ public class Perihelion : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[] { "AudioMixer", "AudioPlatformConfiguration", "CinematicCamera", "HTTP", "HTTPServer", "InputCore", "Json", "JsonUtilities", "Niagara", "RemoteControlCommon", "RenderCore", "Renderer", "RHI",
 															 "Serialization", "Slate", "SlateCore", "WebRemoteControl" });
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
+		// What a decoder of the engine tells of a sound (`FSoundQualityInfo`), which the engine's own runtime reads
+		// from this header of its tools too (`SoundClip.cpp`). Its declarations alone; nothing of the module is linked.
+		PrivateIncludePathModuleNames.Add("TargetPlatform");
 		// The layout the shaders and the C++ share (`LightReachLayout.ush`).
 		PublicIncludePaths.Add(Path.Combine(ModuleDirectory, "..", "..", "Shaders"));
 

@@ -1,6 +1,9 @@
 #include "Misc/AutomationTest.h"
 
 #include "Audio.h"
+#include "Memory/SharedBuffer.h"
+#include "Sound/SoundWave.h"
+#include "UObject/Package.h"
 
 #include "HallSound/SoundClip.h"
 
@@ -43,6 +46,27 @@ static TArray<uint8> Wav(const TArray<int16>& Samples, const int32 Channels, con
 	return File;
 }
 
+#if WITH_EDITORONLY_DATA
+/**
+ * A sound asset as the Generator writes them, uncompressed and whole in memory, that says to hold so many frames.
+ */
+static USoundWave& Asset(const TArray<int16>& Samples, const int32 SampleRate, const int32 Frames)
+{
+	const TArray<uint8> File = Wav(Samples, 1, SampleRate);
+	USoundWave& Wave = *NewObject<USoundWave>(GetTransientPackage());
+	Wave.RawData.UpdatePayload(FSharedBuffer::Clone(File.GetData(), File.Num()), &Wave);
+	Wave.SetImportedSampleRate(SampleRate);
+	Wave.SetSampleRate(SampleRate);
+	Wave.NumChannels = 1;
+	Wave.TotalSamples = static_cast<float>(Frames);
+	Wave.Duration = static_cast<float>(static_cast<double>(Frames) / SampleRate);
+	Wave.LoadingBehavior = ESoundWaveLoadingBehavior::ForceInline;
+	Wave.SetSoundAssetCompressionType(ESoundAssetCompressionType::PCM);
+
+	return Wave;
+}
+#endif
+
 END_DEFINE_SPEC(FSoundClipSpec)
 
 void FSoundClipSpec::Define()
@@ -56,7 +80,7 @@ void FSoundClipSpec::Define()
 
 			if (TestTrue(TEXT("It is read"), Clip.HasValue()))
 			{
-				TestEqual(TEXT("Its channels"), Clip.GetValue().Channels, 1);
+				TestTrue(TEXT("It has one channel"), Clip.GetValue().Channels == ESoundChannels::Mono);
 				TestEqual(TEXT("Its rate"), Clip.GetValue().SampleRate, VoiceRate);
 				TestEqual(TEXT("Its length, seconds"), Clip.GetValue().Seconds(), 0.5, 1e-9);
 				TestEqual(TEXT("A sample of it"), Clip.GetValue().Samples[1234], static_cast<float>(Samples[1234]) / 32768.0f, 1e-6f);
@@ -74,13 +98,84 @@ void FSoundClipSpec::Define()
 			TestTrue(TEXT("A sound longer than any announcement"), SoundClips::OfWav(Wav(Tone(SoundClips::LongestSeconds + 0.1, 8000), 1, 8000)).HasError());
 		});
 
-		It(TEXT("reads no further than a file that is cut off reaches"), [this]() {
-			const TArray<uint8> Whole = Wav(Tone(0.1, VoiceRate), 1, VoiceRate);
-			const TValueOrError<FSoundClip, FString> Clip = SoundClips::OfWav(MakeArrayView(Whole).Left(Whole.Num() / 2));
+		It(TEXT("holds the left and the right of a file of two channels"), [this]() {
+			const TValueOrError<FSoundClip, FString> Clip = SoundClips::OfWav(Wav({16384, -16384, 8192, -8192}, 2, VoiceRate));
 
-			TestTrue(TEXT("It is refused or shorter"), Clip.HasError() || Clip.GetValue().Seconds() < 0.06);
+			if (TestTrue(TEXT("It is read"), Clip.HasValue()))
+			{
+				TestTrue(TEXT("It has two channels"), Clip.GetValue().Channels == ESoundChannels::Stereo);
+				TestEqual(TEXT("Its frames"), Clip.GetValue().Frames(), 2);
+				TestEqual(TEXT("The right of its second frame"), Clip.GetValue().Samples[3], -0.25f, 1e-6f);
+			}
+		});
+
+		It(TEXT("refuses a file that is cut off, wherever, and leaves its bytes as they are"), [this]() {
+			const TArray<uint8> Whole = Wav(Tone(0.1, VoiceRate), 1, VoiceRate);
+
+			// Inside the twelve bytes a file begins with, inside its format, at the samples' own header, and inside
+			// the samples, whose chunk then names more than the file holds.
+			for (const int32 Length : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 20, 30, 36, 40, 43, 45, Whole.Num() / 2, Whole.Num() - 1})
+			{
+				// A copy of its own length, so that a byte read past it is one past what the system gave.
+				const TArray<uint8> Cut(MakeArrayView(Whole).Left(Length));
+				const TArray<uint8> Before = Cut;
+				TestTrue(FString::Printf(TEXT("%d bytes of %d are refused"), Length, Whole.Num()), SoundClips::OfWav(Cut).HasError());
+				TestTrue(FString::Printf(TEXT("%d bytes stay as they were"), Length), Cut == Before);
+			}
+		});
+
+		It(TEXT("finds the samples behind a chunk it does not know, of an odd length too"), [this]() {
+			const TArray<int16> Samples = Tone(0.1, VoiceRate);
+			TArray<uint8> File = Wav(Samples, 1, VoiceRate);
+			// Three bytes of a note and the byte that fills them up, between the format and the samples.
+			File.Insert({'n', 'o', 't', 'e', 3, 0, 0, 0, 'a', 'b', 'c', 0}, 36);
+			const TValueOrError<FSoundClip, FString> Clip = SoundClips::OfWav(File);
+
+			if (TestTrue(TEXT("It is read"), Clip.HasValue()))
+			{
+				TestEqual(TEXT("Its frames"), Clip.GetValue().Frames(), Samples.Num());
+				TestEqual(TEXT("A sample of it"), Clip.GetValue().Samples[1234], static_cast<float>(Samples[1234]) / 32768.0f, 1e-6f);
+			}
+		});
+
+		It(TEXT("refuses a file larger than the longest sound's"), [this]() {
+			TArray<uint8> File = Wav(Tone(0.1, VoiceRate), 1, VoiceRate);
+			File.AddZeroed(SoundClips::LongestWavBytes + 1 - File.Num());
+
+			TestTrue(TEXT("It is refused"), SoundClips::OfWav(File).HasError());
 		});
 	});
+
+#if WITH_EDITORONLY_DATA
+	Describe(TEXT("from a sound asset"), [this]() {
+		It(TEXT("holds every sample the asset was written with, -1 to 1"), [this]() {
+			const TArray<int16> Samples = Tone(0.5, 48000);
+			const TValueOrError<FSoundClip, FString> Clip = SoundClips::Of(Asset(Samples, 48000, Samples.Num()));
+
+			if (!TestTrue(FString::Printf(TEXT("It is read: %s"), Clip.HasError() ? *Clip.GetError() : TEXT("yes")), Clip.HasValue()) || !TestEqual(TEXT("Its frames"), Clip.GetValue().Frames(), Samples.Num()))
+			{
+				return;
+			}
+
+			float Furthest = 0.0f;
+
+			for (int32 Frame = 0; Frame < Samples.Num(); ++Frame)
+			{
+				Furthest = FMath::Max(Furthest, FMath::Abs(Clip.GetValue().Samples[Frame] - static_cast<float>(Samples[Frame]) / 32768.0f));
+			}
+
+			TestTrue(TEXT("It has one channel"), Clip.GetValue().Channels == ESoundChannels::Mono);
+			TestEqual(TEXT("Its rate"), Clip.GetValue().SampleRate, 48000);
+			TestEqual(TEXT("How far its samples are off, at most"), Furthest, 0.0f, 1e-6f);
+		});
+
+		It(TEXT("refuses an asset that holds fewer samples than it says"), [this]() {
+			const TArray<int16> Samples = Tone(0.5, 48000);
+
+			TestTrue(TEXT("It is refused"), SoundClips::Of(Asset(Samples, 48000, 2 * Samples.Num())).HasError());
+		});
+	});
+#endif
 
 	It(TEXT("lasts as long and is as loud at the rate of the device"), [this]() {
 		const TValueOrError<FSoundClip, FString> Voice = SoundClips::OfWav(Wav(Tone(0.5, VoiceRate), 1, VoiceRate));
