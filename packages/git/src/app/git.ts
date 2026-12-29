@@ -10,4 +10,4 @@ export { ghText } from '#src/shared/lib/github-text.ts';
 
 export { parseRepositoryField, parseRepositorySlug, RepositoryShorthand, RepositorySlug, repositorySlugText } from '#src/shared/lib/repository-slug.ts';
 
-export { type ChangedPaths, changedPaths, commitCount, headCommit, ignoredPaths, isIgnored, mergeBase, originUrl, verifyCommit } from '#src/shared/lib/working-copy.ts';
+export { type ChangedPaths, changedPaths, commitCount, headCommit, ignoredPaths, isIgnored, mergeBase, originUrl, untrackedPaths, verifyCommit } from '#src/shared/lib/working-copy.ts';

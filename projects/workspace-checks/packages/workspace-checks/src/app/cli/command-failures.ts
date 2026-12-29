@@ -1,3 +1,5 @@
+// @public-surface: part of workspace-checks's public surface, so a change here updates its docs in the same change.
+
 import { withFixLine } from '@microeinhundert/kit-foundation';
 import { Runtime, Schema } from 'effect';
 import { CliError } from 'effect/cli';

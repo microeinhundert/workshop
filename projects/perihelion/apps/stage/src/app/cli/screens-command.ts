@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { CrossingBeats, Degrees, MOST_OVERRIDES, ScreenCrossingKind, ScreenCrossingStart, ScreenFit, ScreenFrame, ScreenOverride, ScreenPresetName, ScreenSurfaces } from '@microeinhundert/perihelion-remote-control';
 import { Array, Effect, Option, Record, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';

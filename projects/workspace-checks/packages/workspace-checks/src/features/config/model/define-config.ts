@@ -1,3 +1,5 @@
+// @public-surface: part of workspace-checks's public surface, so a change here updates its docs in the same change.
+
 import type { CheckSchema } from '#src/features/check/model/check.ts';
 import type { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { CheckConstructor } from '#src/features/config/model/check-constructor.ts';

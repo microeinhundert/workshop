@@ -1,3 +1,5 @@
+// @public-surface: part of release-kit's public surface, so a change here updates its docs in the same change.
+
 import { Command } from 'effect/cli';
 
 import { configFlag } from '#src/app/cli/config-flag.ts';

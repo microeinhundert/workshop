@@ -1,3 +1,5 @@
+// @public-surface: part of workspace-checks's public surface, so a change here updates its docs in the same change.
+
 import { decodeManifest } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Function, Option, Path, Schema } from 'effect';
 

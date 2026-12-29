@@ -1,3 +1,5 @@
+// @public-surface: part of workspace-checks's public surface, so a change here updates its docs in the same change.
+
 import { Effect, FileSystem, Option, Path, Predicate } from 'effect';
 
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';

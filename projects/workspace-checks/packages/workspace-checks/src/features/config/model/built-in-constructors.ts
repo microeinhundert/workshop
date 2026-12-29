@@ -1,3 +1,5 @@
+// @public-surface: part of workspace-checks's public surface, so a change here updates its docs in the same change.
+
 import { MCP_PARITY_CONSTRUCTOR } from '#src/features/agents/lib/mcp-parity.ts';
 import type { CheckConstructor } from '#src/features/config/model/check-constructor.ts';
 import { UNUSED_EXPORTS_CONSTRUCTOR } from '#src/features/exports/lib/unused-exports-constructor.ts';

@@ -59,65 +59,20 @@ const MAIN_MERGE_BASE = {
 };
 
 /**
- * The folder of the harness-kit package, relative to the repository root.
+ * The files `whenChanged` wakes the docs check for: the source of every project, which the check narrows to the
+ * modules of a public surface.
  */
-const HARNESS_KIT = 'projects/harness-kit/packages/harness-kit';
+const PROJECT_SOURCE_FILES = ['projects/*/apps/*/src/**', 'projects/*/packages/*/src/**'];
 
 /**
- * The folder of harness-kit's source.
- */
-const HARNESS_KIT_SOURCE = `${HARNESS_KIT}/src`;
-
-/**
- * The folder of harness-kit's docs: the hand-written pages of its docs site.
- */
-const HARNESS_KIT_DOCS = 'projects/harness-kit/apps/docs/content/docs';
-
-/**
- * The files `whenChanged` wakes the docs check for: all of harness-kit's source, which the check narrows to its public
- * surface.
- */
-const HARNESS_KIT_SOURCE_FILES = [`${HARNESS_KIT_SOURCE}/**`];
-
-/**
- * The files of the source that changed since the diff base (committed, uncommitted or untracked) and make up the kit's
- * public surface, one per line: its published entries, its command line and flags, its configuration's Schema, the
- * constructors of its built-in Policies and the Schemas of their options, its presets and its protocol, the modules the
- * docs site's reference is generated from (`tooling/reference/` of the package). A change to one updates the kit's
- * docs in the same change (AGENTS.md).
+ * The check that the docs of every project moved with its public surface since the diff base: fails where a module
+ * marked `// @public-surface` changed and no page of its project's docs site did, naming the docs and each module. The
+ * stop check blocks once for each state of that output, so a later change to another module blocks again.
  *
- * Each of them has a line that starts with the marker `// @public-surface` (as `carriesMarker` of
- * `@microeinhundert/workspaces` reads it), so no path is written here: a new module of the surface joins by its
- * marker, and a deleted one leaves the list. The markers are read by the check's command when it runs, never as the
- * configuration loads, which every hook call does: searching there loaded a second, unbundled Effect and walked the
- * folder on every tool call.
+ * The command finds the projects and reads the markers when it runs, never as this configuration loads, which every
+ * hook call does: searching there loaded a second, unbundled Effect and walked a folder on every tool call.
  */
-const CHANGED_SURFACE = Array.join(
-  [
-    `{ git diff --name-only {diff_base} -- ${HARNESS_KIT_SOURCE}; git ls-files --others --exclude-standard -- ${HARNESS_KIT_SOURCE}; } | sort -u |`,
-    'while IFS= read -r file; do',
-    `if [ -f "$file" ] && grep -Eq '^// @public-surface([^A-Za-z0-9_-]|$)' "$file"; then echo "$file"; fi;`,
-    'done',
-  ],
-  ' ',
-);
-
-/**
- * Fails when a surface file changed since the diff base and the kit's docs did not (neither a tracked file of the docs
- * folder differs from it nor a new one is there), naming each surface file that changed: the stop check blocks once
- * for each state of its output, so a later change to another surface file blocks again.
- */
-const HARNESS_KIT_DOCS_CHECK = Array.join(
-  [
-    `changed="$(${CHANGED_SURFACE})";`,
-    `if [ -n "$changed" ] && git diff --quiet {diff_base} -- ${HARNESS_KIT_DOCS} && [ -z "$(git ls-files --others --exclude-standard -- ${HARNESS_KIT_DOCS})" ]; then`,
-    `echo "harness-kit's public surface changed, but ${HARNESS_KIT_DOCS} did not: update the pages there that cover it in the same change, or say in the hand-off why no doc changes. Changed:";`,
-    'echo "$changed";',
-    'exit 1;',
-    'fi',
-  ],
-  ' ',
-);
+const DOCS_CHECK = 'npx --no-install repository-checks public-surface --base {diff_base}';
 
 /**
  * The files a release depends on: every workspace (release-kit finds each target's feeding workspaces itself) and the
@@ -160,8 +115,8 @@ const RELEASE_CHECK = 'MICROEINHUNDERT_SOURCE=true node projects/release-kit/pac
  *   as `projectPath`; the worktree gets its own index, built in the background or synced before the call.
  * - After a Bash call that changed tracked files through an interpreter, a stream editor or a redirection, the agent
  *   is told which, and to edit them with the Edit and Write tools (`shell-edits`).
- * - At a stop, a session that changed harness-kit's public surface but not its docs is reminded to update them, once
- *   for each state of the change.
+ * - At a stop, a session that changed the public surface of a project with a docs site, but not its docs, is reminded
+ *   to update them, once for each state of the change (`public-surface` of `@microeinhundert/repository-checks`).
  * - At a stop, a branch that changed a workspace a release-kit target ships, since it left `origin/main`, runs
  *   release-kit's changeset check, so a change that needs a changeset is not left to the pull request's advisory check.
  */
@@ -178,12 +133,12 @@ export default defineConfig({
     kitPolicy('worktree-health'),
     kitPolicy('shell-edits'),
     {
-      id: 'harness-kit-docs',
+      id: 'public-surface-docs',
       options: {
         diffBase: ['session-start', MAIN_MERGE_BASE],
-        run: HARNESS_KIT_DOCS_CHECK,
+        run: DOCS_CHECK,
         when: 'always',
-        whenChanged: HARNESS_KIT_SOURCE_FILES,
+        whenChanged: PROJECT_SOURCE_FILES,
       },
       use: 'stop-command',
     },
