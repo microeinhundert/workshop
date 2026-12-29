@@ -25,7 +25,7 @@ To add docs to a project, add a private workspace at `projects/<project>/apps/do
 **Tests.** Register the suites of `@microeinhundert/docs/testing` in the tests of the project:
 
 - Put `contributionSuite` in one file. Put each suite that drives a browser in its own file, because these suites take most of the time and a runner spreads files.
-- The suites test the project's `dist/pages`. Let the `pretest` scripts of the project run `node ../../../../apps/docs/src/app/build-if-stale.ts`. `npx vp test` alone does not build.
+- The suites test the project's `dist/pages`. Let the `pretest` scripts of the project run `docs-build-if-stale`. `npx vp test` alone does not build.
 - The suites need Chromium. Install it once: `npx playwright install --only-shell chromium`.
 - To check only the pages whose path contains a text, set `DOCS_PAGES`: `DOCS_PAGES=getting-started npx vp test run <file>`.
 
@@ -81,7 +81,7 @@ The docs of a package describe the version that npm's `latest` names. The `packa
 - **Install commands** name the version exactly. The `version` script of the package writes it into the files and folders that the docs app's `stamp-version` script lists:
 
   ```sh
-  node ../../../../apps/docs/src/app/cli.ts stamp @acme/widgets content examples src
+  docs stamp @acme/widgets content examples src
   ```
 
   Write the command without a version, and the script adds it. `versionMentionsIn(profile, paths)` of `@microeinhundert/docs/testing` reports each install command that names no version or another one.
