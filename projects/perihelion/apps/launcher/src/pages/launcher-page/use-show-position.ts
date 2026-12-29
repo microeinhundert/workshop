@@ -45,7 +45,10 @@ export const useShowPosition = (transport: Transport, mover: ShowMover): ShowPos
   });
 
   return {
-    follow,
+    follow: () => {
+      MutableRef.set(isMoved, false);
+      follow();
+    },
     hold: (moment) => {
       MutableRef.set(isMoved, true);
       hold(moment);

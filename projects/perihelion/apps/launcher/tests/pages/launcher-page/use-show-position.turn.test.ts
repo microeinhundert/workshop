@@ -19,6 +19,21 @@ describe('useShowPosition, as a Show is told to play or to pause', () => {
     });
   });
 
+  it.live('asks for no moment where the hand was taken from the timeline before it let go', () => {
+    return Effect.gen(function* () {
+      const { asked, say, show } = yield* mounted;
+
+      say(PAUSED);
+      show().hold(10);
+      show().follow();
+      show().turn();
+
+      const commands = yield* asked;
+
+      assert.deepStrictEqual(commands, [PLAY]);
+    });
+  });
+
   it.live('asks for no moment again that the Stage was asked for', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
