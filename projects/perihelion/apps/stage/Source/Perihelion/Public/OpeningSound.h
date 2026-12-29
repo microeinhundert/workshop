@@ -56,8 +56,8 @@ namespace Perihelion::OpeningSound
 	/**
 	 * How long a welcome of an announcement may last, seconds: the room the bed leaves it, and with
 	 * `WelcomeToleranceSeconds` the length the stage speaks a welcome up to. The Launcher measures each welcome it made
-	 * and serves none longer than this (its `LONGEST_WELCOME`, which a test of the Launcher holds to this figure), so the
-	 * stage's own bound is for whatever else serves an announcement.
+	 * and serves none longer than this (its `LONGEST_WELCOME`, which a test of the Launcher holds to this figure), so
+	 * the stage's own bound is for whatever else serves an announcement.
 	 */
 	inline constexpr double LongestWelcomeSeconds = 5.0;
 
