@@ -9,7 +9,7 @@ The package is public on npm. Its only runtime dependencies are `effect` and `@e
 Requirements: Node.js 26 or newer, on macOS or Linux; git; a repository whose root `package.json` declares npm-style `workspaces`.
 
 ```sh
-npm install --save-dev @microeinhundert/workspace-checks
+npm install --save-dev @microeinhundert/workspace-checks@0.2.2
 ```
 
 1. Create `workspace-checks.config.ts` at the root of the repository:

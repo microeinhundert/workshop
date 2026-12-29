@@ -2,10 +2,11 @@ import { type Exemptions, HOUSE_COVERAGE, houseLint, houseTest } from '@microein
 import type { UserConfig } from 'vite-plus';
 
 import { docsSiteConfig } from '#src/app/vite/vite-site.ts';
+import type { DocsProfile } from '#src/shared/model/contribution.ts';
 
 /**
- * What a contribution's `vite.config.ts` gives the shell: its docs app's folder, the Vite mode it runs in, and the
- * exemptions from the house rules that are its own.
+ * What a contribution's `vite.config.ts` gives the shell: its docs app's folder, its profile, the Vite mode it runs in,
+ * and the exemptions from the house rules that are its own.
  */
 interface DocsContributionOptions {
   readonly directory: string;
@@ -17,6 +18,11 @@ interface DocsContributionOptions {
    * Vite's mode: a test run needs the contribution, not the routing, so React Router's plugin stays out of `test`.
    */
   readonly mode: string;
+  /**
+   * What the project says of its docs, the profile its `react-router.config.ts` gives too: the pages read the release
+   * they describe from the package it names.
+   */
+  readonly profile: DocsProfile;
 }
 
 /**
@@ -80,11 +86,12 @@ const CONTRIBUTION_TEST = houseTest({
  * (`docsSiteConfig`), the lint of the house preset with the exemptions its layout needs and its own, and the test run
  * with the shell's page generator. The contribution's `vite.config.ts` keeps only what is its own.
  */
-export const docsContributionConfig = ({ directory, exemptions = [], mode }: DocsContributionOptions): UserConfig => {
+export const docsContributionConfig = ({ directory, exemptions = [], mode, profile }: DocsContributionOptions): UserConfig => {
   return {
     ...docsSiteConfig({
       directory,
       framework: mode !== 'test',
+      profile,
     }),
     lint: houseLint([...LAYOUT_EXEMPTIONS, ...exemptions]),
     test: CONTRIBUTION_TEST,

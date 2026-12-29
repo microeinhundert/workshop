@@ -9,10 +9,10 @@ A project adds a private workspace at `projects/<project>/apps/docs/` that depen
 | File                                    | What it holds                                                                                                                                                                                                                  |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `content/docs/`                         | The MDX pages, with a `meta.json` per folder for the sidebar.                                                                                                                                                                  |
-| `src/app/contribution.ts`               | The default export, the project's `DocsContribution`: its profile, its pages, MDX components, landing page and social card.                                                                                                    |
+| `src/app/contribution.ts`               | The default export, the project's `DocsContribution`: its profile (with `package`, the npm package the docs document, if any), its pages, MDX components, landing page and social card.                                        |
 | A module with the `defineDocs` call     | `defineDocs` with a literal `dir: 'content/docs'` and `async: true` (fumadocs-mdx reads both from the source text and rejects a spread), its `mdxOptions` from `docsMdxOptions` and its `postprocess` from `DOCS_POSTPROCESS`. |
 | `src/app/contribution.css`              | The project's look: its colours (`@theme`), the styles of its own components and an `@source` for the folders Tailwind should scan.                                                                                            |
-| `vite.config.ts`                        | `defineConfig(({ mode }) => docsContributionConfig({ directory: import.meta.dirname, exemptions, mode }))`, with only the lint exemptions that are the project's own.                                                          |
+| `vite.config.ts`                        | `defineConfig(({ mode }) => docsContributionConfig({ directory: import.meta.dirname, exemptions, mode, profile }))`, with only the lint exemptions that are the project's own.                                                 |
 | `react-router.config.ts`                | `docsRouterConfig({ directory: import.meta.dirname, profile })`.                                                                                                                                                               |
 | `src/app/virtual.d.ts`, `tsconfig.json` | `/// <reference types="@microeinhundert/docs/virtual-docs-site" />`, and a `tsconfig.json` that excludes `src/app/**/+types`, where a dev server leaves React Router's route typings.                                          |
 | `package.json`, `turbo.json`            | A `build` script that generates the project's pages (if any) and runs `react-router build`; the turbo tasks `build`, `test` and `test:coverage` list `DOCS_BASE_PATH` in `env`.                                                |
@@ -77,7 +77,7 @@ A change to a project's docs app is released with the site: it adds a changeset 
 
 ### What a build writes
 
-A project's build prerenders the landing page, one page per MDX file of `content/docs/` and the Markdown of each, into `dist/pages/`, with `404.html` and a `dist/project.json` (project, title, description) beside it. A docs URL that names no page fails the build. Search is per project: the search dialog downloads the prerendered index once and searches in the browser.
+A project's build prerenders the landing page, one page per MDX file of `content/docs/` and the Markdown of each, into `dist/pages/`, with `404.html` and a `dist/project.json` (project, title, description, and `release`, the package and version the pages describe, for a profile that names a package) beside it. A docs URL that names no page fails the build. Search is per project: the search dialog downloads the prerendered index once and searches in the browser.
 
 Every sub-site also gets:
 
@@ -96,7 +96,25 @@ GitHub Pages serves a repository's site below its name, so every URL starts with
 npm run -s assemble --prefix apps/docs -- <out>
 ```
 
-assembles the deployment into `<out>` (an absolute path, or relative to this folder; replaced if it exists). It copies each built sub-site to `<out>/<project>/`, skipping a project without a docs app or without built pages, and each other part of the site to its path, and writes the page at `/` that lists them, the root `llms.txt`, a sitemap index of the projects and `404.html`. It fails when no project has built docs, and when a part is not ready.
+assembles the deployment into `<out>` (an absolute path, or relative to this folder; replaced if it exists). It copies each built sub-site to `<out>/<project>/`, skipping a project without a docs app or without built pages, and each other part of the site to its path, and writes the page at `/` that lists them, the root `llms.txt`, a sitemap index of the projects, `404.html` and `releases.json`, the package and version each sub-site describes. It fails when no project has built docs, and when a part is not ready.
+
+### The released version
+
+The docs of a package describe the version an install gets: the one npm's `latest` names.
+
+- **One source.** A project names its package in its profile (`package`). The version its docs cover is that package's manifest version at the commit they are built from. A page reads it from `virtual:docs-site` as `RELEASE` (`{ package, version }`, `undefined` for a project without a package), and the build writes it into `project.json`.
+- **The deployment.** Before it assembles, the `site` script runs `node src/app/cli.ts released`. For each package it asks the registry (`npm_config_registry`, npmjs.com by default) which version `latest` names and which commit it was published from, builds that commit's docs in a git worktree under the deployment's base path, and serves them in place of the ones built from `main`. Where `latest` was published from the commit being deployed, the build of `main` stays.
+- **No release.** A package with no `latest`, or whose `latest` is a prerelease, is left out of the deployment. A version that is staged and not yet approved is not `latest`, so the docs wait for its approval.
+- **No answer.** Where the registry cannot be reached, or records no commit for `latest`, the deployment stops and names the package, so the site never shows a version nobody checked.
+- **A new release.** The site `follows` every documented package (`release.config.ts`), so a release of one releases the site, which builds its docs from the new commit.
+- **Drift.** `npm run -s docs-drift --prefix apps/docs` compares the `releases.json` of the site online (`--site`, the Pages address by default) with npm's `latest`, and fails naming each sub-site that describes another version. The workflow `docs-drift.yml` runs it every day.
+- **Install commands.** Every install command of the package names the covered version exactly. The package's `version` script, which the release pull request runs once the manifest has the new version, runs the docs app's `stamp-version` script:
+
+  ```sh
+  node ../../../../apps/docs/src/app/cli.ts stamp @acme/widgets content examples src ../../packages/widgets/README.md
+  ```
+
+  It rewrites each `npm install`, `npm i`, `pnpm add`, `yarn add` or `bun add` of the package in those files and folders to `@acme/widgets@<version>`, whatever it named before, so a page can be written without the number. `versionMentionsIn(profile, paths)` holds the same files to it (below).
 
 ### Another part of the site
 
@@ -131,6 +149,7 @@ Its `build` script writes the pages to `dist/pages/`, with relative links, since
 | `configurationKeyProblems(schema, text)` (`./generators`)                                               | For a project's tests: each key path in a hand-written page that the Schema does not have.                                                                                                                                                                                                                                          |
 | `decodeCommandLineReference`, `commandLinePage`, `commandLineProblems`, `flagForms` (`./generators`)    | A command-line reference page from the commands an `effect/cli` tool prints as JSON (a flag that is on by default is shown with the form that turns it off), and for a project's tests each command or flag a page shows that the tool lacks, and the forms a flag is written in (its negated one too, which the JSON names).       |
 | `internalMentionsIn(publishedPackage, folders)` (`./testing`)                                           | For the docs of a published package, which people outside the monorepo read: one problem per other workspace of the repository, or real path into it (an example path no workspace has, such as `packages/ui`, is no mention), that the pages, examples or built site name.                                                         |
+| `versionMentionsIn(profile, paths)` (`./testing`)                                                       | For the docs of a published package, in the files and folders given: one problem per install command of the package that does not name exactly the version the docs cover (none, a range or a dist-tag included), and per `npx` run or dependency that names another version. A dist-tag passes outside an install command.         |
 | `builtSiteOf(app)` (`./testing`)                                                                        | The built site of a docs app, failing with the build command to run when there is none or it has no index page, or when a file of the app's `content/`, `examples/` or `src/`, or of the shell's `src/`, is not the one it was built from. A change to a configuration file of either, or to an installed package, it does not see. |
 
 ## Limits

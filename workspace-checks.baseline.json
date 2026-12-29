@@ -4,7 +4,6 @@
   ],
   "unused-exports": [
     "apps/docs/src/app/cli/assemble.ts: test-only export assemble",
-    "apps/docs/src/app/cli/assemble.ts: test-only export documentedProjects",
     "apps/docs/src/app/vite/docs-site-plugin.ts: test-only export DocsSite",
     "apps/docs/src/app/vite/docs-site-plugin.ts: test-only export loadSiteModule",
     "apps/docs/src/app/vite/docs-site-plugin.ts: test-only export resolveSiteModule",

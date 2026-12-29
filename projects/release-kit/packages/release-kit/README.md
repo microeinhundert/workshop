@@ -7,7 +7,7 @@ Releases a Project's targets (npm packages, a GitHub Pages site, files on a GitH
 It installs on macOS and Linux only. Install it as a development dependency of a repository that uses npm workspaces and Changesets, and check that it runs:
 
 ```sh
-npm install --save-dev @microeinhundert/release-kit
+npm install --save-dev @microeinhundert/release-kit@0.4.1
 npx release-kit --version
 ```
 

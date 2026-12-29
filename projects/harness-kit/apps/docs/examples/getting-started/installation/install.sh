@@ -3,5 +3,5 @@
 # no .npmrc and no token.
 set -e
 
-npm install --save-dev @microeinhundert/harness-kit
+npm install --save-dev @microeinhundert/harness-kit@2.0.0
 npx harness-kit --version
