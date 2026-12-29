@@ -10,7 +10,7 @@ Your team writes one central configuration, publishes it as an npm package, and 
 Use JSON: Node.js does not load TypeScript files from `node_modules`.
 
 <include lang="json" meta='title="workspace-checks.config.json in @acme/workspace-checks-config"'>
-  ../../../examples/central-configuration/central.config.json
+  ../../../../examples/share/central.config.json
 </include>
 
 Publish it to your registry as a package. The examples below call it `@acme/workspace-checks-config`.
@@ -19,7 +19,7 @@ Publish it to your registry as a package. The examples below call it `@acme/work
 
 Install the package, then name its file in `extend`. The path starts at the folder of your own configuration file:
 
-<include meta='title="workspace-checks.config.ts"'>../../../examples/central-configuration/workspace-checks.config.ts</include>
+<include meta='title="workspace-checks.config.ts"'>../../../../examples/share/workspace-checks.config.ts</include>
 
 This repository gets both shared entries, checks the links in `vendor` too, and adds `nesting`:
 
@@ -28,7 +28,7 @@ npx workspace-checks config check
 ```
 
 <include lang="text" meta='title="Output"'>
-  ../../../examples/central-configuration/loads.txt
+  ../../../../examples/share/loads.txt
 </include>
 
 ## What a repository can change
@@ -43,7 +43,7 @@ npx workspace-checks config check
 A weaker option fails every command, with exit code `2`. Here, the repository tried to skip `docs`:
 
 <include lang="text" meta='title="Output"'>
-  ../../../examples/central-configuration/loosened.txt
+  ../../../../examples/share/loosened.txt
 </include>
 
 For `broken-link`, stricter means more `extensions` or `repositoryUrls`, or fewer files in `skip`. A repository cannot change the options of `unused-exports`, `mcp-parity` and `vite-plus-pins` at all.

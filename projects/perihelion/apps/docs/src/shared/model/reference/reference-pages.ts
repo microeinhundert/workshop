@@ -38,7 +38,7 @@ export const referencePages = Effect.fn('referencePages')(function* (commandLine
 
   const meta = yield* encodeJson({
     description: 'Every command, field and range',
-    pages: ['---Commands---', ...functionSlugs(true), '---State---', ...functionSlugs(false), '---Shell---', 'command-line'],
+    pages: ['---Commands---', ...functionSlugs(true), '---State---', ...functionSlugs(false), '---Shell---', 'cli'],
     root: true,
     title: 'API reference',
   });

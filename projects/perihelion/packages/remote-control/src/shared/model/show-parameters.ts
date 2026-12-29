@@ -59,7 +59,7 @@ export const ShowClock = Schema.Struct({
     description: 'The bar of the Score, counted from 0.',
   }).pipe(Schema.optionalKey),
   beat: Beat.annotate({
-    description: 'The beat with its fraction. Every chase and every truss moves on it, so a Director that follows a track programs its beat here.',
+    description: 'The beat with its fraction. Every chase and every truss moves on it, so a program that follows a track sets its beat here.',
   }).pipe(Schema.optionalKey),
   phrase: PhraseIndex.annotate({
     description: 'The Phrase of the Score, counted from 0.',

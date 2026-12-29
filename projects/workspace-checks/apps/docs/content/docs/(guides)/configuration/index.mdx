@@ -5,7 +5,7 @@ description: Set options, choose your own ids and fix texts, and know where work
 
 `workspace-checks.config.ts` sits at the root of your repository, next to the `package.json` with your `workspaces`. This one shows every key an entry can have:
 
-<include meta='title="workspace-checks.config.ts"'>../../../examples/configuration/workspace-checks.config.ts</include>
+<include meta='title="workspace-checks.config.ts"'>../../../../examples/configuration/workspace-checks.config.ts</include>
 
 | Key       | What it does                                                                                             |
 | --------- | -------------------------------------------------------------------------------------------------------- |
@@ -30,7 +30,7 @@ A misspelt key or option is an error, so a typo never turns a Check off.
 With the `hint` and the `ruleDoc` above, a Violation reads:
 
 <include lang="text" meta='title="Output"'>
-  ../../../examples/configuration/hinted.txt
+  ../../../../examples/configuration/hinted.txt
 </include>
 
 A `hint` replaces the `Fix:` line of the Check. These placeholders are filled in for each Violation:
@@ -66,7 +66,7 @@ Some Checks take no options and read a key beside `checks` instead. Each key is 
 Name the file `workspace-checks.config.json` and write the same object. A repository can have one of the two files, not both.
 
 <include lang="json" meta='title="workspace-checks.config.json"'>
-  ../../../examples/configuration/workspace-checks.config.json
+  ../../../../examples/configuration/workspace-checks.config.json
 </include>
 
 You lose completion in your editor, and you cannot [write your own Checks](/docs/extending).

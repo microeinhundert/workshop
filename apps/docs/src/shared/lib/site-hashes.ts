@@ -2,7 +2,7 @@ import { changedSource, filesBelow, type HashSource, hashSources, provideBuilt }
 import { Array, Effect, FileSystem, Path, pipe } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { SHELL_SOURCES, SITE_SOURCES, TYPINGS_FOLDER } from '#src/shared/model/site-sources.ts';
+import { PROJECT_GLOSSARY, SHELL_SOURCES, SITE_SOURCES, TYPINGS_FOLDER } from '#src/shared/model/site-sources.ts';
 
 /**
  * The folders the site of the docs app at the given folder is built from, each by its path from the root a record names
@@ -60,6 +60,28 @@ const filesOf = Effect.fnUntraced(function* ({ root, source }: HashSource) {
 });
 
 /**
+ * The glossary of the project whose docs app lies at the given folder,
+ * whose terms every page links; none where the project has none.
+ */
+const glossarySource = Effect.fnUntraced(function* (directory: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = path.resolve(directory, '..', '..');
+  const there = yield* fileSystem.exists(path.join(root, PROJECT_GLOSSARY));
+
+  if (!there) {
+    return [];
+  }
+
+  return [
+    {
+      root,
+      source: PROJECT_GLOSSARY,
+    },
+  ];
+});
+
+/**
  * The hashes of the files the site of the docs app at the given
  * folder is built from, as they are at the call, one line each.
  */
@@ -70,7 +92,9 @@ export const siteHashes = Effect.fn('siteHashes')(function* (directory: string) 
     concurrency: 1,
   });
 
-  return yield* pipe(files, Array.flatten, hashSources, provideBuilt(Digest.layerWebCrypto));
+  const glossary = yield* glossarySource(directory);
+
+  return yield* pipe([...Array.flatten(files), ...glossary], hashSources, provideBuilt(Digest.layerWebCrypto));
 });
 
 /**

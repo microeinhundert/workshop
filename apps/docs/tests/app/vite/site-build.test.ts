@@ -43,6 +43,11 @@ layer(NodeServices.layer, {
       text: '# Edited',
     },
     {
+      change: "the project's glossary, whose terms the pages link, was edited",
+      file: 'projects/atlas/GLOSSARY.md',
+      text: '# Atlas',
+    },
+    {
       change: 'the page generator writes another page than the build read',
       file: `${APP}/src/app/generate-pages.ts`,
       text: "import { writeFileSync } from 'node:fs';\nwriteFileSync('content/reference.mdx', '# Reference');\n",

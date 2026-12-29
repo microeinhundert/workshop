@@ -54,7 +54,7 @@ export const DEMO_BAND: DocsBand = {
 export const INSTALL: DocsInstall = {
   command: 'npm install --save-dev --save-exact @microeinhundert/release-kit@0.4.1',
   guide: {
-    label: 'Read the getting started guide',
+    label: 'Set it up step by step',
     to: `${DOCS_ROUTE}/getting-started`,
   },
   title: 'Install',

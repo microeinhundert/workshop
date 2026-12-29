@@ -5,19 +5,17 @@ description: Start the Stage on your Mac, move its camera, turn a row of lights 
 
 At the end of this page the Stage plays in a window, and you have moved its camera and coloured its lights.
 
-## What you need
+You need:
 
 - A Mac with Apple silicon, Unreal Engine 5.9 and Xcode with its Metal toolchain.
 - A checkout of the repository with `npm ci` run in it.
 
 Run every command below in the root of the repository. Each one checks what it needs and names the command that fixes what is missing.
 
-## From nothing to red lights
-
 <Steps>
 <Step>
 
-### Build the Stage, once
+## Build the Stage, once
 
 ```sh
 npm run unreal:build --workspace=@microeinhundert/perihelion-stage
@@ -29,7 +27,7 @@ The first compiles the Stage and the second writes its meshes and materials. Bot
 </Step>
 <Step>
 
-### Start it
+## Start it
 
 ```sh
 npm run unreal:game --workspace=@microeinhundert/perihelion-stage
@@ -40,7 +38,7 @@ A window opens and [warns you of the flashing lights](/docs/lights/flash-warning
 </Step>
 <Step>
 
-### Move the camera
+## Move the camera
 
 Open another terminal and send your first request:
 
@@ -89,7 +87,7 @@ The window cuts to a camera crane at the back of the hall.
 </Step>
 <Step>
 
-### Turn the Rails red
+## Turn the Rails red
 
 The Rails are the seven trusses over the Stage. This turns all their lights red, at full:
 
@@ -124,7 +122,7 @@ They keep swinging. You set their brightness, their width and their colour, and 
 </Step>
 <Step>
 
-### Give them back
+## Give them back
 
 Your red stays until you release it, also after your program ends:
 
@@ -157,12 +155,14 @@ The Rails go on with the Show, in its own colours.
 </Step>
 </Steps>
 
-## If it does not answer
+## If it does not work
 
-- **`Failed to connect`:** the Stage is not running, or it is still starting. Wait for the picture in the window.
-- **An answer with `errorMessage`:** the Stage refused the request and changed nothing. The message says what to change.
-- **Anything else:** see [Troubleshooting](/docs/troubleshooting).
+- **`Failed to connect`.** The Stage is not running, or it is still starting. Wait for the picture in the window.
+- **An answer with `errorMessage`.** The Stage refused the request and changed nothing. The message says what to change.
+
+[Troubleshooting](/docs/troubleshooting) has the other messages.
 
 ## Next
 
-[Write a request](/docs/remote-control/requests) explains the JSON you sent. If you use the client or the shell, go on with [name the lights](/docs/lights/the-rig).
+- [Write a request](/docs/remote-control/requests) explains the JSON you sent.
+- [Name the lights](/docs/lights/the-rig) comes next if you use the client or the shell.

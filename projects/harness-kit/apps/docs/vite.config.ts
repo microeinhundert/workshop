@@ -26,19 +26,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // A remark plugin changes the page's syntax tree in place, and must: fumadocs keys what it knows of a node (the
-    // source of an embedded example, which the Markdown for agents reads) by the node itself, so linking a glossary
-    // term replaces a node's children rather than copying the node. Its patterns are built from the fixed glossary
-    // terms (`GLOSSARY_TERMS`), each letter escaped, never from input.
-    files: ['src/shared/model/glossary-links.ts'],
-    rules: {
-      'house/no-mutation': 'off',
-      'house/no-unchecked-dynamic-regexp': 'off',
-      'house/readonly-types': 'off',
-      'no-param-reassign': 'off',
-    },
-  },
-  {
     // The central configuration of a team is JavaScript, since Node runs no TypeScript below `node_modules`, and the
     // kit takes the default export of a configuration, as it does of the `*.config.ts` beside it.
     files: ['examples/configuration/share/central.config.mjs'],

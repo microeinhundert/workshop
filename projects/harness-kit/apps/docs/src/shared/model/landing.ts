@@ -98,7 +98,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
       },
       {
         description: 'Keep the rules in one place, and let each repository tighten them.',
-        title: 'Share a configuration',
+        title: 'Share one configuration',
         to: `${DOCS_ROUTE}/configuration/share`,
       },
       {

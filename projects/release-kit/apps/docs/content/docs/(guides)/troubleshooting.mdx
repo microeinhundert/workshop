@@ -11,53 +11,79 @@ After a fix, rerun the failed jobs or run the command again. Nothing is released
 
 ### Cannot use import statement outside a module
 
-<include lang="text">../../../examples/troubleshooting/commonjs.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/commonjs.txt
+</include>
 
-`npm init` writes `"type": "commonjs"` into `package.json`. Change it with `npm pkg set type=module`. If the configuration lies in a workspace, add `--workspace <package>`.
+`npm init` writes `"type": "commonjs"` into `package.json`.
+
+**Fix:** run `npm pkg set type=module`. If the configuration lies in a workspace, add `--workspace <package>`.
 
 ### The release configuration is invalid
 
-<include lang="text">../../../examples/troubleshooting/unknown-key.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/unknown-key.txt
+</include>
 
-`Expected no excess property` means that a key is misspelt or does not exist. The line below it says which one. [Configuration](/docs/reference/configuration) lists every key. Test your fix with [`release-kit check`](/docs/configuration#test-the-file).
+`Expected no excess property` means that a key is misspelt or does not exist. The line below it says which one.
+
+**Fix:** correct it; [Configuration](/docs/reference/configuration) lists every key. Test your fix with [`release-kit check`](/docs/configuration#test-the-file).
 
 ### The repository has no copy of the workflow
 
-<include lang="text">../../../examples/troubleshooting/no-workflow.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/no-workflow.txt
+</include>
 
 On the default branch, GitHub itself fails the run in this case, before any job starts.
 
 ### The workflow file this job runs differs
 
-<include lang="text">../../../examples/troubleshooting/stale-workflow.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/stale-workflow.txt
+</include>
 
-Somebody updated release-kit without its workflow, or edited the file. See [Update release-kit](/docs/operate/update).
+Somebody updated release-kit without its workflow, or edited the file.
+
+**Fix:** [write the workflow again](/docs/operate/update).
 
 ### The target names a workspace the repository does not have
 
-<include lang="text">../../../examples/troubleshooting/unknown-workspace.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/unknown-workspace.txt
+</include>
 
 `workspace` takes the `name` from the package's `package.json`, not its folder.
 
 ### The target names another repository
 
-<include lang="text">../../../examples/troubleshooting/other-repository.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/other-repository.txt
+</include>
 
 A package without `repository.url` is refused in the same way. Neither `check` nor npm on your machine notices it.
 
 ### release-kit cannot tell which repository it releases from
 
-<include lang="text">../../../examples/troubleshooting/no-repository.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/no-repository.txt
+</include>
 
 ### release-kit does not release on this event
 
-<include lang="text">../../../examples/troubleshooting/pull-request-event.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/pull-request-event.txt
+</include>
 
-Your release workflow has `pull_request` in its `on:` block. Remove it. The [check of pull requests](/docs/operate/pull-request-check) is a workflow of its own.
+Your release workflow has `pull_request` in its `on:` block.
+
+**Fix:** remove it. The [check of pull requests](/docs/operate/pull-request-check) is a workflow of its own.
 
 ### The Windows runner is refused
 
-<include lang="text">../../../examples/troubleshooting/windows-runner.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/windows-runner.txt
+</include>
 
 [Build a program on several systems](/docs/targets/files#build-a-program-on-several-systems) has an example.
 
@@ -67,35 +93,41 @@ A package that [changed without a changeset](/docs/operate/pull-request-check#fi
 
 ### No Project's targets ship the package
 
-<include lang="text">../../../examples/troubleshooting/unshipped-package.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/unshipped-package.txt
+</include>
 
 Once such a changeset is on the default branch, releases go on without it, and each run reminds you of it.
 
 ### .changeset/pre.json puts the repository in pre mode
 
-<include lang="text">../../../examples/troubleshooting/pre-mode.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/pre-mode.txt
+</include>
 
 Somebody ran `changeset pre enter`. See [Ship prereleases](/docs/concepts/prerelease-trains).
 
 ### The package has no stable version on the registry
 
-<include lang="text">../../../examples/troubleshooting/no-stable-version.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/no-stable-version.txt
+</include>
 
 ## Messages about tests and builds
 
 ### GitHub started no run
 
-```text
+```text title="Output"
 GitHub started no run of ci.yml for 3f9c2ab within five minutes. Fix: check that ci.yml takes workflow_dispatch, then rerun this workflow.
 ```
 
-Add `workflow_dispatch:` to the `on:` block of the workflow that `verify` names.
+**Fix:** add `workflow_dispatch:` to the `on:` block of the workflow that `verify` names.
 
 If GitHub refuses to create the tag `release-kit/verify/<run id>` instead, a rule of your repository protects tags. release-kit starts your tests on that tag and deletes it afterwards, so allow it. The `permissions` of `release.yml` need `actions: write` and `contents: write` too.
 
 ### The workflow did not succeed, or is still running
 
-```text
+```text title="Output"
 ci.yml did not succeed for 3f9c2ab: https://github.com/acme/widgets/actions/runs/4242. Fix: correct what it reports, then rerun this workflow.
 ```
 
@@ -103,7 +135,7 @@ If it `is still running`, it took more than 80 minutes. Rerun the release workfl
 
 ### The build had not finished and was stopped
 
-```text
+```text title="Output"
 `npm run --silent -- compile` had not finished after 55m and was stopped. Anything it printed is above.
 Fix: Where the build needs longer, give the release workflow a higher `build-timeout`, then rerun it; where the command hangs, run it by hand to see what it waits for.
 ```
@@ -112,13 +144,15 @@ See [Give a build more time](/docs/release-workflow#give-a-build-more-time).
 
 ### The build job made no artifact
 
-<include lang="text">../../../examples/troubleshooting/no-artifact.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/no-artifact.txt
+</include>
 
 A run keeps what it built for seven days, so an older run always needs a whole rerun. For a file, the message starts with `No job of the run made`, and the fix is the same.
 
 ### The tag points at another commit
 
-```text
+```text title="Output"
 The tag @acme/widgets@1.4.0 points at commit 9b1e0aa7c5d2843f6e0b19a8d7c4f5e2361b80cd, but this run releases commit 3f9c2ab41d7e60b85a92c4f3e1d8076b5a4c9e21.
 Fix: Delete the tag @acme/widgets@1.4.0 if it was made by mistake, or add a changeset that bumps the version, so the release gets a tag of its own.
 ```
@@ -127,11 +161,15 @@ Fix: Delete the tag @acme/widgets@1.4.0 if it was made by mistake, or add a chan
 
 ### release-kit needs a later npm
 
-<include lang="text">../../../examples/troubleshooting/old-npm.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/old-npm.txt
+</include>
 
 ### npm refused moving the dist-tag
 
-<include lang="text">../../../examples/troubleshooting/dist-tag-refused.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/dist-tag-refused.txt
+</include>
 
 If npm asks for a one-time password, your token or login may not move a dist-tag without one, and trying again does not help. Move it yourself, then run the command or the job again:
 
@@ -143,35 +181,47 @@ npm dist-tag add @acme/widgets@1.4.0 latest
 
 ### The checkout is on another commit
 
-<include lang="text">../../../examples/troubleshooting/other-checkout.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/other-checkout.txt
+</include>
 
 `attach` refuses changed or untracked files too. A second checkout has neither: `git worktree add ../acme-1.4.0 @acme/widgets-app@1.4.0`.
 
 ### The token sees no GitHub Release
 
-<include lang="text">../../../examples/troubleshooting/no-github-release.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/no-github-release.txt
+</include>
 
 GitHub shows drafts only to accounts that may push to the repository.
 
 ### The GitHub Release lacks a file the release job built
 
-<include lang="text">../../../examples/troubleshooting/file-gone.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/file-gone.txt
+</include>
 
 Somebody deleted the file from the draft.
 
 ### The configuration has no such target any more
 
-<include lang="text">../../../examples/troubleshooting/target-gone.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/target-gone.txt
+</include>
 
 The target was removed while a version still waited for its files.
 
 ### The file is too large
 
-<include lang="text">../../../examples/troubleshooting/too-large.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/too-large.txt
+</include>
 
 ### The release workflow could not be started
 
-<include lang="text">../../../examples/troubleshooting/not-started.txt</include>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/troubleshooting/not-started.txt
+</include>
 
 Your files stay attached.
 

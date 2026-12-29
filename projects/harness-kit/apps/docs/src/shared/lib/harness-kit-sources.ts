@@ -1,4 +1,3 @@
-import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Effect, FileSystem, Path } from 'effect';
 import { Url } from 'effect/http';
 
@@ -58,20 +57,4 @@ export const harnessKitReference = Effect.gen(function* () {
   const dist = yield* harnessKitDist;
 
   return yield* readHarnessKitReference(dist);
-});
-
-/**
- * harness-kit's glossary, relative to the repository's root, whose "Language" section the Glossary page shows.
- */
-const GLOSSARY_SOURCE = 'projects/harness-kit/GLOSSARY.md';
-
-/**
- * harness-kit's glossary, whose terms the Glossary page shows.
- */
-export const repositoryGlossary = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = yield* workspaceRoot(import.meta.dirname);
-
-  return yield* fileSystem.readFileString(path.join(root, GLOSSARY_SOURCE));
 });

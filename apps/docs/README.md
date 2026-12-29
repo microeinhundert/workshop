@@ -31,6 +31,26 @@ To add docs to a project, add a private workspace at `projects/<project>/apps/do
 
 **Releases.** A change to the docs app of a project is released with the site. Add a changeset that names `@microeinhundert/docs`. If nothing on the site changes, add an empty changeset. Without one, the release check refuses the pull request.
 
+### The Glossary page
+
+The shell writes a Glossary page from the `GLOSSARY.md` of the project, and every page links a word where it first uses it. A project turns the page on in three steps:
+
+1. In `src/app/generate-pages.ts`, run `generatedPagesMain` before each build. It writes `content/docs/(guides)/glossary.mdx`. Add that file to `.gitignore`.
+2. Name `glossary` in `content/docs/(guides)/meta.json`, immediately before `troubleshooting`.
+3. In `turbo.json`, list `$TURBO_ROOT$/projects/<project>/GLOSSARY.md` in the `inputs` of `build`, `test` and `test:coverage`.
+
+The page has the first paragraph of each entry in the section "Language". Two lines in an entry change this. Write one of them immediately after the line `_Avoid_`:
+
+```md
+**Drift**:
+A lane whose current release differs from its intended release.
+_Avoid_: Mismatch
+_In the docs_: left out
+```
+
+- **`_In the docs_: left out`** keeps the word off the page.
+- **`_In the docs_: with a capital`** links the word only where it has a capital letter inside a sentence.
+
 ### Block Markdown inside a component
 
 A component can contain block Markdown: a list, a heading, a block quote, a code block or a table. Then leave a blank line after its opening tag and before its closing tag. Do the same for a lowercase HTML element such as `<details>`:
@@ -114,7 +134,6 @@ The assembler stops if:
 
 ## Limits
 
-- A remark plugin of a contribution must change the syntax tree in place. fumadocs finds the source of a page's Markdown for agents by node identity. If a plugin returns a copy of a node, that Markdown is wrong and the build does not fail.
 - The suites test the site at the default base path, not at the base path of the deployment.
 - `commandLinePage` shows the negated form of a flag only if the flag is on by default in every run. It shows none for a flag without a default, or for one that the environment or a prompt can decide. Name the negated form in the description if it is important. The page can show a mapped boolean flag (`Flag.map`, `orElse`) incorrectly.
 - `commandLineProblems` reads a command line on a page as `effect/cli` does. The reference lists no aliases, hidden flags or hidden commands, so it reports a page that uses one. It does not find an unknown short flag, a missing value, or an error after a `|` in round brackets (`(--a | --b)`).

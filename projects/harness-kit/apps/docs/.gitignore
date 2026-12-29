@@ -2,8 +2,8 @@ dist/
 
 .react-router/
 
-# The pages the build generates from harness-kit (`src/app/generate-pages.ts`): the reference, in its own sidebar tab, and the Glossary
-# page, from the repository's GLOSSARY.md.
+# The pages the build generates (`src/app/generate-pages.ts`): the reference from harness-kit, in its own sidebar tab, and the
+# Glossary page from the project's GLOSSARY.md.
 content/docs/reference/
 content/docs/(guides)/glossary.mdx
 

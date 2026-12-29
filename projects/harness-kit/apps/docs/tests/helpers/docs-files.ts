@@ -1,8 +1,8 @@
 import { CONTENT_FOLDER, contentPages } from '@microeinhundert/docs/testing';
-import { Array, Effect, FileSystem, Function, Path, pipe, Predicate, String } from 'effect';
+import { Effect, FileSystem, Function, Path, pipe, String } from 'effect';
 
-import { GENERATED_FOLDERS } from '#src/shared/lib/generated-pages.ts';
 import { harnessKitDist } from '#src/shared/lib/harness-kit-sources.ts';
+import { REFERENCE_FOLDER } from '#src/shared/model/reference/reference-pages.ts';
 
 /**
  * The folder of the Guides tab, below this package: every hand-written
@@ -11,18 +11,11 @@ import { harnessKitDist } from '#src/shared/lib/harness-kit-sources.ts';
 export const GUIDES_FOLDER = `${CONTENT_FOLDER}/(guides)`;
 
 /**
- * Whether a path below the content folder is a file only the build writes, or lies in a folder only the build writes.
+ * The MDX pages of the Guides tab: the ones written by hand, and the Glossary page of harness-kit's glossary.
  */
-const isGenerated = (file: string) => {
-  return Array.some(GENERATED_FOLDERS, (generated) => {
-    return file === generated || pipe(file, String.startsWith(`${generated}/`));
-  });
-};
-
-/**
- * The MDX pages of the content folder written by hand: every one but those of the folders the build generates.
- */
-export const handWrittenPages = contentPages(Predicate.not(isGenerated));
+export const handWrittenPages = contentPages((file) => {
+  return !pipe(file, String.startsWith(`${REFERENCE_FOLDER}/`));
+});
 
 /**
  * Every MDX page of the content folder, the ones the build generates (the reference) included.

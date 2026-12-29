@@ -34,7 +34,7 @@ const CONTRIBUTION: DocsContribution = {
     paths: READING_PATHS,
     pitch: PITCH,
     primaryAction: {
-      label: 'Make the first call',
+      label: 'Get started',
       to: `${DOCS_ROUTE}/getting-started`,
     },
   },
