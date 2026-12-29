@@ -49,6 +49,8 @@ export default defineConfig({
     {
       id: 'broken-link',
       options: {
+        extensions: ['.md', '.mdx'],
+        repositoryUrls: ['https://github.com/microeinhundert/workshop/blob/main', 'https://github.com/microeinhundert/workshop/tree/main'],
         skillsLock: {
           file: 'skills-lock.json',
           folder: '.agents/skills',

@@ -68,17 +68,26 @@ export const guideText = Effect.fn('guideText')(function* (file: string) {
 });
 
 /**
- * Every page of a contribution's docs written by hand: the site's own and the README read from the installed package's
- * folder, named by `readmeFile` for a failure to name it.
+ * The README of a package that its users read: the package's folder from the root, and the README's path in it.
  */
-export const pagesWithReadme = Effect.fn('pagesWithReadme')(function* (generatedFolder: string, readmeFolder: string, readmeFile: string) {
+interface UserReadme {
+  readonly packageFolder: string;
+  readonly readme: string;
+}
+
+/**
+ * Every page of a contribution's docs written by hand: the site's own and the README users read (`readme`, a path in
+ * the package), from the installed package's folder. A failure names it by its path from the root, below
+ * `packageFolder`.
+ */
+export const pagesWithReadme = Effect.fn('pagesWithReadme')(function* (generatedFolder: string, installedFolder: string, { packageFolder, readme: file }: UserReadme) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const site = yield* handWrittenPages(generatedFolder);
-  const text = yield* fileSystem.readFileString(path.join(readmeFolder, 'README.md'));
+  const text = yield* fileSystem.readFileString(path.join(installedFolder, file));
 
   const readme: WrittenPage = {
-    file: readmeFile,
+    file: path.join(packageFolder, file),
     text,
   };
 

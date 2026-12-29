@@ -160,4 +160,39 @@ layer(NodeServices.layer)('the broken-link Check across folders', (it) => {
       assert.deepStrictEqual(foundSubjects(report), []);
     });
   });
+
+  it.effect('refuses an extending entry that leaves out an ending or an address of the extended one', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryRepository({
+        ...LINKED,
+        'config/central.json': {
+          checks: [
+            {
+              id: 'links',
+              options: {
+                extensions: ['.md', '.mdx'],
+                repositoryUrls: ['https://github.com/acme/shop/blob/main'],
+              },
+              use: 'broken-link',
+            },
+          ],
+        },
+        'workspace-checks.config.json': {
+          checks: [
+            {
+              id: 'links',
+              use: 'broken-link',
+            },
+          ],
+          extend: './config/central.json',
+        },
+      });
+
+      const failure = yield* Effect.flip(runConfig(root));
+
+      assert.instanceOf(failure, ConfigLoosened);
+      assert.include(failure.message, 'leaves out the links of .mdx files');
+      assert.include(failure.message, 'leaves out the links below https://github.com/acme/shop/blob/main');
+    });
+  });
 });

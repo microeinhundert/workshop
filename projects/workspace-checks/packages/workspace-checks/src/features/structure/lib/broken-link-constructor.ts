@@ -32,10 +32,22 @@ const LockedSkillsSchema = Schema.Struct({
 const decodeLockedSkills = Schema.decodeEffect(Schema.fromJsonString(LockedSkillsSchema));
 
 /**
- * The options of `broken-link`: the files and folders whose links it does not check, and the skills lock whose skills
- * it does not check.
+ * The options of `broken-link`: which files it reads, which web addresses are the repository's own, the files and
+ * folders whose links it does not check, and the skills lock whose skills it does not check.
  */
 const BrokenLinkOptionsSchema = Schema.Struct({
+  extensions: Schema.Array(Schema.NonEmptyString.check(Schema.isStartingWith('.')))
+    .annotate({
+      description: "The endings of the files whose links are checked, each with its dot; `['.md']` when absent.",
+      examples: [['.md', '.mdx']],
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['.md']))),
+  repositoryUrls: Schema.Array(Schema.NonEmptyString)
+    .annotate({
+      description: "The web addresses under which the repository's own files are read, up to the root folder: a link below one is checked like a relative link; none when absent.",
+      examples: [['https://github.com/acme/shop/blob/main', 'https://github.com/acme/shop/tree/main']],
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   skillsLock: SkillsLockSchema.annotate({
     description: "A skills lock file whose skills are installed content and not the repository's to fix: the links of their folders are not checked; none when absent.",
   }).pipe(Schema.optionalKey),
@@ -94,9 +106,24 @@ const skippedPaths = Effect.fnUntraced(function* (options: BrokenLinkOptions, ba
 });
 
 /**
- * Each way the local options skip more than the central ones: a skipped path the central options check, and a skills
- * lock they do not skip. Each path is read as the configuration file that writes it reads it, so the same text in two
- * folders is two paths.
+ * What the extended entry reads and the extending one leaves out: the endings of files and the addresses.
+ */
+const unreadLoosenings = (central: BrokenLinkOptions, local: BrokenLinkOptions): readonly string[] => {
+  const extensions = Array.map(Array.difference(central.extensions, local.extensions), (extension) => {
+    return `leaves out the links of ${extension} files, which the extended entry checks`;
+  });
+
+  const addresses = Array.map(Array.difference(central.repositoryUrls, local.repositoryUrls), (url) => {
+    return `leaves out the links below ${url}, which the extended entry checks`;
+  });
+
+  return [...extensions, ...addresses];
+};
+
+/**
+ * Each way the local options check less than the central ones: an ending or an address they leave out, a skipped path
+ * the central options check, and a skills lock they do not skip. Each path is read as the configuration file that
+ * writes it reads it, so the same text in two folders is two paths.
  */
 const brokenLinkLoosenings = (central: BrokenLinkOptions, local: BrokenLinkOptions, resolvers: LooseningResolvers): readonly string[] => {
   const centralSkips = Array.map(central.skip, resolvers.central);
@@ -109,6 +136,8 @@ const brokenLinkLoosenings = (central: BrokenLinkOptions, local: BrokenLinkOptio
     return Result.succeed(`skips ${skip}, which the extended entry checks`);
   });
 
+  const loosened = [...unreadLoosenings(central, local), ...skips];
+
   const { skillsLock } = local;
 
   const sameLock =
@@ -118,16 +147,17 @@ const brokenLinkLoosenings = (central: BrokenLinkOptions, local: BrokenLinkOptio
     });
 
   if (sameLock) {
-    return skips;
+    return loosened;
   }
 
-  return [...skips, `skips the skills of ${skillsLock.file}, which the extended entry checks`];
+  return [...loosened, `skips the skills of ${skillsLock.file}, which the extended entry checks`];
 };
 
 /**
- * `broken-link`: every relative link of a Markdown file git tracks or does not ignore whose target no tracked file or
- * folder has, skipping web, mail, anchor-only and absolute links, the paths its options name and the skills of its
- * skills lock, and saying `git add` when the target exists but is untracked.
+ * `broken-link`: every link of a Markdown file git tracks or does not ignore, written in Markdown or in HTML, whose
+ * target no tracked file or folder has, and every reference-style link whose label the file does not define. It skips
+ * mail, anchor-only and absolute links, the web links that are no address of the repository's own files, the paths its
+ * options name and the skills of its skills lock, and says `git add` when the target exists but is untracked.
  */
 export const BROKEN_LINK_CONSTRUCTOR = checkConstructor({
   loosenings: brokenLinkLoosenings,
@@ -141,8 +171,10 @@ export const BROKEN_LINK_CONSTRUCTOR = checkConstructor({
         });
 
         return brokenLinkViolations({
+          extensions: options.extensions,
           files: context.files,
           paths: context.trackedPaths,
+          repositoryUrls: options.repositoryUrls,
           skipped,
           untracked: context.untrackedPaths,
         });

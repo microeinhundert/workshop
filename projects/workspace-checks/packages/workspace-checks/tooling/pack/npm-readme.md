@@ -5,7 +5,8 @@ This package is a configurable kit of checks for a whole monorepo with npm works
 - The built-in Checks cover:
   - the place and the name of each workspace, and the dependencies between workspaces;
   - where the name of a project can appear, retired names, and the files that each project owns;
-  - Markdown links.
+  - Markdown links, equal MCP configurations, and the vite-plus pins.
+- You write your own Checks with the same library and put them beside the built-in ones.
 - The only runtime dependencies are `effect` and `@effect/platform-node`.
 
 ## Usage
@@ -16,7 +17,7 @@ You need Node.js 26 or newer on macOS or Linux, git, and a repository whose root
 npm install --save-dev @microeinhundert/workspace-checks
 ```
 
-1. Create `workspace-checks.config.ts` at the root of the repository:
+1. Create `workspace-checks.config.ts` at the root of the repository. The monorepo of this example has shared workspaces in `apps/` and `packages/`, named `@acme/<name>`. Its projects are in `projects/<project>/`, with workspaces named `@acme/<project>-<name>`:
 
    ```ts
    import { defineConfig } from '@microeinhundert/workspace-checks';
@@ -48,7 +49,9 @@ npm install --save-dev @microeinhundert/workspace-checks
    npx workspace-checks baseline sync
    ```
 
-4. Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`. Run `npx workspace-checks check` in CI.
+4. Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`. Run `npx workspace-checks check` in CI. It fails on:
+   - a Violation that the baseline does not record;
+   - a recorded Violation that no longer occurs.
 
 For a script, use `npx workspace-checks check --json`. It prints the result as one JSON value on standard output. If the check fails, it also prints a summary of one line on standard error.
 
