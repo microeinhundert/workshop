@@ -17,7 +17,7 @@ const binFolders = (path: Path.Path, packageRoot: string): readonly string[] => 
 /**
  * The environment of the `vp pack` step: `PATH` with the bin folders of the package and of the
  * folders above it in front, as `npm run` sets it, so that `vp` resolves where the build runs by
- * `node tooling/pack/build-if-stale.ts` or `node tooling/pack/build.ts` and not under `npm run`.
+ * `node tooling/pack/build.ts` and not under `npm run`.
  */
 export const packEnvironment = Effect.fn('packEnvironment')(function* (packageRoot: string) {
   const path = yield* Path.Path;

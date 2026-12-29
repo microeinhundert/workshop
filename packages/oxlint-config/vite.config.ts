@@ -28,11 +28,11 @@ const COVERAGE_RUN_EXEMPTIONS: Exemptions[number] = {
 
 /**
  * The package lints with the `effect-tsgo` wrapper through processes it stops with their
- * own grace, and its tests and scripts start processes the same way: effect-kit, where
+ * own grace, and its tests and commands start processes the same way: effect-kit, where
  * the grace constants live, lints with this package and so cannot be imported by it.
  */
 const GRACE_EXEMPTIONS: Exemptions[number] = {
-  files: ['scripts/**', 'src/features/lint-runs/lib/package-lint.ts', 'tests/**'],
+  files: ['src/app/cli/lint-run.ts', 'src/features/lint-runs/lib/package-lint.ts', 'tests/**'],
   rules: {
     'house/require-process-grace-constant': 'off',
   },
@@ -212,15 +212,15 @@ const WIDENED_LOOKUP_EXEMPTIONS: Exemptions[number] = {
 
 /**
  * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit` and so cannot depend on it: the CLI tests
- * (through `toolRun` of `tests/helpers/tool-run.ts`, or the root lint's own run) and `scripts/lint-run.ts` (which the
- * commands of `scripts/lint-rule-command.ts` and `scripts/lint-fix-command.ts` run Oxlint through) each need the exit
- * code and both outputs of an Oxlint run (the script to print each run's standard error under its package), so they
- * spawn the process themselves and read both outputs to their end at once, as `runProcess` would. The `house-lint` bin
- * (`src/features/lint-runs/lib/package-lint.ts`) needs the exit code with the report it relays, so it spawns Oxlint the
- * same way and reads its standard output to the end, its standard error passed through.
+ * (through `toolRun` of `tests/helpers/tool-run.ts`, or the root lint's own run) and `src/app/cli/lint-run.ts` (which
+ * the commands of `src/app/cli/lint-rule-command.ts` and `src/app/cli/lint-fix-command.ts` run Oxlint through) each
+ * need the exit code and both outputs of an Oxlint run (the script to print each run's standard error under its
+ * package), so they spawn the process themselves and read both outputs to their end at once, as `runProcess` would.
+ * The `house-lint` bin (`src/features/lint-runs/lib/package-lint.ts`) needs the exit code with the report it relays,
+ * so it spawns Oxlint the same way and reads its standard output to the end, its standard error passed through.
  */
 const EFFECT_KIT_CYCLE_EXEMPTIONS: Exemptions[number] = {
-  files: ['scripts/lint-run.ts', 'src/features/lint-runs/lib/package-lint.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
+  files: ['src/app/cli/lint-run.ts', 'src/features/lint-runs/lib/package-lint.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
   rules: {
     'house/no-raw-child-process-spawn': 'off',
   },

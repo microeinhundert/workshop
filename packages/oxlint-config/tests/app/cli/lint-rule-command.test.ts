@@ -4,7 +4,7 @@ import { Array, Effect, Predicate, String } from 'effect';
 import { CliOutput, Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
-import { lintRuleCommand } from '#scripts/lint-rule-command.ts';
+import { lintRuleCommand } from '#src/app/cli/lint-rule-command.ts';
 
 /**
  * Runs the actual command with test arguments and platform services, with a formatter that never colors, so what it

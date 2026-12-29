@@ -15,11 +15,11 @@ const RUN_DEADLINE = Duration.seconds(20);
  */
 const run = Effect.fnUntraced(function* (args: readonly string[]) {
   const path = yield* Path.Path;
-  const program = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'stale-issues.ts');
+  const program = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'cli.ts');
   const root = yield* temporaryDirectory();
 
   return yield* runBoundedProcess(
-    ChildProcess.make('node', ['--no-warnings', program, ...args], {
+    ChildProcess.make('node', ['--no-warnings', program, 'stale-issues', ...args], {
       cwd: root,
       env: {
         NODE_V8_COVERAGE: undefined,
@@ -35,7 +35,7 @@ const run = Effect.fnUntraced(function* (args: readonly string[]) {
 // A live clock, since a run is bounded by a real deadline.
 layer(NodeServices.layer, {
   excludeTestServices: true,
-})('issues:stale', (it) => {
+})('repository-checks stale-issues', (it) => {
   it.effect('exits with 2 and says why where it can read no issues, printing nothing that reads as an empty list', () => {
     return Effect.gen(function* () {
       const { exitCode, stderr, stdout } = yield* run([]);

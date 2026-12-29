@@ -1,9 +1,9 @@
 import { Array, Console, Effect, FileSystem, Option, Path, String } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
-import { isRuleName } from '../src/features/rule-scaffold/lib/rule-name.ts';
-import { hasRoomForRule, type NewRule, registerRule, registryParts, RuleArea, RuleLevel } from '../src/features/rule-scaffold/lib/rule-registry.ts';
-import { ruleModule, ruleSuite } from '../src/features/rule-scaffold/lib/rule-templates.ts';
+import { isRuleName } from '../../features/rule-scaffold/lib/rule-name.ts';
+import { hasRoomForRule, type NewRule, registerRule, registryParts, RuleArea, RuleLevel } from '../../features/rule-scaffold/lib/rule-registry.ts';
+import { ruleModule, ruleSuite } from '../../features/rule-scaffold/lib/rule-templates.ts';
 import { RuleNotScaffolded } from './new-rule-failures.ts';
 
 /**
@@ -204,7 +204,7 @@ export const newRuleCommand = Command.make(
   Effect.fn('newRuleCommand')(function* ({ area, level, name, note }) {
     const path = yield* Path.Path;
 
-    yield* scaffoldRule(path.dirname(import.meta.dirname), {
+    yield* scaffoldRule(path.join(import.meta.dirname, '..', '..', '..'), {
       area,
       level,
       name,

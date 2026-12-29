@@ -25,7 +25,7 @@ To add docs to a project, add a private workspace at `projects/<project>/apps/do
 **Tests.** Register the suites of `@microeinhundert/docs/testing` in the tests of the project:
 
 - Put `contributionSuite` in one file. Put each suite that drives a browser in its own file, because these suites take most of the time and a runner spreads files.
-- The suites test the project's `dist/pages`. Let the `pretest` scripts of the project run `docs-build-if-stale`. `npx vp test` alone does not build.
+- The suites test the project's `dist/pages`. Let the `pretest` scripts of the project run `docs build-if-stale`. `npx vp test` alone does not build.
 - The suites need Chromium. Install it once: `npx playwright install --only-shell chromium`.
 - To check only the pages whose path contains a text, set `DOCS_PAGES`: `DOCS_PAGES=getting-started npx vp test run <file>`.
 
@@ -74,7 +74,7 @@ List the files of the stories in the `inputs` of `build` in the `turbo.json` of 
 
 The docs of a package describe the version that npm's `latest` names. The `package` of the profile names the package. A page reads the version as `RELEASE` (`{ package, version }`) from `virtual:docs-site`. For a project without a package it is `undefined`.
 
-- **Deployment.** The `site` script runs `node src/app/cli.ts released` before it assembles. This command asks the registry (`npm_config_registry`) for `latest` and its commit, and builds the docs from that commit.
+- **Deployment.** The `site` script runs `docs released` before it assembles. This command asks the registry (`npm_config_registry`) for `latest` and its commit, and builds the docs from that commit.
 - **No release.** A package is left out of the site if it has no `latest`, or if its `latest` is a prerelease. A staged version is not `latest` until it is approved.
 - **No answer.** If the registry does not answer, or records no commit, the deployment stops and names the package.
 - **Drift.** `npm run -s docs-drift --prefix apps/docs` compares the site online with npm. It fails and names each sub-site that describes another version. The workflow `docs-drift.yml` runs it each day.

@@ -18,6 +18,7 @@ import { SPACED_YIELDS_CONSTRUCTOR } from '#src/features/docs/lib/spaced-yields-
 import { CI_COVERS_CHECK_CONSTRUCTOR } from '#src/features/workflows/lib/ci-covers-check-constructor.ts';
 import { PINNED_ACTIONS_CONSTRUCTOR } from '#src/features/workflows/lib/pinned-actions-constructor.ts';
 import { SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/saved-cache-keys-constructor.ts';
+import { COMMAND_LINES_CONSTRUCTOR } from '#src/features/workspace/lib/command-lines-constructor.ts';
 import { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/coverage-scripts-constructor.ts';
 import { ES_MODULES_CONSTRUCTOR } from '#src/features/workspace/lib/es-modules-constructor.ts';
 import { EXPORT_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/export-targets-constructor.ts';
@@ -43,6 +44,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   INSTRUCTION_PATHS_CONSTRUCTOR,
   AGENT_NAMES_CONSTRUCTOR,
   OWNER_QUESTIONS_CONSTRUCTOR,
+  COMMAND_LINES_CONSTRUCTOR,
   COVERAGE_SCRIPTS_CONSTRUCTOR,
   STALE_BUILDS_CONSTRUCTOR,
   CI_COVERS_CHECK_CONSTRUCTOR,

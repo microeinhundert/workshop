@@ -17,7 +17,7 @@ Add the package as a dependency. The examples serve the pages with a Vite dev se
 To check a URL without a spec, use `check`. With `--start`, the command serves the pages first:
 
 ```sh
-npx browser-tests check http://localhost:5173 --start "npm run dev" --page / --page /about
+npx --no-install browser-tests check http://localhost:5173 --start "npm run dev" --page / --page /about
 ```
 
 To write your own specs, export a Playwright configuration. Put the specs as `*.spec.ts` files in its `specs` folder. The default is `specs` beside the configuration file:
@@ -57,9 +57,9 @@ Then run `npx playwright test`. To write the missing or changed baselines, add `
 To test a pull request, run these commands in its checkout. Set `ANTHROPIC_API_KEY`, and sign in `gh` or set `GH_TOKEN`:
 
 ```sh
-npx browser-tests plan http://localhost:5173 --pr 42 --context browser-tests.md     # the cases, as JSON; runs nothing
-npx browser-tests run http://localhost:5173 --pr 42 --start "npm run dev" --context browser-tests.md
-npx browser-tests report --pr 42                                                     # the results as the pull request's comment
+npx --no-install browser-tests plan http://localhost:5173 --pr 42 --context browser-tests.md     # the cases, as JSON; runs nothing
+npx --no-install browser-tests run http://localhost:5173 --pr 42 --start "npm run dev" --context browser-tests.md
+npx --no-install browser-tests report --pr 42                                                     # the results as the pull request's comment
 ```
 
 `--context` names a Markdown file that tells Claude what the diff does not show: what the site is, where its code is, and how a visitor gets to a page.
@@ -150,7 +150,7 @@ jobs:
           node-version-file: .node-version
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx browser-tests run http://localhost:5173 --pr ${{ inputs.pr }} --start "npm run dev" --context browser-tests.md
+      - run: npx --no-install browser-tests run http://localhost:5173 --pr ${{ inputs.pr }} --start "npm run dev" --context browser-tests.md
         working-directory: projects/<project>/apps/<site>
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -180,7 +180,7 @@ jobs:
         with:
           name: browser-tests-cases
           path: browser-tests-cases
-      - run: npx browser-tests report --pr ${{ inputs.pr }} --artifact-url ${{ needs.test.outputs.artifact-url }}
+      - run: npx --no-install browser-tests report --pr ${{ inputs.pr }} --artifact-url ${{ needs.test.outputs.artifact-url }}
         env:
           GH_TOKEN: ${{ secrets.BROWSER_TESTS_TOKEN }}
 ```

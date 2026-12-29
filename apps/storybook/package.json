@@ -2,6 +2,9 @@
   "name": "@microeinhundert/storybook",
   "private": true,
   "description": "The Storybook shell: the configuration, toolbar, story tests, comparison of pictures and checks that the stories of every project are shown and tested with.",
+  "bin": {
+    "house-storybook": "src/app/cli.ts"
+  },
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -17,12 +20,12 @@
     "./vite": "./src/app/vite.ts"
   },
   "scripts": {
-    "build": "node src/app/cli.ts build",
+    "build": "house-storybook build",
     "dev": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-version-updates $(test -d ../../.git && echo --port 8112 --exact-port)",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
-    "review": "node src/app/cli.ts review",
+    "review": "house-storybook review",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"

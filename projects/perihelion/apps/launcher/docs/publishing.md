@@ -9,7 +9,7 @@ A Launcher finds the Versions of the Stage in a signed Version list, and downloa
 1. **Create two keys**, once: the one in use and a spare one. The command writes the private key into a new file that only you can read, never over one that is there, and prints the public key, which is also the name of the key:
 
    ```sh
-   node src/app/cli.ts create-key --private-key ~/perihelion-version.key
+   npx --no-install launcher create-key --private-key ~/perihelion-version.key
    ```
 
    For the spare key, run it a second time on another machine, or into a file on a drive you then unplug. The file of the spare private key stays off the machine you sign on until you need it. `PERIHELION_VERSION_KEYS` holds both public keys, apart by a comma.
@@ -32,7 +32,7 @@ A Launcher finds the Versions of the Stage in a signed Version list, and downloa
 4. **Add it to the signed Version list**, with the address of the attached file, as the GitHub Release's page links it. `--list` is the file of the list as it is published now, which the command changes; add `--new-list` for the first Version there is, when there is no such file yet:
 
    ```sh
-   node src/app/cli.ts sign-stage-version \
+   npx --no-install launcher sign-stage-version \
      --private-key ~/perihelion-version.key \
      --archive stage-1.4.0.tar.gz \
      --archive-address "https://github.com/<owner>/<repository>/releases/download/<tag>/stage-1.4.0.tar.gz" \
@@ -58,7 +58,7 @@ Both files can also lie in one folder of any server: leave `--archive-address` o
 To take a Version back, such as one that turns out broken, remove it from the list and publish the list again. Nothing else removes one, and a Launcher that has installed it keeps it:
 
 ```sh
-node src/app/cli.ts remove-stage-version \
+npx --no-install launcher remove-stage-version \
   --private-key ~/perihelion-version.key \
   --stage-version 1.4.0 \
   --platform darwin-arm64 \
@@ -98,7 +98,7 @@ The Launcher has a signed Version list of its own, `launcher-versions.json`, whi
 5. **Add it to the signed Version list**, with the address of the attached file, as the GitHub Release's page links it. Add `--new-list` for the first Version there is, when there is no such file yet:
 
    ```sh
-   node src/app/cli.ts sign-launcher-version \
+   npx --no-install launcher sign-launcher-version \
      --private-key ~/perihelion-version.key \
      --archive packaged/perihelion-launcher-1.4.0.tar.gz \
      --archive-address "https://github.com/<owner>/<repository>/releases/download/<tag>/perihelion-launcher-1.4.0.tar.gz" \
@@ -115,7 +115,7 @@ The Launcher has a signed Version list of its own, `launcher-versions.json`, whi
 Never go back to an older list here either. To take a Version back, remove it and publish the list again. A Launcher that has only downloaded it deletes it ([How a newer Launcher arrives](../README.md#how-a-newer-launcher-arrives)); one that already runs it keeps it until a newer one arrives:
 
 ```sh
-node src/app/cli.ts remove-launcher-version \
+npx --no-install launcher remove-launcher-version \
   --private-key ~/perihelion-version.key \
   --launcher-version 1.4.0 \
   --platform darwin-arm64 \
@@ -131,7 +131,7 @@ Do this where the key in use is lost, or where somebody else may have it. Every 
 1. **Sign the list with the spare key** from now on. Name the public key of the old one, once, with the next Version you add or remove, since the list still has its signature:
 
    ```sh
-   node src/app/cli.ts sign-stage-version \
+   npx --no-install launcher sign-stage-version \
      --private-key <the file of the spare private key> \
      --current-key <the public key of the old key> \
      …

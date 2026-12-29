@@ -2,9 +2,9 @@ import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Function, Option, pipe, Record, Result, Schema, String } from 'effect';
 
 /**
- * The step of a kit that builds it where its build is missing or older than its sources, from the kit's folder.
+ * The script of a kit that builds it where its build is missing or older than its sources.
  */
-export const BUILD_STEP = 'tooling/pack/build-if-stale.ts';
+export const BUILD_SCRIPT = 'build-if-stale';
 
 /**
  * The part of a workspace's `turbo.json` that says which tasks run before which.

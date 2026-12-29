@@ -1,6 +1,6 @@
 # @microeinhundert/repository-checks
 
-This package contains the checks that only this repository needs: the Checks for its conventions, and two commands. They are not built into `@microeinhundert/workspace-checks`, because other repositories use that package. The package is private.
+This package contains the checks that only this repository needs: the Checks for its conventions, and the command line `repository-checks`. They are not built into `@microeinhundert/workspace-checks`, because other repositories use that package. The package is private.
 
 ## Usage
 
@@ -16,22 +16,22 @@ export default { checks: [...REPOSITORY_CHECKS] };
 
 The JSDoc of each `src/features/**/<name>-constructor.ts` says what its Check requires and what it cannot see.
 
-### `commit-subject`
+### `repository-checks commit-subject`
 
 This command checks the subject of a commit against [the form of commits](../../docs/conventions/commits.md). With `--title` it checks the title of a pull request. It reads standard input, so a shell cannot run a title as code.
 
 ```sh
-printf '%s' "$TITLE" | node packages/repository-checks/src/app/cli.ts --title
+printf '%s' "$TITLE" | npx --no-install repository-checks commit-subject --title
 ```
 
 - Exit code 65: the subject breaks the form.
 - Any other code but 0: the subject was not checked. The [`commit-msg` hook](../../docs/conventions/commits.md#the-commit-hook) then accepts the commit.
 
-### `issues:stale`
+### `repository-checks stale-issues`
 
 `npm run -s issues:stale` at the root lists the open issues that look finished or abandoned, each with its reasons. The command only reads. If it cannot read GitHub, it exits with 2. It does not find an issue without checkboxes that a pull request only mentions.
 
-### `links:web`
+### `repository-checks web-links`
 
 `npm run -s links:web` at the root asks every web page that a document links to. It exits with 1 if a page is gone (404 or 410), and it lists the places that link to it. It also lists each page that refused the request or did not answer. Look at those by hand, because many sites refuse a program. The [weekly audit](../../.github/workflows/audit.yml) runs it.
 

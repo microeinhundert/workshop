@@ -61,12 +61,12 @@ const LAYOUT_EXEMPTIONS: Exemptions = [
  * would run them, after the shell's global setup has written the pages its build generates.
  */
 const CONTRIBUTION_TEST = houseTest({
-  // The pages (`*.tsx`) are checked in the prerendered build instead; `src/app/cli.ts`
+  // The pages (`*.tsx`) are checked in the prerendered build instead; `src/app/generate-pages.ts`
   // only runs the page generator on Node's file system, as `npm run build` does before
   // the build reads the content, and the suites run the generator itself.
   coverage: {
     ...HOUSE_COVERAGE,
-    exclude: ['src/app/cli.ts'],
+    exclude: ['src/app/generate-pages.ts'],
   },
   // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the contribution's
   // collection into the list of the content's files, and a page's MDX with the `examples/` files its

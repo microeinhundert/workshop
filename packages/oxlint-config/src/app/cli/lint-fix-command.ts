@@ -1,10 +1,10 @@
 import { Array, Console, Effect, Function, Option } from 'effect';
 import { Argument, Command } from 'effect/cli';
 
-import { fixesUnsettled, type FixState, settledPasses } from '../src/features/lint-runs/lib/fix-passes.ts';
-import { unknownPackages } from '../src/features/lint-runs/lib/lint-fix-request.ts';
-import { lintRunMessage } from '../src/features/lint-runs/lib/lint-report.ts';
-import { refuseUnparsable } from '../src/features/lint-runs/lib/package-lint.ts';
+import { fixesUnsettled, type FixState, settledPasses } from '../../features/lint-runs/lib/fix-passes.ts';
+import { unknownPackages } from '../../features/lint-runs/lib/lint-fix-request.ts';
+import { lintRunMessage } from '../../features/lint-runs/lib/lint-report.ts';
+import { refuseUnparsable } from '../../features/lint-runs/lib/package-lint.ts';
 import { PackageNotNamed, ProblemsLeft } from './lint-fix-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
@@ -211,11 +211,11 @@ const lintFix = Effect.fn('lintFix')(function* (only: readonly string[]) {
 });
 
 /**
- * The `lint:fix` command line: the packages to fix as variadic
+ * The `lint-fix` command line: the packages to fix as variadic
  * arguments, none for every package, whose `--help` is the usage.
  */
 export const lintFixCommand = Command.make(
-  'lint:fix',
+  'lint-fix',
   {
     packages: Argument.String('package').pipe(Argument.withDescription('A package to fix, by package name (`@microeinhundert/effect-kit`); every package is fixed when none is named'), Argument.variadic()),
   },

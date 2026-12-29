@@ -7,12 +7,12 @@ This package is a command line that validates and stages agent plugins for ChatG
 npm links the `agent-plugin` executable into the workspace:
 
 ```sh
-npm exec -- agent-plugin validate path/to/chatgpt path/to/claude
-npm exec -- agent-plugin validate --strict path/to/plugin
-npm exec -- agent-plugin validate --target submission --format json path/to/plugin
-npm exec -- agent-plugin validate --platform claude path/to/plugin-without-manifest
-npm exec -- agent-plugin validate --catalog-skill my-skill --catalog-tool my_catalog_tool path/to/plugin
-npm exec -- agent-plugin stage path/to/plugin "$RUNNER_TEMP/plugin-stage"
+npx --no-install agent-plugin validate path/to/chatgpt path/to/claude
+npx --no-install agent-plugin validate --strict path/to/plugin
+npx --no-install agent-plugin validate --target submission --format json path/to/plugin
+npx --no-install agent-plugin validate --platform claude path/to/plugin-without-manifest
+npx --no-install agent-plugin validate --catalog-skill my-skill --catalog-tool my_catalog_tool path/to/plugin
+npx --no-install agent-plugin stage path/to/plugin "$RUNNER_TEMP/plugin-stage"
 ```
 
 If a workspace ships a plugin for both platforms, keep each plugin in a folder with the name of its platform. Then validate both in the `lint` script:

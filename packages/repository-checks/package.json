@@ -1,9 +1,9 @@
 {
   "name": "@microeinhundert/repository-checks",
   "private": true,
-  "description": "This repository's own Checks, built with `checkConstructor` of `@microeinhundert/workspace-checks` and placed by the root `workspace-checks.config.ts` as Checks written in code: the Effect playbook's primitive map, the one source of the agents' instructions, the coverage-script convention, the steps that rebuild a stale build, the workflows' checks (CI covering the root check, pinned actions, saved cache keys), the copies of the workspace globs, the release targets of the project packages that are not private, the block Markdown of the MDX pages' components, what React Doctor finds in the React code, and the reasons of the comments that silence a tool. Its `commit-subject` command holds the subject of a commit and the title of a pull request to Conventional Commits. It also reads the log of a root check that failed, for `check:agent`, and holds the root's `issues:stale`, which lists the open issues that look finished or left behind, and `links:web`, which asks every web page the documents link to. Never published.",
+  "description": "This repository's own Checks, built with `checkConstructor` of `@microeinhundert/workspace-checks` and placed by the root `workspace-checks.config.ts` as Checks written in code: the Effect playbook's primitive map, the one source of the agents' instructions, the coverage-script convention, the steps that rebuild a stale build, the workflows' checks (CI covering the root check, pinned actions, saved cache keys), the copies of the workspace globs, the release targets of the project packages that are not private, the block Markdown of the MDX pages' components, what React Doctor finds in the React code, and the reasons of the comments that silence a tool. Its command line, `repository-checks`, holds the subject of a commit and the title of a pull request to Conventional Commits, lists the open issues that look finished or left behind, asks every web page the documents link to, and reads the log of a root check that failed. Never published.",
   "bin": {
-    "commit-subject": "src/app/cli.ts"
+    "repository-checks": "src/app/cli.ts"
   },
   "type": "module",
   "imports": {
@@ -17,10 +17,10 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
-    "prelint": "node ../../projects/workspace-checks/packages/workspace-checks/tooling/pack/build-if-stale.ts",
-    "pretest": "node ../../projects/workspace-checks/packages/workspace-checks/tooling/pack/build-if-stale.ts",
-    "pretest:coverage": "node ../../projects/workspace-checks/packages/workspace-checks/tooling/pack/build-if-stale.ts",
-    "pretypecheck": "node ../../projects/workspace-checks/packages/workspace-checks/tooling/pack/build-if-stale.ts",
+    "prelint": "npm run -s build-if-stale --prefix ../../projects/workspace-checks/packages/workspace-checks",
+    "pretest": "npm run -s build-if-stale --prefix ../../projects/workspace-checks/packages/workspace-checks",
+    "pretest:coverage": "npm run -s build-if-stale --prefix ../../projects/workspace-checks/packages/workspace-checks",
+    "pretypecheck": "npm run -s build-if-stale --prefix ../../projects/workspace-checks/packages/workspace-checks",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"

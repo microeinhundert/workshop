@@ -49,4 +49,4 @@ jobs:
       - name: Check the pull request
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node projects/release-kit/packages/release-kit/bin/release-kit.mjs check --base "$BASE_SHA"
+        run: npx --no-install release-kit check --base "$BASE_SHA"

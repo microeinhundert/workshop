@@ -4,7 +4,7 @@ import { Array, Effect, FileSystem, Option, Path, Predicate, String } from 'effe
 import { CliOutput, Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
-import { newRuleCommand, scaffoldRule } from '#scripts/new-rule-command.ts';
+import { newRuleCommand, scaffoldRule } from '#src/app/cli/new-rule-command.ts';
 import { fileTree } from '#tests/helpers/file-tree.ts';
 
 /**

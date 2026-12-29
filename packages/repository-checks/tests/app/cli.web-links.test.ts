@@ -15,11 +15,11 @@ const RUN_DEADLINE = Duration.seconds(20);
  */
 const run = Effect.fnUntraced(function* (args: readonly string[]) {
   const path = yield* Path.Path;
-  const program = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'web-links.ts');
+  const program = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'cli.ts');
   const root = yield* temporaryDirectory();
 
   return yield* runBoundedProcess(
-    ChildProcess.make('node', ['--no-warnings', program, ...args], {
+    ChildProcess.make('node', ['--no-warnings', program, 'web-links', ...args], {
       cwd: root,
       env: {
         NODE_V8_COVERAGE: undefined,
@@ -35,7 +35,7 @@ const run = Effect.fnUntraced(function* (args: readonly string[]) {
 // A live clock, since a run is bounded by a real deadline.
 layer(NodeServices.layer, {
   excludeTestServices: true,
-})('links:web', (it) => {
+})('repository-checks web-links', (it) => {
   it.effect('exits with 2 and says why where it finds no repository to read', () => {
     return Effect.gen(function* () {
       const { exitCode, stderr, stdout } = yield* run([]);

@@ -5,7 +5,7 @@ import { CliError, CliOutput, Command } from 'effect/cli';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { fixAndFormat, lintFixCommand } from '#scripts/lint-fix-command.ts';
+import { fixAndFormat, lintFixCommand } from '#src/app/cli/lint-fix-command.ts';
 import { spawnerFailingAfter } from '#tests/helpers/lint-spawner.ts';
 
 /**

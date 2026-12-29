@@ -61,8 +61,8 @@ So only what hangs on a real download is open: whether macOS really runs that co
 
    ```sh
    mkdir -p ~/perihelion-trial/files
-   node src/app/cli.ts create-key --private-key ~/perihelion-trial/first.key
-   node src/app/cli.ts create-key --private-key ~/perihelion-trial/spare.key
+   npx --no-install launcher create-key --private-key ~/perihelion-trial/first.key
+   npx --no-install launcher create-key --private-key ~/perihelion-trial/spare.key
    export PERIHELION_STAGE_VERSIONS=http://localhost:8000/stage-versions.json
    export PERIHELION_LAUNCHER_VERSIONS=http://localhost:8000/launcher-versions.json
    export PERIHELION_VERSION_KEYS=<the first public key>,<the spare public key>
@@ -73,7 +73,7 @@ So only what hangs on a real download is open: whether macOS really runs that co
    ```sh
    npm run package
    mv packaged/perihelion-launcher-0.1.1.tar.gz ~/perihelion-trial/files/
-   node src/app/cli.ts sign-launcher-version --new-list \
+   npx --no-install launcher sign-launcher-version --new-list \
      --private-key ~/perihelion-trial/first.key \
      --archive ~/perihelion-trial/files/perihelion-launcher-0.1.1.tar.gz \
      --archive-address http://localhost:8000/perihelion-launcher-0.1.1.tar.gz \

@@ -1,3 +1,4 @@
+import { answering } from '@microeinhundert/effect-kit';
 import { Console, Effect, FileSystem, Option, Path } from 'effect';
 import { Argument, Command } from 'effect/cli';
 
@@ -32,5 +33,5 @@ export const failedCheckCommand = Command.make(
     if (Option.isSome(report)) {
       yield* Console.log(report.value);
     }
-  }),
+  }, answering),
 ).pipe(Command.withDescription('Tells whether a root check failed at time limits alone, and how loaded the machine was.'));

@@ -1,11 +1,11 @@
 import { Array, Console, Effect, Option, Record } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
-import housePlugin from '../src/app/plugin.ts';
-import { lintRunMessage, readHits } from '../src/features/lint-runs/lib/lint-report.ts';
-import { enabledCodes, type LintRuleRequest, lintRuleRequest, unknownCodes } from '../src/features/lint-runs/lib/lint-rule-request.ts';
-import { LintRunFailed } from '../src/features/lint-runs/lib/lint-run-failures.ts';
-import { roughElapsed } from '../src/features/lint-runs/lib/rough-elapsed.ts';
+import { lintRunMessage, readHits } from '../../features/lint-runs/lib/lint-report.ts';
+import { enabledCodes, type LintRuleRequest, lintRuleRequest, unknownCodes } from '../../features/lint-runs/lib/lint-rule-request.ts';
+import { LintRunFailed } from '../../features/lint-runs/lib/lint-run-failures.ts';
+import { roughElapsed } from '../../features/lint-runs/lib/rough-elapsed.ts';
+import housePlugin from '../plugin.ts';
 import { RuleNotNamed } from './lint-rule-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint } from './lint-run.ts';
 
@@ -194,12 +194,12 @@ const lintRule = Effect.fn('lintRule')(function* (names: readonly string[], prog
 });
 
 /**
- * The `lint:rule` command line: the rules and packages as variadic arguments and the quiet flag, whose `--help` is the
+ * The `lint-rule` command line: the rules and packages as variadic arguments and the quiet flag, whose `--help` is the
  * usage. A run over the whole workspace takes minutes, so it prints its progress on standard error unless `--quiet`
  * silences it, and a run that prints nothing for long does not read as hung.
  */
 export const lintRuleCommand = Command.make(
-  'lint:rule',
+  'lint-rule',
   {
     names: Argument.String('rule-or-package').pipe(
       Argument.withDescription('A rule to report (`no-throw`, `house/no-throw`, or a project plugin rule such as `acme/no-bare-ignore`) or a package to lint, by package name (`@microeinhundert/effect-kit`); every package is linted when none is named'),

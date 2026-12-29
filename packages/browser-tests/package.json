@@ -14,7 +14,7 @@
     ".": "./src/app/browser-tests.ts"
   },
   "scripts": {
-    "browser-tests": "node src/app/cli.ts",
+    "browser-tests": "browser-tests",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",

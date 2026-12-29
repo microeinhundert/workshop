@@ -17,16 +17,17 @@ interface ContributionProject {
 /**
  * The generator's command, as {@link PagesNotGenerated} names it.
  */
-const GENERATOR = 'node src/app/cli.ts, which writes the generated pages of content/docs/,';
+const GENERATOR = 'node src/app/generate-pages.ts, which writes the generated pages of content/docs/,';
 
 /**
- * Runs the page generator a contribution's build runs first (`src/app/cli.ts`) in Node, in the contribution's folder,
- * which writes the reference into its `content/docs/`; its report goes to the test run's standard error. Fails with
- * {@link PagesNotGenerated} when the generator ends with another exit code than 0 or a signal ends it.
+ * Runs the page generator a contribution's build runs first (`src/app/generate-pages.ts`) in
+ * Node, in the contribution's folder, which writes the reference into its `content/docs/`;
+ * its report goes to the test run's standard error. Fails with {@link PagesNotGenerated}
+ * when the generator ends with another exit code than 0 or a signal ends it.
  */
 export const generatePages = Effect.fn('generatePages')(function* (directory: string) {
   const { exitCode } = yield* runProcess(
-    ChildProcess.make('node', ['src/app/cli.ts'], {
+    ChildProcess.make('node', ['src/app/generate-pages.ts'], {
       cwd: directory,
       forceKillAfter: WRITE_GRACE,
       stderr: 'inherit',

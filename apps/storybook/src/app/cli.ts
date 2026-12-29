@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Effect, Path } from 'effect';
@@ -71,7 +72,7 @@ const reviewCommand = Command.make(
 /**
  * Both commands, on Node's file system and processes.
  */
-Command.make('storybook').pipe(
+Command.make('house-storybook').pipe(
   Command.withDescription('The one Storybook of the repository'),
   Command.withSubcommands([buildCommand, reviewCommand]),
   Command.run({

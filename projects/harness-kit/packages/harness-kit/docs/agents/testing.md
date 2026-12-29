@@ -2,7 +2,7 @@
 
 What holds for every package is in [Running tests](../../../../../../docs/conventions/tests.md#running-tests); this is what the kit adds.
 
-- **The build**: the package's scripts run `tooling/pack/build-if-stale.ts` first, and a test run builds in the global setup `tests/helpers/bundle-build.ts`.
+- **The build**: the package's scripts run `npm run -s build-if-stale` first, and a test run builds in the global setup `tests/helpers/bundle-build.ts`.
   - Builds go through `ensureKitBuilt` (`tooling/pack/ensure-built.ts`, which runs the shared one of `@microeinhundert/bundle-freshness`, `packages/bundle-freshness/` at the repository root, with this kit's `BUNDLE` of `tooling/pack/bundle-config.ts`) under a lock, so runs that start together build once.
   - The freshness tooling and the build lock, with their model checks, live in that package; this kit holds only its configuration, its adapters and the checks of its own (`dist/files.txt`).
   - Under `HARNESS_KIT_TEST_NO_BUILD=true` the bundled-bin tests stop with `dist is not current, run build`.
