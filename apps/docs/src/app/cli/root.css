@@ -1,7 +1,8 @@
 /**
  * The look of the pages the assembler writes, an editorial index: one typeface, ink on warm paper, hairline rules
  * between the entries and one accent for what a reader can follow. Every text colour keeps at least 4.5:1 against the
- * paper and the tint of an entry the pointer is on (WCAG AA) in the light and the dark scheme; the pages follow the reader's system.
+ * paper and the tint of an entry the pointer is on (WCAG AA) in the light and the dark scheme; the pages follow the
+ * reader's system.
  *
  * The colours, the families of type and the typeface's files are those the site shares (`@microeinhundert/site-look`),
  * which the assembler writes before this when it writes a page.
@@ -92,7 +93,9 @@ h2 {
   letter-spacing: -0.015em;
 }
 
-/* One panel for a list, its entries parted by hairlines, as the projects' own first pages have it. */
+/**
+ * One panel for a list, its entries parted by hairlines, as the projects' own first pages have it.
+ */
 .index {
   --corner: 14px;
 
@@ -103,7 +106,9 @@ h2 {
   list-style: none;
 }
 
-/* On a narrow screen the arrow stands beside the name and the description takes the whole width below both. */
+/**
+ * On a narrow screen the arrow stands beside the name and the description takes the whole width below both.
+ */
 .entry {
   position: relative;
   display: grid;
@@ -140,7 +145,9 @@ h3 {
   text-decoration: none;
 }
 
-/* The one link of an entry covers all of it, and is marked as large as it is. */
+/**
+ * The one link of an entry covers all of it, and is marked as large as it is.
+ */
 .entry a::after {
   content: '';
   position: absolute;
@@ -185,7 +192,9 @@ h3 {
   transition: transform 240ms var(--ease-out);
 }
 
-/* A finger leaves a hover behind on what it pressed, so only a pointer that hovers gets one. */
+/**
+ * A finger leaves a hover behind on what it pressed, so only a pointer that hovers gets one.
+ */
 @media (hover: hover) {
   .entry:hover {
     background: var(--tint);
