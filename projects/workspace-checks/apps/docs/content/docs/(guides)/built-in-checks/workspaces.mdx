@@ -15,6 +15,13 @@ These five Checks keep your packages in the folders you chose, under the names y
 
 If your repository has no projects, write `layout` with `shared` alone.
 
+A place is a pattern:
+
+- `tools/*` is each folder directly in `tools`, such as `tools/lint`.
+- `tools/**` is each folder at any depth, such as `tools/lint/rules`.
+- `{apps,tools}/*` is each folder directly in `apps` or `tools`.
+- `tools/[a-m]*` is each folder in `tools` whose name starts with a letter from `a` to `m`.
+
 `layout` does not make a folder a package. Your root `package.json` does that with `workspaces`; `layout` says which of those places are right. The output calls such a package a workspace.
 
 ## The Checks

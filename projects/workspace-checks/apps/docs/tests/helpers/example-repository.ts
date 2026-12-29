@@ -37,7 +37,7 @@ const SHOWN_ROOT = '/work/acme';
 /**
  * The milliseconds `explain` measured, which no two runs share.
  */
-const MEASURED = /in [\d.]+ ms/gu;
+const MEASURED = /(?<=in )[\d.]+(?= ms)|(?<="millis": )[\d.]+/gu;
 
 /**
  * The manifest of the installed vite-plus the pins of the examples are read from.
@@ -158,7 +158,7 @@ export interface ExampleRun {
  * A command's output as the pages show it: the repository at {@link SHOWN_ROOT} and every measured time the same.
  */
 const shown = (root: string, output: string): string => {
-  return pipe(output, String.replaceAll(root, SHOWN_ROOT), String.replaceAll(MEASURED, 'in 1.5 ms'), String.replace(/^\n+/u, ''));
+  return pipe(output, String.replaceAll(root, SHOWN_ROOT), String.replaceAll(MEASURED, '1.5'), String.replace(/^\n+/u, ''));
 };
 
 /**

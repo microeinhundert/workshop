@@ -38,7 +38,15 @@ npx workspace-checks explain --check broken-link
   ../../../examples/command-line/explained.txt
 </include>
 
-It prints the options with their defaults filled in, and the Violations the baseline hides from `check`. With `--json`, it prints an object with `config`, `checks` and `notRun`.
+It prints the options with their defaults filled in, and the Violations the baseline hides from `check`.
+
+For a script or an agent, add `--json`:
+
+<include lang="json" meta='title="Output of explain --json"'>
+  ../../../examples/command-line/explained-json.txt
+</include>
+
+`millis` is how long the Check took, and `notRun` lists the entries that `--check` left out.
 
 ## Exit codes
 
@@ -49,3 +57,13 @@ It prints the options with their defaults filled in, and the Violations the base
 | `2`  | The command could not do its work: a wrong flag, a configuration or baseline it cannot read, an unknown id, a missing file, or git failing. Also after `--help` and `--version`. |
 
 `--help` and `--version` print their answer and exit with `2`, so that a script never takes them for a passed check.
+
+## Move the cache
+
+To start faster, workspace-checks keeps compiled code in its own folder in `node_modules`, below `node_modules/.cache`. To keep it elsewhere, set `NODE_COMPILE_CACHE` to a folder:
+
+```bash
+NODE_COMPILE_CACHE=/tmp/node-cache npx workspace-checks check
+```
+
+If the folder cannot be written, the command runs without the cache.

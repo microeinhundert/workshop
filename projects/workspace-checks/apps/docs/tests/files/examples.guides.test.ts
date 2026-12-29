@@ -247,6 +247,7 @@ layer(NodeServices.layer)('The examples of the guides', (it) => {
         );
 
         yield* assertPrints(root, ['explain', '--check', 'broken-link'], printed('command-line/explained.txt', 0));
+        yield* assertPrints(root, ['explain', '--check', 'broken-link', '--json'], printed('command-line/explained-json.txt', 0));
 
         const run = yield* runProgram(root, 'count-violations.ts');
 
