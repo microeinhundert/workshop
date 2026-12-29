@@ -7,20 +7,21 @@ import { referenceGeneration } from '#src/shared/lib/generated-pages.ts';
 import type { StageFile } from '#tests/helpers/example-tabs.ts';
 
 /**
- * The stage's printer of what its command lines send, relative to its workspace.
+ * The stage's printer of what its command lines send and print, relative to its workspace.
  */
 const PRINTER = 'tooling/reference/print-requests.ts';
 
 /**
  * What one command line sent to a stand-in for the running stage that answers as the
- * recorded one did: the bodies of its requests, the question for the version and the read
- * of the state included, whether it ended as a success, and what it printed as errors.
+ * recorded one did: the bodies of its requests, the question for the version and the read of
+ * the state included, its exit code, and what it printed on standard output and standard error.
  */
 const SentRequests = Schema.Struct({
   args: Schema.Array(Schema.String),
   bodies: Schema.Array(Schema.Json),
-  errors: Schema.Array(Schema.String),
-  succeeded: Schema.Boolean,
+  errors: Schema.String,
+  exitCode: Schema.Int,
+  output: Schema.String,
 });
 
 /**

@@ -6,6 +6,7 @@ import { Array, Effect, Equal, Function, Option, pipe, Predicate, Result, String
 import { commandLinesIn, type ExampleTabs, exampleTabsOf, includedExamples, outsideTabs, stageFilesIn } from '#tests/helpers/example-tabs.ts';
 import { guides, requestOf, withoutQuestions } from '#tests/helpers/guide-requests.ts';
 import { sentBy, type SentRequests, ShellRequests } from '#tests/helpers/shell-requests.ts';
+import { outputMismatches, shownOutputsIn } from '#tests/helpers/shown-outputs.ts';
 
 /**
  * Whether a command line goes over WebSocket, which the stand-in for the
@@ -36,7 +37,57 @@ const MADE_UP_PAGE = unindent`
 `;
 
 /**
- * The command lines every guide shows, and the made-up page's, that go over
+ * A made-up page whose blocks titled "Output" show, in this order: what its two command lines print, other words than
+ * its command line prints, the output of a command line that goes over WebSocket, and an output after no command line.
+ */
+const MADE_UP_OUTPUTS = unindent`
+  \`\`\`sh
+  npm run unreal:remote -- set-view --view crane
+  npm run unreal:remote -- release
+  \`\`\`
+
+  \`\`\`text title="Output"
+  showing crane
+  released every channel
+  \`\`\`
+
+  \`\`\`sh
+  npm run unreal:remote -- release --channel fixtures
+  \`\`\`
+
+  \`\`\`text title="Output"
+  released the Fixtures
+  \`\`\`
+
+  \`\`\`sh
+  npm run unreal:remote -- next-act --websocket
+  \`\`\`
+
+  \`\`\`text title="Output"
+  moved to the next Act
+  \`\`\`
+
+  The Stage goes on.
+
+  \`\`\`text title="Output"
+  showing crane
+  \`\`\`
+`;
+
+/**
+ * A command line that names a View the stage does not have.
+ */
+const REFUSED_LINE = ['set-view', '--view', 'balcony'];
+
+/**
+ * The command lines of a text that go over HTTP.
+ */
+const httpLinesIn = (text: string) => {
+  return Array.filter(commandLinesIn(text), Predicate.not(goesOverWebSocket));
+};
+
+/**
+ * The command lines every guide shows, and the made-up ones, that go over
  * HTTP, and the files the guides have the reader save in the stage's folder.
  */
 const shownCommandLines = Effect.gen(function* () {
@@ -47,10 +98,11 @@ const shownCommandLines = Effect.gen(function* () {
       return text;
     }),
     MADE_UP_PAGE,
+    MADE_UP_OUTPUTS,
   ];
 
   return {
-    commandLines: pipe(Array.flatMap(texts, commandLinesIn), Array.filter(Predicate.not(goesOverWebSocket))),
+    commandLines: [...Array.flatMap(texts, httpLinesIn), REFUSED_LINE],
     files: Array.flatMap(texts, stageFilesIn),
   };
 });
@@ -199,16 +251,79 @@ layer(ShellRequests.layerFrom(shownCommandLines), {
     });
   });
 
-  it.effect('run as they are written, every flag and value taken', () => {
+  it.effect('print what the block titled "Output" after them shows', () => {
+    return Effect.gen(function* () {
+      const { sent } = yield* ShellRequests;
+      const pages = yield* guides;
+
+      const outputs = Array.flatMap(pages, ({ text }) => {
+        return shownOutputsIn(text);
+      });
+
+      const mismatches = Array.flatMap(pages, ({ file, text }) => {
+        return outputMismatches(sent, file, text);
+      });
+
+      assert.isAbove(outputs.length, 3);
+      assert.deepStrictEqual(mismatches, []);
+    });
+  });
+
+  it.effect('would fail that check where a page shows other words, or an output of no command line the test runs', () => {
     return Effect.gen(function* () {
       const { sent } = yield* ShellRequests;
 
-      const refused = Array.filter(sent, ({ succeeded }) => {
-        return !succeeded;
+      assert.deepStrictEqual(outputMismatches(sent, 'made-up.mdx', MADE_UP_OUTPUTS), [
+        {
+          page: 'made-up.mdx',
+          printed: 'released fixtures',
+          shown: 'released the Fixtures',
+        },
+        {
+          page: 'made-up.mdx',
+          printed: 'nothing this test can run',
+          shown: 'moved to the next Act',
+        },
+        {
+          page: 'made-up.mdx',
+          printed: 'nothing this test can run',
+          shown: 'showing crane',
+        },
+      ]);
+    });
+  });
+
+  it.effect('run as they are written, every flag and value taken', () => {
+    return Effect.gen(function* () {
+      const { sent } = yield* ShellRequests;
+      const pages = yield* guides;
+
+      const runs = Array.flatMap(pages, ({ text }) => {
+        return Array.getSomes(
+          Array.map(httpLinesIn(text), (commandLine) => {
+            return sentBy(sent, commandLine);
+          }),
+        );
       });
 
-      assert.isAbove(sent.length, 40);
+      const refused = Array.filter(runs, ({ exitCode }) => {
+        return exitCode !== 0;
+      });
+
+      assert.isAbove(runs.length, 40);
       assert.deepStrictEqual(refused, []);
+    });
+  });
+
+  it.effect('would fail that check where the command line is refused, which ends with 1 and says why on standard error alone', () => {
+    return Effect.gen(function* () {
+      const { sent } = yield* ShellRequests;
+      const { bodies, errors, exitCode, output } = yield* Effect.fromOption(sentBy(sent, REFUSED_LINE));
+
+      assert.deepStrictEqual(bodies, []);
+      assert.strictEqual(exitCode, 1);
+      assert.strictEqual(output, '');
+      assert.include(errors, 'balcony');
     });
   });
 

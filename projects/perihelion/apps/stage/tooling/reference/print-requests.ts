@@ -1,17 +1,28 @@
 import { NodeServices } from '@effect/platform-node';
 import { printJson } from '@microeinhundert/kit-foundation/json-printer';
 import { readJson, sessionQuotes } from '@microeinhundert/perihelion-remote-control/testing';
-import { bodyText, commandRuns, createRequests, scriptedFetch } from '@microeinhundert/test-kit';
-import { Array, Console, Effect, Inspectable, pipe, Result, Schema, Stdio, String } from 'effect';
+import { bodyText, commandRuns, createRequests, printedText, scriptedFetch } from '@microeinhundert/test-kit';
+import { Array, Console, Effect, Function, Inspectable, Layer, pipe, Runtime, Schema, Stdio, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { TestConsole } from 'effect/testing';
 
+import { REFUSALS_ON_STANDARD_ERROR } from '#src/app/cli/refusal-presenter.ts';
 import { remoteCommand } from '#src/app/cli/remote-command.ts';
 
 /**
  * The `remote` command line, run on the given arguments.
  */
 const remote = commandRuns(remoteCommand);
+
+/**
+ * Runs one command line and gives the exit code the process would end with; a defect stays one.
+ */
+const exitCodeOf = (args: readonly string[]) => {
+  return Effect.match(remote(args), {
+    onFailure: Runtime.getErrorExitCode,
+    onSuccess: Function.constant(0),
+  });
+};
 
 /**
  * Reads the command lines to run: one list of arguments each, as they follow `npm run unreal:remote --`.
@@ -58,7 +69,8 @@ const textOf = (init: RequestInit | undefined) => {
 
 /**
  * Runs one command line against a stage that answers as the recorded one did, with a console of its own, and gives the
- * bodies it sent, the question for the version included, whether it ended as a success, and what it printed as errors.
+ * bodies it sent, the question for the version included, the exit code the process would
+ * end with, and what it printed on standard output and standard error.
  */
 const sentBy = Effect.fnUntraced(function* (answerTo: AnswerTo, args: readonly string[]) {
   const console = yield* TestConsole.make;
@@ -67,8 +79,9 @@ const sentBy = Effect.fnUntraced(function* (answerTo: AnswerTo, args: readonly s
     return Promise.resolve(Response.json(answerTo(new Request(input).url, textOf(init))));
   });
 
-  const result = yield* remote(args).pipe(Effect.provideService(FetchHttpClient.Fetch, fetch.run), Effect.provideService(Console.Console, console), Effect.result);
-  const errors = yield* console.errorLines;
+  const exitCode = yield* exitCodeOf(args).pipe(Effect.provideService(FetchHttpClient.Fetch, fetch.run), Effect.provideService(Console.Console, console));
+  const errorLines = yield* console.errorLines;
+  const logLines = yield* console.logLines;
 
   const bodies = yield* Effect.forEach(
     createRequests(fetch)(''),
@@ -83,16 +96,15 @@ const sentBy = Effect.fnUntraced(function* (answerTo: AnswerTo, args: readonly s
   return {
     args,
     bodies,
-    errors: Array.map(errors, (line) => {
-      return Inspectable.toStringUnknown(line);
-    }),
-    succeeded: Result.isSuccess(result),
+    errors: printedText(errorLines),
+    exitCode,
+    output: printedText(logLines),
   };
 });
 
 /**
  * Runs every command line the first argument lists against a stand-in for the
- * running stage that answers as the recorded one did, and gives what each sent.
+ * running stage that answers as the recorded one did, and gives what each sent and printed.
  */
 const printRequests = Effect.gen(function* () {
   const stdio = yield* Stdio.Stdio;
@@ -114,10 +126,11 @@ const printRequests = Effect.gen(function* () {
 
 /**
  * Prints, as JSON on standard output, the request bodies each command line of `unreal:remote` sends, the question for
- * the version it asks before its first command and the read of the state it reports from included: the docs' test of
- * their shell examples runs `node <this file> '<the command lines as JSON>'` in a folder that holds the files the
- * commands name, and compares what each sent with the request the page shows beside it. No stage is reached over
- * HTTP, where a stand-in `fetch` answers every request; a command that goes over WebSocket (`watch`, `--websocket`)
- * would reach for a real stage, so the caller leaves those out.
+ * the version it asks before its first command and the read of the state it reports from included, with what it prints
+ * and its exit code: the docs' test of their shell examples runs `node <this file> '<the command lines as JSON>'` in a
+ * folder that holds the files the commands name, and compares what each sent and printed with the request and the
+ * output the page shows beside it. A refused command line prints where `stage` itself does, its help on standard error.
+ * No stage is reached over HTTP, where a stand-in `fetch` answers every request; a command that goes over WebSocket
+ * (`watch`, `--websocket`) would reach for a real stage, so the caller leaves those out.
  */
-printJson(printRequests, NodeServices.layer);
+printJson(printRequests, Layer.mergeAll(NodeServices.layer, REFUSALS_ON_STANDARD_ERROR));
