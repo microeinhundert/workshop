@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { ConfigProvider, Effect, Layer } from 'effect';
+import { failingFileSystem, temporaryDirectory } from '@microeinhundert/test-kit';
+import { ConfigProvider, Effect, FileSystem, Layer } from 'effect';
 
 import { checkStageProject, StageProject } from '#src/shared/api/stage-project.ts';
 import { StageProjectMissing } from '#src/shared/model/stage-project-failures.ts';
@@ -64,6 +64,15 @@ layer(MAC_STAGE)('The stage project', (it) => {
 
       assert.instanceOf(failure, StageProjectMissing);
       assert.include(failure.message, `${folder}/Source holds no Perihelion.uproject`);
+    });
+  });
+
+  it.effect('is told apart from one that is missing where its folder cannot be read', () => {
+    return Effect.gen(function* () {
+      const { root } = yield* StageProject;
+      const failure = yield* checkStageProject.pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem('exists', 'PermissionDenied')), Effect.flip);
+
+      assert.strictEqual(failure.message, `${root} could not be searched for Perihelion.uproject, the stage's Unreal project: PermissionDenied: FileSystem.exists`);
     });
   });
 });

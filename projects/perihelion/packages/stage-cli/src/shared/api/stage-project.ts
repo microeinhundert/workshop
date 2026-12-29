@@ -81,13 +81,20 @@ export class StageProject extends Context.Service<StageProject, StageLayout>()('
 }
 
 /**
- * Checks that the stage's Unreal project lies in its folder: fails with
- * `StageProjectMissing`, naming the way to run a command, where it does not.
+ * Checks that the stage's Unreal project lies in its folder: fails with `StageProjectMissing`, naming
+ * the way to run a command, where it does not, or the reason where the folder cannot be read.
  */
 export const checkStageProject = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const { project, root } = yield* StageProject;
-  const isThere = yield* fileSystem.exists(project);
+
+  const isThere = yield* fileSystem.exists(project).pipe(
+    Effect.mapError((cause) => {
+      return StageProjectMissing.make({
+        message: `${root} could not be searched for Perihelion.uproject, the stage's Unreal project: ${cause.message}`,
+      });
+    }),
+  );
 
   if (!isThere) {
     return yield* StageProjectMissing.make({

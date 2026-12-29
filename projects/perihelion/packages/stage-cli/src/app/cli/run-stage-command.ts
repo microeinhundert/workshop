@@ -10,9 +10,9 @@ import { checkStageProject } from '#src/shared/api/stage-project.ts';
 const VERSION = '0.0.0';
 
 /**
- * Runs `stage <command>` on the arguments of the process: with the subcommands that need no
- * Remote Control client where they name one of those, and otherwise with every one, for `remote`,
- * the help and a name that is none. Outside the folder of a stage, only the help is given.
+ * Runs `stage <command>` on the arguments of the process: with the subcommands that need no Remote Control
+ * client where they name one of those, and otherwise with every one, for `remote`, the help and a name
+ * that is none. Outside the folder of a stage, only `--help` and the other built-in flags are answered.
  */
 export const runStageCommand = Effect.gen(function* () {
   const stdio = yield* Stdio.Stdio;

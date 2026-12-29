@@ -14,6 +14,7 @@
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/.clang-format",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/package.json",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Perihelion.uproject",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/**/*.cpp",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/sentry/*.patch"
@@ -24,6 +25,7 @@
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/.clang-format",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/package.json",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Perihelion.uproject",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/**/*.cpp",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/sentry/*.patch"
