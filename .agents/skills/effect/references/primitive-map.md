@@ -105,34 +105,10 @@ A specifier `<package>/<Path>` is `node_modules/<package>/src/<Path>.ts`, or `<P
 - **Workflows, clusters, event logs, GraphQL, devtools**
   - Modules to check: `effect/workflow`, `effect/cluster`, `effect/eventlog`, `effect/graphql`, `effect/devtools`, `effect/protobuf`, `effect/chat`
   - Where: `node_modules/effect/ai-docs/src/80_cluster`, `node_modules/effect/ai-docs/src/52_graphql`
-- **UI components, state, queries, commands, mounts, subscriptions**
-  - Modules to check: `@effect/ui`, `@effect/ui/Component`, `@effect/ui/Command`, `@effect/ui/Query`, `@effect/ui/Mount`, `@effect/ui/Subscription`, `@effect/ui/Feature`, `@effect/ui/Renderer`, `@effect/ui/MessageLog`, `@effect/ui/UiSchema`, `@effect/ui/UiStruct`
-  - Where: `node_modules/@effect/ui/AGENTS.md`, `node_modules/@effect/ui/ai-docs/src/10_ui`
-- **UI routing, document head, forms and validation, views, view transitions**
-  - Modules to check: `@effect/ui/Router`, `@effect/ui/Route`, `@effect/ui/Head`, `@effect/ui/Validation`, `@effect/ui/View`, `@effect/ui/html/BrowserRouter`, `@effect/ui/html/HtmlHead`
-  - Where: `node_modules/@effect/ui/ai-docs/src/10_ui`
-- **UI in the browser or on the server: elements, hydration, SSR, files, images, keyboard, canvas, markdown**
-  - Modules to check: `@effect/ui/html`, `@effect/ui/html/Html`, `@effect/ui/html/HtmlHydrate`, `@effect/ui/html/HtmlServer`, `@effect/ui/html/HtmlServerHttp`, `@effect/ui/html/HtmlServerVite`, `@effect/ui/html/HtmlCommand`, `@effect/ui/html/HtmlSubscription`, `@effect/ui/html/HtmlScheduler`, `@effect/ui/html/HtmlFiles`, `@effect/ui/html/HtmlImages`, `@effect/ui/html/HtmlKeyboard`, `@effect/ui/html/Canvas`, `@effect/ui/html/BrowserHost`, `@effect/ui/html/Markdown`, `@effect/ui/html/MarkdownParser`, `@effect/ui/html/MarkdownVite`
-  - Where: `node_modules/@effect/ui/src/html`
-- **UI tests: scenes, locators, plays, stories, test hosts and queries**
-  - Modules to check: `@effect/ui/testing`, `@effect/ui/testing/Case`, `@effect/ui/testing/Locator`, `@effect/ui/testing/Play`, `@effect/ui/testing/Scene`, `@effect/ui/testing/Steps`, `@effect/ui/testing/Story`, `@effect/ui/testing/TestHost`, `@effect/ui/testing/TestQuery`, `@effect/ui/html/testing`, `@effect/ui/html/testing/BrowserCase`, `@effect/ui/html/testing/HtmlLocator`, `@effect/ui/html/testing/HtmlPlay`, `@effect/ui/html/testing/HtmlScene`, `@effect/ui/html/testing/Ssr`, `@effect/ui/html/testing/TestAnimationFrames`, `@effect/ui/html/testing/TestFiles`, `@effect/ui/html/testing/TestGlobalEvents`, `@effect/ui/html/testing/TestImages`, `@effect/ui/html/testing/TestMediaQueries`
-  - Where: `node_modules/@effect/ui/src/testing`, `node_modules/@effect/ui/src/html/testing`
-- **UI kit: disclosure and overlays (accordion, collapsible, dialog, drawer, popover, tooltip, preview card, toast)**
-  - Modules to check: `@effect/ui-kit/Accordion`, `@effect/ui-kit/AlertDialog`, `@effect/ui-kit/Collapsible`, `@effect/ui-kit/Dialog`, `@effect/ui-kit/Drawer`, `@effect/ui-kit/Popover`, `@effect/ui-kit/PreviewCard`, `@effect/ui-kit/Toast`, `@effect/ui-kit/Tooltip`, `@effect/ui-kit/Dismissal`, `@effect/ui-kit/Positioning`
-  - Where: `node_modules/@effect/ui-kit/AGENTS.md`, `node_modules/@effect/ui-kit/src`
-- **UI kit: menus, navigation, tabs, toolbars**
-  - Modules to check: `@effect/ui-kit/Menu`, `@effect/ui-kit/Menubar`, `@effect/ui-kit/ContextMenu`, `@effect/ui-kit/NavigationMenu`, `@effect/ui-kit/NavigationLinks`, `@effect/ui-kit/Tabs`, `@effect/ui-kit/Toolbar`, `@effect/ui-kit/ListNavigation`, `@effect/ui-kit/Typeahead`
-  - Where: `node_modules/@effect/ui-kit/src`
-- **UI kit: form controls (field, input, select, combobox, checkbox, radio, switch, slider, date and number fields)**
-  - Modules to check: `@effect/ui-kit/Form`, `@effect/ui-kit/Field`, `@effect/ui-kit/Fieldset`, `@effect/ui-kit/Input`, `@effect/ui-kit/Autocomplete`, `@effect/ui-kit/Combobox`, `@effect/ui-kit/Select`, `@effect/ui-kit/Checkbox`, `@effect/ui-kit/CheckboxGroup`, `@effect/ui-kit/RadioGroup`, `@effect/ui-kit/Switch`, `@effect/ui-kit/Toggle`, `@effect/ui-kit/ToggleGroup`, `@effect/ui-kit/Slider`, `@effect/ui-kit/NumberField`, `@effect/ui-kit/OTPField`, `@effect/ui-kit/DateField`, `@effect/ui-kit/DatePicker`, `@effect/ui-kit/Calendar`, `@effect/ui-kit/RangeCalendar`, `@effect/ui-kit/FileDrop`
-  - Where: `node_modules/@effect/ui-kit/src`
-- **UI kit: display and layout (avatar, meter, progress, separator, scroll area, lists, direction, keyboard)**
-  - Modules to check: `@effect/ui-kit/Avatar`, `@effect/ui-kit/Meter`, `@effect/ui-kit/Progress`, `@effect/ui-kit/Separator`, `@effect/ui-kit/ScrollArea`, `@effect/ui-kit/SortableList`, `@effect/ui-kit/VirtualList`, `@effect/ui-kit/DirectionProvider`, `@effect/ui-kit/VirtualKeyboard`, `@effect/ui-kit/Button`, `@effect/ui-kit`
-  - Where: `node_modules/@effect/ui-kit/ai-docs/src/10_ui`
 
 ## Search procedure
 
-Search before concluding that no primitive exists: Effect core first, then its subpaths, then Effect UI and the Node.js platform. Read `node_modules/effect/src/internal/` only to settle what a comment leaves open. The commands run from the repository root.
+Search before concluding that no primitive exists: Effect core first, then its subpaths, then the Node.js platform. Read `node_modules/effect/src/internal/` only to settle what a comment leaves open. The commands run from the repository root.
 
 1. Find the task above and open its modules. List what a module exports:
 
@@ -144,8 +120,7 @@ Search before concluding that no primitive exists: Effect core first, then its s
 
    ```sh
    grep -n '"\./' node_modules/effect/package.json
-   grep -n '"\./' node_modules/@effect/ui/package.json
-   find node_modules/effect/src/http node_modules/@effect/ui-kit/src -maxdepth 1 -name '*.ts'
+   find node_modules/effect/src/http -maxdepth 1 -name '*.ts'
    ```
 
    The grep also prints `sideEffects` entries and `null` keys such as `./internal/*`, which are no subpaths. An agent without a shell reads the same with Grep, Glob and Read.
@@ -154,8 +129,6 @@ Search before concluding that no primitive exists: Effect core first, then its s
 
    ```sh
    grep -rn -i "<keyword>" node_modules/effect/AGENTS.md node_modules/effect/ai-docs/src
-   grep -rn -i "<keyword>" node_modules/@effect/ui/AGENTS.md node_modules/@effect/ui/ai-docs
-   grep -rn -i "<keyword>" node_modules/@effect/ui-kit/AGENTS.md node_modules/@effect/ui-kit/ai-docs
    grep -rn -i "<keyword>" node_modules/@effect/vitest/AGENTS.md node_modules/@effect/platform-node/AGENTS.md
    ```
 
@@ -163,7 +136,6 @@ Search before concluding that no primitive exists: Effect core first, then its s
 
    ```sh
    grep -rn -i "<keyword>" node_modules/effect/src --include=*.ts -l
-   grep -rn -i "<keyword>" node_modules/@effect/ui/src node_modules/@effect/ui-kit/src --include=*.ts -l
    ```
 
 5. Read the export's comment ("When to use", "Details", "Gotchas") before judging that it replaces the hand-written code: it must cover the code's behaviour, including its failures and its concurrency.

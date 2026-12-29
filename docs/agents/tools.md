@@ -4,7 +4,7 @@ The harness lives at the repository root; a project or package adds its own `AGE
 
 ## Skills
 
-Third-party skills come from skills.sh through its CLI and are never edited: [`.agents/VENDORED.md`](../../.agents/VENDORED.md) has the commands. `effect` and `effect-ui` are the repository's own playbooks.
+Third-party skills come from skills.sh through its CLI and are never edited: [`.agents/VENDORED.md`](../../.agents/VENDORED.md) has the commands. `effect` is the repository's own playbook.
 
 **`impeccable`'s launcher** (`.agents/skills/impeccable/scripts/impeccable`) runs a program the owner installed on the Mac, with its usage reporting off. An agent may run it, naming the app it asks about (`context` answers `TARGET_SELECTION_REQUIRED` without one), and never signs it in, updates it or turns its reporting on (`login`, `update`, `health`, `telemetry on`). Where the program is missing, read the skill's files directly and fetch nothing.
 

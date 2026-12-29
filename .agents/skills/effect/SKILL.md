@@ -25,7 +25,6 @@ Read the one that is due before the first edit it covers:
 - **A schema that is recursive, transforms, has defaults, reads text or is exported as JSON Schema**: [Schema](references/official-schema.md).
 - **A schedule, a deadline, a cache, a `PubSub`, configuration, a logger or an error reporter**: [Core](references/official-core.md).
 - **HTTP, RPC, MCP or the server's side of a request**: [Platform modules](references/official-platform.md).
-- **A frontend on Effect UI**: the [`effect-ui`](../effect-ui/SKILL.md) skill.
 
 ## How the repository uses Effect
 

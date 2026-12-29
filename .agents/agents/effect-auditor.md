@@ -39,7 +39,7 @@ For each area the scope touches, first inventory the distinct patterns, with Gre
 - **I/O**: retries, timeouts, scopes and header redaction of HTTP clients, RPC, MCP, streams, schedules, clocks, cryptography, child processes.
 - **Observability**: annotations, spans and metrics, and whether anything exports or reads them; error reporting.
 - **Tests**: the runner, shared layers, the test clock and console against hand-written replacements, released resources.
-- **Browser**: Effect UI's queries, Commands and hydration, or a React page's runs, and how each is interrupted.
+- **Browser**: a React page's runs, and how each is interrupted.
 
 For every hand-written helper, loop or re-implementation in scope, run the lookup of the primitive map for the task it performs.
 

@@ -17,4 +17,3 @@
 
 - Copy a typed array (`Uint8Array`, …) with `data.slice()`, never with a spread, which makes a `number[]` of it. Where a dependency's signature demands a mutable array, type the value `Types.Mutable<readonly T[]>` at that boundary.
 - State that must change over time lives in an explicit Effect container: `Ref` or `SubscriptionRef` in effectful code, `MutableRef`, `MutableHashMap` or `MutableList` in synchronous callbacks. A class that replaces its snapshot holds it in a `readonly` `MutableRef` field, or returns a new instance.
-- An Effect UI component's state is its Model, and its `update` returns a new Model for each message.
