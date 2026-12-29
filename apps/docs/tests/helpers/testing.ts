@@ -26,6 +26,8 @@ export { RENDER_TIMEOUT, routeResponse } from '#tests/helpers/route-response.ts'
 
 export { builtSiteLayer, referencedUrls, servedText, visibleText } from '#tests/helpers/served-site.ts';
 
+export { versionMentionsIn } from '#tests/helpers/version-mentions.ts';
+
 export { accessibilitySuite } from '#tests/suites/accessibility-suite.ts';
 
 export { contributionSuite } from '#tests/suites/contribution-suite.ts';

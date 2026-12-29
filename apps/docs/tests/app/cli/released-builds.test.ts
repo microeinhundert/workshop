@@ -5,7 +5,8 @@ import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Context, Effect, FileSystem, Function, Layer, Match, Option, Path, type PlatformError, Ref, type Schema } from 'effect';
 import { HttpRouter, type HttpServerRequest, HttpServerResponse } from 'effect/http';
 
-import { type BuildAtCommit, releasedBuilds } from '#src/app/cli/released-builds.ts';
+import { releasedBuilds } from '#src/app/cli/released-builds.ts';
+import type { BuildAtCommit } from '#src/shared/api/release-checkout.ts';
 import { decodeProjectMetadata, encodeProjectMetadata } from '#src/shared/model/project-metadata.ts';
 import { builtApp, FIXTURE_BASE, fixtureWorkspace } from '#tests/helpers/fixture-workspace.ts';
 

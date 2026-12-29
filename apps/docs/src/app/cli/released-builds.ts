@@ -1,9 +1,9 @@
 import { headCommit } from '@microeinhundert/git';
-import { Array, Data, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, type Scope } from 'effect';
+import { Array, Data, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Result } from 'effect';
 
 import { type DocumentedProject, documentedProjects } from '#src/app/cli/assemble.ts';
 import { releasedVersion } from '#src/shared/api/npm-registry.ts';
-import type { CommitBuildRequest } from '#src/shared/api/release-checkout.ts';
+import type { BuildAtCommit } from '#src/shared/api/release-checkout.ts';
 import type { CoveredRelease } from '#src/shared/model/covered-release.ts';
 import { decodeProjectMetadata, encodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/project-metadata.ts';
 import { ReleasedVersionUnknown } from '#src/shared/model/released-build-failures.ts';
@@ -19,7 +19,7 @@ const HEAD_DEADLINE = Duration.seconds(30);
  * (`AtCommit`); the build of this checkout, which stands at that commit (`Current`); or nowhere, since npm holds no
  * release of the package (`LeftOut`).
  */
-export type ReleasedSource = Data.TaggedEnum<{
+type ReleasedSource = Data.TaggedEnum<{
   readonly AtCommit: {
     readonly commit: string;
     readonly release: CoveredRelease;
@@ -35,19 +35,13 @@ export type ReleasedSource = Data.TaggedEnum<{
 /**
  * The constructors and matcher of {@link ReleasedSource}.
  */
-export const ReleasedSource = Data.taggedEnum<ReleasedSource>();
-
-/**
- * Builds the docs apps in the given folders (relative to the repository's root) at a commit, under a base path, and
- * gives the checkout they were built in, which lasts as long as the scope: `builtAtCommit`, or a stand-in in a test.
- */
-export type BuildAtCommit<Failure, Requirements> = (request: CommitBuildRequest) => Effect.Effect<string, Failure, Requirements | Scope.Scope>;
+const ReleasedSource = Data.taggedEnum<ReleasedSource>();
 
 /**
  * What the step needs: the repository's root, the registry it asks, the base path the site is served at and how a
  * commit is built.
  */
-export interface ReleasedBuildsOptions<Failure, Requirements> {
+interface ReleasedBuildsOptions<Failure, Requirements> {
   readonly basePath: string;
   readonly build: BuildAtCommit<Failure, Requirements>;
   readonly registry: string;
@@ -105,7 +99,7 @@ const requirePublishedFrom = (release: CoveredRelease, commit: Option.Option<str
  * checkout stands at; fails where the registry could not tell, or names a release it records no commit for, since the
  * docs would then describe a version nobody checked.
  */
-export const requireReleasedSource = (name: string, answer: ReleasedVersion, head: string): Result.Result<ReleasedSource, ReleasedVersionUnknown> => {
+const requireReleasedSource = (name: string, answer: ReleasedVersion, head: string): Result.Result<ReleasedSource, ReleasedVersionUnknown> => {
   return ReleasedVersion.match(answer, {
     RegistryUnreachable: ({ reason }) => {
       return Result.fail(

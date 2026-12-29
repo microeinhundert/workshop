@@ -1,6 +1,6 @@
 import { runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { gitStdout, verifyCommit } from '@microeinhundert/git';
-import { Array, Duration, Effect, FileSystem, Option, Path, pipe, String, Struct } from 'effect';
+import { Array, Duration, Effect, FileSystem, Option, Path, pipe, type Scope, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { ReleaseBuildFailed } from '#src/shared/model/released-build-failures.ts';
@@ -137,11 +137,17 @@ const worktreeAt = Effect.fn('worktreeAt')(function* (root: string, commit: stri
  * What is built at a commit: the docs apps in the given folders (relative to the repository's root,
  * `projects/<project>/apps/docs`), under the base path the deployment is served at.
  */
-export interface CommitBuildRequest {
+interface CommitBuildRequest {
   readonly basePath: string;
   readonly commit: string;
   readonly folders: readonly string[];
 }
+
+/**
+ * Builds the requested docs apps at a commit and gives the checkout they were built in, which lasts as long as the
+ * scope: {@link builtAtCommit} over the repository's root, or a stand-in in a test.
+ */
+export type BuildAtCommit<Failure, Requirements> = (request: CommitBuildRequest) => Effect.Effect<string, Failure, Requirements | Scope.Scope>;
 
 /**
  * A checkout of the repository at `root` at the requested commit, with the requested docs apps built in it, as that

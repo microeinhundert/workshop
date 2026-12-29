@@ -10,7 +10,7 @@ import { ReleasedVersion } from '#src/shared/model/released-version.ts';
  * How a deployed sub-site stands to the version npm's `latest` names: none where it describes that version, a line
  * saying how it drifted otherwise; fails where the registry could not tell.
  */
-export const requireDrift = (deployed: DeployedRelease, answer: ReleasedVersion): Result.Result<Option.Option<string>, ReleasedVersionUnknown> => {
+const requireDrift = (deployed: DeployedRelease, answer: ReleasedVersion): Result.Result<Option.Option<string>, ReleasedVersionUnknown> => {
   const described = `${deployed.project} describes ${deployed.package}@${deployed.version}`;
 
   return ReleasedVersion.match(answer, {
