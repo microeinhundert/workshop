@@ -10,6 +10,8 @@ export { flagForms, ReferenceFlagSchema } from '#src/shared/model/command-line-f
 
 export { commandLinePage } from '#src/shared/model/command-line-page.ts';
 
+export { groupValues } from '#src/shared/model/group-values.ts';
+
 export { commandLineProblems } from '#src/shared/model/command-line-problems.ts';
 
 export { ReferenceCommandSchema } from '#src/shared/model/command-line-reference.ts';
