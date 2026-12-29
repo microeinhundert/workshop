@@ -11,9 +11,9 @@ import { BlockerSchema, OpenIssueSchema, PullRequestSchema } from '#src/features
 const DEADLINE = Duration.minutes(1);
 
 /**
- * A list of GitHub's REST API: its path below the repository, and the `jq` filter that gives what is read of each
- * entry. `jq` reads a field GitHub no longer sends as `null`, which would make a list short without a word, so
- * each filter goes through `entriesWith`.
+ * A list of GitHub's REST API: its path below the repository, and the `jq` filter that
+ * gives what is read of each entry. `jq` reads a field GitHub no longer sends as `null`,
+ * which would make a list short without a word, so each filter goes through `entriesWith`.
  */
 interface RestList {
   readonly filter: string;
@@ -32,8 +32,8 @@ const entriesWith = (...fields: readonly string[]) => {
 };
 
 /**
- * What GitHub's command line prints of every page of a list: one entry a line. Fails with `ToolFailed` where it does
- * not run to its end or answers with an error.
+ * What GitHub's command line prints of every page of a list: one entry a line. Fails
+ * with `ToolFailed` where it does not run to its end or answers with an error.
  */
 const printedList = Effect.fnUntraced(function* (repository: string, { filter, path }: RestList) {
   const { exitCode, stderr, stdout } = yield* ghRun(
@@ -61,8 +61,8 @@ const printedList = Effect.fnUntraced(function* (repository: string, { filter, p
 });
 
 /**
- * Reads every entry of a list as the schema has it. Fails with `ToolFailed` where GitHub cannot be read, or prints
- * what the schema does not take.
+ * Reads every entry of a list as the schema has it. Fails with `ToolFailed`
+ * where GitHub cannot be read, or prints what the schema does not take.
  */
 const listOf = <Entry extends Schema.Decoder<unknown>>(entry: Entry) => {
   const decode = Schema.decodeEffect(Schema.Array(Schema.fromJsonString(entry)));

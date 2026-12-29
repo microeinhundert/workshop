@@ -5,8 +5,8 @@ import { decodeReport, hitsOf, lintRunMessage, parseErrorsOf, readHits, withoutR
 import { LintRunFailed } from '#src/features/lint-runs/lib/lint-run-failures.ts';
 
 /**
- * Oxlint's report of a file it could not parse (`oxlint --format json` on `const = ;`): one diagnostic with no `code`,
- * and a rule's diagnostic of another file.
+ * Oxlint's report of a file it could not parse (`oxlint --format json` on `const = ;`):
+ * one diagnostic with no `code`, and a rule's diagnostic of another file.
  */
 const REPORT = `{
     "diagnostics": [
@@ -33,8 +33,8 @@ const REPORT = `{
   }`;
 
 /**
- * The linted package the reports come from: its package name, which a failure names, and its folder from the repository
- * root, which each report line starts with.
+ * The linted package the reports come from: its package name, which a failure names,
+ * and its folder from the repository root, which each report line starts with.
  */
 const SITE = {
   folder: 'projects/acme/apps/site',

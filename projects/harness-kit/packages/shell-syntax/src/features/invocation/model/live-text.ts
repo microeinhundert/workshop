@@ -8,8 +8,8 @@ import { allPipelines } from '#src/features/syntax/model/traverse.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
- * The programs that run what they read as code: shells, remote shells and language interpreters, and the wrappers that
- * run their input as commands.
+ * The programs that run what they read as code: shells, remote shells and
+ * language interpreters, and the wrappers that run their input as commands.
  */
 const INTERPRETERS: readonly string[] = ['sh', 'bash', 'zsh', 'dash', 'ksh', 'ash', 'mksh', 'ssh', 'python', 'python3', 'ruby', 'node', 'perl', 'source', '.', 'xargs', 'eval'];
 

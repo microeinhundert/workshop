@@ -9,9 +9,9 @@ import { listedOrFallback } from '#src/shared/lib/operation-fallback.ts';
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 
 /**
- * The tracker an executable answers, on the process spawner of the context: its `capabilities` are asked once and
- * every other operation runs only when they list it; `count` pages through `search` when they do not, or when the
- * executable answers it with `unsupported`.
+ * The tracker an executable answers, on the process spawner of the context: its `capabilities`
+ * are asked once and every other operation runs only when they list it; `count` pages through
+ * `search` when they do not, or when the executable answers it with `unsupported`.
  */
 const makeExternalTracker = Effect.fn('makeExternalTracker')(function* (external: ExternalExecutable) {
   const { call, capabilities, listed } = yield* externalAdapterCalls(external, TRACKER_CAPABILITIES_OPERATION);

@@ -103,9 +103,9 @@ const wrappingScopes = (effect: References, node: ESTree.Node): readonly ESTree.
 };
 
 /**
- * The `Effect.scoped` that wraps a test body written without a block: the last step piped after the generator of
- * `Effect.fn(function* () { … }, Effect.scoped)`, or the expression an arrow returns, as
- * `() => body.pipe(Effect.scoped)`.
+ * The `Effect.scoped` that wraps a test body written without a block: the last step
+ * piped after the generator of `Effect.fn(function* () { … }, Effect.scoped)`, or
+ * the expression an arrow returns, as `() => body.pipe(Effect.scoped)`.
  */
 const bodyScopes = (effect: References, body: ESTree.Node): readonly ESTree.Node[] => {
   if (body.type === 'CallExpression' && isEffectFnCall(effect, body) && Predicate.isTupleOfAtLeast(body.arguments, 2)) {
@@ -126,8 +126,8 @@ const bodyScopes = (effect: References, body: ESTree.Node): readonly ESTree.Node
 };
 
 /**
- * The `Effect.scoped` that wraps what a `return` of a test body returns, at any depth of its block (inside an `if` or a
- * `try`), but not inside a function nested in the body.
+ * The `Effect.scoped` that wraps what a `return` of a test body returns, at any depth of
+ * its block (inside an `if` or a `try`), but not inside a function nested in the body.
  */
 const returnedScopes = (references: References, effect: References, node: ESTree.ReturnStatement): readonly ESTree.Node[] => {
   const boundary = enclosingBoundary(node);
@@ -141,8 +141,8 @@ const returnedScopes = (references: References, effect: References, node: ESTree
 };
 
 /**
- * Whether a `layer(layer, options)` call passes `{ excludeTestServices: true }`, which leaves out the test clock and
- * the test console.
+ * Whether a `layer(layer, options)` call passes `{ excludeTestServices: true }`,
+ * which leaves out the test clock and the test console.
  */
 const excludesTestServices = (references: References, node: ESTree.Node): boolean => {
   if (node.type !== 'CallExpression' || !isLayerOpener(references, node.callee)) {
@@ -170,8 +170,8 @@ const isInExcludingBlock = (references: References, node: ESTree.Node): boolean 
 };
 
 /**
- * The top-level live testers of `@effect/vitest`: its `live` export and `it.live`, under any local name of their
- * import.
+ * The top-level live testers of `@effect/vitest`: its `live`
+ * export and `it.live`, under any local name of their import.
  */
 const TOP_LEVEL_LIVE_TESTERS = ['it.live', 'live'];
 
@@ -231,12 +231,12 @@ const reportAll = (context: Context, messageId: string, nodes: readonly ESTree.N
 };
 
 /**
- * Bans what `@effect/vitest` already gives every Effect test: providing the test clock or test console again, which
- * splits what a test writes from what it reads, and wrapping the body of `it.effect`, `it.live` or their `.prop` in
- * `Effect.scoped`, which every one of them already runs in a scope that closes per run (per generated sample for
- * `.prop`). Inside a `layer(…, { excludeTestServices: true })` block or a top-level `it.live` or `live` test (which
- * provides no `TestEnv`; the `it` of a `layer(…)` block is `MethodsNonLive` and has no `live`) the test clock and
- * console are not provided, so providing them is allowed.
+ * Bans what `@effect/vitest` already gives every Effect test: providing the test clock or test console again,
+ * which splits what a test writes from what it reads, and wrapping the body of `it.effect`, `it.live` or
+ * their `.prop` in `Effect.scoped`, which every one of them already runs in a scope that closes per run (per
+ * generated sample for `.prop`). Inside a `layer(…, { excludeTestServices: true })` block or a top-level
+ * `it.live` or `live` test (which provides no `TestEnv`; the `it` of a `layer(…)` block is `MethodsNonLive`
+ * and has no `live`) the test clock and console are not provided, so providing them is allowed.
  */
 export const noRedundantTestServices = defineRule({
   create: (context) => {

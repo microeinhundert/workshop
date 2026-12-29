@@ -44,8 +44,8 @@ const ANSWERING_FUNCTIONS = [
 ];
 
 /**
- * The functions of `effect` that answer one call later: they take an equivalence or a schema, and what they give takes
- * the data.
+ * The functions of `effect` that answer one call later: they take
+ * an equivalence or a schema, and what they give takes the data.
  */
 const ANSWER_BUILDERS = ['Array.containsWith', 'Option.containsWith', 'Schema.is'];
 
@@ -62,8 +62,8 @@ const isBuiltAnswer = (references: References, callee: ESTree.Node): boolean => 
 };
 
 /**
- * Whether a function a file names or builds answers yes or no: one of `effect`, one that a function of `effect` builds,
- * or one whose name reads as a guard.
+ * Whether a function a file names or builds answers yes or no: one of `effect`,
+ * one that a function of `effect` builds, or one whose name reads as a guard.
  */
 const isAnsweringFunction = (references: References, callee: ESTree.Node): boolean => {
   if (isReferenceTo(references, callee, ANSWERING_FUNCTIONS) || isBuiltAnswer(references, callee)) {
@@ -85,8 +85,8 @@ const isAnsweringStep = (references: References, step: ESTree.Node): boolean => 
 };
 
 /**
- * Whether a call gives a boolean or a predicate: a pipe that ends in a step that answers, or a call of a function that
- * does.
+ * Whether a call gives a boolean or a predicate: a pipe that ends
+ * in a step that answers, or a call of a function that does.
  */
 const isAnsweringCall = (references: References, call: ESTree.CallExpression): boolean => {
   return Option.match(pipeCall(references, call), {
@@ -127,8 +127,8 @@ export const isPredicateType = (references: References, type: ESTree.TSType): bo
 };
 
 /**
- * Whether a return type is that of a predicate: `boolean`, a type predicate that is no assertion, or the type of a
- * predicate the function builds.
+ * Whether a return type is that of a predicate: `boolean`, a type predicate
+ * that is no assertion, or the type of a predicate the function builds.
  */
 const isAnswerType = (references: References, type: ESTree.TSType): boolean => {
   return Match.value(type).pipe(

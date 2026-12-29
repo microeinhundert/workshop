@@ -48,19 +48,19 @@ const recordedOrigin = (found: RegistryVersion) => {
 };
 
 /**
- * How a job reaches the run's build of a release: for a job with the build, the read of its tarball, whose failure
- * says why the job has no build of this release (missing, or from another commit); none for a job without it, such
- * as a deploy job.
+ * How a job reaches the run's build of a release: for a job with the build, the read
+ * of its tarball, whose failure says why the job has no build of this release
+ * (missing, or from another commit); none for a job without it, such as a deploy job.
  */
 type RunBuild = Option.Option<Effect.Effect<Tarball, ArtifactMismatch | ArtifactMissing>>;
 
 /**
- * Whether a version the registry holds is this release's: packed from the released commit (a published version, whose
- * packument records it); else, for a job with the run's build, the same tarball (a staged version's record names only
- * its `shasum`), the build's read failing where the job has none of this release; else, for a job without it, such as
- * a deploy job, staged while the release's tag points at the released commit, since the release job tags a version
- * only once it matched its tarball. A job with the build never takes the tag's word for other bytes, which it would
- * attach to the GitHub Release.
+ * Whether a version the registry holds is this release's: packed from the released commit (a published
+ * version, whose packument records it); else, for a job with the run's build, the same tarball (a staged
+ * version's record names only its `shasum`), the build's read failing where the job has none of this
+ * release; else, for a job without it, such as a deploy job, staged while the release's tag points at
+ * the released commit, since the release job tags a version only once it matched its tarball. A job with
+ * the build never takes the tag's word for other bytes, which it would attach to the GitHub Release.
  */
 const isThisRelease = Effect.fnUntraced(function* (release: PlannedRelease, found: RegistryVersion, build: RunBuild) {
   if (Option.contains(found.gitHead, release.commit)) {
@@ -86,8 +86,8 @@ const isThisRelease = Effect.fnUntraced(function* (release: PlannedRelease, foun
 });
 
 /**
- * The registry's version when it is this release's ({@link isThisRelease}); anything else is a final failure naming
- * both, since a version on npm is never replaced.
+ * The registry's version when it is this release's ({@link isThisRelease}); anything
+ * else is a final failure naming both, since a version on npm is never replaced.
  */
 const matchRegistry = Effect.fnUntraced(function* (release: PlannedRelease, found: RegistryVersion, build: RunBuild) {
   if (yield* isThisRelease(release, found, build)) {

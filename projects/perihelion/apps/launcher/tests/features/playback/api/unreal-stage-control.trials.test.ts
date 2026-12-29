@@ -18,8 +18,8 @@ interface TriedStage extends InstalledVersion {
 }
 
 /**
- * Starts a stand-in, which may take the time to get ready that is given: what is done with it, and what its start has
- * said of its Version so far, each word once.
+ * Starts a stand-in, which may take the time to get ready that is given: what is
+ * done with it, and what its start has said of its Version so far, each word once.
  */
 const tried = Effect.fnUntraced(function* (stage: TriedStage, start?: Duration.Duration) {
   const words = yield* Ref.make<readonly string[]>([]);

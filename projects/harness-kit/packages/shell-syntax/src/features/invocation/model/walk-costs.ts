@@ -23,9 +23,9 @@ const VALUE_COST = 3;
 const HELD_COST = 25;
 
 /**
- * Whether the walk may go on after the given work; every charge of a walk is made here, before the work is done. A
- * charge is also where the time is looked at, so what each shell reads is charged shell by shell, never for all at
- * once.
+ * Whether the walk may go on after the given work; every charge of a walk is
+ * made here, before the work is done. A charge is also where the time is looked
+ * at, so what each shell reads is charged shell by shell, never for all at once.
  */
 const affords = ({ meter }: Walk, work: number) => {
   return spend(meter, work, 'walking');
@@ -54,8 +54,8 @@ const moversCost = ({ movers }: Shell) => {
 const COPIED_AT_ONCE = 8;
 
 /**
- * What a shell holds that every command may read: its folders, and the names of the functions that move it, which a
- * program is only looked up among.
+ * What a shell holds that every command may read: its folders, and the names
+ * of the functions that move it, which a program is only looked up among.
  */
 const readByCommand = ({ cwd, movers, previous, stack }: Shell) => {
   return (knownLength(cwd) + knownLength(previous)) / COPIED_AT_ONCE + stack.length + movers.length;
@@ -114,9 +114,9 @@ export const affordsJoining = (walk: Walk, shells: readonly Shell[]) => {
 };
 
 /**
- * What a simple command costs each shell it is walked from: the function takes one shell after another, and tells
- * whether the walk may go on with it. A shell reads all of the command's text, and the command what the shell holds and
- * the wrappers it stands behind.
+ * What a simple command costs each shell it is walked from: the function takes one shell
+ * after another, and tells whether the walk may go on with it. A shell reads all of the
+ * command's text, and the command what the shell holds and the wrappers it stands behind.
  */
 export const affordingShell = (walk: Walk, command: SimpleCommand) => {
   const cost = simpleCommandCost(command) + walk.wrappers.length;
@@ -127,8 +127,8 @@ export const affordingShell = (walk: Walk, command: SimpleCommand) => {
 };
 
 /**
- * Whether the walk may walk a compound command, beside the commands it nests and what each shell reads of it, which
- * cost their own.
+ * Whether the walk may walk a compound command, beside the commands
+ * it nests and what each shell reads of it, which cost their own.
  */
 export const affordsCompound = (walk: Walk, command: Exclude<Command, SimpleCommand>) => {
   return affords(walk, compoundCost(command) + walk.wrappers.length);

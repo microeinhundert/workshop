@@ -15,8 +15,8 @@ import { changesPush, wholePush } from '#tests/helpers/state-pushes.ts';
 const encodePush = Schema.encodeEffect(Schema.fromJsonString(Schema.JsonObject));
 
 /**
- * How long a reader that joins is given to post before the test opens the gate; a post that does not wait for the
- * unsubscribe in flight is sent within it.
+ * How long a reader that joins is given to post before the test opens the gate;
+ * a post that does not wait for the unsubscribe in flight is sent within it.
  */
 const JOINING = Duration.millis(50);
 

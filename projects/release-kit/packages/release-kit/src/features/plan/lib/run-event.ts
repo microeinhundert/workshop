@@ -24,8 +24,8 @@ const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1();
 type InputKey = keyof typeof ManualInputsSchema.fields;
 
 /**
- * An input of a manual run: its name in the workflow, the environment variable the reusable workflow sets it in, and
- * the form it takes.
+ * An input of a manual run: its name in the workflow, the environment
+ * variable the reusable workflow sets it in, and the form it takes.
  */
 interface ManualInput {
   readonly form: string;
@@ -70,8 +70,8 @@ const MANUAL_INPUTS = LookupTable.make<InputKey, ManualInput>({
 type InputValue = boolean | string;
 
 /**
- * An input's value as the event's Schema takes it: a ticked `dry-run` is `true` and an unticked one absent; any other
- * value is kept as it is, for the decoding to refuse.
+ * An input's value as the event's Schema takes it: a ticked `dry-run` is `true` and an
+ * unticked one absent; any other value is kept as it is, for the decoding to refuse.
  */
 const inputValue = (key: InputKey, text: string): Option.Option<InputValue> => {
   if (key !== 'dryRun') {
@@ -223,12 +223,12 @@ const eventNamed = (config: ReleaseConfig, name: string, branch: string): Effect
 };
 
 /**
- * The event that started the run, from the job's environment: GitHub Actions' event name (`GITHUB_EVENT_NAME`, a
- * `push` or a manual run's `workflow_dispatch`) and branch (`GITHUB_REF_NAME`), and a manual run's inputs, which the
- * reusable workflow sets as `RELEASE_KIT_TARGET`, `RELEASE_KIT_VERSION`, `RELEASE_KIT_LANE`, `RELEASE_KIT_REJECT` and
- * `RELEASE_KIT_DRY_RUN`. The inputs are decoded with the event's Schema and checked to fit together
- * ({@link manualRunProblems}); a malformed input or a combination that does not fit together fails, naming each input,
- * before any stage acts.
+ * The event that started the run, from the job's environment: GitHub Actions' event name
+ * (`GITHUB_EVENT_NAME`, a `push` or a manual run's `workflow_dispatch`) and branch (`GITHUB_REF_NAME`),
+ * and a manual run's inputs, which the reusable workflow sets as `RELEASE_KIT_TARGET`,
+ * `RELEASE_KIT_VERSION`, `RELEASE_KIT_LANE`, `RELEASE_KIT_REJECT` and `RELEASE_KIT_DRY_RUN`. The inputs
+ * are decoded with the event's Schema and checked to fit together ({@link manualRunProblems}); a malformed
+ * input or a combination that does not fit together fails, naming each input, before any stage acts.
  */
 export const runEvent = Effect.fn('runEvent')(function* (config: ReleaseConfig) {
   const name = yield* readOptionalVariable('GITHUB_EVENT_NAME');

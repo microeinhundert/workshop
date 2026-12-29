@@ -24,9 +24,9 @@ const lastSegment = (url: string) => {
 };
 
 /**
- * The name a remote URL gives its repository: the name of the slug it names, so `https://host/team/api.git` and
- * `git@host:team/api.git` both give `api`, and the last segment of an address with no owner (`https://host/api.git`);
- * none for an address with no segment.
+ * The name a remote URL gives its repository: the name of the slug it names, so
+ * `https://host/team/api.git` and `git@host:team/api.git` both give `api`, and the last segment
+ * of an address with no owner (`https://host/api.git`); none for an address with no segment.
  */
 export const remoteBasename = (url: string) => {
   return parseRepositorySlug(url).pipe(

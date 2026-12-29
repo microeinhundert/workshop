@@ -6,10 +6,10 @@ import { underSocketMutex } from '#src/shared/lib/build-lock-socket.ts';
 import { hostId, isProcessLive } from '#src/shared/lib/process-liveness.ts';
 
 /**
- * How old the take-over guard may be before it is taken to be left by a killed run where its owner record cannot say so
- * (a record that cannot be read, or one of another host, boot or process id namespace): a run holds it for a few
- * milliseconds. A guard whose holder lives on this host is never broken by age, however old: a holder that stalls (a
- * stopped process, a laptop asleep) keeps it.
+ * How old the take-over guard may be before it is taken to be left by a killed run where its owner
+ * record cannot say so (a record that cannot be read, or one of another host, boot or process id
+ * namespace): a run holds it for a few milliseconds. A guard whose holder lives on this host is never
+ * broken by age, however old: a holder that stalls (a stopped process, a laptop asleep) keeps it.
  */
 export const GUARD_STALE_AGE = Duration.seconds(10);
 
@@ -111,8 +111,8 @@ export const isOwnerGone = Effect.fn('isOwnerGone')(function* (owner: Option.Opt
 });
 
 /**
- * Where a folder of the lock is created: the folder it is beside, the prefix of the folder its record is written into
- * first, and the path it is renamed to.
+ * Where a folder of the lock is created: the folder it is beside, the prefix of
+ * the folder its record is written into first, and the path it is renamed to.
  */
 interface Place {
   readonly prefix: string;
@@ -155,8 +155,8 @@ const tokenOf = (owner: Option.Option<typeof Owner.Type>) => {
 };
 
 /**
- * Moves the guard to a folder of its own beside it, so that its path is never a folder that is being emptied; gives
- * that folder, or none where the guard is gone.
+ * Moves the guard to a folder of its own beside it, so that its path is never a
+ * folder that is being emptied; gives that folder, or none where the guard is gone.
  */
 const moveGuardAside = Effect.fn('moveGuardAside')(function* (root: string, guard: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -168,9 +168,9 @@ const moveGuardAside = Effect.fn('moveGuardAside')(function* (root: string, guar
 });
 
 /**
- * Settles a guard that was moved aside: removes it where it names the expected token, and moves it back where it names
- * another (a run took the guard between the look and the move). A rename back fails where a third run took the path in
- * between, and the folder goes.
+ * Settles a guard that was moved aside: removes it where it names the expected token, and
+ * moves it back where it names another (a run took the guard between the look and the move).
+ * A rename back fails where a third run took the path in between, and the folder goes.
  */
 const settleMoved = Effect.fn('settleMoved')(function* (guard: string, aside: string, expected: Option.Option<string>) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -190,13 +190,13 @@ const settleMoved = Effect.fn('settleMoved')(function* (guard: string, aside: st
 });
 
 /**
- * Removes the guard, but only while it names the expected token (none: a guard with no record that can be read): the
- * token is read, the guard moves aside and the token is read again in the moved folder ({@link settleMoved}). A break
- * runs under the socket mutex ({@link takeGuard}), so no run that binds the socket takes the guard between these steps,
- * among the runs of one host and network namespace. Where the system has no such mutex, or a run beside this one does
- * not bind it (BuildLockMixedSocket.cfg), what stays is the gap between the look and the move, and between the two
- * renames: the residual assumption of `tooling/models/BuildLock.tla`. A holder's own `dropGuard` is outside the mutex:
- * its guard is not broken while it lives.
+ * Removes the guard, but only while it names the expected token (none: a guard with no record that can be read):
+ * the token is read, the guard moves aside and the token is read again in the moved folder ({@link settleMoved}).
+ * A break runs under the socket mutex ({@link takeGuard}), so no run that binds the socket takes the guard
+ * between these steps, among the runs of one host and network namespace. Where the system has no such mutex, or a
+ * run beside this one does not bind it (BuildLockMixedSocket.cfg), what stays is the gap between the look and the
+ * move, and between the two renames: the residual assumption of `tooling/models/BuildLock.tla`. A holder's own
+ * `dropGuard` is outside the mutex: its guard is not broken while it lives.
  */
 const removeGuardNaming = Effect.fn('removeGuardNaming')(function* (root: string, guard: string, expected: Option.Option<string>) {
   const looked = yield* readOwner(guard);
@@ -258,20 +258,20 @@ const takeGuardUnlocked = Effect.fn('takeGuardUnlocked')(function* (root: string
 });
 
 /**
- * Takes the guard (`dist.lock.takeover`, a folder created atomically with its owner record): true where it did, false
- * where another run holds it. A guard whose holder is gone is broken (the next try takes it). A try, a break included,
- * runs under the socket mutex (`underSocketMutex`), which the system releases when a run is killed: no run that binds
- * the socket (among the runs of one host and network namespace) takes the path of the guard while another is between
- * its second look and its move; a run whose bind is refused goes on without it, with a warning, and a mutex another run
- * holds is a guard that is not free for now.
+ * Takes the guard (`dist.lock.takeover`, a folder created atomically with its owner record): true where it
+ * did, false where another run holds it. A guard whose holder is gone is broken (the next try takes it). A
+ * try, a break included, runs under the socket mutex (`underSocketMutex`), which the system releases when
+ * a run is killed: no run that binds the socket (among the runs of one host and network namespace) takes
+ * the path of the guard while another is between its second look and its move; a run whose bind is refused
+ * goes on without it, with a warning, and a mutex another run holds is a guard that is not free for now.
  */
 const takeGuard = (root: string, holder: Holder, token: string) => {
   return underSocketMutex(root, takeGuardUnlocked(root, holder, token));
 };
 
 /**
- * Lets go of the guard, if it still names the token: a guard that was broken under a stalled run, and is another run's
- * now, is not this run's to remove.
+ * Lets go of the guard, if it still names the token: a guard that was broken
+ * under a stalled run, and is another run's now, is not this run's to remove.
  */
 const dropGuard = Effect.fn('dropGuard')(function* (root: string, token: string) {
   const path = yield* Path.Path;
@@ -293,8 +293,8 @@ interface Held {
 }
 
 /**
- * Runs the effect where the guard was taken, and gives its result; none where it was not. The guard goes with the
- * effect, however it ends.
+ * Runs the effect where the guard was taken, and gives its result; none
+ * where it was not. The guard goes with the effect, however it ends.
  */
 const underGuard = <Value, Failure, Services, TakeFailure, TakeServices>(held: Held, taking: Effect.Effect<boolean, TakeFailure, TakeServices>, effect: Effect.Effect<Value, Failure, Services>) => {
   return Effect.acquireUseRelease(
@@ -317,8 +317,8 @@ const underGuard = <Value, Failure, Services, TakeFailure, TakeServices>(held: H
 };
 
 /**
- * Runs the effect under the guard where the guard is free right now, and gives its result; none where another run holds
- * it.
+ * Runs the effect under the guard where the guard is free right
+ * now, and gives its result; none where another run holds it.
  */
 export const guarded = Effect.fn('guarded')(function* <Value, Failure, Services>(root: string, holder: Holder, effect: Effect.Effect<Value, Failure, Services>) {
   const token = yield* randomToken;
@@ -334,9 +334,9 @@ export const guarded = Effect.fn('guarded')(function* <Value, Failure, Services>
 });
 
 /**
- * Runs the effect under the guard, trying for it every {@link GUARD_POLL} up to twice as long as a guard may stay held,
- * and gives its result; none where it was never free. The wait is outside the guard's bracket, so that interrupting the
- * run ends it at once: for a step that is not a finalizer.
+ * Runs the effect under the guard, trying for it every {@link GUARD_POLL} up to twice as long as a
+ * guard may stay held, and gives its result; none where it was never free. The wait is outside the
+ * guard's bracket, so that interrupting the run ends it at once: for a step that is not a finalizer.
  */
 export const guardedPolling = <Value, Failure, Services>(root: string, holder: Holder, effect: Effect.Effect<Value, Failure, Services>) => {
   return guarded(root, holder, effect).pipe(
@@ -348,10 +348,10 @@ export const guardedPolling = <Value, Failure, Services>(root: string, holder: H
 };
 
 /**
- * Runs the effect under the guard, waiting for it up to twice as long as a guard may stay held, and gives its result;
- * none where it was never free. Only for a finalizer (the release of the lock), which no timeout can interrupt: the
- * wait is a repeat inside the guard's uninterruptible acquire, which a step that can be interrupted must not wait in
- * ({@link guardedPolling}).
+ * Runs the effect under the guard, waiting for it up to twice as long as a guard may stay held,
+ * and gives its result; none where it was never free. Only for a finalizer (the release of the
+ * lock), which no timeout can interrupt: the wait is a repeat inside the guard's uninterruptible
+ * acquire, which a step that can be interrupted must not wait in ({@link guardedPolling}).
  */
 export const guardedAwait = Effect.fn('guardedAwait')(function* <Value, Failure, Services>(root: string, holder: Holder, effect: Effect.Effect<Value, Failure, Services>) {
   const token = yield* randomToken;

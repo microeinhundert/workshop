@@ -60,14 +60,14 @@ const ExitCodesSchema = Schema.Union([FailingExitCodeSchema, Schema.NonEmptyArra
  * A linter a configuration writes out:
  *
  * - `glob`: the changed files it takes, one glob or several, relative to the folder the Policy works in.
- * - `whenFile`: a file of that folder without which it is skipped (`.golangci.yml`), or several, of which the folder
- *   must hold one.
- * - `run`: the command, a program and its arguments. The argument `{files}` stands for the changed files it takes, each
- *   an argument of its own, and `{diff_base}` in any argument for the diff base commit; a command without `{files}`
- *   runs once. A program with a `/` is a path relative to the folder (`node_modules/.bin/eslint`), any other is found
- *   on `PATH`.
- * - `wrapIf`: a prefix put before the command where a file is in the folder (`{ "file": "Gemfile.lock", "prefix":
- *   ["bundle", "exec"] }`).
+ * - `whenFile`: a file of that folder without which it is skipped
+ *   (`.golangci.yml`), or several, of which the folder must hold one.
+ * - `run`: the command, a program and its arguments. The argument `{files}` stands for the
+ *   changed files it takes, each an argument of its own, and `{diff_base}` in any argument
+ *   for the diff base commit; a command without `{files}` runs once. A program with a `/` is
+ *   a path relative to the folder (`node_modules/.bin/eslint`), any other is found on `PATH`.
+ * - `wrapIf`: a prefix put before the command where a file is in the
+ *   folder (`{ "file": "Gemfile.lock", "prefix": ["bundle", "exec"] }`).
  * - `missingHint`: what to do when the program is not installed; `{install}` stands for the project's install command.
  * - `findings`: the shape its findings have (`FINDING_READERS`), by which one it prints several times is shown once.
  * - `findingsExitCode`: the exit codes it ends with when it found something, one or several. Any other but 0 is then
@@ -119,9 +119,9 @@ const PresetLinterSchema = Schema.Struct({
 });
 
 /**
- * The options of `lint-on-stop`, as a configuration writes them. Each option's meaning and default are on the option
- * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
- * site's option tables render.
+ * The options of `lint-on-stop`, as a configuration writes them. Each option's meaning and
+ * default are on the option itself, its `description` annotation and decoding default,
+ * which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const LintOnStopOptionsSchema = Schema.Struct({
   diffBase: DiffBasesSchema,

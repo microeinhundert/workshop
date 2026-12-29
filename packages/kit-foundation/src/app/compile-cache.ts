@@ -8,10 +8,10 @@
  * the machine shares, where it only grew; a `NODE_COMPILE_CACHE` the process starts with wins. A cache Node cannot
  * write, as in a read-only install, is left off without a failure.
  *
- * The cache must be on before the program's modules load, so the bin calls this once its supported-environment check
- * has passed and then imports its program dynamically. Like that check, this module imports nothing: it reaches
- * `node:module` and `node:fs` through `process.getBuiltinModule`, since an old Node fails to link a static import of an
- * export it lacks before any code runs.
+ * The cache must be on before the program's modules load, so the bin calls this once its
+ * supported-environment check has passed and then imports its program dynamically. Like that check, this
+ * module imports nothing: it reaches `node:module` and `node:fs` through `process.getBuiltinModule`,
+ * since an old Node fails to link a static import of an export it lacks before any code runs.
  */
 export const enableCompileCache = (binUrl: string, tool: string) => {
   const fileSystem = globalThis.process.getBuiltinModule('node:fs');

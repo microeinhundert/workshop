@@ -19,13 +19,13 @@ interface MarkdownLinksScope {
   readonly files: readonly TextFile[];
   readonly paths: readonly string[];
   /**
-   * The addresses under which the repository's own files are read on the web: a link below one names a file by its path
-   * from the root.
+   * The addresses under which the repository's own files are read on
+   * the web: a link below one names a file by its path from the root.
    */
   readonly repositoryUrls: readonly string[];
   /**
-   * The paths of the files that exist on disk without being tracked yet (git neither lists nor ignores them), which a
-   * link may name only after `git add`.
+   * The paths of the files that exist on disk without being tracked yet (git
+   * neither lists nor ignores them), which a link may name only after `git add`.
    */
   readonly skipped: readonly string[];
   readonly untracked: readonly string[];
@@ -134,10 +134,10 @@ const ownPath = (target: string, repositoryUrls: readonly string[]): Option.Opti
 };
 
 /**
- * The path, as segments below the repository root, that a target names from the folder of its file, or none when it
- * names no file of the repository: a web link that is no address of the repository's own files, a mail link, an anchor,
- * an absolute site path, an empty target, or a path that climbs out of the root (which the second part of the result
- * marks).
+ * The path, as segments below the repository root, that a target names from the folder of
+ * its file, or none when it names no file of the repository: a web link that is no address
+ * of the repository's own files, a mail link, an anchor, an absolute site path, an empty
+ * target, or a path that climbs out of the root (which the second part of the result marks).
  */
 const resolved = (file: string, written: string, repositoryUrls: readonly string[]): Option.Option<Option.Option<readonly string[]>> => {
   const address = pipe(written, String.replaceAll(ANGLE_BRACKETS, ''), String.replace(SUFFIX, ''));
@@ -239,8 +239,8 @@ const brokenLink = (file: string, { line, target }: Link, { paths, repositoryUrl
 };
 
 /**
- * The broken links of one Markdown file: one finding per target that names a missing path and per label without a
- * definition, with the lines it is on.
+ * The broken links of one Markdown file: one finding per target that names a
+ * missing path and per label without a definition, with the lines it is on.
  */
 const brokenIn = (file: TextFile, scope: MarkdownLinksScope): readonly Finding[] => {
   const lines = textLines(file.text);
@@ -261,8 +261,8 @@ const brokenIn = (file: TextFile, scope: MarkdownLinksScope): readonly Finding[]
 };
 
 /**
- * Whether a path is a skipped one or lies below one; a skip that is empty once its trailing slashes are gone is the
- * repository root, which every path lies below.
+ * Whether a path is a skipped one or lies below one; a skip that is empty once its
+ * trailing slashes are gone is the repository root, which every path lies below.
  */
 export const isSkipped = (path: string, skipped: readonly string[]): boolean => {
   return Array.some(skipped, (written) => {
@@ -277,8 +277,8 @@ export const isSkipped = (path: string, skipped: readonly string[]): boolean => 
 };
 
 /**
- * The links of the tracked Markdown files that name a path no tracked file has, or a label their file does not define,
- * leaving out the skipped paths.
+ * The links of the tracked Markdown files that name a path no tracked file
+ * has, or a label their file does not define, leaving out the skipped paths.
  */
 export const brokenLinkViolations = (scope: MarkdownLinksScope): readonly Finding[] => {
   const checked = Array.filter(scope.files, ({ path }) => {

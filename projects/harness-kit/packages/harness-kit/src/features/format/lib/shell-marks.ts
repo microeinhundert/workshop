@@ -20,10 +20,10 @@ export const toolUseOf = (input: HookInput) => {
 };
 
 /**
- * Marks the working copy a `Bash` call runs in (`callCheckout`) before it, for the files it writes to be told after it
- * (`writtenSince`); not for a call the Verdict refuses, which never runs. A call the Verdict asks the user about is
- * marked, since it runs once they allow it; the mark of one they decline is dropped by a later call (`takeMark`).
- * Nothing outside a working copy.
+ * Marks the working copy a `Bash` call runs in (`callCheckout`) before it, for the files it writes
+ * to be told after it (`writtenSince`); not for a call the Verdict refuses, which never runs. A
+ * call the Verdict asks the user about is marked, since it runs once they allow it; the mark of
+ * one they decline is dropped by a later call (`takeMark`). Nothing outside a working copy.
  */
 export const markWorkingCopy = (entry: ConstructedEntry) => {
   return Effect.fnUntraced(function* (input: HookInput, verdict: Verdict) {

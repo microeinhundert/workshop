@@ -18,13 +18,13 @@ import { currentRepository } from '#src/shared/api/current-repository.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
 /**
- * The release plan of the Project whose configuration `--config` names: the configuration is loaded and checked, each
- * target's workspace found (an npm target's manifest must name the repository), the repository's shared `.changeset/`
- * partitioned across its Projects (refusing what makes it ambiguous, noticing a changeset of no Project), a notice
- * written for each target whose feeding workspaces changed since its last release with no pending changeset covering
- * it, and the plan derived from the state observed, with the configuration it was planned for. It observes nothing, so
- * the plan is empty: the plan of a run is `job plan`'s, over the run's event ({@link observedProjectPlan}); every
- * failure comes before anything runs.
+ * The release plan of the Project whose configuration `--config` names: the configuration is loaded and
+ * checked, each target's workspace found (an npm target's manifest must name the repository), the
+ * repository's shared `.changeset/` partitioned across its Projects (refusing what makes it ambiguous,
+ * noticing a changeset of no Project), a notice written for each target whose feeding workspaces changed
+ * since its last release with no pending changeset covering it, and the plan derived from the state observed,
+ * with the configuration it was planned for. It observes nothing, so the plan is empty: the plan of a run is
+ * `job plan`'s, over the run's event ({@link observedProjectPlan}); every failure comes before anything runs.
  */
 export const projectPlan = Effect.fn('projectPlan')(function* (configFlag: string) {
   const loaded = yield* loadReleaseConfig(configFlag);
@@ -110,12 +110,12 @@ const namedPlan = (config: ReleaseConfig, state: ObservedState, event: ReleaseEv
 };
 
 /**
- * A loaded Project, observed through the platform services, with the workspaces its pending changesets bump
- * ({@link pendingBumps}), and planned for the event that started the run: its configuration and its file, the
- * repository root and workspaces, each target with its workspace, and the plan. An event no lane accepts, a manual
- * run's refused deployment, and a prerelease train whose npm target has no stable version on the registry are refused
- * before anything is planned, and a plan that releases files under names that do not hold at their version is refused
- * as a whole.
+ * A loaded Project, observed through the platform services, with the workspaces its pending
+ * changesets bump ({@link pendingBumps}), and planned for the event that started the run: its
+ * configuration and its file, the repository root and workspaces, each target with its workspace,
+ * and the plan. An event no lane accepts, a manual run's refused deployment, and a prerelease train
+ * whose npm target has no stable version on the registry are refused before anything is planned, and
+ * a plan that releases files under names that do not hold at their version is refused as a whole.
  */
 export const observedPlanOf = Effect.fn('observedPlanOf')(function* (loaded: LoadedConfig, event: ReleaseEvent) {
   const { config, file } = loaded;

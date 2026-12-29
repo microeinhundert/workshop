@@ -28,9 +28,9 @@ const startOf = Effect.fnUntraced(function* (process: number) {
 });
 
 /**
- * Whether a process has the id: any answer to the probe but that there is none, so that a process of another user,
- * which may not be signalled, counts. The callers ask only for an id a process can have, so one that is refused is a
- * defect.
+ * Whether a process has the id: any answer to the probe but that there is none, so
+ * that a process of another user, which may not be signalled, counts. The callers
+ * ask only for an id a process can have, so one that is refused is a defect.
  */
 const isThere = (process: number) => {
   return signalProcess({
@@ -46,12 +46,12 @@ const isThere = (process: number) => {
 };
 
 /**
- * Whether the process that had an id at a moment lives still: a process has the id, and it did not start after the
- * moment, as one does that the system gave the id of a process that ended. A process, unlike a time it last wrote,
- * cannot look gone while the host sleeps. Fails with `ProcessListUnanswered` where a process has the id and the system
- * does not say when it started; a caller that must not take a live process for gone counts it as the same. The
- * list also fails for a process that ended since it was found, so a failed answer counts only where the process is
- * there still.
+ * Whether the process that had an id at a moment lives still: a process has the id, and it did not start
+ * after the moment, as one does that the system gave the id of a process that ended. A process, unlike a
+ * time it last wrote, cannot look gone while the host sleeps. Fails with `ProcessListUnanswered` where a
+ * process has the id and the system does not say when it started; a caller that must not take a live
+ * process for gone counts it as the same. The list also fails for a process that ended since it was
+ * found, so a failed answer counts only where the process is there still.
  */
 export const livesSince = Effect.fn('livesSince')(function* (process: number, moment: DateTime.Utc) {
   if (!(yield* isThere(process))) {

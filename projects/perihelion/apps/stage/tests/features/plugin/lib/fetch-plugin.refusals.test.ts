@@ -112,8 +112,8 @@ layer(NodeServices.layer)('Refusing a plugin', (it) => {
             return new Response(Stream.toReadableStream(Stream.never));
           },
         }),
-        // The wait for the answer is as long as the one for its next piece, but this source answers at once, so no real
-        // work holds the first one open.
+        // The wait for the answer is as long as the one for its next piece, but
+        // this source answers at once, so no real work holds the first one open.
         PATIENCE,
       );
 

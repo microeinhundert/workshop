@@ -55,8 +55,8 @@ const worldWith = (assets: readonly ReleaseAsset[]) => {
 };
 
 /**
- * Runs the step against a world, with the case's replacements of GitHub's operations: its result, the assets the draft
- * holds afterwards and the number of writes.
+ * Runs the step against a world, with the case's replacements of GitHub's operations:
+ * its result, the assets the draft holds afterwards and the number of writes.
  */
 const stepIn = Effect.fn('stepIn')(function* (world: FakeWorld, github: Partial<GitHubPort> = {}) {
   const upload = {
@@ -86,8 +86,8 @@ const stepIn = Effect.fn('stepIn')(function* (world: FakeWorld, github: Partial<
 });
 
 /**
- * GitHub's `releases` of a world that shows the draft without assets the first time, as a probe reads it right before
- * another upload of the same name.
+ * GitHub's `releases` of a world that shows the draft without assets the first
+ * time, as a probe reads it right before another upload of the same name.
  */
 const probedBeforeUpload = Effect.fn('probedBeforeUpload')(function* (world: FakeWorld) {
   const stale = yield* Ref.make(true);

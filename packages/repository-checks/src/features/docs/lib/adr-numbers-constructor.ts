@@ -2,8 +2,8 @@ import { checkConstructor, NoOptionsSchema, type TextFile } from '@microeinhunde
 import { Array, Effect, Order, pipe, Predicate, Record, Result } from 'effect';
 
 /**
- * A decision record's path, any folder's `docs/adr/` followed by the record's four-digit number and its title: the
- * number is the first group.
+ * A decision record's path, any folder's `docs/adr/` followed by the
+ * record's four-digit number and its title: the number is the first group.
  */
 const DECISION_PATH = /(?:^|\/)docs\/adr\/(\d{4})-[^/]+\.md$/u;
 

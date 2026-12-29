@@ -5,8 +5,8 @@ import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
- * Where `unindent` is imported from: its package, and its own module inside that package, which the package's tests
- * import through the subpath import.
+ * Where `unindent` is imported from: its package, and its own module inside
+ * that package, which the package's tests import through the subpath import.
  */
 const UNINDENT_MODULES = ['@microeinhundert/effect-kit', '#src/shared/lib/unindent.ts'];
 
@@ -16,9 +16,9 @@ const UNINDENT_MODULES = ['@microeinhundert/effect-kit', '#src/shared/lib/uninde
 const UNINDENT = 'unindent';
 
 /**
- * An escape of a template's raw text: a code point by its hexadecimal digits (`\x0A`, `\u000A`, `\u{A}`), or a
- * backslash and the character after it (`\n`, `\\`). Read in one pass, so an escaped backslash is never taken for the
- * start of the escape after it.
+ * An escape of a template's raw text: a code point by its hexadecimal digits (`\x0A`,
+ * `\u000A`, `\u{A}`), or a backslash and the character after it (`\n`, `\\`). Read in
+ * one pass, so an escaped backslash is never taken for the start of the escape after it.
  */
 const ESCAPE = /\\(?:x[\da-f]{2}|u[\da-f]{4}|u\{[\da-f]+\}|[\s\S])/giu;
 
@@ -69,8 +69,8 @@ const isLineBreak = (codePoint: number) => {
 };
 
 /**
- * Whether a template spans lines in its source: a line break of its raw text that no escape writes, a line continuation
- * (a backslash before a line break) aside.
+ * Whether a template spans lines in its source: a line break of its raw text that
+ * no escape writes, a line continuation (a backslash before a line break) aside.
  */
 const isMultiline = (template: ESTree.TemplateLiteral) => {
   return Array.some(template.quasis, (quasi) => {
@@ -84,8 +84,8 @@ const isMultiline = (template: ESTree.TemplateLiteral) => {
 type UnindentCall = ESTree.CallExpression | ESTree.TaggedTemplateExpression;
 
 /**
- * The template whose text `unindent` reads cooked: the template of an `unindent` tag, or a template literal passed to
- * the function form, under any local name of the import.
+ * The template whose text `unindent` reads cooked: the template of an `unindent` tag, or
+ * a template literal passed to the function form, under any local name of the import.
  */
 const unindentedTemplate = (references: References, node: UnindentCall): Option.Option<ESTree.TemplateLiteral> => {
   return Match.value(node).pipe(

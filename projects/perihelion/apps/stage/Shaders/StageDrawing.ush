@@ -9,10 +9,10 @@
 #endif
 
 /**
- * An SVG at a point: which of its parts cover the texel there, how far, and in which colours. Every edge is a straight
- * segment, and a texel reads those of its cell alone, so the picture is exact at every scale and angle. The C++
- * compiles this same text inside a struct that holds the arrays the shader reads from the buffers below
- * (`Perihelion::ScreenText::FDrawingText`).
+ * An SVG at a point: which of its parts cover the texel there, how far, and in which colours.
+ * Every edge is a straight segment, and a texel reads those of its cell alone, so the picture
+ * is exact at every scale and angle. The C++ compiles this same text inside a struct that holds
+ * the arrays the shader reads from the buffers below (`Perihelion::ScreenText::FDrawingText`).
  */
 
 #ifndef __cplusplus
@@ -390,8 +390,8 @@ FStageDrawingPiece StageDrawingRounded(FStageDrawingPiece Piece, FStageDrawingEn
 
 	FStageDrawingPiece Rounded = Piece;
 	const float2 Out = End.Off * float2(-End.Way.y, End.Way.x) + (End.Outward * End.Past) * End.Way;
-	// The neighbour's own way, away from this end: what lies beside it is the neighbour's alone, since that may stop
-	// short of where the arc would reach.
+	// The neighbour's own way, away from this end: what lies beside it is the
+	// neighbour's alone, since that may stop short of where the arc would reach.
 	const float2 Neighbour = End.Outward * (2.0 * dot(End.Way, End.Through) * End.Through - End.Way);
 	Rounded.Distance = dot(Out, Neighbour) > 0.0 ? 1e6 : length(Out);
 	Rounded.Away = (1.0 / max(length(Out), 1e-9)) * Out;
@@ -409,8 +409,8 @@ FStageDrawingPiece StageDrawingCut(FStageDrawingPiece Piece, float Past)
 }
 
 /**
- * A piece that ends along the plane between it and its neighbour: past its end the neighbour has what lies beyond the
- * plane, at the same distance there.
+ * A piece that ends along the plane between it and its neighbour: past its end
+ * the neighbour has what lies beyond the plane, at the same distance there.
  */
 FStageDrawingPiece StageDrawingMitred(FStageDrawingPiece Piece, FStageDrawingEnd End)
 {
@@ -488,9 +488,9 @@ FStageDrawingPiece StageDrawingPieceAt(float2 From, float2 To, float Start, floa
 }
 
 /**
- * How much of a texel a line's piece covers, 0 to 1: a line finer than a texel is drawn a texel wide and as much
- * fainter, so it neither goes out nor flickers as it moves. A step to the next texel across and up is given in the
- * space the piece is in.
+ * How much of a texel a line's piece covers, 0 to 1: a line finer than a texel is
+ * drawn a texel wide and as much fainter, so it neither goes out nor flickers as it
+ * moves. A step to the next texel across and up is given in the space the piece is in.
  */
 float StageDrawingCovered(FStageDrawingPiece Piece, float HalfWidth, float2 Across, float2 Up)
 {
@@ -657,8 +657,8 @@ int StageDrawingTurnBy(FStageDrawingSegment Segment, float2 Start, float2 Place)
 }
 
 /**
- * How much of a texel a surface covers, 0 to 1: the share of a disc round the texel's middle that lies within its edge,
- * exact for any shape the edge has there.
+ * How much of a texel a surface covers, 0 to 1: the share of a disc round the
+ * texel's middle that lies within its edge, exact for any shape the edge has there.
  */
 float StageDrawingFillAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part)
 {
@@ -809,8 +809,8 @@ FStageDrawingRun StageDrawingRunOf(FStageDrawingLook Look, FStageDrawingChange C
 }
 
 /**
- * Ink with a colour laid over it that covers a share of the texel: an SVG mixes in sRGB's own steps, while the texels
- * at an edge mix light.
+ * Ink with a colour laid over it that covers a share of the texel: an
+ * SVG mixes in sRGB's own steps, while the texels at an edge mix light.
  */
 FStageDrawingInk StageDrawingOver(FStageDrawingInk Beneath, float3 Steps, float Cover, float Share)
 {
@@ -873,8 +873,8 @@ int StageDrawingCellOf(float2 Place)
 }
 
 /**
- * How much of a texel lies within the drawing's view box, or within a number of texels of it: nothing is painted past
- * it.
+ * How much of a texel lies within the drawing's view box, or
+ * within a number of texels of it: nothing is painted past it.
  */
 float StageDrawingWithin(FStageDrawingTexel Texel, float Past)
 {
@@ -1041,8 +1041,8 @@ float StageDrawingNearGlowOf(FStageDrawingLook Look, FStageDrawingEntry Entry, F
 }
 
 /**
- * How much of a light shows on a colour: all of it on black, and the less the brighter the colour is to the eye, so
- * the light of one part leaves another's colours clean.
+ * How much of a light shows on a colour: all of it on black, and the less the brighter
+ * the colour is to the eye, so the light of one part leaves another's colours clean.
  */
 float StageDrawingTakenBy(float3 Colour)
 {
@@ -1250,8 +1250,8 @@ FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel T
 			Glows[Depth] = StageDrawingNoGlow(Glows[Depth - 1].Taken);
 		}
 
-		// The wide light of every part up to this one. It adds up as sound does, so a dark part takes none from a
-		// bright one beside it.
+		// The wide light of every part up to this one. It adds up as sound
+		// does, so a dark part takes none from a bright one beside it.
 		for (int Corner = 0; Corner < 4 && bHasGlow; ++Corner)
 		{
 			while (Corners.Next[Corner] < Corners.Last[Corner])

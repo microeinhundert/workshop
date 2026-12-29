@@ -164,10 +164,10 @@ const overriddenDecision = (policy: Pick<Policy, 'id'>, override: PolicyOverride
 };
 
 /**
- * A Policy with its override applied: when the override is on for a call it refuses, the refusal becomes a note in the
- * hook's output naming the override. Only that Policy is loosened, and only the environment the session started with
- * and the user's allow file are read, so a screened command cannot set its own override. A Policy without an override
- * stays as it is.
+ * A Policy with its override applied: when the override is on for a call it refuses, the refusal
+ * becomes a note in the hook's output naming the override. Only that Policy is loosened, and
+ * only the environment the session started with and the user's allow file are read, so a
+ * screened command cannot set its own override. A Policy without an override stays as it is.
  */
 export const withOverride = <Requirements>(policy: Policy<Requirements>): Policy<FileSystem.FileSystem | Path.Path | Requirements> => {
   const { override } = policy;

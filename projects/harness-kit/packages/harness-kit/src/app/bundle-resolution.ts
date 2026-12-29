@@ -6,9 +6,9 @@ import type { LoadHookSync, ResolveHookSync } from 'node:module';
 const CHUNK_ENDING = '.mjs';
 
 /**
- * The suffix of the folder beside the bundle (`dist.retired/`) that holds the chunks of the builds it replaced, for a
- * while after each replaced them (`tooling/pack/staged-build.ts`), so that a bin still running on one of those builds
- * finds the chunks it has yet to load.
+ * The suffix of the folder beside the bundle (`dist.retired/`) that holds the chunks of the
+ * builds it replaced, for a while after each replaced them (`tooling/pack/staged-build.ts`),
+ * so that a bin still running on one of those builds finds the chunks it has yet to load.
  */
 export const RETIRED_CHUNKS_SUFFIX = '.retired';
 
@@ -30,16 +30,16 @@ const isRelative = (specifier: string) => {
 };
 
 /**
- * Node's resolution hook (`module.registerHooks`) for the bundle in the given folder, the `file:` URL of its real path
- * ending in a slash: a chunk's relative import of another chunk resolves to that chunk's URL in the same folder, as an
- * ES module, without Node's own resolution, which looks up the real path and the module format of every one of the
- * hundred-odd imports the chunks of a hook call make, a large share of a warm hook's CPU time. Every other
- * specifier goes to Node: a builtin, a package, a configuration's own modules, and a chunk imported by a module that is
- * not in the folder by its real path, whose chunks Node resolves to their real path (a module loaded under two URLs
- * would load twice, with a second copy of Effect).
+ * Node's resolution hook (`module.registerHooks`) for the bundle in the given folder, the `file:` URL of its
+ * real path ending in a slash: a chunk's relative import of another chunk resolves to that chunk's URL in the
+ * same folder, as an ES module, without Node's own resolution, which looks up the real path and the module
+ * format of every one of the hundred-odd imports the chunks of a hook call make, a large share of a warm
+ * hook's CPU time. Every other specifier goes to Node: a builtin, a package, a configuration's own modules,
+ * and a chunk imported by a module that is not in the folder by its real path, whose chunks Node resolves to
+ * their real path (a module loaded under two URLs would load twice, with a second copy of Effect).
  *
- * The bin registers it before it loads anything else, on whatever Node starts it, so this module imports nothing at run
- * time, as `supported-environment.ts`.
+ * The bin registers it before it loads anything else, on whatever Node starts
+ * it, so this module imports nothing at run time, as `supported-environment.ts`.
  */
 export const bundleResolution = (bundle: string): ResolveHookSync => {
   return (specifier, context, nextResolve) => {

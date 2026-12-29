@@ -21,8 +21,8 @@ const isWhole = ({ size }: InstalledModules) => {
 };
 
 /**
- * The search for installs from the checkout at `root` of the main checkout at `mainRoot`, in Claude Code's worktrees
- * folder.
+ * The search for installs from the checkout at `root` of the main
+ * checkout at `mainRoot`, in Claude Code's worktrees folder.
  */
 const search = (mainRoot: string, root: string) => {
   return {

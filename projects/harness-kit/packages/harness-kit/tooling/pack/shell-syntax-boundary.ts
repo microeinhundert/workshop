@@ -6,8 +6,8 @@ import { nodesInField, stringField } from '../compile-hints/chunk-syntax.ts';
 import { BOUNDARY_ADVICE, OFF_CHUNK_EXPORTS, OPTION_GRAMMAR_CHUNK, SHELL_SYNTAX_CHUNK } from './shell-syntax-chunk.ts';
 
 /**
- * Where the shell parser's entry module lies in the repository, which `@microeinhundert/harness-kit-shell-syntax`
- * names.
+ * Where the shell parser's entry module lies in the repository,
+ * which `@microeinhundert/harness-kit-shell-syntax` names.
  */
 const SHELL_SYNTAX_ENTRY = 'projects/harness-kit/packages/shell-syntax/src/app/shell-syntax.ts';
 
@@ -71,8 +71,8 @@ const isInChunk = (file: string) => {
 };
 
 /**
- * The local names of the values a module imports from modules on the other side of the shell parser's chunk boundary;
- * a type it imports leaves nothing to use.
+ * The local names of the values a module imports from modules on the other side
+ * of the shell parser's chunk boundary; a type it imports leaves nothing to use.
  */
 const boundaryImports = (file: string, program: Node): readonly string[] => {
   return Array.flatMap(nodesInField(program, 'body'), (statement) => {
@@ -117,8 +117,8 @@ const referenceKeys = (node: Node): readonly string[] => {
 };
 
 /**
- * The nodes below a node that run while its module loads: not a function's body, a type, or a name that is a key or
- * a property rather than a reference.
+ * The nodes below a node that run while its module loads: not a function's
+ * body, a type, or a name that is a key or a property rather than a reference.
  */
 const loadTimeChildren = (node: Node): readonly Node[] => {
   return pipe(
@@ -146,11 +146,11 @@ const loadTimeNames = (node: Node): readonly string[] => {
 };
 
 /**
- * The values a module (`file`, its path in the repository) imports across the boundary of the shell parser's chunk and
- * uses while it loads, outside any function: the parser's chunk and the chunk of the kit's modules that read a command
- * with it import each other, so whichever loads first runs before the other has defined what it exports, and such a
- * use reads `undefined` (`Schema.is(Word)` at the top level fails with "Cannot read properties of undefined (reading
- * 'ast')"). Each name once, in the order it is first used.
+ * The values a module (`file`, its path in the repository) imports across the boundary of the shell parser's
+ * chunk and uses while it loads, outside any function: the parser's chunk and the chunk of the kit's modules
+ * that read a command with it import each other, so whichever loads first runs before the other has defined
+ * what it exports, and such a use reads `undefined` (`Schema.is(Word)` at the top level fails with "Cannot
+ * read properties of undefined (reading 'ast')"). Each name once, in the order it is first used.
  */
 export const loadTimeBoundaryUses = (file: string, source: string): readonly string[] => {
   const { program } = parseSync(file, source, {
@@ -180,9 +180,9 @@ export const loadTimeBoundaryUses = (file: string, source: string): readonly str
 };
 
 /**
- * One line per value a module uses across the boundary while it loads ({@link loadTimeBoundaryUses}), saying what is
- * wrong and the fix, since the failure shows only in the full suite or the bundle, where the chunks load in the order
- * that leaves the value undefined.
+ * One line per value a module uses across the boundary while it loads
+ * ({@link loadTimeBoundaryUses}), saying what is wrong and the fix, since the failure shows only in
+ * the full suite or the bundle, where the chunks load in the order that leaves the value undefined.
  */
 export const boundaryUseReport = (file: string, names: readonly string[]): readonly string[] => {
   return Array.map(names, (name) => {
@@ -191,9 +191,9 @@ export const boundaryUseReport = (file: string, names: readonly string[]): reado
 };
 
 /**
- * The exports of the parser's entry (`source`, its text) that come from a module outside the chunk, the option grammar:
- * what `OFF_CHUNK_EXPORTS` must list, since a module that imports one crosses no chunk boundary. A type export is left
- * out, which leaves nothing at run time.
+ * The exports of the parser's entry (`source`, its text) that come from a module outside the
+ * chunk, the option grammar: what `OFF_CHUNK_EXPORTS` must list, since a module that imports
+ * one crosses no chunk boundary. A type export is left out, which leaves nothing at run time.
  */
 export const offChunkExportsOf = (source: string): readonly string[] => {
   const { program } = parseSync(SHELL_SYNTAX_ENTRY, source, {

@@ -6,8 +6,8 @@ import { parse } from '#src/features/parser/model/parse.ts';
 import { TEST_LOCATION } from '#tests/helpers/invocation-summary.ts';
 
 /**
- * The values of the program and arguments of every command of every invocation of a command line, where the walk knows
- * them.
+ * The values of the program and arguments of every command of
+ * every invocation of a command line, where the walk knows them.
  */
 const valuesOf = (source: string) => {
   return Array.map(invocations(parse(source).script, TEST_LOCATION), ({ values }) => {

@@ -14,8 +14,8 @@ import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * A configuration with two Policies on Bash before a tool call, one that denies `git push` and one that adds context,
- * and one on every stop.
+ * A configuration with two Policies on Bash before a tool call, one that
+ * denies `git push` and one that adds context, and one on every stop.
  */
 const EXPLAINED_CONFIG = unindent`
   import { DecisionSchema, defineConfig, type HookInput } from '@microeinhundert/harness-kit';
@@ -60,8 +60,8 @@ const EXPLAINED_CONFIG = unindent`
 `;
 
 /**
- * A configuration whose catalog lists the repository as a project of the kind `tool`, with a Policy limited to that
- * kind and one limited to the kind `app`.
+ * A configuration whose catalog lists the repository as a project of the kind
+ * `tool`, with a Policy limited to that kind and one limited to the kind `app`.
  */
 const KINDS_CONFIG = unindent`
   import { DecisionSchema, defineConfig } from '@microeinhundert/harness-kit';

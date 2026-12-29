@@ -114,11 +114,11 @@ const recoversInMatchEffect: Judge = (references, [options]) => {
 };
 
 /**
- * The handlers judged by their arguments, by the path of the function: a `catch` with a recovering handler, a
- * `match` with a blind `onFailure`, a `catchTag` or `catchTags` that recovers `'PlatformError'` (or whose recovering
- * `orElse`, the last argument, is handed it), and a `catchReason` or `catchReasons` of `'PlatformError'` that recovers
- * its `Unknown` reason or has a recovering `orElse`, which is handed the reasons it does not name, permission failures
- * included.
+ * The handlers judged by their arguments, by the path of the function: a `catch` with a recovering
+ * handler, a `match` with a blind `onFailure`, a `catchTag` or `catchTags` that recovers
+ * `'PlatformError'` (or whose recovering `orElse`, the last argument, is handed it), and a
+ * `catchReason` or `catchReasons` of `'PlatformError'` that recovers its `Unknown` reason or has a
+ * recovering `orElse`, which is handed the reasons it does not name, permission failures included.
  */
 const JUDGES = {
   'Effect.catch': recoversInCatch,
@@ -230,8 +230,8 @@ const parentOf = (node: ESTree.Node): Option.Option<ESTree.Node> => {
 };
 
 /**
- * The call a handler function is an argument of, directly or as a property of the table a `match` takes
- * (`{ onFailure: () => false }`).
+ * The call a handler function is an argument of, directly or as a
+ * property of the table a `match` takes (`{ onFailure: () => false }`).
  */
 const handedTo = (handler: ESTree.Node): Option.Option<ESTree.CallExpression> => {
   return pipe(

@@ -16,8 +16,8 @@ const isSnapshotSource = (source: LaneSource) => {
 };
 
 /**
- * Why a Pages target declines a lane: it deploys a release's site build, which a snapshot (no tag, no GitHub Release)
- * has none of.
+ * Why a Pages target declines a lane: it deploys a release's site
+ * build, which a snapshot (no tag, no GitHub Release) has none of.
  */
 const declinedByPages = (lane: Lane): Option.Option<string> => {
   if (!isSnapshotSource(lane.source)) {
@@ -69,8 +69,8 @@ export const siteAssetName = (workspace: string, version: string) => {
 };
 
 /**
- * The platform handle a Pages Deployment records: the release asset it deployed, `<tag>/<asset>`, which a rollback
- * deploys again.
+ * The platform handle a Pages Deployment records: the release asset
+ * it deployed, `<tag>/<asset>`, which a rollback deploys again.
  */
 export const siteHandle = (tag: string, workspace: string, version: string) => {
   return `${tag}/${siteAssetName(workspace, version)}`;

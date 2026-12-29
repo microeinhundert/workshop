@@ -4,9 +4,9 @@ import type { Frame } from 'playwright';
 import type { BrowserCommandContext } from 'vitest/node';
 
 /**
- * The longest a page may take for one story, from before it is drawn until it has been looked into. Vitest gives the
- * test 15 seconds and each of the two looks after it 30, and says more when one runs out, so this is longer than all of
- * them: it is for a page that can no longer keep a limit.
+ * The longest a page may take for one story, from before it is drawn until it has been looked into.
+ * Vitest gives the test 15 seconds and each of the two looks after it 30, and says more when one
+ * runs out, so this is longer than all of them: it is for a page that can no longer keep a limit.
  */
 const LONGEST_STEP = Duration.minutes(2);
 
@@ -21,8 +21,8 @@ const LONGEST_CLOSE = Duration.seconds(10);
 const watches = MutableHashMap.empty<string, Fiber.Fiber<void>>();
 
 /**
- * Closes a page from which nothing more is heard after it began a step, and says which one it was. Vitest fails the run
- * once the page is gone.
+ * Closes a page from which nothing more is heard after it began a step,
+ * and says which one it was. Vitest fails the run once the page is gone.
  */
 const closeWhenStuck = Effect.fn('closeWhenStuck')(function* ({ page, project, testPath }: Pick<BrowserCommandContext, 'page' | 'project' | 'testPath'>, stories: Frame, step: string) {
   const { logger } = project.vitest;
@@ -58,9 +58,9 @@ const closeWhenStuck = Effect.fn('closeWhenStuck')(function* ({ page, project, t
 });
 
 /**
- * Hears from the page of the tests what it is about to do, `null` when it is done, and watches it from there. A page
- * stuck in a script keeps no limit of its own, and Vitest's heartbeat is answered by the browser and not by the page,
- * so without this the run would wait for good.
+ * Hears from the page of the tests what it is about to do, `null` when it is done, and watches
+ * it from there. A page stuck in a script keeps no limit of its own, and Vitest's heartbeat is
+ * answered by the browser and not by the page, so without this the run would wait for good.
  */
 export const watchPage = defineBrowserCommand((context, step: null | string) => {
   const { sessionId } = context;

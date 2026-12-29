@@ -32,8 +32,8 @@ const partOf = (id: StoryId): string => {
 };
 
 /**
- * What is wrong with a story a page shows that is none of the known ones: the page, the id, and the stories of the
- * same part, one of which was probably meant.
+ * What is wrong with a story a page shows that is none of the known ones: the
+ * page, the id, and the stories of the same part, one of which was probably meant.
  */
 export const missingStory = (page: string, id: StoryId, known: readonly StoryId[]): string => {
   const siblings = Array.filter(known, String.startsWith(partOf(id)));

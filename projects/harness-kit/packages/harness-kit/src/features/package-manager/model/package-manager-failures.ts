@@ -20,8 +20,8 @@ export class PackageManagerConflict extends Schema.TaggedError<
 >()('PackageManagerConflict', PACKAGE_MANAGER_FAILURE_FIELDS) {}
 
 /**
- * The project names a package manager the kit does not run under (yarn, or another): its `packageManager` field or its
- * only lockfile.
+ * The project names a package manager the kit does not run under
+ * (yarn, or another): its `packageManager` field or its only lockfile.
  */
 export class PackageManagerUnsupported extends Schema.TaggedError<
   PackageManagerUnsupported,

@@ -123,8 +123,8 @@ export const findRecentIssues = Effect.fn('findRecentIssues')(function* (config:
 });
 
 /**
- * The refusal of an operation GitHub Issues has no counterpart for, since it has no board: `rank`, `active_sprint`
- * and `fields`.
+ * The refusal of an operation GitHub Issues has no counterpart for,
+ * since it has no board: `rank`, `active_sprint` and `fields`.
  */
 export const boardUnsupported = (operation: string) => {
   return Effect.fail(ExternalUnsupported.make(callFailureFields('gh', operation, 'unsupported: GitHub Issues has no board, sprints or custom fields')));

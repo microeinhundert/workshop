@@ -6,8 +6,8 @@ import { RERUN_LIMIT } from '#src/features/plan/model/rerun-limit.ts';
 import { carriesAsset, type GitHubRelease } from '#src/shared/model/github-records.ts';
 
 /**
- * The refusal of a version whose state on GitHub takes no file, none where it may have a GitHub Release to look at: it
- * was given up, or no run tagged it.
+ * The refusal of a version whose state on GitHub takes no file, none where it
+ * may have a GitHub Release to look at: it was given up, or no run tagged it.
  */
 const closedVersion = (label: string, { rejected, tag }: ObservedFilesVersion) => {
   if (rejected) {
@@ -53,10 +53,10 @@ const requireOneRelease = (label: string, { releases, tag }: ObservedFilesVersio
 };
 
 /**
- * The GitHub Release that takes the named files of a version: its draft, or the published one where it carries them
- * all, so that a repeated command finds its work done. Refused is a version that was rejected or never tagged, one
- * without a GitHub Release or with several, and a published one that lacks a named file, since a published GitHub
- * Release never changes.
+ * The GitHub Release that takes the named files of a version: its draft, or the published one
+ * where it carries them all, so that a repeated command finds its work done. Refused is a
+ * version that was rejected or never tagged, one without a GitHub Release or with several, and
+ * a published one that lacks a named file, since a published GitHub Release never changes.
  */
 export const requireAttachable = (workspace: string, observed: ObservedFilesVersion, names: readonly string[]): Result.Result<GitHubRelease, AttachRefused> => {
   const label = `${workspace} ${observed.version}`;

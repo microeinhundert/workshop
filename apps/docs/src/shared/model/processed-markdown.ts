@@ -21,15 +21,15 @@ const HEADING_ID = /^(?<heading>#{1,6} .*?) \[#[^\]\n]+\]$/gmu;
 const INCLUDE = /<include[^>]*>[^<]*<\/include>/gu;
 
 /**
- * How a block of the source starts when the Markdown does not keep it as written: a component or an embed, which the
- * Markdown writes out or reformats, an image, whose file the build bundles under a URL of its own, and the module's
- * imports and exports.
+ * How a block of the source starts when the Markdown does not keep it as written: a
+ * component or an embed, which the Markdown writes out or reformats, an image, whose
+ * file the build bundles under a URL of its own, and the module's imports and exports.
  */
 const REWRITTEN_STARTS = ['<', '![', 'import ', 'export '];
 
 /**
- * Where the lines of a page stand while they are read: the block being read, and whether the line before lies in a code
- * block.
+ * Where the lines of a page stand while they are read: the block
+ * being read, and whether the line before lies in a code block.
  */
 interface BlockScan {
   readonly block: number;

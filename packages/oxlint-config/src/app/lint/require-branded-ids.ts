@@ -85,9 +85,9 @@ const isUnbrandedStep = (references: References, step: ESTree.Node): boolean => 
 };
 
 /**
- * The schema a call keeps the values of: the schema an optional or nullable constructor takes
- * (`Schema.optional(Schema.String)`), or the schema piped through schema steps none of which brands it
- * (`Schema.String.pipe(Schema.check(…))`).
+ * The schema a call keeps the values of: the schema an optional or nullable
+ * constructor takes (`Schema.optional(Schema.String)`), or the schema piped through
+ * schema steps none of which brands it (`Schema.String.pipe(Schema.check(…))`).
  */
 const unbrandedInnerSchema = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   if (isReferenceTo(references, call.callee, OPTIONAL_SCHEMAS)) {

@@ -103,8 +103,8 @@ export const baselineOfIds = (baseline: Baseline, ids: readonly string[]): Basel
 };
 
 /**
- * The baseline once the given ids are recorded anew from the Violations their Checks find: the other ids' entries kept
- * as they are, every id sorted.
+ * The baseline once the given ids are recorded anew from the Violations their
+ * Checks find: the other ids' entries kept as they are, every id sorted.
  */
 export const rerecordedBaseline = (old: Baseline, ids: readonly string[], violations: readonly Violation[]): Baseline => {
   const kept = Record.filter(old, (_subjects, id) => {

@@ -15,8 +15,8 @@ import { bashIn } from '#tests/helpers/protected-project.ts';
 export type MainCheckoutOptions = typeof MainCheckoutCommandsOptionsSchema.Encoded;
 
 /**
- * Runs the Policy with the given options on a Bash call of the command from the folder, placed there as the kit places
- * a configured Policy.
+ * Runs the Policy with the given options on a Bash call of the command
+ * from the folder, placed there as the kit places a configured Policy.
  */
 export const decide = Effect.fnUntraced(function* (cwd: string, command: string, options: MainCheckoutOptions = {}) {
   const rule = yield* Effect.fromResult(MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR.requireRule(options));

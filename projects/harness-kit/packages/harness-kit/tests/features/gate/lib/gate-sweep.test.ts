@@ -9,8 +9,8 @@ import { RunIdSchema } from '#src/features/gate/model/gate-run-id.ts';
 import { DEAD_PID, GATE_SERVICES, inGateStore } from '#tests/helpers/gate-runs.ts';
 
 /**
- * The moment the cases run at, in epoch milliseconds (2026-06-01), which lies before every time the file system gives
- * an entry by itself.
+ * The moment the cases run at, in epoch milliseconds (2026-06-01), which
+ * lies before every time the file system gives an entry by itself.
  */
 const NOW = 1_780_272_000_000;
 
@@ -57,8 +57,8 @@ const runWith = Effect.fn('runWith')(function* (runs: string, { days, kinds, nam
 });
 
 /**
- * The runs of the case: a finished one two weeks old, a newer one, one without its finish record, one whose log was
- * written yesterday and one a lock names.
+ * The runs of the case: a finished one two weeks old, a newer one, one without
+ * its finish record, one whose log was written yesterday and one a lock names.
  */
 const RUNS: readonly WrittenRun[] = [
   {
@@ -94,8 +94,8 @@ const RUNS: readonly WrittenRun[] = [
 ];
 
 /**
- * Writes {@link RUNS} into the gate store, has a lock name the run `held`, and sweeps the store; how many runs the
- * sweep removed.
+ * Writes {@link RUNS} into the gate store, has a lock name the run
+ * `held`, and sweeps the store; how many runs the sweep removed.
  */
 const sweptStore = Effect.fn('sweptStore')(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

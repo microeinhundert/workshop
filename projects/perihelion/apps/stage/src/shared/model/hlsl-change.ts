@@ -30,8 +30,8 @@ interface Saying {
 }
 
 /**
- * The head of a macro that takes arguments: only the missing space before its bracket tells it from a constant whose
- * value is in brackets.
+ * The head of a macro that takes arguments: only the missing space before
+ * its bracket tells it from a constant whose value is in brackets.
  */
 const MACRO_WITH_ARGUMENTS = /^#\s*define\s+\w+\(/u;
 
@@ -41,15 +41,15 @@ const MACRO_WITH_ARGUMENTS = /^#\s*define\s+\w+\(/u;
 const WHITE_SPACE = /\s+/gu;
 
 /**
- * How the operators start that a compiler reads as one and this reader as two tokens: the shifts, which are two angle
- * brackets where they close or open template arguments, the paste of two tokens in a macro and the dots of its
- * arguments.
+ * How the operators start that a compiler reads as one and this reader as two
+ * tokens: the shifts, which are two angle brackets where they close or open template
+ * arguments, the paste of two tokens in a macro and the dots of its arguments.
  */
 const OPERATOR_OF_TWO = /^(?:<<|>>|##|\.\.)/u;
 
 /**
- * The tokens of a text, each with what stands right behind it where the two are one operator: only the missing white
- * space tells `A >> B` from `A > > B`.
+ * The tokens of a text, each with what stands right behind it where the two are
+ * one operator: only the missing white space tells `A >> B` from `A > > B`.
  */
 const operatorsIn = (text: string): readonly SourceToken[] => {
   const tokens = tokensIn(text, 'hlsl');
@@ -93,8 +93,8 @@ const directiveSaying = (text: string) => {
 };
 
 /**
- * What a token says apart from its layout: a comment by its words, a directive by its own tokens, and any other as it
- * is written.
+ * What a token says apart from its layout: a comment by its words,
+ * a directive by its own tokens, and any other as it is written.
  */
 const sayingOf = ({ kind, text }: SourceToken) => {
   return Match.value(kind).pipe(
@@ -153,9 +153,9 @@ const saidAt = (sayings: readonly Saying[], index: number) => {
 };
 
 /**
- * The first token of a file's HLSL that another text of the file does not hold, or holds beyond it: none where the two
- * differ in white space alone. Whatever a tool that lays HLSL out makes of it, this says whether a shader compiler
- * reads the same program.
+ * The first token of a file's HLSL that another text of the file does not hold, or holds
+ * beyond it: none where the two differ in white space alone. Whatever a tool that lays
+ * HLSL out makes of it, this says whether a shader compiler reads the same program.
  */
 export const hlslChange = (file: string, before: string, after: string): Option.Option<HlslChange> => {
   const held = sayingsIn(file, before);

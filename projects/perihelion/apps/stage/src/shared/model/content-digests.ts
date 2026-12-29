@@ -9,9 +9,9 @@ import { counted } from '#src/shared/model/counted.ts';
 export type ContentDigests = HashMap.HashMap<string, string>;
 
 /**
- * The digests of what a run of the Generator saved into a folder, to set beside a second run's. Fails with
- * `ContentNotSaved`, naming the folder, where it holds no file: two runs that save nothing would compare as the same,
- * though a Generator that saves nothing is broken.
+ * The digests of what a run of the Generator saved into a folder, to set beside a second run's.
+ * Fails with `ContentNotSaved`, naming the folder, where it holds no file: two runs that save
+ * nothing would compare as the same, though a Generator that saves nothing is broken.
  */
 export const requireSavedContent = (folder: string, digests: ContentDigests): Result.Result<ContentDigests, ContentNotSaved> => {
   if (HashMap.isEmpty(digests)) {
@@ -48,12 +48,12 @@ const changedFiles = (first: ContentDigests, second: ContentDigests): readonly s
 };
 
 /**
- * The verdict on what two runs of the Generator saved into `Content/`: fails with `ContentNotReproducible`, naming
- * every file whose bytes differ or that only one run saved, and, where the second run saved no file, every file of the
- * first as only the first run's; and with `ContentNotSaved` where neither run saved a file, which would otherwise pass
- * as the same content twice (the command refuses an empty first run before the second with
- * {@link requireSavedContent}, which names the folder). A `ContentNotReproducible` names the folder the first run's
- * content is kept in, to set beside the second's.
+ * The verdict on what two runs of the Generator saved into `Content/`: fails with `ContentNotReproducible`,
+ * naming every file whose bytes differ or that only one run saved, and, where the second run saved no file,
+ * every file of the first as only the first run's; and with `ContentNotSaved` where neither run saved a
+ * file, which would otherwise pass as the same content twice (the command refuses an empty first run before
+ * the second with {@link requireSavedContent}, which names the folder). A `ContentNotReproducible` names
+ * the folder the first run's content is kept in, to set beside the second's.
  */
 export const requireSameContent = (first: ContentDigests, second: ContentDigests, kept: string): Result.Result<void, ContentNotReproducible | ContentNotSaved> => {
   if (HashMap.isEmpty(first) && HashMap.isEmpty(second)) {

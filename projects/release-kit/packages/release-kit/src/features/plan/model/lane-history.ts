@@ -34,9 +34,9 @@ export const intendedVersion = (deployments: readonly Deployment[], lane: LaneOf
 };
 
 /**
- * A lane's intended release for a `files` target: the newest version released there, whichever Deployment was made
- * last. Files are never rolled back, so an older version published late never takes the place of a newer one, though
- * its Deployment may be the younger.
+ * A lane's intended release for a `files` target: the newest version released there, whichever
+ * Deployment was made last. Files are never rolled back, so an older version published late
+ * never takes the place of a newer one, though its Deployment may be the younger.
  */
 export const intendedFiles = (deployments: readonly Deployment[], lane: LaneOfTarget) => {
   const released = Array.filterMap(inLane(deployments, lane), (deployment) => {
@@ -65,8 +65,8 @@ const ofVersion = (deployments: readonly Deployment[], lane: LaneOfTarget, versi
 };
 
 /**
- * Whether a Deployment failed without a recorded rejection: a dist-tag move that did not go through, which a later run
- * deploys afresh.
+ * Whether a Deployment failed without a recorded rejection: a dist-tag
+ * move that did not go through, which a later run deploys afresh.
  */
 const hasFailedPlainly = (deployment: Deployment) => {
   return Option.contains(newestState(deployment), 'failure') && !recordsRejection([deployment], deployment.payload.target, deployment.payload.version);

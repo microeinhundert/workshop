@@ -17,15 +17,15 @@ const SCRIPT_TIMEOUT = Duration.hours(6);
  */
 interface BuildScriptsPort {
   /**
-   * Runs a script of the manifest in an absolute folder, there, its output on standard error as it comes. A helper the
-   * script leaves running is not waited for.
+   * Runs a script of the manifest in an absolute folder, there, its output on
+   * standard error as it comes. A helper the script leaves running is not waited for.
    */
   readonly run: (folder: string, script: string) => Effect.Effect<void, BuildScriptFailed>;
 }
 
 /**
- * The options of a script run in a folder: the job's environment without the workflow's token, since the script runs
- * the target's own code, which has no use for it.
+ * The options of a script run in a folder: the job's environment without the workflow's
+ * token, since the script runs the target's own code, which has no use for it.
  */
 const optionsIn = (folder: string) => {
   return {

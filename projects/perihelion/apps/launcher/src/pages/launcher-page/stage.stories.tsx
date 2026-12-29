@@ -102,8 +102,8 @@ Starting.test('fits the smallest window', SMALLEST_WINDOW, fits);
 Starting.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * The Stage waits for an answer. This is a page, since the person has to read before they press, and the only title
- * in yellow.
+ * The Stage waits for an answer. This is a page, since the person
+ * has to read before they press, and the only title in yellow.
  */
 export const FlashWarning = meta.story({
   args: {
@@ -146,8 +146,8 @@ Paused.test('fits the smallest window', SMALLEST_WINDOW, fits);
 Paused.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * The person has closed the Stage, whose light goes down before it is gone. The Launcher is held on a playing Show, so
- * the story asks it to close.
+ * The person has closed the Stage, whose light goes down before it is gone.
+ * The Launcher is held on a playing Show, so the story asks it to close.
  */
 export const Closing = meta.story({
   args: {

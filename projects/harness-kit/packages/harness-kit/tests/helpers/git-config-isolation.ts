@@ -3,9 +3,9 @@ import { runGlobalSetup } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
 
 /**
- * Writes an empty global git configuration, `gitconfig`, into a folder of the run's own, which the run's teardown
- * removes (at once when the file cannot be written, so a failed setup leaves nothing behind), and points every git the
- * run spawns at it.
+ * Writes an empty global git configuration, `gitconfig`, into a folder of the run's
+ * own, which the run's teardown removes (at once when the file cannot be written, so
+ * a failed setup leaves nothing behind), and points every git the run spawns at it.
  */
 const isolatedGit = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

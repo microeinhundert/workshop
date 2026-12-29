@@ -5,8 +5,8 @@ import { type CommandForm, doCommand } from '#src/pages/launcher-page/launcher-c
 import type { ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
 
 /**
- * What a button asks of the page: to send a form, to keep an answer, to close the page about reports, or to turn the
- * Show from playing to paused or back.
+ * What a button asks of the page: to send a form, to keep an answer, to close
+ * the page about reports, or to turn the Show from playing to paused or back.
  */
 export type Asked = 'closed' | 'turned' | boolean | CommandForm;
 

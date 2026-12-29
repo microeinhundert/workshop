@@ -6,8 +6,8 @@ import { trackedPaths } from '#src/shared/lib/tracked-paths.ts';
 import type { TextFile } from '#src/shared/model/text-file.ts';
 
 /**
- * How long a listing may take: far above what `git ls-files` needs in a large repository, so only a git that hangs
- * meets it.
+ * How long a listing may take: far above what `git ls-files`
+ * needs in a large repository, so only a git that hangs meets it.
  */
 const LISTING_DEADLINE = Duration.minutes(2);
 
@@ -39,8 +39,8 @@ const gitListing = Effect.fn('gitListing')(function* (root: string, args: readon
 });
 
 /**
- * The paths, relative to the root, of every regular file git tracks in the repository, working-tree additions that are
- * staged included.
+ * The paths, relative to the root, of every regular file git tracks
+ * in the repository, working-tree additions that are staged included.
  */
 export const trackedFilePaths = Effect.fn('trackedFilePaths')(function* (root: string) {
   const stdout = yield* gitListing(root, ['ls-files', '--stage', '-z']);
@@ -49,8 +49,8 @@ export const trackedFilePaths = Effect.fn('trackedFilePaths')(function* (root: s
 });
 
 /**
- * The paths, relative to the root, of every file on disk that git neither tracks nor ignores: the files a change adds
- * before `git add`.
+ * The paths, relative to the root, of every file on disk that git
+ * neither tracks nor ignores: the files a change adds before `git add`.
  */
 export const untrackedFilePaths = Effect.fn('untrackedFilePaths')(function* (root: string) {
   const stdout = yield* gitListing(root, ['ls-files', '--others', '--exclude-standard', '-z']);

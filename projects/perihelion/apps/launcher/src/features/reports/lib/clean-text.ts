@@ -31,8 +31,8 @@ const IPV6 = new RegExp.RegExp(String.String.raw`(?:(?<![\w.:])|(?<=[g-z_][\w-]*
 const FOLDER = String.String.raw`(?:(?!${SLASH})[^\s"'(),:;<>|\\])+`;
 
 /**
- * The home folder of anyone, but for the one all people of a Mac share, and not where the path of a page on the
- * web begins with it.
+ * The home folder of anyone, but for the one all people of a Mac
+ * share, and not where the path of a page on the web begins with it.
  */
 const HOME = new RegExp.RegExp(String.String.raw`${SLASH}(?<!https?:\/\/[^\s"'\/]+\/)(?:Users(?!${SLASH}Shared${NAME_END})|home)${SLASH}${FOLDER}`, 'giu');
 
@@ -79,9 +79,9 @@ const namesReplaced = (names: readonly string[], sign: string): Clean => {
 };
 
 /**
- * Makes what takes out of a text whatever says who a person is: home folders, disks and the temporary folder in any
- * path, the names of the person and of the machine, the addresses of machines, and of an address what comes with it and
- * may be secret.
+ * Makes what takes out of a text whatever says who a person is: home folders, disks
+ * and the temporary folder in any path, the names of the person and of the machine,
+ * the addresses of machines, and of an address what comes with it and may be secret.
  */
 export const textCleaner = ({ computer, home, machine, person, user }: PrivateNames): Clean => {
   // A machine called by its address has a number there.

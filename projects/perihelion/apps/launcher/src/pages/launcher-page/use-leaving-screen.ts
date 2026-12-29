@@ -4,8 +4,8 @@ import { useState } from 'react';
 import type { LauncherScreen } from '#src/pages/launcher-page/screen-parts.ts';
 
 /**
- * The screen that stood before the present one, as it last was, so that it can fade out in place of being cut off:
- * none until the first change.
+ * The screen that stood before the present one, as it last was, so that
+ * it can fade out in place of being cut off: none until the first change.
  */
 export const useLeavingScreen = (screen: LauncherScreen): Option.Option<LauncherScreen> => {
   const [shown, setShown] = useState({

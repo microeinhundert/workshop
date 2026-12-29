@@ -68,10 +68,10 @@ const branchesOf = (printer: Printer, commit: string, { checkRuns, comparison, f
 const NOT_FOUND = `  *) echo '{"message":"Not Found","status":"404"}'; echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;`;
 
 /**
- * A stand-in for `gh`, so that no test asks GitHub: a script that answers the questions the `merge-target` Policy asks
- * about the pull requests of the tests (`PULL_REQUEST_ANSWERS`), by the endpoint, which is its second argument, and
- * fails for any other. The recorded pull request (`RECORDED_ANSWERS`) it answers as GitHub does, through the Policy's
- * own filter and the machine's `jq`.
+ * A stand-in for `gh`, so that no test asks GitHub: a script that answers the questions the
+ * `merge-target` Policy asks about the pull requests of the tests (`PULL_REQUEST_ANSWERS`), by the
+ * endpoint, which is its second argument, and fails for any other. The recorded pull request
+ * (`RECORDED_ANSWERS`) it answers as GitHub does, through the Policy's own filter and the machine's `jq`.
  */
 export const ghStandIn = Effect.gen(function* () {
   const recorded = yield* branchesOf('jq -c "$4"', RECORDED.commit, RECORDED_ANSWERS);
@@ -90,8 +90,8 @@ export const ghStandIn = Effect.gen(function* () {
 });
 
 /**
- * A stand-in for a `gh` that does not answer: it waits longer than a hook may run, as `gh` does on a network that
- * takes its requests and sends nothing back.
+ * A stand-in for a `gh` that does not answer: it waits longer than a hook may
+ * run, as `gh` does on a network that takes its requests and sends nothing back.
  */
 export const HANGING_GH = unindent`
   #!/bin/sh

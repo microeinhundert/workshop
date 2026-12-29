@@ -6,8 +6,8 @@ import { PluginUnusable } from '#src/features/plugin/model/plugin-failures.ts';
 import { type PluginPin, pluginTitle } from '#src/features/plugin/model/plugin-pin.ts';
 
 /**
- * The Mac's own program for archives, which reads a zip and keeps the modes of its files, as a program that comes with
- * a plugin needs them.
+ * The Mac's own program for archives, which reads a zip and keeps the
+ * modes of its files, as a program that comes with a plugin needs them.
  */
 const TAR = '/usr/bin/tar';
 
@@ -22,8 +22,8 @@ const PATCH = '/usr/bin/patch';
 const DEADLINE = Duration.minutes(5);
 
 /**
- * Runs one of the Mac's programs on a plugin to its end. Fails with `PluginUnusable`, giving what it printed, where it
- * does not end with 0.
+ * Runs one of the Mac's programs on a plugin to its end. Fails with
+ * `PluginUnusable`, giving what it printed, where it does not end with 0.
  */
 const run = Effect.fnUntraced(function* (pin: PluginPin, program: string, args: readonly string[]) {
   const { exitCode, output } = yield* runTool(
@@ -60,8 +60,8 @@ export const unpackEntries = Effect.fn('unpackEntries')(function* (pin: PluginPi
 });
 
 /**
- * Applies a patch to a plugin's folder: only where the lines around each change are the ones it names (`-F0`), only
- * forward (`-N`), and asking nothing (`-t`).
+ * Applies a patch to a plugin's folder: only where the lines around each change
+ * are the ones it names (`-F0`), only forward (`-N`), and asking nothing (`-t`).
  */
 export const applyPatch = Effect.fn('applyPatch')(function* (pin: PluginPin, patch: string, folder: string) {
   yield* run(pin, PATCH, ['-p1', '-F0', '-N', '-t', '-s', '-d', folder, '-i', patch]);

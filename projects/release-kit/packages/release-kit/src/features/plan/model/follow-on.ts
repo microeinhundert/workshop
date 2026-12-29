@@ -37,8 +37,8 @@ export const followedTargets = (target: Target, others: readonly ReleaseConfig[]
 };
 
 /**
- * The repository a Project's `follows` entries are checked against: the Project, the repository's other Projects and
- * its workspaces.
+ * The repository a Project's `follows` entries are checked against:
+ * the Project, the repository's other Projects and its workspaces.
  */
 interface FollowingRepository {
   readonly others: readonly ReleaseConfig[];
@@ -94,9 +94,9 @@ export const followsProblems = (project: ReleaseConfig, others: readonly Release
 };
 
 /**
- * Whether a followed release starts a follow-on: its GitHub Release is published (a release awaiting approval stays a
- * draft, a rejected one loses it) and is no prerelease, and its version is stable (a snapshot's or a prerelease's
- * version has a pre tag).
+ * Whether a followed release starts a follow-on: its GitHub Release is published (a
+ * release awaiting approval stays a draft, a rejected one loses it) and is no prerelease,
+ * and its version is stable (a snapshot's or a prerelease's version has a pre tag).
  */
 export const isFollowable = (release: Pick<GitHubRelease, 'draft' | 'prerelease'>, version: string) => {
   if (release.draft || release.prerelease) {

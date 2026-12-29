@@ -13,8 +13,8 @@ export interface WebLink {
 }
 
 /**
- * The web address of an inline link, which may hold one pair of brackets, or of a reference-style definition, without
- * its section.
+ * The web address of an inline link, which may hold one pair of
+ * brackets, or of a reference-style definition, without its section.
  */
 const WEB_LINK = /(?:\]\(<?|^ {0,3}\[[^\]]+\]:\s*<?)(https?:\/\/(?:[^\s()<>#]|\([^\s()<>#]*\))+)/gu;
 
@@ -24,8 +24,8 @@ const WEB_LINK = /(?:\]\(<?|^ {0,3}\[[^\]]+\]:\s*<?)(https?:\/\/(?:[^\s()<>#]|\(
 const CODE_SPAN = /`[^`]*`/gu;
 
 /**
- * An address nobody serves for the public: the machine's own, a name kept for examples, and this repository, which is
- * private and whose files `broken-link` checks.
+ * An address nobody serves for the public: the machine's own, a name kept for examples,
+ * and this repository, which is private and whose files `broken-link` checks.
  */
 const UNSERVED = /^https?:\/\/(?:127\.|localhost\b|(?:[^/]*\.)?example\.(?:com|org|net)\b|github\.com\/microeinhundert\/)/u;
 
@@ -48,8 +48,8 @@ const addressesOn = (text: string): readonly string[] => {
 };
 
 /**
- * The web addresses the repository's own documents link to outside code blocks, each once with its places. Changelogs
- * and vendored skills are left out.
+ * The web addresses the repository's own documents link to outside code blocks,
+ * each once with its places. Changelogs and vendored skills are left out.
  */
 export const webLinks = (files: readonly TextFile[]): readonly WebLink[] => {
   const documents = Array.filter(ownDocuments(files), ({ path }) => {
@@ -82,8 +82,8 @@ export const webLinks = (files: readonly TextFile[]): readonly WebLink[] => {
 };
 
 /**
- * What an address answered: a page, that there is none, or nothing that tells (a refusal of a program, a fault of the
- * server, no answer in time).
+ * What an address answered: a page, that there is none, or nothing that
+ * tells (a refusal of a program, a fault of the server, no answer in time).
  */
 export type LinkState = 'gone' | 'reached' | 'untold';
 
@@ -93,8 +93,8 @@ export type LinkState = 'gone' | 'reached' | 'untold';
 const GONE_STATUSES = [404, 410];
 
 /**
- * What a status says of an address. Many sites refuse a program a page they show a person, so only a status that says
- * the page is gone counts against a link.
+ * What a status says of an address. Many sites refuse a program a page they show
+ * a person, so only a status that says the page is gone counts against a link.
  */
 export const linkState = (status: number): LinkState => {
   if (Array.contains(GONE_STATUSES, status)) {

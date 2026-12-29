@@ -14,8 +14,8 @@ const variadicCallback = (passed: readonly string[]): Option.Option<string> => {
 };
 
 /**
- * The first argument of a call that is one of the {@link OPTIONAL_ARGUMENTS} passed by name, with what its second
- * argument sets.
+ * The first argument of a call that is one of the {@link OPTIONAL_ARGUMENTS}
+ * passed by name, with what its second argument sets.
  */
 const optionalCallback = (passed: readonly string[]) => {
   return Array.findFirst(passed, (callback) => {
@@ -41,14 +41,14 @@ const passedFunctions = (references: References, node: ESTree.CallExpression): r
 };
 
 /**
- * Rejects a variadic function of `effect` (`Console.log`, `Console.error`, `Effect.logInfo`, …) passed by name to any
- * call: `Effect.forEach(lines, Console.log)` calls `Console.log(line, index)`, which prints the index after every line,
- * and a call that passes one value today (`Effect.flatMap`, a `pipe` step, a wrapper whose parameter type hides that it
- * hands the callback to `Effect.forEach`) reads the same, so no reader or type checker tells them apart. Write the
- * arrow `(line) => Console.log(line)`. A variadic constructor (`Array.make`, `Stream.make`) keeps the index as an
- * element instead, which the type of the result hides for a list of numbers. A function whose second argument may be
- * left out is rejected for the same reason: `Array.map(lines, Inspectable.toStringUnknown)` sets the indentation of
- * each line to its index.
+ * Rejects a variadic function of `effect` (`Console.log`, `Console.error`, `Effect.logInfo`, …) passed by
+ * name to any call: `Effect.forEach(lines, Console.log)` calls `Console.log(line, index)`, which prints the
+ * index after every line, and a call that passes one value today (`Effect.flatMap`, a `pipe` step, a wrapper
+ * whose parameter type hides that it hands the callback to `Effect.forEach`) reads the same, so no reader or
+ * type checker tells them apart. Write the arrow `(line) => Console.log(line)`. A variadic constructor
+ * (`Array.make`, `Stream.make`) keeps the index as an element instead, which the type of the result hides
+ * for a list of numbers. A function whose second argument may be left out is rejected for the same reason:
+ * `Array.map(lines, Inspectable.toStringUnknown)` sets the indentation of each line to its index.
  */
 export const noVariadicCallback = defineRule({
   create: (context) => {

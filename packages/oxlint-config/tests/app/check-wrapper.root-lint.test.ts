@@ -16,8 +16,8 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 };
 
 /**
- * Exit code and printed output of a lint run through the effect-tsgo wrapper from the repository root, on one file of
- * this package named from the root.
+ * Exit code and printed output of a lint run through the effect-tsgo wrapper
+ * from the repository root, on one file of this package named from the root.
  */
 const rootLintRun = Effect.fn('rootLintRun')(function* () {
   const path = yield* Path.Path;

@@ -4,10 +4,10 @@ import { BUNDLED_PACKAGES } from '#tooling/bundled-packages.ts';
 
 /**
  * harness-kit is released by release-kit: one npm target, staged on npm and approved with two-factor
- * authentication, tagged `harness-kit@<version>` as every release before it was, and packed with the README written for
- * npm. A stable version goes to `prod`, under `latest`; a prerelease train (`prerelease: 'next'`) goes to `next`, under
- * `next`. A change to the tests, the contributors' docs, the agent instructions or the repository's README never
- * reaches the tarball, so it needs no changeset (`ignore`).
+ * authentication, tagged `harness-kit@<version>` as every release before it was, and packed with the README
+ * written for npm. A stable version goes to `prod`, under `latest`; a prerelease train (`prerelease: 'next'`)
+ * goes to `next`, under `next`. A change to the tests, the contributors' docs, the agent instructions or the
+ * repository's README never reaches the tarball, so it needs no changeset (`ignore`).
  */
 export default defineConfig({
   lanes: {

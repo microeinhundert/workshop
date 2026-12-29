@@ -51,13 +51,13 @@ export const generatePages = Effect.fn('generatePages')(function* (directory: st
 });
 
 /**
- * Makes the contribution's folder the test run's working directory, which the suites' workers start in: the suites and
- * the page generator read `content/`, `examples/` and `dist/` relative to it, so a run started elsewhere
- * (`vp test --root <folder>` from the repository root) reads the same files as `npm test` there. Then writes the pages
- * its build generates from the project's code into `content/docs/` before any suite runs, as `npm run build` does
- * before `react-router build`: the suites read the content as the build does, and a test run that follows no build in
- * this checkout (a cached build restores `dist/` alone) still finds them. The generator runs in its own Node, as the
- * build runs it.
+ * Makes the contribution's folder the test run's working directory, which the suites' workers start in:
+ * the suites and the page generator read `content/`, `examples/` and `dist/` relative to it, so a run
+ * started elsewhere (`vp test --root <folder>` from the repository root) reads the same files as
+ * `npm test` there. Then writes the pages its build generates from the project's code into `content/docs/`
+ * before any suite runs, as `npm run build` does before `react-router build`: the suites read the content
+ * as the build does, and a test run that follows no build in this checkout (a cached build restores
+ * `dist/` alone) still finds them. The generator runs in its own Node, as the build runs it.
  */
 export const setup = (project: ContributionProject) => {
   return Effect.runPromise(

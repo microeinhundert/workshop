@@ -38,8 +38,8 @@ const UNPLACED: StageField = {
   wireName: 'Unplaced',
 };
 
-// Not held here: which of two placed fields comes first, which is a matter of taste, and a name in the order no field
-// has any more, which places nothing.
+// Not held here: which of two placed fields comes first, which is a matter of
+// taste, and a name in the order no field has any more, which places nothing.
 describe('the reading order of the reference', () => {
   it.effect('has a place for every field of the stage: one without a place, first in the list, comes last', () => {
     return Effect.gen(function* () {

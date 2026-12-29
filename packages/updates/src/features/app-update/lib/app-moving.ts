@@ -43,8 +43,8 @@ const checkCopy = Effect.fnUntraced(
 );
 
 /**
- * The path the app would have where it can be replaced, looked at anew, since anything may have changed since; none
- * where there is no such place.
+ * The path the app would have where it can be replaced, looked at anew,
+ * since anything may have changed since; none where there is no such place.
  */
 const findDestination = Effect.fnUntraced(function* (updatable: UpdatableApp) {
   const { applications, product } = updatable.settings;
@@ -57,9 +57,9 @@ const findDestination = Effect.fnUntraced(function* (updatable: UpdatableApp) {
 });
 
 /**
- * Has a copy take its place and open there once this app has quit, unless something has got there while it was made.
- * The copy is told that it has moved, since only then it can say what became of this app. It is taken back where
- * nothing would open it, so that the person can try again.
+ * Has a copy take its place and open there once this app has quit, unless something has got there
+ * while it was made. The copy is told that it has moved, since only then it can say what became
+ * of this app. It is taken back where nothing would open it, so that the person can try again.
  */
 const openThere = Effect.fnUntraced(function* (copy: string, place: string) {
   const isPlaced = yield* placeCopy(copy, place);
@@ -76,8 +76,8 @@ const openThere = Effect.fnUntraced(function* (copy: string, place: string) {
 });
 
 /**
- * Puts a checked copy of an app at a path where nothing is, and has it open there. Only the copying and the look at the
- * copy, which take a while, may be interrupted.
+ * Puts a checked copy of an app at a path where nothing is, and has it open there.
+ * Only the copying and the look at the copy, which take a while, may be interrupted.
  */
 const copyTo = Effect.fnUntraced(
   function* ({ bundle, settings }: UpdatableApp, place: string, restore: Restore) {

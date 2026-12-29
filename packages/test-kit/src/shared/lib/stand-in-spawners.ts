@@ -4,8 +4,8 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { exitedWith, lastingExit, signalledExit, type StandInExit } from '#src/shared/lib/process-exits.ts';
 
 /**
- * What a stand-in process writes: its standard output, its standard error and the two interleaved, which a process that
- * prints one text to both gives each.
+ * What a stand-in process writes: its standard output, its standard error and
+ * the two interleaved, which a process that prints one text to both gives each.
  */
 interface StandInOutput {
   readonly all: Stream.Stream<Uint8Array, PlatformError.PlatformError>;
@@ -14,8 +14,8 @@ interface StandInOutput {
 }
 
 /**
- * The handle of a process that starts no program: it writes what `output` holds and ends as `exit` says, and reports
- * itself as running while its exit is not observable yet.
+ * The handle of a process that starts no program: it writes what `output` holds and ends
+ * as `exit` says, and reports itself as running while its exit is not observable yet.
  */
 export const standInHandle = (exit: StandInExit, output: StandInOutput, running: boolean) => {
   return ChildProcessSpawner.makeHandle({
@@ -34,9 +34,9 @@ export const standInHandle = (exit: StandInExit, output: StandInOutput, running:
 };
 
 /**
- * A spawner whose every process writes the given output to standard output and standard error alike and ends as the
- * given exit says; each spawn first runs `spawned`. Where a process never ends (`lastingExit`) or ends in a way
- * no spawner here has, this is the way to script it.
+ * A spawner whose every process writes the given output to standard output and standard error
+ * alike and ends as the given exit says; each spawn first runs `spawned`. Where a process never
+ * ends (`lastingExit`) or ends in a way no spawner here has, this is the way to script it.
  */
 export const standInSpawner = (exit: StandInExit, output: Stream.Stream<Uint8Array, PlatformError.PlatformError> = Stream.empty, spawned: Effect.Effect<unknown> = Effect.void) => {
   return ChildProcessSpawner.make(() => {
@@ -56,8 +56,8 @@ export const standInSpawner = (exit: StandInExit, output: Stream.Stream<Uint8Arr
 };
 
 /**
- * A spawner whose processes never write and never exit; each spawn first runs `spawned`, such as the signal that the
- * process has started (`startSignal`).
+ * A spawner whose processes never write and never exit; each spawn first runs
+ * `spawned`, such as the signal that the process has started (`startSignal`).
  */
 export const hangingSpawnerAfter = (spawned: Effect.Effect<unknown>) => {
   return standInSpawner(lastingExit(Effect.never), Stream.never, spawned);
@@ -80,8 +80,8 @@ export const notStarted = Effect.failSync(() => {
 });
 
 /**
- * A spawner that cannot start a process: its spawn fails as Node's does for a program that is not there, before
- * anything runs.
+ * A spawner that cannot start a process: its spawn fails as Node's
+ * does for a program that is not there, before anything runs.
  */
 export const unspawnableSpawner = ChildProcessSpawner.make(Function.constant(notStarted));
 
@@ -148,8 +148,8 @@ export const printingSpawner = (text: string) => {
 };
 
 /**
- * The spawner in context, wrapped to record each command it spawns as its program and arguments joined with spaces: the
- * spawner, and what it recorded so far.
+ * The spawner in context, wrapped to record each command it spawns as its program
+ * and arguments joined with spaces: the spawner, and what it recorded so far.
  */
 export const recordingSpawner = Effect.gen(function* () {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;

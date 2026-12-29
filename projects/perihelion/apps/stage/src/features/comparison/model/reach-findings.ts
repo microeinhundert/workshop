@@ -16,14 +16,14 @@ const VIEWS: readonly (typeof UnrealView.Encoded)[] = ['Floor', 'Crane', 'Hall']
 export const REACHES_START = 4;
 
 /**
- * How far apart in the show the moments lie, seconds: no whole number of beats, so that they fall on other parts of
- * the sweeps, waves and chases each time.
+ * How far apart in the show the moments lie, seconds: no whole number of beats,
+ * so that they fall on other parts of the sweeps, waves and chases each time.
  */
 const MOMENT_SPACING = 1.5;
 
 /**
- * How often each View is compared: in that many rounds the moments reach over the show's sheets, fans, waves, chases
- * and tunnels to its 48th second.
+ * How often each View is compared: in that many rounds the moments reach over
+ * the show's sheets, fans, waves, chases and tunnels to its 48th second.
  */
 const ROUNDS = 10;
 
@@ -48,8 +48,8 @@ const REACH_MOMENTS: readonly string[] = Array.map(MOMENTS, ({ seconds, view }) 
 });
 
 /**
- * The console command that compares the reaches at each moment, each once the one before has its answer, and quits
- * after the last.
+ * The console command that compares the reaches at each moment, each
+ * once the one before has its answer, and quits after the last.
  */
 export const REACH_COMMANDS: readonly string[] = [
   `Perihelion.LightReach.Compare ${Array.join(
@@ -61,8 +61,8 @@ export const REACH_COMMANDS: readonly string[] = [
 ];
 
 /**
- * The stage's line for one comparison, after the time and frame the engine puts first
- * (`Private/Light/LightReachCheck.cpp`).
+ * The stage's line for one comparison, after the time and frame
+ * the engine puts first (`Private/Light/LightReachCheck.cpp`).
  */
 const FindingsLine = Schema.String.pipe(
   Schema.decodeTo(
@@ -90,8 +90,8 @@ const FindingsLine = Schema.String.pipe(
 const decodeFindingsLine = Schema.decodeOption(FindingsLine);
 
 /**
- * What the comparisons of a run found: the rays compared in all and, for each moment, how many ended in the same place
- * by both, how many graze an edge, and how many are apart.
+ * What the comparisons of a run found: the rays compared in all and, for each moment, how
+ * many ended in the same place by both, how many graze an edge, and how many are apart.
  */
 export const ReachReport = Schema.Struct({
   moments: Schema.Array(
@@ -197,9 +197,9 @@ const miscounted = (comparisons: number, { missing, repeated, unasked }: Miscoun
 };
 
 /**
- * What a run's log says its comparisons found. Fails with `ReachesIncomplete` where the log does not hold each moment
- * of the run once, or holds another, and with `ReachesUncompared` where they compared no ray at all, which would read
- * as agreement.
+ * What a run's log says its comparisons found. Fails with `ReachesIncomplete` where the
+ * log does not hold each moment of the run once, or holds another, and with
+ * `ReachesUncompared` where they compared no ray at all, which would read as agreement.
  */
 export const requireReachReport = (log: string): Result.Result<ReachReport, ReachesIncomplete | ReachesUncompared> => {
   const moments = comparedMoments(log);

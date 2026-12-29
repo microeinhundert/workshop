@@ -13,9 +13,9 @@ import type { Command } from '#src/features/syntax/model/syntax-tree.ts';
 export const SEPARATORS = 'IFS';
 
 /**
- * The variables a line starts with a value of: the home folder, and the separators, which every shell sets to a space,
- * a tab and a newline as it starts, whatever its environment says. A shell holds neither until the line may have
- * changed it.
+ * The variables a line starts with a value of: the home folder, and the separators,
+ * which every shell sets to a space, a tab and a newline as it starts, whatever its
+ * environment says. A shell holds neither until the line may have changed it.
  */
 const STARTING_VARIABLES = ['HOME', SEPARATORS];
 
@@ -59,8 +59,7 @@ export const startedShell = (shell: Shell, folder: Option.Option<string>): Shell
 
 /**
  * The shell after a command whose arithmetic may have set variables: those of the line are unknown, since arithmetic
- * reads names out of values too, and those it started with where the arithmetic names them, or may
- * (`mayAssignHidden`).
+ * reads names out of values too, and those it started with where the arithmetic names them, or may (`mayAssignHidden`).
  */
 export const afterArithmetic = (shell: Shell, command: Command) => {
   const texts = assigningArithmetic(command);

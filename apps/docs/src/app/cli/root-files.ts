@@ -8,8 +8,8 @@ import type { ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 import type { SitePart } from '#src/shared/model/site-part.ts';
 
 /**
- * What the files at the site's root tell of: the documented projects, the other parts of the site and the base path all
- * of them are served below.
+ * What the files at the site's root tell of: the documented projects, the
+ * other parts of the site and the base path all of them are served below.
  */
 export interface RootFiles {
   readonly basePath: string;
@@ -91,8 +91,8 @@ const footer = (basePath: string) => {
 };
 
 /**
- * What a page of the assembler's own holds: its title and description, its main region and the base path its links and
- * typeface are below.
+ * What a page of the assembler's own holds: its title and description,
+ * its main region and the base path its links and typeface are below.
  */
 interface RootPage {
   readonly basePath: string;
@@ -103,8 +103,8 @@ interface RootPage {
 }
 
 /**
- * A page of the assembler's own: a document with a title, a description, one main region and the footer, in the
- * typeface below the base path.
+ * A page of the assembler's own: a document with a title, a description,
+ * one main region and the footer, in the typeface below the base path.
  */
 const page = ({ basePath, body, description, stylesheet, title }: RootPage) => {
   return Array.join(
@@ -135,8 +135,8 @@ const page = ({ basePath, body, description, stylesheet, title }: RootPage) => {
 };
 
 /**
- * What an entry of the index shows: the title and description of what it links, the folder that is served in, and what
- * stands beside that folder's path.
+ * What an entry of the index shows: the title and description of what it links,
+ * the folder that is served in, and what stands beside that folder's path.
  */
 interface IndexEntry {
   readonly beside: string;
@@ -266,8 +266,8 @@ export const notFoundPage = (basePath: string, stylesheet: string) => {
 };
 
 /**
- * `llms.txt` at the root: the documented projects, each linking its own `llms.txt` by absolute URL, and the other
- * parts of the site, each linking its first page.
+ * `llms.txt` at the root: the documented projects, each linking its own `llms.txt`
+ * by absolute URL, and the other parts of the site, each linking its first page.
  */
 export const rootLlms = ({ basePath, parts, projects }: RootFiles) => {
   const items = Array.map(projects, (project) => {

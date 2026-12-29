@@ -186,8 +186,8 @@ const firedAtFlag = (name: string, effect: string) => {
 };
 
 /**
- * `remote set-show`: programs the show's state a person sets by hand: the Act, tempo and beat, the palette, the
- * screens, the effects and the baffles.
+ * `remote set-show`: programs the show's state a person sets by hand: the
+ * Act, tempo and beat, the palette, the screens, the effects and the baffles.
  */
 export const showCommand = Command.make(
   'set-show',

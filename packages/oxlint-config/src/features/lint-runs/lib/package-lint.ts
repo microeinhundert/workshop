@@ -88,10 +88,10 @@ const failReported = Effect.fn('failReported')(function* (exitCode: number, mess
 });
 
 /**
- * The places of the files in a lint report that could not be parsed (the diagnostics with no rule), and the problems
- * the report holds, as {@link problemLines}. Output that is no decodable report (Oxlint could not load its
- * configuration, `npx` could not find the wrapper) fails with the message the given function makes of what went wrong
- * and the output, and the decoding error as the cause.
+ * The places of the files in a lint report that could not be parsed (the diagnostics with no rule),
+ * and the problems the report holds, as {@link problemLines}. Output that is no decodable report
+ * (Oxlint could not load its configuration, `npx` could not find the wrapper) fails with the message
+ * the given function makes of what went wrong and the output, and the decoding error as the cause.
  */
 const placesNotParsed = Effect.fn('placesNotParsed')(function* (output: string, describe: (detail: string) => string) {
   const report = yield* Effect.mapError(decodeReport(output), (cause) => {
@@ -124,8 +124,8 @@ const withErrorAbove = (detail: string): string => {
 };
 
 /**
- * Lints without fixing and lists the places of the files in the report that could not be parsed, with its problems, as
- * {@link placesNotParsed} does.
+ * Lints without fixing and lists the places of the files in the report that
+ * could not be parsed, with its problems, as {@link placesNotParsed} does.
  */
 const unparsablePlaces = Effect.fn('unparsablePlaces')(function* (args: readonly string[]) {
   const output = yield* jsonLint(withoutFixes(args));
@@ -134,8 +134,8 @@ const unparsablePlaces = Effect.fn('unparsablePlaces')(function* (args: readonly
 });
 
 /**
- * Applies the fixes with the given arguments until they settle ({@link settledPasses}), starting from the problems of
- * the lint before them.
+ * Applies the fixes with the given arguments until they settle
+ * ({@link settledPasses}), starting from the problems of the lint before them.
  */
 const fixPasses = Effect.fn('fixPasses')((args: readonly string[], before: readonly string[]) => {
   return settledPasses(
@@ -149,8 +149,8 @@ const fixPasses = Effect.fn('fixPasses')((args: readonly string[], before: reado
 });
 
 /**
- * The line a fix run prints after it ran: how many problems the fix removed from the report of the run before it, and
- * how many remain in the report of the lint after it.
+ * The line a fix run prints after it ran: how many problems the fix removed from the
+ * report of the run before it, and how many remain in the report of the lint after it.
  */
 const lintFixed = (before: number, after: number): string => {
   return `Lint fixed ${Number.max(before - after, 0)} problem(s); ${after} remain.`;
@@ -173,8 +173,8 @@ interface LintRun {
 }
 
 /**
- * The number of problems a finished lint reports; none where its report does not say. A lint that ends with 0 and
- * prints nothing found nothing.
+ * The number of problems a finished lint reports; none where its report
+ * does not say. A lint that ends with 0 and prints nothing found nothing.
  */
 const problemsLeft = ({ exitCode, report }: LintRun): Option.Option<number> => {
   return Option.orElse(problemCount(report), () => {
@@ -244,11 +244,11 @@ const failLint = Effect.fn('failLint')(function* (exitCode: ChildProcessSpawner.
 });
 
 /**
- * Refuses to fix a package when the report of its lint without fixing (`-f json`, run by the caller, which labels its
- * standard error and names the package when it cannot run) holds a file Oxlint cannot parse: the guard `lint:fix`
- * shares with {@link runPackageLint}. Fails with a {@link LintRunFailed} of the named package that names each file
- * (`<folder>/<file>:<line>:<column>`, the folder being the package's from the repository root), or the output when it
- * is no report, and passes otherwise.
+ * Refuses to fix a package when the report of its lint without fixing (`-f json`, run by the caller,
+ * which labels its standard error and names the package when it cannot run) holds a file Oxlint cannot
+ * parse: the guard `lint:fix` shares with {@link runPackageLint}. Fails with a {@link LintRunFailed}
+ * of the named package that names each file (`<folder>/<file>:<line>:<column>`, the folder being the
+ * package's from the repository root), or the output when it is no report, and passes otherwise.
  */
 export const refuseUnparsable = Effect.fn('refuseUnparsable')(function* (name: string, folder: string, output: string) {
   const { places } = yield* placesNotParsed(output, (detail) => {
@@ -283,8 +283,8 @@ const precheck = Effect.fn('precheck')(function* (args: readonly string[]) {
 });
 
 /**
- * Applies the fixes of a run whose files all parse ({@link precheck}). A lint that prints no report ends the run, with
- * what it printed.
+ * Applies the fixes of a run whose files all parse ({@link precheck}).
+ * A lint that prints no report ends the run, with what it printed.
  */
 const applyFixes = Effect.fn('applyFixes')(
   function* (args: readonly string[]) {
@@ -304,14 +304,14 @@ const applyFixes = Effect.fn('applyFixes')(
 );
 
 /**
- * Lints the package in the working directory with the given Oxlint arguments, through the `effect-tsgo` wrapper its
- * configuration needs (spawned through `npx`, so it also runs outside an npm script), with Oxlint's report relayed
- * unchanged. It prints {@link LINT_PASSED} when Oxlint ends with 0, and otherwise prints {@link lintFailed} and fails
- * with the code Oxlint ended with, after {@link unresolvedNamesNotice} when the report holds names or modules
- * TypeScript cannot resolve, the cause of the type-aware reports at their places. A run that fixes (`--fix`,
- * `--fix-suggestions`, `--fix-dangerously`) first lints once without fixing and refuses to fix when a file does not
- * parse ({@link fixRefused}), then applies the fixes until a pass changes nothing ({@link fixPasses}), and relays the
- * report of one last lint that fixes nothing.
+ * Lints the package in the working directory with the given Oxlint arguments, through the `effect-tsgo`
+ * wrapper its configuration needs (spawned through `npx`, so it also runs outside an npm script), with
+ * Oxlint's report relayed unchanged. It prints {@link LINT_PASSED} when Oxlint ends with 0, and otherwise
+ * prints {@link lintFailed} and fails with the code Oxlint ended with, after {@link unresolvedNamesNotice}
+ * when the report holds names or modules TypeScript cannot resolve, the cause of the type-aware reports at
+ * their places. A run that fixes (`--fix`, `--fix-suggestions`, `--fix-dangerously`) first lints once without
+ * fixing and refuses to fix when a file does not parse ({@link fixRefused}), then applies the fixes until a
+ * pass changes nothing ({@link fixPasses}), and relays the report of one last lint that fixes nothing.
  */
 export const runPackageLint = Effect.fn('runPackageLint')(function* (args: readonly string[]) {
   const fixed = yield* Effect.when(applyFixes(args), Effect.succeed(Array.some(args, isFixFlag)));

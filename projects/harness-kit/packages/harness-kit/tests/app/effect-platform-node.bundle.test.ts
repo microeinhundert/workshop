@@ -12,10 +12,10 @@ import { Array, Effect, FileSystem, Path, Record, Result, String, Tuple } from '
  */
 const UNNEEDED_PACKAGES = [Tuple.make('undici', 'SqliteCacheStore'), Tuple.make('ws', 'WebSocketServer'), Tuple.make('redis', 'RESP3')];
 
-// The build fails on an import of any package that is not a dependency (`deps.onlyImport` in `vite.config.ts`), so this
-// suite checks only what that option does not: that the packages `@effect/platform-node` brings stay out of the bundle
-// (they are inlined, not imported), and a `require` of a package, which a bundled CommonJS module reaches its
-// dependency by and `onlyImport` does not see.
+// The build fails on an import of any package that is not a dependency (`deps.onlyImport` in
+// `vite.config.ts`), so this suite checks only what that option does not: that the packages
+// `@effect/platform-node` brings stay out of the bundle (they are inlined, not imported), and a `require`
+// of a package, which a bundled CommonJS module reaches its dependency by and `onlyImport` does not see.
 layer(NodeServices.layer)('Bundled dependencies', (it) => {
   it.effect("holds no undici, ws or Redis client, which only @effect/platform-node's network modules import", () => {
     return Effect.gen(function* () {

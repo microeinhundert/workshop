@@ -1,8 +1,8 @@
 import { Array, Option, pipe, String } from 'effect';
 
 /**
- * The modes git gives an entry that is not a regular file: a symbolic link, whose text is its target's, and a
- * submodule, which has no text.
+ * The modes git gives an entry that is not a regular file: a symbolic
+ * link, whose text is its target's, and a submodule, which has no text.
  */
 const UNREAD_MODES: readonly string[] = ['120000', '160000'];
 

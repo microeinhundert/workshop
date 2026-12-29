@@ -66,8 +66,8 @@ const reactWorkspaces = ({ trackedPaths, untrackedPaths, workspaces }: CheckCont
 };
 
 /**
- * The finding of what React Doctor found at one place of a workspace. Its subject holds no line, which moves with
- * every edit above it.
+ * The finding of what React Doctor found at one place of a workspace.
+ * Its subject holds no line, which moves with every edit above it.
  */
 const diagnosticFinding = (folder: string, { filePath, help, line, message, plugin, rule }: ReactDiagnostic): Finding => {
   const file = `${folder}/${filePath}`;
@@ -100,11 +100,11 @@ const reportFindings = ({ diagnostics, folder, gaps }: WorkspaceReport): readonl
 };
 
 /**
- * Builds the `react-doctor` Check: React Doctor finds nothing, of any severity, in any workspace with React code, by
- * the rules of the root's `doctor.config.ts` and the workspace's own. It gives React Doctor the workspaces by their
- * folders, since React Doctor finds none below a glob with two stars by itself, and reports what React Doctor passes
- * over without a word: a configuration that does not load or turns a whole pass off, a rule in it that does not exist,
- * a pass, a module or a workspace it left out.
+ * Builds the `react-doctor` Check: React Doctor finds nothing, of any severity, in any workspace with
+ * React code, by the rules of the root's `doctor.config.ts` and the workspace's own. It gives React
+ * Doctor the workspaces by their folders, since React Doctor finds none below a glob with two stars by
+ * itself, and reports what React Doctor passes over without a word: a configuration that does not load or
+ * turns a whole pass off, a rule in it that does not exist, a pass, a module or a workspace it left out.
  */
 export const REACT_DOCTOR_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

@@ -109,8 +109,8 @@ layer(SCENARIO_SERVICES)('Release stages: drift and rollback', (it) => {
 
   it.effect('ends in the same world when a rollback is cut off after any write and run again', () => {
     return Effect.gen(function* () {
-      // Each rerun forks the one released world: releasing both versions again per cut made the case outlast its
-      // timeout under a loaded check (#1629).
+      // Each rerun forks the one released world: releasing both versions again
+      // per cut made the case outlast its timeout under a loaded check (#1629).
       const { configFile, world: released } = yield* releasedWorld(['1.2.0', '1.3.0']);
       const uninterrupted = yield* forkWorld(released);
       yield* cutOffAfter(uninterrupted, 1000);

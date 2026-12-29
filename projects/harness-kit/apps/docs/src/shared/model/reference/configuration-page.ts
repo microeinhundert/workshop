@@ -23,8 +23,8 @@ const withoutDescription = (schema: Schema.Json): Schema.Json => {
 const NO_KEYWORDS: JsonRecord = {};
 
 /**
- * The required keys of the configuration, other than the given one, each with no entries, which an example of the
- * given key writes so that the kit loads it as it stands.
+ * The required keys of the configuration, other than the given one, each with no entries,
+ * which an example of the given key writes so that the kit loads it as it stands.
  */
 const requiredValues = (reference: HarnessKitReference, name: string): JsonRecord => {
   const required = Array.filter(reference.configuration.keys, (key) => {

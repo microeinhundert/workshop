@@ -35,8 +35,8 @@ interface PlacedFinding {
 }
 
 /**
- * The findings of one text by line, and those of one line by rule: the order itself says so, since `Array.sort` does
- * not promise to keep equal ones as they stood.
+ * The findings of one text by line, and those of one line by rule: the order itself
+ * says so, since `Array.sort` does not promise to keep equal ones as they stood.
  */
 const BY_LINE_AND_RULE = Order.combine(
   Order.mapInput(Number.Order, ({ finding }: PlacedFinding) => {

@@ -21,8 +21,8 @@ const stageControlLayer = unrealStageControlLayer.pipe(Layer.provide(Socket.laye
 const launcherUpdateLayer = launcherUpdateLayerNoDeps.pipe(Layer.provide(FreeSpace.layer));
 
 /**
- * The services of the Launcher: an installation that downloads the Stage from the source, the control of the Stage it
- * installs, and what keeps the Launcher itself current.
+ * The services of the Launcher: an installation that downloads the Stage from the source,
+ * the control of the Stage it installs, and what keeps the Launcher itself current.
  */
 export const launcherServices = (source: Option.Option<VersionSource>) => {
   // The Stage may only report where the person has agreed, which the reports know.

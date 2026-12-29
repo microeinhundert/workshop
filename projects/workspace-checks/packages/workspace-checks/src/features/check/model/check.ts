@@ -19,8 +19,8 @@ export const CheckIdSchema = Schema.NonEmptyString.annotate({
 export type CheckId = typeof CheckIdSchema.Type;
 
 /**
- * Something a Check found wrong with the repository: the entry whose Check found it, what the baseline records of it
- * and how to fix it.
+ * Something a Check found wrong with the repository: the entry whose
+ * Check found it, what the baseline records of it and how to fix it.
  */
 export const ViolationSchema = Schema.Struct({
   entry: CheckIdSchema.annotate({
@@ -75,14 +75,14 @@ export interface CheckContext {
    */
   readonly description: RepositoryDescription;
   /**
-   * The text files git tracks, staged additions included, and those it neither tracks nor ignores, with their text: no
-   * binary file, no symbolic link, and neither the configuration files of the `extend` chain nor the baseline, which
-   * name the projects and the retired names by design.
+   * The text files git tracks, staged additions included, and those it neither tracks nor ignores,
+   * with their text: no binary file, no symbolic link, and neither the configuration files of the
+   * `extend` chain nor the baseline, which name the projects and the retired names by design.
    */
   readonly files: readonly TextFile[];
   /**
-   * The names of the projects, the folders directly below the layout's projects folder that hold a tracked file; none
-   * for a repository without projects.
+   * The names of the projects, the folders directly below the layout's projects
+   * folder that hold a tracked file; none for a repository without projects.
    */
   readonly projects: readonly string[];
   /**

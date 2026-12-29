@@ -7,8 +7,8 @@ import type { PullRequest } from '#src/features/pull-request/model/pull-request.
 import { QUICK_TOOL } from '#src/shared/model/tool-deadlines.ts';
 
 /**
- * The commits the checkout stands on: its `HEAD` and, when `HEAD` is a merge commit such as the one GitHub tests a
- * pull request on, the commit merged into it.
+ * The commits the checkout stands on: its `HEAD` and, when `HEAD` is a merge commit
+ * such as the one GitHub tests a pull request on, the commit merged into it.
  */
 interface CheckoutCommits {
   readonly head: string;
@@ -28,8 +28,8 @@ export const isCheckoutOf = ({ head, mergedHead }: CheckoutCommits, expected: st
 const PARENT_LINE = 'parent ';
 
 /**
- * The commit merged into a merge commit: the second `parent` line of its raw object, which a shallow clone keeps
- * although it cuts the parents themselves.
+ * The commit merged into a merge commit: the second `parent` line of its raw
+ * object, which a shallow clone keeps although it cuts the parents themselves.
  */
 export const mergedCommit = (rawCommit: string) => {
   const parents = Array.filter(String.split(rawCommit, '\n'), String.startsWith(PARENT_LINE));
@@ -54,9 +54,9 @@ export const gitToolFailed = (failure: GitFailed) => {
 };
 
 /**
- * Fails unless the checkout is the pull request's code: a run plans from the pull request's diff, Claude reads the
- * checkout, and the start command serves it, so a checkout of another commit would test code the pull request does not
- * hold.
+ * Fails unless the checkout is the pull request's code: a run plans from the pull
+ * request's diff, Claude reads the checkout, and the start command serves it, so
+ * a checkout of another commit would test code the pull request does not hold.
  */
 export const checkPullRequestCheckout = Effect.fn('checkPullRequestCheckout')(function* (pullRequest: PullRequest) {
   const head = yield* Effect.mapError(headCommit('.', QUICK_TOOL), gitToolFailed);

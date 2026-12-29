@@ -9,9 +9,9 @@ import { GENERATOR_OWNED } from '#src/shared/model/reference/generator-meanings.
 import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
 
 /**
- * How the tables of a page read: whether the fields are of a command, which a request writes, rather than of an answer,
- * whether any of them repeats its name, so that one that does not says so, and whether they are a layer's, whose
- * generator has a value for some of those it leaves out.
+ * How the tables of a page read: whether the fields are of a command, which a request writes,
+ * rather than of an answer, whether any of them repeats its name, so that one that does not says
+ * so, and whether they are a layer's, whose generator has a value for some of those it leaves out.
  */
 interface FieldUse {
   readonly hasGenerator: boolean;
@@ -20,8 +20,8 @@ interface FieldUse {
 }
 
 /**
- * A group of fields a page has a section for: its names, more than one where groups hold the same fields, what it is,
- * its fields, and its kinds where it is of one of several.
+ * A group of fields a page has a section for: its names, more than one where groups hold
+ * the same fields, what it is, its fields, and its kinds where it is of one of several.
  */
 interface FieldSection {
   readonly description: string;
@@ -91,8 +91,8 @@ const takenText = ({ value, wireName }: StageField) => {
 };
 
 /**
- * Fields as a table: what each takes, what the stage takes without it where any of them has such a value, and what it
- * is.
+ * Fields as a table: what each takes, what the stage takes
+ * without it where any of them has such a value, and what it is.
  */
 export const fieldTable = (fields: readonly StageField[], use: FieldUse, takes: (field: StageField) => string = takenText) => {
   const hasFallback =
@@ -180,8 +180,8 @@ const sectionTables = (fields: readonly StageField[], use: FieldUse): readonly s
 };
 
 /**
- * The fields of a section of which each is of one of several kinds: what they all take as one table, then a table for
- * each kind with fields of its own.
+ * The fields of a section of which each is of one of several kinds: what they
+ * all take as one table, then a table for each kind with fields of its own.
  */
 const kindTables = ({ fields, kinds }: FieldSection, use: FieldUse): readonly string[] => {
   const shared = Array.filter(fields, ({ wireName }) => {
@@ -234,8 +234,8 @@ export const repeatedFields = (fields: readonly StageField[]): readonly StageFie
 const PLAIN_NOTE = 'Write these fields plain, without repeating their names.';
 
 /**
- * Whether none of a group's fields repeats its name and more than one of them would have to say so, being neither a
- * group nor a channel.
+ * Whether none of a group's fields repeats its name and more than one
+ * of them would have to say so, being neither a group nor a channel.
  */
 const isAllPlain = (fields: readonly StageField[]) => {
   const plain = Array.filter(fields, ({ isRepeated, value }) => {
@@ -272,8 +272,8 @@ const sectionBlocks = (section: FieldSection, use: FieldUse) => {
 };
 
 /**
- * The fields of a command or an answer as the blocks of its page: a table of its own fields, then a section for each
- * group they hold.
+ * The fields of a command or an answer as the blocks of its page: a
+ * table of its own fields, then a section for each group they hold.
  */
 export const fieldBlocks = (fields: readonly StageField[], isCommand: boolean): readonly string[] => {
   const use: FieldUse = {

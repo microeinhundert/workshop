@@ -33,17 +33,17 @@ const errorText = (cause: unknown) => {
 const PATTERN_ERROR = 'Invalid regular expression: ';
 
 /**
- * The most values looked at behind one thrown, itself included, each once, so that causes without end end the search. A
- * call of a Schema takes two of them, its error and the `Cause` in it: a limit is found below seven such calls inside
- * one another, or among the first fourteen defects of one.
+ * The most values looked at behind one thrown, itself included, each once, so that causes without
+ * end end the search. A call of a Schema takes two of them, its error and the `Cause` in it: a limit
+ * is found below seven such calls inside one another, or among the first fourteen defects of one.
  */
 const MOST_CAUSES = 16;
 
 /**
- * What stands behind a thrown value: the cause of an error, or every defect in a `Cause`, which is what an error holds
- * that a Schema throws from a call without an Effect (`make`, `Schema.is`) where its check threw. The first defect is
- * not always what threw: where Effect puts causes together (a finalizer, fibers side by side), it makes a defect of a
- * failure that stands before one.
+ * What stands behind a thrown value: the cause of an error, or every defect in a `Cause`, which is
+ * what an error holds that a Schema throws from a call without an Effect (`make`, `Schema.is`) where
+ * its check threw. The first defect is not always what threw: where Effect puts causes together (a
+ * finalizer, fibers side by side), it makes a defect of a failure that stands before one.
  */
 const lookBehind = (cause: unknown): readonly unknown[] => {
   if (Cause.isCause(cause)) {
@@ -71,8 +71,8 @@ const eachOnce = (values: readonly unknown[]) => {
 };
 
 /**
- * A thrown value and what stands behind it, the nearest first and each once, so that one that names itself takes a
- * single place of the {@link MOST_CAUSES}.
+ * A thrown value and what stands behind it, the nearest first and each once, so
+ * that one that names itself takes a single place of the {@link MOST_CAUSES}.
  */
 const causesOf = (cause: unknown) => {
   return Array.unfold<readonly [readonly unknown[], number], unknown>([[cause], 0], ([found, place]) => {
@@ -89,8 +89,8 @@ const causesOf = (cause: unknown) => {
 };
 
 /**
- * The most characters told of a value that is no error, and of an issue of a Schema, which may name as many places as
- * the value has.
+ * The most characters told of a value that is no error, and of an
+ * issue of a Schema, which may name as many places as the value has.
  */
 const LONGEST_VALUE = 300;
 
@@ -106,8 +106,8 @@ const cut = (text: string) => {
 };
 
 /**
- * An issue of a Schema in Effect's words, on one line: what was expected, and where. The issue formatted as a value
- * would be the Schema's tree with the code of its checks.
+ * An issue of a Schema in Effect's words, on one line: what was expected, and where. The
+ * issue formatted as a value would be the Schema's tree with the code of its checks.
  */
 const issueText = (issue: SchemaIssue.Issue) => {
   return pipe(SchemaIssue.makeFormatterDefault()(issue), String.replaceAll(/\s+/gu, ' '), cut);
@@ -139,8 +139,8 @@ const readWords = (cause: unknown) => {
 };
 
 /**
- * A thrown value or a cause in its own words ({@link readWords}), or what Effect's formatter says of a value that
- * throws for whoever looks at it.
+ * A thrown value or a cause in its own words ({@link readWords}), or what
+ * Effect's formatter says of a value that throws for whoever looks at it.
  */
 const wordsOf = (cause: unknown) => {
   return pipe(
@@ -153,9 +153,9 @@ const wordsOf = (cause: unknown) => {
 };
 
 /**
- * What was thrown, for a person who looks for its reason: every value at the bottom of its causes, and the error it was
- * thrown as where that is another. A Schema's call names itself alone ("Constructor adapter can only throw schema
- * issues") where a check or the engine threw inside it.
+ * What was thrown, for a person who looks for its reason: every value at the bottom of its causes,
+ * and the error it was thrown as where that is another. A Schema's call names itself alone
+ * ("Constructor adapter can only throw schema issues") where a check or the engine threw inside it.
  */
 export const thrownProblem = (cause: unknown) => {
   const causes = causesOf(cause);

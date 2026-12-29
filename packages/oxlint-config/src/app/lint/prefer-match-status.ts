@@ -99,8 +99,8 @@ const isBranchTest = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a node names a response, such as `response` or `redirectResponse`: the status of a job or a generation is no
- * HTTP status, so a predicate called on it stays.
+ * Whether a node names a response, such as `response` or `redirectResponse`: the status
+ * of a job or a generation is no HTTP status, so a predicate called on it stays.
  */
 const namesResponse = (node: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(node)).pipe(
@@ -128,12 +128,12 @@ const passesStatus = ({ arguments: callArguments }: ESTree.CallExpression): bool
 };
 
 /**
- * Rejects branching on a response's numeric `status` by hand: a `===`, `!==`, `<`, `<=`, `>` or `>=` comparison of a
- * `.status` read with a number literal, or a call given the `.status` of a value named as a response (a predicate such
- * as `isKeyRefusal(response.status)`), in the test of an `if` or a conditional expression.
- * `HttpClientResponse.matchStatus` names the cases (`'2xx'`, `404`, `orElse`) in one place. Only modules that import
- * `HttpClientResponse` or `HttpClient` from `effect/http` are checked: a server response (`HttpServerResponse`) has no
- * `matchStatus`.
+ * Rejects branching on a response's numeric `status` by hand: a `===`, `!==`, `<`, `<=`, `>` or
+ * `>=` comparison of a `.status` read with a number literal, or a call given the `.status` of a
+ * value named as a response (a predicate such as `isKeyRefusal(response.status)`), in the test of
+ * an `if` or a conditional expression. `HttpClientResponse.matchStatus` names the cases (`'2xx'`,
+ * `404`, `orElse`) in one place. Only modules that import `HttpClientResponse` or `HttpClient`
+ * from `effect/http` are checked: a server response (`HttpServerResponse`) has no `matchStatus`.
  */
 export const preferMatchStatus = defineRule({
   create: (context) => {

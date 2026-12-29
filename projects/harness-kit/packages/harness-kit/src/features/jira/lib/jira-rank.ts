@@ -85,8 +85,8 @@ const rankBatch = Effect.fnUntraced(function* (jira: JiraConnection, keys: reado
 });
 
 /**
- * The anchor of the batch at the given position: the input's own for the first, after the last issue of the batch
- * before it for every other.
+ * The anchor of the batch at the given position: the input's own for the
+ * first, after the last issue of the batch before it for every other.
  */
 const anchorOf = (first: Anchor, batches: readonly (readonly string[])[], index: number): Anchor => {
   return pipe(

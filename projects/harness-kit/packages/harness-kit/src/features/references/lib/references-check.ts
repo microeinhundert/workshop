@@ -18,8 +18,8 @@ import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 const DEFAULT_KEY_PATTERN = RegExpTextSchema.make('[A-Z][A-Z0-9]*-[0-9]+');
 
 /**
- * The final reply of a stop: Claude Code's `last_assistant_message`, else the last assistant message of the transcript;
- * none when neither can be read.
+ * The final reply of a stop: Claude Code's `last_assistant_message`, else the
+ * last assistant message of the transcript; none when neither can be read.
  */
 const finalReply = Effect.fnUntraced(function* (input: StopInput) {
   if (Option.isSome(input.lastAssistantMessage)) {

@@ -26,9 +26,9 @@ const CONSTANT_FILES =
   'SvgLimits.h, ScreenDrawings.h, Score.h, Backdrop.h, ShowFrame.h, Flash.h, PerihelionStage.h, LaserBeams.h, ScreenLimits.h, ScreenPanels.h, Names.h, SpreadLimits.h, ColorPresets.h, ScreenPresets.h, LaserPersonality.h, CommandRanges.cpp, FixturePersonality.h';
 
 /**
- * Changes of the guard's ranges and the constants they name that the check cannot read, one for each way it reads
- * them: a body, the moving head, the laser projector, a helper's parameter, a text of a path and each way an expression
- * fails.
+ * Changes of the guard's ranges and the constants they name that the check cannot
+ * read, one for each way it reads them: a body, the moving head, the laser projector,
+ * a helper's parameter, a text of a path and each way an expression fails.
  */
 const UNREADABLE_RANGES: readonly Unreadable[] = [
   {

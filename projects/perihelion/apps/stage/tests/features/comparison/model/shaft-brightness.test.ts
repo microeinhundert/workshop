@@ -39,8 +39,8 @@ const columnsOf = (file: string, columns: readonly number[]) => {
 };
 
 /**
- * A picture of a shaft in its middle column before a hall of one grey, which the shaft adds the light of each row to,
- * from the top.
+ * A picture of a shaft in its middle column before a hall of one
+ * grey, which the shaft adds the light of each row to, from the top.
  */
 const shaftBefore = (file: string, hall: number, light: readonly number[]) => {
   return pictureOf(

@@ -70,8 +70,8 @@ const replacement = (context: Context, node: ESTree.TSFunctionType, parameter: E
 };
 
 /**
- * Requires `Predicate.Predicate<A>` for a hand-written `(a: A) => boolean` type and `Predicate.Refinement<A, B>` for
- * `(a: A) => a is B`.
+ * Requires `Predicate.Predicate<A>` for a hand-written `(a: A) => boolean`
+ * type and `Predicate.Refinement<A, B>` for `(a: A) => a is B`.
  */
 export const preferPredicateType = defineRule({
   create: (context) => {

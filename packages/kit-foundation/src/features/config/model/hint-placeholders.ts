@@ -62,8 +62,8 @@ export const bracedPlaceholders = (names: readonly string[]) => {
  * for placeholders or replacement patterns itself; a placeholder without a value becomes nothing.
  */
 export const filledPlaceholders = (text: string, values: PlaceholderValues) => {
-  // Split by a pattern with one capturing group, the text alternates with the names it captures: a name at each odd
-  // index.
+  // Split by a pattern with one capturing group, the text alternates
+  // with the names it captures: a name at each odd index.
   return pipe(
     text,
     String.split(PLACEHOLDER),

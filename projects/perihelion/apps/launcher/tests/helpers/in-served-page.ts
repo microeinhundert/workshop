@@ -1,6 +1,6 @@
 /**
- * Writes everything the policy of a page refuses to its console, from before the page has anything in it. It runs in
- * the page.
+ * Writes everything the policy of a page refuses to its console,
+ * from before the page has anything in it. It runs in the page.
  */
 export const tellRefusals = (mark: string) => {
   document.addEventListener('securitypolicyviolation', ({ blockedURI, effectiveDirective, target }) => {
@@ -21,8 +21,8 @@ export const writeStyle = () => {
 };
 
 /**
- * Moves a timeline to these moments, one step right after the other, as a screen reader does, which presses no key. It
- * runs in the page.
+ * Moves a timeline to these moments, one step right after the other,
+ * as a screen reader does, which presses no key. It runs in the page.
  */
 export const stepInPage = (timeline: HTMLElement | SVGElement, moments: readonly number[]) => {
   for (const moment of moments) {

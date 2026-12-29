@@ -61,8 +61,8 @@ export class OpenShaftOffCentre extends Schema.TaggedError<
 }
 
 /**
- * A shaft through an image is brighter than the open one, which no image makes it: the pictures are swapped, or not of
- * one head at one level.
+ * A shaft through an image is brighter than the open one, which no image
+ * makes it: the pictures are swapped, or not of one head at one level.
  */
 export class ShaftBrighterThanOpen extends Schema.TaggedError<
   ShaftBrighterThanOpen,

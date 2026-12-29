@@ -59,8 +59,8 @@ const INACTIVE: DeploymentStatus = {
 };
 
 /**
- * A Deployment once another one, of the given environment, got a `success`: `inactive` added where it is in the same
- * environment and its newest status is `success`.
+ * A Deployment once another one, of the given environment, got a `success`: `inactive`
+ * added where it is in the same environment and its newest status is `success`.
  */
 const superseded = (environment: string) => {
   return (deployment: Deployment) => {
@@ -73,8 +73,8 @@ const superseded = (environment: string) => {
 };
 
 /**
- * The world's Deployments once one got a status: a `success` makes the environment's other successful ones inactive,
- * as GitHub's `auto_inactive` does.
+ * The world's Deployments once one got a status: a `success` makes the
+ * environment's other successful ones inactive, as GitHub's `auto_inactive` does.
  */
 const afterStatus = (deployments: readonly Deployment[], target: Deployment, status: DeploymentStatus) => {
   return Array.map(deployments, (deployment) => {

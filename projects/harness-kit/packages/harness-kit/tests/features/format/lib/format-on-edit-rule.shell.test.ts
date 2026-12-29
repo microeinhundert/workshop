@@ -25,8 +25,8 @@ const SHELL_WRITES = {
 } as const satisfies ExtraOptions;
 
 /**
- * What a `Bash` call did: the files the formatter was called with, relative to the project and sorted, and the lines
- * written to standard error.
+ * What a `Bash` call did: the files the formatter was called with, relative
+ * to the project and sorted, and the lines written to standard error.
  */
 interface ShellOutcome {
   readonly formatted: readonly string[];

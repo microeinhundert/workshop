@@ -1,9 +1,9 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 
 /**
- * Bans `throw` in application source: a failure a caller can meet is a tagged error value in the error channel, and a
- * defect is raised with `Effect.die` where a comment states the invariant it guards, so no failure leaves the typed
- * channel as an exception.
+ * Bans `throw` in application source: a failure a caller can meet is a tagged error value
+ * in the error channel, and a defect is raised with `Effect.die` where a comment states
+ * the invariant it guards, so no failure leaves the typed channel as an exception.
  */
 export const noThrow = defineRule({
   create: (context) => {

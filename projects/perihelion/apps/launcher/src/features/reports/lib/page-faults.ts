@@ -46,8 +46,8 @@ const faultOf = (cause: unknown): PageFault => {
 };
 
 /**
- * Makes what tells the main program of the errors of the page: of each once, however many hear of it, and only of so
- * many.
+ * Makes what tells the main program of the errors of the page:
+ * of each once, however many hear of it, and only of so many.
  */
 export const pageFaultReporter = (send: (fault: PageFault) => void) => {
   const seen = new WeakSet();

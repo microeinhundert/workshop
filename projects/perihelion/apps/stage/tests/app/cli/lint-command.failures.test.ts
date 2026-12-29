@@ -55,8 +55,8 @@ const CUES_ERROR: StandInFinding = {
 };
 
 /**
- * The compile error clang-tidy places in a template of an engine header where a unit instantiates it for a type it has
- * only declared.
+ * The compile error clang-tidy places in a template of an engine
+ * header where a unit instantiates it for a type it has only declared.
  */
 const ENGINE_HEADER_ERROR = "Runtime/CoreUObject/Public/UObject/UObjectGlobals.h:2183:31: error: incomplete type 'UTexture' named in nested name specifier [clang-diagnostic-error]";
 

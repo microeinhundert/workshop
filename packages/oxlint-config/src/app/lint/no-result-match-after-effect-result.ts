@@ -22,8 +22,8 @@ const RESULT_MATCH = ['Result.match'];
 type Reference = Variable['references'][number];
 
 /**
- * Whether a call turns an effect's outcome into a `Result`: `Effect.result(effect)`, or a pipe whose last step is
- * `Effect.result`.
+ * Whether a call turns an effect's outcome into a `Result`:
+ * `Effect.result(effect)`, or a pipe whose last step is `Effect.result`.
  */
 const isEffectResult = (references: References, call: ESTree.CallExpression): boolean => {
   if (isReferenceTo(references, call.callee, EFFECT_RESULT)) {
@@ -82,8 +82,8 @@ const matchesValue = (references: References, call: ESTree.Node, value: ESTree.N
 };
 
 /**
- * The call of `Result.match` that folds a read of a binding, the read's parent being the call or, for `value.pipe(…)`,
- * the member whose parent is; none for any other read.
+ * The call of `Result.match` that folds a read of a binding, the read's parent being the
+ * call or, for `value.pipe(…)`, the member whose parent is; none for any other read.
  */
 const matchOfRead = (references: References, { identifier }: Reference): Option.Option<ESTree.Node> => {
   const { parent } = identifier;
@@ -115,8 +115,8 @@ const onlyMatch = (references: References, variable: Variable): Option.Option<ES
 };
 
 /**
- * The message for a match: `Effect.matchEffect` where the match is yielded, since its handlers then return effects the
- * generator runs, `Effect.match` otherwise.
+ * The message for a match: `Effect.matchEffect` where the match is yielded, since
+ * its handlers then return effects the generator runs, `Effect.match` otherwise.
  */
 const messageFor = (match: ESTree.Node): 'effectMatch' | 'effectMatchEffect' => {
   const { parent } = match;
@@ -129,9 +129,9 @@ const messageFor = (match: ESTree.Node): 'effectMatch' | 'effectMatchEffect' => 
 };
 
 /**
- * Reports a binding of `yield* Effect.result(effect)` whose only read is `Result.match`: `Effect.match` (or
- * `Effect.matchEffect`, where the match is yielded) folds the effect's outcome in one step, without the intermediate
- * `Result`.
+ * Reports a binding of `yield* Effect.result(effect)` whose only read is
+ * `Result.match`: `Effect.match` (or `Effect.matchEffect`, where the match is
+ * yielded) folds the effect's outcome in one step, without the intermediate `Result`.
  */
 export const noResultMatchAfterEffectResult = defineRule({
   create: (context) => {

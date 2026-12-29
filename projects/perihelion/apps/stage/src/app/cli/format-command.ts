@@ -13,8 +13,8 @@ interface FormatInput {
 }
 
 /**
- * Lays out the C++, HLSL and C# of the files named, or of the project's whole source, or only checks that it is laid
- * out.
+ * Lays out the C++, HLSL and C# of the files named, or of the
+ * project's whole source, or only checks that it is laid out.
  */
 const format = Effect.fn('format')(function* ({ names, shouldOnlyCheck }: FormatInput) {
   const { root } = yield* StageProject;
@@ -27,8 +27,8 @@ const format = Effect.fn('format')(function* ({ names, shouldOnlyCheck }: Format
 });
 
 /**
- * `format`: lays out the project's C++, HLSL and C# with clang-format, or with `--check` fails where it would change a
- * file.
+ * `format`: lays out the project's C++, HLSL and C# with
+ * clang-format, or with `--check` fails where it would change a file.
  */
 export const formatCommand = Command.make(
   'format',

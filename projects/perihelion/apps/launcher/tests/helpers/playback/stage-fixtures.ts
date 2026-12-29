@@ -14,8 +14,8 @@ import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { starterOf } from '#tests/helpers/playback/program-starter.ts';
 
 /**
- * How a stand-in for the Stage behaves. It ends by itself before it runs where it crashes and where its window is
- * closed. A late one serves only a while after its start.
+ * How a stand-in for the Stage behaves. It ends by itself before it runs where it crashes
+ * and where its window is closed. A late one serves only a while after its start.
  */
 export type StandInHabit = 'closing' | 'crashing' | 'late' | 'serving' | 'silent' | 'stubborn';
 
@@ -113,8 +113,8 @@ const nodePath = runProcess(
 );
 
 /**
- * The lines of a file in their order, but for those that are empty: what a stand-in was told of where it reports to,
- * one variable a line.
+ * The lines of a file in their order, but for those that are empty:
+ * what a stand-in was told of where it reports to, one variable a line.
  */
 const linesOf = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -178,8 +178,8 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
 });
 
 /**
- * A program that stands in for the packaged Stage: where it answers, its path, and the id of its process once it has
- * started.
+ * A program that stands in for the packaged Stage: where it
+ * answers, its path, and the id of its process once it has started.
  */
 export const standIn = Effect.fnUntraced(function* (options: StandInOptions = {}) {
   const { script, ...stage } = yield* standInScript(options);
@@ -258,8 +258,8 @@ const listening = Effect.fnUntraced(
 );
 
 /**
- * Waits until a stand-in has ended, and fails the test then: with its exit code and what it said, or with the signal
- * that ended it.
+ * Waits until a stand-in has ended, and fails the test then: with
+ * its exit code and what it said, or with the signal that ended it.
  */
 const endedEarly = Effect.fnUntraced(function* <Failure extends Error>(running: Fiber.Fiber<ProcessRun, Failure>) {
   const ending = yield* Effect.match(Fiber.join(running), {

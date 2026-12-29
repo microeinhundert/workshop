@@ -24,8 +24,8 @@ const namesAmong = (texts: readonly string[]) => {
 };
 
 /**
- * The shells after a builtin gave each of the named variables a value (none for an unknown one), and, where one of its
- * words is unknown, may have done so to any variable.
+ * The shells after a builtin gave each of the named variables a value (none for an
+ * unknown one), and, where one of its words is unknown, may have done so to any variable.
  */
 const withNamed = (shell: Shell, { texts, walk }: Pick<BuiltinCall, 'texts' | 'walk'>, value: Option.Option<string>) => {
   const changed = Array.reduce(namesAmong(texts), shell, (current, name) => {
@@ -56,8 +56,8 @@ const printedNames = (texts: readonly string[]) => {
 const SETTING = ['getopts', 'mapfile', 'read', 'readarray', 'vared'];
 
 /**
- * The words by which a builtin names the variables it changes, among others where it has such words (`-r`); none for a
- * command that changes no variable it names.
+ * The words by which a builtin names the variables it changes, among others where
+ * it has such words (`-r`); none for a command that changes no variable it names.
  */
 const namingTexts = ({ program, texts }: BuiltinCall) => {
   return Match.value(program).pipe(
@@ -172,8 +172,8 @@ export const commandParameters = (command: Command) => {
 };
 
 /**
- * The shell once it expanded the words of a command: a variable that was empty is unknown after an expansion that may
- * have given it a default.
+ * The shell once it expanded the words of a command: a variable that was
+ * empty is unknown after an expansion that may have given it a default.
  */
 export const shellAfterExpansions = (shell: Shell, command: SimpleCommand, lookup: VariableLookup) => {
   const defaulted = Array.filter(commandParameters(command), ({ name, text }) => {

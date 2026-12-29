@@ -17,10 +17,10 @@ const Spread = Schema.Struct({
 });
 
 /**
- * What the frames of one setting took: how many hold the GPU's passes, and over those the median frame time, GPU total
- * and time of each pass by its name, the costliest first, in milliseconds; for a variant of an alternated run its
- * number and what the medians of its rounds lie between, which says how far a difference between two variants can be
- * trusted.
+ * What the frames of one setting took: how many hold the GPU's passes, and over those the
+ * median frame time, GPU total and time of each pass by its name, the costliest first, in
+ * milliseconds; for a variant of an alternated run its number and what the medians of its
+ * rounds lie between, which says how far a difference between two variants can be trusted.
  */
 export const VariantReport = Schema.Struct({
   frameMs: Schema.Finite,
@@ -74,8 +74,8 @@ const variantAt = ({ events }: ProfiledFrame) => {
 };
 
 /**
- * Whether a frame holds the GPU's passes: the last two or three of a profile do not, since the engine writes them
- * before the GPU's times came back.
+ * Whether a frame holds the GPU's passes: the last two or three of a profile
+ * do not, since the engine writes them before the GPU's times came back.
  */
 const holdsPasses = ({ passesMs }: ProfiledFrame) => {
   return Array.some(passesMs, Number.isGreaterThan(0));
@@ -242,10 +242,10 @@ const variantsOf = (rounds: readonly Round[]) => {
 };
 
 /**
- * What the frames of a profile that hold the GPU's passes took: of every variant of a run that alternated its settings
- * (`Perihelion.Alternate`), told apart by the marks it leaves in the profile, or of all of them where it did not. A
- * pass of a frame is what the GPU did for it, while its total is that of the frame before, so the two are read as
- * medians over many frames and never subtracted within one.
+ * What the frames of a profile that hold the GPU's passes took: of every variant of a run that
+ * alternated its settings (`Perihelion.Alternate`), told apart by the marks it leaves in the profile, or
+ * of all of them where it did not. A pass of a frame is what the GPU did for it, while its total is that
+ * of the frame before, so the two are read as medians over many frames and never subtracted within one.
  */
 export const gpuReport = ({ frames, passes }: CsvProfile): GpuReport => {
   const rounds = Array.filter(roundsOf(frames), (round) => {

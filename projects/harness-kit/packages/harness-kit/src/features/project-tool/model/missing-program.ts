@@ -13,8 +13,8 @@ import { isProgramPath } from '#src/shared/model/program-path.ts';
 type DetectedManager = Result.Result<ProjectPackageManager, PackageManagerFailure>;
 
 /**
- * The install command a hint names: the project's package manager's, or, where the kit could not name the manager,
- * the project's own with the reason.
+ * The install command a hint names: the project's package manager's, or, where
+ * the kit could not name the manager, the project's own with the reason.
  */
 const installCommand = (manager: DetectedManager) => {
   return Result.match(manager, {
@@ -50,8 +50,8 @@ export const missingProgram = (tool: ProjectTool, program: string, context: { re
 };
 
 /**
- * What a Policy says of a tool whose program is not installed: where it was looked for, what was not done for it
- * (`the edited file was not formatted`), and its hint.
+ * What a Policy says of a tool whose program is not installed: where it was looked
+ * for, what was not done for it (`the edited file was not formatted`), and its hint.
  */
 export const missingProgramText = (missing: ToolProgramMissing, undone: string) => {
   const hint = pipe(

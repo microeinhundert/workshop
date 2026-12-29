@@ -4,11 +4,11 @@ import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 
 /**
- * The switches that keep one run of the editor binary off the internet, as the engine reads them: the editor's usage
- * data (`UAnalyticsPrivacySettings::bSendUsageData`, read by `UEditorEngine::AreEditorAnalyticsEnabled`), the reports
- * of a crash or an ensure nobody is asked about (`UCrashReportsPrivacySettings::bSendUnattendedBugReports`, read by
- * `FMacCrashContext::GenerateInfoAndLaunchCrashReporter`), the Fab plugin's sign-in through the EOS SDK, and the home
- * panel's check of the connection.
+ * The switches that keep one run of the editor binary off the internet, as the engine reads them: the editor's
+ * usage data (`UAnalyticsPrivacySettings::bSendUsageData`, read by `UEditorEngine::AreEditorAnalyticsEnabled`), the
+ * reports of a crash or an ensure nobody is asked about (`UCrashReportsPrivacySettings::bSendUnattendedBugReports`,
+ * read by `FMacCrashContext::GenerateInfoAndLaunchCrashReporter`), the Fab plugin's sign-in through the EOS SDK,
+ * and the home panel's check of the connection.
  */
 export const OFFLINE = [
   '-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False',
@@ -49,8 +49,8 @@ export const QHD = {
 };
 
 /**
- * A capture of the map's own view as the Score plays, at the larger comparison's resolution, settled for the engine's
- * own 30 frames.
+ * A capture of the map's own view as the Score plays, at the larger
+ * comparison's resolution, settled for the engine's own 30 frames.
  */
 export const FRONT: CaptureRequest = {
   areFlashesSoftened: false,

@@ -38,8 +38,8 @@ export const ComponentGroupSchema = Schema.Struct({
 export type ComponentGroup = typeof ComponentGroupSchema.Type;
 
 /**
- * What a platform's rules give for one plugin: its identity where the manifest declares it, the parts that passed and
- * every problem found.
+ * What a platform's rules give for one plugin: its identity where the
+ * manifest declares it, the parts that passed and every problem found.
  */
 export interface PlatformCheck {
   readonly components: readonly ComponentGroup[];
@@ -49,8 +49,8 @@ export interface PlatformCheck {
 }
 
 /**
- * What reading a platform's manifest found: its problems and the manifest the plugin is read from, when one could be
- * read.
+ * What reading a platform's manifest found: its problems and
+ * the manifest the plugin is read from, when one could be read.
  */
 export interface ManifestCheck<Manifest> {
   readonly diagnostics: readonly Diagnostic[];
@@ -58,8 +58,8 @@ export interface ManifestCheck<Manifest> {
 }
 
 /**
- * A plugin's check from its manifest's: only the manifest's problems where no manifest could be read, else the check
- * of the manifest read, after them.
+ * A plugin's check from its manifest's: only the manifest's problems where no
+ * manifest could be read, else the check of the manifest read, after them.
  */
 export const checkFromManifest = <Manifest>({ diagnostics, manifest }: ManifestCheck<Manifest>, checkRead: (manifest: Manifest) => PlatformCheck): PlatformCheck => {
   return Option.match(manifest, {
@@ -93,15 +93,14 @@ export interface ArchiveLimits {
 }
 
 /**
- * What a platform does with a symbolic link in a plugin: follows it when it installs the plugin, or refuses the
- * plugin.
+ * What a platform does with a symbolic link in a plugin: follows it when it installs the plugin, or refuses the plugin.
  */
 export type SymlinkPolicy = 'followed' | 'refused';
 
 /**
- * One platform a plugin can be built for: how its plugins are recognised, which of a folder's entries it packages, the
- * archive limits it holds them to and the rules it checks them by. The core reads, reports and stages every platform's
- * plugins the same way and knows nothing else about them.
+ * One platform a plugin can be built for: how its plugins are recognised, which of a folder's
+ * entries it packages, the archive limits it holds them to and the rules it checks them by. The core
+ * reads, reports and stages every platform's plugins the same way and knows nothing else about them.
  */
 export interface Platform {
   /**

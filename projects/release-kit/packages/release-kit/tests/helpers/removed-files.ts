@@ -39,8 +39,8 @@ const checkoutRemoval = ({ configFile, version, world }: SharedPlace) => {
 };
 
 /**
- * A person attaches the archive of 1.3.0 from the checkout of its tag, which is the place itself; then the commit that
- * changed the configuration is checked out again.
+ * A person attaches the archive of 1.3.0 from the checkout of its tag, which is the
+ * place itself; then the commit that changed the configuration is checked out again.
  */
 export const attachAtTag = Effect.fnUntraced(function* (place: SharedPlace, changed: SharedPlace) {
   yield* checkoutFirst(place.world, place.configFile);
@@ -49,8 +49,8 @@ export const attachAtTag = Effect.fnUntraced(function* (place: SharedPlace, chan
 });
 
 /**
- * A repository after the commit that changed its configuration to the given one, at the same version of
- * `@acme/widgets`.
+ * A repository after the commit that changed its configuration
+ * to the given one, at the same version of `@acme/widgets`.
  */
 export const reconfigured = Effect.fnUntraced(function* (place: SharedPlace, config: ReleaseConfigInput) {
   const configFile = yield* filesRepository(place.version, config);

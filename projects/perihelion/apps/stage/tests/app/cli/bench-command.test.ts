@@ -35,8 +35,8 @@ const benchOfHaze = (rounds: number) => {
 const HAZE_BENCH = benchOfHaze(2);
 
 /**
- * The log of the comparison's run, in part: the engine writes each variable it set and the value it holds from then on,
- * after the time and the frame.
+ * The log of the comparison's run, in part: the engine writes each variable
+ * it set and the value it holds from then on, after the time and the frame.
  */
 const HAZE_LOG = unindent`
   [2026.12.22-00.53.30:903][  0]LogConsoleResponse: Display: Perihelion.Alternate: variant 0 (& ) in round 0.

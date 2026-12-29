@@ -21,8 +21,8 @@ export interface ReleaseOutcome {
 }
 
 /**
- * The line of a release approved on the registry, whose GitHub Release the run published, or which is published once it
- * has every release file where files are released with it.
+ * The line of a release approved on the registry, whose GitHub Release the run published,
+ * or which is published once it has every release file where files are released with it.
  */
 const approvedLine = (release: LaneRelease) => {
   const label = `${release.workspace} ${release.version}`;
@@ -110,8 +110,8 @@ const deployedLine = (deploy: LaneDeploy) => {
 };
 
 /**
- * The line of a late approval the run recorded as superseded, whose GitHub Release is published once it has every
- * release file where files are released with it.
+ * The line of a late approval the run recorded as superseded, whose GitHub Release
+ * is published once it has every release file where files are released with it.
  */
 const supersededLine = (release: LaneRelease) => {
   const published = release.withFiles === true ? 'is published without the latest badge once it has every release file' : 'published without the latest badge';
@@ -225,8 +225,8 @@ export interface DeployReport {
    */
   readonly followers: readonly FollowerToCome[];
   /**
-   * The version whose rejection the job recorded from a manual run's `reject` input or left to another lane's job, none
-   * where it had none to record.
+   * The version whose rejection the job recorded from a manual run's `reject`
+   * input or left to another lane's job, none where it had none to record.
    */
   readonly rejection: Option.Option<RejectionReport>;
 }

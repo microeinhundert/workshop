@@ -52,8 +52,8 @@ const changedSinceBuilt = Effect.fn('changedSinceBuilt')(function* (root: string
 });
 
 /**
- * Fails unless nothing else of the site has the path: no project, whether or not it has docs yet, and not the typeface
- * of the root pages.
+ * Fails unless nothing else of the site has the path: no project, whether
+ * or not it has docs yet, and not the typeface of the root pages.
  */
 const checkPathFree = Effect.fn('checkPathFree')(function* (root: string, directory: string, sitePath: string) {
   const fileSystem = yield* FileSystem.FileSystem;

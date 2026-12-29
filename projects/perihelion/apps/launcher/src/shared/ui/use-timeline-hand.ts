@@ -43,8 +43,8 @@ interface TimelineHand {
 }
 
 /**
- * How long after a step the next one still belongs to it. A screen reader moves a timeline in steps, without a key or
- * a pointer that is let go of.
+ * How long after a step the next one still belongs to it. A screen reader
+ * moves a timeline in steps, without a key or a pointer that is let go of.
  */
 const BETWEEN_STEPS = Duration.millis(300);
 
@@ -134,8 +134,8 @@ interface HandChanges {
 }
 
 /**
- * What the timeline hears of the keys, the pointer and the focus. A step that was not let go of yet is as the focus
- * leaves.
+ * What the timeline hears of the keys, the pointer and the focus.
+ * A step that was not let go of yet is as the focus leaves.
  */
 const lineProps = ({ grasp, letGo, loosen }: HandChanges): LineProps => {
   return {
@@ -159,8 +159,8 @@ const lineProps = ({ grasp, letGo, loosen }: HandChanges): LineProps => {
 };
 
 /**
- * What takes hold of a timeline and lets go of it, once nothing holds it any more. What takes hold takes over a step
- * that was not let go of yet.
+ * What takes hold of a timeline and lets go of it, once nothing holds it
+ * any more. What takes hold takes over a step that was not let go of yet.
  */
 const handChanges = (grip: Grip, pause: Pause, release: () => void): HandChanges => {
   /**
@@ -220,8 +220,8 @@ const useLeave = (onLeave: () => void) => {
  * pointer that held it are up. The library tells of an end after every repeat of a key, and with the handlers of the
  * render in which a pointer was pressed, so its own is not used.
  *
- * A step that still waits as the timeline goes is let go of, since the person chose its moment. What a key or a pointer
- * still held is taken away.
+ * A step that still waits as the timeline goes is let go of, since the
+ * person chose its moment. What a key or a pointer still held is taken away.
  */
 export const useTimelineHand = (listener: TimelineListener, elementRef: RefObject<Element | null>): TimelineHand => {
   const { end, move } = useMovement(listener, elementRef);

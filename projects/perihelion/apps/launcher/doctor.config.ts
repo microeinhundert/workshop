@@ -11,15 +11,15 @@ const EXEMPTIONS = {
         rules: ['react-doctor/hook-use-state'],
       },
       {
-        // The router and the screen a story holds are made once for each story and never replaced, so there is no
-        // setter to name.
+        // The router and the screen a story holds are made once for
+        // each story and never replaced, so there is no setter to name.
         files: ['.storybook/held-launcher.tsx'],
         rules: ['react-doctor/hook-use-state'],
       },
       {
-        // They hand their elements the props that the hooks of react-aria make for them, of react-aria's own types.
-        // Which ones they are changes with its version, and one that is left out here would take a key, a press or the
-        // focus away.
+        // They hand their elements the props that the hooks of react-aria make for them,
+        // of react-aria's own types. Which ones they are changes with its version, and
+        // one that is left out here would take a key, a press or the focus away.
         files: ['src/shared/ui/notice.tsx', 'src/shared/ui/timeline.tsx'],
         rules: ['react-doctor/jsx-props-no-spreading'],
       },
@@ -32,8 +32,8 @@ const EXEMPTIONS = {
     ],
   },
   rules: {
-    // `happy-dom` is the environment a test file names in its `@vitest-environment` comment, which React Doctor does
-    // not read, and it cannot leave out one package alone.
+    // `happy-dom` is the environment a test file names in its `@vitest-environment`
+    // comment, which React Doctor does not read, and it cannot leave out one package alone.
     'react-doctor/unused-dev-dependency': 'off',
   },
 };

@@ -10,8 +10,8 @@ import type { FileChange } from '#src/features/check/model/file-change.ts';
 const WORKFLOW_FILE = /\.ya?ml$/u;
 
 /**
- * Whether a file is the manifest of a workspace in one of the given folders, and not one a package ships as content,
- * such as a template's.
+ * Whether a file is the manifest of a workspace in one of the given
+ * folders, and not one a package ships as content, such as a template's.
  */
 const isWorkspaceManifest = (path: string, folders: readonly string[]) => {
   return Array.some(folders, (folder) => {
@@ -26,8 +26,8 @@ const isWorkspaceManifest = (path: string, folders: readonly string[]) => {
 const UNREADABLE = '\uFFFD';
 
 /**
- * Whether a changed file's texts are needed to tell whether it is a dependency update, by its path and the folders of
- * the repository's workspaces.
+ * Whether a changed file's texts are needed to tell whether it is a dependency
+ * update, by its path and the folders of the repository's workspaces.
  */
 export const mayUpdateDependencies = (path: string, folders: readonly string[]) => {
   return isWorkspaceManifest(path, folders) || WORKFLOW_FILE.test(path);

@@ -26,8 +26,8 @@ export interface CaptureRequest extends StagePlacement {
 }
 
 /**
- * What the frame of a capture is taken through, each value as the flag of its name takes it: the camera placed by hand,
- * whatever the View, or else the View.
+ * What the frame of a capture is taken through, each value as the flag of its
+ * name takes it: the camera placed by hand, whatever the View, or else the View.
  */
 const takenThrough = ({ camera, view }: CaptureRequest) => {
   if (Option.isNone(camera)) {
@@ -53,9 +53,9 @@ const secondOf = ({ seconds }: CaptureRequest) => {
 };
 
 /**
- * Where and when a capture is taken, as its record says it: what the frame is taken through ({@link takenThrough}), the
- * second of the Show it is taken from ({@link secondOf}), and whether the Show plays on from there, so that the frame
- * shows a later moment, or is held.
+ * Where and when a capture is taken, as its record says it: what the frame is taken through
+ * ({@link takenThrough}), the second of the Show it is taken from ({@link secondOf}), and
+ * whether the Show plays on from there, so that the frame shows a later moment, or is held.
  */
 export const takenAt = (request: CaptureRequest) => {
   return {
@@ -121,8 +121,8 @@ export const captureSwitches = (request: CaptureRequest, captures: string): read
 };
 
 /**
- * The files a capture writes into the captures folder: its frame, the frame's record and, where frame times are
- * measured, their record.
+ * The files a capture writes into the captures folder: its frame, the
+ * frame's record and, where frame times are measured, their record.
  */
 export const captureFiles = (request: CaptureRequest): readonly string[] => {
   const perf = Option.as(request.perfSeconds, `${request.name}.perf.json`);

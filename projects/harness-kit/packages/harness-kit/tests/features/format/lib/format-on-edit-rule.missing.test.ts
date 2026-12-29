@@ -20,8 +20,8 @@ const TIDY_NOTE = 'format-on-edit: tidy is not on PATH, so the edited file was n
 const NEAT_NOTE = 'format-on-edit: neat is not on PATH, so the edited file was not formatted.';
 
 /**
- * A committed git working copy whose TypeScript files `tidy` formats and whose Markdown files `neat`, neither of which
- * is installed.
+ * A committed git working copy whose TypeScript files `tidy` formats
+ * and whose Markdown files `neat`, neither of which is installed.
  */
 const unequippedProject = Effect.fnUntraced(function* () {
   const project = yield* formatProject(

@@ -6,8 +6,8 @@ import { Ground } from '#.storybook/surroundings.tsx';
 import { ButtonLink } from '#src/shared/ui/button-link.tsx';
 
 /**
- * The main button of a page that has no program behind it any more: it loads another page, so it is a link and looks
- * like the main button.
+ * The main button of a page that has no program behind it any more: it
+ * loads another page, so it is a link and looks like the main button.
  *
  * Only the page that says the Launcher failed has one. Wherever the program still runs, take the button.
  *

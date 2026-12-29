@@ -14,29 +14,29 @@ const KIND_EXPECTED = LookupTable.make({
 });
 
 /**
- * What a person is asked for by an issue without parts: a field left out and one the value does not take as the help
- * speaks of them, any other in Effect's own words.
+ * What a person is asked for by an issue without parts: a field left out and one the
+ * value does not take as the help speaks of them, any other in Effect's own words.
  */
 const leafSentence: SchemaIssue.LeafHook = (issue) => {
   return Match.value(issue).pipe(Match.tag('MissingKey', Function.constant('Expected a value')), Match.tag('UnexpectedKey', Function.constant(NO_SUCH_FIELD)), Match.orElse(SchemaIssue.defaultLeafHook));
 };
 
 /**
- * The refusals of an issue, each as its sentence and the part of the value it is about, in Effect's own words but for a
- * leaf's ({@link leafSentence}): the `message` a check states, else `Expected <what>` by the `expected` annotation it
- * states (`Expected 0 to 1`, `Expected a name of letters, digits, _, . and - alone`), which every check a flag decodes
- * with states, a text form its own (`refusedAsForm`). It reports at least one refusal, each at a path of the value's
- * keys.
+ * The refusals of an issue, each as its sentence and the part of the value it is about, in Effect's own
+ * words but for a leaf's ({@link leafSentence}): the `message` a check states, else `Expected <what>` by
+ * the `expected` annotation it states (`Expected 0 to 1`,
+ * `Expected a name of letters, digits, _, . and - alone`), which every check a flag decodes with states, a
+ * text form its own (`refusedAsForm`). It reports at least one refusal, each at a path of the value's keys.
  */
 const formatRefusals = SchemaIssue.makeFormatterStandardSchemaV1({
   leafHook: leafSentence,
 });
 
 /**
- * One refusal as a person reads it: its sentence, with the part of the value it is about named in words after it
- * (`Expected 0 to 1 for red`), never as a path. The keys are the path's property keys, all of it as Effect's
- * formatter reports it (the Standard Schema type also allows a refusal without a path and segments that hold their key,
- * which the formatter never reports).
+ * One refusal as a person reads it: its sentence, with the part of the value it is about named in
+ * words after it (`Expected 0 to 1 for red`), never as a path. The keys are the path's property
+ * keys, all of it as Effect's formatter reports it (the Standard Schema type also allows a
+ * refusal without a path and segments that hold their key, which the formatter never reports).
  */
 const sentenceOf = ({ message, path = [] }: StandardSchemaV1.Issue) => {
   const keys = Array.filter(path, Predicate.isPropertyKey);
@@ -79,8 +79,8 @@ export const refusalOf = (issue: SchemaIssue.Issue) => {
 };
 
 /**
- * What a person reads where the text of a flag is not of its kind: the kind in words ({@link KIND_EXPECTED}), else the
- * primitive's own sentence.
+ * What a person reads where the text of a flag is not of its kind: the kind
+ * in words ({@link KIND_EXPECTED}), else the primitive's own sentence.
  */
 const kindRefusal = (typeName: string, problem: string) => {
   return Option.match(KIND_EXPECTED.lookup(typeName), {
@@ -104,8 +104,8 @@ const refused = (name: string, raw: string, expected: string) => {
 };
 
 /**
- * Reads a text with the primitive and decodes it with the schema, by the parser's options where it needs any, failing
- * with the sentence a person reads.
+ * Reads a text with the primitive and decodes it with the schema, by the
+ * parser's options where it needs any, failing with the sentence a person reads.
  */
 export const textReader = <Value, Parsed>(primitive: Primitive.Primitive<Parsed>, schema: Schema.Codec<Value, Parsed>, options?: SchemaAST.ParseOptions) => {
   const typeName = Primitive.getTypeName(primitive);

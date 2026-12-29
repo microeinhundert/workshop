@@ -5,8 +5,8 @@ import type { ClaudeUnavailable } from '#src/features/claude/model/claude-failur
 import type { SpecOutcome } from '#src/features/run/model/spec-outcome.ts';
 
 /**
- * A judgement on a failed spec run: the app is at fault, or the spec is, in which case a repaired spec replaces it.
- * Either way the explanation says why.
+ * A judgement on a failed spec run: the app is at fault, or the spec is, in
+ * which case a repaired spec replaces it. Either way the explanation says why.
  */
 export type Judgement =
   | {

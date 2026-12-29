@@ -45,8 +45,8 @@ const isTimeoutOptionCall = (references: References, node: ESTree.Node): boolean
 };
 
 /**
- * Whether an argument is an object with a `log` property (`{ log: true }`), the option that makes an ignore log the
- * failure it drops.
+ * Whether an argument is an object with a `log` property (`{ log: true }`),
+ * the option that makes an ignore log the failure it drops.
  */
 const isLogOption = (node: ESTree.Node): boolean => {
   const options = unwrapSyntax(node);
@@ -91,8 +91,8 @@ const isIgnoringStep = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a pipe steps from `Effect.timeoutOption` straight into an ignoring step: the value and the steps in order,
- * each pair of neighbours checked.
+ * Whether a pipe steps from `Effect.timeoutOption` straight into an ignoring
+ * step: the value and the steps in order, each pair of neighbours checked.
  */
 const pipesIntoIgnore = (references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {

@@ -66,8 +66,8 @@ const nameAt = (index: number) => {
 };
 
 /**
- * Uses the client refuses, each with what is wrong with it, a part of the path its failure names and what it says
- * there.
+ * Uses the client refuses, each with what is wrong with it, a
+ * part of the path its failure names and what it says there.
  */
 const REFUSED_USES = [
   { field: '["uses"][0]', problem: '', use: '{"surfaces": "wall"}', wrong: 'neither a preset nor layers' },
@@ -81,8 +81,8 @@ const REFUSED_USES = [
 ];
 
 /**
- * Fields of a layer the client refuses, each with what is wrong with it, a part of the path its failure names and what
- * it says there.
+ * Fields of a layer the client refuses, each with what is wrong with
+ * it, a part of the path its failure names and what it says there.
  */
 const REFUSED_FIELDS = [
   { field: '["palette"]', given: '{"palette": []}', problem: 'at least 1', wrong: 'a palette without a colour' },

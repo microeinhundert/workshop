@@ -8,9 +8,9 @@ import { outdatedIn, withoutVersions } from '#src/features/install/model/version
 import type { Version, VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
- * Takes the Versions that nothing needs any more out of the library, so that no start takes one of them from then on,
- * and gives them. There are none while the disk does not say which Version works: a restart would then find neither
- * that nor the Version to go back to.
+ * Takes the Versions that nothing needs any more out of the library, so that no start takes
+ * one of them from then on, and gives them. There are none while the disk does not say which
+ * Version works: a restart would then find neither that nor the Version to go back to.
  */
 const takeOutdated = ({ library }: Installation, onDisk: readonly VersionNumber[], working: VersionNumber) => {
   return SubscriptionRef.modify(library, (current) => {
@@ -25,8 +25,8 @@ const takeOutdated = ({ library }: Installation, onDisk: readonly VersionNumber[
 };
 
 /**
- * Removes the Versions that nothing needs any more now that one works. A crash of it is reported, and what was to be
- * removed stays until one works again.
+ * Removes the Versions that nothing needs any more now that one works. A crash
+ * of it is reported, and what was to be removed stays until one works again.
  */
 const removeAfter = Effect.fnUntraced(
   function* <Listed extends Version>(installation: Installation, stored: StoredProduct<Listed>, working: VersionNumber) {

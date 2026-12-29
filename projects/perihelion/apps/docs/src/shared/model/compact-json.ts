@@ -2,8 +2,8 @@ import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
 import { Array, Function, Match, Option, pipe, Record, Schema, String } from 'effect';
 
 /**
- * How long a line may be, with its indent and what stands before its value: as much as a phone shows of the page's
- * monospaced text.
+ * How long a line may be, with its indent and what stands before its
+ * value: as much as a phone shows of the page's monospaced text.
  */
 const LINE_WIDTH = 39;
 
@@ -150,9 +150,9 @@ const jsonAt = (value: Schema.Json, { indent, taken }: Place): string => {
 };
 
 /**
- * A JSON value as a page shows it where room is short: an object or a list on one line where it fits. A longer one
- * gives each of its members a line of its own, keeps plain ones together on one where they fit it, and opens on the
- * line of its member where it holds a single one.
+ * A JSON value as a page shows it where room is short: an object or a list on one line where
+ * it fits. A longer one gives each of its members a line of its own, keeps plain ones together
+ * on one where they fit it, and opens on the line of its member where it holds a single one.
  */
 export const compactJson = (value: Schema.Json): string => {
   return jsonAt(value, {

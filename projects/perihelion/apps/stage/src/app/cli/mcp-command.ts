@@ -44,8 +44,8 @@ const printCallAnswer = Effect.fn('printCallAnswer')(function* (stage: StageLayo
 });
 
 /**
- * Lists the editor's tools and calls one, then prints what the call answered, also where the call failed: the client
- * itself prints only whether it passed.
+ * Lists the editor's tools and calls one, then prints what the call answered,
+ * also where the call failed: the client itself prints only whether it passed.
  */
 const callTool = Effect.fn('callTool')(function* (engine: UnrealEngine, stage: StageLayout, call: McpCall) {
   yield* clearEngineOutput(stage.mcpRecord);

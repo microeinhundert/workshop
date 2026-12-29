@@ -45,8 +45,8 @@ export class NpmUnavailable extends Schema.TaggedError<
 }
 
 /**
- * Staging a version found it already on the registry, staged or published by another run between the probe and the
- * write; the step reads it again and compares.
+ * Staging a version found it already on the registry, staged or published by another
+ * run between the probe and the write; the step reads it again and compares.
  */
 export class VersionAlreadyExists extends Schema.TaggedError<
   VersionAlreadyExists,

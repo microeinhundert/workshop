@@ -23,8 +23,8 @@ export class LintRunFailed extends Schema.TaggedError<
   message: Schema.String,
 }) {
   /**
-   * The exit code a script ends with (`lint:fix`, `lint:rule`): 2, so that a lint that could not run is told from one
-   * that found problems, which ends with 1.
+   * The exit code a script ends with (`lint:fix`, `lint:rule`): 2, so that a lint
+   * that could not run is told from one that found problems, which ends with 1.
    */
   override readonly [Runtime.errorExitCode] = 2;
 

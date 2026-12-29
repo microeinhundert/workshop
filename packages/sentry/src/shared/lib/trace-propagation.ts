@@ -34,9 +34,8 @@ const incomingSpanOf = (headers: Headers.Headers) => {
 };
 
 /**
- * Runs an effect in the trace a request's `sentry-trace` and `baggage` headers carry in, so its spans join the
- * caller's trace and keep its sampling decision; without a well formed `sentry-trace` header the effect starts its own
- * trace.
+ * Runs an effect in the trace a request's `sentry-trace` and `baggage` headers carry in, so its spans join the caller's
+ * trace and keep its sampling decision; without a well formed `sentry-trace` header the effect starts its own trace.
  */
 export const continueTrace = (headers: Headers.Headers) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
@@ -87,8 +86,8 @@ const matchesTarget = (url: string, target: RegExp | string) => {
 };
 
 /**
- * Whether a request's URL is one to carry the trace to: every URL without targets, else one that holds a target
- * string or matches a target pattern.
+ * Whether a request's URL is one to carry the trace to: every URL without
+ * targets, else one that holds a target string or matches a target pattern.
  */
 export const isPropagationTarget = (url: string, targets: Option.Option<readonly (RegExp | string)[]>) => {
   if (Option.isNone(targets)) {
@@ -127,8 +126,8 @@ const withTraceHeaders = (request: HttpClientRequest.HttpClientRequest) => {
 };
 
 /**
- * A client that sends the current trace's `sentry-trace` and `baggage` headers with every request to a propagation
- * target, so the services it calls continue the trace.
+ * A client that sends the current trace's `sentry-trace` and `baggage` headers with
+ * every request to a propagation target, so the services it calls continue the trace.
  */
 export const withTracePropagation = <Failure, Requirements>(client: HttpClient.HttpClient.With<Failure, Requirements>) => {
   return HttpClient.mapRequestEffect(client, withTraceHeaders);

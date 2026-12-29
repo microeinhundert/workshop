@@ -12,8 +12,8 @@ import { BUNDLE, CUT_OFF_BUNDLE, PUBLISHED, runProbeOn, SOURCE, type Texts } fro
 const SIMULATED_VERSION = '22.13.0';
 
 /**
- * The Node.js that runs the suite, made to report an old version and to lack `registerHooks` of `node:module` as that
- * version does.
+ * The Node.js that runs the suite, made to report an old version and
+ * to lack `registerHooks` of `node:module` as that version does.
  */
 const SIMULATED_NODE = {
   executable: 'node',
@@ -30,8 +30,8 @@ interface Launch {
 }
 
 /**
- * The launches that end on a Node.js too old for the kit before anything of the kit runs: every one that no built
- * bundle answers.
+ * The launches that end on a Node.js too old for the kit before
+ * anything of the kit runs: every one that no built bundle answers.
  */
 const REFUSED_LAUNCHES: readonly Launch[] = [
   {
@@ -62,8 +62,8 @@ const REFUSED_LAUNCHES: readonly Launch[] = [
 ];
 
 /**
- * What a run of the probe on a Node.js too old for it answers: its failure code and one line that names both versions
- * and how to get the right one.
+ * What a run of the probe on a Node.js too old for it answers: its failure
+ * code and one line that names both versions and how to get the right one.
  */
 const refusedOn = (version: string) => {
   return [3, '', `probe cannot run here: it needs Node.js 26 or newer, and found Node.js ${version}. ${NODE_ADVICE}\n`];
@@ -93,8 +93,8 @@ layer(NodeServices.layer)('The kit launcher on a Node.js too old for the kit', (
     });
   });
 
-  // An old Node.js itself, which alone shows that the launcher parses and links there. It is skipped on a machine that
-  // has none (`tests/helpers/old-node.ts`).
+  // An old Node.js itself, which alone shows that the launcher parses and links
+  // there. It is skipped on a machine that has none (`tests/helpers/old-node.ts`).
   it.effect.skipIf(Option.isNone(oldNode()))('answers the same on an old Node.js this machine has', () => {
     return Effect.gen(function* () {
       const { executable, version } = yield* Effect.fromOption(oldNode());

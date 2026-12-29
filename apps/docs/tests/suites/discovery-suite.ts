@@ -14,8 +14,8 @@ import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
 const SOCIAL_CARD_TAG = new RegExp(RegExp.escape(`<meta content="${SITE_URL}${SOCIAL_CARD_PATH}" property="og:image"/>`), 'u');
 
 /**
- * What every page's head holds, given the page's absolute URL: a description that is not empty, its Open Graph title,
- * URL and image, the large card, and its canonical URL.
+ * What every page's head holds, given the page's absolute URL: a description that is not
+ * empty, its Open Graph title, URL and image, the large card, and its canonical URL.
  */
 const pageTags = (url: string) => {
   return [
@@ -58,9 +58,9 @@ const missingFromFiles = (url: string, title: string, files: ListingFiles) => {
 };
 
 /**
- * Registers the suite that checks what search engines, link previews and coding agents read of the built sub-site:
- * every page's head, the social card, the sitemap, `llms.txt`, `llms-full.txt` and each page's Markdown: every page the
- * docs source lists must be built.
+ * Registers the suite that checks what search engines, link previews and coding agents read
+ * of the built sub-site: every page's head, the social card, the sitemap, `llms.txt`,
+ * `llms-full.txt` and each page's Markdown: every page the docs source lists must be built.
  */
 export const discoverySuite = () => {
   layer(builtSiteLayer)('The site built for GitHub Pages, for search engines, link previews and agents', (it) => {

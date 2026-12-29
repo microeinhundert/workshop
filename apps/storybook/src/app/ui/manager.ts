@@ -17,8 +17,8 @@ const ADDON_ID = 'shell/look';
 const LIST_WIDTH = 264;
 
 /**
- * The name of the repository, and the way up to the site this Storybook is a part of, where it is one, as the head of
- * the page says them (`frameHead`).
+ * The name of the repository, and the way up to the site this Storybook is a
+ * part of, where it is one, as the head of the page says them (`frameHead`).
  */
 const brand = () => {
   const name = document.querySelector<HTMLMetaElement>('meta[name="application-name"]')?.content ?? '';

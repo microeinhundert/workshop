@@ -13,8 +13,8 @@ const HYDRATED_TIMEOUT = Duration.seconds(15);
 export const ANY_HYDRATED_NODE = "Array.from(document.querySelectorAll('*')).some((node) => Object.keys(node).some((key) => key.startsWith('__reactProps$')))";
 
 /**
- * What a wait for hydration may name: what it waits for, the condition in the page as source text, and how long it may
- * take.
+ * What a wait for hydration may name: what it waits for, the
+ * condition in the page as source text, and how long it may take.
  */
 interface HydratedOptions {
   readonly awaited?: string;

@@ -22,9 +22,9 @@ const undeployed = (version: FilesInLane) => {
 };
 
 /**
- * The plan of a version of another commit whose Deployment says which files it was drafted for: it waits for the files
- * of a person it lacks (`waitingFiles`), and those of the workflow only the run of its own commit builds, which a
- * notice says. It may lack some of both.
+ * The plan of a version of another commit whose Deployment says which files it was drafted
+ * for: it waits for the files of a person it lacks (`waitingFiles`), and those of the workflow
+ * only the run of its own commit builds, which a notice says. It may lack some of both.
  */
 const awaitingFiles = (version: FilesInLane): FilePlan => {
   const { files, tag } = version.observed;
@@ -72,10 +72,10 @@ export const unfinishedFiles = (version: FilesInLane) => {
 };
 
 /**
- * Whether a version is another commit's to finish: it is tagged there, or it has files without a tag, which are of a
- * commit nobody knows, since a run tags a version before it attaches anything. The build job reads tags as every job
- * does, but no drafts, so the tag also keeps it from building again what a draft already carries; the files of a draft
- * without a tag it builds for nothing.
+ * Whether a version is another commit's to finish: it is tagged there, or it has files without a
+ * tag, which are of a commit nobody knows, since a run tags a version before it attaches anything.
+ * The build job reads tags as every job does, but no drafts, so the tag also keeps it from building
+ * again what a draft already carries; the files of a draft without a tag it builds for nothing.
  */
 export const isOfAnotherCommit = ({ commit, observed }: FilesInLane) => {
   return Option.match(observed.tag.commit, {

@@ -4,9 +4,9 @@ import { advance, type Lexer, moveTo, position, reportFailure, rest } from '#src
 import { isSpent, spend } from '#src/features/syntax/model/work-meter.ts';
 
 /**
- * Where a scan for a closing bracket is: at the offset of the last character that counts, how many brackets it is
- * inside, the quote it is inside (`'`, `"`, or none), and the offset of the character a backslash escapes, `-1` for
- * none.
+ * Where a scan for a closing bracket is: at the offset of the last character
+ * that counts, how many brackets it is inside, the quote it is inside (`'`, `"`,
+ * or none), and the offset of the character a backslash escapes, `-1` for none.
  */
 interface ClosingScan {
   readonly at: number;
@@ -71,9 +71,9 @@ const quoteAfter = (quote: string, character: string) => {
 };
 
 /**
- * The scan after the next character that counts, skipping quoted text the way bash matches brackets: nothing inside
- * single quotes counts but the closing quote, a backslash elsewhere escapes the next character, and brackets inside
- * quotes do not count.
+ * The scan after the next character that counts, skipping quoted text the way bash matches
+ * brackets: nothing inside single quotes counts but the closing quote, a backslash
+ * elsewhere escapes the next character, and brackets inside quotes do not count.
  */
 const scannedCharacter = (brackets: string, scan: ClosingScan, { character, index }: { readonly character: string; readonly index: number }): ClosingScan => {
   if (index === scan.escaped) {
@@ -120,10 +120,10 @@ const scanFrom = (depth: number): ClosingScan => {
 };
 
 /**
- * The offset of the character that closes a bracket the text is already `depth` brackets inside, skipping quoted and
- * escaped text as bash does, or nothing when it never closes, or the reading reaches a bound first. It reads no further
- * than that character, and takes from the lexer's meter what it reads: a line may open one bracket after another that
- * never closes.
+ * The offset of the character that closes a bracket the text is already `depth` brackets
+ * inside, skipping quoted and escaped text as bash does, or nothing when it never closes, or
+ * the reading reaches a bound first. It reads no further than that character, and takes from
+ * the lexer's meter what it reads: a line may open one bracket after another that never closes.
  */
 export const closingIndex = (lexer: Lexer, text: string, { brackets, depth }: Bracketing) => {
   const closed = pipe(
@@ -158,8 +158,8 @@ export const closingIndex = (lexer: Lexer, text: string, { brackets, depth }: Br
 };
 
 /**
- * Consumes text up to the bracket that closes it, recording a failure when it never closes, and gives the source text
- * from `start`.
+ * Consumes text up to the bracket that closes it, recording a failure
+ * when it never closes, and gives the source text from `start`.
  */
 export const consumeBracketed = (lexer: Lexer, start: number, bracketing: Bracketing) => {
   const opened = position(lexer);

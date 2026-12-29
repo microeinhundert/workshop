@@ -29,8 +29,8 @@ const CHANGED = {
 };
 
 /**
- * The linter calls of a stop of a session that touched the repository, started in the folder `app`, whose entry has the
- * given fields.
+ * The linter calls of a stop of a session that touched the repository,
+ * started in the folder `app`, whose entry has the given fields.
  */
 const callsScopedBy = Effect.fnUntraced(function* (fields: Parameters<typeof lintConfig>[1]) {
   const project = yield* lintProject(lintConfig(OPTIONS, fields));

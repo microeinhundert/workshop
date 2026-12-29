@@ -13,8 +13,8 @@ import { ManifestFolderMissing } from './workspace-root-failures.ts';
 const decodeWorkspacesManifest = Schema.decodeOption(Schema.fromJsonString(RootManifestSchema));
 
 /**
- * The folder and each folder above it, nearest first, up to the file system's root, or up to `end` (itself included)
- * where there is one.
+ * The folder and each folder above it, nearest first, up to the file
+ * system's root, or up to `end` (itself included) where there is one.
  */
 const ancestors = (from: string, path: Path.Path, end: Option.Option<string>): readonly string[] => {
   const above = Array.unfold(from, (folder) => {

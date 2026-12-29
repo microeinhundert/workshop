@@ -13,8 +13,8 @@ const LISTING_DEADLINE = Duration.seconds(30);
 const READS = 16;
 
 /**
- * An entry of `git ls-files --stage` that is a regular file, whose path is the first group: a symbolic link leads to a
- * document that is listed itself.
+ * An entry of `git ls-files --stage` that is a regular file, whose path is
+ * the first group: a symbolic link leads to a document that is listed itself.
  */
 const REGULAR_FILE = /^100\d+ \S+ \d\t(.+)$/su;
 

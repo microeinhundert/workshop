@@ -39,8 +39,8 @@ const TAKEN = [
 ];
 
 /**
- * Layers whose mask the client refuses, each with what is wrong with it, a part of the path its failure names and what
- * it says there.
+ * Layers whose mask the client refuses, each with what is wrong with
+ * it, a part of the path its failure names and what it says there.
  */
 const REFUSED = [
   { field: '["mask"]["drawing"]', problem: 'Missing key', text: '{"name": "Haze", "generator": "plasma", "mask": {}}', wrong: 'no drawing' },

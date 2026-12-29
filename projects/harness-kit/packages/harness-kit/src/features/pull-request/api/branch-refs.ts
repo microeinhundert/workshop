@@ -16,8 +16,8 @@ const gitRead = (root: string, args: readonly string[]) => {
 };
 
 /**
- * The shared branches of a working copy's repository: those the options name, else the default branch of their remote,
- * read once a call.
+ * The shared branches of a working copy's repository: those the options
+ * name, else the default branch of their remote, read once a call.
  */
 export const sharedBranchesAt = (
   root: string,

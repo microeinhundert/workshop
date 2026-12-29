@@ -2,8 +2,8 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * A file or folder of the sources is not there: one a person named, neither from the stage's folder nor from the
- * repository's, or one the stage keeps its sources in.
+ * A file or folder of the sources is not there: one a person named, neither from the
+ * stage's folder nor from the repository's, or one the stage keeps its sources in.
  */
 export class SourcesMissing extends Schema.TaggedError<
   SourcesMissing,
@@ -63,8 +63,8 @@ export class SourcesLinked extends Schema.TaggedError<
 }
 
 /**
- * git gave no answer to a question about the sources: which files it ignores, or which lines have changed since a
- * commit.
+ * git gave no answer to a question about the sources: which
+ * files it ignores, or which lines have changed since a commit.
  */
 export class SourceGitUnanswered extends Schema.TaggedError<
   SourceGitUnanswered,

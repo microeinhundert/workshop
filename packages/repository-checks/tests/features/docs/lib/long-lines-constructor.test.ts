@@ -23,8 +23,8 @@ const OVER = String.repeat('a', 1001);
 const OVER_PROSE = String.repeat('a', 701);
 
 /**
- * A short cell padded as the formatter pads it to the width of a column whose widest cell is `OVER`, which puts its
- * row over the limit.
+ * A short cell padded as the formatter pads it to the width of a column
+ * whose widest cell is `OVER`, which puts its row over the limit.
  */
 const PADDED_SHORT = String.padEnd('short', 1001, ' ');
 

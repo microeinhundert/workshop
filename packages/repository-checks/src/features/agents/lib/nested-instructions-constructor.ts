@@ -26,9 +26,9 @@ const opensOnRoot = ({ text }: TextFile): boolean => {
 };
 
 /**
- * Builds the `nested-instructions` Check: every `AGENTS.md` below the repository root says before its first section
- * that it adds to the root's, so an agent that starts at the nested one reads both and none reads it as the whole. It
- * reports each file that does not by its path.
+ * Builds the `nested-instructions` Check: every `AGENTS.md` below the repository root says
+ * before its first section that it adds to the root's, so an agent that starts at the nested one
+ * reads both and none reads it as the whole. It reports each file that does not by its path.
  */
 export const NESTED_INSTRUCTIONS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

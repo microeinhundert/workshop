@@ -11,8 +11,8 @@ import { BRAND_STYLES } from '#src/shared/model/brand-title.ts';
 export const TYPEFACE_FOLDER = 'fonts';
 
 /**
- * The typeface, for the frame of the Storybook and for its docs pages. It is there for whoever names it, which no
- * project's parts do.
+ * The typeface, for the frame of the Storybook and for its docs pages.
+ * It is there for whoever names it, which no project's parts do.
  */
 const TYPEFACE_LINK = `<link rel="stylesheet" href="./${TYPEFACE_FOLDER}/${TYPEFACE_STYLESHEET}">`;
 
@@ -29,8 +29,8 @@ const inBoth = (name: keyof SiteColors): string => {
 const REQUIRED_STYLES = `.docblock-argstable [title='Required'] { color: ${inBoth('ink')} !important; color-scheme: light dark; }`;
 
 /**
- * Code in a sentence of a docs page: on a tone of the paper, as the site has it. Storybook gives it a blue of its own,
- * which no setting of the theme reaches.
+ * Code in a sentence of a docs page: on a tone of the paper, as the site has it.
+ * Storybook gives it a blue of its own, which no setting of the theme reaches.
  */
 const CODE_STYLES = `.sbdocs :not(pre) > code { background: ${inBoth('tint')} !important; border-color: ${inBoth('rule')} !important; color: ${inBoth('ink')} !important; color-scheme: light dark; }`;
 
@@ -40,8 +40,8 @@ const CODE_STYLES = `.sbdocs :not(pre) > code { background: ${inBoth('tint')} !i
 const STORIES_STYLES = '.sbdocs #stories { margin-block-end: 1.5rem; }';
 
 /**
- * What the theme cannot say, against the names Storybook gives its elements. They change with its version, and the test
- * of the built Storybook holds each of these.
+ * What the theme cannot say, against the names Storybook gives its elements. They
+ * change with its version, and the test of the built Storybook holds each of these.
  *
  * - The entry that is chosen has the ground of what is chosen and the accent as its ink. Storybook fills it with the
  *   accent and writes in white, which is the loudest thing in the window.

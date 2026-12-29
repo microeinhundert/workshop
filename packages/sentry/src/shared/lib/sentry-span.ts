@@ -28,8 +28,8 @@ export const IncomingSamplingContext = Context.Reference<Option.Option<DynamicSa
 });
 
 /**
- * The sampling decision a `sentry-trace` header carried in, kept on the span that continues its trace: `none` when the
- * service before left the decision to this one.
+ * The sampling decision a `sentry-trace` header carried in, kept on the span that
+ * continues its trace: `none` when the service before left the decision to this one.
  */
 export const IncomingSampled = Context.Reference<Option.Option<boolean>>('@microeinhundert/sentry/shared/lib/sentry-span/IncomingSampled', {
   defaultValue: Option.none,

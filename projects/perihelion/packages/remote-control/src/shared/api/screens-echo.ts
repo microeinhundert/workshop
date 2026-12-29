@@ -2,8 +2,8 @@ import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
 import { Array, Function, Predicate, Record, Schema, SchemaTransformation, String } from 'effect';
 
 /**
- * Whether nothing is in an object but the flag of a channel, which says how its values are laid out and nothing where
- * it has none.
+ * Whether nothing is in an object but the flag of a channel, which
+ * says how its values are laid out and nothing where it has none.
  */
 const isUnsaid = (value: Schema.JsonObject) => {
   return Record.every(value, (_field, name) => {
@@ -12,8 +12,8 @@ const isUnsaid = (value: Schema.JsonObject) => {
 };
 
 /**
- * Whether a value is how the stage writes a field that was left out: an empty text, list or object, or a channel
- * without values.
+ * Whether a value is how the stage writes a field that was left
+ * out: an empty text, list or object, or a channel without values.
  */
 const isLeftOut = (value: Schema.Json) => {
   if (isJsonArray(value)) {
@@ -42,8 +42,8 @@ const isSilent = (value: Schema.Json, name: string) => {
 };
 
 /**
- * The fields of an object that say something. A colour that follows a preset is written with its channels at zero
- * beside the preset's name, which say nothing either.
+ * The fields of an object that say something. A colour that follows a preset is written
+ * with its channels at zero beside the preset's name, which say nothing either.
  */
 const spokenFields = (fields: Schema.JsonObject): Schema.JsonObject => {
   const spoken = Record.filter(fields, (value, name) => {
@@ -75,9 +75,9 @@ const spokenOnly = (value: Schema.Json): Schema.Json => {
 };
 
 /**
- * A part of the screens' content as the stage reports it, read by the schema of the same part of a command. The stage
- * writes every field, also one that was left out (`"Preset": ""`, `"Layers": []`, a phaser without steps), which the
- * command's schema refuses.
+ * A part of the screens' content as the stage reports it, read by the schema of the same part
+ * of a command. The stage writes every field, also one that was left out (`"Preset": ""`,
+ * `"Layers": []`, a phaser without steps), which the command's schema refuses.
  */
 export const reported = <Value, Encoded>(command: Schema.Codec<Value, Encoded>) => {
   return Schema.Json.pipe(

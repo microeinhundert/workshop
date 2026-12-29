@@ -30,9 +30,9 @@ const isDirectory = Effect.fnUntraced(function* (candidate: string) {
 });
 
 /**
- * The folders directly below a folder that a marker search descends into; none when it is missing, cannot be read or is
- * not a folder (`BadResource`: a file, a link that loops). Any other failure to read it (a bad argument, an I/O or
- * unknown error) is a defect.
+ * The folders directly below a folder that a marker search descends into; none when it is
+ * missing, cannot be read or is not a folder (`BadResource`: a file, a link that loops).
+ * Any other failure to read it (a bad argument, an I/O or unknown error) is a defect.
  */
 const subfolders = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -65,8 +65,8 @@ const subfolders = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * Whether a folder holds a marker's file, or a folder up to its `depth` below it does; a folder that cannot be read
- * holds nothing.
+ * Whether a folder holds a marker's file, or a folder up to its
+ * `depth` below it does; a folder that cannot be read holds nothing.
  */
 const holds = Effect.fnUntraced(function* (folder: string, rule: DetectRule): Effect.fn.Return<boolean, never, FileSystem.FileSystem | Path.Path> {
   const depth = rule.depth ?? 0;
@@ -103,8 +103,8 @@ const detectsAt = Effect.fn('detectsAt')(function* (folder: string, detect: read
 });
 
 /**
- * The stack of a folder: the first of the given stacks, in their written order, whose marker it holds; none when it
- * holds no marker.
+ * The stack of a folder: the first of the given stacks, in their
+ * written order, whose marker it holds; none when it holds no marker.
  */
 export const detectStack = Effect.fn('detectStack')(function* (folder: string, stacks: Stacks) {
   const found = yield* Effect.findFirst(Record.toEntries(stacks), ([, stack]) => {
@@ -117,8 +117,8 @@ export const detectStack = Effect.fn('detectStack')(function* (folder: string, s
 });
 
 /**
- * The folders from the given one up to the repository root, nearest first; the folder alone when it does not lie below
- * the root.
+ * The folders from the given one up to the repository root, nearest
+ * first; the folder alone when it does not lie below the root.
  */
 const foldersUpTo = (path: Path.Path, folder: string, root: string): readonly string[] => {
   const parent = path.dirname(folder);
@@ -131,9 +131,9 @@ const foldersUpTo = (path: Path.Path, folder: string, root: string): readonly st
 };
 
 /**
- * The root of a scope for a folder (the session's, or that of a file a call touches): the nearest folder, from that
- * folder up to the repository root, that holds one of the scope's markers; none when no such folder does, so a Policy
- * of that scope does not run there.
+ * The root of a scope for a folder (the session's, or that of a file a call touches): the
+ * nearest folder, from that folder up to the repository root, that holds one of the scope's
+ * markers; none when no such folder does, so a Policy of that scope does not run there.
  */
 export const scopeRoot = Effect.fn('scopeRoot')(function* (folder: string, root: string, scope: PolicyScope) {
   const path = yield* Path.Path;

@@ -107,8 +107,8 @@ const fullChannel = (fields: readonly StageField[]) => {
 };
 
 /**
- * What the section says before its tables, by whether the page is a command's and whether its channels spread values,
- * which one that can step between them does.
+ * What the section says before its tables, by whether the page is a command's and
+ * whether its channels spread values, which one that can step between them does.
  */
 const leadOf = (channel: readonly StageField[], isCommand: boolean) => {
   if (!isCommand) {
@@ -127,8 +127,8 @@ const leadOf = (channel: readonly StageField[], isCommand: boolean) => {
 };
 
 /**
- * What every channel of a command or an answer takes, as the blocks of its page, once for all of them; none for one
- * without channels.
+ * What every channel of a command or an answer takes, as the blocks
+ * of its page, once for all of them; none for one without channels.
  */
 export const channelBlocks = (fields: readonly StageField[], isCommand: boolean): readonly string[] => {
   // None of a channel's fields repeats its name.

@@ -23,8 +23,8 @@ interface FilledFile {
 }
 
 /**
- * The problem of a name GitHub would change at a version, such as one with a version's build metadata (`+`): the asset
- * would never be found under it.
+ * The problem of a name GitHub would change at a version, such as one with a
+ * version's build metadata (`+`): the asset would never be found under it.
  */
 const changedNameProblems = ({ name, path }: FilledFile): readonly string[] => {
   if (isKeptName(name)) {
@@ -107,10 +107,10 @@ const filledFiles = ({ index, target }: PlacedFiles, version: string) => {
 };
 
 /**
- * The problems of the names of a version's release files once the version is filled in, which the templates checked as
- * the configuration loads do not show: `a-1.2.0.json` meets `a-{version}.json` only at 1.2.0. Two files of one name,
- * one that takes the name of the npm tarball or site build of the same workspace, an archive with two entries of one
- * name, and a name GitHub changes.
+ * The problems of the names of a version's release files once the version is filled in, which the
+ * templates checked as the configuration loads do not show: `a-1.2.0.json` meets `a-{version}.json`
+ * only at 1.2.0. Two files of one name, one that takes the name of the npm tarball or site build of
+ * the same workspace, an archive with two entries of one name, and a name GitHub changes.
  */
 export const filledNameProblems = (config: ReleaseConfig, { version, workspace }: FilledVersion): readonly string[] => {
   return Array.flatMap(placedFiles(config), (placed) => {

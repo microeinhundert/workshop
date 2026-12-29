@@ -15,9 +15,9 @@ interface UnpushedRequest {
 }
 
 /**
- * The push that brings a branch's commits to its pull request, from `HEAD` when the branch is checked out, or what to
- * do where a command cannot name one of the two: the pull request's branch is named by the forge, whose text may hold
- * anything.
+ * The push that brings a branch's commits to its pull request, from `HEAD` when the
+ * branch is checked out, or what to do where a command cannot name one of the two:
+ * the pull request's branch is named by the forge, whose text may hold anything.
  */
 export const requestPush = ({ branch, checkedOut, pullRequest }: UnpushedRequest, remote: string) => {
   /**

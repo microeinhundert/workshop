@@ -14,8 +14,8 @@ import { encodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
- * What a project's `react-router.config.ts` gives the shell: its docs app's folder, which holds `content/docs/` and
- * receives `dist/`, and its profile.
+ * What a project's `react-router.config.ts` gives the shell: its docs app's
+ * folder, which holds `content/docs/` and receives `dist/`, and its profile.
  */
 interface DocsRouterOptions {
   /**
@@ -33,8 +33,8 @@ interface DocsRouterOptions {
 }
 
 /**
- * The folder of the shell's app, which React Router reads the root layout and the route table from: the folder of this
- * module's own folder.
+ * The folder of the shell's app, which React Router reads the root layout
+ * and the route table from: the folder of this module's own folder.
  */
 const APP_DIRECTORY = Effect.gen(function* () {
   const path = yield* Path.Path;

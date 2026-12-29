@@ -34,8 +34,8 @@ const isInScope = (scope: Option.Option<string>, name: string) => {
 };
 
 /**
- * The workspaces of the checkout at `root`: those the configured manifest glob matches, or those the root manifest's
- * globs name (`@microeinhundert/workspaces`).
+ * The workspaces of the checkout at `root`: those the configured manifest glob
+ * matches, or those the root manifest's globs name (`@microeinhundert/workspaces`).
  */
 const selectedWorkspaces = (root: string, manifests: Option.Option<string>) => {
   return Option.match(manifests, {

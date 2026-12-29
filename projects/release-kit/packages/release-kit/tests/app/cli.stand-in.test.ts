@@ -16,8 +16,8 @@ const RUN_DEADLINE = Duration.seconds(15);
 const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(30));
 
 /**
- * Runs the committed stand-in `bin/release-kit.mjs` placed in a folder with the files the case names (`dist/cli.mjs`
- * or none), as the package manager's link runs it.
+ * Runs the committed stand-in `bin/release-kit.mjs` placed in a folder with the files
+ * the case names (`dist/cli.mjs` or none), as the package manager's link runs it.
  */
 const runStandIn = Effect.fnUntraced(function* (files: { readonly [key: string]: string }) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -48,9 +48,9 @@ const runStandIn = Effect.fnUntraced(function* (files: { readonly [key: string]:
 });
 
 /**
- * A package laid out as release-kit is in its repository, with a bin source that answers from a module it imports by
- * the package's own name: the import reaches `src/` only under the export condition the stand-in adds when it runs the
- * source, and `dist/entry.mjs` is never there.
+ * A package laid out as release-kit is in its repository, with a bin source that answers from a
+ * module it imports by the package's own name: the import reaches `src/` only under the export
+ * condition the stand-in adds when it runs the source, and `dist/entry.mjs` is never there.
  */
 const SOURCE_PACKAGE = {
   // JSON as text, since the order of an export's conditions is what Node matches them in: `default` comes last.

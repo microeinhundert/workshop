@@ -22,8 +22,8 @@ const PublishReleaseBodySchema = Schema.Struct({
 const encodePublishRelease = HttpClientRequest.schemaBodyJson(PublishReleaseBodySchema);
 
 /**
- * The releases on a tag, drafts included, found by listing every release, since GitHub's lookup by tag sees published
- * releases only.
+ * The releases on a tag, drafts included, found by listing every
+ * release, since GitHub's lookup by tag sees published releases only.
  */
 export const releasesOn = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.releases')(function* (tag: string) {
@@ -40,8 +40,8 @@ export const releasesOn = (connection: GitHubConnection) => {
 };
 
 /**
- * Creates a release on its tag and commit, `make_latest` always explicit, since GitHub otherwise makes a newly
- * published release the latest.
+ * Creates a release on its tag and commit, `make_latest` always explicit,
+ * since GitHub otherwise makes a newly published release the latest.
  */
 export const createRelease = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.createRelease')(function* (draft: ReleaseDraft) {

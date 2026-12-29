@@ -22,8 +22,8 @@ export const MANIFEST_FILE = '.claude-plugin/plugin.json';
 export const COMPONENT_FIELDS: readonly string[] = ['agents', 'commands', 'hooks', 'lspServers', 'mcpServers', 'outputStyles', 'skills'];
 
 /**
- * A Claude Code manifest that could be read: its root object and its name and version where they are valid. A plugin
- * without a manifest has an empty one.
+ * A Claude Code manifest that could be read: its root object and its name and
+ * version where they are valid. A plugin without a manifest has an empty one.
  */
 export interface ClaudeManifest {
   readonly json: Schema.JsonObject;
@@ -244,8 +244,8 @@ const checkJson = (json: Schema.JsonObject, target: Target): ManifestCheck<Claud
 };
 
 /**
- * The check of a plugin without a manifest: Claude Code loads it from its folder's default layout, under the folder's
- * name, but the plugin directory refuses it.
+ * The check of a plugin without a manifest: Claude Code loads it from its folder's
+ * default layout, under the folder's name, but the plugin directory refuses it.
  */
 const missingManifest = (target: Target): ManifestCheck<ClaudeManifest> => {
   return {
@@ -267,8 +267,7 @@ const missingManifest = (target: Target): ManifestCheck<ClaudeManifest> => {
 };
 
 /**
- * Reads and checks `.claude-plugin/plugin.json`: the manifest's problems, and the manifest unless it could not be
- * read.
+ * Reads and checks `.claude-plugin/plugin.json`: the manifest's problems, and the manifest unless it could not be read.
  */
 export const checkClaudeManifest = (snapshot: PluginSnapshot, target: Target): ManifestCheck<ClaudeManifest> => {
   return Result.match(requireManifest(snapshot, MANIFEST_FILE, MANIFEST_CODES), {

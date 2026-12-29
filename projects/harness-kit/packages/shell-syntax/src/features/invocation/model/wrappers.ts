@@ -25,8 +25,8 @@ export const unwrappedProgram = (unwrapped: Unwrapped) => {
 };
 
 /**
- * A shell without `-c`: one with no operand reads its script from its input, one with an operand runs a script file,
- * as it is.
+ * A shell without `-c`: one with no operand reads its script from
+ * its input, one with an operand runs a script file, as it is.
  */
 const unwrapShellWithoutString = (unwrapped: Unwrapped, operands: readonly string[]): Unwrapped => {
   if (Array.isReadonlyArrayEmpty(operands)) {
@@ -40,8 +40,8 @@ const unwrapShellWithoutString = (unwrapped: Unwrapped, operands: readonly strin
 };
 
 /**
- * A shell with its `-c` taken off, running the script its first operand holds; a shell reading its script from its
- * input; or a shell running a script file, as it is.
+ * A shell with its `-c` taken off, running the script its first operand holds; a shell
+ * reading its script from its input; or a shell running a script file, as it is.
  */
 const unwrapShell = (unwrapped: Unwrapped): Unwrapped => {
   const words = Array.drop(unwrapped.argv, 1);
@@ -84,8 +84,8 @@ const unwrapEval = (unwrapped: Unwrapped): Unwrapped => {
 };
 
 /**
- * A command whose program wraps no further command in a way `takePrefix` reads: a shell or `eval`, unwrapped, or any
- * other command, as it is.
+ * A command whose program wraps no further command in a way `takePrefix`
+ * reads: a shell or `eval`, unwrapped, or any other command, as it is.
  */
 const unwrapLast = (unwrapped: Unwrapped, program: string) => {
   if (Array.contains(SHELLS, program)) {
@@ -107,8 +107,8 @@ const unwrapLast = (unwrapped: Unwrapped, program: string) => {
 };
 
 /**
- * What taking a wrapper off a command costs beside the words it leaves, each of which is copied, in the units of the
- * reading's meter.
+ * What taking a wrapper off a command costs beside the words it leaves,
+ * each of which is copied, in the units of the reading's meter.
  */
 const WRAPPER_COST = 300;
 
@@ -118,8 +118,8 @@ const WRAPPER_COST = 300;
 const ENVIRONMENT_COST = 8;
 
 /**
- * The command after every wrapper is taken off, one at a time from the outside in; a reading that reaches a bound
- * leaves the rest on.
+ * The command after every wrapper is taken off, one at a time from
+ * the outside in; a reading that reaches a bound leaves the rest on.
  */
 const unwrapFrom = (unwrapped: Unwrapped, meter: Meter): Unwrapped => {
   const program = unwrappedProgram(unwrapped);
@@ -148,10 +148,10 @@ const unwrapFrom = (unwrapped: Unwrapped, meter: Meter): Unwrapped => {
 };
 
 /**
- * The command a command's words run once its wrappers (`sudo`, `env`, `timeout 5`, `xargs`, `ssh host`, `sh -c`,
- * `eval`, …) are taken off, with the wrappers, the environment and folder they set, and whether it runs as a command,
- * as a script given as a string, or as a shell reading its script from its input. The work is taken from `meter`, where
- * a reading gives one.
+ * The command a command's words run once its wrappers (`sudo`, `env`, `timeout 5`, `xargs`,
+ * `ssh host`, `sh -c`, `eval`, …) are taken off, with the wrappers, the environment and folder
+ * they set, and whether it runs as a command, as a script given as a string, or as a shell
+ * reading its script from its input. The work is taken from `meter`, where a reading gives one.
  */
 export const unwrap = (argv: readonly string[], meter: Meter = unboundedMeter()) => {
   return unwrapFrom(unwrappedNothing(argv), meter);

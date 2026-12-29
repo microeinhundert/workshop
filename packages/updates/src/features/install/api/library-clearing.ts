@@ -17,8 +17,8 @@ export const clearFolder = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * Lets what cannot be removed stay, with a line in the debug log, for a later opening to remove: the installed Version
- * is usable either way.
+ * Lets what cannot be removed stay, with a line in the debug log, for a
+ * later opening to remove: the installed Version is usable either way.
  */
 export const orLeft = <Requirements>(removal: Effect.Effect<void, PlatformError.PlatformError, Requirements>) => {
   return Effect.catch(removal, (error) => {
@@ -31,8 +31,8 @@ export const orLeft = <Requirements>(removal: Effect.Effect<void, PlatformError.
 };
 
 /**
- * Removes what an interrupted attempt has unpacked and what is left of an interrupted removal, which nothing goes on
- * with.
+ * Removes what an interrupted attempt has unpacked and what is
+ * left of an interrupted removal, which nothing goes on with.
  */
 export const clearInterrupted = Effect.fn('clearInterrupted')(function* () {
   const { removing, unpacking } = yield* libraryFolders;
@@ -52,8 +52,8 @@ export const clearDownloads = Effect.fn('clearDownloads')(function* () {
 }, orLeft);
 
 /**
- * Removes an installed Version. It leaves its place in one step first, so that an interruption never leaves a half of
- * it there that would be taken for a whole one.
+ * Removes an installed Version. It leaves its place in one step first, so that an
+ * interruption never leaves a half of it there that would be taken for a whole one.
  */
 const removeVersion = Effect.fnUntraced(function* (version: VersionNumber) {
   const fileSystem = yield* FileSystem.FileSystem;

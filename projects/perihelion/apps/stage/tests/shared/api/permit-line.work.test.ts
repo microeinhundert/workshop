@@ -26,8 +26,8 @@ const UNANSWERED: WorkLeft = Effect.failSync(() => {
 });
 
 /**
- * A line in a folder of its own whose requests' work is left as told, until told otherwise (`tell`), and the requests
- * it was asked about.
+ * A line in a folder of its own whose requests' work is left as told,
+ * until told otherwise (`tell`), and the requests it was asked about.
  */
 const lineOfWork = Effect.fnUntraced(function* (first: WorkLeft) {
   const folder = yield* temporaryDirectory();

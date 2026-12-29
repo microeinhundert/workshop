@@ -45,8 +45,8 @@ interface PackedLauncher {
 }
 
 /**
- * Reads off a packaged app what a Version of it says beside its archive. An app whose seal is broken, or that does not
- * say what it is, is none that could be signed.
+ * Reads off a packaged app what a Version of it says beside its archive. An app whose
+ * seal is broken, or that does not say what it is, is none that could be signed.
  */
 const readApp = Effect.fnUntraced(function* (app: string) {
   const appManifest = yield* AppManifest;
@@ -76,8 +76,8 @@ const readApp = Effect.fnUntraced(function* (app: string) {
 });
 
 /**
- * Packs the app in a folder without the extended attributes a Mac keeps beside some files: packed with the app, they
- * would break its seal.
+ * Packs the app in a folder without the extended attributes a Mac keeps
+ * beside some files: packed with the app, they would break its seal.
  */
 const runTar = Effect.fnUntraced(function* (folder: string, archive: string) {
   const tar = ChildProcess.make(TAR, ['--no-xattrs', '--no-mac-metadata', '-czf', archive, '-C', folder, LAUNCHER.bundle], {
@@ -101,8 +101,8 @@ const runTar = Effect.fnUntraced(function* (folder: string, archive: string) {
 });
 
 /**
- * Puts the archive of the app in a folder in its place once it is finished, so that no part of one is ever taken for
- * it.
+ * Puts the archive of the app in a folder in its place once it
+ * is finished, so that no part of one is ever taken for it.
  */
 const packApp = Effect.fnUntraced(function* (folder: string, archive: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -119,8 +119,8 @@ const packApp = Effect.fnUntraced(function* (folder: string, archive: string) {
 }, Effect.scoped);
 
 /**
- * Packs the app the packager left in a folder into the archive people download, beside that folder and named after its
- * version, and gives what there is to know of it.
+ * Packs the app the packager left in a folder into the archive people download, beside
+ * that folder and named after its version, and gives what there is to know of it.
  */
 export const packedLauncher = Effect.fn('packedLauncher')(
   function* (folder: string) {

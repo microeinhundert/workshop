@@ -7,8 +7,8 @@ import { SettingsChangedMeanwhile, SettingsUnreadable } from '#src/features/sett
 import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
- * A settings file's JSON text as the JSON it holds, its keys in the file's order, written two spaces deep as Claude
- * Code writes it.
+ * A settings file's JSON text as the JSON it holds, its keys in the
+ * file's order, written two spaces deep as Claude Code writes it.
  */
 const JsonTextSchema = Schema.fromJsonString(Schema.Json, {
   space: 2,
@@ -108,10 +108,10 @@ export const readSettings = Effect.fn('readSettings')(function* (file: string) {
 const sameText = Option.makeEquivalence(Equivalence.String);
 
 /**
- * The file a write of the settings file replaces: the file a symbolic link at its place names (a settings file kept
- * in a dotfiles folder), so the link stays and the file it names gets the text, also where that file does not exist
- * yet (the link's target, relative to the link's folder, then the file it names in turn); the file itself where it is
- * no link or does not exist yet.
+ * The file a write of the settings file replaces: the file a symbolic link at its place names (a
+ * settings file kept in a dotfiles folder), so the link stays and the file it names gets the text,
+ * also where that file does not exist yet (the link's target, relative to the link's folder, then
+ * the file it names in turn); the file itself where it is no link or does not exist yet.
  */
 const writtenFile = Effect.fnUntraced(function* (file: string): Effect.fn.Return<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -133,14 +133,14 @@ const writtenFile = Effect.fnUntraced(function* (file: string): Effect.fn.Return
 });
 
 /**
- * Writes the settings to a file, creating its folder when it is missing, with their keys in the order of the JSON the
- * file held (`orderedLike`), so a sync changes only what it changes. The write is atomic (`writeFileAtomic`): Claude
- * Code, which reads the file while sessions run and loads no hook from one it cannot parse, sees the old settings or
- * the new ones, never a part of either. A settings file that is a symbolic link is written through, also when the file
- * it names does not exist yet ({@link writtenFile}). A file whose text is no longer what `previous` read, because
- * Claude Code or a person wrote it meanwhile, is not written over and the write fails with `SettingsChangedMeanwhile`,
- * saying to run the sync again; the text is compared right before the rename, not with it, so a write that lands
- * between the two is still replaced.
+ * Writes the settings to a file, creating its folder when it is missing, with their keys in the order of the
+ * JSON the file held (`orderedLike`), so a sync changes only what it changes. The write is atomic
+ * (`writeFileAtomic`): Claude Code, which reads the file while sessions run and loads no hook from one it
+ * cannot parse, sees the old settings or the new ones, never a part of either. A settings file that is a
+ * symbolic link is written through, also when the file it names does not exist yet ({@link writtenFile}). A
+ * file whose text is no longer what `previous` read, because Claude Code or a person wrote it meanwhile, is
+ * not written over and the write fails with `SettingsChangedMeanwhile`, saying to run the sync again; the text
+ * is compared right before the rename, not with it, so a write that lands between the two is still replaced.
  */
 export const writeSettings = Effect.fn('writeSettings')(function* (file: string, settings: SettingsFile, previous: SettingsRead) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -35,8 +35,8 @@ const createdKey = Effect.gen(function* () {
 });
 
 /**
- * A packaged Stage of thirteen bytes in two files, and a file beside its archive for a new list. The link beside the
- * program counts for nothing.
+ * A packaged Stage of thirteen bytes in two files, and a file beside its
+ * archive for a new list. The link beside the program counts for nothing.
  */
 const smallStage = Effect.gen(function* () {
   const path = yield* Path.Path;

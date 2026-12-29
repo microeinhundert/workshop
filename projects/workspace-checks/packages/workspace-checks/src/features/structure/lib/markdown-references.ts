@@ -5,8 +5,8 @@ import type { TextLine } from '#src/features/structure/lib/markdown-text.ts';
 import { fileLines } from '#src/features/structure/lib/name-lines.ts';
 
 /**
- * The label of a link that a reference-style definition gives its target (`[text][label]`). A bracket right after a
- * word reads an element of a list, and is no link.
+ * The label of a link that a reference-style definition gives its target (`[text][label]`).
+ * A bracket right after a word reads an element of a list, and is no link.
  */
 const REFERENCE = /(?<![\w\])])\[[^[\]]+\]\[(?<label>[^[\]^][^[\]]*)\]/gu;
 
@@ -68,8 +68,8 @@ const missingLabels = (lines: readonly TextLine[]): readonly MissingLabel[] => {
 };
 
 /**
- * The links whose label no definition of the file gives a target: one finding per label, with the lines it is on. Such
- * a link shows its brackets to the reader.
+ * The links whose label no definition of the file gives a target: one finding per
+ * label, with the lines it is on. Such a link shows its brackets to the reader.
  */
 export const undefinedReferences = (file: string, lines: readonly TextLine[]): readonly Finding[] => {
   const byLabel = Array.groupBy(missingLabels(lines), ({ label }) => {

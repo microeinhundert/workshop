@@ -34,8 +34,8 @@ const MANY_RESPONSES = Array.makeBy(48, (index) => {
 });
 
 /**
- * Every fourth of the many response files, so that some have yet to be moved when one of these is refused, in whatever
- * order they are moved.
+ * Every fourth of the many response files, so that some have yet to be
+ * moved when one of these is refused, in whatever order they are moved.
  */
 const EVERY_FOURTH = Array.filter(MANY_RESPONSES, (_, index) => {
   return index % 4 === 0;

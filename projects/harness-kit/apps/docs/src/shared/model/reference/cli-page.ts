@@ -3,8 +3,8 @@ import { commandLinePage } from '@microeinhundert/docs/generators';
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 
 /**
- * The CLI reference: every command of `harness-kit`'s `effect/cli` tree, each with its own flags and arguments, and
- * the global flags every command takes.
+ * The CLI reference: every command of `harness-kit`'s `effect/cli` tree, each
+ * with its own flags and arguments, and the global flags every command takes.
  */
 export const cliPage = (reference: HarnessKitReference) => {
   return commandLinePage({

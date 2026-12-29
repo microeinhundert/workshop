@@ -71,8 +71,8 @@ const namedRelease = (config: ReleaseConfig, { version, workspace }: VersionRefe
 };
 
 /**
- * The lane a referenced version of files is released into ({@link requireVersionLane}), refused where there is none
- * ({@link laneless}).
+ * The lane a referenced version of files is released into
+ * ({@link requireVersionLane}), refused where there is none ({@link laneless}).
  */
 const requireNamedLane = (config: ReleaseConfig, reference: VersionReference, deployment: Option.Option<Deployment>) => {
   const found = requireVersionLane(config, reference.workspace, {
@@ -97,8 +97,8 @@ interface NamedFiles {
 }
 
 /**
- * The referenced version in its release lane ({@link requireNamedLane}), refused where npm may still hold it though its
- * target is gone ({@link stagedOnNpm}).
+ * The referenced version in its release lane ({@link requireNamedLane}), refused
+ * where npm may still hold it though its target is gone ({@link stagedOnNpm}).
  */
 const versionInLane = Effect.fnUntraced(function* (config: ReleaseConfig, reference: VersionReference, { deployment, held, release }: NamedFiles) {
   if (held) {

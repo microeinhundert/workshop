@@ -11,10 +11,10 @@ interface TableBreak {
 }
 
 /**
- * Where a reader breaks a value, beside the spaces and hyphens a browser breaks at by itself: after a comma, after the
- * colon of a quoted key, after a slash inside a path, after the bar between two alternatives, and after an underscore
- * of a name of three words or more. A number stays with the comma before it, as in a pattern's `{0,31}`. A browser
- * takes such a break wherever the line is full.
+ * Where a reader breaks a value, beside the spaces and hyphens a browser breaks at by itself: after a
+ * comma, after the colon of a quoted key, after a slash inside a path, after the bar between two
+ * alternatives, and after an underscore of a name of three words or more. A number stays with the
+ * comma before it, as in a pattern's `{0,31}`. A browser takes such a break wherever the line is full.
  */
 const VALUE_BREAK: TableBreak = {
   element: {
@@ -50,9 +50,9 @@ const NAME_CHARACTER = String.String.raw`[\w.[\]()']`;
 const NAME_PLACE = String.String.raw`(?:(?<=[A-Za-z\d]_+)(?=[A-Za-z\d])|(?<=[a-z\d])(?=[A-Z])|(?<=[\w\]])(?=\.[A-Za-z])|(?<=\w\()(?=['\w]))`;
 
 /**
- * Inside a name longer than the 16 characters a column of a narrow table holds: a shorter one goes to the next line
- * whole. `app.css` offers this break only in a narrow table and in a sentence, since a column of a wide one gives a
- * name the room to stand whole.
+ * Inside a name longer than the 16 characters a column of a narrow table holds: a shorter
+ * one goes to the next line whole. `app.css` offers this break only in a narrow table and
+ * in a sentence, since a column of a wide one gives a name the room to stand whole.
  */
 const NAME_BREAK: TableBreak = {
   element: {
@@ -65,8 +65,8 @@ const NAME_BREAK: TableBreak = {
 };
 
 /**
- * Inside a shorter name that is still longer than the 12 characters a column holds on the narrowest phone: `app.css`
- * offers this break only there, in a table of two columns.
+ * Inside a shorter name that is still longer than the 12 characters a column holds on the
+ * narrowest phone: `app.css` offers this break only there, in a table of two columns.
  */
 const SHORT_NAME_BREAK: TableBreak = {
   element: {
@@ -79,9 +79,9 @@ const SHORT_NAME_BREAK: TableBreak = {
 };
 
 /**
- * The kinds of break in a text, which has spaces to break at beside them: a name in it, such as the title of a page a
- * link leads to, may be as wide as one in code. The one inside a shorter name comes after the other has taken the long
- * ones.
+ * The kinds of break in a text, which has spaces to break at beside them: a name in
+ * it, such as the title of a page a link leads to, may be as wide as one in code.
+ * The one inside a shorter name comes after the other has taken the long ones.
  */
 const TEXT_BREAKS: readonly TableBreak[] = [NAME_BREAK, SHORT_NAME_BREAK];
 
@@ -150,8 +150,8 @@ const brokenTables = (node: HtmlNode): HtmlNode => {
 };
 
 /**
- * A rehype plugin that offers the browser a break (`<wbr>`) in a table wherever a reader would break its code, and
- * inside a long name wherever it stands, so that no part is wider than its column and none breaks inside a word. A
- * break leaves no character in what a reader copies.
+ * A rehype plugin that offers the browser a break (`<wbr>`) in a table wherever a reader would
+ * break its code, and inside a long name wherever it stands, so that no part is wider than its
+ * column and none breaks inside a word. A break leaves no character in what a reader copies.
  */
 export const rehypeTableBreaks = Function.constant(brokenTables);

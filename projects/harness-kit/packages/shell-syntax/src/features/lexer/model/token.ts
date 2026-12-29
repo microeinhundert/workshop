@@ -14,8 +14,8 @@ export type Operator = '&&' | '&' | '&>' | '&>>' | '(' | ')' | ';&' | ';' | ';;&
 export const OPERATORS: readonly Operator[] = [';;&', '<<<', '<<-', '&>>', ';;', ';&', '&&', '||', '|&', '<<', '>>', '<&', '>&', '<>', '>|', '&>', ';', '&', '|', '(', ')', '<', '>'];
 
 /**
- * A token of shell text: a word, an operator, the file descriptor number before a redirection (`2` in `2>&1`), a
- * newline, or the end of the text.
+ * A token of shell text: a word, an operator, the file descriptor number
+ * before a redirection (`2` in `2>&1`), a newline, or the end of the text.
  */
 export type Token = Data.TaggedEnum<{
   readonly End: {

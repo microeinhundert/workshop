@@ -6,20 +6,20 @@ import { Array, Option, pipe, String } from 'effect';
 const TEST_FILE = /^tests\/((?:[a-z0-9-]+\/)*)([a-z0-9-]+)(?:\.[a-z0-9-]+)?\.test\.ts$/u;
 
 /**
- * Test directories whose tests mirror the Node.js tooling at the same path instead of `src/`: `tooling/` and the
- * command-line `scripts/`.
+ * Test directories whose tests mirror the Node.js tooling at the same
+ * path instead of `src/`: `tooling/` and the command-line `scripts/`.
  */
 const TOOLING_DIRECTORIES = ['scripts/', 'tooling/'];
 
 /**
- * The test directory of the helpers that tests share: a test of a helper sits beside it and mirrors it at the same path
- * below `tests/`.
+ * The test directory of the helpers that tests share: a test of a
+ * helper sits beside it and mirrors it at the same path below `tests/`.
  */
 const HELPERS_DIRECTORY = 'helpers/';
 
 /**
- * The test directory of the tests of files that are no module (a stylesheet, a document): there is no module to mirror,
- * so a test file there names no source and is not checked.
+ * The test directory of the tests of files that are no module (a stylesheet, a document):
+ * there is no module to mirror, so a test file there names no source and is not checked.
  */
 const FILES_DIRECTORY = 'tests/files/';
 

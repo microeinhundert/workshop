@@ -6,8 +6,8 @@ import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 
 /**
- * An install of the registry (`installed_plugins.json`) of a plugin: its version, and for an install of a project the
- * folder it was made for.
+ * An install of the registry (`installed_plugins.json`) of a plugin: its
+ * version, and for an install of a project the folder it was made for.
  */
 export interface PluginInstall {
   readonly projectPath?: string;
@@ -74,8 +74,8 @@ export const cached = (marketplace: string, plugin: string, versions: readonly s
 };
 
 /**
- * A configuration folder with the given registry and files, and a folder for the session, both removed with the test's
- * scope.
+ * A configuration folder with the given registry and files, and
+ * a folder for the session, both removed with the test's scope.
  */
 export const pluginSession = Effect.fnUntraced(function* (folder: PluginConfigFolder) {
   const path = yield* Path.Path;
@@ -97,8 +97,8 @@ export const pluginSession = Effect.fnUntraced(function* (folder: PluginConfigFo
 });
 
 /**
- * The context the plugin-freshness Policy with the given options adds at a session start in the session, with the
- * given environment, empty when it adds none.
+ * The context the plugin-freshness Policy with the given options adds at a session
+ * start in the session, with the given environment, empty when it adds none.
  */
 export const pluginStartWith = Effect.fnUntraced(function* (options: Schema.Json, session: PluginSession, env: SessionEnvironment) {
   const rule = yield* Effect.fromResult(PLUGIN_FRESHNESS_CONSTRUCTOR.requireRule(options));
@@ -114,8 +114,8 @@ export const pluginStartWith = Effect.fnUntraced(function* (options: Schema.Json
 });
 
 /**
- * The context the plugin-freshness Policy adds at a session start in the session, whose environment names its
- * configuration folder (`CLAUDE_CONFIG_DIR`).
+ * The context the plugin-freshness Policy adds at a session start in the session,
+ * whose environment names its configuration folder (`CLAUDE_CONFIG_DIR`).
  */
 export const pluginStart = (options: Schema.Json, session: PluginSession) => {
   return pluginStartWith(options, session, {

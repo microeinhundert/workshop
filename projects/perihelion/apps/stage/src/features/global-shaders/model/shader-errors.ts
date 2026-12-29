@@ -3,9 +3,9 @@ import { Array, Option, pipe, String } from 'effect';
 import { withoutDumpLines } from '#src/shared/model/shader-dump.ts';
 
 /**
- * What the engine writes into its log where global shaders do not compile (`ProcessCompiledGlobalShaders`,
- * `ShaderCompilerEditor.cpp`): their count and platform, and below them every error in the compiler's own words, up to
- * the log's next line.
+ * What the engine writes into its log where global shaders do not compile
+ * (`ProcessCompiledGlobalShaders`, `ShaderCompilerEditor.cpp`): their count and platform,
+ * and below them every error in the compiler's own words, up to the log's next line.
  */
 const GLOBAL_SHADER_ERRORS = /errors encountered compiling global shaders for platform \w+:\n(?<errors>[\s\S]*?)(?=\n\[\d{4}\.\d{2}\.\d{2}-|$)/u;
 

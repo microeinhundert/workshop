@@ -55,8 +55,8 @@ const pullRequestOperations = (spawning: Spawning): Pick<ForgePort, 'prCommits' 
 };
 
 /**
- * The operations on the repository and the account, and those that need no call: the account is read on the endpoint
- * alone (`whoami`), so it needs no repository.
+ * The operations on the repository and the account, and those that need no call:
+ * the account is read on the endpoint alone (`whoami`), so it needs no repository.
  */
 const repositoryOperations = (spawning: Spawning, whoami: ForgePort['whoami']): Omit<ForgePort, 'prCommits' | 'prFiles' | 'prGet' | 'prList' | 'prThreads'> => {
   return {

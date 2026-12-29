@@ -39,8 +39,8 @@ export const searchOf = <Search extends RouteSchema>(search: Search) => {
 };
 
 /**
- * Makes the reader of the form a request carries by its schema. A body that is no form is refused as a wrong field is.
- * Make it once, in a module constant.
+ * Makes the reader of the form a request carries by its schema. A body that is
+ * no form is refused as a wrong field is. Make it once, in a module constant.
  */
 export const formOf = <Form extends RouteSchema>(form: Form) => {
   const decode = Schema.decodeEffect(Schema.fromFormData(form));

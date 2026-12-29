@@ -4,8 +4,8 @@ import { Effect, type Schema } from 'effect';
 import { configurationPage } from '#src/shared/model/reference/configuration-page.ts';
 
 /**
- * A configuration of a record of objects, of an array of entries and Checks written in code, and of an array whose
- * elements are of one kind.
+ * A configuration of a record of objects, of an array of entries and
+ * Checks written in code, and of an array whose elements are of one kind.
  */
 const configuration: Schema.Json = {
   properties: {

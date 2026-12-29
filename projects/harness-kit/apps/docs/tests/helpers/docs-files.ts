@@ -5,8 +5,8 @@ import { GENERATED_FOLDERS } from '#src/shared/lib/generated-pages.ts';
 import { harnessKitDist } from '#src/shared/lib/harness-kit-sources.ts';
 
 /**
- * The folder of the Guides tab, below this package: every hand-written page, which the quoted page paths of the
- * checks are relative to.
+ * The folder of the Guides tab, below this package: every hand-written
+ * page, which the quoted page paths of the checks are relative to.
  */
 export const GUIDES_FOLDER = `${CONTENT_FOLDER}/(guides)`;
 
@@ -30,8 +30,8 @@ export const handWrittenPages = contentPages(Predicate.not(isGenerated));
 export const everyContentPage = contentPages(Function.constTrue);
 
 /**
- * Every page of the docs written by hand: the site's own and the README of harness-kit, read from the installed package
- * and held to the same names.
+ * Every page of the docs written by hand: the site's own and the README of
+ * harness-kit, read from the installed package and held to the same names.
  */
 export const docsPages = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

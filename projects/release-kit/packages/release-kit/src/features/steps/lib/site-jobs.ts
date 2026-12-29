@@ -61,8 +61,8 @@ export const buildSites = Effect.fn('buildSites')(function* (root: string, targe
 });
 
 /**
- * The `Tag` and `GitHubRelease` steps of each Pages site the plan releases, its GitHub Release published in the same
- * run ({@link releaseSite}).
+ * The `Tag` and `GitHubRelease` steps of each Pages site the plan releases,
+ * its GitHub Release published in the same run ({@link releaseSite}).
  */
 export const releaseSites = Effect.fn('releaseSites')(function* (
   project: ReleasedProject & {
@@ -106,9 +106,9 @@ const newerThan = (plan: ReleasePlan, release: SiteRelease) => {
 };
 
 /**
- * Publishes the GitHub Release of each Pages site the plan releases that has files released with it, once those are
- * attached ({@link publishWithSite}), so that the `pages` job finds it published. A site without files is published by
- * its own release ({@link releaseSites}).
+ * Publishes the GitHub Release of each Pages site the plan releases that has files released
+ * with it, once those are attached ({@link publishWithSite}), so that the `pages` job finds
+ * it published. A site without files is published by its own release ({@link releaseSites}).
  */
 export const publishSitesWithFiles = Effect.fn('publishSitesWithFiles')(function* ({
   config,
@@ -168,11 +168,10 @@ const deployedSite = (siteDeploys: readonly SiteDeploy[]) => {
 };
 
 /**
- * The first half of the `pages` job of a target × lane: observes and plans the Project afresh, and unpacks
- * the site build of the site deployment in its scope that awaits no sign-off into `out`
- * ({@link prepareSiteDeploy}), for the workflow to hand to GitHub Pages. Whether it unpacked one, which starts the
- * workflow's Pages steps; a target carries one lane on Pages, so a matrix entry deploys at most one site. A dry run
- * does nothing.
+ * The first half of the `pages` job of a target × lane: observes and plans the Project afresh, and unpacks the
+ * site build of the site deployment in its scope that awaits no sign-off into `out` ({@link prepareSiteDeploy}),
+ * for the workflow to hand to GitHub Pages. Whether it unpacked one, which starts the workflow's Pages steps; a
+ * target carries one lane on Pages, so a matrix entry deploys at most one site. A dry run does nothing.
  */
 export const siteJob = Effect.fn('siteJob')(function* ({ configFlag, event }: StageRun, scope: JobScope, out: string) {
   if (isDryRun(event)) {

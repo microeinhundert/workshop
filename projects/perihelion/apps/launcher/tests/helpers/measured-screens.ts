@@ -5,8 +5,8 @@ import { HELD_SCREENS } from '#tests/helpers/held-screens.ts';
 import { DOWNLOADING, type HeldStateMaker, LOST, LOST_UNPACKING, LOST_WAITING, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-states.ts';
 
 /**
- * What lies where the Launcher keeps the answer about reports: a yes, a no, nothing yet, or something that keeps it
- * from being written down.
+ * What lies where the Launcher keeps the answer about reports: a yes, a
+ * no, nothing yet, or something that keeps it from being written down.
  */
 export type KeptAnswer = 'agreed' | 'blocked' | 'declined' | 'none';
 
@@ -19,8 +19,8 @@ export interface PressedButton {
 }
 
 /**
- * A screen to measure: the answer that was given before, its name, the presses that lead to it, and the state the
- * stand-in is held in.
+ * A screen to measure: the answer that was given before, its name,
+ * the presses that lead to it, and the state the stand-in is held in.
  */
 export interface MeasuredScreen {
   readonly answer: KeptAnswer;

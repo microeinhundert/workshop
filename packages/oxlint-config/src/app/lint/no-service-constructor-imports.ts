@@ -21,8 +21,8 @@ const SERVICE_MODULES = HashSet.make('Effect', 'Layer');
 const FUNCTION_BUILDERS = HashSet.fromIterable(EFFECT_FN_CONSTRUCTORS);
 
 /**
- * The Effect module a local name of a module stands for: `Effect` for `import { Effect } from 'effect'` and for
- * `import * as Effect from 'effect/Effect'`.
+ * The Effect module a local name of a module stands for: `Effect` for
+ * `import { Effect } from 'effect'` and for `import * as Effect from 'effect/Effect'`.
  */
 const effectModuleOf = (scope: Scope, local: string): Option.Option<string> => {
   return Option.flatMap(Record.get(scope.imports, local), ({ imported, specifier }) => {
@@ -71,8 +71,8 @@ const namedConstructorOf = (scope: Scope, local: string): Option.Option<ModuleCo
 };
 
 /**
- * The constructor a member of an Effect module stands for (`Effect.gen`, `Layer.effect`), none for a member of
- * anything else.
+ * The constructor a member of an Effect module stands for
+ * (`Effect.gen`, `Layer.effect`), none for a member of anything else.
  */
 const memberConstructorOf = (scope: Scope, member: MemberExpression): Option.Option<ModuleConstructor> => {
   if (member.computed || member.object.type !== 'Identifier') {
@@ -90,8 +90,8 @@ const memberConstructorOf = (scope: Scope, member: MemberExpression): Option.Opt
 };
 
 /**
- * The constructor of an Effect module a callee names: a member of the module (`Effect.gen`, `Layer.effect`) or a name
- * imported from it (`gen`).
+ * The constructor of an Effect module a callee names: a member of the
+ * module (`Effect.gen`, `Layer.effect`) or a name imported from it (`gen`).
  */
 const constructorOf = (scope: Scope, callee: Expression): Option.Option<ModuleConstructor> => {
   return Match.value(callee).pipe(
@@ -106,8 +106,8 @@ const constructorOf = (scope: Scope, callee: Expression): Option.Option<ModuleCo
 };
 
 /**
- * Whether a callee is a constructor of an Effect value of `Effect` or `Layer` (`Effect.gen`, `Layer.effect`), not a
- * builder of a function (`Effect.fn`).
+ * Whether a callee is a constructor of an Effect value of `Effect` or `Layer`
+ * (`Effect.gen`, `Layer.effect`), not a builder of a function (`Effect.fn`).
  */
 const isServiceModuleConstructor = (scope: Scope, callee: Expression): boolean => {
   return Option.exists(constructorOf(scope, callee), ({ builder, module }) => {
@@ -179,8 +179,8 @@ const isServiceConstructorOf = (scope: Scope, name: string): boolean => {
 };
 
 /**
- * Whether the export a file imports by name from a module of its own package is a service constructor; none of a
- * module that cannot be read counts.
+ * Whether the export a file imports by name from a module of its own package
+ * is a service constructor; none of a module that cannot be read counts.
  */
 const isServiceConstructorExport = (filename: string, specifier: string, name: string): boolean => {
   return Option.exists(localModule(filename, specifier), (file) => {
@@ -200,8 +200,8 @@ const SERVICE_CONSTRUCTOR_NAME = /^make[A-Z]/u;
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 
 /**
- * The prefixes of a specifier that names a module of the importing package: a relative path, or one of the package's
- * subpath imports (`#src/`, `#tests/`).
+ * The prefixes of a specifier that names a module of the importing package: a
+ * relative path, or one of the package's subpath imports (`#src/`, `#tests/`).
  */
 const PACKAGE_LOCAL_PREFIXES = ['./', '../', '#'];
 
@@ -287,8 +287,8 @@ const namespaceExport = (references: References, member: ESTree.MemberExpression
 type SourceReferences = readonly (readonly [string, References])[];
 
 /**
- * The service constructor a namespace read names, as `exportOf` finds the export it reads from one of the module's
- * own-package imports; none for a read of anything else.
+ * The service constructor a namespace read names, as `exportOf` finds the export it
+ * reads from one of the module's own-package imports; none for a read of anything else.
  */
 const constructorRead = (filename: string, sources: SourceReferences, exportOf: (references: References) => Option.Option<string>): Option.Option<string> => {
   return Array.findFirst(sources, ([source, references]) => {
@@ -316,8 +316,8 @@ const report = (context: Context, node: ESTree.Node, name: string) => {
  */
 const constructorReadReporter = (context: Context, sources: SourceReferences) => {
   /**
-   * Reports the read a node makes, as `exportOf` finds the export it reads (a member, or a property of a destructuring
-   * pattern), when it is a service constructor.
+   * Reports the read a node makes, as `exportOf` finds the export it reads (a member,
+   * or a property of a destructuring pattern), when it is a service constructor.
    */
   const reportRead = <Read extends ESTree.Node>(node: Read, exportOf: (references: References, read: Read) => Option.Option<string>) => {
     const name = constructorRead(context.filename, sources, (references) => {
@@ -337,9 +337,8 @@ const constructorReadReporter = (context: Context, sources: SourceReferences) =>
 /**
  * Keeps dependency-bearing Effect service constructors local to their owning capability modules: a module imports no
  * `make…` from its own package (`./`, `../` or a `#` subpath import), by name or through a namespace import, read as a
- * member, that its module defines as an Effect built with `Effect` or `Layer`. The rule reads the
- * imported module to tell: a pure `make…` function, or one that builds a service from a value it is passed, is no
- * service constructor.
+ * member, that its module defines as an Effect built with `Effect` or `Layer`. The rule reads the imported module to
+ * tell: a pure `make…` function, or one that builds a service from a value it is passed, is no service constructor.
  */
 export const noServiceConstructorImports = defineRule({
   create: (context) => {

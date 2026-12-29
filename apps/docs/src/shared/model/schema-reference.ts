@@ -8,9 +8,9 @@ export type JsonRecord = {
 };
 
 /**
- * The keywords of a JSON Schema a reference page reads: the type, the literals, the alternatives, a reference to a
- * definition, an object's properties and required keys, a record's values, an array's elements and the default and
- * description a row shows.
+ * The keywords of a JSON Schema a reference page reads: the type, the literals, the
+ * alternatives, a reference to a definition, an object's properties and required keys,
+ * a record's values, an array's elements and the default and description a row shows.
  */
 const KeywordsSchema = Schema.Struct({
   $ref: Schema.optionalKey(Schema.String),
@@ -58,8 +58,8 @@ export const keywordsOf = (schema: Schema.Json): Keywords => {
 };
 
 /**
- * The name of the definition a reference points at, `#/$defs/<name>` with its escapes decoded; none for a reference
- * to anything else.
+ * The name of the definition a reference points at, `#/$defs/<name>`
+ * with its escapes decoded; none for a reference to anything else.
  */
 const definitionName = (reference: string): Option.Option<string> => {
   return pipe(
@@ -220,8 +220,8 @@ const arrayText = (element: string) => {
 type TypeTextOf = (node: Keywords) => string;
 
 /**
- * The type of an array's or a record's value as a JSON Schema states it: an array's elements with `[]`, a record as
- * `Record<string, …>`, a plain `object`.
+ * The type of an array's or a record's value as a JSON Schema states it: an
+ * array's elements with `[]`, a record as `Record<string, …>`, a plain `object`.
  */
 const containerText = (node: Keywords, textOf: TypeTextOf) => {
   if (node.type !== 'array') {
@@ -242,9 +242,9 @@ const containerText = (node: Keywords, textOf: TypeTextOf) => {
 };
 
 /**
- * The type of a value as its keywords state it, in TypeScript's words: its literals, its alternatives (each type once),
- * the name of the definition it refers to, an array's elements with `[]`, a record as `Record<string, …>`, or its JSON
- * type; `any` when it states none.
+ * The type of a value as its keywords state it, in TypeScript's words: its literals, its
+ * alternatives (each type once), the name of the definition it refers to, an array's elements
+ * with `[]`, a record as `Record<string, …>`, or its JSON type; `any` when it states none.
  */
 const typeTextOf = (node: Keywords): string => {
   if (Predicate.isNotUndefined(node.enum)) {

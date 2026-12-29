@@ -25,8 +25,8 @@ const isHandler = (references: References, found: Option.Option<ESTree.Node>, pa
 };
 
 /**
- * Whether a handlers object is written as plain properties only, without spreading another object whose handlers the
- * rule cannot see.
+ * Whether a handlers object is written as plain properties only,
+ * without spreading another object whose handlers the rule cannot see.
  */
 const isPlainHandlers = (node: ESTree.Node): node is ESTree.ObjectExpression => {
   return (
@@ -38,8 +38,8 @@ const isPlainHandlers = (node: ESTree.Node): node is ESTree.ObjectExpression => 
 };
 
 /**
- * The message a handlers object of `Effect.match` earns: `isSuccess` when it answers `true` on success and `false` on
- * failure, `isFailure` for the reverse, none otherwise.
+ * The message a handlers object of `Effect.match` earns: `isSuccess` when it answers
+ * `true` on success and `false` on failure, `isFailure` for the reverse, none otherwise.
  */
 const booleanFold = (references: References, argument: ESTree.Node): Option.Option<'isFailure' | 'isSuccess'> => {
   const handlers = unwrapSyntax(argument);
@@ -63,9 +63,9 @@ const booleanFold = (references: References, argument: ESTree.Node): Option.Opti
 };
 
 /**
- * Requires `Effect.isSuccess` (or `Effect.isFailure`) where `Effect.match` only folds an effect's outcome into `true`
- * and `false` with `Function.constTrue` and `Function.constFalse`: the named function asks the question the match
- * spells out, and like the match it lets a defect fail.
+ * Requires `Effect.isSuccess` (or `Effect.isFailure`) where `Effect.match` only folds an effect's
+ * outcome into `true` and `false` with `Function.constTrue` and `Function.constFalse`: the named
+ * function asks the question the match spells out, and like the match it lets a defect fail.
  */
 export const preferEffectIsSuccess = defineRule({
   create: (context) => {

@@ -72,8 +72,8 @@ const PAGES = [
   },
 ];
 
-// The live clock, so that the cap of the measurement in the page runs out; the file system, where the browser is looked
-// up.
+// The live clock, so that the cap of the measurement in the page
+// runs out; the file system, where the browser is looked up.
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('The names the code of the landing page splits, measured in a browser', (it) => {

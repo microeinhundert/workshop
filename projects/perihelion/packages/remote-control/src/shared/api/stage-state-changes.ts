@@ -45,8 +45,8 @@ const readAfter = Effect.fnUntraced(function* (before: Option.Option<StateRead>,
 });
 
 /**
- * Reads the next state of the feed and keeps it for the one after, failing with `RemoteAnswerUnreadable` where it is of
- * another shape.
+ * Reads the next state of the feed and keeps it for the one after,
+ * failing with `RemoteAnswerUnreadable` where it is of another shape.
  */
 const readNext = Effect.fnUntraced(function* (before: Option.Option<StateRead>, pushed: Schema.JsonObject) {
   const state = yield* Effect.mapError(readAfter(before, pushed), pushUnreadable);
@@ -61,16 +61,16 @@ const readNext = Effect.fnUntraced(function* (before: Option.Option<StateRead>, 
 });
 
 /**
- * The stage's state each time it changes, over the WebSocket connection of the context. The connection holds one
- * subscription for all its readers: the first reader subscribes (`stage.subscribe`), the last one out unsubscribes
- * (`stage.unsubscribe`), and each reader starts with the latest state. The stage pushes its whole state at once, then
- * what changed at most ten times a second; the client lays the changes over the state it has, so a reader always gets
- * the whole state, read as `state` reads it, and one that falls behind gets the latest.
- * The stream fails with `RemoteAnswerUnreadable` on a push it cannot read, and with `RemoteControlUnreachable` once the
- * connection closes, whether the stage closed it or its layer was released under the stream: a reader that outlives its
- * connection ends with a failure it can act on (connect again), never in silence. Before the first subscription the
- * stage is asked once for the version of its API, and the stream fails with `StageVersionUnsupported`, subscribing to
- * nothing, where that is another than the client's.
+ * The stage's state each time it changes, over the WebSocket connection of the context. The connection holds
+ * one subscription for all its readers: the first reader subscribes (`stage.subscribe`), the last one out
+ * unsubscribes (`stage.unsubscribe`), and each reader starts with the latest state. The stage pushes its whole
+ * state at once, then what changed at most ten times a second; the client lays the changes over the state it
+ * has, so a reader always gets the whole state, read as `state` reads it, and one that falls behind gets the
+ * latest. The stream fails with `RemoteAnswerUnreadable` on a push it cannot read, and with
+ * `RemoteControlUnreachable` once the connection closes, whether the stage closed it or its layer was released
+ * under the stream: a reader that outlives its connection ends with a failure it can act on (connect again),
+ * never in silence. Before the first subscription the stage is asked once for the version of its API, and the
+ * stream fails with `StageVersionUnsupported`, subscribing to nothing, where that is another than the client's.
  */
 export const stateChanges = Stream.unwrap(
   StageStateFeed.useSync((stageStateFeed) => {

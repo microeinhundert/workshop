@@ -4,14 +4,14 @@ import { ReleaseFileSchema } from '#src/features/config/model/release-files.ts';
 import { declinedBy } from '#src/features/kinds/model/target-kind.ts';
 
 /**
- * A name that becomes part of branch names, GitHub environments and dist-tags: lowercase words and digits joined by
- * single hyphens.
+ * A name that becomes part of branch names, GitHub environments and
+ * dist-tags: lowercase words and digits joined by single hyphens.
  */
 const KEBAB_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 /**
- * The name of a Project, which names its release pull request's branch (`changeset-release/<name>`), its Deployment
- * environments (`<name>/<lane>`) and its summaries.
+ * The name of a Project, which names its release pull request's branch
+ * (`changeset-release/<name>`), its Deployment environments (`<name>/<lane>`) and its summaries.
  */
 const ProjectNameSchema = Schema.String.check(Schema.isPattern(KEBAB_NAME)).annotate({
   description: "The Project's name, kebab-case; it names the release pull request's branch and the Deployment environments (`<name>/<lane>`).",
@@ -99,8 +99,8 @@ export type Lane = typeof LaneSchema.Type;
  * - `tag`: the tag template of its releases, holding `{version}`; Changesets' `<package name>@<version>` when absent.
  * - `lanes`: the lanes it carries, an allow-list; every lane its kind can carry when absent.
  * - `ignore`: globs of files of its feeding workspaces whose changes never reach its artifact.
- * - `includeDependents`: whether the workspaces depending on its own feed it too, for an assembler such as a docs
- *   shell.
+ * - `includeDependents`: whether the workspaces depending on
+ *   its own feed it too, for an assembler such as a docs shell.
  * - `follows`: package names of other Projects' targets whose releases start a follow-on release of this one.
  */
 const TARGET_FIELDS = {
@@ -185,8 +185,8 @@ export const NpmTargetSchema = Schema.Struct({
 export type NpmTarget = typeof NpmTargetSchema.Type;
 
 /**
- * The dist-tag an npm target carries a lane under: its `distTags` entry for the lane, else `latest` for `prod` and the
- * lane's own name for any other.
+ * The dist-tag an npm target carries a lane under: its `distTags` entry for
+ * the lane, else `latest` for `prod` and the lane's own name for any other.
  */
 export const laneDistTag = (target: NpmTarget, lane: string) => {
   return pipe(

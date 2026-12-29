@@ -18,9 +18,9 @@ export const startSignal = Effect.fnUntraced(function* (step: string) {
 });
 
 /**
- * Waits until a file exists, which a real process or module writes to say that it has started: looks every 10
- * milliseconds of real time, and fails the test with a defect that names the file where it is not there within the
- * limit, four seconds where none is given.
+ * Waits until a file exists, which a real process or module writes to say that it has
+ * started: looks every 10 milliseconds of real time, and fails the test with a defect that
+ * names the file where it is not there within the limit, four seconds where none is given.
  */
 export const untilWritten = (file: string, limit: Duration.Duration = REAL_WAIT_LIMIT) => {
   return FileSystem.FileSystem.use((fileSystem) => {

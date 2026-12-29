@@ -58,8 +58,8 @@ export const PROJECTS = {
 };
 
 /**
- * How a test sets the tracker up: answers that replace the stand-in's, and the check's options (the example boards
- * unless given).
+ * How a test sets the tracker up: answers that replace the stand-in's,
+ * and the check's options (the example boards unless given).
  */
 interface Setup {
   readonly answers?: TrackerAnswers;

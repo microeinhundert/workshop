@@ -26,8 +26,8 @@ const NO_TOKEN = {
 };
 
 /**
- * The Jira tracker built by its layer on a stand-in Jira with the given recordings and environment; with the requests
- * it sent.
+ * The Jira tracker built by its layer on a stand-in Jira with the
+ * given recordings and environment; with the requests it sent.
  */
 const trackerFromLayer = Effect.fnUntraced(function* (recordings: readonly Recording[], environment: { readonly [Name in string]: string }) {
   const jira = yield* recordedJira(recordings);

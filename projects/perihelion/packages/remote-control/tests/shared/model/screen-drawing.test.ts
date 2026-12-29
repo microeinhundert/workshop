@@ -42,8 +42,8 @@ const drawingOf = (name: string) => {
 };
 
 /**
- * Drawings the client refuses to store, each with what is wrong with it, a part of the path its failure names and what
- * it says there.
+ * Drawings the client refuses to store, each with what is wrong with
+ * it, a part of the path its failure names and what it says there.
  */
 const REFUSED_DRAWINGS = [
   { drawing: '{"name": "1st", "svg": "<svg/>"}', field: '["name"]', problem: 'a letter', wrong: 'a name the stage does not take' },

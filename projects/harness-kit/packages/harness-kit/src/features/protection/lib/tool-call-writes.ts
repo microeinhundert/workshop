@@ -22,9 +22,9 @@ const shellWriteReader = loadChunk(() => {
 });
 
 /**
- * What the process has read of the Bash commands it was asked about, by folder, environment and command: the bin
- * answers one hook call per process, so the Policies of one call share one reading of its command and none outlives
- * the call.
+ * What the process has read of the Bash commands it was asked about, by folder,
+ * environment and command: the bin answers one hook call per process, so the
+ * Policies of one call share one reading of its command and none outlives the call.
  */
 const ShellWritesRead = Context.Reference<MutableHashMap.MutableHashMap<string, ShellWrites>>('@microeinhundert/harness-kit/features/protection/lib/tool-call-writes/ShellWritesRead', {
   defaultValue: MutableHashMap.empty,

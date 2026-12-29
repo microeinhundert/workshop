@@ -15,8 +15,8 @@ import { type EnvironmentVariables, type ReportingStage, ReportService } from '#
 const TRACED_SHARE = 1;
 
 /**
- * What every report says of the program it comes from, since the Stage reports to the same project in Sentry, as
- * `stage`.
+ * What every report says of the program it comes from, since
+ * the Stage reports to the same project in Sentry, as `stage`.
  */
 const TAGS = {
   app: 'launcher',
@@ -56,8 +56,8 @@ const switchlessLayer = Layer.succeed(
 );
 
 /**
- * Sends the Launcher's errors, logs and traces to the address while the switch is on, each text without whatever says
- * whose machine this is.
+ * Sends the Launcher's errors, logs and traces to the address while the
+ * switch is on, each text without whatever says whose machine this is.
  */
 const switchLayer = ({ address, environment, names, version }: SentryReportOptions) => {
   return Option.match(address, {

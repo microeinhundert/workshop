@@ -12,8 +12,8 @@ import { reviewChange } from '#src/app/cli/review.ts';
 const VERSION = '0.0.0';
 
 /**
- * Where the repository is, and the folder of this package, whose own `.storybook/` shows the stories of every
- * contributor of it.
+ * Where the repository is, and the folder of this package, whose
+ * own `.storybook/` shows the stories of every contributor of it.
  */
 const places = Effect.gen(function* () {
   const path = yield* Path.Path;

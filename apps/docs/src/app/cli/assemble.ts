@@ -9,8 +9,8 @@ import { docsBasePath, projectOf } from '#src/app/vite/site-location.ts';
 import { decodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 
 /**
- * Where the docs app of every project lives, below the repository's root: the folder convention that makes a project's
- * docs appear with no edit to the shell.
+ * Where the docs app of every project lives, below the repository's root: the
+ * folder convention that makes a project's docs appear with no edit to the shell.
  */
 const DOCS_APP_GLOB = 'projects/*/apps/docs/package.json';
 
@@ -105,8 +105,8 @@ const writeRootFile = Effect.fn('writeRootFile')(function* (out: string, name: s
 });
 
 /**
- * Writes the files beside the sub-sites: the page that lists the projects and the other parts, the index for agents,
- * the sitemap index and the page for a path with no file.
+ * Writes the files beside the sub-sites: the page that lists the projects and the other
+ * parts, the index for agents, the sitemap index and the page for a path with no file.
  */
 const writeRootFiles = Effect.fn('writeRootFiles')(function* (out: string, files: RootFiles) {
   const { basePath, projects } = files;
@@ -221,8 +221,8 @@ export const assemble = Effect.fn('assemble')(function* (root: string, out: stri
 });
 
 /**
- * Assembles the deployment in `out` like {@link assemble}, under the base path the configuration gives
- * (`docsBasePath`), read when the program runs.
+ * Assembles the deployment in `out` like {@link assemble}, under the base
+ * path the configuration gives (`docsBasePath`), read when the program runs.
  */
 export const assembleDeployment = Effect.fn('assembleDeployment')(function* (root: string, out: string) {
   const basePath = yield* docsBasePath;

@@ -72,8 +72,8 @@ const innerMap = (references: References, expression: ESTree.Node): Option.Optio
 };
 
 /**
- * Whether a `flatMap` pairs every element with every element of another array: its callback only returns an `Array.map`
- * of an array that does not read the element.
+ * Whether a `flatMap` pairs every element with every element of another array: its
+ * callback only returns an `Array.map` of an array that does not read the element.
  */
 const isCartesian = (context: Context, references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(callback(call), (outer) => {

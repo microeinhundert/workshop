@@ -1,8 +1,8 @@
 import type { ConfigEntryInput } from '@microeinhundert/harness-kit';
 
 /**
- * The guards of a tool call before it runs that Claude Code's permission rules cannot express: what they refuse
- * by a command's text alone is in `permission-rules.ts`.
+ * The guards of a tool call before it runs that Claude Code's permission rules cannot
+ * express: what they refuse by a command's text alone is in `permission-rules.ts`.
  */
 export const GUARD_POLICIES: readonly ConfigEntryInput[] = [
   {

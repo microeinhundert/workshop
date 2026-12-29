@@ -9,8 +9,8 @@ import { requireStagedFiles } from '#src/features/plugin/model/staging-rules.ts'
 import { failedWith, validationFailed } from '#src/shared/model/validation-failures.ts';
 
 /**
- * Refuses a staging folder that is a symbolic link: a failed run would remove the link and leave its copies behind at
- * the destination.
+ * Refuses a staging folder that is a symbolic link: a failed run would
+ * remove the link and leave its copies behind at the destination.
  */
 const refuseLinkedTarget = Effect.fnUntraced(function* (target: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -62,8 +62,8 @@ const realPathOf = Effect.fnUntraced(function* (target: string): Effect.fn.Retur
 });
 
 /**
- * Requires a staging folder that is empty or absent, outside the plugin: a release overlays the previous one, so a file
- * left behind from an earlier staging would ship.
+ * Requires a staging folder that is empty or absent, outside the plugin: a release
+ * overlays the previous one, so a file left behind from an earlier staging would ship.
  */
 const checkFreshTarget = Effect.fnUntraced(function* (root: string, target: string) {
   const path = yield* Path.Path;
@@ -121,8 +121,8 @@ const removeStaged = Effect.fnUntraced(function* (target: string) {
 });
 
 /**
- * Copies the files in order. When one fails, everything written is removed, the folder included: it was empty or absent
- * when the staging began, so the next run finds it fresh.
+ * Copies the files in order. When one fails, everything written is removed, the folder
+ * included: it was empty or absent when the staging began, so the next run finds it fresh.
  */
 const stageFiles = (target: string, files: readonly FileEntry[]) => {
   return Effect.forEach(
@@ -150,8 +150,8 @@ export interface StageOptions {
 }
 
 /**
- * The files of a plugin folder its platform packages: the platform the options name, or the one the folder's manifest
- * marks.
+ * The files of a plugin folder its platform packages: the platform
+ * the options name, or the one the folder's manifest marks.
  */
 const requirePackagedFiles = (snapshot: PluginSnapshot, options: StageOptions) => {
   return pipe(

@@ -135,8 +135,8 @@ export const wordsOf = (value: StageValue): readonly StageWord[] => {
 };
 
 /**
- * A field that several forms of a choice have, as one: with the words of all of them where it takes words, and as the
- * first form has it otherwise.
+ * A field that several forms of a choice have, as one: with the words of
+ * all of them where it takes words, and as the first form has it otherwise.
  */
 const sharedField = (fields: readonly [StageField, ...StageField[]]): StageField => {
   const first = Array.headNonEmpty(fields);
@@ -180,8 +180,8 @@ const holds = ({ fields }: Pick<HeldFields, 'fields'>) => {
 };
 
 /**
- * The fields a value holds, none for one that is no group, no choice of groups and no list of either. A choice holds
- * the fields of all its forms, each once.
+ * The fields a value holds, none for one that is no group, no choice of groups
+ * and no list of either. A choice holds the fields of all its forms, each once.
  */
 export const heldFields = (value: StageValue): Option.Option<HeldFields> => {
   const holdsNone = Function.constant(Option.none<HeldFields>());

@@ -17,8 +17,8 @@ const GIT_DEADLINE = Duration.seconds(10);
 const REQUESTS = 8;
 
 /**
- * The repository on GitHub a working copy was cloned from, as `owner/name`. A cloud session's remote is a proxy whose
- * address ends in both too.
+ * The repository on GitHub a working copy was cloned from, as `owner/name`.
+ * A cloud session's remote is a proxy whose address ends in both too.
  */
 const repositoryOf = Effect.fnUntraced(function* (root: string) {
   const url = yield* originUrl(root, GIT_DEADLINE).pipe(
@@ -76,8 +76,8 @@ const reportOf = (stale: readonly (readonly string[])[], all: number) => {
 };
 
 /**
- * Prints the open issues of the working copy's repository that look finished or left behind, each with every reason,
- * or that there is none. It only reads.
+ * Prints the open issues of the working copy's repository that look finished or
+ * left behind, each with every reason, or that there is none. It only reads.
  */
 export const printStaleIssues = Effect.fn('printStaleIssues')(function* (root: string) {
   const repository = yield* repositoryOf(root);

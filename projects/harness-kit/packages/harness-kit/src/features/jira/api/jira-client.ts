@@ -26,8 +26,8 @@ interface JiraCredentials {
 }
 
 /**
- * What every request to Jira needs: the HTTP client, the configuration, and the credentials, absent when their
- * environment variables are not set.
+ * What every request to Jira needs: the HTTP client, the configuration, and
+ * the credentials, absent when their environment variables are not set.
  */
 export interface JiraConnection {
   readonly client: HttpClient.HttpClient;
@@ -64,8 +64,8 @@ export const jiraRefusal = (operation: string, kind: RefusalKind, reason: string
 };
 
 /**
- * The failure of an answer of Jira the adapter cannot read, such as a body of the wrong form or a page cursor it sent
- * before.
+ * The failure of an answer of Jira the adapter cannot read, such
+ * as a body of the wrong form or a page cursor it sent before.
  */
 export const jiraViolation = (operation: string, problem: string) => {
   return ExternalProtocolViolated.make(failureFields(operation, `unexpected answer from Jira: ${problem}`));
@@ -129,8 +129,8 @@ const answerOf = (status: number, body: Option.Option<JiraErrorBody>) => {
 const decodeErrorBody = HttpClientResponse.schemaBodyJson(JiraErrorBodySchema);
 
 /**
- * The failure of a response whose status is not a success: its kind by the status, with Jira's reasons, and for refused
- * credentials what to do about them.
+ * The failure of a response whose status is not a success: its kind by the
+ * status, with Jira's reasons, and for refused credentials what to do about them.
  */
 const refusedResponse = Effect.fnUntraced(function* (jira: JiraConnection, operation: string, response: HttpClientResponse.HttpClientResponse) {
   const body = yield* decodeErrorBody(response).pipe(Effect.option);
@@ -166,10 +166,10 @@ interface JiraCall {
 }
 
 /**
- * Sends a request to the site, signed with the account's credentials in the `Authorization` header only: a response
- * that is not a success fails as a refusal of its kind (`auth`, `not_found`, `network`, `invalid`) with Jira's reasons,
- * and a request that does not reach Jira as `network`. It sets no deadline: a call puts `withJiraDeadline` around
- * everything it reads, its body included.
+ * Sends a request to the site, signed with the account's credentials in the `Authorization` header
+ * only: a response that is not a success fails as a refusal of its kind (`auth`, `not_found`,
+ * `network`, `invalid`) with Jira's reasons, and a request that does not reach Jira as `network`. It
+ * sets no deadline: a call puts `withJiraDeadline` around everything it reads, its body included.
  */
 const exchange = Effect.fnUntraced(function* (jira: JiraConnection, { operation, request }: JiraCall) {
   const credentials = yield* requireCredentials(jira, operation);
@@ -192,8 +192,8 @@ const exchange = Effect.fnUntraced(function* (jira: JiraConnection, { operation,
 });
 
 /**
- * Bounds a call of the given operation, from its request to the end of the answer it reads, by `JIRA_DEADLINE`: a call
- * still running then fails with `ExternalTimedOut`.
+ * Bounds a call of the given operation, from its request to the end of the answer it
+ * reads, by `JIRA_DEADLINE`: a call still running then fails with `ExternalTimedOut`.
  */
 const withJiraDeadline = (operation: string) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
@@ -219,8 +219,8 @@ export const sendJira = (jira: JiraConnection, call: JiraCall) => {
 type BodyDecoder<Value> = (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Error>;
 
 /**
- * Reads the body of a response with the given decoder; a body of another form fails as an answer the adapter cannot
- * read.
+ * Reads the body of a response with the given decoder; a body
+ * of another form fails as an answer the adapter cannot read.
  */
 export const readBody = <Value>(operation: string, response: HttpClientResponse.HttpClientResponse, decode: BodyDecoder<Value>) => {
   return Effect.mapError(decode(response), (error) => {
@@ -229,8 +229,8 @@ export const readBody = <Value>(operation: string, response: HttpClientResponse.
 };
 
 /**
- * Sends a request and reads the body of its answer with the given decoder, both within `JIRA_DEADLINE`, so a body that
- * never ends fails the call too.
+ * Sends a request and reads the body of its answer with the given decoder,
+ * both within `JIRA_DEADLINE`, so a body that never ends fails the call too.
  */
 export const readJira = <Value>(jira: JiraConnection, call: JiraCall, decode: BodyDecoder<Value>) => {
   return Effect.flatMap(exchange(jira, call), (response) => {

@@ -28,9 +28,9 @@ const runsItsHandlers = (references: References, call: ESTree.CallExpression): b
 };
 
 /**
- * Whether a node is a property of the object of a service, not of the handlers of a function of Effect that the layer
- * runs (`Effect.matchEffect(effect, { onSuccess })`). A function of `Layer` or `Context`, a service's `of` or a
- * `return` takes the object of a service.
+ * Whether a node is a property of the object of a service, not of the handlers of a function
+ * of Effect that the layer runs (`Effect.matchEffect(effect, { onSuccess })`). A function of
+ * `Layer` or `Context`, a service's `of` or a `return` takes the object of a service.
  */
 const isServiceProperty = (references: References, node: ESTree.Node): node is PropertyNode => {
   if (node.type !== 'Property' || node.parent.type !== 'ObjectExpression') {
@@ -88,8 +88,8 @@ const objectDeclarator = ({ parent: object }: PropertyNode): Option.Option<ESTre
 };
 
 /**
- * The members of the object of a property that read it: `service.start` for `const service = Jobs.of({ start })`. A
- * function taken out of its object is not followed.
+ * The members of the object of a property that read it: `service.start` for
+ * `const service = Jobs.of({ start })`. A function taken out of its object is not followed.
  */
 const membersOf = (references: References, property: PropertyNode): readonly ESTree.Node[] => {
   return pipe(

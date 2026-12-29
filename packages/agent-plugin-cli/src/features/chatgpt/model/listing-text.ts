@@ -95,8 +95,8 @@ const listingRule = (scope: ListingScope, text: ListingText, limit: Pick<TextRul
 };
 
 /**
- * The problems of one text field of the listing: the package's limits, then, at submission, the stricter ones on a
- * text that meets them.
+ * The problems of one text field of the listing: the package's limits,
+ * then, at submission, the stricter ones on a text that meets them.
  */
 const listingTextDiagnostics = (scope: ListingScope, text: ListingText): readonly Diagnostic[] => {
   const reading = readText(listingRule(scope, text, text), fieldOf(scope.iface, text.field));

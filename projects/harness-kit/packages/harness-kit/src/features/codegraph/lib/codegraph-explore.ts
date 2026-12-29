@@ -48,8 +48,8 @@ const decodeProjectPath = Schema.decodeUnknownOption(
 );
 
 /**
- * Whether a call of `codegraph_explore` gives a `projectPath` that, resolved against the agent's `cwd`, lies in the
- * checkout at `root`.
+ * Whether a call of `codegraph_explore` gives a `projectPath` that,
+ * resolved against the agent's `cwd`, lies in the checkout at `root`.
  */
 const pointsInto = (path: Path.Path, input: ExploreCall, root: string) => {
   return Option.exists(decodeProjectPath(input.toolInput.raw), ({ projectPath }) => {
@@ -94,10 +94,10 @@ const syncedExplore = Effect.fnUntraced(function* (checkout: CodeGraphCheckout) 
 });
 
 /**
- * The answer to a call of `codegraph_explore` for the checkout at `root` whose check could not finish, for the given
- * reason: let through with a context that says how to sync by hand where the checkout has an index; refused where it
- * has none, or where that cannot be told within {@link INDEX_CHECK_BOUND} (a failure, a defect, a hang), since the call
- * would read another checkout's index.
+ * The answer to a call of `codegraph_explore` for the checkout at `root` whose check could not finish,
+ * for the given reason: let through with a context that says how to sync by hand where the checkout has
+ * an index; refused where it has none, or where that cannot be told within {@link INDEX_CHECK_BOUND} (a
+ * failure, a defect, a hang), since the call would read another checkout's index.
  */
 const uncheckedExplore = Effect.fnUntraced(function* (root: string, reason: string) {
   const indexed = yield* hasIndex(root).pipe(Effect.timeout(INDEX_CHECK_BOUND), Effect.exit);

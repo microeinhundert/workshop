@@ -14,8 +14,8 @@ interface PageMarkdownArgs {
 }
 
 /**
- * The slugs of the docs page a Markdown path names: its path without `.md`, split at slashes, below the docs route's
- * own segment; none for a path outside the docs route.
+ * The slugs of the docs page a Markdown path names: its path without `.md`, split at
+ * slashes, below the docs route's own segment; none for a path outside the docs route.
  */
 const slugsOf = (splat: string) => {
   const segments = pipe(splat, String.replace(/\.md$/u, ''), String.split('/'));
@@ -37,8 +37,8 @@ const NOT_FOUND = Effect.sync(() => {
 });
 
 /**
- * The Markdown of one docs page, for agents and the page's "Copy Markdown" button, prerendered to a static file; a
- * path that names no page answers 404.
+ * The Markdown of one docs page, for agents and the page's "Copy Markdown"
+ * button, prerendered to a static file; a path that names no page answers 404.
  */
 export const loader = ({ params }: PageMarkdownArgs): Promise<Response> => {
   const page = Option.flatMap(slugsOf(params['*'] ?? ''), (slugs) => {

@@ -6,8 +6,8 @@ import { Array, Number, Option, pipe, String, Tuple } from 'effect';
 type Channels = readonly [red: number, green: number, blue: number, alpha: number];
 
 /**
- * A colour as the tokens write it: three pairs of digits, and a fourth for how much it covers. A build writes a pair of
- * the same digit as one.
+ * A colour as the tokens write it: three pairs of digits, and a fourth
+ * for how much it covers. A build writes a pair of the same digit as one.
  */
 const HEX = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b/gu;
 
@@ -28,8 +28,8 @@ const inPairs = (color: string): string => {
 };
 
 /**
- * The colours a text names, in its order. A text without one that can be read here is refused, since its contrast would
- * pass for enough.
+ * The colours a text names, in its order. A text without one that can
+ * be read here is refused, since its contrast would pass for enough.
  */
 export const colorsIn = (text: string): readonly [string, ...string[]] => {
   const colors = pipe(

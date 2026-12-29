@@ -126,8 +126,8 @@ export const requireIssueNumber = (operation: string, key: string) => {
 type GqlIssue = typeof GqlIssueSchema.Type;
 
 /**
- * The links of an issue: `parent` links to its parent and from its sub-issues, then `blocks` links to the issues it
- * blocks and from the issues that block it.
+ * The links of an issue: `parent` links to its parent and from its sub-issues,
+ * then `blocks` links to the issues it blocks and from the issues that block it.
  */
 const issueLinks = (issue: GqlIssue) => {
   const parentLinks = pipe(
@@ -189,8 +189,8 @@ const toIssueDetails = (statuses: readonly GitHubIssueStatus[], issue: GqlIssue)
 };
 
 /**
- * `get_issue`: one issue of the repository. GitHub has no fields of its own beyond these, so `fields` reads nothing
- * more.
+ * `get_issue`: one issue of the repository. GitHub has no fields
+ * of its own beyond these, so `fields` reads nothing more.
  */
 export const getIssue = Effect.fn('getIssue')(function* (config: GitHubIssuesConfig, key: string) {
   const number = yield* requireIssueNumber('get_issue', key);
@@ -200,8 +200,8 @@ export const getIssue = Effect.fn('getIssue')(function* (config: GitHubIssuesCon
 });
 
 /**
- * A comment on an issue as GitHub's REST API lists it: its author (`null` for a deleted account), its Markdown text and
- * when it was written.
+ * A comment on an issue as GitHub's REST API lists it: its author (`null`
+ * for a deleted account), its Markdown text and when it was written.
  */
 const RestIssueCommentSchema = Schema.Struct({
   body: Schema.String,
@@ -219,8 +219,8 @@ const RestIssueCommentSchema = Schema.Struct({
 const readComments = ghReader(RestIssueCommentSchema.pipe(Schema.Array, Schema.Array));
 
 /**
- * A comment on an issue as `get_comments` reads it: GitHub's REST API names its author by login alone, which serves as
- * the name too, and its text is Markdown already.
+ * A comment on an issue as `get_comments` reads it: GitHub's REST API names its author
+ * by login alone, which serves as the name too, and its text is Markdown already.
  */
 const toIssueComment = (comment: typeof RestIssueCommentSchema.Type): IssueComment => {
   return {

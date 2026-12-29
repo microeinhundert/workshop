@@ -13,8 +13,8 @@ const PASS_COLUMN = 'GPU/';
 const CLOSING_LINE = '[HasHeaderRowAtEnd],1';
 
 /**
- * A frame of a profile: the events marked in it, its frame time, the GPU's total and the time of each pass, in the
- * profile's order of the passes, in milliseconds.
+ * A frame of a profile: the events marked in it, its frame time, the GPU's total
+ * and the time of each pass, in the profile's order of the passes, in milliseconds.
  */
 export interface ProfiledFrame {
   readonly events: string;
@@ -60,8 +60,8 @@ const cellsOf = (line: string) => {
 };
 
 /**
- * The columns of a header, or what it lacks: the two totals are in every profile, and the passes where the run was
- * started with `-csvGpuStats`.
+ * The columns of a header, or what it lacks: the two totals are in every
+ * profile, and the passes where the run was started with `-csvGpuStats`.
  */
 const requireColumns = (header: string): Result.Result<Columns, string> => {
   const columns = Array.map(cellsOf(header), (name, index): Column => {

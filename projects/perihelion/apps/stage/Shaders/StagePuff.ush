@@ -15,8 +15,8 @@
 struct FStagePuff
 {
 	/**
-	 * How deep the ray runs through the ball as a share of its middle's, squared: 1 through the middle of a smooth
-	 * ball, 0 or below past its edge.
+	 * How deep the ray runs through the ball as a share of its middle's,
+	 * squared: 1 through the middle of a smooth ball, 0 or below past its edge.
 	 */
 	float Body;
 
@@ -61,10 +61,10 @@ FStagePuff StagePuff(float2 Coordinates, float Random, Texture2D Billows, Sample
 }
 
 /**
- * The optical depth of the fog a ray crosses in a puff: its extinction at its centre, per metre, falls as (1 - r² /
- * R²)² to its edge, which integrates along the ray to 16/15 of the radius times the body to the power 5/2. As its snow
- * goes (`SnowLeft` from 1 to 0) the creases between its billows dry first, so it tears into shreds rather than fading
- * as one.
+ * The optical depth of the fog a ray crosses in a puff: its extinction at its centre, per
+ * metre, falls as (1 - r² / R²)² to its edge, which integrates along the ray to 16/15 of
+ * the radius times the body to the power 5/2. As its snow goes (`SnowLeft` from 1 to 0) the
+ * creases between its billows dry first, so it tears into shreds rather than fading as one.
  */
 float StagePuffDepth(FStagePuff Puff, float Extinction, float RadiusMetres, float SnowLeft)
 {
@@ -88,9 +88,9 @@ float StagePuffMask(float OpticalDepth, float2 Pixel, float Random)
 }
 
 /**
- * The share of the light that falls on a cloud which comes out of its far side, by the diffusion of light through a
- * slab that absorbs nothing: the rest is thrown back, which makes a cloud white. A cloud of an optical depth lets
- * through more the further forward it scatters.
+ * The share of the light that falls on a cloud which comes out of its far side, by the
+ * diffusion of light through a slab that absorbs nothing: the rest is thrown back, which makes
+ * a cloud white. A cloud of an optical depth lets through more the further forward it scatters.
  */
 float StagePuffTransmission(float OpticalDepth, float Anisotropy)
 {

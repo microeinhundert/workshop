@@ -35,8 +35,8 @@ interface FoundHandOver {
 }
 
 /**
- * The next step of an app that starts and finds a change that has begun. Each is one that may be interrupted and is
- * found again by the next start:
+ * The next step of an app that starts and finds a change that has begun.
+ * Each is one that may be interrupted and is found again by the next start:
  *
  * - `drop`: there is nothing left to do, so the record goes.
  * - `finish`: the new app has confirmed. The old one is removed, then the record.
@@ -65,8 +65,8 @@ const settledRepair = ({ hasAside, hasPlace, runsInPlace }: FoundHandOver, settl
 };
 
 /**
- * The next step for a change that is not over, where the new app is not known to lie in the place. Otherwise it is the
- * one the stage of the change asks for.
+ * The next step for a change that is not over, where the new app is not known to
+ * lie in the place. Otherwise it is the one the stage of the change asks for.
  */
 const openRepair = ({ hasAside, hasPlace, hasStaged }: FoundHandOver, goOn: HandOverRepair): HandOverRepair => {
   if (!hasAside) {
@@ -123,12 +123,12 @@ const returningRepair = (found: FoundHandOver): HandOverRepair => {
 };
 
 /**
- * The next step of an app that starts and finds a change that has begun, by the stage of its record and by which apps
- * are where. It never judges the new app, which only the script does that watches it: a change whose script was ended
- * is taken back, or tried on.
+ * The next step of an app that starts and finds a change that has begun, by the stage of
+ * its record and by which apps are where. It never judges the new app, which only the
+ * script does that watches it: a change whose script was ended is taken back, or tried on.
  *
- * `tooling/models/HandOver.tla` checks that these steps, each repeated until there is no record, leave an app in the
- * place whatever interrupts them.
+ * `tooling/models/HandOver.tla` checks that these steps, each repeated until
+ * there is no record, leave an app in the place whatever interrupts them.
  */
 export const nextRepair = (found: FoundHandOver): HandOverRepair => {
   if (found.isOther) {

@@ -35,8 +35,8 @@ const bindingOf = (references: References, node: ESTree.Node): Option.Option<Var
 };
 
 /**
- * The test of a step that reads one of the guards, bare (`Array.isReadonlyArrayNonEmpty`) or as a call
- * (`Predicate.isTupleOf(2)`).
+ * The test of a step that reads one of the guards, bare
+ * (`Array.isReadonlyArrayNonEmpty`) or as a call (`Predicate.isTupleOf(2)`).
  */
 const readsGuardOf = (references: References, paths: readonly string[]): Predicate.Predicate<ESTree.Node> => {
   return (step) => {
@@ -112,9 +112,8 @@ const coversIndex = (index: number): Predicate.Predicate<ESTree.Node> => {
 /**
  * Whether the code that declares an array narrows it with a guard that types the read of the element at `index`:
  * `Predicate.isTupleOf` for any index, `Predicate.isTupleOfAtLeast` for an index below its length, and a non-empty
- * guard for the first. The whole declaring function counts, nested callbacks
- * included, since TypeScript keeps the narrowing of a `const` in a closure. It is not flow-sensitive: a guard anywhere
- * in that function covers every read.
+ * guard for the first. The whole declaring function counts, nested callbacks included, since TypeScript keeps the
+ * narrowing of a `const` in a closure. It is not flow-sensitive: a guard anywhere in that function covers every read.
  */
 const isNarrowed = (references: References, read: ESTree.MemberExpression, index: number): boolean => {
   const { sourceCode } = references;

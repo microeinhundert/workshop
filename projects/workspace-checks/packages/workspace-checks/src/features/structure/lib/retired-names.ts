@@ -31,8 +31,8 @@ const retiredIn = (file: TextFile, retired: RetiredName): Option.Option<Finding>
 };
 
 /**
- * The retired names left in the tracked files: one finding per file and retired name, outside the folders listed with
- * it.
+ * The retired names left in the tracked files: one finding per
+ * file and retired name, outside the folders listed with it.
  */
 export const retiredNameViolations = (files: readonly TextFile[], retired: readonly RetiredName[]): readonly Finding[] => {
   return Array.flatMap(files, (file) => {

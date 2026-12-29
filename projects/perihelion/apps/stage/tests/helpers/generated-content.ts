@@ -7,8 +7,8 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 export const REMOVED: unique symbol = Symbol('REMOVED');
 
 /**
- * The files one run of the Generator saves, by their path under `Content/` and their text, and those it removes
- * ({@link REMOVED}).
+ * The files one run of the Generator saves, by their path under
+ * `Content/` and their text, and those it removes ({@link REMOVED}).
  */
 export type GeneratedContent = { readonly [File in string]: string | typeof REMOVED };
 
@@ -42,8 +42,8 @@ const generatorContentOf = (command: ChildProcess.Command, path: Path.Path) => {
 };
 
 /**
- * The file a run of the Generator lists the files it saved in, as its `-SavedList=` names it; none where the run names
- * none.
+ * The file a run of the Generator lists the files it saved in,
+ * as its `-SavedList=` names it; none where the run names none.
  */
 const savedListOf = (command: ChildProcess.Command) => {
   if (!ChildProcess.isStandardCommand(command)) {
@@ -54,8 +54,8 @@ const savedListOf = (command: ChildProcess.Command) => {
 };
 
 /**
- * Lists the files one run saved, as the Generator does: by their paths below `Content/`, sorted, one on each line; a
- * file the run removes is not among them.
+ * Lists the files one run saved, as the Generator does: by their paths below
+ * `Content/`, sorted, one on each line; a file the run removes is not among them.
  */
 const listSaved = Effect.fnUntraced(function* (list: string, files: GeneratedContent) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -80,8 +80,8 @@ const listSaved = Effect.fnUntraced(function* (list: string, files: GeneratedCon
 });
 
 /**
- * Saves one run's files into a Content folder, over what is there, making each file's folder first, and removes the
- * files it names as {@link REMOVED}.
+ * Saves one run's files into a Content folder, over what is there, making each
+ * file's folder first, and removes the files it names as {@link REMOVED}.
  */
 const saveContent = Effect.fnUntraced(function* (content: string, files: GeneratedContent) {
   const fileSystem = yield* FileSystem.FileSystem;

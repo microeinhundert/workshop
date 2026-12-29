@@ -105,8 +105,8 @@ const takesFurtherArgument = ({ parameters }: Overload): boolean => {
 };
 
 /**
- * The functions of a module whose last overload, the one the type checker infers a handed-on function from, takes a
- * further argument that may be left out, as `Module.name`.
+ * The functions of a module whose last overload, the one the type checker infers a
+ * handed-on function from, takes a further argument that may be left out, as `Module.name`.
  */
 const candidatesOf = (module: string, file: ModuleFile, resolve: Resolve): readonly string[] => {
   const scope = scopeOf(file);
@@ -147,14 +147,14 @@ const typeCheckOf = Effect.fn('typeCheckOf')(function* (names: readonly string[]
 }, Effect.scoped);
 
 /**
- * The functions of the main modules of the installed `effect` that `Array.map` may be handed by name and that then get
- * the index as an argument that may be left out, without a type error, as `Module.name`: the declarations tell which
- * have such an argument, and the type checker, over a module that hands each of them to `Array.map`, which of them take
- * a number there.
+ * The functions of the main modules of the installed `effect` that `Array.map` may be handed by
+ * name and that then get the index as an argument that may be left out, without a type error,
+ * as `Module.name`: the declarations tell which have such an argument, and the type checker,
+ * over a module that hands each of them to `Array.map`, which of them take a number there.
  *
- * Not told: a function declared by a named type (`Filter.string`, `RegExp.RegExp`), whose overloads the declarations
- * do not write out; one whose further argument is optional only in an overload before the last; and what a subpath of
- * `effect`, a service or another package holds.
+ * Not told: a function declared by a named type (`Filter.string`, `RegExp.RegExp`), whose
+ * overloads the declarations do not write out; one whose further argument is optional only in an
+ * overload before the last; and what a subpath of `effect`, a service or another package holds.
  */
 export const functionsTakingIndex = Effect.gen(function* () {
   const modules = yield* moduleDeclarations;

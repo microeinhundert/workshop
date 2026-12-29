@@ -72,8 +72,8 @@ export const valueAs = <Fits extends Schema.Constraint>(schema: Fits) => {
 };
 
 /**
- * Requires an optional value to fit a Schema where it is given: its value, none when it is absent, or the one
- * diagnostic that says it does not fit.
+ * Requires an optional value to fit a Schema where it is given: its value,
+ * none when it is absent, or the one diagnostic that says it does not fit.
  */
 export const requireOptional = <Fits extends Schema.Constraint>(schema: Fits) => {
   const check = requireValue(schema);

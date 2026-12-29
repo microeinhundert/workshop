@@ -58,8 +58,8 @@ const subBlocksEnd = (gif: Uint8Array, offset: number): number => {
 };
 
 /**
- * Offset just past the image whose descriptor starts at the given offset: its local color table, its LZW minimum
- * code size and its data sub-blocks.
+ * Offset just past the image whose descriptor starts at the given offset:
+ * its local color table, its LZW minimum code size and its data sub-blocks.
  */
 const imageEnd = (gif: Uint8Array, offset: number) => {
   const localTable = colorTableLength(gif[offset + 9] ?? 0);

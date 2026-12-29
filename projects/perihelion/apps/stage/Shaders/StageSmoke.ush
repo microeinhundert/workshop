@@ -5,10 +5,10 @@
 #include "/Project/Perihelion/StageSmokeLayout.ush"
 
 /**
- * The smoke machines' smoke as the light that crosses the stage's air meets it. A pass follows every ray of light and
- * every ray a camera looks along through the smoke of the frame (`SmokeAir.usf`) and marks how much of it still passes
- * where; what shines in the air reads its own ray's marks, so one smoke dims a beam on its way, hides what is behind it
- * and glows where the beam crosses it. Distances are metres.
+ * The smoke machines' smoke as the light that crosses the stage's air meets it. A pass follows every ray
+ * of light and every ray a camera looks along through the smoke of the frame (`SmokeAir.usf`) and marks
+ * how much of it still passes where; what shines in the air reads its own ray's marks, so one smoke dims
+ * a beam on its way, hides what is behind it and glows where the beam crosses it. Distances are metres.
  */
 
 /**
@@ -37,8 +37,8 @@ struct FStageSmokeRun
 	float End;
 
 	/**
-	 * How much of the light round the smoke reaches what the ray sees of it, about 1 on average: more on its lobes,
-	 * less in the creases between them.
+	 * How much of the light round the smoke reaches what the ray sees of it,
+	 * about 1 on average: more on its lobes, less in the creases between them.
 	 */
 	float Open;
 };
@@ -87,9 +87,9 @@ float StageSmokeKept(FStageSmokeRun Run, float Distance)
 }
 
 /**
- * What the smoke lets a camera see along a pixel's ray: `InView` holds the first texels of the picture's runs over its
- * upper half and the second over its lower. Where the air has no smoke (`FPerihelionShow::Smoke`) nothing is read,
- * since the runs are then an earlier frame's.
+ * What the smoke lets a camera see along a pixel's ray: `InView` holds the first texels of the
+ * picture's runs over its upper half and the second over its lower. Where the air has no smoke
+ * (`FPerihelionShow::Smoke`) nothing is read, since the runs are then an earlier frame's.
  */
 FStageSmokeRun StageSmokeInView(bool bHasSmoke, Texture2D InView, int2 Pixel)
 {

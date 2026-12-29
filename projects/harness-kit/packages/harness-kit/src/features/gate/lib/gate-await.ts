@@ -13,8 +13,8 @@ import type { CommandExited } from '#src/shared/model/command-failures.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
- * The exit code of `gate await` when its limit passed while the run goes on, as `sysexits.h` names a temporary failure:
- * ask again.
+ * The exit code of `gate await` when its limit passed while the run
+ * goes on, as `sysexits.h` names a temporary failure: ask again.
  */
 const STILL_RUNNING = 75;
 
@@ -65,8 +65,8 @@ const answerRecord = (run: AwaitedRun, record: string) => {
 };
 
 /**
- * Answers for a run whose runner is dead and left no record: 125, naming its command's process group when that still
- * runs.
+ * Answers for a run whose runner is dead and left no record:
+ * 125, naming its command's process group when that still runs.
  */
 const answerLost = Effect.fnUntraced(function* (run: AwaitedRun) {
   const groupText = yield* readText(run.files.group);
@@ -84,8 +84,8 @@ const answerLost = Effect.fnUntraced(function* (run: AwaitedRun) {
 });
 
 /**
- * Answers for a run whose runner is dead: with its record, read once more since the runner writes it just before it
- * ends, else as lost.
+ * Answers for a run whose runner is dead: with its record, read once
+ * more since the runner writes it just before it ends, else as lost.
  */
 const answerEnded = Effect.fnUntraced(function* (run: AwaitedRun) {
   const record = yield* readText(run.files.exit);
@@ -142,8 +142,8 @@ const noRun = (target: string) => {
 };
 
 /**
- * The files of the run a target names: a record's path (any text with a `/`), or a run id as a `queued behind` line
- * names it, with or without `.exit`, in the gate store.
+ * The files of the run a target names: a record's path (any text with a `/`), or a run
+ * id as a `queued behind` line names it, with or without `.exit`, in the gate store.
  */
 const filesOf = Effect.fnUntraced(function* (target: string) {
   const path = yield* Path.Path;
@@ -190,8 +190,8 @@ const awaitRun = Effect.fn('awaitRun')(function* (target: string, limit: Duratio
 const DEFAULT_AWAIT_LIMIT = '540';
 
 /**
- * `gate await` as it was called: checks `--for` (exit 2 for anything but a whole number of seconds above 0) and awaits
- * the run.
+ * `gate await` as it was called: checks `--for` (exit 2 for anything
+ * but a whole number of seconds above 0) and awaits the run.
  */
 export const awaitGateCall = Effect.fn('awaitGateCall')(function* (target: string, limit: Option.Option<string>) {
   const seconds = yield* Effect.fromResult(requireSeconds('--for', Option.getOrElse(limit, Function.constant(DEFAULT_AWAIT_LIMIT))));

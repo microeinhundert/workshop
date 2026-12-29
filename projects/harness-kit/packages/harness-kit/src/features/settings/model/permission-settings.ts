@@ -24,8 +24,8 @@ const RULE_LISTS = Schema.Literals(['deny', 'ask']).literals;
 const sameSandbox = Schema.toEquivalence(Schema.UndefinedOr(Schema.JsonObject));
 
 /**
- * A file the deny rule names, as Claude Code reads a path in a project's settings: `/<path>` from the project's root,
- * or `//<absolute path>` for a file outside it.
+ * A file the deny rule names, as Claude Code reads a path in a project's settings:
+ * `/<path>` from the project's root, or `//<absolute path>` for a file outside it.
  */
 const editRule = (relative: string, absolute: string) => {
   const outside = pipe(relative, String.startsWith('..')) || pipe(relative, String.startsWith('/'));
@@ -84,9 +84,9 @@ interface ChainFile {
 }
 
 /**
- * The protection rules with one for each file of the configuration's `extend` chain and each override's allow file,
- * each rule once: an agent that could write the configuration a project extends, or a person's allow file, could
- * loosen what the project's own configuration keeps.
+ * The protection rules with one for each file of the configuration's `extend` chain and each
+ * override's allow file, each rule once: an agent that could write the configuration a project
+ * extends, or a person's allow file, could loosen what the project's own configuration keeps.
  */
 export const chainProtection = (protection: readonly string[], chain: ConfigChain): readonly string[] => {
   const files = Array.map(chain.files, ({ absolute, relative }) => {
@@ -101,8 +101,8 @@ export const chainProtection = (protection: readonly string[], chain: ConfigChai
 };
 
 /**
- * What the settings of a project hold once synced: the kit's protection rules first, then the configuration's own deny
- * rules, its ask rules, and its sandbox when it writes one.
+ * What the settings of a project hold once synced: the kit's protection rules first, then
+ * the configuration's own deny rules, its ask rules, and its sandbox when it writes one.
  */
 const wantedPermissions = (protection: readonly string[], permissions: NativePermissions, sandbox: Option.Option<SandboxConfig>): WantedPermissions => {
   return {
@@ -171,8 +171,8 @@ const syncPermissions = (settings: SettingsFile, wanted: WantedPermissions): Set
 };
 
 /**
- * What the settings of a place are synced from: the file as read, the file with its hook entries synced, and the
- * configuration's permission rules and sandbox.
+ * What the settings of a place are synced from: the file as read, the file with
+ * its hook entries synced, and the configuration's permission rules and sandbox.
  */
 interface PermissionSources {
   readonly hooked: SettingsFile;
@@ -242,8 +242,8 @@ export const projectOnlyNotes = (protection: Option.Option<unknown>, keys: Proje
 };
 
 /**
- * Each way the permission rules and the sandbox of the given settings differ from the synced ones; none when they
- * match.
+ * Each way the permission rules and the sandbox of the given
+ * settings differ from the synced ones; none when they match.
  */
 export const permissionDrift = (current: SettingsFile, synced: SettingsFile): readonly string[] => {
   const ruleLines = Array.flatMap(RULE_LISTS, (list) => {

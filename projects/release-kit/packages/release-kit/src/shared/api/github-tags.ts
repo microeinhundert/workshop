@@ -9,8 +9,8 @@ import { GitHubRejected, GitHubRequestFailed, TagAlreadyExists } from '#src/shar
 import type { TagRef } from '#src/shared/model/github-records.ts';
 
 /**
- * The commit a reference names: the reference's own object for a lightweight tag, the object of its tag object for an
- * annotated one.
+ * The commit a reference names: the reference's own object for a
+ * lightweight tag, the object of its tag object for an annotated one.
  */
 const tagCommit = Effect.fnUntraced(function* (connection: GitHubConnection, ref: typeof RefBodySchema.Type, at: { readonly doing: string; readonly repository: string }) {
   if (ref.object.type !== 'tag') {
@@ -58,8 +58,8 @@ export const tagNamed = (connection: GitHubConnection) => {
 };
 
 /**
- * The failure of a tag GitHub refused with 422: `TagAlreadyExists` where the reference exists, a refusal naming the
- * commit otherwise.
+ * The failure of a tag GitHub refused with 422: `TagAlreadyExists`
+ * where the reference exists, a refusal naming the commit otherwise.
  */
 const refusedTag = Effect.fnUntraced(function* (tag: TagRef, response: HttpClientResponse.HttpClientResponse) {
   const reason = yield* refusalMessage(response);

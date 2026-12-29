@@ -31,9 +31,9 @@ const headerOf = (source: string) => {
 };
 
 /**
- * The dependency file the build writes for a source, as clang writes it for `make`: the object file, a file of the
- * build's own, the source, a header of the engine, whose folder has a space in its name, two more whose short names
- * share a line, and the project's header.
+ * The dependency file the build writes for a source, as clang writes it for `make`: the
+ * object file, a file of the build's own, the source, a header of the engine, whose folder
+ * has a space in its name, two more whose short names share a line, and the project's header.
  */
 const dependencyText = (project: string, source: string) => {
   const files = [
@@ -86,8 +86,8 @@ export const lintedStage = Effect.fnUntraced(function* (built: readonly string[]
 });
 
 /**
- * Has git run for real, and every other command as the spawner in context starts it, the build tool once what happens
- * while it runs has happened.
+ * Has git run for real, and every other command as the spawner in context
+ * starts it, the build tool once what happens while it runs has happened.
  */
 const withRealGit = (childProcessSpawner: ChildProcessSpawner.ChildProcessSpawner['Service'], meanwhile: Effect.Effect<void>) => {
   return Effect.updateService(ChildProcessSpawner.ChildProcessSpawner, (scripted) => {

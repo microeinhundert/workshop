@@ -54,14 +54,14 @@ const SUBPATHS = [
 const FUNCTIONS = HashSet.make('flow', 'pipe');
 
 /**
- * The modules of Effect's index with the name of a type of TypeScript's own (`Record<string, number>`), which a code
- * means where it reads no member.
+ * The modules of Effect's index with the name of a type of TypeScript's own
+ * (`Record<string, number>`), which a code means where it reads no member.
  */
 const LANGUAGE_TYPES = HashSet.make('Iterable', 'Record');
 
 /**
- * The words of a code that may name a module, each with the member read from it, if one is; not the end of a path
- * (`'effect/Effect'`).
+ * The words of a code that may name a module, each with the member
+ * read from it, if one is; not the end of a path (`'effect/Effect'`).
  */
 const MENTION = /(?<![\w$/])([A-Z]\w*)(?:\.([A-Za-z]\w*))?/gu;
 
@@ -213,8 +213,8 @@ const meansIndex = (mention: Mention): boolean => {
 };
 
 /**
- * The path that exports what a word means: Effect's index ({@link meansIndex}), or a subpath for a member of its module
- * (`ChildProcess.make`). None for any other word.
+ * The path that exports what a word means: Effect's index ({@link meansIndex}), or a
+ * subpath for a member of its module (`ChildProcess.make`). None for any other word.
  */
 const pathOf = (mention: Mention): Option.Option<string> => {
   if (meansIndex(mention)) {
@@ -255,11 +255,11 @@ const importLine = ([path, imports]: ImportsOfPath): string => {
 };
 
 /**
- * The imports of Effect a case leaves out, as the text to add at the end of its code, where they move no line or column
- * an expected error names: an import holds for the whole module wherever it stands. A suite may then write
- * `Effect.map(…)` alone, and the rule still meets the binding it meets in a file. The names are read from the text, so
- * a word of a string may add an import nothing uses; a name that is missed fails the case
- * ({@link undeclaredEffectNames}).
+ * The imports of Effect a case leaves out, as the text to add at the end of its code, where they
+ * move no line or column an expected error names: an import holds for the whole module wherever
+ * it stands. A suite may then write `Effect.map(…)` alone, and the rule still meets the binding
+ * it meets in a file. The names are read from the text, so a word of a string may add an import
+ * nothing uses; a name that is missed fails the case ({@link undeclaredEffectNames}).
  */
 export const missingEffectImports = (code: string): string => {
   const declared = declaredIn(code);

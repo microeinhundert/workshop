@@ -31,8 +31,8 @@ const isExecutableFile = (file: string) => {
 };
 
 /**
- * Where a program of the given name may be: in each folder of `PATH`, its empty folders left out; nowhere when `PATH`
- * is not set.
+ * Where a program of the given name may be: in each folder of `PATH`,
+ * its empty folders left out; nowhere when `PATH` is not set.
  */
 const placesOnPath = Effect.fnUntraced(function* (name: string) {
   const path = yield* Path.Path;
@@ -63,8 +63,8 @@ export const findProgram = Effect.fn('findProgram')(function* (program: string, 
 });
 
 /**
- * The variables a program the kit found runs with beside the hook's own: the `PATH` it was looked up on, as the
- * configuration's environment gives it.
+ * The variables a program the kit found runs with beside the hook's own: the
+ * `PATH` it was looked up on, as the configuration's environment gives it.
  */
 export const programVariables = Effect.map(searchPath, (variable): { readonly [Name in string]: string } => {
   return Option.match(variable, {

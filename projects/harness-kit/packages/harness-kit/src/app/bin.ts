@@ -6,14 +6,14 @@ import { bundleResolution, retiredChunkLoading } from '#src/app/bundle-resolutio
 import { environmentRefusal } from '#src/app/supported-environment.ts';
 
 /**
- * The bin `harness-kit`. It first checks that the kit runs on this platform and Node version (`environmentRefusal`,
- * `src/app/supported-environment.ts`) and, where it does not, answers with what the kit needs and what it found before
- * it loads anything else. Every module the bin imports loads nothing but Node's own code at run time: `compile-cache`,
- * `load-failure` and `supported-environment` of kit-foundation import nothing, the kit's own `supported-environment`
- * imports only the last of them, and `bundleResolution` imports only a type of `node:module`, which is erased. So an
- * old Node neither fails to link the bin nor parses the bundle. Node's own `node:module` is reached through
- * `process.getBuiltinModule` once the check has passed, since a static import of an export an old Node lacks fails
- * before any code runs.
+ * The bin `harness-kit`. It first checks that the kit runs on this platform and Node version
+ * (`environmentRefusal`, `src/app/supported-environment.ts`) and, where it does not, answers with what the
+ * kit needs and what it found before it loads anything else. Every module the bin imports loads nothing but
+ * Node's own code at run time: `compile-cache`, `load-failure` and `supported-environment` of kit-foundation
+ * import nothing, the kit's own `supported-environment` imports only the last of them, and `bundleResolution`
+ * imports only a type of `node:module`, which is erased. So an old Node neither fails to link the bin nor
+ * parses the bundle. Node's own `node:module` is reached through `process.getBuiltinModule` once the check
+ * has passed, since a static import of an export an old Node lacks fails before any code runs.
  *
  * It then turns on Node's compile cache before it loads its program (`src/app/cli.ts`), so a warm hook reuses the
  * compiled bundle and the type-stripped `harness.config.ts` instead of compiling them on every tool call, a large share
@@ -36,9 +36,9 @@ import { environmentRefusal } from '#src/app/supported-environment.ts';
 const refusal = environmentRefusal(globalThis.process.argv.slice(2), globalThis.process.platform, globalThis.process.versions.node);
 
 /**
- * Says that the command line could not be loaded, why, that a rebuild running at the same moment can cause it and the
- * build to run, and ends the process with 2, as every failure of the kit does, rather than with Node's 1 for an
- * unhandled rejection.
+ * Says that the command line could not be loaded, why, that a rebuild running at the
+ * same moment can cause it and the build to run, and ends the process with 2, as every
+ * failure of the kit does, rather than with Node's 1 for an unhandled rejection.
  */
 const reportUnloadable = (cause: unknown): void => {
   globalThis.process.stderr.write(

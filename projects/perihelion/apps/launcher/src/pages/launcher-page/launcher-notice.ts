@@ -22,8 +22,8 @@ interface NoticeWords extends Pick<UpdateNotice, 'label' | 'value'> {
  */
 export interface LauncherNotice extends NoticeWords {
   /**
-   * What a screen reader is told as it comes, first of the Launcher and then of the Stage, empty where nothing new has
-   * happened to it.
+   * What a screen reader is told as it comes, first of the Launcher
+   * and then of the Stage, empty where nothing new has happened to it.
    */
   readonly news: readonly [string, string];
   /**
@@ -105,8 +105,8 @@ const restingWords = ({ isLooking, label, next, phase, version }: Resting): Noti
 };
 
 /**
- * What the notice says while nothing newer is known of. A first Stage has a screen of its own, so until it is there the
- * notice says which Launcher it is.
+ * What the notice says while nothing newer is known of. A first Stage has a
+ * screen of its own, so until it is there the notice says which Launcher it is.
  */
 const atRest = (state: NoticeState): NoticeWords => {
   const { launcher, launcherUpdate, update } = state;

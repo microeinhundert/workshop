@@ -18,17 +18,17 @@ const SHUTDOWN_GRACE = Duration.seconds(5);
 export const PACKAGE_CONCURRENCY = 3;
 
 /**
- * A package of the workspace that lints with its own configuration: its directory, its folder from the repository root,
- * which the paths of its reports start with, and its package name, which the scripts select it by and name it with in
- * their output.
+ * A package of the workspace that lints with its own configuration: its directory,
+ * its folder from the repository root, which the paths of its reports start with, and
+ * its package name, which the scripts select it by and name it with in their output.
  */
 export interface LintedPackage extends ReportedPackage {
   readonly directory: string;
 }
 
 /**
- * The package in a workspace folder below the root, when it lints with its own configuration (it holds a
- * `vite.config.ts`).
+ * The package in a workspace folder below the root, when it lints
+ * with its own configuration (it holds a `vite.config.ts`).
  */
 const lintedPackageIn = Effect.fn('lintedPackageIn')(function* (root: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -50,8 +50,8 @@ const lintedPackageIn = Effect.fn('lintedPackageIn')(function* (root: string, fo
 });
 
 /**
- * The workspace's packages that lint with their own configuration, from the folders the root manifest's `workspaces`
- * globs name, in their order.
+ * The workspace's packages that lint with their own configuration, from
+ * the folders the root manifest's `workspaces` globs name, in their order.
  */
 export const lintedPackages = Effect.fn('lintedPackages')(function* () {
   const root = yield* workspaceRoot(import.meta.dirname);
@@ -95,8 +95,8 @@ export const checkExit = (name: string, tool: string, exitCode: number) => {
 };
 
 /**
- * The failure of a lint run of a package whose tool could not be started, or whose output or exit could not be read,
- * wrapping the error of the spawn or of the platform.
+ * The failure of a lint run of a package whose tool could not be started, or whose
+ * output or exit could not be read, wrapping the error of the spawn or of the platform.
  */
 const toolFailed = (name: string, cause: unknown) => {
   return LintRunFailed.make({
@@ -106,11 +106,11 @@ const toolFailed = (name: string, cause: unknown) => {
 };
 
 /**
- * Runs `npx` with the given arguments in one package, named in its failure, prints its standard error and returns its
- * standard output and exit code. The process is scoped to this call, which stops it when the call is interrupted, and
- * both outputs are read to their end at once, so a tool that writes more than a pipe holds to either is never blocked,
- * and the exit code is read after them. A command that cannot be run, or whose exit cannot be observed (a signal ended
- * it), fails with the lint run's failure.
+ * Runs `npx` with the given arguments in one package, named in its failure, prints its standard error and
+ * returns its standard output and exit code. The process is scoped to this call, which stops it when the
+ * call is interrupted, and both outputs are read to their end at once, so a tool that writes more than a
+ * pipe holds to either is never blocked, and the exit code is read after them. A command that cannot be
+ * run, or whose exit cannot be observed (a signal ended it), fails with the lint run's failure.
  */
 export const runTool = Effect.fn('runTool')(
   function* (directory: string, name: string, args: readonly string[]) {
@@ -128,8 +128,8 @@ export const runTool = Effect.fn('runTool')(
       concurrency: 'unbounded',
     });
 
-    // Printed whole in one call, so the runs that overlap never mix their lines, and before the exit is read, so a run
-    // a signal ended still shows what it wrote.
+    // Printed whole in one call, so the runs that overlap never mix their lines, and
+    // before the exit is read, so a run a signal ended still shows what it wrote.
     if (String.isNonEmpty(stderr)) {
       // Labelled as the tool's own: a plugin that a package's Vite
       // configuration loads may warn here, as when a proxy is set.
@@ -152,8 +152,8 @@ export const runTool = Effect.fn('runTool')(
 );
 
 /**
- * Runs the lint of one package with the given Oxlint arguments, through the `effect-tsgo` wrapper its configuration
- * needs, as {@link runTool} does.
+ * Runs the lint of one package with the given Oxlint arguments, through the
+ * `effect-tsgo` wrapper its configuration needs, as {@link runTool} does.
  */
 export const runLint = (directory: string, name: string, args: readonly string[]) => {
   return runTool(directory, name, ['effect-tsgo', '--tsrs-lint', 'vp', 'lint', ...args]);

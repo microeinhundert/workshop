@@ -4,8 +4,8 @@ import { Config, Effect } from 'effect';
 import { RepositoryUnknown } from '#src/shared/model/repository-failures.ts';
 
 /**
- * The GitHub repository release-kit releases from, as `owner/name`: `GITHUB_REPOSITORY`, which GitHub Actions sets in
- * every job. A run outside a job sets it by hand.
+ * The GitHub repository release-kit releases from, as `owner/name`: `GITHUB_REPOSITORY`,
+ * which GitHub Actions sets in every job. A run outside a job sets it by hand.
  */
 export const currentRepository = Config.schema(RepositoryShorthand, 'GITHUB_REPOSITORY').pipe(
   Effect.mapBoth({

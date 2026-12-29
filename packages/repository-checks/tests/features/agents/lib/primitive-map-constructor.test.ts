@@ -52,8 +52,8 @@ const ROOT_MANIFEST = {
 };
 
 /**
- * A repository with the map and an installed package `demo` that exports `./Option` and `./Gone` and holds only the
- * source of `Option`.
+ * A repository with the map and an installed package `demo` that exports
+ * `./Option` and `./Gone` and holds only the source of `Option`.
  */
 const REPOSITORY: FileTree = {
   [MAP]: MAP_TEXT,

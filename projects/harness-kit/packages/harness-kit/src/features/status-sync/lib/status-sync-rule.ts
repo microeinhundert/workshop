@@ -73,8 +73,8 @@ const isPlain = (level: Option.Option<number>) => {
 };
 
 /**
- * The branch a merged pull request counts as merged into the default branch against: the default branch, read only
- * for a merged one.
+ * The branch a merged pull request counts as merged into the default
+ * branch against: the default branch, read only for a merged one.
  */
 const mergedBase = (pullRequest: PullRequest, context: StatusContext) => {
   if (pullRequest.state !== 'merged') {
@@ -208,9 +208,8 @@ const sessionClaims = Effect.fnUntraced(function* (input: StopInput) {
 });
 
 /**
- * The `judge` of the status-follows-PR check: each issue a claimed branch names, against the pull request its
- * branch answers for. Only branches a push or a pull request command claimed are judged, never one the session only
- * edited.
+ * The `judge` of the status-follows-PR check: each issue a claimed branch names, against the pull request its branch
+ * answers for. Only branches a push or a pull request command claimed are judged, never one the session only edited.
  */
 const judgeStatus = (options: StatusSyncOptions) => {
   return Effect.fnUntraced(function* (_touches: readonly Touch[], input: StopInput) {

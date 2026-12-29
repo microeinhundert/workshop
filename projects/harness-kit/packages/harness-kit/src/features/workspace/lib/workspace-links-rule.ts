@@ -8,9 +8,9 @@ import { uncheckedContext } from '#src/features/workspace/model/workspace-links.
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
 /**
- * The check of a checkout's workspace packages, which detects the package manager and reads every manifest, loaded
- * when a check runs: the rule itself loads on every tool call it screens, most of which a worktree's mark lets through
- * at once.
+ * The check of a checkout's workspace packages, which detects the package manager
+ * and reads every manifest, loaded when a check runs: the rule itself loads on
+ * every tool call it screens, most of which a worktree's mark lets through at once.
  */
 const linkChecks = loadChunk(() => {
   return import('#src/features/workspace/lib/workspace-link-contexts.ts');

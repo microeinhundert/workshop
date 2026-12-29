@@ -24,8 +24,8 @@ const widthOf = (element: HTMLElement): string => {
 };
 
 /**
- * A length as a bar and in pixels, for this window. What is no length by itself, as a factor or a part of a
- * font's size, has neither.
+ * A length as a bar and in pixels, for this window. What is no length
+ * by itself, as a factor or a part of a font's size, has neither.
  */
 export const Length = ({ token }: LengthProps): null | ReactElement => {
   const { ref, value } = useMeasured('', widthOf);

@@ -8,8 +8,8 @@ import { SentryTraceIdSchema } from '#src/shared/lib/sentry-ids.ts';
 const SENTRY_BAGGAGE_PREFIX = 'sentry-';
 
 /**
- * What a trace was sampled with, carried with it in the envelope header and the `baggage` header so every service of
- * the trace samples it alike.
+ * What a trace was sampled with, carried with it in the envelope header
+ * and the `baggage` header so every service of the trace samples it alike.
  */
 export const DynamicSamplingContextSchema = Schema.Struct({
   environment: Schema.optionalKey(Schema.String),
@@ -100,8 +100,8 @@ const sentryEntryOf = (entry: string): Option.Option<Option.Option<readonly [str
 };
 
 /**
- * The sampling context of a `baggage` header, when its `sentry-` entries name at least a trace id and a public key and
- * all of them decode.
+ * The sampling context of a `baggage` header, when its `sentry-` entries
+ * name at least a trace id and a public key and all of them decode.
  */
 export const dynamicSamplingContextOfBaggage = (baggage: string) => {
   return pipe(

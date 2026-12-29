@@ -55,8 +55,8 @@ export const isWithinWindow = (time: DateTime.DateTime, now: DateTime.DateTime, 
 };
 
 /**
- * The timestamp text a file name carries by the given pattern: its first capture group, else the whole match; none
- * when the name does not match.
+ * The timestamp text a file name carries by the given pattern: its first
+ * capture group, else the whole match; none when the name does not match.
  */
 export const timestampText = (pattern: RegExp, name: string) => {
   return pipe(

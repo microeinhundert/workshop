@@ -39,16 +39,16 @@ export interface SentryClientPort {
 }
 
 /**
- * Where a program's client is held. Whoever has something to send asks for the client at that moment, so one that was
- * taken away is reached by nothing.
+ * Where a program's client is held. Whoever has something to send asks for the
+ * client at that moment, so one that was taken away is reached by nothing.
  */
 interface SentryClientHolder {
   readonly current: () => Option.Option<SentryClientPort>;
 }
 
 /**
- * The holder of the Sentry client of the running program; without it, or while it holds none, every capture does
- * nothing.
+ * The holder of the Sentry client of the running program; without
+ * it, or while it holds none, every capture does nothing.
  */
 export class SentryClient extends Context.Service<SentryClient, SentryClientHolder>()('@microeinhundert/sentry/shared/lib/sentry-client/SentryClient') {}
 
@@ -103,8 +103,8 @@ const sendEvent = (state: ClientState, span: Option.Option<Tracer.AnySpan>, even
 };
 
 /**
- * Builds an event from a draft and the fiber that captured it, sampled by `sampleRate`, and sends what `beforeSend`
- * keeps; returns the id of the event sent.
+ * Builds an event from a draft and the fiber that captured it, sampled by
+ * `sampleRate`, and sends what `beforeSend` keeps; returns the id of the event sent.
  */
 const captureEvent = (state: ClientState) => {
   /**
@@ -143,8 +143,8 @@ const captureEvent = (state: ClientState) => {
 };
 
 /**
- * Records a breadcrumb `beforeBreadcrumb` keeps into the fiber's breadcrumbs, stamped with the current time unless it
- * has a timestamp.
+ * Records a breadcrumb `beforeBreadcrumb` keeps into the fiber's
+ * breadcrumbs, stamped with the current time unless it has a timestamp.
  */
 const addBreadcrumb = (state: ClientState, fiber: AnyFiber, breadcrumb: SentryBreadcrumbInput) => {
   const kept = state.options.beforeBreadcrumb({

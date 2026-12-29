@@ -12,8 +12,8 @@ import { newViolations } from '#tests/helpers/new-violations.ts';
 const KIT_STEP = 'node ../kit/tooling/pack/build-if-stale.ts';
 
 /**
- * A repository with a kit that builds itself where it is stale, a library that has no such step, and a docs app with
- * the given scripts and `turbo.json`.
+ * A repository with a kit that builds itself where it is stale, a library that
+ * has no such step, and a docs app with the given scripts and `turbo.json`.
  */
 const repositoryWith = ({ scripts, turbo }: { readonly scripts: { readonly [Name in string]: string }; readonly turbo: string }) => {
   return {

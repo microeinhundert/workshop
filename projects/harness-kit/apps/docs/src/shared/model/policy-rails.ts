@@ -15,8 +15,8 @@ const NAMES = Array.flatMap(POLICY_AREAS, (area) => {
 });
 
 /**
- * The names each rail of the homepage's backdrop carries: every built-in Policy, dealt round the rails in turn, so each
- * rail mixes the areas.
+ * The names each rail of the homepage's backdrop carries: every built-in
+ * Policy, dealt round the rails in turn, so each rail mixes the areas.
  */
 export const RAILS: readonly (readonly string[])[] = Array.makeBy(RAIL_COUNT, (rail) => {
   return Array.filter(NAMES, (_name, index) => {

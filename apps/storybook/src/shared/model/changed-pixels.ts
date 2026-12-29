@@ -40,8 +40,8 @@ const luminanceAt = (picture: Uint8ClampedArray, start: number): number => {
 };
 
 /**
- * How many pixels differ between two pictures of the same size by a contrast of at least 3 : 1, from the values of
- * their pixels.
+ * How many pixels differ between two pictures of the same size by
+ * a contrast of at least 3 : 1, from the values of their pixels.
  */
 export const changedPixels = (before: Uint8ClampedArray, after: Uint8ClampedArray): number => {
   const pixels = Array.range(0, before.length / VALUES_OF_PIXEL - 1);

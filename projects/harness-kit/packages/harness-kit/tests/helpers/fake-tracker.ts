@@ -31,8 +31,8 @@ const unsupported = (method: keyof TrackerPort) => {
 };
 
 /**
- * A method of a fake tracker that records each call in the given list before it answers with the given answer, or as
- * unsupported when the test gave none.
+ * A method of a fake tracker that records each call in the given list before
+ * it answers with the given answer, or as unsupported when the test gave none.
  */
 const recordingInto = (calls: Ref.Ref<readonly TrackerCallRecord[]>) => {
   return <Input, Output>(method: keyof TrackerPort, answer: ((input: Input) => Effect.Effect<Output, ExternalFailure>) | undefined) => {

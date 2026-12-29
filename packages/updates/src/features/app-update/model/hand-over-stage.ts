@@ -20,8 +20,8 @@ export const HandOverStage = Schema.Literals(['awaited', 'changing', 'unmoved', 
 export type HandOverStage = typeof HandOverStage.Type;
 
 /**
- * The file a record is in at a stage. The names are on people's machines: the app that finds one may be older or newer
- * than the one that wrote it.
+ * The file a record is in at a stage. The names are on people's machines:
+ * the app that finds one may be older or newer than the one that wrote it.
  */
 export const recordName = <const Stage extends HandOverStage>(stage: Stage): `${Stage}.json` => {
   return `${stage}.json`;

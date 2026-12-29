@@ -2,8 +2,8 @@ import { type StageField, StageValue, wordsOf } from '@microeinhundert/perihelio
 import { Array, Equal, Option, pipe } from 'effect';
 
 /**
- * A kind of a choice of forms: the word that names it, as a request writes it, and the fields no other kind has as it
- * has them.
+ * A kind of a choice of forms: the word that names it, as a request
+ * writes it, and the fields no other kind has as it has them.
  */
 export interface FieldKind {
   readonly fields: readonly StageField[];

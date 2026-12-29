@@ -99,8 +99,8 @@ const takenNameProblems = ({ index, target }: PlacedFiles, targets: readonly Tar
 };
 
 /**
- * The problems of the files a person builds beside a Pages target of the same workspace, whose site is deployed from
- * the published release in the run that makes it.
+ * The problems of the files a person builds beside a Pages target of the same workspace,
+ * whose site is deployed from the published release in the run that makes it.
  */
 const personBesideSiteProblems = ({ index, target }: PlacedFiles, targets: readonly Target[]): readonly string[] => {
   const site = Array.findFirstIndex(targets, (other) => {

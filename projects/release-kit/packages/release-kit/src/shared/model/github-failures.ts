@@ -16,8 +16,8 @@ export class GitHubRefused extends Schema.TaggedError<
 }) {}
 
 /**
- * GitHub refused a request with a status that is no missing permission (401, 422, and so on): something a person
- * corrects, and never left unread.
+ * GitHub refused a request with a status that is no missing permission (401,
+ * 422, and so on): something a person corrects, and never left unread.
  */
 export class GitHubRejected extends Schema.TaggedError<
   GitHubRejected,
@@ -69,8 +69,8 @@ export class GitHubRepositoryUnknown extends Schema.TaggedError<
 >()('GitHubRepositoryUnknown', {}) {}
 
 /**
- * What GitHub holds is not what the run needs: a release without its asset, a tag it refused as present and does not
- * list.
+ * What GitHub holds is not what the run needs: a release without
+ * its asset, a tag it refused as present and does not list.
  */
 export class GitHubNotAsExpected extends Schema.TaggedError<
   GitHubNotAsExpected,
@@ -90,8 +90,8 @@ export class GitHubFileFailed extends Schema.TaggedError<
 >()('GitHubFileFailed', {}) {}
 
 /**
- * What GitHub recorded of an upload is not what release-kit sent: another digest, another size or an asset that is not
- * whole.
+ * What GitHub recorded of an upload is not what release-kit sent:
+ * another digest, another size or an asset that is not whole.
  */
 export class GitHubUploadAltered extends Schema.TaggedError<
   GitHubUploadAltered,
@@ -101,8 +101,8 @@ export class GitHubUploadAltered extends Schema.TaggedError<
 >()('GitHubUploadAltered', {}) {}
 
 /**
- * A request to GitHub's REST API failed: the network, a permission the workflow token lacks, or an answer release-kit
- * cannot read; its `reason` says which.
+ * A request to GitHub's REST API failed: the network, a permission the workflow
+ * token lacks, or an answer release-kit cannot read; its `reason` says which.
  */
 export class GitHubRequestFailed extends Schema.TaggedError<
   GitHubRequestFailed,
@@ -143,8 +143,8 @@ export class GitHubUnavailable extends Schema.TaggedError<
 }
 
 /**
- * GitHub began its answer but broke it off or did not finish it in time. Not tried again: the live layer fails it at
- * once as `GitHubRequestFailed`, whose fix is a rerun.
+ * GitHub began its answer but broke it off or did not finish it in time. Not tried
+ * again: the live layer fails it at once as `GitHubRequestFailed`, whose fix is a rerun.
  */
 export class GitHubAnswerBroken extends Schema.TaggedError<
   GitHubAnswerBroken,
@@ -163,8 +163,8 @@ export class GitHubAnswerBroken extends Schema.TaggedError<
 }
 
 /**
- * Creating a tag found it already there, made by another run between the probe and the write; the step reads it
- * again and compares.
+ * Creating a tag found it already there, made by another run between
+ * the probe and the write; the step reads it again and compares.
  */
 export class TagAlreadyExists extends Schema.TaggedError<
   TagAlreadyExists,

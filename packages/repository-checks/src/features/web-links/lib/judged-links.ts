@@ -6,8 +6,8 @@ import { askedState } from '#src/features/web-links/api/link-requests.ts';
 import { type JudgedLink, type WebLink, webLinks } from '#src/features/web-links/model/web-links.ts';
 
 /**
- * How many hosts are asked at once. The links of one host are asked one after the other, so that no site takes the run
- * for an attack.
+ * How many hosts are asked at once. The links of one host are asked
+ * one after the other, so that no site takes the run for an attack.
  */
 const HOSTS_AT_ONCE = 16;
 

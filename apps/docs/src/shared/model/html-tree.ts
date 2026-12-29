@@ -6,8 +6,8 @@ import { Array, Predicate, type Schema } from 'effect';
 type HtmlProperties = { readonly [Name in string]: Schema.Json };
 
 /**
- * A node of a page's HTML tree, as the parts of rehype read and write it: a text with its value, or an element with its
- * tag, properties and children.
+ * A node of a page's HTML tree, as the parts of rehype read and write it: a
+ * text with its value, or an element with its tag, properties and children.
  */
 export interface HtmlNode {
   readonly children?: readonly HtmlNode[];

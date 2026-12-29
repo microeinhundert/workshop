@@ -1,8 +1,8 @@
 import { Array, Match, Option, pipe, String } from 'effect';
 
 /**
- * The segments kept after one more segment: `.` and empty segments are dropped and `..` climbs, or none when it climbs
- * above the start.
+ * The segments kept after one more segment: `.` and empty segments are
+ * dropped and `..` climbs, or none when it climbs above the start.
  */
 const keepSegment = (path: readonly string[], segment: string): Option.Option<readonly string[]> => {
   return Match.value(segment).pipe(

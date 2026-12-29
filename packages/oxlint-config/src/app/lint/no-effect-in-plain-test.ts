@@ -57,8 +57,8 @@ const isPlainModifierChain = (references: References, node: ESTree.Expression): 
 };
 
 /**
- * Whether a call is one of a plain tester's factories (`it.each(cases)`, `it.skip.each(cases)`), whose returned
- * function registers the test.
+ * Whether a call is one of a plain tester's factories (`it.each(cases)`,
+ * `it.skip.each(cases)`), whose returned function registers the test.
  */
 const isPlainFactoryCall = (references: References, call: ESTree.CallExpression): boolean => {
   const { callee: factory } = call;
@@ -144,8 +144,8 @@ interface Return {
 }
 
 /**
- * Whether a returned expression is an Effect built by `Effect`, returned by a function that is the callback of a plain
- * test.
+ * Whether a returned expression is an Effect built by `Effect`,
+ * returned by a function that is the callback of a plain test.
  */
 const isEffectReturnOfPlainTest = (references: References, { callback, returned }: Return): boolean => {
   if (Predicate.isNullish(returned) || !isFunction(callback)) {

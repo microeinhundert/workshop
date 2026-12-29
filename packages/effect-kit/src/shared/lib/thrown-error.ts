@@ -1,8 +1,8 @@
 import { flow, Option, pipe, Predicate, String } from 'effect';
 
 /**
- * What an error says of itself: its name and its message, read once, so that whoever holds them reads no property of
- * the error, whose getter may throw.
+ * What an error says of itself: its name and its message, read once, so that
+ * whoever holds them reads no property of the error, whose getter may throw.
  */
 interface ThrownError {
   readonly message: string;
@@ -10,8 +10,8 @@ interface ThrownError {
 }
 
 /**
- * The name and message of an error, whatever they hold; none for a value that is no error. Throws where a look at the
- * value does.
+ * The name and message of an error, whatever they hold; none for a
+ * value that is no error. Throws where a look at the value does.
  */
 const readError = (cause: unknown) => {
   return pipe(

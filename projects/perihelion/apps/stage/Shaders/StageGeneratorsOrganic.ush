@@ -11,8 +11,8 @@
  */
 
 /**
- * Noise at a point a unit to its cell, 0 to 1, that leaves out the octaves finer than a texel, whose size is given in
- * cells.
+ * Noise at a point a unit to its cell, 0 to 1, that leaves out
+ * the octaves finer than a texel, whose size is given in cells.
  */
 float StageResolvedNoise(float2 Point, int Octaves, int Seed, float Footprint)
 {
@@ -21,11 +21,11 @@ float StageResolvedNoise(float2 Point, int Octaves, int Seed, float Footprint)
 }
 
 /**
- * Smoke: clouds that roll over themselves as they drift, lit along their upper left rims and nearly black in the body.
- * `Density` is how much of the picture they cover, `Softness` how gently they thin out, `Distortion` how strongly they
- * curl, and `First` how far their rise draws them out: from round billows that rise 6 m a cycle at 0 to tall plumes
- * that rise 15 m at 1. It stretches them about the picture's middle and leaves their clock alone, so one that moves
- * while they run throws them to no other place.
+ * Smoke: clouds that roll over themselves as they drift, lit along their upper left rims and nearly black
+ * in the body. `Density` is how much of the picture they cover, `Softness` how gently they thin out,
+ * `Distortion` how strongly they curl, and `First` how far their rise draws them out: from round billows
+ * that rise 6 m a cycle at 0 to tall plumes that rise 15 m at 1. It stretches them about the picture's
+ * middle and leaves their clock alone, so one that moves while they run throws them to no other place.
  */
 FStageInk StageSmoke(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -141,9 +141,9 @@ FStageInk StageFilaments(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
- * Corona: a dark disc in a ragged burning rim, filaments and dust licking off it into the dark. `Width` is how thick
- * the burning line is, `Distortion` how ragged the rim, `Glow` how far its fire reaches, and `First` how strongly
- * streams flow off to both sides, none at 0.
+ * Corona: a dark disc in a ragged burning rim, filaments and dust licking off it into the
+ * dark. `Width` is how thick the burning line is, `Distortion` how ragged the rim, `Glow` how
+ * far its fire reaches, and `First` how strongly streams flow off to both sides, none at 0.
  */
 FStageInk StageCorona(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -189,10 +189,10 @@ float StageCellBeat(int Across, int Up, FStageLayer Layer)
 }
 
 /**
- * Cells: a skin of cells that sway and light up one after another in a wave from the centre. `Count` is how many cells
- * the picture is high, `Width` how thick the seams between them are, `Density` the share that light up, `Distortion`
- * how far their walls bend, and `First` how far the skin has dried out, living cells with a glowing body at 0 to hard
- * plates with burning cracks at 1.
+ * Cells: a skin of cells that sway and light up one after another in a wave from the centre. `Count`
+ * is how many cells the picture is high, `Width` how thick the seams between them are, `Density` the
+ * share that light up, `Distortion` how far their walls bend, and `First` how far the skin has dried
+ * out, living cells with a glowing body at 0 to hard plates with burning cracks at 1.
  */
 FStageInk StageCells(FStagePicturePoint Point, FStageLayer Layer)
 {

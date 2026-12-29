@@ -4,9 +4,9 @@
 export const NOT_BUILT = 'harness-kit is not built';
 
 /**
- * What the steps for a missing bin or runtime name: the project's install command, the folder the settings belong to
- * as the hook entries name it (`$CLAUDE_PROJECT_DIR`), the option of the install that names it, and the Node program
- * the hooks run.
+ * What the steps for a missing bin or runtime name: the project's install command, the
+ * folder the settings belong to as the hook entries name it (`$CLAUDE_PROJECT_DIR`),
+ * the option of the install that names it, and the Node program the hooks run.
  */
 interface MissingBinGuard {
   readonly install: string;
@@ -33,10 +33,10 @@ export const missingRuntimeStep = (guard: MissingBinGuard) => {
 };
 
 /**
- * What a hook does when the bundled bin is not there (a checkout installed without its build, or an install that is
- * running): it prints a note naming the install and lets the session go on, on every event. The kit decides nothing
- * Claude Code cannot do without it: the permission rules and the sandbox `settings sync` wrote hold whether or not the
- * bin runs.
+ * What a hook does when the bundled bin is not there (a checkout installed without its build,
+ * or an install that is running): it prints a note naming the install and lets the session go
+ * on, on every event. The kit decides nothing Claude Code cannot do without it: the
+ * permission rules and the sandbox `settings sync` wrote hold whether or not the bin runs.
  */
 export const missingBinStep = (guard: Omit<MissingBinGuard, 'runtime'>) => {
   return `{ echo "${NOT_BUILT}, so its hooks do not run: install the dependencies with ${noteInstall(guard)}."; exit 0; }`;

@@ -10,8 +10,8 @@ import { type FunctionSignature, functionSignatureVisitor } from '../../shared/l
 const MAX_INLINE_MEMBERS = 2;
 
 /**
- * The types an object type literal's members are annotated with; a method's own parameters and result are a signature
- * of their own.
+ * The types an object type literal's members are annotated with; a
+ * method's own parameters and result are a signature of their own.
  */
 const memberTypes = (literal: ESTree.TSTypeLiteral): readonly ESTree.TSType[] => {
   return Array.flatMap(literal.members, (member) => {
@@ -133,8 +133,8 @@ const checkResult = (context: Context, signature: FunctionSignature) => {
 };
 
 /**
- * Requires object types of more than two members written in a parameter or result annotation, nested ones included, to
- * be named interfaces.
+ * Requires object types of more than two members written in a parameter
+ * or result annotation, nested ones included, to be named interfaces.
  */
 export const noInlineParameterTypes = defineRule({
   create: (context) => {

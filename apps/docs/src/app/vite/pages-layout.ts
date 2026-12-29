@@ -1,8 +1,8 @@
 import { Effect, FileSystem, Path, pipe, String } from 'effect';
 
 /**
- * The extension of the data React Router writes beside each path it prerenders, which a navigation in the browser loads
- * in place of the page.
+ * The extension of the data React Router writes beside each path it
+ * prerenders, which a navigation in the browser loads in place of the page.
  */
 const DATA_EXTENSION = '.data';
 
@@ -44,12 +44,12 @@ const resourceData = Effect.fn('resourceData')(function* (pages: string) {
 });
 
 /**
- * Lays the browser build out as GitHub Pages serves it, in `<buildDirectory>/pages/`. React Router writes the
- * prerendered pages below a folder named after the base path (`client/<base path>/<project>/`), the assets beside
- * that folder and the page that answers any other path in the browser as `client/index.html`; Pages serves the
- * uploaded folder itself under the base path and answers a path with no file with `404.html`. So the pages move to the
- * top, the assets join them, the fallback page becomes `404.html`, and the data no navigation loads, beside the files
- * of the resource routes, stays out.
+ * Lays the browser build out as GitHub Pages serves it, in `<buildDirectory>/pages/`. React Router writes
+ * the prerendered pages below a folder named after the base path (`client/<base path>/<project>/`), the
+ * assets beside that folder and the page that answers any other path in the browser as
+ * `client/index.html`; Pages serves the uploaded folder itself under the base path and answers a path with
+ * no file with `404.html`. So the pages move to the top, the assets join them, the fallback page becomes
+ * `404.html`, and the data no navigation loads, beside the files of the resource routes, stays out.
  */
 export const layOutForPages = Effect.fn('layOutForPages')(function* (buildDirectory: string, base: string) {
   const fileSystem = yield* FileSystem.FileSystem;

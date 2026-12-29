@@ -12,8 +12,8 @@ import { spokenList } from '#src/shared/model/spoken-list.ts';
 const REGISTRATION = /^[\t ]*PERIHELION_GENERATOR_STEP\s*\(\s*(?<name>\w+)/gmu;
 
 /**
- * The steps the C++ sources register with the Generator, by name in the order of their names (the Generator refuses to
- * run where two share one).
+ * The steps the C++ sources register with the Generator, by name in the
+ * order of their names (the Generator refuses to run where two share one).
  */
 export const registeredSteps = (sources: readonly string[]) => {
   return pipe(
@@ -37,9 +37,9 @@ const isNameOf = (name: string) => {
 };
 
 /**
- * The steps named for `--only`, joined by commas, once each is a step the Generator registers. Fails with
- * `GeneratorStepUnknown` where any is not, naming each such name and the steps there are, so that the engine does not
- * start only to refuse it.
+ * The steps named for `--only`, joined by commas, once each is a step the Generator
+ * registers. Fails with `GeneratorStepUnknown` where any is not, naming each such
+ * name and the steps there are, so that the engine does not start only to refuse it.
  */
 export const requireRegisteredSteps = (only: string, steps: readonly [string, ...string[]]): Result.Result<string, GeneratorStepUnknown> => {
   const unknown = Array.filter(String.split(only, ','), (name) => {

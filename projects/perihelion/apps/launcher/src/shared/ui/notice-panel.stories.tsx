@@ -43,8 +43,8 @@ const REFUSED = {
  * What there is to know beside a notice where something is to be done or two things are new, open under the keyboard.
  *
  * - Each thing the notice is about has a part of its own, in the order of the versions below.
- * - A part says what is so and what follows from it. Its button takes the next step, and stands below the line that
- *   says what the step costs.
+ * - A part says what is so and what follows from it. Its button takes the
+ *   next step, and stands below the line that says what the step costs.
  * - Where a press on the button is refused, that is said over it in place of those lines, behind the bar of a note.
  * - One button of a panel at most has the main look.
  *
@@ -155,8 +155,8 @@ const RefusingNotice = (props: ComponentProps<typeof Notice>): ReactElement => {
 };
 
 /**
- * A press that did not work. What became of it takes the place of the lines over the button, where the person looks,
- * and the button stays under the pointer.
+ * A press that did not work. What became of it takes the place of the lines over
+ * the button, where the person looks, and the button stays under the pointer.
  */
 export const Refused = meta.story({
   play: async ({ canvas, step, userEvent }) => {

@@ -10,9 +10,9 @@ const isConstAsserted = (expression: ESTree.Expression): boolean => {
 };
 
 /**
- * Rejects a `satisfies` that does not check a `const` assertion: a value is typed by annotating its binding
- * (`const x: T = …`) or by its function's return type, and `as const satisfies T` is kept for a value whose literal
- * types are read downstream.
+ * Rejects a `satisfies` that does not check a `const` assertion: a value is typed by
+ * annotating its binding (`const x: T = …`) or by its function's return type, and
+ * `as const satisfies T` is kept for a value whose literal types are read downstream.
  */
 export const noSatisfiesWithoutAsConst = defineRule({
   create: (context) => {

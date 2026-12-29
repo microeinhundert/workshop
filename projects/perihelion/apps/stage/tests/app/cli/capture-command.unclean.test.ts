@@ -10,8 +10,8 @@ import { runFilesStem, withCapture, withCaptureFiles } from '#tests/helpers/agen
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
- * The result file of a capture that drew the engine's default material in place of one that failed to compile, which
- * the stage logs as an error.
+ * The result file of a capture that drew the engine's default material in
+ * place of one that failed to compile, which the stage logs as an error.
  */
 const STAGE_FALLBACK_RESULT = unindent`
   {

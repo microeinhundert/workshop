@@ -15,8 +15,8 @@ export const GONE_PROCESS = 2_147_483_646;
 export const HOST_PROCESS = 1;
 
 /**
- * The id of a process that lives as long as the tests do and is not theirs: the one that started them, as the host's
- * process list names it.
+ * The id of a process that lives as long as the tests do and is not
+ * theirs: the one that started them, as the host's process list names it.
  */
 export const livingProcess = Effect.gen(function* () {
   const own = yield* ownProcessId;
@@ -57,8 +57,8 @@ export const arrivingNow = TestClock.withLive(
 );
 
 /**
- * A request another process left on the line: who held it, the process, and the name of its files, those of the first
- * arrival where none is given.
+ * A request another process left on the line: who held it, the process, and
+ * the name of its files, those of the first arrival where none is given.
  */
 interface LeftRequest {
   readonly holder: string;

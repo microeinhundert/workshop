@@ -8,8 +8,8 @@ import { RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
 import { attachedAsset } from '#tests/helpers/release-assets.ts';
 
 /**
- * `@acme/widgets` at 1.3.0 with nothing of its release made: no tag, no GitHub Release, nothing on the registry but
- * the earlier 1.2.0.
+ * `@acme/widgets` at 1.3.0 with nothing of its release made: no tag,
+ * no GitHub Release, nothing on the registry but the earlier 1.2.0.
  */
 export const UNRELEASED: ObservedNpmTarget = {
   deployment: Option.none(),
@@ -61,8 +61,8 @@ export const DRAFT: GitHubRelease = {
 };
 
 /**
- * The state of a run on {@link RELEASED_COMMIT} in a repository whose default branch is `main`, with the given npm
- * targets.
+ * The state of a run on {@link RELEASED_COMMIT} in a repository
+ * whose default branch is `main`, with the given npm targets.
  */
 export const stateWith = (...targets: readonly ObservedNpmTarget[]): ObservedState => {
   return {
@@ -133,8 +133,8 @@ export const PENDING_DEPLOYMENT: Deployment = {
 };
 
 /**
- * `@acme/widgets` 1.3.0 staged, tagged, drafted and recorded as pending: as an earlier version beside a newer one in
- * the manifest.
+ * `@acme/widgets` 1.3.0 staged, tagged, drafted and recorded as
+ * pending: as an earlier version beside a newer one in the manifest.
  */
 export const EARLIER_WAITING: ObservedVersion = {
   deployment: Option.some(PENDING_DEPLOYMENT),

@@ -48,8 +48,8 @@ const siteOf = (scope: SkillScope): FrontMatterSite => {
 };
 
 /**
- * A finding of the conventions as the host weighs it: an error where it enforces them, a warning where it loads the
- * skill anyway.
+ * A finding of the conventions as the host weighs it: an error where
+ * it enforces them, a warning where it loads the skill anyway.
  */
 const weighed = (conventions: SkillConventions) => {
   return (diagnostic: Diagnostic): Diagnostic => {
@@ -128,8 +128,8 @@ const readName = (scope: SkillScope, fields: Schema.JsonObject) => {
 };
 
 /**
- * The name the host loads the skill under: the declared one, or where it loads skills anyway and the name is absent or
- * invalid, the folder's.
+ * The name the host loads the skill under: the declared one, or where it
+ * loads skills anyway and the name is absent or invalid, the folder's.
  */
 const loadedName = (scope: SkillScope, declared: Option.Option<string>, diagnostics: readonly Diagnostic[]): Option.Option<string> => {
   return Match.value(scope.conventions).pipe(
@@ -164,8 +164,8 @@ const fieldsCheck = (scope: SkillScope, frontMatter: FrontMatter): FrontMatterCh
 };
 
 /**
- * Reads the front matter as the host does: required where it enforces the conventions, optional with a warning where
- * it does not.
+ * Reads the front matter as the host does: required where it enforces
+ * the conventions, optional with a warning where it does not.
  */
 const readFrontMatter = (scope: SkillScope, text: string) => {
   return Match.value(scope.conventions).pipe(

@@ -86,8 +86,8 @@ const lockedFolders = Effect.fnUntraced(function* (base: OptionsBase, lock: type
 });
 
 /**
- * The paths an entry skips, relative to the root: those its options name and the folders of the skills of its skills
- * lock.
+ * The paths an entry skips, relative to the root: those its
+ * options name and the folders of the skills of its skills lock.
  */
 const skippedPaths = Effect.fnUntraced(function* (options: BrokenLinkOptions, base: OptionsBase) {
   const named = yield* Effect.forEach(

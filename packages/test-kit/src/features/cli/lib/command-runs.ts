@@ -7,8 +7,8 @@ import { CliError, CliOutput, Command } from 'effect/cli';
 const isUserError = Schema.is(CliError.UserError);
 
 /**
- * Whether `Command.runWith` marked a failure as reported: it does so only to a failure with a user message, which it
- * prints.
+ * Whether `Command.runWith` marked a failure as reported: it does
+ * so only to a failure with a user message, which it prints.
  */
 const isMarked = (failure: unknown): failure is object => {
   return Predicate.isObject(failure) && Predicate.isNotUndefined(CliError.getUserMessage(failure));

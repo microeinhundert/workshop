@@ -22,8 +22,8 @@ export const releaseTag = (target: Target, version: string) => {
 };
 
 /**
- * The pattern of every release tag of a target, as `git describe --match` and `git tag --list` read it: its tag
- * template with `*` for the version.
+ * The pattern of every release tag of a target, as `git describe --match`
+ * and `git tag --list` read it: its tag template with `*` for the version.
  */
 export const releaseTagPattern = (target: Target) => {
   return String.replaceAll(tagTemplate(target), VERSION_PLACEHOLDER, '*');

@@ -64,8 +64,8 @@ export const describedIn = Effect.fnUntraced(function* ({ server, source }: Test
 });
 
 /**
- * Puts the next list of an app's source on its server after a change to its one Version, as a source would that lists
- * what the signing command refuses.
+ * Puts the next list of an app's source on its server after a change to its
+ * one Version, as a source would that lists what the signing command refuses.
  */
 export const listOtherwise = Effect.fnUntraced(function* (app: TestApp, change: Partial<ViewerVersion>) {
   const version = yield* describedIn(app);
@@ -137,8 +137,8 @@ export const unplug = Effect.fnUntraced(function* ({ source }: TestApp) {
 });
 
 /**
- * Opens an app for as long as the effect runs, which gets the viewer's installation. It takes the viewer for its
- * machine that speaks its protocol.
+ * Opens an app for as long as the effect runs, which gets the viewer's
+ * installation. It takes the viewer for its machine that speaks its protocol.
  */
 export const opened = <Value, Failure, Requirements>({ failures, folder, free, refused, source, updateFailures }: TestApp, use: (install: VersionInstall) => Effect.Effect<Value, Failure, Requirements>) => {
   const toldOf = LookupTable.make({

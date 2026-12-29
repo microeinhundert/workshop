@@ -54,8 +54,8 @@ export const meta = ({ loaderData }: DocsPageMetaArgs): readonly MetaDescriptor[
  * compiled content has loaded. It links no outside AI tool: agents read the page as Markdown, or `llms.txt`.
  */
 const DocsPageContent = ({ markdownHref, path, summary }: DocsPageContentProps): ReactElement => {
-  // The loader took the path from the same collection, so a page is always there; React's error boundary reports a
-  // broken build otherwise.
+  // The loader took the path from the same collection, so a page is always
+  // there; React's error boundary reports a broken build otherwise.
   const page = Option.getOrThrow(Option.fromUndefinedOr(CONTRIBUTION.docs.client().getPage(path)));
   const { toc } = use(page.load());
   const Body = page.body;

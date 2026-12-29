@@ -101,8 +101,8 @@ export const copyDestination = (program: string, args: readonly string[]) => {
 };
 
 /**
- * The files a copy or move writes: its destination, and the destination's entry of each source's name, since the
- * destination may be a folder.
+ * The files a copy or move writes: its destination, and the destination's
+ * entry of each source's name, since the destination may be a folder.
  */
 export const copyTargets = (args: readonly string[], program: string) => {
   const destination = copyDestination(program, args);

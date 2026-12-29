@@ -6,8 +6,8 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { ALLOWED, markProject, marksAfter, writeNamed } from '#tests/helpers/shell-marks.ts';
 
 /**
- * How many untracked files the working copy holds when its modification times are read: more than the most that may be
- * looked at at once.
+ * How many untracked files the working copy holds when its modification
+ * times are read: more than the most that may be looked at at once.
  */
 const CHANGED_FILES = 60;
 
@@ -30,8 +30,8 @@ interface StatCount {
 }
 
 /**
- * A file system whose every `stat` counts the calls that run at once in the given counts, and lets the other fibers
- * run before it reads, as a slow disk does.
+ * A file system whose every `stat` counts the calls that run at once in the given
+ * counts, and lets the other fibers run before it reads, as a slow disk does.
  */
 const countingStats = (fileSystem: FileSystem.FileSystem, count: StatCount): FileSystem.FileSystem => {
   return overridingFileSystem(fileSystem, {

@@ -47,9 +47,9 @@ const statusOf = (tool: StandInTool) => {
 };
 
 /**
- * A folder of stand-in tools, removed with the test's scope: each an executable of the given name that prints the given
- * text, as a version command would, and exits 0 unless it is given a status. Put alone on `PATH`, it is every tool the
- * session has.
+ * A folder of stand-in tools, removed with the test's scope: each an executable of
+ * the given name that prints the given text, as a version command would, and exits 0
+ * unless it is given a status. Put alone on `PATH`, it is every tool the session has.
  */
 export const toolFolder = Effect.fnUntraced(function* (tools: { readonly [Name in string]: StandInTool }) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -75,9 +75,9 @@ export const toolFolder = Effect.fnUntraced(function* (tools: { readonly [Name i
 });
 
 /**
- * Where a toolchain check runs: the folder of stand-in tools that is its `PATH`, any other variable of its
- * environment, the id of the entry the Policy is built for (the constructor's name by default) and the folder of the
- * configuration file that names it (none by default).
+ * Where a toolchain check runs: the folder of stand-in tools that is its `PATH`, any other
+ * variable of its environment, the id of the entry the Policy is built for (the constructor's
+ * name by default) and the folder of the configuration file that names it (none by default).
  */
 export interface ToolchainSession {
   readonly configFolder?: string;

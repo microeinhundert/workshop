@@ -29,8 +29,8 @@ const fromLauncher = (request: Request): Request => {
 };
 
 /**
- * Answers a browser as the Launcher answers its window, with the same page, files, routes and headers, and prints the
- * address it does so at.
+ * Answers a browser as the Launcher answers its window, with the same
+ * page, files, routes and headers, and prints the address it does so at.
  */
 const served = Effect.gen(function* () {
   const path = yield* Path.Path;

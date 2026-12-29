@@ -29,8 +29,8 @@ const agreedVariables = (left: Shell['variables'], right: Shell['variables']): S
 };
 
 /**
- * One shell that stands for two: what they agree on, with every other variable and folder unknown, and every function
- * that moves either of them.
+ * One shell that stands for two: what they agree on, with every other
+ * variable and folder unknown, and every function that moves either of them.
  */
 const joined = (left: Shell, right: Shell): Shell => {
   return {
@@ -102,8 +102,8 @@ export const forgetful = (shell: Shell): Shell => {
 };
 
 /**
- * The shell as it was, or with every variable the line set unknown: after a change to a variable whose name the walk
- * cannot read.
+ * The shell as it was, or with every variable the line set unknown:
+ * after a change to a variable whose name the walk cannot read.
  */
 export const maybeForgetful = (walk: Walk, shell: Shell) => {
   return anyOf(walk, [shell, forgetful(shell)]);

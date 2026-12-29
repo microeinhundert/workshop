@@ -30,8 +30,8 @@ export type SettingsScope = Data.TaggedEnum<{
 export const SettingsScope = Data.taggedEnum<SettingsScope>();
 
 /**
- * The scope the `--plugin` and `--root` flags name: the plugin's folder, else the project's; fails when both are given,
- * since each names the folder of a different settings file.
+ * The scope the `--plugin` and `--root` flags name: the plugin's folder, else the project's;
+ * fails when both are given, since each names the folder of a different settings file.
  */
 export const settingsScope = (plugin: Option.Option<string>, root: Option.Option<string>) => {
   if (Option.isSome(plugin) && Option.isSome(root)) {
@@ -59,8 +59,8 @@ export const settingsScope = (plugin: Option.Option<string>, root: Option.Option
 };
 
 /**
- * A settings file and its configuration, with where that configuration counts as lying, the folder its hooks run the
- * kit from, and how its entries reach the kit.
+ * A settings file and its configuration, with where that configuration counts as
+ * lying, the folder its hooks run the kit from, and how its entries reach the kit.
  */
 export interface SettingsPlace {
   readonly configFile: string;
@@ -97,9 +97,9 @@ const projectRoot = Effect.fn('projectRoot')(function* (folder: Option.Option<st
 });
 
 /**
- * The settings file of the scope and its configuration: the `.claude/settings.json` of the project folder `--root`
- * names, else of the repository root, or the `hooks/hooks.json` of the plugin's folder; the configuration is the one
- * `--config` names, else the one in that folder.
+ * The settings file of the scope and its configuration: the `.claude/settings.json` of the
+ * project folder `--root` names, else of the repository root, or the `hooks/hooks.json` of the
+ * plugin's folder; the configuration is the one `--config` names, else the one in that folder.
  */
 export const settingsFiles = Effect.fn('settingsFiles')(function* (scope: SettingsScope, flag: Option.Option<string>) {
   const path = yield* Path.Path;
@@ -199,8 +199,8 @@ export const hookedConfigPlace = Effect.fn('hookedConfigPlace')(function* (files
 });
 
 /**
- * How the entries of a project's settings reach the kit; a configuration away from the folder is passed with
- * `--config`, since the hook would not find it.
+ * How the entries of a project's settings reach the kit; a configuration away
+ * from the folder is passed with `--config`, since the hook would not find it.
  */
 const projectTarget = (config: string): HookTarget => {
   if (Array.contains(CONFIG_FILE_NAMES, config)) {

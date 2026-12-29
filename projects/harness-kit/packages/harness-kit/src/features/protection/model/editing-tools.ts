@@ -7,8 +7,8 @@ import { Array } from 'effect';
 export const EDITING_TOOLS = ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'];
 
 /**
- * The editing tools that change a text file, named by `file_path`: every one but `NotebookEdit`, which edits the cells
- * of a notebook.
+ * The editing tools that change a text file, named by `file_path`:
+ * every one but `NotebookEdit`, which edits the cells of a notebook.
  */
 export const TEXT_EDITING_TOOLS = Array.filter(EDITING_TOOLS, (tool) => {
   return tool !== 'NotebookEdit';

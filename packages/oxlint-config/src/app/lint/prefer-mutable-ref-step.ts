@@ -4,8 +4,8 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
- * The `MutableRef` function that does what a call of `MutableRef` with a step of `Number` does, by the call and the
- * step.
+ * The `MutableRef` function that does what a call of `MutableRef`
+ * with a step of `Number` does, by the call and the step.
  */
 const STEP_FUNCTIONS: {
   readonly [key: string]: string;
@@ -27,8 +27,8 @@ interface Replacement {
 }
 
 /**
- * The function a call of `MutableRef.update`, `updateAndGet` or `getAndUpdate` with a `Number` step is replaced by,
- * with the method it calls; none for any other call.
+ * The function a call of `MutableRef.update`, `updateAndGet` or `getAndUpdate` with
+ * a `Number` step is replaced by, with the method it calls; none for any other call.
  */
 const replacementOf = (references: References, call: ESTree.CallExpression): Option.Option<Replacement> => {
   return Option.flatMap(referencePath(references, call.callee), (method) => {

@@ -5,9 +5,9 @@ import { LightColour } from '#src/shared/model/light-colour.ts';
 import { MOST_PRESETS, storedRefusal } from '#src/shared/model/stored-presets.ts';
 
 /**
- * The name of a colour preset: a letter, then letters, digits, spaces, `-` and `_`, 32 characters at most. Two names
- * that differ only in their capitals are one. `Key` and `Accent` are the palette's two colours, which a colour may
- * follow and no command stores or removes.
+ * The name of a colour preset: a letter, then letters, digits, spaces, `-` and `_`, 32
+ * characters at most. Two names that differ only in their capitals are one. `Key` and `Accent`
+ * are the palette's two colours, which a colour may follow and no command stores or removes.
  */
 export const PresetName = DeskName.pipe(Schema.brand('PresetName'));
 

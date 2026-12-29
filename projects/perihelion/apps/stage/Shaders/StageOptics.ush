@@ -77,8 +77,8 @@ float2 StageOpticsTurn(float2 Point, float Radians)
 }
 
 /**
- * What a gobo of the gobos' texture passes at a point of it, gate radii from its centre, 0 outside its tile; `Tile`
- * below 0 is an open slot's hole, which passes all.
+ * What a gobo of the gobos' texture passes at a point of it, gate radii from its
+ * centre, 0 outside its tile; `Tile` below 0 is an open slot's hole, which passes all.
  */
 float StageOpticsGobo(Texture2D Gobos, SamplerState GobosSampler, float Tile, float2 Point, float Mip)
 {
@@ -121,8 +121,8 @@ float3 StageOpticsGate(float2 Point, float Pixel, float3 Field, float3 NearColou
 	// The rotating gobo, turned with its holder.
 	Pass *= StageOpticsGobo(Gobos, GobosSampler, Rotating.x, StageOpticsTurn(Point, -Rotating.y), GoboMip);
 
-	// The static wheel: the leading slot's aperture and the next's, side by side across the gate as the wheel turns,
-	// the wheel's metal round them.
+	// The static wheel: the leading slot's aperture and the next's, side by
+	// side across the gate as the wheel turns, the wheel's metal round them.
 	if (Static.x >= 0.0 || Static.z > 0.0)
 	{
 		const float2 Leading = Point + float2(Static.z * StageOpticsGoboPitch, 0.0);
@@ -132,8 +132,8 @@ float3 StageOpticsGate(float2 Point, float Pixel, float3 Field, float3 NearColou
 		Pass *= InLeading * StageOpticsGobo(Gobos, GobosSampler, Static.x, Leading, GoboMip) + InNext * StageOpticsGobo(Gobos, GobosSampler, Static.y, Next, GoboMip);
 	}
 
-	// The animation wheel, its centre above the axis, its pattern turning with it; a touch out of the gate's plane, so
-	// a little soft.
+	// The animation wheel, its centre above the axis, its pattern turning
+	// with it; a touch out of the gate's plane, so a little soft.
 	const float2 FromHub = Point - float2(0.0, Animation.x);
 	const float Reach = length(FromHub) / StageOpticsAnimationRadius;
 
@@ -208,8 +208,8 @@ float3 StageOpticsTile(Texture2D Images, SamplerState ImagesSampler, float Tile,
 }
 
 /**
- * The mip at which one of `Taps` reads spread over a disc stands for its share of it: a square texel as wide as the
- * root of that share, the radius a share of the field's.
+ * The mip at which one of `Taps` reads spread over a disc stands for its share of it:
+ * a square texel as wide as the root of that share, the radius a share of the field's.
  */
 float StageOpticsTapMip(float Radius, float Taps)
 {
@@ -226,8 +226,8 @@ float2 StageOpticsLensPoint(float Share, float Turn)
 }
 
 /**
- * Where a read of a frost's blur falls over its Gaussian, whose deviation is half the blur's radius, as a share of that
- * radius; `Share` and `Turn` as for a lens's.
+ * Where a read of a frost's blur falls over its Gaussian, whose deviation is half
+ * the blur's radius, as a share of that radius; `Share` and `Turn` as for a lens's.
  */
 float2 StageOpticsFrostPoint(float Share, float Turn)
 {
@@ -240,10 +240,10 @@ float2 StageOpticsFrostPoint(float Share, float Turn)
 static const int StageOpticsPoolTaps = 32;
 
 /**
- * A head's image as its pool blurs it, for a blur given as its deviation over the field's radius
- * (`FixtureOptics::FPoolBlur`): the image averaged over the lens's disc of light or a frost's Gaussian, whose radius is
- * twice the deviation, by reads spread over it by the golden angle. A blur within half a texel leaves the image as it
- * is.
+ * A head's image as its pool blurs it, for a blur given as its deviation over the
+ * field's radius (`FixtureOptics::FPoolBlur`): the image averaged over the lens's disc
+ * of light or a frost's Gaussian, whose radius is twice the deviation, by reads spread
+ * over it by the golden angle. A blur within half a texel leaves the image as it is.
  */
 float3 StageOpticsBlurred(Texture2D Images, SamplerState ImagesSampler, float Tile, float2 Field, float Deviation, bool bIsFrost)
 {

@@ -82,16 +82,16 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // React Router takes a route's component, the route table and what answers a request for a page as a module's
-    // default export.
+    // React Router takes a route's component, the route table and
+    // what answers a request for a page as a module's default export.
     files: ['src/app/root.tsx', 'src/app/routes.ts', 'src/app/entry.server.tsx', 'src/pages/**/*-page.tsx'],
     rules: {
       'import/no-default-export': 'off',
     },
   },
   {
-    // React Router calls what answers a request for a page with four arguments and outside any runtime, so its nonce
-    // comes from the platform's own random source.
+    // React Router calls what answers a request for a page with four arguments and
+    // outside any runtime, so its nonce comes from the platform's own random source.
     files: ['src/app/entry.server.tsx'],
     rules: {
       'effecttsgo/crypto-random-uuid': 'off',
@@ -115,8 +115,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Vite reads the build's settings, the page tells of its errors, and React runs a component's effect and calls its
-    // handlers, each outside any runtime.
+    // Vite reads the build's settings, the page tells of its errors, and React
+    // runs a component's effect and calls its handlers, each outside any runtime.
     files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts', 'src/shared/lib/use-pause.ts', 'src/shared/ui/use-copy.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
@@ -142,9 +142,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The window is Electron's and no page's, and the page takes over
-    // the whole document, puts a text on the clipboard, a screen takes the focus as it appears, and Escape hides
-    // details wherever the focus is.
+    // The window is Electron's and no page's, and the page takes over the whole document, puts a text on the
+    // clipboard, a screen takes the focus as it appears, and Escape hides details wherever the focus is.
     files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/copy-text.ts', 'src/pages/launcher-page/use-screen-focus.ts', 'src/shared/ui/use-details.ts'],
     rules: {
       'house/no-direct-dom': 'off',
@@ -165,8 +164,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // A part of the design system brings its own styles, which have nothing to name: whoever renders it has them, on a
-    // page and alone.
+    // A part of the design system brings its own styles, which have
+    // nothing to name: whoever renders it has them, on a page and alone.
     files: ['src/shared/ui/*.tsx'],
     rules: {
       'import/no-unassigned-import': [
@@ -185,8 +184,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Only `createRequire` finds a package in a global setup, where Vitest does not support `import.meta.resolve`, and
-    // from where another package asks for it.
+    // Only `createRequire` finds a package in a global setup, where Vitest does not
+    // support `import.meta.resolve`, and from where another package asks for it.
     files: ['tests/files/one-library.test.ts', 'tests/helpers/electron.ts'],
     rules: {
       'import/no-nodejs-modules': [
@@ -247,8 +246,8 @@ const CHECKS = packageConfig({
     coverage: {
       ...HOUSE_COVERAGE,
       exclude: [
-        // Only runs inside Electron, and `package-main.ts` only calls its packager: the test that opens the Launcher
-        // runs the first two.
+        // Only runs inside Electron, and `package-main.ts` only calls its
+        // packager: the test that opens the Launcher runs the first two.
         'src/app/main.ts',
         'src/app/lib/open-launcher.ts',
         'src/app/package-main.ts',

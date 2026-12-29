@@ -12,8 +12,8 @@ import { BUNDLE } from './bundle-config.ts';
 import { buildKitInStaging } from './staged-build.ts';
 
 /**
- * What the record of the bundled sources covers: `vp pack`, the compile hints and the reference, written into the
- * staging folder.
+ * What the record of the bundled sources covers: `vp pack`, the
+ * compile hints and the reference, written into the staging folder.
  */
 const bundleSteps = Effect.fnUntraced(function* (packageRoot: string, staging: string) {
   yield* pack(packageRoot, staging);

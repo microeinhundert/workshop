@@ -8,8 +8,8 @@ import { measureFocus } from '#tests/helpers/in-page-focus.ts';
 import { measured } from '#tests/helpers/phone-browser.ts';
 
 /**
- * A button on a dark page whose ring is as the site's focus style draws it: two pixels of the ring's colour, round and
- * clear of the edge. Each case changes one thing of it.
+ * A button on a dark page whose ring is as the site's focus style draws it: two pixels
+ * of the ring's colour, round and clear of the edge. Each case changes one thing of it.
  */
 const PAGE_STYLE = ':root { --color-fd-ring: #ff6ba6; } body { background: #07080f; padding: 20px; } button { background: none; border: 0; border-radius: 6px; outline: 2px solid var(--color-fd-ring); outline-offset: 3px; }';
 
@@ -91,8 +91,8 @@ const RINGS = [
   },
 ];
 
-// The live clock, so that the cap of the measurement in the page runs out; the file system, where the browser is looked
-// up.
+// The live clock, so that the cap of the measurement in the page
+// runs out; the file system, where the browser is looked up.
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('The problems of the ring round the focused element, measured in a browser', (it) => {

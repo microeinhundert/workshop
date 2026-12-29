@@ -11,8 +11,8 @@ import { ChangesetsFailed } from '#src/shared/model/changesets-failures.ts';
 const SCRIPT_TIMEOUT = Duration.minutes(5);
 
 /**
- * An npm command to run while versioning: its arguments, the folder it runs in, what it is (for a message) and the fix
- * of its failure.
+ * An npm command to run while versioning: its arguments, the folder
+ * it runs in, what it is (for a message) and the fix of its failure.
  */
 interface NpmCommand {
   readonly args: readonly string[];
@@ -22,8 +22,8 @@ interface NpmCommand {
 }
 
 /**
- * Runs an npm command in its folder; one that cannot run or exits non-zero fails, naming what ran and what it wrote to
- * standard error, with the command's fix.
+ * Runs an npm command in its folder; one that cannot run or exits non-zero fails,
+ * naming what ran and what it wrote to standard error, with the command's fix.
  */
 const runNpm = Effect.fn('runNpm')(function* ({ args, fix, folder, what }: NpmCommand) {
   const run = yield* runBoundedProcess(
@@ -53,9 +53,9 @@ const runNpm = Effect.fn('runNpm')(function* ({ args, fix, folder, what }: NpmCo
 });
 
 /**
- * Runs a versioned workspace's `version` npm script in its folder, once Changesets has applied its version, so that the
- * workspace can stamp the version into other files; a script that cannot run or exits non-zero fails, naming the
- * workspace and what the script wrote to standard error.
+ * Runs a versioned workspace's `version` npm script in its folder, once Changesets has applied
+ * its version, so that the workspace can stamp the version into other files; a script that cannot
+ * run or exits non-zero fails, naming the workspace and what the script wrote to standard error.
  */
 export const runVersionScript = (name: string, folder: string) => {
   return runNpm({

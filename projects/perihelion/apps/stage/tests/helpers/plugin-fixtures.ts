@@ -64,8 +64,8 @@ const PASSING: Script = {
 };
 
 /**
- * Fetches a plugin into a project with the scripted source and programs: how it ended, the command lines it started and
- * the addresses it asked.
+ * Fetches a plugin into a project with the scripted source and programs:
+ * how it ended, the command lines it started and the addresses it asked.
  */
 export const fetched = Effect.fnUntraced(function* (root: string, script: Partial<Script> = {}) {
   const { answer, pin, processes } = {

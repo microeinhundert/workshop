@@ -10,8 +10,8 @@ import { FreeSpace } from '#src/shared/api/free-space.ts';
 export const PLENTY = 1_000_000_000_000;
 
 /**
- * The platform of a test that installs: Node's own services, with keys and signatures. The room of the disk is each
- * test's own ({@link roomOf}).
+ * The platform of a test that installs: Node's own services, with keys and
+ * signatures. The room of the disk is each test's own ({@link roomOf}).
  */
 export const INSTALL_PLATFORM = Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici, Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)));
 

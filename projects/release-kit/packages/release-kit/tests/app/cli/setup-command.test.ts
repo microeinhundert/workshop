@@ -35,8 +35,8 @@ const instanceDeployment = (environment: string, id: number, state: 'inactive' |
 };
 
 /**
- * Pull requests' lane instances: `widgets/pr-3` torn down, `widgets/pr-4` still deployed and another Project's
- * `gadgets/pr-5` torn down.
+ * Pull requests' lane instances: `widgets/pr-3` torn down, `widgets/pr-4`
+ * still deployed and another Project's `gadgets/pr-5` torn down.
  */
 const withLaneInstances = (state: World): World => {
   return {
@@ -49,8 +49,8 @@ const withLaneInstances = (state: World): World => {
 };
 
 /**
- * {@link WIDGETS_CONFIG} with a Pages site that `prod` carries too, so its approval is the environment's reviewers on a
- * public repository.
+ * {@link WIDGETS_CONFIG} with a Pages site that `prod` carries too, so
+ * its approval is the environment's reviewers on a public repository.
  */
 const WITH_SITE = {
   ...WIDGETS_CONFIG,

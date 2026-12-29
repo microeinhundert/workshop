@@ -6,8 +6,8 @@ import { Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
- * Runs Vitest on a suite whose tests outlast their timeout (`tests/helpers/timeout-fixture.ts`) and gives its report,
- * standard output and error together.
+ * Runs Vitest on a suite whose tests outlast their timeout (`tests/helpers/timeout-fixture.ts`)
+ * and gives its report, standard output and error together.
  */
 const reportOfTimedOutSuite = Effect.fn('reportOfTimedOutSuite')(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

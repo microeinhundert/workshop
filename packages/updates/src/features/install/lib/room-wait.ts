@@ -3,14 +3,14 @@ import { Duration, Effect, Function, Schedule } from 'effect';
 import { freeRoom } from '#src/features/install/api/disk-room.ts';
 
 /**
- * How often the disk is asked for its room while a newer Version waits for it: a person who frees some looks whether
- * that was enough, and asking costs next to nothing.
+ * How often the disk is asked for its room while a newer Version waits for it: a person
+ * who frees some looks whether that was enough, and asking costs next to nothing.
  */
 const ROOM_INTERVAL = Duration.seconds(10);
 
 /**
- * Waits until the disk has this many bytes more than now, and shows how many are still missing as that changes. It asks
- * the disk alone, and never the source.
+ * Waits until the disk has this many bytes more than now, and shows how many are
+ * still missing as that changes. It asks the disk alone, and never the source.
  */
 export const awaitRoom = Effect.fnUntraced(function* (missing: number, showMissing: (missing: number) => Effect.Effect<void>) {
   const needed = missing + (yield* freeRoom());

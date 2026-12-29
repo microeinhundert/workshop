@@ -114,8 +114,8 @@ const rootTagOf = (bytes: Uint8Array) => {
 };
 
 /**
- * Requires an SVG image to have an `<svg>` root element with a declared size, and reads that size. What size it may
- * have is each platform's rule.
+ * Requires an SVG image to have an `<svg>` root element with a declared
+ * size, and reads that size. What size it may have is each platform's rule.
  */
 export const requireSvgImage = (bytes: Uint8Array): Result.Result<ImageInfo, ImageProblem> => {
   const root = rootTagOf(bytes);

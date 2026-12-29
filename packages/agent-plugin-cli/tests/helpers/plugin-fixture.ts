@@ -58,8 +58,8 @@ export const PLUGIN_FILES = {
 } as const satisfies FileTree;
 
 /**
- * The smallest portable plugin: one manifest, one MCP server and the same skill, with no compatibility manifest and no
- * App binding.
+ * The smallest portable plugin: one manifest, one MCP server and the
+ * same skill, with no compatibility manifest and no App binding.
  */
 export const MCP_PLUGIN_FILES = {
   'mcp.json': {
@@ -92,8 +92,8 @@ export const MCP_PLUGIN_FILES = {
 } as const satisfies FileTree;
 
 /**
- * The smallest Claude Code plugin with a skill, a command and an MCP server, each in the folder or file Claude Code
- * reads it from by default.
+ * The smallest Claude Code plugin with a skill, a command and an MCP
+ * server, each in the folder or file Claude Code reads it from by default.
  */
 export const CLAUDE_PLUGIN_FILES = {
   '.claude-plugin/plugin.json': {

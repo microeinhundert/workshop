@@ -7,8 +7,8 @@ import { Rule } from '#src/shared/ui/rule.tsx';
 /**
  * The line between what a page is about and what it says of that.
  *
- * A page has one, below its title. Anything else is told apart by the space around it: a second line would make both
- * say less.
+ * A page has one, below its title. Anything else is told apart by
+ * the space around it: a second line would make both say less.
  *
  * @summary Parts what a page is about from what it says of that, once on a page; anywhere else, take space.
  */

@@ -16,8 +16,8 @@ interface Unreadable {
 }
 
 /**
- * Changes of the commands' structs that the check cannot read: a function gone, a struct gone and a type it does not
- * know, which could hold a number.
+ * Changes of the commands' structs that the check cannot read: a function
+ * gone, a struct gone and a type it does not know, which could hold a number.
  */
 const UNREADABLE_STRUCTS: readonly Unreadable[] = [
   {

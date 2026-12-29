@@ -96,8 +96,8 @@ const clientIdProblems = (client: Schema.JsonObject): readonly string[] => {
 };
 
 /**
- * Why an OAuth client is incomplete, by its mode: `dcr` needs a registration URL, `provided` a client id and `cimd`
- * nothing more.
+ * Why an OAuth client is incomplete, by its mode: `dcr` needs a
+ * registration URL, `provided` a client id and `cimd` nothing more.
  */
 const clientProblems = (auth: Schema.JsonObject): readonly string[] => {
   const client = objectField(auth, 'client');
@@ -121,8 +121,8 @@ const clientProblems = (auth: Schema.JsonObject): readonly string[] => {
 };
 
 /**
- * Why a server's authentication settings are incomplete: no type, an unsupported type, or OAuth without its endpoints
- * and client.
+ * Why a server's authentication settings are incomplete: no type,
+ * an unsupported type, or OAuth without its endpoints and client.
  */
 const authProblems = (value: Schema.Json): readonly string[] => {
   const auth = Option.getOrUndefined(objectOf(value));

@@ -119,8 +119,8 @@ export const fakePagesGitHub = (world: FakeWorld): Pick<GitHubPort, 'downloadAss
 };
 
 /**
- * GitHub's `downloadAsset` that writes the asset's contents, as its upload read them, to the file once the download
- * found it.
+ * GitHub's `downloadAsset` that writes the asset's contents, as
+ * its upload read them, to the file once the download found it.
  */
 export const writingAssetContents = (world: FakeWorld, fileSystem: FileSystem.FileSystem, download: GitHubPort['downloadAsset']): GitHubPort['downloadAsset'] => {
   return Effect.fnUntraced(function* (release: number, name: string, file: string) {
@@ -154,8 +154,7 @@ export const keepingAssetContents = (world: FakeWorld, fileSystem: FileSystem.Fi
 
 /**
  * The fake build of a site: an `index.html` in its output folder naming the workspace, the version its manifest (beside
- * the output folder) has, the commit the world is on and the base path, the build recorded in the world's
- * `siteBuilds`.
+ * the output folder) has, the commit the world is on and the base path, the build recorded in the world's `siteBuilds`.
  */
 const fakeBuild = (world: FakeWorld, fileSystem: FileSystem.FileSystem, path: Path.Path) => {
   return Effect.fnUntraced(function* (site: SiteBuild) {
@@ -219,8 +218,8 @@ const fakeExtract = (fileSystem: FileSystem.FileSystem, path: Path.Path) => {
 };
 
 /**
- * A Pages site's build and `tar` over the world and the job's files ({@link fakeBuild}, {@link fakeArchive},
- * {@link fakeExtract}).
+ * A Pages site's build and `tar` over the world and the job's files
+ * ({@link fakeBuild}, {@link fakeArchive}, {@link fakeExtract}).
  */
 export const fakeSite = (world: FakeWorld, fileSystem: FileSystem.FileSystem, path: Path.Path): SitePort => {
   return {

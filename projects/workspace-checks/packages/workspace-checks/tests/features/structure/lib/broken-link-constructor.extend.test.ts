@@ -8,8 +8,8 @@ import { runConfig } from '#src/features/testing/lib/test-runs.ts';
 import { builtInRun, foundSubjects } from '#tests/helpers/built-in-runs.ts';
 
 /**
- * A repository whose README links a missing guide, with a vendored skill and a folder of generated notes that link
- * missing files too.
+ * A repository whose README links a missing guide, with a vendored
+ * skill and a folder of generated notes that link missing files too.
  */
 const LINKED = {
   'generated/notes.md': '[gone](missing.md)\n',

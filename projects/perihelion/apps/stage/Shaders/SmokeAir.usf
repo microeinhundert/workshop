@@ -207,14 +207,14 @@ void Fill(int3 Thread : SV_DispatchThreadID)
 static const int MostStretches = 192;
 
 /**
- * How many places on its way a ray remembers: enough to set the marks of its run between them, and few enough that a
- * ray's memory is quick to read.
+ * How many places on its way a ray remembers: enough to set the marks of its
+ * run between them, and few enough that a ray's memory is quick to read.
  */
 static const int MostPlaces = 24;
 
 /**
- * The places the thread's ray has gone through in the smoke: how far along the ray, and the share of its light that
- * still passes there.
+ * The places the thread's ray has gone through in the smoke: how far
+ * along the ray, and the share of its light that still passes there.
  */
 static float2 Places[MostPlaces];
 
@@ -294,8 +294,8 @@ FTrace Remembering(FTrace Trace)
 }
 
 /**
- * The ray's record once it has gone on through a stretch, from one distance to another, that lets a share of the light
- * through.
+ * The ray's record once it has gone on through a stretch, from one
+ * distance to another, that lets a share of the light through.
  */
 FTrace Followed(FTrace Trace, float From, float To, float Through)
 {
@@ -400,8 +400,8 @@ struct FSmokeRays
 	float3 Start;
 
 	/**
-	 * The first texel of the light's rectangle of the reach texture, its column in the low half and its row in the
-	 * high.
+	 * The first texel of the light's rectangle of the reach
+	 * texture, its column in the low half and its row in the high.
 	 */
 	uint Texel;
 
@@ -565,8 +565,8 @@ void Screens(uint Index : SV_DispatchThreadID)
 }
 
 /**
- * One light on the smoke, as `FSmokeLight` lays it out: a moving head's beam, or a light that shines every way where
- * its field has no width.
+ * One light on the smoke, as `FSmokeLight` lays it out: a moving head's
+ * beam, or a light that shines every way where its field has no width.
  */
 struct FSmokeLight
 {
@@ -772,8 +772,8 @@ void FindLightsNear(float3 First, float3 Last, int Thread)
 }
 
 /**
- * Gathers the light that falls on each cell of the smoke: from every head whose beam reaches it, from the flames and
- * the fountains, and from the screens.
+ * Gathers the light that falls on each cell of the smoke: from every head whose
+ * beam reaches it, from the flames and the fountains, and from the screens.
  */
 [numthreads(4, 4, 4)]
 void Gather(int3 Cell : SV_DispatchThreadID, int3 Group : SV_GroupID, int Thread : SV_GroupIndex)
@@ -883,8 +883,8 @@ void Spread(int3 Cell : SV_DispatchThreadID)
 	{
 		const int3 Next = clamp(Cell + Steps[Index], 0, Cells - 1);
 		const float Strayed = Gathered.Load(int4(Next, 0)).w;
-		// Light that comes to where the smoke ends does not come back: the way out is half a cell and two thirds of its
-		// way before it strays.
+		// Light that comes to where the smoke ends does not come back: the
+		// way out is half a cell and two thirds of its way before it strays.
 		const bool bIsOut = Strayed < 0.02;
 		const float Between = bIsOut ? Side / (0.5 * Side / Diffusion(Here.w) + 2.0) : 2.0 / (1.0 / Diffusion(Here.w) + 1.0 / Diffusion(Strayed));
 		Light += Between * (bIsOut ? Round : SpreadLight.Load(int4(Next, 0)).xyz);
@@ -925,8 +925,8 @@ float3 HazeDensities;
 float PixelAngle;
 
 /**
- * What a block of pixels shows of the smoke, `SmokeLookBlock` of them wide: its light, nits, and how much of what is
- * behind it hides.
+ * What a block of pixels shows of the smoke, `SmokeLookBlock` of them
+ * wide: its light, nits, and how much of what is behind it hides.
  */
 RWTexture2D<float4> CoarseSmoke;
 
@@ -990,8 +990,8 @@ float ToBrickEnd(float3 Point, float3 Direction)
 }
 
 /**
- * How long a stretch of the ray stands for one look at the smoke: under half the smallest puff there, and more where
- * there are only wide ones.
+ * How long a stretch of the ray stands for one look at the smoke: under
+ * half the smallest puff there, and more where there are only wide ones.
  */
 float StretchAt(float3 Point, float3 Direction, float Wide)
 {
@@ -1044,8 +1044,8 @@ void See(int2 Block : SV_DispatchThreadID)
 	{
 		const float3 Here = Camera + Direction * Distance;
 		const float WideHere = SmokeVolume.SampleLevel(EdgeSampler, StageSmokeInAir(Here), 0.0).y;
-		// A ray that has needed as many small steps as this takes the rest of its way in larger ones, so it always gets
-		// to its end.
+		// A ray that has needed as many small steps as this takes the
+		// rest of its way in larger ones, so it always gets to its end.
 		const float Stretch = min(StretchAt(Here, Direction, WideHere) * (Look > 128 ? 3.0 : 1.0), Span.y - Distance);
 		const float3 Point = Here + Direction * Stretch * Jitter;
 		const float Footprint = max(PixelAngle * Distance, 0.2 * Stretch);

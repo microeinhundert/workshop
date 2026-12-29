@@ -9,8 +9,8 @@ import { commandFailure, configuredRun } from '#src/app/cli/configured-run.ts';
 import { checkBaseline, syncBaseline } from '#src/features/baseline/lib/baseline-sync.ts';
 
 /**
- * Writes the baseline from the Violations the configured Checks, or the ones `--check` names, find, and prints how
- * many entries it added and removed.
+ * Writes the baseline from the Violations the configured Checks, or the ones
+ * `--check` names, find, and prints how many entries it added and removed.
  */
 const sync = Effect.fn('sync')(function* (flags: RunFlags) {
   const { config, options } = yield* configuredRun(flags);
@@ -20,8 +20,8 @@ const sync = Effect.fn('sync')(function* (flags: RunFlags) {
 }, answering);
 
 /**
- * Fails with `ChecksFailed` when the baseline differs from what `baseline sync` would write with the same flags, and
- * prints that it holds it otherwise.
+ * Fails with `ChecksFailed` when the baseline differs from what `baseline sync`
+ * would write with the same flags, and prints that it holds it otherwise.
  */
 const check = Effect.fn('check')(function* (flags: RunFlags) {
   const { config, options } = yield* configuredRun(flags);

@@ -4,8 +4,8 @@ import { Schema, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * A tool a command line runs could not do its work; `output` holds what it printed. `Command.run` prints the failure
- * once to standard error, through its user message.
+ * A tool a command line runs could not do its work; `output` holds what it printed.
+ * `Command.run` prints the failure once to standard error, through its user message.
  */
 export class ToolFailed extends Schema.TaggedError<
   ToolFailed,

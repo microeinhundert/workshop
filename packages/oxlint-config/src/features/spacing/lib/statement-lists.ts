@@ -77,8 +77,8 @@ const typeListListeners = (check: (children: readonly ESTree.Node[]) => void): V
 };
 
 /**
- * Visitor that hands over the pairs of adjacent statements of every statement list, one list at a time, the members of
- * a class body among them.
+ * Visitor that hands over the pairs of adjacent statements of every statement
+ * list, one list at a time, the members of a class body among them.
  */
 export const collectAdjacentStatements = (onList: (adjacentStatements: readonly AdjacentStatements[]) => void): Visitor => {
   /**

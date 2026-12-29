@@ -8,9 +8,9 @@ import { BUILT_SITE } from '#src/shared/model/site-sources.ts';
 import { builtSiteOf } from '#tests/helpers/built-site.ts';
 
 /**
- * The site the build laid out for GitHub Pages, served as Pages serves it: files only, below the base path; with Node's
- * file system, to list its pages. Building it fails with the command that builds the site when there is none, or an
- * older one than its sources.
+ * The site the build laid out for GitHub Pages, served as Pages serves it: files only,
+ * below the base path; with Node's file system, to list its pages. Building it fails with
+ * the command that builds the site when there is none, or an older one than its sources.
  */
 export const builtSiteLayer = HttpRouter.serve(
   HttpStaticServer.layer({
@@ -52,16 +52,16 @@ export const htmlText = (html: string) => {
 };
 
 /**
- * The text of some HTML as a reader sees it, without its tags, so that a sentence or a command set in several elements
- * is found whole.
+ * The text of some HTML as a reader sees it, without its tags, so that
+ * a sentence or a command set in several elements is found whole.
  */
 export const visibleText = (html: string) => {
   return pipe(html, String.replaceAll(/<[^>]*>/gu, ''), htmlText);
 };
 
 /**
- * A URL the built HTML references below the base path, in an attribute or a module import: a page, a script, a
- * stylesheet.
+ * A URL the built HTML references below the base path, in an
+ * attribute or a module import: a page, a script, a stylesheet.
  */
 const SITE_URL_PATTERN = new RegExp(`"(?<url>${RegExp.escape(SITE_BASE)}[^"#]*)"`, 'gu');
 

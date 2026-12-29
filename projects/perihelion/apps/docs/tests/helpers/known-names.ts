@@ -93,10 +93,10 @@ const requireStageNames = () => {
 const PUSH_NAMES = [...Record.keys(WireStatePush.from.fields), ...WirePushExtent.literals];
 
 /**
- * What the stage, its command line and its client have, each name read from where it is defined: the stage's functions,
- * fields and values from the client's schemas, the commands from the stage's printer, the scripts from the stage's
- * manifest, what the client exports from its entry, the palette's presets from the recorded state, and the words of a
- * message around a request from the examples.
+ * What the stage, its command line and its client have, each name read from where it is defined: the
+ * stage's functions, fields and values from the client's schemas, the commands from the stage's
+ * printer, the scripts from the stage's manifest, what the client exports from its entry, the palette's
+ * presets from the recorded state, and the words of a message around a request from the examples.
  */
 export const knownNames = Effect.gen(function* () {
   const printedCommandLine = yield* PrintedCommandLine;

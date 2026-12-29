@@ -56,8 +56,8 @@ const symlinkDiagnostic = (policy: SymlinkPolicy, entry: PackageEntry): Diagnost
 };
 
 /**
- * The problem of an entry's type: a symbolic link under the platform's policy, or a special file, which no platform
- * installs.
+ * The problem of an entry's type: a symbolic link under the
+ * platform's policy, or a special file, which no platform installs.
  */
 const typeDiagnostics = (platform: Platform, entry: PackageEntry): readonly Diagnostic[] => {
   return Match.value(entry.type).pipe(
@@ -73,8 +73,8 @@ const typeDiagnostics = (platform: Platform, entry: PackageEntry): readonly Diag
 };
 
 /**
- * The key two paths share when a case-insensitive file system or an archive takes them for one: case and Unicode
- * compatibility folded.
+ * The key two paths share when a case-insensitive file system or an
+ * archive takes them for one: case and Unicode compatibility folded.
  */
 const normalizedPath = (path: string) => {
   return pipe(path, String.normalize('NFKC'), String.toLowerCase);

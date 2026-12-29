@@ -9,9 +9,9 @@ import type { Architecture, RoleRule } from '#src/shared/model/architecture.ts';
 export type LayeredRole = 'application' | 'composition' | 'contract' | 'domain' | 'outbound' | 'presentation';
 
 /**
- * A small layered architecture in the Site's mold: `shared` below `features` below `app`, roles derived from folder
- * names, one composition root, a layer-spanning contract and the domain modules of a workspace package
- * `@microeinhundert/kernel`.
+ * A small layered architecture in the Site's mold: `shared` below `features` below
+ * `app`, roles derived from folder names, one composition root, a layer-spanning
+ * contract and the domain modules of a workspace package `@microeinhundert/kernel`.
  */
 export const LAYERED_ARCHITECTURE: Architecture<LayeredRole> = {
   layers: ['src/shared', 'src/features', 'src/app'],

@@ -49,8 +49,8 @@ const joined = (fill: LineFill, name: string): LineFill => {
 };
 
 /**
- * The fill after one more name, with the name placed: it joins the line when the line is empty or the name fits within
- * `width`, and opens the next line otherwise.
+ * The fill after one more name, with the name placed: it joins the line when the
+ * line is empty or the name fits within `width`, and opens the next line otherwise.
  */
 const place = (width: number) => {
   return (fill: LineFill, name: string): readonly [LineFill, readonly PlacedName[]] => {

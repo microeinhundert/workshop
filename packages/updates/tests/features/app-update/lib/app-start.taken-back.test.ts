@@ -21,8 +21,8 @@ import { leftHandOver, SHORT_MEANS, stagedVersion, startedStandIn } from '#tests
 const listEditors = listOffer(EDITOR);
 
 /**
- * Starts an editor with a newer one ready beside it, whose source lists these: what it is to do, and which builds lie
- * where then.
+ * Starts an editor with a newer one ready beside it, whose source
+ * lists these: what it is to do, and which builds lie where then.
  */
 const startedBeside = Effect.fnUntraced(function* (source: OfferingSource, listed: readonly MacAppVersion[], network?: HttpClient.HttpClient) {
   const places = yield* leftHandOver({

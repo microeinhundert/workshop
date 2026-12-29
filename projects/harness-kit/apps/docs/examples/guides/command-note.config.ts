@@ -15,8 +15,8 @@ const changesProduction = ({ args, folder, program }: LineCommand) => {
 };
 
 /**
- * A Policy written in code that reads the command line of a Bash call: a `terraform apply` in the live environment's
- * folder gets a note beside it.
+ * A Policy written in code that reads the command line of a Bash call: a
+ * `terraform apply` in the live environment's folder gets a note beside it.
  */
 export default defineConfig({
   policies: [

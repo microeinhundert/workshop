@@ -14,8 +14,8 @@ import type { AutomationReportUnreadable } from '#src/shared/model/stage-failure
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 
 /**
- * How a run of the tests ended: where its log is, how it ended where it did not exit with 0, and its result file
- * where that says that the engine crashed.
+ * How a run of the tests ended: where its log is, how it ended where it did not
+ * exit with 0, and its result file where that says that the engine crashed.
  */
 interface RunEnd {
   readonly badEnd: Option.Option<BadEnd>;
@@ -24,8 +24,8 @@ interface RunEnd {
 }
 
 /**
- * The run of the tests to its end, with a log and a result file of its own, whatever the engine ends it with. A run
- * that may still go on (`EngineRunUnfinished`) fails.
+ * The run of the tests to its end, with a log and a result file of its own, whatever
+ * the engine ends it with. A run that may still go on (`EngineRunUnfinished`) fails.
  */
 const endOf = Effect.fnUntraced(function* (run: EngineRun) {
   const files = yield* runFilesOf(run);

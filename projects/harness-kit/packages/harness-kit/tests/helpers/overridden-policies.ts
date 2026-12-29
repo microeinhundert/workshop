@@ -40,8 +40,8 @@ export const environment = (home: string, variables: SessionVariables = {}) => {
 };
 
 /**
- * What the given Policies, each with its override applied, answer a Bash call with the given command in the given
- * environment: the denial, else the context.
+ * What the given Policies, each with its override applied, answer a Bash call
+ * with the given command in the given environment: the denial, else the context.
  */
 export const answer = Effect.fn('answer')(function* (policies: readonly Policy[], command: string, provider: ConfigProvider.ConfigProvider) {
   const services = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));

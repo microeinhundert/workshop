@@ -15,8 +15,8 @@ const MOVE = {
 };
 
 /**
- * What the Launcher shows where it lies somewhere it cannot update itself, and can move to where it can: what is wrong,
- * what the move changes, and the one button that does it.
+ * What the Launcher shows where it lies somewhere it cannot update itself, and can move
+ * to where it can: what is wrong, what the move changes, and the one button that does it.
  *
  * - The words over the button stay while the Launcher moves, and the button keeps the focus of whoever pressed it.
  * - A move that comes to nothing is said over its button, in place of those words, with what to do by hand.
@@ -152,8 +152,8 @@ Moving.test('says so, and takes no command that ends with it', async ({ canvas }
 });
 
 /**
- * It has moved and opened there. The one it was opened from stays, since macOS does not say where that lies, so it says
- * once that a person can delete it.
+ * It has moved and opened there. The one it was opened from stays, since macOS
+ * does not say where that lies, so it says once that a person can delete it.
  */
 export const Moved = meta.story({
   args: {
@@ -171,8 +171,8 @@ Moved.test('fits the smallest window', SMALLEST_WINDOW, fits);
 Moved.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * It finds a newer Launcher and a newer Stage as soon as it has moved. They are what goes on, and what it says of the
- * move stays beside them.
+ * It finds a newer Launcher and a newer Stage as soon as it has moved.
+ * They are what goes on, and what it says of the move stays beside them.
  */
 export const MovedWhileBothArrive = meta.story({
   args: {
@@ -193,8 +193,8 @@ MovedWhileBothArrive.test('fits the largest window', LARGEST_WINDOW, fits);
 MovedWhileBothArrive.test('covers the name alone in the smallest window', SMALLEST_WINDOW, coversNameAlone);
 
 /**
- * It has moved, and the newer Launcher it finds there is ready. Beside a newer Stage as well there would be no room for
- * what it says of the move, which then gives way.
+ * It has moved, and the newer Launcher it finds there is ready. Beside a newer Stage
+ * as well there would be no room for what it says of the move, which then gives way.
  */
 export const MovedWhileReady = meta.story({
   args: {

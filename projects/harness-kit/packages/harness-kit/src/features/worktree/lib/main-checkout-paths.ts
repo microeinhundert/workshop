@@ -27,8 +27,8 @@ interface Naming {
 }
 
 /**
- * The paths the words of a command name, each with where its word stands, read with the values the parser knows: a
- * word whose value it cannot know names none.
+ * The paths the words of a command name, each with where its word stands, read
+ * with the values the parser knows: a word whose value it cannot know names none.
  */
 const namedPaths = (command: ScreenedCommand) => {
   return Array.getSomes(
@@ -49,8 +49,8 @@ const namedPaths = (command: ScreenedCommand) => {
 };
 
 /**
- * What reading a word of a command for a path costs beside the characters of the folder it may climb from, in the units
- * of a line's meter.
+ * What reading a word of a command for a path costs beside the characters
+ * of the folder it may climb from, in the units of a line's meter.
  */
 const WORD_COST = 32;
 
@@ -103,8 +103,8 @@ const wordsInWorktree = (command: ScreenedCommand, namings: readonly Naming[]) =
 };
 
 /**
- * The first command that names a path in the main checkout's own files, with the same command on the worktree's paths
- * as the fix.
+ * The first command that names a path in the main checkout's own
+ * files, with the same command on the worktree's paths as the fix.
  */
 const namingMainCheckout = Effect.fnUntraced(function* (commands: readonly ScreenedCommand[], placing: Placing) {
   const found = yield* Effect.findFirstFilter(commands, (command) => {
@@ -152,8 +152,8 @@ const openingMainCheckout = Effect.fnUntraced(function* (files: readonly string[
 });
 
 /**
- * How the judged commands of a line reach the main checkout's own files by a path: the first that names one as an
- * argument, else the first redirection that opens one.
+ * How the judged commands of a line reach the main checkout's own files by a path:
+ * the first that names one as an argument, else the first redirection that opens one.
  */
 export const pathsReaching = Effect.fnUntraced(function* (line: ScreenedLine, judged: readonly ScreenedCommand[], placing: Placing) {
   const named = yield* namingMainCheckout(judged, placing);

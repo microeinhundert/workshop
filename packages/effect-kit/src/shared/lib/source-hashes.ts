@@ -31,10 +31,10 @@ const isSource = (name: string) => {
 };
 
 /**
- * The files below a source, relative to the package, or the source itself when it is not a folder. A source is read as
- * the caller names it, so one that is a link is followed (a missing one fails the build); no source counts the links
- * below it, whatever they name ({@link filesBelow}). A `node_modules` folder is never listed, so a tool that writes
- * into one while the walk runs cannot fail it.
+ * The files below a source, relative to the package, or the source itself when it is not a folder. A
+ * source is read as the caller names it, so one that is a link is followed (a missing one fails the
+ * build); no source counts the links below it, whatever they name ({@link filesBelow}). A `node_modules`
+ * folder is never listed, so a tool that writes into one while the walk runs cannot fail it.
  */
 const sourceFiles = Effect.fn('sourceFiles')(function* ({ root, source }: HashSource) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -117,8 +117,8 @@ const hashLines = (text: string) => {
 };
 
 /**
- * The first added, edited or removed path in lexical order. Only the first pair of spaces separates the digest
- * from the path.
+ * The first added, edited or removed path in lexical order. Only
+ * the first pair of spaces separates the digest from the path.
  */
 export const changedSource = (built: string, current: string) => {
   if (built === current) {

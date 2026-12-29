@@ -5,8 +5,8 @@ import { childNodes, type FunctionRange, rangeKey } from './chunk-syntax.ts';
 import { type DeclarationPlacement, type HoistedDeclaration, hoistedDeclarations } from './hoisted-declarations.ts';
 
 /**
- * One range of a function's coverage: where it starts and ends, and how often it ran. A function's first range is the
- * whole function.
+ * One range of a function's coverage: where it starts and ends, and
+ * how often it ran. A function's first range is the whole function.
  */
 const CoverageRangeSchema = Schema.Struct({
   count: Schema.Int,
@@ -112,8 +112,8 @@ export const executedFunctions = Effect.fn('executedFunctions')(function* (bundl
 });
 
 /**
- * A property of an object literal, or of a pattern, whose function's text has no `function` keyword when it is a
- * method, getter or setter.
+ * A property of an object literal, or of a pattern, whose function's
+ * text has no `function` keyword when it is a method, getter or setter.
  */
 type PropertyNode = Extract<
   Node,
@@ -176,9 +176,9 @@ const wrappableRange = (node: Node): readonly FunctionRange[] => {
 };
 
 /**
- * The function expressions and arrow functions in and below a node, which parentheses leave as they are; a function
- * declaration, which parentheses would turn into an expression, and a method are not among them, though the functions
- * in their bodies are.
+ * The function expressions and arrow functions in and below a node, which parentheses
+ * leave as they are; a function declaration, which parentheses would turn into an
+ * expression, and a method are not among them, though the functions in their bodies are.
  */
 const wrappableFunctions = (node: Node): readonly FunctionRange[] => {
   const below = Array.flatMap(childNodes(node), (child) => {
@@ -259,8 +259,8 @@ const inserted = (source: string, insertions: readonly Insertion[]) => {
 };
 
 /**
- * How a chunk's text changes: the parentheses inserted, in the order they go into the text, and the declarations
- * hoisted.
+ * How a chunk's text changes: the parentheses inserted, in the
+ * order they go into the text, and the declarations hoisted.
  */
 interface ChunkEdits {
   readonly hoisted: readonly HoistedDeclaration[];

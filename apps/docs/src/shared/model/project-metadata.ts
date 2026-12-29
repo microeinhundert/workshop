@@ -1,14 +1,14 @@
 import { Schema } from 'effect';
 
 /**
- * The file below a docs app's `dist/` that its build writes beside `pages/`: what the landing page of the documented
- * projects lists the project by.
+ * The file below a docs app's `dist/` that its build writes beside `pages/`:
+ * what the landing page of the documented projects lists the project by.
  */
 export const PROJECT_METADATA_FILE = 'project.json';
 
 /**
- * What a project's build says of its sub-site: its folder name below `projects/` (the path it is served under), its
- * title and its description.
+ * What a project's build says of its sub-site: its folder name below
+ * `projects/` (the path it is served under), its title and its description.
  */
 export const ProjectMetadata = Schema.Struct({
   description: Schema.String,

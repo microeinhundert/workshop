@@ -3,8 +3,8 @@
 import { Effect, Random, String } from 'effect';
 
 /**
- * A token no other call has: random digits and letters, for the name of a file or folder made beside those of calls
- * that run at once.
+ * A token no other call has: random digits and letters, for the name
+ * of a file or folder made beside those of calls that run at once.
  */
 export const randomToken = Effect.gen(function* () {
   const high = yield* Random.nextInt;

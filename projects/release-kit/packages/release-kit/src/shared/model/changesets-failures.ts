@@ -4,8 +4,8 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * Changesets could not read, plan or apply a Project's changesets, or a versioned workspace's `version` script failed.
- * The command line prints its message and fix.
+ * Changesets could not read, plan or apply a Project's changesets, or a versioned
+ * workspace's `version` script failed. The command line prints its message and fix.
  */
 export class ChangesetsFailed extends Schema.TaggedError<
   ChangesetsFailed,

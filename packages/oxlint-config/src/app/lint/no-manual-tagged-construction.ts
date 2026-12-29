@@ -20,8 +20,8 @@ const KEY_MAPPING_FUNCTIONS = ['Schema.encodeKeys', 'Struct.renameKeys'];
 const TAG_OPTION_CONSTRUCTORS = ['PlatformError.systemError'];
 
 /**
- * Node types of the values a `_tag` member holds that are not a tag: a nested structure such as a JSON Schema's
- * `properties: { _tag: { enum: […] } }`, or a function.
+ * Node types of the values a `_tag` member holds that are not a tag: a nested structure
+ * such as a JSON Schema's `properties: { _tag: { enum: […] } }`, or a function.
  */
 const NON_TAG_VALUES = HashSet.make('ArrayExpression', 'ArrowFunctionExpression', 'FunctionExpression', 'ObjectExpression');
 
@@ -74,12 +74,12 @@ const isTagProperty = (property: ESTree.ObjectPropertyKind): boolean => {
 };
 
 /**
- * Requires the existing Effect constructor for a tagged value instead of a hand-written `_tag` object. A pattern passed
- * to `Match.when`, `Match.whenOr`, `Match.whenAnd` or `Match.not`, or nested in one, describes a value rather than
- * building one, so it may spell `_tag`; so may the key map of `Schema.encodeKeys` or `Struct.renameKeys`, where `_tag`
- * names a key to rename, and the options of `PlatformError.systemError`, the Effect constructor that takes the tag
- * of the system error it builds as `_tag`. A tag passed through a variable (`_tag: tag`, `{ _tag }`) is as manual as a
- * literal one.
+ * Requires the existing Effect constructor for a tagged value instead of a hand-written `_tag` object.
+ * A pattern passed to `Match.when`, `Match.whenOr`, `Match.whenAnd` or `Match.not`, or nested in one,
+ * describes a value rather than building one, so it may spell `_tag`; so may the key map of
+ * `Schema.encodeKeys` or `Struct.renameKeys`, where `_tag` names a key to rename, and the options of
+ * `PlatformError.systemError`, the Effect constructor that takes the tag of the system error it builds
+ * as `_tag`. A tag passed through a variable (`_tag: tag`, `{ _tag }`) is as manual as a literal one.
  */
 export const noManualTaggedConstruction = defineRule({
   create: (context) => {

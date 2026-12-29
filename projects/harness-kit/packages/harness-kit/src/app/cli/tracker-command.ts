@@ -13,8 +13,8 @@ import type { TrackerSettings } from '#src/features/tracker/model/tracker-settin
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
- * A flag value that names something on the tracker, such as an issue type or a parent key: not empty, and without
- * whitespace around it.
+ * A flag value that names something on the tracker, such as an issue
+ * type or a parent key: not empty, and without whitespace around it.
  */
 const NamedValueSchema = Schema.NonEmptyString.check(Schema.isTrimmed());
 
@@ -70,8 +70,8 @@ const showCommand = Command.make(
 ).pipe(Command.withDescription('Print an issue as Markdown: its fields as a table, then its description, and with --comments its comments'));
 
 /**
- * `tracker create PROJECT TITLE [--type T] [--parent KEY] [--description MD] [--field name=value…]`: a new issue,
- * created once.
+ * `tracker create PROJECT TITLE [--type T] [--parent KEY] [--description MD] [--field name=value…]`:
+ * a new issue, created once.
  */
 const createCommand = Command.make(
   'create',
@@ -147,9 +147,9 @@ const transitionCommand = Command.make(
 ).pipe(Command.withDescription("Move an issue to a status through the tracker's transition, and print the status it then has"));
 
 /**
- * `tracker`: reads and writes the configured issue tracker for an agent, with printed reports and the exit codes of a
- * script: 0 when done, 1 when the tracker refused or its answer cannot be trusted, 2 for a usage error or a failure on
- * this machine.
+ * `tracker`: reads and writes the configured issue tracker for an agent, with printed
+ * reports and the exit codes of a script: 0 when done, 1 when the tracker refused or
+ * its answer cannot be trusted, 2 for a usage error or a failure on this machine.
  */
 export const trackerCommand = Command.make('tracker').pipe(
   Command.withDescription('Read and write the configured issue tracker: count, show, create, link, rank and transition issues'),

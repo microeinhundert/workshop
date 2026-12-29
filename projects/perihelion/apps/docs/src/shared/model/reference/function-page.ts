@@ -104,8 +104,8 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
 });
 
 /**
- * A function's name as its page's file, its examples and the command of `unreal:remote` have it: `SetView` as
- * `set-view`.
+ * A function's name as its page's file, its examples and the
+ * command of `unreal:remote` have it: `SetView` as `set-view`.
  */
 export const functionSlug = (name: string) => {
   return pipe(name, String.pascalToSnake, String.snakeToKebab);
@@ -124,8 +124,8 @@ const example = (folder: 'answers' | 'requests', slug: string, title: string) =>
 const REPEATED_FORM = '"Field": {"Field": …}';
 
 /**
- * How a request writes the fields that repeat their names, by the first of a command's that does, after what becomes of
- * one it leaves out.
+ * How a request writes the fields that repeat their names, by the first
+ * of a command's that does, after what becomes of one it leaves out.
  */
 const repeatedNote = (wireName: string, leftOut: string, hasChannels: boolean) => {
   const plain = hasChannels ? 'Channels and the groups that hold fields are plain too.' : 'The groups that hold fields are plain too.';
@@ -184,8 +184,8 @@ const leftOutOf = (repeated: readonly StageField[]) => {
 const REFUSAL = 'A command with anything in it that the Stage does not take answers 403 and changes nothing, as [What the Stage refuses](/docs/remote-control/refusals) shows.';
 
 /**
- * What a command takes and answers, as the blocks of its page: its fields, the values their words may be, and what
- * comes back, unless the answer leaves the command out.
+ * What a command takes and answers, as the blocks of its page: its fields, the values
+ * their words may be, and what comes back, unless the answer leaves the command out.
  */
 const commandBlocks = (fields: readonly StageField[], isAnswerAlone: boolean) => {
   if (Array.isReadonlyArrayEmpty(fields)) {
@@ -208,16 +208,16 @@ const commandBlocks = (fields: readonly StageField[], isAnswerAlone: boolean) =>
 };
 
 /**
- * What a function that returns a value answers, as the blocks of its page: an answer, its fields and the values their
- * words may be.
+ * What a function that returns a value answers, as the blocks of its
+ * page: an answer, its fields and the values their words may be.
  */
 const answerBlocks = (slug: string, fields: readonly StageField[]) => {
   return ['It answers 200 with what it read as `ReturnValue`.', example('answers', slug, '200'), ...fieldBlocks(fields, false), ...channelBlocks(fields, false), ...valueBlocks(fields)];
 };
 
 /**
- * What a command answers beside the `Command` it read, or in its place, as the blocks of its page: its fields and the
- * values their words may be.
+ * What a command answers beside the `Command` it read, or in its place, as
+ * the blocks of its page: its fields and the values their words may be.
  */
 const verdictBlocks = (fields: readonly StageField[], isAnswerAlone: boolean) => {
   const introduction = isAnswerAlone ? 'It answers 200 with a `ReturnValue` and without the `Command`:' : 'Beside the `Command` it answers a `ReturnValue`:';

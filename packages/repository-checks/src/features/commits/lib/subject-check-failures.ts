@@ -8,8 +8,8 @@ import { CliError } from 'effect/cli';
 const REFUSED_EXIT_CODE = 65;
 
 /**
- * A subject does not follow Conventional Commits. Its message names what is wrong, the types and scopes the repository
- * allows and an example.
+ * A subject does not follow Conventional Commits. Its message names what
+ * is wrong, the types and scopes the repository allows and an example.
  */
 export class SubjectRefused extends Schema.TaggedError<
   SubjectRefused,

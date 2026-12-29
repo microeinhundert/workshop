@@ -61,8 +61,8 @@ interface BuiltFile {
 }
 
 /**
- * Refuses a file made of an entry that is older than the released commit ({@link staleEntry}): it was built from an
- * earlier one.
+ * Refuses a file made of an entry that is older than the released
+ * commit ({@link staleEntry}): it was built from an earlier one.
  */
 export const freshContent = Effect.fnUntraced(function* ({ checkedOut, committedAt, content, file, proven }: BuiltFile) {
   const { version, workspace } = checkedOut;

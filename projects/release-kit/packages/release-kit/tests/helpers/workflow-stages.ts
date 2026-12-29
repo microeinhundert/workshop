@@ -45,8 +45,8 @@ export const planOutputs = Effect.fn('planOutputs')(function* ({ legs, matrices 
 }, Effect.orDie);
 
 /**
- * The plan job of a run, inside its concurrency group and with the plan job's token: writes the plan's summary and
- * returns the matrices it hands the later jobs.
+ * The plan job of a run, inside its concurrency group and with the plan job's token:
+ * writes the plan's summary and returns the matrices it hands the later jobs.
  */
 export const planStage = Effect.fn('planStage')(function* (workflow: Pick<WorkflowRun, 'jobs' | 'run' | 'world'>) {
   const { run } = workflow;
@@ -105,8 +105,8 @@ interface BuildLegOptions {
 }
 
 /**
- * A run in a checkout of its own, as every job of it has one: the whole repository the configuration file lies in,
- * copied, so that nothing another job built lies there.
+ * A run in a checkout of its own, as every job of it has one: the whole repository the
+ * configuration file lies in, copied, so that nothing another job built lies there.
  */
 const freshCheckout = Effect.fnUntraced(function* (run: StageRun) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -124,8 +124,8 @@ const freshCheckout = Effect.fnUntraced(function* (run: StageRun) {
 }, Effect.orDie);
 
 /**
- * A leg of a job that builds: it builds in a checkout of its own ({@link freshCheckout}) and writes into a folder of
- * its own, which it uploads where the build succeeds.
+ * A leg of a job that builds: it builds in a checkout of its own ({@link freshCheckout})
+ * and writes into a folder of its own, which it uploads where the build succeeds.
  */
 const buildLeg = <Failure, Requirements>(workflow: WorkflowRun, { key, values }: BuildLegOptions, build: (run: StageRun, out: string) => Effect.Effect<unknown, Failure, Requirements>) => {
   /**
@@ -167,8 +167,8 @@ export const buildStage = (workflow: WorkflowRun) => {
 };
 
 /**
- * The `files` job, which hands over the release files built on runners of their own, a leg per target and runner: the
- * first failed leg's exit.
+ * The `files` job, which hands over the release files built on runners of
+ * their own, a leg per target and runner: the first failed leg's exit.
  */
 export const filesStage = (workflow: WorkflowRun, legs: readonly FileLeg[]) => {
   return shippedJobRun(
@@ -221,8 +221,8 @@ const serveSite = Effect.fn('serveSite')(function* ({ run, world }: WorkflowRun,
 });
 
 /**
- * The `pages` job of a matrix entry: release-kit unpacks the site build it deploys into a folder, which is then served
- * ({@link serveSite}).
+ * The `pages` job of a matrix entry: release-kit unpacks the site build
+ * it deploys into a folder, which is then served ({@link serveSite}).
  */
 const pagesJob = Effect.fn('pagesJob')(function* (workflow: WorkflowRun, scope: JobScope) {
   const folder = yield* temporaryDirectory({}).pipe(Effect.orDie);

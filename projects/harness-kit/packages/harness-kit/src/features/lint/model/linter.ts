@@ -46,14 +46,14 @@ export const namesFiles = (linter: Linter) => {
 };
 
 /**
- * The start of an argument a tool may read as more than a file: a dash as an option, `@` as a response file, whose
- * content is more arguments, as `tsc` does.
+ * The start of an argument a tool may read as more than a file: a dash as an
+ * option, `@` as a response file, whose content is more arguments, as `tsc` does.
  */
 const READ_AS_MORE = /^[-@]/u;
 
 /**
- * A changed file as an argument: its path relative to the folder, one a tool may read as more behind `./`, so that
- * every linter reads it as the file it names.
+ * A changed file as an argument: its path relative to the folder, one a tool may
+ * read as more behind `./`, so that every linter reads it as the file it names.
  */
 const fileArgument = (file: string) => {
   if (READ_AS_MORE.test(file)) {
@@ -64,8 +64,8 @@ const fileArgument = (file: string) => {
 };
 
 /**
- * Fills a word of a linter's command: `{files}` is the given files, each a word of its own, and each `{diff_base}` in
- * any other word is the given commit.
+ * Fills a word of a linter's command: `{files}` is the given files, each a word
+ * of its own, and each `{diff_base}` in any other word is the given commit.
  */
 export const fillLinter = (files: LintedFiles, commit: string): FillWord => {
   return (word) => {
@@ -127,8 +127,8 @@ const intoBatch = (batch: Batch, file: string): readonly [Batch, number] => {
 };
 
 /**
- * The files each run of a linter is for: a list too long for one command line in several, in order, and all of them in
- * one for a linter whose command names no file.
+ * The files each run of a linter is for: a list too long for one command line in
+ * several, in order, and all of them in one for a linter whose command names no file.
  */
 export const linterRuns = (linter: Linter, files: LintedFiles): readonly [LintedFiles, ...LintedFiles[]] => {
   if (!namesFiles(linter)) {

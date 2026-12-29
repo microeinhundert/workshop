@@ -43,8 +43,8 @@ const readBack = Effect.fn('readBack')(function* (config: ReleaseConfig, artifac
 });
 
 /**
- * The `Tag` and `GitHubRelease` steps of a planned release from its artifact; a version npm freed on a rejection has
- * none, and loses any draft left on its tag instead.
+ * The `Tag` and `GitHubRelease` steps of a planned release from its artifact; a version
+ * npm freed on a rejection has none, and loses any draft left on its tag instead.
  */
 const tagOrSweep = (project: ReleasedProject, release: PlannedRelease, artifact: Option.Option<NpmArtifact>) => {
   return Option.match(artifact, {
@@ -78,10 +78,10 @@ interface PlannedProject extends ReleasedProject {
 }
 
 /**
- * What the release job finds before its first write: how each planned release's `Publish` reads back, with its artifact
- * ({@link readBack}), the files built for each release of files ({@link builtFiles}; none of a version npm freed,
- * {@link withoutRefused}) and the followers of the releases found published ({@link followersOf}). A missing or
- * mismatched artifact fails the job with nothing tagged.
+ * What the release job finds before its first write: how each planned release's `Publish` reads back,
+ * with its artifact ({@link readBack}), the files built for each release of files ({@link builtFiles};
+ * none of a version npm freed, {@link withoutRefused}) and the followers of the releases found
+ * published ({@link followersOf}). A missing or mismatched artifact fails the job with nothing tagged.
  */
 const readiedReleases = Effect.fn('readiedReleases')(function* (project: PlannedProject, artifacts: readonly BuiltArtifact[]) {
   const { config, plan } = project;

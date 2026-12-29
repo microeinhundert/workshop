@@ -25,8 +25,8 @@ export interface ProcessRun {
 type ProcessOutput = ChildProcessSpawner.ChildProcessHandle['stdout'];
 
 /**
- * How far the outputs of a process are read: until both pipes have `closed`, or until its `exit`, whatever a program
- * it left behind still holds.
+ * How far the outputs of a process are read: until both pipes have `closed`,
+ * or until its `exit`, whatever a program it left behind still holds.
  */
 type ReadUntil = 'closed' | 'exit';
 
@@ -55,10 +55,10 @@ const QUIET_LOOKS = 5;
 const MOST_LOOKS = 40;
 
 /**
- * Waits until an output has been quiet for {@link QUIET_LOOKS} looks in a row, or has had {@link MOST_LOOKS}. The given
- * count is that of the quiet looks since the output last brought something, whose reader sets it back to none. It
- * counts looks and not time, since the timer of one long wait may fire before the pipe is read where the event loop was
- * held up.
+ * Waits until an output has been quiet for {@link QUIET_LOOKS} looks in a row, or has had
+ * {@link MOST_LOOKS}. The given count is that of the quiet looks since the output last brought
+ * something, whose reader sets it back to none. It counts looks and not time, since the timer
+ * of one long wait may fire before the pipe is read where the event loop was held up.
  */
 const untilQuiet = (quietLooks: Ref.Ref<number>) => {
   return Ref.updateAndGet(quietLooks, Number.increment).pipe(
@@ -71,9 +71,9 @@ const untilQuiet = (quietLooks: Ref.Ref<number>) => {
 };
 
 /**
- * An output of the given process as far as the caller reads it: to its end, or until the process has exited and the
- * output is quiet, whichever comes first. The bytes are cut and not the text, so what a character cut in two reads as
- * does not depend on what holds the output open.
+ * An output of the given process as far as the caller reads it: to its end, or until the process
+ * has exited and the output is quiet, whichever comes first. The bytes are cut and not the text,
+ * so what a character cut in two reads as does not depend on what holds the output open.
  */
 const readOutput = (handle: ChildProcessSpawner.ChildProcessHandle, stream: ProcessOutput, readUntil: ReadUntil) => {
   if (readUntil !== 'exit') {
@@ -125,25 +125,25 @@ const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildPro
 });
 
 /**
- * Runs a command to its end and returns its exit code with both outputs. With `streamProcessLines`, this module is the
- * only place that spawns a process and holds its handle (`runProcessStaged` below spawns too, for `runBoundedProcess`):
- * the handle is scoped to this call, which stops the process when the call is interrupted (it needs no scope from its
- * caller), and standard output and standard error are read to their end at once, so a child that writes more than a
- * pipe holds to either of them is never blocked. A command whose standard output or standard error is not piped
- * (`'ignore'`, `'inherit'`) yields an empty text for it.
+ * Runs a command to its end and returns its exit code with both outputs. With `streamProcessLines`, this
+ * module is the only place that spawns a process and holds its handle (`runProcessStaged` below spawns too,
+ * for `runBoundedProcess`): the handle is scoped to this call, which stops the process when the call is
+ * interrupted (it needs no scope from its caller), and standard output and standard error are read to their
+ * end at once, so a child that writes more than a pipe holds to either of them is never blocked. A command
+ * whose standard output or standard error is not piped (`'ignore'`, `'inherit'`) yields an empty text for it.
  *
- * Fails with the platform's error when the command cannot be run (or its exit cannot be observed), and with
- * `ProcessSignalled`, which names the signal and carries what the process wrote, when a signal ended it. What a
- * non-zero exit code means is the caller's to decide.
+ * Fails with the platform's error when the command cannot be run (or its exit cannot be
+ * observed), and with `ProcessSignalled`, which names the signal and carries what the process
+ * wrote, when a signal ended it. What a non-zero exit code means is the caller's to decide.
  *
  * It returns when both pipes have closed, then reads the exit status, which says whether the process exited with a code
  * or a signal ended it. A tool that exits and leaves a descendant holding one of its pipes keeps the call waiting, as
  * it does a raw read: run a command of someone else's choosing with `runBoundedProcess` and `readUntil: 'exit'`. The
  * service's own `exitCode` helper returns on exit, and discards the output.
  *
- * `onSpawn` is run with the id of the process once it has started, for a caller that must know it while the process
- * runs. A failure of it fails the call and stops the process. The output is read only after it, so it must not wait for
- * something the process does.
+ * `onSpawn` is run with the id of the process once it has started, for a caller that must
+ * know it while the process runs. A failure of it fails the call and stops the process.
+ * The output is read only after it, so it must not wait for something the process does.
  */
 export const runProcess = Effect.fn('runProcess')(function* <Failure = never, Requirements = never>(
   command: ChildProcess.Command,
@@ -158,10 +158,10 @@ export const runProcess = Effect.fn('runProcess')(function* <Failure = never, Re
 }, Effect.scoped);
 
 /**
- * `runProcess` with the platform's failures told apart by when they happen, for `runBoundedProcess`: a command that
- * cannot be started fails with `ProcessNotStarted`, a started process whose end or output cannot be observed with
- * `ProcessLost`, and a signal with `ProcessSignalled`. It reads the output as far as the caller asks. Not exported by
- * the package.
+ * `runProcess` with the platform's failures told apart by when they happen, for
+ * `runBoundedProcess`: a command that cannot be started fails with `ProcessNotStarted`, a started
+ * process whose end or output cannot be observed with `ProcessLost`, and a signal with
+ * `ProcessSignalled`. It reads the output as far as the caller asks. Not exported by the package.
  */
 export const runProcessStaged = Effect.fn('runProcessStaged')(function* (command: ChildProcess.Command, { readUntil = 'closed' }: ProcessReading) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;

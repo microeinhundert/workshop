@@ -21,9 +21,9 @@ interface ListedOperations {
 }
 
 /**
- * Runs a call of the named operation when the adapter's capabilities list it, else the given fallback; an adapter that
- * answers the call itself with `unsupported` gets the fallback too. Every other failure, of the capabilities too, stays
- * the call's.
+ * Runs a call of the named operation when the adapter's capabilities list it, else
+ * the given fallback; an adapter that answers the call itself with `unsupported` gets
+ * the fallback too. Every other failure, of the capabilities too, stays the call's.
  */
 export const listedOrFallback = Effect.fn('listedOrFallback')(function* <Output, Requirements, FallbackFailure, FallbackRequirements, CapabilitiesRequirements>(
   capabilities: Effect.Effect<ListedOperations, ExternalFailure, CapabilitiesRequirements>,
@@ -53,8 +53,8 @@ interface AdapterOperationCall<Output, Requirements> {
 }
 
 /**
- * Runs a call of an adapter's operation only when the adapter's capabilities list it: one they do not list fails with
- * `ExternalUnsupported` without running the executable.
+ * Runs a call of an adapter's operation only when the adapter's capabilities list it:
+ * one they do not list fails with `ExternalUnsupported` without running the executable.
  */
 export const listedCall = <Output, Requirements, CapabilitiesRequirements>(capabilities: Effect.Effect<ListedOperations, ExternalFailure, CapabilitiesRequirements>, call: AdapterOperationCall<Output, Requirements>) => {
   return listedOrFallback(capabilities, call.operation, {

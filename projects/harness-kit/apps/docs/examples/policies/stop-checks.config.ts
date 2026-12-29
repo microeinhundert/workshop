@@ -1,8 +1,8 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * Two stop checks: the tests of the packages the session changed, compared with where its branch left `main`, and the
- * work committed and pushed before the agent hands off.
+ * Two stop checks: the tests of the packages the session changed, compared with where
+ * its branch left `main`, and the work committed and pushed before the agent hands off.
  */
 export default defineConfig({
   policies: [

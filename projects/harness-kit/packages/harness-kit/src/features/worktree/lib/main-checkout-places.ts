@@ -13,9 +13,9 @@ export interface Placing {
   readonly checkouts: Checkouts;
   readonly meter: Meter;
   /**
-   * The first failure that keeps the Policy from answering for all of the line: a path the file system could not
-   * resolve, or a defect a reading stopped on. The rest of the line is judged all the same, and only a line nothing
-   * refuses fails with it.
+   * The first failure that keeps the Policy from answering for all of the line: a path
+   * the file system could not resolve, or a defect a reading stopped on. The rest of
+   * the line is judged all the same, and only a line nothing refuses fails with it.
    */
   readonly unanswered: Ref.Ref<Option.Option<LineReadFailed | PlatformError.PlatformError>>;
 }

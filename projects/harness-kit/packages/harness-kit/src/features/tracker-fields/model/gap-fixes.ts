@@ -13,8 +13,8 @@ import { shownName } from '#src/shared/model/printed-text.ts';
 export type FieldHints = NonNullable<TrackerFieldsOptions['hints']>;
 
 /**
- * An issue with the fields it lacks, and, when it lacks a sprint, the active sprint of its project (none when the
- * project has none open).
+ * An issue with the fields it lacks, and, when it lacks a sprint, the
+ * active sprint of its project (none when the project has none open).
  */
 export interface IssueGaps {
   readonly activeSprint: Option.Option<Sprint>;
@@ -79,8 +79,8 @@ const gapFix = (found: IssueGaps, gap: Gap) => {
 };
 
 /**
- * The fix of one gap: the options' text for the field, after the kit's statement of what is missing, else the kit's
- * own.
+ * The fix of one gap: the options' text for the field, after
+ * the kit's statement of what is missing, else the kit's own.
  */
 const gapLine = (found: IssueGaps, gap: Gap, hints: FieldHints) => {
   return Option.match(fieldHint(found, gap, hints), {
@@ -113,8 +113,8 @@ const shownGaps = (found: IssueGaps): IssueGaps => {
 };
 
 /**
- * The fix of the issues a write left incomplete: a line per gap, and what to do instead; `custom` when an option wrote
- * a line, which the entry-level `hint` then leaves alone.
+ * The fix of the issues a write left incomplete: a line per gap, and what to do instead;
+ * `custom` when an option wrote a line, which the entry-level `hint` then leaves alone.
  */
 export const gapFixes = (incomplete: readonly IssueGaps[], hints: FieldHints = {}) => {
   const lines = Array.flatMap(incomplete, (one) => {

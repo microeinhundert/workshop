@@ -32,9 +32,9 @@ const readLength = (size: ByteSize.ByteSize) => {
 };
 
 /**
- * The text of an entry as the session state reads it: the first {@link MAX_ENTRY_SIZE} bytes of the text, all of a
- * shorter one. The file system's session state reads that much of a file; the in-memory one cuts what it holds the same
- * way, so a test sees what a run does.
+ * The text of an entry as the session state reads it: the first {@link MAX_ENTRY_SIZE} bytes
+ * of the text, all of a shorter one. The file system's session state reads that much of a
+ * file; the in-memory one cuts what it holds the same way, so a test sees what a run does.
  */
 export const readableText = (text: string) => {
   const bytes = new TextEncoder().encode(text);
@@ -96,9 +96,9 @@ const write = Effect.fnUntraced(function* (call: SessionCall, name: string, text
 });
 
 /**
- * Creates the entry at the place, empty, unless it is there: true for the one caller that made it, false for every
- * other, also of calls at once, since the operating system creates it exclusively. The folders are created first, each
- * checked before the next.
+ * Creates the entry at the place, empty, unless it is there: true for the one caller
+ * that made it, false for every other, also of calls at once, since the operating system
+ * creates it exclusively. The folders are created first, each checked before the next.
  */
 const createOnce = Effect.fnUntraced(function* (place: EntryPlace) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -157,8 +157,8 @@ const remove = Effect.fnUntraced(function* (call: SessionCall, name: string) {
 });
 
 /**
- * How many entries of a listed folder are open at once, so a folder of any size stays far below the limit of open
- * files a process has (256 by default on macOS).
+ * How many entries of a listed folder are open at once, so a folder of any size
+ * stays far below the limit of open files a process has (256 by default on macOS).
  */
 const LIST_CONCURRENCY = 16;
 
@@ -300,18 +300,18 @@ const make = Effect.gen(function* () {
 });
 
 /**
- * The state each session keeps between hook calls, such as its Touches and the fingerprint each stop check last blocked
- * on, as text entries by name (`touches/<file>`, `stop/<check>`). It lives in `.git/harness-kit/<session>/` of the
- * session's working copy (`CLAUDE_PROJECT_DIR`, else the call's folder), which is each worktree's own git dir, and
- * outside a repository in `$TMPDIR/harness-kit-<uid>/<hash of the folder>/<session>/`. The session id is made safe with
- * `stateName`; folders are owner-only; every write is atomic; and an entry that is a symbolic link or owned by another
- * user is refused with `StateEntryRefused`, never read or written through. An entry made at most once is claimed
- * (`once` for the session, `claim` and `isClaimed` for what every session of a checkout shares, in the kit's folder of
- * its git dir), which the operating system settles between calls at once. It also finds the working copy a folder lies
- * in (`checkout`), fingerprints the texts and files state is compared by (`fingerprint`) and names the entry a text
- * identifies (`keyed`). Nothing ends a session's state but `sweep`, which removes the state of the other sessions
- * beside the call's that nothing wrote for two weeks and answers how many it removed; the hook runs it at every session
- * start.
+ * The state each session keeps between hook calls, such as its Touches and the fingerprint each stop check last
+ * blocked on, as text entries by name (`touches/<file>`, `stop/<check>`). It lives in `.git/harness-kit/<session>/`
+ * of the session's working copy (`CLAUDE_PROJECT_DIR`, else the call's folder), which is each worktree's own git
+ * dir, and outside a repository in `$TMPDIR/harness-kit-<uid>/<hash of the folder>/<session>/`. The session id is
+ * made safe with `stateName`; folders are owner-only; every write is atomic; and an entry that is a symbolic link
+ * or owned by another user is refused with `StateEntryRefused`, never read or written through. An entry made at
+ * most once is claimed (`once` for the session, `claim` and `isClaimed` for what every session of a checkout
+ * shares, in the kit's folder of its git dir), which the operating system settles between calls at once. It also
+ * finds the working copy a folder lies in (`checkout`), fingerprints the texts and files state is compared by
+ * (`fingerprint`) and names the entry a text identifies (`keyed`). Nothing ends a session's state but `sweep`,
+ * which removes the state of the other sessions beside the call's that nothing wrote for two weeks and answers how
+ * many it removed; the hook runs it at every session start.
  */
 export class SessionState extends Context.Service<SessionState>()('@microeinhundert/harness-kit/features/session/api/session-state/SessionState', {
   make,

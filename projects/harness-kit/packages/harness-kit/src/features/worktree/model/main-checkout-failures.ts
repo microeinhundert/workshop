@@ -2,9 +2,9 @@ import { ServerOnlyCause } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 
 /**
- * A reading of a command line that met what the engine holds (`engineLimit`): the line nests too deeply for the call
- * stack, or holds a text too long. The Policy expects it and refuses the line. `problem` is the engine's error in
- * words, and the cause is what was thrown.
+ * A reading of a command line that met what the engine holds (`engineLimit`): the line nests
+ * too deeply for the call stack, or holds a text too long. The Policy expects it and refuses
+ * the line. `problem` is the engine's error in words, and the cause is what was thrown.
  */
 export class LineTooDeep extends Schema.TaggedError<
   LineTooDeep,

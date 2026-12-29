@@ -19,8 +19,8 @@ export interface OperationMessageTypes {
 }
 
 /**
- * A call of the given operation of an adapter's port (a tracker, a forge): its input to its output, failing as an
- * external call of the protocol does, so an in-process adapter and an executable fail alike and `not_found` stays
- * `ExternalNotFound`.
+ * A call of the given operation of an adapter's port (a tracker, a forge): its input
+ * to its output, failing as an external call of the protocol does, so an in-process
+ * adapter and an executable fail alike and `not_found` stays `ExternalNotFound`.
  */
 export type AdapterCall<Definition extends OperationMessageTypes> = (input: Definition['request']['Type']['input']) => Effect.Effect<Definition['response']['Type']['output'], ExternalFailure>;

@@ -62,8 +62,8 @@ export const buildRelease = Effect.fn('buildRelease')(function* (root: string, t
 });
 
 /**
- * The Project a job releases: its configuration and the file it was loaded from, the repository root and workspaces,
- * and each target with its workspace.
+ * The Project a job releases: its configuration and the file it was loaded
+ * from, the repository root and workspaces, and each target with its workspace.
  */
 export interface ReleasedProject {
   readonly config: ReleaseConfig;
@@ -146,8 +146,8 @@ export const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConf
 });
 
 /**
- * The stable releases among those a job found published on npm, which other Projects' targets may follow: each version
- * once, whichever lanes it reached.
+ * The stable releases among those a job found published on npm, which other
+ * Projects' targets may follow: each version once, whichever lanes it reached.
  */
 const publishedReleases = (published: readonly LaneRelease[]): readonly LaneRelease[] => {
   return pipe(
@@ -200,8 +200,8 @@ const followersToCome = (others: readonly ReleaseConfig[], published: readonly L
 };
 
 /**
- * The targets of the repository's other Projects that follow the releases a job found published; the other Projects
- * are loaded only where a stable one is among them.
+ * The targets of the repository's other Projects that follow the releases a job found
+ * published; the other Projects are loaded only where a stable one is among them.
  */
 export const followersOf = Effect.fn('followersOf')(function* (project: ReleasedProject, found: readonly LaneRelease[]) {
   const published = publishedReleases(found);

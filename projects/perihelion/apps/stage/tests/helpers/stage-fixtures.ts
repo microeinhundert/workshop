@@ -68,14 +68,14 @@ export const inStage = (root: string) => {
 };
 
 /**
- * How the stand-in processes answer by default: Xcode and its Metal toolchain pass, and every engine program ends with
- * 0.
+ * How the stand-in processes answer by default: Xcode and its
+ * Metal toolchain pass, and every engine program ends with 0.
  */
 export const passingTools = Function.constant(printing(''));
 
 /**
- * Answers as {@link passingTools} does but for the program a command line starts with, which fails with exit code 1,
- * printing the given text to standard error.
+ * Answers as {@link passingTools} does but for the program a command line starts
+ * with, which fails with exit code 1, printing the given text to standard error.
  */
 export const failingTool = (program: string, stderr: string) => {
   return (line: string): ProcessAnswer => {
@@ -88,8 +88,8 @@ export const failingTool = (program: string, stderr: string) => {
 };
 
 /**
- * Runs an effect with a scripted spawner that answers as `answer` says, and returns what it started with the effect's
- * result.
+ * Runs an effect with a scripted spawner that answers as `answer`
+ * says, and returns what it started with the effect's result.
  */
 export const withScriptedProcesses = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, answer: (line: string) => ProcessAnswer = passingTools) {
   const started = yield* Ref.make<readonly StartedProcess[]>([]);
@@ -212,8 +212,8 @@ const fileInFolder = (folderOf: (command: ChildProcess.Command) => Option.Option
 };
 
 /**
- * Runs an effect whose processes write files before they start, as the engine does before it ends; for an effect run
- * under {@link withScriptedProcesses}.
+ * Runs an effect whose processes write files before they start, as the engine
+ * does before it ends; for an effect run under {@link withScriptedProcesses}.
  */
 export const withWrittenFiles = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, { filesOf, text }: WrittenFiles) {
   const fileSystem = yield* FileSystem.FileSystem;

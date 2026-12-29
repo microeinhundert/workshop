@@ -45,9 +45,9 @@ export const heldInput = (command: SimpleCommand, reader: TextReader) => {
 };
 
 /**
- * The text a command writes to its output when the line holds it: what `echo` or `printf` prints, where the reader
- * takes it to print its arguments as they are, or the input a command such as `cat` reads from a heredoc or a
- * here-string.
+ * The text a command writes to its output when the line holds it: what `echo` or
+ * `printf` prints, where the reader takes it to print its arguments as they are,
+ * or the input a command such as `cat` reads from a heredoc or a here-string.
  */
 export const producedText = (command: SimpleCommand, reader: TextReader) => {
   const texts = Array.map(command.words, reader.wordText);
@@ -69,8 +69,8 @@ export const producedText = (command: SimpleCommand, reader: TextReader) => {
 };
 
 /**
- * The text a script writes when it is one simple command whose output the line holds, such as the `echo` of
- * `bash <(echo …)`.
+ * The text a script writes when it is one simple command whose
+ * output the line holds, such as the `echo` of `bash <(echo …)`.
  */
 export const scriptOutput = (script: Script, reader: TextReader) => {
   return pipe(

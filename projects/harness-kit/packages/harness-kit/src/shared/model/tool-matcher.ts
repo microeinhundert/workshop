@@ -14,8 +14,8 @@ export const toolMatcherPattern = (matcher: string) => {
 };
 
 /**
- * Where the pieces of a matcher between its wildcards are found in a name, each after the one before: the name's rest
- * after the last piece found, none when a piece is missing.
+ * Where the pieces of a matcher between its wildcards are found in a name, each after the
+ * one before: the name's rest after the last piece found, none when a piece is missing.
  */
 const restAfterPieces = (name: string, pieces: readonly string[]) => {
   return Array.reduce(pieces, Option.some(name), (rest, piece) => {
@@ -28,8 +28,8 @@ const restAfterPieces = (name: string, pieces: readonly string[]) => {
 };
 
 /**
- * Whether a name is what a wildcard matcher, split at its `*`, names: it starts with the first piece, ends with the
- * last, and holds the pieces between in order.
+ * Whether a name is what a wildcard matcher, split at its `*`, names: it starts
+ * with the first piece, ends with the last, and holds the pieces between in order.
  */
 const matchesWildcard = (toolName: string, pieces: readonly [string, ...string[]]) => {
   const first = Array.headNonEmpty(pieces);
@@ -44,8 +44,8 @@ const matchesWildcard = (toolName: string, pieces: readonly [string, ...string[]
 };
 
 /**
- * Whether a tool matcher names the given tool: exactly, or with each `*` standing for any run of characters (`mcp__*`,
- * `mcp__*__createIssue`, `*__createIssue`).
+ * Whether a tool matcher names the given tool: exactly, or with each `*` standing
+ * for any run of characters (`mcp__*`, `mcp__*__createIssue`, `*__createIssue`).
  */
 export const namesTool = (toolName: string) => {
   return (matcher: string) => {

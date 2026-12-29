@@ -23,8 +23,8 @@ const PLUGIN_TYPE = 'Plugin';
 const NAME_PROPERTY = 'name';
 
 /**
- * What a module tells about Vite's plugins: the local names it gives Vite's plugin type and the visitor keys to walk
- * its nodes by.
+ * What a module tells about Vite's plugins: the local names it gives
+ * Vite's plugin type and the visitor keys to walk its nodes by.
  */
 interface PluginScope {
   readonly typeNames: readonly string[];
@@ -205,8 +205,8 @@ const ownReturnedObject = (owner: ESTree.Node, node: ESTree.Node): Option.Option
 };
 
 /**
- * The plugin objects a function builds: the objects it returns as the plugin it declares, and those checked with
- * `satisfies Plugin`.
+ * The plugin objects a function builds: the objects it returns as
+ * the plugin it declares, and those checked with `satisfies Plugin`.
  */
 const builtPlugins = (scope: PluginScope, owner: ESTree.Node): readonly ESTree.ObjectExpression[] => {
   const isDeclared = returnsPlugin(scope, owner);
@@ -269,8 +269,8 @@ const factoryOf = (scope: PluginScope, { declarator, isExported }: TopLevelVaria
 };
 
 /**
- * The Vite plugin factories a module declares at its top level, exported or not; none when it does not import Vite's
- * `Plugin` type.
+ * The Vite plugin factories a module declares at its top level,
+ * exported or not; none when it does not import Vite's `Plugin` type.
  */
 export const pluginFactories = (program: ESTree.Program, visitorKeys: VisitorKeys): readonly PluginFactory[] => {
   const scope: PluginScope = {

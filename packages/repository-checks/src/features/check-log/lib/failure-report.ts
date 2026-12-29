@@ -4,8 +4,8 @@ import { type FailedTask, failedTasksIn, type FailedTest, type FailureKind } fro
 import { loadIn } from '#src/features/check-log/model/machine-load.ts';
 
 /**
- * What a root check left behind: the text of its log, the lines of `uptime` taken while it ran, how many cores the
- * machine has, and the repository's folder.
+ * What a root check left behind: the text of its log, the lines of `uptime` taken
+ * while it ran, how many cores the machine has, and the repository's folder.
  */
 interface CheckRun {
   readonly cores: number;
@@ -166,9 +166,9 @@ const taskLines = ({ folder, isAccountedFor, task, tests }: FailedTask, root: st
 };
 
 /**
- * What an agent reads after a root check failed: whether time limits are all that failed, how loaded the machine was,
- * and each test with what ended it. None where no test ran into a limit, or the log does not say which tasks failed:
- * the end of the log says the rest.
+ * What an agent reads after a root check failed: whether time limits are all that failed,
+ * how loaded the machine was, and each test with what ended it. None where no test ran into
+ * a limit, or the log does not say which tasks failed: the end of the log says the rest.
  */
 export const failureReport = ({ cores, log, root, samples }: CheckRun): Option.Option<string> => {
   const tasks = failedTasksIn(log);

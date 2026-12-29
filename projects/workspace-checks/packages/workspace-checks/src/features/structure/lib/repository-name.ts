@@ -36,8 +36,8 @@ const repositoryNameIn = (file: TextFile, repository: RepositoryName, configFile
 };
 
 /**
- * The repository's name outside its listed places: one finding per file that names it; none when the configuration
- * names no repository.
+ * The repository's name outside its listed places: one finding per
+ * file that names it; none when the configuration names no repository.
  */
 export const repositoryNameViolations = (files: readonly TextFile[], repository: RepositoryName | undefined, configFile: string): readonly Finding[] => {
   if (Predicate.isUndefined(repository)) {

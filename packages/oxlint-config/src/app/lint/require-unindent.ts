@@ -79,8 +79,8 @@ const isLineArray = (node: ESTree.Node) => {
 };
 
 /**
- * The array and the separator a join call passes: `Array.join(lines, separator)` of `effect`, or the native
- * `lines.join(separator)`.
+ * The array and the separator a join call passes: `Array.join(lines, separator)`
+ * of `effect`, or the native `lines.join(separator)`.
  */
 const joinParts = (call: ESTree.CallExpression): Option.Option<readonly [ESTree.Node, ESTree.Node]> => {
   const { callee } = call;
@@ -99,8 +99,8 @@ const joinParts = (call: ESTree.CallExpression): Option.Option<readonly [ESTree.
 };
 
 /**
- * Whether a call joins an array literal of lines written out with a line break, a snippet the template literal rule
- * cannot see.
+ * Whether a call joins an array literal of lines written out with
+ * a line break, a snippet the template literal rule cannot see.
  */
 const isLineArrayJoin = (call: ESTree.CallExpression) => {
   return Option.exists(joinParts(call), ([lines, separator]) => {
@@ -109,14 +109,14 @@ const isLineArrayJoin = (call: ESTree.CallExpression) => {
 };
 
 /**
- * Requires a multi-line template literal to be indented with the code around it: a line at column 0 breaks the
- * surrounding indentation. Indent the snippet with its code and tag it with `unindent` from
- * `@microeinhundert/effect-kit`, which removes that indentation again and keeps the indentation the lines have relative
- * to each other, so a snippet whose indentation is part of its output (a generated source) is tagged too.
- * `@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with, cannot import the tag and passes
- * such a snippet, indented with its code, to `unindented` of `src/shared/lib/unindented.ts`. A snippet built by
- * joining an array of string or template literals with a line break is reported too, to be written as one such template
- * literal.
+ * Requires a multi-line template literal to be indented with the code around it: a line at column 0
+ * breaks the surrounding indentation. Indent the snippet with its code and tag it with `unindent` from
+ * `@microeinhundert/effect-kit`, which removes that indentation again and keeps the indentation the
+ * lines have relative to each other, so a snippet whose indentation is part of its output (a generated
+ * source) is tagged too. `@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints
+ * with, cannot import the tag and passes such a snippet, indented with its code, to `unindented` of
+ * `src/shared/lib/unindented.ts`. A snippet built by joining an array of string or template literals
+ * with a line break is reported too, to be written as one such template literal.
  */
 export const requireUnindent = defineRule({
   create: (context) => {

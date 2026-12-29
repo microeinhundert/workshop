@@ -75,8 +75,8 @@ const decodeManifest = Schema.decodeOption(ManifestJson);
 const encodeManifest = Schema.encodeEffect(ManifestJson);
 
 /**
- * The bytes of a manifest's text the bundle depends on: every field but {@link TOOLING_FIELDS}, or the whole text when
- * it is not a JSON object.
+ * The bytes of a manifest's text the bundle depends on: every field but
+ * {@link TOOLING_FIELDS}, or the whole text when it is not a JSON object.
  */
 const bundledManifest = Effect.fnUntraced(function* (text: string) {
   const manifest = decodeManifest(text);
@@ -96,9 +96,9 @@ const bundledManifest = Effect.fnUntraced(function* (text: string) {
 });
 
 /**
- * What of a file the hashes cover: its bytes, or for the manifest the text of every field but {@link TOOLING_FIELDS},
- * so an edit to a script does not mark the bundle not current; a manifest that is not a JSON object counts by its
- * bytes.
+ * What of a file the hashes cover: its bytes, or for the manifest the text of
+ * every field but {@link TOOLING_FIELDS}, so an edit to a script does not mark the
+ * bundle not current; a manifest that is not a JSON object counts by its bytes.
  */
 const hashedContent = Effect.fnUntraced(function* (root: string, file: string) {
   const fileSystem = yield* FileSystem.FileSystem;

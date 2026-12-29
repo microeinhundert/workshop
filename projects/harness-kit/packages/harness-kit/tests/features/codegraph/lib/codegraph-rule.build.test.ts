@@ -18,8 +18,8 @@ const startIn = (cwd: string) => {
 };
 
 /**
- * How long after a build's log last changed a session start runs in the tests that let a build go stale: past the
- * idle limit.
+ * How long after a build's log last changed a session start runs
+ * in the tests that let a build go stale: past the idle limit.
  */
 const STALE = Duration.sum(BUILD_IDLE_LIMIT, Duration.minutes(1));
 

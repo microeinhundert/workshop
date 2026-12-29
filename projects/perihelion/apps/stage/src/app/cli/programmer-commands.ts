@@ -154,8 +154,8 @@ const setFixtures = Effect.fn('setFixtures')(function* ({ blades, group, id, ind
 });
 
 /**
- * The two flags of one framing blade, by its edge of the gate, each settable alone as the prism's are: how far it is
- * in (`--blade-top`) and its angle (`--blade-top-angle`).
+ * The two flags of one framing blade, by its edge of the gate, each settable alone as
+ * the prism's are: how far it is in (`--blade-top`) and its angle (`--blade-top-angle`).
  */
 const bladeFlags = (edge: string) => {
   return {
@@ -282,7 +282,7 @@ const setLasersCommand = Command.make(
 ).pipe(Command.withDescription(`Program the look of a laser projector, a bank or a gap column until released (release --channel lasers). ${CHANNEL_HELP}`));
 
 /**
- * The commands of the programmer: the show's state, the Fixtures, the trusses, the lasers, the strobes and the
- * pixel lines.
+ * The commands of the programmer: the show's state, the Fixtures,
+ * the trusses, the lasers, the strobes and the pixel lines.
  */
 export const programmerCommands = [showCommand, setFixturesCommand, setTrussesCommand, setLasersCommand, strobesCommand, pixelLinesCommand];

@@ -124,9 +124,9 @@ const packageViolation = <Role extends string>(architecture: Architecture<Role>,
 };
 
 /**
- * Checks one import of a source module against the architecture and explains the violation, or returns none.
- * Relative imports and modules outside `src/` are not checked; `#src/` imports must name a classified module,
- * extension included.
+ * Checks one import of a source module against the architecture and explains the
+ * violation, or returns none. Relative imports and modules outside `src/` are not
+ * checked; `#src/` imports must name a classified module, extension included.
  */
 export const dependencyViolation = <Role extends string>(architecture: Architecture<Role>, sourcePath: string, specifier: string): Option.Option<string> => {
   const source = classifySource(architecture, sourcePath);

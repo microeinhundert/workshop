@@ -89,7 +89,7 @@ const SearchFiles = Tool.make('search_files', {
 });
 
 /**
- * The tools Claude works with during a task: reading the checkout and the scratch folder, nothing else. It runs no
- * command and writes no file.
+ * The tools Claude works with during a task: reading the checkout and the
+ * scratch folder, nothing else. It runs no command and writes no file.
  */
 export const FileTools = Toolkit.make(ReadFile, ListFiles, SearchFiles);

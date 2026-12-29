@@ -22,24 +22,24 @@ export type ConstructorEntryInput<Constructor> =
 type ConfigEntryInputOf<Constructor> = ConstructorEntryInput<Constructor> | typeof CheckSchema.Encoded;
 
 /**
- * An entry of a configuration's `checks` as `defineConfig` types it: an entry of one of the package's constructors or
- * a Check written in code.
+ * An entry of a configuration's `checks` as `defineConfig` types it: an
+ * entry of one of the package's constructors or a Check written in code.
  */
 export type ConfigEntryInput = ConfigEntryInputOf<(typeof BUILT_IN_CONSTRUCTORS)[number]>;
 
 /**
- * A workspace-checks configuration as `defineConfig` types it: as written (`WorkspaceChecksConfigInput`), with each
- * entry typed by {@link ConfigEntryInput}.
+ * A workspace-checks configuration as `defineConfig` types it: as written
+ * (`WorkspaceChecksConfigInput`), with each entry typed by {@link ConfigEntryInput}.
  */
 export type ConfigInput = Omit<WorkspaceChecksConfigInput, 'checks'> & {
   readonly checks: readonly ConfigEntryInput[];
 };
 
 /**
- * Types a workspace-checks configuration where it is written: `export default defineConfig({ checks: [ … ] })` in
- * `workspace-checks.config.ts`. An entry's `options` are typed by the options Schema of the constructor its `use`
- * names, so the editor completes them and the type check refuses a wrong shape before the configuration loads, which
- * decodes it again.
+ * Types a workspace-checks configuration where it is written:
+ * `export default defineConfig({ checks: [ … ] })` in `workspace-checks.config.ts`. An entry's
+ * `options` are typed by the options Schema of the constructor its `use` names, so the editor completes
+ * them and the type check refuses a wrong shape before the configuration loads, which decodes it again.
  */
 export const defineConfig = (config: ConfigInput): ConfigInput => {
   return config;

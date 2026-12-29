@@ -5,9 +5,8 @@ import { endingProcess } from '#src/app/flushed-exit.ts';
 
 /**
  * A process that ends nothing and records what is done to it, in order: the code it is given, each output it is asked
- * to flush, what is reported on standard error and each exit, the first of which throws what is given for it. An output
- * has flushed once `flush` is called, and `emit` tells the listener of an event, or throws where
- * there is none.
+ * to flush, what is reported on standard error and each exit, the first of which throws what is given for it. An
+ * output has flushed once `flush` is called, and `emit` tells the listener of an event, or throws where there is none.
  */
 const recordedProcess = (exitDefect: Option.Option<Error> = Option.none()) => {
   const defect = MutableRef.make(exitDefect);

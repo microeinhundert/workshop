@@ -21,8 +21,8 @@ interface TitleProps {
 }
 
 /**
- * The title of a screen, in the largest step of type. It takes the focus so that a screen reader reads the screen, not
- * to be worked, so it shows no frame then.
+ * The title of a screen, in the largest step of type. It takes the focus so that
+ * a screen reader reads the screen, not to be worked, so it shows no frame then.
  */
 export const Title = ({ children, describedBy, titleRef, tone }: TitleProps): ReactElement => {
   return (

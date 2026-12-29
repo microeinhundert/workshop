@@ -38,9 +38,9 @@ const prefixText = (wrapIf: ReferenceFormatterPreset['wrapIf']) => {
 };
 
 /**
- * The section of a formatter or linter preset: its name as a heading, its command on a line of its own, which a table
- * has no room for, and the facts that apply to it. The command holds placeholders and no shell syntax, so it is plain
- * text, as a command's usage is.
+ * The section of a formatter or linter preset: its name as a heading, its command on a line
+ * of its own, which a table has no room for, and the facts that apply to it. The command
+ * holds placeholders and no shell syntax, so it is plain text, as a command's usage is.
  */
 const toolSection = ({ name, run }: ReferenceFormatterPreset, facts: readonly PresetFact[]) => {
   const lines = Array.map(facts, ({ label, value }) => {
@@ -94,8 +94,8 @@ const formatterSection = (formatter: ReferenceFormatterPreset) => {
 };
 
 /**
- * What "Only with" and "When missing" say of a preset, which the section of the formatters and that of the linters
- * explain before the first one.
+ * What "Only with" and "When missing" say of a preset, which the section
+ * of the formatters and that of the linters explain before the first one.
  */
 const TOOL_FACTS_TEXT = `A preset does not run where the folder holds none of the files under "Only with". The agent reads "When missing" when the program is not installed, ${inlineCode('{install}')} as your package manager's install command.`;
 
@@ -165,8 +165,8 @@ const lintersSection = (reference: HarnessKitReference) => {
 };
 
 /**
- * A permission preset's section: its name as a heading, and the rules it holds as an array a configuration spreads
- * into `permissions.deny`.
+ * A permission preset's section: its name as a heading, and the rules
+ * it holds as an array a configuration spreads into `permissions.deny`.
  */
 const permissionSection = (preset: ReferencePermissionPreset) => {
   const rules = Array.join(

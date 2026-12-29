@@ -30,8 +30,8 @@ const DEADLINE = Duration.minutes(5);
 const TOLD = 2000;
 
 /**
- * How React Doctor runs: it sends nothing, reads every file anew and gives its whole report on standard output. The
- * exit code tells nothing then, since the report does.
+ * How React Doctor runs: it sends nothing, reads every file anew and gives its whole
+ * report on standard output. The exit code tells nothing then, since the report does.
  */
 const FLAGS = ['--no-telemetry', '--no-supply-chain', '--no-cache', '--scope', 'full', '--blocking', 'none', '--json', '--json-compact'];
 
@@ -109,8 +109,8 @@ const decodeConfig = Schema.decodeUnknownEffect(
 );
 
 /**
- * The failure of a configuration, given by its path from the root, that cannot be used, with what the load threw or
- * failed with.
+ * The failure of a configuration, given by its path from the root,
+ * that cannot be used, with what the load threw or failed with.
  */
 const unusable = (file: string) => {
   return (cause: unknown) => {
@@ -122,9 +122,9 @@ const unusable = (file: string) => {
 };
 
 /**
- * Loads a configuration, given by its path from the root, as Node does, since React Doctor goes on without one it
- * cannot load, and says so nowhere in its report. React Doctor loads it with a loader of its own, so one that only that
- * loader refuses is not seen.
+ * Loads a configuration, given by its path from the root, as Node does, since React Doctor
+ * goes on without one it cannot load, and says so nowhere in its report. React Doctor
+ * loads it with a loader of its own, so one that only that loader refuses is not seen.
  */
 const loadConfig = Effect.fnUntraced(function* (root: string, file: string) {
   const path = yield* Path.Path;
@@ -144,8 +144,8 @@ const loadConfig = Effect.fnUntraced(function* (root: string, file: string) {
 });
 
 /**
- * A workspace with React code: its folder from the root, and the paths of its modules from that folder, all of which
- * React Doctor has to read.
+ * A workspace with React code: its folder from the root, and the paths of
+ * its modules from that folder, all of which React Doctor has to read.
  */
 interface ReactWorkspace {
   readonly folder: string;
@@ -204,8 +204,8 @@ const printedReport = Effect.fnUntraced(function* (root: string, folders: readon
 });
 
 /**
- * What React Doctor says of one workspace, given by its folder: what it found, and why the answer is not whole, a
- * sentence each.
+ * What React Doctor says of one workspace, given by its folder:
+ * what it found, and why the answer is not whole, a sentence each.
  */
 export interface WorkspaceReport {
   readonly diagnostics: readonly ReactDiagnostic[];
@@ -214,8 +214,8 @@ export interface WorkspaceReport {
 }
 
 /**
- * Why the answer about a workspace is not whole: each pass React Doctor left out of it, and the modules it did not
- * read.
+ * Why the answer about a workspace is not whole: each pass
+ * React Doctor left out of it, and the modules it did not read.
  */
 const gapsOf = ({ analyzedFiles, skippedCheckReasons, skippedChecks }: ProjectReport, modules: readonly string[]) => {
   const passes = Array.dedupe([...skippedChecks, ...Record.keys(skippedCheckReasons)]);

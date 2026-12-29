@@ -24,8 +24,8 @@ export class SettingsDrifted extends Schema.TaggedError<
 }
 
 /**
- * A settings file cannot be read or written as hook settings: it cannot be read, is not JSON, or its `hooks` are not
- * Claude Code's hook entries.
+ * A settings file cannot be read or written as hook settings: it cannot be
+ * read, is not JSON, or its `hooks` are not Claude Code's hook entries.
  */
 export class SettingsUnreadable extends Schema.TaggedError<
   SettingsUnreadable,

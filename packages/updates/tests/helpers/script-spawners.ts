@@ -3,8 +3,8 @@ import { Deferred, Effect, Function } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
- * Has the shell scripts of an effect be started by another spawner than every other program, which is made of the one
- * that starts those.
+ * Has the shell scripts of an effect be started by another spawner than
+ * every other program, which is made of the one that starts those.
  */
 const scriptsBy = (spawnerOf: (spawner: ChildProcessSpawner.ChildProcessSpawner['Service']) => ChildProcessSpawner.ChildProcessSpawner['Service']) => {
   return Effect.updateService(ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
@@ -21,8 +21,8 @@ const scriptsBy = (spawnerOf: (spawner: ChildProcessSpawner.ChildProcessSpawner[
 };
 
 /**
- * Runs an effect on a machine on which no shell can be started, once something else has happened: the copy of an app is
- * made, and nothing opens it.
+ * Runs an effect on a machine on which no shell can be started, once something
+ * else has happened: the copy of an app is made, and nothing opens it.
  */
 export const withoutScripts = (before: Effect.Effect<void> = Effect.void) => {
   return scriptsBy(

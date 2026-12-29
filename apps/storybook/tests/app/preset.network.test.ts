@@ -10,8 +10,8 @@ import { askedBy, outsideOf } from '#tests/helpers/shown-storybook.ts';
 import { StorybookAtWork, storybookAtWorkLayer } from '#tests/helpers/storybook-at-work.ts';
 
 /**
- * How long the server is listened to once its window stands still. Nothing says that it will ask for nothing more; what
- * it asks for when a window opens, it asks for at once.
+ * How long the server is listened to once its window stands still. Nothing says that it
+ * will ask for nothing more; what it asks for when a window opens, it asks for at once.
  */
 const LISTENED = Duration.seconds(2);
 

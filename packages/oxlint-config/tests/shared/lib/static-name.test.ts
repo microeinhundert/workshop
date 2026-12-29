@@ -42,8 +42,8 @@ const reportName = (context: Context, argument: ESTree.Node) => {
 };
 
 /**
- * A rule that reports, for each argument of a `probe(…)` call, its static name and its static string, and, for each
- * property of an object argument, its static key name.
+ * A rule that reports, for each argument of a `probe(…)` call, its static name and its
+ * static string, and, for each property of an object argument, its static key name.
  */
 const reportsNames = defineRule({
   create: (context) => {

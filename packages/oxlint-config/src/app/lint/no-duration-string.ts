@@ -10,10 +10,10 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 const DURATION_STRING = /^(?:[-+.]?\d\S*\s+(?:nanos?|micros?|millis?|seconds?|minutes?|hours?|days?|weeks?))$/u;
 
 /**
- * The word an infinite duration is written as (`'Infinity'`, `'-Infinity'`). Alone it is plain text wherever it is not
- * passed to a function that takes a duration (a corrupt-record fixture), so it is reported only as an argument of a
- * call of a module's function (`Effect.timeout(work, 'Infinity')`), never of a plain function (`recordSync(root,
- * 'Infinity')`).
+ * The word an infinite duration is written as (`'Infinity'`, `'-Infinity'`). Alone it is plain text
+ * wherever it is not passed to a function that takes a duration (a corrupt-record fixture), so it
+ * is reported only as an argument of a call of a module's function
+ * (`Effect.timeout(work, 'Infinity')`), never of a plain function (`recordSync(root, 'Infinity')`).
  */
 const INFINITE_TEXT = /^[-+]?Infinity$/u;
 
@@ -23,8 +23,8 @@ const INFINITE_TEXT = /^[-+]?Infinity$/u;
 const CAPITALISED = /^[A-Z]/u;
 
 /**
- * Whether a node is an argument of a call written `Module.function(…)`, a member of a capitalised namespace such as
- * `Effect` or `Duration`.
+ * Whether a node is an argument of a call written `Module.function(…)`,
+ * a member of a capitalised namespace such as `Effect` or `Duration`.
  */
 const isModuleCallArgument = (node: ESTree.Node): boolean => {
   const call = node.parent;
@@ -39,8 +39,8 @@ const isModuleCallArgument = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a node is the key of the property, member or signature it sits in, where a string names a field and is no
- * duration input.
+ * Whether a node is the key of the property, member or signature it
+ * sits in, where a string names a field and is no duration input.
  */
 const isKey = (node: ESTree.Node): boolean => {
   return Match.value(node.parent).pipe(
@@ -52,8 +52,8 @@ const isKey = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a string node is a value a program passes on: neither a key nor a literal type such as `type Pause = '2
- * seconds'`.
+ * Whether a string node is a value a program passes on: neither
+ * a key nor a literal type such as `type Pause = '2 seconds'`.
  */
 const isValuePosition = (node: ESTree.Node): boolean => {
   return node.parent?.type !== 'TSLiteralType' && !isKey(node);
@@ -90,10 +90,10 @@ const spellsDuration = (node: ESTree.TemplateLiteral): boolean => {
 };
 
 /**
- * Rejects a time span written as a string, such as `Effect.sleep('2 seconds')`; code writes every span with a
- * `Duration` constructor (`Duration.seconds(2)`, `Duration.infinity`), so spans read, compare and convert the same way
- * everywhere. Prose that merely mentions a span, such as `'Wait 20 seconds'`, a key and a literal type are no duration
- * input and pass.
+ * Rejects a time span written as a string, such as `Effect.sleep('2 seconds')`; code writes
+ * every span with a `Duration` constructor (`Duration.seconds(2)`, `Duration.infinity`), so
+ * spans read, compare and convert the same way everywhere. Prose that merely mentions a span,
+ * such as `'Wait 20 seconds'`, a key and a literal type are no duration input and pass.
  */
 export const noDurationString = defineRule({
   create: (context) => {

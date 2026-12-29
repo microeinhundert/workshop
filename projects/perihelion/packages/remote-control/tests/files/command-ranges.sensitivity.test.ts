@@ -36,8 +36,8 @@ const COLOURS = [
 const LAYER_PLACES = ['SetScreens.Command.Uses[].Layers[]', 'SetScreens.Command.Uses[].Overrides[]', 'SetScreenPresets.Command.Presets[].Layers[]'];
 
 /**
- * A change of the guard's ranges as a change of the stage would make it, what it changes and the differences the check
- * reads.
+ * A change of the guard's ranges as a change of the stage would
+ * make it, what it changes and the differences the check reads.
  */
 interface RangeChange {
   readonly change: Change;
@@ -132,8 +132,8 @@ const RANGE_CHANGES: readonly RangeChange[] = [
 ];
 
 /**
- * Changes of the types of the commands' fields: an integer into a fraction, a fraction into an integer, and a field
- * renamed.
+ * Changes of the types of the commands' fields: an integer into
+ * a fraction, a fraction into an integer, and a field renamed.
  */
 const TYPE_CHANGES: readonly Change[] = [
   { file: 'commandStructs', from: 'TOptional<int32> Segments;', to: 'TOptional<double> Segments;' },

@@ -59,8 +59,8 @@ const childrenOf = (ast: SchemaAST.AST): readonly SchemaAST.AST[] => {
 };
 
 /**
- * Every description a Schema carries, wherever it is put: on the Schema, its key, its checks, the Schemas it is
- * encoded through, and the Schemas it holds.
+ * Every description a Schema carries, wherever it is put: on the Schema, its
+ * key, its checks, the Schemas it is encoded through, and the Schemas it holds.
  */
 const astDescriptions = (ast: SchemaAST.AST): readonly string[] => {
   return [
@@ -80,8 +80,8 @@ const astDescriptions = (ast: SchemaAST.AST): readonly string[] => {
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /**
- * The descriptions a Schema carries that its JSON Schema leaves out: those whose JSON text it does not hold as
- * `"description":<text>`.
+ * The descriptions a Schema carries that its JSON Schema leaves out:
+ * those whose JSON text it does not hold as `"description":<text>`.
  */
 const lostDescriptions = Effect.fnUntraced(function* (schema: Schema.Top) {
   const document = yield* schema.pipe(standaloneSchema, encodeJson);
@@ -125,8 +125,8 @@ const OPTION_LIST_LINE = /^ \* - `/mu;
 const ANNOTATION_POINTER = '`description`';
 
 /**
- * The problems of the options Schemas a module declares: a JSDoc that lists the options, or one that does not point at
- * the annotations when the module annotates them.
+ * The problems of the options Schemas a module declares: a JSDoc that lists the options,
+ * or one that does not point at the annotations when the module annotates them.
  */
 const jsdocProblems = (file: string, text: string): readonly string[] => {
   const annotated = pipe(text, String.includes('description:'));

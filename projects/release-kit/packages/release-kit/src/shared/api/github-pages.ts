@@ -9,8 +9,8 @@ import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-fai
 import type { PagesSource } from '#src/shared/model/github-settings.ts';
 
 /**
- * The address the repository's GitHub Pages site is served at (`GET /pages`), failing with the fix that turns Pages on
- * where the repository has none (404).
+ * The address the repository's GitHub Pages site is served at (`GET /pages`),
+ * failing with the fix that turns Pages on where the repository has none (404).
  */
 export const pagesUrlOf = Effect.fnUntraced(function* (connection: GitHubConnection) {
   const repository = yield* repositoryUrl(connection);
@@ -40,8 +40,8 @@ export const pagesUrlOf = Effect.fnUntraced(function* (connection: GitHubConnect
 });
 
 /**
- * The source of a Pages site by the `build_type` GitHub answers: GitHub Actions for `workflow`, a branch for any other
- * (`legacy`, or none for a site that predates the field).
+ * The source of a Pages site by the `build_type` GitHub answers: GitHub Actions for
+ * `workflow`, a branch for any other (`legacy`, or none for a site that predates the field).
  */
 const sourceOf = (buildType: null | string | undefined): PagesSource => {
   if (buildType !== 'workflow') {

@@ -37,13 +37,13 @@ const switched = (rules: readonly string[], isOn: boolean) => {
 };
 
 /**
- * What axe is run with for every story: WCAG 2.0 to 2.2 A and AA and axe's best practices, which it runs by default,
- * and {@link ADDED_RULES}. Left out are:
+ * What axe is run with for every story: WCAG 2.0 to 2.2 A and AA and axe's best
+ * practices, which it runs by default, and {@link ADDED_RULES}. Left out are:
  *
  * - `region`, which Storybook leaves out: a part in its story stands in no landmark, since its page brings it.
  * - `hidden-content`, which only ever says that something is hidden.
- * - the rules of WCAG AAA (`color-contrast-enhanced`, `identical-links-same-purpose`, `meta-refresh-no-exceptions`),
- *   which nobody has asked for.
+ * - the rules of WCAG AAA (`color-contrast-enhanced`, `identical-links-same-purpose`,
+ *   `meta-refresh-no-exceptions`), which nobody has asked for.
  * - the rules axe has given up (`deprecated`).
  */
 export const AXE_OPTIONS = switched(ADDED_RULES, true);

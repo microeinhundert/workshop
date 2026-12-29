@@ -5,8 +5,8 @@ import { ChildProcess } from 'effect/process';
 import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/stage-fixtures.ts';
 
 /**
- * The engine's programs that write a result file in agent mode: the editor, which runs the game with `-game`, and its
- * command-line build, which runs commandlets and the tests.
+ * The engine's programs that write a result file in agent mode: the editor, which runs the
+ * game with `-game`, and its command-line build, which runs commandlets and the tests.
  */
 const AGENT_PROGRAMS = ['UnrealEditor', 'UnrealEditor-Cmd'];
 
@@ -53,8 +53,8 @@ const folderAndName = (file: string) => {
 };
 
 /**
- * The file an agent-mode run of the engine's programs writes where its command line names it with the switch; none for
- * another run, and for one that names no such file.
+ * The file an agent-mode run of the engine's programs writes where its command line
+ * names it with the switch; none for another run, and for one that names no such file.
  */
 const namedFileOf = (fileSwitch: string) => {
   return (command: ChildProcess.Command): readonly WrittenFile[] => {
@@ -119,8 +119,8 @@ export const CLEAN_GAME_LOG = unindent`
 `;
 
 /**
- * The result file of an agent-mode run the engine calls ok, with nothing logged as an error, beside the fields the
- * command does not read.
+ * The result file of an agent-mode run the engine calls ok, with nothing
+ * logged as an error, beside the fields the command does not read.
  */
 export const CLEAN_RESULT_TEXT = unindent`
   {
@@ -153,8 +153,8 @@ export const UNCLEAN_RESULT_TEXT = unindent`
 `;
 
 /**
- * The name a command line gives its capture: by the switch that takes one frame, or by the console command that takes
- * the settled frame of a sequence.
+ * The name a command line gives its capture: by the switch that takes one
+ * frame, or by the console command that takes the settled frame of a sequence.
  */
 const CAPTURE_NAMED = /-AgentCapture=(\S+)|Agent\.Capture (\S+)/u;
 
@@ -169,8 +169,8 @@ const SEQUENCE_WRITTEN = /GameScreenshotSaveDirectory=\(Path="([^"]+)"\).*r\.Dum
 const PROFILE_NAMED = /csvprofile STARTFILE=([^\s,]+)/u;
 
 /**
- * What the engine's agent capture writes for a capture of the name, by the end of each file's name: the frame, its
- * record and, where frame times are asked, their record.
+ * What the engine's agent capture writes for a capture of the name, by the end of each
+ * file's name: the frame, its record and, where frame times are asked, their record.
  */
 export const CAPTURE_FILE_ENDINGS = ['.png', '.json', '.perf.json'];
 
@@ -210,8 +210,8 @@ const captureFilesOf = (endings: readonly string[]) => {
 };
 
 /**
- * The text a stand-in capture writes into each of its files: a record as the engine's agent capture writes beside a
- * frame, in part.
+ * The text a stand-in capture writes into each of its files: a record
+ * as the engine's agent capture writes beside a frame, in part.
  */
 export const CAPTURE_RECORD_TEXT = '{"name": "captured", "back_buffer": [1920, 1080], "cvars": {"r.ScreenPercentage": "0"}}';
 
@@ -251,8 +251,8 @@ const sequenceFilesOf = (most: number) => {
 };
 
 /**
- * What a run of the game leaves for a capture: the files of the capture, the frames of its sequence at most, the
- * result file and its log.
+ * What a run of the game leaves for a capture: the files of the capture,
+ * the frames of its sequence at most, the result file and its log.
  */
 interface CaptureLeavings {
   readonly endings?: readonly string[];
@@ -263,11 +263,11 @@ interface CaptureLeavings {
 }
 
 /**
- * Runs an effect whose runs of the game leave a capture as the engine does: the files of the capture (those of the
- * endings given, every one by default, holding the record's text given, a record of the engine's shape by default),
- * the frames of its sequence (as many as asked for, or the number given at most), the result file (a clean one by
- * default) and the log (of materials that all compiled by default), each where the command line names it; for an effect
- * run under `withScriptedProcesses`.
+ * Runs an effect whose runs of the game leave a capture as the engine does: the files of the capture
+ * (those of the endings given, every one by default, holding the record's text given, a record of the
+ * engine's shape by default), the frames of its sequence (as many as asked for, or the number given
+ * at most), the result file (a clean one by default) and the log (of materials that all compiled by
+ * default), each where the command line names it; for an effect run under `withScriptedProcesses`.
  */
 export const withCapture = ({ endings = CAPTURE_FILE_ENDINGS, frames = Infinity, log = CLEAN_GAME_LOG, record = CAPTURE_RECORD_TEXT, result = CLEAN_RESULT_TEXT }: CaptureLeavings = {}) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
@@ -304,9 +304,9 @@ interface BenchLeavings {
 }
 
 /**
- * Runs an effect whose bench of the game leaves the given log, the result file (a clean one by default) and the
- * profile, each where its command line names it, and no profile where none is given; for an effect run under
- * `withScriptedProcesses`.
+ * Runs an effect whose bench of the game leaves the given log, the result file (a
+ * clean one by default) and the profile, each where its command line names it, and
+ * no profile where none is given; for an effect run under `withScriptedProcesses`.
  */
 export const withBench = ({ log, profile, result = CLEAN_RESULT_TEXT }: BenchLeavings) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {

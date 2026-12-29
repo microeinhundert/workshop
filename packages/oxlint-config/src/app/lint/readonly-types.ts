@@ -86,8 +86,8 @@ const readonlyReplacement = (context: Context, typeName: ESTree.Node): Option.Op
 };
 
 /**
- * Reports a generic `Map<K, V>` or `Set<T>`, referenced as a type, or an `Array<T>` extended by an interface; the fix
- * names its read-only counterpart instead.
+ * Reports a generic `Map<K, V>` or `Set<T>`, referenced as a type, or an `Array<T>`
+ * extended by an interface; the fix names its read-only counterpart instead.
  */
 const checkCollectionReference = (context: Context, node: ESTree.Node, typeName: ESTree.Node) => {
   const replacement = readonlyReplacement(context, typeName);
@@ -186,20 +186,20 @@ const checkMappedType = (context: Context, node: ESTree.TSMappedType) => {
 };
 
 /**
- * Requires immutable type declarations, with the `readonly` modifier as the only way to write one: interface and object
- * type literal members are `readonly`, and array and tuple types are `readonly T[]` and `readonly [A, B]`. Maps and
- * sets are `ReadonlyMap<K, V>` and `ReadonlySet<T>` (TypeScript has no modifier form for them), also through
- * `globalThis` and as an interface's base. Mapped types are `readonly` too. The fix inserts the missing modifier and
- * replaces the wrappers that stand in for it:
+ * Requires immutable type declarations, with the `readonly` modifier as the only way to write one:
+ * interface and object type literal members are `readonly`, and array and tuple types are `readonly T[]`
+ * and `readonly [A, B]`. Maps and sets are `ReadonlyMap<K, V>` and `ReadonlySet<T>` (TypeScript has no
+ * modifier form for them), also through `globalThis` and as an interface's base. Mapped types are
+ * `readonly` too. The fix inserts the missing modifier and replaces the wrappers that stand in for it:
  *
- * - `ReadonlyArray<T>` and `Array<T>` become `readonly T[]`, and Effect's `Array.NonEmptyReadonlyArray<T>` becomes
- *   `readonly [T, ...T[]]`;
- * - `Record<K, V>`, `Readonly<Record<K, V>>` and Effect's `Record.ReadonlyRecord<K, V>` become
- *   `{ readonly [key: string]: V }` for a `string`, `number` or `symbol` key and `{ readonly [Key in K]: V }` for any
- *   other key, except a `keyof T` key, which a mapped type would make optional where `T` is, so it is reported without
- *   a fix;
- * - `Readonly<{ … }>` becomes the object type with `readonly` members, and `Readonly<Named>` of an interface or an
- *   object type alias declared in the file becomes `Named`;
+ * - `ReadonlyArray<T>` and `Array<T>` become `readonly T[]`, and Effect's
+ *   `Array.NonEmptyReadonlyArray<T>` becomes `readonly [T, ...T[]]`;
+ * - `Record<K, V>`, `Readonly<Record<K, V>>` and Effect's `Record.ReadonlyRecord<K, V>`
+ *   become `{ readonly [key: string]: V }` for a `string`, `number` or `symbol` key and
+ *   `{ readonly [Key in K]: V }` for any other key, except a `keyof T` key, which a
+ *   mapped type would make optional where `T` is, so it is reported without a fix;
+ * - `Readonly<{ … }>` becomes the object type with `readonly` members, and `Readonly<Named>`
+ *   of an interface or an object type alias declared in the file becomes `Named`;
  * - any other `Readonly<T>` (a type parameter, an imported name, a class, another package's type) is reported without a
  *   fix, to be written
  *   `{ readonly [K in keyof T]: T[K] }`.

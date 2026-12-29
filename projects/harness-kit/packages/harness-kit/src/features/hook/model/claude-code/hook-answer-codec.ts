@@ -114,8 +114,8 @@ const objection = (verdict: Verdict) => {
 };
 
 /**
- * `SessionStart` never blocks: every part of the Verdict is printed as plain text, which Claude Code adds to the
- * session's context.
+ * `SessionStart` never blocks: every part of the Verdict is printed
+ * as plain text, which Claude Code adds to the session's context.
  */
 const answerSessionStart: EventAnswer = (_event, verdict) => {
   return Effect.succeed(paragraphs(Array.getSomes([verdict.denial, verdict.stopBlock, verdict.question, verdict.context])));
@@ -187,9 +187,9 @@ const answerPostToolUse: EventAnswer = (event, verdict) => {
 };
 
 /**
- * `Stop` and `SubagentStop` block on an objection, so the agent keeps working on its reason; Claude Code hands the
- * agent no context there, so a context is shown to the user as a system message (a stop check that gave up says so
- * there).
+ * `Stop` and `SubagentStop` block on an objection, so the agent keeps working on
+ * its reason; Claude Code hands the agent no context there, so a context is shown
+ * to the user as a system message (a stop check that gave up says so there).
  */
 const answerStop: EventAnswer = (_event, verdict) => {
   const reason = objection(verdict);

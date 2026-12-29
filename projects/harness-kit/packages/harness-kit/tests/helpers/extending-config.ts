@@ -19,8 +19,8 @@ export const CENTRAL_NOTICE_OPTIONS = {
 };
 
 /**
- * The central configuration every case extends: a closed guard denying `git push` and `kubectl apply`, and an open
- * notice.
+ * The central configuration every case extends: a closed guard
+ * denying `git push` and `kubectl apply`, and an open notice.
  */
 const CENTRAL = {
   policies: [

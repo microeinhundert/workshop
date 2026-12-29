@@ -7,15 +7,15 @@ import { siteHashes, writeSourceHashes } from '#src/shared/lib/site-hashes.ts';
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
- * The folder of a docs app that React Router writes its typings to and git ignores, where a running build keeps what
- * its start read until its end takes it.
+ * The folder of a docs app that React Router writes its typings to and git
+ * ignores, where a running build keeps what its start read until its end takes it.
  */
 const WORK_FOLDER = '.react-router';
 
 /**
- * The file a running build of the docs app keeps the hashes of its sources in, from its start to its end. Vite loads
- * its configuration and React Router its own in separate module graphs, so the plugin that starts the build and the
- * step that ends it share a file and no value.
+ * The file a running build of the docs app keeps the hashes of its sources in, from its start
+ * to its end. Vite loads its configuration and React Router its own in separate module graphs,
+ * so the plugin that starts the build and the step that ends it share a file and no value.
  */
 const startedRecord = Effect.fnUntraced(function* (directory: string) {
   const path = yield* Path.Path;
@@ -86,10 +86,10 @@ interface SourceRecordPlugin extends Plugin {
  * as changed. A read that fails, fails the build before it bundles anything. Vite calls the hook outside any
  * application runtime, so it starts its own effect and hands Vite the promise it awaits; a dev server never runs it.
  *
- * A build starts more than once (the browser build, then the server build), on this one instance: only its first start
- * reads, since a later one would record a page edited in between as built, though the browser build holds its older
- * text. The instance remembers that it started; a file left on disk tells nothing, since a build that broke off leaves
- * one too.
+ * A build starts more than once (the browser build, then the server build), on this one
+ * instance: only its first start reads, since a later one would record a page edited in
+ * between as built, though the browser build holds its older text. The instance remembers that
+ * it started; a file left on disk tells nothing, since a build that broke off leaves one too.
  */
 export const sourceRecordPlugin = (directory: string): SourceRecordPlugin => {
   const hasStarted = MutableRef.make(false);

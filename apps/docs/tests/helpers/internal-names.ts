@@ -4,8 +4,8 @@ import { Array, Effect, FileSystem, Path, pipe, Result, String } from 'effect';
 import { internalMentions } from '#src/shared/model/internal-names.ts';
 
 /**
- * The files of a docs folder that hold text a reader sees: the pages, written or built, the examples they embed, and
- * the metadata of the sidebar.
+ * The files of a docs folder that hold text a reader sees: the pages, written
+ * or built, the examples they embed, and the metadata of the sidebar.
  */
 const READ_EXTENSIONS = ['.html', '.md', '.mdx', '.ts', '.tsx', '.json', '.jsonc', '.sh'];
 
@@ -59,11 +59,11 @@ const textFiles = Effect.fn('textFiles')(function* (folder: string) {
 });
 
 /**
- * Every internal package and real monorepo path (an example path no workspace has is none) the text files below the
- * given folders name, one problem for each, with its file: a docs site of the published package (its pages, the
- * examples they embed, the pages generated from the kit) names neither. A folder is read as given: the internal-names
- * suites resolve theirs from their own file, not from the working directory. The internal packages are those of the
- * repository `from` lies in, this module's by default.
+ * Every internal package and real monorepo path (an example path no workspace has is none) the text
+ * files below the given folders name, one problem for each, with its file: a docs site of the published
+ * package (its pages, the examples they embed, the pages generated from the kit) names neither. A folder
+ * is read as given: the internal-names suites resolve theirs from their own file, not from the working
+ * directory. The internal packages are those of the repository `from` lies in, this module's by default.
  */
 export const internalMentionsIn = Effect.fn('internalMentionsIn')(function* (publishedPackage: string, folders: readonly string[], from: string = import.meta.dirname) {
   const fileSystem = yield* FileSystem.FileSystem;

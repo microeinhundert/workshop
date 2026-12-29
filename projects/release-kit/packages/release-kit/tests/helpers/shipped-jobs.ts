@@ -108,8 +108,8 @@ const RESULT_COMPARISON = /needs\.(?<name>[\w-]+)\.result (?<operator>==|!=) '(?
 const STATUS_FUNCTION = /\b(?:always|cancelled|failure|success)\(\)/u;
 
 /**
- * The first use of status check functions the helper reads: the job starts unless a job before it failed or the run was
- * cancelled, also where a job it needs was skipped.
+ * The first use of status check functions the helper reads: the job starts unless a job
+ * before it failed or the run was cancelled, also where a job it needs was skipped.
  */
 const UNLESS_FAILED = '!failure() && !cancelled()';
 
@@ -179,8 +179,8 @@ const needsOf = (job: ShippedJob): readonly string[] => {
 };
 
 /**
- * Every job before a job: the ones it needs, and the ones those need. GitHub Actions judges a job's start by all of
- * them, so a skipped job skips the whole chain behind it.
+ * Every job before a job: the ones it needs, and the ones those need. GitHub Actions
+ * judges a job's start by all of them, so a skipped job skips the whole chain behind it.
  */
 export const jobsBefore = (jobs: ShippedJobs, key: string): readonly string[] => {
   const direct = Option.match(Record.get(jobs, key), {
@@ -196,8 +196,8 @@ export const jobsBefore = (jobs: ShippedJobs, key: string): readonly string[] =>
 };
 
 /**
- * Whether every comparison of a form in a condition holds of the given values by their name; a condition with none
- * passes.
+ * Whether every comparison of a form in a condition holds of
+ * the given values by their name; a condition with none passes.
  */
 const holdsEveryComparison = (condition: string, comparison: RegExp, values: { readonly [Name in string]: string }) => {
   return pipe(
@@ -239,12 +239,12 @@ const letsStart = (condition: string, before: readonly JobOutcome[]) => {
 
 /**
  * Whether a job of the shipped workflow starts, as GitHub Actions decides it from the jobs before it
- * ({@link jobsBefore}) and its `if`. Without a status check function in its `if`, a job starts only where every job
- * before it succeeded, so one failed or skipped job skips it; with `!failure() && !cancelled()` it starts unless one of
- * them failed, also behind a skipped one, and with `!cancelled()` alone whatever they did ({@link letsStart}). Then
- * every comparison of its `if` with a plan output or with the result of a job it needs must hold. The helper reads no
- * other use of a status check function, and no job before the ones before it ended: both are mistakes in the scenario's
- * helper.
+ * ({@link jobsBefore}) and its `if`. Without a status check function in its `if`, a job starts only where
+ * every job before it succeeded, so one failed or skipped job skips it; with `!failure() && !cancelled()`
+ * it starts unless one of them failed, also behind a skipped one, and with `!cancelled()` alone whatever
+ * they did ({@link letsStart}). Then every comparison of its `if` with a plan output or with the result
+ * of a job it needs must hold. The helper reads no other use of a status check function, and no job
+ * before the ones before it ended: both are mistakes in the scenario's helper.
  */
 export const startedBy = Effect.fn('startedBy')(function* (jobs: ShippedJobs, key: string, { outcomes, outputs }: RunSoFar) {
   const job = yield* shippedJob(jobs, key);

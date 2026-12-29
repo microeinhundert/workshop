@@ -14,8 +14,8 @@ import { kitBundleProblem } from '#tooling/pack/bundle-problem.ts';
 const BUILT_AT = 1_700_000_000;
 
 /**
- * A package with one source file and a bundle built from it, the hashes of what it was built from beside it, as
- * `npm run build` leaves them.
+ * A package with one source file and a bundle built from it, the hashes
+ * of what it was built from beside it, as `npm run build` leaves them.
  */
 const builtPackage = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -83,8 +83,8 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
   it.effect('names a chunk of another build that a cache restore left in dist', () => {
     return Effect.gen(function* () {
       const root = yield* builtPackage;
-      // The cache restore of a newer build: its files and its lists replace the same names, and the older build's chunk
-      // stays.
+      // The cache restore of a newer build: its files and its lists
+      // replace the same names, and the older build's chunk stays.
       yield* writeFiles(root, {
         'dist/rule-OLD.mjs': 'older build',
       });

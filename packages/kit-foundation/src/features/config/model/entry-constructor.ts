@@ -22,15 +22,15 @@ const WRITTEN_PATHS: LooseningResolvers = {
  */
 export interface EntryConstructorDefinition<Options, Name extends string = string, Id extends string = string> {
   /**
-   * Makes an entry with its default options part of every configuration under this id; none for a constructor that
-   * runs only where an entry names it.
+   * Makes an entry with its default options part of every configuration under
+   * this id; none for a constructor that runs only where an entry names it.
    */
   readonly defaultId?: Id;
   /**
-   * Names each way the local options loosen the central ones (narrower allows are fine, wider ones are not). Without
-   * it, a local entry must keep the central options unchanged, since nothing can tell a change that tightens from one
-   * that loosens. The resolvers read a path as the configuration file that writes it does, which a comparison of paths
-   * needs: the same text in two folders names two files.
+   * Names each way the local options loosen the central ones (narrower allows are fine, wider ones are
+   * not). Without it, a local entry must keep the central options unchanged, since nothing can tell a
+   * change that tightens from one that loosens. The resolvers read a path as the configuration file that
+   * writes it does, which a comparison of paths needs: the same text in two folders names two files.
    */
   readonly loosenings?: (central: Options, local: Options, resolvers: LooseningResolvers) => readonly string[];
   /**
@@ -121,8 +121,8 @@ export const entryConstructor = <Options, const Name extends string, Id extends 
 };
 
 /**
- * The problem of an entry whose options do not decode, naming the entry (by its id) and, through the Schema's message,
- * the field.
+ * The problem of an entry whose options do not decode, naming the
+ * entry (by its id) and, through the Schema's message, the field.
  */
 export const undecodableOptions = (entry: string, error: Schema.SchemaError) => {
   return `the options of ${entry} do not decode (${error.message})`;

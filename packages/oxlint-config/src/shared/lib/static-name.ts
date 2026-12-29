@@ -2,9 +2,9 @@ import { Array, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 /**
- * The text a node spells as a string without running code: a string literal (`'promise'`) or a template literal without
- * expressions (`` `promise` ``); none for any other node, for a template literal with an expression and for one whose
- * text holds an invalid escape.
+ * The text a node spells as a string without running code: a string literal (`'promise'`)
+ * or a template literal without expressions (`` `promise` ``); none for any other node, for
+ * a template literal with an expression and for one whose text holds an invalid escape.
  */
 export const staticString = (node: ESTree.Node): Option.Option<string> => {
   return Match.value(node).pipe(
@@ -30,8 +30,8 @@ export const staticString = (node: ESTree.Node): Option.Option<string> => {
 };
 
 /**
- * The name a node spells statically: an identifier's name (`promise`), or the text of a string literal or of a template
- * literal without expressions; none for any other node.
+ * The name a node spells statically: an identifier's name (`promise`), or the text of a
+ * string literal or of a template literal without expressions; none for any other node.
  */
 export const staticName = (node: ESTree.Node): Option.Option<string> => {
   return Match.value(node).pipe(
@@ -43,8 +43,8 @@ export const staticName = (node: ESTree.Node): Option.Option<string> => {
 };
 
 /**
- * A key as a member access or an object property writes it: the key node, and whether it is computed (`owner[key]`,
- * `{ [key]: value }`).
+ * A key as a member access or an object property writes it: the key
+ * node, and whether it is computed (`owner[key]`, `{ [key]: value }`).
  */
 export interface Keyed {
   readonly computed: boolean;

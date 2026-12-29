@@ -36,9 +36,9 @@ export const declaredName = (text: string) => {
 const OPTION = /^[-+]/u;
 
 /**
- * An option of a declaration under which bash and zsh assign its operands as they are written: global, read-only,
- * exported, or `--`. Any other (`-p` and `-F` print, `-i` and `-u` change the value, an unknown one fails) may leave
- * the variable as it was.
+ * An option of a declaration under which bash and zsh assign its operands as they are
+ * written: global, read-only, exported, or `--`. Any other (`-p` and `-F` print, `-i`
+ * and `-u` change the value, an unknown one fails) may leave the variable as it was.
  */
 const ASSIGNING_OPTION = /^(?:[-+][grx]+|--)$/u;
 
@@ -58,8 +58,8 @@ const FUNCTION_OPTION = /^-[A-Za-z]*f/u;
 const ASSIGNED_TILDE = /^[A-Za-z_][A-Za-z0-9_]*=~(?=\/|$)/u;
 
 /**
- * An operand of a declaration, `NAME`, `NAME=value` or `NAME+=value`: its word, its name, and whether it assigns and
- * appends.
+ * An operand of a declaration, `NAME`, `NAME=value` or `NAME+=value`:
+ * its word, its name, and whether it assigns and appends.
  */
 interface Operand {
   readonly appends: boolean;
@@ -99,8 +99,8 @@ const assignsTilde = ({ parts }: Word) => {
 };
 
 /**
- * The value an operand assigns, read in the shell before: none where it holds an expansion the walk cannot read, or
- * appends to the variable's value.
+ * The value an operand assigns, read in the shell before: none where it holds
+ * an expansion the walk cannot read, or appends to the variable's value.
  */
 const assignedValue = ({ appends, word }: Operand, lookup: VariableLookup) => {
   const value = pipe(
@@ -169,10 +169,10 @@ const withValues = (shell: Shell, operands: readonly Operand[], valueOf: (operan
 };
 
 /**
- * The shells after the operands of a declaration whose names the walk reads: every value assigned, and, unless the
- * declaration surely assigns (not to a read-only name, nor under an option it may refuse or print by), also none
- * assigned and every one unknown. The operands are taken together, so that a declaration of many names leaves no more
- * shells than one of a single name.
+ * The shells after the operands of a declaration whose names the walk reads: every value assigned,
+ * and, unless the declaration surely assigns (not to a read-only name, nor under an option it may
+ * refuse or print by), also none assigned and every one unknown. The operands are taken together,
+ * so that a declaration of many names leaves no more shells than one of a single name.
  */
 const declared = (shell: Shell, operands: readonly Operand[], kind: DeclarationKind): readonly Shell[] => {
   const kept = lockedBy(shell, operands, kind);
@@ -194,8 +194,8 @@ const declared = (shell: Shell, operands: readonly Operand[], kind: DeclarationK
 };
 
 /**
- * What a declaration's builtin and options say of its operands. A `local` outside a function, which bash refuses, may
- * leave the variable as it was.
+ * What a declaration's builtin and options say of its operands. A `local`
+ * outside a function, which bash refuses, may leave the variable as it was.
  */
 const declarationKind = ({ lookup, program, walk }: BuiltinCall, options: readonly string[]): DeclarationKind => {
   const plain = Array.every(options, (option) => {
@@ -215,8 +215,8 @@ const declarationKind = ({ lookup, program, walk }: BuiltinCall, options: readon
 };
 
 /**
- * The shells after the operands of a declaration of variables; one whose name the walk cannot read may set any
- * variable.
+ * The shells after the operands of a declaration of variables;
+ * one whose name the walk cannot read may set any variable.
  */
 const afterOperands = (shell: Shell, operands: readonly Operand[], kind: DeclarationKind): readonly Shell[] => {
   const named = Array.filter(operands, ({ name }) => {

@@ -12,8 +12,8 @@ interface CaseFolder {
 }
 
 /**
- * Copies a file the browser kept into the results folder as `<case><extension>` and returns that name, or none when
- * the browser kept no such file.
+ * Copies a file the browser kept into the results folder as `<case><extension>`
+ * and returns that name, or none when the browser kept no such file.
  */
 const saveFile = Effect.fnUntraced(function* ({ caseId, folder }: CaseFolder, kept: Option.Option<string>, extension: string) {
   const fileSystem = yield* FileSystem.FileSystem;

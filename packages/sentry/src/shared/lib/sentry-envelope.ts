@@ -18,8 +18,8 @@ export const SENTRY_ENVELOPE_CONTENT_TYPE = 'application/x-sentry-envelope';
 const LOG_ITEMS_CONTENT_TYPE = 'application/vnd.sentry.items.log+json';
 
 /**
- * The header of an envelope: the event it carries, the client that sent it, when, and the sampling context of its
- * trace.
+ * The header of an envelope: the event it carries, the client
+ * that sent it, when, and the sampling context of its trace.
  */
 const SentryEnvelopeHeaderSchema = Schema.Struct({
   eventId: Schema.optionalKey(SentryEventIdSchema),
@@ -102,8 +102,8 @@ const SentryItemHeaderSchema = Schema.Struct({
 );
 
 /**
- * A batch of logs, with what Sentry may derive from the request that carries it, which it reads in batches of version
- * 2.
+ * A batch of logs, with what Sentry may derive from the request
+ * that carries it, which it reads in batches of version 2.
  */
 const SentryLogBatchSchema = Schema.Struct({
   ingestSettings: Schema.Struct({
@@ -236,9 +236,9 @@ const itemLines = (item: SentryEnvelopeItem, scrubber: SentryScrubber) => {
 };
 
 /**
- * The body of an envelope request: its header, then each item's header and payload, one JSON document a line. Every
- * text of the header and the payloads is scrubbed here, whatever put it there, but for what the program says of itself;
- * the header of an item holds none of the program's.
+ * The body of an envelope request: its header, then each item's header and payload, one JSON
+ * document a line. Every text of the header and the payloads is scrubbed here, whatever put it
+ * there, but for what the program says of itself; the header of an item holds none of the program's.
  */
 export const encodeEnvelope = Effect.fnUntraced(function* (envelope: SentryEnvelope, scrubber: SentryScrubber) {
   const header = yield* headerLine(envelope.header, scrubber);

@@ -17,8 +17,8 @@ interface ListState {
 }
 
 /**
- * The outcome of a pipeline from the given shells as its list sees it: `!` turns success and failure around, so either
- * leaves both.
+ * The outcome of a pipeline from the given shells as its list sees
+ * it: `!` turns success and failure around, so either leaves both.
  */
 const listed = (pipeline: Pipeline, shells: readonly Shell[], walk: Walk): Outcome => {
   const outcome = walk.walkPipeline(pipeline, shells, walk);

@@ -25,10 +25,10 @@ import { testCommand } from '#src/app/cli/test-command.ts';
 const root = Command.make('stage').pipe(Command.withDescription('Build, generate, test, open, run, capture and drive the Perihelion stage with Unreal Engine 5.9, compare and film its captures, and lay out and lint its C++, its shaders and its comments'));
 
 /**
- * The subcommands that drive no running stage, the fetching of Sentry's plugin, one per engine task, the bench, the
- * profiles, the comparisons, the films, the formatter, the checks of comments and shaders and the C++ lint: every one
- * but `remote`. None loads the Remote Control client, only its terms (`./stage-terms`), so a client that does not load,
- * as in the middle of an edit, stops none of them.
+ * The subcommands that drive no running stage, the fetching of Sentry's plugin, one per engine task, the
+ * bench, the profiles, the comparisons, the films, the formatter, the checks of comments and shaders and
+ * the C++ lint: every one but `remote`. None loads the Remote Control client, only its terms
+ * (`./stage-terms`), so a client that does not load, as in the middle of an edit, stops none of them.
  */
 const LOCAL_COMMANDS = Tuple.make(
   sentryPluginCommand,
@@ -56,8 +56,8 @@ const LOCAL_COMMANDS = Tuple.make(
 export const stageCommand = root.pipe(Command.withSubcommands(LOCAL_COMMANDS));
 
 /**
- * `stage` with every subcommand: it loads the Remote Control client for `remote`. A client that does not load is a
- * defect, reported with the module that failed.
+ * `stage` with every subcommand: it loads the Remote Control client for `remote`.
+ * A client that does not load is a defect, reported with the module that failed.
  */
 export const wholeStageCommand = Effect.tryPromise({
   catch: Cause.die,

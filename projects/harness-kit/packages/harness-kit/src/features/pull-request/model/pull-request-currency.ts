@@ -9,9 +9,9 @@ import { codeSpan, isPrintableName, shownName } from '#src/shared/model/printed-
 import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
 /**
- * A touched branch with its open pull request and what git says of it: the branch's tip, whether it is checked out in
- * its working copy, and how many of its commits the pull request's head lacks, or why git gives no count of them; 0
- * where the checks ask for none.
+ * A touched branch with its open pull request and what git says of it: the branch's tip,
+ * whether it is checked out in its working copy, and how many of its commits the pull
+ * request's head lacks, or why git gives no count of them; 0 where the checks ask for none.
  */
 export interface BranchRequest {
   readonly ahead: Result.Result<number, GitReadFailed>;
@@ -23,8 +23,8 @@ export interface BranchRequest {
 }
 
 /**
- * A review thread a pull request owes an answer: `unanswered`, or `unresolved` when it was answered fixed but is not
- * resolved; with the place it is on and its URL.
+ * A review thread a pull request owes an answer: `unanswered`, or `unresolved` when
+ * it was answered fixed but is not resolved; with the place it is on and its URL.
  */
 interface OwedThread {
   readonly kind: 'unanswered' | 'unresolved';
@@ -33,8 +33,8 @@ interface OwedThread {
 }
 
 /**
- * What a pull request owes its branch beside the commits to push, which are its request's: a stale body, threads and a
- * ready mark.
+ * What a pull request owes its branch beside the commits to push,
+ * which are its request's: a stale body, threads and a ready mark.
  */
 interface OwedCurrency {
   readonly request: BranchRequest;
@@ -165,8 +165,8 @@ const namesHead = (named: string, headSha: string) => {
 };
 
 /**
- * Whether a verdict line says ready at the given head: the ready word, then a head of at least 7 characters the
- * pull request's head starts with.
+ * Whether a verdict line says ready at the given head: the ready word, then
+ * a head of at least 7 characters the pull request's head starts with.
  */
 const saysReadyAt = (line: string, headSha: string, options: PrCurrentOptions) => {
   const words = String.split(line, ' ');
@@ -196,8 +196,8 @@ const matchesPattern = (body: string, pattern: RegExpText, headSha: string) => {
 };
 
 /**
- * Whether a finish comment says the pull request is ready at its current head: by the finish pattern when one is
- * configured, else on the line after the marker.
+ * Whether a finish comment says the pull request is ready at its current head: by
+ * the finish pattern when one is configured, else on the line after the marker.
  */
 const saysReady = (body: string, headSha: string, options: PrCurrentOptions) => {
   return Option.match(Option.fromUndefinedOr(options.finishPattern), {
@@ -213,8 +213,8 @@ const saysReady = (body: string, headSha: string, options: PrCurrentOptions) => 
 };
 
 /**
- * Whether a login may finish the pull request: it is one of `finishAuthors`, or the pull request's author and the list
- * has the token `author`.
+ * Whether a login may finish the pull request: it is one of `finishAuthors`,
+ * or the pull request's author and the list has the token `author`.
  */
 const mayFinish = (login: string, pullRequest: PullRequest, options: PrCurrentOptions) => {
   return Array.some(options.finishAuthors, (allowed) => {
@@ -227,8 +227,8 @@ const mayFinish = (login: string, pullRequest: PullRequest, options: PrCurrentOp
 };
 
 /**
- * Whether a draft's finish comment, written by one of `finishAuthors` (by default its author), says it is ready at its
- * current head.
+ * Whether a draft's finish comment, written by one of `finishAuthors`
+ * (by default its author), says it is ready at its current head.
  */
 const isFinished = (pullRequest: PullRequest, options: PrCurrentOptions) => {
   const finish = Option.filter(pullRequest.finish, (comment) => {
@@ -274,8 +274,8 @@ export const owedCurrency = (request: BranchRequest, options: PrCurrentOptions):
 };
 
 /**
- * The push section: how many commits the pull request lacks, or that git gives no count of them, with git's words, and
- * the push that brings them ({@link requestPush}).
+ * The push section: how many commits the pull request lacks, or that git gives no count
+ * of them, with git's words, and the push that brings them ({@link requestPush}).
  */
 const pushSection = (owed: OwedCurrency, remote: string) => {
   const { ahead, branch, pullRequest } = owed.request;

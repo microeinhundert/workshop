@@ -4,8 +4,8 @@ import type { UserConfig } from 'vite-plus';
 import { docsSiteConfig } from '#src/app/vite/vite-site.ts';
 
 /**
- * What a contribution's `vite.config.ts` gives the shell: its docs app's folder, the Vite mode it runs in, and the
- * exemptions from the house rules that are its own.
+ * What a contribution's `vite.config.ts` gives the shell: its docs app's folder, the
+ * Vite mode it runs in, and the exemptions from the house rules that are its own.
  */
 interface DocsContributionOptions {
   readonly directory: string;
@@ -24,18 +24,18 @@ interface DocsContributionOptions {
  */
 const LAYOUT_EXEMPTIONS: Exemptions = [
   {
-    // The guides embed the files of `examples/` as their code examples, which the type check covers and the suites may
-    // run: each is a configuration as a reader writes one, beside the files it names, so they keep the folders the
-    // guides show rather than the package's layout.
+    // The guides embed the files of `examples/` as their code examples, which the type check
+    // covers and the suites may run: each is a configuration as a reader writes one, beside the
+    // files it names, so they keep the folders the guides show rather than the package's layout.
     files: ['examples/**'],
     rules: {
       'house/package-layout': 'off',
     },
   },
   {
-    // An example is copied into a reader's own configuration, which owes the reader no Effect module: the native
-    // `.filter`, `.join` or `.includes` reads as the reader writes it, and Effect's `Array` would add an import the
-    // example does not need to show.
+    // An example is copied into a reader's own configuration, which owes the reader no
+    // Effect module: the native `.filter`, `.join` or `.includes` reads as the reader writes
+    // it, and Effect's `Array` would add an import the example does not need to show.
     files: ['examples/**'],
     rules: {
       'effecttsgo/prefer-effect-array': 'off',
@@ -55,17 +55,17 @@ const LAYOUT_EXEMPTIONS: Exemptions = [
  * would run them, after the shell's global setup has written the pages its build generates.
  */
 const CONTRIBUTION_TEST = houseTest({
-  // The pages (`*.tsx`) are checked in the prerendered build instead; `src/app/cli.ts` only runs the page generator on
-  // Node's file system, as `npm run build` does before the build reads the content, and the suites run the generator
-  // itself.
+  // The pages (`*.tsx`) are checked in the prerendered build instead; `src/app/cli.ts`
+  // only runs the page generator on Node's file system, as `npm run build` does before
+  // the build reads the content, and the suites run the generator itself.
   coverage: {
     ...HOUSE_COVERAGE,
     exclude: ['src/app/cli.ts'],
   },
-  // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the contribution's collection into
-  // the list of the content's files, and a page's MDX with the `examples/` files its `<include>` embeds: a page the
-  // build generated since would stay missing from a cached list, and an edited example from a cached page
-  // (docs/conventions/tests.md#the-module-cache).
+  // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the contribution's
+  // collection into the list of the content's files, and a page's MDX with the `examples/` files its
+  // `<include>` embeds: a page the build generated since would stay missing from a cached list, and
+  // an edited example from a cached page (docs/conventions/tests.md#the-module-cache).
   fsModuleCache: false,
   // The suites read the generated pages of `content/docs/` as the build does, so the setup writes them first.
   globalSetup: [`${import.meta.dirname}/generated-pages-setup.ts`],

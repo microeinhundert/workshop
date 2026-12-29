@@ -18,8 +18,8 @@ export const isStaticStringValue = (node: ESTree.Node): boolean => {
 };
 
 /**
- * The operand an equality comparison tests against a static string (`'Ready'`, `` `Ready` ``, `'Ready' as const`), on
- * either side.
+ * The operand an equality comparison tests against a static string
+ * (`'Ready'`, `` `Ready` ``, `'Ready' as const`), on either side.
  */
 export const comparedOperand = (node: ESTree.BinaryExpression): Option.Option<ESTree.Node> => {
   if (!HashSet.has(EQUALITY_OPERATORS, node.operator)) {

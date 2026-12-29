@@ -91,8 +91,8 @@ const membersOf = (json: Schema.Json): readonly Schema.Json[] => {
 };
 
 /**
- * Every call an example holds, however deep: a request is one, the landing page's demo a list of them, and a WebSocket
- * message carries one as its body.
+ * Every call an example holds, however deep: a request is one, the landing
+ * page's demo a list of them, and a WebSocket message carries one as its body.
  */
 export const callsIn = (json: Schema.Json): readonly (typeof StageCall.Type)[] => {
   if (isStageCall(json)) {

@@ -5,8 +5,8 @@ import type { TestProject } from 'vite-plus/test/node';
 import { runGlobalSetup } from '#src/shared/lib/global-setup.ts';
 
 /**
- * Makes the run's compile-cache folder in the temporary folder, led by the prefix, which the run's teardown removes,
- * and hands it to the tests.
+ * Makes the run's compile-cache folder in the temporary folder, led by the
+ * prefix, which the run's teardown removes, and hands it to the tests.
  */
 const isolatedCompileCache = Effect.fnUntraced(function* (prefix: string, project: TestProject) {
   const fileSystem = yield* FileSystem.FileSystem;

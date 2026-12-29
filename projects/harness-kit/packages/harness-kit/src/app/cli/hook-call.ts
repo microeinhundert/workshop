@@ -3,8 +3,8 @@ import { Option, pipe, Predicate, Schema, String } from 'effect';
 import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 /**
- * A hook call the bin answers without loading its command line: the event, and the configuration `--config` names, if
- * any.
+ * A hook call the bin answers without loading its command line:
+ * the event, and the configuration `--config` names, if any.
  */
 interface HookCall {
   readonly config: Option.Option<string>;

@@ -3,9 +3,9 @@ import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { ByteSize, Effect, Path, pipe, String } from 'effect';
 
 /**
- * A temporary git repository with two commits, removed with the scope, and a linked worktree below
- * `.claude/worktrees/agent` as the harness places it: `behind` starts at the first commit, otherwise at the second, the
- * main checkout's HEAD.
+ * A temporary git repository with two commits, removed with the scope, and a linked
+ * worktree below `.claude/worktrees/agent` as the harness places it: `behind`
+ * starts at the first commit, otherwise at the second, the main checkout's HEAD.
  */
 export const repositoryWithWorktree = Effect.fnUntraced(function* (behind: boolean) {
   const path = yield* Path.Path;

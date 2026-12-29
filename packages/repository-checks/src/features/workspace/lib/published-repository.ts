@@ -15,8 +15,8 @@ interface ExpectedRepository {
 type RepositoryObject = Exclude<RepositoryField, string>;
 
 /**
- * The repository URL a manifest declares: its `repository` string or the `url` of its `repository` object; none where
- * it declares neither.
+ * The repository URL a manifest declares: its `repository` string or
+ * the `url` of its `repository` object; none where it declares neither.
  */
 export const declaredUrl = (repository: RepositoryField | undefined): Option.Option<string> => {
   if (Predicate.isString(repository)) {
@@ -38,8 +38,8 @@ const shown = (value: string | undefined): string => {
 };
 
 /**
- * The problems of a declared `repository` object: a `type` that is not `git`, a `url` that is not the root's and a
- * `directory` that is not the package's folder.
+ * The problems of a declared `repository` object: a `type` that is not `git`, a
+ * `url` that is not the root's and a `directory` that is not the package's folder.
  */
 const objectProblems = (declared: RepositoryObject, expected: ExpectedRepository): readonly string[] => {
   const file = `${expected.folder}/package.json`;
@@ -60,9 +60,9 @@ const objectProblems = (declared: RepositoryObject, expected: ExpectedRepository
 };
 
 /**
- * The problems of one declared `repository` against the form the published packages share, one message per problem:
- * none declared, a string, or an object whose `type` is not `git`, whose `url` is not the root's or whose `directory`
- * is not the package's folder.
+ * The problems of one declared `repository` against the form the published packages share,
+ * one message per problem: none declared, a string, or an object whose `type` is not
+ * `git`, whose `url` is not the root's or whose `directory` is not the package's folder.
  */
 export const repositoryProblems = (repository: RepositoryField | undefined, expected: ExpectedRepository): readonly string[] => {
   if (Predicate.isUndefined(repository)) {

@@ -85,8 +85,8 @@ export const nextPageToken = (page: JiraSearchPage) => {
 };
 
 /**
- * Where a search that reads every page stands: the token of the page to read, the tokens Jira already sent, and the
- * pages read so far.
+ * Where a search that reads every page stands: the token of the page
+ * to read, the tokens Jira already sent, and the pages read so far.
  */
 interface Paging {
   readonly pages: number;

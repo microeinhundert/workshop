@@ -6,8 +6,8 @@ import { ElementId } from '#src/shared/model/screen-measures.ts';
 import { StageColour } from '#src/shared/model/stage-colour.ts';
 
 /**
- * What a layer changes on one element of its drawing and on every one within it. What it leaves out stays as the layer
- * shows the drawing.
+ * What a layer changes on one element of its drawing and on every one
+ * within it. What it leaves out stays as the layer shows the drawing.
  */
 export const ScreenDrawingElement = Schema.Struct({
   color: StageColour.annotate({

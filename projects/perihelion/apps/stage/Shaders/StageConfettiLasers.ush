@@ -5,9 +5,9 @@
 #include "/Project/Perihelion/StageLaser.ush"
 
 /**
- * The lasers as the confetti's passes read them (`Perihelion::ConfettiLight::LasersOf`). A sheet of laser light is a
- * centimetre or two thick, so few pieces are in one at a time, and each only for the moment it falls through: it
- * flashes up in the laser's colour and is gone.
+ * The lasers as the confetti's passes read them (`Perihelion::ConfettiLight::LasersOf`). A
+ * sheet of laser light is a centimetre or two thick, so few pieces are in one at a time, and
+ * each only for the moment it falls through: it flashes up in the laser's colour and is gone.
  */
 
 /**

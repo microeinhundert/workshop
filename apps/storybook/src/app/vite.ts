@@ -19,8 +19,8 @@ type ProjectTest = NonNullable<TestProjectInlineConfiguration['test']>;
 const COMPARES_PICTURES = process.platform === 'darwin';
 
 /**
- * The browser the stories run in: headless Chromium, whose media features a story can set and whose pictures are
- * compared with those in `tests/pictures/`.
+ * The browser the stories run in: headless Chromium, whose media features a
+ * story can set and whose pictures are compared with those in `tests/pictures/`.
  */
 const STORY_BROWSER: ProjectTest['browser'] = {
   commands: {
@@ -53,8 +53,8 @@ const STORY_BROWSER: ProjectTest['browser'] = {
 };
 
 /**
- * Where a house rule does not apply in a contributor's stories and its `.storybook/`, with its reason; the contributor
- * adds them to its own exemptions.
+ * Where a house rule does not apply in a contributor's stories and its
+ * `.storybook/`, with its reason; the contributor adds them to its own exemptions.
  */
 export const STORIES_EXEMPTIONS: Exemptions = [
   {
@@ -81,9 +81,9 @@ export const STORIES_EXEMPTIONS: Exemptions = [
 ];
 
 /**
- * The Vitest project that runs every story of a contributor as a test, beside the project of its other tests: the story
- * renders, its `play` and its `.test()`s pass, its accessibility holds, and on a Mac its picture, where it has one, is
- * the one kept.
+ * The Vitest project that runs every story of a contributor as a test, beside the
+ * project of its other tests: the story renders, its `play` and its `.test()`s pass,
+ * its accessibility holds, and on a Mac its picture, where it has one, is the one kept.
  */
 export const storiesProject = (directory: string): TestProjectInlineConfiguration => {
   return {
@@ -96,8 +96,8 @@ export const storiesProject = (directory: string): TestProjectInlineConfiguratio
     ],
     root: directory,
     test: {
-      // Storybook takes the right to write files from the tests' browser unless a project asks for it, and a picture
-      // is one.
+      // Storybook takes the right to write files from the tests'
+      // browser unless a project asks for it, and a picture is one.
       api: {
         allowWrite: COMPARES_PICTURES,
       },

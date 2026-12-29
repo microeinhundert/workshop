@@ -8,8 +8,8 @@ import { builtPage, siteRepository } from '#tests/helpers/site-scenario.ts';
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
- * Records on every release asset the digest of its contents, as GitHub records it at the upload (the fake records
- * none).
+ * Records on every release asset the digest of its contents,
+ * as GitHub records it at the upload (the fake records none).
  */
 const recordDigests = Effect.fnUntraced(function* (world: FakeWorld) {
   const digest = yield* Digest.Digest;

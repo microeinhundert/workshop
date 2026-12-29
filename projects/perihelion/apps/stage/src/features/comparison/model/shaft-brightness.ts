@@ -46,8 +46,8 @@ const MOST_SHARE = 1.05;
 const LEAST_EVENNESS = 0.63;
 
 /**
- * The least light of the open shaft at a station, in 255ths, that a shaft through an image is measured against: fifty
- * times what two captures of one moment differ by.
+ * The least light of the open shaft at a station, in 255ths, that a shaft through an
+ * image is measured against: fifty times what two captures of one moment differ by.
  */
 const LEAST_OPEN = 5;
 
@@ -187,8 +187,8 @@ const percent = (share: number) => {
 };
 
 /**
- * The picture as it is, once it has a pixel a side for every station. Fails with `ShaftPictureTooSmall` where it does
- * not, since a station without one reads black.
+ * The picture as it is, once it has a pixel a side for every station. Fails with
+ * `ShaftPictureTooSmall` where it does not, since a station without one reads black.
  */
 const requireLargeEnough = (picture: ShaftPicture): Result.Result<ShaftPicture, ShaftPictureTooSmall> => {
   if (Number.min(picture.height, picture.width) < STATIONS) {
@@ -203,9 +203,9 @@ const requireLargeEnough = (picture: ShaftPicture): Result.Result<ShaftPicture, 
 };
 
 /**
- * The light of the open shaft at each station. Fails with `OpenShaftDark` where it shows too little at one to measure
- * against, and with `OpenShaftOffCentre` where something beside the middle is nearly as bright: every share of what is
- * no shaft would pass or fail by the hall around it.
+ * The light of the open shaft at each station. Fails with `OpenShaftDark` where it shows too little
+ * at one to measure against, and with `OpenShaftOffCentre` where something beside the middle is
+ * nearly as bright: every share of what is no shaft would pass or fail by the hall around it.
  */
 const requireOpenLight = ({ file, stations }: ShaftPicture): Result.Result<readonly [number, ...number[]], OpenShaftDark | OpenShaftOffCentre> => {
   const light = Array.map(stations, (station) => {
@@ -264,8 +264,8 @@ const measuredAgainst = (open: readonly [number, ...number[]]) => {
 };
 
 /**
- * The report as it is, once no shaft in it is brighter than the open one. Fails with `ShaftBrighterThanOpen`, naming
- * the first that is and where it is most, where one is.
+ * The report as it is, once no shaft in it is brighter than the open one. Fails with
+ * `ShaftBrighterThanOpen`, naming the first that is and where it is most, where one is.
  */
 const requireNoneBrighter = (report: ShaftReport): Result.Result<ShaftReport, ShaftBrighterThanOpen> => {
   const brighter = Array.filterMap(report.shafts, ({ file, shares }) => {

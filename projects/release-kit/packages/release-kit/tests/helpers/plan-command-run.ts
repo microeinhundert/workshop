@@ -17,8 +17,8 @@ import { type PortOverrides, withWorldPlatforms } from '#tests/helpers/world-ser
 const releaseKit = commandRuns(releaseKitCommand);
 
 /**
- * A git repository of one npm workspace named `@acme/widgets` whose manifest names `acme/widgets`, with the given
- * release configuration at its root, committed.
+ * A git repository of one npm workspace named `@acme/widgets` whose manifest names
+ * `acme/widgets`, with the given release configuration at its root, committed.
  */
 export const repositoryWith = Effect.fn('repositoryWith')(function* (config: Schema.Json) {
   const files: FileTree = {
@@ -37,8 +37,8 @@ export const repositoryWith = Effect.fn('repositoryWith')(function* (config: Sch
 });
 
 /**
- * Where a case's plan runs: the world whose GitHub, npm and git it reads (an empty one unless given), with the case's
- * overrides, and the command it runs (`plan` unless given).
+ * Where a case's plan runs: the world whose GitHub, npm and git it reads (an empty one
+ * unless given), with the case's overrides, and the command it runs (`plan` unless given).
  */
 export interface PlanWorld {
   readonly command?: readonly string[];

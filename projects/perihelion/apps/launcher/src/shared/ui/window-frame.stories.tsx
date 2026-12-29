@@ -36,8 +36,8 @@ const PAGE = (
 /**
  * The window: its header, the name, and one screen. There is one, and it stays while screens come and go.
  *
- * - A screen that ends goes first, then the name travels where it has to, then the next words come. Two screens are
- *   never read through each other.
+ * - A screen that ends goes first, then the name travels where it has to,
+ *   then the next words come. Two screens are never read through each other.
  * - Nothing of the one that goes can be pressed or read out any more.
  * - What may be out of date is dimmed, but only once that has lasted two seconds.
  *

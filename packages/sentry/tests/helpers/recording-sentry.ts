@@ -160,8 +160,8 @@ export const layerOverSentry = (options: Omit<SentryOptions, 'dsn'>, client: Htt
 };
 
 /**
- * Runs an effect under the Sentry layer of the given options over a stand-in Sentry, closes the layer and answers the
- * effect's value with the envelopes the stand-in got.
+ * Runs an effect under the Sentry layer of the given options over a stand-in Sentry,
+ * closes the layer and answers the effect's value with the envelopes the stand-in got.
  */
 export const runWithSentry = Effect.fnUntraced(function* <Value, Failure>(effect: Effect.Effect<Value, Failure>, options: Omit<SentryOptions, 'dsn'> = {}, answer: SentryAnswer = ACCEPTED) {
   const sentry = yield* makeRecordingSentry(answer);

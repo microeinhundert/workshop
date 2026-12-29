@@ -60,8 +60,8 @@ const filesOf = Effect.fnUntraced(function* ({ root, source }: HashSource) {
 });
 
 /**
- * The hashes of the files the site of the docs app at the given folder is built from, as they are at the call, one line
- * each.
+ * The hashes of the files the site of the docs app at the given
+ * folder is built from, as they are at the call, one line each.
  */
 export const siteHashes = Effect.fn('siteHashes')(function* (directory: string) {
   const sources = yield* siteSources(directory);

@@ -23,8 +23,8 @@ const NUMBER_PLACEHOLDER = '{number}';
 const DIGITS = /^[0-9]+$/u;
 
 /**
- * A lane's environment as `setup` makes it: its name, the refs it accepts (none for any ref) and whether its jobs wait
- * for required reviewers.
+ * A lane's environment as `setup` makes it: its name, the refs it accepts
+ * (none for any ref) and whether its jobs wait for required reviewers.
  */
 export interface IntendedEnvironment {
   readonly name: string;
@@ -75,8 +75,8 @@ const laneRefs = (config: ReleaseConfig, [name, lane]: readonly [string, Lane], 
 };
 
 /**
- * The lanes `setup` makes an environment for: every lane that is no `pull_request` lane (whose lane instances come
- * and go), as `[name, lane]`, by name.
+ * The lanes `setup` makes an environment for: every lane that is no `pull_request`
+ * lane (whose lane instances come and go), as `[name, lane]`, by name.
  */
 const environmentLanes = (config: ReleaseConfig) => {
   return Array.filter(lanesByName(config), ([, lane]) => {
@@ -132,8 +132,8 @@ export const requiredSecrets = (config: ReleaseConfig) => {
 };
 
 /**
- * Whether the part of an environment's name after `<project>/` is a lane instance of a template: the template's text
- * around `{number}`, with a number in its place.
+ * Whether the part of an environment's name after `<project>/` is a lane instance
+ * of a template: the template's text around `{number}`, with a number in its place.
  */
 const isInstanceOf = (rest: string) => {
   return (template: string) => {

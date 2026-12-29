@@ -11,8 +11,8 @@ const FIRST_COLUMNS = ['EVENTS', 'Exclusive/GameThread/Input', 'FrameTime', 'GPU
 const METADATA = '[HasHeaderRowAtEnd],1,[EventTimestamps],1,[platform],Mac,[commandline]," Perihelion.uproject -game -csvGpuStats"';
 
 /**
- * A frame of a profile: the events marked in it, its frame time, its GPU total and the times of its passes, in
- * milliseconds.
+ * A frame of a profile: the events marked in it, its frame time,
+ * its GPU total and the times of its passes, in milliseconds.
  */
 export interface ProfiledRow {
   readonly event?: string;
@@ -38,17 +38,17 @@ const rowLines = (rows: readonly ProfiledRow[]) => {
 };
 
 /**
- * A CSV profile as the engine writes it with `-csvGpuStats`: a header of the columns the first frame has, a line per
- * frame, which grows by a column as a pass first runs (`GPU/ShadowDepths` here), and at the end the header of every
- * column and the metadata.
+ * A CSV profile as the engine writes it with `-csvGpuStats`: a header of the columns the
+ * first frame has, a line per frame, which grows by a column as a pass first runs
+ * (`GPU/ShadowDepths` here), and at the end the header of every column and the metadata.
  */
 export const profileText = (rows: readonly ProfiledRow[]) => {
   return Array.join([lineOf(FIRST_COLUMNS), ...rowLines(rows), lineOf([...FIRST_COLUMNS, 'GPU/ShadowDepths']), METADATA, ''], '\n');
 };
 
 /**
- * A CSV profile of a run that ended before the engine closed it: neither the header of every column nor the metadata,
- * and its last line cut.
+ * A CSV profile of a run that ended before the engine closed it: neither
+ * the header of every column nor the metadata, and its last line cut.
  */
 export const cutProfileText = (rows: readonly ProfiledRow[]) => {
   return Array.join([lineOf(FIRST_COLUMNS), ...rowLines(rows), ',0.0'], '\n');
@@ -62,8 +62,8 @@ export const switchTo = (variant: number) => {
 };
 
 /**
- * A frame of the GPU total given, its frame time 5 ms over it and all but 10 ms of it in the first pass, with an event
- * where one is given.
+ * A frame of the GPU total given, its frame time 5 ms over it and all
+ * but 10 ms of it in the first pass, with an event where one is given.
  */
 export const frameOf = (gpu: number, event = ''): ProfiledRow => {
   return {

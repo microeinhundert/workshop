@@ -32,10 +32,10 @@ import VIEW_IN_CROWD from '#src/shared/assets/captures/view-in-crowd.webp';
 import VIEW_STAGE from '#src/shared/assets/captures/view-stage.webp';
 
 /**
- * The pictures the stage rendered, by the name a page gives one: where the site serves each, and what it shows for a
- * reader who cannot see it. Every one is 16 by 9. A picture of the Show as it plays by itself also names the View and
- * the second it was taken at, as `unreal:capture` takes them (`--view`, `--time`), so that it can be taken again at the
- * same moment.
+ * The pictures the stage rendered, by the name a page gives one: where the site serves each,
+ * and what it shows for a reader who cannot see it. Every one is 16 by 9. A picture of the Show
+ * as it plays by itself also names the View and the second it was taken at, as `unreal:capture`
+ * takes them (`--view`, `--time`), so that it can be taken again at the same moment.
  */
 export const CAPTURES = {
   'crane-crown': {

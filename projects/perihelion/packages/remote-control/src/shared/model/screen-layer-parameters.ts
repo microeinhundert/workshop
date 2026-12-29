@@ -13,8 +13,8 @@ import { DrawingPaint, ScreenBlend, ScreenCurve, ScreenDirection } from '#src/sh
 import { StageColour } from '#src/shared/model/stage-colour.ts';
 
 /**
- * Everything of a layer of a picture on the screens but its name and what draws it: a layer gives it, and an override
- * changes it.
+ * Everything of a layer of a picture on the screens but its name
+ * and what draws it: a layer gives it, and an override changes it.
  */
 export const ScreenLayerParameters = Schema.Struct({
   ...DRAWN_FIELDS,

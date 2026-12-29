@@ -16,9 +16,9 @@ import { PHONE_WIDTHS, scopedWidthContext, widthProblems } from '#tests/helpers/
 const BROWSER_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 
 /**
- * The root pages of a fixture deployment of two projects, one with a long description, and another part of the site, as
- * `file:` URLs: assembled with the folder's own URL as the base path, so their links, stylesheet and typeface resolve
- * as Pages serves them.
+ * The root pages of a fixture deployment of two projects, one with a long description,
+ * and another part of the site, as `file:` URLs: assembled with the folder's own URL as
+ * the base path, so their links, stylesheet and typeface resolve as Pages serves them.
  */
 const rootPageUrls = Effect.gen(function* () {
   const { out, root } = yield* fixtureWorkspace([

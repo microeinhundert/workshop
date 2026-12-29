@@ -6,8 +6,8 @@
 #endif
 
 /**
- * The generators of long gestures across the whole wall: a waveform of bright strands, a fan of beams and one dim band
- * of wisps on the horizon.
+ * The generators of long gestures across the whole wall: a waveform of
+ * bright strands, a fan of beams and one dim band of wisps on the horizon.
  */
 
 /**
@@ -27,10 +27,10 @@ float2 StageWaveCourse(float Across, FStageLayer Layer)
 }
 
 /**
- * Waveform: a bundle of bright strands that swings across the wall, taller at the centre, and turns over itself as it
- * runs outwards, with light running along it on the beat. `Count` is how many strands there are, `First` how high it
- * swings, from a tenth of the picture at 0 to nearly all of it at 1, and `Second` how strong its overtones are, from
- * one clean swell at 0 to a voice's trace at 1.
+ * Waveform: a bundle of bright strands that swings across the wall, taller at the centre, and turns
+ * over itself as it runs outwards, with light running along it on the beat. `Count` is how many
+ * strands there are, `First` how high it swings, from a tenth of the picture at 0 to nearly all of it
+ * at 1, and `Second` how strong its overtones are, from one clean swell at 0 to a voice's trace at 1.
  */
 FStageInk StageWaveform(FStagePicturePoint Point, FStageLayer Layer)
 {

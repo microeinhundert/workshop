@@ -9,22 +9,22 @@ import nodeModule from 'node:module';
 import { inspect } from 'node:util';
 
 /**
- * The launcher of a kit's command, which each kit's `bin/` holds a copy of beside its stand-in (`bin/<kit>.mjs`): the
- * package manager links the stand-in when the package is installed, before `dist/` is built, so the launcher cannot
- * come from a build, and a published install holds no kit-foundation to import it from. It imports only Node builtins,
- * and uses only what Node 16 has already until it knows that Node is new enough, so it runs on any Node the kit may
- * meet.
+ * The launcher of a kit's command, which each kit's `bin/` holds a copy of beside its stand-in
+ * (`bin/<kit>.mjs`): the package manager links the stand-in when the package is installed, before
+ * `dist/` is built, so the launcher cannot come from a build, and a published install holds no
+ * kit-foundation to import it from. It imports only Node builtins, and uses only what Node 16 has
+ * already until it knows that Node is new enough, so it runs on any Node the kit may meet.
  *
  * On a Node older than the kit needs, a built bundle still answers, since the bin checks the platform and the Node
  * version before it loads anything else and knows how each of its commands reports them (a hook call must not block).
  * Where the launcher would run the source or report a missing build instead, it says itself that Node is too old: an
  * old Node cannot run the source, and a build would not help it.
  *
- * It loads the bundled bin, `dist/cli.mjs` beside the copy's `bin/`, which reads the arguments and sets the exit code.
- * Where the bundle is missing or cannot be loaded (a build stopped half-way), it runs the bin's source,
- * `src/app/bin.ts`, which only the repository the kit is developed in holds, and otherwise reports that the kit cannot
- * run and the build to run. With `MICROEINHUNDERT_SOURCE=true` it runs the source straight away: the repository's
- * once-per-check commands start so and need no build.
+ * It loads the bundled bin, `dist/cli.mjs` beside the copy's `bin/`, which reads the arguments and sets
+ * the exit code. Where the bundle is missing or cannot be loaded (a build stopped half-way), it runs
+ * the bin's source, `src/app/bin.ts`, which only the repository the kit is developed in holds, and
+ * otherwise reports that the kit cannot run and the build to run. With `MICROEINHUNDERT_SOURCE=true` it
+ * runs the source straight away: the repository's once-per-check commands start so and need no build.
  */
 
 /**
@@ -33,8 +33,8 @@ import { inspect } from 'node:util';
 const bundle = new URL('../dist/cli.mjs', import.meta.url);
 
 /**
- * The bin's source, present only in the repository the kit is developed in: the published package holds `bin/` and
- * `dist/` alone.
+ * The bin's source, present only in the repository the kit is
+ * developed in: the published package holds `bin/` and `dist/` alone.
  */
 const source = new URL('../src/app/bin.ts', import.meta.url);
 
@@ -62,8 +62,8 @@ const SOURCE_VARIABLE = 'MICROEINHUNDERT_SOURCE';
  */
 
 /**
- * Writes the report on standard error and ends the process with the kit's failure code, rather than with Node's 1 and
- * a stack trace for an unhandled rejection.
+ * Writes the report on standard error and ends the process with the kit's failure
+ * code, rather than with Node's 1 and a stack trace for an unhandled rejection.
  *
  * @param {KitLaunch} kit - The kit.
  * @param {string} report - What is wrong and the build to run.
@@ -159,9 +159,9 @@ const runSource = (kit) => {
 };
 
 /**
- * Runs the bin from its source where that is there, after saying on standard error why the bundle is not used, and
- * otherwise reports that the kit cannot run: for a Node too old for it, which neither the source nor a build would run
- * on, or for the bundle.
+ * Runs the bin from its source where that is there, after saying on standard error why
+ * the bundle is not used, and otherwise reports that the kit cannot run: for a Node too
+ * old for it, which neither the source nor a build would run on, or for the bundle.
  *
  * @param {KitLaunch} kit - The kit.
  * @param {string} problem - What is wrong with the bundle.

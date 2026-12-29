@@ -35,8 +35,8 @@ const ACME = {
 };
 
 /**
- * The stand-in workspace's worktree that loads the main checkout's packages, with a git dir of its own inside the main
- * checkout's, as `git worktree add` lays it out.
+ * The stand-in workspace's worktree that loads the main checkout's packages, with a
+ * git dir of its own inside the main checkout's, as `git worktree add` lays it out.
  */
 const linkedWorkspaceWorktree = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

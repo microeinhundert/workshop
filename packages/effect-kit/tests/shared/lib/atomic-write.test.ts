@@ -68,8 +68,8 @@ const unrenamable = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem =
 };
 
 /**
- * A file system whose every `writeFileString` writes its text and then fails, as a disk does that fills up while the
- * file is written: the file exists by then.
+ * A file system whose every `writeFileString` writes its text and then fails, as
+ * a disk does that fills up while the file is written: the file exists by then.
  */
 const failingAfterWriting = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
   return FileSystem.FileSystem.of({

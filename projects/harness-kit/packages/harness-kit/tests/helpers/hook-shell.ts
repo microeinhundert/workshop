@@ -7,11 +7,11 @@ import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-
 import { hookCommand, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
 
 /**
- * Runs the given hook command through `sh` in the given project with the given payload on its standard input, with
- * `CLAUDE_PROJECT_DIR` naming the project. The payload is a file the shell reads (`exec < file`), not a pipe the test
- * writes: a hook command that blocks a call without reading its input exits at once, so with a pipe the write races
- * the exit. The installed spawner swallows the broken pipe, so the race is not proven to be the flake of #1095; the
- * file only takes the scheduling out of the run.
+ * Runs the given hook command through `sh` in the given project with the given payload on its standard
+ * input, with `CLAUDE_PROJECT_DIR` naming the project. The payload is a file the shell reads
+ * (`exec < file`), not a pipe the test writes: a hook command that blocks a call without reading its input
+ * exits at once, so with a pipe the write races the exit. The installed spawner swallows the broken pipe,
+ * so the race is not proven to be the flake of #1095; the file only takes the scheduling out of the run.
  */
 export const runCommand = Effect.fn('runCommand')(function* (project: string, payload: Effect.Effect<string>, command: string) {
   const path = yield* Path.Path;

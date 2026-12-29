@@ -10,8 +10,8 @@ import { GitHub } from '#src/shared/api/github.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 
 /**
- * Checks every version observed of a Pages target ({@link wellFormedVersion}): its manifest's and its lane
- * Deployments'.
+ * Checks every version observed of a Pages target
+ * ({@link wellFormedVersion}): its manifest's and its lane Deployments'.
  */
 const wellFormedSite = Effect.fn('wellFormedSite')(function* (observed: ObservedSite) {
   yield* wellFormedVersion(observed.workspace, 'its manifest')(observed.version);

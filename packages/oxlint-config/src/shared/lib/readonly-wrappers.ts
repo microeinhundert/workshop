@@ -53,16 +53,16 @@ const GLOBAL_WRAPPERS = HashMap.make<readonly (readonly [string, WrapperKind])[]
 const GLOBAL_THIS = 'globalThis';
 
 /**
- * Whether a type name is a global type whose name an import of the Effect module of that name (`Array`, `Record`) takes
- * in the value namespace only.
+ * Whether a type name is a global type whose name an import of the Effect
+ * module of that name (`Array`, `Record`) takes in the value namespace only.
  */
 const isEffectNamespace = (context: Context, typeName: ESTree.Node, name: string): boolean => {
   return HashSet.has(EFFECT_NAMESPACES, name) && isReferenceTo(typeReferences(packageReferences(context.sourceCode, 'effect')), typeName, [name]);
 };
 
 /**
- * The global type a type name refers to: a plain name no local declaration shadows (`Array`), or a member of
- * `globalThis` (`globalThis.Array`).
+ * The global type a type name refers to: a plain name no local declaration
+ * shadows (`Array`), or a member of `globalThis` (`globalThis.Array`).
  */
 export const globalTypeName = (context: Context, typeName: ESTree.Node): Option.Option<string> => {
   return Match.value(typeName).pipe(
@@ -83,9 +83,9 @@ export const globalTypeName = (context: Context, typeName: ESTree.Node): Option.
 };
 
 /**
- * The kind of wrapper a type reference names: a global (`Readonly`, `Record`, `ReadonlyArray`, `Array`, also through
- * `globalThis`) that no local declaration shadows, or Effect's `Record.ReadonlyRecord` and
- * `Array.NonEmptyReadonlyArray` under any import name.
+ * The kind of wrapper a type reference names: a global (`Readonly`, `Record`,
+ * `ReadonlyArray`, `Array`, also through `globalThis`) that no local declaration shadows, or
+ * Effect's `Record.ReadonlyRecord` and `Array.NonEmptyReadonlyArray` under any import name.
  */
 export const wrapperKind = (context: Context, node: ESTree.TSTypeReference): Option.Option<WrapperKind> => {
   const references = typeReferences(packageReferences(context.sourceCode, 'effect'));
@@ -146,8 +146,8 @@ const inPosition = (node: ESTree.Node, text: string): string => {
 };
 
 /**
- * Whether a key type is `keyof T`, which a mapped type copies the optional and readonly modifiers of `T` through, so
- * that the table would stop being exhaustive.
+ * Whether a key type is `keyof T`, which a mapped type copies the optional and
+ * readonly modifiers of `T` through, so that the table would stop being exhaustive.
  */
 const isKeyofOperator = (key: ESTree.TSType): boolean => {
   const unwrapped = unparenthesize(key);
@@ -156,8 +156,8 @@ const isKeyofOperator = (key: ESTree.TSType): boolean => {
 };
 
 /**
- * The index signature or mapped type that replaces a record reference; none when the reference lacks its key or value,
- * or when every name for the mapped key is taken.
+ * The index signature or mapped type that replaces a record reference; none when the
+ * reference lacks its key or value, or when every name for the mapped key is taken.
  */
 const recordText = (context: Context, node: ESTree.TSTypeReference): Option.Option<string> => {
   return Option.flatMap(Option.all([typeArgument(node, 0), typeArgument(node, 1)]), ([key, value]) => {
@@ -246,8 +246,8 @@ const declaresType = (statement: ESTree.Node, name: string): boolean => {
 };
 
 /**
- * Whether a type reference names an interface or object type alias declared at the top level of this file, which the
- * rule makes `readonly` itself.
+ * Whether a type reference names an interface or object type alias declared
+ * at the top level of this file, which the rule makes `readonly` itself.
  */
 const isDeclaredHere = (context: Context, reference: ESTree.TSTypeReference): boolean => {
   const { typeName } = reference;
@@ -262,11 +262,10 @@ const isDeclaredHere = (context: Context, reference: ESTree.TSTypeReference): bo
 };
 
 /**
- * The source that replaces `Readonly<…>` around its argument, when that is safe: an object type literal gains its
- * `readonly` members, a record becomes its index signature or mapped type, and the name of an interface or type alias
- * declared in this file stands for itself, since the rule makes its members `readonly`.
- * None for any other argument (a type parameter, another package's type, a mapped type), whose members the rule cannot
- * see.
+ * The source that replaces `Readonly<…>` around its argument, when that is safe: an object type literal gains
+ * its `readonly` members, a record becomes its index signature or mapped type, and the name of an interface or
+ * type alias declared in this file stands for itself, since the rule makes its members `readonly`. None for any
+ * other argument (a type parameter, another package's type, a mapped type), whose members the rule cannot see.
  */
 const readonlyArgumentText = (context: Context, node: ESTree.TSTypeReference): Option.Option<string> => {
   return Option.flatMap(typeArgument(node, 0), (argument) => {
@@ -328,8 +327,8 @@ const wrapperReplacement = (context: Context, node: ESTree.TSTypeReference, kind
 };
 
 /**
- * Whether a type reference is `Readonly<Record<K, V>>` (or `Readonly<Record.ReadonlyRecord<K, V>>`), a record wrapped
- * twice.
+ * Whether a type reference is `Readonly<Record<K, V>>` (or
+ * `Readonly<Record.ReadonlyRecord<K, V>>`), a record wrapped twice.
  */
 const isReadonlyRecord = (context: Context, node: ESTree.TSTypeReference): boolean => {
   return Option.exists(typeArgument(node, 0), (argument) => {
@@ -371,8 +370,8 @@ const wrapperMessageId = (context: Context, node: ESTree.TSTypeReference, kind: 
 };
 
 /**
- * Reports a wrapper that stands in for the `readonly` modifier, and replaces it when that is safe: `readonlyGeneric`
- * reports a `Readonly<T>` it cannot replace.
+ * Reports a wrapper that stands in for the `readonly` modifier, and replaces it
+ * when that is safe: `readonlyGeneric` reports a `Readonly<T>` it cannot replace.
  */
 export const reportReadonlyWrapper = (context: Context, node: ESTree.TSTypeReference, kind: WrapperKind) => {
   if (kind === 'recordWrapper' && isReadonlyArgument(context, node)) {

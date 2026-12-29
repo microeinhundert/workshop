@@ -3,8 +3,8 @@ import { Ground } from '#.storybook/surroundings.tsx';
 import { Fact } from '#src/shared/ui/fact.tsx';
 
 /**
- * One thing to know before a button is pressed, or one thing to do. It always stands in a list of facts, which gives it
- * its column.
+ * One thing to know before a button is pressed, or one thing to do.
+ * It always stands in a list of facts, which gives it its column.
  *
  * - It says one thing, in no more than three lines.
  * - Break it where a sentence or a thought ends. A line without room for it breaks once more by itself, evenly.

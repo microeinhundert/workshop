@@ -16,8 +16,8 @@ export interface AgentScope {
 }
 
 /**
- * A text field of the skill's interface: its snake_case name, whether it is required, its most characters and the
- * format it must have.
+ * A text field of the skill's interface: its snake_case name, whether
+ * it is required, its most characters and the format it must have.
  */
 interface InterfaceText {
   readonly absent: TextRule['absent'];

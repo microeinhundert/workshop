@@ -7,10 +7,10 @@ import { Duration, Effect, Option } from 'effect';
 const SWEEP_DEADLINE = Duration.seconds(2);
 
 /**
- * Runs a sweep, which answers how many entries it removed, as housekeeping: under {@link SWEEP_DEADLINE}, and never
- * part of what it runs beside. How it ended is logged with the given log line (the caller's event, at the debug
- * level): what it removed (`outcome`), or why it removed nothing (`problem`) where it failed, died or ran out of time.
- * An interruption of the caller still interrupts.
+ * Runs a sweep, which answers how many entries it removed, as housekeeping: under {@link SWEEP_DEADLINE},
+ * and never part of what it runs beside. How it ended is logged with the given log line (the caller's
+ * event, at the debug level): what it removed (`outcome`), or why it removed nothing (`problem`) where it
+ * failed, died or ran out of time. An interruption of the caller still interrupts.
  */
 export const sweepWithinDeadline = Effect.fnUntraced(
   function* <Failure, Requirements>(logged: Effect.Effect<void>, sweep: Effect.Effect<number, Failure, Requirements>) {

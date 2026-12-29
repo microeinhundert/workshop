@@ -1,9 +1,9 @@
 import { pipe, Schema, String } from 'effect';
 
 /**
- * An npm tarball `npm pack` wrote: its file, the package name and version it holds, its integrity, its SHA-1 `shasum`
- * (which the registry records of a staged version) and the commit it was packed from (the `gitHead` npm writes into the
- * packed manifest).
+ * An npm tarball `npm pack` wrote: its file, the package name and version it holds, its
+ * integrity, its SHA-1 `shasum` (which the registry records of a staged version) and
+ * the commit it was packed from (the `gitHead` npm writes into the packed manifest).
  */
 export const TarballSchema = Schema.Struct({
   file: Schema.NonEmptyString,

@@ -29,8 +29,8 @@ interface OtherOffer {
 }
 
 /**
- * Makes what offers a stand-in for a packaged app of macOS on a source's server, in the place of what it offered
- * before, and gives what the list says of it.
+ * Makes what offers a stand-in for a packaged app of macOS on a source's server,
+ * in the place of what it offered before, and gives what the list says of it.
  */
 export const macAppOffer = (product: MacAppProduct) => {
   const offer = versionOffer(product);

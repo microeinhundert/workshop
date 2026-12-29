@@ -34,9 +34,9 @@ const settingsOverRest = (connection: GitHubConnection) => {
 };
 
 /**
- * GitHub over its REST API with the connection's token. Every operation names what it was doing and the permission it
- * needs, so that a refusal's fix says which `permissions` entry to grant; a GitHub that cannot answer now is retried
- * on the bounded transient schedule.
+ * GitHub over its REST API with the connection's token. Every operation names what it was
+ * doing and the permission it needs, so that a refusal's fix says which `permissions` entry
+ * to grant; a GitHub that cannot answer now is retried on the bounded transient schedule.
  */
 export const gitHubOverRest = (connection: GitHubConnection, fileSystem: FileSystem.FileSystem): GitHubPort => {
   return {

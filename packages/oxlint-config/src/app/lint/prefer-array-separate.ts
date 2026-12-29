@@ -48,9 +48,9 @@ const isIdentity = (references: References, filter: ESTree.Node): boolean => {
 };
 
 /**
- * Requires `Array.separate(results)` to split an iterable of `Result`s, not `Array.partition` with the identity as its
- * filter (`Array.partition(results, Function.identity)`, or `Array.partition(Function.identity)` in a pipe), which
- * Effect documents as the same.
+ * Requires `Array.separate(results)` to split an iterable of `Result`s, not `Array.partition`
+ * with the identity as its filter (`Array.partition(results, Function.identity)`, or
+ * `Array.partition(Function.identity)` in a pipe), which Effect documents as the same.
  */
 export const preferArraySeparate = defineRule({
   create: (context) => {

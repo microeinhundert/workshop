@@ -4,8 +4,8 @@ import { Array } from 'effect';
 import { SECOND_CLUSTER_CLI } from './stand-ins.ts';
 
 /**
- * The commands of the second cluster CLI that change a cluster or reach into it, which are refused, with their short
- * aliases.
+ * The commands of the second cluster CLI that change a cluster
+ * or reach into it, which are refused, with their short aliases.
  */
 const SECOND_CLUSTER_CLI_CHANGES = ['k8s debug', 'k8s download', 'k8s maintenance', 'k8s pod connect', 'k8s pod port-forward', 'k8s pod sh', 'k8s restart', 'k8s secret', 'k8s shell', 'k8s upload', 'kd', 'km', 'kr', 'ks', 'ksh', 'ku'];
 

@@ -79,11 +79,11 @@ const precedingEffect = (references: References, call: ESTree.CallExpression): O
 };
 
 /**
- * Requires `Effect.delay(effect, duration)` to run an effect after a pause, instead of a sleep and the effect after it:
- * `Effect.sleep(duration).pipe(Effect.andThen(effect))`, the same steps through `pipe` or in the middle of a chain, and
- * `Effect.andThen(Effect.sleep(duration), effect)`. A sleep that a step changes first (`TestClock.withLive`), one
- * followed by a function the file shows, which builds its effect once the sleep has ended, and the statements of a
- * generator are left alone.
+ * Requires `Effect.delay(effect, duration)` to run an effect after a pause, instead of a sleep and
+ * the effect after it: `Effect.sleep(duration).pipe(Effect.andThen(effect))`, the same steps through
+ * `pipe` or in the middle of a chain, and `Effect.andThen(Effect.sleep(duration), effect)`. A sleep
+ * that a step changes first (`TestClock.withLive`), one followed by a function the file shows, which
+ * builds its effect once the sleep has ended, and the statements of a generator are left alone.
  */
 export const preferEffectDelay = defineRule({
   create: (context) => {

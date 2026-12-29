@@ -13,9 +13,9 @@ const ERROR = {
  */
 const IMPORT = "import { Effect } from 'effect'; ";
 
-// The suite compares each fix's `output` as text, and nothing type-checks it (#2531): every one below was compiled once
-// by hand, with its free names declared, against the installed Effect. An output that is added or changed is compiled
-// the same way before it is written here.
+// The suite compares each fix's `output` as text, and nothing type-checks it (#2531): every one
+// below was compiled once by hand, with its free names declared, against the installed Effect.
+// An output that is added or changed is compiled the same way before it is written here.
 ruleTester.run('house/require-iteration-concurrency', requireIterationConcurrency, {
   invalid: [
     {

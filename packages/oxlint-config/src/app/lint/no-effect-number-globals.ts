@@ -4,8 +4,8 @@ import { defineRule } from 'vite-plus/lint/plugins';
 import { isReferenceTo, packageReferences } from '../../shared/lib/references.ts';
 
 /**
- * The statics of the global `Number` that Effect's `Number` module lacks: the module exports functions over numbers,
- * and its own `Number` member is the constructor.
+ * The statics of the global `Number` that Effect's `Number` module lacks: the module
+ * exports functions over numbers, and its own `Number` member is the constructor.
  */
 const GLOBAL_STATICS = ['EPSILON', 'MAX_SAFE_INTEGER', 'MAX_VALUE', 'MIN_SAFE_INTEGER', 'MIN_VALUE', 'NEGATIVE_INFINITY', 'NaN', 'POSITIVE_INFINITY', 'isFinite', 'isInteger', 'isNaN', 'isSafeInteger', 'parseFloat', 'parseInt'];
 

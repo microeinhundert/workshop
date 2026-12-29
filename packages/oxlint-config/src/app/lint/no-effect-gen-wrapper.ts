@@ -19,8 +19,8 @@ const isEffectGen = (references: References, node: ESTree.Node | null): boolean 
 };
 
 /**
- * Whether a pipe ends in running the effect (`Effect.runPromise`), which makes the function a boundary that returns the
- * run's result, not an effect.
+ * Whether a pipe ends in running the effect (`Effect.runPromise`), which
+ * makes the function a boundary that returns the run's result, not an effect.
  */
 const endsInRun = (references: References, steps: readonly ESTree.Node[]): boolean => {
   return Option.exists(Array.last(steps), (last) => {
@@ -29,8 +29,8 @@ const endsInRun = (references: References, steps: readonly ESTree.Node[]): boole
 };
 
 /**
- * Whether an expression is `Effect.gen(…).pipe(…)`, whose pipe arguments `Effect.fnUntraced` takes after the generator,
- * and the pipe does not end in running the effect.
+ * Whether an expression is `Effect.gen(…).pipe(…)`, whose pipe arguments `Effect.fnUntraced`
+ * takes after the generator, and the pipe does not end in running the effect.
  */
 const isPipedEffectGen = (references: References, node: ESTree.Node | null): boolean => {
   return Match.value(node).pipe(
@@ -79,9 +79,9 @@ const receivingInvocation = (node: InspectedFunction) => {
 const HANDLER_TAKERS = ['Command.make', 'Command.withHandler'];
 
 /**
- * The message for a function that only wraps `Effect.gen`: `effectGenWrapper` for one of its own, and `commandHandler`
- * for the handler of a command ({@link HANDLER_TAKERS}), which `Effect.fn` gives its span. None for a callback of any
- * other call, whose callee decides the callback's shape.
+ * The message for a function that only wraps `Effect.gen`: `effectGenWrapper` for one of its own,
+ * and `commandHandler` for the handler of a command ({@link HANDLER_TAKERS}), which `Effect.fn`
+ * gives its span. None for a callback of any other call, whose callee decides the callback's shape.
  */
 const wrapperMessage = (references: References, node: InspectedFunction): Option.Option<string> => {
   return Option.match(receivingInvocation(node), {
@@ -132,8 +132,8 @@ const isConstBinding = (statement: ESTree.Node): boolean => {
 };
 
 /**
- * The argument of a block body's last statement, when that statement returns it and every statement before it only
- * binds `const`s of side-effect free initializers.
+ * The argument of a block body's last statement, when that statement returns it and
+ * every statement before it only binds `const`s of side-effect free initializers.
  */
 const returnedAfterConsts = (block: ESTree.BlockStatement): Option.Option<ESTree.Node | null> => {
   return Option.flatMap(Array.last(block.body), (statement) => {
@@ -251,8 +251,8 @@ const isCalledOnce = (variable: Variable): boolean => {
 };
 
 /**
- * Reports a parameterless `Effect.fnUntraced` function that its module calls exactly once: it is a one-shot
- * effect, which `Effect.gen` writes as a constant.
+ * Reports a parameterless `Effect.fnUntraced` function that its module calls
+ * exactly once: it is a one-shot effect, which `Effect.gen` writes as a constant.
  */
 const reportOneShot = (context: Context, references: References, declarator: ESTree.VariableDeclarator) => {
   const isOneShot = Option.exists(generatorOfFunctionBuilder(references, declarator), isParameterlessGenerator) && Array.some(context.sourceCode.getDeclaredVariables(declarator), isCalledOnce);

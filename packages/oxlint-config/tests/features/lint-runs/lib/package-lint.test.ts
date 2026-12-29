@@ -44,8 +44,8 @@ const environmentOf = (name: string) => {
 const UNPARSABLE_REPORT = '{ "diagnostics": [{ "message": "Expected `)`", "severity": "error", "filename": "src/a.ts", "labels": [{ "span": { "offset": 1, "length": 1, "line": 21, "column": 4 } }] }] }';
 
 /**
- * A report in Oxlint's compact format that holds a name TypeScript cannot resolve and a type-aware report that follows
- * from it.
+ * A report in Oxlint's compact format that holds a name TypeScript
+ * cannot resolve and a type-aware report that follows from it.
  */
 const UNRESOLVED_REPORT = "src/a.ts:5:12: error typescript(TS2304): Cannot find name 'Effect'.\nsrc/a.ts:5:12: error typescript(no-unsafe-call): Unsafe call of a(n) `error` type typed value.\n";
 

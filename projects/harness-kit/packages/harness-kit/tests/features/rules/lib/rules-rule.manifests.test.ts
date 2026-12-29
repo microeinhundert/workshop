@@ -58,8 +58,8 @@ const overtakenAt = Effect.fnUntraced(function* (folder: string, gate: Deferred.
 });
 
 /**
- * A file system that cannot remove an entry whose path ends with the given text, as a sync killed before it removed
- * the entry leaves it.
+ * A file system that cannot remove an entry whose path ends with the
+ * given text, as a sync killed before it removed the entry leaves it.
  */
 const unremovable = (fileSystem: FileSystem.FileSystem, ending: string): FileSystem.FileSystem => {
   return FileSystem.FileSystem.of({

@@ -46,10 +46,10 @@ const isConversionStep = (references: References, node: ESTree.Node) => {
 };
 
 /**
- * Whether a failure's mapping visibly ignores the `NoSuchElementError` it is given: an inline function of no
- * parameters. One with a parameter keeps it as the cause, and one by name or by a call (`Effect.mapError(failure)`) may
- * read it, which the syntax tree cannot tell; `Effect.fromOption` calls its failure with no argument, so neither has
- * its form.
+ * Whether a failure's mapping visibly ignores the `NoSuchElementError` it is given: an
+ * inline function of no parameters. One with a parameter keeps it as the cause, and one by
+ * name or by a call (`Effect.mapError(failure)`) may read it, which the syntax tree cannot
+ * tell; `Effect.fromOption` calls its failure with no argument, so neither has its form.
  */
 const ignoresCause = (node: ESTree.Node) => {
   const mapping = unwrapSyntax(node);
@@ -80,8 +80,8 @@ const isFailureMapStep = (references: References, node: ESTree.Node) => {
 };
 
 /**
- * Whether a pipe maps the failure of a bare conversion right after it: the value converted and the first step a map,
- * or a conversion step followed by a map.
+ * Whether a pipe maps the failure of a bare conversion right after it: the value
+ * converted and the first step a map, or a conversion step followed by a map.
  */
 const mapsConversionInPipe = (references: References, call: ESTree.CallExpression) => {
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {
@@ -194,8 +194,8 @@ const succeedsWith = (references: References, name: string) => {
 };
 
 /**
- * Whether an `onSome` case only succeeds with the value: `Effect.succeed` itself, or an inline function returning
- * `Effect.succeed` of its one parameter.
+ * Whether an `onSome` case only succeeds with the value: `Effect.succeed`
+ * itself, or an inline function returning `Effect.succeed` of its one parameter.
  */
 const succeedsOnly = (references: References, node: ESTree.Node) => {
   if (isReferenceTo(references, unwrapSyntax(node), SUCCEED)) {

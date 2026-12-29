@@ -7,8 +7,8 @@ import type { SentryScrub } from '#src/shared/lib/sentry-scrub.ts';
 import { SENTRY_SDK, type SentrySdk } from '#src/shared/lib/sentry-sdk.ts';
 
 /**
- * What an event was captured from, for `beforeSend` to decide on: the cause, the error Effect makes of it and the
- * severity its class asks for, each absent for a message.
+ * What an event was captured from, for `beforeSend` to decide on: the cause, the error
+ * Effect makes of it and the severity its class asks for, each absent for a message.
  */
 export interface SentryEventHint {
   readonly cause: Option.Option<Cause.Cause<unknown>>;
@@ -25,8 +25,8 @@ export interface SentrySamplingContext {
 }
 
 /**
- * Where to send and what to keep, as the official SDK's `init` options name them; every callback answers `none` to
- * drop what it is given.
+ * Where to send and what to keep, as the official SDK's `init` options
+ * name them; every callback answers `none` to drop what it is given.
  */
 export interface SentryOptions {
   readonly beforeBreadcrumb?: (breadcrumb: SentryBreadcrumb) => Option.Option<SentryBreadcrumb>;

@@ -14,8 +14,8 @@ interface Words {
 }
 
 /**
- * The words of a git command that ended with an exit code that was no answer: the command, where it ran, the exit code
- * and what git wrote to standard error, with the fix given.
+ * The words of a git command that ended with an exit code that was no answer: the command,
+ * where it ran, the exit code and what git wrote to standard error, with the fix given.
  */
 export const refusedWords = (fix: string) => {
   return (reason: GitRefused, failure: GitFailed): Words => {
@@ -27,9 +27,9 @@ export const refusedWords = (fix: string) => {
 };
 
 /**
- * The failure of a shared git read as release-kit words it: a command that did not run to its end as `unfinishedWords`
- * says for where release-kit runs (a job where nothing is given), one that ended with an exit code that was no answer
- * as the given words.
+ * The failure of a shared git read as release-kit words it: a command that did not run
+ * to its end as `unfinishedWords` says for where release-kit runs (a job where nothing
+ * is given), one that ended with an exit code that was no answer as the given words.
  */
 export const gitCommandFailed = (refused: (reason: GitRefused, failure: GitFailed) => Words, place: RunPlace = 'job') => {
   return (failure: GitFailed) => {

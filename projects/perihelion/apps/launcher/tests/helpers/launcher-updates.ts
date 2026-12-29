@@ -22,8 +22,8 @@ import { PLAIN_OPENING } from '#tests/helpers/this-launcher.ts';
 export const NEWER_LAUNCHER = VersionNumber.make('0.2.0');
 
 /**
- * A Launcher in an app of its own on this Mac, the folder it keeps its files in, what its start gave, and the source of
- * its newer Versions.
+ * A Launcher in an app of its own on this Mac, the folder it keeps its
+ * files in, what its start gave, and the source of its newer Versions.
  */
 export interface AppLauncher extends OfferingSource {
   readonly folder: string;
@@ -80,8 +80,8 @@ export const offeredLauncher = Effect.gen(function* () {
 });
 
 /**
- * A Launcher that macOS runs from a temporary place, which may move to a stand-in for the Applications folder, and the
- * path it would have there.
+ * A Launcher that macOS runs from a temporary place, which may move to a
+ * stand-in for the Applications folder, and the path it would have there.
  */
 export const misplacedLauncher = Effect.gen(function* () {
   const path = yield* Path.Path;
@@ -140,8 +140,8 @@ const aroundUpdate = ({ folder, identity, opening }: AppLauncher, quit: Effect.E
 };
 
 /**
- * Opens a Launcher for as long as the effect runs, which gets its update. A change to another one that is begun
- * meanwhile comes to nothing.
+ * Opens a Launcher for as long as the effect runs, which gets its update.
+ * A change to another one that is begun meanwhile comes to nothing.
  */
 export const whileOpen = <Value, Failure, Requirements>(launcher: AppLauncher, use: (update: LauncherUpdate['Service']) => Effect.Effect<Value, Failure, Requirements>, quit = Effect.void) => {
   return Effect.flatMap(LauncherUpdate, use).pipe(provideBuilt(updateLayer.pipe(Layer.provide(aroundUpdate(launcher, quit)))), withUnusedHandOver);

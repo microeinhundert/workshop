@@ -32,8 +32,8 @@ const withoutQueue = (jobs: ShippedJobs): ShippedJobs => {
 };
 
 /**
- * Which of three runs' jobs of a key did their work, in order, where the second and the third came while the first was
- * at it, and how many of the three were cancelled.
+ * Which of three runs' jobs of a key did their work, in order, where the second and
+ * the third came while the first was at it, and how many of the three were cancelled.
  */
 const contended = Effect.fnUntraced(function* (jobs: ShippedJobs, key: string) {
   const world = yield* makeWorld();

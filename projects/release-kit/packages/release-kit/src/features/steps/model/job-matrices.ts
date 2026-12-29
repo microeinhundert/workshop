@@ -10,8 +10,8 @@ import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 const MatrixEntrySchema = Schema.Struct({
   lane: Schema.NonEmptyString,
   /**
-   * The name of the repository secret holding the npm token of an npm target that names one (`secrets.npmToken`); the
-   * jobs read `NPM_TOKEN` where it is absent.
+   * The name of the repository secret holding the npm token of an npm target that
+   * names one (`secrets.npmToken`); the jobs read `NPM_TOKEN` where it is absent.
    */
   secret: Schema.NonEmptyString.pipe(Schema.optionalKey),
   target: Schema.NonEmptyString,
@@ -23,19 +23,19 @@ const MatrixEntrySchema = Schema.Struct({
 export type MatrixEntry = typeof MatrixEntrySchema.Type;
 
 /**
- * Encodes a job matrix as the JSON the plan job sets as its output, which a job's `strategy.matrix.include` and `if`
- * read.
+ * Encodes a job matrix as the JSON the plan job sets as its
+ * output, which a job's `strategy.matrix.include` and `if` read.
  */
 export const encodeMatrix = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(MatrixEntrySchema)));
 
 /**
- * What the plan job hands the later jobs of the reusable workflow: the target × lane entries the publish jobs run for
- * (the plan's releases), those the deploy jobs run for (the releases, the versions made before, the files released,
- * published or given up, and the lane moves, a Pages site awaiting its sign-off included, and the version a manual
- * run's `reject` input names, whose rejection the deploy job records), and whether the run releases anything, npm
- * package, Pages site or files, which starts the verify, build and release jobs. A version of files whose draft lacks
- * nothing the run makes ({@link isToBeMade}) starts none of them, so that no failure there keeps its deploy leg from
- * what it settles. An empty matrix skips its job.
+ * What the plan job hands the later jobs of the reusable workflow: the target × lane entries the publish jobs
+ * run for (the plan's releases), those the deploy jobs run for (the releases, the versions made before, the
+ * files released, published or given up, and the lane moves, a Pages site awaiting its sign-off included, and
+ * the version a manual run's `reject` input names, whose rejection the deploy job records), and whether the
+ * run releases anything, npm package, Pages site or files, which starts the verify, build and release jobs. A
+ * version of files whose draft lacks nothing the run makes ({@link isToBeMade}) starts none of them, so that
+ * no failure there keeps its deploy leg from what it settles. An empty matrix skips its job.
  */
 export interface JobMatrices {
   readonly deploy: readonly MatrixEntry[];

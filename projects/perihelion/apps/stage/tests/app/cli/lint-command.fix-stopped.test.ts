@@ -27,8 +27,8 @@ const BRACES_FINDING: StandInFinding = {
 const UNENDING_RUN = Duration.minutes(5);
 
 /**
- * A stand-in clang-tidy that finds {@link BRACES_FINDING} through both sources, and whose runs that apply fixes end as
- * `fixing` says.
+ * A stand-in clang-tidy that finds {@link BRACES_FINDING} through
+ * both sources, and whose runs that apply fixes end as `fixing` says.
  */
 const fixingClangTidy = (fixing: (request: TidyRequest) => Effect.Effect<TidyRun, ClangTidyTimedOut>) => {
   return ClangTidy.of({

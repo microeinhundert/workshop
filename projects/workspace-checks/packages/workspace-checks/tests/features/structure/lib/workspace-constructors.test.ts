@@ -15,8 +15,8 @@ const WORKSPACE_ENTRIES = Array.map(['location', 'nesting', 'name'], (id) => {
 });
 
 /**
- * A repository of projects with a workspace in no workspace folder, one inside another, a misnamed project package and
- * a shared package named after a project.
+ * A repository of projects with a workspace in no workspace folder, one inside
+ * another, a misnamed project package and a shared package named after a project.
  */
 const PROJECT_REPOSITORY = {
   'package.json': {

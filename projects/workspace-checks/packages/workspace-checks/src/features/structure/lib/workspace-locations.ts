@@ -60,8 +60,8 @@ export const nestedWorkspaces = (workspaces: readonly CheckedWorkspace[]): reado
 };
 
 /**
- * Whether a workspace in one of the places has a name that follows it: one of its expected names, and for a shared
- * package not one that a project's package takes.
+ * Whether a workspace in one of the places has a name that follows it: one of its
+ * expected names, and for a shared package not one that a project's package takes.
  */
 const isWellNamed = (scope: WorkspaceScope, workspace: CheckedWorkspace): boolean => {
   if (!Array.contains(expectedNames(scope.naming, scope.layout, workspace.folder), workspace.name)) {
@@ -72,8 +72,8 @@ const isWellNamed = (scope: WorkspaceScope, workspace: CheckedWorkspace): boolea
 };
 
 /**
- * The workspaces in one of the places whose name does not follow the naming rule, and the shared ones whose name a
- * project's package takes.
+ * The workspaces in one of the places whose name does not follow the
+ * naming rule, and the shared ones whose name a project's package takes.
  */
 export const misnamedWorkspaces = (scope: WorkspaceScope, workspaces: readonly CheckedWorkspace[]): readonly Finding[] => {
   return Array.flatMap(workspaces, (workspace) => {

@@ -36,8 +36,8 @@ const cookedFileOf = (command: ChildProcess.Command): readonly WrittenFile[] => 
 };
 
 /**
- * Runs an effect whose engine cooks global shaders of the given types, as the commandlet does before it ends; for an
- * effect run under `withScriptedProcesses`.
+ * Runs an effect whose engine cooks global shaders of the given types, as the
+ * commandlet does before it ends; for an effect run under `withScriptedProcesses`.
  */
 export const withCookedShaders = (types: readonly string[]) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {

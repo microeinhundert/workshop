@@ -40,9 +40,9 @@ export const HOUSE_PRESET: OxlintConfig = {
   options: {
     reportUnusedDisableDirectives: 'error',
     typeAware: true,
-    // The typecheck task reports the same compiler diagnostics for whole projects; lint keeps them so that linting only
-    // the changed files, the gate run while working, still reports type errors (about 2 s of 11 s on the largest
-    // package).
+    // The typecheck task reports the same compiler diagnostics for whole projects;
+    // lint keeps them so that linting only the changed files, the gate run while
+    // working, still reports type errors (about 2 s of 11 s on the largest package).
     typeCheck: true,
   },
   overrides: [...HOUSE_RULE_EXEMPTIONS, ...FILE_EXEMPTIONS],
@@ -58,14 +58,14 @@ export const HOUSE_PRESET: OxlintConfig = {
     'effecttsgo/deterministic-keys': 'error',
     // `Supervisor`, which test-kit uses, is marked experimental; Effect's version is pinned exactly.
     'effecttsgo/experimental-api-usage': 'off',
-    // Reports every two-deep nest, data-first calls with more arguments included (`Effect.map(Effect.exit(task), f)`),
-    // which the house convention leaves as they are, and its fixes undo `house/no-pipe-flat-map`; `house/prefer-pipe`
-    // reports the nested forms the convention rejects.
+    // Reports every two-deep nest, data-first calls with more arguments included
+    // (`Effect.map(Effect.exit(task), f)`), which the house convention leaves as they are, and its fixes
+    // undo `house/no-pipe-flat-map`; `house/prefer-pipe` reports the nested forms the convention rejects.
     'effecttsgo/missed-pipeable-opportunity': 'off',
     // From the `style` preset: `Effect.forEach` and `Effect.all` name their concurrency, sequential included.
     'effecttsgo/missing-concurrency-option': 'error',
-    // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are
-    // called directly.
+    // Data-first/data-last overloads (`Function.dual`) are for pipeable
+    // library modules; application operations are called directly.
     'effecttsgo/missing-pipeable-signature': 'off',
     // Contradicts the house service definition (`house/consistent-service-definition`): a service class carries its
     // layers as the static `layer` and `layerNoDeps`, as Effect's own services do.
@@ -118,9 +118,9 @@ export const HOUSE_PRESET: OxlintConfig = {
     'eslint/no-await-in-loop': 'off',
     'eslint/no-bitwise': 'off',
     'eslint/no-continue': 'off',
-    // A bundler annotation (`/* @__PURE__ */`, `/* @__NO_SIDE_EFFECTS__ */`) has to sit inline, right before the call
-    // or function it describes: a top-level call whose value nothing reads is dropped from a browser bundle only then
-    // (#931).
+    // A bundler annotation (`/* @__PURE__ */`, `/* @__NO_SIDE_EFFECTS__ */`) has to
+    // sit inline, right before the call or function it describes: a top-level call
+    // whose value nothing reads is dropped from a browser bundle only then (#931).
     'eslint/no-inline-comments': [
       'error',
       {
@@ -135,10 +135,10 @@ export const HOUSE_PRESET: OxlintConfig = {
       },
     ],
     'eslint/no-plusplus': 'off',
-    // TypeScript itself rejects a duplicate block-scoped, function or class declaration, so the rule finds nothing the
-    // compiler misses. What it adds is a report on a Schema const paired with a type alias of the same name, which is
-    // Effect's documented idiom (`const Person = Schema.Struct(…)` with `type Person = typeof Person.Type`,
-    // `effect/src/Schema.ts:3591-3599`).
+    // TypeScript itself rejects a duplicate block-scoped, function or class declaration, so the rule
+    // finds nothing the compiler misses. What it adds is a report on a Schema const paired with a type
+    // alias of the same name, which is Effect's documented idiom (`const Person = Schema.Struct(…)`
+    // with `type Person = typeof Person.Type`, `effect/src/Schema.ts:3591-3599`).
     'eslint/no-redeclare': 'off',
     'eslint/no-restricted-imports': [
       'error',
@@ -178,8 +178,8 @@ export const HOUSE_PRESET: OxlintConfig = {
     'import/no-named-export': 'off',
     'import/no-relative-parent-imports': 'off',
     'import/prefer-default-export': 'off',
-    // Effect's language service reads `@effect-leakable-service` on services that intentionally pass request-scoped
-    // requirements through.
+    // Effect's language service reads `@effect-leakable-service` on
+    // services that intentionally pass request-scoped requirements through.
     'jsdoc/check-tag-names': [
       'error',
       {
@@ -198,13 +198,13 @@ export const HOUSE_PRESET: OxlintConfig = {
     'oxc/no-rest-spread-properties': 'off',
     ...PERFECTIONIST_RULES,
     'promise/avoid-new': 'off',
-    // Matches the parameter name `callback` or `cb` and calls of it, whatever the function is: an AST visitor, a stream
-    // `pull` or an Effect handler is flagged as much as a Node-style callback, and no option scopes it. The codebase
-    // has no Node-style callbacks (Promises appear only at foreign boundaries, which `effecttsgo/async-function`
-    // enforces).
+    // Matches the parameter name `callback` or `cb` and calls of it, whatever the function is:
+    // an AST visitor, a stream `pull` or an Effect handler is flagged as much as a Node-style
+    // callback, and no option scopes it. The codebase has no Node-style callbacks (Promises
+    // appear only at foreign boundaries, which `effecttsgo/async-function` enforces).
     'promise/prefer-await-to-callbacks': 'off',
-    // Read Effect's `Effect.catch(effect, f)` as a Promise `.catch` call; Promises appear only at foreign boundaries
-    // and `await` is banned by `effecttsgo/async-function`.
+    // Read Effect's `Effect.catch(effect, f)` as a Promise `.catch` call; Promises appear
+    // only at foreign boundaries and `await` is banned by `effecttsgo/async-function`.
     'promise/prefer-await-to-then': 'off',
     'promise/valid-params': 'off',
     ...HOUSE_PLUGIN.rules,
@@ -212,14 +212,14 @@ export const HOUSE_PRESET: OxlintConfig = {
     // one mistake gave two reports in two wordings (#1127). The house rule exempts only ambient declarations, which
     // mirror types another package owns, so all this rule adds there is the spelling `T[]`.
     'typescript/array-type': 'off',
-    // Prefers `Record<K, V>` to an index signature, which `house/readonly-types` bans: the record type is mutable, so
-    // `{ readonly [key: string]: V }` is the one way to write a readonly dictionary and the two rules would rewrite
-    // each other.
+    // Prefers `Record<K, V>` to an index signature, which `house/readonly-types`
+    // bans: the record type is mutable, so `{ readonly [key: string]: V }` is the one
+    // way to write a readonly dictionary and the two rules would rewrite each other.
     'typescript/consistent-indexed-object-style': 'off',
-    // Cannot see that `yield*` of an Effect that never succeeds ends the generator, so in an `Effect.fn` with an early
-    // `return;` it rejects the `return yield* failure` that `effecttsgo/missing-return-yield-star` asks for, and
-    // `return`-less code breaks the other rule (#1473). The type check's `noImplicitReturns` (TS7030) still reports a
-    // path that returns no value where another returns one.
+    // Cannot see that `yield*` of an Effect that never succeeds ends the generator, so in an `Effect.fn` with
+    // an early `return;` it rejects the `return yield* failure` that `effecttsgo/missing-return-yield-star`
+    // asks for, and `return`-less code breaks the other rule (#1473). The type check's `noImplicitReturns`
+    // (TS7030) still reports a path that returns no value where another returns one.
     'typescript/consistent-return': 'off',
     'typescript/consistent-type-imports': [
       'error',
@@ -243,14 +243,14 @@ export const HOUSE_PRESET: OxlintConfig = {
     // Demands deeply read-only parameter types, including types the project cannot change (`Uint8Array`, `Request`,
     // Effect data types, ESTree nodes); `house/readonly-types` checks the declarations the project owns instead.
     'typescript/prefer-readonly-parameter-types': 'off',
-    // Requires `async` on Promise-returning functions, which `effecttsgo/async-function` bans; Promises appear only at
-    // foreign boundaries.
+    // Requires `async` on Promise-returning functions, which
+    // `effecttsgo/async-function` bans; Promises appear only at foreign boundaries.
     'typescript/promise-function-async': 'off',
     'typescript/return-await': ['error', 'always'],
     // The three string fixers break what `vp lint --fix` rewrites: a module that imports Effect's `String` reaches the
     // global one as `String.String`, so the `String.raw` that `prefer-string-raw` inserts resolves to Effect's module,
-    // and the two escape fixers rewrite `\x1b` inside a `String.String.raw` template, whose text is its raw spelling,
-    // to `\x1B` and `\u001B`, changing the value.
+    // and the two escape fixers rewrite `\x1b` inside a `String.String.raw` template,
+    // whose text is its raw spelling, to `\x1B` and `\u001B`, changing the value.
     'unicorn/escape-case': 'off',
     'unicorn/import-style': 'off',
     'unicorn/max-nested-calls': 'off',
@@ -282,9 +282,9 @@ export const HOUSE_PRESET: OxlintConfig = {
       },
     ],
     'unicorn/number-literal-case': 'off',
-    // Its fixer rewrites the initialiser of a `readonly string[]` constant into `new Set(…)` and keeps the declared
-    // array type, so the type check fails after `lint --fix` (#1300); the project's constants are read-only arrays by
-    // design.
+    // Its fixer rewrites the initialiser of a `readonly string[]` constant into
+    // `new Set(…)` and keeps the declared array type, so the type check fails after
+    // `lint --fix` (#1300); the project's constants are read-only arrays by design.
     'unicorn/prefer-set-has': 'off',
     // Its fixer rewrites the copy `data.slice()` of a `Uint8Array` or any other typed array into `[...data]`, a
     // `number[]`, which a `File` or `Blob` constructor rejects, so the type check fails after `lint --fix` (#1418); a
@@ -293,12 +293,12 @@ export const HOUSE_PRESET: OxlintConfig = {
     'unicorn/prefer-spread': 'off',
     // See `unicorn/escape-case`.
     'unicorn/prefer-string-raw': 'off',
-    // Reads every member named `catch` as a promise's, so it reports `Effect.catch(…)` in a pipe at module top level;
-    // `house/prefer-top-level-await` reports the same promise chains, async IIFEs and async calls, but no call on a
-    // module of Effect.
+    // Reads every member named `catch` as a promise's, so it reports `Effect.catch(…)`
+    // in a pipe at module top level; `house/prefer-top-level-await` reports the same
+    // promise chains, async IIFEs and async calls, but no call on a module of Effect.
     'unicorn/prefer-top-level-await': 'off',
-    // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already
-    // rejects calling a class without `new`.
+    // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)`
+    // class heritage; TypeScript already rejects calling a class without `new`.
     'unicorn/throw-new-error': 'off',
     // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's
     // assertions, with the helpers' `deepStrictEqual` (Node's, which compares an error's fields) for a constructed
@@ -327,9 +327,9 @@ export const HOUSE_PRESET: OxlintConfig = {
       },
     ],
     'vitest/prefer-called-once': 'off',
-    // A suite is titled with a string, even for a function it names (`describe('ffmpegInstallLocation', …)`):
-    // `vitest/valid-title` rejects a function title and the `describe` of `@effect/vitest` does not type one, so this
-    // rule would contradict both.
+    // A suite is titled with a string, even for a function it names
+    // (`describe('ffmpegInstallLocation', …)`): `vitest/valid-title` rejects a function title and
+    // the `describe` of `@effect/vitest` does not type one, so this rule would contradict both.
     'vitest/prefer-describe-function-title': 'off',
     'vitest/prefer-expect-assertions': 'off',
     'vitest/prefer-lowercase-title': 'off',

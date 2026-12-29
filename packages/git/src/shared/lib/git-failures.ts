@@ -2,8 +2,8 @@ import { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut } fro
 import { Schema } from 'effect';
 
 /**
- * A git command that ran to an exit code the caller did not accept, or to 0 with an output that is no answer: it names
- * the exit code and what git wrote to standard error.
+ * A git command that ran to an exit code the caller did not accept, or to 0 with an
+ * output that is no answer: it names the exit code and what git wrote to standard error.
  */
 export class GitRefused extends Schema.TaggedError<
   GitRefused,

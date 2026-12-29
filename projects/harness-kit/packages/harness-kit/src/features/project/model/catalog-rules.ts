@@ -103,8 +103,8 @@ const kindProblems = (stacks: Stacks) => {
 };
 
 /**
- * The problems of a project's stack: one on a project of a stackless kind, an unknown one, or none at all where its
- * kind has no default.
+ * The problems of a project's stack: one on a project of a stackless
+ * kind, an unknown one, or none at all where its kind has no default.
  */
 const projectStackProblems = (project: ProjectEntry, kind: ProjectKind, stacks: Stacks) => {
   const where = `project ${project.name}`;

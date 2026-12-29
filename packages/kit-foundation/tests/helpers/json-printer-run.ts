@@ -49,7 +49,7 @@ const program = Effect.gen(function* () {
 });
 
 /**
- * Runs the program of a case as the reference printer runs its own, for `json-printer.test.ts`, which reads what each
- * stream receives.
+ * Runs the program of a case as the reference printer runs its own,
+ * for `json-printer.test.ts`, which reads what each stream receives.
  */
 printJson(program, PRINTER_LAYER);

@@ -6,8 +6,8 @@ import { type SupportedEnvironment, unsupportedEnvironment } from '@microeinhund
 const MINIMUM_NODE_MAJOR = 26;
 
 /**
- * Where the kit runs: macOS and Linux, on Node {@link MINIMUM_NODE_MAJOR} or newer; the package manifest's `os` and
- * `engines.node` name the same.
+ * Where the kit runs: macOS and Linux, on Node {@link MINIMUM_NODE_MAJOR}
+ * or newer; the package manifest's `os` and `engines.node` name the same.
  */
 export const SUPPORTED_ENVIRONMENT: SupportedEnvironment = {
   minimumNodeMajor: MINIMUM_NODE_MAJOR,

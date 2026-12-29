@@ -51,8 +51,8 @@ const yieldsRunAll = (references: References, init: ESTree.Expression | null): b
 };
 
 /**
- * The call a node is the callee object or first argument of, with the node as the value that call reads: `pipe(x, …)`,
- * `x.pipe(…)` and `Array.findFirst(x, …)` alike.
+ * The call a node is the callee object or first argument of, with the node as the
+ * value that call reads: `pipe(x, …)`, `x.pipe(…)` and `Array.findFirst(x, …)` alike.
  */
 const callReading = (identifier: ESTree.Node): Option.Option<ESTree.CallExpression> => {
   const { parent } = identifier;
@@ -69,8 +69,8 @@ const callReading = (identifier: ESTree.Node): Option.Option<ESTree.CallExpressi
 };
 
 /**
- * The presence searches that read a value held in a binding: `Array.findFirst(x, test)` and a `findFirst(test)` step of
- * a pipe that starts from `x`.
+ * The presence searches that read a value held in a binding: `Array.findFirst(x, test)`
+ * and a `findFirst(test)` step of a pipe that starts from `x`.
  */
 const searchesOf = (references: References, identifier: ESTree.Node): readonly ESTree.Node[] => {
   return Option.match(callReading(identifier), {
@@ -106,10 +106,10 @@ const mapsEffect = (references: References, search: ESTree.CallExpression): bool
 };
 
 /**
- * Requires `Effect.findFirstFilter` to find the first success of a list of effects, instead of running every effect
- * with `yield* Effect.forEach(…)` (or `Effect.all`) and searching the results for the first present one with
- * `Array.findFirst(results, Function.identity)` or `Option.isSome`, which runs the effects after the first match too
- * and fails when one of them fails.
+ * Requires `Effect.findFirstFilter` to find the first success of a list of effects, instead of
+ * running every effect with `yield* Effect.forEach(…)` (or `Effect.all`) and searching the results
+ * for the first present one with `Array.findFirst(results, Function.identity)` or `Option.isSome`,
+ * which runs the effects after the first match too and fails when one of them fails.
  */
 export const preferEffectFindFirstFilter = defineRule({
   create: (context) => {

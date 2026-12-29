@@ -4,8 +4,8 @@ import type { PlatformId } from '#src/features/plugin/model/platform.ts';
 import { type ValidationFailed, validationFailed } from '#src/shared/model/validation-failures.ts';
 
 /**
- * What a plugin is checked for: installing it as a local or workspace package, or submitting it to the public
- * directory, which adds the listing and review rules.
+ * What a plugin is checked for: installing it as a local or workspace package, or
+ * submitting it to the public directory, which adds the listing and review rules.
  */
 export const TargetSchema = Schema.Literals(['package', 'submission']);
 

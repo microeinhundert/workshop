@@ -25,8 +25,8 @@ export const ToolGlobsSchema = Schema.Union([
 ]);
 
 /**
- * The files of the folder the Policy works in of which it must hold one for a tool to run: one name or several, each a
- * path relative to the folder.
+ * The files of the folder the Policy works in of which it must hold one for
+ * a tool to run: one name or several, each a path relative to the folder.
  */
 const ToolMarkersSchema = Schema.Union([Schema.NonEmptyString, Schema.NonEmptyArray(Schema.NonEmptyString)]);
 
@@ -36,8 +36,8 @@ const ToolMarkersSchema = Schema.Union([Schema.NonEmptyString, Schema.NonEmptyAr
 export type ToolMarkers = typeof ToolMarkersSchema.Type;
 
 /**
- * A prefix put before a tool's command where a file is in the folder the Policy works in, such as `bundle exec` with a
- * `Gemfile.lock`.
+ * A prefix put before a tool's command where a file is in the folder
+ * the Policy works in, such as `bundle exec` with a `Gemfile.lock`.
  */
 const CommandPrefixSchema = Schema.Struct({
   file: Schema.NonEmptyString.annotate({
@@ -69,8 +69,8 @@ const commandPrefixSchema = (kind: string) => {
 };
 
 /**
- * The options every tool a configuration writes out has beside its `glob` and its `run`, described for the kind of tool
- * a Policy runs (`formatter`, `linter`).
+ * The options every tool a configuration writes out has beside its `glob` and its
+ * `run`, described for the kind of tool a Policy runs (`formatter`, `linter`).
  */
 export const writtenToolFields = (kind: string) => {
   return {

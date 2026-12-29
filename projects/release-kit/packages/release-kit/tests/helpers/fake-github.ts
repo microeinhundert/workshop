@@ -182,8 +182,8 @@ const updatePullRequest = (number: number, text: PullRequestText) => {
 };
 
 /**
- * Closes the world's open pull request of a number, its body set to the text that says why: it leaves the open ones
- * for the closed ones.
+ * Closes the world's open pull request of a number, its body set to
+ * the text that says why: it leaves the open ones for the closed ones.
  */
 const closePullRequest = (number: number, body: string) => {
   return (state: World) => {

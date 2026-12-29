@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * The copy of an app is another app than the one that runs, so it takes no place. It is why a `LibraryUnusable` came
- * about, and a log names it by its tag.
+ * The copy of an app is another app than the one that runs, so it takes no place.
+ * It is why a `LibraryUnusable` came about, and a log names it by its tag.
  */
 export class CopyDiffers extends Schema.TaggedError<
   CopyDiffers,
@@ -12,8 +12,8 @@ export class CopyDiffers extends Schema.TaggedError<
 >()('CopyDiffers', {}) {}
 
 /**
- * A program of the Mac ended with anything but 0. What it says of it may name folders of the person's, so a log names
- * this by its tag alone.
+ * A program of the Mac ended with anything but 0. What it says of it may
+ * name folders of the person's, so a log names this by its tag alone.
  */
 export class ProgramRefused extends Schema.TaggedError<
   ProgramRefused,

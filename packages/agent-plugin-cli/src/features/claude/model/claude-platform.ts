@@ -197,8 +197,8 @@ const checkClaudePlugin = (snapshot: PluginSnapshot, options: CheckOptions): Pla
 };
 
 /**
- * Claude Code: a plugin is marked by `.claude-plugin/plugin.json` and installed as its whole folder, symbolic links
- * followed.
+ * Claude Code: a plugin is marked by `.claude-plugin/plugin.json`
+ * and installed as its whole folder, symbolic links followed.
  */
 export const claudePlatform: Platform = {
   archive: Option.none(),

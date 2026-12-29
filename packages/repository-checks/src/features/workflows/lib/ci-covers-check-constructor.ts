@@ -49,8 +49,8 @@ const CI_MISSING: Finding = {
 };
 
 /**
- * What the CI coverage check reports of the root `check` script and the CI workflow: either missing, else each task of
- * the script CI does not run.
+ * What the CI coverage check reports of the root `check` script and the CI
+ * workflow: either missing, else each task of the script CI does not run.
  */
 const ciCoverage = (script: Option.Option<string>, ci: Option.Option<Workflow>): readonly Finding[] => {
   if (Option.isNone(script)) {
@@ -81,9 +81,9 @@ const uncoveredChecks = Effect.fnUntraced(function* (context: CheckContext) {
 });
 
 /**
- * Builds the `ci-covers-check` Check: every task the root `check` script runs with `turbo run` is run by a step of the
- * CI workflow, its `test` as `test:coverage`, and its `turbo boundaries` too, so a check added to `npm run check` is
- * not left out of CI.
+ * Builds the `ci-covers-check` Check: every task the root `check` script runs with
+ * `turbo run` is run by a step of the CI workflow, its `test` as `test:coverage`, and
+ * its `turbo boundaries` too, so a check added to `npm run check` is not left out of CI.
  */
 export const CI_COVERS_CHECK_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

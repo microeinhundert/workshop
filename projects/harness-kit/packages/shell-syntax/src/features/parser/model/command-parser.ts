@@ -120,8 +120,8 @@ const COMPOUND_PARSERS = LookupTable.make({
 });
 
 /**
- * The command at the head of the stream: a subshell, a compound command its reserved word starts, a function
- * definition or a simple command.
+ * The command at the head of the stream: a subshell, a compound command
+ * its reserved word starts, a function definition or a simple command.
  */
 export const parseCommand = (parser: Parser): Command => {
   const token = peek(parser);

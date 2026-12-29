@@ -4,8 +4,8 @@ import { CaseIdSchema } from '#src/features/plan/model/case-id.ts';
 import { NothingToTestSchema, NotTestedSchema, StepsSchema } from '#src/features/results/model/manifest.ts';
 
 /**
- * A case of a plan: one user story to walk in the browser, from the page it starts on, with the steps and their
- * expected outcomes.
+ * A case of a plan: one user story to walk in the browser, from the
+ * page it starts on, with the steps and their expected outcomes.
  */
 export const PlannedCaseSchema = Schema.Struct({
   id: CaseIdSchema.annotate({
@@ -94,11 +94,11 @@ const CasesAnswerSchema = Schema.Struct({
 );
 
 /**
- * What the planner proposes for a pull request: every case worth running, the most important first, or the finding that
- * nothing is to test. The cap is applied afterwards (`requireSelectedCases`). Claude answers each branch under a key of
- * its own (`cases` or `nothingToTest`) rather than a shared `kind`: structured output fixes the keys of each branch in
- * their order, so a key two branches hold at different places would let Claude's first key commit it to the wrong
- * branch.
+ * What the planner proposes for a pull request: every case worth running, the most important first,
+ * or the finding that nothing is to test. The cap is applied afterwards (`requireSelectedCases`).
+ * Claude answers each branch under a key of its own (`cases` or `nothingToTest`) rather than a
+ * shared `kind`: structured output fixes the keys of each branch in their order, so a key two
+ * branches hold at different places would let Claude's first key commit it to the wrong branch.
  */
 export const CandidatePlanSchema = Schema.Union([NothingToTestAnswerSchema, CasesAnswerSchema]);
 
@@ -121,8 +121,7 @@ const CasesPlanSchema = Schema.Struct({
 export type CasesPlan = typeof CasesPlanSchema.Type;
 
 /**
- * The plan of a run: the cases it executes and the planned cases it leaves out, or the finding that nothing is to
- * test.
+ * The plan of a run: the cases it executes and the planned cases it leaves out, or the finding that nothing is to test.
  */
 const PlanSchema = Schema.Union([NothingToTestSchema, CasesPlanSchema]);
 

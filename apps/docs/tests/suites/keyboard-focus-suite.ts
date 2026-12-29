@@ -46,9 +46,9 @@ const focusedStops = (page: Page, url: string) => {
 };
 
 /**
- * Registers the suite that goes through the landing page and the given docs page with the tab key, in the light and the
- * dark theme, and fails on a stop the site's one focus style does not mark. The docs page is one that shows what the
- * project's pages have: code, tabs, links.
+ * Registers the suite that goes through the landing page and the given docs page with the tab
+ * key, in the light and the dark theme, and fails on a stop the site's one focus style does
+ * not mark. The docs page is one that shows what the project's pages have: code, tabs, links.
  */
 export const keyboardFocusSuite = (docsPath: string) => {
   // The live clock, so that the caps of the page waits (`withinTime`) run out.

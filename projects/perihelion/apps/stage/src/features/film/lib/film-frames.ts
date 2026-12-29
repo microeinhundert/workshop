@@ -22,9 +22,9 @@ interface FilmFlags {
 const BITS_PER_MEGABIT = 1_000_000;
 
 /**
- * Writes the frames of a folder, in the order of their names, as a film, and prints its path, frames and length. Fails
- * with `SequenceTooShort` where the folder holds fewer than two frames, and with `FilmUnwritten` where they do not
- * become a film.
+ * Writes the frames of a folder, in the order of their names, as a film, and prints
+ * its path, frames and length. Fails with `SequenceTooShort` where the folder holds
+ * fewer than two frames, and with `FilmUnwritten` where they do not become a film.
  */
 export const filmFrames = Effect.fn('filmFrames')(function* ({ folder, frameRate, megabits, output }: FilmFlags) {
   const path = yield* Path.Path;

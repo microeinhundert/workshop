@@ -82,8 +82,8 @@ export const evaluatedText = (command: SimpleCommand, { consumed }: Unwrapped, a
 };
 
 /**
- * The shell after an `unset -f`, which removes the functions it names, so that a name it removes no longer moves the
- * shell; nothing for any other command.
+ * The shell after an `unset -f`, which removes the functions it names, so that
+ * a name it removes no longer moves the shell; nothing for any other command.
  */
 export const shellAfterUnset = (shell: Shell, { program, texts }: { readonly program: string; readonly texts: readonly string[] }) => {
   return pipe(

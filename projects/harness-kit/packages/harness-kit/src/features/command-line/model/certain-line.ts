@@ -19,8 +19,8 @@ const lineCommand = ({ folder, words, wrappers }: CertainCommand): LineCommand =
 };
 
 /**
- * What a line gives: its reading, and why the parse of it or of a script in it stopped before its end, where one did,
- * so that the reading holds nothing of what comes after.
+ * What a line gives: its reading, and why the parse of it or of a script in it stopped
+ * before its end, where one did, so that the reading holds nothing of what comes after.
  */
 export interface CertainLine {
   readonly reading: CommandLineReading;

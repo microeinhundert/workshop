@@ -26,8 +26,8 @@ const ALWAYS_LOW: WrittenWorktreeHealthOptions = {
 };
 
 /**
- * Reads the free-space limit alone, as Effect reads a size with its unit: what it says of a text it refuses is what the
- * Policy passes on.
+ * Reads the free-space limit alone, as Effect reads a size with its
+ * unit: what it says of a text it refuses is what the Policy passes on.
  */
 const requireSizeOption = Schema.decodeUnknownResult(
   Schema.Struct({

@@ -35,8 +35,8 @@ interface RemovedOption {
 }
 
 /**
- * The options that major versions removed. An entry that still names one is refused with where the migration page says
- * what replaces it, instead of as an unknown key.
+ * The options that major versions removed. An entry that still names one is refused
+ * with where the migration page says what replaces it, instead of as an unknown key.
  */
 const REMOVED_OPTIONS: readonly RemovedOption[] = [
   {

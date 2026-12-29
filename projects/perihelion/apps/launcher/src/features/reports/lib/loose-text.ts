@@ -32,8 +32,8 @@ const percentEncoded = (text: string) => {
 };
 
 /**
- * The characters that count as this one. An encoded letter has no case a pattern could pass over, so a letter outside
- * ASCII is named in both.
+ * The characters that count as this one. An encoded letter has no case a
+ * pattern could pass over, so a letter outside ASCII is named in both.
  */
 const variantsOf = (character: string): readonly string[] => {
   if (Array.contains(APOSTROPHES, character)) {

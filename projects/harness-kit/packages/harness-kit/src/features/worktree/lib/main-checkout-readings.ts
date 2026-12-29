@@ -22,9 +22,9 @@ interface PlacedLine {
 }
 
 /**
- * What the Policy cannot judge in a line, the first such thing: a line the parser reads only in part, a command whose
- * folder it cannot follow (with the same command in the worktree's root), or a line that leaves the shell in a folder
- * it cannot follow.
+ * What the Policy cannot judge in a line, the first such thing: a line the parser reads
+ * only in part, a command whose folder it cannot follow (with the same command in the
+ * worktree's root), or a line that leaves the shell in a folder it cannot follow.
  */
 const unjudgedOf = ({ commands, line }: PlacedLine, worktree: string): Option.Option<Unjudged> => {
   if (!line.complete) {
@@ -144,10 +144,10 @@ const unreachedRefusal = Effect.fnUntraced(function* (placed: PlacedLine, judgin
 });
 
 /**
- * The refusal of a line the judgement of one reading of it gives, if it does. A line that exceeds what the engine holds
- * meanwhile, the fix of a command already found in the main checkout included, which reads the command's words again,
- * is refused as one past a bound. The engine throws that from no place of its own, so it is told from the defect it
- * comes as; any other defect stays one.
+ * The refusal of a line the judgement of one reading of it gives, if it does. A line that exceeds
+ * what the engine holds meanwhile, the fix of a command already found in the main checkout included,
+ * which reads the command's words again, is refused as one past a bound. The engine throws that from
+ * no place of its own, so it is told from the defect it comes as; any other defect stays one.
  */
 const judgedRefusal = Effect.fnUntraced(
   function* (placed: PlacedLine, judging: Judging) {
@@ -174,11 +174,11 @@ const judgedRefusal = Effect.fnUntraced(
 );
 
 /**
- * The refusal of a line one reading of it gives, if it does. What a reading found before it reached a bound of the
- * meter shows nothing, since placing it takes from the same meter, which gives no more: such a line is refused as one
- * past the bound ({@link unreachedRefusal}). So is a line that exceeds what the engine holds while it is walked; one
- * that did so while it was parsed is judged by what the parser read of it first. A reading that stops on a defect gives
- * none and notes it, so that the next one is judged.
+ * The refusal of a line one reading of it gives, if it does. What a reading found before it reached a
+ * bound of the meter shows nothing, since placing it takes from the same meter, which gives no more: such
+ * a line is refused as one past the bound ({@link unreachedRefusal}). So is a line that exceeds what the
+ * engine holds while it is walked; one that did so while it was parsed is judged by what the parser read
+ * of it first. A reading that stops on a defect gives none and notes it, so that the next one is judged.
  */
 const refusalOf = Effect.fnUntraced(
   function* (reading: LineReading, judging: Judging) {
@@ -206,12 +206,12 @@ const refusalOf = Effect.fnUntraced(
 );
 
 /**
- * The Decision for a line: the refusal of the first of its readings that gives one, else an Allow. A reading is walked
- * only once those before it refuse nothing, so that a line the first of them refuses is answered by what it does and
- * not by what the others cost; and no reading goes past the meter, so that a line is always answered. A line nothing
- * refuses fails with the first thing that kept a part of it from being judged (`unanswered`), so that the fail mode
- * answers for it: a folder or path that could not be resolved, or a defect of the parser, of which the Policy dies,
- * since no retry of the call clears it.
+ * The Decision for a line: the refusal of the first of its readings that gives one, else an Allow. A
+ * reading is walked only once those before it refuse nothing, so that a line the first of them refuses is
+ * answered by what it does and not by what the others cost; and no reading goes past the meter, so that a
+ * line is always answered. A line nothing refuses fails with the first thing that kept a part of it from
+ * being judged (`unanswered`), so that the fail mode answers for it: a folder or path that could not be
+ * resolved, or a defect of the parser, of which the Policy dies, since no retry of the call clears it.
  */
 export const lineDecision = Effect.fn('lineDecision')(function* (readings: readonly LineReading[], scope: LineScope) {
   const judging: Judging = {

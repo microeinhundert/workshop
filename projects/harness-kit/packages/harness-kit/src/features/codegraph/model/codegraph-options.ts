@@ -5,9 +5,9 @@ import { Duration, Effect, Option, Schema } from 'effect';
 import { SESSION_START_DEADLINE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
- * The options of the codegraph Policy, as a configuration writes them. Each option's meaning and default are on the
- * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
- * docs site's option tables render.
+ * The options of the codegraph Policy, as a configuration writes them. Each option's meaning
+ * and default are on the option itself, its `description` annotation and decoding default,
+ * which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const CodeGraphOptionsSchema = Schema.Struct({
   bin: Schema.NonEmptyString.annotate({
@@ -44,8 +44,8 @@ export const CodeGraphOptionsSchema = Schema.Struct({
 export type CodeGraphOptions = typeof CodeGraphOptionsSchema.Type;
 
 /**
- * The codegraph options as the Policy uses them; the install command only where the options name one, since the default
- * is the project's package manager's.
+ * The codegraph options as the Policy uses them; the install command only where
+ * the options name one, since the default is the project's package manager's.
  */
 export interface CodeGraphSettings {
   readonly bin: string;

@@ -13,8 +13,8 @@ export interface DocsProfile {
 }
 
 /**
- * A page of the docs the landing page links: where it leads (a path below the sub-site's base, starting with the docs
- * route) and what a reader finds there.
+ * A page of the docs the landing page links: where it leads (a path below the
+ * sub-site's base, starting with the docs route) and what a reader finds there.
  */
 export interface DocsLink {
   readonly description: string;
@@ -31,9 +31,9 @@ interface DocsAction {
 }
 
 /**
- * One of the ways through the docs: the anchor of its heading, what it gives the reader and its pages, in reading
- * order. The landing page draws its pages as numbered stops on a rail, and sets the first path apart as the one to
- * start with.
+ * One of the ways through the docs: the anchor of its heading, what it gives the
+ * reader and its pages, in reading order. The landing page draws its pages as
+ * numbered stops on a rail, and sets the first path apart as the one to start with.
  */
 export interface ReadingPath {
   readonly anchor: string;
@@ -76,9 +76,9 @@ export interface DocsHighlight {
 interface DocsLanding {
   readonly backdrop: ComponentType;
   /**
-   * Where the backdrop sits: beside the words on a wide screen and above them on a narrow one, or behind them across
-   * the whole screen, as a picture does, which sets the opening in the dark theme whatever the reader's. Beside them
-   * when omitted.
+   * Where the backdrop sits: beside the words on a wide screen and above them on a
+   * narrow one, or behind them across the whole screen, as a picture does, which sets
+   * the opening in the dark theme whatever the reader's. Beside them when omitted.
    */
   readonly backdropPlacement?: 'behind' | 'beside';
   readonly demo: ComponentType;
@@ -107,8 +107,8 @@ export interface DocsMarkProps {
 }
 
 /**
- * A project's logo: the mark the navigation bar shows beside its name, and the same mark as SVG for the favicon, in
- * one colour that reads on a light and a dark tab bar.
+ * A project's logo: the mark the navigation bar shows beside its name, and the same
+ * mark as SVG for the favicon, in one colour that reads on a light and a dark tab bar.
  */
 interface DocsBrand {
   readonly faviconSvg: string;
@@ -125,9 +125,9 @@ interface DocsSocialCard {
 }
 
 /**
- * What a project contributes to the docs, on top of its profile. Its folder holds the rest of its docs (the examples,
- * the generators that write generated pages before the build, the checks that compare pages with the project's code),
- * which the shell never reads.
+ * What a project contributes to the docs, on top of its profile. Its folder holds the rest
+ * of its docs (the examples, the generators that write generated pages before the build,
+ * the checks that compare pages with the project's code), which the shell never reads.
  */
 export interface DocsContribution extends DocsProfile {
   /**
@@ -135,9 +135,9 @@ export interface DocsContribution extends DocsProfile {
    */
   readonly brand: DocsBrand;
   /**
-   * The pages the project compiles, as `defineDocs` of fumadocs-mdx compiles them with their content loaded lazily,
-   * which its own module declares with a literal `dir: 'content/docs'`, since fumadocs-mdx reads the folder from the
-   * source text.
+   * The pages the project compiles, as `defineDocs` of fumadocs-mdx compiles them
+   * with their content loaded lazily, which its own module declares with a literal
+   * `dir: 'content/docs'`, since fumadocs-mdx reads the folder from the source text.
    */
   readonly docs: MacroAsyncDocsCollection;
   /**

@@ -18,8 +18,8 @@ const fitPage = (page: HTMLDivElement | null) => {
 };
 
 /**
- * What stands round every docs page: the shell's theme, in the scheme the reader's system has now. Each story in it is
- * as high as what it shows.
+ * What stands round every docs page: the shell's theme, in the scheme the
+ * reader's system has now. Each story in it is as high as what it shows.
  */
 export const DocsFrame = ({ children, context }: PropsWithChildren<DocsContainerProps>): ReactElement => {
   const scheme = useSyncExternalStore(followScheme, systemScheme);

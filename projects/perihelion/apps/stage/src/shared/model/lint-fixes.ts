@@ -73,8 +73,8 @@ export const findingsOf = (units: readonly UnitFindings[]) => {
 };
 
 /**
- * What is left of translation units not read again after the fixes, once the units that were have told of the given
- * findings, fixed or still there.
+ * What is left of translation units not read again after the fixes, once the
+ * units that were have told of the given findings, fixed or still there.
  */
 export const untold = (units: readonly UnitFindings[], told: HashSet.HashSet<LintFinding>) => {
   return Array.map(units, ({ file, findings }): UnitFindings => {
@@ -88,9 +88,9 @@ export const untold = (units: readonly UnitFindings[], told: HashSet.HashSet<Lin
 };
 
 /**
- * The translation units to read again beside those a fix run went through, whose findings are told already: a fix moves
- * what stands below it, so where units report something else in a file a fix changed, the first of them is read for
- * all.
+ * The translation units to read again beside those a fix run went through, whose
+ * findings are told already: a fix moves what stands below it, so where units
+ * report something else in a file a fix changed, the first of them is read for all.
  */
 export const movedUnits = (units: readonly UnitFindings[], told: HashSet.HashSet<LintFinding>, fixed: HashSet.HashSet<LintFinding>) => {
   const changedFiles = HashSet.map(fixed, ({ file }) => {

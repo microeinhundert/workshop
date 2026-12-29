@@ -10,8 +10,8 @@ import { isRaisedRange } from '#src/features/check/model/range-raises.ts';
 const RAISED_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'];
 
 /**
- * A JSON object's text as an object, and back as one text whatever its spacing, its keys in the order they are written;
- * none for a text that is no JSON object.
+ * A JSON object's text as an object, and back as one text whatever its spacing,
+ * its keys in the order they are written; none for a text that is no JSON object.
  */
 const ObjectTextSchema = Schema.fromJsonString(Schema.JsonObject);
 
@@ -61,9 +61,9 @@ const withRaisesTakenBack = (before: Schema.JsonObject, after: Schema.JsonObject
 };
 
 /**
- * Whether a manifest's change only raises versions of dependencies it already names, each in the field it was in: with
- * the raises taken back it is the old manifest again, the order of its keys included, which decides what `exports`
- * gives. A text that is no JSON object never does.
+ * Whether a manifest's change only raises versions of dependencies it already names, each in the
+ * field it was in: with the raises taken back it is the old manifest again, the order of its
+ * keys included, which decides what `exports` gives. A text that is no JSON object never does.
  */
 export const raisesOnlyDependencies = (before: string, after: string) => {
   return Option.exists(Option.all([decodeObject(before), decodeObject(after)]), ([old, current]) => {

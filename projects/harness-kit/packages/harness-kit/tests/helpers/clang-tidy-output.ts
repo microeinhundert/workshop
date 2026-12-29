@@ -7,8 +7,8 @@ import { unindent } from '@microeinhundert/effect-kit';
  */
 
 /**
- * "An empty compile database", which exits with 0: what it printed on standard error, `<root>` standing for the
- * project's folder.
+ * "An empty compile database", which exits with 0: what it printed
+ * on standard error, `<root>` standing for the project's folder.
  */
 export const NO_COMPILE_COMMANDS = unindent`
   Skipping <root>/src/first.cpp. Compile command not found.

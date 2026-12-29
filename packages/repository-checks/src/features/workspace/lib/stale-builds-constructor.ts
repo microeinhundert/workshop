@@ -55,8 +55,8 @@ const departureFinding = (folder: string, departure: StepDeparture): Finding => 
 };
 
 /**
- * The findings of a workspace's `turbo.json`: the file itself where it cannot be read, else the scripts whose `pre`
- * script does not agree with it on the kits they read.
+ * The findings of a workspace's `turbo.json`: the file itself where it cannot be read,
+ * else the scripts whose `pre` script does not agree with it on the kits they read.
  */
 const turboFindings = (workspace: Workspace, text: string, kits: readonly SteppedKit[]): readonly Finding[] => {
   const { folder } = workspace;

@@ -15,9 +15,9 @@ export type GhFailureKind = 'setup' | Exclude<RefusalKind, 'unsupported'>;
 const SIGNED_OUT_EXIT_CODE = 4;
 
 /**
- * What `gh` writes on standard error for each kind of refusal, in the order they are tried: a REST status (`gh: Not
- * Found (HTTP 404)`), a GraphQL error (`GraphQL: Could not resolve to a PullRequest with the number of 9.`) or a
- * connection failure.
+ * What `gh` writes on standard error for each kind of refusal, in the order they are
+ * tried: a REST status (`gh: Not Found (HTTP 404)`), a GraphQL error (`GraphQL: Could
+ * not resolve to a PullRequest with the number of 9.`) or a connection failure.
  */
 const REFUSALS: readonly {
   readonly kind: GhFailureKind;

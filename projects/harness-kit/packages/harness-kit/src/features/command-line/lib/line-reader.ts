@@ -42,9 +42,9 @@ const finishedReading = ({ reading, stop }: CertainLine) => {
 };
 
 /**
- * Reads a command line within the bounds of one meter (`readingMeter`). A line past a bound, one the engine cannot hold
- * and one the parser stops on by a defect of its own are all unread: what a walk found until then may say more than is
- * certain, so nothing of it is kept.
+ * Reads a command line within the bounds of one meter (`readingMeter`). A line past a bound,
+ * one the engine cannot hold and one the parser stops on by a defect of its own are all
+ * unread: what a walk found until then may say more than is certain, so nothing of it is kept.
  */
 export const readLine = Effect.fn('readLine')(function* ({ command, cwd, home }: StartedLine) {
   const meter = yield* readingMeter;

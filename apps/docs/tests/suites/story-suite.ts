@@ -25,8 +25,8 @@ const STORY = '[data-story]';
 const ONLINE_STORY = new RegExp(`^${RegExp.escape(STORYBOOK_URL)}\\?path=/story/[a-z\\d-]+$`, 'u');
 
 /**
- * A stand-in for the frame of the Storybook, with a button a reader could reach. It tells the window round it what the
- * Storybook tells once a story is drawn.
+ * A stand-in for the frame of the Storybook, with a button a reader could reach.
+ * It tells the window round it what the Storybook tells once a story is drawn.
  */
 const DRAWN_STORY = unindent`
   <!doctype html>

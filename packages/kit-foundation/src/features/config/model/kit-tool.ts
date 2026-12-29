@@ -1,6 +1,6 @@
 /**
- * The two files a tool's configuration may be, as absolute paths in the folder searched: its TypeScript module and its
- * JSON file.
+ * The two files a tool's configuration may be, as absolute paths
+ * in the folder searched: its TypeScript module and its JSON file.
  */
 export interface ConfigCandidates {
   readonly json: string;
@@ -28,8 +28,8 @@ export interface KitTool {
    */
   readonly constructorNoun: string;
   /**
-   * What one entry of the configuration configures, for a loosening's fix (`Loosen a <entryNoun> in the extended
-   * configuration itself`).
+   * What one entry of the configuration configures, for a loosening's
+   * fix (`Loosen a <entryNoun> in the extended configuration itself`).
    */
   readonly entryNoun: string;
   /**
@@ -47,8 +47,8 @@ export interface KitTool {
 }
 
 /**
- * The names a tool's configuration has in a folder, in the order they are looked for: the TypeScript module, then the
- * JSON file.
+ * The names a tool's configuration has in a folder, in the order
+ * they are looked for: the TypeScript module, then the JSON file.
  */
 export const configFileNames = (tool: KitTool): readonly [string, string] => {
   return [`${tool.configName}.ts`, `${tool.configName}.json`];

@@ -34,8 +34,8 @@ export const constantValue = (references: References, expression: ESTree.Node): 
 };
 
 /**
- * Whether a function never looks at what it is given: a function that reads no parameter, or a constant one
- * (`Function.constFalse`, `Function.constant(…)`).
+ * Whether a function never looks at what it is given: a function that reads no
+ * parameter, or a constant one (`Function.constFalse`, `Function.constant(…)`).
  */
 export const isBlind = (references: References, expression: ESTree.Node): boolean => {
   const written = writtenValue(references.sourceCode, expression);

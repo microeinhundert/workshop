@@ -50,8 +50,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // `forkUntilSleeping` reads the test clock's pending sleeps with `TestClock.stateUnsafe()`, which has no safe
-    // variant; it reads them inside `Effect.sync`.
+    // `forkUntilSleeping` reads the test clock's pending sleeps with `TestClock.stateUnsafe()`,
+    // which has no safe variant; it reads them inside `Effect.sync`.
     files: ['src/shared/lib/sleeping-fiber.ts'],
     rules: {
       'house/no-unsafe-effect-apis': 'off',

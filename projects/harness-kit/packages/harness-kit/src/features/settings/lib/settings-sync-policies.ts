@@ -68,8 +68,8 @@ const policyReport = (root: string) => {
 };
 
 /**
- * What the given Policies report, run one after the other as at a sync in the project at the given root (each line one
- * context, problem or failure), in their order.
+ * What the given Policies report, run one after the other as at a sync in the project
+ * at the given root (each line one context, problem or failure), in their order.
  */
 export const policyReports = Effect.fnUntraced(function* (policies: readonly Policy[], root: string) {
   const reports = yield* Effect.forEach(policies, policyReport(root), {
@@ -103,8 +103,8 @@ const placeReports = (place: SettingsPlace, dryRun: boolean) => {
 };
 
 /**
- * Each way a settings file differs from the synced one: its hook entries by event, then its permission rules and its
- * sandbox; none when they match.
+ * Each way a settings file differs from the synced one: its hook entries by
+ * event, then its permission rules and its sandbox; none when they match.
  */
 export const settingsDrift = (current: SettingsFile, synced: SettingsFile) => {
   return Array.appendAll(hookDrift(current, synced), permissionDrift(current, synced));
@@ -147,10 +147,10 @@ export const printedReports = Effect.fnUntraced(function* (place: SettingsPlace)
 });
 
 /**
- * What drifted for a settings file's project, as `settings check` reports it: the settings the configuration needs
- * ({@link settingsDrift}), then what the Policies that run at `settings sync` report out of date under a dry run
- * (`DryRunDrift`). Any other line they report, such as a rules folder that does not exist, is no drift: it is printed
- * on standard error and leaves the check passing.
+ * What drifted for a settings file's project, as `settings check` reports it: the settings the
+ * configuration needs ({@link settingsDrift}), then what the Policies that run at `settings sync` report
+ * out of date under a dry run (`DryRunDrift`). Any other line they report, such as a rules folder that
+ * does not exist, is no drift: it is printed on standard error and leaves the check passing.
  */
 export const checkedDrift = Effect.fnUntraced(function* (place: SettingsPlace, current: SettingsFile, synced: SettingsFile) {
   const outOfDate = yield* Ref.make<readonly string[]>([]);

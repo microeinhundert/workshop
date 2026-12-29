@@ -9,10 +9,10 @@ import { checkedMark, linkedWorktreeOf } from '#src/features/session/api/worktre
 import { type SessionStartCheck, sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
 
 /**
- * Claims the given Policy's mark on the linked worktree the given folder lies in (`SessionState.claim`), so of two
- * calls at once only one makes it: true when this call made the mark; false when it was there already, and for a
- * checkout that is no linked worktree, the call's folder lying in none. Any other failure, or a defect, is the caller's
- * to recover from.
+ * Claims the given Policy's mark on the linked worktree the given folder lies in
+ * (`SessionState.claim`), so of two calls at once only one makes it: true when this call made
+ * the mark; false when it was there already, and for a checkout that is no linked worktree, the
+ * call's folder lying in none. Any other failure, or a defect, is the caller's to recover from.
  */
 const createMark = Effect.fnUntraced(function* (cwd: string, id: PolicyId) {
   const sessionState = yield* SessionState;
@@ -57,13 +57,13 @@ const markChecked = (cwd: string, id: PolicyId) => {
 };
 
 /**
- * The `run` of a session-start check that also reaches an agent working in a linked git worktree, which gets no
- * `SessionStart` of its own: at a session start it runs as {@link sessionStartRule} does, and on a tool call it runs
- * only for the first call from a linked worktree, adding what it finds to that call's context. A mark per Policy in the
- * worktree's git dir (`harness-kit/session-start-checked/<id>`, claimed by both) keeps it to once per worktree; a call
- * from a main checkout, which its session start checked, or from outside a repository is allowed at once. The
- * Policy's gate, `worktreeCheckPending`, turns most such calls away before this rule loads; the exclusive create here
- * settles two calls that both passed it.
+ * The `run` of a session-start check that also reaches an agent working in a linked git worktree, which
+ * gets no `SessionStart` of its own: at a session start it runs as {@link sessionStartRule} does, and on a
+ * tool call it runs only for the first call from a linked worktree, adding what it finds to that call's
+ * context. A mark per Policy in the worktree's git dir (`harness-kit/session-start-checked/<id>`, claimed
+ * by both) keeps it to once per worktree; a call from a main checkout, which its session start checked, or
+ * from outside a repository is allowed at once. The Policy's gate, `worktreeCheckPending`, turns most such
+ * calls away before this rule loads; the exclusive create here settles two calls that both passed it.
  */
 export const worktreeFirstCallRule = <Requirements>(check: SessionStartCheck<Requirements>, deadline: Duration.Duration, id: PolicyId) => {
   const atStart = sessionStartRule(check, deadline);

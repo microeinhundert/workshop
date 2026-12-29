@@ -114,14 +114,14 @@ export const emptyPlan = (config: ReleaseConfig): ReleasePlan => {
 };
 
 /**
- * The release plan of a Project for the state observed and the event that started the run: pure, so that it is tested
- * as a table. An event that starts the `release` lanes (a push to the default branch, or a manual run there) stages
- * each npm target's untagged manifest version into its release lane and settles the versions made before (awaiting
- * approval, approved, superseded or rejected, a version the run's `reject` input names counting as rejected once the
- * registry lacks it; {@link planNpmVersions}); a manual run's `target`, `version` and `lane` inputs deploy that release
- * ({@link requireRequestedDeploy}, refused before planning where it is invalid); then every plan promotes along the
- * `after` chains and corrects every lane's drift ({@link planNpmLanes}). The Pages and `files` targets are planned
- * alongside ({@link planSites}, {@link planFiles}).
+ * The release plan of a Project for the state observed and the event that started the run: pure, so that it is
+ * tested as a table. An event that starts the `release` lanes (a push to the default branch, or a manual run
+ * there) stages each npm target's untagged manifest version into its release lane and settles the versions made
+ * before (awaiting approval, approved, superseded or rejected, a version the run's `reject` input names counting
+ * as rejected once the registry lacks it; {@link planNpmVersions}); a manual run's `target`, `version` and `lane`
+ * inputs deploy that release ({@link requireRequestedDeploy}, refused before planning where it is invalid); then
+ * every plan promotes along the `after` chains and corrects every lane's drift ({@link planNpmLanes}). The Pages
+ * and `files` targets are planned alongside ({@link planSites}, {@link planFiles}).
  */
 export const planReleases = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): ReleasePlan => {
   const released = releasesVersions(config, event, state.defaultBranch) ? Array.reduce(state.targets, emptyPlan(config), planNpmVersions(config, state, rejectedReference(event))) : emptyPlan(config);

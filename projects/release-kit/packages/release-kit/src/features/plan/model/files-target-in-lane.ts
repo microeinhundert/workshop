@@ -37,8 +37,8 @@ const publishedWithoutFiles = (config: ReleaseConfig, { targets }: ObservedState
 };
 
 /**
- * A `files` target as the plan of one of its versions in a lane sees it: with the versions npm released into that lane
- * without files ({@link publishedWithoutFiles}).
+ * A `files` target as the plan of one of its versions in a lane sees it: with the
+ * versions npm released into that lane without files ({@link publishedWithoutFiles}).
  */
 export const targetInLane = (config: ReleaseConfig, state: ObservedState, target: Pick<FilesInLane['target'], 'deployments' | 'versions' | 'workspace'>) => {
   return (lane: string): FilesInLane['target'] => {

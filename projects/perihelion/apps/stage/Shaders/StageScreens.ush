@@ -21,8 +21,8 @@ float3 StageEdgeLight(float3 Point, FPerihelionShow Show)
 }
 
 /**
- * The spine: lenses every 12 cm toward the audience, a dark joint every 2 m, and a chase running toward the audience on
- * the beat.
+ * The spine: lenses every 12 cm toward the audience, a dark joint
+ * every 2 m, and a chase running toward the audience on the beat.
  */
 float3 StageSpineLed(float3 Point, FPerihelionShow Show)
 {

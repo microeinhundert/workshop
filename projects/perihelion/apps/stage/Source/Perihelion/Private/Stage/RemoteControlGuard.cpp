@@ -686,9 +686,9 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why what a layer or an override does with a drawing may not be taken, though its fields are each well formed:
-		 * a layer of the generator `Drawing` names none, one of another generator names one, a layer's mask names none, or
-		 * too many elements are changed or one of them twice.
+		 * Why what a layer or an override does with a drawing may not be taken, though its fields are
+		 * each well formed: a layer of the generator `Drawing` names none, one of another generator
+		 * names one, a layer's mask names none, or too many elements are changed or one of them twice.
 		 */
 		TOptional<FRefusal> RefusalOfDrawingUse(const FJsonObject& Layer, const FString& Path)
 		{
@@ -1705,8 +1705,8 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why the desk has no room for drawings, by their names in the order a command lists them. A removed one that is
-		 * still shown takes as much room as a stored one.
+		 * Why the desk has no room for drawings, by their names in the order a command
+		 * lists them. A removed one that is still shown takes as much room as a stored one.
 		 */
 		TOptional<FRefusal> RefusalOfRoom(const TConstArrayView<FString> Names, const FStoredPresets& Presets)
 		{

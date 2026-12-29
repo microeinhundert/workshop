@@ -92,8 +92,8 @@ const capLines = (lines: readonly string[], maxLines: number) => {
 };
 
 /**
- * The blank lines a check's output starts with, as ESLint's report does, without the indentation of the first line that
- * says something.
+ * The blank lines a check's output starts with, as ESLint's report
+ * does, without the indentation of the first line that says something.
  */
 const LEADING_BLANK_LINES = /^(?:[^\S\n]*\n)+/u;
 

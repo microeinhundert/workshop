@@ -30,8 +30,8 @@ const MENTION = /\bADRs?\b|\bdocs\/adr\//u;
 const DECISION_PATH = /(?:^|\/)docs\/adr\/(\d{4}-[^/]+\.md)$/gu;
 
 /**
- * Decision records cited by their numbers, one or several in a row (`ADR 0032`, `ADR-0032`, `ADRs 0024, 0025 and
- * 0026`): the numbers are the first group.
+ * Decision records cited by their numbers, one or several in a row (`ADR 0032`,
+ * `ADR-0032`, `ADRs 0024, 0025 and 0026`): the numbers are the first group.
  */
 const CITED_NUMBERS = /\bADRs?[ -](\d{4}(?:(?:, | and | or | to |, and |, or )(?:ADR )?\d{4})*)\b/gu;
 

@@ -61,8 +61,8 @@ const listed = (headings: readonly [string, ...string[]]) => {
 };
 
 /**
- * What is wrong with a README's headings for its kind: the first heading the kind does not have, else the first one out
- * of the kind's order; nothing when they follow it.
+ * What is wrong with a README's headings for its kind: the first heading the kind does
+ * not have, else the first one out of the kind's order; nothing when they follow it.
  */
 const headingProblem = (path: string, text: string, kind: ReadmeKind): Option.Option<string> => {
   const headings = secondLevelHeadings(text);
@@ -158,10 +158,10 @@ const headingFindings = (context: CheckContext): readonly Finding[] => {
 
 /**
  * Builds the `readme-headings` Check: a workspace's README has only the second-level headings
- * docs/conventions/documentation.md#the-parts-of-a-readme lists for it (Usage, Documentation, Reference, Limits,
- * Development, License), and a project's README and the root's only theirs (Workspaces, Usage, Development, Knowledge),
- * each in that order. A heading inside a fenced code block does not count; a missing README is the `workspace-readmes`
- * Check's to report.
+ * docs/conventions/documentation.md#the-parts-of-a-readme lists for it (Usage, Documentation,
+ * Reference, Limits, Development, License), and a project's README and the root's only theirs
+ * (Workspaces, Usage, Development, Knowledge), each in that order. A heading inside a fenced
+ * code block does not count; a missing README is the `workspace-readmes` Check's to report.
  */
 export const README_HEADINGS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

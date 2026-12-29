@@ -28,8 +28,8 @@ export interface Shell {
 const DIRECTORY_FLAGS = /^-[LPe@]+$/u;
 
 /**
- * An argument of `cd`, `pushd` or `popd` that reads as an option or as an entry of the stack (`-q`, `+1`), not the lone
- * `-` of the folder before.
+ * An argument of `cd`, `pushd` or `popd` that reads as an option or as an
+ * entry of the stack (`-q`, `+1`), not the lone `-` of the folder before.
  */
 const OPTION_LIKE = /^[-+]./u;
 
@@ -48,8 +48,8 @@ export const makeShell = (location: Location): Shell => {
 };
 
 /**
- * The value of a variable at a point of the line: one the line assigned, the folder for `PWD` and `OLDPWD`, or one of
- * the starting environment.
+ * The value of a variable at a point of the line: one the line assigned,
+ * the folder for `PWD` and `OLDPWD`, or one of the starting environment.
  */
 export const variableLookup = (shell: Shell, location: Location): VariableLookup => {
   return (name) => {
@@ -66,8 +66,8 @@ export const variableLookup = (shell: Shell, location: Location): VariableLookup
 };
 
 /**
- * A command that may change the shell's folder: its program name, its argument words, their texts, and how a word and
- * the variables read there.
+ * A command that may change the shell's folder: its program name, its
+ * argument words, their texts, and how a word and the variables read there.
  */
 interface DirectoryCommand {
   readonly args: readonly Word[];
@@ -78,9 +78,9 @@ interface DirectoryCommand {
 }
 
 /**
- * The folder the operand of a `cd` or `pushd` names: the home folder without one, the previous folder for `-`. A shell
- * reads `HOME` as any other path, so a relative one is below the folder the shell is in, and an empty one is that
- * folder.
+ * The folder the operand of a `cd` or `pushd` names: the home folder without one,
+ * the previous folder for `-`. A shell reads `HOME` as any other path, so a relative
+ * one is below the folder the shell is in, and an empty one is that folder.
  */
 const targetFolder = (shell: Shell, { argumentOf, lookup }: DirectoryCommand, operand: Option.Option<Word>) => {
   return Option.match(operand, {
@@ -129,8 +129,8 @@ export const isHomelessMove = (command: DirectoryCommand) => {
 };
 
 /**
- * The shell after something the walk cannot read moved it (a script it sources, a function that moves): in no folder it
- * knows, before or behind.
+ * The shell after something the walk cannot read moved it (a script it
+ * sources, a function that moves): in no folder it knows, before or behind.
  */
 export const lostShell = (shell: Shell): Shell => {
   return {
@@ -243,9 +243,9 @@ export const changesDirectory = (program: string) => {
 };
 
 /**
- * Whether a `cd`, `pushd` or `popd` is written in the form {@link changeDirectory} follows: at most the one folder its
- * operand names, none for `popd`, and no option but those it knows. It follows no other (`cd old new`, `cd -q x`,
- * `pushd +1`), of which bash and zsh each have their own.
+ * Whether a `cd`, `pushd` or `popd` is written in the form {@link changeDirectory} follows: at most
+ * the one folder its operand names, none for `popd`, and no option but those it knows. It follows
+ * no other (`cd old new`, `cd -q x`, `pushd +1`), of which bash and zsh each have their own.
  */
 export const isPlainMove = ({ program, texts }: Pick<DirectoryCommand, 'program' | 'texts'>) => {
   const [first, ...others] = Array.filter(texts, (text) => {
@@ -296,9 +296,9 @@ export const withVariable = (shell: Shell, name: string, value: Option.Option<st
 };
 
 /**
- * The shell after assignments to its own variables (`DIR=/tmp` alone, or after `export`): a variable whose value the
- * walk cannot know (an appended or element assignment too) is known to be unknown, so that it no longer reads from the
- * starting environment.
+ * The shell after assignments to its own variables (`DIR=/tmp` alone, or after `export`):
+ * a variable whose value the walk cannot know (an appended or element assignment too) is
+ * known to be unknown, so that it no longer reads from the starting environment.
  */
 export const assignVariables = (shell: Shell, assignments: readonly Assignment[], valueOf: (word: Word) => Option.Option<string>): Shell => {
   return {

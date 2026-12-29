@@ -11,8 +11,8 @@ export const PULL_REQUEST_LINK_EXAMPLE = '[#32](https://github.com/<owner>/<repo
 const PULL_NUMBER = /\/pull\/(?<number>[1-9][0-9]*)/u;
 
 /**
- * The `/<owner>/<name>/pull/<number>` of a tool's answer: the repository the pull request a create or an edit printed
- * lives in, which `--repo` may have named.
+ * The `/<owner>/<name>/pull/<number>` of a tool's answer: the repository the pull
+ * request a create or an edit printed lives in, which `--repo` may have named.
  */
 const PULL_REPOSITORY = /[a-z][a-z\d+.-]*:\/\/[^/\s]+\/(?<repository>[^/\s]+\/[^/\s]+)\/pull\/[1-9][0-9]*/u;
 

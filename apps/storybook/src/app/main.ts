@@ -16,8 +16,8 @@ import { headWith, pageHead, TYPEFACE_FOLDER } from '#src/shared/model/look-head
 const SHARED_ADDONS = ['@storybook/addon-docs', '@storybook/addon-a11y', '@microeinhundert/storybook/preset'];
 
 /**
- * What is the same in every contributor's Storybook: the addons, the compiler of the stylesheets, and nothing that
- * reaches the network.
+ * What is the same in every contributor's Storybook: the addons, the
+ * compiler of the stylesheets, and nothing that reaches the network.
  */
 const SHARED_MAIN: Omit<StorybookConfig, 'stories'> = {
   addons: SHARED_ADDONS,
@@ -65,8 +65,8 @@ const SHARED_MAIN: Omit<StorybookConfig, 'stories'> = {
 };
 
 /**
- * The settings of every Storybook of the repository that `folder` is in. Only what is built for the site is a part of
- * it: a Storybook at work has nothing above it.
+ * The settings of every Storybook of the repository that `folder` is in. Only what
+ * is built for the site is a part of it: a Storybook at work has nothing above it.
  */
 const sharedMain = (folder: string): Omit<StorybookConfig, 'stories'> => {
   return {
@@ -92,16 +92,16 @@ export const defineMain = (configuration: string): StorybookConfig => {
 
   return defineStorybookMain({
     ...sharedMain(contributor),
-    // A story runs as a test in the workspace it belongs to, so only there does the button that runs them lead
-    // anywhere.
+    // A story runs as a test in the workspace it belongs to, so
+    // only there does the button that runs them lead anywhere.
     addons: [...SHARED_ADDONS, '@storybook/addon-vitest'],
     stories: [...contributorStories(contributor, '..')],
   });
 };
 
 /**
- * The settings of the one Storybook that shows the stories of every contributor of the repository at `root`, given the
- * folder of its own configuration.
+ * The settings of the one Storybook that shows the stories of every contributor
+ * of the repository at `root`, given the folder of its own configuration.
  */
 export const defineHostMain = (root: string, configuration: string): Promise<StorybookConfig> => {
   return Effect.gen(function* () {

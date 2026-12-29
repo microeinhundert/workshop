@@ -17,14 +17,14 @@ const ENV_OPTION = 'env';
 const EXTEND_OPTION = 'extendEnv';
 
 /**
- * The function that adds environment variables to a command: `ChildProcess.setEnv(command, env)` or, in a pipeline,
- * `command.pipe(ChildProcess.setEnv(env))`.
+ * The function that adds environment variables to a command: `ChildProcess.setEnv(command, env)`
+ * or, in a pipeline, `command.pipe(ChildProcess.setEnv(env))`.
  */
 const SET_ENV = ['ChildProcess.setEnv'];
 
 /**
- * Whether the options are an object literal that gives `env` and neither gives `extendEnv` (`true` or `false`: a stated
- * decision) nor spreads something that may.
+ * Whether the options are an object literal that gives `env` and neither gives
+ * `extendEnv` (`true` or `false`: a stated decision) nor spreads something that may.
  */
 const replacesEnvironment = (options: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(options)).pipe(
@@ -45,8 +45,8 @@ const replacesEnvironment = (options: ESTree.Node): boolean => {
 };
 
 /**
- * Whether the tag of a template makes a command without `extendEnv`: `make`, or `make({ … })` whose options leave it
- * out.
+ * Whether the tag of a template makes a command without
+ * `extendEnv`: `make`, or `make({ … })` whose options leave it out.
  */
 const isMakeTagWithoutExtendEnv = (scope: MakeScope, tag: ESTree.Node): boolean => {
   if (isReferenceTo(scope.references, tag, MAKE)) {
@@ -102,8 +102,8 @@ const setEnvWithoutExtendEnv = (scope: MakeScope, call: ESTree.CallExpression): 
 };
 
 /**
- * The calls that give `env` to a `ChildProcess.make` without `extendEnv`: the `make` call itself, and the `setEnv`
- * calls that add to one.
+ * The calls that give `env` to a `ChildProcess.make` without `extendEnv`:
+ * the `make` call itself, and the `setEnv` calls that add to one.
  */
 const withoutExtendEnv = (scope: MakeScope, call: ESTree.CallExpression): readonly ESTree.CallExpression[] => {
   if (!isReferenceTo(scope.references, call.callee, MAKE)) {

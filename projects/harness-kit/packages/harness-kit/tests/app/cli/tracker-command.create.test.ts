@@ -16,8 +16,8 @@ const FOUND = {
 };
 
 /**
- * A `find_recent` that finds nothing the first time it is asked, and the issue {@link FOUND} after that, as a tracker
- * does that stored an issue whose create answer was lost.
+ * A `find_recent` that finds nothing the first time it is asked, and the issue {@link FOUND}
+ * after that, as a tracker does that stored an issue whose create answer was lost.
  */
 const foundOnSecondSearch = Effect.fn('foundOnSecondSearch')(function* () {
   const searches = yield* Ref.make(0);

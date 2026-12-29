@@ -49,9 +49,9 @@ const isBannedInstanceof = (node: ESTree.BinaryExpression): boolean => {
 };
 
 /**
- * Bans `instanceof`, which breaks across realms and module copies; values are narrowed with `Schema.is`, `Predicate`
- * or `Match`. Error classes stay exempt, read directly or as a member (`errors.HttpError`), since an exception has no
- * other check.
+ * Bans `instanceof`, which breaks across realms and module copies; values are narrowed
+ * with `Schema.is`, `Predicate` or `Match`. Error classes stay exempt, read directly
+ * or as a member (`errors.HttpError`), since an exception has no other check.
  */
 export const noInstanceof = defineRule({
   create: (context) => {

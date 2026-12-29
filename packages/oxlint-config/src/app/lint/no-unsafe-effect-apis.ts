@@ -6,8 +6,8 @@ import { packageAndGlobalReferences, referencePath, type References } from '../.
 import { ruleOptions } from '../../shared/lib/rule-options.ts';
 
 /**
- * The rule options: the unsafe APIs to allow, such as `Layer.makeMemoMapUnsafe` or, for a method called on a value,
- * `.pollUnsafe`.
+ * The rule options: the unsafe APIs to allow, such as
+ * `Layer.makeMemoMapUnsafe` or, for a method called on a value, `.pollUnsafe`.
  */
 const readOptions = ruleOptions(
   Schema.Struct({
@@ -29,8 +29,8 @@ const moduleMember = (path: string): string => {
 };
 
 /**
- * Whether a qualified member is an unsafe API of a module, named with the suffix (`Semaphore.makeUnsafe`) or with the
- * prefix (`Tool.unsafeSecureJsonParse`).
+ * Whether a qualified member is an unsafe API of a module, named with the suffix
+ * (`Semaphore.makeUnsafe`) or with the prefix (`Tool.unsafeSecureJsonParse`).
  */
 const isUnsafeApi = (qualified: string): boolean => {
   return /^[A-Z]\w*\.(?:\w+Unsafe|unsafe[A-Z]\w*)$/u.test(qualified);

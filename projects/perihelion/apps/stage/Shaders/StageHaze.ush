@@ -3,11 +3,11 @@
 #include "/Project/Perihelion/StageAirLayout.ush"
 
 /**
- * The haze the hazers keep in the hall (`Perihelion::StageHaze`), one air that every light which crosses it reads: how
- * dense it is on the whole from place to place (`StageHazeMean`), the folds that stand in it (`StageHazeFolds`) and how
- * it throws light (`StageHazePhase`). The haze at a point is the first times the second. Positions are on the stage
- * plan, metres (`StageHazePlanFromWorld`), and times the show's, seconds, so one moment is always one picture and a
- * wisp that leaves one beam goes on in the next.
+ * The haze the hazers keep in the hall (`Perihelion::StageHaze`), one air that every light which crosses
+ * it reads: how dense it is on the whole from place to place (`StageHazeMean`), the folds that stand in it
+ * (`StageHazeFolds`) and how it throws light (`StageHazePhase`). The haze at a point is the first times
+ * the second. Positions are on the stage plan, metres (`StageHazePlanFromWorld`), and times the show's,
+ * seconds, so one moment is always one picture and a wisp that leaves one beam goes on in the next.
  */
 
 /**
@@ -53,8 +53,8 @@ float StageHazeMean(float3 Point, float3 Densities)
 }
 
 /**
- * The share of the light that the haze between two points of the stage plan lets through, without its folds: a sight of
- * metres evens them out.
+ * The share of the light that the haze between two points of the stage
+ * plan lets through, without its folds: a sight of metres evens them out.
  */
 float StageHazeClear(float3 From, float3 To, float3 Densities)
 {
@@ -62,8 +62,8 @@ float StageHazeClear(float3 From, float3 To, float3 Densities)
 }
 
 /**
- * The axes of a layer of the air as the rows of a matrix, which turns a direction of the stage plan into the layer's
- * own.
+ * The axes of a layer of the air as the rows of a matrix, which
+ * turns a direction of the stage plan into the layer's own.
  */
 float3x3 StageAirTurn(int Layer)
 {
@@ -71,8 +71,8 @@ float3x3 StageAirTurn(int Layer)
 }
 
 /**
- * A layer of the air at a point: its fog's density over its mean, and the way its swirl carries what floats there, on
- * the stage plan, each axis from -1 to 1.
+ * A layer of the air at a point: its fog's density over its mean, and the way its
+ * swirl carries what floats there, on the stage plan, each axis from -1 to 1.
  *
  * - `Air` is the block of folded fog `StageHaze::AirTexture`, with a wrapping sampler.
  * - `Swirl` is the swirl of the layer above, which pushes this one's fog about as it turns.
@@ -100,10 +100,10 @@ float4 StageAirLayer(Texture3D Air, SamplerState AirSampler, int Layer, float3 P
  *   read is spread over where that is longer. The folds finer than it are averaged, so they never flicker.
  * - `Strength` is how much of the folds shows: 0 for an even haze, 1 for the haze as it is.
  *
- * Three layers of the block lie in the air, each about six times as large as the next (`StageAirLayout.ush`): clouds
- * metres wide that hang in the hall, the folds in them and the threads in those. Each drifts at its own speed, and each
- * one's swirls push the next about as they turn, so the threads curl, stretch and part, and do not slide by as a
- * picture would.
+ * Three layers of the block lie in the air, each about six times as large as the next
+ * (`StageAirLayout.ush`): clouds metres wide that hang in the hall, the folds in them and the
+ * threads in those. Each drifts at its own speed, and each one's swirls push the next about as
+ * they turn, so the threads curl, stretch and part, and do not slide by as a picture would.
  */
 float StageHazeFolds(Texture3D Air, SamplerState AirSampler, float3 Point, float Seconds, float Footprint, float Strength)
 {

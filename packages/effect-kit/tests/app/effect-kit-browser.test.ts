@@ -47,9 +47,9 @@ const nodeOnlyModules = Effect.gen(function* () {
 const ENTRY_EXPORT = /^export \{ (?<names>[^}]*) \} from '#src\/(?<module>.+)';$/gmu;
 
 /**
- * The runtime names the package's entry exports from the modules marked {@link NODE_ONLY_LINE}, which the browser
- * entry leaves out; a name is read from the entry's source, so a new Node-only export is marked in its module and
- * nowhere else.
+ * The runtime names the package's entry exports from the modules marked
+ * {@link NODE_ONLY_LINE}, which the browser entry leaves out; a name is read from the
+ * entry's source, so a new Node-only export is marked in its module and nowhere else.
  */
 const nodeOnlyNames = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -42,8 +42,8 @@ export class CameraUnplaced extends Schema.TaggedError<
 }
 
 /**
- * A capture asks for a sequence of frames in a way it cannot give: with frame times measured beside it, with the flash
- * warning over it, or by its frame rate alone.
+ * A capture asks for a sequence of frames in a way it cannot give: with frame times
+ * measured beside it, with the flash warning over it, or by its frame rate alone.
  */
 export class CaptureSequenceRefused extends Schema.TaggedError<
   CaptureSequenceRefused,
@@ -62,8 +62,8 @@ export class CaptureSequenceRefused extends Schema.TaggedError<
 }
 
 /**
- * A capture sets one console variable more than once, by `--set` twice or by `--set` and the flag that sets it, of
- * which only one value would reach the run.
+ * A capture sets one console variable more than once, by `--set` twice or by
+ * `--set` and the flag that sets it, of which only one value would reach the run.
  */
 export class CaptureSettingRepeated extends Schema.TaggedError<
   CaptureSettingRepeated,
@@ -82,8 +82,8 @@ export class CaptureSettingRepeated extends Schema.TaggedError<
 }
 
 /**
- * The record a capture wrote beside its frame (`<name>.json`) could not be read as a JSON object or written back with
- * the console variables the capture set.
+ * The record a capture wrote beside its frame (`<name>.json`) could not be read
+ * as a JSON object or written back with the console variables the capture set.
  */
 export class CaptureRecordUnreadable extends Schema.TaggedError<
   CaptureRecordUnreadable,

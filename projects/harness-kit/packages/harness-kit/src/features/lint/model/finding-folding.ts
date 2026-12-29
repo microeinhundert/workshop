@@ -26,8 +26,8 @@ export const printedLine = (line: string): PrintedLine => {
  */
 interface Folding {
   /**
-   * The tasks whose last finding is a repeat, so that the lines that continue it are dropped too. The lines of several
-   * tasks may come in turns.
+   * The tasks whose last finding is a repeat, so that the lines that continue
+   * it are dropped too. The lines of several tasks may come in turns.
    */
   readonly dropping: HashSet.HashSet<string>;
   /**
@@ -103,8 +103,8 @@ const foldLine = (reader: FindingReader) => {
 };
 
 /**
- * Shows each finding a reader finds once, at its first place in the output, marked as the reader marks one that stands
- * for repeats.
+ * Shows each finding a reader finds once, at its first place in the
+ * output, marked as the reader marks one that stands for repeats.
  */
 const foldRepeats = (reader: FindingReader): FoldLines => {
   return (lines) => {
@@ -127,8 +127,8 @@ const foldRepeats = (reader: FindingReader): FoldLines => {
 };
 
 /**
- * How the output of a linter with the given finding shape is folded: each finding once, and every line as it is for a
- * linter with none.
+ * How the output of a linter with the given finding shape is folded:
+ * each finding once, and every line as it is for a linter with none.
  */
 export const foldFindings = (findings: Option.Option<FindingReaderName>): FoldLines => {
   return Option.match(findings, {

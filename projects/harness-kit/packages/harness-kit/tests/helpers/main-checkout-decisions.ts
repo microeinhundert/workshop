@@ -11,8 +11,8 @@ import { decide, repositoryWithTwoWorktrees } from '#tests/helpers/main-checkout
 export type LineAnswer = 'allowed' | 'refused' | 'refused as unknown';
 
 /**
- * The answer two Decisions make together, the default's first; any pair no line may give (a line refused by default
- * alone) as it is.
+ * The answer two Decisions make together, the default's first; any
+ * pair no line may give (a line refused by default alone) as it is.
  */
 const answerOf = (byDefault: Decision['_tag'], refusing: Decision['_tag']) => {
   return Match.value(`${byDefault}, then ${refusing}`).pipe(

@@ -4,8 +4,8 @@ import { Duration, Effect } from 'effect';
 import { loader } from '#src/app/http/search-index.ts';
 
 /**
- * How long building the index may take: it compiles every page, which takes a few seconds under coverage on a loaded
- * machine, about Vitest's default limit.
+ * How long building the index may take: it compiles every page, which takes a
+ * few seconds under coverage on a loaded machine, about Vitest's default limit.
  */
 const INDEX_TIMEOUT = Duration.toMillis(Duration.seconds(30));
 

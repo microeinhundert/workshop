@@ -22,9 +22,9 @@ export const compilesAsRegExp = (fill: (text: string) => string) => {
 };
 
 /**
- * A regular expression as a configuration (or a tracker's capabilities) writes it, compiled with the `u` flag; one that
- * does not compile is refused when it is decoded, so a Policy never meets it at run time. The brand marks a text that
- * passed the check, which `checkedRegExp` requires.
+ * A regular expression as a configuration (or a tracker's capabilities) writes it, compiled with
+ * the `u` flag; one that does not compile is refused when it is decoded, so a Policy never meets
+ * it at run time. The brand marks a text that passed the check, which `checkedRegExp` requires.
  */
 export const RegExpTextSchema = Schema.NonEmptyString.check(compilesAsRegExp(Function.identity)).pipe(Schema.brand('RegExpText'));
 

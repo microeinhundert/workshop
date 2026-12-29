@@ -21,8 +21,8 @@ const CHECK_INTERVAL = Duration.seconds(2);
 const MAXIMUM_WAIT = Duration.hours(3);
 
 /**
- * The engine line of the stage's host: one engine run at a time, since two would fight for the GPU, the memory and the
- * fixed ports.
+ * The engine line of the stage's host: one engine run at a time,
+ * since two would fight for the GPU, the memory and the fixed ports.
  */
 const engineLine = (folder: string): PermitLine => {
   return {
@@ -83,13 +83,13 @@ const printWaited = Effect.fnUntraced(function* (title: string, queuedAt: Ref.Re
 });
 
 /**
- * Does the work of an engine run, titled as the runs behind it read it, once it is its turn on the host's engine line,
- * in order of arrival among the engine runs of every checkout of the host, and tells on standard error, where it has to
- * wait, who is ahead of it and how long it waited. The work holds everything that reads or writes a file another run of
- * the checkout writes too (a report, a capture's files, `Content/`), before the engine starts and after it ended, so
- * that no other run comes between. Fails with `EngineLineBusy`, naming the runs ahead, where its turn does not come
- * within three hours, and with `EngineLineUnusable`, naming the line's folder, where the line cannot be read or
- * written.
+ * Does the work of an engine run, titled as the runs behind it read it, once it is its turn on the
+ * host's engine line, in order of arrival among the engine runs of every checkout of the host, and tells
+ * on standard error, where it has to wait, who is ahead of it and how long it waited. The work holds
+ * everything that reads or writes a file another run of the checkout writes too (a report, a capture's
+ * files, `Content/`), before the engine starts and after it ended, so that no other run comes between.
+ * Fails with `EngineLineBusy`, naming the runs ahead, where its turn does not come within three hours,
+ * and with `EngineLineUnusable`, naming the line's folder, where the line cannot be read or written.
  */
 export const inEngineTurn = Effect.fn('inEngineTurn')(function* <Value, Failure, Requirements>(title: string, work: Effect.Effect<Value, Failure, Requirements>) {
   const stageProject = yield* StageProject;
@@ -111,8 +111,8 @@ export const inEngineTurn = Effect.fn('inEngineTurn')(function* <Value, Failure,
 });
 
 /**
- * Runs an engine program as `runEngine` does, once it is its turn on the host's engine line ({@link inEngineTurn}): a
- * run that shares no file with another.
+ * Runs an engine program as `runEngine` does, once it is its turn on the host's
+ * engine line ({@link inEngineTurn}): a run that shares no file with another.
  */
 export const runEngineInTurn = (run: EngineRun) => {
   return inEngineTurn(run.title, runEngine(run));

@@ -11,8 +11,8 @@ import type { WorkspaceChecksConfig } from '#src/features/config/model/workspace
 import { WORKSPACE_CHECKS_TOOL } from '#src/features/config/model/workspace-checks-tool.ts';
 
 /**
- * The top-level fields of a configuration that describe the repository, each set by the nearest file of the chain that
- * sets it.
+ * The top-level fields of a configuration that describe the
+ * repository, each set by the nearest file of the chain that sets it.
  */
 type DescriptionFields = Pick<WorkspaceChecksConfig, 'layout' | 'names' | 'naming' | 'projectFiles'>;
 
@@ -34,8 +34,8 @@ interface ChainConfig extends FileConfig {
 }
 
 /**
- * What a configuration file sets itself, its entries each with its own id and its baseline's path made absolute
- * against its folder.
+ * What a configuration file sets itself, its entries each with its
+ * own id and its baseline's path made absolute against its folder.
  */
 const fileConfig = Effect.fnUntraced(function* (file: ConfigFile, written: WorkspaceChecksConfig) {
   const path = yield* Path.Path;
@@ -90,8 +90,8 @@ const applyExtension = (constructors: readonly CheckConstructor[], file: ConfigF
 };
 
 /**
- * Loads the configuration file at the given path and every configuration it extends (`loadChain`), checking that each
- * one only tightens the one it extends.
+ * Loads the configuration file at the given path and every configuration it
+ * extends (`loadChain`), checking that each one only tightens the one it extends.
  */
 const loadConfigFile = (constructors: readonly CheckConstructor[]) => {
   return loadChain<WorkspaceChecksConfig, FileConfig, ChainConfig, ConfigFailure, FileSystem.FileSystem | Path.Path>(WORKSPACE_CHECKS_TOOL, {
@@ -133,8 +133,8 @@ export const repositoryDescription = (fields: DescriptionFields) => {
  */
 export interface LoadedConfig {
   /**
-   * The baseline's absolute path where the loaded file sets one; the run's default (at the repository root)
-   * otherwise. A file it extends does not set it.
+   * The baseline's absolute path where the loaded file sets one; the run's default
+   * (at the repository root) otherwise. A file it extends does not set it.
    */
   readonly baseline: Option.Option<string>;
   /**
@@ -156,10 +156,10 @@ export interface LoadedConfig {
 }
 
 /**
- * The configuration at the given path with every configuration it extends, its entries built with the given
- * constructors: fails with the configuration's failure when it cannot be found or loaded, is invalid or loosens the
- * configuration it extends; a loading that dies or outlasts kit-foundation's deadline fails as an unloadable
- * configuration.
+ * The configuration at the given path with every configuration it extends, its entries
+ * built with the given constructors: fails with the configuration's failure when it cannot
+ * be found or loaded, is invalid or loosens the configuration it extends; a loading that
+ * dies or outlasts kit-foundation's deadline fails as an unloadable configuration.
  */
 export const loadConfig = Effect.fn('loadConfig')(
   function* (constructors: readonly CheckConstructor[], configFile: string) {

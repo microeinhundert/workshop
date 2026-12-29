@@ -6,8 +6,8 @@ import { ChildProcessSpawner } from 'effect/process';
 import { REMOTE_TOOL } from '#src/shared/model/tool-deadlines.ts';
 
 /**
- * Runs GitHub's CLI in the checkout's repository and returns what it printed; it authenticates with `GH_TOKEN` or the
- * user's own login.
+ * Runs GitHub's CLI in the checkout's repository and returns what it
+ * printed; it authenticates with `GH_TOKEN` or the user's own login.
  */
 export const gh = Effect.fnUntraced(function* (args: readonly string[]) {
   const run = yield* ghRun(

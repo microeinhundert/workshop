@@ -9,8 +9,8 @@ import { setRunPlace } from '#src/shared/api/run-place.ts';
 import { RepositoryUnknown } from '#src/shared/model/repository-failures.ts';
 
 /**
- * How long a lookup on a maintainer's machine (`gh auth token`, `git remote get-url origin`) may take: both answer at
- * once.
+ * How long a lookup on a maintainer's machine (`gh auth token`,
+ * `git remote get-url origin`) may take: both answer at once.
  */
 const LOOKUP_TIMEOUT = Duration.seconds(10);
 
@@ -103,10 +103,10 @@ export const repositoryOn = (spawner: Spawner, inJob: boolean) => {
 };
 
 /**
- * Who release-kit acts as on GitHub and for which repository, read where it runs: in a GitHub Actions job
- * (`GITHUB_ACTIONS=true`) the workflow token (`GITHUB_TOKEN`) and `GITHUB_REPOSITORY`; on a maintainer's
- * machine, where these are not set, `gh`'s token and the checkout's `origin`. Each is looked up once, when first
- * needed, so that reading it cannot fail the layer.
+ * Who release-kit acts as on GitHub and for which repository, read where it runs: in a GitHub
+ * Actions job (`GITHUB_ACTIONS=true`) the workflow token (`GITHUB_TOKEN`) and `GITHUB_REPOSITORY`;
+ * on a maintainer's machine, where these are not set, `gh`'s token and the checkout's `origin`.
+ * Each is looked up once, when first needed, so that reading it cannot fail the layer.
  */
 export const gitHubIdentity = Effect.fnUntraced(function* (spawner: Spawner) {
   const place = yield* setRunPlace;

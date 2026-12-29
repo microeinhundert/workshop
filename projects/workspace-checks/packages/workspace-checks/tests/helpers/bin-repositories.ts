@@ -46,8 +46,8 @@ export const CLEAN: FileTree = {
 };
 
 /**
- * What the clean repository adds to have a Violation of each Check: a tracked `.env`, and a server only Claude Code's
- * configuration declares.
+ * What the clean repository adds to have a Violation of each Check: a
+ * tracked `.env`, and a server only Claude Code's configuration declares.
  */
 const VIOLATING: FileTree = {
   '.env': 'TOKEN=1\n',

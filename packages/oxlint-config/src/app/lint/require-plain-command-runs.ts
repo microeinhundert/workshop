@@ -41,10 +41,10 @@ const namesFormatter = ({ sourceCode }: Context, references: References): boolea
 };
 
 /**
- * Requires a test that runs a command in its own process (`Command.runWith`) to decide the formatter it prints under:
- * the default one follows the terminal and `FORCE_COLOR`, so the text a test reads would too. Test-kit's `commandRuns`
- * prints without colours; a file that names `CliOutput.defaultFormatter`, and runs that print no errors
- * (`renderErrors: false`), are left alone.
+ * Requires a test that runs a command in its own process (`Command.runWith`) to decide the formatter
+ * it prints under: the default one follows the terminal and `FORCE_COLOR`, so the text a test reads
+ * would too. Test-kit's `commandRuns` prints without colours; a file that names
+ * `CliOutput.defaultFormatter`, and runs that print no errors (`renderErrors: false`), are left alone.
  */
 export const requirePlainCommandRuns = defineRule({
   create: (context) => {

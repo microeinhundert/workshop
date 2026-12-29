@@ -7,8 +7,8 @@ import { callsOf, literalsOf, requireBody } from '#tests/helpers/cpp-text.ts';
 import { GUARD_FILE, guardSource } from '#tests/helpers/stage-sources.ts';
 
 /**
- * The keys of a refusal's body as the guard writes them: the first argument of each `SetStringField` call in `BodyOf`,
- * sorted.
+ * The keys of a refusal's body as the guard writes them: the first
+ * argument of each `SetStringField` call in `BodyOf`, sorted.
  */
 const guardKeys = (text: string) => {
   return Effect.map(Effect.fromResult(requireBody(GUARD_FILE, text, 'FString BodyOf(const FRefusal& Refusal)')), (body) => {

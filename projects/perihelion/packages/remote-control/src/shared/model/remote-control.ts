@@ -3,8 +3,8 @@ import { Context, type Effect, type Option, type Schema } from 'effect';
 import type { RemoteAnswerUnreadable, RemoteCallRefused, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
 
 /**
- * One request to a route of Remote Control (`/remote/object/call`, `/remote/info`, …): its verb, its path and, for a
- * `PUT`, its JSON body.
+ * One request to a route of Remote Control (`/remote/object/call`,
+ * `/remote/info`, …): its verb, its path and, for a `PUT`, its JSON body.
  */
 export interface RemoteRequest {
   readonly body: Option.Option<Schema.Json>;

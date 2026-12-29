@@ -71,8 +71,8 @@ const requireDeployTarget = (config: ReleaseConfig, state: ObservedState, reques
 };
 
 /**
- * The problem of deploying a version into a lane that follows another (`after`) where it was never current there,
- * which would skip that lane's approval.
+ * The problem of deploying a version into a lane that follows another (`after`)
+ * where it was never current there, which would skip that lane's approval.
  */
 const chainProblems = (config: ReleaseConfig, candidate: DeployCandidate, version: string): readonly string[] => {
   return Option.match(Option.fromUndefinedOr(candidate.lane.lane.after), {
@@ -93,8 +93,8 @@ const chainProblems = (config: ReleaseConfig, candidate: DeployCandidate, versio
 };
 
 /**
- * The problems of deploying a version into a candidate lane: the registry has not published it, the lane rejected it,
- * or {@link chainProblems}.
+ * The problems of deploying a version into a candidate lane: the registry
+ * has not published it, the lane rejected it, or {@link chainProblems}.
  */
 const deployProblems = (config: ReleaseConfig, candidate: DeployCandidate, version: string): readonly string[] => {
   const label = `${candidate.observed.workspace} ${version}`;
@@ -175,9 +175,9 @@ const requireSiteTarget = (config: ReleaseConfig, state: ObservedState, request:
 };
 
 /**
- * The problems of deploying a version of a Pages target into a lane: the lane rejected it, or it was never current on
- * the lane the requested one follows. Whether its GitHub Release carries a site build is read when it deploys, since
- * only the manifest's version's release is observed.
+ * The problems of deploying a version of a Pages target into a lane: the lane rejected it, or it
+ * was never current on the lane the requested one follows. Whether its GitHub Release carries a
+ * site build is read when it deploys, since only the manifest's version's release is observed.
  */
 const siteProblems = (config: ReleaseConfig, candidate: SiteCandidate, version: string): readonly string[] => {
   const { observed } = candidate;
@@ -242,10 +242,10 @@ const siteDeployOf = (config: ReleaseConfig, candidate: SiteCandidate, version: 
 };
 
 /**
- * Checks a deploy request of a Pages target against the configuration and the observed state: the lane is declared,
- * fed by releases or manual runs and carried by the target, which the lane did not reject the version for, and (in a
- * chain) the version was once current on the lane before. The deployment it makes, none where the lane already
- * intends the version; the problems where it is refused.
+ * Checks a deploy request of a Pages target against the configuration and the observed state: the lane
+ * is declared, fed by releases or manual runs and carried by the target, which the lane did not reject
+ * the version for, and (in a chain) the version was once current on the lane before. The deployment it
+ * makes, none where the lane already intends the version; the problems where it is refused.
  */
 const requireSiteDeploy = (config: ReleaseConfig, state: ObservedState, request: DeployRequest): Result.Result<Option.Option<SiteDeploy>, readonly string[]> => {
   return pipe(
@@ -284,8 +284,8 @@ const requireRequest = (event: ReleaseEvent): Result.Result<Option.Option<Deploy
 };
 
 /**
- * Whether a request names a Pages target of the configuration, whose deployments {@link requireRequestedSiteDeploy}
- * checks.
+ * Whether a request names a Pages target of the configuration,
+ * whose deployments {@link requireRequestedSiteDeploy} checks.
  */
 const namesSite = (config: ReleaseConfig, request: DeployRequest) => {
   return Option.isSome(pagesTargetOf(config, request.target));
@@ -306,8 +306,8 @@ export const requireRequestedDeploy = (config: ReleaseConfig, state: ObservedSta
 };
 
 /**
- * The deployment a manual run's `deploy` asks for of a Pages target ({@link requireSiteDeploy}), none for any other run
- * or a request of an npm target.
+ * The deployment a manual run's `deploy` asks for of a Pages target
+ * ({@link requireSiteDeploy}), none for any other run or a request of an npm target.
  */
 export const requireRequestedSiteDeploy = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): Result.Result<Option.Option<SiteDeploy>, readonly string[]> => {
   return Result.flatMap(requireRequest(event), (request) => {

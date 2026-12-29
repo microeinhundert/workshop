@@ -10,8 +10,8 @@ import { DrawingName } from '#src/shared/model/screen-measures.ts';
 import { GlitchEffect, PixelateEffect, TwirlEffect, WarpEffect, ZoomPulseEffect } from '#src/shared/model/screen-place-effect.ts';
 
 /**
- * An effect on the mask of a layer: the kinds that move a drawing or repeat it. The others work on colours or light,
- * and a mask has neither, so a glitch parts none of it.
+ * An effect on the mask of a layer: the kinds that move a drawing or repeat it. The
+ * others work on colours or light, and a mask has neither, so a glitch parts none of it.
  */
 const MaskEffect = Schema.Union([PixelateEffect, TwirlEffect, WarpEffect, GlitchEffect, ZoomPulseEffect, EchoEffect], {
   mode: 'oneOf',
@@ -62,8 +62,8 @@ export const ScreenMaskChange = Schema.Struct({
 export type ScreenMaskChange = typeof ScreenMaskChange.Type;
 
 /**
- * A drawing that masks a layer of a picture: the layer shows where the drawing is, by how much the drawing covers and
- * not by its colours.
+ * A drawing that masks a layer of a picture: the layer shows where the
+ * drawing is, by how much the drawing covers and not by its colours.
  */
 export const ScreenMask = Schema.Struct({
   ...DRAWN_FIELDS_BY_DEFAULT,

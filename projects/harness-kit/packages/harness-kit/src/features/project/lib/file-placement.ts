@@ -19,9 +19,9 @@ const mayWrite = (call: ToolUse) => {
 };
 
 /**
- * The files a call touches, as absolute paths: the file an editing tool changes and the files a Bash command writes
- * (`callWrites`); none for a call of no tool, and none for a Bash command without a word that may write, which is then
- * not parsed.
+ * The files a call touches, as absolute paths: the file an editing tool changes and
+ * the files a Bash command writes (`callWrites`); none for a call of no tool, and
+ * none for a Bash command without a word that may write, which is then not parsed.
  */
 const touchedFiles = (input: HookInput) => {
   const call = Option.filter(Option.liftPredicate(input, isToolUse), mayWrite);
@@ -38,10 +38,10 @@ const touchedFiles = (input: HookInput) => {
 };
 
 /**
- * The folders a scoped Policy works in for a call: the nearest folder of its scope above each file the call
- * touches (bounded by the repository root), each folder once, in the order of the files. A file below no such folder,
- * or outside the repository, and a call that touches no file, take the scope's root from the session folder. None when
- * no folder is found, so the Policy does not run.
+ * The folders a scoped Policy works in for a call: the nearest folder of its scope above each file
+ * the call touches (bounded by the repository root), each folder once, in the order of the files. A
+ * file below no such folder, or outside the repository, and a call that touches no file, take the
+ * scope's root from the session folder. None when no folder is found, so the Policy does not run.
  */
 export const scopeRootsFor = Effect.fnUntraced(function* (resolver: ProjectResolverApi, scope: PolicyScope, input: HookInput) {
   const cwd = Option.some(input.cwd);

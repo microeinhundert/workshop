@@ -1,8 +1,8 @@
 import { Array } from 'effect';
 
 /**
- * The word an app is opened with by the one that has moved to where it lies. It is told so, and nothing is kept of it:
- * every later opening is as any other.
+ * The word an app is opened with by the one that has moved to where it lies. It
+ * is told so, and nothing is kept of it: every later opening is as any other.
  */
 export const MOVED_WORD = '--moved-here';
 

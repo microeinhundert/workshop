@@ -3,16 +3,16 @@
 import { Effect, Schema } from 'effect';
 
 /**
- * The programs that edit a file through code the agent wrote on the line or in a script: interpreters, stream editors
- * and the programs a pipe ends in to write a file, `tee` and `sponge`. A formatter, git, a package manager or a build
- * is none of them: what they write is meant.
+ * The programs that edit a file through code the agent wrote on the line or in a script:
+ * interpreters, stream editors and the programs a pipe ends in to write a file, `tee` and `sponge`.
+ * A formatter, git, a package manager or a build is none of them: what they write is meant.
  */
 const DEFAULT_EDITORS = ['awk', 'deno', 'gawk', 'gsed', 'node', 'perl', 'php', 'python', 'python3', 'ruby', 'sed', 'sponge', 'tee'];
 
 /**
- * The options of `shell-edits`, as a configuration writes them. Each option's meaning and default are on the option
- * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
- * site's option tables render.
+ * The options of `shell-edits`, as a configuration writes them. Each option's meaning and
+ * default are on the option itself, its `description` annotation and decoding default,
+ * which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const ShellEditsOptionsSchema = Schema.Struct({
   editors: Schema.Array(Schema.NonEmptyString)

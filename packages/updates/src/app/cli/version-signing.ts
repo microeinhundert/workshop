@@ -70,8 +70,8 @@ const requireBegun = <Listed extends Version>(current: Option.Option<VersionList
 };
 
 /**
- * Makes the handler that adds one packaged Version to the signed list of a file and keeps every other one, for a
- * product whose Versions are described so.
+ * Makes the handler that adds one packaged Version to the signed list of a file
+ * and keeps every other one, for a product whose Versions are described so.
  */
 export const signingWith = <Listed extends Version, Named extends VersionPlace, Failure, Requirements>(product: Product<Listed>, describeVersion: (named: Named, archive: PackedArchive) => Effect.Effect<Listed, Failure, Requirements>) => {
   const openList = listEditor(product);
@@ -95,8 +95,8 @@ export const signingWith = <Listed extends Version, Named extends VersionPlace, 
 };
 
 /**
- * Makes the handler of a product's signing command, which adds one packaged Version to the signed list of a file and
- * keeps every other one.
+ * Makes the handler of a product's signing command, which adds one
+ * packaged Version to the signed list of a file and keeps every other one.
  */
 export const signingHandler = <Listed extends Version>(product: Product<Listed>) => {
   return signingWith(product, versionDescriber(product));

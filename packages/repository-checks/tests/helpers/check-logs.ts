@@ -1,8 +1,8 @@
 import { Array, String } from 'effect';
 
 /**
- * A failed task as a log of the root check shows it: its name in Turborepo, its package's folder and the lines it
- * wrote.
+ * A failed task as a log of the root check shows it: its name
+ * in Turborepo, its package's folder and the lines it wrote.
  */
 interface LoggedTask {
   readonly folder: string;

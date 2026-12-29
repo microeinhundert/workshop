@@ -10,8 +10,8 @@ import { releasing } from '#tests/helpers/person-files.ts';
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
- * `@acme/widgets` with two files a person attaches as they are: notes written by hand, and a manual the `manual`
- * script prints.
+ * `@acme/widgets` with two files a person attaches as they are:
+ * notes written by hand, and a manual the `manual` script prints.
  */
 const NOTES_AND_MANUAL_CONFIG = releasing(
   {

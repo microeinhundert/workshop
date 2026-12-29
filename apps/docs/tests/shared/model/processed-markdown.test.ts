@@ -14,8 +14,8 @@ const TABLE = '| Preset    | What it does   |\n| --------- | -------------- |\n|
 const CODE_BLOCK = '```console\n$ tool explain\n\nDecision: deny\n```';
 
 /**
- * A page as written: front matter, prose before an embedded card, a heading, a table, a code block, an image and a
- * component.
+ * A page as written: front matter, prose before an embedded card,
+ * a heading, a table, a code block, an image and a component.
  */
 const SOURCE = Array.join(
   [

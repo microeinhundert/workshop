@@ -4,9 +4,9 @@ import { Array, Effect, Function, pipe, Result } from 'effect';
 import { wildcardExports } from '#src/features/workspace/lib/wildcard-exports.ts';
 
 /**
- * Builds the `wildcard-exports` Check: a package's `exports` map one barrel at `.`, with named entries beside it, and
- * never map its files out by a wildcard. It reports each package whose map holds a `*`, by its folder, with the
- * subpaths and targets that hold one.
+ * Builds the `wildcard-exports` Check: a package's `exports` map one barrel at `.`, with
+ * named entries beside it, and never map its files out by a wildcard. It reports each
+ * package whose map holds a `*`, by its folder, with the subpaths and targets that hold one.
  */
 export const WILDCARD_EXPORTS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

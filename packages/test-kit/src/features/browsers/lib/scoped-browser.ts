@@ -18,8 +18,8 @@ const LAUNCH_TIMEOUT = Duration.seconds(30);
 const CLOSE_ALLOWANCE = Duration.seconds(20);
 
 /**
- * How long the waits on a page of a case under `BROWSER_CASE_TIMEOUT` may take together: each has a timeout of its own
- * of a few seconds at most.
+ * How long the waits on a page of a case under `BROWSER_CASE_TIMEOUT` may
+ * take together: each has a timeout of its own of a few seconds at most.
  */
 const CASE_WAITS_ALLOWANCE = Duration.seconds(10);
 
@@ -71,8 +71,8 @@ export const scopedBrowser = Effect.acquireRelease(
 );
 
 /**
- * A browser context with the given options for the scope, whose pages' waits give up after `PAGE_WAIT_TIMEOUT` unless
- * their caller gives them a timeout of their own.
+ * A browser context with the given options for the scope, whose pages' waits give up
+ * after `PAGE_WAIT_TIMEOUT` unless their caller gives them a timeout of their own.
  */
 export const scopedContext = (browser: Browser, options: BrowserContextOptions) => {
   return Effect.acquireRelease(
@@ -114,8 +114,8 @@ export const scopedBlankPage = (browser: Browser) => {
 };
 
 /**
- * A page of the context showing the URL once its network is idle, for the scope; fails naming the page when it does
- * not load within `PAGE_LOAD_TIMEOUT`.
+ * A page of the context showing the URL once its network is idle, for the scope;
+ * fails naming the page when it does not load within `PAGE_LOAD_TIMEOUT`.
  */
 export const scopedPage = (context: BrowserContext, url: string) => {
   return scopedOpenedPage(() => {

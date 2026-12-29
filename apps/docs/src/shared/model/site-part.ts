@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * The file by which a shared app (`apps/<app>`) declares itself a part of the site beside the projects' docs, in the
- * app's folder.
+ * The file by which a shared app (`apps/<app>`) declares itself a
+ * part of the site beside the projects' docs, in the app's folder.
  */
 export const SITE_PART_FILE = 'site-part.json';
 
@@ -17,8 +17,8 @@ export const BUILD_RECORD_FILE = 'sources.json';
 const SitePath = Schema.String.check(Schema.isPattern(/^[a-z\d]+(?:-[a-z\d]+)*$/u));
 
 /**
- * What a shared app says of itself as a part of the site: the path it is served below, and the title and description
- * the first page lists it by.
+ * What a shared app says of itself as a part of the site: the path it is
+ * served below, and the title and description the first page lists it by.
  */
 const SitePartSchema = Schema.Struct({
   description: Schema.String,
@@ -32,8 +32,8 @@ const SitePartSchema = Schema.Struct({
 export type SitePart = typeof SitePartSchema.Type;
 
 /**
- * What a part's build read: the folders, each by its path from the repository's root, and the hash of every file in
- * them, one line each.
+ * What a part's build read: the folders, each by its path from the
+ * repository's root, and the hash of every file in them, one line each.
  */
 const BuildRecordSchema = Schema.Struct({
   folders: Schema.Array(Schema.String),

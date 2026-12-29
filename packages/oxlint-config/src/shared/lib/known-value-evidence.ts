@@ -57,8 +57,8 @@ const statedTypeEvidence = (type: ESTree.TSType): Option.Option<KnownValueEviden
 };
 
 /**
- * Evidence from a binding's annotation, which counts only when the binding is declared in the function flow being
- * searched.
+ * Evidence from a binding's annotation, which counts only when
+ * the binding is declared in the function flow being searched.
  */
 const annotationEvidence = (variable: Variable, annotation: ESTree.TSTypeAnnotation, boundary: ESTree.Node): Option.Option<KnownValueEvidence> => {
   const isInBoundary = Array.some(variable.identifiers, (identifier) => {
@@ -100,8 +100,8 @@ export const referencedVariable = (sourceCode: SourceCode, expression: ESTree.Ex
 };
 
 /**
- * Evidence a binding an expression refers to carries: its own non-broad annotation, or else what `follow` finds in the
- * stable `const` initializer it was bound to.
+ * Evidence a binding an expression refers to carries: its own non-broad annotation,
+ * or else what `follow` finds in the stable `const` initializer it was bound to.
  */
 const bindingEvidence = (expression: ESTree.Expression, search: EvidenceSearch, follow: FollowEvidence): Option.Option<KnownValueEvidence> => {
   return Option.flatMap(referencedVariable(search.sourceCode, expression), (variable) => {

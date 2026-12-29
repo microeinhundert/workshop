@@ -9,8 +9,8 @@ import { checkoutVersion, WIDGETS_CONFIG, workflowRun } from '#tests/helpers/rel
 import { SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
 
 /**
- * `widgets` with `@acme/widgets` staged into `beta` and promoted to `prod` without a further approval, so a run can
- * hold a deploy leg for each lane, `beta`'s first.
+ * `widgets` with `@acme/widgets` staged into `beta` and promoted to `prod` without
+ * a further approval, so a run can hold a deploy leg for each lane, `beta`'s first.
  */
 const TWO_LANES: ReleaseConfigInput = {
   ...WIDGETS_CONFIG,
@@ -28,8 +28,8 @@ const TWO_LANES: ReleaseConfigInput = {
 };
 
 /**
- * A manual run whose `reject` input names `@acme/widgets` 1.3.0, which its `beta` deploy leg refuses while npm still
- * holds the version staged.
+ * A manual run whose `reject` input names `@acme/widgets` 1.3.0, which
+ * its `beta` deploy leg refuses while npm still holds the version staged.
  */
 const refusedRun = workflowRunOn(
   ReleaseEventSchema.cases.dispatch.make({

@@ -44,9 +44,9 @@ const WireStrobeParameters = StrobeParameters.mapFields(
 );
 
 /**
- * `FPerihelionStrobes`, the command of `SetStrobes`, whose entries (`FPerihelionStrobe`) name their strobes by three
- * `TOptional` fields. Each entry keeps the domain's check of how it names its strobes, which reads the same type on
- * both sides.
+ * `FPerihelionStrobes`, the command of `SetStrobes`, whose entries (`FPerihelionStrobe`)
+ * name their strobes by three `TOptional` fields. Each entry keeps the domain's check of
+ * how it names its strobes, which reads the same type on both sides.
  */
 export const WireStrobes = Schema.Struct({
   strobes: Schema.Array(

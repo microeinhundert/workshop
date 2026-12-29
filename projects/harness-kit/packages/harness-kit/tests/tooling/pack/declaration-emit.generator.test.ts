@@ -9,8 +9,8 @@ import { Url } from 'effect/http';
 const TSDOWN_FOLDER = ['dist', 'tsdown'];
 
 /**
- * How the tsgo generator of the installed rolldown-plugin-dts chooses its `--rootDir`: the root of the file system the
- * tsconfig is on, whatever its minifier names `node:path`.
+ * How the tsgo generator of the installed rolldown-plugin-dts chooses its `--rootDir`: the
+ * root of the file system the tsconfig is on, whatever its minifier names `node:path`.
  */
 const FILE_SYSTEM_ROOT = /this\.rootDir = \w+\.parse\(\w+\.resolve\(options\.tsconfig\)\)\.root;/u;
 

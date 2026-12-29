@@ -9,10 +9,10 @@ import { type FileLeg, filesOfBuildJob, filesOnRunner } from '#src/features/step
 import type { StageRun } from '#src/features/steps/model/job-scope.ts';
 
 /**
- * The `build` job: observes and plans the Project, builds each planned release's artifact, each Pages site and each
- * release file with no runner of its own once, with no lane in scope (a dry run's build assembles the sites and packs
- * the files too), and writes each with its `artifact.json` into the folder the reusable workflow uploads. Returns the
- * folders written.
+ * The `build` job: observes and plans the Project, builds each planned release's artifact,
+ * each Pages site and each release file with no runner of its own once, with no lane in scope
+ * (a dry run's build assembles the sites and packs the files too), and writes each with its
+ * `artifact.json` into the folder the reusable workflow uploads. Returns the folders written.
  */
 export const buildJob = Effect.fn('buildJob')(function* ({ configFlag, event }: StageRun, out: string) {
   const project = yield* observedProjectPlan(configFlag, event);
@@ -46,10 +46,10 @@ export const buildJob = Effect.fn('buildJob')(function* ({ configFlag, event }: 
 });
 
 /**
- * The `files` job of a target and a runner: observes and plans the Project as the `build` job does, builds the
- * target's release files whose `builder` names the runner, and nothing else, and writes each with its `artifact.json`
- * into the folder the reusable workflow uploads. Returns the folders written, none where another run released the
- * version meanwhile.
+ * The `files` job of a target and a runner: observes and plans the Project as the `build` job
+ * does, builds the target's release files whose `builder` names the runner, and nothing else,
+ * and writes each with its `artifact.json` into the folder the reusable workflow uploads.
+ * Returns the folders written, none where another run released the version meanwhile.
  */
 export const filesJob = Effect.fn('filesJob')(function* ({ configFlag, event }: StageRun, leg: Pick<FileLeg, 'runner' | 'target'>, out: string) {
   const project = yield* observedProjectPlan(configFlag, event);

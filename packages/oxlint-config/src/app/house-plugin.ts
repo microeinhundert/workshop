@@ -11,8 +11,8 @@ import { typesRules } from './lint/registry/types-rules.ts';
 import { uiRules } from './lint/registry/ui-rules.ts';
 
 /**
- * The house rules, as one table of the areas' registries (`lint/registry/`): the plugin (`plugin.ts`) and the level the
- * preset enables each rule at.
+ * The house rules, as one table of the areas' registries (`lint/registry/`):
+ * the plugin (`plugin.ts`) and the level the preset enables each rule at.
  */
 export const HOUSE_PLUGIN = rulePlugin('house', {
   ...bannedMemberRules,

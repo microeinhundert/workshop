@@ -1,8 +1,8 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
 /**
- * `@microeinhundert/harness-kit/github`: the GitHub adapters, a `Forge` and a GitHub Issues `Tracker`, through GitHub's
- * CLI.
+ * `@microeinhundert/harness-kit/github`: the GitHub adapters, a
+ * `Forge` and a GitHub Issues `Tracker`, through GitHub's CLI.
  */
 export { gitHubForge } from '#src/features/github/api/github-forge.ts';
 

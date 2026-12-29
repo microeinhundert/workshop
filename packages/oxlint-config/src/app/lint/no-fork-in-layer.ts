@@ -9,8 +9,8 @@ import { isNodeOfType, parentOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
- * The functions that run an effect in a fiber of a fiber collection, which forks it as `Effect.fork*` does, and the
- * ones that return a function that does.
+ * The functions that run an effect in a fiber of a fiber collection, which forks
+ * it as `Effect.fork*` does, and the ones that return a function that does.
  */
 const FIBER_COLLECTION_RUNS = [
   'FiberHandle.makeRuntime',
@@ -39,8 +39,8 @@ const isFork = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * The scope a call of `Effect.forkIn` names: the first argument of a pipe step, else the argument before its options,
- * or the last one without them.
+ * The scope a call of `Effect.forkIn` names: the first argument of a pipe
+ * step, else the argument before its options, or the last one without them.
  */
 const scopeOfFork = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   const { arguments: args } = call;
@@ -95,13 +95,13 @@ const belongsToItsCaller = (references: References, fork: ESTree.Node): boolean 
 };
 
 /**
- * Bans forking a fiber in the body of a layer. Such a fiber is background work of the application: it lives as long as
- * the runtime, between and across requests, where work that reacts to an event runs in the request that causes it
- * instead. A fiber that belongs to a resource is allowed and is no background work: the function that opens the
- * resource (`makeConnection`, which reads a socket until its scope closes) forks it with `Effect.forkScoped`, and a
- * layer may call that function. The rule therefore reads only the layer's own body and does not follow a call out of
- * it, since the syntax tree cannot tell a resource's fiber from background work moved into a helper; that one is
- * caught in review.
+ * Bans forking a fiber in the body of a layer. Such a fiber is background work of the application: it
+ * lives as long as the runtime, between and across requests, where work that reacts to an event runs in
+ * the request that causes it instead. A fiber that belongs to a resource is allowed and is no background
+ * work: the function that opens the resource (`makeConnection`, which reads a socket until its scope
+ * closes) forks it with `Effect.forkScoped`, and a layer may call that function. The rule therefore
+ * reads only the layer's own body and does not follow a call out of it, since the syntax tree cannot
+ * tell a resource's fiber from background work moved into a helper; that one is caught in review.
  *
  * A method of the service the layer makes runs in the request that calls it, so it may fork with `Effect.forkChild`,
  * whose fiber ends with the caller's, with `Effect.forkScoped`, whose fiber ends with the scope the caller runs it in,
@@ -111,13 +111,13 @@ const belongsToItsCaller = (references: References, fork: ESTree.Node): boolean 
  * context, where it is one the method makes and never closes, or forks from one that lasts, or where the layer calls
  * the method itself. `Effect.forkDetach` and a run of a fiber collection leave the fiber in the runtime there too.
  *
- * Not followed, on purpose: a function taken out of its object (`const { onChange } = …`), a step that provides the
- * scope under a name of its own (`const lasting = Scope.provide(scope)`) or that forks into it there with options that
- * are a name too (`const start = Effect.forkIn(scope, options)`), a scope kept in a `Ref`, what becomes of a scope that
- * the method opens and hands to another function (`Scope.addFinalizer(scope, …)`), and when the release of an
- * `Effect.acquireRelease` runs, which closes a scope only with the layer where the method provides the layer's. A fork
- * into a scope that is no name (`Effect.forkIn(job, Context.get(callers, Scope.Scope))`) is reported whoever's it is:
- * bind the scope first.
+ * Not followed, on purpose: a function taken out of its object (`const { onChange } = …`), a step that
+ * provides the scope under a name of its own (`const lasting = Scope.provide(scope)`) or that forks into it
+ * there with options that are a name too (`const start = Effect.forkIn(scope, options)`), a scope kept in a
+ * `Ref`, what becomes of a scope that the method opens and hands to another function
+ * (`Scope.addFinalizer(scope, …)`), and when the release of an `Effect.acquireRelease` runs, which closes a
+ * scope only with the layer where the method provides the layer's. A fork into a scope that is no name
+ * (`Effect.forkIn(job, Context.get(callers, Scope.Scope))`) is reported whoever's it is: bind the scope first.
  */
 export const noForkInLayer = defineRule({
   create: (context) => {

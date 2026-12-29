@@ -1,8 +1,8 @@
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 
 /**
- * A small reference written by hand, for the cases the kit's own does not hold: a required flag, a formatter that is
- * never missing, an operation of a contract of its own.
+ * A small reference written by hand, for the cases the kit's own does not hold: a required
+ * flag, a formatter that is never missing, an operation of a contract of its own.
  */
 export const REFERENCE_FIXTURE: HarnessKitReference = {
   adapters: ['github'],

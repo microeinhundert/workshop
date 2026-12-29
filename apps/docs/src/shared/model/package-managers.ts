@@ -60,8 +60,8 @@ const convertLine = (line: string, manager: 'bun' | 'pnpm') => {
 };
 
 /**
- * npm command lines in the given manager's form, line by line; `undefined` when any line has no counterpart, so the
- * tab is left out rather than shown wrong.
+ * npm command lines in the given manager's form, line by line; `undefined` when
+ * any line has no counterpart, so the tab is left out rather than shown wrong.
  */
 export const convertCommands = (commands: string, manager: 'bun' | 'pnpm'): string | undefined => {
   const lines = Array.map(String.split(commands, '\n'), (line) => {

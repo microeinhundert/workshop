@@ -9,8 +9,8 @@ import { Config, Effect, FileSystem, Option, Path } from 'effect';
 const PATH_FILE = 'path.txt';
 
 /**
- * Whether the machine has a screen for a window: every one but a Linux machine without a display server, as a runner of
- * the CI is.
+ * Whether the machine has a screen for a window: every one but a
+ * Linux machine without a display server, as a runner of the CI is.
  */
 const hasScreen = Effect.gen(function* () {
   const display = yield* Config.option(Config.String('DISPLAY'));

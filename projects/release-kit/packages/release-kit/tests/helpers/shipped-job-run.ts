@@ -14,9 +14,9 @@ import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 export const REPOSITORY = 'acme/widgets';
 
 /**
- * How the jobs of one attempt of a run ended so far: the outcome of each job that ended, and the legs that succeeded,
- * each by its name ({@link legName}). A job the run was cut off in has no outcome, though legs of it may have
- * succeeded.
+ * How the jobs of one attempt of a run ended so far: the outcome of each job that
+ * ended, and the legs that succeeded, each by its name ({@link legName}). A job
+ * the run was cut off in has no outcome, though legs of it may have succeeded.
  */
 export interface AttemptRecord {
   readonly outcomes: JobOutcomes;
@@ -24,9 +24,9 @@ export interface AttemptRecord {
 }
 
 /**
- * One attempt of a run of the reusable workflow in the world: the jobs of the shipped workflow file, the plan job's
- * outputs and how the jobs ended, which start or skip the later ones, the artifacts the jobs hand over, and the attempt
- * before it where only that one's failed jobs run again.
+ * One attempt of a run of the reusable workflow in the world: the jobs of the shipped workflow file,
+ * the plan job's outputs and how the jobs ended, which start or skip the later ones, the artifacts
+ * the jobs hand over, and the attempt before it where only that one's failed jobs run again.
  */
 export interface WorkflowRun extends HandingOver {
   readonly before: Option.Option<AttemptRecord>;
@@ -63,8 +63,8 @@ const legName = (key: string, values: GroupValues) => {
 };
 
 /**
- * Runs a leg of a shipped job with the token the job's `permissions` grant, inside the concurrency group it names for
- * the leg (`groupOf`), outside any where it names none.
+ * Runs a leg of a shipped job with the token the job's `permissions` grant, inside the
+ * concurrency group it names for the leg (`groupOf`), outside any where it names none.
  */
 export const inShippedJob = ({ jobs, run, world }: Pick<WorkflowRun, 'jobs' | 'run' | 'world'>, key: string, values: GroupValues = {}) => {
   return Effect.fnUntraced(function* <Value, Failure, Requirements>(leg: Effect.Effect<Value, Failure, Requirements>) {

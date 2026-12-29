@@ -11,9 +11,9 @@ import { markdownUrl } from '#src/shared/model/site-paths.ts';
 type DocsPage = InferPageType<typeof docsSource>;
 
 /**
- * A page as Markdown for an agent: its title, its description as a quote, then its content as fumadocs-mdx processed
- * it, with the examples it embeds written out. Reading the processed content only loads the compiled page; a rejection
- * would be a defect of the build, reported as one.
+ * A page as Markdown for an agent: its title, its description as a quote, then its content as
+ * fumadocs-mdx processed it, with the examples it embeds written out. Reading the processed content
+ * only loads the compiled page; a rejection would be a defect of the build, reported as one.
  */
 export const pageMarkdown = Effect.fn('pageMarkdown')(function* (page: DocsPage) {
   const content = yield* Effect.tryPromise({
@@ -27,8 +27,8 @@ export const pageMarkdown = Effect.fn('pageMarkdown')(function* (page: DocsPage)
 });
 
 /**
- * The files for coding agents, from fumadocs: `llms.txt`, the index of every page linking its Markdown by absolute URL,
- * and `llms-full.txt`, every page as Markdown.
+ * The files for coding agents, from fumadocs: `llms.txt`, the index of every page
+ * linking its Markdown by absolute URL, and `llms-full.txt`, every page as Markdown.
  */
 export const DOCS_LLMS = llms(docsSource, {
   renderPage: (page) => {

@@ -10,8 +10,8 @@ import { harnessKitDist } from '#src/shared/lib/harness-kit-sources.ts';
 import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';
 
 /**
- * How long a case may run: installs, the file's first of which fetches Effect from npm's registry into the file's empty
- * npm cache, and four runs of the command line.
+ * How long a case may run: installs, the file's first of which fetches Effect from
+ * npm's registry into the file's empty npm cache, and four runs of the command line.
  */
 const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 
@@ -54,9 +54,9 @@ interface CommandLine {
 }
 
 /**
- * Runs a command in the given folder with the given environment beside the test run's, and returns what it wrote; its
- * standard input is empty. Where the command fails, the case ends there, with the command and all it wrote: what comes
- * next would only miss what the command did not do.
+ * Runs a command in the given folder with the given environment beside the test run's, and returns
+ * what it wrote; its standard input is empty. Where the command fails, the case ends there, with
+ * the command and all it wrote: what comes next would only miss what the command did not do.
  */
 const succeedIn = Effect.fn('succeedIn')(function* (folder: string, { args, command }: CommandLine, env: Environment) {
   const run = yield* runProcess(
@@ -118,10 +118,10 @@ const makeInstallFixture = Effect.gen(function* () {
 });
 
 /**
- * What the file's cases share: the kit packed once, which each case serves from a stand-in registry of its own, and the
- * npm cache every install of the file uses, a folder of the file's own, so that no run reads or grows the user's
- * (`~/.npm`); the installs after the first take Effect from it. Each install's own registry URL (`registryFor`) keeps
- * the kit itself from being answered from it.
+ * What the file's cases share: the kit packed once, which each case serves from a stand-in registry
+ * of its own, and the npm cache every install of the file uses, a folder of the file's own, so that
+ * no run reads or grows the user's (`~/.npm`); the installs after the first take Effect from it.
+ * Each install's own registry URL (`registryFor`) keeps the kit itself from being answered from it.
  */
 class InstallFixture extends Context.Service<InstallFixture>()('@microeinhundert/harness-kit-docs/tests/shared/model/code-examples.install.test/InstallFixture', {
   make: makeInstallFixture,
@@ -162,8 +162,8 @@ const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, requests: R
       const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
 
       /**
-       * Answers a request for the kit's tarball with its bytes, and any other with the kit's listing below the registry
-       * URL of the request: its path up to the package's name.
+       * Answers a request for the kit's tarball with its bytes, and any other with the kit's
+       * listing below the registry URL of the request: its path up to the package's name.
        */
       const answer = Effect.fn('answer')(function* (request: HttpServerRequest.HttpServerRequest) {
         yield* Ref.update(requests, Array.append(request.url));
@@ -188,10 +188,10 @@ const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, requests: R
 };
 
 /**
- * A registry URL of the stand-in at the given origin that no install named before: a fresh path below it. npm keeps
- * what a registry answered in its cache, keyed by URL, and with `prefer_offline` answers from it without asking; an
- * install that named the origin alone, with a cache an earlier install on the same port had filled, would never reach
- * the stand-in.
+ * A registry URL of the stand-in at the given origin that no install named before: a fresh
+ * path below it. npm keeps what a registry answered in its cache, keyed by URL, and with
+ * `prefer_offline` answers from it without asking; an install that named the origin alone,
+ * with a cache an earlier install on the same port had filled, would never reach the stand-in.
  */
 const registryFor = Effect.fn('registryFor')(function* (origin: string) {
   const secureRandom = yield* SecureRandom.SecureRandom;
@@ -215,9 +215,9 @@ const installEnvironment = (project: string, cache: string) => {
 };
 
 /**
- * Sets up the given folder as a project, and runs the page's install script in it with the given npm cache, the
- * `@microeinhundert` scope pointed, by a test-only `.npmrc`, at a fresh registry URL of the stand-in at the given
- * origin.
+ * Sets up the given folder as a project, and runs the page's install script in it
+ * with the given npm cache, the `@microeinhundert` scope pointed, by a test-only
+ * `.npmrc`, at a fresh registry URL of the stand-in at the given origin.
  */
 const installKit = Effect.fn('installKit')(function* (project: string, origin: string, cache: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -253,8 +253,8 @@ const scriptCommands = (script: string) => {
  */
 const INSTALL_TABS = /^```npm\n(?<commands>npm install[\s\S]*?)\n```$/mu;
 
-// The fixture packs the kit once for the block, so its build gets the block's timeout: Vitest's 10 s hook default is
-// too short for `npm pack` on a loaded machine.
+// The fixture packs the kit once for the block, so its build gets the block's timeout:
+// Vitest's 10 s hook default is too short for `npm pack` on a loaded machine.
 layer(InstallFixture.layerNoDeps.pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto))), {
   excludeTestServices: true,
   timeout: Duration.minutes(1),

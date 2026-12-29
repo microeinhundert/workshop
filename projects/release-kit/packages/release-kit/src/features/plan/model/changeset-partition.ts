@@ -3,8 +3,8 @@ import { Array, Function, Option, pipe, Predicate } from 'effect';
 import type { PendingChangeset, VersionBump } from '#src/shared/model/changeset.ts';
 
 /**
- * A Project of the repository as the partition sees it: its name, the configuration file declaring it and the package
- * names of the workspaces its targets ship.
+ * A Project of the repository as the partition sees it: its name, the configuration
+ * file declaring it and the package names of the workspaces its targets ship.
  */
 export interface ProjectWorkspaces {
   readonly file: string;
@@ -230,10 +230,10 @@ const bumpProblem = (projects: readonly ProjectWorkspaces[], { prerelease, proje
 };
 
 /**
- * The problems of versioning a Project with the given bumps, in its prerelease train while one runs: each bump of a
- * package outside its targets, a dependent Changesets bumps across Projects, names the package and the Project that
- * ships it. A prerelease takes every dependent's `^` range out of range, so in a train any dependent in another Project
- * is refused, naming the train.
+ * The problems of versioning a Project with the given bumps, in its prerelease train while one
+ * runs: each bump of a package outside its targets, a dependent Changesets bumps across Projects,
+ * names the package and the Project that ships it. A prerelease takes every dependent's `^` range
+ * out of range, so in a train any dependent in another Project is refused, naming the train.
  */
 export const bumpProblems = (projects: readonly ProjectWorkspaces[], versioning: ProjectVersioning, bumps: readonly VersionBump[]): readonly string[] => {
   return Array.flatMap(bumps, bumpProblem(projects, versioning));

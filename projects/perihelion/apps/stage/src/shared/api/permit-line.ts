@@ -19,9 +19,9 @@ export interface PermitLine extends RequestLine {
 }
 
 /**
- * The turn work runs in: the name of its request, which the work marks the programs it starts with, so that they can be
- * told to be its own once the request has ended, and how many of them are out, started without their end seen: a count,
- * so that the end of one never stands for that of another.
+ * The turn work runs in: the name of its request, which the work marks the programs it starts with,
+ * so that they can be told to be its own once the request has ended, and how many of them are out,
+ * started without their end seen: a count, so that the end of one never stands for that of another.
  */
 interface Turn {
   readonly name: string;
@@ -36,10 +36,10 @@ export const CurrentTurn = Context.Reference<Option.Option<Turn>>('@microeinhund
 });
 
 /**
- * Notes that the work is about to start a program (`true`) or saw one end (`false`). A turn that ends with a program
- * out, as one does whose end the system does not tell or whose work was stopped, keeps its place on the line while that
- * program still runs, so that no other request runs beside it. An end noted without a start counts for nothing, so it
- * cannot stand for that of a later program.
+ * Notes that the work is about to start a program (`true`) or saw one end (`false`). A turn that ends
+ * with a program out, as one does whose end the system does not tell or whose work was stopped, keeps
+ * its place on the line while that program still runs, so that no other request runs beside it. An
+ * end noted without a start counts for nothing, so it cannot stand for that of a later program.
  */
 export const noteProgram = Effect.fnUntraced(function* (isOut: boolean) {
   const currentTurn = yield* CurrentTurn;
@@ -78,8 +78,8 @@ const holdersOf = (requests: readonly OtherRequest[]) => {
 };
 
 /**
- * The requests ahead of the request on the line, those with a permit first, whenever they arrived, then those that
- * arrived before it.
+ * The requests ahead of the request on the line, those with a permit
+ * first, whenever they arrived, then those that arrived before it.
  */
 const requestsAhead = Effect.fnUntraced(function* (line: PermitLine, place: Place) {
   const others = yield* otherRequests(line, place);
@@ -92,10 +92,10 @@ const requestsAhead = Effect.fnUntraced(function* (line: PermitLine, place: Plac
 });
 
 /**
- * Raises the request's permit and looks at the line again, since another may have done the same meanwhile: the turn is
- * its own where fewer others than permits have one raised, and otherwise it takes its permit back, for the next look.
- * Of requests that ran together, the last to look again would have seen the permits of all the others, so no more ever
- * run than there are permits.
+ * Raises the request's permit and looks at the line again, since another may have done the same
+ * meanwhile: the turn is its own where fewer others than permits have one raised, and otherwise it
+ * takes its permit back, for the next look. Of requests that ran together, the last to look again
+ * would have seen the permits of all the others, so no more ever run than there are permits.
  */
 const takeTurn = Effect.fnUntraced(function* (line: PermitLine, place: Place) {
   yield* raisePermit(line.folder, place);

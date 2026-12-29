@@ -11,8 +11,8 @@ import { markdownLosses } from '#src/shared/model/processed-markdown.ts';
 export const KEEPS_ITS_SOURCE = "keeps every heading, paragraph, list, table and code block of the page's source, and writes out what it embeds";
 
 /**
- * Fails where the docs hold fewer than `minimumPages` pages, or where the Markdown read for a page lost something its
- * source holds.
+ * Fails where the docs hold fewer than `minimumPages` pages, or where
+ * the Markdown read for a page lost something its source holds.
  */
 export const assertNothingLost = Effect.fnUntraced(function* <Failure, Services>(minimumPages: number, markdownOf: (page: InferPageType<typeof docsSource>) => Effect.Effect<string, Failure, Services>) {
   const pages = docsSource.getPages();

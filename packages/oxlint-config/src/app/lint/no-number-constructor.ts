@@ -5,8 +5,8 @@ import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { globalReferences, isReferenceTo, type References } from '../../shared/lib/references.ts';
 
 /**
- * The global `Number` function, however a reference reaches it (`Number`, `globalThis.Number`, or `Number.Number` of
- * `effect`, whose import shadows the name).
+ * The global `Number` function, however a reference reaches it (`Number`,
+ * `globalThis.Number`, or `Number.Number` of `effect`, whose import shadows the name).
  */
 const NUMBER_FUNCTION = ['Number'];
 
@@ -30,16 +30,16 @@ const referenceReporter = (context: Context, references: References) => {
 };
 
 /**
- * Whether a call takes its argument as a class, not as a function that parses: `Match.instanceOf(Number)`,
- * `Schema.instanceOf(Number)`.
+ * Whether a call takes its argument as a class, not as a function that
+ * parses: `Match.instanceOf(Number)`, `Schema.instanceOf(Number)`.
  */
 const takesClass = (callee: ESTree.Node): boolean => {
   return callee.type === 'MemberExpression' && isMemberNamed(callee, 'instanceOf');
 };
 
 /**
- * Reports the global `Number` handed on as an argument, however it is wrapped (`as`, parentheses, `?.`), except to a
- * call that takes a class.
+ * Reports the global `Number` handed on as an argument, however it is
+ * wrapped (`as`, parentheses, `?.`), except to a call that takes a class.
  */
 const callbackReporter = (reportReference: (node: ESTree.Node, messageId: ReferenceMessage) => void) => {
   return (node: ESTree.CallExpression | ESTree.NewExpression) => {

@@ -74,8 +74,8 @@ export const launcherSnapshots = Effect.gen(function* () {
 const encodeSnapshot = Schema.encodeEffect(LauncherSnapshot);
 
 /**
- * What the page shows now, as data for its first render. The services say what they know at once, so a page without
- * it is a defect of theirs.
+ * What the page shows now, as data for its first render. The services say
+ * what they know at once, so a page without it is a defect of theirs.
  */
 export const currentSnapshot = Effect.gen(function* () {
   const head = yield* Stream.runHead(launcherSnapshots);

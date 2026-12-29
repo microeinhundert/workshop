@@ -210,8 +210,8 @@ const NESTED: readonly LineTable[] = [
 ];
 
 /**
- * Lines refused though the shell runs them in the worktree: a child shell may see a variable the line set, since the
- * line alone cannot tell whether it is exported.
+ * Lines refused though the shell runs them in the worktree: a child shell may see a
+ * variable the line set, since the line alone cannot tell whether it is exported.
  */
 const REFUSED_THOUGH_HARMLESS: readonly LineTable[] = [
   {
@@ -222,8 +222,8 @@ const REFUSED_THOUGH_HARMLESS: readonly LineTable[] = [
 ];
 
 /**
- * Lines whose value the walk now reads from a declaration and that change it out of its sight afterwards: a folder that
- * was unknown before must not turn into the worktree's.
+ * Lines whose value the walk now reads from a declaration and that change it out of its
+ * sight afterwards: a folder that was unknown before must not turn into the worktree's.
  */
 const STILL_UNKNOWN: readonly LineTable[] = [
   {

@@ -38,8 +38,8 @@ const KindsOfCatalogSchema = Schema.Struct({
 const decodeKindsOfCatalog = Schema.decodeUnknownOption(KindsOfCatalogSchema);
 
 /**
- * The kinds a project source defines itself, which is known for an inline `catalog` only: a file or a command is not
- * read when the configuration loads.
+ * The kinds a project source defines itself, which is known for an inline
+ * `catalog` only: a file or a command is not read when the configuration loads.
  */
 const definedKinds = (source: Option.Option<ProjectSource>) => {
   return pipe(
@@ -55,8 +55,8 @@ const definedKinds = (source: Option.Option<ProjectSource>) => {
 };
 
 /**
- * The kinds an entry's `projectKind` names against the project source, or the problem when the source defines its kinds
- * inline and the entry names one it does not.
+ * The kinds an entry's `projectKind` names against the project source, or the problem
+ * when the source defines its kinds inline and the entry names one it does not.
  */
 export const requireKinds = (source: Option.Option<ProjectSource>, fields: KindFields): Result.Result<Option.Option<readonly string[]>, string> => {
   const kinds = projectKindNames(fields);

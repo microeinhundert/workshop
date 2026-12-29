@@ -36,8 +36,8 @@ interface AdjacentPasses {
 }
 
 /**
- * The name (`filter` or `map`) of the Effect `Array` pass a node calls with the given number of arguments: two for
- * the data-first form, one for a pipe step.
+ * The name (`filter` or `map`) of the Effect `Array` pass a node calls with the
+ * given number of arguments: two for the data-first form, one for a pipe step.
  */
 const effectPass = (references: References, node: ESTree.Node, arity: number): Option.Option<'filter' | 'map'> => {
   return pipe(
@@ -161,8 +161,8 @@ const checkMethodChain = (context: Context, node: ESTree.CallExpression) => {
 };
 
 /**
- * Reports adjacent Effect `Array.filter` and `Array.map` passes, data-first or as pipe steps; both always build an
- * array, whatever the source.
+ * Reports adjacent Effect `Array.filter` and `Array.map` passes, data-first
+ * or as pipe steps; both always build an array, whatever the source.
  */
 const checkEffectPasses = (context: Context, references: References, node: ESTree.CallExpression) => {
   Array.forEach(effectArrayPasses(references, node), ({ first, node: reported, second }) => {

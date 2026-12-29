@@ -30,11 +30,11 @@ const givesSharedFailure = (references: References, node: Construction): boolean
 
 /**
  * Bans a failure built as a module loads, in a constant or in an effect a constant holds
- * (`const refused = Effect.fail(Refused.make({ … }))`), also through functions of the module that are called there. Its
- * stack names the load of the module instead of the run that failed, and every run that fails with it shares the one
- * object. A helper of another module, one that fails only for some input (on one branch or in one `return`), and one
- * that names the failure before it returns it are not followed. A failure only a field of which is read
- * (`Refused.make({ … }).message`) is shared by nothing.
+ * (`const refused = Effect.fail(Refused.make({ … }))`), also through functions of the module that are
+ * called there. Its stack names the load of the module instead of the run that failed, and every run that
+ * fails with it shares the one object. A helper of another module, one that fails only for some input (on
+ * one branch or in one `return`), and one that names the failure before it returns it are not followed. A
+ * failure only a field of which is read (`Refused.make({ … }).message`) is shared by nothing.
  */
 export const noModuleScopeFailure = defineRule({
   create: (context) => {

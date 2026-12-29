@@ -10,14 +10,14 @@ import { DESKTOP_WIDTH, scopedWidthContext } from '#tests/helpers/phone-browser.
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 
 /**
- * How long the search may take to open, to answer what is typed, the download of its index included, or to lead to the
- * page of a result.
+ * How long the search may take to open, to answer what is typed, the
+ * download of its index included, or to lead to the page of a result.
  */
 const SEARCH_TIMEOUT = Duration.seconds(5);
 
 /**
- * A search of the docs as a reader makes it: the words typed, the text of a result it must find, and the address of
- * that result below the sub-site's base path.
+ * A search of the docs as a reader makes it: the words typed, the text of a result
+ * it must find, and the address of that result below the sub-site's base path.
  */
 interface DocsSearch {
   readonly leadsTo: string;

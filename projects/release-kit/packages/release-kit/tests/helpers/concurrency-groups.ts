@@ -1,8 +1,8 @@
 import { Deferred, Effect, Function, Option, Record, Ref, Semaphore, Tuple } from 'effect';
 
 /**
- * A concurrency group of the world: the turn one job has at a time, and what cancels the job waiting for it, where the
- * group keeps only one.
+ * A concurrency group of the world: the turn one job has at a time, and
+ * what cancels the job waiting for it, where the group keeps only one.
  */
 interface WorldGroup {
   readonly turn: Semaphore.Semaphore;
@@ -29,8 +29,8 @@ export interface JobGroup {
 }
 
 /**
- * Runs a job once it is its turn in a group that keeps one job waiting: the job that waited before it is cancelled,
- * and so is this one where another comes before its turn.
+ * Runs a job once it is its turn in a group that keeps one job waiting: the job that
+ * waited before it is cancelled, and so is this one where another comes before its turn.
  */
 const replacingWaiting = Effect.fnUntraced(function* <Value, Failure, Requirements>({ turn, waiting }: WorldGroup, job: Effect.Effect<Value, Failure, Requirements>) {
   const replaced = yield* Deferred.make<void>();

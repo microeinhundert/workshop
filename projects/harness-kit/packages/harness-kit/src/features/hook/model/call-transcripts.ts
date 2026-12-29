@@ -1,8 +1,8 @@
 import { Context, type Effect, type MutableHashMap, Option } from 'effect';
 
 /**
- * The transcripts one hook call has read, by path: each read once, by whichever Policy asks first, its text none when
- * it cannot be read.
+ * The transcripts one hook call has read, by path: each read once, by
+ * whichever Policy asks first, its text none when it cannot be read.
  */
 type ReadTranscripts = MutableHashMap.MutableHashMap<string, Effect.Effect<Option.Option<string>>>;
 

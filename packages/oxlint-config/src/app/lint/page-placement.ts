@@ -10,8 +10,8 @@ import { staticString } from '../../shared/lib/static-name.ts';
 const PAGES = 'pages';
 
 /**
- * The directory below `src/` that holds the app shell, the one source directory besides a page's own that imports a
- * page.
+ * The directory below `src/` that holds the app shell, the one
+ * source directory besides a page's own that imports a page.
  */
 const APP = 'app';
 
@@ -110,8 +110,8 @@ const readSegment = (climbs: number, segment: string): readonly [number, readonl
 };
 
 /**
- * The directories a relative specifier leads to from the given directories: `..` climbs one, `.` stays and every
- * other segment descends.
+ * The directories a relative specifier leads to from the given directories:
+ * `..` climbs one, `.` stays and every other segment descends.
  */
 const resolvedDirectories = (from: readonly string[], segments: readonly string[]): readonly string[] => {
   const [climbs, kept] = Array.mapAccum(Array.reverse(segments), 0, readSegment);

@@ -4,8 +4,8 @@ import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts'
 import type { AppFacts } from '#src/shared/api/app-manifest.ts';
 
 /**
- * What an app of macOS has to say of itself to be the one a list means: the identifier of its product, and what the
- * list says of the Version.
+ * What an app of macOS has to say of itself to be the one a list means:
+ * the identifier of its product, and what the list says of the Version.
  */
 interface ExpectedFacts extends Pick<MacAppVersion, 'minimumSystem' | 'version'> {
   readonly identifier: string;
@@ -42,8 +42,8 @@ const differenceIn = (name: string, expected: string, stated: Option.Option<stri
 };
 
 /**
- * Everything in which an app says something else of itself than is expected, each worded by the given words, in one
- * line. It is none where there is nothing.
+ * Everything in which an app says something else of itself than is expected, each
+ * worded by the given words, in one line. It is none where there is nothing.
  */
 export const wordDifferences = (expected: ExpectedFacts, stated: AppFacts, word: (difference: FactDifference) => string) => {
   return pipe(

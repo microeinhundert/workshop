@@ -7,8 +7,8 @@ import { branchStatus } from '#src/features/work-saved/api/branch-status.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * What git prints about a branch that is there and has the given upstream, none where that is empty, for a count of its
- * commits printed as given.
+ * What git prints about a branch that is there and has the given upstream,
+ * none where that is empty, for a count of its commits printed as given.
  */
 const gitAnswering = (count: string, upstream: string) => {
   return (line: string) => {

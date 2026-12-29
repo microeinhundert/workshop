@@ -7,9 +7,9 @@ import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-fixtures.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
 /**
- * The switches a capture run places the stage and its camera with (`-Perihelion…`, and its console variables as
- * `-ini:Engine:[ConsoleVariables]:…`), in their order, of those before agent mode starts the capture: none placed after
- * it count.
+ * The switches a capture run places the stage and its camera with (`-Perihelion…`,
+ * and its console variables as `-ini:Engine:[ConsoleVariables]:…`), in their order,
+ * of those before agent mode starts the capture: none placed after it count.
  */
 const placementBeforeCapture = (args: readonly string[]) => {
   return pipe(

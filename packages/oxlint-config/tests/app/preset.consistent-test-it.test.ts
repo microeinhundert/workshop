@@ -6,9 +6,9 @@ import { HOUSE_PRESET } from '#src/app/preset.ts';
 import { lintProbe, type ProbeConfig, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
 
 /**
- * A helper that registers its cases with `it.each` outside any `describe`, its `it` imported from `@effect/vitest`:
- * `vitest/consistent-test-it` by default rewrites it into `test.each`, a name the module does not import, so the type
- * check fails after `lint --fix` (#1596).
+ * A helper that registers its cases with `it.each` outside any `describe`, its `it` imported
+ * from `@effect/vitest`: `vitest/consistent-test-it` by default rewrites it into `test.each`,
+ * a name the module does not import, so the type check fails after `lint --fix` (#1596).
  */
 const EACH_OUTSIDE_DESCRIBE: ProbeModule = {
   file: 'each-outside-describe.test.ts',
@@ -23,8 +23,8 @@ const EACH_OUTSIDE_DESCRIBE: ProbeModule = {
 };
 
 /**
- * The vitest plugin with the preset's categories, its entry that keeps a module's imports from `@effect/vitest`, and
- * the given rule entries.
+ * The vitest plugin with the preset's categories, its entry that keeps
+ * a module's imports from `@effect/vitest`, and the given rule entries.
  */
 const vitestConfig = (rules: ProbeConfig['rules']): ProbeConfig => {
   return {

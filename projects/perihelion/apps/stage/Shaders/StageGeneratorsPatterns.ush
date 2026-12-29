@@ -32,9 +32,9 @@ float StagePatternDrift(float2 Place, FStageLayer Layer)
 }
 
 /**
- * Truchet: a maze of arcs with light running through it, laid from square tiles of which a quarter make a quarter turn
- * in each cycle, one after the other. `Count` is how many tiles stand across the frame and `Density` how much of the
- * maze is lit.
+ * Truchet: a maze of arcs with light running through it, laid from square tiles of
+ * which a quarter make a quarter turn in each cycle, one after the other. `Count` is
+ * how many tiles stand across the frame and `Density` how much of the maze is lit.
  */
 FStageInk StageTruchet(FStagePicturePoint Point, FStageLayer Layer)
 {

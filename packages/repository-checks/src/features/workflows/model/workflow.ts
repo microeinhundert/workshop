@@ -2,8 +2,8 @@ import { Effect, Schema } from 'effect';
 import { Yaml } from 'effect/encoding';
 
 /**
- * The inputs a step passes its action, as far as the checks read them: a cache step's `path:`, `key:` and
- * `restore-keys:`, as text.
+ * The inputs a step passes its action, as far as the checks read
+ * them: a cache step's `path:`, `key:` and `restore-keys:`, as text.
  */
 const StepInputsSchema = Schema.Struct({
   key: Schema.optionalKey(Schema.String),
@@ -88,8 +88,8 @@ export type Action = typeof ActionSchema.Type;
 const decodeActionDocument = Schema.decodeUnknownEffect(ActionSchema);
 
 /**
- * Reads an action's text like {@link decodeWorkflow} reads a workflow's and decodes it; it fails on text that is not
- * YAML and on YAML of another shape.
+ * Reads an action's text like {@link decodeWorkflow} reads a workflow's and
+ * decodes it; it fails on text that is not YAML and on YAML of another shape.
  */
 export const decodeAction = (text: string) => {
   return Effect.flatMap(Effect.fromResult(Yaml.parse(text)), decodeActionDocument);

@@ -15,8 +15,8 @@ const isFromEffectCall = (references: References, node: ESTree.Node): boolean =>
 };
 
 /**
- * Whether a call pipes a `Stream.fromEffect(effect)` first through `Stream.drain`, as `value.pipe(Stream.drain, …)` or
- * `pipe(value, Stream.drain, …)`.
+ * Whether a call pipes a `Stream.fromEffect(effect)` first through `Stream.drain`,
+ * as `value.pipe(Stream.drain, …)` or `pipe(value, Stream.drain, …)`.
  */
 const isDrainingPipe = (references: References, node: ESTree.CallExpression): boolean => {
   return Option.exists(pipeCall(references, node), ({ steps, value }) => {

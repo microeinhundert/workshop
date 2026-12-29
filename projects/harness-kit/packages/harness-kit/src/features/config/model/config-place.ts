@@ -7,8 +7,8 @@ export interface ConfigPlace {
    */
   readonly path: string;
   /**
-   * The configuration it replaces there: `path` itself, or a file of that name in another format. Its own path when it
-   * replaces none.
+   * The configuration it replaces there: `path` itself, or a file of
+   * that name in another format. Its own path when it replaces none.
    */
   readonly replaced: string;
 }

@@ -5,8 +5,8 @@ import { ChildProcess } from 'effect/process';
 import { findProgram, programVariables } from '#src/shared/api/program-lookup.ts';
 
 /**
- * Whether the program of the given name is installed: the name itself when it holds a `/`, else an executable file of
- * that name in a folder of `PATH`.
+ * Whether the program of the given name is installed: the name itself when it
+ * holds a `/`, else an executable file of that name in a folder of `PATH`.
  */
 export const isInstalled = (name: string) => {
   return Effect.map(findProgram(name, [name]), Option.isSome);
@@ -75,8 +75,8 @@ interface PinFolders {
 }
 
 /**
- * The pin file at the given path, so a pin that names its file relative to its configuration reads that file and no
- * other; none when it is not a regular file.
+ * The pin file at the given path, so a pin that names its file relative to its
+ * configuration reads that file and no other; none when it is not a regular file.
  */
 export const pinFileAt = Effect.fn('pinFileAt')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;

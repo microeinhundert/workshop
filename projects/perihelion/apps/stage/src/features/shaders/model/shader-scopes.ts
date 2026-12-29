@@ -50,8 +50,8 @@ const braceScope = ({ isStruct, scope }: OpenScope, before: string): ShaderScope
 };
 
 /**
- * The scope a round bracket opens: the parameters of a function where declarations stand, and more of the same
- * elsewhere, as the head of a `for`.
+ * The scope a round bracket opens: the parameters of a function where
+ * declarations stand, and more of the same elsewhere, as the head of a `for`.
  */
 const roundScope = ({ scope }: OpenScope): ShaderScope => {
   if (scope !== 'file') {
@@ -99,8 +99,8 @@ const inside = (source: SourceText, index: number, outer: OpenScope): OpenScope 
 };
 
 /**
- * What is open after a token that is no bracket: `struct` says what the next brace holds, and the end of a statement
- * takes it back.
+ * What is open after a token that is no bracket: `struct` says what
+ * the next brace holds, and the end of a statement takes it back.
  */
 const afterToken = (open: OpenScope, text: string): OpenScope => {
   if (text !== ';' && text !== 'struct') {

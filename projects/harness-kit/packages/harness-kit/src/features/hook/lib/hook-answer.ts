@@ -22,8 +22,8 @@ export const invalidInput = (message: string) => {
 };
 
 /**
- * The text on standard input; each way it can fail has its own message, and each failure is built when it happens,
- * since `Command.run` marks the failure it prints.
+ * The text on standard input; each way it can fail has its own message, and each
+ * failure is built when it happens, since `Command.run` marks the failure it prints.
  */
 export const payloadText = hookInput.pipe(
   Effect.catchTags({
@@ -69,8 +69,8 @@ const checkEvent = (text: string, event: HookEvent) => {
 const isSessionStart = Predicate.isTagged('SessionStart');
 
 /**
- * Sweeps the session state the hook runs with (`SessionState.sweep`); how many sessions' state it removed, none where
- * the hook runs without one.
+ * Sweeps the session state the hook runs with (`SessionState.sweep`); how
+ * many sessions' state it removed, none where the hook runs without one.
  */
 const sweepState = Effect.fnUntraced(function* (input: HookInput) {
   const sessionState = yield* Effect.serviceOption(SessionState);
@@ -83,10 +83,10 @@ const sweepState = Effect.fnUntraced(function* (input: HookInput) {
 });
 
 /**
- * At a session start, once its Policies have decided: removes the state of the sessions beside the call's that nothing
- * wrote for two weeks ({@link sweepState}). It is housekeeping, never part of the answer (`sweepWithinDeadline`): a
- * sweep that fails, dies or runs out of time is logged at the debug level (`session_state_swept`) and dropped. Every
- * other event sweeps nothing.
+ * At a session start, once its Policies have decided: removes the state of the sessions beside the
+ * call's that nothing wrote for two weeks ({@link sweepState}). It is housekeeping, never part of
+ * the answer (`sweepWithinDeadline`): a sweep that fails, dies or runs out of time is logged at
+ * the debug level (`session_state_swept`) and dropped. Every other event sweeps nothing.
  */
 const sweepAtStart = (input: HookInput) => {
   if (!isSessionStart(input)) {
@@ -129,8 +129,8 @@ const answer = Effect.fn('answer')(function* (event: HookEvent) {
 });
 
 /**
- * Prints why the hook could not answer a session start, from the failure or defect that stopped it, as a notice in
- * the session's context.
+ * Prints why the hook could not answer a session start, from the failure
+ * or defect that stopped it, as a notice in the session's context.
  */
 const sessionStartNotice = (cause: unknown) => {
   return Console.log(`harness-kit could not check the session start: ${shownLines(causeProblem(cause))}`);

@@ -48,8 +48,8 @@ const standInVp = (status: number) => {
 };
 
 /**
- * Runs a kit's script with Node, over the stand-in `vp` of the package's `bin/`, and returns how it ended and what it
- * wrote.
+ * Runs a kit's script with Node, over the stand-in `vp` of the
+ * package's `bin/`, and returns how it ended and what it wrote.
  */
 const runScript = Effect.fnUntraced(function* (root: string, script: string, args: readonly string[]) {
   const config = yield* encodeConfig(STAGED_CONFIG);

@@ -23,8 +23,8 @@ const isSource = (file: string) => {
 };
 
 /**
- * Whether a name may name sources: one itself, or a folder, which has no ending. Any other file is none of them, there
- * or not.
+ * Whether a name may name sources: one itself, or a folder, which
+ * has no ending. Any other file is none of them, there or not.
  */
 const mayNameSources = (path: Path.Path) => {
   return (name: string) => {
@@ -50,8 +50,8 @@ interface NamedPlace {
 }
 
 /**
- * Whether a file or folder is there; one below what has become a file is not, which the system tells apart from a name
- * it does not find.
+ * Whether a file or folder is there; one below what has become a file
+ * is not, which the system tells apart from a name it does not find.
  */
 const isThere = Effect.fnUntraced(function* (place: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -60,8 +60,8 @@ const isThere = Effect.fnUntraced(function* (place: string) {
 });
 
 /**
- * The place of a file or folder a person named, from the stage's folder or, as git names it, from the repository's;
- * fails with the name where there is no such file.
+ * The place of a file or folder a person named, from the stage's folder or, as git
+ * names it, from the repository's; fails with the name where there is no such file.
  */
 const placeOf = (folders: readonly string[]) => {
   return Effect.fnUntraced(function* (name: string) {
@@ -128,8 +128,8 @@ const placeInStage = (root: string) => {
 };
 
 /**
- * Where the files and folders a person named stand: the places in the stage's folder, and the names of those outside it
- * and of those that are not there.
+ * Where the files and folders a person named stand: the places in the stage's
+ * folder, and the names of those outside it and of those that are not there.
  */
 interface FoundPlaces {
   readonly missing: readonly string[];
@@ -172,8 +172,8 @@ const findPlaces = Effect.fnUntraced(function* (root: string, names: readonly st
 });
 
 /**
- * The places a person named. Fails with `SourcesMissing` where one is not there, and with `SourcesOutside` where one
- * lies outside the stage's folder.
+ * The places a person named. Fails with `SourcesMissing` where one is not
+ * there, and with `SourcesOutside` where one lies outside the stage's folder.
  */
 const requirePlaces = ({ missing, outside, places }: FoundPlaces): Result.Result<readonly string[], SourcesMissing | SourcesOutside> => {
   if (Array.isReadonlyArrayNonEmpty(missing)) {
@@ -198,8 +198,8 @@ const requirePlaces = ({ missing, outside, places }: FoundPlaces): Result.Result
 };
 
 /**
- * The part of a place that lies in the source folders: the place itself where it lies in one, the source folders it
- * holds where it is above them, and nothing of any other.
+ * The part of a place that lies in the source folders: the place itself where it lies
+ * in one, the source folders it holds where it is above them, and nothing of any other.
  */
 const sourcePlaces = (path: Path.Path, root: string, place: string): readonly string[] => {
   return Array.flatMap(SOURCE_FOLDERS, (name) => {
@@ -273,10 +273,10 @@ const sourcesOf = Effect.fnUntraced(function* (root: string, named: readonly str
 });
 
 /**
- * The C++, C# and HLSL files of `Source/` and `Shaders/` that the given files and folders name, relative to the stage's
- * folder, each once, sorted. What a tool writes, what git ignores and files in other languages are left out. Fails with
- * `SourcesMissing` where a source or folder is not there, with `SourcesOutside` where one lies outside the stage, and
- * with `SourcesLinked` where one stands behind a link.
+ * The C++, C# and HLSL files of `Source/` and `Shaders/` that the given files and folders name, relative to
+ * the stage's folder, each once, sorted. What a tool writes, what git ignores and files in other languages
+ * are left out. Fails with `SourcesMissing` where a source or folder is not there, with `SourcesOutside`
+ * where one lies outside the stage, and with `SourcesLinked` where one stands behind a link.
  */
 export const namedSources = Effect.fn('namedSources')(function* (root: string, names: readonly string[]) {
   const found = yield* findPlaces(root, names);
@@ -286,11 +286,11 @@ export const namedSources = Effect.fn('namedSources')(function* (root: string, n
 });
 
 /**
- * The files that the given names and {@link stageSources} share, as {@link namedSources} answers them, but for a name
- * that is not there or lies outside the stage, which is passed over: for a caller that hands on every file somebody
- * changed. Passed over too are a folder that holds the whole stage, a link that leads nowhere, though
- * {@link stageSources} fails on one, and a file whose folder is named in another case than it has, which no real path
- * corrects.
+ * The files that the given names and {@link stageSources} share, as {@link namedSources} answers
+ * them, but for a name that is not there or lies outside the stage, which is passed over: for a
+ * caller that hands on every file somebody changed. Passed over too are a folder that holds the
+ * whole stage, a link that leads nowhere, though {@link stageSources} fails on one, and a file
+ * whose folder is named in another case than it has, which no real path corrects.
  */
 export const sourcesAmong = Effect.fn('sourcesAmong')(function* (root: string, names: readonly string[]) {
   const { places } = yield* findPlaces(root, names);
@@ -299,9 +299,9 @@ export const sourcesAmong = Effect.fn('sourcesAmong')(function* (root: string, n
 });
 
 /**
- * Every C++, C# and HLSL file of the stage, as {@link namedSources} reads its folders. Fails with `SourcesMissing`
- * where one of the folders is not there: a command that read the rest would say that nothing is wrong in what it never
- * saw.
+ * Every C++, C# and HLSL file of the stage, as {@link namedSources} reads its
+ * folders. Fails with `SourcesMissing` where one of the folders is not there: a
+ * command that read the rest would say that nothing is wrong in what it never saw.
  */
 export const stageSources = Effect.fn('stageSources')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;

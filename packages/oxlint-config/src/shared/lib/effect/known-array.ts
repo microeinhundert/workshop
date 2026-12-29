@@ -30,16 +30,16 @@ export interface ArrayStrictness {
    */
   readonly literals: boolean;
   /**
-   * Whether a method named for returning an array (`map`, `filter`) counts whatever its receiver is. Off, the receiver
-   * has to be a known array too.
+   * Whether a method named for returning an array (`map`, `filter`) counts
+   * whatever its receiver is. Off, the receiver has to be a known array too.
    */
   readonly methodNames: boolean;
 }
 
 /**
- * Every local trace of an array counts: literals, annotated bindings, builders, the results of `effect`'s `Array`
- * functions and methods on known arrays. For a rule that reports on the array as such, such as comparing its `length`.
- * Unknown receivers are not arrays here.
+ * Every local trace of an array counts: literals, annotated bindings, builders, the results
+ * of `effect`'s `Array` functions and methods on known arrays. For a rule that reports on
+ * the array as such, such as comparing its `length`. Unknown receivers are not arrays here.
  */
 export const ARRAY_BY_LOCAL_EVIDENCE: ArrayStrictness = {
   declarations: true,
@@ -216,16 +216,16 @@ const isNodeArrayBinding = (variable: Variable): boolean => {
 };
 
 /**
- * Whether a node reads a function of `Array` of `effect` that returns an array (not a tuple, a string or the caller's
- * type).
+ * Whether a node reads a function of `Array` of `effect` that
+ * returns an array (not a tuple, a string or the caller's type).
  */
 const isArrayFunction = (references: References, node: ESTree.Node): boolean => {
   return isReferenceStartingWith(references, node, 'Array.') && !isReferenceTo(references, node, NON_ARRAY_RESULTS);
 };
 
 /**
- * Whether a node is a call of an `Array` function of `effect`, data-first, as a step, or curried and applied
- * (`Array.drop(2)(words)`), or of `String.split`.
+ * Whether a node is a call of an `Array` function of `effect`, data-first, as a
+ * step, or curried and applied (`Array.drop(2)(words)`), or of `String.split`.
  */
 const isEffectArrayCall = (references: References, node: ESTree.Node): boolean => {
   return Match.value(node).pipe(
@@ -248,9 +248,9 @@ const isArrayPipe = (references: References, call: ESTree.CallExpression): boole
 };
 
 /**
- * Whether a call returns an array whatever its receiver: a global builder such as `Object.keys(…)`, a method such as
- * `split(…)`, an `Array` function of `effect` (data-first or curried, but for those that return no array) or a pipe
- * ending in one.
+ * Whether a call returns an array whatever its receiver: a global builder such as
+ * `Object.keys(…)`, a method such as `split(…)`, an `Array` function of `effect`
+ * (data-first or curried, but for those that return no array) or a pipe ending in one.
  */
 const isArrayBuilderCall = (search: Search, call: ESTree.CallExpression): boolean => {
   return Boolean.some([
@@ -362,8 +362,8 @@ const bindingEvidence = (search: Search, identifier: ESTree.IdentifierReference,
 };
 
 /**
- * Local evidence about whether an expression is an array: array literals, array builders, array-returning methods and
- * array bindings.
+ * Local evidence about whether an expression is an array: array
+ * literals, array builders, array-returning methods and array bindings.
  */
 const arrayEvidence = (search: Search, subject: Subject): ArrayEvidence => {
   return Match.value(unwrapSyntax(subject.node)).pipe(

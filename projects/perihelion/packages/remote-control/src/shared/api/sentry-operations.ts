@@ -5,8 +5,8 @@ import { functionAttributes, HTTP_ATTRIBUTES, WEB_SOCKET_ATTRIBUTES } from '#src
 import type { StageFunction } from '#src/shared/model/stage-object.ts';
 
 /**
- * The span, with the operation Sentry groups it by, of an operation of the stage remote, which names itself what it
- * asks for.
+ * The span, with the operation Sentry groups it by, of an operation
+ * of the stage remote, which names itself what it asks for.
  */
 export const OPERATION_SPAN = {
   attributes: {

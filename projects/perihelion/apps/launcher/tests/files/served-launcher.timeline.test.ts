@@ -115,8 +115,8 @@ const stepped = (page: Page, ...moments: readonly number[]) => {
 };
 
 /**
- * Stops the clock of the page, so that nothing it waits for comes until the test lets time pass, however slow the
- * machine is.
+ * Stops the clock of the page, so that nothing it waits for comes
+ * until the test lets time pass, however slow the machine is.
  */
 const clockStopped = Effect.fnUntraced(function* (page: Page) {
   yield* Effect.promise(() => {
@@ -133,8 +133,8 @@ const clockStopped = Effect.fnUntraced(function* (page: Page) {
 });
 
 /**
- * Lets as much time pass on the stopped clock of the page as any pause of it takes, and then waits for a request that
- * should not come.
+ * Lets as much time pass on the stopped clock of the page as any pause
+ * of it takes, and then waits for a request that should not come.
  */
 const passed = (page: Page) => {
   return Effect.promise(() => {

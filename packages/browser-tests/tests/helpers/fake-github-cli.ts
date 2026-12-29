@@ -20,9 +20,9 @@ const PULL_REQUEST = {
 };
 
 /**
- * A `gh` that answers the calls the CLI makes from the answer files in `folder` and records every call, one line of
- * arguments each, into its `calls.log`. It lists the folder's `comments.json` as the pull request's comments; any
- * other call fails.
+ * A `gh` that answers the calls the CLI makes from the answer files in `folder` and
+ * records every call, one line of arguments each, into its `calls.log`. It lists the
+ * folder's `comments.json` as the pull request's comments; any other call fails.
  */
 const fakeScript = (folder: string) => {
   return unindent`
@@ -59,9 +59,9 @@ const spawnerWithGh = (spawner: (typeof ChildProcessSpawner.ChildProcessSpawner)
 };
 
 /**
- * A fake `gh`, which lists `comments` as every pull request's comments and reports every pull request with the fields
- * of `pullRequest` over its own: `provide` runs an effect, and the services it builds, with it in place of GitHub CLI,
- * and `calls` reads the calls it received so far.
+ * A fake `gh`, which lists `comments` as every pull request's comments and reports every pull
+ * request with the fields of `pullRequest` over its own: `provide` runs an effect, and the services
+ * it builds, with it in place of GitHub CLI, and `calls` reads the calls it received so far.
  */
 export const fakeGitHubCli = Effect.fnUntraced(function* (
   comments: readonly Schema.Json[],

@@ -34,8 +34,8 @@ const ranLine = (input: HookInput) => {
 };
 
 /**
- * What a `Bash` call wrote (`writtenSince`) with only the files git tracks in the folder the Policy works in for it;
- * none where it changed none.
+ * What a `Bash` call wrote (`writtenSince`) with only the files git tracks
+ * in the folder the Policy works in for it; none where it changed none.
  */
 const changedTracked = Effect.fnUntraced(function* (input: HookInput, entry: ConstructedEntry) {
   const { root } = yield* PolicyRoot;
@@ -86,8 +86,8 @@ const shownFrom = (folder: string, path: Path.Path) => {
 };
 
 /**
- * The note on the tracked files a `Bash` call edited through code, by their paths relative to the folder the Policy
- * works in for the call; none where it edited none.
+ * The note on the tracked files a `Bash` call edited through code, by their paths
+ * relative to the folder the Policy works in for the call; none where it edited none.
  */
 const noteOf = Effect.fnUntraced(function* (input: HookInput, line: string, { entry, options }: ShellEditsEntry) {
   const path = yield* Path.Path;
@@ -117,9 +117,9 @@ const noteOf = Effect.fnUntraced(function* (input: HookInput, line: string, { en
 });
 
 /**
- * The rule of `shell-edits` (`shell-edits-constructor.ts`): after a `Bash` call, a note for the agent naming the
- * tracked files the call changed through code (an editor it ran, a redirection), with the step that edits them with
- * the Edit and Write tools; every call is allowed.
+ * The rule of `shell-edits` (`shell-edits-constructor.ts`): after a `Bash` call, a note for the
+ * agent naming the tracked files the call changed through code (an editor it ran, a redirection),
+ * with the step that edits them with the Edit and Write tools; every call is allowed.
  */
 export const shellEditsRule = (options: ShellEditsOptions, entry: ConstructedEntry): RuleRun => {
   return Effect.fnUntraced(

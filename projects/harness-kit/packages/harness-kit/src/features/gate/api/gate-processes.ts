@@ -31,8 +31,8 @@ const SIGNALABLE_FUNCTION = unindent`
 `;
 
 /**
- * Exits 0 while the process of its first argument or the process group of its second still lives, a process of another
- * user included; an empty argument is not asked about.
+ * Exits 0 while the process of its first argument or the process group of its second
+ * still lives, a process of another user included; an empty argument is not asked about.
  */
 export const ALIVE_SCRIPT = unindent`
   ${SIGNALABLE_FUNCTION}
@@ -60,8 +60,8 @@ const COMMAND_SCRIPT = unindent`
 const YES = ChildProcessSpawner.ExitCode(0);
 
 /**
- * The exit code and output of a helper script on the given arguments; a script that cannot be run fails with
- * `GateFailed`.
+ * The exit code and output of a helper script on the given
+ * arguments; a script that cannot be run fails with `GateFailed`.
  */
 const runScript = (script: string, args: readonly string[]) => {
   return runProcess(

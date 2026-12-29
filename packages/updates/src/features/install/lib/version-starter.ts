@@ -7,8 +7,8 @@ import { goesBackFrom, nextOf, type VersionLibrary, withBegun, withFailed, witho
 import type { VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
- * What has been said of a start: nothing yet, that it began, that it ended for a fault of the Version, or that the
- * Version works.
+ * What has been said of a start: nothing yet, that it began, that
+ * it ended for a fault of the Version, or that the Version works.
  */
 type TrialStage = 'begun' | 'failed' | 'waiting' | 'working';
 
@@ -151,8 +151,8 @@ const runNext = <Value, Failure, Requirements>(installation: Installation, start
 };
 
 /**
- * What starts the installed Version that is next, none while there is none. Which one that is, is settled as the start
- * runs.
+ * What starts the installed Version that is next, none while
+ * there is none. Which one that is, is settled as the start runs.
  */
 export const starterOf = (installation: Installation) => {
   return Effect.map(SubscriptionRef.get(installation.library), (library) => {

@@ -29,9 +29,9 @@ const readSoMuch = (texts: readonly HlslText[]) => {
 };
 
 /**
- * Holds the stage's HLSL, the shaders and the texts of the C++ that builds the materials, to the names and forms of
- * `projects/perihelion/docs/conventions/hlsl.md#hlsl`, printing what is wrong; fails with `ShaderFindingsReported`
- * where anything is.
+ * Holds the stage's HLSL, the shaders and the texts of the C++ that builds the materials,
+ * to the names and forms of `projects/perihelion/docs/conventions/hlsl.md#hlsl`, printing
+ * what is wrong; fails with `ShaderFindingsReported` where anything is.
  */
 export const checkShaders = Effect.fn('checkShaders')(function* (root: string) {
   const sources = yield* readSources(root);

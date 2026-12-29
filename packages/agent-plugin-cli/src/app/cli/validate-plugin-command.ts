@@ -89,8 +89,8 @@ const printFindings = (printing: Printing) => {
 };
 
 /**
- * Checks plugin folders without changing their files or reaching a connected service, prints what it found, and fails
- * when a plugin does not pass.
+ * Checks plugin folders without changing their files or reaching a connected
+ * service, prints what it found, and fails when a plugin does not pass.
  */
 export const validatePluginCommand = Command.make(
   'validate',

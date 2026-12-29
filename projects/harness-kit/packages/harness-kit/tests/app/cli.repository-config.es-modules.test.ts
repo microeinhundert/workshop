@@ -72,8 +72,8 @@ const INLINE_COMMANDS = [`node -e "require('fs')"`, `node -e "const fs = require
 const FILE_COMMANDS = ['node x.cjs', 'node "x.cjs"', 'ls\nnode x.cjs', 'A=$(pwd) node x.cjs', 'node -r ./setup.mjs x.cjs', 'find . | xargs -n1 node x.cjs'];
 
 /**
- * Commands that run ES modules only, among them ones whose script takes a `-p`, a `.cjs` file or a file named after
- * `require` as its own argument.
+ * Commands that run ES modules only, among them ones whose script takes a
+ * `-p`, a `.cjs` file or a file named after `require` as its own argument.
  */
 const MODULE_COMMANDS = [
   'node scratch.mjs',

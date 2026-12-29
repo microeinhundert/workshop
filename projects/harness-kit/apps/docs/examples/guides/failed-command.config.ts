@@ -7,8 +7,8 @@ import { Duration, Effect, Predicate, String } from '@microeinhundert/harness-ki
 const START_THE_DATABASE = 'The database of this project runs in Docker: start it with docker compose up -d db, then run the command again.';
 
 /**
- * A Policy written in code for a tool call that failed: a command that could not reach the database gets the way to
- * start it beside its error.
+ * A Policy written in code for a tool call that failed: a command that
+ * could not reach the database gets the way to start it beside its error.
  */
 export default defineConfig({
   policies: [

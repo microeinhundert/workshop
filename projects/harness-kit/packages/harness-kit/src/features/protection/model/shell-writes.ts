@@ -61,9 +61,9 @@ const lineCommandWrites = (invocations: readonly Invocation[], location: Locatio
 };
 
 /**
- * The files the given writing redirections write, each resolved from the folder its command runs in; a target whose
- * value the parser cannot tell is resolved as written from the line's folder. A redirection of a script that runs on a
- * remote host writes no file here.
+ * The files the given writing redirections write, each resolved from the folder its command
+ * runs in; a target whose value the parser cannot tell is resolved as written from the
+ * line's folder. A redirection of a script that runs on a remote host writes no file here.
  */
 const redirectionWrites = (redirections: readonly WritingRedirection[], location: Location): readonly FileWrite[] => {
   return Array.filterMap(redirections, ({ form, path, remote, target }) => {

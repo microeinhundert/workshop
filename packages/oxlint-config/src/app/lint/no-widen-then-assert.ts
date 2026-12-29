@@ -58,8 +58,8 @@ const wideningAssertion = (initializer: ESTree.Expression): Option.Option<TypeAs
 };
 
 /**
- * How a stable `const` declaration widens its value, through its annotation or an initializer assertion, and the value
- * it widens.
+ * How a stable `const` declaration widens its value, through its
+ * annotation or an initializer assertion, and the value it widens.
  */
 const declarationWidening = (binding: ESTree.BindingIdentifier, initializer: ESTree.Expression): Option.Option<Widening> => {
   const assertion = wideningAssertion(initializer);

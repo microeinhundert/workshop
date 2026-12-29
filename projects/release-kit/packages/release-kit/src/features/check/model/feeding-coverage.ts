@@ -63,8 +63,8 @@ interface UncoveredTarget {
 }
 
 /**
- * A target of the given Project as the feeding-workspace check sees it, its feeding workspaces read from the
- * repository's workspaces.
+ * A target of the given Project as the feeding-workspace check sees
+ * it, its feeding workspaces read from the repository's workspaces.
  */
 export const checkedTarget = (project: string, workspaces: readonly Workspace[]) => {
   return (target: Target): CheckedTarget => {
@@ -84,8 +84,8 @@ export const checkedTarget = (project: string, workspaces: readonly Workspace[])
 const NAMED_FILES = 5;
 
 /**
- * Whether a pending changeset names a target: its workspace or a target it follows (a followed target's changeset
- * starts a follow-on release of it).
+ * Whether a pending changeset names a target: its workspace or a target it
+ * follows (a followed target's changeset starts a follow-on release of it).
  */
 const names = (target: CheckedTarget) => {
   return (changeset: PendingChangeset) => {
@@ -184,8 +184,8 @@ export const uncoveredProblem = (target: UncoveredTarget) => {
 };
 
 /**
- * The plan's notice of a target whose feeding workspaces changed since its last release, the tag given, with no pending
- * changeset covering it.
+ * The plan's notice of a target whose feeding workspaces changed since
+ * its last release, the tag given, with no pending changeset covering it.
  */
 export const uncoveredNotice = (target: UncoveredTarget, since: string) => {
   return `\`${target.workspace}\` of the Project \`${target.project}\` changed since ${since} with no pending changeset covering it (${fileList(target)}): add a changeset naming it, or an empty one if the change should release nothing`;

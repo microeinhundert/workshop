@@ -47,8 +47,8 @@ const showFailed = (installation: Installation, failure: InstallFailure) => {
 };
 
 /**
- * Makes what fetches a newer Version, and keeps what a failure says beyond this look: that the disk lacks room for it,
- * or that its archive was damaged.
+ * Makes what fetches a newer Version, and keeps what a failure says beyond
+ * this look: that the disk lacks room for it, or that its archive was damaged.
  */
 const newerFetcher = <Listed extends Version>(installation: Installation, stored: StoredProduct<Listed>) => {
   const fetchVersion = versionFetcher(stored);

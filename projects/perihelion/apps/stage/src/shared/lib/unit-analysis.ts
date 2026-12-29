@@ -13,8 +13,8 @@ import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 const LINT_CONCURRENCY = 8;
 
 /**
- * What every run of clang-tidy in a lint shares: clang-tidy itself, the folder of the compile database it reads, and
- * the engine and the project the translation units are of.
+ * What every run of clang-tidy in a lint shares: clang-tidy itself, the folder of the
+ * compile database it reads, and the engine and the project the translation units are of.
  */
 export interface TidySetup {
   readonly clangTidy: FoundClangTidy;
@@ -29,8 +29,8 @@ export interface TidySetup {
 export type UnitFailure = ClangTidyFailed | ClangTidyTimedOut;
 
 /**
- * Translation units after a pass of clang-tidy: what it found in those it had a verdict on, and why it had none on (or
- * refused to fix) the others.
+ * Translation units after a pass of clang-tidy: what it found in those it
+ * had a verdict on, and why it had none on (or refused to fix) the others.
  */
 export interface UnitsOutcome {
   readonly failed: readonly UnitFailure[];
@@ -38,11 +38,11 @@ export interface UnitsOutcome {
 }
 
 /**
- * Analyses one translation unit with clang-tidy: what it found in the project's C++. A compile error there is a finding
- * of its own; where clang-tidy ends with another code than 0 and none of the findings is one, it fails with
- * `ClangTidyFailed`, naming the file relative to the project, whatever else it found: a crash, or a compile error it
- * places in an engine header (a template instantiated for a type the unit has only declared), leaves the rest of the
- * unit unread.
+ * Analyses one translation unit with clang-tidy: what it found in the project's C++. A compile
+ * error there is a finding of its own; where clang-tidy ends with another code than 0 and none of
+ * the findings is one, it fails with `ClangTidyFailed`, naming the file relative to the project,
+ * whatever else it found: a crash, or a compile error it places in an engine header (a template
+ * instantiated for a type the unit has only declared), leaves the rest of the unit unread.
  */
 const analyseUnit = ({ clangTidy, database, stage: { root } }: TidySetup) => {
   return Effect.fnUntraced(function* (file: string) {
@@ -75,8 +75,8 @@ const analyseUnit = ({ clangTidy, database, stage: { root } }: TidySetup) => {
 };
 
 /**
- * Analyses translation units, as many at once as {@link LINT_CONCURRENCY} says, every one to its end: what clang-tidy
- * found, and the units it did not finish.
+ * Analyses translation units, as many at once as {@link LINT_CONCURRENCY} says,
+ * every one to its end: what clang-tidy found, and the units it did not finish.
  */
 export const analyseUnits = Effect.fn('analyseUnits')(function* (setup: TidySetup, files: readonly string[]) {
   const [units, failed] = yield* Effect.partition(files, analyseUnit(setup), {

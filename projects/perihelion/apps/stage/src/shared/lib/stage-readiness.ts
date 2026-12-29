@@ -6,8 +6,8 @@ import { verifyToolchain } from '#src/shared/api/xcode-toolchain.ts';
 import { EditorNotBuilt } from '#src/shared/model/stage-failures.ts';
 
 /**
- * The engine and the project, once Xcode and its Metal toolchain are ready and the engine root holds Unreal Engine
- * 5.9: what the build needs.
+ * The engine and the project, once Xcode and its Metal toolchain are ready
+ * and the engine root holds Unreal Engine 5.9: what the build needs.
  */
 export const readyStage = Effect.gen(function* () {
   yield* verifyToolchain;

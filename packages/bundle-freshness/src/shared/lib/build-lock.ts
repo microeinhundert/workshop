@@ -116,11 +116,11 @@ const takeOver = Effect.fn('takeOver')(function* (root: string, lock: string, ho
 });
 
 /**
- * Removes the lock, but only while it names the run's own token: a lock that was taken over and is now another run's is
- * not this run's to remove. It goes under the guard, so that no take-over moves the lock between the look and the
- * removal. A finalizer, so a failure is logged, with its cause, and goes no further; so is a guard that was never free
- * in twice the time a guard may stay held, where the lock stays (named by this process, so it goes stale once the
- * process ends).
+ * Removes the lock, but only while it names the run's own token: a lock that was taken over and is
+ * now another run's is not this run's to remove. It goes under the guard, so that no take-over
+ * moves the lock between the look and the removal. A finalizer, so a failure is logged, with its
+ * cause, and goes no further; so is a guard that was never free in twice the time a guard may stay
+ * held, where the lock stays (named by this process, so it goes stale once the process ends).
  */
 const releaseLock = Effect.fn('releaseLock')(
   function* (root: string, lock: string, owner: typeof Owner.Type) {
@@ -238,12 +238,12 @@ export const buildLock = Effect.fn('buildLock')(function* (root: string) {
 });
 
 /**
- * Makes the build the holder of its parent's lock, where the lock still names the parent's token: under the guard, the
- * record's process id becomes the build's own, so that the lock stays held while the build runs on, if the parent is
- * killed. False where the lock names another token or is gone (a stale or made-up token). It waits for the guard like
- * the take-over does, outside the guard's bracket so that an interrupt ends it at once, and fails where the guard was
- * never free: the build is the child of a run that holds the lock, so waiting for the lock itself would wait for its
- * parent.
+ * Makes the build the holder of its parent's lock, where the lock still names the parent's token:
+ * under the guard, the record's process id becomes the build's own, so that the lock stays held while
+ * the build runs on, if the parent is killed. False where the lock names another token or is gone (a
+ * stale or made-up token). It waits for the guard like the take-over does, outside the guard's bracket
+ * so that an interrupt ends it at once, and fails where the guard was never free: the build is the
+ * child of a run that holds the lock, so waiting for the lock itself would wait for its parent.
  */
 const adoptLock = Effect.fn('adoptLock')(function* (root: string, lock: string, token: string) {
   const pid = yield* ownPid();

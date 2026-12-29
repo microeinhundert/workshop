@@ -8,8 +8,8 @@ import { type Manifest, packageManifest } from '../../shared/lib/package-manifes
 import { packageRoot } from '../../shared/lib/package-root.ts';
 
 /**
- * The package a module specifier starts with: a scoped name (`@microeinhundert/atlas-ui`) or the first segment
- * (`effect`).
+ * The package a module specifier starts with: a scoped name
+ * (`@microeinhundert/atlas-ui`) or the first segment (`effect`).
  */
 const PACKAGE_NAME = /^(?:@[^/]+\/[^/]+|[^./#@][^/]*)/u;
 
@@ -37,8 +37,8 @@ const isSource = (root: string, filename: string): boolean => {
 };
 
 /**
- * The package a module specifier names when it is the package's own name, which loads the package's entry from a module
- * of the package itself.
+ * The package a module specifier names when it is the package's own name,
+ * which loads the package's entry from a module of the package itself.
  */
 const ownPackage = (manifest: Manifest, specifier: string): Option.Option<string> => {
   return Option.filter(packageOf(specifier), (name) => {
@@ -54,10 +54,10 @@ const isListed = (manifest: Manifest, name: string): boolean => {
 };
 
 /**
- * The package a module specifier names when the manifest does not list it in `dependencies`: a package that imports
- * itself by its name is reported as such, not as undeclared. A package whose `files` publish only its build
- * (`"files": ["dist"]`) bundles what its source imports, so its source runs only in the workspace, where the
- * `devDependencies` are installed.
+ * The package a module specifier names when the manifest does not list it in `dependencies`:
+ * a package that imports itself by its name is reported as such, not as undeclared. A package
+ * whose `files` publish only its build (`"files": ["dist"]`) bundles what its source imports,
+ * so its source runs only in the workspace, where the `devDependencies` are installed.
  */
 const undeclaredPackage = (manifest: Manifest, specifier: string): Option.Option<string> => {
   return Option.filter(packageOf(specifier), (name) => {
@@ -125,8 +125,8 @@ const bindsOnlyTypeSpecifiers: Predicate.Predicate<ESTree.ImportDeclaration> = (
 const isTypeOnly: Predicate.Predicate<ESTree.ImportDeclaration> = pipe(isTypeImport, Predicate.or(bindsOnlyTypeSpecifiers));
 
 /**
- * The visitors of every module reference a package can be named in at runtime: an import, a re-export and a dynamic
- * import of a literal.
+ * The visitors of every module reference a package can be named in at
+ * runtime: an import, a re-export and a dynamic import of a literal.
  */
 const importVisitors = (check: (source: ESTree.Node, specifier: string) => void) => {
   return {

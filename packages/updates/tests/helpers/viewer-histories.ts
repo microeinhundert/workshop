@@ -72,8 +72,8 @@ export const openedToLook = (app: TestApp) => {
 };
 
 /**
- * An app with a viewer that was installed before there was a history, and the {@link NEWER} one that is installed too.
- * It is closed, and nothing was ever started.
+ * An app with a viewer that was installed before there was a history, and the
+ * {@link NEWER} one that is installed too. It is closed, and nothing was ever started.
  */
 export const readyToUpdate = Effect.gen(function* () {
   const update = yield* offeredUpdate;

@@ -45,8 +45,8 @@ const digestOf = (file: string) => {
 };
 
 /**
- * The name every release file has in its artifact's folder, whatever it is attached under: a release file may itself be
- * called `artifact.json`.
+ * The name every release file has in its artifact's folder, whatever it
+ * is attached under: a release file may itself be called `artifact.json`.
  */
 const RELEASE_FILE_CONTENT = 'content';
 
@@ -81,8 +81,8 @@ const tarballPlace = (path: Path.Path, file: string): ArtifactPlace => {
 };
 
 /**
- * The place of an artifact's file: a tarball's ({@link tarballPlace}), or a release file's in a folder of its own
- * ({@link releaseFileFolder}).
+ * The place of an artifact's file: a tarball's ({@link tarballPlace}), or
+ * a release file's in a folder of its own ({@link releaseFileFolder}).
  */
 const placeOf = (path: Path.Path, artifact: BuiltArtifact) => {
   return Match.value(artifact).pipe(
@@ -106,8 +106,8 @@ const placeOf = (path: Path.Path, artifact: BuiltArtifact) => {
 };
 
 /**
- * Copies an artifact's file into its own folder under `out` ({@link placeOf}), returning the folder and the file's
- * name.
+ * Copies an artifact's file into its own folder under `out`
+ * ({@link placeOf}), returning the folder and the file's name.
  */
 const copyBuiltFile = Effect.fn('copyBuiltFile')(function* (out: string, artifact: BuiltArtifact) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -131,9 +131,9 @@ const copyBuiltFile = Effect.fn('copyBuiltFile')(function* (out: string, artifac
 });
 
 /**
- * Writes an artifact into its own folder under `out`: its file copied there, and beside it the `artifact.json` naming
- * the target, the version, the commit and the file's content digest, which the reusable workflow uploads as one
- * artifact. Returns the folder.
+ * Writes an artifact into its own folder under `out`: its file copied there, and beside it
+ * the `artifact.json` naming the target, the version, the commit and the file's content
+ * digest, which the reusable workflow uploads as one artifact. Returns the folder.
  */
 export const writeArtifact = Effect.fn('writeArtifact')(function* (out: string, artifact: BuiltArtifact) {
   const fileSystem = yield* FileSystem.FileSystem;

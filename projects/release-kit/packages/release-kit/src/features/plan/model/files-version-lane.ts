@@ -11,8 +11,8 @@ import { filesTargetOf, requireFilesLane } from '#src/features/plan/model/releas
 type DeployedVersion = Pick<ObservedFilesVersion, 'deployment' | 'version'>;
 
 /**
- * The lane whose environment a version's Deployment is in, so that the version stays in the lane it was released into
- * whatever the configuration says since.
+ * The lane whose environment a version's Deployment is in, so that the version
+ * stays in the lane it was released into whatever the configuration says since.
  */
 export const deployedLane = (config: ReleaseConfig, { deployment }: DeployedVersion) => {
   return Option.flatMap(deployment, ({ environment }) => {

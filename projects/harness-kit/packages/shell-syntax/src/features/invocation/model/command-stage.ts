@@ -78,8 +78,8 @@ const namedFolder = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope)
 };
 
 /**
- * The folder a command runs in: none on a remote host or where a wrapper names it in a form the walk does not read, the
- * folder of `env -C` or `sudo -D`, or the shell's.
+ * The folder a command runs in: none on a remote host or where a wrapper names it in
+ * a form the walk does not read, the folder of `env -C` or `sudo -D`, or the shell's.
  */
 const commandFolder = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope): Option.Option<string> => {
   const { shell, walk } = scope;
@@ -98,8 +98,8 @@ const commandFolder = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scop
 };
 
 /**
- * The options of a command: the environment it adds to the inherited one (or replaces it with, after `env -i`), and its
- * folder when the walk knows it.
+ * The options of a command: the environment it adds to the inherited one (or
+ * replaces it with, after `env -i`), and its folder when the walk knows it.
  */
 const commandOptions = (cwd: Option.Option<string>, env: { readonly [name in string]: string }, extendEnv: boolean): ChildProcess.CommandOptions => {
   const withEnvironment = Record.isEmptyRecord(env)
@@ -146,8 +146,8 @@ const commandEnvironment = (command: SimpleCommand, unwrapped: Unwrapped, { look
 };
 
 /**
- * What the `NAME=value` prefixes of a command give the script it runs, none for a value the walk cannot know, appends
- * to (`NAME+=value`) or reads from an element assignment.
+ * What the `NAME=value` prefixes of a command give the script it runs, none for a value
+ * the walk cannot know, appends to (`NAME+=value`) or reads from an element assignment.
  */
 const givenPrefixes = (assignments: readonly Assignment[], lookup: VariableLookup): GivenEnvironment => {
   return Record.fromEntries(
@@ -176,8 +176,8 @@ const givenByWrappers = (command: SimpleCommand, unwrapped: Unwrapped, scope: Sc
 };
 
 /**
- * What a command hands the script it runs: beside what its shell holds, its prefixes, then what its wrappers set, and
- * the folder it runs in.
+ * What a command hands the script it runs: beside what its shell holds,
+ * its prefixes, then what its wrappers set, and the folder it runs in.
  */
 export const scriptStart = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope): ScriptStart => {
   return {

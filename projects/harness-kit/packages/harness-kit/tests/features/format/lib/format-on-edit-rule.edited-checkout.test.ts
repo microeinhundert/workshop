@@ -25,8 +25,8 @@ const FORMATTERS = [
 ];
 
 /**
- * A committed git working copy formatted by `old-tidy`, its entry limited by the given fields, as the project of a
- * session that started in the given folder of it.
+ * A committed git working copy formatted by `old-tidy`, its entry limited by the
+ * given fields, as the project of a session that started in the given folder of it.
  */
 const oldTidyProject = Effect.fnUntraced(function* (fields: { readonly [Key in string]: Schema.Json } = {}, sessionFolder: string = '.') {
   const path = yield* Path.Path;

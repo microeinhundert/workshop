@@ -42,8 +42,8 @@ const rounded = <Part extends Measured>(part: Part): Part => {
 };
 
 /**
- * The files of the frames in a sequence's folder, the first and those after it. Fails with `SequenceTooShort` where it
- * holds fewer than two.
+ * The files of the frames in a sequence's folder, the first and those
+ * after it. Fails with `SequenceTooShort` where it holds fewer than two.
  */
 const framesIn = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
@@ -58,8 +58,8 @@ const framesIn = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * The step from one frame to the next, measured in a grid of regions. Fails with `ImagesUnlike` where the two are not
- * of one size.
+ * The step from one frame to the next, measured in a grid of regions.
+ * Fails with `ImagesUnlike` where the two are not of one size.
  */
 const stepBetween = Effect.fnUntraced(function* (before: ReadImage, after: ReadImage, grid: number) {
   const path = yield* Path.Path;
@@ -85,8 +85,8 @@ const stepBetween = Effect.fnUntraced(function* (before: ReadImage, after: ReadI
 });
 
 /**
- * The steps of a sequence from its first frame through the files of the rest, each frame read once and only two held at
- * a time.
+ * The steps of a sequence from its first frame through the files
+ * of the rest, each frame read once and only two held at a time.
  */
 const stepsThrough = Effect.fnUntraced(function* (first: ReadImage, rest: readonly [string, ...string[]], grid: number) {
   const latest = yield* Ref.make(first);
@@ -114,11 +114,11 @@ interface SequenceComparison {
 }
 
 /**
- * Measures how the frames of a folder change from each to the next, in the order of their names, and prints it as JSON
- * for the whole frame and for each region of the grid: the mean and the largest difference of every channel in 255ths,
- * as `compare images` gives it for a pair, and what the brightness lies between and moves by at most at once. Fails
- * with `SequenceTooShort` where the folder holds fewer than two frames, with `ImageUnreadable` where one is no image,
- * and with `ImagesUnlike` where they are not of one size.
+ * Measures how the frames of a folder change from each to the next, in the order of their names, and prints
+ * it as JSON for the whole frame and for each region of the grid: the mean and the largest difference of
+ * every channel in 255ths, as `compare images` gives it for a pair, and what the brightness lies between
+ * and moves by at most at once. Fails with `SequenceTooShort` where the folder holds fewer than two frames,
+ * with `ImageUnreadable` where one is no image, and with `ImagesUnlike` where they are not of one size.
  */
 export const compareSequence = Effect.fn('compareSequence')(function* ({ folder, grid }: SequenceComparison) {
   const frames = yield* framesIn(folder);

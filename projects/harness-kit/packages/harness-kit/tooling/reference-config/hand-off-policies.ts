@@ -3,8 +3,8 @@ import type { ConfigEntryInput } from '@microeinhundert/harness-kit';
 import { SHARED_BRANCHES, TRACKER_PROJECT } from './stand-ins.ts';
 
 /**
- * The checks a turn's end hands off through: each blocks the stop once per state, judges only what the
- * session touched and names the fix.
+ * The checks a turn's end hands off through: each blocks the stop once
+ * per state, judges only what the session touched and names the fix.
  */
 export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
   {
@@ -83,8 +83,8 @@ export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
     use: 'status-sync',
   },
   {
-    // Every issue the turn wrote has an owner, a description, an estimate and a sprint; a person may switch a
-    // field off for themselves in their override file.
+    // Every issue the turn wrote has an owner, a description, an estimate and a
+    // sprint; a person may switch a field off for themselves in their override file.
     id: 'tracker-fields',
     options: {
       overrideFile: '~/.config/harness/tracker-fields.json',

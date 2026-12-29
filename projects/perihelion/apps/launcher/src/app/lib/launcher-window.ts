@@ -5,8 +5,8 @@ import { isLauncherAddress, LAUNCHER_PAGE } from '#src/app/lib/launcher-address.
 import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
 
 /**
- * The Launcher's window. Its page is a web page and nothing more: it reaches neither Node nor Electron, and no script
- * runs before its own.
+ * The Launcher's window. Its page is a web page and nothing more: it
+ * reaches neither Node nor Electron, and no script runs before its own.
  */
 export const WINDOW_OPTIONS: BrowserWindowConstructorOptions = {
   autoHideMenuBar: true,
@@ -27,8 +27,8 @@ export const WINDOW_OPTIONS: BrowserWindowConstructorOptions = {
     symbolColor: '#ffffff',
   },
   titleBarStyle: 'hidden',
-  // The Mac draws each button 1 px right of its place and 2 px below it, so the first one stands 18 px from the
-  // window's left edge and from its top.
+  // The Mac draws each button 1 px right of its place and 2 px below it, so
+  // the first one stands 18 px from the window's left edge and from its top.
   trafficLightPosition: {
     x: 17,
     y: 16,
@@ -60,8 +60,8 @@ const refuseForeign = (navigation: Navigation) => {
 };
 
 /**
- * What the page may ask the system for: to put a text on the clipboard, which copies the versions. It never reads what
- * is there.
+ * What the page may ask the system for: to put a text on the
+ * clipboard, which copies the versions. It never reads what is there.
  */
 const GRANTED_PERMISSION = 'clipboard-sanitized-write';
 
@@ -109,8 +109,8 @@ const closed = (window: BrowserWindow) => {
 };
 
 /**
- * Opens the Launcher's window with its page for the scope, and shows it once the page has something to show. A page
- * that does not load is a defect of the build.
+ * Opens the Launcher's window with its page for the scope, and shows it once the
+ * page has something to show. A page that does not load is a defect of the build.
  */
 export const launcherWindow = Effect.fn('launcherWindow')(function* (openWindow: () => BrowserWindow) {
   const window = yield* Effect.acquireRelease(Effect.sync(openWindow), (opened) => {

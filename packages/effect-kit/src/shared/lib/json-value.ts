@@ -1,9 +1,9 @@
 import { Array, Predicate, type Schema } from 'effect';
 
 /**
- * A JSON object, as the `Record` module reads one: its functions that take a key refuse the `Schema.JsonObject`
- * interface. `Option.liftPredicate` and `Option.filter` give this type; an `if` narrows a `Schema.Json` to its own
- * member, the interface.
+ * A JSON object, as the `Record` module reads one: its functions that take a key
+ * refuse the `Schema.JsonObject` interface. `Option.liftPredicate` and `Option.filter`
+ * give this type; an `if` narrows a `Schema.Json` to its own member, the interface.
  */
 type JsonRecord = {
   readonly [Key in string]: Schema.Json;
@@ -18,8 +18,8 @@ export const isJsonArray = (value: Schema.Json | undefined): value is Schema.Jso
 };
 
 /**
- * Whether a JSON value is an object, not an array or `null`. `Predicate.isObject` alone narrows it to a record of
- * unknown values.
+ * Whether a JSON value is an object, not an array or `null`.
+ * `Predicate.isObject` alone narrows it to a record of unknown values.
  */
 export const isJsonObject = (value: Schema.Json | undefined): value is JsonRecord => {
   return Predicate.isObject(value);

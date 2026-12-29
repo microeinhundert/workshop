@@ -12,8 +12,8 @@ import type { TagRef } from '#src/shared/model/github-records.ts';
 type TaggedRelease = Pick<PlannedRelease, 'commit' | 'tag'>;
 
 /**
- * Whether the tag found is this release's: on the released commit it is done, on another it is a final failure naming
- * both, since a tag means "handled".
+ * Whether the tag found is this release's: on the released commit it is done,
+ * on another it is a final failure naming both, since a tag means "handled".
  */
 const matchTag = (release: TaggedRelease, found: TagRef) => {
   if (found.commit === release.commit) {

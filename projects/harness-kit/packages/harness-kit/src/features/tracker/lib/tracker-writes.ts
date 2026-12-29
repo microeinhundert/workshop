@@ -7,8 +7,8 @@ import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
- * `tracker link FROM TO TYPE`: links two issues, the issue `from` standing in the relation `type` to the issue `to`,
- * and prints the link with its direction.
+ * `tracker link FROM TO TYPE`: links two issues, the issue `from` standing in
+ * the relation `type` to the issue `to`, and prints the link with its direction.
  */
 export const linkIssues = Effect.fn('linkIssues')(function* (link: typeof AddLinkSchema.Type) {
   const tracker = yield* Tracker;
@@ -21,8 +21,8 @@ export const linkIssues = Effect.fn('linkIssues')(function* (link: typeof AddLin
 });
 
 /**
- * `tracker rank ANCHOR KEY…`: puts the issues, in their order, right after the anchor, and prints the order; the
- * tracker's adapter sends them in the batches it takes.
+ * `tracker rank ANCHOR KEY…`: puts the issues, in their order, right after the anchor,
+ * and prints the order; the tracker's adapter sends them in the batches it takes.
  */
 export const rankIssues = Effect.fn('rankIssues')(function* (anchor: string, keys: readonly [string, ...string[]]) {
   const tracker = yield* Tracker;

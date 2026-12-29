@@ -34,14 +34,14 @@ const isCauseProperty = (node: ESTree.Node): boolean => {
 const ENCODING_SCHEMAS = ['Schema.Any', 'Schema.Defect', 'Schema.ErrorInstance', 'Schema.Json', 'Schema.MutableJson', 'Schema.Unknown'];
 
 /**
- * The prefixes of the schema functions that decode or encode a value with a schema, whose result is no field
- * declaration.
+ * The prefixes of the schema functions that decode or encode a
+ * value with a schema, whose result is no field declaration.
  */
 const CODEC_PREFIXES = ['Schema.decode', 'Schema.encode'];
 
 /**
- * The schema functions that check a value against a schema, by their whole name (`Schema.is`, not every `Schema.is…`
- * builder), whose result is no field declaration either.
+ * The schema functions that check a value against a schema, by their whole name (`Schema.is`,
+ * not every `Schema.is…` builder), whose result is no field declaration either.
  */
 const CHECKING_FUNCTIONS = ['Schema.asserts', 'Schema.is'];
 
@@ -58,9 +58,9 @@ const isCodecFunction = (references: References, callee: ESTree.Node): boolean =
 };
 
 /**
- * Whether a callee is a function of `Schema` that builds a schema from the schemas it is given
- * (`Schema.optionalKey(schema)`, `Schema.NullOr(schema)`, `Schema.Union([schema])`), not one that decodes or encodes a
- * value with one.
+ * Whether a callee is a function of `Schema` that builds a schema from the
+ * schemas it is given (`Schema.optionalKey(schema)`, `Schema.NullOr(schema)`,
+ * `Schema.Union([schema])`), not one that decodes or encodes a value with one.
  */
 const isSchemaBuilder = (references: References, callee: ESTree.Node): boolean => {
   return isReferenceStartingWith(references, callee, 'Schema.') && !isCodecFunction(references, callee);
@@ -95,8 +95,8 @@ const callBuiltFrom = (references: References, call: ESTree.CallExpression, node
 };
 
 /**
- * The `.pipe(…)` call that runs steps on the node, when the member reads `pipe` of the node and is the callee of that
- * call.
+ * The `.pipe(…)` call that runs steps on the node, when the
+ * member reads `pipe` of the node and is the callee of that call.
  */
 const pipedCallBuiltFrom = (member: ESTree.MemberExpression, node: ESTree.Node): Option.Option<ESTree.Node> => {
   const isPipeOfNode = member.object === node && isPipeMethod(member);
@@ -192,8 +192,8 @@ const isConstructionArgument = (object: ESTree.Node): boolean => {
 };
 
 /**
- * The `cause` property of a failure's construction whose value is a string: text is no error, and a failure's cause
- * holds the error it wraps.
+ * The `cause` property of a failure's construction whose value is a string:
+ * text is no error, and a failure's cause holds the error it wraps.
  */
 const textCauseOf = (node: ESTree.Node): Option.Option<ESTree.Node> => {
   return pipe(

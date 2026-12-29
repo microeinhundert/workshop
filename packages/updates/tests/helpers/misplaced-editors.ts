@@ -43,8 +43,8 @@ export interface MisplacedEditor extends TestEditor {
 }
 
 /**
- * An editor macOS opened from a place of its own, on a Mac whose shared folder of apps holds another app, and whose
- * person has no folder of apps of their own yet.
+ * An editor macOS opened from a place of its own, on a Mac whose shared folder of
+ * apps holds another app, and whose person has no folder of apps of their own yet.
  */
 export const misplacedEditor = Effect.gen(function* () {
   const path = yield* Path.Path;
@@ -103,8 +103,8 @@ export const locked = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * Has the Mac of an editor look at the seal of the copy only once it is let to: gives what tells that it was asked, and
- * what lets it.
+ * Has the Mac of an editor look at the seal of the copy only once it
+ * is let to: gives what tells that it was asked, and what lets it.
  */
 export const heldCopy = Effect.fnUntraced(function* ({ seal }: MisplacedEditor) {
   const asked = yield* Deferred.make<void>();
@@ -140,8 +140,8 @@ export const movable = (isUnderWay: boolean) => {
 };
 
 /**
- * Has an editor move once it has said that it can, after what a test does right before, and gives what became of that
- * and what the editor says of itself then.
+ * Has an editor move once it has said that it can, after what a test does right
+ * before, and gives what became of that and what the editor says of itself then.
  */
 export const movedOf = <Failure = never, Requirements = never>(editor: MisplacedEditor, before: Effect.Effect<void, Failure, Requirements> = Effect.void) => {
   return whileRunning(

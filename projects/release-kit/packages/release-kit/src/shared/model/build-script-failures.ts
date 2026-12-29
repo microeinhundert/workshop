@@ -3,8 +3,8 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * A script of a workspace's manifest that builds a release file failed, or did not finish. Actionable: nothing was
- * released.
+ * A script of a workspace's manifest that builds a release file
+ * failed, or did not finish. Actionable: nothing was released.
  */
 export class BuildScriptFailed extends Schema.TaggedError<
   BuildScriptFailed,

@@ -14,8 +14,8 @@ export interface PolicyArea {
 }
 
 /**
- * The areas of the built-in Policies, each with the guide that teaches it. Gates have no area: they are a key of the
- * configuration and a command, not a Policy.
+ * The areas of the built-in Policies, each with the guide that teaches it. Gates
+ * have no area: they are a key of the configuration and a command, not a Policy.
  */
 export const POLICY_AREAS: readonly PolicyArea[] = [
   {
@@ -75,8 +75,8 @@ export const POLICY_AREAS: readonly PolicyArea[] = [
 ];
 
 /**
- * The names an area holds that are no built-in Policy of the kit, each with its area's title: the reference would
- * leave them out without a word.
+ * The names an area holds that are no built-in Policy of the kit, each with
+ * its area's title: the reference would leave them out without a word.
  */
 export const unknownPolicies = (reference: HarnessKitReference, areas: readonly PolicyArea[] = POLICY_AREAS): readonly string[] => {
   const names = Array.map(reference.policies, (policy) => {

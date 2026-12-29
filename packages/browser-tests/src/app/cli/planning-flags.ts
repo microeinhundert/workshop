@@ -16,8 +16,8 @@ const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const DEFAULT_MAX_CASES = 5;
 
 /**
- * The flags `plan` and `run` share: the tested URL, the pull request, what to tell Claude about the site, and how much
- * to plan with which model.
+ * The flags `plan` and `run` share: the tested URL, the pull request, what
+ * to tell Claude about the site, and how much to plan with which model.
  */
 export const planningFlags = {
   context: Flag.String('context').pipe(Flag.optional, Flag.withDescription('A Markdown file that tells Claude what the site is and where its code lives')),

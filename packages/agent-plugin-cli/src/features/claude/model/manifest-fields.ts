@@ -125,8 +125,8 @@ const isReserved = (name: string) => {
 };
 
 /**
- * The problems of a manifest name Claude Code reads: an error for one it cannot install under, a warning for one it
- * installs but that breaks the conventions.
+ * The problems of a manifest name Claude Code reads: an error for one it cannot
+ * install under, a warning for one it installs but that breaks the conventions.
  */
 const nameTextDiagnostics = (file: string, name: string): readonly Diagnostic[] => {
   if (String.isEmpty(String.trim(name))) {

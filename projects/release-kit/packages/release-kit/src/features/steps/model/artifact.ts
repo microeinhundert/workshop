@@ -21,9 +21,9 @@ const NpmArtifactSchema = Schema.Struct({
 export type NpmArtifact = typeof NpmArtifactSchema.Type;
 
 /**
- * What the `Build` step made for one release of a Pages target: the target (its kind and workspace), the version and
- * commit it was built from, and the site's gzipped tarball, which the release attaches to its GitHub Release and every
- * deployment unpacks.
+ * What the `Build` step made for one release of a Pages target: the target (its kind and
+ * workspace), the version and commit it was built from, and the site's gzipped tarball,
+ * which the release attaches to its GitHub Release and every deployment unpacks.
  */
 export const SiteArtifactSchema = Schema.Struct({
   commit: Schema.NonEmptyString,
@@ -61,8 +61,8 @@ export const FileArtifactSchema = Schema.Struct({
 export type FileArtifact = typeof FileArtifactSchema.Type;
 
 /**
- * What a build made, of any kind: an npm tarball ({@link NpmArtifact}), a site ({@link SiteArtifact}) or a release
- * file ({@link FileArtifact}).
+ * What a build made, of any kind: an npm tarball ({@link NpmArtifact}), a
+ * site ({@link SiteArtifact}) or a release file ({@link FileArtifact}).
  */
 export type BuiltArtifact = FileArtifact | NpmArtifact | SiteArtifact;
 

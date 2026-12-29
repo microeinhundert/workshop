@@ -15,12 +15,12 @@ import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, run
 const FIX_FORMAT_ROUNDS = 2;
 
 /**
- * The rules whose fixes the passes leave out, each turned off (`-A`) in the passes and reported by the last run for the
- * person to repair by hand. `effecttsgo/yield-in-call-argument` names the binding of every `yield*` it lifts out of a
- * call after the yielded value, so two such calls in one block yield two declarations of one name, which do not compile
- * and stop the passes on a type error (#1057). `effecttsgo/missing-effect-error` wraps an effect whose error type is
- * narrower than it yields in `Effect.catch(…, () => Effect.dieMessage('TODO: catch not implemented'))`, a stub that
- * does not type-check (#1117).
+ * The rules whose fixes the passes leave out, each turned off (`-A`) in the passes and reported by the last run for
+ * the person to repair by hand. `effecttsgo/yield-in-call-argument` names the binding of every `yield*` it lifts out
+ * of a call after the yielded value, so two such calls in one block yield two declarations of one name, which do not
+ * compile and stop the passes on a type error (#1057). `effecttsgo/missing-effect-error` wraps an effect whose error
+ * type is narrower than it yields in `Effect.catch(…, () => Effect.dieMessage('TODO: catch not implemented'))`, a
+ * stub that does not type-check (#1117).
  */
 const FIXES_LEFT_TO_HAND: readonly string[] = ['effecttsgo/yield-in-call-argument', 'effecttsgo/missing-effect-error'];
 
@@ -88,11 +88,11 @@ const reportSettled = Effect.fnUntraced(function* (name: string, rounds: readonl
 });
 
 /**
- * Fixes one package, unless Oxlint cannot parse one of its files ({@link refuseUnparsable}): every fix, repeated until
- * it settles, then the formatter over the result, then the fixes and the formatter once more (`fixAndFormat`), so the
- * output has no stray line breaks and no fix is left that the formatting made possible, then one lint run with every
- * rule on. Returns what that run still reports, the rules whose fixes are left to hand included, when it reports
- * anything, and whether the fixes settled.
+ * Fixes one package, unless Oxlint cannot parse one of its files ({@link refuseUnparsable}): every fix,
+ * repeated until it settles, then the formatter over the result, then the fixes and the formatter once
+ * more (`fixAndFormat`), so the output has no stray line breaks and no fix is left that the formatting
+ * made possible, then one lint run with every rule on. Returns what that run still reports, the rules
+ * whose fixes are left to hand included, when it reports anything, and whether the fixes settled.
  */
 const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name }: LintedPackage) {
   yield* Console.error(`fixing ${name}...`);
@@ -211,8 +211,8 @@ const lintFix = Effect.fn('lintFix')(function* (only: readonly string[]) {
 });
 
 /**
- * The `lint:fix` command line: the packages to fix as variadic arguments, none for every package, whose `--help` is the
- * usage.
+ * The `lint:fix` command line: the packages to fix as variadic
+ * arguments, none for every package, whose `--help` is the usage.
  */
 export const lintFixCommand = Command.make(
   'lint:fix',

@@ -14,8 +14,8 @@ import { protocolPage } from '#src/shared/model/reference/protocol-page.ts';
 export const REFERENCE_FOLDER = 'reference';
 
 /**
- * The reference pages generated from harness-kit's reference, with the folder's `meta.json`, which makes the folder
- * the sidebar's API reference tab, apart from the guides.
+ * The reference pages generated from harness-kit's reference, with the folder's `meta.json`,
+ * which makes the folder the sidebar's API reference tab, apart from the guides.
  */
 export const referencePages = Effect.fn('referencePages')(function* (reference: HarnessKitReference) {
   const pages = yield* Effect.all([cliPage(reference), configurationPage(reference), protocolPage(reference), presetsPage(reference)], {

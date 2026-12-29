@@ -11,9 +11,9 @@ import { proseLines } from '#src/shared/lib/prose-lines.ts';
 const FIX = 'Name the rule as it is called now, or take the sentence out where the rule is gone.';
 
 /**
- * A backticked name of a lint rule, whose name without the plugin is the first group: any rule of the `house` plugin,
- * and a name without a plugin that starts as the names of rules do. A rule of another plugin may be named because the
- * repository leaves it off, so it is not judged.
+ * A backticked name of a lint rule, whose name without the plugin is the first group: any rule
+ * of the `house` plugin, and a name without a plugin that starts as the names of rules do. A
+ * rule of another plugin may be named because the repository leaves it off, so it is not judged.
  */
 const NAMED_RULE = /`(?:house\/([a-z][a-z\d-]*)|((?:no|prefer|require)-[a-z\d-]+))`/gu;
 
@@ -37,8 +37,8 @@ const namedRules = (text: string): readonly string[] => {
 };
 
 /**
- * The hyphenated words of the files that are no documents, and of their paths: a rule is a module, a key of a table or
- * an entry of a configuration there.
+ * The hyphenated words of the files that are no documents, and of their paths:
+ * a rule is a module, a key of a table or an entry of a configuration there.
  */
 const codeWords = ({ files }: Pick<CheckContext, 'files'>): HashSet.HashSet<string> => {
   return pipe(

@@ -1,14 +1,14 @@
 import { Array, Number, Option, Order, pipe, String } from 'effect';
 
 /**
- * The line of a callgrind output file that holds the instructions the whole run executed: `summary: N` in the file's
- * header, or `totals: N` at its end.
+ * The line of a callgrind output file that holds the instructions the whole
+ * run executed: `summary: N` in the file's header, or `totals: N` at its end.
  */
 const TOTAL_LINE = /^(?:summary|totals):\s*(\d+)/mu;
 
 /**
- * The instructions a run executed, from the output file `valgrind --tool=callgrind` wrote for it; none when the file
- * holds no total, such as one a run that died early left.
+ * The instructions a run executed, from the output file `valgrind --tool=callgrind` wrote
+ * for it; none when the file holds no total, such as one a run that died early left.
  */
 export const instructionsOf = (callgrindOutput: string): Option.Option<number> => {
   return pipe(

@@ -7,8 +7,8 @@ import type { Product } from '#src/features/version-list/model/product.ts';
 import type { Version } from '#src/features/version-list/model/version.ts';
 
 /**
- * The flags of the command that takes a Version of a product off its list, for a product called by a word such as
- * `Viewer`.
+ * The flags of the command that takes a Version of a product off
+ * its list, for a product called by a word such as `Viewer`.
  */
 export const removalFlags = (word: string) => {
   return {
@@ -26,8 +26,8 @@ interface RemovalInput {
 }
 
 /**
- * Makes the handler of the command that takes one Version off the signed list of a file and keeps every other one. An
- * app that has installed it keeps it.
+ * Makes the handler of the command that takes one Version off the signed list
+ * of a file and keeps every other one. An app that has installed it keeps it.
  */
 export const removalHandler = <Listed extends Version>(product: Product<Listed>) => {
   const openList = listEditor(product);

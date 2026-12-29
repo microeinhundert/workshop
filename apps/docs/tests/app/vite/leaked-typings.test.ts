@@ -6,9 +6,9 @@ import { removeLeakedTypings } from '#src/app/vite/leaked-typings.ts';
 
 /**
  * Lays out a repository with the shell's app at `apps/docs/src/app` and a project's docs app at
- * `projects/alpha/apps/docs`, which builds with the shell's app. React Router writes the route typings of that app
- * below `<project>/.react-router/types/<the app's path relative to the project>`, which climbs out of `.react-router/`
- * into the project's own `src/app/`.
+ * `projects/alpha/apps/docs`, which builds with the shell's app. React Router writes the route
+ * typings of that app below `<project>/.react-router/types/<the app's path relative to the project>`,
+ * which climbs out of `.react-router/` into the project's own `src/app/`.
  */
 const layOutRepository = Effect.fn('layOutRepository')(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

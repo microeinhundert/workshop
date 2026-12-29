@@ -60,8 +60,8 @@ const scopedRoots = (resolver: ProjectResolverApi, scope: Option.Option<PolicySc
 };
 
 /**
- * The folders a configured Policy works in for a call: {@link scopedRoots}, none when the Policy is limited to project
- * kinds and the repository's project is of none of them.
+ * The folders a configured Policy works in for a call: {@link scopedRoots}, none when the
+ * Policy is limited to project kinds and the repository's project is of none of them.
  */
 const rootsFor = (resolver: ProjectResolverApi, where: PolicyPlace, input: HookInput): Effect.Effect<readonly string[], ProjectUnresolved, Path.Path> => {
   return Option.match(where.kinds, {
@@ -89,9 +89,9 @@ interface PolicyPlace {
 }
 
 /**
- * Runs part of a configured Policy for a call once in each folder it works in, one after the other, with that folder
- * as its `PolicyRoot` and the resolver as its `ProjectResolver`, and combines its answers into one (from none where its
- * scope is not found or its project is of another kind).
+ * Runs part of a configured Policy for a call once in each folder it works in, one after the other,
+ * with that folder as its `PolicyRoot` and the resolver as its `ProjectResolver`, and combines its
+ * answers into one (from none where its scope is not found or its project is of another kind).
  */
 const placement = (resolver: ProjectResolverApi, where: PolicyPlace) => {
   return <Success, Failure, Requirements>(input: HookInput, combine: (answers: readonly Success[]) => Success, effect: Effect.Effect<Success, Failure, PolicyServices | Requirements>) => {

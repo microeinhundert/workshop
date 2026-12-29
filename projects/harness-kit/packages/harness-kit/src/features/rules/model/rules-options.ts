@@ -6,9 +6,9 @@ import { SESSION_START_DEADLINE } from '#src/features/session/model/session-star
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 
 /**
- * Where a rules source applies: `always`, in a repository of any stack (`stack`), or in a repository of a project of
- * any group (`group`). The sources are copied in that order, so a group variant replaces the stack rule of the same
- * name.
+ * Where a rules source applies: `always`, in a repository of any stack (`stack`),
+ * or in a repository of a project of any group (`group`). The sources are copied
+ * in that order, so a group variant replaces the stack rule of the same name.
  */
 const RuleScopeSchema = Schema.Literals(['always', 'stack', 'group']);
 
@@ -18,10 +18,10 @@ const RuleScopeSchema = Schema.Literals(['always', 'stack', 'group']);
 type RuleScope = typeof RuleScopeSchema.Type;
 
 /**
- * A folder of rules: every `*.md` file directly in `from` (absolute, or relative to the folder of the configuration the
- * hook loaded) is copied into `into` below the target (default: the target itself). Both may name `{stack}` and
- * `{group}`, filled in with the repository's stack and its project's group; a source that names one the repository
- * does not have is skipped.
+ * A folder of rules: every `*.md` file directly in `from` (absolute, or relative to the folder
+ * of the configuration the hook loaded) is copied into `into` below the target (default: the
+ * target itself). Both may name `{stack}` and `{group}`, filled in with the repository's stack
+ * and its project's group; a source that names one the repository does not have is skipped.
  */
 const RuleSourceSchema = Schema.Struct({
   from: Schema.NonEmptyString.annotate({
@@ -83,9 +83,9 @@ const TargetSchema = Schema.NonEmptyString.check(
 );
 
 /**
- * The options of the rules Policy, as a configuration writes them. Each option's meaning and default are on the option
- * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
- * site's option tables render.
+ * The options of the rules Policy, as a configuration writes them. Each option's meaning
+ * and default are on the option itself, its `description` annotation and decoding default,
+ * which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const RulesOptionsSchema = Schema.Struct({
   deadlineMillis: Schema.Int.check(Schema.isGreaterThan(0))
@@ -185,8 +185,8 @@ const fillTrait = (traits: RepositoryTraits) => {
 };
 
 /**
- * The text with its placeholders filled in from the repository's traits; none when it names one the repository does not
- * have, or whose value is no plain segment.
+ * The text with its placeholders filled in from the repository's traits; none when
+ * it names one the repository does not have, or whose value is no plain segment.
  */
 const filled = (text: string, traits: RepositoryTraits): Option.Option<string> => {
   const plainTraits: RepositoryTraits = {

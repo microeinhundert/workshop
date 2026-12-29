@@ -7,8 +7,8 @@ import { lintConfig, type LintOutcome, type LintProject, lintProject, lintStop }
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * A project with two linters, `first` for TypeScript and `second` for Python, each of which objects to every line with
- * `bad`.
+ * A project with two linters, `first` for TypeScript and `second`
+ * for Python, each of which objects to every line with `bad`.
  */
 const twoLinters = lintProject(
   lintConfig({

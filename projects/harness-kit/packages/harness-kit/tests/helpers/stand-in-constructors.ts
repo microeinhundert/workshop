@@ -71,8 +71,8 @@ export const DENY_COMMANDS = policyConstructor({
 });
 
 /**
- * A stand-in notice, `notice`: gives its `text` as context at a session start. It has no `loosenings`, so an extending
- * entry must keep its options.
+ * A stand-in notice, `notice`: gives its `text` as context at a session
+ * start. It has no `loosenings`, so an extending entry must keep its options.
  */
 export const NOTICE = policyConstructor({
   failMode: 'open',
@@ -133,8 +133,8 @@ export const WORKING_FOLDER = policyConstructor({
 });
 
 /**
- * The context the {@link PROJECT_NOTICE} stand-in gives for a resolution: the project's name and group, or the
- * failure's tag.
+ * The context the {@link PROJECT_NOTICE} stand-in gives for a
+ * resolution: the project's name and group, or the failure's tag.
  */
 const projectText = (resolved: Result.Result<Project, NotListed | ProjectUnresolved>) => {
   return Result.match(resolved, {
@@ -174,8 +174,8 @@ export const PROJECT_NOTICE = policyConstructor({
 });
 
 /**
- * A stand-in Policy that reads the tracker, `tracker-account`: gives the account the configured tracker is signed in as
- * as context at a session start.
+ * A stand-in Policy that reads the tracker, `tracker-account`: gives the
+ * account the configured tracker is signed in as as context at a session start.
  */
 export const TRACKER_ACCOUNT = policyConstructor({
   failMode: 'open',
@@ -201,8 +201,8 @@ export const TRACKER_ACCOUNT = policyConstructor({
 });
 
 /**
- * A stand-in Policy that writes to the tracker, `tracker-writer`: creates an issue at a session start and gives its key
- * as context.
+ * A stand-in Policy that writes to the tracker, `tracker-writer`:
+ * creates an issue at a session start and gives its key as context.
  */
 export const TRACKER_WRITER = policyConstructor({
   failMode: 'open',

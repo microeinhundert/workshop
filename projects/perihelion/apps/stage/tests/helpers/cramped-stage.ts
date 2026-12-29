@@ -18,8 +18,8 @@ export const CRAMPED = 'static const float  Bars=8.0;\n';
 export const LAID_OUT = 'static const float Bars = 8.0;\n';
 
 /**
- * A stage in a repository, in this workspace's style, with a header and a shader whose layout is lost, a header that is
- * laid out, and the given files.
+ * A stage in a repository, in this workspace's style, with a header and a
+ * shader whose layout is lost, a header that is laid out, and the given files.
  */
 export const crampedStage = Effect.fnUntraced(function* (files: FileTree = {}) {
   return yield* stageRepository({

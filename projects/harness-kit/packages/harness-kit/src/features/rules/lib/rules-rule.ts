@@ -70,8 +70,8 @@ const repositoryTraits = Effect.fnUntraced(function* (cwd: string) {
 });
 
 /**
- * The folder relative source folders start from: that of the configuration file that names the entry, else the
- * repository root.
+ * The folder relative source folders start from: that of the
+ * configuration file that names the entry, else the repository root.
  */
 const sourceBase = (cwd: string, configFolder: Option.Option<string>) => {
   return Option.match(configFolder, {
@@ -130,8 +130,8 @@ const isSameDestination = (first: RuleFile, second: RuleFile): boolean => {
 };
 
 /**
- * The rule files of every source, later ones replacing earlier ones of the same destination, so a group variant
- * replaces the stack rule of its name.
+ * The rule files of every source, later ones replacing earlier ones of the
+ * same destination, so a group variant replaces the stack rule of its name.
  */
 const lastByDestination = (found: readonly SourceFiles[]): readonly RuleFile[] => {
   return pipe(
@@ -197,9 +197,9 @@ const outOfDateLine = (target: string, stale: readonly string[]): readonly strin
 };
 
 /**
- * The lines that name what a refill changed in a target: the rules a sync wrote and removed, or under a dry run
- * (`DryRun`, which `settings check` runs) one line that the target is out of date, naming both, reported as drift
- * (`reportedDrift`); none when nothing changed.
+ * The lines that name what a refill changed in a target: the rules a sync wrote and removed,
+ * or under a dry run (`DryRun`, which `settings check` runs) one line that the target is out
+ * of date, naming both, reported as drift (`reportedDrift`); none when nothing changed.
  */
 const refillLines = Effect.fnUntraced(function* (target: string, refilled: RefilledTarget) {
   const dryRun = yield* DryRun;
@@ -261,10 +261,10 @@ const unsyncedRules = (root: string, reason: string): string => {
 };
 
 /**
- * The rules Policy's rule for the given options: run by `harness-kit settings sync` as at a session start in the
- * project's root, refills the target with the rules that apply, removing only the files it wrote before. A sync that
- * cannot finish (a file it cannot write, a crash, or its deadline) says why, which `settings check` reports as drift
- * (`reportedDrift`), since the target went unchecked.
+ * The rules Policy's rule for the given options: run by `harness-kit settings sync` as at a session
+ * start in the project's root, refills the target with the rules that apply, removing only the files
+ * it wrote before. A sync that cannot finish (a file it cannot write, a crash, or its deadline) says
+ * why, which `settings check` reports as drift (`reportedDrift`), since the target went unchecked.
  */
 export const rulesRule = (options: RulesOptions, entry: ConstructedEntry): RuleRun => {
   const settings = rulesSettings(options);

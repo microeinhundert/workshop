@@ -24,8 +24,8 @@ interface Press {
 }
 
 /**
- * Keys pressed one after the other from the first tab on, each with the tab it selects: the arrows go round the list,
- * and Home and End to its ends.
+ * Keys pressed one after the other from the first tab on, each with the tab
+ * it selects: the arrows go round the list, and Home and End to its ends.
  */
 const PRESSES: readonly Press[] = [
   {

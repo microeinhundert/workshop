@@ -18,8 +18,8 @@ const starterFrom = ({ starter }: StageInstall['Service']) => {
 };
 
 /**
- * Starts the installed Stage, the one before it where a newer one does not start. A second press while one runs starts
- * nothing and leaves a newer one ready for the next time.
+ * Starts the installed Stage, the one before it where a newer one does not start. A second
+ * press while one runs starts nothing and leaves a newer one ready for the next time.
  */
 export const action = routes.handler(() => {
   return commandOutcome(

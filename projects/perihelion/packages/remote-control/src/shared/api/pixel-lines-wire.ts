@@ -38,9 +38,9 @@ const WirePixelLineParameters = PixelLineParameters.mapFields(
 );
 
 /**
- * `FPerihelionPixelLines`, the command of `SetPixelLines`, whose entries (`FPerihelionPixelLine`) name their stretch by
- * three `TOptional` fields. Each entry keeps the domain's check of its stretch, which reads the same type on both
- * sides.
+ * `FPerihelionPixelLines`, the command of `SetPixelLines`, whose entries
+ * (`FPerihelionPixelLine`) name their stretch by three `TOptional` fields. Each entry
+ * keeps the domain's check of its stretch, which reads the same type on both sides.
  */
 export const WirePixelLines = Schema.Struct({
   lines: Schema.Array(

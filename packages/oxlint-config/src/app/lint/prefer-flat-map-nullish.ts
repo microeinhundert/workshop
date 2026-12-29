@@ -35,8 +35,8 @@ const functionResult = (callback: ESTree.Function): Option.Option<ESTree.Express
 };
 
 /**
- * The one expression a callback returns: an arrow function's, or a `function` expression's whose body is a single
- * `return`; none for anything else.
+ * The one expression a callback returns: an arrow function's, or a `function`
+ * expression's whose body is a single `return`; none for anything else.
  */
 const callbackResult = (callback: ESTree.Node): Option.Option<ESTree.Expression> => {
   return Match.value(callback).pipe(Match.discriminator('type')('ArrowFunctionExpression', returnedExpression), Match.discriminator('type')('FunctionExpression', functionResult), Match.orElse(Option.none<ESTree.Expression>));
@@ -80,8 +80,8 @@ const readsElementOnly = (callback: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a callback does nothing but return `Option.toArray(Option.fromNullishOr(value))`, the one or no element
- * `Array.flatMapNullishOr` keeps.
+ * Whether a callback does nothing but return `Option.toArray(Option.fromNullishOr(value))`,
+ * the one or no element `Array.flatMapNullishOr` keeps.
  */
 const returnsNullishArray = (references: References, callback: ESTree.Node): boolean => {
   const step = unwrapSyntax(callback);

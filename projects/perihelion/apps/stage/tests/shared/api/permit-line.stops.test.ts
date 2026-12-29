@@ -14,8 +14,8 @@ import { filesIn, lineIn, requestOf } from '#tests/helpers/permit-requests.ts';
 const MOST_CALLS = 50;
 
 /**
- * A folder with a line on which a killed process left its ticket and permit, so that a request on it makes every call
- * one may make.
+ * A folder with a line on which a killed process left its ticket and
+ * permit, so that a request on it makes every call one may make.
  */
 const lineLeftBehind = Effect.gen(function* () {
   const folder = yield* temporaryDirectory();
@@ -32,11 +32,11 @@ const lineLeftBehind = Effect.gen(function* () {
 });
 
 /**
- * A call on the file system the request is stopped in the middle of: `call` stands for the call made, which ends once
- * `land` lets it, whatever becomes of the request, as the system's do; `begun` ends once the call is under way,
- * `landed` once it has ended. Once the request was told to stop, `isHeld` ends where the call holds it, as one does
- * that is not to be interrupted: where nothing holds it, the interruption takes the request away from the call before
- * that.
+ * A call on the file system the request is stopped in the middle of: `call` stands for the call
+ * made, which ends once `land` lets it, whatever becomes of the request, as the system's do;
+ * `begun` ends once the call is under way, `landed` once it has ended. Once the request was told
+ * to stop, `isHeld` ends where the call holds it, as one does that is not to be interrupted:
+ * where nothing holds it, the interruption takes the request away from the call before that.
  */
 const interruptedCall = Effect.gen(function* () {
   const { letOn, reached, stand } = yield* stopOf;
@@ -69,9 +69,9 @@ const interruptedCall = Effect.gen(function* () {
 });
 
 /**
- * Stops a request in the middle of its n-th call on the file system, or as it runs where it makes fewer: the files on
- * the line after it that were not there before. The call lands once the request has left the line, or, where it holds
- * the request, once the request was told to stop.
+ * Stops a request in the middle of its n-th call on the file system, or as it runs where it makes
+ * fewer: the files on the line after it that were not there before. The call lands once the
+ * request has left the line, or, where it holds the request, once the request was told to stop.
  */
 const leftByStopAt = Effect.fnUntraced(function* (stopAt: number) {
   const folder = yield* lineLeftBehind;

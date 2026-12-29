@@ -34,8 +34,8 @@ export interface Grammar {
 }
 
 /**
- * The state of parsing one token stream: its lexer, the token read ahead, where the last token taken ends, and the
- * grammar.
+ * The state of parsing one token stream: its lexer, the token
+ * read ahead, where the last token taken ends, and the grammar.
  */
 export interface Parser {
   readonly grammar: Grammar;
@@ -140,9 +140,9 @@ export const reportFailure = (parser: Parser, message: string, span: Span) => {
 };
 
 /**
- * Reads, straight from the lexer, text the tokens cannot carry, such as the inside of `((…))`, after the token read
- * ahead: when `read` takes it, that token is dropped and the last token taken ends where `read` stopped. `read` leaves
- * the cursor where it is when it gives nothing.
+ * Reads, straight from the lexer, text the tokens cannot carry, such as the inside of `((…))`,
+ * after the token read ahead: when `read` takes it, that token is dropped and the last token
+ * taken ends where `read` stopped. `read` leaves the cursor where it is when it gives nothing.
  */
 export const takeLexed = <Value>(parser: Parser, read: (lexer: Lexer) => Option.Option<Value>) => {
   peek(parser);
@@ -226,8 +226,8 @@ export const skipNewlines = (parser: Parser) => {
 };
 
 /**
- * The span from an offset to the end of the last token taken. Every node the parser makes stands in one, so it takes
- * what making them costs.
+ * The span from an offset to the end of the last token taken. Every node
+ * the parser makes stands in one, so it takes what making them costs.
  */
 export const spanSince = (parser: Parser, start: number) => {
   spend(parser.lexer.meter, NODE_COST, 'parsing');

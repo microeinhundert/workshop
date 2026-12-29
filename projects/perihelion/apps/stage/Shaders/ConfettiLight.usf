@@ -6,10 +6,10 @@
 #include "/Project/Perihelion/StageStrobe.ush"
 
 /**
- * The passes that find what light there is in the air the confetti falls through (`FConfettiPass`), cell by cell of a
- * coarse grid of the hall: which heads' beams and which stretches of the lasers' figures cross a cell, so a piece asks
- * only those, and what the screens, the flames and the hall send there, which lights the pieces too small in the
- * picture for the engine to light.
+ * The passes that find what light there is in the air the confetti falls through (`FConfettiPass`),
+ * cell by cell of a coarse grid of the hall: which heads' beams and which stretches of the lasers'
+ * figures cross a cell, so a piece asks only those, and what the screens, the flames and the hall
+ * send there, which lights the pieces too small in the picture for the engine to light.
  */
 
 /**
@@ -116,8 +116,8 @@ int FireCount;
 float3 HallNits;
 
 /**
- * The lit heads' beams, `ConfettiBeamRows` rows to a beam (`RigLights::BeamDataFloats`), in the stage's own space and
- * centimetres.
+ * The lit heads' beams, `ConfettiBeamRows` rows to a beam
+ * (`RigLights::BeamDataFloats`), in the stage's own space and centimetres.
  */
 StructuredBuffer<float4> Beams;
 

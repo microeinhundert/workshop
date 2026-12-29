@@ -29,8 +29,8 @@ const DECLARATION = /(?<property>-{0,2}[a-z][\w-]*)\s*:\s*(?<value>[^;{}]+)(?=[;
 const RAW_VALUE = /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)|(?<![\w.-])-?(?!0+(?:\.0+)?[a-z]|100(?:vw|vh|dvh|svh|lvh)\b)(?:\d+\.?\d*|\.\d+)(?:px|rem|em|pt|ch|ms|s|vw|vh|vmin|vmax|dvh|svh|lvh)\b/giu;
 
 /**
- * The text with everything that is no value blanked out, its lines kept. A text split at a pattern in brackets has what
- * the pattern found at every odd place.
+ * The text with everything that is no value blanked out, its lines kept. A text
+ * split at a pattern in brackets has what the pattern found at every odd place.
  */
 const valuesOnly = (stylesheet: string): string => {
   return pipe(
@@ -48,8 +48,8 @@ const valuesOnly = (stylesheet: string): string => {
 };
 
 /**
- * The colours, sizes and durations a stylesheet writes out in its declarations, by line. A media query's width is no
- * declaration, and no token can stand there.
+ * The colours, sizes and durations a stylesheet writes out in its declarations,
+ * by line. A media query's width is no declaration, and no token can stand there.
  */
 export const rawStyleValues = (stylesheet: string): readonly RawStyleValue[] => {
   const text = valuesOnly(stylesheet);

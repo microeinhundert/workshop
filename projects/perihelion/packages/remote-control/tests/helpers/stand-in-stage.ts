@@ -36,10 +36,10 @@ const isWholePush = Schema.is(
 const UTF8 = new TextEncoder();
 
 /**
- * What the stand-in holds, as the stage's `FStateSubscriptions` does: the latest push of a whole state, the connections
- * subscribed to its pushes (a set, so a connection that sends `stage.subscribe` again gets the whole state again and
- * one `stage.unsubscribe` ends it), every connection that sent a message, the names of the messages received, and the
- * version of its API.
+ * What the stand-in holds, as the stage's `FStateSubscriptions` does: the latest push of a whole
+ * state, the connections subscribed to its pushes (a set, so a connection that sends
+ * `stage.subscribe` again gets the whole state again and one `stage.unsubscribe` ends it), every
+ * connection that sent a message, the names of the messages received, and the version of its API.
  */
 interface StandInState {
   readonly connections: Ref.Ref<readonly Socket.Writer[]>;
@@ -120,8 +120,8 @@ const handleWith = (state: StandInState) => {
 };
 
 /**
- * Sends a push to every subscribed connection, as the stage does once its state changed. One of a whole state is what a
- * connection that subscribes later gets.
+ * Sends a push to every subscribed connection, as the stage does once its state
+ * changed. One of a whole state is what a connection that subscribes later gets.
  */
 const publishWith = (state: StandInState) => {
   return Effect.fnUntraced(function* (push: Schema.Json) {
@@ -163,11 +163,11 @@ const closeAllWith = (state: StandInState) => {
 };
 
 /**
- * A stand-in for the stage's state routes on Remote Control's WebSocket server, on a free port of the loopback address,
- * that pushes as the stage does: the latest whole state at once to a connection that sends `stage.subscribe`, and each
- * push `publish` makes to every subscribed connection until it sends `stage.unsubscribe`. `close` closes every
- * connection from the server's side; `received` gives the names of the messages received, `unsubscribed` waits for the
- * first `stage.unsubscribe`.
+ * A stand-in for the stage's state routes on Remote Control's WebSocket server, on a free port of the
+ * loopback address, that pushes as the stage does: the latest whole state at once to a connection
+ * that sends `stage.subscribe`, and each push `publish` makes to every subscribed connection until it
+ * sends `stage.unsubscribe`. `close` closes every connection from the server's side; `received` gives
+ * the names of the messages received, `unsubscribed` waits for the first `stage.unsubscribe`.
  *
  * It speaks the client's version of the API where none is given.
  */

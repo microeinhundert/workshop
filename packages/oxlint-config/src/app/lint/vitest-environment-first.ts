@@ -2,8 +2,8 @@ import { Array, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
- * A comment line that picks a test file's Vitest environment, such as `// @vitest-environment happy-dom`, as a line
- * comment or as a line of a block comment.
+ * A comment line that picks a test file's Vitest environment, such as
+ * `// @vitest-environment happy-dom`, as a line comment or as a line of a block comment.
  */
 const ENVIRONMENT_DOCBLOCK = /^\s*\*?\s*@vitest-environment\s/mu;
 
@@ -22,10 +22,10 @@ const isAttached = (comment: ESTree.Comment, text: string): boolean => {
 };
 
 /**
- * Requires the `@vitest-environment` docblock of a test file before its first statement, set apart from it by a blank
- * line. Vitest reads it anywhere in the file, but Oxfmt's import sorting carries a comment along with the import it
- * precedes, so a docblock right above an import drifts below the first one whenever the sort moves that import, where
- * a reader no longer sees it as the file's header.
+ * Requires the `@vitest-environment` docblock of a test file before its first statement, set apart from
+ * it by a blank line. Vitest reads it anywhere in the file, but Oxfmt's import sorting carries a
+ * comment along with the import it precedes, so a docblock right above an import drifts below the first
+ * one whenever the sort moves that import, where a reader no longer sees it as the file's header.
  */
 export const vitestEnvironmentFirst = defineRule({
   create: (context) => {

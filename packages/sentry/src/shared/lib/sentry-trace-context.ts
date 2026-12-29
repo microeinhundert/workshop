@@ -171,8 +171,8 @@ const incomingSamplingContextOf = (span: Tracer.AnySpan): Option.Option<DynamicS
 };
 
 /**
- * The sampling context of the trace a span is in: the one a service before it fixed, else the one this service
- * sampled it with.
+ * The sampling context of the trace a span is in: the one a service
+ * before it fixed, else the one this service sampled it with.
  */
 export const samplingContextOf = (span: Tracer.AnySpan, base: SamplingContextBase): DynamicSamplingContext => {
   return Option.getOrElse(incomingSamplingContextOf(span), () => {

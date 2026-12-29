@@ -16,8 +16,8 @@ const SOURCE = 'projects/alpha/apps/site/src';
 export const PART_SOURCE_FILE = `${SOURCE}/part.ts`;
 
 /**
- * Writes a shared app of a fixture workspace that declares itself a part of the site at `path`, and nothing its build
- * would leave behind.
+ * Writes a shared app of a fixture workspace that declares itself a
+ * part of the site at `path`, and nothing its build would leave behind.
  */
 export const writeSitePart = Effect.fn('writeSitePart')(function* (root: string, app: string, path: string) {
   yield* writeFiles(root, {

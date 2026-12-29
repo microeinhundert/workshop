@@ -83,8 +83,8 @@ const portableDiagnostics = (json: Schema.JsonObject): readonly Diagnostic[] => 
 };
 
 /**
- * Requires a portable manifest's `extensions["com.openai"]`, which holds its OpenAI fields, to be an object where it is
- * present, and gives that object.
+ * Requires a portable manifest's `extensions["com.openai"]`, which holds its
+ * OpenAI fields, to be an object where it is present, and gives that object.
  */
 const requireOpenaiExtension = (json: Schema.JsonObject): Result.Result<Schema.JsonObject, Diagnostic> => {
   return pipe(
@@ -107,8 +107,8 @@ const isSameIdentity = (left: Schema.JsonObject, right: Schema.JsonObject) => {
 };
 
 /**
- * The problems of the compatibility manifest beside a portable one: whether it can be read, and whether it names the
- * same plugin version.
+ * The problems of the compatibility manifest beside a portable one:
+ * whether it can be read, and whether it names the same plugin version.
  */
 const codexAgreement = (snapshot: PluginSnapshot, manifest: PluginManifest): readonly Diagnostic[] => {
   const codex = requireManifest(snapshot, CODEX_MANIFEST, MANIFEST_CODES);
@@ -144,8 +144,8 @@ const codexPlacement = (snapshot: PluginSnapshot): readonly Diagnostic[] => {
 };
 
 /**
- * The problems of a layout's own fields, and the object holding its OpenAI fields: the root of a codex manifest, the
- * `extensions["com.openai"]` of a portable one.
+ * The problems of a layout's own fields, and the object holding its OpenAI fields:
+ * the root of a codex manifest, the `extensions["com.openai"]` of a portable one.
  */
 const layoutFields = (layout: PluginLayout, json: Schema.JsonObject) => {
   if (layout !== 'portable') {
@@ -219,8 +219,8 @@ const readPortable = (snapshot: PluginSnapshot, placement: readonly Diagnostic[]
 };
 
 /**
- * Reads the manifest a plugin is read from: the portable `plugin.json` when the plugin has one, else the compatibility
- * manifest, and checks its identity.
+ * Reads the manifest a plugin is read from: the portable `plugin.json` when the
+ * plugin has one, else the compatibility manifest, and checks its identity.
  */
 export const checkManifest = (snapshot: PluginSnapshot): ManifestCheck<PluginManifest> => {
   const placement = codexPlacement(snapshot);

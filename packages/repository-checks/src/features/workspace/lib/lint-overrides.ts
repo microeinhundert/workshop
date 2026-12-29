@@ -2,8 +2,8 @@ import { matchesAnyGlob } from '@microeinhundert/effect-kit';
 import { Array, pipe, Result, String } from 'effect';
 
 /**
- * A lint override, as far as it is judged: the file patterns it names. Two packages hold the same one where it is the
- * same object, as one of a preset is.
+ * A lint override, as far as it is judged: the file patterns it names. Two
+ * packages hold the same one where it is the same object, as one of a preset is.
  */
 interface LintOverride {
   readonly files: readonly string[];
@@ -34,8 +34,8 @@ const isSame = (self: LintOverride, that: LintOverride) => {
 };
 
 /**
- * A file pattern of Oxlint as a glob from the package's folder: a pattern without a slash matches in every folder, and
- * a leading `./` says nothing.
+ * A file pattern of Oxlint as a glob from the package's folder: a pattern
+ * without a slash matches in every folder, and a leading `./` says nothing.
  */
 const globOf = (pattern: string) => {
   if (!String.includes(pattern, '/')) {

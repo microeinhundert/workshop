@@ -125,9 +125,9 @@ const casesReport = (run: CasesManifest, artifactUrl: Option.Option<string>) => 
 };
 
 /**
- * The report of a run as the body of a pull request comment: a summary table of all cases, then one collapsible section
- * per case, its trace in the workflow artifact at `artifactUrl` where one is given; for a run with nothing to test, one
- * line that says so. The body starts with `REPORT_MARKER`.
+ * The report of a run as the body of a pull request comment: a summary table of all cases, then one
+ * collapsible section per case, its trace in the workflow artifact at `artifactUrl` where one is
+ * given; for a run with nothing to test, one line that says so. The body starts with `REPORT_MARKER`.
  */
 export const reportComment = (manifest: Manifest, artifactUrl: Option.Option<string>) => {
   return Match.value(manifest).pipe(

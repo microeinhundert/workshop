@@ -18,8 +18,8 @@ export interface EditedFiles {
 }
 
 /**
- * The tracked files a Bash call changed that its line edited through code, by how sure that is. No file is in both, and
- * each holds one file at least.
+ * The tracked files a Bash call changed that its line edited through code,
+ * by how sure that is. No file is in both, and each holds one file at least.
  */
 export interface CallEdits {
   /**
@@ -34,8 +34,8 @@ export interface CallEdits {
 }
 
 /**
- * What a Bash call is judged by beside its line: the tracked files it changed, the programs that count as editors, and
- * how paths read.
+ * What a Bash call is judged by beside its line: the tracked files it
+ * changed, the programs that count as editors, and how paths read.
  */
 interface CallChanges {
   readonly changed: readonly string[];
@@ -97,8 +97,8 @@ const namedProgram = ({ name }: LineProgram) => {
 };
 
 /**
- * What a line writes into the files it tells, with the files and through what: each of the given programs, then its
- * redirections.
+ * What a line writes into the files it tells, with the files and
+ * through what: each of the given programs, then its redirections.
  */
 const toldWrites = (line: EditingLine, programs: readonly LineProgram[]): readonly EditedFiles[] => {
   const given = Array.map(programs, (program): EditedFiles => {

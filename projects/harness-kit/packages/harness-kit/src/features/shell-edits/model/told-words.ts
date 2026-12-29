@@ -15,9 +15,9 @@ const FILE_PATTERN = /[*?[{]/u;
 const UNTOLD = '\0';
 
 /**
- * Whether a value stands for the one argument its word is: a variable that holds blanks may be several, since the shell
- * splits it (`FILES='a.ts b.ts'; sed -i … $FILES`). A quoted one, which it does not split, is taken for several too,
- * since the words come without their quotes.
+ * Whether a value stands for the one argument its word is: a variable that holds blanks may be
+ * several, since the shell splits it (`FILES='a.ts b.ts'; sed -i … $FILES`). A quoted one,
+ * which it does not split, is taken for several too, since the words come without their quotes.
  */
 const isOneArgument = (word: string, value: string) => {
   return value === word || !/\s/u.test(value);
@@ -45,9 +45,9 @@ export const toldArguments = ({ values, words }: ScreenedCommand): readonly stri
 };
 
 /**
- * The absolute path an argument of {@link toldArguments} names for a command that runs in the given folder; none where
- * the line does not tell it, the shell expands it ({@link FILE_PATTERN}), or it is relative and the folder is not
- * known.
+ * The absolute path an argument of {@link toldArguments} names for a command that
+ * runs in the given folder; none where the line does not tell it, the shell expands
+ * it ({@link FILE_PATTERN}), or it is relative and the folder is not known.
  */
 export const toldPath = (folder: Option.Option<string>, argument: string): Option.Option<string> => {
   if (FILE_PATTERN.test(argument) || pipe(argument, String.includes(UNTOLD))) {

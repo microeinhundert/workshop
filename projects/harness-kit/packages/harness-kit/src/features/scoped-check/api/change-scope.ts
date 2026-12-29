@@ -100,8 +100,8 @@ export const repositoryHead = (root: string) => {
 const UNTRACKED_LISTING = ['ls-files', '--others', '--exclude-standard', '-z'];
 
 /**
- * The file names of a listing of git's with `-z`, which ends each with a NUL and so quotes none, whatever characters it
- * holds.
+ * The file names of a listing of git's with `-z`, which ends each
+ * with a NUL and so quotes none, whatever characters it holds.
  */
 const listedNames = (listing: string) => {
   return pipe(listing, String.split('\u0000'), Array.filter(String.isNonEmpty));

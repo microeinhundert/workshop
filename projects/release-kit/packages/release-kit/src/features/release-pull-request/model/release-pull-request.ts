@@ -52,8 +52,8 @@ export const HAND_WRITTEN: ReleaseContents = {
 };
 
 /**
- * The words in a title's parentheses: a prerelease train's tag, and "follow-on only" where it holds nothing else; no
- * parentheses without either.
+ * The words in a title's parentheses: a prerelease train's tag, and "follow-on
+ * only" where it holds nothing else; no parentheses without either.
  */
 const qualifiers = ({ followOnOnly, prerelease }: ReleaseContents) => {
   const train = Option.toArray(prerelease);

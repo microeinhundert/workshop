@@ -21,8 +21,8 @@ export interface FrameStep {
 }
 
 /**
- * What a sequence is measured from beside its steps: the size of its frames, the grid of its regions and the brightness
- * of its first frame.
+ * What a sequence is measured from beside its steps: the size of its
+ * frames, the grid of its regions and the brightness of its first frame.
  */
 interface SequenceStart {
   readonly brightness: PartValues;
@@ -32,10 +32,10 @@ interface SequenceStart {
 }
 
 /**
- * How a part of the frames changes over a sequence, in 255ths. `mean` and `largest` are the difference of every channel
- * of every pixel from one frame to the next, on average and in the step that changes most, which leads to the frame
- * `largestAt`; they grow with noise that leaves the part as bright as it was. `brightness` is the mean of every channel
- * of the part, which noise hardly moves and a flash does.
+ * How a part of the frames changes over a sequence, in 255ths. `mean` and `largest` are the difference
+ * of every channel of every pixel from one frame to the next, on average and in the step that changes
+ * most, which leads to the frame `largestAt`; they grow with noise that leaves the part as bright as it
+ * was. `brightness` is the mean of every channel of the part, which noise hardly moves and a flash does.
  */
 const CHANGE_FIELDS = {
   brightness: Schema.Struct({
@@ -50,8 +50,8 @@ const CHANGE_FIELDS = {
 };
 
 /**
- * How a sequence of frames changes from each to the next, as a whole and in each region of the grid, counted from 1 at
- * the top left: what `compare sequence` prints.
+ * How a sequence of frames changes from each to the next, as a whole and in each
+ * region of the grid, counted from 1 at the top left: what `compare sequence` prints.
  */
 export const SequenceChange = Schema.Struct({
   ...CHANGE_FIELDS,

@@ -41,8 +41,8 @@ export const Capture = ({ children, name }: CaptureProps): ReactElement => {
 };
 
 /**
- * Props of {@link Look}: the picture's name, what it shows in a word or two, the fields that make it and what the page
- * says of it.
+ * Props of {@link Look}: the picture's name, what it shows in a word
+ * or two, the fields that make it and what the page says of it.
  */
 interface LookProps {
   readonly children?: ReactNode;

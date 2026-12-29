@@ -111,8 +111,8 @@ const publishRelease = (id: number, publication: ReleasePublication) => {
 };
 
 /**
- * GitHub's releases over the world: a second draft on a tag is accepted, as GitHub does, and a published one claims
- * the latest where asked.
+ * GitHub's releases over the world: a second draft on a tag is accepted,
+ * as GitHub does, and a published one claims the latest where asked.
  */
 export const fakeReleases = (world: FakeWorld): Pick<GitHubPort, 'createRelease' | 'deleteRelease' | 'publishRelease' | 'releases'> => {
   return {

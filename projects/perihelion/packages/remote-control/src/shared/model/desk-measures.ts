@@ -43,8 +43,8 @@ export const ViewZoom = Schema.Finite.check(between(1, 7)).pipe(Schema.brand('Vi
 export const TrussHeight = Schema.Finite.check(between(0, 30)).pipe(Schema.brand('TrussHeight'));
 
 /**
- * Which CO2 jets blast, bit j for jet j, 0 to 63: jets 0 to 2 on the audience's left from the centre out, 3 to 5 on the
- * right.
+ * Which CO2 jets blast, bit j for jet j, 0 to 63: jets 0 to 2 on
+ * the audience's left from the centre out, 3 to 5 on the right.
  */
 export const JetMask = Schema.Int.check(between(0, 63)).pipe(Schema.brand('JetMask'));
 

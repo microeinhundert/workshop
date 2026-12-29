@@ -24,10 +24,10 @@ const duplicatesDescriptor = ({ redirection, target }: FileRedirection) => {
 };
 
 /**
- * Whether a file redirection writes a file, the one judgment every guard of the kit makes: any operator but a reading
- * one (`<`, `<&`) opens its target for writing, `<>` too, unless it is a `>&` onto a file descriptor (`2>&1`) or `-`
- * (`>&-`), or its target is `/dev/null`. A `>&` onto a target the line cannot tell (`>&$UNKNOWN`) writes, since it may
- * name a file.
+ * Whether a file redirection writes a file, the one judgment every guard of the kit makes:
+ * any operator but a reading one (`<`, `<&`) opens its target for writing, `<>` too, unless
+ * it is a `>&` onto a file descriptor (`2>&1`) or `-` (`>&-`), or its target is `/dev/null`.
+ * A `>&` onto a target the line cannot tell (`>&$UNKNOWN`) writes, since it may name a file.
  */
 export const writesFile = (found: FileRedirection) => {
   if (Array.contains(READING_OPERATORS, found.redirection.operator) || duplicatesDescriptor(found)) {

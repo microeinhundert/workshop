@@ -9,8 +9,8 @@ import { PersonSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { defineOperation } from '#src/shared/model/protocol-message.ts';
 
 /**
- * An empty object, the input of an operation that needs none; a record of no values, since the JSON Schema of an empty
- * struct reads "anything but null".
+ * An empty object, the input of an operation that needs none; a record of no
+ * values, since the JSON Schema of an empty struct reads "anything but null".
  */
 const NothingSchema = Schema.Record(Schema.String, Schema.Never);
 
@@ -46,8 +46,8 @@ export const PullRequestByBranchSchema = Schema.Struct({
 export const PR_GET_OPERATION = defineOperation('pr_get', Schema.Union([PullRequestByNumberSchema, PullRequestByBranchSchema]), PullRequestSchema);
 
 /**
- * `pr_list`: the newest pull requests in a state, of a head branch if one is given, `{state, head?, limit}` →
- * `{pull_requests[]}`.
+ * `pr_list`: the newest pull requests in a state, of a head branch
+ * if one is given, `{state, head?, limit}` → `{pull_requests[]}`.
  */
 export const PR_LIST_OPERATION = defineOperation(
   'pr_list',
@@ -138,8 +138,8 @@ export const PR_COMMITS_OPERATION = defineOperation(
 );
 
 /**
- * `repo_get`: the repository the forge adapter works on, `{}` → `{name_with_owner, default_branch, url, private,
- * archived}`.
+ * `repo_get`: the repository the forge adapter works on, `{}` →
+ * `{name_with_owner, default_branch, url, private, archived}`.
  */
 export const REPO_GET_OPERATION = defineOperation('repo_get', NothingSchema, ForgeRepositorySchema);
 

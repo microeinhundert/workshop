@@ -12,8 +12,8 @@ export interface PluginRef {
 }
 
 /**
- * Whether the settings check the plugin: every plugin without a list, else the ones the list names, by name or by
- * `<name>@<marketplace>`.
+ * Whether the settings check the plugin: every plugin without a list,
+ * else the ones the list names, by name or by `<name>@<marketplace>`.
  */
 export const isChecked = (settings: PluginFreshnessSettings, ref: PluginRef): boolean => {
   return Option.match(settings.plugins, {

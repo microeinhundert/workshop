@@ -22,8 +22,8 @@ export interface ExtendingConfigs {
 }
 
 /**
- * A repository whose configuration extends a central one in a folder of its own, and the home folder of the user who
- * runs the session.
+ * A repository whose configuration extends a central one in a folder
+ * of its own, and the home folder of the user who runs the session.
  */
 export interface ExtendingProject {
   /**

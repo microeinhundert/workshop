@@ -10,8 +10,8 @@ import { checkoutAt, inMemorySessionState, preToolUse, runHook } from '@microein
 const SERVICES = Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/repository', 'feat/abc-1-env')]));
 
 /**
- * Answers a `PreToolUse` call of the `Write` tool on the given file as the hook would, from the configuration beside
- * this file.
+ * Answers a `PreToolUse` call of the `Write` tool on the given
+ * file as the hook would, from the configuration beside this file.
  */
 const answerWrite = Effect.fn('answerWrite')(function* (filePath: string) {
   const path = yield* Path.Path;

@@ -7,14 +7,14 @@ import { holdsFailure } from '#src/shared/lib/effect/held-failures.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
- * How many names a search may look up at most in these cases, far above the names they have, and far below what a
- * search does that follows a name each time it meets it.
+ * How many names a search may look up at most in these cases, far above the names they
+ * have, and far below what a search does that follows a name each time it meets it.
  */
 const MOST_LOOKUPS = 200;
 
 /**
- * A rule that searches the first argument of each `probe(…)` for a failure, and reports how many names it looked up
- * where they are more than {@link MOST_LOOKUPS}.
+ * A rule that searches the first argument of each `probe(…)` for a failure, and
+ * reports how many names it looked up where they are more than {@link MOST_LOOKUPS}.
  */
 const lookups = defineRule({
   create: (context) => {

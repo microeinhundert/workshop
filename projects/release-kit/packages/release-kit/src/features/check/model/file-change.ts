@@ -1,8 +1,8 @@
 import { Array, type Option, String } from 'effect';
 
 /**
- * A file a pull request (or the commits since a release) changed, by its path relative to the repository root, with
- * its text before and after.
+ * A file a pull request (or the commits since a release) changed, by its
+ * path relative to the repository root, with its text before and after.
  */
 export interface FileChange {
   /**

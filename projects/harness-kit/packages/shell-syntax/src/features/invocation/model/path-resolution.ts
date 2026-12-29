@@ -11,8 +11,8 @@ const EMPTY_SEGMENTS = /(?:\/\.?(?=\/|$))+/gu;
 const CLIMBING_SEGMENT = /\/\.\.(?=\/|$)/u;
 
 /**
- * A path as far as its segments were read: the part before its first `..`, which only a further `..` shortens, and the
- * segments kept after it.
+ * A path as far as its segments were read: the part before its first `..`,
+ * which only a further `..` shortens, and the segments kept after it.
  */
 interface Climb {
   readonly folder: string;
@@ -39,8 +39,8 @@ const climbedOnce = ({ folder, kept }: Climb): Climb => {
 };
 
 /**
- * A path of whole segments without the `..` among them, the first of which starts at `first`: each takes the folder
- * before it, if any, with it.
+ * A path of whole segments without the `..` among them, the first of which
+ * starts at `first`: each takes the folder before it, if any, with it.
  */
 const climbed = (path: string, first: number) => {
   const start: Climb = {

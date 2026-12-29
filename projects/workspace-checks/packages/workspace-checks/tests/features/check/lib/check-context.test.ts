@@ -9,8 +9,8 @@ import { checkConstructor } from '#src/features/config/model/check-constructor.t
 import { temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
 
 /**
- * The subjects a Check reports to show what the check context holds: each text file, project, untracked path
- * and workspace, after the part it belongs to.
+ * The subjects a Check reports to show what the check context holds: each text
+ * file, project, untracked path and workspace, after the part it belongs to.
  */
 const contextSubjects = (context: CheckContext) => {
   return [
@@ -30,8 +30,8 @@ const contextSubjects = (context: CheckContext) => {
 };
 
 /**
- * A constructor whose Check reports what the check context holds, so a test reads the context through what a run
- * returns.
+ * A constructor whose Check reports what the check context
+ * holds, so a test reads the context through what a run returns.
  */
 const CONTEXT_LISTING = checkConstructor({
   make: (_options, entry) => {

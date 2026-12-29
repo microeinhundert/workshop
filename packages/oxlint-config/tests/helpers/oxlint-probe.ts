@@ -46,8 +46,8 @@ export interface OxlintRun {
 }
 
 /**
- * What one probe run left: Oxlint's exit code, its printed report and the source of each module afterwards, in the
- * order given.
+ * What one probe run left: Oxlint's exit code, its printed report
+ * and the source of each module afterwards, in the order given.
  */
 export interface ProbeRun extends OxlintRun {
   readonly sources: readonly string[];
@@ -59,8 +59,8 @@ export interface ProbeRun extends OxlintRun {
 const OXLINT_SHUTDOWN_GRACE = Duration.seconds(5);
 
 /**
- * Runs the Oxlint CLI once with the given arguments and returns its exit code and its printed report, standard output
- * then standard error, read as {@link toolRun} reads them.
+ * Runs the Oxlint CLI once with the given arguments and returns its exit code and its
+ * printed report, standard output then standard error, read as {@link toolRun} reads them.
  */
 export const oxlintRun = Effect.fn('oxlintRun')(function* (args: readonly string[]) {
   const { exitCode, stderr, stdout } = yield* toolRun(

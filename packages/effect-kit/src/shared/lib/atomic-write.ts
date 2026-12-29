@@ -29,8 +29,8 @@ export const TEMPORARY_PREFIX = '.atomic-write-tmp-';
 const LEFTOVER_AGE = Duration.hours(1);
 
 /**
- * The first value past the permission bits of a mode: what lies below it is the permissions, what lies above the file's
- * type.
+ * The first value past the permission bits of a mode: what lies
+ * below it is the permissions, what lies above the file's type.
  */
 const PERMISSION_LIMIT = 0o1_0000;
 
@@ -47,8 +47,8 @@ const modeOf = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * The name of a temporary file for a file of the given name: {@link TEMPORARY_PREFIX}, the file's name and a token no
- * other write has (`randomToken`).
+ * The name of a temporary file for a file of the given name: {@link TEMPORARY_PREFIX},
+ * the file's name and a token no other write has (`randomToken`).
  */
 const temporaryName = (name: string) => {
   return Effect.map(randomToken, (token) => {
@@ -110,8 +110,8 @@ const removeLeftover = Effect.fnUntraced(
 );
 
 /**
- * Removes the temporary files that writes killed half way left in the folder ({@link removeLeftover}); a folder that
- * cannot be listed is left as it is.
+ * Removes the temporary files that writes killed half way left in the folder
+ * ({@link removeLeftover}); a folder that cannot be listed is left as it is.
  */
 const removeLeftovers = Effect.fnUntraced(function* (directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -133,8 +133,8 @@ const removeLeftovers = Effect.fnUntraced(function* (directory: string) {
 });
 
 /**
- * Removes the temporary file of a write that ended, where the write did not rename it away; one that cannot be removed
- * stays, with a line in the debug log.
+ * Removes the temporary file of a write that ended, where the write did not
+ * rename it away; one that cannot be removed stays, with a line in the debug log.
  */
 const removeTemporary = Effect.fnUntraced(
   function* (temporary: string) {

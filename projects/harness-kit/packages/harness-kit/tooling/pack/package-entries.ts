@@ -26,8 +26,8 @@ export const PACKAGE_ENTRIES = {
 } as const satisfies PackageEntries;
 
 /**
- * The tsconfig `vp pack` emits the entries' declarations from, relative to the package. Its program is `src/` alone: a
- * file of the program outside the package would have its declaration written beside it, outside `dist/`
- * (`declaration-emit.ts`).
+ * The tsconfig `vp pack` emits the entries' declarations from, relative to the package.
+ * Its program is `src/` alone: a file of the program outside the package would have its
+ * declaration written beside it, outside `dist/` (`declaration-emit.ts`).
  */
 export const DECLARATIONS_TSCONFIG = 'tsconfig.declarations.json';

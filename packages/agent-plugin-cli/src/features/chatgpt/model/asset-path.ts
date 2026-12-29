@@ -57,8 +57,8 @@ const assetPathFormFailure = (rule: AssetPathRule, value: string): Option.Option
 };
 
 /**
- * Requires a declared asset path to be a relative path inside the plugin: the package path it names, or the first
- * problem found.
+ * Requires a declared asset path to be a relative path inside the
+ * plugin: the package path it names, or the first problem found.
  */
 export const requireAssetPath = (rule: AssetPathRule, value: Schema.Json): Result.Result<string, Diagnostic> => {
   return pipe(

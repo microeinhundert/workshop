@@ -79,8 +79,8 @@ const readCommentPage = (jira: JiraConnection, key: string) => {
 };
 
 /**
- * `get_comments`: `GET /rest/api/3/issue/{key}/comment`, oldest first, every page of it up to the configured page cap,
- * each comment's rich text converted to Markdown.
+ * `get_comments`: `GET /rest/api/3/issue/{key}/comment`, oldest first, every page of
+ * it up to the configured page cap, each comment's rich text converted to Markdown.
  */
 export const getComments = (jira: JiraConnection): TrackerCall<typeof GET_COMMENTS_OPERATION> => {
   return Effect.fn('jiraGetComments')(function* (input) {

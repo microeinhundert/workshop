@@ -19,8 +19,8 @@ const REGEXP_CONSTRUCTORS = ['RegExp'];
 const ESCAPE_FUNCTIONS = ['RegExp.escape'];
 
 /**
- * The function that joins a list into one text, and the one that maps it: `Array.join(Array.map(words, RegExp.escape),
- * '|')` is an alternation of escaped words.
+ * The function that joins a list into one text, and the one that maps it:
+ * `Array.join(Array.map(words, RegExp.escape), '|')` is an alternation of escaped words.
  */
 const JOIN_FUNCTIONS = ['Array.join'];
 
@@ -94,8 +94,8 @@ const constValue = (sourceCode: SourceCode, identifier: IdentifierNode): Option.
 };
 
 /**
- * The parts of a tagged template whose text is static when they are: its expressions for `String.raw`, none for any
- * other tag.
+ * The parts of a tagged template whose text is static when they
+ * are: its expressions for `String.raw`, none for any other tag.
  */
 const taggedParts = (references: References, tagged: ESTree.TaggedTemplateExpression): Option.Option<readonly ESTree.Node[]> => {
   return Option.liftPredicate(tagged.quasi.expressions, () => {
@@ -165,12 +165,12 @@ const isInsideFilter = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Requires a regular expression whose pattern is known only at run time (a configuration's text, a parameter) to be
- * compiled where it is checked: in a `Schema.makeFilter` that refuses a pattern that does not compile when the
- * configuration loads. A pattern compiled anywhere else throws on every call once a bad one gets in, which a
- * fail-closed Policy turns into refusing everything. A static pattern passes: a literal, a template or concatenation of
- * static parts, a `const` holding one, and a value passed through `RegExp.escape` (also a list of them joined with a
- * static separator).
+ * Requires a regular expression whose pattern is known only at run time (a configuration's text, a
+ * parameter) to be compiled where it is checked: in a `Schema.makeFilter` that refuses a pattern that
+ * does not compile when the configuration loads. A pattern compiled anywhere else throws on every
+ * call once a bad one gets in, which a fail-closed Policy turns into refusing everything. A static
+ * pattern passes: a literal, a template or concatenation of static parts, a `const` holding one, and
+ * a value passed through `RegExp.escape` (also a list of them joined with a static separator).
  */
 export const noUncheckedDynamicRegexp = defineRule({
   create: (context) => {

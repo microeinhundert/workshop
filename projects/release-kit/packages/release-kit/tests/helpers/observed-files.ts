@@ -64,8 +64,8 @@ export const RETAGGED_CONFIG: ReleaseConfigInput = {
 };
 
 /**
- * The release files of {@link FILES_CONFIG} at a version, each whole on the GitHub Release where its name is among the
- * attached ones.
+ * The release files of {@link FILES_CONFIG} at a version, each whole
+ * on the GitHub Release where its name is among the attached ones.
  */
 const filesAt = (version: string, attached: readonly string[]): readonly ObservedFile[] => {
   return Array.map(['schema.json', `widgets-${version}.tar.gz`], (name): ObservedFile => {

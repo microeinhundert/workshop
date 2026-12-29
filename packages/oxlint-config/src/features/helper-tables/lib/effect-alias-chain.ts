@@ -24,8 +24,8 @@ export type Located = readonly [Scope, Definition];
 export const MAX_ALIAS_DEPTH = 6;
 
 /**
- * The reference an expression makes (`forEach`, `internal.forEach`) or a `typeof` type query makes (`typeof
- * Effect.forEach`), or none for any other node.
+ * The reference an expression makes (`forEach`, `internal.forEach`) or a `typeof`
+ * type query makes (`typeof Effect.forEach`), or none for any other node.
  */
 const referenceOf = (node: Expression | TSTypeQueryExprName): Option.Option<Reference> => {
   return Match.value(node).pipe(
@@ -104,8 +104,8 @@ const aliasTarget = (scope: Scope, resolve: Resolve, reference: Reference): Opti
 };
 
 /**
- * The reference a declarator aliases: the `typeof` its type annotation names, or its initializer when that is a
- * reference.
+ * The reference a declarator aliases: the `typeof` its type
+ * annotation names, or its initializer when that is a reference.
  */
 const aliasReference = (declarator: VariableDeclarator): Option.Option<Reference> => {
   const initializer = Option.flatMap(Option.fromNullishOr(declarator.init), referenceOf);

@@ -28,8 +28,8 @@ const refusing = (lines: number) => {
 };
 
 /**
- * A committed git working copy with `shellWrites` whose `tidy` formatter is the given script, in which the Bash call
- * `generate` has started and written five files.
+ * A committed git working copy with `shellWrites` whose `tidy` formatter is the given
+ * script, in which the Bash call `generate` has started and written five files.
  */
 const generatedProject = Effect.fnUntraced(function* (tidy: string) {
   const project = yield* formatProject(
@@ -173,8 +173,8 @@ layer(SESSION_STATE_LAYER)('format-on-edit with a formatter that refuses the fil
     return Effect.gen(function* () {
       const project = yield* generatedProject('');
 
-      // The fifth file starts once the first of the four at a time has ended, so its line in the log says that the
-      // refusal is known.
+      // The fifth file starts once the first of the four at a time has
+      // ended, so its line in the log says that the refusal is known.
       yield* writeProgram(
         project,
         'tidy',

@@ -9,8 +9,8 @@ import type { Layout } from '#src/features/config/model/repository-description.t
 const TRAILING_SLASHES = /\/+$/u;
 
 /**
- * The globs of the places a workspace may sit in, relative to the root: the shared ones, then each one inside a
- * project's folder.
+ * The globs of the places a workspace may sit in, relative to the
+ * root: the shared ones, then each one inside a project's folder.
  */
 export const workspacePlaces = (layout: Layout): readonly string[] => {
   const inProjects = Option.match(Option.fromUndefinedOr(layout.projects), {

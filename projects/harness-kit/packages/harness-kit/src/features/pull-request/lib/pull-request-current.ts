@@ -11,8 +11,8 @@ import type { Objection } from '#src/features/session/lib/stop-check.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 
 /**
- * The commands that claim the branch they run on for the PR-current check: a commit, push, merge, revert or
- * cherry-pick.
+ * The commands that claim the branch they run on for the
+ * PR-current check: a commit, push, merge, revert or cherry-pick.
  */
 export const CURRENCY_CLAIMS = {
   git: ['cherry-pick', 'commit', 'merge', 'push', 'revert'],
@@ -44,8 +44,8 @@ const aheadOf = Effect.fnUntraced(function* ({ tip, touch }: TouchedTip, pullReq
 });
 
 /**
- * A touched branch with its open pull request, as git reads it. Its commits are counted only where the checks ask for
- * them.
+ * A touched branch with its open pull request, as git reads it.
+ * Its commits are counted only where the checks ask for them.
  */
 const readRequest = Effect.fnUntraced(function* (touched: TouchedTip, pullRequest: PullRequest, options: PrCurrentOptions) {
   const { tip, touch } = touched;

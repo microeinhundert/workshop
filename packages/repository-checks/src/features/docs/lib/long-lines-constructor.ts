@@ -10,8 +10,8 @@ import { type ProseLine, proseLines } from '#src/shared/lib/prose-lines.ts';
 const LIMIT = 700;
 
 /**
- * The most characters a table row or a line of a code block may hold: a row holds several cells, and a recorded answer
- * is quoted as it was sent.
+ * The most characters a table row or a line of a code block may hold: a
+ * row holds several cells, and a recorded answer is quoted as it was sent.
  */
 const WIDE_LIMIT = 1000;
 
@@ -31,9 +31,9 @@ const TABLE_FIX = 'Keep the cell to a short summary and move its detail below th
 const TABLE_ROW = /^\s*\|/u;
 
 /**
- * A table row as its cells hold it, without the padding the formatter adds: the indentation dropped, the spaces around
- * each pipe kept to one and a separator cell's dashes to three, so a short row of a table with one long cell measures
- * short.
+ * A table row as its cells hold it, without the padding the formatter adds: the
+ * indentation dropped, the spaces around each pipe kept to one and a separator cell's
+ * dashes to three, so a short row of a table with one long cell measures short.
  */
 const unpaddedRow = (line: string): string => {
   return pipe(String.trim(line), String.replaceAll(/\s+\|/gu, ' |'), String.replaceAll(/\|\s+/gu, '| '), String.replaceAll(/-{3,}/gu, '---'));
@@ -80,12 +80,11 @@ const lineViolation = (path: string, { isProse, line, text: content }: DocumentL
 };
 
 /**
- * Builds the `long-lines` Check: no line of prose in a Markdown or MDX document the repository writes holds more
- * than 700 characters, since a reader and a diff cannot take in a paragraph of that length as one line. A table row and
- * a line of a code block may hold 1000. A table row is measured
- * by its cells without the formatter's padding, since one long cell pads every row of its table to its width. Vendored
- * skills and changelogs are left out, and a symbolic link is no file of the Check's input. It reports each such line,
- * by the document's path and the line number.
+ * Builds the `long-lines` Check: no line of prose in a Markdown or MDX document the repository writes holds more than
+ * 700 characters, since a reader and a diff cannot take in a paragraph of that length as one line. A table row and a
+ * line of a code block may hold 1000. A table row is measured by its cells without the formatter's padding, since one
+ * long cell pads every row of its table to its width. Vendored skills and changelogs are left out, and a symbolic
+ * link is no file of the Check's input. It reports each such line, by the document's path and the line number.
  */
 export const LONG_LINES_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

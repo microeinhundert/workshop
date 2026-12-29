@@ -123,8 +123,8 @@ const FORECAST_LINES = LookupTable.make<FlashForecast, readonly string[]>({
 });
 
 /**
- * Prints that lights were programmed, by their name, and what the stage expects of its limit on flicker where a flash
- * may be left out.
+ * Prints that lights were programmed, by their name, and what the
+ * stage expects of its limit on flicker where a flash may be left out.
  */
 export const printProgrammed = Effect.fn('printProgrammed')(function* (what: string, { flashForecast }: StageAnswer) {
   yield* Console.log(`programmed the ${what}`);

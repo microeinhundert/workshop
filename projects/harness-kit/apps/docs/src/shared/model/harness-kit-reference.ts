@@ -56,9 +56,9 @@ const FormatterPresetSchema = Schema.Struct({
 export type ReferenceFormatterPreset = typeof FormatterPresetSchema.Type;
 
 /**
- * A linter preset of `lint-on-stop`: what a formatter preset holds, the shape its findings have, the exit codes that
- * say it found something, what the project must have for it, and the changed files besides its own that run it again
- * after it passed.
+ * A linter preset of `lint-on-stop`: what a formatter preset holds, the shape its
+ * findings have, the exit codes that say it found something, what the project must have
+ * for it, and the changed files besides its own that run it again after it passed.
  */
 const LinterPresetSchema = Schema.Struct({
   ...FormatterPresetSchema.fields,
@@ -108,10 +108,10 @@ const OperationMessagesSchema = Schema.Struct({
 });
 
 /**
- * The reference harness-kit's build writes into `dist/reference.json` (`tooling/reference/` of the kit): the command
- * line, the configuration's keys, the protocol's JSON Schemas as `harness-kit protocol schema` prints them, the
- * built-in Policies, the presets and the finding shapes, all read from the kit's code. The docs site generates its
- * reference pages from it.
+ * The reference harness-kit's build writes into `dist/reference.json` (`tooling/reference/` of
+ * the kit): the command line, the configuration's keys, the protocol's JSON Schemas as
+ * `harness-kit protocol schema` prints them, the built-in Policies, the presets and the finding
+ * shapes, all read from the kit's code. The docs site generates its reference pages from it.
  */
 const HarnessKitReferenceSchema = Schema.Struct({
   adapters: Schema.String.pipe(Schema.Array),

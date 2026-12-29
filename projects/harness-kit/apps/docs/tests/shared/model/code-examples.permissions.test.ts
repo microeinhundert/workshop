@@ -26,8 +26,8 @@ const WrittenSettingsSchema = Schema.Struct({
 const decodeSettings = Schema.decodeEffect(Schema.fromJsonString(WrittenSettingsSchema));
 
 /**
- * An example configuration the pages show with permissions, the page that embeds it, the rules `settings sync` must
- * write for it, and whether it writes a sandbox.
+ * An example configuration the pages show with permissions, the page that embeds
+ * it, the rules `settings sync` must write for it, and whether it writes a sandbox.
  */
 interface PermissionExample {
   readonly ask: readonly string[];

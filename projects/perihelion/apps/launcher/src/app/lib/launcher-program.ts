@@ -27,11 +27,11 @@ import type { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 const FILES_LAYER = HttpPlatform.layer.pipe(Layer.provide(Etag.layer));
 
 /**
- * How long the Launcher may take to close. The Stage and the unpackings of a newer Stage and a newer Launcher get five
- * seconds each to end before they are killed, one after the other at worst; what takes longer than this hangs, as a
- * process the system cannot end does, and must not keep the Launcher from quitting. The last reports then get two
- * seconds more, so a quit takes 20 at most. A newer Launcher that is to take the place waits for this one longer than
- * that: half a minute.
+ * How long the Launcher may take to close. The Stage and the unpackings of a newer Stage and a
+ * newer Launcher get five seconds each to end before they are killed, one after the other at worst;
+ * what takes longer than this hangs, as a process the system cannot end does, and must not keep the
+ * Launcher from quitting. The last reports then get two seconds more, so a quit takes 20 at most. A
+ * newer Launcher that is to take the place waits for this one longer than that: half a minute.
  */
 const CLOSING_LIMIT = Duration.seconds(18);
 
@@ -45,8 +45,8 @@ export interface LauncherShell extends FaultSources {
 }
 
 /**
- * What the Launcher needs of the machine, with its network and the Mac's own programs that look at an app, and of the
- * build it was started from.
+ * What the Launcher needs of the machine, with its network and the Mac's
+ * own programs that look at an app, and of the build it was started from.
  */
 type LauncherPlatform = AppManifest | AppSeal | HttpClient.HttpClient | LauncherFolder | NodeServices.NodeServices | Signature.Signature | ThisLauncher;
 
@@ -125,9 +125,9 @@ const reportCrash = (cause: Cause.Cause<unknown>) => {
 const launcherStart = Effect.flatMap(launcherAppSettings, startApp);
 
 /**
- * The Launcher from its page to its services, which runs until it is interrupted. What was opened last closes first:
- * the window, then the routes, then the services. It opens none of them and ends at once where another one takes its
- * place.
+ * The Launcher from its page to its services, which runs until it is interrupted.
+ * What was opened last closes first: the window, then the routes, then the services.
+ * It opens none of them and ends at once where another one takes its place.
  */
 const launcher = (shell: LauncherShell, { services, ...sources }: Omit<LauncherParts, 'reports'>) => {
   /**
@@ -171,8 +171,8 @@ const launcher = (shell: LauncherShell, { services, ...sources }: Omit<LauncherP
 };
 
 /**
- * Holds the app back for the scope each time it is about to quit, so what runs can close first, and completes the given
- * deferred as the person asks for it.
+ * Holds the app back for the scope each time it is about to quit, so what runs
+ * can close first, and completes the given deferred as the person asks for it.
  */
 const holdQuit = Effect.fn('holdQuit')(function* (app: LauncherShell['app'], asked: Deferred.Deferred<void>) {
   const services = yield* Effect.context();
@@ -251,15 +251,15 @@ const runAlone = Effect.fnUntraced(function* (shell: LauncherShell, { reports, .
 
   // Around the log, whose last lines are written as it closes.
   yield* holdQuit(shell.app, quitAsked);
-  // The log and the reports are around the Launcher, so they also have what its start finds of an earlier change, and
-  // what goes wrong as the services open and close.
+  // The log and the reports are around the Launcher, so they also have what its start
+  // finds of an earlier change, and what goes wrong as the services open and close.
   yield* runUntil(launcher(shell, parts), quitAsked).pipe(provideBuilt(reports), provideBuilt(launcherLogLayer));
 }, Effect.scoped);
 
 /**
- * Runs the Launcher until the person quits it. It ends at once where a Launcher runs already, which comes to the front
- * instead, and before a window opens where a newer one that is ready takes its place, which opens once this one is
- * gone.
+ * Runs the Launcher until the person quits it. It ends at once where a Launcher
+ * runs already, which comes to the front instead, and before a window opens where
+ * a newer one that is ready takes its place, which opens once this one is gone.
  */
 export const runLauncher = Effect.fn('runLauncher')(function* (shell: LauncherShell, parts: LauncherParts) {
   // Before the log is opened, which would take the place of that of the Launcher that runs.

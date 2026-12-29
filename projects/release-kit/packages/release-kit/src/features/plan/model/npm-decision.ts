@@ -9,9 +9,9 @@ import { carriesAsset } from '#src/shared/model/github-records.ts';
 import { type RegistryVersion, tarballName } from '#src/shared/model/npm-records.ts';
 
 /**
- * What the plan does about one observed version of an npm target: release it, list it as awaiting approval, finish
- * its approval, record a late approval as superseded, delete the draft left on its rejection, or note something a
- * person should read.
+ * What the plan does about one observed version of an npm target: release it, list it
+ * as awaiting approval, finish its approval, record a late approval as superseded,
+ * delete the draft left on its rejection, or note something a person should read.
  */
 export type VersionDecision = Data.TaggedEnum<{
   readonly Approved: {
@@ -44,14 +44,14 @@ export const VersionDecision = Data.taggedEnum<VersionDecision>();
  */
 interface DecidedVersion {
   /**
-   * Whether the Project's pending changesets bump the version's workspace, so that its release pull request versions it
-   * anew.
+   * Whether the Project's pending changesets bump the version's
+   * workspace, so that its release pull request versions it anew.
    */
   readonly bumped: boolean;
   readonly config: ReleaseConfig;
   /**
-   * Whether it is the manifest's version (the one a run can build), rather than an earlier one with an open or
-   * rejected Deployment.
+   * Whether it is the manifest's version (the one a run can build),
+   * rather than an earlier one with an open or rejected Deployment.
    */
   readonly current: boolean;
   /**
@@ -113,9 +113,9 @@ const isOlderThanIntended = ({ intended, observed }: DecidedVersion) => {
 };
 
 /**
- * Whether a draft is left for the version's approval to finish. The gate of files released with it publishes the draft,
- * which may wait for a file long after npm's approval was finished: it then counts only until the version's Deployment
- * says that it is released or superseded.
+ * Whether a draft is left for the version's approval to finish. The gate of files released with
+ * it publishes the draft, which may wait for a file long after npm's approval was finished: it
+ * then counts only until the version's Deployment says that it is released or superseded.
  */
 const awaitsPublication = ({ observed, withFiles }: DecidedVersion) => {
   const isFinished = Option.exists(observed.deployment, (deployment) => {
@@ -130,10 +130,10 @@ const awaitsPublication = ({ observed, withFiles }: DecidedVersion) => {
 };
 
 /**
- * The decisions for a version published on the registry: its approval is finished while a draft
- * ({@link awaitsPublication}) or an open Deployment is left, unless it is older than the lane's intended release, which
- * a late approval never moves back, so it is recorded as superseded; one with neither (released before Deployments were
- * recorded) is left alone.
+ * The decisions for a version published on the registry: its approval is finished while a
+ * draft ({@link awaitsPublication}) or an open Deployment is left, unless it is older than
+ * the lane's intended release, which a late approval never moves back, so it is recorded as
+ * superseded; one with neither (released before Deployments were recorded) is left alone.
  */
 const decidePublished = (version: DecidedVersion): readonly VersionDecision[] => {
   if (!awaitsPublication(version) && !Option.exists(version.observed.deployment, isOpen)) {
@@ -148,8 +148,8 @@ const decidePublished = (version: DecidedVersion): readonly VersionDecision[] =>
 };
 
 /**
- * The decisions for a version on the registry: released again while {@link unfinished}, then awaiting approval while
- * only staged, then {@link decidePublished}.
+ * The decisions for a version on the registry: released again while {@link unfinished},
+ * then awaiting approval while only staged, then {@link decidePublished}.
  */
 const decideRegistered = (version: DecidedVersion, registry: RegistryVersion): readonly VersionDecision[] => {
   if (isUnfinished(version)) {
@@ -226,9 +226,9 @@ const decideNew = (version: DecidedVersion) => {
 };
 
 /**
- * The decisions for a version the registry lacks: the manifest's version is released unless it is tagged (npm freed it
- * on a rejection, so it is never staged again) or {@link decideNew} holds it back; an earlier version left the registry
- * by a rejection on npmjs.com, which a manual run records.
+ * The decisions for a version the registry lacks: the manifest's version is released unless it is
+ * tagged (npm freed it on a rejection, so it is never staged again) or {@link decideNew} holds it
+ * back; an earlier version left the registry by a rejection on npmjs.com, which a manual run records.
  */
 const decideUnregistered = (version: DecidedVersion): readonly VersionDecision[] => {
   const label = labelOf(version);

@@ -12,8 +12,8 @@ interface NamedTarget {
 }
 
 /**
- * The problem of a deployment that names no npm target carrying its lane: a `files` target is deployed by no request,
- * and anything else is no target of the Project there.
+ * The problem of a deployment that names no npm target carrying its lane: a `files`
+ * target is deployed by no request, and anything else is no target of the Project there.
  */
 export const deployTargetProblem = (config: ReleaseConfig, { lane, target }: NamedTarget) => {
   if (Option.isNone(npmTargetOf(config, target)) && Option.isSome(filesTargetOf(config, target))) {

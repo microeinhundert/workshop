@@ -26,8 +26,8 @@ const reportOf = (...files: readonly string[]) => {
 };
 
 /**
- * What the processes of a round print whose one pass fixes nothing: the lint before it and the pass, which leaves out
- * of its report what it fixed.
+ * What the processes of a round print whose one pass fixes nothing: the lint
+ * before it and the pass, which leaves out of its report what it fixed.
  */
 const SETTLING = [reportOf('src/a.ts'), reportOf('src/a.ts')];
 

@@ -44,8 +44,8 @@ const markerInsets = Effect.fn('markerInsets')(function* (context: BrowserContex
 }, Effect.scoped);
 
 /**
- * The space between the wrapped lines of each step's title and detail in the diagram of a hook call, on the page at the
- * URL in the context.
+ * The space between the wrapped lines of each step's title and detail
+ * in the diagram of a hook call, on the page at the URL in the context.
  */
 const stepLeading = Effect.fn('stepLeading')(function* (context: BrowserContext, url: string) {
   const page = yield* scopedPage(context, url);
@@ -70,8 +70,8 @@ const paddingProblems = (width: number, padding: number): readonly string[] => {
 };
 
 /**
- * What is wrong with the diagram of a hook call at a viewport width: a padding other than the site's cards', or a step
- * marker closer to the card's border than that padding.
+ * What is wrong with the diagram of a hook call at a viewport width: a padding other than
+ * the site's cards', or a step marker closer to the card's border than that padding.
  */
 const markerProblems = Effect.fn('markerProblems')(function* (browser: Browser, url: string, width: number) {
   const context = yield* scopedWidthContext(browser, width);

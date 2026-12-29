@@ -4,8 +4,8 @@ import type { WireField } from '#tests/helpers/wire-leaves.ts';
 import type { End, Range } from '#tests/helpers/wire-ranges.ts';
 
 /**
- * What tells the fields of a path apart that are no forms of one: what they take, whole numbers or any where they are
- * numbers, and the path.
+ * What tells the fields of a path apart that are no forms of one: what
+ * they take, whole numbers or any where they are numbers, and the path.
  */
 const keyOf = (field: WireField) => {
   return Match.value(field).pipe(
@@ -24,8 +24,8 @@ const keyOf = (field: WireField) => {
 };
 
 /**
- * The wider of two ends of a range, by whether the first lies further out than the second; the end the range takes
- * itself where both are the same number.
+ * The wider of two ends of a range, by whether the first lies further out than
+ * the second; the end the range takes itself where both are the same number.
  */
 const widerEnd = (one: End, other: End, isFurther: (value: number, than: number) => boolean) => {
   if (isFurther(one.value, other.value)) {

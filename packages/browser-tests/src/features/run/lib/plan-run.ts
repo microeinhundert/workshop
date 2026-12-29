@@ -12,8 +12,8 @@ import { runCase, type RunOptions } from '#src/features/run/lib/case-run.ts';
 const OUT_OF_TIME = "The run's time limit was reached before this case finished.";
 
 /**
- * What running the cases of a plan needs besides where they run: who authors the spec of a case, and when the whole
- * run must end.
+ * What running the cases of a plan needs besides where they run:
+ * who authors the spec of a case, and when the whole run must end.
  */
 interface PlanRunOptions<Requirements> extends RunOptions {
   readonly authorFor: (planned: PlannedCase) => Effect.Effect<CaseAuthor, ToolFailed, Requirements>;

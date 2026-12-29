@@ -6,12 +6,12 @@ import { BUILT_SITE, INDEX_FILE } from '#src/shared/model/site-sources.ts';
 import { PageFilterMatchesNothing, SiteNotBuilt } from '#tests/helpers/built-site-failures.ts';
 
 /**
- * The folder of the built site of a docs app, given the app's folder. Fails with the command that builds the site when
- * the site is missing or built from other files than the current ones (`siteProblem`), instead of the bare `ENOENT` of
- * reading it or the 404 of serving it, and since a suite would else judge a site the change is not in. `npm test`
- * builds such a site first (`buildSiteIfStale`); a run of Vitest alone does not. The shared suites read the site below
- * the working directory, where a docs app's test run is; a suite that names its app passes the folder from its own
- * file.
+ * The folder of the built site of a docs app, given the app's folder. Fails with the command that builds
+ * the site when the site is missing or built from other files than the current ones (`siteProblem`),
+ * instead of the bare `ENOENT` of reading it or the 404 of serving it, and since a suite would else
+ * judge a site the change is not in. `npm test` builds such a site first (`buildSiteIfStale`); a run of
+ * Vitest alone does not. The shared suites read the site below the working directory, where a docs app's
+ * test run is; a suite that names its app passes the folder from its own file.
  */
 export const builtSiteOf = Effect.fn('builtSiteOf')(function* (app: string) {
   const path = yield* Path.Path;
@@ -85,8 +85,8 @@ const filterEntries = (filter: string) => {
 const LISTED_PAGES = 20;
 
 /**
- * The page paths a filter could have matched, as a failure lists them: the first {@link LISTED_PAGES}, then how many
- * more there are.
+ * The page paths a filter could have matched, as a failure lists
+ * them: the first {@link LISTED_PAGES}, then how many more there are.
  */
 const pageListing = (paths: readonly string[]) => {
   const listed = pipe(
@@ -144,8 +144,8 @@ export const selectPagePaths = Effect.fn('selectPagePaths')(function* (paths: re
 });
 
 /**
- * The pages the browser suites visit: every page of the built site, or those `DOCS_PAGES` names
- * ({@link selectPagePaths}).
+ * The pages the browser suites visit: every page of the built
+ * site, or those `DOCS_PAGES` names ({@link selectPagePaths}).
  */
 export const selectedPagePaths = Effect.gen(function* () {
   const paths = yield* builtPagePaths;
@@ -155,8 +155,8 @@ export const selectedPagePaths = Effect.gen(function* () {
 });
 
 /**
- * Every page of the built site with its HTML, by its path below the base path, and the paths of the other files the
- * site serves.
+ * Every page of the built site with its HTML, by its path below
+ * the base path, and the paths of the other files the site serves.
  */
 export const builtSite = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -43,9 +43,9 @@ export interface CrowdedBlock {
 }
 
 /**
- * Where the reading of a page stands after a line: whether the line ended block Markdown (outside code, or a code
- * block's closing fence), inside a code block or not, the lines of an opening tag not yet ended, the opening tag that
- * ended on the line, and what was found so far.
+ * Where the reading of a page stands after a line: whether the line ended block Markdown
+ * (outside code, or a code block's closing fence), inside a code block or not, the lines of an
+ * opening tag not yet ended, the opening tag that ended on the line, and what was found so far.
  */
 interface Reading {
   readonly afterBlock: boolean;
@@ -138,8 +138,8 @@ const foundAtTags = (reading: Reading, trimmed: string, line: number): readonly 
 };
 
 /**
- * Whether a trimmed line starts an opening tag that can hold block Markdown: a component's, or a lowercase HTML
- * element's other than a void element's.
+ * Whether a trimmed line starts an opening tag that can hold block Markdown:
+ * a component's, or a lowercase HTML element's other than a void element's.
  */
 const opensTag = (trimmed: string): boolean => {
   return pipe(

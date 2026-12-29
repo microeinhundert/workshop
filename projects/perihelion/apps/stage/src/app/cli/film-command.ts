@@ -8,8 +8,8 @@ import { FilmFile } from '#src/features/film/model/film.ts';
 import { DEFAULT_FRAME_RATE, FrameRate } from '#src/shared/model/capture-sequence.ts';
 
 /**
- * The million bits a second of a film takes on average where none are given: at 1920 × 1080 and 30 frames a second a
- * frame of the show keeps its haze without blocks.
+ * The million bits a second of a film takes on average where none are given: at 1920
+ * × 1080 and 30 frames a second a frame of the show keeps its haze without blocks.
  */
 const DEFAULT_MEGABITS = 12;
 

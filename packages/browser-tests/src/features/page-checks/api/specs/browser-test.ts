@@ -11,8 +11,8 @@ import type { BrowserTestOptions } from '#src/features/page-checks/model/test-op
  */
 interface BrowserTestFixtures {
   /**
-   * The problems axe finds on the page as it is, with the accessibility options of the run; none where the run checks
-   * no accessibility.
+   * The problems axe finds on the page as it is, with the accessibility
+   * options of the run; none where the run checks no accessibility.
    */
   readonly accessibilityProblems: () => Promise<readonly string[]>;
   /**

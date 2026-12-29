@@ -11,20 +11,20 @@ interface Attribute {
 }
 
 /**
- * The tokens after which a bracket opens an attribute and not the index of what stands before it; the empty one is the
- * start of the file.
+ * The tokens after which a bracket opens an attribute and not the index
+ * of what stands before it; the empty one is the start of the file.
  */
 const STATEMENT_ENDS = ['', ';', '{', '}'];
 
 /**
- * A veiled attribute: the statement {@link withVeiledAttributes} makes of one, which clang-format keeps on a line of
- * its own and whose brackets it lays out.
+ * A veiled attribute: the statement {@link withVeiledAttributes} makes of one,
+ * which clang-format keeps on a line of its own and whose brackets it lays out.
  */
 const VEILED = /\bVeiledAttribute(\[[^\n]*\]);/gu;
 
 /**
- * Whether an attribute opens at an index of a shader's code: a square bracket where a statement starts, or after
- * another attribute.
+ * Whether an attribute opens at an index of a shader's code: a square
+ * bracket where a statement starts, or after another attribute.
  */
 const opensAttribute = (source: SourceText, index: number): boolean => {
   const before = tokenBefore(source, index).text;
@@ -61,9 +61,9 @@ const attributeAt = (source: SourceText, index: number): Option.Option<Attribute
 };
 
 /**
- * A shader's text with each of its attributes written as a statement: clang-format reads one as an attribute or a
- * lambda of C++, writes it onto the line of the function or loop below and takes the brace of the body for the
- * lambda's. {@link withoutVeils} turns them back.
+ * A shader's text with each of its attributes written as a statement: clang-format reads one
+ * as an attribute or a lambda of C++, writes it onto the line of the function or loop below
+ * and takes the brace of the body for the lambda's. {@link withoutVeils} turns them back.
  */
 export const withVeiledAttributes = (file: string, text: string) => {
   const source = sourceOf(file, text);

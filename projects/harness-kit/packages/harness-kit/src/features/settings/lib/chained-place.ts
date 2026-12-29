@@ -12,9 +12,9 @@ interface LoadedChain {
 }
 
 /**
- * The place with its protection rules extended to every file of the configuration's `extend` chain, the configuration
- * itself at its place, and every override's allow file (`chainProtection`); a place without protection rules (a
- * plugin's) stays as it is.
+ * The place with its protection rules extended to every file of the configuration's
+ * `extend` chain, the configuration itself at its place, and every override's allow file
+ * (`chainProtection`); a place without protection rules (a plugin's) stays as it is.
  */
 export const chainedPlace = Effect.fnUntraced(function* (place: SettingsPlace, config: LoadedChain) {
   const path = yield* Path.Path;

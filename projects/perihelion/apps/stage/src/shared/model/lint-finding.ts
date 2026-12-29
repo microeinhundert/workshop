@@ -1,8 +1,8 @@
 import { Array, Number, Option, Order, pipe, Schema, SchemaTransformation, String, Tuple } from 'effect';
 
 /**
- * What clang-tidy found at one place of the project's C++: the file (relative to the project where it lies in it), the
- * line and column, the check that found it and its message.
+ * What clang-tidy found at one place of the project's C++: the file (relative to the project
+ * where it lies in it), the line and column, the check that found it and its message.
  */
 export interface LintFinding {
   readonly check: string;
@@ -107,10 +107,10 @@ const findingOf = (line: string, root: string) => {
 };
 
 /**
- * A finding read once one more line below it is read: a note of a macro's expansion that comes before any other note
- * says where the finding lies, and marks it where the macro is defined outside the project's `Source/`, by the engine
- * or in a header the reflection tool generated; any other note begins to explain the finding, and a line that is no
- * note changes nothing.
+ * A finding read once one more line below it is read: a note of a macro's expansion that comes
+ * before any other note says where the finding lies, and marks it where the macro is defined
+ * outside the project's `Source/`, by the engine or in a header the reflection tool generated;
+ * any other note begins to explain the finding, and a line that is no note changes nothing.
  */
 const readNote = (read: FindingRead, line: string, root: string): FindingRead => {
   if (read.isExplained || !isNoteLine(line)) {
@@ -134,8 +134,8 @@ const readNote = (read: FindingRead, line: string, root: string): FindingRead =>
 };
 
 /**
- * The findings read once one more line of clang-tidy's output is read: a finding line adds a finding, and any other
- * line is read as what it may note of the last one.
+ * The findings read once one more line of clang-tidy's output is read: a finding line
+ * adds a finding, and any other line is read as what it may note of the last one.
  */
 const readLine = (root: string) => {
   return (read: readonly FindingRead[], line: string): readonly FindingRead[] => {
@@ -179,8 +179,8 @@ const isOutsideForeignMacro = ({ finding, isInForeignMacro }: FindingRead) => {
 };
 
 /**
- * The finding the lint reports of a finding read: none where it lies outside the project's `Source/` or inside a macro
- * the project did not write.
+ * The finding the lint reports of a finding read: none where it lies outside
+ * the project's `Source/` or inside a macro the project did not write.
  */
 const reportedFinding = (read: FindingRead) => {
   return Option.liftPredicate(read.finding, (finding) => {
@@ -203,8 +203,8 @@ export const findingsIn = (output: string, root: string) => {
 };
 
 /**
- * Whether a finding is an error of the compiler, at which clang-tidy stops reading the translation unit or reads on
- * with a hole in it.
+ * Whether a finding is an error of the compiler, at which clang-tidy
+ * stops reading the translation unit or reads on with a hole in it.
  */
 export const isCompileError = ({ check }: LintFinding) => {
   return check === 'clang-diagnostic-error';
@@ -218,8 +218,8 @@ export const printedFinding = ({ check, column, file, line, message }: LintFindi
 };
 
 /**
- * How many of the last lines clang-tidy printed a failure quotes: enough for the end of a crash's stack dump or of the
- * errors that stopped it.
+ * How many of the last lines clang-tidy printed a failure quotes: enough
+ * for the end of a crash's stack dump or of the errors that stopped it.
  */
 const TAIL_LINES = 20;
 
@@ -249,8 +249,8 @@ const FINDING_ORDER = Order.combineAll<LintFinding>([
 ]);
 
 /**
- * The findings in the order of their place, each once: a header's finding is reported by every translation unit that
- * includes it.
+ * The findings in the order of their place, each once: a header's
+ * finding is reported by every translation unit that includes it.
  */
 export const sortedFindings = (findings: readonly LintFinding[]) => {
   return pipe(

@@ -64,9 +64,9 @@ float StageBearing(float2 Place)
 }
 
 /**
- * Starfield: stars flying out of the centre in three depths, faster on the beat, the near ones drawn out into streaks.
- * `Count` is how many stars a slice of the nearest depth holds, and `First` how long the streaks are, from points at 0
- * to a jump through space at 1.
+ * Starfield: stars flying out of the centre in three depths, faster on the beat, the near
+ * ones drawn out into streaks. `Count` is how many stars a slice of the nearest depth holds,
+ * and `First` how long the streaks are, from points at 0 to a jump through space at 1.
  */
 FStageInk StageStarfield(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -164,9 +164,9 @@ FStageInk StageEmbers(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
- * Rain: streaks falling in columns, each column at its own pace, with a hot head and a long tail, over a finer and
- * dimmer shower behind. `Count` is how many columns the frame holds, and `First` how long the tails are, from drops at
- * 0 to threads that nearly meet at 1.
+ * Rain: streaks falling in columns, each column at its own pace, with a hot head and a long
+ * tail, over a finer and dimmer shower behind. `Count` is how many columns the frame holds,
+ * and `First` how long the tails are, from drops at 0 to threads that nearly meet at 1.
  */
 FStageInk StageRain(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -203,8 +203,8 @@ FStageInk StageRain(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
- * How far a burst's points have come by a share of the cycle, 0 to 1: fast at first and slower the more the air holds
- * them.
+ * How far a burst's points have come by a share of the cycle, 0
+ * to 1: fast at first and slower the more the air holds them.
  */
 float StageThrown(float Gone, float Drag)
 {

@@ -50,8 +50,8 @@ export interface ConfigRunOptions {
 }
 
 /**
- * Finds the configuration of the repository at the root as the command line does, loads it with every configuration
- * it extends and runs its Checks there.
+ * Finds the configuration of the repository at the root as the command line
+ * does, loads it with every configuration it extends and runs its Checks there.
  */
 export const runConfig = Effect.fn('runConfig')(function* (root: string, options: ConfigRunOptions = {}) {
   const file = yield* configPath({

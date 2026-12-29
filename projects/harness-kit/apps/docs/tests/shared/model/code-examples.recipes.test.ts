@@ -11,8 +11,8 @@ import { CASE_TIMEOUT, edited, type RepositoryMessage, STOP, unquotedMessages } 
 const RECIPE_PROJECT = '/work/repository';
 
 /**
- * An ESLint that finds one problem in the file it is given and reports it as ESLint 10.15.0 does, run with the preset's
- * command.
+ * An ESLint that finds one problem in the file it is given and
+ * reports it as ESLint 10.15.0 does, run with the preset's command.
  */
 const FAILING_ESLINT = unindent`
   #!/bin/sh

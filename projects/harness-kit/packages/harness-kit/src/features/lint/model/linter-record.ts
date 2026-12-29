@@ -5,11 +5,11 @@ import { type BlockAnswer, blockAnswer, MAX_BLOCKS } from '#src/features/session
 /**
  * What a session remembers of a linter, by how it ended when it last ran:
  *
- * - `Failed`: how many times in a row it objected to a new state, and the fingerprint of the last of them
- *   (`linterState`).
+ * - `Failed`: how many times in a row it objected to a new state,
+ *   and the fingerprint of the last of them (`linterState`).
  * - `Passed`: the fingerprint of what it passed on (`lintedSubject`).
- * - `Unfinished`: the same as `Failed` for one that was ended because the time was up, which runs after the others at
- *   the next stop, so that it does not take their time again.
+ * - `Unfinished`: the same as `Failed` for one that was ended because the time was up, which
+ *   runs after the others at the next stop, so that it does not take their time again.
  */
 const LinterRecordSchema = Schema.TaggedUnion({
   Failed: {
@@ -112,8 +112,8 @@ const objectedRecord = ({ isUnfinished, state }: LinterObjection, blocks: number
 };
 
 /**
- * Counts what a linter objects to by what the session remembers of it: a new state that holds the turn is one more
- * block in a row, the one it last objected to none.
+ * Counts what a linter objects to by what the session remembers of it: a new state
+ * that holds the turn is one more block in a row, the one it last objected to none.
  */
 export const countLinter = (before: Option.Option<LinterRecord>, objection: LinterObjection): CountedLinter => {
   const objected = Option.filter(before, LinterRecordSchema.isAnyOf(['Failed', 'Unfinished']));

@@ -27,8 +27,8 @@ interface RootMetaArgs {
 }
 
 /**
- * Whether a page failed because its address has none: the browser asks for the data of a docs page, and is answered
- * that there is no such file.
+ * Whether a page failed because its address has none: the browser asks for
+ * the data of a docs page, and is answered that there is no such file.
  */
 const isMissing = ({ error }: RootMetaArgs) => {
   return isRouteErrorResponse(error) && error.status === 404;
@@ -105,8 +105,8 @@ export const Layout = ({ children }: LayoutProps): ReactElement => {
 };
 
 /**
- * What stands in place of a page that failed: the page for an address without one, or a page that says it did not
- * load, with the way to try again.
+ * What stands in place of a page that failed: the page for an address without
+ * one, or a page that says it did not load, with the way to try again.
  */
 export const ErrorBoundary = (): ReactElement => {
   const error = useRouteError();

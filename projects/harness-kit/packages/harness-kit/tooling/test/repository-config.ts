@@ -6,8 +6,8 @@ import { Effect, FileSystem, Path } from 'effect';
 const CONFIG_FILE = 'harness.config.ts';
 
 /**
- * The folder of the modules the configuration imports, from the repository root. A configuration without it imports
- * none.
+ * The folder of the modules the configuration imports, from the
+ * repository root. A configuration without it imports none.
  */
 const CONFIG_MODULES = 'tooling/harness';
 

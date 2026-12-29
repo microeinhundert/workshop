@@ -4,8 +4,8 @@ import { decodeManifestOption } from '#src/shared/model/package-manifest.ts';
 import { ManifestFolderMissing } from '#src/shared/model/workspaces-failures.ts';
 
 /**
- * The folder and each folder above it, nearest first, up to the file system's root, or up to `ceiling` (itself
- * included) where one is given.
+ * The folder and each folder above it, nearest first, up to the file
+ * system's root, or up to `ceiling` (itself included) where one is given.
  */
 const ancestors = (from: string, path: Path.Path, ceiling: Option.Option<string>): readonly string[] => {
   const above = Array.unfold(from, (folder) => {
@@ -35,8 +35,8 @@ const holdsManifest = Effect.fn('holdsManifest')(function* (folder: string) {
 });
 
 /**
- * Whether a folder holds a `package.json` that declares workspaces, `workspaces: []` included. A manifest that is no
- * JSON or no manifest declares none.
+ * Whether a folder holds a `package.json` that declares workspaces, `workspaces: []`
+ * included. A manifest that is no JSON or no manifest declares none.
  */
 const declaresWorkspaces = Effect.fn('declaresWorkspaces')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -72,8 +72,8 @@ const holdsBrokenManifest = Effect.fn('holdsBrokenManifest')(function* (folder: 
 });
 
 /**
- * Whether a folder is the top of a git checkout: it holds a `.git` entry, a folder in a clone and a file in a worktree
- * or a submodule.
+ * Whether a folder is the top of a git checkout: it holds a `.git`
+ * entry, a folder in a clone and a file in a worktree or a submodule.
  */
 const isCheckoutTop = Effect.fn('isCheckoutTop')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -83,8 +83,8 @@ const isCheckoutTop = Effect.fn('isCheckoutTop')(function* (folder: string) {
 });
 
 /**
- * The nearest folder at or above `from` that a test accepts, failing when none does. The search ends at the ceiling or
- * at the top of the git checkout, whichever is nearer.
+ * The nearest folder at or above `from` that a test accepts, failing when none does. The
+ * search ends at the ceiling or at the top of the git checkout, whichever is nearer.
  */
 const nearest = Effect.fn('nearest')(function* <Failure, Requirement>(from: string, ceiling: string | undefined, accepts: (folder: string) => Effect.Effect<boolean, Failure, Requirement>) {
   const path = yield* Path.Path;
@@ -124,8 +124,8 @@ export const workspaceRoot = (from: string, ceiling?: string) => {
 };
 
 /**
- * The root of the package a module belongs to: the nearest folder at or above `from`, within its git checkout, that
- * holds a `package.json`.
+ * The root of the package a module belongs to: the nearest folder at or
+ * above `from`, within its git checkout, that holds a `package.json`.
  */
 export const packageRoot = (from: string, ceiling?: string) => {
   return nearest(from, ceiling, holdsManifest);

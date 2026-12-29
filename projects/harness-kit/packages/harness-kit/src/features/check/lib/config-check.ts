@@ -56,8 +56,8 @@ const supports = (capabilities: { readonly operations: readonly string[] }) => {
 };
 
 /**
- * What an executable adapter answers when it is checked: the operations its `capabilities` list, read as the forge's
- * or the tracker's when it is one of them.
+ * What an executable adapter answers when it is checked: the operations its
+ * `capabilities` list, read as the forge's or the tracker's when it is one of them.
  */
 const probeExternal = (adapter: ExternalAdapter, port: Option.Option<ProbedPort>) => {
   return Option.match(port, {
@@ -103,8 +103,8 @@ const probeAdapter = (adapter: ConfiguredAdapter, ports: AdapterPorts) => {
 };
 
 /**
- * Asks an adapter for its `capabilities` (and one of the kit's own for its account too): prints what it answered, or
- * gives the problem when it does not answer.
+ * Asks an adapter for its `capabilities` (and one of the kit's own for its account
+ * too): prints what it answered, or gives the problem when it does not answer.
  */
 const askCapabilities = Effect.fn('askCapabilities')(function* (adapter: ConfiguredAdapter, ports: AdapterPorts) {
   const answered = yield* Effect.result(probeAdapter(adapter, ports));
@@ -119,8 +119,8 @@ const askCapabilities = Effect.fn('askCapabilities')(function* (adapter: Configu
 });
 
 /**
- * Checks every configured adapter, the forge and the tracker through the ports the configuration's Policies read:
- * gives the problem of each one that does not answer.
+ * Checks every configured adapter, the forge and the tracker through the ports the
+ * configuration's Policies read: gives the problem of each one that does not answer.
  */
 const adapterProblems = Effect.fn('adapterProblems')(function* (adapters: readonly ConfiguredAdapter[]) {
   const context = yield* Layer.build(adapterLayer(adapters));
@@ -144,9 +144,9 @@ const adapterProblems = Effect.fn('adapterProblems')(function* (adapters: readon
 }, Effect.scoped);
 
 /**
- * Prints that the configuration loads with its number of Policies, where it counts as lying when that is not its own
- * path, then the note of each key it sets that its place cannot hold (a plugin's permission rules, sandbox and sync
- * entries).
+ * Prints that the configuration loads with its number of Policies, where it counts
+ * as lying when that is not its own path, then the note of each key it sets that
+ * its place cannot hold (a plugin's permission rules, sandbox and sync entries).
  */
 const printLoaded = Effect.fnUntraced(function* ({ configFile, configPlace }: SettingsPlace, count: number, projectOnly: readonly string[]) {
   yield* Console.log(`${shownName(configFile)} loads, with ${count} ${count === 1 ? 'Policy' : 'Policies'}.`);

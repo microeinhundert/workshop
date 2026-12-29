@@ -15,8 +15,8 @@ export interface WrittenPage {
 export const CONTENT_FOLDER = 'content/docs';
 
 /**
- * The MDX pages of the content folder whose path below it the given predicate keeps, read from the folder of the
- * contribution's package the suite runs in.
+ * The MDX pages of the content folder whose path below it the given predicate
+ * keeps, read from the folder of the contribution's package the suite runs in.
  */
 export const contentPages = Effect.fn('contentPages')(function* (keep: Predicate.Predicate<string>) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -76,9 +76,9 @@ interface UserReadme {
 }
 
 /**
- * Every page of a contribution's docs written by hand: the site's own and the README users read (`readme`, a path in
- * the package), from the installed package's folder. A failure names it by its path from the root, below
- * `packageFolder`.
+ * Every page of a contribution's docs written by hand: the site's own and the
+ * README users read (`readme`, a path in the package), from the installed package's
+ * folder. A failure names it by its path from the root, below `packageFolder`.
  */
 export const pagesWithReadme = Effect.fn('pagesWithReadme')(function* (generatedFolder: string, installedFolder: string, { packageFolder, readme: file }: UserReadme) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -95,14 +95,14 @@ export const pagesWithReadme = Effect.fn('pagesWithReadme')(function* (generated
 });
 
 /**
- * How long a suite may take to print a contribution's reference: starting Node on the tool's sources takes a second,
- * far below it.
+ * How long a suite may take to print a contribution's reference:
+ * starting Node on the tool's sources takes a second, far below it.
  */
 export const PRINT_TIMEOUT = Duration.seconds(30);
 
 /**
- * The layer of a contribution's printed-reference service: runs the printer once, when the suite starts, and gives
- * every case of the suite its reference.
+ * The layer of a contribution's printed-reference service: runs the printer
+ * once, when the suite starts, and gives every case of the suite its reference.
  */
 export const printedReferenceLayer = <Identifier, Reference, Failure, Requirements>(service: Context.Key<Identifier, Reference>, reference: Effect.Effect<Reference, Failure, Requirements>) => {
   return Layer.effect(service, reference).pipe(Layer.provideMerge(NodeServices.layer));

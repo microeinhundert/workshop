@@ -1,9 +1,9 @@
 #pragma once
 
 /**
- * What the C++ hands the shaders to draw the screens' content with: a layer, its effects, and how a face shows a
- * picture. The C++ compiles this same text (`Perihelion::ScreenText`) and fills the structs as they stand here, so
- * each is a whole number of 16 bytes.
+ * What the C++ hands the shaders to draw the screens' content with: a layer, its effects,
+ * and how a face shows a picture. The C++ compiles this same text (`Perihelion::ScreenText`)
+ * and fills the structs as they stand here, so each is a whole number of 16 bytes.
  */
 
 /**

@@ -14,14 +14,14 @@ export interface ExtendingConfigs<Local, Loaded> {
 }
 
 /**
- * How a tool loads one file of a chain of configurations that extend each other, typed by the configuration a file
- * holds (`Config`), what the tool makes of one file alone (`Local`) and of a file with everything it extends
- * (`Loaded`).
+ * How a tool loads one file of a chain of configurations that extend each other,
+ * typed by the configuration a file holds (`Config`), what the tool makes of one
+ * file alone (`Local`) and of a file with everything it extends (`Loaded`).
  */
 export interface ChainSteps<Config, Local, Loaded, Failure, Requirements> {
   /**
-   * Applies a file's own settings to the loaded configuration it extends; the place to merge entries by id and refuse
-   * a loosening.
+   * Applies a file's own settings to the loaded configuration it
+   * extends; the place to merge entries by id and refuse a loosening.
    */
   readonly extend: (file: ConfigFile, configs: ExtendingConfigs<Local, Loaded>) => Effect.Effect<Loaded, Failure, Requirements>;
   /**

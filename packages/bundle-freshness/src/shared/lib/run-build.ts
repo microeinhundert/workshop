@@ -80,9 +80,9 @@ const exitMessage = (advice: string, output: BuildOutput, written: BuildWritten)
 };
 
 /**
- * Runs the package's build (its output written as it comes, or collected with `capture`) and fails unless it exits 0. A
- * run that holds the build lock passes its token on (`LOCK_TOKEN_VARIABLE`), so that the build does not wait for the
- * lock its parent holds.
+ * Runs the package's build (its output written as it comes, or collected with `capture`)
+ * and fails unless it exits 0. A run that holds the build lock passes its token on
+ * (`LOCK_TOKEN_VARIABLE`), so that the build does not wait for the lock its parent holds.
  */
 export const runBuild = Effect.fnUntraced(function* (packageRoot: string, config: Pick<BundleConfig, 'noBuildVariable'>, build: BuildCommand) {
   const output = build.output ?? 'inherit';

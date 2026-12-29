@@ -14,10 +14,10 @@ interface HandOverMeansValue {
    */
   readonly confirming: Duration.Duration;
   /**
-   * The program that copies an app, with its options: it is told the app and the path of the copy after them. The copy
-   * has every file of the app, but not the mark of a download, for which macOS would open it from a place of its own
-   * too. `ditto` leaves that mark out only together with all others, which an app needs none of: where its seal does,
-   * the copy does not pass for whole.
+   * The program that copies an app, with its options: it is told the app and the path of the copy
+   * after them. The copy has every file of the app, but not the mark of a download, for which macOS
+   * would open it from a place of its own too. `ditto` leaves that mark out only together with all
+   * others, which an app needs none of: where its seal does, the copy does not pass for whole.
    */
   readonly copier: {
     readonly options: readonly string[];
@@ -29,13 +29,13 @@ interface HandOverMeansValue {
    */
   readonly ended: Duration.Duration;
   /**
-   * The program that opens an app: it is told `-n`, for a new process of it, the app, and behind `--args` the words the
-   * app is to start with, where there are any.
+   * The program that opens an app: it is told `-n`, for a new process of it, the app,
+   * and behind `--args` the words the app is to start with, where there are any.
    */
   readonly opener: string;
   /**
-   * The age of a record from which on nothing can be at work on it: more than the script takes with everything it waits
-   * for.
+   * The age of a record from which on nothing can be at work on
+   * it: more than the script takes with everything it waits for.
    */
   readonly overdue: Duration.Duration;
   /**
@@ -43,15 +43,15 @@ interface HandOverMeansValue {
    */
   readonly quitting: Duration.Duration;
   /**
-   * How long an app that starts waits for the script to move the apps, which it does in a moment, and in ten seconds
-   * where it has to end one that hangs.
+   * How long an app that starts waits for the script to move the apps, which it
+   * does in a moment, and in ten seconds where it has to end one that hangs.
    */
   readonly settling: Duration.Duration;
 }
 
 /**
- * How long a change from an app to its newer Version may take, and what opens and copies an app. Only a test sets other
- * ones.
+ * How long a change from an app to its newer Version may take,
+ * and what opens and copies an app. Only a test sets other ones.
  */
 export const HandOverMeans = Context.Reference<HandOverMeansValue>('@microeinhundert/updates/features/app-update/model/hand-over-means/HandOverMeans', {
   defaultValue: Function.constant({

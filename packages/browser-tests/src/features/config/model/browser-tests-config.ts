@@ -32,8 +32,8 @@ export const DEFAULT_SPECS = 'specs';
 export const DEFAULT_OUTPUT = 'browser-tests-results';
 
 /**
- * What a configuration depends on beyond its options: the Chromium executable `installedChromium` chose (none for
- * Playwright's own), and whether the run is on CI.
+ * What a configuration depends on beyond its options: the Chromium executable
+ * `installedChromium` chose (none for Playwright's own), and whether the run is on CI.
  */
 interface ConfigEnvironment {
   readonly executable: Option.Option<string>;
@@ -46,8 +46,8 @@ interface ConfigEnvironment {
 export type BrowserTestsConfig = PlaywrightTestConfig<BrowserTestOptions>;
 
 /**
- * One Chromium project per viewport width, named after it (`390px`), so a failure and a baseline say which width they
- * are of.
+ * One Chromium project per viewport width, named after it (`390px`),
+ * so a failure and a baseline say which width they are of.
  */
 const projectsOf = (widths: readonly number[]): NonNullable<BrowserTestsConfig['projects']> => {
   return Array.map(widths, (width) => {
@@ -65,8 +65,8 @@ const projectsOf = (widths: readonly number[]): NonNullable<BrowserTestsConfig['
 };
 
 /**
- * Where the screenshots are compared: `<baselines>/<platform>/<width>px/<name>.png`, since fonts render differently on
- * each platform.
+ * Where the screenshots are compared: `<baselines>/<platform>/<width>px/<name>.png`,
+ * since fonts render differently on each platform.
  */
 const snapshotsOf = (screenshots: ScreenshotOptions | undefined): Pick<BrowserTestsConfig, 'snapshotPathTemplate'> => {
   if (Predicate.isUndefined(screenshots)) {

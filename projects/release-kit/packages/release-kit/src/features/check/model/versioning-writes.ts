@@ -6,8 +6,8 @@ import { type FileChange, fileName } from '#src/features/check/model/file-change
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 
 /**
- * The folder of the repository's changesets, release metadata that no artifact ships: added by a contributor, deleted
- * (or moved to `pre/`) by versioning.
+ * The folder of the repository's changesets, release metadata that no artifact
+ * ships: added by a contributor, deleted (or moved to `pre/`) by versioning.
  */
 const CHANGESET_FOLDER = '.changeset/';
 
@@ -95,8 +95,8 @@ const changelogParts = (text: string) => {
 };
 
 /**
- * Whether a changelog's change only adds version sections: its heading and every section of the old text are still
- * there as written; any new changelog counts.
+ * Whether a changelog's change only adds version sections: its heading and every
+ * section of the old text are still there as written; any new changelog counts.
  */
 const addsOnlySections = (before: Option.Option<string>, after: string) => {
   return Option.match(before, {

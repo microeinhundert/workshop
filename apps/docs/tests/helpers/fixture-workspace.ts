@@ -54,8 +54,8 @@ export const writeApp = Effect.fn('writeApp')(function* (root: string, app: Fixt
 });
 
 /**
- * A fixture workspace in a temporary folder, with the given docs apps, and a project that has no docs app; and a folder
- * for the deployment beside it.
+ * A fixture workspace in a temporary folder, with the given docs apps, and a
+ * project that has no docs app; and a folder for the deployment beside it.
  */
 export const fixtureWorkspace = Effect.fn('fixtureWorkspace')(function* (apps: readonly FixtureApp[]) {
   const path = yield* Path.Path;

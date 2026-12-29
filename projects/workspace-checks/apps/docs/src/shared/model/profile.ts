@@ -1,8 +1,8 @@
 import type { DocsProfile } from '@microeinhundert/docs';
 
 /**
- * What workspace-checks' docs say of themselves: the name of the sub-site and the sentence the landing page of the
- * documented projects lists it by.
+ * What workspace-checks' docs say of themselves: the name of the sub-site
+ * and the sentence the landing page of the documented projects lists it by.
  */
 export const PROFILE: DocsProfile = {
   description:

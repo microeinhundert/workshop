@@ -6,9 +6,9 @@ import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
 import { startedStandIn } from '#tests/helpers/stand-in-starts.ts';
 
 /**
- * An app that is opened, does what its start says and ends at once: a script that waits for the app that started it can
- * only be tested with one that quits. It runs from `EDITOR_BUNDLE` as build `EDITOR_VERSION`, in the folder
- * `EDITOR_ROOT` that `standInPlaces` has made.
+ * An app that is opened, does what its start says and ends at once: a script that waits for
+ * the app that started it can only be tested with one that quits. It runs from `EDITOR_BUNDLE`
+ * as build `EDITOR_VERSION`, in the folder `EDITOR_ROOT` that `standInPlaces` has made.
  */
 const opened = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

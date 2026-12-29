@@ -3,8 +3,8 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * release-kit cannot tell which GitHub repository it releases from: `GITHUB_REPOSITORY` is not set or names no
- * `owner/name`.
+ * release-kit cannot tell which GitHub repository it releases
+ * from: `GITHUB_REPOSITORY` is not set or names no `owner/name`.
  */
 export class RepositoryUnknown extends Schema.TaggedError<
   RepositoryUnknown,

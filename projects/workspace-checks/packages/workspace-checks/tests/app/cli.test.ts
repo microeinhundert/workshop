@@ -10,8 +10,8 @@ import { BASELINE, CLEAN, VIOLATING_REPOSITORY } from '#tests/helpers/bin-reposi
 import { binRepository, runBin } from '#tests/helpers/bundled-bin.ts';
 
 /**
- * How long a case that waits out the configuration's load deadline may run: the deadline and the time to start Node,
- * with room to spare.
+ * How long a case that waits out the configuration's load deadline may
+ * run: the deadline and the time to start Node, with room to spare.
  */
 const LOAD_DEADLINE_CASE_TIMEOUT = Duration.toMillis(Duration.seconds(20));
 

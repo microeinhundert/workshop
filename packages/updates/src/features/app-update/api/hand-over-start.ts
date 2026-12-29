@@ -13,14 +13,14 @@ import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts
 const SCRIPT_NAME = 'app-hand-over';
 
 /**
- * The folders the scripts find the programs of the system in, and no others: what a person has put first in their own
- * is not run.
+ * The folders the scripts find the programs of the system in, and
+ * no others: what a person has put first in their own is not run.
  */
 const SYSTEM_PROGRAMS = '/usr/bin:/bin';
 
 /**
- * How long starting a script may take, which is a moment also on a Mac that has other work. An app that starts waits
- * for it before it opens a window.
+ * How long starting a script may take, which is a moment also on a Mac that
+ * has other work. An app that starts waits for it before it opens a window.
  */
 const STARTING_DEADLINE = Duration.seconds(10);
 

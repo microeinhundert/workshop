@@ -25,8 +25,8 @@ const collapsed = (source: string): string => {
 const TABLE_LINE = /^export const (\w+)/u;
 
 /**
- * A line that opens a key of a table, a module (`'@effect/platform-node/NodeRuntime'` included) or a number, indented
- * two spaces per level.
+ * A line that opens a key of a table, a module (`'@effect/platform-node/NodeRuntime'`
+ * included) or a number, indented two spaces per level.
  */
 const KEY_LINE = /^( *)'?([\w.@/-]+)'?: [`{]/u;
 
@@ -170,16 +170,16 @@ interface Installed {
 }
 
 /**
- * Whether a quoted name is one a rule lists as an Effect helper: of a module the installed Effect has, and no name that
- * is no helper on purpose.
+ * Whether a quoted name is one a rule lists as an Effect helper: of a module
+ * the installed Effect has, and no name that is no helper on purpose.
  */
 const isListedHelper = (modules: HashSet.HashSet<string>, name: string): boolean => {
   return HashSet.has(modules, Array.headNonEmpty(splitName(name))) && !HashSet.has(NOT_MEMBERS, name);
 };
 
 /**
- * The `Module.name` strings a source quotes whose module is one of the installed Effect's, that the installed Effect
- * does not export.
+ * The `Module.name` strings a source quotes whose module is one of
+ * the installed Effect's, that the installed Effect does not export.
  */
 const unknownNames = (source: string, { helpers, modules }: Installed): readonly string[] => {
   return pipe(

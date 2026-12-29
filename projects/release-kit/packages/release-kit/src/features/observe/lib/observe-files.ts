@@ -25,8 +25,8 @@ interface NpmSibling {
 }
 
 /**
- * A `files` target with its workspace, its Deployments in the Project's lanes and its workspace's npm target, where it
- * has one.
+ * A `files` target with its workspace, its Deployments in the
+ * Project's lanes and its workspace's npm target, where it has one.
  */
 interface DeployedFiles {
   readonly deployments: readonly Deployment[];
@@ -59,8 +59,8 @@ export const declaredFiles = (target: FilesTarget, version: string) => {
 };
 
 /**
- * The release files of a version: those its Deployment recorded, whatever the configuration says since, or those
- * declared where it has no Deployment yet.
+ * The release files of a version: those its Deployment recorded, whatever the
+ * configuration says since, or those declared where it has no Deployment yet.
  */
 const releaseFilesOf = (target: FilesTarget, version: string, deployment: Option.Option<Deployment>) => {
   return pipe(
@@ -75,8 +75,8 @@ const releaseFilesOf = (target: FilesTarget, version: string, deployment: Option
 };
 
 /**
- * The tag a version of files is released under: the ref its Deployment names, whatever the configuration says since, or
- * the configuration's where it has no Deployment yet.
+ * The tag a version of files is released under: the ref its Deployment names, whatever
+ * the configuration says since, or the configuration's where it has no Deployment yet.
  */
 const filesTagOf = (target: FilesTarget, version: string, deployment: Option.Option<Deployment>) => {
   return Option.match(deployment, {
@@ -144,9 +144,9 @@ const npmFact = (sibling: Option.Option<NpmSibling>, version: string): Pick<Obse
 };
 
 /**
- * What the gate of a version's release asks beside its files: whether npm has published it ({@link npmFact}), and
- * whether its rejection is recorded, on one of the given Deployments of the target or on one of its workspace's npm
- * target, whose release the files are part of.
+ * What the gate of a version's release asks beside its files: whether npm has published it
+ * ({@link npmFact}), and whether its rejection is recorded, on one of the given Deployments
+ * of the target or on one of its workspace's npm target, whose release the files are part of.
  */
 export const gateFacts = (deployments: readonly Deployment[], sibling: Option.Option<NpmSibling>, { version, workspace }: NamedVersion) => {
   const ofNpm = Option.match(sibling, {
@@ -312,8 +312,8 @@ const observeFilesTarget = Effect.fn('observeFilesTarget')(function* (deployed: 
 });
 
 /**
- * What the npm target of a workspace among the observed ones says of the release its files share; none where the
- * workspace has no such target.
+ * What the npm target of a workspace among the observed ones says of the
+ * release its files share; none where the workspace has no such target.
  */
 export const siblingAmong = (npmTargets: readonly ObservedNpmTarget[], workspace: string): Option.Option<NpmSibling> => {
   return Array.findFirst(npmTargets, (observed) => {
@@ -322,8 +322,8 @@ export const siblingAmong = (npmTargets: readonly ObservedNpmTarget[], workspace
 };
 
 /**
- * The configuration's `files` targets, each with its workspace, those of the given Deployments that are its own and
- * the npm target of its workspace among the observed ones.
+ * The configuration's `files` targets, each with its workspace, those of the given
+ * Deployments that are its own and the npm target of its workspace among the observed ones.
  */
 const deployedFiles = (targets: readonly TargetWorkspace[], deployments: readonly Deployment[], npmTargets: readonly ObservedNpmTarget[]) => {
   return Array.filterMap(targets, ({ target, workspace }) => {
@@ -341,8 +341,8 @@ const deployedFiles = (targets: readonly TargetWorkspace[], deployments: readonl
 };
 
 /**
- * The release facts of each `files` target ({@link observeFilesTarget}), read with bounded concurrency, beside the
- * Project's npm targets as they were observed.
+ * The release facts of each `files` target ({@link observeFilesTarget}), read with
+ * bounded concurrency, beside the Project's npm targets as they were observed.
  */
 export const observeFiles = Effect.fn('observeFiles')((targets: readonly TargetWorkspace[], deployments: readonly Deployment[], npmTargets: readonly ObservedNpmTarget[]) => {
   return Effect.forEach(deployedFiles(targets, deployments, npmTargets), observeFilesTarget, {

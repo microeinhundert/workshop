@@ -16,8 +16,8 @@ export const callOf = (cwd: string, session: string) => {
 };
 
 /**
- * The moment the cases run at, in epoch milliseconds (2026-06-01), which lies before every time the file system gives
- * an entry by itself.
+ * The moment the cases run at, in epoch milliseconds (2026-06-01), which
+ * lies before every time the file system gives an entry by itself.
  */
 export const NOW = 1_780_272_000_000;
 
@@ -41,8 +41,8 @@ export const aged = Effect.fn('aged')(function* (days: number, paths: readonly s
 });
 
 /**
- * A working copy whose state holds an entry of each of the given sessions; its root and the kit's folder in its git
- * dir.
+ * A working copy whose state holds an entry of each of the
+ * given sessions; its root and the kit's folder in its git dir.
  */
 export const copyWithSessions = Effect.fn('copyWithSessions')(function* (sessions: readonly string[]) {
   const path = yield* Path.Path;
@@ -87,9 +87,9 @@ const folderAndEntries = Effect.fn('folderAndEntries')(function* (folder: string
 });
 
 /**
- * A file system that runs the given effects around its first rename, which is the one that sets a folder aside: the
- * first before it, as a session that writes after the sweep's listing, the second after it, as a session that makes a
- * new folder while the old one is set aside.
+ * A file system that runs the given effects around its first rename, which is the one that sets
+ * a folder aside: the first before it, as a session that writes after the sweep's listing, the
+ * second after it, as a session that makes a new folder while the old one is set aside.
  */
 export const withAroundFirstRename = Effect.fn('withAroundFirstRename')(function* (fileSystem: FileSystem.FileSystem, before: Effect.Effect<void>, after: Effect.Effect<void>) {
   const renames = yield* Ref.make(0);
@@ -113,8 +113,8 @@ export const withAroundFirstRename = Effect.fn('withAroundFirstRename')(function
 });
 
 /**
- * Sets the modification time of a session's folder and of everything directly in it the given number of days before
- * {@link NOW}.
+ * Sets the modification time of a session's folder and of everything
+ * directly in it the given number of days before {@link NOW}.
  */
 export const agedSession = Effect.fn('agedSession')(function* (days: number, folder: string) {
   const entries = yield* folderAndEntries(folder);

@@ -46,8 +46,8 @@ const ADAPTER_SCRIPT = unindent`
 const FORGE_OPERATIONS = ['compare', 'pr_commits', 'pr_files', 'pr_get', 'pr_list', 'pr_threads', 'repo_get', 'whoami'];
 
 /**
- * What the stand-in tracker says of itself: its operations, its keys (`PROJ-123`), its issue URLs and its MCP write
- * tools.
+ * What the stand-in tracker says of itself: its operations, its
+ * keys (`PROJ-123`), its issue URLs and its MCP write tools.
  */
 const TRACKER_CAPABILITIES = {
   cli_write_patterns: [],
@@ -95,8 +95,8 @@ export const encodedAnswer = <Output, Encoded>(
 };
 
 /**
- * What a reference world holds: the stand-in adapters' answers and the files of the configuration's folder and of the
- * repository.
+ * What a reference world holds: the stand-in adapters' answers and
+ * the files of the configuration's folder and of the repository.
  */
 export interface ReferenceSetup {
   readonly forge?: AdapterAnswers;
@@ -144,8 +144,8 @@ const referenceModules = Effect.gen(function* () {
 });
 
 /**
- * The reference configuration's folder, copied whole as a project keeps it, with the stand-in adapters and the given
- * files: the path of its entry module.
+ * The reference configuration's folder, copied whole as a project keeps it,
+ * with the stand-in adapters and the given files: the path of its entry module.
  */
 const harnessFolder = Effect.fnUntraced(function* (setup: ReferenceSetup) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -174,8 +174,8 @@ const harnessFolder = Effect.fnUntraced(function* (setup: ReferenceSetup) {
 });
 
 /**
- * A clone of a bare repository named `web-app` (the catalog's application) holding the given files, committed on `main`
- * and pushed to `origin`, which the clone tracks.
+ * A clone of a bare repository named `web-app` (the catalog's application) holding the
+ * given files, committed on `main` and pushed to `origin`, which the clone tracks.
  */
 const projectClone = Effect.fnUntraced(function* (files: FileTree) {
   const { root } = yield* clonedRepository('web-app');
@@ -188,8 +188,8 @@ const projectClone = Effect.fnUntraced(function* (files: FileTree) {
 });
 
 /**
- * A project run by the reference configuration: its repository's root, the configuration's path, and the hook as it
- * answers a call there.
+ * A project run by the reference configuration: its repository's root,
+ * the configuration's path, and the hook as it answers a call there.
  */
 export const referenceWorld = Effect.fnUntraced(function* (setup: ReferenceSetup = {}) {
   const config = yield* harnessFolder(setup);
@@ -197,8 +197,8 @@ export const referenceWorld = Effect.fnUntraced(function* (setup: ReferenceSetup
   const home = yield* temporaryDirectory();
   const programs = yield* Config.String('PATH').pipe(Config.withDefault(''));
 
-  // The session's environment: the project, a home folder of its own, and the test's own `PATH`, which the toolchain
-  // check looks for the required programs on.
+  // The session's environment: the project, a home folder of its own, and the test's
+  // own `PATH`, which the toolchain check looks for the required programs on.
   const environment = withEnvironment({
     CLAUDE_PROJECT_DIR: root,
     HOME: home,

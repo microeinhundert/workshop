@@ -1,8 +1,8 @@
 import { Array, Function, Match, Option, pipe, String } from 'effect';
 
 /**
- * The segments of a path below the root that a relative path names from a folder, or none when it climbs out of the
- * root.
+ * The segments of a path below the root that a relative path
+ * names from a folder, or none when it climbs out of the root.
  */
 export const segmentsFrom = (folder: readonly string[], relative: string): Option.Option<readonly string[]> => {
   return pipe(

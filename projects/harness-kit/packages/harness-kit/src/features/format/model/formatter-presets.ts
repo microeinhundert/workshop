@@ -48,8 +48,8 @@ export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, ProjectTo
   'clang-format': {
     globs: [...CPP_SOURCE_GLOBS, ...CPP_HEADER_GLOBS, ...CPP_MODULE_GLOBS],
     missingHint: CLANG_FORMAT_HINT,
-    // Where no `.clang-format` covers a file, as where an entry replaces `whenFile`, clang-format would write LLVM's
-    // style.
+    // Where no `.clang-format` covers a file, as where an entry
+    // replaces `whenFile`, clang-format would write LLVM's style.
     run: ['clang-format', '-i', '--fallback-style=none', FILE_PLACEHOLDER],
     whenFiles: ['.clang-format'],
     wrapIf: Option.none(),

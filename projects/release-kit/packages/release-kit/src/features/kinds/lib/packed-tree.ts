@@ -6,9 +6,9 @@ import type { BuiltPlace } from '#src/features/kinds/model/built-content.ts';
 import { ReleaseFileRefused } from '#src/features/kinds/model/release-file-failures.ts';
 
 /**
- * A file, folder or link to pack: its names from the archive's top, its path on disk, what it is with what tells
- * whether it changed (a file's size and time, a link's target), the link it is, if it is one, its own bytes, and when
- * it was last written, which counts for no folder.
+ * A file, folder or link to pack: its names from the archive's top, its path on disk, what it
+ * is with what tells whether it changed (a file's size and time, a link's target), the link it
+ * is, if it is one, its own bytes, and when it was last written, which counts for no folder.
  */
 interface PackedPlace {
   readonly at: readonly string[];
@@ -126,9 +126,9 @@ const readFolder = Effect.fnUntraced(function* <Requirements>(source: string, at
 });
 
 /**
- * Reads what a path holds that is packed at the given names from the archive's top, never following a link: `tar`
- * packs a link as a link. Refused is what `tar` would leave out with no more than a warning, or what would be no file
- * where it is unpacked.
+ * Reads what a path holds that is packed at the given names from the archive's top,
+ * never following a link: `tar` packs a link as a link. Refused is what `tar` would
+ * leave out with no more than a warning, or what would be no file where it is unpacked.
  */
 export const readPackedTree = Effect.fnUntraced(function* (source: string, at: readonly string[]): Effect.fn.Return<PackedTree, ReleaseFileRefused, FileSystem.FileSystem | Path.Path> {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -180,8 +180,8 @@ export const filesOf = (tree: PackedTree) => {
 };
 
 /**
- * The path of a place that is in only one of two readings of a tree, or in another state in the second; none where
- * nothing changed between them.
+ * The path of a place that is in only one of two readings of a tree, or in
+ * another state in the second; none where nothing changed between them.
  */
 export const changedPlace = (before: PackedTree, after: PackedTree) => {
   const states = HashMap.fromIterable(

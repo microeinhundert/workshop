@@ -14,9 +14,9 @@ import { type AnyRedirection, Redirection, type Script } from '#src/features/syn
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
- * A script a wrapper runs from a string or its input: its text, the span of the command that holds it, its place among
- * the scripts of the text that holds it, the wrappers that led to it, and whether it runs on a remote host
- * (`ssh host …`).
+ * A script a wrapper runs from a string or its input: its text, the span of the
+ * command that holds it, its place among the scripts of the text that holds it, the
+ * wrappers that led to it, and whether it runs on a remote host (`ssh host …`).
  */
 interface Derivation {
   readonly place: string;
@@ -37,8 +37,8 @@ interface Found {
 }
 
 /**
- * The place of what stands at a span of the script the walk is in: where the script stands, then where it starts there,
- * at which no other command and no other redirection does.
+ * The place of what stands at a span of the script the walk is in: where the script stands,
+ * then where it starts there, at which no other command and no other redirection does.
  */
 const placeAt = ({ place }: Walk, { start }: Span) => {
   return `${place}/${start}`;
@@ -59,9 +59,9 @@ export const noteStage = (walk: Walk, stage: Stage) => {
 };
 
 /**
- * Records a command the line runs, with the wrappers of the walk around its own, its segment, and whether it runs on a
- * remote host: every command of a script `ssh host` or `parallel -S host` runs does, since both always hand their words
- * to a script the walk parses again.
+ * Records a command the line runs, with the wrappers of the walk around its own, its segment, and
+ * whether it runs on a remote host: every command of a script `ssh host` or `parallel -S host`
+ * runs does, since both always hand their words to a script the walk parses again.
  */
 export const emit = (walk: Walk, { command, values, words, wrappers }: Found, span: Span) => {
   MutableList.append(walk.found, {
@@ -84,8 +84,8 @@ export const walkApart = (walk: Walk, scripts: readonly Script[], shells: readon
 };
 
 /**
- * The walk inside a script a wrapper runs: behind the wrappers that led to it, with the segment of the command that
- * holds it.
+ * The walk inside a script a wrapper runs: behind the wrappers
+ * that led to it, with the segment of the command that holds it.
  */
 const derivedWalk = (walk: Walk, { place, remote, span, wrappers }: Omit<Derivation, 'text'>): Walk => {
   return {
@@ -100,9 +100,9 @@ const derivedWalk = (walk: Walk, { place, remote, span, wrappers }: Omit<Derivat
 };
 
 /**
- * Records a script a wrapper runs, given the walk inside it; and, where the parser read it only in part, that it did
- * and why its parse stopped where it did, of a script on a remote host only for a reading that is told of one
- * (`doubtsPartial`).
+ * Records a script a wrapper runs, given the walk inside it; and, where the parser
+ * read it only in part, that it did and why its parse stopped where it did, of a
+ * script on a remote host only for a reading that is told of one (`doubtsPartial`).
  */
 const noteDerived = ({ derived, partial, reading, remote, stops, wrappers }: Walk, parsed: ParseResult) => {
   MutableList.append(derived, {
@@ -165,8 +165,8 @@ const DUPLICATING_OPERATORS = ['<&', '>&'];
 const DESCRIPTOR_TARGET = /^(?:\d+|-)$/u;
 
 /**
- * The file a redirection opens from the given folder, when the walk can tell: none onto a descriptor or a target whose
- * value it does not know.
+ * The file a redirection opens from the given folder, when the walk can
+ * tell: none onto a descriptor or a target whose value it does not know.
  */
 const redirectedFile = (redirection: Redirection, folder: Option.Option<string>, value: Option.Option<string>) => {
   return Option.flatMap(value, (target) => {

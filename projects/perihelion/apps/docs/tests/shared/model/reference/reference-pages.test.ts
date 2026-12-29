@@ -97,8 +97,8 @@ const channelPath = (path: string, channels: readonly string[]) => {
 };
 
 /**
- * The row a page has for a field, of one kind of its group where it has several: at its own place, or in the section
- * all channels share for one below a channel.
+ * The row a page has for a field, of one kind of its group where it has several:
+ * at its own place, or in the section all channels share for one below a channel.
  */
 const rowFor = ({ channels, rows }: FunctionRows, { kind, path }: Pick<NumberField, 'kind' | 'path'>) => {
   return Option.match(channelPath(path, channels), {
@@ -170,8 +170,8 @@ const swungRange = ({ highest, lowest }: PrintedRange): PrintedRange => {
 const SWUNG_VALUE = '.Swing.Steps[].Value';
 
 /**
- * The range a page prints for a field: that of its row, or for a value of a channel that of the channel's own row, by
- * the rule the shared section gives.
+ * The range a page prints for a field: that of its row, or for a value of a
+ * channel that of the channel's own row, by the rule the shared section gives.
  */
 const printedFor = (page: FunctionRows, number: NumberField) => {
   const own = rangeIn(rowFor(page, number));
@@ -193,8 +193,8 @@ const printedFor = (page: FunctionRows, number: NumberField) => {
 };
 
 /**
- * The fields of a function that take a number, and those of them whose row on its page prints another range than their
- * schema takes, as `<function>: <path>`.
+ * The fields of a function that take a number, and those of them whose row on its
+ * page prints another range than their schema takes, as `<function>: <path>`.
  */
 const checkedRanges = Effect.fnUntraced(function* (pages: readonly GeneratedPage[], stageFunction: StageFunctionReference) {
   const numbers = yield* Effect.fromResult(requireNumberFields(stageFunction));

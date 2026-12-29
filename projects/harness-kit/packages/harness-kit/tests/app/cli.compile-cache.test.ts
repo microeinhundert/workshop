@@ -7,14 +7,14 @@ import { hookPayload } from '#src/features/testing/lib/hook-payloads.ts';
 import { BUNDLE_COMPILE_CACHE, copiedBundle, runBundleCopyIn } from '#tests/helpers/bundled-bin.ts';
 
 /**
- * The folder Node keeps its compile cache in, inside the temporary folder, where neither the bin nor
- * `NODE_COMPILE_CACHE` names one.
+ * The folder Node keeps its compile cache in, inside the temporary
+ * folder, where neither the bin nor `NODE_COMPILE_CACHE` names one.
  */
 const NODE_DEFAULT_CACHE = 'node-compile-cache';
 
 /**
- * An installed copy of the kit, a project it answers a hook in and an empty temporary folder for the run, each removed
- * with the scope.
+ * An installed copy of the kit, a project it answers a hook in and an
+ * empty temporary folder for the run, each removed with the scope.
  */
 const installedKit = Effect.gen(function* () {
   const kit = yield* temporaryDirectory();

@@ -101,8 +101,8 @@ const isUndeclared = ({ resolved }: Reference): boolean => {
 };
 
 /**
- * Whether an identifier reads a DOM global: a reference, rather than a member or key name, that no binding of the
- * module declares.
+ * Whether an identifier reads a DOM global: a reference, rather than
+ * a member or key name, that no binding of the module declares.
  */
 const readsDomGlobal = (sourceCode: SourceCode, identifier: ESTree.Node): boolean => {
   if (identifier.type !== 'Identifier' || !Array.contains(DOM_GLOBALS, identifier.name) || ownsWorkerNavigatorMember(identifier)) {
@@ -134,8 +134,8 @@ const memberDomGlobal = (references: References, member: ESTree.MemberExpression
 };
 
 /**
- * The name of the method a call calls when only DOM nodes and event targets have it, at the member that names it; none
- * for an abort signal's listener.
+ * The name of the method a call calls when only DOM nodes and event targets
+ * have it, at the member that names it; none for an abort signal's listener.
  */
 const domMethod = (sourceCode: SourceCode, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   const { callee } = call;

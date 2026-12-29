@@ -16,8 +16,8 @@ const FIX = 'Say which issue carries it: a question on the ticket, or a `ready-f
 const TURNS_TO_OWNER = /(?:^|,\s|\b(?:and|else|first|or|so|then)\s)(?:ask|give|hand|inform|remind|show|tell)\s(?:the\s)?(?:maintainer|owner)\b/iu;
 
 /**
- * The same instruction with the user, the word of a skill for the person who runs the agent. Any other instruction file
- * means the user of an interface by it.
+ * The same instruction with the user, the word of a skill for the person who runs
+ * the agent. Any other instruction file means the user of an interface by it.
  */
 const TURNS_TO_USER = /(?:^|,\s|\b(?:and|else|first|or|so|then)\s)(?:ask|give|hand|inform|remind|show|tell)\s(?:the\s)?user\b/iu;
 
@@ -33,9 +33,9 @@ const MATTER =
   /\b(?=(?:about|how|if|that|what|whether|which|who|why)\b)(?<!\b(?:in|on|through)\s)(?<=\b(?:ask|give|hand|inform|remind|show|tell)\s(?:the\s)?(?:maintainer|owner|user)\b.*)(?:about\s(?:it|that|them|this)(?=\s(?:in|on|through)\b)|(?:(?!,\s(?:and|in|on|or|so|then|through)\s).)*)/giu;
 
 /**
- * The words that make an issue carry what the owner hears: it is on the issue or in a comment, or an issue is opened
- * for them. "A comment on the issue" is written there, while "the comment on the issue" is a thing the owner is shown,
- * as "the `ready-for-human` issues" are.
+ * The words that make an issue carry what the owner hears: it is on the issue or in a comment,
+ * or an issue is opened for them. "A comment on the issue" is written there, while "the
+ * comment on the issue" is a thing the owner is shown, as "the `ready-for-human` issues" are.
  */
 const CARRIED_BY_ISSUE =
   /(?<!\b(?:its|that|the|their|this|your)\s(?:[\w-]+\s)?(?:comments?|questions?)\s)\b(?:in|on|through)\s(?:an?|its|one|that|the|their|this|your)\s(?:[\w-]+\s)?(?:comment|issue|ticket)\b|\b(?:an?|another|one)\s(?:ready-for-human\s(?:issue|ticket)\b|(?:issue|ticket)\sassigned\sto\s(?:the\s)?(?:maintainer|owner|them|user)\b)/iu;

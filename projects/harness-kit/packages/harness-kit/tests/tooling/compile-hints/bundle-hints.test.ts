@@ -14,8 +14,8 @@ import type { FunctionRange } from '#tooling/compile-hints/chunk-syntax.ts';
 const FIRST_CHUNK = 'import{fromFirst}from"./second.mjs";function first(){return 1}export{first,fromFirst};';
 
 /**
- * The second chunk of the cycle, which calls the first's declaration while it loads, before the first's own statements
- * run, which only a declaration allows.
+ * The second chunk of the cycle, which calls the first's declaration while it
+ * loads, before the first's own statements run, which only a declaration allows.
  */
 const SECOND_CHUNK = 'import{first}from"./first.mjs";function second(){return 2}const fromFirst=first();export{fromFirst,second};';
 

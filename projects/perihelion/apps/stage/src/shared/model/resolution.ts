@@ -50,11 +50,11 @@ const ResolutionTemplate = Schema.TemplateLiteralParser([Pixels, 'x', Pixels]).p
 );
 
 /**
- * A resolution as a command line passes it, any text, which decodes only in the form `<width>x<height>` with each side
- * a whole number above zero written in digits alone, as a count of pixels is: the template would also read a sign, a
- * decimal point and scientific notation (`+1920`, `1920.0`, `1e3`), none of which a person writes for a number of
- * pixels. The check refuses a side of zero too (`0010x0020` still reads 10x20); a side beyond the safe integers passes
- * it and is refused by the template.
+ * A resolution as a command line passes it, any text, which decodes only in the form `<width>x<height>`
+ * with each side a whole number above zero written in digits alone, as a count of pixels is: the template
+ * would also read a sign, a decimal point and scientific notation (`+1920`, `1920.0`, `1e3`), none of
+ * which a person writes for a number of pixels. The check refuses a side of zero too (`0010x0020` still
+ * reads 10x20); a side beyond the safe integers passes it and is refused by the template.
  *
  * One handler words every refusal of a resolution's text in decoding, the check's, the template's and a non-string's
  * alike, as the form {@link RESOLUTION_FORM}: it is a decoding middleware ({@link refusedAsForm}), which wraps the
@@ -63,8 +63,8 @@ const ResolutionTemplate = Schema.TemplateLiteralParser([Pixels, 'x', Pixels]).p
 export const ResolutionText = Schema.String.check(Schema.isPattern(/^0*[1-9]\d*x0*[1-9]\d*$/u)).pipe(Schema.decodeTo(ResolutionTemplate, SchemaTransformation.passthroughSupertype()), refusedAsForm(RESOLUTION_FORM));
 
 /**
- * The resolution the game runs at when the command line names none: 1080p, the smaller of the two the frame times are
- * compared at.
+ * The resolution the game runs at when the command line names none:
+ * 1080p, the smaller of the two the frame times are compared at.
  */
 export const DEFAULT_RESOLUTION: Resolution = {
   height: 1080,

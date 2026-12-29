@@ -9,8 +9,8 @@ import { CLEAN_RESULT_TEXT, runFilesStem, withCapture, withCaptureFiles, withEng
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
- * Runs an effect whose file system cannot make a folder of the checkout's `Saved/Logs`, as where a file stands in its
- * way.
+ * Runs an effect whose file system cannot make a folder of the
+ * checkout's `Saved/Logs`, as where a file stands in its way.
  */
 const withLogsUnmakeable = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
   return Effect.updateService(effect, FileSystem.FileSystem, (fileSystem) => {

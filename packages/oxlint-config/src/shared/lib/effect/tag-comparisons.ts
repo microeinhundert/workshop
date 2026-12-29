@@ -12,9 +12,9 @@ import { unwrapSyntax } from '../typed-wrappers.ts';
 import { assertedComparison } from '../vitest/assertion-calls.ts';
 
 /**
- * A comparison of a value with a tag written out: the tag, whether they are said to be equal, whether the file shows
- * that a `_tag` is read for it, also by a function of the file, and the value it is read from, where it is written
- * there.
+ * A comparison of a value with a tag written out: the tag, whether they are said
+ * to be equal, whether the file shows that a `_tag` is read for it, also by a
+ * function of the file, and the value it is read from, where it is written there.
  */
 export interface TagComparison {
   readonly equal: boolean;
@@ -147,8 +147,8 @@ export const assertedTag = (references: References, call: ESTree.CallExpression)
 };
 
 /**
- * The comparison with a tag that a condition makes: `value._tag === 'Failure'`, its negation, or
- * `Predicate.isTagged(value, 'Failure')`.
+ * The comparison with a tag that a condition makes: `value._tag === 'Failure'`,
+ * its negation, or `Predicate.isTagged(value, 'Failure')`.
  */
 export const conditionTag = (references: References, condition: ESTree.Node): Option.Option<TagComparison> => {
   return Match.value(unwrapSyntax(condition)).pipe(

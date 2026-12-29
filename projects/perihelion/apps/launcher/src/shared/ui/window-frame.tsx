@@ -4,8 +4,8 @@ import { useKeyboard } from 'react-aria/useKeyboard';
 import '#src/shared/ui/window-frame.css';
 
 /**
- * What the screen of a window follows: `travel` where the name goes to its other place first, and `words` where only
- * the words change.
+ * What the screen of a window follows: `travel` where the name goes
+ * to its other place first, and `words` where only the words change.
  */
 export type ScreenEntrance = 'travel' | 'words';
 
@@ -15,8 +15,8 @@ export type ScreenEntrance = 'travel' | 'words';
 export type ScreenCurrency = 'current' | 'outdated';
 
 /**
- * Props of {@link WindowFrame}: the parts of the window, what its screen follows as it comes, whether what it says is
- * still so, and what Escape does.
+ * Props of {@link WindowFrame}: the parts of the window, what its screen
+ * follows as it comes, whether what it says is still so, and what Escape does.
  */
 interface WindowFrameProps {
   /**

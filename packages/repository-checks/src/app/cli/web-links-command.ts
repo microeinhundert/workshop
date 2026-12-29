@@ -9,8 +9,8 @@ import { WebLinksGone } from '#src/features/web-links/lib/web-links-failures.ts'
 import { linkReport } from '#src/features/web-links/model/web-links.ts';
 
 /**
- * `links:web`: asks every web page the documents link to, prints those that are gone and those that did not tell, and
- * fails where one is gone.
+ * `links:web`: asks every web page the documents link to, prints those
+ * that are gone and those that did not tell, and fails where one is gone.
  */
 export const webLinksCommand = Command.make(
   'links:web',

@@ -5,21 +5,21 @@ import { STORYBOOK_BASE, STORYBOOK_URL } from 'virtual:docs-site';
 import { type StoryId, tellsOfDrawnStory } from '#src/shared/model/embedded-story.ts';
 
 /**
- * What a story's frame may do: run the Storybook's scripts, and load them and their fonts as this site's. It can open
- * no window, send no form, start no download and lead the page nowhere. Both sides are of one origin, so this keeps a
- * story in its place and is no wall against a hostile one.
+ * What a story's frame may do: run the Storybook's scripts, and load them and their fonts as this
+ * site's. It can open no window, send no form, start no download and lead the page nowhere. Both
+ * sides are of one origin, so this keeps a story in its place and is no wall against a hostile one.
  */
 const FRAME_RIGHTS = 'allow-scripts allow-same-origin';
 
 /**
- * How far below or above the window a story starts to load, so that it is mostly there when the reader arrives and
- * costs one who stops before it nothing.
+ * How far below or above the window a story starts to load, so that it is mostly
+ * there when the reader arrives and costs one who stops before it nothing.
  */
 const NEARNESS = '400px 0px';
 
 /**
- * Whether the reader has come near the element, which stays so from then on. It is no in the prerendered page and
- * without JavaScript.
+ * Whether the reader has come near the element, which stays so from
+ * then on. It is no in the prerendered page and without JavaScript.
  */
 const useIsNear = (elementRef: RefObject<Element | null>): boolean => {
   const [isNear, setIsNear] = useState(false);
@@ -54,8 +54,8 @@ const useIsNear = (elementRef: RefObject<Element | null>): boolean => {
 };
 
 /**
- * Whether the Storybook in the frame has said that its story is drawn. A frame with anything else in it, such as the
- * page for an address without one, never does.
+ * Whether the Storybook in the frame has said that its story is drawn. A frame with
+ * anything else in it, such as the page for an address without one, never does.
  */
 const useIsDrawn = (frameRef: RefObject<HTMLIFrameElement | null>): boolean => {
   const [isDrawn, setIsDrawn] = useState(false);
@@ -120,10 +120,10 @@ interface StoryFrameProps extends Omit<StoryProps, 'children'> {
 }
 
 /**
- * The story itself, as a window of its own size made as wide as the box round it. It is a picture to look at: `inert`
- * keeps the keyboard, a click and the wheel out of it, and the Storybook keeps a story in an inert frame from taking
- * the focus by a script, which `inert` allows. The frame has the colour scheme of the page, which a browser hands on to
- * what is in it.
+ * The story itself, as a window of its own size made as wide as the box round it. It is a picture
+ * to look at: `inert` keeps the keyboard, a click and the wheel out of it, and the Storybook
+ * keeps a story in an inert frame from taking the focus by a script, which `inert` allows. The
+ * frame has the colour scheme of the page, which a browser hands on to what is in it.
  */
 const StoryFrame = ({ frameRef, height, id, isDrawn, title, width }: StoryFrameProps): ReactElement => {
   return (

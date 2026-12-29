@@ -98,16 +98,16 @@ const entryFrom = ([first, ...rest]: readonly [string, ...string[]]): readonly [
 };
 
 /**
- * The entries of a section: each term line with the lines up to the next one; lines before the first term (the
- * section's lead) belong to none.
+ * The entries of a section: each term line with the lines up to the next
+ * one; lines before the first term (the section's lead) belong to none.
  */
 const entries = (lines: readonly string[]) => {
   return Array.chop(Array.dropWhile(lines, Predicate.not(isTermLine)), entryFrom);
 };
 
 /**
- * A term from its entry: the words it avoids from its `_Avoid_:` line, and its other lines up to the first blank one as
- * its definition.
+ * A term from its entry: the words it avoids from its `_Avoid_:` line,
+ * and its other lines up to the first blank one as its definition.
  */
 const termOf = ({ lines, term }: GlossaryEntry): GlossaryTerm => {
   const body = Array.takeWhile(lines, String.isNonEmpty);

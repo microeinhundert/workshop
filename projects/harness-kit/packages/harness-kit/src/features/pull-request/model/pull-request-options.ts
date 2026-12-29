@@ -17,9 +17,9 @@ interface SharedOptions {
    */
   readonly copies: Copies;
   /**
-   * Globs of the shared branches work is cut from and merged into, never judged themselves (default: the repository's
-   * default branch, which `<remote>/HEAD` names, else `main`; the deploy branches of the repository's project are never
-   * judged either).
+   * Globs of the shared branches work is cut from and merged into, never judged themselves
+   * (default: the repository's default branch, which `<remote>/HEAD` names, else `main`;
+   * the deploy branches of the repository's project are never judged either).
    */
   readonly protectedBranches?: readonly string[];
   /**

@@ -23,9 +23,9 @@ const failedIn = (label: string, failure: Error): Error => {
 };
 
 /**
- * Runs a stage of a story (`step`), and in a test says its name where it fails. Without this only the line of code
- * would tell which stage it was, and that of a helper several stages share would not. A reader sees the name in the
- * panel.
+ * Runs a stage of a story (`step`), and in a test says its name where it fails.
+ * Without this only the line of code would tell which stage it was, and that of
+ * a helper several stages share would not. A reader sees the name in the panel.
  */
 export const namedStep = <Context>(label: string, play: (context: Context) => Promise<void> | void, context: Context): Promise<void> => {
   if (!isInTestBrowser()) {

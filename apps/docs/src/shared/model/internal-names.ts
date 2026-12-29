@@ -8,9 +8,9 @@ import { Array, Boolean, pipe, String } from 'effect';
 const MONOREPO_PATH = /(?<![\w-])(?<!(?<!\.)\/)(?<path>(?<folder>projects|packages|apps)\/(?=[\w.@])[\w.@/-]*)/gu;
 
 /**
- * Whether a path a page writes is a real path of this repository, as opposed to an example path (`packages/ui`,
- * `projects/billing/apps/web`): it is, or lies below, or leads to the folder of a workspace (`projects/some-kit` leads
- * to `projects/some-kit/packages/some-kit`).
+ * Whether a path a page writes is a real path of this repository, as opposed to an example
+ * path (`packages/ui`, `projects/billing/apps/web`): it is, or lies below, or leads to the
+ * folder of a workspace (`projects/some-kit` leads to `projects/some-kit/packages/some-kit`).
  */
 const isRealPath = (written: string, folders: readonly string[]) => {
   const path = pipe(written, String.replace(/[./-]+$/u, ''));
@@ -38,8 +38,8 @@ const pathsOf = (text: string) => {
 };
 
 /**
- * Whether a page names the package, as a whole name: its subpaths count, a name that only starts like it
- * (`…-extras`) is another package.
+ * Whether a page names the package, as a whole name: its subpaths count,
+ * a name that only starts like it (`…-extras`) is another package.
  */
 const namesPackage = (text: string, name: string) => {
   return new RegExp(`(?<![\\w@/-])${RegExp.escape(name)}(?![\\w-])`, 'u').test(text);

@@ -32,8 +32,8 @@ const IS_SCHEMA_ERROR = ['Schema.isSchemaError'];
 const ASSERT_FAILURE = ['assertFailure'];
 
 /**
- * The functions of `Array` that apply a predicate to every element, given it point-free
- * (`Array.every(exits, Exit.isFailure)`).
+ * The functions of `Array` that apply a predicate to every element,
+ * given it point-free (`Array.every(exits, Exit.isFailure)`).
  */
 const ARRAY_QUANTIFIERS = ['Array.every', 'Array.some'];
 
@@ -100,8 +100,8 @@ const testedKind = (references: References, { arguments: args, callee }: ESTree.
 };
 
 /**
- * The message a claim earns that says only that something failed, the condition also negated or held by a `const` of
- * the file.
+ * The message a claim earns that says only that something failed,
+ * the condition also negated or held by a `const` of the file.
  */
 const claimedKind = (references: References, { condition, holds }: Claim): Option.Option<string> => {
   return Match.value(writtenValue(references.sourceCode, condition)).pipe(
@@ -134,8 +134,8 @@ const claimedKind = (references: References, { condition, holds }: Claim): Optio
 };
 
 /**
- * Whether an assertion compares its value with one the file does not write out as `true` or `false`, such as what a row
- * of a table expects (`row.fails`), which may be a success.
+ * Whether an assertion compares its value with one the file does not write out as `true`
+ * or `false`, such as what a row of a table expects (`row.fails`), which may be a success.
  */
 const expectsEither = (references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(assertedComparison(references, call), ({ expected }) => {
@@ -172,8 +172,8 @@ const assertedKind = (references: References, call: ESTree.CallExpression): Opti
 };
 
 /**
- * Whether a call asserts that a failure is any refusal of a codec: `assertFailure` of a `Result` mapped with
- * `Schema.isSchemaError`, against `true`.
+ * Whether a call asserts that a failure is any refusal of a codec: `assertFailure`
+ * of a `Result` mapped with `Schema.isSchemaError`, against `true`.
  */
 const assertsAnySchemaError = (context: Context, references: References, call: ESTree.CallExpression): boolean => {
   if (!isReferenceTo(references, call.callee, ASSERT_FAILURE) || !Option.contains(literalBoolean(call.arguments[1]), true)) {
@@ -194,9 +194,9 @@ const assertsAnySchemaError = (context: Context, references: References, call: E
  * failure the test means, so the test keeps passing after its code throws. A `const` that holds the test, its negation,
  * `Exit.isSuccess` asserted false and the tag `Failure` say the same.
  *
- * The same holds for the other assertions that name only a kind, which cannot tell one refusal from another:
- * `Result.isFailure`, `Schema.isSchemaError` (also as the mapper of `assertFailure(…, true)`), and the tag `ShowHelp`,
- * the failure of every refused command line.
+ * The same holds for the other assertions that name only a kind, which cannot tell one refusal
+ * from another: `Result.isFailure`, `Schema.isSchemaError` (also as the mapper of
+ * `assertFailure(…, true)`), and the tag `ShowHelp`, the failure of every refused command line.
  *
  * Not reported: an assertion of a success; `Exit.isFailure` combined with a test of the cause (`Exit.isFailure(exit) &&
  * Cause.hasDies(exit.cause)`), which says what the failure is; a test of a kind that narrows a value whose cause,

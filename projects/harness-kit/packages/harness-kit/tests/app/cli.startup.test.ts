@@ -11,19 +11,19 @@ import { repositoryConfigProject } from '#tests/helpers/repository-files.ts';
 import { fastest, heldBudget, loadFactor, REFERENCE_IDLE } from '#tests/helpers/startup-budget.ts';
 
 /**
- * The most CPU time a warm `PreToolUse` hook may use, from starting Node to its exit, user and system together, on an
- * idle machine; Claude Code waits for it before every tool call (docs/agents/hook-path.md). It is the limit of the
- * kit's own work: the stand-in's budget stays under it, while the repository's configuration adds work of its own as it
- * loads.
+ * The most CPU time a warm `PreToolUse` hook may use, from starting Node to its exit, user
+ * and system together, on an idle machine; Claude Code waits for it before every tool call
+ * (docs/agents/hook-path.md). It is the limit of the kit's own work: the stand-in's budget
+ * stays under it, while the repository's configuration adds work of its own as it loads.
  */
 const STARTUP_BUDGET = Duration.millis(200);
 
 /**
- * The budget of the stand-in configuration's call: its fastest of {@link MEASURED_RUNS} runs was 140.8 to 147.3 ms in
- * eight runs of the suite on a 4-core cloud container (a spread of 6.5 ms; one run at load factor 1.33 reached 178.2
- * ms, which its factor scales the budget to 226 ms for), so 170 ms leaves 23 ms (about 16 %) of room above the worst
- * idle run and a regression of 25 ms or more fails, where the limit of 200 ms let one of 55 ms by (#1713). Under load
- * the budget grows by {@link loadFactor}.
+ * The budget of the stand-in configuration's call: its fastest of {@link MEASURED_RUNS} runs was 140.8
+ * to 147.3 ms in eight runs of the suite on a 4-core cloud container (a spread of 6.5 ms; one run at
+ * load factor 1.33 reached 178.2 ms, which its factor scales the budget to 226 ms for), so 170 ms leaves
+ * 23 ms (about 16 %) of room above the worst idle run and a regression of 25 ms or more fails, where the
+ * limit of 200 ms let one of 55 ms by (#1713). Under load the budget grows by {@link loadFactor}.
  */
 const STAND_IN_BUDGET = Duration.millis(170);
 
@@ -33,22 +33,22 @@ const STAND_IN_BUDGET = Duration.millis(170);
  * worst of them and 18 ms above a ninth run (176.6 ms, with other workers busy and the reference at idle speed). Its
  * median reached 206.5 ms while its fastest stayed at 165.7 ms, which is why the median is printed and held to nothing.
  *
- * It also catches a configuration that does work of its own as it loads: one that imported `effect` itself, and so
- * loaded a second, unbundled Effect from `node_modules`, and searched the kit's source for markers ran 307.4 to 357.4
- * ms at its fastest (#2332), and loads in 158 ms since it imports the kit's own Effect and searches only in its stop
- * check.
+ * It also catches a configuration that does work of its own as it loads: one that imported
+ * `effect` itself, and so loaded a second, unbundled Effect from `node_modules`, and
+ * searched the kit's source for markers ran 307.4 to 357.4 ms at its fastest (#2332), and
+ * loads in 158 ms since it imports the kit's own Effect and searches only in its stop check.
  */
 const VERIFIER_BUDGET = Duration.millis(195);
 
 /**
- * The measured runs after the warm-up, each of the hook next to a run of the reference. Load from outside the suite
- * (other packages of a root check, which also run browsers) inflates the CPU time of a process itself, not only its
- * wall time (frequency scaling, shared caches): the hook's fastest run reached 203 ms in a root check, against 150 ms
- * alone (#1479). The reference, run in turn with the hook, is inflated by the same load, so the hook's fastest run is
- * held to a budget that grows with the reference's fastest, which a regression of the kit moves the hook by and the
- * reference not. The median is printed and held to nothing: runs that share one loaded stretch moved it (3640 ms once,
- * against 130 to 170 ms alone). The package's other suites do not compete: this one runs alone after them
- * (`TIMING_SUITES` in `tooling/test/test-settings.ts`).
+ * The measured runs after the warm-up, each of the hook next to a run of the reference. Load from outside the
+ * suite (other packages of a root check, which also run browsers) inflates the CPU time of a process itself,
+ * not only its wall time (frequency scaling, shared caches): the hook's fastest run reached 203 ms in a root
+ * check, against 150 ms alone (#1479). The reference, run in turn with the hook, is inflated by the same load,
+ * so the hook's fastest run is held to a budget that grows with the reference's fastest, which a regression of
+ * the kit moves the hook by and the reference not. The median is printed and held to nothing: runs that share
+ * one loaded stretch moved it (3640 ms once, against 130 to 170 ms alone). The package's other suites do not
+ * compete: this one runs alone after them (`TIMING_SUITES` in `tooling/test/test-settings.ts`).
  */
 const MEASURED_RUNS = 11;
 
@@ -81,9 +81,9 @@ const inMillis = (duration: Duration.Duration) => {
 };
 
 /**
- * One `PreToolUse` run of the bundled bin in the given project, as a hook configuration runs it, with the CPU time it
- * used and how long it took: it loads the project's `harness.config.ts`, which imports the kit and its Effect, and runs
- * its Policies on the given payload.
+ * One `PreToolUse` run of the bundled bin in the given project, as a hook configuration runs it,
+ * with the CPU time it used and how long it took: it loads the project's `harness.config.ts`,
+ * which imports the kit and its Effect, and runs its Policies on the given payload.
  */
 const measuredHook = Effect.fn('measuredHook')(function* (project: string, payload: Effect.Effect<string>) {
   const [wall, measured] = yield* Effect.timed(runBundledBinCpuIn(project, ['hook', 'PreToolUse'], payload));

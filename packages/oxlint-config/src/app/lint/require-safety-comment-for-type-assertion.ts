@@ -103,8 +103,8 @@ const isJustifiedBeforeExport = (check: SafetyCheck, owner: ESTree.Node): boolea
 };
 
 /**
- * Whether a node or one of its ancestors, up to the innermost statement or class field that owns it, is preceded by a
- * justification.
+ * Whether a node or one of its ancestors, up to the innermost statement
+ * or class field that owns it, is preceded by a justification.
  */
 const hasSafetyCommentFrom = (check: SafetyCheck, current: ESTree.Node): boolean => {
   if (isJustifiedBefore(check, current)) {

@@ -16,8 +16,8 @@ import { emptyRegistry, linesStarting, overScriptedNpm, withNpmVersion } from '#
 const COMMIT = 'c0ffee0000000000000000000000000000000001';
 
 /**
- * What `npm stage view --json` prints for the staged version, as npm 11 printed it for a real staged publish: its
- * record, with the tarball's `shasum` and no commit.
+ * What `npm stage view --json` prints for the staged version, as npm 11 printed it
+ * for a real staged publish: its record, with the tarball's `shasum` and no commit.
  */
 const STAGE_VIEW =
   '{"id":"6f1c2a3e-0000-4000-8000-000000000001","packageName":"@acme/widgets","version":"1.3.0","tag":"latest","createdAt":"2026-12-09T20:07:07.674Z","actor":"acme","actorType":"user","access":"public","shasum":"15716b04d3ee7c92e2a52e3960d9804875f4b117","status":"staged"}';

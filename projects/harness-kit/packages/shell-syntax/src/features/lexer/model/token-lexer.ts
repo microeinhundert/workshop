@@ -6,10 +6,10 @@ import { OPERATORS, Token } from '#src/features/lexer/model/token.ts';
 import { lexWord } from '#src/features/lexer/model/word-lexer.ts';
 
 /**
- * Blanks between tokens, the space and the tab, and a backslash before a newline, which joins two lines into one. A
- * carriage return counts as one too, where bash takes it for a part of the word: a text with such line ends is then
- * judged by the words it means. Every character that ends a word (`word-lexer.ts`) is read here, as a newline or as an
- * operator, or the lexer would stand still at it.
+ * Blanks between tokens, the space and the tab, and a backslash before a newline, which joins two lines
+ * into one. A carriage return counts as one too, where bash takes it for a part of the word: a text
+ * with such line ends is then judged by the words it means. Every character that ends a word
+ * (`word-lexer.ts`) is read here, as a newline or as an operator, or the lexer would stand still at it.
  */
 const BLANKS = /^(?:[ \t\r]|\\\n)+/u;
 

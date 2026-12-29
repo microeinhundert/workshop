@@ -13,8 +13,8 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 const LONGEST = pipe('x', String.repeat(ByteSize.toNumberUnsafe(ByteSize.kibibytes(64))));
 
 /**
- * What the session state reads back of an empty entry, a short one and one longer than the bound, written under a
- * session of the given working copy.
+ * What the session state reads back of an empty entry, a short one and one
+ * longer than the bound, written under a session of the given working copy.
  */
 const readBack = Effect.fnUntraced(function* (cwd: string) {
   const sessionState = yield* SessionState;
@@ -48,8 +48,8 @@ const readBack = Effect.fnUntraced(function* (cwd: string) {
 });
 
 /**
- * What both session states read back: an entry as long as it was written, an empty one as empty text and a longer one
- * than 64 KiB cut there.
+ * What both session states read back: an entry as long as it was written,
+ * an empty one as empty text and a longer one than 64 KiB cut there.
  */
 const EXPECTED = {
   listedLongest: true,

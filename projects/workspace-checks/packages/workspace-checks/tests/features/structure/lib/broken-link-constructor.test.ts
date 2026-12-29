@@ -13,9 +13,9 @@ import { builtInRun, foundSubjects, plainViolations } from '#tests/helpers/built
 const decodeJsonText = Schema.decodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
- * A repository (git lists its paths in byte order, so `README.md` before `generated/`) whose README links a missing
- * guide and an untracked page, with a vendored skill and a folder of generated notes that link missing files too, a
- * binary file and a symbolic link beside them.
+ * A repository (git lists its paths in byte order, so `README.md` before `generated/`) whose
+ * README links a missing guide and an untracked page, with a vendored skill and a folder of
+ * generated notes that link missing files too, a binary file and a symbolic link beside them.
  */
 const LINKED = {
   'generated/notes.md': '[gone](missing.md)\n',
@@ -33,8 +33,8 @@ const LINKED = {
 };
 
 /**
- * A run of the broken-link check with the given options over the linked repository, `docs/page.md` on disk but
- * untracked.
+ * A run of the broken-link check with the given options over
+ * the linked repository, `docs/page.md` on disk but untracked.
  */
 const linkedRun = (options: Schema.Json) => {
   return builtInRun(

@@ -30,8 +30,8 @@ const refusedDelete = Effect.failSync(() => {
 });
 
 /**
- * What a case replaces of the job's platforms: how deleting the draft ends, and how writing the summary ends where the
- * case replaces that too.
+ * What a case replaces of the job's platforms: how deleting the draft
+ * ends, and how writing the summary ends where the case replaces that too.
  */
 interface FailingDeploy {
   readonly deleting: Effect.Effect<never, GitHubRequestFailed>;

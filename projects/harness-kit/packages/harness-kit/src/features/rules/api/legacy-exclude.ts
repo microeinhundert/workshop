@@ -73,8 +73,8 @@ const excludeLines = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * Writes the exclude file without the line of the place and names it; under a dry run (`DryRun`) writes nothing and
- * reports the line as drift.
+ * Writes the exclude file without the line of the place and names it;
+ * under a dry run (`DryRun`) writes nothing and reports the line as drift.
  */
 const withoutLine = Effect.fnUntraced(function* (place: LegacyPlace, lines: readonly string[], target: string) {
   const line = shownName(place.line);

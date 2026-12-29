@@ -34,8 +34,8 @@ const isApart = ({ line, text }: SourceToken, after: CodeToken) => {
 };
 
 /**
- * The index a statement starts at whose first word stands at an index: that of the macro or attribute before it, where
- * one is.
+ * The index a statement starts at whose first word stands at an
+ * index: that of the macro or attribute before it, where one is.
  */
 const statementStart = (source: SourceText, index: number): number => {
   const { text } = tokenBefore(source, index);
@@ -57,8 +57,8 @@ const statementStart = (source: SourceText, index: number): number => {
 };
 
 /**
- * The brace that opens the block of the word at an index, none where it has none or goes on from another: an `else`, an
- * `if` after one, or the `while` of a `do`.
+ * The brace that opens the block of the word at an index, none where it has none
+ * or goes on from another: an `else`, an `if` after one, or the `while` of a `do`.
  */
 const blockAt = (source: SourceText, index: number): Option.Option<number> => {
   if (Array.contains([tokenAt(source, index).text, tokenBefore(source, index).text], 'else')) {
@@ -150,8 +150,8 @@ const crowdedBelow = (source: SourceText, block: number): Option.Option<ShaderFa
 };
 
 /**
- * The blocks with no empty line between them and the statement above or below. A plain string of the C++ has no lines
- * to leave empty.
+ * The blocks with no empty line between them and the statement above
+ * or below. A plain string of the C++ has no lines to leave empty.
  */
 export const crowdedBlocks = ({ source, text }: ShaderReading): readonly ShaderFault[] => {
   const hasLines = text.kind !== 'string';

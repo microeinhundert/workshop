@@ -10,8 +10,8 @@ interface HeldSubagents {
 }
 
 /**
- * What a stop check's constructor matches: the main agent's stop, and a subagent's only where the option names a type,
- * so that `settings sync` writes no hook for it otherwise.
+ * What a stop check's constructor matches: the main agent's stop, and a subagent's only
+ * where the option names a type, so that `settings sync` writes no hook for it otherwise.
  */
 export const heldStopMatchers = ({ subagentTypes }: HeldSubagents) => {
   const events: readonly HookEvent[] = Array.isReadonlyArrayNonEmpty(subagentTypes) ? ['Stop', 'SubagentStop'] : ['Stop'];

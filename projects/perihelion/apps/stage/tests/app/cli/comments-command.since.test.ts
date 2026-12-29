@@ -25,8 +25,8 @@ const ADDED = 'doc-form: a doc comment on one line, or beside its opener or clos
 const NEXT_STEP = 'Name a commit this checkout has, and fetch it first where it is on a remote alone.';
 
 /**
- * A stage whose last commit changed `Source/Bars.h`, with a change of `Source/Beats.h` git has not taken yet and a
- * shader it does not know.
+ * A stage whose last commit changed `Source/Bars.h`, with a change of
+ * `Source/Beats.h` git has not taken yet and a shader it does not know.
  */
 const changedStage = Effect.gen(function* () {
   const root = yield* stageRepository({

@@ -3,9 +3,9 @@ import { Option } from 'effect';
 import type { PluginPin } from '#src/features/plugin/model/plugin-pin.ts';
 
 /**
- * Sentry's plugin for Unreal, from its releases on GitHub (MIT). It is built for Unreal 5.8, the newest one its makers
- * name, and compiles against 5.9. This is the one place that names its version and its hash: with another one, the
- * patch has to apply again.
+ * Sentry's plugin for Unreal, from its releases on GitHub (MIT). It is built for Unreal
+ * 5.8, the newest one its makers name, and compiles against 5.9. This is the one place
+ * that names its version and its hash: with another one, the patch has to apply again.
  *
  * Of the archive's 353 MB the Mac needs 9: the runtime module, Sentry's C++ SDK for the Mac and the license. Left out
  * are the other platforms, the editor's module and the plugin's scripts, which upload debug symbols.

@@ -18,8 +18,8 @@ const MOVE_GRAMMAR = argumentGrammar([], {
 const DRY_RUN = ['-n', '--dry-run'];
 
 /**
- * The global options and the variables that give git a repository or a working tree, in place of the ones around its
- * folder.
+ * The global options and the variables that give git a repository
+ * or a working tree, in place of the ones around its folder.
  */
 const PLACED_REPOSITORY = {
   options: ['--git-dir', '--work-tree'],
@@ -41,9 +41,9 @@ const isPlaced = ({ environment }: ScreenedCommand, { options }: GitInvocation) 
 };
 
 /**
- * What `git mv` takes and where it puts it, as the given arguments of a git command write them, with the folder that
- * relative ones are read from, none where the line does not tell it; none for any other git command, and for one that
- * only says what it would move.
+ * What `git mv` takes and where it puts it, as the given arguments of a git command write
+ * them, with the folder that relative ones are read from, none where the line does not
+ * tell it; none for any other git command, and for one that only says what it would move.
  */
 export const gitMove = (command: ScreenedCommand, args: readonly string[]) => {
   const invocation = gitInvocation(args);

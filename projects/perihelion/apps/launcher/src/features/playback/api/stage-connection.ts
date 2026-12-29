@@ -24,15 +24,15 @@ const LONGEST_WAIT = Duration.seconds(1);
 const DIAL_SCHEDULE = Schedule.min([Schedule.exponential(FIRST_WAIT), Schedule.spaced(LONGEST_WAIT)]);
 
 /**
- * Whether a failure says that the Stage does not answer yet, or no longer: nothing listens, no answer came in time, or
- * its map has not loaded.
+ * Whether a failure says that the Stage does not answer yet, or no longer:
+ * nothing listens, no answer came in time, or its map has not loaded.
  */
 export const isUnanswered = Predicate.or(Predicate.isTagged('RemoteCallRefused'), Predicate.or(Predicate.isTagged('RemoteControlUnreachable'), Predicate.isTagged('TimeoutError')));
 
 /**
- * Fails where what listens on the port is not the Stage of the process. Where that process has ended, or nothing
- * listens any more, the Stage is only unreachable: whoever listens came after it, and the session is about to see its
- * end.
+ * Fails where what listens on the port is not the Stage of the process. Where that
+ * process has ended, or nothing listens any more, the Stage is only unreachable:
+ * whoever listens came after it, and the session is about to see its end.
  */
 const refuseOther = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, pid: ChildProcessSpawner.ProcessId) {
   const isOwn = yield* isListening(pid, endpoint.webSocketPort);
@@ -54,8 +54,8 @@ const refuseOther = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, pid: 
 });
 
 /**
- * Fails after an attempt that came to nothing where something else than the Stage of the process has the port, such as
- * a program that speaks no WebSocket.
+ * Fails after an attempt that came to nothing where something else than the
+ * Stage of the process has the port, such as a program that speaks no WebSocket.
  */
 const refuseSilentOther = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, pid: ChildProcessSpawner.ProcessId) {
   const isFree = yield* isPortFree(endpoint);
@@ -111,8 +111,8 @@ export interface StageConnection {
 }
 
 /**
- * Runs an attempt whose resources last until its result is closed where it succeeds, and as long as the scope of the
- * caller at most. They end with it where it fails.
+ * Runs an attempt whose resources last until its result is closed where it succeeds,
+ * and as long as the scope of the caller at most. They end with it where it fails.
  */
 const attempted = <Success extends object, Failure, Requirements>(attempt: Effect.Effect<Success, Failure, Requirements>) => {
   return Effect.uninterruptibleMask(
@@ -131,8 +131,8 @@ const attempted = <Success extends object, Failure, Requirements>(attempt: Effec
 };
 
 /**
- * Connects to the Stage of the process, trying again until it answers or the limit has passed. What an attempt opened
- * is closed before the next one.
+ * Connects to the Stage of the process, trying again until it answers or the
+ * limit has passed. What an attempt opened is closed before the next one.
  */
 export const dialStage = Effect.fn('dialStage')(function* (pid: ChildProcessSpawner.ProcessId, limit: Duration.Duration) {
   const stageEndpoint = yield* StageEndpoint;

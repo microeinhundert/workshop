@@ -9,17 +9,17 @@
 #include "/Project/Perihelion/StageLaser.ush"
 
 /**
- * The passes that let the confetti fall and find what of it a picture shows (`FConfettiPass`). The first takes every
- * piece of a shot some steps on, as many as the shot has aged; the next picks the pieces in the picture that nothing
- * hides, and the last one lights those and hands them to the draw. A piece that is not seen costs a look at where it is
- * and nothing more.
+ * The passes that let the confetti fall and find what of it a picture shows (`FConfettiPass`).
+ * The first takes every piece of a shot some steps on, as many as the shot has aged; the next
+ * picks the pieces in the picture that nothing hides, and the last one lights those and hands
+ * them to the draw. A piece that is not seen costs a look at where it is and nothing more.
  *
- * A piece is a pixel or two wide in most of the picture, less than the engine's samplings of light, at half the
- * picture's resolution and coarser, can find: such a speck would be dark in a beam, though in truth it is the brightest
- * thing in it. So its light is worked out for the piece and not for the pixels, by every beam and every laser it is in
- * and by what comes to it from the screens, the fires and the hall (`ConfettiLight.usf`). A piece large enough is the
- * engine's to light; the pass adds what comes through it from behind, and the lasers, which are no lights of the
- * engine's. Positions are the stage plan's, metres.
+ * A piece is a pixel or two wide in most of the picture, less than the engine's samplings of light, at half
+ * the picture's resolution and coarser, can find: such a speck would be dark in a beam, though in truth it
+ * is the brightest thing in it. So its light is worked out for the piece and not for the pixels, by every
+ * beam and every laser it is in and by what comes to it from the screens, the fires and the hall
+ * (`ConfettiLight.usf`). A piece large enough is the engine's to light; the pass adds what comes through it
+ * from behind, and the lasers, which are no lights of the engine's. Positions are the stage plan's, metres.
  */
 
 /**
@@ -78,8 +78,8 @@ int CountPlace;
 int ListFrom;
 
 /**
- * Who stands nearest to each cell of a map of the ground, row by row: one more than their place in `People`, 0 for
- * nobody near.
+ * Who stands nearest to each cell of a map of the ground, row by
+ * row: one more than their place in `People`, 0 for nobody near.
  */
 StructuredBuffer<uint> Standing;
 
@@ -99,8 +99,8 @@ int PersonCount;
 static const float OverHeads = 4.0;
 
 /**
- * Who of the audience stands nearest to a point, by where they stand and how tall they are; nobody, of no height,
- * where none is near.
+ * Who of the audience stands nearest to a point, by where they stand
+ * and how tall they are; nobody, of no height, where none is near.
  */
 float4 PersonAt(float3 Point)
 {
@@ -271,8 +271,8 @@ void Fall(int Index : SV_DispatchThreadID)
 }
 
 /**
- * The pieces of the shot that came after: a piece of the earlier one lies until the piece that takes its place has come
- * down.
+ * The pieces of the shot that came after: a piece of the earlier
+ * one lies until the piece that takes its place has come down.
  */
 StructuredBuffer<FStageConfettiPiece> Later;
 
@@ -282,8 +282,8 @@ StructuredBuffer<FStageConfettiPiece> Later;
 int HasLater;
 
 /**
- * The pieces picked, the last shot's list, then the earlier one's: each by its number, and beside it where the quads it
- * has past its first begin among all such.
+ * The pieces picked, the last shot's list, then the earlier one's: each by its
+ * number, and beside it where the quads it has past its first begin among all such.
  */
 RWStructuredBuffer<uint2> Picked;
 
@@ -314,8 +314,8 @@ RWStructuredBuffer<uint> Casting;
 float3 Camera;
 
 /**
- * Whether a piece casts a shadow, by how far from the lens it is, metres: past the first distance fewer and fewer do,
- * each by its own chance.
+ * Whether a piece casts a shadow, by how far from the lens it is, metres:
+ * past the first distance fewer and fewer do, each by its own chance.
  */
 bool CastsShadow(int Index, float Away)
 {
@@ -344,8 +344,8 @@ float2 CoveredBlocks;
 float4x4 StageToCovered;
 
 /**
- * Whether something solid of the last picture hides a point of the stage's own space: it lies behind the farthest there
- * was in the blocks about it.
+ * Whether something solid of the last picture hides a point of the stage's
+ * own space: it lies behind the farthest there was in the blocks about it.
  */
 bool IsHidden(float3 InStage)
 {
@@ -373,8 +373,8 @@ bool IsInPicture(float4 Clip)
 }
 
 /**
- * How long after a shot its pieces are still flung about, seconds: past that, a piece's place at the last step is near
- * enough to tell whether it is in the picture.
+ * How long after a shot its pieces are still flung about, seconds: past that, a
+ * piece's place at the last step is near enough to tell whether it is in the picture.
  */
 static const float FlungSeconds = 4.0;
 
@@ -459,8 +459,8 @@ uint PickedOf(int Place)
 }
 
 /**
- * The quads of the pieces in the picture, for the draw: the first of each piece, as the pieces are listed, then the
- * rest.
+ * The quads of the pieces in the picture, for the draw: the
+ * first of each piece, as the pieces are listed, then the rest.
  */
 RWStructuredBuffer<FStageConfettiShown> Shown;
 
@@ -475,8 +475,8 @@ RWBuffer<uint> DrawArguments;
 RWBuffer<uint> LightArguments;
 
 /**
- * Tells the draw how many instances there are and the pass that lights the pieces how many of them, and folds away what
- * the last instance holds past the last piece.
+ * Tells the draw how many instances there are and the pass that lights the pieces
+ * how many of them, and folds away what the last instance holds past the last piece.
  */
 [numthreads(1, 1, 1)]
 void Arrange()
@@ -508,8 +508,8 @@ void Arrange()
 StructuredBuffer<uint2> PickedOnes;
 
 /**
- * The lit heads' beams, `ConfettiBeamRows` rows to a beam, as their shafts' instances hold them
- * (`RigLights::BeamDataFloats`).
+ * The lit heads' beams, `ConfettiBeamRows` rows to a beam, as
+ * their shafts' instances hold them (`RigLights::BeamDataFloats`).
  */
 StructuredBuffer<float4> Beams;
 
@@ -627,8 +627,8 @@ bool IsBehindPeople(float3 Point, float3 ToLight)
 }
 
 /**
- * How much of the light from round about gets down between the people to a point of the plan: they stand so close that
- * little of it comes to their feet.
+ * How much of the light from round about gets down between the people to a
+ * point of the plan: they stand so close that little of it comes to their feet.
  */
 float OpenAmongPeople(float3 Point)
 {
@@ -818,8 +818,8 @@ float3 MirroredOn(float3 InCells, float3 Way)
 }
 
 /**
- * How bright a mirror's picture of the hall is where it shows no screen, the lit air and the people, as a share of how
- * bright the light round about is on the mean.
+ * How bright a mirror's picture of the hall is where it shows no screen, the lit air
+ * and the people, as a share of how bright the light round about is on the mean.
  */
 static const float BetweenScreens = 0.5;
 
@@ -976,8 +976,8 @@ void Shine(uint Listed : SV_DispatchThreadID)
 StructuredBuffer<uint> CastingOnes;
 
 /**
- * Hands the pieces near the lens to the lights' shadows, a shot's at a time; the last shot's turn also empties the
- * places nobody takes.
+ * Hands the pieces near the lens to the lights' shadows, a shot's at
+ * a time; the last shot's turn also empties the places nobody takes.
  */
 [numthreads(ConfettiGroup, 1, 1)]
 void Cast(uint Listed : SV_DispatchThreadID)

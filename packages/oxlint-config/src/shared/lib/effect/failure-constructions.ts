@@ -31,8 +31,8 @@ export const failureReferences = (sourceCode: SourceCode): References => {
 };
 
 /**
- * Whether an import reads a module of failures (`#src/shared/model/command-failures.ts`), the only ones that declare
- * them (`house/failure-module-name`).
+ * Whether an import reads a module of failures (`#src/shared/model/command-failures.ts`),
+ * the only ones that declare them (`house/failure-module-name`).
  */
 const isFailuresModule = (declaration: ESTree.Node): boolean => {
   return declaration.type === 'ImportDeclaration' && pipe(declaration.source.value, String.replace(/\.ts$/u, ''), String.endsWith(FAILURES_SUFFIX));
@@ -110,8 +110,8 @@ const definesNoFailure = (references: References, { name, node }: Definition): b
 };
 
 /**
- * Whether the file shows that the owner of a call of `make` or of a `new` is no failure class, as `PubSub` of
- * `PubSub.make({ … })` ({@link definesNoFailure}).
+ * Whether the file shows that the owner of a call of `make` or of a `new` is no
+ * failure class, as `PubSub` of `PubSub.make({ … })` ({@link definesNoFailure}).
  */
 export const isShownNoFailure = (references: References, { callee }: Construction): boolean => {
   return pipe(
@@ -157,9 +157,9 @@ export const isConstruction = (node: ESTree.Node): node is Construction => {
 };
 
 /**
- * Whether a call or a `new` builds a failure: `Failure.make(…)`, `new Failure(…)`, or one of Effect's own
- * (`PlatformError.systemError(…)`, `CliError.ShowHelp.make(…)`). A failure class of another package is not told from
- * any other class.
+ * Whether a call or a `new` builds a failure: `Failure.make(…)`, `new Failure(…)`, or
+ * one of Effect's own (`PlatformError.systemError(…)`, `CliError.ShowHelp.make(…)`).
+ * A failure class of another package is not told from any other class.
  */
 const buildsFailure = (references: References, { callee, type }: Construction): boolean => {
   if (type !== 'CallExpression') {
@@ -226,8 +226,8 @@ const holdsOnOne = (nodes: readonly ESTree.Node[], condition: Predicate.Predicat
 };
 
 /**
- * What the function of the file that a call calls returns; nothing for a generator, whose body runs later than its
- * call.
+ * What the function of the file that a call calls returns;
+ * nothing for a generator, whose body runs later than its call.
  */
 const returnedByCall = ({ sourceCode }: References, call: ESTree.CallExpression): readonly ESTree.Node[] => {
   return pipe(
@@ -282,8 +282,8 @@ const isFailureGiven = (references: References, node: Construction, { helpers, o
 };
 
 /**
- * Whether a call or a `new` gives a failure each time it runs ({@link isFailureGiven}): a function of the file that
- * fails only for some input gives none.
+ * Whether a call or a `new` gives a failure each time it runs ({@link isFailureGiven}):
+ * a function of the file that fails only for some input gives none.
  */
 export const givesFailure = (references: References, node: Construction): boolean => {
   return isFailureGiven(references, node, {

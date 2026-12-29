@@ -6,8 +6,8 @@ import { Figure } from '#src/shared/ui/figure.tsx';
 import { Status } from '#src/shared/ui/status.tsx';
 
 /**
- * What goes on behind a page about something else, in one line of the header. It has the words of the screen it stands
- * for, so that a person knows it again.
+ * What goes on behind a page about something else, in one line of the header. It
+ * has the words of the screen it stands for, so that a person knows it again.
  *
  * - It never breaks and never asks for anything: the step on from there stands beside it.
  * - The figure is outside of what a screen reader is told, or it would read out every percent.

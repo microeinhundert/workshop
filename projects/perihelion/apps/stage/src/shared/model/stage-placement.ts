@@ -15,8 +15,8 @@ interface CameraPlacement {
 }
 
 /**
- * What a command line gives of a camera placed by hand: where it stands, the point it looks at and its focal length,
- * each where given.
+ * What a command line gives of a camera placed by hand: where it
+ * stands, the point it looks at and its focal length, each where given.
  */
 export interface CameraFlags {
   readonly camera: Option.Option<PlanPoint>;
@@ -25,8 +25,8 @@ export interface CameraFlags {
 }
 
 /**
- * The focal length of a camera placed by hand where the command line names none, millimetres: a normal lens on the
- * stage camera's Super 35 sensor.
+ * The focal length of a camera placed by hand where the command line names
+ * none, millimetres: a normal lens on the stage camera's Super 35 sensor.
  */
 const DEFAULT_FOCAL_LENGTH = 50;
 
@@ -55,11 +55,11 @@ export const requireCameraPlacement = ({ camera, focalLength, target }: CameraFl
 };
 
 /**
- * Where a run of the game holds the stage: the place it is watched from (the View of the stage's camera,
- * `PerihelionCamera`, by its `EPerihelionView` name, `Floor` where none is given, or a camera placed by hand, which the
- * frame is taken through whatever the View), the moment of the Score it starts at, held there unless it plays on,
- * whether it softens the flashes, and the console variables it sets for its run alone (the screen percentage it renders
- * at among them).
+ * Where a run of the game holds the stage: the place it is watched from (the View of the stage's
+ * camera, `PerihelionCamera`, by its `EPerihelionView` name, `Floor` where none is given, or a
+ * camera placed by hand, which the frame is taken through whatever the View), the moment of the
+ * Score it starts at, held there unless it plays on, whether it softens the flashes, and the
+ * console variables it sets for its run alone (the screen percentage it renders at among them).
  */
 export interface StagePlacement {
   readonly areFlashesSoftened: boolean;
@@ -71,8 +71,8 @@ export interface StagePlacement {
 }
 
 /**
- * The switches that place a camera by hand: its place, its target and its focal length (`-PerihelionCamera=`,
- * `-PerihelionTarget=`, `-PerihelionFocalLength=`).
+ * The switches that place a camera by hand: its place, its target and its focal
+ * length (`-PerihelionCamera=`, `-PerihelionTarget=`, `-PerihelionFocalLength=`).
  */
 const cameraSwitches = ({ focalLength, position, target }: CameraPlacement): readonly string[] => {
   return [`-PerihelionCamera=${planPointText(position)}`, `-PerihelionTarget=${planPointText(target)}`, `-PerihelionFocalLength=${focalLength}`];

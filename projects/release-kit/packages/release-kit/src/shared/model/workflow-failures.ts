@@ -26,8 +26,8 @@ export class WorkflowSkew extends Schema.TaggedError<
 }
 
 /**
- * The workflow file the installed release-kit ships (`workflow/release-kit.yml` of the package) cannot be read: the
- * install is incomplete.
+ * The workflow file the installed release-kit ships (`workflow/release-kit.yml`
+ * of the package) cannot be read: the install is incomplete.
  */
 export class ShippedWorkflowUnreadable extends Schema.TaggedError<
   ShippedWorkflowUnreadable,

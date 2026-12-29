@@ -34,8 +34,8 @@ export interface PackagedStage extends NamedVersion<StageVersion> {
 }
 
 /**
- * A packaged Stage for this machine that speaks the client's version of the API and whose program prints its own, but
- * for what a test says otherwise.
+ * A packaged Stage for this machine that speaks the client's version of the
+ * API and whose program prints its own, but for what a test says otherwise.
  */
 export const packagedStage = Effect.fnUntraced(function* (answers: Partial<StageAnswers> = {}) {
   const version = answers.version ?? '1.0.0';

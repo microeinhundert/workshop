@@ -83,8 +83,8 @@ const linted = Effect.fnUntraced(function* (root: string, { folder, paths }: Omi
 });
 
 /**
- * The finding of a pattern that matches no file of the packages whose configuration holds it. Its subject names the
- * package, or says that several share the override.
+ * The finding of a pattern that matches no file of the packages whose configuration
+ * holds it. Its subject names the package, or says that several share the override.
  */
 const staleFinding = (folders: readonly string[], pattern: string): Finding => {
   const names = Array.join(Array.take(folders, TOLD), ', ');
@@ -107,11 +107,11 @@ const staleFinding = (folders: readonly string[], pattern: string): Finding => {
 };
 
 /**
- * Builds the `lint-overrides` Check: every file pattern of a lint override matches a file of its package, since an
- * exemption whose file is gone reads as a live decision, and a new file of that name would inherit it. It evaluates
- * each package's `vite.config.ts` rather than reading its text, so a pattern a constant or a function gives counts too,
- * and an override several packages share is judged by the files of them all. A configuration that does not load is
- * reported, and the others are still checked.
+ * Builds the `lint-overrides` Check: every file pattern of a lint override matches a file of its package,
+ * since an exemption whose file is gone reads as a live decision, and a new file of that name would
+ * inherit it. It evaluates each package's `vite.config.ts` rather than reading its text, so a pattern a
+ * constant or a function gives counts too, and an override several packages share is judged by the files
+ * of them all. A configuration that does not load is reported, and the others are still checked.
  */
 export const LINT_OVERRIDES_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

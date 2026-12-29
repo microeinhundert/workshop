@@ -88,18 +88,18 @@ export const advances = (deployment: Deployment, to: DeploymentStatus['state']) 
 };
 
 /**
- * Whether a Deployment is still open: some status moves it ({@link TRANSITIONS}), so it has no status yet, or its
- * newest says it awaits approval or is being made.
+ * Whether a Deployment is still open: some status moves it ({@link TRANSITIONS}),
+ * so it has no status yet, or its newest says it awaits approval or is being made.
  */
 export const isOpen = (deployment: Deployment) => {
   return Array.isReadonlyArrayNonEmpty(movesOf(deployment));
 };
 
 /**
- * Whether a rejection is recorded on a Deployment by adding its marker, a `failure` status: on an open one, and on one
- * that failed plainly, whose failure the marker tells from one a rerun retries. Never on a Deployment that already
- * records one, so the marker is written once, and never on a released, superseded or errored one, whose version a
- * rejection no longer concerns.
+ * Whether a rejection is recorded on a Deployment by adding its marker, a `failure` status: on
+ * an open one, and on one that failed plainly, whose failure the marker tells from one a rerun
+ * retries. Never on a Deployment that already records one, so the marker is written once, and
+ * never on a released, superseded or errored one, whose version a rejection no longer concerns.
  */
 export const rejects = (deployment: Deployment) => {
   if (recordsRejection([deployment], deployment.payload.target, deployment.payload.version)) {
@@ -144,8 +144,8 @@ export const signOffDescription = ({ lane, version, workspace }: AwaitedSignOff)
 };
 
 /**
- * Whether a Deployment is active: still open ({@link isOpen}) or deployed, its newest status `success`; a torn-down,
- * superseded or failed one is not.
+ * Whether a Deployment is active: still open ({@link isOpen}) or deployed,
+ * its newest status `success`; a torn-down, superseded or failed one is not.
  */
 export const isActive = (deployment: Deployment) => {
   return isOpen(deployment) || Option.contains(newestState(deployment), 'success');
@@ -171,8 +171,8 @@ export const isHeldByNpm = (deployments: readonly Deployment[], workspace: strin
 };
 
 /**
- * Whether a Deployment ever succeeded: a `success` anywhere in its statuses, which GitHub's `auto_inactive` later
- * covers with `inactive` once a newer one succeeds.
+ * Whether a Deployment ever succeeded: a `success` anywhere in its statuses, which
+ * GitHub's `auto_inactive` later covers with `inactive` once a newer one succeeds.
  */
 export const hasSucceeded = (deployment: Deployment) => {
   return Array.some(deployment.statuses, (status) => {

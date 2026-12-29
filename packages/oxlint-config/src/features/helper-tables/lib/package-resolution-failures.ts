@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * An Effect package whose sources the generator reads is not installed, so `import.meta.resolve` could not find its
- * manifest.
+ * An Effect package whose sources the generator reads is not
+ * installed, so `import.meta.resolve` could not find its manifest.
  */
 export class PackageUnresolved extends Schema.TaggedError<
   PackageUnresolved,

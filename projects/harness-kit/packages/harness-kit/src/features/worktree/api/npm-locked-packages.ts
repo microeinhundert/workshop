@@ -35,8 +35,8 @@ const LockfileSchema = Schema.Struct({
 const decodeLockfile = Schema.decodeOption(Schema.fromJsonString(LockfileSchema));
 
 /**
- * What a half-installed `node_modules` lacks: the locked packages without their `package.json`, and how many the
- * lockfile asks for.
+ * What a half-installed `node_modules` lacks: the locked packages
+ * without their `package.json`, and how many the lockfile asks for.
  */
 export interface MissingPackages {
   readonly locked: number;
@@ -126,12 +126,12 @@ const logNotChecked = (root: string, error: PlatformError.PlatformError) => {
 };
 
 /**
- * The locked packages of the checkout at `root` whose `package.json` its `node_modules` lacks, which is what an install
- * killed half-way leaves (a package without its manifest), with how many packages the lockfile asks for. A package
- * the lockfile marks optional is not asked for, since an install leaves out those of another platform. None when the
- * checkout has no `node_modules` (nothing installed yet is no half install, and the lockfile is then not read), no
- * lockfile, or when the lockfile or a package folder cannot be read, so that a check that cannot finish leaves the
- * other worktree checks their say.
+ * The locked packages of the checkout at `root` whose `package.json` its `node_modules` lacks, which is
+ * what an install killed half-way leaves (a package without its manifest), with how many packages the
+ * lockfile asks for. A package the lockfile marks optional is not asked for, since an install leaves
+ * out those of another platform. None when the checkout has no `node_modules` (nothing installed yet is
+ * no half install, and the lockfile is then not read), no lockfile, or when the lockfile or a package
+ * folder cannot be read, so that a check that cannot finish leaves the other worktree checks their say.
  */
 export const missingPackages = Effect.fn('missingPackages')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;

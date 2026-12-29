@@ -8,8 +8,8 @@ import { changedSinceBuild } from '#src/shared/lib/site-hashes.ts';
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
- * A docs app in a folder of its own with one page: the folder of the app, the file of the page and the file its build
- * records its sources in.
+ * A docs app in a folder of its own with one page: the folder of the app,
+ * the file of the page and the file its build records its sources in.
  */
 const appWithPage = Effect.fn('appWithPage')(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

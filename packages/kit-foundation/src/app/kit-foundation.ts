@@ -1,8 +1,8 @@
 /**
- * `@microeinhundert/kit-foundation`: the configuration and command-line machinery of the repository's configurable
- * kits, each module named once. The bin's own modules, which import nothing, are the `./supported-environment`,
- * `./compile-cache` and `./load-failure` subpaths, and the curated `@effect/platform-node` modules the
- * `./effect/platform-node` subpath.
+ * `@microeinhundert/kit-foundation`: the configuration and command-line machinery of the
+ * repository's configurable kits, each module named once. The bin's own modules, which import
+ * nothing, are the `./supported-environment`, `./compile-cache` and `./load-failure` subpaths,
+ * and the curated `@effect/platform-node` modules the `./effect/platform-node` subpath.
  */
 
 export { configFlag, rootFlag } from '#src/app/cli/config-flags.ts';

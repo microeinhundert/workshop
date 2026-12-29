@@ -51,8 +51,8 @@ type ModificationTimes = typeof ShellMarkSchema.fields.files.Type;
 const MARKS = 'shell-marks';
 
 /**
- * How long after a mark was taken a later call of its Policy drops it as never used: far longer than a `Bash` call
- * runs, so the mark of a call that still runs stays.
+ * How long after a mark was taken a later call of its Policy drops it as never used:
+ * far longer than a `Bash` call runs, so the mark of a call that still runs stays.
  */
 const UNUSED_AGE = Duration.hours(1);
 
@@ -133,8 +133,8 @@ const statusOutput = Effect.fnUntraced(function* (checkout: Checkout) {
 });
 
 /**
- * The files git lists as changed or untracked in a working copy, by absolute path: `git status` leaves out the files
- * git ignores, and lists each file of an untracked folder.
+ * The files git lists as changed or untracked in a working copy, by absolute path:
+ * `git status` leaves out the files git ignores, and lists each file of an untracked folder.
  */
 const changedFiles = Effect.fnUntraced(function* (checkout: Checkout) {
   const path = yield* Path.Path;
@@ -232,9 +232,9 @@ const dropUnusedMarks = Effect.fnUntraced(function* (call: SessionCall, { policy
 });
 
 /**
- * Whether a mark's text is above the size a state entry is read to, logged at the debug level (`shell_mark_too_large`,
- * with the size) where it is: a longer mark would be read cut off and never decode, and the sweep of unused marks
- * (`dropUnusedMarks`) decodes each to read its age.
+ * Whether a mark's text is above the size a state entry is read to, logged at the debug level
+ * (`shell_mark_too_large`, with the size) where it is: a longer mark would be read cut off and
+ * never decode, and the sweep of unused marks (`dropUnusedMarks`) decodes each to read its age.
  */
 const tooLarge = Effect.fnUntraced(function* (text: string) {
   const size = ByteSize.bytes(new TextEncoder().encode(text).length);
@@ -286,8 +286,8 @@ export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: M
 });
 
 /**
- * The files a survey lists that the mark did not, or that are modified later than the mark has them (later than the
- * mark's time where it lacks them).
+ * The files a survey lists that the mark did not, or that are modified later
+ * than the mark has them (later than the mark's time where it lacks them).
  */
 const writtenAfter = (mark: ShellMark) => {
   return (survey: ModificationTimes) => {
@@ -302,8 +302,8 @@ const writtenAfter = (mark: ShellMark) => {
 };
 
 /**
- * The mark of a `Bash` call ({@link markName}), removed from the session's state as it is read, so it is used once;
- * none where no mark was taken.
+ * The mark of a `Bash` call ({@link markName}), removed from the session's
+ * state as it is read, so it is used once; none where no mark was taken.
  */
 const usedMark = Effect.fnUntraced(function* (call: SessionCall, owner: MarkOwner) {
   const sessionState = yield* SessionState;
@@ -316,8 +316,8 @@ const usedMark = Effect.fnUntraced(function* (call: SessionCall, owner: MarkOwne
 });
 
 /**
- * The checkout with the given root, as it is now; none once a call removed it, even where it lay inside another
- * checkout, whose files are none of the mark's.
+ * The checkout with the given root, as it is now; none once a call removed it,
+ * even where it lay inside another checkout, whose files are none of the mark's.
  */
 const checkoutWithRoot = Effect.fnUntraced(function* (root: string) {
   const sessionState = yield* SessionState;

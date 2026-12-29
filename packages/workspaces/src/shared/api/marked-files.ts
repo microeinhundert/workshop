@@ -5,8 +5,8 @@ import { carriesMarker, isMarkerName } from '#src/shared/model/marker.ts';
 import { MarkerNameInvalid } from '#src/shared/model/workspaces-failures.ts';
 
 /**
- * What a search for marked files takes: the folder it searches, and the marker's name (`node-only` for a line that
- * starts `// @node-only`).
+ * What a search for marked files takes: the folder it searches, and the
+ * marker's name (`node-only` for a line that starts `// @node-only`).
  */
 interface MarkedFilesOptions {
   readonly folder: string;

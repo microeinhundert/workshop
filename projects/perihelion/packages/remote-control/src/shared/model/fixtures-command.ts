@@ -98,8 +98,8 @@ export const FixtureEntry = Schema.Struct({
 export type FixtureEntry = typeof FixtureEntry.Type;
 
 /**
- * What to program on some or all Fixtures (`setFixtures`), the entries applied in order, so a later one wins where two
- * name the same Fixture.
+ * What to program on some or all Fixtures (`setFixtures`), the entries
+ * applied in order, so a later one wins where two name the same Fixture.
  */
 export const FixturesCommand = Schema.Struct({
   fixtures: Schema.Array(FixtureEntry).annotate({

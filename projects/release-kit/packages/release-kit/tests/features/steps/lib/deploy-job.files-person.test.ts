@@ -9,8 +9,8 @@ import { cutOffAfter, summaryOf, uncut, workflowRun } from '#tests/helpers/relea
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
- * `@acme/widgets` with a file of each builder: a schema by the build job, a manual by a runner of its own and the
- * archive by a person.
+ * `@acme/widgets` with a file of each builder: a schema by the build
+ * job, a manual by a runner of its own and the archive by a person.
  */
 const EVERY_BUILDER_CONFIG = releasing(
   {
@@ -29,8 +29,8 @@ const EVERY_BUILDER_CONFIG = releasing(
 );
 
 /**
- * A Project whose first run leaves a version waiting: the files the workflow attaches, and how many writes that run
- * takes.
+ * A Project whose first run leaves a version waiting: the files
+ * the workflow attaches, and how many writes that run takes.
  */
 interface WaitingRow {
   readonly attached: readonly string[];
@@ -40,8 +40,8 @@ interface WaitingRow {
 }
 
 /**
- * The Projects a version of which waits for the archive. A run's writes are the tag, the draft, an upload per file of
- * the workflow, the Deployment and its `pending`.
+ * The Projects a version of which waits for the archive. A run's writes are the tag,
+ * the draft, an upload per file of the workflow, the Deployment and its `pending`.
  */
 const WAITING_ROWS: readonly WaitingRow[] = [
   {

@@ -25,9 +25,9 @@ const generatedPages = Effect.gen(function* () {
 export const GENERATED_FOLDERS = [REFERENCE_FOLDER, GLOSSARY_FILE];
 
 /**
- * Writes the generated pages into the given content folder, each only where its text changed, and removes the files of
- * the generated folders that no page is generated for any more, so a page whose source went away goes with it; it
- * writes nowhere else.
+ * Writes the generated pages into the given content folder, each only where its text
+ * changed, and removes the files of the generated folders that no page is generated
+ * for any more, so a page whose source went away goes with it; it writes nowhere else.
  */
 export const writeGeneratedPages = Effect.fn('writeGeneratedPages')(function* (contentFolder: string) {
   const pages = yield* generatedPages;

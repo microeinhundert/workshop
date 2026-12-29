@@ -5,8 +5,8 @@ import { Effect } from 'effect';
 import { wrapperLint } from '#tests/helpers/wrapper-lint.ts';
 
 /**
- * An `Effect.fn` that returns early on success and ends with `return yield*` of a failure, the form
- * `effecttsgo/missing-return-yield-star` asks for.
+ * An `Effect.fn` that returns early on success and ends with `return yield*`
+ * of a failure, the form `effecttsgo/missing-return-yield-star` asks for.
  */
 const RETURN_YIELD_STAR = `
   import { Effect } from 'effect';

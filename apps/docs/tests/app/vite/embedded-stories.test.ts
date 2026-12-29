@@ -11,14 +11,14 @@ import { decodeSitePart, SITE_PART_FILE } from '#src/shared/model/site-part.ts';
 import { storyId } from '#tests/helpers/story-id.ts';
 
 /**
- * How long a case may take that has Storybook list the repository's stories: longer than the list's own
- * deadline, whose failure says more.
+ * How long a case may take that has Storybook list the repository's
+ * stories: longer than the list's own deadline, whose failure says more.
  */
 const INDEX_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 
 /**
- * A folder of prerendered pages, removed with the case: one without a story, and one below it that shows each of the
- * given ones.
+ * A folder of prerendered pages, removed with the case: one without
+ * a story, and one below it that shows each of the given ones.
  */
 const pagesShowing = Effect.fn('pagesShowing')(function* (ids: readonly StoryId[]) {
   const fileSystem = yield* FileSystem.FileSystem;

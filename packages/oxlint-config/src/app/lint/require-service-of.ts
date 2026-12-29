@@ -23,9 +23,9 @@ const SERVICE_THUNK_CALLS = ['Layer.sync'];
 const SERVICE_EFFECT_CALLS = ['Layer.effect'];
 
 /**
- * The constructor a call names and the service value it gives: the last of several arguments
- * (`Layer.succeed(Service, value)`), or the argument of the call a one-argument call returns
- * (`Layer.succeed(Service)(value)`).
+ * The constructor a call names and the service value it gives: the last of
+ * several arguments (`Layer.succeed(Service, value)`), or the argument of
+ * the call a one-argument call returns (`Layer.succeed(Service)(value)`).
  */
 interface ServiceCall {
   readonly callee: ESTree.Node;
@@ -97,8 +97,8 @@ const generatedLiteral = (references: References, effect: ESTree.Node): Option.O
 };
 
 /**
- * The curried form of a call, `Layer.succeed(Service)(value)`: the constructor the one-argument call names and the
- * value the returned function takes.
+ * The curried form of a call, `Layer.succeed(Service)(value)`: the constructor
+ * the one-argument call names and the value the returned function takes.
  */
 const curriedServiceCall = (call: ESTree.CallExpression): Option.Option<ServiceCall> => {
   return pipe(
@@ -139,8 +139,8 @@ const serviceCall = (call: ESTree.CallExpression): Option.Option<ServiceCall> =>
 };
 
 /**
- * The object literal a call passes as its service value: directly, as the result of its last-argument function or as
- * the success of its last-argument `Effect.gen`.
+ * The object literal a call passes as its service value: directly, as the result of
+ * its last-argument function or as the success of its last-argument `Effect.gen`.
  */
 const literalServiceValue = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.ObjectExpression> => {
   return Option.flatMap(serviceCall(call), ({ callee, value }) => {

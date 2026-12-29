@@ -29,8 +29,8 @@ const handlerFunctions = ({ sourceCode }: References, handler: ESTree.Node): rea
 };
 
 /**
- * What a returned expression gives as the failure, one for each branch of a conditional or side of a `??`: the argument
- * of `Cause.fail(…)`, or the expression itself.
+ * What a returned expression gives as the failure, one for each branch of a conditional
+ * or side of a `??`: the argument of `Cause.fail(…)`, or the expression itself.
  */
 const givenFailures = (references: References, returned: ESTree.Node): readonly ESTree.Node[] => {
   return Array.flatMap(alternativesOf(returned), (written) => {
@@ -43,9 +43,9 @@ const givenFailures = (references: References, returned: ESTree.Node): readonly 
 };
 
 /**
- * Whether an object literal gives a `cause`: itself, by a value that is built with one on each of its branches, as the
- * reason of a failure (`Refused.make({ reason: Unread.make({ cause }) })`), or, for all the file shows, by what it
- * spreads.
+ * Whether an object literal gives a `cause`: itself, by a value that is built with one on each of
+ * its branches, as the reason of a failure (`Refused.make({ reason: Unread.make({ cause }) })`),
+ * or, for all the file shows, by what it spreads.
  */
 const givesCause = (references: References, object: ESTree.ObjectExpression): boolean => {
   return Array.some(object.properties, (property) => {

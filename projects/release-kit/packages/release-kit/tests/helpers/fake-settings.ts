@@ -61,8 +61,8 @@ const replaced = (state: World, environment: Environment) => {
 };
 
 /**
- * The world with an environment of a name, created accepting any ref with no reviewers where it lacks one, as GitHub
- * creates the environment of a Deployment's.
+ * The world with an environment of a name, created accepting any ref with no
+ * reviewers where it lacks one, as GitHub creates the environment of a Deployment's.
  */
 export const withEnvironment = (state: World, name: string): World => {
   if (Result.isSuccess(requireEnvironment(state, name))) {
@@ -116,8 +116,8 @@ const putEnvironment = (name: string, protection: EnvironmentProtection) => {
 };
 
 /**
- * The world's environment of a name where it accepts custom refs and lacks the given one, failing otherwise as GitHub
- * answers 422.
+ * The world's environment of a name where it accepts custom refs
+ * and lacks the given one, failing otherwise as GitHub answers 422.
  */
 const requirePolicySlot = (state: World, name: string, policy: RefPolicy) => {
   return Result.flatMap(requireEnvironment(state, name), (current) => {

@@ -20,8 +20,8 @@ const holdingBuilders = (tools: string) => {
 };
 
 /**
- * A clone where a subagent of the session wrote a file the command covers, and the tools of a check whose every run
- * exits with 1.
+ * A clone where a subagent of the session wrote a file the command
+ * covers, and the tools of a check whose every run exits with 1.
  */
 const cloneOfSubagent = Effect.fnUntraced(function* () {
   const { root } = yield* clonedRepository();

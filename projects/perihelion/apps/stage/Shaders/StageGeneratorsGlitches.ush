@@ -6,8 +6,8 @@
 #endif
 
 /**
- * The generators of scan and glitch: a passing bar, a barcode and signal noise. The C++, which reads this text too,
- * knows no virtual folders and includes the layer itself.
+ * The generators of scan and glitch: a passing bar, a barcode and signal noise. The C++,
+ * which reads this text too, knows no virtual folders and includes the layer itself.
  */
 
 /**
@@ -88,10 +88,9 @@ FStageInk StageScanner(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
- * Barcode: bars of chance widths, dealt anew at the cycle's start and hottest as they land,
- * with a light that reads along each row once a cycle. `Count` is how many places
- * for a bar stand across the frame. `First` is how many rows of bars there are, 1 at 0 to 6 at 1: a row keeps its deal
- * for one to three cycles, so they never all jump at once.
+ * Barcode: bars of chance widths, dealt anew at the cycle's start and hottest as they land, with a light that reads
+ * along each row once a cycle. `Count` is how many places for a bar stand across the frame. `First` is how many rows
+ * of bars there are, 1 at 0 to 6 at 1: a row keeps its deal for one to three cycles, so they never all jump at once.
  */
 FStageInk StageBarcode(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -129,9 +128,9 @@ FStageInk StageBarcode(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
- * Static: coarse blocks of a broken signal, eight pictures of it a cycle, that arrive in a burst on the beat and thin
- * out after it. `Density` is how full the burst is. `First` is how high the smallest block is, 0.2 m at 0 to 1.2 m at
- * 1.
+ * Static: coarse blocks of a broken signal, eight pictures of it a cycle, that
+ * arrive in a burst on the beat and thin out after it. `Density` is how full the
+ * burst is. `First` is how high the smallest block is, 0.2 m at 0 to 1.2 m at 1.
  */
 FStageInk StageStatic(FStagePicturePoint Point, FStageLayer Layer)
 {

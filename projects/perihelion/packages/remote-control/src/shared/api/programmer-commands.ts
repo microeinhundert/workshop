@@ -78,8 +78,8 @@ const decodeAnswer = Schema.decodeUnknownEffect(
 );
 
 /**
- * Sends a command that programs lights which can flash the room and gives what the stage answers: whether its limit on
- * flicker leaves out a flash of them.
+ * Sends a command that programs lights which can flash the room and gives what
+ * the stage answers: whether its limit on flicker leaves out a flash of them.
  */
 export const programLights = Effect.fnUntraced(function* (stageConnection: StageConnection, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
   const body = yield* sendCommand(stageConnection, functionName, encoding);
@@ -141,8 +141,8 @@ export const setLasersOn = (stageConnection: StageConnection) => {
 };
 
 /**
- * Programs the strobes of the field under the roof it names (`SetStrobes`), and gives whether the stage plays them as
- * asked.
+ * Programs the strobes of the field under the roof it names
+ * (`SetStrobes`), and gives whether the stage plays them as asked.
  */
 export const setStrobesOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setStrobes', functionSpan('SetStrobes'))(function* (command: StrobesCommand) {
@@ -151,8 +151,8 @@ export const setStrobesOn = (stageConnection: StageConnection) => {
 };
 
 /**
- * Programs the stretches of the pixel lines under the roof it names (`SetPixelLines`), and gives whether the stage
- * plays them as asked.
+ * Programs the stretches of the pixel lines under the roof it names
+ * (`SetPixelLines`), and gives whether the stage plays them as asked.
  */
 export const setPixelLinesOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setPixelLines', functionSpan('SetPixelLines'))(function* (command: PixelLinesCommand) {
@@ -161,8 +161,8 @@ export const setPixelLinesOn = (stageConnection: StageConnection) => {
 };
 
 /**
- * Stores colours under names, which every colour of a command may follow (`SetColorPresets`), and gives whether the
- * stage plays what follows them as asked.
+ * Stores colours under names, which every colour of a command may follow
+ * (`SetColorPresets`), and gives whether the stage plays what follows them as asked.
  */
 export const setColourPresetsOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setColourPresets', functionSpan('SetColorPresets'))(function* (command: ColourPresetsCommand) {

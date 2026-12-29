@@ -114,8 +114,8 @@ export const isLauncherMoving = (update: AppUpdateState): boolean => {
 };
 
 /**
- * The key of the place the button of the notice stands in: the same for as long as it offers the same, on every screen,
- * and another for the next newer Launcher.
+ * The key of the place the button of the notice stands in: the same for as long as
+ * it offers the same, on every screen, and another for the next newer Launcher.
  */
 export const noticePlaceOf = (update: AppUpdateState): string => {
   if (AppUpdateState.guards.Ready(update)) {
@@ -142,8 +142,8 @@ const restartNotice = (version: string, isStageOpen: boolean): UpdateNotice => {
 };
 
 /**
- * The notice of a Launcher that has moved to where it lies. It cannot delete the one it was opened from, so it says
- * that a person can.
+ * The notice of a Launcher that has moved to where it lies. It cannot
+ * delete the one it was opened from, so it says that a person can.
  */
 export const MOVED_NOTICE: UpdateNotice = {
   action: Option.none(),
@@ -168,8 +168,8 @@ const SET_ASIDE_WORDS = LookupTable.make<SetAsideReason, string>({
 });
 
 /**
- * What the header says of a newer Launcher, none where there is none that is known of. A Stage that is open closes as
- * the Launcher restarts or moves, and the notice says so.
+ * What the header says of a newer Launcher, none where there is none that is known of. A
+ * Stage that is open closes as the Launcher restarts or moves, and the notice says so.
  */
 export const launcherUpdateNotice = (update: AppUpdateState, isStageOpen: boolean): Option.Option<UpdateNotice> => {
   return Match.valueTags(update, {

@@ -11,9 +11,9 @@ import { releaseTag } from '#src/features/plan/model/release-tag.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
 /**
- * The refusal of a reference that names no version of an npm target: the version of a `files` target without an npm
- * target beside it awaits no approval, and only a run gives it up, inside the lane's concurrency group, so that no
- * publication runs beside the rejection.
+ * The refusal of a reference that names no version of an npm target: the version of a
+ * `files` target without an npm target beside it awaits no approval, and only a run gives it
+ * up, inside the lane's concurrency group, so that no publication runs beside the rejection.
  */
 const notStaged = (config: ReleaseConfig, { version, workspace }: VersionReference) => {
   const label = `${workspace} ${version}`;
@@ -64,8 +64,8 @@ export const laneReleaseOf = (config: ReleaseConfig, { version, workspace }: Ver
 };
 
 /**
- * The Project whose configuration `--config` names and the version a reference names in it, as it was made in its
- * release lane.
+ * The Project whose configuration `--config` names and the version
+ * a reference names in it, as it was made in its release lane.
  */
 export const approvalRelease = Effect.fn('approvalRelease')(function* (configFlag: string, reference: VersionReference) {
   const { config } = yield* loadReleaseConfig(configFlag);

@@ -12,10 +12,10 @@ import type { RepositoryUnknown } from '#src/shared/model/repository-failures.ts
 const API_VERSION = '2022-11-28';
 
 /**
- * The clients every request to GitHub is sent with, each with the API's headers, the workflow token where there is one
- * (absent outside a job, where public repositories still answer reads), a path (`/repos/…`) prefixed with the API's
- * address (`GITHUB_API_URL`, GitHub's own outside GitHub Enterprise Server), and 30 seconds for each try's answer but
- * an upload's.
+ * The clients every request to GitHub is sent with, each with the API's headers, the workflow
+ * token where there is one (absent outside a job, where public repositories still answer
+ * reads), a path (`/repos/…`) prefixed with the API's address (`GITHUB_API_URL`, GitHub's own
+ * outside GitHub Enterprise Server), and 30 seconds for each try's answer but an upload's.
  */
 export interface GitHubConnection {
   /**
@@ -23,8 +23,8 @@ export interface GitHubConnection {
    */
   readonly once: HttpClient.HttpClient;
   /**
-   * Where release-kit runs: in a GitHub Actions job, with the workflow token, or on a maintainer's machine, with
-   * theirs.
+   * Where release-kit runs: in a GitHub Actions job, with the
+   * workflow token, or on a maintainer's machine, with theirs.
    */
   readonly place: RunPlace;
   /**
@@ -95,8 +95,8 @@ interface ConnectionSettings {
 }
 
 /**
- * The headers GitHub answered a failed try with (one {@link withTransientAnswersFailed} turned into a failure), none
- * where it did not answer; the retry schedule reads them.
+ * The headers GitHub answered a failed try with (one {@link withTransientAnswersFailed}
+ * turned into a failure), none where it did not answer; the retry schedule reads them.
  */
 const headersOf = (outcome: HttpClientError.HttpClientError) => {
   return Option.map(Option.fromNullishOr(outcome.response), (response) => {
@@ -130,8 +130,8 @@ const withTransientAnswersFailed = withResponsesFailed(Predicate.or(HttpClient.i
 const decodeSeconds = Schema.decodeOption(DigitsNumberSchema);
 
 /**
- * How long until a spent rate limit resets (`x-ratelimit-reset`, in seconds since the epoch), none where the answer
- * names no reset or one already past.
+ * How long until a spent rate limit resets (`x-ratelimit-reset`, in seconds
+ * since the epoch), none where the answer names no reset or one already past.
  */
 const untilReset = (outcome: HttpClientError.HttpClientError, now: number) => {
   return pipe(
@@ -167,8 +167,8 @@ const GITHUB_PAUSES = HTTP_PAUSES.pipe(
 );
 
 /**
- * A client that tries a request again while GitHub cannot answer now, on one budget of {@link TRANSIENT_TRIES} tries
- * for its answers and its failures alike.
+ * A client that tries a request again while GitHub cannot answer now, on one
+ * budget of {@link TRANSIENT_TRIES} tries for its answers and its failures alike.
  */
 const retryingTransient = (once: HttpClient.HttpClient) => {
   return once.pipe(
@@ -202,8 +202,8 @@ const speakingToGitHub = (httpClient: HttpClient.HttpClient, settings: Connectio
 };
 
 /**
- * The connection to GitHub over an HTTP client and the one files are uploaded with, at the API's address and with the
- * token where there is one.
+ * The connection to GitHub over an HTTP client and the one files are
+ * uploaded with, at the API's address and with the token where there is one.
  */
 export const gitHubConnection = (settings: ConnectionSettings): GitHubConnection => {
   const once = speakingToGitHub(settings.httpClient, settings).pipe(HttpClient.timeout(REQUEST_TIMEOUT));

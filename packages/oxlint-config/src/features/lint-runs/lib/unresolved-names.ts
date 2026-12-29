@@ -10,8 +10,8 @@ import { Array, Option, Predicate, String } from 'effect';
 const UNRESOLVED_CODES: readonly string[] = ['TS2304', 'TS2305', 'TS2307', 'TS2503', 'TS2552', 'TS2724'];
 
 /**
- * A diagnostic of Oxlint's compact format, the one it prints when it detects a coding agent: `<place>: <severity>
- * typescript(<code>): <message>` on one line.
+ * A diagnostic of Oxlint's compact format, the one it prints when it detects a
+ * coding agent: `<place>: <severity> typescript(<code>): <message>` on one line.
  */
 const COMPACT_DIAGNOSTIC = /^(?<place>\S+:\d+:\d+): \w+ (?<diagnostic>typescript\((?<code>TS\d+)\): .*)$/u;
 
@@ -21,8 +21,8 @@ const COMPACT_DIAGNOSTIC = /^(?<place>\S+:\d+:\d+): \w+ (?<diagnostic>typescript
 const GRAPHICAL_DIAGNOSTIC = /^\s*\S\s+(?<diagnostic>typescript\((?<code>TS\d+)\): .*)$/u;
 
 /**
- * The first line of the frame under a graphical diagnostic, which names its place: `,-[<place>]`, or `╭─[<place>]` when
- * Oxlint draws for a terminal.
+ * The first line of the frame under a graphical diagnostic, which names its
+ * place: `,-[<place>]`, or `╭─[<place>]` when Oxlint draws for a terminal.
  */
 const GRAPHICAL_FRAME = /^\s*(?:,-|╭─)\[(?<place>.+)\]\s*$/u;
 
@@ -41,8 +41,8 @@ const groupsOf = (
 };
 
 /**
- * The entry `<place>: typescript(<code>): <message>` of a diagnostic, when its code is one of the
- * {@link UNRESOLVED_CODES}.
+ * The entry `<place>: typescript(<code>): <message>` of a
+ * diagnostic, when its code is one of the {@link UNRESOLVED_CODES}.
  */
 const unresolvedEntry = (place: string, diagnostic: string, code: string): Option.Option<string> => {
   return Option.liftPredicate(`${place}: ${diagnostic}`, () => {
@@ -51,8 +51,8 @@ const unresolvedEntry = (place: string, diagnostic: string, code: string): Optio
 };
 
 /**
- * The unresolved name a line of a report names, with its place: read from the line itself in the compact format, and
- * from the frame on the next line in the graphical one.
+ * The unresolved name a line of a report names, with its place: read from the line itself
+ * in the compact format, and from the frame on the next line in the graphical one.
  */
 const unresolvedAt = (line: string, next: Option.Option<string>): Option.Option<string> => {
   return Option.match(groupsOf(line, COMPACT_DIAGNOSTIC), {
@@ -91,10 +91,10 @@ export const unresolvedNames = (report: string): readonly string[] => {
 };
 
 /**
- * The notice a failed lint prints, to standard error, when its report holds names or modules TypeScript cannot
- * resolve: each one makes the type checker read what it names as `error`, so a single missing import also reports
- * every unsafe use of it (`no-unsafe-*`) and every Effect rule that needs its type (`effecttsgo(…)`), and buries the
- * one diagnostic to fix among them.
+ * The notice a failed lint prints, to standard error, when its report holds names or modules
+ * TypeScript cannot resolve: each one makes the type checker read what it names as `error`, so
+ * a single missing import also reports every unsafe use of it (`no-unsafe-*`) and every Effect
+ * rule that needs its type (`effecttsgo(…)`), and buries the one diagnostic to fix among them.
  */
 export const unresolvedNamesNotice = (entries: readonly string[]): string => {
   const several = Predicate.isTupleOfAtLeast(entries, 2);

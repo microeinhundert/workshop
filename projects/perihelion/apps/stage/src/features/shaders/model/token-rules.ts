@@ -11,8 +11,8 @@ import { tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
 const NUMBER = /^\.?\d/u;
 
 /**
- * A number in the style: whole, hexadecimal, a float with digits on both sides of its point, or one with an exponent,
- * whose point stands only before digits that count.
+ * A number in the style: whole, hexadecimal, a float with digits on both sides of its
+ * point, or one with an exponent, whose point stands only before digits that count.
  */
 const STYLED_NUMBER = /^(?:0x[\da-f]+|\d+|\d+\.\d+|\d+(?:\.\d*[1-9])?e-?\d+)$/u;
 
@@ -106,8 +106,8 @@ export const lateSteps = ({ source }: ShaderReading): readonly ShaderFault[] => 
 };
 
 /**
- * The types that hold less than a float, each with the size of its vector or matrix: HLSL's own and the names the
- * engine's shaders give them.
+ * The types that hold less than a float, each with the size of its vector
+ * or matrix: HLSL's own and the names the engine's shaders give them.
  */
 const COARSE_TYPE = /^(?:MaterialFloat|fixed|half|min10float|min16float)((?:[1-4](?:x[1-4])?)?)$/u;
 
@@ -163,8 +163,8 @@ const heldPlaceholders = ({ text: held }: ShaderReading): readonly ShaderFault[]
 };
 
 /**
- * What keeps clang-format from laying out a raw string of the C++: it does not say it holds HLSL, or is a text to be
- * printed.
+ * What keeps clang-format from laying out a raw string of the
+ * C++: it does not say it holds HLSL, or is a text to be printed.
  */
 export const rawTexts = (reading: ShaderReading): readonly ShaderFault[] => {
   return Match.value(reading.text.kind).pipe(

@@ -30,8 +30,8 @@ const fitFrame = (frame: HTMLElement) => {
 };
 
 /**
- * Keeps every frame below an element as large as fits into its room, whenever either changes its size or a story comes,
- * until what it gives back is called.
+ * Keeps every frame below an element as large as fits into its room, whenever
+ * either changes its size or a story comes, until what it gives back is called.
  */
 export const fitFrames = (root: HTMLElement): (() => void) => {
   /**

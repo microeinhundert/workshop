@@ -34,9 +34,9 @@ export const encodeCaseOptions = Schema.encodeEffect(Schema.fromJsonString(Brows
 export const decodeCaseOptions = Schema.decodeEffect(Schema.fromJsonString(BrowserTestsOptionsSchema));
 
 /**
- * The environment of a Playwright run of a case's spec, on top of the caller's: the options as JSON, the file its
- * JSON report goes to, and none of the CLI's own secrets, since the spec and the start command run the pull request's
- * code and Claude's specs.
+ * The environment of a Playwright run of a case's spec, on top of the caller's: the
+ * options as JSON, the file its JSON report goes to, and none of the CLI's own secrets,
+ * since the spec and the start command run the pull request's code and Claude's specs.
  */
 export const specRunEnvironment = (optionsJson: string, report: string) => {
   return {

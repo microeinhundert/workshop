@@ -11,8 +11,8 @@ import { listOr, presetTool, writtenTool } from '#src/features/project-tool/mode
 type LinterEntry = LintOnStopOptions['linters'][number];
 
 /**
- * A linter entry as the Policy runs it: a preset with the entry's `glob` and `whenFile` in place of its own, or the
- * linter the entry writes out.
+ * A linter entry as the Policy runs it: a preset with the entry's `glob`
+ * and `whenFile` in place of its own, or the linter the entry writes out.
  */
 export const linterOf = (entry: LinterEntry): Linter => {
   if (Predicate.hasProperty(entry, 'preset')) {

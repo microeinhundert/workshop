@@ -29,8 +29,8 @@ interface VersionInLane {
 }
 
 /**
- * The release of a target's manifest version into its lane, from the run's commit, through every step of an npm
- * release.
+ * The release of a target's manifest version into its lane,
+ * from the run's commit, through every step of an npm release.
  */
 const plannedRelease = ({ files, lane, state, target }: VersionInLane): PlannedRelease => {
   return {
@@ -206,8 +206,8 @@ export const planNpmVersions = (config: ReleaseConfig, state: ObservedState, rej
 };
 
 /**
- * The versions a plan settles in their lanes for a target: the approvals it finishes, oldest first, then the
- * deployments it makes.
+ * The versions a plan settles in their lanes for a target: the
+ * approvals it finishes, oldest first, then the deployments it makes.
  */
 const settledBy = (plan: ReleasePlan, workspace: string): readonly LaneSettled[] => {
   /**

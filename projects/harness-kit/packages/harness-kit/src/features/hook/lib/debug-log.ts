@@ -16,8 +16,8 @@ export const CONSOLE_LOGGER = Logger.make((options: Logger.Options<unknown>) => 
 });
 
 /**
- * The name of one hook call's debug log in its session's state: when it ran, its event and a random part, so two
- * calls at once each keep their own.
+ * The name of one hook call's debug log in its session's state: when it ran,
+ * its event and a random part, so two calls at once each keep their own.
  */
 const debugEntryName = Effect.fn('debugEntryName')(function* (input: HookInput) {
   const millis = yield* Clock.currentTimeMillis;
@@ -44,9 +44,9 @@ const dropFailures = <Failure>(write: Effect.Effect<void, Failure>) => {
 };
 
 /**
- * Runs the effect with every log line, debug lines included, collected in logfmt and written as one entry of the
- * call's session state once it ends; a debug log that cannot be written, even one whose write dies, is dropped, so it
- * never changes the answer.
+ * Runs the effect with every log line, debug lines included, collected in logfmt and
+ * written as one entry of the call's session state once it ends; a debug log that cannot
+ * be written, even one whose write dies, is dropped, so it never changes the answer.
  */
 const debugLogged = Effect.fn('debugLogged')(function* <Value, Failure, Requirements>(input: HookInput, effect: Effect.Effect<Value, Failure, Requirements>) {
   const sessionState = yield* SessionState;
@@ -64,9 +64,9 @@ const debugLogged = Effect.fn('debugLogged')(function* <Value, Failure, Requirem
 });
 
 /**
- * Runs the dispatch of a hook call with a debug log under `HARNESS_KIT_DEBUG=1`: every log line of the call, each
- * Policy's Decision and timing among them, goes through Effect's `Logger` into `debug/<time>-<event>-<n>.log` of the
- * session's state; without it, the effect runs as it is.
+ * Runs the dispatch of a hook call with a debug log under `HARNESS_KIT_DEBUG=1`: every log line
+ * of the call, each Policy's Decision and timing among them, goes through Effect's `Logger` into
+ * `debug/<time>-<event>-<n>.log` of the session's state; without it, the effect runs as it is.
  */
 export const withDebugLog = (input: HookInput) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {

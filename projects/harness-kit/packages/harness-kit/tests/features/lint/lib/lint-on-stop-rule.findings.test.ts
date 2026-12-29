@@ -18,8 +18,8 @@ const REPEATED_MESSAGE = unindent`
 `;
 
 /**
- * What a stop answers, and what its log holds, with a changed file and a written-out linter that prints the given
- * output and fails.
+ * What a stop answers, and what its log holds, with a changed file
+ * and a written-out linter that prints the given output and fails.
  */
 const stopWith = Effect.fnUntraced(function* (output: string, findings: { readonly findings?: string }) {
   const fileSystem = yield* FileSystem.FileSystem;

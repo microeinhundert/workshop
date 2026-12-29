@@ -7,8 +7,8 @@ import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * Runs the Policy with no options at a session start in the given folder, so it reads the workspaces the checkout's
- * root manifest declares, and returns the context it adds.
+ * Runs the Policy with no options at a session start in the given folder, so it reads
+ * the workspaces the checkout's root manifest declares, and returns the context it adds.
  */
 const startIn = (cwd: string) => {
   return sessionStartContext(WORKSPACE_LINKS_CONSTRUCTOR, cwd, {});

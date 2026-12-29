@@ -43,8 +43,8 @@ const withClient = <Value>(capture: (client: SentryClientPort, fiber: Parameters
 };
 
 /**
- * What an event of a cause is decided by: the cause, the first error Effect makes of it and the severity its failure
- * asks for.
+ * What an event of a cause is decided by: the cause, the first
+ * error Effect makes of it and the severity its failure asks for.
  */
 const hintOfCause = (cause: Cause.Cause<unknown>): SentryEventHint => {
   return {
@@ -73,8 +73,8 @@ export const draftOfExceptions = (values: readonly SentryException[], hint: Sent
 };
 
 /**
- * The event of a cause's first failure, else its first defect, at the level its severity asks for; nothing for a
- * cause of interruptions only.
+ * The event of a cause's first failure, else its first defect, at the
+ * level its severity asks for; nothing for a cause of interruptions only.
  */
 const draftOfCause = (cause: Cause.Cause<unknown>, mechanism: SentryMechanism, hint: SentryEventHint) => {
   return Option.map(exceptionsOfCause(cause, mechanism), (values) => {
@@ -83,9 +83,9 @@ const draftOfCause = (cause: Cause.Cause<unknown>, mechanism: SentryMechanism, h
 };
 
 /**
- * Captures a cause as an error event: its first failure, else its first defect, with the errors it links to. Answers
- * the id of the event sent, or `none` when there is no client, the cause holds only interruptions, or sampling or
- * `beforeSend` dropped it.
+ * Captures a cause as an error event: its first failure, else its first defect, with
+ * the errors it links to. Answers the id of the event sent, or `none` when there is no
+ * client, the cause holds only interruptions, or sampling or `beforeSend` dropped it.
  */
 export const captureCause = (cause: Cause.Cause<unknown>): Effect.Effect<Option.Option<SentryEventId>> => {
   return withClient((client, fiber) => {
@@ -105,8 +105,8 @@ export const captureException = (cause: unknown) => {
 };
 
 /**
- * An event built outside the program, such as one a browser reported: its exceptions, with their frames as given, or
- * its message, at the `error` level unless it names one.
+ * An event built outside the program, such as one a browser reported: its exceptions,
+ * with their frames as given, or its message, at the `error` level unless it names one.
  */
 export type SentryEventInput = Partial<SentryEventDraft>;
 
@@ -145,8 +145,8 @@ export const captureMessage = (message: string, level: SentryLevel = 'info'): Ef
 };
 
 /**
- * Records a breadcrumb for the events captured after it in the same isolation scope, stamped with the current time
- * unless it has a timestamp.
+ * Records a breadcrumb for the events captured after it in the same
+ * isolation scope, stamped with the current time unless it has a timestamp.
  */
 export const addBreadcrumb = (breadcrumb: SentryBreadcrumbInput): Effect.Effect<void> => {
   return Effect.asVoid(
@@ -159,8 +159,8 @@ export const addBreadcrumb = (breadcrumb: SentryBreadcrumbInput): Effect.Effect<
 };
 
 /**
- * Sends the logs collected so far and waits up to a timeout for every envelope in flight; answers whether all of them
- * were sent in time, `true` without a client.
+ * Sends the logs collected so far and waits up to a timeout for every envelope in
+ * flight; answers whether all of them were sent in time, `true` without a client.
  */
 export const flush = (timeout: Duration.Input): Effect.Effect<boolean> => {
   return Effect.flatMap(

@@ -26,9 +26,9 @@ const refusal = (reason: string) => {
 };
 
 /**
- * Serves the builds of a run on a free loopback port for the scope, since each test file runs in a process of its own:
- * who asks for a source waits for its build and gets its folder, or why it was not built. Gives the server's address,
- * and what forgets the builds.
+ * Serves the builds of a run on a free loopback port for the scope, since each test file
+ * runs in a process of its own: who asks for a source waits for its build and gets its
+ * folder, or why it was not built. Gives the server's address, and what forgets the builds.
  */
 export const servedBuilds = Effect.gen(function* () {
   const { folderOf, forget } = yield* launcherBuilds;
@@ -83,16 +83,16 @@ export const buildFrom = Effect.fnUntraced(function* (address: string, source: L
 });
 
 /**
- * The folder of the run's build of the source, which every test that opens it shares. It is there until the run ends,
- * and nobody writes into it.
+ * The folder of the run's build of the source, which every test that opens
+ * it shares. It is there until the run ends, and nobody writes into it.
  */
 export const builtLauncher = (source: LauncherSource) => {
   return buildFrom(inject('launcherBuilds'), source);
 };
 
 /**
- * Hands the tests the address of the run's builds, and has a rerun of the watch mode build what it needs anew, since
- * the sources may have changed.
+ * Hands the tests the address of the run's builds, and has a rerun of the
+ * watch mode build what it needs anew, since the sources may have changed.
  */
 const handedBuilds = Effect.fnUntraced(function* (project: TestProject) {
   const { address, forget } = yield* servedBuilds;
@@ -107,9 +107,9 @@ const handedBuilds = Effect.fnUntraced(function* (project: TestProject) {
 });
 
 /**
- * Vitest's global setup (`globalSetup` in `vite.config.ts`), run once before the test files load: it builds each
- * Launcher the tests open once in a run, when the first test asks for it (`builtLauncher`), so a run that opens none
- * builds none. The teardown removes the builds.
+ * Vitest's global setup (`globalSetup` in `vite.config.ts`), run once before the test files
+ * load: it builds each Launcher the tests open once in a run, when the first test asks for it
+ * (`builtLauncher`), so a run that opens none builds none. The teardown removes the builds.
  */
 export const setup = (project: TestProject) => {
   return runGlobalSetup(handedBuilds(project), NodeServices.layer);

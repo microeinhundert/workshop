@@ -14,8 +14,7 @@ export interface LintSubject {
    */
   readonly commit: string;
   /**
-   * The files its result hangs on, each as what tells it from every other state of it: its name and what it
-   * holds.
+   * The files its result hangs on, each as what tells it from every other state of it: its name and what it holds.
    */
   readonly files: readonly string[];
   readonly linter: Linter;
@@ -30,16 +29,16 @@ const linterPlace = ({ commit, linter, root }: LintSubject) => {
 };
 
 /**
- * What a linter runs on, as one text that changes whenever its result may: the folder, its command and the files its
- * result hangs on.
+ * What a linter runs on, as one text that changes whenever its result
+ * may: the folder, its command and the files its result hangs on.
  */
 export const lintedSubject = (subject: LintSubject) => {
   return Array.join([...linterPlace(subject), ...subject.files], '\u0000');
 };
 
 /**
- * The state a linter objects to, as one text: what it ran on and how its runs ended, never what it wrote. A missing
- * program is one state whatever changed.
+ * The state a linter objects to, as one text: what it ran on and how its runs
+ * ended, never what it wrote. A missing program is one state whatever changed.
  */
 export const linterState = (subject: LintSubject, problems: readonly LintProblem[]) => {
   const endings = Array.map(problems, Struct.get('ending'));

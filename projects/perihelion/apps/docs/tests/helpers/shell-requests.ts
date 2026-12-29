@@ -12,9 +12,9 @@ import type { StageFile } from '#tests/helpers/example-tabs.ts';
 const PRINTER = 'tooling/reference/print-requests.ts';
 
 /**
- * What one command line sent to a stand-in for the running stage that answers as the recorded one did: the bodies of
- * its requests, the question for the version and the read of the state included, whether it ended as a success, and
- * what it printed as errors.
+ * What one command line sent to a stand-in for the running stage that answers as the
+ * recorded one did: the bodies of its requests, the question for the version and the read
+ * of the state included, whether it ended as a success, and what it printed as errors.
  */
 const SentRequests = Schema.Struct({
   args: Schema.Array(Schema.String),
@@ -109,8 +109,8 @@ export interface ShellRequestsPort {
 }
 
 /**
- * What every command line the guides show sent, which a suite reads from here instead of running the printer in every
- * case.
+ * What every command line the guides show sent, which a suite
+ * reads from here instead of running the printer in every case.
  */
 export class ShellRequests extends Context.Service<ShellRequests, ShellRequestsPort>()('@microeinhundert/perihelion-docs/tests/helpers/shell-requests/ShellRequests') {
   /**

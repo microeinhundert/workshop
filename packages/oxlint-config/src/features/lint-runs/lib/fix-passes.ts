@@ -29,16 +29,16 @@ export const problemLines = (diagnostics: readonly Diagnostic[]): readonly strin
 };
 
 /**
- * How many times a fix run applies the fixes at most. In one pass Oxlint drops a fix whose text overlaps another's (the
- * line break of `house/require-multiline-objects` inside an object whose keys `perfectionist/sort-objects` moves), and
- * a fix can orphan an import or unlock another rule's fix, which only the next pass applies; the passes stop earlier
- * once one changes nothing. `lint:fix` stops after as many.
+ * How many times a fix run applies the fixes at most. In one pass Oxlint drops a fix whose text overlaps
+ * another's (the line break of `house/require-multiline-objects` inside an object whose keys
+ * `perfectionist/sort-objects` moves), and a fix can orphan an import or unlock another rule's fix, which only
+ * the next pass applies; the passes stop earlier once one changes nothing. `lint:fix` stops after as many.
  */
 const MAX_FIX_PASSES = 6;
 
 /**
- * What the fix passes of a run left: the problems of the lint after the last one ({@link problemLines}), and whether
- * that pass changed nothing.
+ * What the fix passes of a run left: the problems of the lint after the
+ * last one ({@link problemLines}), and whether that pass changed nothing.
  */
 export interface FixState {
   readonly problems: readonly string[];
@@ -46,8 +46,8 @@ export interface FixState {
 }
 
 /**
- * The fix passes of a run: the lint that applies the fixes and the one that fixes nothing, each printing its report as
- * JSON (`-f json`), and the message of a failure of either.
+ * The fix passes of a run: the lint that applies the fixes and the one that fixes nothing,
+ * each printing its report as JSON (`-f json`), and the message of a failure of either.
  */
 interface FixPasses<Failure, Requirements> {
   readonly describe: (detail: string) => string;
@@ -56,8 +56,8 @@ interface FixPasses<Failure, Requirements> {
 }
 
 /**
- * The problems a report holds ({@link problemLines}). Output that is no report fails with the message the given
- * function makes of what went wrong.
+ * The problems a report holds ({@link problemLines}). Output that is no
+ * report fails with the message the given function makes of what went wrong.
  */
 const reportedProblems = Effect.fnUntraced(function* (output: string, describe: (detail: string) => string) {
   const { diagnostics } = yield* Effect.mapError(decodeReport(output), (cause) => {
@@ -80,8 +80,8 @@ const lintedProblems = <Failure, Requirements>({ describe, lint }: FixPasses<Fai
 };
 
 /**
- * The state a lint that fixes nothing leaves, given its problems: settled where it finds none, since there is nothing
- * to fix.
+ * The state a lint that fixes nothing leaves, given its problems:
+ * settled where it finds none, since there is nothing to fix.
  */
 const linted = (problems: readonly string[]): FixState => {
   return {
@@ -113,10 +113,10 @@ const fixOnce = Effect.fnUntraced(function* <Failure, Requirements>(passes: FixP
 });
 
 /**
- * Repeats a fix pass, up to {@link MAX_FIX_PASSES} times, until one fixes nothing ({@link fixOnce}) or a lint finds
- * nothing to fix, starting from the problems of the lint before the first; without them it lints first. It is how both
- * `house-lint --fix` and `lint:fix` tell that the fixes have settled. A pass or a lint that cannot run, or that prints
- * no report, fails at once.
+ * Repeats a fix pass, up to {@link MAX_FIX_PASSES} times, until one fixes nothing ({@link fixOnce})
+ * or a lint finds nothing to fix, starting from the problems of the lint before the first; without
+ * them it lints first. It is how both `house-lint --fix` and `lint:fix` tell that the fixes have
+ * settled. A pass or a lint that cannot run, or that prints no report, fails at once.
  */
 export const settledPasses = Effect.fnUntraced(function* <Failure, Requirements>(passes: FixPasses<Failure, Requirements>, known: Option.Option<readonly string[]>) {
   const before = yield* Option.match(known, {
@@ -136,8 +136,8 @@ export const settledPasses = Effect.fnUntraced(function* <Failure, Requirements>
 });
 
 /**
- * The line a fix run prints, to standard error, when the last of its passes still changed the report, with the number
- * of problems that remain where it is known.
+ * The line a fix run prints, to standard error, when the last of its passes still
+ * changed the report, with the number of problems that remain where it is known.
  */
 export const fixesUnsettled = (remaining: Option.Option<number>): string => {
   const left = Option.match(remaining, {

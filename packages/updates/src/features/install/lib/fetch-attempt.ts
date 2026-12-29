@@ -6,8 +6,8 @@ import type { FetchPurpose, InstallSettings } from '#src/features/install/model/
 import type { Version } from '#src/features/version-list/model/version.ts';
 
 /**
- * Turns a crash into a library that cannot be used, so that whoever waits for the attempt is not left waiting for one
- * that has ended.
+ * Turns a crash into a library that cannot be used, so that whoever
+ * waits for the attempt is not left waiting for one that has ended.
  */
 const crashed = (cause: unknown) => {
   return LibraryUnusable.make({
@@ -21,8 +21,8 @@ const crashed = (cause: unknown) => {
 type OnFailed = InstallSettings<Version>['onFailed'];
 
 /**
- * Runs an attempt to have a Version so that it ends with one or with a failure the app was told of: a crash of it is
- * reported and is a failure too.
+ * Runs an attempt to have a Version so that it ends with one or with a failure
+ * the app was told of: a crash of it is reported and is a failure too.
  */
 export const attempted = (onFailed: OnFailed, purpose: FetchPurpose) => {
   return <Success, Requirements>(attempt: Effect.Effect<Success, InstallFailure, Requirements>) => {

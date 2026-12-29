@@ -10,8 +10,8 @@ import { isSyntaxWrapper } from '../typed-wrappers.ts';
 const MATCH_PATTERN_FUNCTIONS = ['Match.not', 'Match.when', 'Match.whenAnd', 'Match.whenOr'];
 
 /**
- * Whether a node is a Match pattern argument or a property value or element nested in one, also through parentheses and
- * TypeScript wrappers.
+ * Whether a node is a Match pattern argument or a property value or
+ * element nested in one, also through parentheses and TypeScript wrappers.
  */
 const isPatternPart = (references: References, node: ESTree.Node): boolean => {
   const { parent } = node;

@@ -24,8 +24,8 @@ const isFor = (command: ChildProcess.Command) => {
 };
 
 /**
- * The spawner given, whose commands stand once they started where a stand is asked for them, each stand taken by the
- * first command it is for.
+ * The spawner given, whose commands stand once they started where a stand
+ * is asked for them, each stand taken by the first command it is for.
  */
 const standingSpawner = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], stands: Ref.Ref<readonly Stand[]>) => {
   return ChildProcessSpawner.make(

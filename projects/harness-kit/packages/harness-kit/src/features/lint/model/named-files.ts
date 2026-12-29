@@ -17,10 +17,10 @@ const foldersOf = (file: string) => {
 };
 
 /**
- * The files that globs name outright, which can be looked up on the disk without listing a folder, so whether git
- * ignores them or not: the path of a glob without a wildcard, and for one with none but a leading `**` its name in each
- * folder a linted file lies in, which is where a tool looks for its configuration. Not all of them need exist. A glob
- * with any other wildcard, braces or an escape names none.
+ * The files that globs name outright, which can be looked up on the disk without listing a folder, so
+ * whether git ignores them or not: the path of a glob without a wildcard, and for one with none but a
+ * leading `**` its name in each folder a linted file lies in, which is where a tool looks for its
+ * configuration. Not all of them need exist. A glob with any other wildcard, braces or an escape names none.
  */
 export const namedFiles = (globs: readonly string[], linted: readonly string[]) => {
   const folders = Array.dedupe(Array.flatMap(linted, foldersOf));

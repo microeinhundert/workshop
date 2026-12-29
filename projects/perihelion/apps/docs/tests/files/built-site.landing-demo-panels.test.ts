@@ -11,8 +11,8 @@ import { DEMO_TIMEOUT, landingPage } from '#tests/helpers/landing-page.ts';
 const MOST_ROOM_BELOW = 24;
 
 /**
- * How a panel of the demo is laid out: how much of its requests is cut at its side, how tall it is and how much room it
- * leaves below the last request.
+ * How a panel of the demo is laid out: how much of its requests is cut at its
+ * side, how tall it is and how much room it leaves below the last request.
  */
 const panelLayout = (stop: Locator) => {
   return Effect.promise(() => {

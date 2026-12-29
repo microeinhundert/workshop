@@ -29,8 +29,8 @@ float StageRagged(float2 Place, FStageLayer Layer)
 }
 
 /**
- * The light of one form among many, by its number: nothing for the share `Density` leaves empty, and its own level,
- * from a third to full, for each of the others.
+ * The light of one form among many, by its number: nothing for the share `Density`
+ * leaves empty, and its own level, from a third to full, for each of the others.
  */
 float StageAccent(int Form, FStageLayer Layer)
 {
@@ -68,9 +68,9 @@ FStageInk StageLines(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
- * Chevrons: arrowheads that march up the picture one behind the other, each with a hot leading edge and a body that
- * fades out behind it. `Width` is how much of the way to the next one the body fills, and `First` how steeply the arms
- * sweep back, 15 degrees at 0 to 60 at 1.
+ * Chevrons: arrowheads that march up the picture one behind the other, each with a hot leading
+ * edge and a body that fades out behind it. `Width` is how much of the way to the next one the
+ * body fills, and `First` how steeply the arms sweep back, 15 degrees at 0 to 60 at 1.
  */
 FStageInk StageChevrons(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -103,9 +103,9 @@ FStageInk StageChevrons(FStagePicturePoint Point, FStageLayer Layer)
 static const float StageRingsBorn = 0.95;
 
 /**
- * Rings: concentric rings that pulse out from the centre, thinning and dimming as they grow, their rims a little
- * ragged and a light running round each. They come up out of the dark over the picture's inner part. `First` is how
- * fast they dim on their way out, 0 to 1.
+ * Rings: concentric rings that pulse out from the centre, thinning and dimming as they grow,
+ * their rims a little ragged and a light running round each. They come up out of the dark
+ * over the picture's inner part. `First` is how fast they dim on their way out, 0 to 1.
  */
 FStageInk StageRings(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -136,8 +136,8 @@ FStageInk StageRings(FStagePicturePoint Point, FStageLayer Layer)
 static const float StageLeastFrame = 0.05;
 
 /**
- * The most a frame's half width grows to at a `Width` of 1, in picture space: a frame that crosses a narrow screen
- * still reads there as a line.
+ * The most a frame's half width grows to at a `Width` of 1, in picture
+ * space: a frame that crosses a narrow screen still reads there as a line.
  */
 static const float StageMostFrameWidth = 0.3;
 
@@ -154,8 +154,8 @@ FStageInk StageFrames(FStagePicturePoint Point, FStageLayer Layer)
 	const float Ragged = StageRagged(Point.Place, Layer);
 	float Along = log(max(length(Point.Place), 1e-4) / StageLeastFrame) / Growth;
 
-	// Which frame a point lies by follows from how far the frame has turned, which follows from which one it is: three
-	// rounds settle it.
+	// Which frame a point lies by follows from how far the frame has
+	// turned, which follows from which one it is: three rounds settle it.
 	for (int Round = 0; Round < 3; ++Round)
 	{
 		const float2 Upright = StageTurned(Point.Place, Twist * (Along * Growth + log(StageLeastFrame)));
@@ -284,9 +284,9 @@ float StageWireRun(float Along, int Wire, int Lengthwise, FStageLayer Layer)
 }
 
 /**
- * Wires: a square grid that lies in the dark until runs of light travel along its wires, flaring where they pass a
- * crossing. `Count` is how many wires the picture is high, `Density` the share of the runs that are lit, and `First`
- * how long a run is, about one cell at 0 to seven at 1.
+ * Wires: a square grid that lies in the dark until runs of light travel along its wires, flaring
+ * where they pass a crossing. `Count` is how many wires the picture is high, `Density` the share
+ * of the runs that are lit, and `First` how long a run is, about one cell at 0 to seven at 1.
  */
 FStageInk StageWires(FStagePicturePoint Point, FStageLayer Layer)
 {

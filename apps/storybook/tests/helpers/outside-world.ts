@@ -30,8 +30,8 @@ const firstLine = Effect.fn('firstLine')(function* (socket: Socket.Socket) {
 }, Effect.scoped);
 
 /**
- * A server of this machine that adds to `requests` the first line of whatever is sent to it, and hangs up. It gives its
- * address.
+ * A server of this machine that adds to `requests` the first line
+ * of whatever is sent to it, and hangs up. It gives its address.
  */
 const noting = Effect.fn('noting')(function* (requests: Ref.Ref<readonly string[]>) {
   const server = yield* NodeSocketServer.make({

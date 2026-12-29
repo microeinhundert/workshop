@@ -13,8 +13,8 @@ import { ChildProcess } from 'effect/process';
 export const DEADLINE = Duration.seconds(20);
 
 /**
- * The files the hook consists of, by their paths from the root: the hook itself, and the script an install switches it
- * on with.
+ * The files the hook consists of, by their paths from the root:
+ * the hook itself, and the script an install switches it on with.
  */
 const HOOK_FILES: readonly string[] = ['.githooks/commit-msg', 'scripts/switch-on-hooks.sh'];
 
@@ -76,8 +76,8 @@ export const addHook = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
- * Runs the script an install switches the hook on with, in a folder of a repository and outside CI unless the variables
- * say otherwise, and gives how it ended and what it wrote.
+ * Runs the script an install switches the hook on with, in a folder of a repository and
+ * outside CI unless the variables say otherwise, and gives how it ended and what it wrote.
  */
 export const switchOn = (folder: string, environment: Environment = {}) => {
   return hermeticGit(

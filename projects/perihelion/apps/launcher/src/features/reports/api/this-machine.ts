@@ -7,8 +7,8 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import type { PrivateNames } from '#src/features/reports/model/private-names.ts';
 
 /**
- * How long the Mac may take to say a name, which holds up the start of the Launcher: it takes a hundredth of it. A
- * program that has not said it by then is ended at once.
+ * How long the Mac may take to say a name, which holds up the start of the Launcher:
+ * it takes a hundredth of it. A program that has not said it by then is ended at once.
  */
 const ANSWER_LIMIT = Duration.seconds(1);
 
@@ -48,8 +48,8 @@ const printedName = Effect.fnUntraced(
 );
 
 /**
- * The name the person signs in with. A person without an account of their own, whom the system then refuses to name,
- * has none.
+ * The name the person signs in with. A person without an account
+ * of their own, whom the system then refuses to name, has none.
  */
 const accountName = Effect.try({
   catch: Function.constVoid,

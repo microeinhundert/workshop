@@ -27,11 +27,11 @@ export const skipNote = (note: string) => {
 const MISSING_FORMATTERS = 'missing-formatters';
 
 /**
- * Whether the call is the first of its session to miss the program in the checkout the folder lies in (the folder
- * itself outside one): each checkout has an install of its own, and an agent in a linked worktree shares the session of
- * the one that started it. Of calls at once, one is the first. Where the session state gives no answer, none is, which
- * is logged at the debug level (`missing_formatter_claim_failed`, with the problem): the note then goes to standard
- * error, never to the agent at every edit.
+ * Whether the call is the first of its session to miss the program in the checkout the folder lies in (the
+ * folder itself outside one): each checkout has an install of its own, and an agent in a linked worktree
+ * shares the session of the one that started it. Of calls at once, one is the first. Where the session
+ * state gives no answer, none is, which is logged at the debug level (`missing_formatter_claim_failed`,
+ * with the problem): the note then goes to standard error, never to the agent at every edit.
  */
 const isFirstMiss = Effect.fnUntraced(
   function* (call: SessionCall, root: string, program: string) {

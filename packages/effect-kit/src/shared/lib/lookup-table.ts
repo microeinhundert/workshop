@@ -40,13 +40,13 @@ type EntriesOf<Key extends string, Value> = {
 };
 
 /**
- * A static table read by a key that is not a literal. It keeps the exact keys and the value type of each key of its
- * entries, and carries a schema of its keys for boundaries. The schema is built from the keys at runtime, so its type
- * is the union of the keys and not a tuple: use it to decode and to narrow (`Schema.is`), not to derive other schemas
- * that need the keys in order. A failed decoding reports the keys (`Expected "error" | "weight"`), but it has no JSON
- * Schema: Effect exports an opaque declaration without a structural codec as an unconstrained schema (`{}`), and the
- * `toCodecJson` annotation that would give it one needs `Schema.Literals` of the run-time keys, a widened array, which
- * Effect documents as unsupported.
+ * A static table read by a key that is not a literal. It keeps the exact keys and the value type of each key
+ * of its entries, and carries a schema of its keys for boundaries. The schema is built from the keys at
+ * runtime, so its type is the union of the keys and not a tuple: use it to decode and to narrow
+ * (`Schema.is`), not to derive other schemas that need the keys in order. A failed decoding reports the keys
+ * (`Expected "error" | "weight"`), but it has no JSON Schema: Effect exports an opaque declaration without a
+ * structural codec as an unconstrained schema (`{}`), and the `toCodecJson` annotation that would give it
+ * one needs `Schema.Literals` of the run-time keys, a widened array, which Effect documents as unsupported.
  */
 export interface LookupTable<Table> extends Pipeable.Pipeable {
   readonly entries: Table;
@@ -55,8 +55,8 @@ export interface LookupTable<Table> extends Pipeable.Pipeable {
    */
   readonly get: <Key extends KeyOf<Table>>(key: Key) => Table[Key];
   /**
-   * Whether an input is a key of the table, as a refinement to the table's keys (`Schema.is` of `keys`), usable as a
-   * callback (`Array.filter(names, TABLE.isKey)`).
+   * Whether an input is a key of the table, as a refinement to the table's keys
+   * (`Schema.is` of `keys`), usable as a callback (`Array.filter(names, TABLE.isKey)`).
    */
   readonly isKey: Predicate.Refinement<unknown, KeyOf<Table>>;
   /**
@@ -64,8 +64,8 @@ export interface LookupTable<Table> extends Pipeable.Pipeable {
    */
   readonly keys: Schema.Codec<KeyOf<Table>>;
   /**
-   * The value of an input that may be a key of the table: `Option.some` of it for a key, `Option.none` for any other
-   * string, including an inherited name such as `toString`.
+   * The value of an input that may be a key of the table: `Option.some` of it for a key,
+   * `Option.none` for any other string, including an inherited name such as `toString`.
    */
   readonly lookup: (input: string) => Option.Option<Table[KeyOf<Table>]>;
   /**
@@ -76,8 +76,8 @@ export interface LookupTable<Table> extends Pipeable.Pipeable {
 }
 
 /**
- * The table of an entries object, which `Pipeable.Class` makes pipeable. Its readers are arrow fields, bound to the
- * table, so each can be passed as a callback.
+ * The table of an entries object, which `Pipeable.Class` makes pipeable. Its readers
+ * are arrow fields, bound to the table, so each can be passed as a callback.
  */
 class Table<Held extends object> extends Pipeable.Class implements LookupTable<Held> {
   readonly entries: Held;
@@ -158,12 +158,12 @@ function make<Value>(entries: EntriesOf<string, Value>): LookupTable<EntriesOf<s
 }
 
 /**
- * The module of static tables read by a key that is not a literal: `make` a table once, then read it through the table
- * itself, `table.get(key)` for a key it has, `table.lookup(input)` for any string, `table.isKey(input)` to narrow a
- * string to its keys and `table.toEntries()` to walk every entry. `Record.get` infers its key type from the record, so
- * it takes no `string` for a table with exact keys; this does. Keys are string literals: a table keyed by a number
- * union (`0 | 4 | 6`) is refused, with a type error that does not say why. Key a numeric code by its string
- * (`'0' | '4' | '6'`) and read it with `String(code)`.
+ * The module of static tables read by a key that is not a literal: `make` a table once, then read it through
+ * the table itself, `table.get(key)` for a key it has, `table.lookup(input)` for any string,
+ * `table.isKey(input)` to narrow a string to its keys and `table.toEntries()` to walk every entry.
+ * `Record.get` infers its key type from the record, so it takes no `string` for a table with exact keys; this
+ * does. Keys are string literals: a table keyed by a number union (`0 | 4 | 6`) is refused, with a type error
+ * that does not say why. Key a numeric code by its string (`'0' | '4' | '6'`) and read it with `String(code)`.
  */
 export const LookupTable = {
   make,

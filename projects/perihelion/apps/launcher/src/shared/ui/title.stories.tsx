@@ -11,8 +11,8 @@ import { Title } from '#src/shared/ui/title.tsx';
  *
  * - A page has it in two lines of about one length, a poster in one.
  * - `warning` is for the flash warning alone. A failure is no warning: its title is plain.
- * - It takes the focus as a screen comes, so that a screen reader reads the screen. It shows no frame then, since there
- *   is nothing to press.
+ * - It takes the focus as a screen comes, so that a screen reader reads
+ *   the screen. It shows no frame then, since there is nothing to press.
  *
  * @summary Names what a screen is about, once on every screen; the sentence that explains it is the lead.
  */

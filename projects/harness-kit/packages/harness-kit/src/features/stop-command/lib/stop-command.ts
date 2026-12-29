@@ -35,8 +35,8 @@ const plannedCommand = Effect.fnUntraced(function* (root: string, options: StopC
 });
 
 /**
- * What a run of a stop command objects to: nothing after a pass, the interruption after a retry that was interrupted
- * too, else the failure with its shortened output.
+ * What a run of a stop command objects to: nothing after a pass, the interruption
+ * after a retry that was interrupted too, else the failure with its shortened output.
  */
 const outcomeObjection = (run: CheckRun, result: CheckResult, options: StopCommandOptions) => {
   const { outcome } = result;
@@ -53,8 +53,8 @@ const outcomeObjection = (run: CheckRun, result: CheckResult, options: StopComma
 };
 
 /**
- * A stop its command is judged for: when the command's time is up, and what one that has not ended then does to the
- * turn, by the Policy's fail mode.
+ * A stop its command is judged for: when the command's time is up, and what
+ * one that has not ended then does to the turn, by the Policy's fail mode.
  */
 interface CommandStop {
   readonly deadline: Deadline;
@@ -83,8 +83,8 @@ const outOfTime = (run: CheckRun, failMode: FailMode, had: Duration.Duration) =>
 };
 
 /**
- * Runs the planned command until its time is up, keeps its full output while it fails (`keepOutput`), and judges how it
- * ended.
+ * Runs the planned command until its time is up, keeps its full
+ * output while it fails (`keepOutput`), and judges how it ended.
  */
 const runPlanned = Effect.fnUntraced(function* (run: CheckRun, options: StopCommandOptions, { deadline, failMode, input }: CommandStop) {
   const had = yield* timeLeft(deadline);

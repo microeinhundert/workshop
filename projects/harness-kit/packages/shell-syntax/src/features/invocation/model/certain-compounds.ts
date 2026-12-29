@@ -20,8 +20,8 @@ const standsForFolder = (known: Option.Option<string>, reached: Option.Option<st
 };
 
 /**
- * Whether a run started in one shell shows what a run started in the other does. No variable tells them apart, since
- * the first knows none the line set.
+ * Whether a run started in one shell shows what a run started in the other
+ * does. No variable tells them apart, since the first knows none the line set.
  */
 const standsFor = (start: Shell, reached: Shell) => {
   return standsForFolder(start.cwd, reached.cwd) && standsForFolder(start.previous, reached.previous);
@@ -46,8 +46,8 @@ const afterFurtherRuns = (run: LoopRun, start: Shell) => {
 };
 
 /**
- * The shells a loop may be in or leave, walked as often as it takes to know what every further run does: once where a
- * run changes nothing, else twice or three times.
+ * The shells a loop may be in or leave, walked as often as it takes to know what every
+ * further run does: once where a run changes nothing, else twice or three times.
  */
 const afterRuns = (run: LoopRun, shells: readonly Shell[], walk: Walk) => {
   const reached = anyOf(walk, shells, run(shells));
@@ -105,8 +105,8 @@ const afterLoop = ({ body, condition, keyword }: Loop, shells: readonly Shell[],
 };
 
 /**
- * The shells after a `for` or `select` loop, in whose body the walk does not know the loop's variable, or those before
- * it where it has nothing to loop over.
+ * The shells after a `for` or `select` loop, in whose body the walk does not know
+ * the loop's variable, or those before it where it has nothing to loop over.
  */
 const afterFor = ({ body, variable }: For, shells: readonly Shell[], walk: Walk) => {
   return afterRuns(

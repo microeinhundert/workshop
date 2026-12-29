@@ -7,8 +7,8 @@ import { ruleModule, ruleSuite } from '../src/features/rule-scaffold/lib/rule-te
 import { RuleNotScaffolded } from './new-rule-failures.ts';
 
 /**
- * What the command line asks for: the rule, the area of the registry that holds it, the level of its entry and, for a
- * rule that is off, the note that says who enables it.
+ * What the command line asks for: the rule, the area of the registry that holds it, the
+ * level of its entry and, for a rule that is off, the note that says who enables it.
  */
 interface ScaffoldRequest extends NewRule {
   readonly area: typeof RuleArea.Type;
@@ -102,8 +102,8 @@ const readRegistries = Effect.fn('readRegistries')(function* (files: RuleFiles) 
 });
 
 /**
- * The first registry of the area with room for the rule within the line limit of the lint, or a failure that names
- * the area's registries.
+ * The first registry of the area with room for the rule within the line
+ * limit of the lint, or a failure that names the area's registries.
  */
 const registryWithRoom = (registries: readonly Registry[], request: ScaffoldRequest) => {
   return Option.match(
@@ -190,8 +190,8 @@ export const scaffoldRule = Effect.fn('scaffoldRule')(function* (root: string, r
 });
 
 /**
- * The `new-rule` command line: the rule's name and area as arguments, its level and note as flags, whose `--help` is
- * the usage.
+ * The `new-rule` command line: the rule's name and area as arguments,
+ * its level and note as flags, whose `--help` is the usage.
  */
 export const newRuleCommand = Command.make(
   'new-rule',

@@ -21,8 +21,8 @@ export interface StandInExit {
 const ExitStatus = Data.taggedEnum<ChildProcessSpawner.ExitStatus>();
 
 /**
- * The exit status of a stand-in process that exits with the code `exitCode` gives, or fails as it does: a normal exit,
- * never a signal.
+ * The exit status of a stand-in process that exits with the code
+ * `exitCode` gives, or fails as it does: a normal exit, never a signal.
  */
 export const exitStatusOf = <Failure>(exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, Failure>) => {
   return Effect.map(exitCode, (code) => {
@@ -43,8 +43,8 @@ export const exitedWith = (code: ChildProcessSpawner.ExitCode): StandInExit => {
 };
 
 /**
- * A stand-in process that ends only once the given effect does, which never succeeds: `Effect.never`, or a pause
- * before it.
+ * A stand-in process that ends only once the given effect does,
+ * which never succeeds: `Effect.never`, or a pause before it.
  */
 export const lastingExit = (wait: Effect.Effect<never>): StandInExit => {
   return {
@@ -54,8 +54,8 @@ export const lastingExit = (wait: Effect.Effect<never>): StandInExit => {
 };
 
 /**
- * A stand-in process that a signal ends: its exit status names the signal, and its exit code fails as Node's spawner's
- * does for a process with no code.
+ * A stand-in process that a signal ends: its exit status names the signal, and
+ * its exit code fails as Node's spawner's does for a process with no code.
  */
 export const signalledExit = (signal: ChildProcess.Signal): StandInExit => {
   return {

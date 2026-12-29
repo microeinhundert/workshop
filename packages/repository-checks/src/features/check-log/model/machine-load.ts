@@ -9,8 +9,8 @@ interface MachineLoad {
 }
 
 /**
- * The load of the last minute, in a line of `uptime`: `load averages: 3.10 2.80 2.70` on a Mac, and with commas on
- * Linux.
+ * The load of the last minute, in a line of `uptime`:
+ * `load averages: 3.10 2.80 2.70` on a Mac, and with commas on Linux.
  */
 const LOAD = /load averages?: (?<load>\d+(?:\.\d+)?)/u;
 

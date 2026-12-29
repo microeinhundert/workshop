@@ -18,9 +18,9 @@ export const commandLine = (command: ChildProcess.Command): readonly CommandLine
 };
 
 /**
- * A spawner that records the command of every process it starts and ends each with the given exit code, printing the
- * output of its turn: the first output to the first process, and the last output to every process after the last
- * output's turn.
+ * A spawner that records the command of every process it starts and ends each with
+ * the given exit code, printing the output of its turn: the first output to the
+ * first process, and the last output to every process after the last output's turn.
  */
 const exitingSpawner = (commands: Ref.Ref<readonly ChildProcess.Command[]>, exitCode: number, outputs: readonly string[]) => {
   return ChildProcessSpawner.make((command) => {

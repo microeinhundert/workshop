@@ -3,9 +3,9 @@ import { Array, Effect, Layer, Ref } from 'effect';
 import { HttpRouter, type HttpServerRequest, HttpServerResponse } from 'effect/http';
 
 /**
- * A local stand-in for GitHub's REST API that refuses every request with a 403 and records the `authorization` header
- * of each into the given ref, so a run of the bin reaches no real host. Its address is
- * `HttpServer.addressFormattedWith`.
+ * A local stand-in for GitHub's REST API that refuses every request with a 403
+ * and records the `authorization` header of each into the given ref, so a run of
+ * the bin reaches no real host. Its address is `HttpServer.addressFormattedWith`.
  */
 export const refusingGitHubApi = (authorizations: Ref.Ref<readonly string[]>) => {
   /**

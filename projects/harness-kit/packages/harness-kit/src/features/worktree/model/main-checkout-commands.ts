@@ -6,8 +6,8 @@ import { liesWithin } from '#src/shared/model/path-containment.ts';
 import { commandSpan } from '#src/shared/model/printed-text.ts';
 
 /**
- * The checkouts of one repository, as a worktree agent's call sees them: the main checkout, the calling worktree and
- * the linked worktrees git registers.
+ * The checkouts of one repository, as a worktree agent's call sees them: the
+ * main checkout, the calling worktree and the linked worktrees git registers.
  */
 export interface Checkouts {
   readonly mainRoot: string;
@@ -16,9 +16,9 @@ export interface Checkouts {
 }
 
 /**
- * Whether a command's folder lies in the main checkout's own files: inside the main checkout, and inside neither the
- * calling worktree, even where git's list misses it, nor any other linked worktree (which usually live below the main
- * checkout, under `.claude/worktrees/`).
+ * Whether a command's folder lies in the main checkout's own files: inside the main checkout,
+ * and inside neither the calling worktree, even where git's list misses it, nor any other
+ * linked worktree (which usually live below the main checkout, under `.claude/worktrees/`).
  */
 export const isInMainCheckout = (path: Path.Path, folder: string, { mainRoot, worktree, worktrees }: Checkouts) => {
   return (
@@ -83,8 +83,8 @@ interface MainCheckoutCommand {
 }
 
 /**
- * The Decision with the given reason and fix: a refusal, or a question with the decision `ask`, which carries the fix
- * in its reason.
+ * The Decision with the given reason and fix: a refusal, or a question
+ * with the decision `ask`, which carries the fix in its reason.
  */
 export const answered = (decision: MainCheckoutCommandsOptions['decision'], reason: string, fix: string): Decision => {
   if (decision !== 'ask') {

@@ -30,15 +30,15 @@ const BRANCH_MERGES = [
 ];
 
 /**
- * Merges whose target cannot be read from the line: no number, a flag beside how to merge, another command around it,
- * another repository, a script a shell runs.
+ * Merges whose target cannot be read from the line: no number, a flag beside how
+ * to merge, another command around it, another repository, a script a shell runs.
  */
 const UNREADABLE_MERGES = ['gh pr merge --auto', `gh pr merge ${PULL_REQUESTS.intoBranch} --admin`, `cd x && gh pr merge ${PULL_REQUESTS.intoBranch}`, 'gh api -X PUT repos/o/r/pulls/5/merge', 'sh -c"gh pr merge 5"'];
 
 /**
- * Merges written in another way than one plain line: a word quoted whole or in part, a command right behind the
- * endpoint, a number a command prints, a flag with its value attached or bundled with another, one in front of a word
- * of `gh`, and a line continued by a backslash.
+ * Merges written in another way than one plain line: a word quoted whole or in part, a command
+ * right behind the endpoint, a number a command prints, a flag with its value attached or
+ * bundled with another, one in front of a word of `gh`, and a line continued by a backslash.
  */
 const SPELLED_MERGES = [
   'gh api -X PUT "repos/o/r/pulls/5/merge"',
@@ -80,9 +80,9 @@ const SPELLED_MERGES = [
 const MERGE_HELP = ['gh pr merge --help', 'gh pr merge -h'];
 
 /**
- * Lines near those two, which are read as any other merge: a help flag beside a number or another flag, with a value or
- * bundled, another command around it, a quoted word, a flag in front of a word of `gh`, and a second or a continued
- * line.
+ * Lines near those two, which are read as any other merge: a help flag beside a
+ * number or another flag, with a value or bundled, another command around it, a
+ * quoted word, a flag in front of a word of `gh`, and a second or a continued line.
  */
 const NEAR_MERGE_HELP = [
   'gh pr merge --help 5',

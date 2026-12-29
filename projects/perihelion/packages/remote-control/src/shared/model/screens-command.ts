@@ -17,8 +17,8 @@ import { picturesRefusal } from '#src/shared/model/stack-pictures.ts';
 const PANEL_ORDER = 'What is counted: each panel by itself (`Heads`), the lines of panels at one place across the Stage, where a whole line shares a place, or the places within a line, where the first of every line shares one.';
 
 /**
- * Which of a group's LED panels a use covers, and the place each has. A panel neither pans nor tilts, so the wings
- * mirror neither.
+ * Which of a group's LED panels a use covers, and the place each
+ * has. A panel neither pans nor tilts, so the wings mirror neither.
  */
 export const PanelSelection = selectionOver(PANEL_COUNT)
   .mapFields(Struct.omit(['isPanMirrored', 'isTiltMirrored']))

@@ -108,8 +108,8 @@ const TOOL_CALL_KEYS = {
 };
 
 /**
- * The fields of a tool call sent with `PreToolUse` and `PostToolUse`; `toolResponse`, what the tool answered, only with
- * `PostToolUse`.
+ * The fields of a tool call sent with `PreToolUse` and `PostToolUse`;
+ * `toolResponse`, what the tool answered, only with `PostToolUse`.
  */
 const TOOL_FIELDS = {
   ...TOOL_CALL_FIELDS,
@@ -277,8 +277,8 @@ export const HookEventSchema = Schema.Literals(HookInputSchema.discriminants);
 export type HookEvent = typeof HookEventSchema.Type;
 
 /**
- * The hook events of a tool call, whose calls name a tool and its input: Claude Code matches a hook entry of one by its
- * tool.
+ * The hook events of a tool call, whose calls name a tool and its
+ * input: Claude Code matches a hook entry of one by its tool.
  */
 export const TOOL_EVENTS = Tuple.make('PostToolUse', 'PostToolUseFailure', 'PreToolUse');
 

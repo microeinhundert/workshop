@@ -9,9 +9,9 @@
 #endif
 
 /**
- * What a layer of the screens' content does round a drawing: which point of it a texel shows and how much of it,
- * through which effects, and how its light goes over the layers beneath. The C++ compiles this same text beside
- * `StageDrawing.ush`.
+ * What a layer of the screens' content does round a drawing: which point of it a
+ * texel shows and how much of it, through which effects, and how its light goes over
+ * the layers beneath. The C++ compiles this same text beside `StageDrawing.ush`.
  */
 
 /**
@@ -56,8 +56,8 @@ float3 StageDrawingMost(float3 First, float3 Second)
 }
 
 /**
- * The shorter of two ways, neither longer than a length: of the steps to both neighbours of a texel the one that no
- * jump of an effect or edge of a tile lies on.
+ * The shorter of two ways, neither longer than a length: of the steps to both
+ * neighbours of a texel the one that no jump of an effect or edge of a tile lies on.
  */
 float2 StageDrawingShorter(float2 First, float2 Second, float Most)
 {
@@ -133,8 +133,8 @@ float3 StageDrawingWhole(FStageDrawingLight Light)
 }
 
 /**
- * How bright a drawing's own colour is beside a texel, by the texel's own where the drawing does not reach: where it
- * ends, its light does not fall.
+ * How bright a drawing's own colour is beside a texel, by the texel's own
+ * where the drawing does not reach: where it ends, its light does not fall.
  */
 float StageDrawingWholeBeside(FStageDrawingLight Beside, FStageDrawingLight Light)
 {
@@ -287,8 +287,8 @@ FStageDrawingLight StageDrawingUntinted(FStagePicturePoint Point, FStageScreenLa
 }
 
 /**
- * The light a layer's effects make of what its drawing gives a texel. The two beside it are read only where the layer
- * is posterised.
+ * The light a layer's effects make of what its drawing gives a texel.
+ * The two beside it are read only where the layer is posterised.
  */
 FStageDrawingLight StageDrawingLayerTinted(FStageDrawingLights Untinted, FStageScreenLayer Drawn)
 {
@@ -323,8 +323,8 @@ FStageDrawingLight StageDrawingLayerTinted(FStageDrawingLights Untinted, FStageS
 }
 
 /**
- * The light of a layer's drawing over what lies beneath it: laid in its place, the ground shows wherever the drawing is
- * not.
+ * The light of a layer's drawing over what lies beneath it: laid
+ * in its place, the ground shows wherever the drawing is not.
  */
 float3 StageDrawingOnto(float3 Beneath, FStageDrawingLight Light, FStageScreenLayer Drawn)
 {
@@ -340,8 +340,8 @@ float3 StageDrawingOnto(float3 Beneath, FStageDrawingLight Light, FStageScreenLa
 }
 
 /**
- * A layer's drawing over what lies beneath it at a point of a use's picture. The graphics card has the texels beside it
- * in its tile (`ScreenDrawing.usf`); this asks for them.
+ * A layer's drawing over what lies beneath it at a point of a use's picture. The graphics
+ * card has the texels beside it in its tile (`ScreenDrawing.usf`); this asks for them.
  */
 float3 StageDrawingBlended(float3 Beneath, FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
 {

@@ -36,9 +36,9 @@ const isRefusedLook = ({ reason }: Socket.SocketError) => {
 };
 
 /**
- * Whether nothing has the Stage's port, which only a refused connection says: a program that hangs neither answers nor
- * refuses. A look without an answer is made once more before the port counts as taken, since this program may have
- * stood still itself.
+ * Whether nothing has the Stage's port, which only a refused connection says: a program
+ * that hangs neither answers nor refuses. A look without an answer is made once more
+ * before the port counts as taken, since this program may have stood still itself.
  */
 export const isPortFree = Effect.fn('isPortFree')(function* ({ host, webSocketPort }: RemoteEndpoint) {
   const socket = yield* NodeSocket.makeNet({

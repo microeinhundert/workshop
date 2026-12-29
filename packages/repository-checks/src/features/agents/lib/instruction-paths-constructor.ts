@@ -8,9 +8,9 @@ import { foldersAbove, pathsFromAbove } from '#src/shared/lib/paths-from-above.t
 import { proseLines } from '#src/shared/lib/prose-lines.ts';
 
 /**
- * A backticked path to what instructs an agent or a workflow: `.agents/`, `.github/`, the agent documents, conventions
- * and ADRs, at the root or in a project, and a project's other documents and its `AGENTS.md`. A path of another kind
- * is judged only where it names a file of a workspace.
+ * A backticked path to what instructs an agent or a workflow: `.agents/`, `.github/`, the agent
+ * documents, conventions and ADRs, at the root or in a project, and a project's other documents
+ * and its `AGENTS.md`. A path of another kind is judged only where it names a file of a workspace.
  */
 const INSTRUCTION_PATH = /`((?:projects\/[^\s/`]+\/)?(?:\.agents|\.github|docs\/(?:adr|agents|conventions))(?:[./][^\s`]*)?|projects\/[^\s/`]+\/(?:AGENTS\.md|docs\/[^\s`]*))`/gu;
 
@@ -96,8 +96,8 @@ const goneFindings = (tracked: HashSet.HashSet<string>, documents: readonly Text
 };
 
 /**
- * The findings of the instruction files, and of the workspace files that any document but an example or a changelog
- * names.
+ * The findings of the instruction files, and of the workspace
+ * files that any document but an example or a changelog names.
  */
 const pathFindings = ({ files, trackedPaths }: Pick<CheckContext, 'files' | 'trackedPaths'>) => {
   const tracked = HashSet.fromIterable(Array.appendAll(trackedPaths, Array.flatMap(trackedPaths, foldersAbove)));

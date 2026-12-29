@@ -4,9 +4,9 @@ import { Degrees, PitchDegrees, ViewZoom } from '#src/shared/model/desk-measures
 import { StageView } from '#src/shared/model/stage-view.ts';
 
 /**
- * Where a person watches the Stage from (`setView`): the View, the turn and the tilt added to it in degrees (positive
- * to the left and up), and the zoom. A field's `default` is what the stage takes where a request leaves the field out;
- * the client always writes every field.
+ * Where a person watches the Stage from (`setView`): the View, the turn and the tilt added to
+ * it in degrees (positive to the left and up), and the zoom. A field's `default` is what the
+ * stage takes where a request leaves the field out; the client always writes every field.
  */
 export const ViewCommand = Schema.Struct({
   pitch: PitchDegrees.annotate({

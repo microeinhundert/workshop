@@ -16,8 +16,8 @@ const MARKER = '<!-- report -->';
 const REPORTER = 'browser-tests-bot';
 
 /**
- * The comments of one pull request in memory, starting from the given bodies written by a reviewer; the report's
- * own comments are the reporter's. Ids count from 1.
+ * The comments of one pull request in memory, starting from the given bodies written
+ * by a reviewer; the report's own comments are the reporter's. Ids count from 1.
  */
 const commentsLayer = (bodies: readonly string[]) => {
   return Layer.effect(

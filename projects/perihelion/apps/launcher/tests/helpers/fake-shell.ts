@@ -177,8 +177,8 @@ export const fakePage = (record: RecordDeed) => {
 };
 
 /**
- * A window that writes down what is done to it, around the page. The person may close it while its page loads, which
- * Electron answers by rejecting the load.
+ * A window that writes down what is done to it, around the page. The person may
+ * close it while its page loads, which Electron answers by rejecting the load.
  */
 export const fakeWindow = (record: RecordDeed, page: WebContents, isClosedAsItLoads = false): BrowserWindow => {
   const { emit, events } = fakeEvents();

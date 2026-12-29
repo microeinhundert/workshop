@@ -19,8 +19,8 @@ const COMPACT_REPORT = unindented(`
 const ESCAPE = String.fromCodePoint(27);
 
 /**
- * A report in Oxlint's graphical format, coloured as it prints it for a terminal: a header per diagnostic and a frame
- * that names its place.
+ * A report in Oxlint's graphical format, coloured as it prints it for a
+ * terminal: a header per diagnostic and a frame that names its place.
  */
 const GRAPHICAL_REPORT = unindented(`
         ${ESCAPE}[38;2;225;80;80;1m×${ESCAPE}[0m ${ESCAPE}[38;2;225;80;80;1mtypescript(TS2552): Cannot find name 'Efect'. Did you mean 'Effect'?${ESCAPE}[0m

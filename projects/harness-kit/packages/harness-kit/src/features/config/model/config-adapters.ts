@@ -62,8 +62,8 @@ export type ConfiguredAdapter = BuiltInAdapter | ExternalAdapter;
 const isExternalEntry = Schema.is(ExternalAdapterEntrySchema);
 
 /**
- * The adapters a configuration file names, with each executable path that starts with `.` resolved by the given
- * function against the file's folder.
+ * The adapters a configuration file names, with each executable path that
+ * starts with `.` resolved by the given function against the file's folder.
  */
 export const fileAdapters = (adapters: { readonly [Name in string]: AdapterEntry }, resolve: (executable: string) => string) => {
   return Array.map(Record.toEntries(adapters), ([name, entry]): ConfiguredAdapter => {
@@ -169,8 +169,8 @@ const builtInAdapterProblem = (adapter: BuiltInAdapter): Option.Option<string> =
 };
 
 /**
- * The adapters of a configuration file once each of the kit's own is checked: fails with the configuration's failure
- * naming every problem.
+ * The adapters of a configuration file once each of the kit's own is
+ * checked: fails with the configuration's failure naming every problem.
  */
 export const checkedAdapters = (file: ConfigFile, adapters: readonly ConfiguredAdapter[]) => {
   const problems = Array.flatMap(adapters, (adapter) => {
@@ -220,8 +220,8 @@ const isSameBuiltIn = (central: BuiltInAdapter, local: ConfiguredAdapter) => {
 };
 
 /**
- * Whether two adapters are the same: the same executable with the same timeout, or the same of the kit's own with the
- * same options.
+ * Whether two adapters are the same: the same executable with the
+ * same timeout, or the same of the kit's own with the same options.
  */
 const isSameAdapter = (central: ConfiguredAdapter, local: ConfiguredAdapter) => {
   return Match.value(central).pipe(
@@ -236,9 +236,9 @@ const isSameAdapter = (central: ConfiguredAdapter, local: ConfiguredAdapter) => 
 };
 
 /**
- * The adapters of a configuration that extends another: the extended configuration's, then the local ones with new
- * names. A local adapter with the name of an extended one must be the same adapter, since a different one could answer
- * the extended configuration's Policies otherwise.
+ * The adapters of a configuration that extends another: the extended configuration's, then the
+ * local ones with new names. A local adapter with the name of an extended one must be the same
+ * adapter, since a different one could answer the extended configuration's Policies otherwise.
  */
 export const extendAdapters = (file: ConfigFile, adapters: { readonly central: readonly ConfiguredAdapter[]; readonly local: readonly ConfiguredAdapter[] }) => {
   const changed = Array.filterMap(adapters.local, (local) => {

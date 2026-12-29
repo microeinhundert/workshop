@@ -73,8 +73,8 @@ const targetSection = (config: ReleaseConfig, deploymentsRead: boolean) => {
 };
 
 /**
- * How a Project's lanes are approved, how its GitHub settings drifted and which of them release-kit could not check,
- * as the settings check reads them.
+ * How a Project's lanes are approved, how its GitHub settings drifted and
+ * which of them release-kit could not check, as the settings check reads them.
  */
 interface SettingsFindings {
   readonly approvals: readonly LaneApproval[];
@@ -90,9 +90,9 @@ const listItem = (message: string) => {
 };
 
 /**
- * The settings section's lines: a warning per drifted setting, or that what release-kit checked is what `setup` makes;
- * then, apart from them, the settings it could not check, each with the read that was refused, so that none of them
- * reads as drifted or as set up.
+ * The settings section's lines: a warning per drifted setting, or that what release-kit
+ * checked is what `setup` makes; then, apart from them, the settings it could not check,
+ * each with the read that was refused, so that none of them reads as drifted or as set up.
  */
 const settingsLines = (findings: SettingsFindings) => {
   const checked = Array.match(findings.drift, {
@@ -117,8 +117,8 @@ const settingsLines = (findings: SettingsFindings) => {
 };
 
 /**
- * The Project a status is of: its configuration, and the file of it as the command was given it, which the commands the
- * status names are run with.
+ * The Project a status is of: its configuration, and the file of it as the
+ * command was given it, which the commands the status names are run with.
  */
 interface StatusProject {
   readonly config: ReleaseConfig;
@@ -126,11 +126,11 @@ interface StatusProject {
 }
 
 /**
- * The status of a Project as Markdown: per npm target, each lane's intended and current release and what awaits
- * approval there; per `files` target, what each lane released and what its unfinished versions lack
- * ({@link filesSection}), and what is left of a removed one ({@link removedFilesSection}); how each target's lane is
- * approved; and the warnings about its GitHub settings, or that they are what `setup` makes, with the settings it could
- * not check named apart.
+ * The status of a Project as Markdown: per npm target, each lane's intended and current release and
+ * what awaits approval there; per `files` target, what each lane released and what its unfinished
+ * versions lack ({@link filesSection}), and what is left of a removed one
+ * ({@link removedFilesSection}); how each target's lane is approved; and the warnings about its GitHub
+ * settings, or that they are what `setup` makes, with the settings it could not check named apart.
  */
 export const statusReport = ({ config, configFile }: StatusProject, state: ObservedState, findings: SettingsFindings) => {
   const unread = Option.fromNullishOr(state.deploymentsUnread);
