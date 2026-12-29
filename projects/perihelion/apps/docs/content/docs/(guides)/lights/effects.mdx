@@ -31,14 +31,14 @@ This fires them 61.25 seconds into the Show, for 1.9 seconds:
 </Tab>
 </Tabs>
 
-- **`StartSeconds`** alone is enough to fire an effect.
+- **`StartSeconds`** alone is enough to fire an effect, at any moment of the Show.
 - **`DurationSeconds`** is how long it runs. Without it, it runs as long as the Show's own.
 
-`FlameLevel` sets how bright the fireballs are. They light the Stage, and the heads dim while they burn.
+`FlameLevel` sets how bright the fireballs are. Without it, they rise and fall with the burst. They light the Stage, and the heads dim while they burn.
 
 ## Fire the sparks
 
-The ten flame units also throw sparks:
+The ten flame units also throw sparks, up to about 5 metres high:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
@@ -62,7 +62,7 @@ npm run unreal:remote -- set-show --sparks-at 12
 
 ## Fire the CO2 jets
 
-Six jets blast white fog straight up. `JetMask` says which of them, and 63 is all six:
+Six jets blast white fog straight up. `JetMask` says which of them, and 63 is all six, as without it:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
