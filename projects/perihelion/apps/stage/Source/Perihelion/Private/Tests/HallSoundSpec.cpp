@@ -67,6 +67,29 @@ double LevelAt(const FVector& Place) const
 	return Rendered->Decibels(From + Perihelion::FRenderedSound::SampleRate / 2, Rendered->Rendered());
 }
 
+/**
+ * Makes a world with the PA in it, open, and a listener on the floor.
+ */
+void Open()
+{
+	Rendered = MakeUnique<Perihelion::FRenderedSound>();
+	AActor* const Owner = Rendered->World().SpawnActor<AActor>();
+	Pa = NewObject<UPerihelionHallSoundComponent>(Owner);
+	Pa->RegisterComponent();
+	Pa->Open();
+	Rendered->Listen(FVector(0.0, 1.7, 30.0));
+}
+
+/**
+ * Ends the world, and the PA with it.
+ */
+void Close()
+{
+	Pa->Close();
+	Pa = nullptr;
+	Rendered.Reset();
+}
+
 END_DEFINE_SPEC(FHallSoundSpec)
 
 void FHallSoundSpec::Define()
@@ -74,18 +97,11 @@ void FHallSoundSpec::Define()
 	using namespace Perihelion;
 
 	BeforeEach([this]() {
-		Rendered = MakeUnique<FRenderedSound>();
-		AActor* const Owner = Rendered->World().SpawnActor<AActor>();
-		Pa = NewObject<UPerihelionHallSoundComponent>(Owner);
-		Pa->RegisterComponent();
-		Pa->Open();
-		Rendered->Listen(FVector(0.0, 1.7, 30.0));
+		Open();
 	});
 
 	AfterEach([this]() {
-		Pa->Close();
-		Pa = nullptr;
-		Rendered.Reset();
+		Close();
 	});
 
 	It(TEXT("is silent until it plays"), [this]() {
@@ -141,6 +157,55 @@ void FHallSoundSpec::Define()
 			// The cue is 5.25 s in; what is heard is what was rendered a tenth of a second before.
 			TestEqual(TEXT("The moment it said, seconds"), *Heard, 5.25 - static_cast<double>(*First - At) / FRenderedSound::SampleRate - 0.1, 0.001);
 		}
+	});
+
+	It(TEXT("lays a cue over a run that plays, which goes on untouched, and lifts it for the runs after"), [this]() {
+		/**
+		 * Plays a second of noise in a world of its own and, a tenth of a second in, lays a louder noise over it that
+		 * starts at half a second, or lays nothing. Gives what was rendered.
+		 */
+		const auto Played = [this](const bool bIsLaidOver) {
+			Close();
+			Open();
+			Pa->Lay(Noise(1.0, 0.1f));
+			Pa->Play(0.0);
+			Run(0.1);
+
+			if (bIsLaidOver)
+			{
+				TArray<FSoundCue> Over = Noise(0.2, 0.5f);
+				Over[0].Seconds = 0.5;
+				TestTrue(TEXT("A cue at half a second can be heard whole"), Pa->Reachable().Get(1.0) < 0.5 && Pa->Reachable().Get(0.0) > 0.1);
+				Pa->LayOver(Over);
+			}
+
+			Run(0.9);
+
+			return TArray<float>(Rendered->Samples());
+		};
+
+		TestFalse(TEXT("Nothing can be laid over while nothing plays"), Pa->Reachable().IsSet());
+		const TArray<float> Alone = Played(false);
+		const TArray<float> Over = Played(true);
+		const TOptional<int32> First = SoundSamples::FirstLouder(Over, 0.15f);
+		const int32 Half = FRenderedSound::SampleRate / 2;
+		TestFalse(TEXT("The noise alone is never as loud as the cue"), SoundSamples::FirstLouder(Alone, 0.15f).IsSet());
+
+		if (TestTrue(TEXT("The cue that was laid over is heard"), First.IsSet()))
+		{
+			TestTrue(TEXT("At half a second, within two blocks"), *First >= Half && *First <= Half + 2 * FRenderedSound::BlockFrames);
+			TestEqual(TEXT("What is heard until then is what plays without it"), TArray<float>(MakeArrayView(Over).Left((*First - 64) * 2)), TArray<float>(MakeArrayView(Alone).Left((*First - 64) * 2)));
+		}
+
+		// Until the hall has rung out.
+		Pa->Silence();
+		Run(8.0);
+		const int32 Again = Rendered->Rendered();
+		Pa->Lay(Noise(1.0, 0.1f));
+		Pa->Play(0.0);
+		Run(1.0);
+		TestTrue(TEXT("The noise is heard again"), Rendered->Peak(Again, Rendered->Rendered()) > 0.01f);
+		TestFalse(TEXT("A run after another was laid out is without the cue"), Rendered->FirstLouder(0.15f, Again).IsSet());
 	});
 
 	It(TEXT("takes the hall's answer off the device as it closes"), [this]() {

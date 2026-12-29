@@ -42,6 +42,14 @@ namespace Perihelion
 		void Stop();
 
 		/**
+		 * Goes on with another sheet where `Stop` has just ended a run, as if it had not: at the frame the run stood
+		 * at, without a fade. What both sheets hold alike is heard on without a seam, so the other sheet is one made
+		 * of the run's own (`FSoundCueSheet::With`), and what it adds is heard whole where it starts later than that
+		 * frame. Does nothing where no run was just ended.
+		 */
+		void GoOn(const TSharedRef<const FSoundCueSheet>& Sheet);
+
+		/**
 		 * Renders the next frames into a buffer, `Channels` samples each, and moves on by them.
 		 */
 		void Render(TArrayView<float> Out);
@@ -75,6 +83,27 @@ namespace Perihelion
 		};
 
 		/**
+		 * A run that `Stop` has just ended, as far as it is needed to go on with it.
+		 */
+		struct FEnded
+		{
+			/**
+			 * The frame of the opening's clock it started at.
+			 */
+			int64 First = 0;
+
+			/**
+			 * The frame it would have rendered next.
+			 */
+			int64 Next = 0;
+
+			/**
+			 * The sample of the end before its own that was heard next.
+			 */
+			int32 EndingNext = 0;
+		};
+
+		/**
 		 * Adds a run's next frames to a buffer, each cue at its own frame.
 		 */
 		void Add(const FRun& Run, TArrayView<float> Out) const;
@@ -93,6 +122,11 @@ namespace Perihelion
 		 * What plays.
 		 */
 		TOptional<FRun> Playing;
+
+		/**
+		 * The run that was ended last, until anything else happens.
+		 */
+		TOptional<FEnded> Ended;
 
 		/**
 		 * The end of what played before, faded out already, a fade long: the samples of it still to be heard are those

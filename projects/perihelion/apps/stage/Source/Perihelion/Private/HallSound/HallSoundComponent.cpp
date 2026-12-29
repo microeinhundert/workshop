@@ -99,11 +99,52 @@ void UPerihelionHallSoundComponent::Lay(const TConstArrayView<Perihelion::FSound
 {
 	Laid = TArray<Perihelion::FSoundCue>(Cues);
 	Sheet.Reset();
+	Lift();
 
 	if (const FAudioDevice* const Device = GetAudioDevice())
 	{
 		SheetAt(FMath::RoundToInt32(Device->GetSampleRate()));
 	}
+}
+
+void UPerihelionHallSoundComponent::LayOver(const TConstArrayView<Perihelion::FSoundCue> Cues)
+{
+	using namespace Perihelion;
+
+	Over.Append(Cues);
+
+	// What stood there before keeps its clips, so a run that goes on with the sheet hears no seam.
+	if (Whole)
+	{
+		Whole = Whole->With(Cues);
+	}
+
+	const FAudioDevice* const Device = GetAudioDevice();
+
+	if (Device && StartedAt)
+	{
+		Line->Orders.WriteAndSwap(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = Run, .Sheet = SheetAt(FMath::RoundToInt32(Device->GetSampleRate())), .Seconds = *StartedAt}));
+	}
+}
+
+void UPerihelionHallSoundComponent::Lift()
+{
+	Over.Reset();
+	Whole.Reset();
+}
+
+TOptional<double> UPerihelionHallSoundComponent::Reachable() const
+{
+	if (!GetAudioDevice() || !StartedAt)
+	{
+		return {};
+	}
+
+	Line->Readings.SwapReadBuffers();
+	const Perihelion::FSoundReading Reading = Line->Readings.Read();
+
+	// Until the run is rendered, it starts with whatever is laid over by then.
+	return Reading.Run == Run ? Reading.Moment + LaysAheadSeconds : *StartedAt;
 }
 
 void UPerihelionHallSoundComponent::Play(const double Seconds)
@@ -158,9 +199,20 @@ TSharedRef<const Perihelion::FSoundCueSheet> UPerihelionHallSoundComponent::Shee
 	if (!Sheet || Sheet->SampleRate() != SampleRate)
 	{
 		Sheet = MakeShared<const Perihelion::FSoundCueSheet>(Laid, SampleRate);
+		Whole.Reset();
 	}
 
-	return Sheet.ToSharedRef();
+	if (Over.IsEmpty())
+	{
+		return Sheet.ToSharedRef();
+	}
+
+	if (!Whole)
+	{
+		Whole = Sheet->With(Over);
+	}
+
+	return Whole.ToSharedRef();
 }
 
 ISoundGeneratorPtr UPerihelionHallSoundComponent::CreateSoundGenerator(const FSoundGeneratorInitParams& Parameters)

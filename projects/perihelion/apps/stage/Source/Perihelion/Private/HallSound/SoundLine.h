@@ -16,7 +16,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * The order to play a sheet of cues from a moment on.
+	 * The order to play a sheet of cues from a moment on. A run of a number that plays already goes on where it stands,
+	 * with the sheet the order has: more was laid over what it plays.
 	 */
 	struct FSoundRun
 	{

@@ -20,8 +20,16 @@ namespace Perihelion
 
 			if (const FSoundRun* const Asked = Line->Orders.Read().TryGet<FSoundRun>())
 			{
-				Run = Asked->Run;
-				Timeline.Play(Asked->Sheet, Asked->Seconds);
+				if (Asked->Run == Run)
+				{
+					// The same run with more laid over it goes on where it stands.
+					Timeline.GoOn(Asked->Sheet);
+				}
+				else
+				{
+					Run = Asked->Run;
+					Timeline.Play(Asked->Sheet, Asked->Seconds);
+				}
 			}
 		}
 

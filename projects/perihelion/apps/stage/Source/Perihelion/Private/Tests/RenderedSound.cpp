@@ -154,33 +154,53 @@ namespace Perihelion
 
 	float FRenderedSound::Peak(const int32 From, const int32 To) const
 	{
+		return SoundSamples::Peak(Kept, From, To);
+	}
+
+	double FRenderedSound::Decibels(const int32 From, const int32 To) const
+	{
+		return SoundSamples::Decibels(Kept, From, To);
+	}
+
+	TOptional<int32> FRenderedSound::FirstLouder(const float Level, const int32 From) const
+	{
+		return SoundSamples::FirstLouder(Kept, Level, From);
+	}
+
+	float FRenderedSound::LargestStep(const int32 From, const int32 To) const
+	{
+		return SoundSamples::LargestStep(Kept, From, To);
+	}
+
+	float SoundSamples::Peak(const TConstArrayView<float> Samples, const int32 From, const int32 To)
+	{
 		float Loudest = 0.0f;
 
-		for (int32 Sample = From * 2; Sample < FMath::Min(To * 2, Kept.Num()); ++Sample)
+		for (int32 Sample = FMath::Max(From, 0) * 2; Sample < FMath::Min(To * 2, Samples.Num()); ++Sample)
 		{
-			Loudest = FMath::Max(Loudest, FMath::Abs(Kept[Sample]));
+			Loudest = FMath::Max(Loudest, FMath::Abs(Samples[Sample]));
 		}
 
 		return Loudest;
 	}
 
-	double FRenderedSound::Decibels(const int32 From, const int32 To) const
+	double SoundSamples::Decibels(const TConstArrayView<float> Samples, const int32 From, const int32 To)
 	{
 		double Power = 0.0;
 
-		for (int32 Sample = From * 2; Sample < FMath::Min(To * 2, Kept.Num()); ++Sample)
+		for (int32 Sample = FMath::Max(From, 0) * 2; Sample < FMath::Min(To * 2, Samples.Num()); ++Sample)
 		{
-			Power += FMath::Square(static_cast<double>(Kept[Sample]));
+			Power += FMath::Square(static_cast<double>(Samples[Sample]));
 		}
 
 		return 10.0 * FMath::LogX(10.0, FMath::Max(Power / ((To - From) * 2.0), 1e-20));
 	}
 
-	TOptional<int32> FRenderedSound::FirstLouder(const float Level, const int32 From) const
+	TOptional<int32> SoundSamples::FirstLouder(const TConstArrayView<float> Samples, const float Level, const int32 From)
 	{
-		for (int32 Sample = From * 2; Sample < Kept.Num(); ++Sample)
+		for (int32 Sample = FMath::Max(From, 0) * 2; Sample < Samples.Num(); ++Sample)
 		{
-			if (FMath::Abs(Kept[Sample]) > Level)
+			if (FMath::Abs(Samples[Sample]) > Level)
 			{
 				return Sample / 2;
 			}
@@ -189,16 +209,29 @@ namespace Perihelion
 		return {};
 	}
 
-	float FRenderedSound::LargestStep(const int32 From, const int32 To) const
+	float SoundSamples::LargestStep(const TConstArrayView<float> Samples, const int32 From, const int32 To)
 	{
 		float Largest = 0.0f;
 
-		for (int32 Sample = FMath::Max(From * 2, 2); Sample < FMath::Min(To * 2, Kept.Num()); ++Sample)
+		for (int32 Sample = FMath::Max(From * 2, 2); Sample < FMath::Min(To * 2, Samples.Num()); ++Sample)
 		{
-			Largest = FMath::Max(Largest, FMath::Abs(Kept[Sample] - Kept[Sample - 2]));
+			Largest = FMath::Max(Largest, FMath::Abs(Samples[Sample] - Samples[Sample - 2]));
 		}
 
 		return Largest;
+	}
+
+	double SoundSamples::Pitch(const TConstArrayView<float> Samples, const int32 From, const int32 To)
+	{
+		int32 Changes = 0;
+
+		for (int32 Frame = FMath::Max(From, 0) + 1; Frame < FMath::Min(To, Samples.Num() / 2); ++Frame)
+		{
+			Changes += (Samples[Frame * 2] < 0.0f) != (Samples[(Frame - 1) * 2] < 0.0f) ? 1 : 0;
+		}
+
+		// A swing changes its sign twice.
+		return Changes / 2.0 * FRenderedSound::SampleRate / (To - From);
 	}
 
 	bool FRenderedSound::Save(const FString& File) const

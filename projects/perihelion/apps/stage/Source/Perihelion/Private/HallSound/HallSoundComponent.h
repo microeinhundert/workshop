@@ -43,6 +43,25 @@ public:
 	void Lay(TConstArrayView<Perihelion::FSoundCue> Cues);
 
 	/**
+	 * Lays more cues over what was laid out, until they are lifted or something else is laid out: a sound that came
+	 * while the stage runs, such as a voice. A run that plays goes on with them, and one of them is heard whole where
+	 * it starts later than `Reachable`.
+	 */
+	void LayOver(TConstArrayView<Perihelion::FSoundCue> Cues);
+
+	/**
+	 * Takes away what was laid over. A run that plays keeps it until the next starts.
+	 */
+	void Lift();
+
+	/**
+	 * The earliest moment of the opening, seconds, from which a cue that is laid over now is sure to be heard whole
+	 * in the run that plays: the thread that renders is ahead of what it last said, and of what is heard. None while
+	 * nothing plays.
+	 */
+	TOptional<double> Reachable() const;
+
+	/**
 	 * Plays what was laid out from a moment of the opening on, seconds, in place of what plays.
 	 */
 	void Play(double Seconds);
@@ -72,9 +91,16 @@ protected:
 
 private:
 	/**
-	 * What was laid out, at a sample rate: made anew only where the device has another rate than the sheet.
+	 * What was laid out, and laid over it, at a sample rate: made anew only where the device has another rate than
+	 * the sheet.
 	 */
 	TSharedRef<const Perihelion::FSoundCueSheet> SheetAt(int32 SampleRate);
+
+	/**
+	 * How far ahead of the moment the rendering thread last said a cue has to start to be laid over a run that plays,
+	 * seconds: that thread may have rendered some blocks more since, of up to 1,024 frames each.
+	 */
+	static constexpr double LaysAheadSeconds = 0.25;
 
 	/**
 	 * How the hall answers.
@@ -96,6 +122,16 @@ private:
 	 * The same at the audio device's rate; none until a device is there to tell its rate.
 	 */
 	TSharedPtr<const Perihelion::FSoundCueSheet> Sheet;
+
+	/**
+	 * What was laid over it, as it came.
+	 */
+	TArray<Perihelion::FSoundCue> Over;
+
+	/**
+	 * Both at the audio device's rate; none while nothing is laid over, or until it is asked for.
+	 */
+	TSharedPtr<const Perihelion::FSoundCueSheet> Whole;
 
 	/**
 	 * The number of the last run that was started.

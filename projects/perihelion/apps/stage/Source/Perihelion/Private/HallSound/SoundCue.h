@@ -41,6 +41,12 @@ namespace Perihelion
 		FSoundCueSheet(TConstArrayView<FSoundCue> Cues, int32 SampleRate);
 
 		/**
+		 * A sheet of these cues and more, laid over them: only the clips of what is added are brought to the rate, and
+		 * what both sheets hold is the same in both, to the sample.
+		 */
+		TSharedRef<const FSoundCueSheet> With(TConstArrayView<FSoundCue> More) const;
+
+		/**
 		 * The cues, each with a clip of the sheet's rate.
 		 */
 		TConstArrayView<FSoundCue> Cues() const;
@@ -51,6 +57,11 @@ namespace Perihelion
 		int32 SampleRate() const;
 
 	private:
+		/**
+		 * Adds cues, each clip brought to the rate once.
+		 */
+		void Add(TConstArrayView<FSoundCue> Cues);
+
 		/**
 		 * The cues.
 		 */

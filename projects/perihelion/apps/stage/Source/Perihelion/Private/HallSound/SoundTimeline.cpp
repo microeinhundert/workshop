@@ -13,16 +13,37 @@ namespace Perihelion
 	{
 		checkf(Sheet->SampleRate() == SampleRate, TEXT("A sheet of %d Hz on a timeline of %d Hz."), Sheet->SampleRate(), SampleRate);
 		Stop();
+		Ended.Reset();
 		const int64 First = FMath::RoundToInt64(Seconds * SampleRate);
 		Playing.Emplace(FRun{.Sheet = Sheet, .First = First, .Next = First});
 	}
 
+	void FSoundTimeline::GoOn(const TSharedRef<const FSoundCueSheet>& Sheet)
+	{
+		checkf(Sheet->SampleRate() == SampleRate, TEXT("A sheet of %d Hz on a timeline of %d Hz."), Sheet->SampleRate(), SampleRate);
+
+		if (!Ended)
+		{
+			return;
+		}
+
+		// The end that was faded out is not heard after all, and the one before it is as it was.
+		Swap(Ending, Fading);
+		EndingNext = Ended->EndingNext;
+		Playing.Emplace(FRun{.Sheet = Sheet, .First = Ended->First, .Next = Ended->Next});
+		Ended.Reset();
+	}
+
 	void FSoundTimeline::Stop()
 	{
+		Ended.Reset();
+
 		if (!Playing)
 		{
 			return;
 		}
+
+		Ended.Emplace(FEnded{.First = Playing->First, .Next = Playing->Next, .EndingNext = EndingNext});
 
 		// An end that is still heard goes on under the new one, so two jumps in a row do not click either.
 		FMemory::Memzero(Fading.GetData(), Fading.NumBytes());
@@ -44,6 +65,7 @@ namespace Perihelion
 	void FSoundTimeline::Render(const TArrayView<float> Out)
 	{
 		FMemory::Memzero(Out.GetData(), Out.NumBytes());
+		Ended.Reset();
 
 		if (Playing)
 		{

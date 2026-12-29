@@ -54,6 +54,24 @@ void FSoundCueSheetSpec::Define()
 
 		TestTrue(TEXT("The same clip"), &Sheet.Cues()[0].Clip.Get() == &Beat.Get());
 	});
+
+	It(TEXT("lays more over what it has, whose cues stay the very same, and leaves itself as it was"), [this]() {
+		const FSoundCueSheet Sheet({{.Clip = Level(24000), .Seconds = 1.0}, {.Clip = Level(48000), .Seconds = 2.0}}, 48000);
+		const TSharedRef<const FSoundCueSheet> More = Sheet.With({{.Clip = Level(24000), .Seconds = 3.0, .Gain = 0.5f}});
+
+		if (!TestEqual(TEXT("Its cues"), More->Cues().Num(), 3))
+		{
+			return;
+		}
+
+		TestEqual(TEXT("The cues of the sheet it was made of"), Sheet.Cues().Num(), 2);
+		TestEqual(TEXT("Its rate"), More->SampleRate(), 48000);
+		TestTrue(TEXT("The first cue has the same clip in both"), &More->Cues()[0].Clip.Get() == &Sheet.Cues()[0].Clip.Get());
+		TestTrue(TEXT("The second too"), &More->Cues()[1].Clip.Get() == &Sheet.Cues()[1].Clip.Get());
+		TestEqual(TEXT("The rate of what was added"), More->Cues()[2].Clip->SampleRate, 48000);
+		TestEqual(TEXT("When it is heard, seconds"), More->Cues()[2].Seconds, 3.0);
+		TestEqual(TEXT("How loud it is"), More->Cues()[2].Gain, 0.5f);
+	});
 }
 
 #endif

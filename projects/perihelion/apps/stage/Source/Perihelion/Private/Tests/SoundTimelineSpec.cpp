@@ -155,6 +155,58 @@ void FSoundTimelineSpec::Define()
 		TestFalse(TEXT("It stands at no moment"), Timeline.Moment().IsSet());
 		TestTrue(TEXT("It holds the sheet no longer"), Cues.IsUnique());
 	});
+
+	It(TEXT("goes on with more laid over a run it was just asked to end, as if it had not ended, and starts what was added on its frame"), [this]() {
+		const TSharedRef<FSoundClip> Swing = MakeShared<FSoundClip>();
+
+		for (int32 Frame = 0; Frame < Rate; ++Frame)
+		{
+			Swing->Samples.Add(static_cast<float>(FMath::Sin(Frame * 0.02)));
+		}
+
+		const TSharedRef<const FSoundCueSheet> Cues = Sheet({{.Clip = Swing, .Seconds = 0.0}});
+		FSoundTimeline Alone(Rate);
+		Alone.Play(Cues, 0.25);
+		const TArray<float> Whole = Next(Alone, 3000);
+
+		// The second run starts within the fade of the first, so the end of a run before is still heard as it goes on.
+		FSoundTimeline Timeline(Rate);
+		Timeline.Play(Cues, 0.0);
+		Next(Timeline, 100);
+		Timeline.Play(Cues, 0.25);
+		TArray<float> Heard = Next(Timeline, 200);
+		FSoundTimeline Twin(Rate);
+		Twin.Play(Cues, 0.0);
+		Next(Twin, 100);
+		Twin.Play(Cues, 0.25);
+		const TArray<float> Unbroken = Next(Twin, 3000);
+		Timeline.Stop();
+		// The cue that is added starts 2,000 frames into the run.
+		Timeline.GoOn(Cues->With({{.Clip = Level(0.25f, 0.01), .Seconds = 0.25 + 2000.0 / Rate}}));
+		Heard.Append(Next(Timeline, 2800));
+
+		TestEqual(TEXT("Where it stands, seconds"), Timeline.Moment().Get(-1.0), 0.25 + 3000.0 / Rate, 1e-9);
+		TestEqual(TEXT("What is heard before the added cue"), TArray<float>(MakeArrayView(Heard).Left(2000)), TArray<float>(MakeArrayView(Unbroken).Left(2000)));
+		TestEqual(TEXT("Its first frame, over what plays"), Heard[2000], Whole[2000] + 0.25f, 1e-6f);
+		TestEqual(TEXT("Its last frame"), Heard[2479], Whole[2479] + 0.25f, 1e-6f);
+		TestEqual(TEXT("The frame after it"), Heard[2480], Whole[2480], 1e-6f);
+	});
+
+	It(TEXT("goes on with nothing where no run was just ended"), [this]() {
+		const TSharedRef<const FSoundCueSheet> Cues = Sheet({{.Clip = Level(0.5f, 1.0), .Seconds = 0.0}});
+		FSoundTimeline Never(Rate);
+		Never.GoOn(Cues);
+		TestFalse(TEXT("One that never played stands at no moment"), Never.Moment().IsSet());
+
+		FSoundTimeline Faded(Rate);
+		Faded.Play(Cues, 0.0);
+		Next(Faded, 100);
+		Faded.Stop();
+		Next(Faded, 100);
+		Faded.GoOn(Cues);
+		TestFalse(TEXT("One whose end was heard since stands at none either"), Faded.Moment().IsSet());
+		TestEqual(TEXT("And is silent after the fade"), Next(Faded, 1000).Last(), 0.0f);
+	});
 }
 
 #endif

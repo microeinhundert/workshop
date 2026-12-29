@@ -18,6 +18,38 @@ namespace Audio
 namespace Perihelion
 {
 	/**
+	 * What a check asks of samples that were rendered, the left and the right of each frame side by side.
+	 */
+	namespace SoundSamples
+	{
+		/**
+		 * The loudest sample between two frames.
+		 */
+		float Peak(TConstArrayView<float> Samples, int32 From, int32 To);
+
+		/**
+		 * The mean power between two frames, dB of full scale.
+		 */
+		double Decibels(TConstArrayView<float> Samples, int32 From, int32 To);
+
+		/**
+		 * The first frame from one on that is louder than a level; none where none is.
+		 */
+		TOptional<int32> FirstLouder(TConstArrayView<float> Samples, float Level, int32 From = 0);
+
+		/**
+		 * The largest step from one sample to the next of the same channel between two frames: what a click is heard
+		 * by.
+		 */
+		float LargestStep(TConstArrayView<float> Samples, int32 From, int32 To);
+
+		/**
+		 * The pitch of a tone between two frames, Hz, by how often its left samples change their sign.
+		 */
+		double Pitch(TConstArrayView<float> Samples, int32 From, int32 To);
+	}
+
+	/**
 	 * A world whose sound is rendered block by block on a check's word and kept, so the check reads the samples an
 	 * output would get. The device is the engine's own, whole, with no hardware behind it, and the same check gives the
 	 * same samples every time. The device comes with the editor alone (`NonRealtimeAudioRenderer`), and so do the
