@@ -17,8 +17,8 @@ const WINDOW: Resolution = {
 };
 
 /**
- * The confetti left out, whose shot at 45 s falls before the last two moments compared: a run held after it with the
- * confetti on has hung the graphics card (#2831). No ray compared meets a piece, so the findings are the same without.
+ * The confetti left out, whose shot at 45 s falls before the last two moments
+ * compared: no ray compared meets a piece, so the findings are the same without.
  */
 const WITHOUT_CONFETTI: ConsoleSetting = {
   name: 'Perihelion.Confetti.Show',
