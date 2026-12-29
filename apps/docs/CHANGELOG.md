@@ -1,5 +1,34 @@
 # @microeinhundert/docs
 
+## 0.2.0
+
+### Minor Changes
+
+- a18be76: The docs of every project now have a Glossary page, and a page links a word to it where it first uses it. The same kind of page has the same title, address and parts in every project: get started, the command line, troubleshooting and the landing page.
+
+### Patch Changes
+
+- 95c852c: Every page of a package's docs shows the version it covers beside the project's name, and so do `llms.txt` and the Markdown of each page. A package without a release says so instead.
+- 95aa889: The harness-kit guides are written anew. You get from an empty folder to a refused call with every output on the page, find each built-in Policy by what it guards, and look a message up in one troubleshooting page.
+- 1a54a01: The first page of the documentation shows the released version of each package, and each entry is one link you can press anywhere. No page of the documentation or the Storybook is listed by search engines any more, and the sitemaps go, that of a package with its next release.
+- 2b495b3: The Storybook of Perihelion's Launcher shows what a newer Launcher does where a Stage needs one: the screens for a Stage of another version and for a computer without a Stage say how far the newer Launcher is, with "Restart to update" once one is ready. The notice says when a newer Launcher did not work and was set aside, and a screen shows what is said where it can't take over.
+- 2b495b3: The Storybook of Perihelion's Launcher shows how a Launcher moves itself to the Applications folder where it can't update: with the button, while it moves, and what it says where another one lies there or the move fails. On the two screens that only a newer Launcher helps out of, the button that brings one now joins behind the screen's own, which stays in its place. A ready Stage is named as "Stage 1.4.0", so its version isn't taken for the Launcher's.
+- 2b495b3: The Storybook of Perihelion's Launcher shows how the notice at the top right answers. A restart or a move that can't be made is said over the button that was pressed, in place of its words, and nothing moves as it comes. The notice counts a Stage that arrives also while the Launcher could move. After a move, it says that the Launcher you opened before can be deleted. It says when macOS didn't let a newer Launcher into its place. The page of the part Page names how wide a button on a page is.
+- 2b495b3: The stories of the Launcher's notice show that Escape with another key leaves its details open, and that a press elsewhere hides them once it is let go. The notice, its panel and the copy button name for an agent what each is for.
+- 2b495b3: The Storybook of Perihelion's Launcher shows how a newer Launcher arrives: its notice carries the Launcher's news beside the Stage's, with "Restart to update" once one is ready, and says what to do where the Launcher cannot update itself. The page on what reports hold names the arrival of a newer Launcher among the times it sends.
+- 2b495b3: The Storybook of Perihelion's Launcher gains the button that copies a text, and its notice now shows the versions of the Launcher and the Stage, with that button beside them, on every screen.
+- 8e6fb0c: Every page of a package's docs links the package on npm beside the GitHub link.
+- 1ad3c7c: Perihelion's guides show every request as JSON, as a client program and as a shell command, each checked to send the same request; where the command line has no form of a request, its tab says why.
+- f5cd00e: Perihelion's guides start with a first request and add one idea a page. Effects, masks, stored pictures, panels, beams and the flames have pages of their own, each refusal stands with its request and its fix, and the pages "From a shell" and "What the Stage refuses" are now "The command line" and part of "Troubleshooting".
+- aa8f0e5: The release-kit guides are written anew. You get from an empty folder to a passing check without an account, then to a first release, and meet lanes, prerelease trains and follow-on releases when you need them. Every page shows the output you will see, and the configuration, the release workflow and the command line have pages of their own.
+- 2b495b3: The Storybook of Perihelion's Launcher shows what the notice says where a newer Stage was set aside, and where one waits for room on the disk. A notice at rest no longer has a trace of the light at the edges of its letters.
+- 2b495b3: The Storybook of Perihelion's Launcher gains the notice that says how far a newer Stage is: the part in each of its states, and the screens it is most often seen on. The page on what reports hold names the arrival of a newer Stage among the times the Launcher sends.
+- 2b495b3: The Storybook of Perihelion's Launcher shows the words for a list of downloads the Launcher does not trust, which are now true of an older list and of another product's too.
+- b78c644: The workspace-checks guides are written anew. You get to a passing run from an empty folder, look a problem up to find the Check that reports it, and see for every built-in Check a broken file, the output and the fix. Sharing one configuration, running in CI, running from a program and troubleshooting have pages of their own.
+- 8271004: The docs of each package now describe the version npm installs as `latest`, built from the commit it was published from, and the site lists those versions in `releases.json`. Every install command in them names that version.
+- ed5299b: `llms.txt` gives the version its pages cover as its summary, where a coding agent looks for it.
+- Follows [`@microeinhundert/workspace-checks` 0.2.2](https://github.com/microeinhundert/workshop/releases/tag/workspace-checks%400.2.2).
+
 ## 0.1.6
 
 ### Patch Changes
