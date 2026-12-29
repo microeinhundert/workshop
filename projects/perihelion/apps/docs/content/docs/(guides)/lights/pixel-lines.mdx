@@ -52,7 +52,25 @@ npm run unreal:remote -- set-pixel-lines --source wave --level 0.05 --color 1,0.
 
 `Line` counts from the audience's left, 0 to 6. `From` and `To` are metres from the end over the Stage, up to 87:
 
-<include meta='title="Light 20 metres of one line"'>../../../../examples/requests/set-pixel-lines.json</include>
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-pixel-lines.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="light-a-stretch.ts"'>../../../../examples/client/light-a-stretch.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-pixel-lines --line 3 --from 20 --to 40 --level 0.2 --color 0,0.4,1
+```
+
+</Tab>
+</Tabs>
 
 A line is made of tubes a metre long, and an entry programs whole tubes: those whose middles lie between `From` and `To`. A stretch that holds none is refused.
 

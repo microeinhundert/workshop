@@ -24,10 +24,7 @@ A laser projector draws one figure: a line or a circle in a box you size, place 
 </Tab>
 <Tab value="Shell">
 
-```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-lasers --index 0 --pattern line --beams 5 --width 30 --tilt -8 --level 1 --color 1,0,0
-npm run unreal:remote -- set-lasers --index 1 --pattern line --beams 5 --width 30 --tilt -8 --level 1 --color 0,1,0
-```
+`set-lasers` programs one projector or one bank a command, so the command line cannot send these six entries as one request.
 
 </Tab>
 </Tabs>

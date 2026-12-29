@@ -97,7 +97,25 @@ A beam ends on the first solid thing it meets and passes through every gap, so a
 
 The rotating gobo as a whole request:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
 <include meta='title="PUT /remote/object/call"'>../../../../examples/lights/leaves-on-the-deck.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="leaves-on-the-deck.ts"'>../../../../examples/client/leaves-on-the-deck.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-fixtures --group rear-truss --index 40 --pan 0 --tilt 15 --zoom 14 --focus-distance 17 --dimmer 1 --shutter 1 --rotating-gobo 3 --rotating-gobo-angle 30
+```
+
+</Tab>
+</Tabs>
 
 ## Make a wash
 

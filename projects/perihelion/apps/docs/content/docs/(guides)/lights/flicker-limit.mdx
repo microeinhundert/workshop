@@ -26,7 +26,25 @@ A flash that comes too soon is left out whole. It is never delayed, so those you
 
 Every command that can make the hall flash answers with a forecast: `SetShow`, `SetFixtures`, `SetStrobes`, `SetPixelLines`, `SetScreens`, `SetColorPresets`, `SetScreenPresets` and `SetScreenDrawings`. This asks the strobes for three flashes a second without a pause, which is more than five in five seconds:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
 <include meta='title="PUT /remote/object/call"'>../../../../examples/lights/strobe-too-fast.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="strobe-too-fast.ts"'>../../../../examples/client/strobe-too-fast.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-strobes --mode flash --intensity 1 --rate 3 --flash-seconds 0.05
+```
+
+</Tab>
+</Tabs>
 
 The Stage looks five seconds ahead and says whether it will leave out some of them:
 
