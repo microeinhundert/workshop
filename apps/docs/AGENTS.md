@@ -18,6 +18,26 @@ A docs app's own `AGENTS.md` adds what is true of its site alone. How it plugs i
   - `versionMentionsIn` fails on an install command that names another version, a range, a dist-tag or none, and on an `npx` run or a dependency of another version. The shell shows the version on every page, in `llms.txt` and in each page's Markdown (`contributionSuite` checks all three); what shows it elsewhere reads `RELEASE` of `virtual:docs-site`.
 - **The built site is checked by the shell's suites**, those that drive a browser in a test file each ([README](README.md#usage)). Two runs share `dist/` and `.react-router/`: a `SourcesNotRecorded` or a `PagesNotGenerated` can come from a second run beside yours.
 
+### One shape for every project
+
+A reader who knows the docs of one project finds their way in the next: the same kind of page has the same title, address, place and parts. A project leaves out a page it has no content for, and adds its own between the shared ones.
+
+| Place in the guides                                    | Page (address)                                  | Parts, in this order                                                                                                                                             |
+| ------------------------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First, above every section                             | Introduction (`index`)                          | What it does, one example with its output, "The words to know" (a table), "What you need", "Where to go next" (cards)                                            |
+| Section "Get started"                                  | Get started (`getting-started`)                 | What the reader has at the end, what they need, then `<Steps>` from nothing to a first result on this one page; the next steps of the set-up follow as own pages |
+| Sections of the project's own, each named after a task | A page a feature, or a few that belong together | What it is for, then for each feature: input, output, **Fix:** where it refuses something, options, limits                                                       |
+| Section "Configure"                                    | The configuration (`configuration`)             | What the file looks like, then a part a task                                                                                                                     |
+| The same section                                       | Write your own … (`extending`)                  | An example, its test, how to turn it on                                                                                                                          |
+| Last section, "Look up"                                | The command line (`command-line`)               | "The commands", "The flags", "Exit codes"                                                                                                                        |
+| Last page                                              | Troubleshooting (`troubleshooting`)             | "Messages", a heading each with the message as printed, its meaning and the fix; then what else goes wrong                                                       |
+
+- **A concept is explained where the reader first needs it**, and has no section of its own.
+- **One look for the same thing.** What a command prints stands in a block titled "Output", a file in a block titled with its path, and options in a table "Option, What it does, Default", with "Key" for the keys of the configuration.
+- **One example world**: the repository `acme` with the package `@acme/widgets`. A project that is no package, such as one that is an app, uses its own.
+- **One set of words** for what the projects share: "Get started", "the configuration", "the command line", "exit code". A project's own words come from its glossary.
+- **The landing pages** have the same bands with the same titles: "Why use it", "See it work", "Install", then the ways through the docs.
+
 ## The shell names no project
 
 - The app reads a project only through the virtual module `virtual:docs-site` (`docsSitePlugin`), which exports the contribution, where its sub-site and the Storybook are served (`PROJECT`, `SITE_BASE`, `SITE_URL`, `STORYBOOK_BASE`, `STORYBOOK_URL`) and the release its pages describe (`RELEASE`, read by `coveredRelease` from the package the profile names, which also writes it into `project.json`); `docsSiteConfig` aliases the `docs-contribution-styles` import of `app.css` to the project's stylesheet. A static import of a project's file would put its name into the shell.
