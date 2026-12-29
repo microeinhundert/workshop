@@ -96,11 +96,6 @@ namespace Perihelion
 			TOptional<TValueOrError<TSharedRef<const FSoundClip>, FString>> Outcome;
 
 			/**
-			 * When the outcome was written, seconds of the platform's clock. Written and read as the outcome is.
-			 */
-			double CameAt = 0.0;
-
-			/**
 			 * Whether the outcome is written.
 			 */
 			std::atomic<bool> bIsThere = false;
@@ -168,41 +163,5 @@ namespace Perihelion
 		 * The parts that are awaited or have come, and were neither handed on nor given up.
 		 */
 		TArray<FPart> Open;
-
-		/**
-		 * The frames since an announcement was asked for, for the log: whether the picture stood still for a part.
-		 */
-		struct FWatch
-		{
-			/**
-			 * When the announcement was asked for, seconds of the platform's clock.
-			 */
-			double AskedAt = 0.0;
-
-			/**
-			 * How many frames were seen since.
-			 */
-			int32 Frames = 0;
-
-			/**
-			 * How long the longest of them took, seconds.
-			 */
-			double Longest = 0.0;
-
-			/**
-			 * How many frames were seen after the last part was handed on or given up.
-			 */
-			int32 After = 0;
-		};
-
-		/**
-		 * The watch of the announcement that was asked for last, until the log has what it saw.
-		 */
-		TOptional<FWatch> Watch;
-
-		/**
-		 * Sees one frame of the watch, and tells the log what it saw once the frames after the last part have passed.
-		 */
-		void See();
 	};
 }
