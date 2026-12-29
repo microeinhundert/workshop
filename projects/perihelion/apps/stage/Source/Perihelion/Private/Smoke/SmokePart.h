@@ -15,10 +15,10 @@ class UTextureRenderTarget2D;
 class UVolumeTexture;
 
 /**
- * The smoke of the twelve machines on the stage (`SmokePlume`), one medium in the hall's air: a pass of the stage's own
- * works out in each frame how dense it is, how it is lit and what of every light and of every pixel's view passes it
- * (`SmokeAir::FSmokePass`), and the heads' shafts, the lasers, the dust, the jets and the flames read their own share
- * of it. While no smoke is in the air nothing of it runs.
+ * The smoke of the twelve machines on the stage (`SmokePlume`), one medium in the hall's air: a pass of
+ * the stage's own works out in each frame how dense it is, how it is lit and what of every light and of
+ * every pixel's view passes it (`SmokeAir::FSmokePass`), and the heads' shafts, the lasers, the dust,
+ * the jets and the flames read their own share of it. While no smoke is in the air nothing of it runs.
  *
  * Game thread per frame with smoke in the air: the puffs, their lists and the lights
  * (`PerihelionParts/Smoke` of a CSV profile).

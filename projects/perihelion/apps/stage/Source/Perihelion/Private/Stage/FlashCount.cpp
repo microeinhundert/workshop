@@ -36,9 +36,9 @@ namespace Perihelion
 
 		if (Peak)
 		{
-			// A light that has brightened to stay is in its flash until it falls, so one that jumps higher from there
-			// flashes from the jump on: what follows is counted from it. The second step of one jump belongs to the
-			// first.
+			// A light that has brightened to stay is in its flash until it falls, so
+			// one that jumps higher from there flashes from the jump on: what follows
+			// is counted from it. The second step of one jump belongs to the first.
 			if (bJumps && !bJumped)
 			{
 				Begun.Last() = Moment.Beginning;

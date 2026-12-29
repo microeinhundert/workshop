@@ -7,9 +7,9 @@
 namespace Perihelion
 {
 	/**
-	 * What the desk remembers of the confetti cannons' shots, so what they threw stays on the ground while the show
-	 * plays on, starts over and fires them again. A jump to another moment clears it: the hall is then as that moment
-	 * of a first show has it, however it was reached.
+	 * What the desk remembers of the confetti cannons' shots, so what they threw stays on the
+	 * ground while the show plays on, starts over and fires them again. A jump to another moment
+	 * clears it: the hall is then as that moment of a first show has it, however it was reached.
 	 */
 	class FConfettiMemory
 	{

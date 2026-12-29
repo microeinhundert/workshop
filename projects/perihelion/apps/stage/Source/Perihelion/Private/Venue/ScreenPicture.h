@@ -7,8 +7,8 @@
 namespace Perihelion
 {
 	/**
-	 * All that the screens' picture follows from in a frame: what the show and the programmer have on them, and where
-	 * they hang.
+	 * All that the screens' picture follows from in a frame: what
+	 * the show and the programmer have on them, and where they hang.
 	 */
 	struct FScreenPicture
 	{

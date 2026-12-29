@@ -11,8 +11,8 @@
 namespace Perihelion::Mechanics
 {
 	/**
-	 * How fast a part goes: its top speed and its acceleration, in its own unit (degrees, slots, a share of its travel)
-	 * a second and a second squared.
+	 * How fast a part goes: its top speed and its acceleration, in its own unit
+	 * (degrees, slots, a share of its travel) a second and a second squared.
 	 */
 	struct FLimits
 	{
@@ -78,8 +78,8 @@ namespace Perihelion::Mechanics
 	PERIHELION_API FMotion Spin(const FMotion& Motion, double Speed, const FLimits& Limits, double Seconds);
 
 	/**
-	 * The position of a turn of the given period nearest a reference: the target a spinning part stops on by the
-	 * shorter way.
+	 * The position of a turn of the given period nearest a reference:
+	 * the target a spinning part stops on by the shorter way.
 	 */
 	PERIHELION_API double NearestTurn(double Position, double Period, double Reference);
 

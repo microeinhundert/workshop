@@ -18,8 +18,8 @@ namespace Perihelion::Score
 	struct FJetLight
 	{
 		/**
-		 * How far the head is given to its jet, 0 (it plays its look and its cues) to 1: its position and its light go
-		 * over together.
+		 * How far the head is given to its jet, 0 (it plays its look and
+		 * its cues) to 1: its position and its light go over together.
 		 */
 		double Share = 0.0;
 

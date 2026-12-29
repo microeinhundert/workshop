@@ -68,8 +68,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * An orthonormal frame from a direction and a second one near its normal, as a rotation whose x is the first and z
-	 * the second.
+	 * An orthonormal frame from a direction and a second one near its
+	 * normal, as a rotation whose x is the first and z the second.
 	 */
 	FQuat Frame(const FVector& Along, const FVector& Normal);
 }

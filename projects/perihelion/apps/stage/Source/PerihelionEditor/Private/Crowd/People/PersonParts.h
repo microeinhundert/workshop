@@ -10,8 +10,8 @@ namespace Perihelion
 }
 
 /**
- * Builds a person's parts, a file for each kind of thing a person is made of. The measures a part was built from have
- * to outlive it, since its marks and weights ask them.
+ * Builds a person's parts, a file for each kind of thing a person is made of. The measures
+ * a part was built from have to outlive it, since its marks and weights ask them.
  */
 namespace Perihelion::PersonParts
 {
@@ -41,8 +41,8 @@ namespace Perihelion::PersonParts
 	void Glasses(FPersonParts& Parts, const FPersonMeasures& Person);
 
 	/**
-	 * The clothes: the top draped over the body, trousers or shorts, shoes, and a hood where there is one
-	 * (`ClothesParts.cpp`).
+	 * The clothes: the top draped over the body, trousers or shorts,
+	 * shoes, and a hood where there is one (`ClothesParts.cpp`).
 	 */
 	void Clothes(FPersonParts& Parts, const FPersonMeasures& Person);
 }

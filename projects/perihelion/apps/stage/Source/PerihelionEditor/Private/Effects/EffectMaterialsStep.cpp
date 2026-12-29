@@ -22,8 +22,9 @@ namespace Perihelion::EffectMaterials
 	namespace
 	{
 		/**
-		 * The hot air's ripples over a flame: the gradient of a relief of fractal noise, a few millimetres high over a 20 cm tile, which turns the scene behind it a few pixels this way and
-		 * that, as the varying density of hot air does.
+		 * The hot air's ripples over a flame: the gradient of a relief of fractal
+		 * noise, a few millimetres high over a 20 cm tile, which turns the scene behind
+		 * it a few pixels this way and that, as the varying density of hot air does.
 		 */
 		const FTexturePattern ShimmerRelief = {
 			.Name = EffectDevices::ShimmerReliefTexture,
@@ -37,13 +38,17 @@ namespace Perihelion::EffectMaterials
 		},
 		};
 
-		/** A sprite's place across its quad, from -1 to 1 on each axis about its centre, float2. */
+		/**
+		 * A sprite's place across its quad, from -1 to 1 on each axis about its centre, float2.
+		 */
 		FGraphValue Centred(FMaterialGraph& Graph)
 		{
 			return (Graph.TextureCoordinate(0) - Graph.Constant(FVector2D(0.5, 0.5))) * 2.0;
 		}
 
-		/** A soft disc over a sprite: 1 at its centre, falling to 0 at its rim. */
+		/**
+		 * A soft disc over a sprite: 1 at its centre, falling to 0 at its rim.
+		 */
 		FGraphValue Disc(FMaterialGraph& Graph)
 		{
 			const FGraphValue Across = Centred(Graph);
@@ -56,8 +61,9 @@ namespace Perihelion::EffectMaterials
 		constexpr float BillowSlopeRange = 14.0f;
 
 		/**
-		 * The billows of a cloud's surface, as a plume's puffs are carved with them (`Shaders/StagePuff.ush`): their height in red, and its slopes across and down the tile in green and blue, as
-		 * shares of `BillowSlopeRange` about a half.
+		 * The billows of a cloud's surface, as a plume's puffs are carved with them
+		 * (`Shaders/StagePuff.ush`): their height in red, and its slopes across and down
+		 * the tile in green and blue, as shares of `BillowSlopeRange` about a half.
 		 */
 		const FTexturePattern Billows = {
 			.Name = EffectDevices::BillowsTexture,
@@ -82,14 +88,16 @@ namespace Perihelion::EffectMaterials
 		constexpr double CreaseDepth = 0.75;
 
 		/**
-		 * How many puffs' worth of fog the light crosses behind the one it falls on, for what shines through a plume lit from behind.
+		 * How many puffs' worth of fog the light crosses behind the one
+		 * it falls on, for what shines through a plume lit from behind.
 		 */
 		constexpr double PuffsBehind = 4.0;
 
 		/**
-		 * The CO2 fog's material, which each puff of a jet's plume (`Co2Plume`) draws on its sprite: a billowing ball of white, lit as a surface by every light that falls on it and by the wall's
-		 * light in the hall, letting through where it is thin the light that falls on its back, as opaque as its extinction (the particle's alpha, per metre) makes it, torn as its snow goes
-		 * (the share left is the particle's red), and as deep as it is wide.
+		 * The CO2 fog's material, which each puff of a jet's plume (`Co2Plume`) draws on its sprite: a billowing ball
+		 * of white, lit as a surface by every light that falls on it and by the wall's light in the hall, letting
+		 * through where it is thin the light that falls on its back, as opaque as its extinction (the particle's alpha,
+		 * per metre) makes it, torn as its snow goes (the share left is the particle's red), and as deep as it is wide.
 		 */
 		TValueOrError<void, FString> BuildCo2Fog(FMaterialGraph& Graph, UTexture& BillowsTexture)
 		{
@@ -108,7 +116,9 @@ namespace Perihelion::EffectMaterials
 			};
 			const TArray<FString> Include = {TEXT("StagePuff.ush")};
 
-			// Each property's shader keeps only what it reads of the puff.
+			/**
+			 * Each property's shader keeps only what it reads of the puff.
+			 */
 			const auto OfPuff = [&Graph, &Inputs, &Include](const TCHAR* const Description, const ECustomMaterialOutputType Type, const TCHAR* const Returned) {
 				const FString Body = FString::Printf(TEXT("const FStagePuff Puff = StagePuff(Coordinates, Random, Billows, BillowsSampler, SlopeRange, CreaseDepth);\nreturn %s;"), Returned);
 				return Graph.Custom(Description, Type, Body, Inputs, Include);
@@ -127,7 +137,8 @@ namespace Perihelion::EffectMaterials
 		}
 
 		/**
-		 * How deep the billows cut into a flame's parcels, as a share of their radius squared: deeper than into fog, since a flame's surface is torn.
+		 * How deep the billows cut into a flame's parcels, as a share of their
+		 * radius squared: deeper than into fog, since a flame's surface is torn.
 		 */
 		constexpr double FlameCreaseDepth = 0.9;
 
@@ -147,9 +158,10 @@ namespace Perihelion::EffectMaterials
 		}
 
 		/**
-		 * The soot's light by its temperature as the flame's shader takes it, Wien's law for each colour channel, L = e^(Magnitude − Slope / T): fitted through the black body's light
-		 * (`BlackBodyLuminance`, `BlackBodyColor`) at the ends of a flame's range, and within 3 % of it between them. A channel the black body leaves dark at both ends (blue, which soot this cool
-		 * hardly gives) stays dark.
+		 * The soot's light by its temperature as the flame's shader takes it, Wien's law for each colour
+		 * channel, L = e^(Magnitude − Slope / T): fitted through the black body's light (`BlackBodyLuminance`,
+		 * `BlackBodyColor`) at the ends of a flame's range, and within 3 % of it between them. A channel the
+		 * black body leaves dark at both ends (blue, which soot this cool hardly gives) stays dark.
 		 */
 		TPair<FLinearColor, FLinearColor> SootGlow()
 		{
@@ -174,8 +186,10 @@ namespace Perihelion::EffectMaterials
 		}
 
 		/**
-		 * A flame's burning gas: a torn ball whose soot glows by its temperature, the particle's red in thousands of kelvin where it burns hottest and cooler where the billows tear it, which rims
-		 * the white body in orange; times the particle's green, the emissivity a sprite adds; eaten away as its alpha falls. It fades where it meets the deck.
+		 * A flame's burning gas: a torn ball whose soot glows by its temperature, the particle's
+		 * red in thousands of kelvin where it burns hottest and cooler where the billows tear
+		 * it, which rims the white body in orange; times the particle's green, the emissivity a
+		 * sprite adds; eaten away as its alpha falls. It fades where it meets the deck.
 		 */
 		TValueOrError<void, FString> BuildFlame(FMaterialGraph& Graph, UTexture& BillowsTexture, const SmokeExpressions::FTargets& Smoke)
 		{
@@ -200,7 +214,8 @@ namespace Perihelion::EffectMaterials
 		}
 
 		/**
-		 * The blue foot of a flame, where its gas burns before it has made soot: a torn ball that glows with the particle's colour, in nits.
+		 * The blue foot of a flame, where its gas burns before it has made
+		 * soot: a torn ball that glows with the particle's colour, in nits.
 		 */
 		TValueOrError<void, FString> BuildFlameFoot(FMaterialGraph& Graph, UTexture& BillowsTexture, const SmokeExpressions::FTargets& Smoke)
 		{
@@ -212,8 +227,9 @@ namespace Perihelion::EffectMaterials
 		}
 
 		/**
-		 * The star a granule bursts into as it burns out: a dozen fine sparks flung out from its middle, each a ray of its own length and brightness, bright at the middle and thinning to its end. The
-		 * particle's colour is the star's light, in nits at a ray's root.
+		 * The star a granule bursts into as it burns out: a dozen fine sparks flung out from its
+		 * middle, each a ray of its own length and brightness, bright at the middle and thinning
+		 * to its end. The particle's colour is the star's light, in nits at a ray's root.
 		 */
 		TValueOrError<void, FString> BuildSparkBurst(FMaterialGraph& Graph, const SmokeExpressions::FTargets& Smoke)
 		{
@@ -239,8 +255,10 @@ namespace Perihelion::EffectMaterials
 		}
 
 		/**
-		 * A granule's streak (`Shaders/StageSpark.ush`): as long as the granule travels while the shutter is open, and as wide as the granule or, where that is thinner than a pixel, as a pixel, so
-		 * that the light the granule leaves on the sensor is the same however fast it flies and however far off it is. The particle's colour is the granule's light, in candela.
+		 * A granule's streak (`Shaders/StageSpark.ush`): as long as the granule travels while the
+		 * shutter is open, and as wide as the granule or, where that is thinner than a pixel, as a
+		 * pixel, so that the light the granule leaves on the sensor is the same however fast it
+		 * flies and however far off it is. The particle's colour is the granule's light, in candela.
 		 */
 		TValueOrError<void, FString> BuildSpark(FMaterialGraph& Graph, const SmokeExpressions::FTargets& Smoke)
 		{
@@ -256,7 +274,10 @@ namespace Perihelion::EffectMaterials
 			return MakeValue();
 		}
 
-		/** The hot air over a flame: no light of its own, only the scene behind it shifted along the relief's slopes, as strongly as the particle's alpha says and fading to its edge. */
+		/**
+		 * The hot air over a flame: no light of its own, only the scene behind it shifted along
+		 * the relief's slopes, as strongly as the particle's alpha says and fading to its edge.
+		 */
 		TValueOrError<void, FString> BuildHeatShimmer(FMaterialGraph& Graph, UTexture& Relief)
 		{
 			const FGraphValue Coordinates = Graph.TextureCoordinate(0) + ParticleExpressions::Random(Graph) * Graph.Constant(FVector2D(5.3, 2.9));

@@ -20,10 +20,15 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// The effect devices' Niagara systems, read back from what `npm run unreal:generate` saved under `Content/`: the spec runs after a generate, as every look of the stage does.
+/**
+ * The effect devices' Niagara systems, read back from what `npm run unreal:generate` saved
+ * under `Content/`: the spec runs after a generate, as every look of the stage does.
+ */
 BEGIN_DEFINE_SPEC(FEffectSystemsSpec, "Perihelion.EffectSystems", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A property the engine keeps from code, read by its name. */
+/**
+ * A property the engine keeps from code, read by its name.
+ */
 template <typename TValue> static TValue Hidden(const UStruct& Type, const void* Container, const TCHAR* Name)
 {
 	const FProperty* const Property = Type.FindPropertyByName(Name);
@@ -39,7 +44,9 @@ template <typename TValue> static TValue Hidden(const UStruct& Type, const void*
 	}
 }
 
-/** Every device's system, as the stage loads it. */
+/**
+ * Every device's system, as the stage loads it.
+ */
 static TArray<UNiagaraSystem*> Systems()
 {
 	using namespace Perihelion;
@@ -54,7 +61,9 @@ static TArray<UNiagaraSystem*> Systems()
 	return Loaded;
 }
 
-/** A system's lightweight emitter of a name, or none. */
+/**
+ * A system's lightweight emitter of a name, or none.
+ */
 static const UNiagaraStatelessEmitter* EmitterOf(const UNiagaraSystem& System, const TCHAR* Name)
 {
 	const FNiagaraEmitterHandle* const Handle = System.GetEmitterHandles().FindByPredicate([Name](const FNiagaraEmitterHandle& Candidate) {
@@ -64,7 +73,9 @@ static const UNiagaraStatelessEmitter* EmitterOf(const UNiagaraSystem& System, c
 	return Handle ? Handle->GetStatelessEmitter() : nullptr;
 }
 
-/** An emitter's first module of a class, or none. */
+/**
+ * An emitter's first module of a class, or none.
+ */
 template <typename TModule> static const TModule* ModuleOf(const UNiagaraStatelessEmitter& Emitter)
 {
 	for (const UNiagaraStatelessModule* const Module : Emitter.GetModules())

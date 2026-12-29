@@ -19,9 +19,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The material writer's compile: every material of a run is compiled for the stage's shader platform, and one whose
- * HLSL does not compile fails the run, naming it. The spec reads the show's parameter collection that
- * `npm run unreal:generate` saved under `Content/`.
+ * The material writer's compile: every material of a run is compiled for the stage's shader
+ * platform, and one whose HLSL does not compile fails the run, naming it. The spec reads
+ * the show's parameter collection that `npm run unreal:generate` saved under `Content/`.
  */
 BEGIN_DEFINE_SPEC(FMaterialAssetWriterSpec, "Perihelion.MaterialAssetWriter", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -160,8 +160,8 @@ TPair<FGuid, FGuid> StatesOf(const FProbeGraph& Probe, const float Gain)
 }
 
 /**
- * Makes what a run with another history makes before writing a material: expressions of the probe's kinds, which take
- * names and addresses the probe's would otherwise have.
+ * Makes what a run with another history makes before writing a material: expressions of
+ * the probe's kinds, which take names and addresses the probe's would otherwise have.
  */
 static void MakeOtherWork()
 {

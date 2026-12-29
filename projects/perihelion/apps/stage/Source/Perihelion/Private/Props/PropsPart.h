@@ -16,8 +16,8 @@ class UPerihelionPropsPart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Adds the fixtures themselves at rest where the command line asks for them (`-PropsPreviewFixtures`), for a look
-	 * at the props before the light's part poses them.
+	 * Adds the fixtures themselves at rest where the command line asks for them
+	 * (`-PropsPreviewFixtures`), for a look at the props before the light's part poses them.
 	 */
 	void BeginPlay() override;
 

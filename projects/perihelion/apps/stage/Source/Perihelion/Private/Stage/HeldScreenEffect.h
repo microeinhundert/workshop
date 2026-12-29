@@ -19,8 +19,8 @@ namespace Perihelion
 		explicit FHeldScreenEffect(const FPerihelionScreenEffect& Asked);
 
 		/**
-		 * Carries on, at a beat of the show, from where the cycle of the effect it takes the place of is; where that
-		 * is of another kind it runs on the show's clock.
+		 * Carries on, at a beat of the show, from where the cycle of the effect it takes
+		 * the place of is; where that is of another kind it runs on the show's clock.
 		 */
 		void CarryOnFrom(const FHeldScreenEffect& Before, double Beat);
 

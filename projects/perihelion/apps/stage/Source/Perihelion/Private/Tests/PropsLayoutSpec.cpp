@@ -6,8 +6,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * Where the stage's props stand and which way they face: the fixtures' mounts, the front of the stage, the booth and
- * the laser projectors.
+ * Where the stage's props stand and which way they face: the fixtures'
+ * mounts, the front of the stage, the booth and the laser projectors.
  */
 BEGIN_DEFINE_SPEC(FPropsLayoutSpec, "Perihelion.PropsLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -203,8 +203,8 @@ void FPropsLayoutSpec::Define()
 				const TArray<FVector> Inner = StairHandrail(Side, true).Rail;
 				const TArray<FVector> Outer = StairHandrail(Side, false).Rail;
 				const double RailHeight = Outer[2].Y;
-				// The landing's outline from the flight round its back to the riser's side, and beside the booth's
-				// block to the riser's front.
+				// The landing's outline from the flight round its back to the
+				// riser's side, and beside the booth's block to the riser's front.
 				const TArray<TArray<FVector2D>> Edges = {
 					{FVector2D(0.93, 1.355), FVector2D(0.93, -2.115), FVector2D(-0.895, -2.115), FVector2D(-0.895, -2.225), FVector2D(-1.13, -2.225)},
 					{FVector2D(-0.93, 1.355), FVector2D(-0.93, -0.025)},

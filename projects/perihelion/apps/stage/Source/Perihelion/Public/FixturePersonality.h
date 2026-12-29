@@ -5,9 +5,9 @@
 #include "Mechanics.h"
 
 /**
- * What a kind of moving head is and is able to do, as its maker publishes it: the numbers the stage plans its rigging
- * with, the ranges and inventory a desk addresses, and the speeds its mechanics move at. Lengths are metres, angles
- * degrees, times seconds.
+ * What a kind of moving head is and is able to do, as its maker publishes it: the numbers
+ * the stage plans its rigging with, the ranges and inventory a desk addresses, and the
+ * speeds its mechanics move at. Lengths are metres, angles degrees, times seconds.
  *
  * The rig's heads are all one class, the flagship LED profile with framing shutters, modelled on Robe's FORTE with the
  * TE 1,000 W HP White LED engine. The sources, read December 2026:
@@ -16,18 +16,18 @@
  * - the dimension drawing "Robin Forte – Dimensions",
  *   robe.cz/res/downloads/exterior_dimensions/Robin_Forte-dimensions.pdf (14 July 2020), for the head and the yoke;
  * - Robe's photometric report (2022-04-13), printed in the FORTE leaflet of July 2025
- *   (robe.cz/res/downloads/catalogues/ROBE_FORTE_FS_leaflet_online_version.pdf), for the beam's intensity: 115,000 lx
- *   at 5 m on the axis at 5° (2,875,000 cd, 16,869 lm in the beam) and 2,520 lx at 5 m at 55° (63,000 cd, 40,607 lm);
- *   the 2026 datasheet rounds the first to 113,000 lx;
+ *   (robe.cz/res/downloads/catalogues/ROBE_FORTE_FS_leaflet_online_version.pdf), for the beam's
+ *   intensity: 115,000 lx at 5 m on the axis at 5° (2,875,000 cd, 16,869 lm in the beam) and 2,520
+ *   lx at 5 m at 55° (63,000 cd, 40,607 lm); the 2026 datasheet rounds the first to 113,000 lx;
  * - Ayrton's photometry of the Domino Profile S, a head of the same class
  *   (ayrton.eu/wp-content/uploads/2021/10/Domino-Profile-S_photometry.pdf), for how the zoom's efficiency climbs
  *   between its ends: at a third of its range it already sends four fifths of its widest beam's flux.
  *
  * Robe publishes no speeds, so the FORTE's are those of its class as an independent reviewer timed them on the bench,
  * Mike Wood for Lighting&Sound America (mikewoodconsulting.com/articles):
- * - Martin's MAC Ultra Performance, the other flagship LED profile with framing shutters (June 2021): pan 540° in 4.5 s
- *   and 180° in 2.5 s, tilt 268° in 3.6 s and 180° in 2.8 s, zoom from end to end in .85 s and focus in .75 s: the
- *   motors that carry the head's weight and its large lenses;
+ * - Martin's MAC Ultra Performance, the other flagship LED profile with framing shutters (June 2021):
+ *   pan 540° in 4.5 s and 180° in 2.5 s, tilt 268° in 3.6 s and 180° in 2.8 s, zoom from end to end
+ *   in .85 s and focus in .75 s: the motors that carry the head's weight and its large lenses;
  * - Robe's Esprite, the FORTE's smaller sister, whose imaging parts are built alike (January 2020): the iris in .25 s,
  *   a gobo's next slot in .3 s and its furthest in .7 s, the prism in .6 s, a framing blade in .4 s, the animation
  *   wheel in .25 s; and its optics in three groups, two that move for zoom and focus and a fixed output group, the
@@ -159,8 +159,8 @@ namespace Perihelion
 	struct FFixturePersonality
 	{
 		/**
-		 * The whole fixture with its head pointing along the pan axis, from the base's floor to the head's front: 843
-		 * mm.
+		 * The whole fixture with its head pointing along the pan
+		 * axis, from the base's floor to the head's front: 843 mm.
 		 */
 		double Height = 0.0;
 
@@ -200,14 +200,14 @@ namespace Perihelion
 		double LensDiameter = 0.0;
 
 		/**
-		 * The source's light out of the fixture, lumens, in an integrating sphere: 50,000 lm (40,000 lm on a
-		 * goniophotometer) of the engine's 82,000 lm.
+		 * The source's light out of the fixture, lumens, in an integrating sphere:
+		 * 50,000 lm (40,000 lm on a goniophotometer) of the engine's 82,000 lm.
 		 */
 		double Lumens = 0.0;
 
 		/**
-		 * The intensity on the beam's axis at full at the narrowest zoom, candela: 2,875,000 cd (the photometric
-		 * report).
+		 * The intensity on the beam's axis at full at the narrowest
+		 * zoom, candela: 2,875,000 cd (the photometric report).
 		 */
 		double NarrowestCandelas = 0.0;
 
@@ -240,8 +240,8 @@ namespace Perihelion
 		double WarmestKelvin = 0.0;
 
 		/**
-		 * What the colour correction at its warmest passes of red, green and blue, linear: a 6,700 K blackbody's light
-		 * turned into a 3,000 K one's (CIE 1931 2°, Rec. 709).
+		 * What the colour correction at its warmest passes of red, green and blue, linear:
+		 * a 6,700 K blackbody's light turned into a 3,000 K one's (CIE 1931 2°, Rec. 709).
 		 */
 		FLinearColor WarmestTransmission = FLinearColor(1.0f, 1.0f, 1.0f);
 
@@ -256,8 +256,8 @@ namespace Perihelion
 		double PanTravel = 0.0;
 
 		/**
-		 * The tilt's whole travel, degrees, centred on the base's axis: 270°, so the head reaches 135° from the axis
-		 * either way.
+		 * The tilt's whole travel, degrees, centred on the base's axis:
+		 * 270°, so the head reaches 135° from the axis either way.
 		 */
 		double TiltTravel = 0.0;
 
@@ -337,8 +337,8 @@ namespace Perihelion
 		TArrayView<const TCHAR* const> RotatingGobos;
 
 		/**
-		 * The gobos of the wheel the state calls static, slot 1 on (slot 0 is open): rotating gobo wheel 2, six, used
-		 * without turning its gobos.
+		 * The gobos of the wheel the state calls static, slot 1 on (slot 0 is
+		 * open): rotating gobo wheel 2, six, used without turning its gobos.
 		 */
 		TArrayView<const TCHAR* const> StaticGobos;
 
@@ -348,9 +348,9 @@ namespace Perihelion
 		FFixtureSpeeds Speeds;
 
 		/**
-		 * The radius of the circle the yoke and head sweep about the pan axis through a whole pan at every tilt: the
-		 * head's front at its widest section, swung out to the horizontal. An upper bound, since the drawing gives the
-		 * head's depth and not its front's outline.
+		 * The radius of the circle the yoke and head sweep about the pan axis through a whole pan
+		 * at every tilt: the head's front at its widest section, swung out to the horizontal. An
+		 * upper bound, since the drawing gives the head's depth and not its front's outline.
 		 */
 		double PanSweepRadius() const
 		{
@@ -385,8 +385,8 @@ namespace Perihelion
 	namespace Personalities
 	{
 		/**
-		 * Colour wheel 1 of the FORTE, its swatches read as linear transmissions, each normalised to its brightest
-		 * band: estimates.
+		 * Colour wheel 1 of the FORTE, its swatches read as linear
+		 * transmissions, each normalised to its brightest band: estimates.
 		 */
 		inline constexpr FColorFilter ProfileColorWheel[] = {
 			{TEXT("Red 14070483"), FLinearColor(1.0f, 0.0469f, 0.0596f)},
@@ -421,8 +421,8 @@ namespace Perihelion
 		};
 
 		/**
-		 * The rig's moving head: Robe's FORTE, from the datasheet and the dimension drawing named above, its speeds
-		 * those its class was timed at.
+		 * The rig's moving head: Robe's FORTE, from the datasheet and the
+		 * dimension drawing named above, its speeds those its class was timed at.
 		 */
 		inline constexpr FFixturePersonality Profile{
 			.Height = 0.843,
@@ -460,9 +460,9 @@ namespace Perihelion
 			.ColorWheel = ProfileColorWheel,
 			.RotatingGobos = ProfileRotatingGobos,
 			.StaticGobos = ProfileStaticGobos,
-			// The times the class was measured at, above. Estimates: the dimmer's response, the frosts, a blade's turn,
-			// and the rotations of the gobos, the prism and the animation wheel (the Esprite spins a gobo at 194 turns
-			// a minute and its prism at 120).
+			// The times the class was measured at, above. Estimates: the dimmer's response, the
+			// frosts, a blade's turn, and the rotations of the gobos, the prism and the animation
+			// wheel (the Esprite spins a gobo at 194 turns a minute and its prism at 120).
 			.Speeds =
 				{
 					.Pan = {.Speed = 185.0, .Acceleration = 124.0},

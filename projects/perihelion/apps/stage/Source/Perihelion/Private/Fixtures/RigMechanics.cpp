@@ -24,8 +24,8 @@ namespace Perihelion
 		constexpr double PrismShown = 0.5;
 
 		/**
-		 * The zoom carriage's share of its travel for a beam angle within the head's range: the angle grows by the same
-		 * factor over equal travel.
+		 * The zoom carriage's share of its travel for a beam angle within the
+		 * head's range: the angle grows by the same factor over equal travel.
 		 */
 		double ZoomShareOf(const double Zoom, const FFixturePersonality& Personality)
 		{
@@ -71,9 +71,9 @@ namespace Perihelion
 		}
 
 		/**
-		 * The span's motion of a part that turns: spinning at a speed, or, at a speed of 0, braking onto the turn of
-		 * its index nearest where it is. Its position stays within a turn of 0, so a part that spins for hours keeps
-		 * its precision.
+		 * The span's motion of a part that turns: spinning at a speed, or, at a speed
+		 * of 0, braking onto the turn of its index nearest where it is. Its position
+		 * stays within a turn of 0, so a part that spins for hours keeps its precision.
 		 */
 		bool Rotate(FMotion& Motion, const double Index, const double Speed, const double Period, const FLimits& Limits, const double Seconds)
 		{
@@ -130,8 +130,8 @@ namespace Perihelion
 	}
 
 	/**
-	 * What a head's smoothed motors head for, each in its motor's own unit (`FMotors`), and how fast pan and tilt may
-	 * go there.
+	 * What a head's smoothed motors head for, each in its motor's
+	 * own unit (`FMotors`), and how fast pan and tilt may go there.
 	 */
 	struct FRigMechanics::FMotorTargets
 	{
@@ -267,8 +267,8 @@ namespace Perihelion
 		Head.AnimationAngle.Position = WithinTurn(Head.AnimationAngle.Position, Turn);
 		bIsMoving |= Head.AnimationAngle.Velocity != 0.0;
 
-		// A change of prism draws the arm out first; the new prism goes on once the arm is out, and swings in from the
-		// next step.
+		// A change of prism draws the arm out first; the new prism goes
+		// on once the arm is out, and swings in from the next step.
 		if (Head.Prism != Target.Prism && Head.PrismInsertion.Position == 0.0 && Head.PrismInsertion.Velocity == 0.0)
 		{
 			Head.Prism = Target.Prism;

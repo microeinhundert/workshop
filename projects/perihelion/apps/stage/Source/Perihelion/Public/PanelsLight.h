@@ -48,8 +48,8 @@ namespace Perihelion
 		bool operator==(const FPanelsLight& Other) const = default;
 
 		/**
-		 * What each group adds to the mean of all: its colour by the share of the panels' whole area it has, which is
-		 * the alpha.
+		 * What each group adds to the mean of all: its colour by the
+		 * share of the panels' whole area it has, which is the alpha.
 		 */
 		TStaticArray<FLinearColor, PanelGroupCount> Groups = TStaticArray<FLinearColor, PanelGroupCount>(InPlace, FLinearColor::Transparent);
 	};

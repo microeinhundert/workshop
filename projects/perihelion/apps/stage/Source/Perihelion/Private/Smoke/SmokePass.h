@@ -82,8 +82,8 @@ namespace Perihelion::SmokeAir
 		const UTexture* Air = nullptr;
 
 		/**
-		 * What the screens show (`ScreenAtlas`); null where the Generator has not written it, and they light no smoke
-		 * then.
+		 * What the screens show (`ScreenAtlas`); null where the
+		 * Generator has not written it, and they light no smoke then.
 		 */
 		FTextureRenderTargetResource* ScreenAtlas = nullptr;
 

@@ -193,8 +193,8 @@ namespace Perihelion::BodyVolumes
 			}
 
 			/**
-			 * The flesh and the cloth round a stretch of a limb: where its middle lies off the bones' line, and how far
-			 * out from there it goes.
+			 * The flesh and the cloth round a stretch of a limb: where its middle
+			 * lies off the bones' line, and how far out from there it goes.
 			 */
 			struct FRound
 			{
@@ -229,8 +229,8 @@ namespace Perihelion::BodyVolumes
 			}
 
 			/**
-			 * Adds a bar along a limb from one joint to the next, through the middle of the flesh or the sleeve round
-			 * it near either.
+			 * Adds a bar along a limb from one joint to the next, through
+			 * the middle of the flesh or the sleeve round it near either.
 			 */
 			void AddLimb(const EBodyPart Part, const int32 Side, const FString& From, const FString& To)
 			{
@@ -447,9 +447,9 @@ namespace Perihelion::BodyVolumes
 		};
 
 		/**
-		 * The bars of a mesh's hair, a layer above the other from where it ends to the crown, each as broad and as deep
-		 * as the hair is there without what gives way (`BodyVolumes::HairGives`), the head inside it included; none for
-		 * a bald head.
+		 * The bars of a mesh's hair, a layer above the other from where it ends to the
+		 * crown, each as broad and as deep as the hair is there without what gives way
+		 * (`BodyVolumes::HairGives`), the head inside it included; none for a bald head.
 		 */
 		TArray<FBodyVolume> HairOf(const USkeletalMesh& Mesh)
 		{

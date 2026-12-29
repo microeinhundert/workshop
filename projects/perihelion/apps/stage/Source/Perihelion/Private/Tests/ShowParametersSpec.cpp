@@ -17,7 +17,9 @@ END_DEFINE_SPEC(FShowParametersSpec)
 
 namespace
 {
-	/** The header's fields, scalars then vectors. */
+	/**
+	 * The header's fields, scalars then vectors.
+	 */
 	TArray<FString> HeaderFields()
 	{
 		TArray<FString> Fields;
@@ -35,7 +37,9 @@ namespace
 		return Fields;
 	}
 
-	/** Every name the pattern's first group captures in a text, in order. */
+	/**
+	 * Every name the pattern's first group captures in a text, in order.
+	 */
 	TArray<FString> Captures(const FString& Text, const TCHAR* const Pattern)
 	{
 		TArray<FString> Names;
@@ -49,7 +53,9 @@ namespace
 		return Names;
 	}
 
-	/** The text between a marker and the first closing character after it, or nothing where the marker is missing. */
+	/**
+	 * The text between a marker and the first closing character after it, or nothing where the marker is missing.
+	 */
 	FString Section(const FString& Text, const TCHAR* const Marker, const TCHAR* const Closing)
 	{
 		const int32 Start = Text.Find(Marker);

@@ -21,8 +21,8 @@ namespace Perihelion
 		void Expose(UCineCameraComponent& Camera, const FCameraExposure& Exposure);
 
 		/**
-		 * Lays noise over a camera's picture with the engine's film grain, so much in its shadows, its middle tones and
-		 * its highlights.
+		 * Lays noise over a camera's picture with the engine's film grain,
+		 * so much in its shadows, its middle tones and its highlights.
 		 */
 		void Grain(UCineCameraComponent& Camera, const FPictureNoise& Noise);
 

@@ -34,11 +34,11 @@ namespace Perihelion::Motes
  * engine's light function atlas holds a slot for every tile (`FixtureOptics::LightFunctionSlots`, in
  * `Config/DefaultEngine.ini`), and the rig logs an error in a frame it would not.
  *
- * A frame sets only what changed: a head whose channels, reported positions (wheels, prism arm, strobe clock) and
- * carrier are as before sets nothing, a moved head its three instances and its light's transform, a light's intensity
- * only past a step the eye could see, and each mesh takes one batch of the range of instances that changed with its
- * render state marked dirty once; the caches are sized once, so no frame allocates. What a frame takes on the game
- * thread is `PerihelionParts/RigLights` of a CSV profile.
+ * A frame sets only what changed: a head whose channels, reported positions (wheels, prism arm, strobe
+ * clock) and carrier are as before sets nothing, a moved head its three instances and its light's
+ * transform, a light's intensity only past a step the eye could see, and each mesh takes one batch of the
+ * range of instances that changed with its render state marked dirty once; the caches are sized once, so no
+ * frame allocates. What a frame takes on the game thread is `PerihelionParts/RigLights` of a CSV profile.
  */
 UCLASS()
 class UPerihelionRigLightsPart : public UPerihelionStagePart
@@ -62,8 +62,8 @@ public:
 	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
 
 	/**
-	 * What follows the console and the frame rather than the show, each tick: which design draws the shafts, and the
-	 * atlas's mips.
+	 * What follows the console and the frame rather than the show,
+	 * each tick: which design draws the shafts, and the atlas's mips.
 	 */
 	void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
@@ -73,8 +73,8 @@ public:
 	void BeginPlay() override;
 
 	/**
-	 * The image a head's beam carries as last shown, for what the beam lights beside the rig's own shafts and pools; an
-	 * open disc for a head that was never shown.
+	 * The image a head's beam carries as last shown, for what the beam lights beside
+	 * the rig's own shafts and pools; an open disc for a head that was never shown.
 	 */
 	Perihelion::RigLights::FShownImage ShownImage(int32 Head) const;
 
@@ -95,16 +95,16 @@ public:
 	void LightMotes(Perihelion::Motes::FMoteLights& Crossing) const;
 
 	/**
-	 * The beams of the lit heads as they were last shown, one after another, each the numbers its shaft's instance
-	 * holds (`RigLights::BeamDataFloats`), four to a row.
+	 * The beams of the lit heads as they were last shown, one after another, each the
+	 * numbers its shaft's instance holds (`RigLights::BeamDataFloats`), four to a row.
 	 */
 	TArray<FVector4f> LitBeams() const;
 
 protected:
 	/**
-	 * Makes the heads' instanced meshes, their beams and their lights. The heads on rails and flown battens are posed
-	 * from their carriers' states in the part's own frame rather than hung from the carriers' roots, so each mesh stays
-	 * one instanced component for the whole rig.
+	 * Makes the heads' instanced meshes, their beams and their lights. The heads on rails and
+	 * flown battens are posed from their carriers' states in the part's own frame rather than hung
+	 * from the carriers' roots, so each mesh stays one instanced component for the whole rig.
 	 */
 	void Build() override;
 
@@ -119,8 +119,8 @@ private:
 	UInstancedStaticMeshComponent* NewHeadsPiece(FName Name, FStringView Mesh, int32 CustomDataFloats, const FTransform& Start);
 
 	/**
-	 * Sizes the caches of the last frame once, after an assembly or a load (they are not saved with the map), so no
-	 * frame allocates.
+	 * Sizes the caches of the last frame once, after an assembly or a
+	 * load (they are not saved with the map), so no frame allocates.
 	 */
 	void PrepareCaches();
 
@@ -151,14 +151,14 @@ private:
 	void LightHead(int32 Head, const FAir& Air, FChanges& Changes);
 
 	/**
-	 * Hands the meshes what changed: one batch per mesh over the range of heads that did, each render state marked
-	 * dirty once.
+	 * Hands the meshes what changed: one batch per mesh over the
+	 * range of heads that did, each render state marked dirty once.
 	 */
 	void WriteChanges(const FChanges& Changes);
 
 	/**
-	 * Brings the atlas and the light functions up to the heads' tiles: draws the images and sets the blurs that changed
-	 * this frame.
+	 * Brings the atlas and the light functions up to the heads' tiles:
+	 * draws the images and sets the blurs that changed this frame.
 	 */
 	void ShowTiles();
 
@@ -174,8 +174,8 @@ private:
 	void GuardLightFunctionSlots();
 
 	/**
-	 * Draws the shafts in the haze as `Perihelion.RigLights.FogShafts` says, where it changed: the beams, or the
-	 * lights' own scattering in the volumetric fog.
+	 * Draws the shafts in the haze as `Perihelion.RigLights.FogShafts` says, where
+	 * it changed: the beams, or the lights' own scattering in the volumetric fog.
 	 */
 	void DrawShafts();
 
@@ -198,8 +198,8 @@ private:
 	TObjectPtr<UInstancedStaticMeshComponent> Heads;
 
 	/**
-	 * The heads' beams in the haze, one instance per head in `RigLayout::Fixtures()` order, a dark head's shrunk to
-	 * nothing.
+	 * The heads' beams in the haze, one instance per head in
+	 * `RigLayout::Fixtures()` order, a dark head's shrunk to nothing.
 	 */
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Beams;
@@ -325,8 +325,8 @@ private:
 	int32 LastGroups = -1;
 
 	/**
-	 * When the atlas's mips are built again after a draw: in a frame after it, from the tick (`CanvasMips`), since
-	 * built in the frame of the draw they read black.
+	 * When the atlas's mips are built again after a draw: in a frame after it, from
+	 * the tick (`CanvasMips`), since built in the frame of the draw they read black.
 	 */
 	Perihelion::CanvasMips::FSchedule ImageMips;
 

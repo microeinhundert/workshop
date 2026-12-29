@@ -28,8 +28,8 @@ namespace Perihelion::FixtureColor
 		}
 
 		/**
-		 * What a colour wheel passes at a position in slots: its slot's filter, or between two slots a split of both by
-		 * the share of each in the beam.
+		 * What a colour wheel passes at a position in slots: its slot's filter,
+		 * or between two slots a split of both by the share of each in the beam.
 		 */
 		FLinearColor WheelPass(const FFixturePersonality& Personality, const double Position)
 		{
@@ -79,8 +79,8 @@ namespace Perihelion::FixtureColor
 		}
 
 		/**
-		 * The flag that leaves a band at its share of the brightest one: `FlagPass` solved for the flag, as far in as
-		 * it goes where the share is under the leak.
+		 * The flag that leaves a band at its share of the brightest one: `FlagPass`
+		 * solved for the flag, as far in as it goes where the share is under the leak.
 		 */
 		const auto FlagFor = [&Personality, Brightest](const float Band) {
 			return FMath::Clamp((1.0 - FMath::Max(Band, 0.0f) / Brightest) / (1.0 - Personality.FlagLeak), 0.0, 1.0);

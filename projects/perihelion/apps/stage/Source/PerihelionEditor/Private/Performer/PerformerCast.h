@@ -20,8 +20,8 @@ namespace Perihelion
 namespace Perihelion::PerformerCast
 {
 	/**
-	 * Records the moves on the body's skeleton, one clip per `EPerihelionPerformerMove` in its order, at the score's
-	 * tempo. A failure names the asset and what it lacks.
+	 * Records the moves on the body's skeleton, one clip per `EPerihelionPerformerMove`
+	 * in its order, at the score's tempo. A failure names the asset and what it lacks.
 	 */
 	TValueOrError<TArray<FPerihelionPerformerClip>, FString> Moves(FGeneratorContext& Context, USkeleton& Skeleton);
 }

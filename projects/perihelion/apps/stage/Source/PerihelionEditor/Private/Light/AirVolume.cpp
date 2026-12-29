@@ -23,9 +23,9 @@ namespace Perihelion::AirVolume
 		};
 
 		/**
-		 * The folds, from the widest to the finest. They, the clouds and the density's shape are estimates, judged on
-		 * beams drawn through the block: the light in them strays from its trend, at each size of fold, about as far as
-		 * in a photograph of a moving head in dense fog.
+		 * The folds, from the widest to the finest. They, the clouds and the density's shape are
+		 * estimates, judged on beams drawn through the block: the light in them strays from its
+		 * trend, at each size of fold, about as far as in a photograph of a moving head in dense fog.
 		 */
 		constexpr FFold Folds[] = {{.Swirls = 2, .Reach = 0.3}, {.Swirls = 3, .Reach = 0.2}, {.Swirls = 6, .Reach = 0.07}};
 
@@ -171,8 +171,8 @@ namespace Perihelion::AirVolume
 		}
 
 		/**
-		 * The way a size of swirl carries a point: the curl of three noises, which neither gathers nor thins what it
-		 * carries, as air does not.
+		 * The way a size of swirl carries a point: the curl of three noises,
+		 * which neither gathers nor thins what it carries, as air does not.
 		 */
 		FVector SwirlAt(const FVector& Point, const int32 Fold)
 		{

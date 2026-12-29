@@ -24,19 +24,24 @@ namespace Perihelion::FixtureBeamAssets
 	namespace
 	{
 		/**
-		 * The fewest sides the beam's cone is turned with: its silhouette only bounds the pixels the material integrates, so a coarse one serves. A tolerance of 0.0085 of the cone's unit radius
-		 * gives at least this many (`FPlanModel::SidesFor`); the rim is sized for this count, so any finer cone holds the true one too.
+		 * The fewest sides the beam's cone is turned with: its silhouette only bounds the pixels the material
+		 * integrates, so a coarse one serves. A tolerance of 0.0085 of the cone's unit radius gives at least this
+		 * many (`FPlanModel::SidesFor`); the rim is sized for this count, so any finer cone holds the true one too.
 		 */
 		constexpr int32 BeamSides = 24;
 
-		/** How far the cone's facets may stray from the true cone, as a share of its radius: about `BeamSides` sides. */
+		/**
+		 * How far the cone's facets may stray from the true cone, as a share of its radius: about `BeamSides` sides.
+		 */
 		constexpr double BeamTolerance = 0.0085;
 
 		/**
-		 * The light the haze scatters out of the beam toward the camera and the light leaving its front lens, nits (`StageBeamInScattering`, `StageBeamLens`), each as the head's image passes it
-		 * (`FixtureOptics`). The view ray runs from the camera through the pixel to the first opaque surface, whose distance the scene's depth gives along the view's axis; the camera's world
-		 * position is the pixel's less the ray to it, so every position here is in the absolute world the instance's data is in. Each pixel offsets its samples by a hash of its position and the
-		 * frame, which the temporal upscaler averages into a quiet shaft.
+		 * The light the haze scatters out of the beam toward the camera and the light leaving its front lens, nits
+		 * (`StageBeamInScattering`, `StageBeamLens`), each as the head's image passes it (`FixtureOptics`). The
+		 * view ray runs from the camera through the pixel to the first opaque surface, whose distance the scene's
+		 * depth gives along the view's axis; the camera's world position is the pixel's less the ray to it, so
+		 * every position here is in the absolute world the instance's data is in. Each pixel offsets its samples
+		 * by a hash of its position and the frame, which the temporal upscaler averages into a quiet shaft.
 		 */
 		const TCHAR* InScattering = TEXT(R"hlsl(
 			const float3 ToPixel = GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin;
@@ -62,10 +67,10 @@ namespace Perihelion::FixtureBeamAssets
 		)hlsl");
 
 		/**
-		 * The beams' material: light added over the scene, drawn whatever stands in front of the cone's faces, since
-		 * the integral itself stops at the first opaque surface. The images' atlas and the texture of the lights'
-		 * reaches are the rig's to set (`FixtureOptics::ImagesParameter`, `RigLights::ReachesParameter`); until it
-		 * does, a blank stands for both.
+		 * The beams' material: light added over the scene, drawn whatever stands in front of the cone's
+		 * faces, since the integral itself stops at the first opaque surface. The images' atlas and the
+		 * texture of the lights' reaches are the rig's to set (`FixtureOptics::ImagesParameter`,
+		 * `RigLights::ReachesParameter`); until it does, a blank stands for both.
 		 */
 		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Blank, UTexture& Air, const SmokeExpressions::FTargets& Smoke)
 		{
@@ -116,8 +121,9 @@ namespace Perihelion::FixtureBeamAssets
 		}
 
 		/**
-		 * The beams' mesh, as `RigLights::BeamMesh` describes it: a closed cone from its apex at the origin along +z, a metre long and round enough at its end that its flat sides hold the true
-		 * cone, its faces turned inward so that from anywhere, inside or out, each ray through it draws one face.
+		 * The beams' mesh, as `RigLights::BeamMesh` describes it: a closed cone from its apex at the origin
+		 * along +z, a metre long and round enough at its end that its flat sides hold the true cone, its
+		 * faces turned inward so that from anywhere, inside or out, each ray through it draws one face.
 		 */
 		FPlanModel BeamCone()
 		{

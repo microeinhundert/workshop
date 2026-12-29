@@ -35,8 +35,8 @@ namespace Perihelion
 		static FStandingCrowd Of(const UPerihelionCrowd& Crowd);
 
 		/**
-		 * Where a person stands in Unreal's world, from the space of their body's mesh: turned the way they face, as
-		 * tall as they are, and as broad.
+		 * Where a person stands in Unreal's world, from the space of their body's
+		 * mesh: turned the way they face, as tall as they are, and as broad.
 		 */
 		static FTransform Placement(const CrowdLayout::FPerson& Person, const UPerihelionCrowd& Crowd);
 	};

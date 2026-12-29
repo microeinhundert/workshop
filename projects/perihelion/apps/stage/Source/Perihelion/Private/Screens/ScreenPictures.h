@@ -17,8 +17,8 @@ namespace Perihelion::ScreenPictures
 	FScreenDrawing DrawingOf(const FShowFrame& Frame);
 
 	/**
-	 * The show's own pictures with the screens in a state at a moment, on no face yet: the act's and, once the next act
-	 * crosses in, that one's over it.
+	 * The show's own pictures with the screens in a state at a moment, on no
+	 * face yet: the act's and, once the next act crosses in, that one's over it.
 	 */
 	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock);
 
@@ -29,9 +29,9 @@ namespace Perihelion::ScreenPictures
 	TArray<FScreenLayer> LookOf(EScreenLook Look, const FScreenState& Screens, double Level);
 
 	/**
-	 * The window an LED face, by its place in `ScreenAtlas::Faces()`, is onto the canvas where it hangs in a frame, as
-	 * the only panel of its picture. A back face shows its window the right way round for whoever looks at it from the
-	 * stage.
+	 * The window an LED face, by its place in `ScreenAtlas::Faces()`, is onto the
+	 * canvas where it hangs in a frame, as the only panel of its picture. A back face
+	 * shows its window the right way round for whoever looks at it from the stage.
 	 */
 	ScreenText::FStageFaceMap WindowIn(const FShowFrame& Frame, int32 Face);
 

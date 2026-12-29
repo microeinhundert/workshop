@@ -21,8 +21,8 @@ namespace
 	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionPerformer, Log, All);
 
 	/**
-	 * What the performer wears, in the crowd material's look values: a measured light skin, dark brown hair, a black
-	 * tee and black trousers.
+	 * What the performer wears, in the crowd material's look values: a
+	 * measured light skin, dark brown hair, a black tee and black trousers.
 	 */
 	TStaticArray<float, PerihelionCrowdLookCount> PerformerLook()
 	{

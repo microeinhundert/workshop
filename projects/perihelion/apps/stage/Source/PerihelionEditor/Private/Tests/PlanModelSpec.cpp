@@ -21,8 +21,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The pieces a model is made of: how they stand in Unreal's world, which way they face, how closely they follow their
- * shapes, and how they are laid out for the materials.
+ * The pieces a model is made of: how they stand in Unreal's world, which way they face,
+ * how closely they follow their shapes, and how they are laid out for the materials.
  */
 BEGIN_DEFINE_SPEC(FPlanModelSpec, "Perihelion.PlanModel", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -64,8 +64,8 @@ static FBox2D UvRange(const UE::Geometry::FDynamicMesh3& Mesh, const int32 Layer
 }
 
 /**
- * How a mesh description's triangles wind against its normals: the sum over its triangles of their winding's cross
- * product along the normal at their first corner.
+ * How a mesh description's triangles wind against its normals: the sum over its
+ * triangles of their winding's cross product along the normal at their first corner.
  */
 static double Winding(const FMeshDescription& Description)
 {
@@ -127,8 +127,8 @@ static int32 MirroredTriangles(const UE::Geometry::FDynamicMesh3& Mesh, const in
 }
 
 /**
- * The farthest the middle of an edge around a rod along y lies inside the rod's radius, metres: how far its facets
- * stray from its circle.
+ * The farthest the middle of an edge around a rod along y lies inside
+ * the rod's radius, metres: how far its facets stray from its circle.
  */
 static double StrayFromCircle(const UE::Geometry::FDynamicMesh3& Mesh, const double Radius)
 {
@@ -231,8 +231,8 @@ void FPlanModelSpec::Define()
 		});
 
 		It(TEXT("keeps a revolved profile's points near its axis, modelling in centimetres"), [this]() {
-			// A profile point 4 mm from the axis is kept: a tolerance of 0.1 units in metres would have welded it onto
-			// the axis.
+			// A profile point 4 mm from the axis is kept: a tolerance of
+			// 0.1 units in metres would have welded it onto the axis.
 			FPlanModel Model = FPlanModel::ForProp();
 			Model.Turned(FVector::ZeroVector, FVector::YAxisVector, {FVector2D(0.004, 0.0), FVector2D(0.1, 0.0), FVector2D(0.1, 0.2), FVector2D(0.004, 0.2)}, 0);
 
@@ -524,8 +524,8 @@ void FPlanModelSpec::Define()
 			const UE::Geometry::FDynamicMeshUVOverlay* const Uvs = Mesh.Attributes()->PrimaryUV();
 			FBox2D Side(ForceInit);
 
-			// The side's triangles, which face square to the rod's axis (Unreal's z): the rod's 3 m less its rims,
-			// rounded 3 mm at each end.
+			// The side's triangles, which face square to the rod's axis (Unreal's
+			// z): the rod's 3 m less its rims, rounded 3 mm at each end.
 			for (const int32 Triangle : Mesh.TriangleIndicesItr())
 			{
 				if (FMath::Abs(Mesh.GetTriNormal(Triangle).Z) < 0.1)
@@ -567,8 +567,8 @@ void FPlanModelSpec::Define()
 
 				for (int32 Corner = 0; Corner < 3; ++Corner)
 				{
-					// The plane stands 4.5 m across and 1 m high around (7, 3, -2) of the plan: its left edge at u 0,
-					// its top edge at v 0, a metre a unit.
+					// The plane stands 4.5 m across and 1 m high around (7, 3, -2) of the
+					// plan: its left edge at u 0, its top edge at v 0, a metre a unit.
 					const FVector2f Uv = Uvs->GetElement(Elements[Corner]);
 					const FVector Expected = StageSpace::Position(FVector(7.0 - 2.25 + Uv.X, 3.5 - Uv.Y, -2.0));
 					Disagreeing += World.GetVertex(Corners[Corner]).Equals(Expected, 0.1) ? 0 : 1;
@@ -606,8 +606,8 @@ void FPlanModelSpec::Define()
 
 				for (int32 Corner = 0; Corner < 3; ++Corner)
 				{
-					// The face is 2 m across and 1 m up, its edges rounded by a millimetre: its left edge at u 0, its
-					// top edge at v 0.
+					// The face is 2 m across and 1 m up, its edges rounded by
+					// a millimetre: its left edge at u 0, its top edge at v 0.
 					const FVector3d Position = Mesh.GetVertex(Vertices[Corner]) / StageSpace::CentimetresPerMetre;
 					const FVector2f Uv = Uvs->GetElement(Elements[Corner]);
 

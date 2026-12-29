@@ -31,8 +31,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * What the guard lets a Remote Control client ask of the stage and what it refuses, with the answer a refusal gets. It
- * is asked directly, with no server between.
+ * What the guard lets a Remote Control client ask of the stage and what it refuses,
+ * with the answer a refusal gets. It is asked directly, with no server between.
  */
 BEGIN_DEFINE_SPEC(FRemoteControlGuardSpec, "Perihelion.RemoteControlGuard", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -224,8 +224,8 @@ void TestRefusedField(const TCHAR* Function, const FString& Parameters, const FS
 }
 
 /**
- * Whether Remote Control's lists of callable functions let a function of an object be called, as every call's check
- * asks them.
+ * Whether Remote Control's lists of callable functions let a
+ * function of an object be called, as every call's check asks them.
  */
 static bool IsCallable(const UObject& Object, const TCHAR* Function)
 {
@@ -247,8 +247,8 @@ static bool IsCallable(const UObject& Object, const TCHAR* Function)
 }
 
 /**
- * The patterns of every number and name a function's parameters hold, as `CommandRanges` names them, a colour's
- * channels among them (`…Color.R`).
+ * The patterns of every number and name a function's parameters hold, as
+ * `CommandRanges` names them, a colour's channels among them (`…Color.R`).
  */
 static void CollectBounded(const FProperty& Field, const FString& Pattern, TSet<FString>& Patterns)
 {
@@ -300,8 +300,8 @@ static void CollectEnums(const FProperty& Field, TSet<const UEnum*>& Enums)
 }
 
 /**
- * The guard's answer to a request it refuses that comes from a page of `Origin`, or from a client that sends no origin
- * where it is null.
+ * The guard's answer to a request it refuses that comes from a page of
+ * `Origin`, or from a client that sends no origin where it is null.
  */
 static TUniquePtr<FHttpServerResponse> RefusalFrom(const TCHAR* const Origin)
 {
@@ -326,9 +326,9 @@ static FString HeaderOf(const FHttpServerResponse& Answer, const TCHAR* const He
 }
 
 /**
- * Tests that the guard refuses a request from `Origin` (none where null) with 403 and, where `bReadable`, with the CORS
- * headers of the engine's own answers (`AddCORSHeaders` in `WebRemoteControlInternalUtils.cpp`), so the page can read
- * why; otherwise with none of them.
+ * Tests that the guard refuses a request from `Origin` (none where null) with 403 and, where
+ * `bReadable`, with the CORS headers of the engine's own answers (`AddCORSHeaders` in
+ * `WebRemoteControlInternalUtils.cpp`), so the page can read why; otherwise with none of them.
  */
 void TestRefusalHeaders(const TCHAR* const Reader, const TCHAR* const Origin, const bool bReadable)
 {
@@ -458,8 +458,8 @@ void FRemoteControlGuardSpec::Define()
 				TestFalse(FString::Printf(TEXT("The stage's %s is read, refused: %s"), State, *MessageOf(Refusal)), Refusal.IsSet());
 			}
 
-			// What the stage inherits or keeps for itself, another actor's property, every property at once and an
-			// object that is not there.
+			// What the stage inherits or keeps for itself, another actor's
+			// property, every property at once and an object that is not there.
 			const TPair<FString, const TCHAR*> Foreign[] = {
 				{StagePath, TEXT("bHidden")},
 				{StagePath, TEXT("Parts")},
@@ -615,8 +615,8 @@ void FRemoteControlGuardSpec::Define()
 
 		It(TEXT("hold a phaser's step to its channel's range where it gives 0 or no value, which is the same"), [this]() {
 			/**
-			 * A channel that runs a phaser or a swing through two steps, the first as given and the second at its
-			 * value.
+			 * A channel that runs a phaser or a swing through two
+			 * steps, the first as given and the second at its value.
 			 */
 			const auto Moved = [](const TCHAR* const Channel, const TCHAR* const Phaser, const TCHAR* const First, const double Second) {
 				return FString::Printf(TEXT("\"%s\": {\"%s\": {\"Beats\": 4, \"Steps\": [%s, {\"Value\": %g}]}}"), Channel, Phaser, First, Second);

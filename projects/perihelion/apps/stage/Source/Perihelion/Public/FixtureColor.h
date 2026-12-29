@@ -5,10 +5,10 @@
 #include "FixturePersonality.h"
 
 /**
- * A moving head's colour as its filters make it: the source's white through the cyan, magenta and yellow flags, the
- * colour correction and the colour wheel. Each filter passes a share of red, green and blue, so a saturated colour
- * costs output as on the real unit; the flags for a wanted colour come from the same model, so what the desk asks for
- * is what the beam shows.
+ * A moving head's colour as its filters make it: the source's white through the cyan, magenta
+ * and yellow flags, the colour correction and the colour wheel. Each filter passes a share of
+ * red, green and blue, so a saturated colour costs output as on the real unit; the flags for
+ * a wanted colour come from the same model, so what the desk asks for is what the beam shows.
  *
  * Three bands stand for the spectrum: a flag removes its band and leaks the personality's `FlagLeak` of it, the
  * correction passes its share of each band, a wheel's filter its transmission. A spectral model (the source's spectrum
@@ -54,20 +54,20 @@ namespace Perihelion::FixtureColor
 	PERIHELION_API FLinearColor TransmissionOf(const FFilters& Filters, const FFixturePersonality& Personality);
 
 	/**
-	 * The share of red, green and blue a colour wheel's slot passes: white for the open slot 0, the personality's
-	 * filters from slot 1 on.
+	 * The share of red, green and blue a colour wheel's slot passes: white
+	 * for the open slot 0, the personality's filters from slot 1 on.
 	 */
 	PERIHELION_API FLinearColor SlotFilter(const FFixturePersonality& Personality, int32 Slot);
 
 	/**
-	 * The slot a position of the colour wheel leads with and how far the next slot has come in, 0 to 1: the wheel turns
-	 * round, its last slot beside the open one.
+	 * The slot a position of the colour wheel leads with and how far the next slot
+	 * has come in, 0 to 1: the wheel turns round, its last slot beside the open one.
 	 */
 	PERIHELION_API TPair<int32, double> WheelSlots(const FFixturePersonality& Personality, double Position);
 
 	/**
-	 * The share of the source's light that leaves the head through its filters, 0 to 1: the luminance of the
-	 * transmission (Rec. 709 weights).
+	 * The share of the source's light that leaves the head through its
+	 * filters, 0 to 1: the luminance of the transmission (Rec. 709 weights).
 	 */
 	PERIHELION_API double OutputOf(const FFilters& Filters, const FFixturePersonality& Personality);
 

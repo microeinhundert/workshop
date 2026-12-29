@@ -31,8 +31,8 @@ namespace
 	TAutoConsoleVariable<int32> MotesShown(TEXT("Perihelion.Air.Motes"), 1, TEXT("1 draws the dust in the beams near the camera, 0 leaves it out."));
 
 	/**
-	 * How fast a camera at a place moves at a moment, metres a second: as fast as the View whose camera stands there,
-	 * or not at all where it is no View's.
+	 * How fast a camera at a place moves at a moment, metres a second: as fast as
+	 * the View whose camera stands there, or not at all where it is no View's.
 	 */
 	FVector SpeedOf(const FVector& Camera, const int32 Act, const double Seconds)
 	{
@@ -61,8 +61,8 @@ void UPerihelionMotesPart::Build()
 
 	if (Dust)
 	{
-		// Light in the air: it casts nothing and stays out of the distance fields, Lumen's scene and the ray-traced
-		// one.
+		// Light in the air: it casts nothing and stays out of the
+		// distance fields, Lumen's scene and the ray-traced one.
 		Dust->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Dust->SetCastShadow(false);
 		Dust->SetAffectDistanceFieldLighting(false);

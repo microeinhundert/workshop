@@ -64,8 +64,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * The point a switch gives; none where the command line lacks it; an error, naming the switch, where it cannot
-		 * be read.
+		 * The point a switch gives; none where the command line lacks
+		 * it; an error, naming the switch, where it cannot be read.
 		 */
 		TValueOrError<TOptional<FVector>, FString> PointSwitch(const TCHAR* const CommandLine, const TCHAR* const Switch)
 		{
@@ -140,8 +140,8 @@ namespace Perihelion
 	{
 		const FVector Forward = StageSpace::Direction(Target - Position).GetSafeNormal();
 
-		// Level wherever it can be; looking straight up or down there is no level, and the camera keeps the way toward
-		// the audience as its top.
+		// Level wherever it can be; looking straight up or down there is no
+		// level, and the camera keeps the way toward the audience as its top.
 		const FVector Top = FMath::Abs(Forward.Z) > 0.9999 ? StageSpace::Direction(FVector(0.0, 0.0, 1.0)) : FVector::UpVector;
 		const FMatrix Rotation = FRotationMatrix::MakeFromXZ(Forward, Top);
 

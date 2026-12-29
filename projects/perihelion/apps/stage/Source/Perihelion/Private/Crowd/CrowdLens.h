@@ -5,9 +5,9 @@
 #include "Crowd/CrowdLayout.h"
 
 /**
- * Which people the camera sees close enough to draw in full: the people within a few metres of the lens and inside its
- * view, or right beside it, nearest first. They become skeletal actors of the same body, in the same pose, and their
- * instances are hidden; everyone else stays an instance.
+ * Which people the camera sees close enough to draw in full: the people within a few metres of the
+ * lens and inside its view, or right beside it, nearest first. They become skeletal actors of the
+ * same body, in the same pose, and their instances are hidden; everyone else stays an instance.
  */
 namespace Perihelion::CrowdLens
 {
@@ -22,14 +22,14 @@ namespace Perihelion::CrowdLens
 	inline constexpr double Reach = 4.0;
 
 	/**
-	 * How far outside the view a person is already drawn in full, degrees, so a moving camera meets them as actors
-	 * before they enter its frame.
+	 * How far outside the view a person is already drawn in full, degrees,
+	 * so a moving camera meets them as actors before they enter its frame.
 	 */
 	inline constexpr double ViewMargin = 12.0;
 
 	/**
-	 * How near someone stands beside the lens for a raised arm of theirs to reach into any view, metres: they are drawn
-	 * in full as far outside the view as `BesideAngle`.
+	 * How near someone stands beside the lens for a raised arm of theirs to reach into
+	 * any view, metres: they are drawn in full as far outside the view as `BesideAngle`.
 	 */
 	inline constexpr double BesideReach = 1.7;
 

@@ -29,8 +29,8 @@ namespace Perihelion::SvgReader
 		constexpr int32 MostWork = 1024 * 1024;
 
 		/**
-		 * What a declaration takes that a rule gives to an element, in such tests, besides one for each character of
-		 * its value.
+		 * What a declaration takes that a rule gives to an element,
+		 * in such tests, besides one for each character of its value.
 		 */
 		constexpr int32 DeclarationWork = 16;
 
@@ -40,8 +40,8 @@ namespace Perihelion::SvgReader
 		constexpr double SameShape = 0.005;
 
 		/**
-		 * How close to its rim the point a radial gradient runs out from may lie, in radii: on the rim the colours
-		 * would have no width.
+		 * How close to its rim the point a radial gradient runs out from
+		 * may lie, in radii: on the rim the colours would have no width.
 		 */
 		constexpr double MostFocus = 0.99;
 
@@ -439,8 +439,8 @@ namespace Perihelion::SvgReader
 			 */
 			TValueOrError<FSvgPicture, FSvgRefusal> Read()
 			{
-				// A gradient may stand after the shape it paints, so how everything looks is known before any shape is
-				// read.
+				// A gradient may stand after the shape it paints, so how
+				// everything looks is known before any shape is read.
 				if (!ReadKinds() || !ReadNames() || !ReadSheets() || !ReadFrame() || !ReadStyles() || !ReadGradients())
 				{
 					return MakeError(MoveTemp(Refusal));
@@ -1402,8 +1402,8 @@ namespace Perihelion::SvgReader
 			}
 
 			/**
-			 * Keeps the groups that fade more than one surface or line as one, and holds them to how deep they may
-			 * stand in each other.
+			 * Keeps the groups that fade more than one surface or line as
+			 * one, and holds them to how deep they may stand in each other.
 			 */
 			bool ReadGroups()
 			{

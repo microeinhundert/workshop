@@ -19,8 +19,8 @@ namespace Perihelion
 	{
 	public:
 		/**
-		 * Holds the channels an entry sets on what its selection picked, each at its place; a channel left out keeps
-		 * what was held.
+		 * Holds the channels an entry sets on what its selection picked,
+		 * each at its place; a channel left out keeps what was held.
 		 */
 		static void Hold(TArrayView<FHeldLaser> Held, const FPerihelionLaserParameters& Command, const FPerihelionSelection& Selection, TConstArrayView<FSelectedPlace> Picked);
 

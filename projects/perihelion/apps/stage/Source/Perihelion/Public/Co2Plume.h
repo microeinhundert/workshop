@@ -5,10 +5,13 @@
 #include "EffectDevices.h"
 
 /**
- * A CO2 jet's plume as puffs of fog, from the jet's physics (`EffectDevices::Co2Jet`): the one description its Niagara system draws and the block a beam reads (`PlumeBlock`) is fitted to, so the
- * fog a beam lights is the fog the jet shows. The valve lets out two streams of puffs that share one mass of snow:
- * - The stem: small, fast puffs drawn out along their flight, which make the hard white column. They hand their snow over to the head as the air stops them.
- * - The head: large puffs, thrown over a wider cone to uneven heights, which take the snow over where the column stalls, bloom, and hang and sink until the snow is gone.
+ * A CO2 jet's plume as puffs of fog, from the jet's physics (`EffectDevices::Co2Jet`): the one description
+ * its Niagara system draws and the block a beam reads (`PlumeBlock`) is fitted to, so the fog a beam
+ * lights is the fog the jet shows. The valve lets out two streams of puffs that share one mass of snow:
+ * - The stem: small, fast puffs drawn out along their flight, which make the hard
+ *   white column. They hand their snow over to the head as the air stops them.
+ * - The head: large puffs, thrown over a wider cone to uneven heights, which take the
+ *   snow over where the column stalls, bloom, and hang and sink until the snow is gone.
  * Lengths are metres and times seconds; a puff's place and size are a closed function of its age.
  */
 namespace Perihelion::Co2Plume
@@ -38,7 +41,8 @@ namespace Perihelion::Co2Plume
 	};
 
 	/**
-	 * How large a puff is against the mean its stream's model gives: eddies of every size, so no two lumps of a plume are alike.
+	 * How large a puff is against the mean its stream's model gives:
+	 * eddies of every size, so no two lumps of a plume are alike.
 	 */
 	inline constexpr FShareRange SizeShares = {.Low = 0.6, .High = 1.4};
 
@@ -48,7 +52,8 @@ namespace Perihelion::Co2Plume
 	struct FPuffStream
 	{
 		/**
-		 * How many puffs the open valve lets out a second: enough that they overlap into one body, and no more, since each is drawn over the others.
+		 * How many puffs the open valve lets out a second: enough that they
+		 * overlap into one body, and no more, since each is drawn over the others.
 		 */
 		double PuffsPerSecond = 0.0;
 
@@ -68,7 +73,8 @@ namespace Perihelion::Co2Plume
 		double LifeSeconds = 0.0;
 
 		/**
-		 * How many times as long as it is wide a puff leaves the nozzle: the fog of one moment, drawn out by its speed. It rounds as the air slows it.
+		 * How many times as long as it is wide a puff leaves the nozzle: the fog
+		 * of one moment, drawn out by its speed. It rounds as the air slows it.
 		 */
 		double NozzleStretch = 1.0;
 
@@ -109,8 +115,9 @@ namespace Perihelion::Co2Plume
 	};
 
 	/**
-	 * One puff of a stream at an age since it left the nozzle, as the stream's puffs are on average. It is a ball, stretched along its flight, whose extinction falls as (1 - r² / R²)² from its
-	 * centre. It carries its share of the snow, so its extinction falls as its volume grows and as its snow goes.
+	 * One puff of a stream at an age since it left the nozzle, as the stream's puffs are on average. It
+	 * is a ball, stretched along its flight, whose extinction falls as (1 - r² / R²)² from its centre. It
+	 * carries its share of the snow, so its extinction falls as its volume grows and as its snow goes.
 	 */
 	struct FPuff
 	{
@@ -135,7 +142,8 @@ namespace Perihelion::Co2Plume
 		double Stretch = 1.0;
 
 		/**
-		 * The share of its snow that has not yet sublimed, 1 to 0: as it falls the puff tears, its thin places drying first.
+		 * The share of its snow that has not yet sublimed, 1 to 0:
+		 * as it falls the puff tears, its thin places drying first.
 		 */
 		double SnowLeft = 1.0;
 
@@ -156,7 +164,8 @@ namespace Perihelion::Co2Plume
 	PERIHELION_API FPuff PuffAt(const FPuffStream& Stream, double AgeSeconds);
 
 	/**
-	 * The area of white the open valve lets out a second, square metres: the snow a second of liquid makes, times what a kilogram of it hides.
+	 * The area of white the open valve lets out a second, square metres:
+	 * the snow a second of liquid makes, times what a kilogram of it hides.
 	 */
 	PERIHELION_API double HiddenSquareMetresPerSecond();
 }

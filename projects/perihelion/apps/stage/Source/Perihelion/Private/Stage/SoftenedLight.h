@@ -31,15 +31,15 @@ namespace Perihelion
 			double Share = 1.0;
 
 			/**
-			 * Whether it flashes: held to a glow, however long it is lit. A light that does not is held back only where
-			 * it strikes.
+			 * Whether it flashes: held to a glow, however long it is lit.
+			 * A light that does not is held back only where it strikes.
 			 */
 			bool bFlashes = false;
 		};
 
 		/**
-		 * The most light of a softened flash: half the swing the limit on flicker counts as one (`FFlickerLimit`), so a
-		 * whole system of them never makes a flash.
+		 * The most light of a softened flash: half the swing the limit on flicker counts
+		 * as one (`FFlickerLimit`), so a whole system of them never makes a flash.
 		 */
 		static constexpr double MostLight = 0.05;
 
@@ -66,8 +66,8 @@ namespace Perihelion
 		static constexpr double Strike = 0.1;
 
 		/**
-		 * Plays a step that lasts a time of the world, seconds, and answers the light shown. The first step shows what
-		 * it asks, a flash as its full glow.
+		 * Plays a step that lasts a time of the world, seconds, and answers the
+		 * light shown. The first step shows what it asks, a flash as its full glow.
 		 */
 		double Play(const FAsked& Asked, double WorldSeconds);
 

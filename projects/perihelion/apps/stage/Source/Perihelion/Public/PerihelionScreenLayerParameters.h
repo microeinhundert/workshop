@@ -198,15 +198,15 @@ struct PERIHELION_API FPerihelionScreenLayerParameters
 	TArray<FPerihelionScreenEffect> Effects;
 
 	/**
-	 * The drawing it shows, one the desk holds, which it follows. Only the generator `Drawing` reads this field and the
-	 * ones below, and every layer of it names one.
+	 * The drawing it shows, one the desk holds, which it follows. Only the generator
+	 * `Drawing` reads this field and the ones below, and every layer of it names one.
 	 */
 	UPROPERTY()
 	FString Drawing;
 
 	/**
-	 * Which colours the drawing has. Left out, a drawing of one colour, as a logo in black is, has the palette's and
-	 * any other its own.
+	 * Which colours the drawing has. Left out, a drawing of one colour,
+	 * as a logo in black is, has the palette's and any other its own.
 	 */
 	UPROPERTY()
 	TOptional<EPerihelionScreenDrawingPaint> Paint;

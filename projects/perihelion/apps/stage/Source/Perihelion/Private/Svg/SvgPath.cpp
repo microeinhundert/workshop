@@ -317,8 +317,8 @@ namespace Perihelion::SvgPath
 			}
 
 			/**
-			 * Draws a quadratic curve about a point, which is a copy since the next one is read over it, to the next
-			 * one.
+			 * Draws a quadratic curve about a point, which is a copy
+			 * since the next one is read over it, to the next one.
 			 */
 			bool Bend(const FVector2D About, const FVector2D& From)
 			{

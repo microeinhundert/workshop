@@ -11,8 +11,8 @@ class FAutomationTestBase;
 namespace Perihelion::NameLists
 {
 	/**
-	 * Where two lists differ, the sentence that says how, naming both lists in order; nothing where they are the same,
-	 * name for name.
+	 * Where two lists differ, the sentence that says how, naming both
+	 * lists in order; nothing where they are the same, name for name.
 	 */
 	TOptional<FString> Mismatch(const TArray<FName>& Actual, const TArray<FName>& Expected);
 

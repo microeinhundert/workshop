@@ -106,8 +106,8 @@ namespace Perihelion::PersonLife
 			int32 Index = INDEX_NONE;
 
 			/**
-			 * The rotation of the body's axes (x to its left, y the way it faces, z up) in the bone's parent, in the
-			 * reference pose, which the parent carries with it.
+			 * The rotation of the body's axes (x to its left, y the way it faces, z up) in
+			 * the bone's parent, in the reference pose, which the parent carries with it.
 			 */
 			FQuat Body = FQuat::Identity;
 
@@ -123,8 +123,8 @@ namespace Perihelion::PersonLife
 		static void Turn(const FBone& Bone, const FQuat& Turned, TArrayView<FTransform> Local);
 
 		/**
-		 * Turns a bone of the face so from its rest, whatever the pose does with it: the person's own blink takes the
-		 * place of their track's.
+		 * Turns a bone of the face so from its rest, whatever the pose does
+		 * with it: the person's own blink takes the place of their track's.
 		 */
 		static void Set(const FBone& Bone, const FQuat& Turned, TArrayView<FTransform> Local);
 

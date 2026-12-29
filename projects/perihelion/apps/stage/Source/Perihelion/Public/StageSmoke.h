@@ -26,8 +26,8 @@ namespace Perihelion::StageSmoke
 	inline constexpr const TCHAR* OnLightsTarget = TEXT("RT_SmokeOnLights");
 
 	/**
-	 * What it lets the camera see along each pixel's ray (`StageSmokeInView`), as large as the picture and twice as
-	 * high.
+	 * What it lets the camera see along each pixel's ray
+	 * (`StageSmokeInView`), as large as the picture and twice as high.
 	 */
 	inline constexpr const TCHAR* InViewTarget = TEXT("RT_SmokeInView");
 
@@ -37,8 +37,8 @@ namespace Perihelion::StageSmoke
 	inline constexpr const TCHAR* SeenTarget = TEXT("RT_SmokeSeen");
 
 	/**
-	 * The material that lays the picture's smoke over what is behind it, before anything that shines in the air is
-	 * drawn.
+	 * The material that lays the picture's smoke over what is
+	 * behind it, before anything that shines in the air is drawn.
 	 */
 	inline constexpr const TCHAR* Material = TEXT("M_StageSmoke");
 

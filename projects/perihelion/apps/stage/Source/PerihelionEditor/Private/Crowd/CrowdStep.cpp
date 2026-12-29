@@ -96,8 +96,7 @@ namespace Perihelion::CrowdStep
 
 /**
  * Writes the crowd and the performer: the cast's bodies as crowd meshes with their GPU animation, the motions and moves
- * recorded on the crowd's skeleton, the materials that draw everyone, and the two assets the stage loads them
- * through.
+ * recorded on the crowd's skeleton, the materials that draw everyone, and the two assets the stage loads them through.
  */
 PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection, Textures)
 {

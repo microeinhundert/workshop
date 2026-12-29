@@ -5,14 +5,14 @@
 #include "VenueLayout.h"
 
 /**
- * The hall's design sheet (`projects/perihelion/docs/design-sheet/hall.md`): the building round the stage, in the stage
- * plan's frame (metres; x across the stage toward house right, y up, z toward the audience). Its steel roof carries the
- * rig, its stands are its walls to the eye, and its outer walls close it behind them. The Generator shapes the hall's
- * meshes by these measures and the hall's part places them by `Pieces`, so the two cannot disagree. The floor, the rake
- * and the rig are `VenueLayout`'s.
+ * The hall's design sheet (`projects/perihelion/docs/design-sheet/hall.md`): the building round the stage,
+ * in the stage plan's frame (metres; x across the stage toward house right, y up, z toward the audience).
+ * Its steel roof carries the rig, its stands are its walls to the eye, and its outer walls close it behind
+ * them. The Generator shapes the hall's meshes by these measures and the hall's part places them by
+ * `Pieces`, so the two cannot disagree. The floor, the rake and the rig are `VenueLayout`'s.
  *
- * A bay of a stand is modelled in the stand's own frame: x from the front of the fascia outward, y from the middle of
- * the fascia up, z along the stand from the bay's middle.
+ * A bay of a stand is modelled in the stand's own frame: x from the front of the fascia
+ * outward, y from the middle of the fascia up, z along the stand from the bay's middle.
  */
 namespace Perihelion::HallLayout
 {
@@ -282,8 +282,8 @@ namespace Perihelion::HallLayout
 	inline constexpr double FloorWall = VenueLayout::SideWall;
 
 	/**
-	 * The bays of a side whose floor wall has an exit, from the stage on; beside the last two the rake has risen too
-	 * far for a door under the balcony.
+	 * The bays of a side whose floor wall has an exit, from the stage on; beside
+	 * the last two the rake has risen too far for a door under the balcony.
 	 */
 	inline constexpr int32 SideExitBays = 6;
 
@@ -379,8 +379,8 @@ namespace Perihelion::HallLayout
 	inline constexpr double HouseLightEven = 12.0;
 
 	/**
-	 * The share of a house light's light that leaves upward through the vents of its reflector and shows the roof: an
-	 * estimate, for which no source was read.
+	 * The share of a house light's light that leaves upward through the vents of
+	 * its reflector and shows the roof: an estimate, for which no source was read.
 	 */
 	inline constexpr double HouseLightSpill = 0.1;
 
@@ -586,8 +586,8 @@ namespace Perihelion::HallLayout
 	PERIHELION_API TConstArrayView<FTransform> BalconyLights();
 
 	/**
-	 * The doors behind the side balconies that stand open in a show: each one's place, the middle of its threshold on
-	 * the wall's face, x through the door.
+	 * The doors behind the side balconies that stand open in a show: each one's
+	 * place, the middle of its threshold on the wall's face, x through the door.
 	 */
 	PERIHELION_API TConstArrayView<FTransform> OpenDoors();
 

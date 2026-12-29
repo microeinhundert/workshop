@@ -10,10 +10,10 @@
 #include "PerihelionScreenMask.generated.h"
 
 /**
- * A drawing that masks one layer of the screens' content: the layer shows where the drawing covers what lies beneath,
- * whatever colours the drawing has. The mask lies in the frame by itself, so the layer's own place and effects leave it
- * where it is. Its fields are those of a layer that shows a drawing, and its cycle is the layer's. Every field but the
- * drawing may be left out.
+ * A drawing that masks one layer of the screens' content: the layer shows where the drawing covers
+ * what lies beneath, whatever colours the drawing has. The mask lies in the frame by itself, so
+ * the layer's own place and effects leave it where it is. Its fields are those of a layer that
+ * shows a drawing, and its cycle is the layer's. Every field but the drawing may be left out.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionScreenMask
@@ -21,8 +21,8 @@ struct PERIHELION_API FPerihelionScreenMask
 	GENERATED_BODY()
 
 	/**
-	 * The drawing, one the desk holds, which the mask follows. A layer's mask names one. An override's may leave it
-	 * out, to change the mask the layer has.
+	 * The drawing, one the desk holds, which the mask follows. A layer's mask
+	 * names one. An override's may leave it out, to change the mask the layer has.
 	 */
 	UPROPERTY()
 	FString Drawing;
@@ -70,8 +70,8 @@ struct PERIHELION_API FPerihelionScreenMask
 	FPerihelionNumbers Rotation;
 
 	/**
-	 * Its effects, in the order they work: four at most, each of a kind that moves the drawing or repeats it. The others
-	 * work on colours or light, and a mask has neither.
+	 * Its effects, in the order they work: four at most, each of a kind that moves the
+	 * drawing or repeats it. The others work on colours or light, and a mask has neither.
 	 */
 	UPROPERTY()
 	TArray<FPerihelionScreenEffect> Effects;

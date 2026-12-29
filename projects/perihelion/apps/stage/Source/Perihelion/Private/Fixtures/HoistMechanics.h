@@ -39,8 +39,8 @@ namespace Perihelion
 		void Settle(const FHeights& Before, const FHeights& Asked, double StepSeconds);
 
 		/**
-		 * Runs every hoist to the end of a step of the desk and sets it off after the heights asked for there; whether
-		 * any still moves or is on its way.
+		 * Runs every hoist to the end of a step of the desk and sets it off after
+		 * the heights asked for there; whether any still moves or is on its way.
 		 */
 		bool Run(const FHeights& Asked, double StepSeconds);
 

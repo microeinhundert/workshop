@@ -49,10 +49,14 @@ namespace
 {
 	using namespace Perihelion;
 
-	/** The aspect the lens is chosen for where there is no screen, as in a test: 16:9. */
+	/**
+	 * The aspect the lens is chosen for where there is no screen, as in a test: 16:9.
+	 */
 	constexpr double DefaultAspect = 16.0 / 9.0;
 
-	/** The aspect of the screen a world is shown on, width over height. */
+	/**
+	 * The aspect of the screen a world is shown on, width over height.
+	 */
 	double ScreenAspect(const UWorld& World)
 	{
 		FVector2D Size = FVector2D::ZeroVector;
@@ -73,7 +77,9 @@ namespace
 		return World.WorldType == EWorldType::Game && World.GetGameViewport() != nullptr && FApp::CanEverRender() && !UE::AgentMode::IsEnabled();
 	}
 
-	/** A zoom lens wide and long enough for every view at every zoom, and open enough for a shallow focus. */
+	/**
+	 * A zoom lens wide and long enough for every view at every zoom, and open enough for a shallow focus.
+	 */
 	FCameraLensSettings ZoomLens()
 	{
 		FCameraLensSettings Lens;
@@ -86,13 +92,17 @@ namespace
 		return Lens;
 	}
 
-	/** A carrier's transform in Unreal's world, relative to the stage's root, for its state. */
+	/**
+	 * A carrier's transform in Unreal's world, relative to the stage's root, for its state.
+	 */
 	FTransform CarrierPose(const ECarrier Carrier, const int32 Index, const FTrussState& State)
 	{
 		return StageSpace::Transform(RigLayout::CarrierTransform(Carrier, Index, State));
 	}
 
-	/** Moves the carriers whose state differs from the one shown, every one where none was shown yet. */
+	/**
+	 * Moves the carriers whose state differs from the one shown, every one where none was shown yet.
+	 */
 	template <uint32 Count> void MoveCarriers(const ECarrier Carrier, const TConstArrayView<TObjectPtr<USceneComponent>> Roots, const TStaticArray<FTrussState, Count>& Shown, const TStaticArray<FTrussState, Count>& Next, const bool bIsFirst)
 	{
 		for (int32 Index = 0; Index < static_cast<int32>(Count); ++Index)
@@ -179,7 +189,8 @@ void APerihelionStage::BeginPlay()
 	Transport.bIsPlaying = !Switches.bIsPaused;
 	Desk->SetTransport(Transport);
 
-	// The command line's hold is a capture's: the moment frozen, every device with it, however long the engine takes to load and compile before the frame is written.
+	// The command line's hold is a capture's: the moment frozen, every device with it,
+	// however long the engine takes to load and compile before the frame is written.
 	if (Switches.bIsPaused)
 	{
 		Freeze();
@@ -266,7 +277,8 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 		Warning->Follow(*GetWorld(), Desk->Flashes());
 	}
 
-	// Counted in real time: the world's stands still while a capture holds its frame, and a command's change is still pushed then.
+	// Counted in real time: the world's stands still while a capture
+	// holds its frame, and a command's change is still pushed then.
 	if (Subscriptions && Subscriptions->HasSubscribers())
 	{
 		Subscriptions->Publish([this]() {
@@ -606,8 +618,8 @@ void APerihelionStage::PlaceCamera()
 		return;
 	}
 
-	// What the renderer kept of the frames before was seen from elsewhere: marked as a cut, it starts over instead of
-	// smearing one View over the next.
+	// What the renderer kept of the frames before was seen from elsewhere: marked
+	// as a cut, it starts over instead of smearing one View over the next.
 	if (CameraPlacement.IsSet() && Views::IsCut(CameraPlacement->Key, Pose) && Player && Player->PlayerCameraManager)
 	{
 		Player->PlayerCameraManager->SetGameCameraCutThisFrame();

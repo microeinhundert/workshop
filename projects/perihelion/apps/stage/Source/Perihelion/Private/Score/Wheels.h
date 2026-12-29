@@ -48,8 +48,8 @@ namespace Perihelion::Score
 		double Frost = 0.0;
 
 		/**
-		 * How many times as far the dimmer opens: a breakup stops half the light or more, and a prism spreads it
-		 * over two and a half times the air.
+		 * How many times as far the dimmer opens: a breakup stops half the light
+		 * or more, and a prism spreads it over two and a half times the air.
 		 */
 		double Gain = 1.0;
 

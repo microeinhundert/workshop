@@ -39,8 +39,8 @@ UWorld* World = nullptr;
 APerihelionStage* Stage = nullptr;
 
 /**
- * Whether a stretch of a laser's figure crosses the ball about a cell of the hall's air, as `ConfettiLight.usf` asks
- * it, by the stage plan in metres.
+ * Whether a stretch of a laser's figure crosses the ball about a cell of the
+ * hall's air, as `ConfettiLight.usf` asks it, by the stage plan in metres.
  */
 static bool IsSwept(const Perihelion::LaserBeams::FBeamLine& Line, const FVector& Middle, const double Radius)
 {

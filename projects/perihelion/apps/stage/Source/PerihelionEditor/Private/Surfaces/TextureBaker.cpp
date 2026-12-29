@@ -31,8 +31,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * Every texel's value, row by row, the rows computed in parallel: each writes only its own texels, so the
-		 * result does not depend on the order they run in.
+		 * Every texel's value, row by row, the rows computed in parallel: each writes
+		 * only its own texels, so the result does not depend on the order they run in.
 		 */
 		TArray<FLinearColor> TexelValues(const FTexturePattern& Pattern)
 		{
@@ -166,8 +166,8 @@ namespace Perihelion
 		};
 
 		/**
-		 * Stores one channel uncompressed, masks in BC7, fields that would band under it uncompressed, and a relief as
-		 * a normal map.
+		 * Stores one channel uncompressed, masks in BC7, fields that
+		 * would band under it uncompressed, and a relief as a normal map.
 		 */
 		FStorage StorageOf(const ETextureContent Content)
 		{

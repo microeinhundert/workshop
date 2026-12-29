@@ -6,10 +6,10 @@
 #include "StrobeField.h"
 
 /**
- * The strobe field's programme: it is dark through the show but for the build's end and the drop. Three chases run over
- * the crowd to the back of the hall, a sparkle follows, the room breathes in the dark, and the whole field strikes on
- * the drop's first three beats and on the accents after it. It builds by how many strobes flash and how wide, never by
- * how fast.
+ * The strobe field's programme: it is dark through the show but for the build's end and the
+ * drop. Three chases run over the crowd to the back of the hall, a sparkle follows, the room
+ * breathes in the dark, and the whole field strikes on the drop's first three beats and on
+ * the accents after it. It builds by how many strobes flash and how wide, never by how fast.
  */
 namespace Perihelion::Score
 {
@@ -80,8 +80,8 @@ namespace Perihelion::Score
 		};
 
 		/**
-		 * The tail of a chase's flashes, seconds: long enough that a row still glows as the next one strikes, so a band
-		 * of light runs over the crowd.
+		 * The tail of a chase's flashes, seconds: long enough that a row still
+		 * glows as the next one strikes, so a band of light runs over the crowd.
 		 */
 		constexpr double ChaseTail = 0.25;
 

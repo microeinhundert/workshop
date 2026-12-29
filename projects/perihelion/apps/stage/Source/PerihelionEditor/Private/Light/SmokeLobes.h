@@ -14,8 +14,8 @@ namespace Perihelion::SmokeLobes
 	inline constexpr int32 Domes = 5;
 
 	/**
-	 * The block's heights, from 0 in the deepest crease to 1 on the highest dome, `Size` voxels along each side, by x,
-	 * then y, then z. It has no seam where it repeats.
+	 * The block's heights, from 0 in the deepest crease to 1 on the highest dome, `Size`
+	 * voxels along each side, by x, then y, then z. It has no seam where it repeats.
 	 */
 	TArray<float> Build(int32 Size);
 }

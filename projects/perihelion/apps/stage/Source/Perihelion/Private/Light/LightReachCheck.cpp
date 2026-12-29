@@ -41,8 +41,8 @@ namespace
 	constexpr double PastSurface = 0.001;
 
 	/**
-	 * How far a ray runs by the stage's triangles, metres, `Farthest` where nothing stops it, leaving
-	 * out what it meets before a distance along it.
+	 * How far a ray runs by the stage's triangles, metres, `Farthest` where
+	 * nothing stops it, leaving out what it meets before a distance along it.
 	 */
 	double ReachOf(const FLightStops& Stops, const FLightRays& Light, const FVector& Along, const double From)
 	{
@@ -121,8 +121,8 @@ namespace
 	constexpr int32 FramesToStand = 3;
 
 	/**
-	 * How many frames a comparison waits for its answer before the next one starts: it comes back within a handful, and
-	 * never where nothing is traced.
+	 * How many frames a comparison waits for its answer before the next one
+	 * starts: it comes back within a handful, and never where nothing is traced.
 	 */
 	constexpr int32 FramesToAnswer = 240;
 

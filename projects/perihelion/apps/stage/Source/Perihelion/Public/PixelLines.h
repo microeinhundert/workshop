@@ -5,8 +5,8 @@
 #include "ShowFrame.h"
 
 /**
- * How the lines' pixels lie in the texture their faces read: the shaders' own file, so C++ and HLSL read the same
- * numbers.
+ * How the lines' pixels lie in the texture their faces read:
+ * the shaders' own file, so C++ and HLSL read the same numbers.
  */
 namespace Perihelion::PixelLineLayout
 {
@@ -14,10 +14,10 @@ namespace Perihelion::PixelLineLayout
 }
 
 /**
- * The pixel lines under the hall's roof (`projects/perihelion/docs/design-sheet/roof-lights.md#decision-25`): seven
- * lines of LED pixel tubes a metre long along the hall, midway between the spine LEDs, broken where a strobe shines
- * down, and what their light is. Positions are metres in the stage plan; a place along a line counts from its end over
- * the stage, at `FirstZ`.
+ * The pixel lines under the hall's roof (`projects/perihelion/docs/design-sheet/roof-lights.md#decision-25`):
+ * seven lines of LED pixel tubes a metre long along the hall, midway between the spine LEDs, broken where a
+ * strobe shines down, and what their light is. Positions are metres in the stage plan; a place along a line
+ * counts from its end over the stage, at `FirstZ`.
  */
 namespace Perihelion::PixelLines
 {
@@ -133,8 +133,8 @@ namespace Perihelion::PixelLines
 	}
 
 	/**
-	 * Whether a line has a tube at a place along it: none under a strobe, where its light comes down, and none where a
-	 * hoist's chain or a baffle's frame passes.
+	 * Whether a line has a tube at a place along it: none under a strobe, where its
+	 * light comes down, and none where a hoist's chain or a baffle's frame passes.
 	 */
 	PERIHELION_API bool HasTube(int32 Line, int32 Tube);
 
@@ -176,8 +176,8 @@ namespace Perihelion::PixelLines
 	PERIHELION_API TConstArrayView<FVector> Wires();
 
 	/**
-	 * Where a lead for power and data comes down from the grid to a line: one for every run of tubes, and one more for
-	 * every further twenty metres of it.
+	 * Where a lead for power and data comes down from the grid to a line: one for
+	 * every run of tubes, and one more for every further twenty metres of it.
 	 */
 	PERIHELION_API TConstArrayView<FVector> Feeds();
 

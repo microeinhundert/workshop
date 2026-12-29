@@ -24,8 +24,8 @@ namespace Perihelion::StrobeField
 		constexpr int32 SparkleStrides[] = {5, 9, 11, 13, 17, 19, 23, 27, 29, 31, 33, 37, 39, 43, 45, 47, 51};
 
 		/**
-		 * How much later than the first of a line a place on it follows, as a share of a spread that runs up the line,
-		 * or down it where it is under 0.
+		 * How much later than the first of a line a place on it follows, as a
+		 * share of a spread that runs up the line, or down it where it is under 0.
 		 */
 		double DelayAt(const int32 Place, const int32 Count, const double Spread)
 		{
@@ -53,8 +53,8 @@ namespace Perihelion::StrobeField
 		}
 
 		/**
-		 * Which of a row's lights a column's strobe shines through: its own where there is one for each, one of three
-		 * for the sides and the middle, or the only one.
+		 * Which of a row's lights a column's strobe shines through: its own where there
+		 * is one for each, one of three for the sides and the middle, or the only one.
 		 */
 		int32 PartOf(const int32 Column, const int32 LightsPerRow)
 		{

@@ -14,13 +14,18 @@ static TValueOrError<void, FString> Nothing(Perihelion::FGeneratorContext& /*Con
 	return MakeValue();
 }
 
-/** Steps registered out of order, two of them on one order. */
+/**
+ * Steps registered out of order, two of them on one order.
+ */
 static TArray<Perihelion::FGeneratorStep> Steps()
 {
 	return {{.Name = TEXT("Map"), .Order = 900, .Run = &Nothing}, {.Name = TEXT("Meshes"), .Order = 300, .Run = &Nothing}, {.Name = TEXT("Materials"), .Order = 200, .Run = &Nothing}, {.Name = TEXT("Lasers"), .Order = 300, .Run = &Nothing}};
 }
 
-/** The steps above with what each reads: the map the meshes, the meshes the materials and the materials the textures, which come last in registration order. */
+/**
+ * The steps above with what each reads: the map the meshes, the meshes the
+ * materials and the materials the textures, which come last in registration order.
+ */
 static TArray<Perihelion::FGeneratorStep> Needing()
 {
 	TArray<Perihelion::FGeneratorStep> Needing = Steps();
@@ -32,7 +37,9 @@ static TArray<Perihelion::FGeneratorStep> Needing()
 	return Needing;
 }
 
-/** The names of a plan's steps in its order, or the plan's failure. */
+/**
+ * The names of a plan's steps in its order, or the plan's failure.
+ */
 static FString Names(const TValueOrError<TArray<Perihelion::FGeneratorStep>, FString>& Plan)
 {
 	if (Plan.HasError())

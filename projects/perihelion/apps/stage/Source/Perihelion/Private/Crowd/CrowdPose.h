@@ -24,15 +24,15 @@ namespace Perihelion
 		FCrowdPose(const UPerihelionCrowd& Crowd, USkeletalMesh& Mesh);
 
 		/**
-		 * Evaluates a track's pose, mirrored or not, into local bone transforms in the order of the mesh's reference
-		 * skeleton.
+		 * Evaluates a track's pose, mirrored or not, into local bone
+		 * transforms in the order of the mesh's reference skeleton.
 		 */
 		void Evaluate(const CrowdMotion::FTrackPose& Pose, bool bIsMirrored, TArrayView<FTransform> Local);
 
 	private:
 		/**
-		 * The evaluator of the body's bones, whose clips are the crowd's repertoire in `EPerihelionCrowdMotion`'s
-		 * order.
+		 * The evaluator of the body's bones, whose clips are the
+		 * crowd's repertoire in `EPerihelionCrowdMotion`'s order.
 		 */
 		FLayeredPose Layered;
 	};

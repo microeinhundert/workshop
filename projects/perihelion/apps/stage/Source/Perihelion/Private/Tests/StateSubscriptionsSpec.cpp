@@ -34,8 +34,8 @@ struct FClient
 	TArray<FString> Pushes;
 
 	/**
-	 * Takes a push, and answers whether it could: one that is no JSON, has another extent or changes nothing it has
-	 * cannot be taken.
+	 * Takes a push, and answers whether it could: one that is no JSON,
+	 * has another extent or changes nothing it has cannot be taken.
 	 */
 	bool Take(const TArray<uint8>& Push)
 	{

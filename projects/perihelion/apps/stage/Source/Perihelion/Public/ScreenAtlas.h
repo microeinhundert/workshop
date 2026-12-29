@@ -33,8 +33,8 @@ namespace Perihelion::ScreenAtlas
 	inline const FIntPoint Size(ScreenAtlasLayout::ScreenAtlasTexels[0], ScreenAtlasLayout::ScreenAtlasTexels[1]);
 
 	/**
-	 * The first of the two custom primitive data floats in which a carrier's screen holds its `CarrierOffset`, which
-	 * the LED material adds to the mesh's own coordinates.
+	 * The first of the two custom primitive data floats in which a carrier's screen holds
+	 * its `CarrierOffset`, which the LED material adds to the mesh's own coordinates.
 	 */
 	inline constexpr int32 CarrierOffsetData = 0;
 
@@ -75,8 +75,8 @@ namespace Perihelion::ScreenAtlas
 	};
 
 	/**
-	 * Every LED face: the wall, the wings as `VenueLayout::Wings` has them, the booth's front, the rails, and the flown
-	 * battens, each its front and then its back.
+	 * Every LED face: the wall, the wings as `VenueLayout::Wings` has them, the booth's
+	 * front, the rails, and the flown battens, each its front and then its back.
 	 */
 	PERIHELION_API TConstArrayView<FFace> Faces();
 
@@ -91,8 +91,8 @@ namespace Perihelion::ScreenAtlas
 	PERIHELION_API FVector2D CoordinatesAt(const FFace& Face, const FVector2D& Place);
 
 	/**
-	 * How far a carrier's faces lie from those of the first of its kind, texture coordinates: the carriers of a kind
-	 * share one mesh, which holds the first's.
+	 * How far a carrier's faces lie from those of the first of its kind, texture
+	 * coordinates: the carriers of a kind share one mesh, which holds the first's.
 	 */
 	PERIHELION_API FVector2D CarrierOffset(ECarrier Carrier, int32 CarrierIndex);
 }

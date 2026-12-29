@@ -215,8 +215,8 @@ namespace Perihelion::PixelLines
 		}
 
 		/**
-		 * How much of a runner's full light a place some metres behind its head has: all of it over its body, and less
-		 * and less of it down its tail.
+		 * How much of a runner's full light a place some metres behind its head
+		 * has: all of it over its body, and less and less of it down its tail.
 		 */
 		double RunnerLight(const FPixelTubeState& State, const double Behind)
 		{
@@ -256,9 +256,9 @@ namespace Perihelion::PixelLines
 		}
 
 		/**
-		 * The light of a line's tubes from one place along it up to another in a frame, linear colour, 1 a channel's
-		 * full light of one tube. The lines show the screens' picture as the wall has it, whatever the other panels
-		 * show.
+		 * The light of a line's tubes from one place along it up to another in a
+		 * frame, linear colour, 1 a channel's full light of one tube. The lines show
+		 * the screens' picture as the wall has it, whatever the other panels show.
 		 */
 		FLinearColor LightOf(const FShowFrame& Frame, const int32 Line, const int32 First, const int32 End)
 		{

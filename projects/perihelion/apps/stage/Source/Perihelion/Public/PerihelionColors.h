@@ -16,8 +16,8 @@ struct PERIHELION_API FPerihelionColors
 	GENERATED_BODY()
 
 	/**
-	 * The colours, 32 at most: one for the whole selection, or several spread across it, the first at the first place
-	 * and the last at the last.
+	 * The colours, 32 at most: one for the whole selection, or several spread
+	 * across it, the first at the first place and the last at the last.
 	 */
 	UPROPERTY()
 	TArray<FPerihelionColor> Values;

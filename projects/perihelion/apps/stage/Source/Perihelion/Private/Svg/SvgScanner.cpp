@@ -31,8 +31,8 @@ namespace Perihelion
 		constexpr int32 MostExponent = 400;
 
 		/**
-		 * Reads a number's exponent and moves the place past it. 0 where none stands there: an `e` without a number
-		 * after it belongs to what follows, such as `em`.
+		 * Reads a number's exponent and moves the place past it. 0 where none stands
+		 * there: an `e` without a number after it belongs to what follows, such as `em`.
 		 */
 		int32 ExponentAt(const FStringView Text, int32& Place)
 		{

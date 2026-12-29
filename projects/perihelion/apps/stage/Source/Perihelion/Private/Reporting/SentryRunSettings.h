@@ -20,8 +20,8 @@ namespace Perihelion
 		FString Dsn;
 
 		/**
-		 * The id of the person's yes that the run reports under, in small letters; empty where it names none or no
-		 * identifier, as a run started by hand.
+		 * The id of the person's yes that the run reports under, in small letters;
+		 * empty where it names none or no identifier, as a run started by hand.
 		 */
 		FString Consent;
 
@@ -41,8 +41,8 @@ namespace Perihelion
 		double TracesSampleRate = 0.0;
 
 		/**
-		 * The trace the start goes on with, `<trace>-<span>` with the sampling decision after it where one was made;
-		 * empty for a trace of the start's own.
+		 * The trace the start goes on with, `<trace>-<span>` with the sampling
+		 * decision after it where one was made; empty for a trace of the start's own.
 		 */
 		FString Trace;
 
@@ -52,8 +52,8 @@ namespace Perihelion
 		FString Baggage;
 
 		/**
-		 * The settings of an environment whose variables are read by name, an unset one as an empty text. None where it
-		 * names no address, so the run reports nothing.
+		 * The settings of an environment whose variables are read by name, an unset one
+		 * as an empty text. None where it names no address, so the run reports nothing.
 		 */
 		static TOptional<FSentryRunSettings> Read(const TFunctionRef<FString(const TCHAR*)>& Variable);
 	};

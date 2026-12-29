@@ -86,8 +86,8 @@ public:
 	APerihelionStage();
 
 	/**
-	 * Has the next tick show the desk's frame again though it has not changed, for a part that shows it another way
-	 * from then on.
+	 * Has the next tick show the desk's frame again though it has not
+	 * changed, for a part that shows it another way from then on.
 	 */
 	void ShowAgain();
 
@@ -103,8 +103,8 @@ public:
 	Perihelion::FStoredPresets StoredPresets() const;
 
 	/**
-	 * The commands that store drawings while those are built beside the game, for the guard to put one in; null once
-	 * play has ended.
+	 * The commands that store drawings while those are built beside
+	 * the game, for the guard to put one in; null once play has ended.
 	 */
 	Perihelion::FDrawingQueue* DrawingQueue() const;
 
@@ -240,8 +240,8 @@ public:
 	void RemoveScreenDrawings(const FPerihelionScreenDrawingRemoval& Command);
 
 	/**
-	 * Sets whether the stage softens its flashes, which it keeps for its viewer's next session, and whether that viewer
-	 * has been warned of them.
+	 * Sets whether the stage softens its flashes, which it keeps for its
+	 * viewer's next session, and whether that viewer has been warned of them.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetFlashes(const FPerihelionFlashes& Command);
@@ -284,8 +284,8 @@ protected:
 
 private:
 	/**
-	 * Takes up whether the viewer kept softened flashes, and has the show wait for the flash warning in a run that
-	 * gives it.
+	 * Takes up whether the viewer kept softened flashes, and has
+	 * the show wait for the flash warning in a run that gives it.
 	 */
 	void PrepareFlashes(const Perihelion::FLaunchSwitches& Switches);
 

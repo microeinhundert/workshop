@@ -36,13 +36,13 @@ namespace Perihelion
 				PictureAt = Programmer.PicturesFrom(State);
 			}
 
-			// As many at a time as five seconds take at the show's own pace, and the rest of a faster show only where
-			// no flash was left out before.
+			// As many at a time as five seconds take at the show's own pace, and
+			// the rest of a faster show only where no flash was left out before.
 			const int32 End = FMath::Min(Place + FRoomLights::StepsAhead(1.0), Last - First);
 			Drawn.SetNum(FMath::Max(Drawn.Num(), End));
 
-			// Each follows from its beat alone, so some of the worker threads share them out, behind whatever a frame
-			// waits for.
+			// Each follows from its beat alone, so some of the worker
+			// threads share them out, behind whatever a frame waits for.
 			const int32 StepsAThread = FMath::DivideAndRoundUp(End - Place, MostThreads);
 			ParallelFor(TEXT("PicturesAhead.At"), End - Place, StepsAThread, [this, Place, &bIsOvertaken](const int32 Offset) {
 				TOptional<FPanelsLight>& Light = Drawn[Place + Offset];

@@ -22,20 +22,20 @@ namespace Perihelion
 	namespace
 	{
 		/**
-		 * The model's unit: the plan's metres are modelled as centimetres, the unit Geometry Script's tolerances are
-		 * made for.
+		 * The model's unit: the plan's metres are modelled as centimetres,
+		 * the unit Geometry Script's tolerances are made for.
 		 */
 		constexpr double Unit = StageSpace::CentimetresPerMetre;
 
 		/**
-		 * The angle beyond which a modelled edge is hard: its faces keep normals of their own, and a turned piece keeps
-		 * it.
+		 * The angle beyond which a modelled edge is hard: its faces
+		 * keep normals of their own, and a turned piece keeps it.
 		 */
 		constexpr float HardEdgeDegrees = 40.0f;
 
 		/**
-		 * The fewest faces a rounded edge turns through: a quarter turn in three keeps each step (30°) below the hard
-		 * edge angle, so the round shades smooth.
+		 * The fewest faces a rounded edge turns through: a quarter turn in three keeps
+		 * each step (30°) below the hard edge angle, so the round shades smooth.
 		 */
 		constexpr int32 LeastRoundFaces = 3;
 
@@ -45,8 +45,8 @@ namespace Perihelion
 		constexpr int32 MostHalvings = 12;
 
 		/**
-		 * The options of a primitive drawn with a material id, a polygroup to each of its faces where not said
-		 * otherwise.
+		 * The options of a primitive drawn with a material id, a
+		 * polygroup to each of its faces where not said otherwise.
 		 */
 		FGeometryScriptPrimitiveOptions PrimitiveOptions(const int32 Material, const EGeometryScriptPrimitivePolygroupMode Polygroups = EGeometryScriptPrimitivePolygroupMode::PerFace)
 		{
@@ -74,9 +74,9 @@ namespace Perihelion
 		}
 
 		/**
-		 * The size in metres of the face a triangle lies on, across (u) and down (v), read from how far the model moves
-		 * along each axis of the piece layout, which runs from 0 to 1 over the face: the lengths of the two columns of
-		 * the map from the layout to the model's centimetres.
+		 * The size in metres of the face a triangle lies on, across (u) and down (v), read from how
+		 * far the model moves along each axis of the piece layout, which runs from 0 to 1 over the
+		 * face: the lengths of the two columns of the map from the layout to the model's centimetres.
 		 */
 		FVector2f FaceSize(const UE::Geometry::FDynamicMesh3& Mesh, const UE::Geometry::FDynamicMeshUVOverlay& PieceLayout, const int32 Triangle)
 		{
@@ -163,8 +163,8 @@ namespace Perihelion
 			};
 
 			/**
-			 * Adds the points of the curve between two keys, the first left out, halving the span until a chord will
-			 * do.
+			 * Adds the points of the curve between two keys, the
+			 * first left out, halving the span until a chord will do.
 			 */
 			const auto Sample = [&At, &Smooth, Tolerance, Step](const auto& Self, const double From, const double To, const int32 Halvings) -> void {
 				const TVector Start = At(From);
@@ -194,8 +194,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * A cylinder's profile (centimetres) of a radius and a length up from 0, cut every step along it, its rims
-		 * rounded with a radius in faces.
+		 * A cylinder's profile (centimetres) of a radius and a length up from
+		 * 0, cut every step along it, its rims rounded with a radius in faces.
 		 */
 		TArray<FVector2D> RoundedCylinder(const double Radius, const double Length, const double EdgeRadius, const int32 RimFaces, const double Step)
 		{
@@ -252,8 +252,8 @@ namespace Perihelion
 
 	int32 FPlanModel::FacesFor(const double Radius, const double Angle) const
 	{
-		// A chord across an arc of a radius strays from it by r (1 - cos(θ / 2)), so the widest arc a face may span is
-		// 2 acos(1 - tolerance / r).
+		// A chord across an arc of a radius strays from it by r (1 - cos(θ /
+		// 2)), so the widest arc a face may span is 2 acos(1 - tolerance / r).
 		const double Widest = 2.0 * FMath::Acos(FMath::Max(1.0 - Detail.Tolerance / FMath::Max(Radius, Detail.Tolerance), -1.0));
 
 		return FMath::Max(1, FMath::CeilToInt32(Angle / Widest));
@@ -542,8 +542,8 @@ namespace Perihelion
 			return FVector3f(StageSpace::Direction(FVector(Normal)));
 		});
 
-		// The carry into Unreal's axes mirrors the space, which turns every triangle inside out; the normals were
-		// carried already.
+		// The carry into Unreal's axes mirrors the space, which turns
+		// every triangle inside out; the normals were carried already.
 		World.ReverseOrientation(false);
 
 		return World;

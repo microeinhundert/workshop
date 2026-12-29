@@ -12,14 +12,14 @@ namespace Perihelion
 		using Personalities::HoistReach;
 
 		/**
-		 * The share of its acceleration a hoist plans to brake with, so it still has some in hand where the height it
-		 * is after moves.
+		 * The share of its acceleration a hoist plans to brake with, so
+		 * it still has some in hand where the height it is after moves.
 		 */
 		constexpr double BrakingShare = 0.5;
 
 		/**
-		 * How near its height a hoist counts as there and stops, metres: a millionth of a millimetre, the rounding of a
-		 * step.
+		 * How near its height a hoist counts as there and stops,
+		 * metres: a millionth of a millimetre, the rounding of a step.
 		 */
 		constexpr double RestingOffset = 1e-9;
 

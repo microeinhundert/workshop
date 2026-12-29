@@ -167,14 +167,14 @@ namespace Perihelion::SvgBuild
 		constexpr const TCHAR* TooManyPoints = TEXT("the drawing has too many curves and points up to here; simplify its paths.");
 
 		/**
-		 * What is wrong with a drawing that takes longer to be made than one may, at the shape that brings it past
-		 * that.
+		 * What is wrong with a drawing that takes longer to be made
+		 * than one may, at the shape that brings it past that.
 		 */
 		constexpr const TCHAR* TooMuchWork = TEXT("the drawing takes too long to be made ready up to here; simplify its paths or merge its shapes.");
 
 		/**
-		 * What is wrong with a drawing at a shape that has asked for too much: that its work is spent, or else what the
-		 * step it was in says.
+		 * What is wrong with a drawing at a shape that has asked for too
+		 * much: that its work is spent, or else what the step it was in says.
 		 */
 		const TCHAR* WhyAt(const FSvgWork& Work, const TCHAR* const Otherwise)
 		{
@@ -194,8 +194,8 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
-		 * Whether a matrix leaves nothing of a surface: it draws it out to a line or a point, but for what the numbers
-		 * are rounded by.
+		 * Whether a matrix leaves nothing of a surface: it draws it out
+		 * to a line or a point, but for what the numbers are rounded by.
 		 */
 		bool IsFlat(const FSvgMatrix& Matrix)
 		{
@@ -246,8 +246,8 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
-		 * Adds a shape's surface and its line to the parts, its paths out of what is left to the drawing's. Gives why
-		 * not, where they are too much.
+		 * Adds a shape's surface and its line to the parts, its paths out of
+		 * what is left to the drawing's. Gives why not, where they are too much.
 		 */
 		TOptional<FSvgRefusal> Add(FParts& Parts, const FSvgPicture& Picture, const int32 Index, const double Tolerance, FSvgLineBudget& Left)
 		{
@@ -329,8 +329,8 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
-		 * Tells every piece where it lies along all of the drawing's paths, one after the other. A surface and the line
-		 * round it share theirs.
+		 * Tells every piece where it lies along all of the drawing's paths,
+		 * one after the other. A surface and the line round it share theirs.
 		 */
 		void Follow(FParts& Parts)
 		{
@@ -402,8 +402,8 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
-		 * How many parts the groups that fade as one have, by the first part of each; of two that begin with one part
-		 * both.
+		 * How many parts the groups that fade as one have, by the
+		 * first part of each; of two that begin with one part both.
 		 */
 		TSet<TPair<int32, int32>> GroupedOf(const FSvgPicture& Picture, const TConstArrayView<int32> Shapes)
 		{
@@ -449,8 +449,8 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
-		 * Makes a drawing of a picture, its curves cut so finely, out of what is left to its paths. Gives why not,
-		 * where that is too much.
+		 * Makes a drawing of a picture, its curves cut so finely, out of
+		 * what is left to its paths. Gives why not, where that is too much.
 		 */
 		TOptional<FSvgRefusal> Make(FSvgDrawing& Drawing, const FSvgPicture& Picture, const double Tolerance, FSvgLineBudget& Left)
 		{

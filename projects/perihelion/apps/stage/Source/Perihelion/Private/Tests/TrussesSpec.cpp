@@ -8,8 +8,8 @@
 namespace
 {
 	/**
-	 * The fastest a variable-speed chain hoist of a touring show lifts a truss, metres a second: a CyberHoist II
-	 * CH0500S by its product sheet (Ampco Flashlight).
+	 * The fastest a variable-speed chain hoist of a touring show lifts a truss, metres
+	 * a second: a CyberHoist II CH0500S by its product sheet (Ampco Flashlight).
 	 */
 	constexpr double HoistSpeed = 0.467;
 
@@ -39,8 +39,8 @@ namespace
 	constexpr int32 LoopSteps = 90 * 44;
 
 	/**
-	 * The fastest and the hardest a truss's two ends move over the loop, metres a second and a second squared, for its
-	 * state by the beat.
+	 * The fastest and the hardest a truss's two ends move over the loop,
+	 * metres a second and a second squared, for its state by the beat.
 	 */
 	TPair<double, double> FastestEnd(const TFunctionRef<Perihelion::FTrussState(double)>& StateAt)
 	{

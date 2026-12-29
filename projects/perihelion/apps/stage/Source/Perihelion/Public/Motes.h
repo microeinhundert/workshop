@@ -14,16 +14,16 @@ namespace Perihelion::StageMoteLayout
 }
 
 /**
- * The dust in the hall's air as it shows near a camera: flakes and lint a tenth of a millimetre across and larger, seen
- * where a beam crosses them and nowhere else (`Shaders/StageMotes.ush`). They hang in the haze's own air, as many of
- * them as it is dense, in a block of it that repeats through the hall and that the camera looks into. Positions are
- * metres in the stage plan's frame.
+ * The dust in the hall's air as it shows near a camera: flakes and lint a tenth of a millimetre
+ * across and larger, seen where a beam crosses them and nowhere else (`Shaders/StageMotes.ush`).
+ * They hang in the haze's own air, as many of them as it is dense, in a block of it that repeats
+ * through the hall and that the camera looks into. Positions are metres in the stage plan's frame.
  */
 namespace Perihelion::Motes
 {
 	/**
-	 * The motes' mesh: a quad for each at its place in a block a metre wide about the origin. The Generator writes it
-	 * with its material.
+	 * The motes' mesh: a quad for each at its place in a block a metre
+	 * wide about the origin. The Generator writes it with its material.
 	 */
 	inline constexpr const TCHAR* Mesh = TEXT("SM_AirMotes");
 
@@ -53,14 +53,14 @@ namespace Perihelion::Motes
 	inline constexpr const TCHAR* CameraSpeedParameter = TEXT("CameraSpeed");
 
 	/**
-	 * The lens: its aperture's radius and the distance it is focused at, metres, and how long its shutter is open,
-	 * seconds.
+	 * The lens: its aperture's radius and the distance it is focused
+	 * at, metres, and how long its shutter is open, seconds.
 	 */
 	inline constexpr const TCHAR* LensParameter = TEXT("Lens");
 
 	/**
-	 * How many motes a cubic metre of air holds that are at least a diameter wide, metres, where the haze is as dense
-	 * as the motes' mesh has room for.
+	 * How many motes a cubic metre of air holds that are at least a diameter
+	 * wide, metres, where the haze is as dense as the motes' mesh has room for.
 	 */
 	PERIHELION_API double NumberPerCubicMetre(double Diameter);
 
@@ -97,14 +97,14 @@ namespace Perihelion::Motes
 		const FVector& Middle() const;
 
 		/**
-		 * Takes a moving head's beam that shines where it crosses the block, by the numbers its instance holds
-		 * (`RigLights::BeamDataFloats`).
+		 * Takes a moving head's beam that shines where it crosses the block,
+		 * by the numbers its instance holds (`RigLights::BeamDataFloats`).
 		 */
 		void Take(const RigLights::FHeadBeam& Beam, TConstArrayView<float> Data);
 
 		/**
-		 * Takes a stretch of a laser's light where it crosses the block, by the numbers its instance holds
-		 * (`LaserBeams::InstanceDataFloats`).
+		 * Takes a stretch of a laser's light where it crosses the block, by
+		 * the numbers its instance holds (`LaserBeams::InstanceDataFloats`).
 		 */
 		void Take(const LaserBeams::FBeamLine& Line, TConstArrayView<float> Data);
 

@@ -77,8 +77,8 @@ namespace Perihelion::Score
 		constexpr double SmokeColumnsSeconds = 8.0;
 
 		/**
-		 * The beat the confetti flies on, the show's peak: the drop's. The act that follows is the brightest there is,
-		 * and a piece shows where light meets it.
+		 * The beat the confetti flies on, the show's peak: the drop's. The act that
+		 * follows is the brightest there is, and a piece shows where light meets it.
 		 */
 		constexpr int32 ConfettiBeat = 3 * BeatsPerAct;
 

@@ -7,14 +7,13 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * What a CO2 jet's fog takes out of a beam, against what fog of a known thickness lets through. Positions are
- * metres on the stage plan.
+ * What a CO2 jet's fog takes out of a beam, against what fog of a known
+ * thickness lets through. Positions are metres on the stage plan.
  */
 BEGIN_DEFINE_SPEC(FBeamCutSpec, "Perihelion.BeamCut", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * A round cloud 4 m up whose fog falls to e⁻² of its middle's a metre off, as thick at its middle as asked, per
- * metre.
+ * A round cloud 4 m up whose fog falls to e⁻² of its middle's a metre off, as thick at its middle as asked, per metre.
  */
 static Perihelion::PlumeBlock::FPlume Cloud(const double Extinction)
 {

@@ -402,8 +402,8 @@ namespace Perihelion
 	{
 		check(Index >= 0 && Index < FCustomPrimitiveData::NumCustomPrimitiveDataFloats);
 
-		// The primitive's float reads through a scalar parameter bound to it, which stands in as the instance data's
-		// default where a mesh draws no instances.
+		// The primitive's float reads through a scalar parameter bound to it, which
+		// stands in as the instance data's default where a mesh draws no instances.
 		UMaterialExpressionScalarParameter& Primitive = Create<UMaterialExpressionScalarParameter>();
 		Primitive.ParameterName = *FString::Printf(TEXT("CustomData%d"), Index);
 		Primitive.bUseCustomPrimitiveData = true;

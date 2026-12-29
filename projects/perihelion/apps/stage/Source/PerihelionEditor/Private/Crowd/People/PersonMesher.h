@@ -33,8 +33,8 @@ namespace Perihelion::PersonMesher
 		UE::Geometry::FDynamicMesh3 Near;
 
 		/**
-		 * The one they are drawn with as one of the crowd: the same outline with a fifth of the triangles and the hair
-		 * as solid locks.
+		 * The one they are drawn with as one of the crowd: the same outline
+		 * with a fifth of the triangles and the hair as solid locks.
 		 */
 		UE::Geometry::FDynamicMesh3 Crowd;
 	};

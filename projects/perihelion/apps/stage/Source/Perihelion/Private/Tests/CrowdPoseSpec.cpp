@@ -10,8 +10,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The pose on the CPU of a person drawn in full, evaluated on the crowd `npm run unreal:generate` saved under
- * `Content/`: the spec runs after a generate.
+ * The pose on the CPU of a person drawn in full, evaluated on the crowd
+ * `npm run unreal:generate` saved under `Content/`: the spec runs after a generate.
  */
 BEGIN_DEFINE_SPEC(FCrowdPoseSpec, "Perihelion.CrowdPose", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

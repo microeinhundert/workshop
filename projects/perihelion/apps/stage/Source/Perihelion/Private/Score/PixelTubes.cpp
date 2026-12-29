@@ -29,8 +29,8 @@ namespace Perihelion::Score
 		constexpr double RunnerTail = 0.75;
 
 		/**
-		 * How fast the runners run in the build and in the drop, metres a second: from one end of the hall to the other
-		 * in under four beats.
+		 * How fast the runners run in the build and in the drop, metres a
+		 * second: from one end of the hall to the other in under four beats.
 		 */
 		constexpr double RunnerSpeed = 50.0;
 
@@ -111,8 +111,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * How far a front that crosses the hall between two beats has passed a place, 0 to 1, by the place's share of
-		 * the front's way.
+		 * How far a front that crosses the hall between two beats has
+		 * passed a place, 0 to 1, by the place's share of the front's way.
 		 */
 		double PassedBy(const double Beat, const double Start, const double End, const double Share)
 		{

@@ -19,8 +19,8 @@ namespace Perihelion::FixtureOpticsAssets
 		using namespace FixtureOptics;
 
 		/**
-		 * A sum of plane waves of random directions, wavelengths and phases: smooth noise of mean 0 and spread about
-		 * 0.5, whose level lines wander as tangled curves.
+		 * A sum of plane waves of random directions, wavelengths and phases: smooth noise
+		 * of mean 0 and spread about 0.5, whose level lines wander as tangled curves.
 		 */
 		struct FWaves
 		{
@@ -104,8 +104,8 @@ namespace Perihelion::FixtureOpticsAssets
 		};
 
 		/**
-		 * Whether a leaf covers a point given in its own axes: a blade that swells a third of the way up from its stem
-		 * and runs out to a tip, its midrib left closed.
+		 * Whether a leaf covers a point given in its own axes: a blade that swells a third
+		 * of the way up from its stem and runs out to a tip, its midrib left closed.
 		 */
 		bool IsOnLeaf(const FVector2D& Within)
 		{
@@ -123,11 +123,11 @@ namespace Perihelion::FixtureOpticsAssets
 		}
 
 		/**
-		 * The twelve gobos, each a transmission at a point of its disc in gate radii: the rotating wheel's Tangle,
-		 * Slashes, Leaves, Grain, Shards and Water glass, then the static wheel's Three rings, Dash ring, Dots, Blades,
-		 * Stars and Gravel (`FFixturePersonality`'s names). Each is drawn from code and a fixed seed, in the manner of
-		 * its namesake in a high-end profile's wheels: etched metal (open or closed) but for the water glass, a
-		 * dichroic glass that passes between a quarter and all.
+		 * The twelve gobos, each a transmission at a point of its disc in gate radii: the rotating wheel's
+		 * Tangle, Slashes, Leaves, Grain, Shards and Water glass, then the static wheel's Three rings, Dash
+		 * ring, Dots, Blades, Stars and Gravel (`FFixturePersonality`'s names). Each is drawn from code and
+		 * a fixed seed, in the manner of its namesake in a high-end profile's wheels: etched metal (open or
+		 * closed) but for the water glass, a dichroic glass that passes between a quarter and all.
 		 */
 		class FGobos
 		{
@@ -166,8 +166,8 @@ namespace Perihelion::FixtureOpticsAssets
 			}
 
 			/**
-			 * The transmission of a gobo (its tile in `GoboTexture`) at a point of its disc, gate radii: 0 past its
-			 * aperture.
+			 * The transmission of a gobo (its tile in `GoboTexture`)
+			 * at a point of its disc, gate radii: 0 past its aperture.
 			 */
 			double At(const int32 Tile, const FVector2D& Point) const
 			{
@@ -434,8 +434,8 @@ namespace Perihelion::FixtureOpticsAssets
 		}
 
 		/**
-		 * Bakes the three textures, writes the two materials that sample them and compiles both; fails at the first
-		 * that does not.
+		 * Bakes the three textures, writes the two materials that sample
+		 * them and compiles both; fails at the first that does not.
 		 */
 		TValueOrError<void, FString> Write(FGeneratorContext& Context)
 		{
@@ -479,8 +479,8 @@ namespace Perihelion::FixtureOpticsAssets
 }
 
 /**
- * The moving heads' optics: the gobos and the animation wheel baked from their designs, the material that draws a
- * head's image and the light function that projects it.
+ * The moving heads' optics: the gobos and the animation wheel baked from their designs,
+ * the material that draws a head's image and the light function that projects it.
  */
 PERIHELION_GENERATOR_STEP(FixtureOptics, Perihelion::StepOrder::Textures)
 {

@@ -76,8 +76,8 @@ static TArray<FTransform> HeadsOf(APerihelionStage& Shown)
 }
 
 /**
- * How far a projector's light runs before it may end on anything, metres: a rigger hangs a projector where nothing
- * stands in front of its window.
+ * How far a projector's light runs before it may end on anything, metres:
+ * a rigger hangs a projector where nothing stands in front of its window.
  */
 static constexpr double ClearWay = 3.0;
 
@@ -424,9 +424,9 @@ void FLightReachSpec::Define()
 
 		It(TEXT("may be passed by a ray that grazes its edge and ends far behind it, never by one through its middle"), [this]() {
 			const FLightStops Stops(*Stage);
-			// Past the front hang bar's lower front chord, 72 mm across, beside the battens and down into the hall:
-			// what lies tens of metres behind it is met at a slant, so a ray beside this one ends decimetres from
-			// where this one does.
+			// Past the front hang bar's lower front chord, 72 mm across, beside the
+			// battens and down into the hall: what lies tens of metres behind it is met at
+			// a slant, so a ray beside this one ends decimetres from where this one does.
 			const FVector Chord(31.3, 20.38, 1.88);
 			const FVector Along = FVector(0.0, -0.3, 1.0).GetSafeNormal();
 			const FVector Across = FVector::CrossProduct(FVector::XAxisVector, Along).GetSafeNormal();

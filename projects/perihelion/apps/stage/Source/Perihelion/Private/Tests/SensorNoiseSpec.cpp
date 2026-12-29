@@ -21,8 +21,8 @@ namespace
 }
 
 /**
- * How a camera's noise follows its gain and the light, held to the figure a maker of broadcast cameras gives and to
- * what light itself does. How it looks is held by no test.
+ * How a camera's noise follows its gain and the light, held to the figure a maker of
+ * broadcast cameras gives and to what light itself does. How it looks is held by no test.
  */
 BEGIN_DEFINE_SPEC(FSensorNoiseSpec, "Perihelion.SensorNoise", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FSensorNoiseSpec)

@@ -47,8 +47,8 @@ namespace Perihelion::SmokeAir
 		}
 
 		/**
-		 * The first and the last cell of a grid over the air that a box reaches into along each axis; the last before
-		 * the first where it lies outside.
+		 * The first and the last cell of a grid over the air that a box reaches
+		 * into along each axis; the last before the first where it lies outside.
 		 */
 		TPair<FIntVector, FIntVector> CellsOf(const FBox& Box, const FIntVector& Cells)
 		{
@@ -60,8 +60,8 @@ namespace Perihelion::SmokeAir
 		}
 
 		/**
-		 * Lists the puffs a grid's cells hold behind what is listed already: counts them, lays the lists one after
-		 * another and fills them in the puffs' order.
+		 * Lists the puffs a grid's cells hold behind what is listed already: counts
+		 * them, lays the lists one after another and fills them in the puffs' order.
 		 */
 		TArray<uint32> ListIn(const FIntVector& Cells, const TConstArrayView<FSmokePuffData> Puffs, const TFunctionRef<bool(const FSmokePuffData&)>& IsListed, TArray<uint32>& Listed)
 		{

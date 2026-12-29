@@ -51,9 +51,9 @@ namespace Perihelion::HallContacts
 		}
 
 		/**
-		 * The nearest points of a bar's middle line and a triangle: how far along the line, and how far apart; less
-		 * than nothing where the line goes through, by as much as its shorter end has come out beyond, since how thick
-		 * the bar is does not say how far it went.
+		 * The nearest points of a bar's middle line and a triangle: how far along the line, and
+		 * how far apart; less than nothing where the line goes through, by as much as its shorter
+		 * end has come out beyond, since how thick the bar is does not say how far it went.
 		 */
 		double Nearest(const FVector& Start, const FVector& End, const FVector (&Corners)[3], double& Along)
 		{

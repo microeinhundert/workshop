@@ -21,8 +21,8 @@ namespace
 	using namespace Perihelion;
 
 	/**
-	 * What the hall's air says of itself: whose height fog it takes the place of, and what the Generator has not
-	 * written.
+	 * What the hall's air says of itself: whose height fog it
+	 * takes the place of, and what the Generator has not written.
 	 */
 	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionAir, Log, All);
 
@@ -32,15 +32,21 @@ namespace
 	TAutoConsoleVariable<float> MistAmount(TEXT("Perihelion.Air.Mist"), 1.0f, TEXT("How strongly the mist's folds and hollows stand out in the hall's haze and in every beam, as a share of the design's: 0 leaves an even haze of the same density."));
 
 	/**
-	 * The height fog's own density, in its unit (thousandths per centimetre): a trace a millionth of the haze's. The haze is the volume material's alone, but the engine leaves a fog of no
-	 * density out of the scene, and the volumetric fog that draws the haze with it.
+	 * The height fog's own density, in its unit (thousandths per centimetre): a trace a
+	 * millionth of the haze's. The haze is the volume material's alone, but the engine leaves a
+	 * fog of no density out of the scene, and the volumetric fog that draws the haze with it.
 	 */
 	constexpr float TraceFogDensity = 1e-6f;
 
-	/** How far the volumetric fog reaches from the camera, metres: past the hall's far corner from any View, so the haze never ends in mid-air. */
+	/**
+	 * How far the volumetric fog reaches from the camera, metres: past the
+	 * hall's far corner from any View, so the haze never ends in mid-air.
+	 */
 	constexpr double HazeReach = 120.0;
 
-	/** The engine's cube, a metre on each side about its centre: the box the haze's volume material fills. */
+	/**
+	 * The engine's cube, a metre on each side about its centre: the box the haze's volume material fills.
+	 */
 	constexpr const TCHAR* UnitCube = TEXT("/Engine/BasicShapes/Cube.Cube");
 }
 
@@ -48,8 +54,9 @@ void UPerihelionAirPart::Build()
 {
 	Band = nullptr;
 
-	// The height fog carries next to no haze of its own (the volume material holds it) and its own (non-volumetric) light stays black: it is there for the volumetric fog, in which the screens and
-	// the effects light the haze. The heads' shafts are their beams' (`RigLights`).
+	// The height fog carries next to no haze of its own (the volume material holds it) and its
+	// own (non-volumetric) light stays black: it is there for the volumetric fog, in which the
+	// screens and the effects light the haze. The heads' shafts are their beams' (`RigLights`).
 	Haze = &NewPiece<UExponentialHeightFogComponent>(TEXT("Haze"), *this);
 	Haze->SetRelativeLocation(StageSpace::Position(FVector::ZeroVector));
 	Haze->SetFogDensity(TraceFogDensity);

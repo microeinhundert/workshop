@@ -15,8 +15,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The strobe field as the stage builds it from what `npm run unreal:generate` wrote, and the light it throws in a held
- * moment.
+ * The strobe field as the stage builds it from what
+ * `npm run unreal:generate` wrote, and the light it throws in a held moment.
  */
 BEGIN_DEFINE_SPEC(FStrobeFieldPartSpec, "Perihelion.StrobeFieldPart", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

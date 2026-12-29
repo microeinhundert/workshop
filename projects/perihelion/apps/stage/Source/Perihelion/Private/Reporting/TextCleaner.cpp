@@ -30,8 +30,8 @@ namespace Perihelion
 		constexpr const TCHAR* Loopback = TEXT("127.0.0.1");
 
 		/**
-		 * The text with every match of a pattern replaced by what a function makes of it, which is given the matcher at
-		 * the match.
+		 * The text with every match of a pattern replaced by what a
+		 * function makes of it, which is given the matcher at the match.
 		 */
 		FString Replaced(const FString& Text, const FRegexPattern& Pattern, const TFunctionRef<FString(FRegexMatcher&)>& Replacement)
 		{
@@ -117,8 +117,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * Whether two characters or more tell a name from any other word, or it stands in a script in which one does. A
-		 * sign alone, such as a dash, tells nothing.
+		 * Whether two characters or more tell a name from any other word, or it stands
+		 * in a script in which one does. A sign alone, such as a dash, tells nothing.
 		 */
 		bool IsLookedFor(const FString& Name)
 		{
@@ -211,8 +211,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * A person's whole name, each word of it, and the words joined, as in the name of an account; no part without a
-		 * letter.
+		 * A person's whole name, each word of it, and the words joined,
+		 * as in the name of an account; no part without a letter.
 		 */
 		TArray<FString> NamesOfPerson(const FString& WholeName)
 		{
@@ -235,8 +235,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * The names of the person whose Mac it is, as the account holds them, and the machine's, as the network and as
-		 * its owner write it.
+		 * The names of the person whose Mac it is, as the account holds
+		 * them, and the machine's, as the network and as its owner write it.
 		 */
 		TArray<FString> NamesOfThisMac()
 		{
@@ -313,8 +313,8 @@ namespace Perihelion
 
 		FGuid Identifier;
 
-		// A group of an identifier's digits may read as a name, and a stack is not read without its modules'
-		// identifiers.
+		// A group of an identifier's digits may read as a name, and
+		// a stack is not read without its modules' identifiers.
 		if (FGuid::ParseExact(Result, EGuidFormats::DigitsWithHyphens, Identifier))
 		{
 			return Result;

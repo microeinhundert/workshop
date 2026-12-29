@@ -43,8 +43,8 @@ namespace Perihelion
 		~FGeneratorContext();
 
 		/**
-		 * Creates an asset of a class in a new package at a path such as `/Game/Generated/Meshes/SM_Truss_900`, named
-		 * after the path's last part, to be saved with the run.
+		 * Creates an asset of a class in a new package at a path such as
+		 * `/Game/Generated/Meshes/SM_Truss_900`, named after the path's last part, to be saved with the run.
 		 */
 		template <typename TAsset> TAsset& NewAsset(const FString& PackageName)
 		{
@@ -62,9 +62,9 @@ namespace Perihelion
 		UWorld& NewMap(const FString& PackageName);
 
 		/**
-		 * Starts watching what a step of the Generator reads, until `EndStep`: every asset a step reads is one the run
-		 * wrote, by the step or by a step it needs, so an asset it loads from `Content/` is one an earlier run left
-		 * there, which the step would build on as it stands.
+		 * Starts watching what a step of the Generator reads, until `EndStep`: every asset a step
+		 * reads is one the run wrote, by the step or by a step it needs, so an asset it loads from
+		 * `Content/` is one an earlier run left there, which the step would build on as it stands.
 		 */
 		void BeginStep(const FString& Name);
 
@@ -76,8 +76,8 @@ namespace Perihelion
 		TValueOrError<void, FString> EndStep();
 
 		/**
-		 * The asset of a class at a package path: the run's own, else the one saved under `Content/`; null where there
-		 * is neither.
+		 * The asset of a class at a package path: the run's own, else
+		 * the one saved under `Content/`; null where there is neither.
 		 */
 		template <typename TAsset> TAsset* Find(const FString& PackageName)
 		{
@@ -85,8 +85,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * The asset of a class at a package path: the run's own, else the one saved under `Content/`; null where there
-		 * is neither.
+		 * The asset of a class at a package path: the run's own, else
+		 * the one saved under `Content/`; null where there is neither.
 		 */
 		static UObject* FindOfClass(const FString& PackageName, UClass& Class);
 
@@ -101,27 +101,27 @@ namespace Perihelion
 		UMaterialParameterCollection* FindShowCollection();
 
 		/**
-		 * Saves every asset the run created since the last call, once every shader and mesh build they wait on has
-		 * finished, and deletes the run's maps. Fails, saying why and saving none of them, where a material or a
-		 * material instance's own permutation does not compile for the stage's platform
-		 * (`MaterialAssetWriter::Compile`, naming the material, the platform and the compiler's words), and at a
-		 * package the engine cannot write.
+		 * Saves every asset the run created since the last call, once every shader and mesh build
+		 * they wait on has finished, and deletes the run's maps. Fails, saying why and saving
+		 * none of them, where a material or a material instance's own permutation does not
+		 * compile for the stage's platform (`MaterialAssetWriter::Compile`, naming the material,
+		 * the platform and the compiler's words), and at a package the engine cannot write.
 		 */
 		TValueOrError<void, FString> SaveAll();
 
 		/**
-		 * Adds the files the run has saved under a content folder (such as `/Game/Generated`) to the folder's manifest,
-		 * the record of the files the Generator's runs saved there, keeping what it records already. Fails, naming the
-		 * manifest, where it cannot be written.
+		 * Adds the files the run has saved under a content folder (such as `/Game/Generated`) to
+		 * the folder's manifest, the record of the files the Generator's runs saved there, keeping
+		 * what it records already. Fails, naming the manifest, where it cannot be written.
 		 */
 		TValueOrError<void, FString> RecordSaved(const TCHAR* Folder) const;
 
 		/**
-		 * Deletes every file the manifest of a content folder (such as `/Game/Generated`) records that the run has not
-		 * saved: what an earlier run wrote and this one no longer does. A file the manifest does not name (one put
-		 * there by hand or by a tool) is kept, as is one it names outside the folder. The manifest then names the files
-		 * the run saved there. Fails, naming the file, where one cannot be deleted, and naming the manifest where it
-		 * cannot be written.
+		 * Deletes every file the manifest of a content folder (such as `/Game/Generated`) records
+		 * that the run has not saved: what an earlier run wrote and this one no longer does. A file
+		 * the manifest does not name (one put there by hand or by a tool) is kept, as is one it names
+		 * outside the folder. The manifest then names the files the run saved there. Fails, naming
+		 * the file, where one cannot be deleted, and naming the manifest where it cannot be written.
 		 */
 		TValueOrError<void, FString> RemoveUnsaved(const TCHAR* Folder) const;
 
@@ -169,8 +169,8 @@ namespace Perihelion
 
 	private:
 		/**
-		 * Creates a package at a path, giving it a GUID its path derives; an asset of the same name an earlier `Find`
-		 * loaded gives way to the new one.
+		 * Creates a package at a path, giving it a GUID its path derives; an asset
+		 * of the same name an earlier `Find` loaded gives way to the new one.
 		 */
 		static UPackage& CreateAssetPackage(const FString& PackageName);
 
@@ -190,14 +190,14 @@ namespace Perihelion
 		TSet<FString> SavedBelow(const TCHAR* Folder) const;
 
 		/**
-		 * The files a content folder's manifest records, by their paths below the folder; none where it has no
-		 * manifest.
+		 * The files a content folder's manifest records, by their
+		 * paths below the folder; none where it has no manifest.
 		 */
 		static TSet<FString> ReadManifest(const TCHAR* Folder);
 
 		/**
-		 * Writes the paths given to a file, one on each line in their sorted order. Fails, naming the file, where it
-		 * cannot be written.
+		 * Writes the paths given to a file, one on each line in their
+		 * sorted order. Fails, naming the file, where it cannot be written.
 		 */
 		static TValueOrError<void, FString> WriteList(const FString& File, const TSet<FString>& Paths);
 

@@ -33,8 +33,8 @@ namespace
 	using namespace Perihelion;
 
 	/**
-	 * What the rig's light says of itself: what the Generator has not written, and what of the heads' images the
-	 * atlases have no room for.
+	 * What the rig's light says of itself: what the Generator has not
+	 * written, and what of the heads' images the atlases have no room for.
 	 */
 	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionLight, Log, All);
 
@@ -45,8 +45,8 @@ namespace
 		TEXT("Perihelion.RigLights.FogShafts"), 0, TEXT("Draw the heads' shafts in the haze with the engine's volumetric fog instead of their beams: the cheaper design the beams were measured against, coarser by the fog's froxels and blind to gobos."));
 
 	/**
-	 * Whether the CO2 jets' fog and the smoke machines' smoke take light out of the beams that cross them, to set a
-	 * beam beside one that loses none.
+	 * Whether the CO2 jets' fog and the smoke machines' smoke take light out
+	 * of the beams that cross them, to set a beam beside one that loses none.
 	 */
 	TAutoConsoleVariable<int32> FogCuts(
 		TEXT("Perihelion.RigLights.FogCuts"), 1, TEXT("1 lets the CO2 jets' fog take its light out of the beams that cross it, in the shaft and in the pool behind it, and the smoke machines' smoke out of the pool, 0 lets every beam pass them whole."));
@@ -134,8 +134,8 @@ namespace
 			case 12:
 			case 14:
 				State.RotatingGobo = 2;
-				// 14 turns the gobo to one of as many angles as the atlas has tiles: as many images as it holds, each a
-				// slot of the engine's light function atlas.
+				// 14 turns the gobo to one of as many angles as the atlas has tiles: as many
+				// images as it holds, each a slot of the engine's light function atlas.
 				State.RotatingGoboAngle = Function == 14 ? 360.0 * (Index % FixtureOptics::ImageCount) / FixtureOptics::ImageCount : 30.0;
 				State.Prism = EPrism::Circular;
 				State.PrismInsertion = 1.0;
@@ -250,14 +250,14 @@ namespace
 	}
 
 	/**
-	 * The head mesh is modelled with its lens along the plan's +z; a quarter turn about x lays that onto the head's
-	 * axis (+y), which the tilt then turns onto the beam.
+	 * The head mesh is modelled with its lens along the plan's +z; a quarter turn about
+	 * x lays that onto the head's axis (+y), which the tilt then turns onto the beam.
 	 */
 	const FQuat LensOntoAxis(FVector::XAxisVector, FMath::DegreesToRadians(-90.0));
 
 	/**
-	 * Sets a light up as a moving head's: movable, in candela, under MegaLights with its group's shadows, reaching
-	 * across the hall, its lens as its source.
+	 * Sets a light up as a moving head's: movable, in candela, under MegaLights
+	 * with its group's shadows, reaching across the hall, its lens as its source.
 	 */
 	void SetUpHeadLight(USpotLightComponent& Light, const EMegaLightsShadowMethod::Type ShadowMethod)
 	{
@@ -273,8 +273,8 @@ namespace
 		Light.SetVolumetricScatteringIntensity(0.0f);
 		Light.bAffectTranslucentLighting = false;
 		Light.CastTranslucentShadows = false;
-		// No head's light shines through what stands in its way: with every head at it, MegaLights' rays cost half a
-		// millisecond a frame more than with a few.
+		// No head's light shines through what stands in its way: with every head at
+		// it, MegaLights' rays cost half a millisecond a frame more than with a few.
 		Light.SetCastShadows(true);
 	}
 
@@ -284,8 +284,8 @@ namespace
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
 	/**
-	 * The share by which an intensity must change before the rig sets it again: a hundredth, below the step the eye
-	 * sees.
+	 * The share by which an intensity must change before the rig
+	 * sets it again: a hundredth, below the step the eye sees.
 	 */
 	constexpr double PerceptibleStep = 0.01;
 
@@ -372,8 +372,8 @@ namespace
 	}
 
 	/**
-	 * Writes a head's lens into its instance as the lens glass takes it (`LensLight`), where it changed past what the
-	 * eye sees; says whether it did.
+	 * Writes a head's lens into its instance as the lens glass takes it
+	 * (`LensLight`), where it changed past what the eye sees; says whether it did.
 	 */
 	bool StoreGlow(const TArrayView<float> Data, const RigLights::FLensGlow& Glow)
 	{
@@ -413,8 +413,8 @@ namespace
 	}
 
 	/**
-	 * The slots of the engine's light function atlas, as many as it takes from `r.LightFunctionAtlas.Size` (2 to 16 a
-	 * side, `LightFunctionAtlas.cpp`).
+	 * The slots of the engine's light function atlas, as many as it takes from
+	 * `r.LightFunctionAtlas.Size` (2 to 16 a side, `LightFunctionAtlas.cpp`).
 	 */
 	int32 LightFunctionAtlasSlots()
 	{
@@ -431,8 +431,8 @@ namespace
 	}
 
 	/**
-	 * Shines a light as a head's light says, with the intensity it carries to its pool, hiding it when the head is
-	 * dark.
+	 * Shines a light as a head's light says, with the intensity
+	 * it carries to its pool, hiding it when the head is dark.
 	 */
 	void Shine(USpotLightComponent& Light, const RigLights::FHeadLight& Head, const double PoolCandelas)
 	{
@@ -464,8 +464,8 @@ namespace
 	}
 
 	/**
-	 * What a head shows in a frame: what the show programs, with an optical function put over it and dark where its
-	 * group's bit is not among the groups shown.
+	 * What a head shows in a frame: what the show programs, with an optical function
+	 * put over it and dark where its group's bit is not among the groups shown.
 	 */
 	FFixtureState StateOf(const FShowFrame& Frame, const int32 Head, const int32 Function, const int32 Groups)
 	{
@@ -555,12 +555,12 @@ void UPerihelionRigLightsPart::Build()
 {
 	Lights.Reset();
 	LastStates.Reset();
-	// The beams and the lights a build makes draw the shafts as beams: the next tick sets them to the fog's where the
-	// console asks for those.
+	// The beams and the lights a build makes draw the shafts as beams: the
+	// next tick sets them to the fog's where the console asks for those.
 	bDrawsFogShafts = false;
 
-	// What draws the heads' images hangs on the beams and the lights a build makes: play makes it for these ones, not
-	// for those of a build before.
+	// What draws the heads' images hangs on the beams and the lights a build
+	// makes: play makes it for these ones, not for those of a build before.
 	Images = nullptr;
 	BeamMaterial = nullptr;
 	bTriedImages = false;
@@ -568,14 +568,14 @@ void UPerihelionRigLightsPart::Build()
 	Bases = NewHeadsPiece(TEXT("FixtureBases"), StageAssets::FixtureBaseMesh, 0, FTransform::Identity);
 	Yokes = NewHeadsPiece(TEXT("FixtureYokes"), StageAssets::FixtureForkMesh, 0, FTransform::Identity);
 	Heads = NewHeadsPiece(TEXT("FixtureHeads"), StageAssets::FixtureBodyMesh, RigLights::LensDataFloats, FTransform::Identity);
-	// Every beam starts hidden, as the rig remembers it (`PrepareCaches`), so a head that is dark from the first frame
-	// on, whose beam never changes, has none.
+	// Every beam starts hidden, as the rig remembers it (`PrepareCaches`), so a head
+	// that is dark from the first frame on, whose beam never changes, has none.
 	Beams = NewHeadsPiece(TEXT("FixtureBeams"), RigLights::BeamMesh, RigLights::BeamDataFloats, Hidden);
 
 	if (Beams)
 	{
-		// Light in the air: it casts nothing and stays out of the distance fields, Lumen's scene and the ray-traced
-		// one.
+		// Light in the air: it casts nothing and stays out of the
+		// distance fields, Lumen's scene and the ray-traced one.
 		Beams->SetCastShadow(false);
 		Beams->SetAffectDistanceFieldLighting(false);
 		Beams->SetAffectDynamicIndirectLighting(false);
@@ -874,8 +874,8 @@ void UPerihelionRigLightsPart::WriteChanges(const FChanges& Changes)
 
 void UPerihelionRigLightsPart::GuardLightFunctionSlots()
 {
-	// The engine says nothing in the log where a light finds no slot and lights unshaped, a gobo drawn as an open disc:
-	// the rig counts its own projected tiles.
+	// The engine says nothing in the log where a light finds no slot and lights
+	// unshaped, a gobo drawn as an open disc: the rig counts its own projected tiles.
 	const int32 Projected = Tiles.InUse();
 	const int32 Slots = LightFunctionAtlasSlots();
 

@@ -24,7 +24,9 @@ namespace
 {
 	using namespace Perihelion;
 
-	/** A flame's light as a source: a capsule as wide as the column, metres, glowing at the soot's temperature. */
+	/**
+	 * A flame's light as a source: a capsule as wide as the column, metres, glowing at the soot's temperature.
+	 */
 	constexpr double FlameLightRadius = 0.4;
 
 	/**
@@ -39,7 +41,8 @@ namespace
 	constexpr float LongestShotSeconds = 3600.0f;
 
 	/**
-	 * The longest a frame of the game lasts, seconds: a device's system further behind its shot than this was left behind by a jump of the show.
+	 * The longest a frame of the game lasts, seconds: a device's system
+	 * further behind its shot than this was left behind by a jump of the show.
 	 */
 	constexpr float LongestFrameSeconds = 0.1f;
 
@@ -48,7 +51,9 @@ namespace
 	 */
 	constexpr float LastStepSeconds = 1.0f / 60.0f;
 
-	/** How far the effects' lights reach, metres: a flame lights the whole hall faintly, a fountain the front of it. */
+	/**
+	 * How far the effects' lights reach, metres: a flame lights the whole hall faintly, a fountain the front of it.
+	 */
 	constexpr double FlameLightReach = 60.0;
 	constexpr double SparkLightReach = 25.0;
 
@@ -59,7 +64,8 @@ namespace
 		TEXT("Whether the haze is lit afresh in a frame in which the effects' light changes, so a flame's glow goes out with it; 0 blends every frame from the last as the engine does, which leaves the glow behind."));
 
 	/**
-	 * Off by default: in one alternated run at 7.8 s, the ten shadowed flames cost 11.5 to 15.5 ms more a frame than unshadowed ones (Lumen's scene lighting 6.9 to 8 ms, MegaLights 4.2 to 7.5 ms) at
+	 * Off by default: in one alternated run at 7.8 s, the ten shadowed flames cost 11.5 to 15.5 ms more
+	 * a frame than unshadowed ones (Lumen's scene lighting 6.9 to 8 ms, MegaLights 4.2 to 7.5 ms) at
 	 * the front row, floor and crane Views, on top of the 3.6 to 6.2 ms the effects cost unshadowed.
 	 */
 	TAutoConsoleVariable<bool> FlameShadows(TEXT("Perihelion.Effects.FlameShadows"), false, TEXT("Whether the flames' lights cast shadows: the trusses, the heads and the players throw them across the deck and the haze."));
@@ -115,23 +121,25 @@ namespace
 UNiagaraComponent& UPerihelionEffectsPart::NewDevice(const FString& Name, UNiagaraSystem* const System, const FVector& Outlet, const int32 Seed)
 {
 	UNiagaraComponent& Device = NewPiece<UNiagaraComponent>(*Name, *this);
-	// The piece is registered already, where `SetAutoActivate` leaves the flag as it was and only warns, so the flag is cleared directly: a device runs only while its show fires it.
+	// The piece is registered already, where `SetAutoActivate` leaves the flag as it was and
+	// only warns, so the flag is cleared directly: a device runs only while its show fires it.
 	Device.bAutoActivate = false;
 	Device.SetRelativeLocation(StageSpace::Position(Outlet));
 	Device.SetAsset(System);
-	// The system goes to the shot's age however far it jumps. A lightweight emitter's particles are a closed function
-	// of its age, so a held moment draws the same particles in every run. Only a system ticked on its own follows its
-	// desired age: a batched one ticks on the world's time whatever its mode (`UNiagaraComponent::TickComponent`), and
-	// `DesiredAgeNoSeek` would restart a jump of more than five seek steps at one step, drawing a held moment at
-	// whatever age the first frames left.
+	// The system goes to the shot's age however far it jumps. A lightweight emitter's particles are a
+	// closed function of its age, so a held moment draws the same particles in every run. Only a system
+	// ticked on its own follows its desired age: a batched one ticks on the world's time whatever its
+	// mode (`UNiagaraComponent::TickComponent`), and `DesiredAgeNoSeek` would restart a jump of more
+	// than five seek steps at one step, drawing a held moment at whatever age the first frames left.
 	Device.SetForceSolo(true);
 	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAge);
-	// By itself the engine steps such a system in whole thirtieths of a second, so a flame would run in jerks beside a show drawn at sixty frames a second; a closed form takes any step.
+	// By itself the engine steps such a system in whole thirtieths of a second, so a flame would
+	// run in jerks beside a show drawn at sixty frames a second; a closed form takes any step.
 	Device.SetLockDesiredAgeDeltaTimeToSeekDelta(false);
 	Device.SetSeekDelta(LongestShotSeconds);
 	Device.SetRandomSeedOffset(Seed);
-	// Fire, fog and sparks are no solid thing, but the engine puts their particles' squares into its ray-traced scene,
-	// where a laser would end on one.
+	// Fire, fog and sparks are no solid thing, but the engine puts their particles'
+	// squares into its ray-traced scene, where a laser would end on one.
 	Device.SetVisibleInRayTracing(false);
 	Device.SetVisibility(false);
 
@@ -261,8 +269,8 @@ void UPerihelionEffectsPart::Draw(UNiagaraComponent& Component, FDrawnShot& Draw
 		Drawn = FDrawnShot{.bIsDrawn = true, .ValveSeconds = ValveSeconds, .Speed = Speed, .Rate = Rate};
 	}
 
-	// A particle's speed, which its streak and its motion blur are drawn from, is how far it came in the system's last step: a jump of the show is taken in one step to a frame before the moment,
-	// so the last is a frame's.
+	// A particle's speed, which its streak and its motion blur are drawn from, is how far it came in the system's
+	// last step: a jump of the show is taken in one step to a frame before the moment, so the last is a frame's.
 	if (const float Behind = Age - Drawn.Age; Behind > LongestFrameSeconds)
 	{
 		Component.AdvanceSimulation(1, Behind - LastStepSeconds);
@@ -276,8 +284,9 @@ void UPerihelionEffectsPart::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// The engine leaves a system out of the picture while the pipelines it is drawn with compile, which takes longer than a flame burns: they are compiled as the game begins, not as a device
-	// first fires. They are the system's as an instance of it draws them, so each device has its instance made, idle until its shot.
+	// The engine leaves a system out of the picture while the pipelines it is drawn with compile, which takes
+	// longer than a flame burns: they are compiled as the game begins, not as a device first fires. They are
+	// the system's as an instance of it draws them, so each device has its instance made, idle until its shot.
 	for (const TArray<TObjectPtr<UNiagaraComponent>>* const Devices : {&Co2Jets, &FlameUnits, &SparkMachines})
 	{
 		for (UNiagaraComponent* const Device : *Devices)

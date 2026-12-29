@@ -248,8 +248,8 @@ namespace Perihelion::CrowdContacts
 		void PoseAlive(FCrowdPose& Poser, const FStanding& Person, double ShowSeconds, const FCrowdState& Desk, TArrayView<FTransform> Bones) const;
 
 		/**
-		 * Writes every track's bones in the mesh's space at a moment of the show, track by track, `BoneCount` each, the
-		 * crowd left to the music or held by the desk.
+		 * Writes every track's bones in the mesh's space at a moment of the show, track
+		 * by track, `BoneCount` each, the crowd left to the music or held by the desk.
 		 */
 		void PosesAt(FCrowdPose& Poser, double ShowSeconds, TArray<FTransform>& Poses, const FCrowdState& Desk = {}) const;
 
@@ -294,8 +294,8 @@ namespace Perihelion::CrowdContacts
 	};
 
 	/**
-	 * Every meeting of the standing people over the loop, the deepest of each pair of groups of each pair of people,
-	 * the deepest first.
+	 * Every meeting of the standing people over the loop, the deepest
+	 * of each pair of groups of each pair of people, the deepest first.
 	 */
 	TArray<FMeeting> Find(const FBodies& Bodies, TConstArrayView<FStanding> People, const FQuestion& Question);
 

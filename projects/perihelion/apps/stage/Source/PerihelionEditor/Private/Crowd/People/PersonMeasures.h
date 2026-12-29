@@ -8,9 +8,9 @@
 namespace Perihelion
 {
 	/**
-	 * A design on the crowd's skeleton as its parts are built from it: where the skin, the clothes and a hat lie, what
-	 * the clothes hide, what a vertex of the skin is marked with and which bones the head's skin follows. All in
-	 * component space, centimetres.
+	 * A design on the crowd's skeleton as its parts are built from it: where the skin, the
+	 * clothes and a hat lie, what the clothes hide, what a vertex of the skin is marked
+	 * with and which bones the head's skin follows. All in component space, centimetres.
 	 */
 	class FPersonMeasures
 	{
@@ -61,14 +61,14 @@ namespace Perihelion
 		double TopCut(const FVector& Point) const;
 
 		/**
-		 * How deep under the top a point of the body lies, from the nearest of its edges, centimetres; 0 on the head,
-		 * which no top reaches.
+		 * How deep under the top a point of the body lies, from the nearest
+		 * of its edges, centimetres; 0 on the head, which no top reaches.
 		 */
 		double UnderTop(const FVector& Point) const;
 
 		/**
-		 * How far a point belongs to a forearm in a long sleeve, 0 to 1: its skin and its cuff stay with the forearm
-		 * together, and only the hand past the cuff bends.
+		 * How far a point belongs to a forearm in a long sleeve, 0 to 1: its skin and its
+		 * cuff stay with the forearm together, and only the hand past the cuff bends.
 		 */
 		double InCuff(const FVector& Point) const;
 
@@ -88,8 +88,7 @@ namespace Perihelion
 		bool IsHidden(const FVector& Point) const;
 
 		/**
-		 * How much of the light round a point reaches it, from how near the person's own form comes along its way
-		 * out.
+		 * How much of the light round a point reaches it, from how near the person's own form comes along its way out.
 		 */
 		float Openness(const FVector& Point, const FVector& Normal) const;
 

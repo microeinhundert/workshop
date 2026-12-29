@@ -40,8 +40,8 @@ namespace Perihelion::FormShapes
 	}
 
 	/**
-	 * The distance to a limb: a round bar from one point to another, its radius running from the first's to the
-	 * second's.
+	 * The distance to a limb: a round bar from one point to
+	 * another, its radius running from the first's to the second's.
 	 */
 	inline double Limb(const FVector& Point, const FVector& Start, const FVector& End, const double StartRadius, const double EndRadius)
 	{

@@ -54,15 +54,15 @@ namespace Perihelion::PerformerCast
 		static_assert(UE_ARRAY_COUNT(Shapes) == PerihelionPerformerMoveCount);
 
 		/**
-		 * The moves' poses, keyed on the body at the performer's place, the hands reaching the controls by the engine's
-		 * two-bone IK.
+		 * The moves' poses, keyed on the body at the performer's place,
+		 * the hands reaching the controls by the engine's two-bone IK.
 		 */
 		class FMoveBaker
 		{
 		public:
 			/**
-			 * Measures the skeleton in its reference pose and brings the booth's controls into its space; the skeleton
-			 * and the rig have to outlive the baker.
+			 * Measures the skeleton in its reference pose and brings the booth's controls
+			 * into its space; the skeleton and the rig have to outlive the baker.
 			 */
 			FMoveBaker(const FReferenceSkeleton& InBones, const FStandInRig& InRig) : Bones(InBones), Rig(InRig), Rest(InBones), Axes(FBodyAxes::Of(Rest, Rig))
 			{
@@ -130,9 +130,9 @@ namespace Perihelion::PerformerCast
 			}
 
 			/**
-			 * The groove: the hips up to the desk before the feet, whose toes stay clear of its drape, the knees giving
-			 * on every beat, the trunk leaning over the desk and swaying a little, the head nodding with the beat, down
-			 * at the decks or up at the crowd.
+			 * The groove: the hips up to the desk before the feet, whose toes stay clear of its
+			 * drape, the knees giving on every beat, the trunk leaning over the desk and swaying
+			 * a little, the head nodding with the beat, down at the decks or up at the crowd.
 			 */
 			void Groove(FPoseBuilder& Pose, const double Beat, const bool bLooksUp) const
 			{
@@ -152,8 +152,8 @@ namespace Perihelion::PerformerCast
 					Pose.Turn(Bone, FQuat(Axes.BendAxis(), FMath::DegreesToRadians((13.0 + 2.0 * Dip) / 3.0)) * FQuat(Axes.Forward, FMath::DegreesToRadians(1.5 * Sway / 3.0)));
 				}
 
-				// Only the neck and head differ between looking down and up, so the hands' clips land the same over
-				// either.
+				// Only the neck and head differ between looking down and
+				// up, so the hands' clips land the same over either.
 				const double Nod = bLooksUp ? -10.0 + 3.0 * Dip : 12.0 + 6.0 * Dip;
 				Pose.Turn(Rig.Neck, FQuat(Axes.BendAxis(), FMath::DegreesToRadians(0.4 * Nod)));
 				Pose.Turn(Rig.Head, FQuat(Axes.BendAxis(), FMath::DegreesToRadians(0.6 * Nod)));
@@ -211,9 +211,9 @@ namespace Perihelion::PerformerCast
 			}
 
 			/**
-			 * The right hand a share of the way from the crossfader to over the head: up off the desk first, then out
-			 * past the bent face. Laid over one another joint by joint, the two poses would take the fingers through
-			 * the console.
+			 * The right hand a share of the way from the crossfader to over the head:
+			 * up off the desk first, then out past the bent face. Laid over one another
+			 * joint by joint, the two poses would take the fingers through the console.
 			 */
 			FHandAim Raising(FPoseBuilder& Pose, const double Share) const
 			{
@@ -241,8 +241,8 @@ namespace Perihelion::PerformerCast
 			}
 
 			/**
-			 * Brings a hand to its aim: the arm's chain reaches the target, the hand turns to the fingers' and palm's
-			 * directions.
+			 * Brings a hand to its aim: the arm's chain reaches the target,
+			 * the hand turns to the fingers' and palm's directions.
 			 */
 			void AimHand(FPoseBuilder& Pose, const int32 Side, const FHandAim& Aim) const
 			{

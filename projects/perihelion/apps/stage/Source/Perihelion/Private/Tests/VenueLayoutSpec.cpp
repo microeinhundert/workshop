@@ -7,8 +7,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * Where the venue's parts stand and how large they are: the LED screens, the booth, the trusses and their hoists, the
- * PA and the hall.
+ * Where the venue's parts stand and how large they are: the LED screens,
+ * the booth, the trusses and their hoists, the PA and the hall.
  */
 BEGIN_DEFINE_SPEC(FVenueLayoutSpec, "Perihelion.VenueLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -18,8 +18,8 @@ BEGIN_DEFINE_SPEC(FVenueLayoutSpec, "Perihelion.VenueLayout", EAutomationTestFla
 static constexpr double Millimetre = 0.001;
 
 /**
- * The rounding of a clearance: a micrometre, far under anything a viewer could see, so a foot that should stand on the
- * deck stands on it.
+ * The rounding of a clearance: a micrometre, far under anything a viewer
+ * could see, so a foot that should stand on the deck stands on it.
  */
 static constexpr double Micrometre = 1e-6;
 

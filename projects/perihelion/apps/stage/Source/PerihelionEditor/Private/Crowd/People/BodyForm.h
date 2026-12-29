@@ -89,8 +89,8 @@ namespace Perihelion::BodyForm
 		double Feminine = 0.0;
 
 		/**
-		 * How heavy the body is, about 0 for an average one: the belly, the flanks and the limbs fill with it, and
-		 * below 0 thin out, a share of their thickness.
+		 * How heavy the body is, about 0 for an average one: the belly, the flanks and
+		 * the limbs fill with it, and below 0 thin out, a share of their thickness.
 		 */
 		double Weight = 0.0;
 	};

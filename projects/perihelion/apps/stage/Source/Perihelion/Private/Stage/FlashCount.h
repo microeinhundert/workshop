@@ -5,9 +5,9 @@
 namespace Perihelion
 {
 	/**
-	 * The flashes of one light over time, and whether another may begin (`FlashLimits`). A flash is a rise of the light
-	 * by a swing within the shortest time two flashes may stand apart, and it is over once the light has fallen by as
-	 * much.
+	 * The flashes of one light over time, and whether another may begin (`FlashLimits`).
+	 * A flash is a rise of the light by a swing within the shortest time two flashes may
+	 * stand apart, and it is over once the light has fallen by as much.
 	 */
 	class FFlashCount
 	{
@@ -28,8 +28,8 @@ namespace Perihelion
 			double Light = 0.0;
 
 			/**
-			 * When a flash that begins in the step begins, seconds: with the first of the flashes that brighten the
-			 * light, and with the step's end where none does.
+			 * When a flash that begins in the step begins, seconds: with the first of the
+			 * flashes that brighten the light, and with the step's end where none does.
 			 */
 			double Beginning = 0.0;
 		};
@@ -67,8 +67,8 @@ namespace Perihelion
 		};
 
 		/**
-		 * Whether a flash begins with a moment, too soon or not. The light as it is first seen is what every rise is
-		 * measured from, so none begins with it.
+		 * Whether a flash begins with a moment, too soon or not. The light as it is
+		 * first seen is what every rise is measured from, so none begins with it.
 		 */
 		bool Begins(const FMoment& Moment) const;
 

@@ -9,8 +9,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * What a person's parts are built from, where a wrong measure shows in the picture: how the top falls over the body,
- * and how much light the skin beside it takes.
+ * What a person's parts are built from, where a wrong measure shows in the picture:
+ * how the top falls over the body, and how much light the skin beside it takes.
  */
 BEGIN_DEFINE_SPEC(FPersonMeasuresSpec, "Perihelion.PersonMeasures", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

@@ -28,8 +28,8 @@ namespace Perihelion::CrowdMeshes
 		static_assert(UE_ARRAY_COUNT(SlotNames) == PersonSurfaceCount);
 
 		/**
-		 * The skin weights of a skeletal mesh's description, each a bone index and weight packed into an int32, under
-		 * the name the engine registers its default profile as.
+		 * The skin weights of a skeletal mesh's description, each a bone index and weight
+		 * packed into an int32, under the name the engine registers its default profile as.
 		 */
 		TVertexAttributesRef<TArrayAttribute<int32>> SkinWeights(FMeshDescription& Description)
 		{
@@ -170,8 +170,8 @@ namespace Perihelion::CrowdMeshes
 			const TVertexInstanceAttributesRef<float> Signs = Attributes.GetVertexInstanceBinormalSigns();
 			const UE::AnimationCore::FBoneWeight HeldByHand(static_cast<FBoneIndexType>(Hand), 1.0f);
 
-			// The box's six faces, each a quad of its own corners so its edges stay sharp: the face out of the palm is
-			// the screen.
+			// The box's six faces, each a quad of its own corners so its
+			// edges stay sharp: the face out of the palm is the screen.
 			const FVector3f Half(0.5 * CrowdAssets::PhoneSize);
 			const FVector3f Axes[3] = {FVector3f(Held.GetUnitAxis(EAxis::X)), FVector3f(Held.GetUnitAxis(EAxis::Y)), FVector3f(Held.GetUnitAxis(EAxis::Z))};
 

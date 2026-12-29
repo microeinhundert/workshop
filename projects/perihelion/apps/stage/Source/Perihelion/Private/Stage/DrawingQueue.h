@@ -48,8 +48,8 @@ namespace Perihelion
 		using FLand = TFunction<FOutcome(TConstArrayView<FScreenDrawings::FBuilt> Built)>;
 
 		/**
-		 * Tells whoever sent a command what it came to. It is called once, on the game thread, and whoever asked may
-		 * have gone by then.
+		 * Tells whoever sent a command what it came to. It is called once,
+		 * on the game thread, and whoever asked may have gone by then.
 		 */
 		using FAnswer = TUniqueFunction<void(const FOutcome& Outcome)>;
 
@@ -59,8 +59,8 @@ namespace Perihelion
 		explicit FDrawingQueue(FLand Land);
 
 		/**
-		 * Gives up what waits, answers it so and waits for the worker to stop, which it does within the drawing it
-		 * builds.
+		 * Gives up what waits, answers it so and waits for the worker
+		 * to stop, which it does within the drawing it builds.
 		 */
 		~FDrawingQueue();
 
@@ -70,8 +70,8 @@ namespace Perihelion
 		TOptional<RemoteControlGuard::FRefusal> Take(FPerihelionScreenDrawings Command, FAnswer Answer);
 
 		/**
-		 * Has the drawings of some names go again as they land, since a command that removes them came after those
-		 * that store them.
+		 * Has the drawings of some names go again as they land, since a
+		 * command that removes them came after those that store them.
 		 */
 		void Remove(TConstArrayView<FString> Names);
 
@@ -81,8 +81,8 @@ namespace Perihelion
 		TArray<FString> NamesToCome() const;
 
 		/**
-		 * Lets the commands land that are built, in the order they came, and answers them. The names to remove again
-		 * are given as each has landed.
+		 * Lets the commands land that are built, in the order they came, and
+		 * answers them. The names to remove again are given as each has landed.
 		 */
 		void LetLand(const TFunctionRef<void(TConstArrayView<FString> Names)>& Drop);
 
@@ -92,8 +92,8 @@ namespace Perihelion
 		void Wait() const;
 
 		/**
-		 * Reads and builds the drawings of a command, all or none; any thread may ask. It stops within a drawing once
-		 * it is told to, and what it gives then is of no use.
+		 * Reads and builds the drawings of a command, all or none; any thread may ask. It
+		 * stops within a drawing once it is told to, and what it gives then is of no use.
 		 */
 		static TValueOrError<TArray<FScreenDrawings::FBuilt>, RemoteControlGuard::FRefusal> Build(const FPerihelionScreenDrawings& Command, const std::atomic<bool>& bIsGivenUp);
 

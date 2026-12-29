@@ -14,8 +14,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * One air for every light: what the Generator wrote for each light that shows in the haze reads the same block of
- * folded fog, and dims itself by the haze in front of it.
+ * One air for every light: what the Generator wrote for each light that shows in the
+ * haze reads the same block of folded fog, and dims itself by the haze in front of it.
  */
 BEGIN_DEFINE_SPEC(FStageAirSpec, "Perihelion.StageAir", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -32,8 +32,8 @@ static UMaterial* Load(const TCHAR* const Name)
  */
 static bool ReadsAir(const UMaterial& Material)
 {
-	// The textures of its graph: those of its shaders are known only where they are compiled to draw, which no test
-	// does.
+	// The textures of its graph: those of its shaders are known
+	// only where they are compiled to draw, which no test does.
 	return Algo::AnyOf(Material.GetReferencedTextures(), [](const UObject* const Texture) {
 		return Texture && Texture->GetName() == Perihelion::StageHaze::AirTexture;
 	});

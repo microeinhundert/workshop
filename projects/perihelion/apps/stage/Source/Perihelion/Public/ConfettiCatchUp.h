@@ -3,9 +3,9 @@
 #include "CoreMinimal.h"
 
 /**
- * How the confetti's fall catches up with a moment that lies many steps ahead, as where the show starts late or jumps:
- * a frame works a bounded number of steps out and leaves the rest to the next ones, so no frame hands the graphics card
- * one job as long as the whole fall.
+ * How the confetti's fall catches up with a moment that lies many steps ahead, as where the
+ * show starts late or jumps: a frame works a bounded number of steps out and leaves the rest
+ * to the next ones, so no frame hands the graphics card one job as long as the whole fall.
  */
 namespace Perihelion::ConfettiCatchUp
 {
@@ -45,8 +45,8 @@ namespace Perihelion::ConfettiCatchUp
 	{
 	public:
 		/**
-		 * How many frames a picture settles for once the confetti is in it: its history over time, and a fifth of the
-		 * frames the engine's capture waits for its file.
+		 * How many frames a picture settles for once the confetti is in it: its history
+		 * over time, and a fifth of the frames the engine's capture waits for its file.
 		 */
 		static constexpr int32 SettlingFrames = 60;
 

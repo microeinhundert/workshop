@@ -40,8 +40,8 @@ namespace
 	}
 
 	/**
-	 * Advances a desk by a span of seconds in frames of a given length, the last one shorter where the span is not a
-	 * whole number of them.
+	 * Advances a desk by a span of seconds in frames of a given length,
+	 * the last one shorter where the span is not a whole number of them.
 	 */
 	void Play(Perihelion::FDesk& Desk, const double Seconds, const double Frame)
 	{
@@ -180,8 +180,8 @@ void FHeadMechanicsSpec::Define()
 		});
 
 		It(TEXT("never moves a head past its top speed, past its acceleration or with a jerk, whatever the score asks"), [this, Speeds]() {
-			// The whole score at 220 frames a second: the speed, the acceleration and its change from the pan and the
-			// tilt of four frames in a row.
+			// The whole score at 220 frames a second: the speed, the acceleration
+			// and its change from the pan and the tilt of four frames in a row.
 			constexpr double Frame = 1.0 / 220.0;
 			constexpr double Window = Mechanics::FSmoothedMotion::WindowSeconds;
 			FDesk Desk;
@@ -203,8 +203,8 @@ void FHeadMechanicsSpec::Define()
 		});
 
 		It(TEXT("lands a jump with the heads where playing up to the moment has them, within what the pre-roll bounds"), [this]() {
-			// Two of the moments stand just after an act's change, at 30 and 75 s, with the heads still under way to
-			// its first aims.
+			// Two of the moments stand just after an act's change, at 30
+			// and 75 s, with the heads still under way to its first aims.
 			for (const double Moment : {12.0, 31.25, 49.7, 77.0})
 			{
 				FDesk Played;
@@ -473,8 +473,8 @@ void FHeadMechanicsSpec::Define()
 		});
 
 		It(TEXT("stands still in a capture's hold, every head at the moment alike however long the world ran before the frame is read"), [this]() {
-			// A look that never comes to rest: every head strobing and turning its gobo, its prism and its animation
-			// wheel.
+			// A look that never comes to rest: every head strobing and
+			// turning its gobo, its prism and its animation wheel.
 			FPerihelionFixtureParameters Spinning;
 			Spinning.ShutterMode = EPerihelionShutterMode::Strobe;
 			Spinning.StrobeRate = FPerihelionNumbers::Hard(7.0);

@@ -14,8 +14,8 @@ namespace Perihelion::Mechanics
 	 * over the last few of them. The average is what gives the three properties a real move has:
 	 * - its acceleration ramps up over the window instead of stepping: the change of the acceleration is at most twice
 	 *   the limit over the window (from full acceleration into full braking);
-	 * - it never passes a standing target, nor exceeds the move's own top speed and acceleration, since an average of
-	 *   positions, speeds and accelerations lies within them;
+	 * - it never passes a standing target, nor exceeds the move's own top speed and
+	 *   acceleration, since an average of positions, speeds and accelerations lies within them;
 	 * - a target that steps at the desk's rate along a slow sweep is followed at an even speed: the move brakes and
 	 *   starts once a step, and the average over whole steps takes that out.
 	 * It costs the window's length in time: a move ends that much after the least-time move does.
@@ -55,8 +55,8 @@ namespace Perihelion::Mechanics
 		PERIHELION_API void Step(double Target, const FLimits& Limits);
 
 		/**
-		 * Where it is and how fast it goes a part of a step, 0 to `StepSeconds`, after the last whole one, heading for
-		 * a target.
+		 * Where it is and how fast it goes a part of a step, 0 to
+		 * `StepSeconds`, after the last whole one, heading for a target.
 		 */
 		PERIHELION_API FMotion After(double Target, const FLimits& Limits, double Seconds) const;
 

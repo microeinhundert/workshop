@@ -7,8 +7,8 @@ namespace Perihelion
 		using HairForm::EFlow;
 
 		/**
-		 * A woman's head of a shape a man's average is measured by: a smaller skull, a finer jaw, chin, nose and brow,
-		 * fuller cheeks and lips, a slender neck.
+		 * A woman's head of a shape a man's average is measured by: a smaller skull,
+		 * a finer jaw, chin, nose and brow, fuller cheeks and lips, a slender neck.
 		 */
 		HeadForm::FShape Finer(HeadForm::FShape Head)
 		{

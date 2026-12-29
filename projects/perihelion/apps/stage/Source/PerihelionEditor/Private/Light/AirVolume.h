@@ -3,9 +3,9 @@
 #include "CoreMinimal.h"
 
 /**
- * The mist in the hall's air as one block of folded fog that repeats through the hall (`StageHaze::AirTexture`), which
- * every light that crosses the air reads (`Shaders/StageHaze.ush`): clouds carried along swirls of falling size, as
- * moving air folds fog into sheets, threads and hollows.
+ * The mist in the hall's air as one block of folded fog that repeats through the hall
+ * (`StageHaze::AirTexture`), which every light that crosses the air reads (`Shaders/StageHaze.ush`):
+ * clouds carried along swirls of falling size, as moving air folds fog into sheets, threads and hollows.
  */
 namespace Perihelion::AirVolume
 {
@@ -27,8 +27,8 @@ namespace Perihelion::AirVolume
 	};
 
 	/**
-	 * The block, `Size` voxels along each side, by x, then y, then z. It has no seam where it repeats, and a mean
-	 * density of 1.
+	 * The block, `Size` voxels along each side, by x, then y, then
+	 * z. It has no seam where it repeats, and a mean density of 1.
 	 */
 	TArray<FAir> Build(int32 Size);
 
@@ -38,8 +38,8 @@ namespace Perihelion::AirVolume
 	double Contrast(TConstArrayView<FAir> Air);
 
 	/**
-	 * How alike the densities of two points of the block are that lie some voxels apart, along x: 1 for the same, 0
-	 * where one says nothing of the other.
+	 * How alike the densities of two points of the block are that lie some voxels
+	 * apart, along x: 1 for the same, 0 where one says nothing of the other.
 	 */
 	double Likeness(TConstArrayView<FAir> Air, int32 Size, int32 Apart);
 }

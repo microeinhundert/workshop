@@ -55,20 +55,20 @@ namespace Perihelion::VenueLayout
 	inline constexpr double BackWallThickness = 0.3;
 
 	/**
-	 * How far off the centre line the audience floor ends: the wall under the first balcony, and the drape beside the
-	 * stage in the same line.
+	 * How far off the centre line the audience floor ends: the wall under
+	 * the first balcony, and the drape beside the stage in the same line.
 	 */
 	inline constexpr double SideWall = 33.0;
 
 	/**
-	 * The hall's clear height: the underside of the rigging grid under the roof's steel, what everything the show flies
-	 * hangs below.
+	 * The hall's clear height: the underside of the rigging grid under
+	 * the roof's steel, what everything the show flies hangs below.
 	 */
 	inline constexpr double CeilingHeight = 24.0;
 
 	/**
-	 * The floor's width, from one outer wall to the other: the stage's platform stands on it, and the stands beside the
-	 * audience.
+	 * The floor's width, from one outer wall to the other: the stage's
+	 * platform stands on it, and the stands beside the audience.
 	 */
 	inline constexpr double FloorWidth = 99.0;
 
@@ -210,20 +210,20 @@ namespace Perihelion::VenueLayout
 	inline constexpr double BoothScreenHeight = BoothScreenTilesHigh * Backdrop::TileSize;
 
 	/**
-	 * The booth's desk, the top of its block: the panel's display frame stands on the deck and the panel's top is flush
-	 * with the desk.
+	 * The booth's desk, the top of its block: the panel's display frame
+	 * stands on the deck and the panel's top is flush with the desk.
 	 */
 	inline constexpr double BoothDeskTop = DeckTop + DisplayFrameMarginUp / 2.0 + BoothScreenHeight;
 
 	/**
-	 * The top of the booth's riser behind the block, where the performer stands: the desk is 95.3 cm above it, a
-	 * standing worktop's height.
+	 * The top of the booth's riser behind the block, where the performer
+	 * stands: the desk is 95.3 cm above it, a standing worktop's height.
 	 */
 	inline constexpr double BoothRiserTop = BoothDeskTop - 0.953;
 
 	/**
-	 * The centre of the DJ booth's block, which stands on the deck up to the desk and whose front face is the booth's
-	 * LED panel (`BoothScreen`).
+	 * The centre of the DJ booth's block, which stands on the deck up to the
+	 * desk and whose front face is the booth's LED panel (`BoothScreen`).
 	 */
 	inline const FVector BoothBlockCentre(0.0, (DeckTop + BoothDeskTop) / 2.0, -2.365);
 
@@ -300,8 +300,8 @@ namespace Perihelion::VenueLayout
 	PERIHELION_API FTrussSection TrussSection(ETrussSection Section);
 
 	/**
-	 * The length of the conical couplers at a truss's chord ends, sleeves held to the next truss's by a spigot pin
-	 * across each.
+	 * The length of the conical couplers at a truss's chord ends,
+	 * sleeves held to the next truss's by a spigot pin across each.
 	 */
 	inline constexpr double TrussCouplerLength = 0.08;
 
@@ -489,8 +489,8 @@ namespace Perihelion::VenueLayout
 	inline constexpr double AnchorHeight = 22.34;
 
 	/**
-	 * The height of the axes of the rig's roof trusses and of the carrier beams between them, all hung from the hall's
-	 * rigging grid.
+	 * The height of the axes of the rig's roof trusses and of the
+	 * carrier beams between them, all hung from the hall's rigging grid.
 	 */
 	inline constexpr double RoofHeight = 23.0;
 
@@ -520,8 +520,8 @@ namespace Perihelion::VenueLayout
 	inline constexpr double ExitSignWidth = 0.6;
 
 	/**
-	 * How tall an exit sign's face is: enough to be read from 60 m, the two hundredth part of its distance that a sign
-	 * lit from inside is made for.
+	 * How tall an exit sign's face is: enough to be read from 60 m, the two
+	 * hundredth part of its distance that a sign lit from inside is made for.
 	 */
 	inline constexpr double ExitSignTall = 0.3;
 
@@ -557,8 +557,8 @@ namespace Perihelion::VenueLayout
 	inline constexpr double WingTowerSetBack = 0.19;
 
 	/**
-	 * The centre of the upright 18 m tower truss a wing hangs on: behind the wing's centre, so the gaps either side
-	 * stay clear for the gap columns.
+	 * The centre of the upright 18 m tower truss a wing hangs on: behind the
+	 * wing's centre, so the gaps either side stay clear for the gap columns.
 	 */
 	PERIHELION_API FVector WingTower(const FPanel& Wing);
 
@@ -568,14 +568,14 @@ namespace Perihelion::VenueLayout
 	PERIHELION_API TConstArrayView<FPanel> FramedScreens();
 
 	/**
-	 * A display frame's outline for a face: `DisplayFrameMarginAcross` wider and `DisplayFrameMarginUp` taller than the
-	 * face.
+	 * A display frame's outline for a face: `DisplayFrameMarginAcross`
+	 * wider and `DisplayFrameMarginUp` taller than the face.
 	 */
 	PERIHELION_API FVector2D DisplayFrameOutline(const FPanel& Face);
 
 	/**
-	 * The booth's LED front panel: on the block's front face, 18 by 4 tiles (9 by 2 m), its top flush with the desk,
-	 * its frame standing on the deck.
+	 * The booth's LED front panel: on the block's front face, 18 by 4 tiles (9
+	 * by 2 m), its top flush with the desk, its frame standing on the deck.
 	 */
 	PERIHELION_API FPanel BoothScreen();
 
@@ -595,8 +595,8 @@ namespace Perihelion::VenueLayout
 	inline constexpr double RailScreenBottom = 0.32;
 
 	/**
-	 * A rail's LED screen in front of its truss, in the rail's frame: its bottom `RailScreenBottom` over the truss's
-	 * axis, 30 cm in front of it.
+	 * A rail's LED screen in front of its truss, in the rail's frame: its
+	 * bottom `RailScreenBottom` over the truss's axis, 30 cm in front of it.
 	 */
 	PERIHELION_API FPanel RailScreen();
 
@@ -617,8 +617,8 @@ namespace Perihelion::VenueLayout
 	PERIHELION_API TConstArrayView<FTruss> Trusses();
 
 	/**
-	 * Every kind of truss the venue and its props use, each built once: the structure's and the props' (ladder masts,
-	 * laser stands, the gap columns' masts).
+	 * Every kind of truss the venue and its props use, each built once: the
+	 * structure's and the props' (ladder masts, laser stands, the gap columns' masts).
 	 */
 	PERIHELION_API TConstArrayView<FTrussType> TrussTypes();
 
@@ -659,8 +659,8 @@ namespace Perihelion::VenueLayout
 	PERIHELION_API TConstArrayView<double> Carriers();
 
 	/**
-	 * Whether a pick at a depth hangs from the bottom chords of the roof truss that passes there, in the place of a
-	 * carrier beam that would stand in it.
+	 * Whether a pick at a depth hangs from the bottom chords of the roof truss
+	 * that passes there, in the place of a carrier beam that would stand in it.
 	 */
 	PERIHELION_API bool HangsFromRoofTruss(double Z);
 

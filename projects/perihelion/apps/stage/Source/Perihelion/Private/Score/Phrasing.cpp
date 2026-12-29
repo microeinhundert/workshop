@@ -115,8 +115,8 @@ namespace Perihelion::Score
 
 		const TConstArrayView<FAnswerCue> Answers = AnswerCues();
 		const int32 Phrase = State.Clock.Phrase;
-		// Under the cue's full light, the heads it took come back onto their look's level and the next one's go off
-		// theirs.
+		// Under the cue's full light, the heads it took come back
+		// onto their look's level and the next one's go off theirs.
 		const double Handover = Envelope::SoftFade(Cue.Beat, BeatsPerBar, CueFadeOutBeat);
 
 		return FCueTiming{

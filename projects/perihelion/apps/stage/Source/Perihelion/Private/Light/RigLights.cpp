@@ -33,7 +33,8 @@ namespace Perihelion::RigLights
 	{
 		const FFixturePersonality& Head = Personalities::Profile;
 
-		// The flux each end of the zoom puts into its beam, as its published peak over its solid angle, and the share of the range left to the widest.
+		// The flux each end of the zoom puts into its beam, as its published peak
+		// over its solid angle, and the share of the range left to the widest.
 		const double Narrowest = Head.NarrowestCandelas * SolidAngle(Head.NarrowestZoom);
 		const double Widest = Head.WidestCandelas * SolidAngle(Head.WidestZoom);
 		const double Drawn = FMath::Clamp(Zoom, Head.NarrowestZoom, Head.WidestZoom);
@@ -91,8 +92,8 @@ namespace Perihelion::RigLights
 
 		constexpr int32 TilesPerRow = ReachWidth / HeadSamples;
 		const FVector Right = Beam.TanHalfAngle * ImageRight;
-		// The plan is the mirror image of the world the images are laid out in, so its up is crossed the other way
-		// round.
+		// The plan is the mirror image of the world the images are
+		// laid out in, so its up is crossed the other way round.
 		const FVector Up = Right ^ Beam.Axis;
 
 		return {.Texel = FIntPoint(Head % TilesPerRow * HeadSamples, HeadRows + Head / TilesPerRow * HeadSamples),
@@ -127,7 +128,8 @@ namespace Perihelion::RigLights
 
 		if (!Image.bIsShaped)
 		{
-			// The disc, its edge spread by the lens's defocus at the throw: a pillbox of the defocus's radius, which lowers the peak once it is wider than the disc.
+			// The disc, its edge spread by the lens's defocus at the throw: a pillbox of
+			// the defocus's radius, which lowers the peak once it is wider than the disc.
 			const double Defocus = FMath::Tan(FMath::DegreesToRadians(FixtureOptics::DefocusDegrees(ThrowMetres, State.FocusDistance, Head))) / TanHalfZoom;
 			Inner = FMath::Max(Image.DiscInner - Defocus, 0.0);
 			Outer = Image.DiscOuter + Defocus;
@@ -137,7 +139,8 @@ namespace Perihelion::RigLights
 		Light.bIsLit = true;
 		Light.bIsShaped = Image.bIsShaped;
 		Light.Candelas = FullCandelas(State.Zoom) * Level * State.Flashed * Peak;
-		// The beam's colour is what its flags and correction let through of the source's white, and the colour wheel's filters in the gate, the brighter of each band where the wheel is split.
+		// The beam's colour is what its flags and correction let through of the source's white, and
+		// the colour wheel's filters in the gate, the brighter of each band where the wheel is split.
 		Light.Color = FixtureColor::TransmissionOf({State.Cyan, State.Magenta, State.Yellow, State.Cto, 0.0}, Head) * Image.Envelope;
 		Light.OuterConeDegrees = FMath::RadiansToDegrees(FMath::Atan(Outer * TanHalfZoom));
 		Light.InnerConeDegrees = FMath::RadiansToDegrees(FMath::Atan(Inner * TanHalfZoom));

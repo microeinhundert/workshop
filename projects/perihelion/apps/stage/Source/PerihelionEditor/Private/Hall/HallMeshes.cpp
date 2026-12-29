@@ -38,8 +38,8 @@ namespace Perihelion::HallMeshes
 		using namespace HallLayout;
 		using namespace MeshAssetWriter;
 
-		// How high the walls behind the balconies reach over their fascias' middles: to the walkway above, or to the
-		// upper tier's rows.
+		// How high the walls behind the balconies reach over their fascias'
+		// middles: to the walkway above, or to the upper tier's rows.
 		constexpr double UnderBalcony = 4.57;
 		constexpr double UnderTier = 6.5;
 		constexpr int32 RowSeats = 13;

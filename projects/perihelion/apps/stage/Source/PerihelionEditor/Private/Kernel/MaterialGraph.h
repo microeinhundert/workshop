@@ -164,14 +164,14 @@ namespace Perihelion
 	enum class ETextureFootprint : uint8
 	{
 		/**
-		 * From the screen derivatives of its coordinates, the engine's default (analytic where Nanite shades without
-		 * pixel quads).
+		 * From the screen derivatives of its coordinates, the engine's
+		 * default (analytic where Nanite shades without pixel quads).
 		 */
 		Automatic,
 
 		/**
-		 * From derivatives the graph gives (`FMaterialGraph::Texture`'s `Derivatives`), for coordinates that jump where
-		 * the footprint does not, such as a diode's centre.
+		 * From derivatives the graph gives (`FMaterialGraph::Texture`'s `Derivatives`), for
+		 * coordinates that jump where the footprint does not, such as a diode's centre.
 		 */
 		Given,
 	};
@@ -261,8 +261,8 @@ namespace Perihelion
 		FGraphValue TextureObject(UTexture& Texture);
 
 		/**
-		 * Chooses between two values by a static switch an instance sets: one shader permutation per choice, so a
-		 * surface pays only for what it shows.
+		 * Chooses between two values by a static switch an instance sets: one
+		 * shader permutation per choice, so a surface pays only for what it shows.
 		 */
 		FGraphValue Switch(FName Name, bool bDefaultValue, const FGraphValue& WhenOn, const FGraphValue& WhenOff);
 
@@ -287,8 +287,8 @@ namespace Perihelion
 		FGraphValue WorldPosition();
 
 		/**
-		 * The position in the instance's own frame (the mesh's, for a mesh that is not instanced), centimetres, float3:
-		 * it rides with the instance as it moves.
+		 * The position in the instance's own frame (the mesh's, for a mesh that is not
+		 * instanced), centimetres, float3: it rides with the instance as it moves.
 		 */
 		FGraphValue LocalPosition();
 
@@ -303,33 +303,33 @@ namespace Perihelion
 		FGraphValue VertexNormal();
 
 		/**
-		 * One float of the instance's custom data; `Default` for a mesh that is not instanced or an instance with fewer
-		 * custom floats.
+		 * One float of the instance's custom data; `Default` for a mesh
+		 * that is not instanced or an instance with fewer custom floats.
 		 */
 		FGraphValue PerInstanceCustomData(int32 Index, float Default);
 
 		/**
-		 * One float of the custom data of whatever draws the surface: an instance's own (`PerInstanceCustomData`) on an
-		 * instanced mesh, the primitive's (`SetCustomPrimitiveDataFloat`) on a mesh drawn alone, so one material
-		 * dresses a thing both ways.
+		 * One float of the custom data of whatever draws the surface: an instance's own
+		 * (`PerInstanceCustomData`) on an instanced mesh, the primitive's (`SetCustomPrimitiveDataFloat`)
+		 * on a mesh drawn alone, so one material dresses a thing both ways.
 		 */
 		FGraphValue CustomData(int32 Index);
 
 		/**
-		 * Three floats of the instance's custom data from an index, float3; `Default` for a mesh that is not instanced
-		 * or an instance that has not written them.
+		 * Three floats of the instance's custom data from an index, float3; `Default`
+		 * for a mesh that is not instanced or an instance that has not written them.
 		 */
 		FGraphValue PerInstanceCustomData3(int32 FirstIndex, const FLinearColor& Default);
 
 		/**
-		 * A direction in the world turned into the surface's tangent space, for the normal of a material whose normal
-		 * is in tangent space.
+		 * A direction in the world turned into the surface's tangent space,
+		 * for the normal of a material whose normal is in tangent space.
 		 */
 		FGraphValue WorldToTangent(const FGraphValue& Direction);
 
 		/**
-		 * A vector in the instance's own frame (`LocalPosition`'s) turned into the world, with the instance's rotation
-		 * and scale.
+		 * A vector in the instance's own frame (`LocalPosition`'s)
+		 * turned into the world, with the instance's rotation and scale.
 		 */
 		FGraphValue InstanceToWorld(const FGraphValue& Vector);
 
@@ -399,8 +399,8 @@ namespace Perihelion
 		FGraphValue Append(const FGraphValue& A, const FGraphValue& B);
 
 		/**
-		 * The value's change across one pixel along the screen's x, computed analytically where Nanite shades without
-		 * pixel quads.
+		 * The value's change across one pixel along the screen's x,
+		 * computed analytically where Nanite shades without pixel quads.
 		 */
 		FGraphValue Ddx(const FGraphValue& X);
 
@@ -410,9 +410,9 @@ namespace Perihelion
 		FGraphValue Ddy(const FGraphValue& X);
 
 		/**
-		 * A custom expression: HLSL that the graph cannot say (generated screen content). It includes the shared shader
-		 * files and its own, gets the named inputs and every field of the show, gathered into `Show` before the body
-		 * runs, and returns a value of the output type.
+		 * A custom expression: HLSL that the graph cannot say (generated screen content). It
+		 * includes the shared shader files and its own, gets the named inputs and every field of the
+		 * show, gathered into `Show` before the body runs, and returns a value of the output type.
 		 */
 		FGraphValue Custom(const FString& Description, ECustomMaterialOutputType OutputType, const FString& Body, TConstArrayView<TPair<FName, FGraphValue>> Inputs, TConstArrayView<FString> Include);
 

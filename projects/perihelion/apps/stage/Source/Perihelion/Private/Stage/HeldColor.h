@@ -11,15 +11,15 @@
 namespace Perihelion
 {
 	/**
-	 * What the programmer holds of a channel of colour on one head: nothing, a colour between two of a spread, or a
-	 * phaser. The colours follow their presets.
+	 * What the programmer holds of a channel of colour on one head: nothing, a
+	 * colour between two of a spread, or a phaser. The colours follow their presets.
 	 */
 	class FHeldColor
 	{
 	public:
 		/**
-		 * Holds what a command sets at a place of its spread; the phaser is the command's, for its heads to share. Says
-		 * whether it sets anything.
+		 * Holds what a command sets at a place of its spread; the phaser is the
+		 * command's, for its heads to share. Says whether it sets anything.
 		 */
 		bool Hold(const FPerihelionColors& Command, const TSharedPtr<const FPerihelionColorPhaser>& Phaser, const FSpreadPlace& Place);
 

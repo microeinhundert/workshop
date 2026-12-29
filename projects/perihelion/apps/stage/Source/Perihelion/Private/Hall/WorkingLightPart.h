@@ -8,10 +8,10 @@ class UInstancedStaticMeshComponent;
 class USpotLightComponent;
 
 /**
- * The hall's working light: a third of the house lights on the roof's catwalks and the battens under the balconies,
- * which burn while a crew builds and an audience finds its seats and are dark in a show. `Perihelion.WorkingLight`
- * turns them on, as a share of their full light; until it first does they are not in the scene at all, so a show pays
- * nothing for them.
+ * The hall's working light: a third of the house lights on the roof's catwalks and the battens
+ * under the balconies, which burn while a crew builds and an audience finds its seats and are
+ * dark in a show. `Perihelion.WorkingLight` turns them on, as a share of their full light;
+ * until it first does they are not in the scene at all, so a show pays nothing for them.
  */
 UCLASS()
 class UPerihelionWorkingLightPart : public UPerihelionStagePart
@@ -47,8 +47,8 @@ private:
 	void BringTo(float Share);
 
 	/**
-	 * Makes a light at a place of the plan that shines along a direction, of so many lumens at its full, followed so
-	 * many metres.
+	 * Makes a light at a place of the plan that shines along a
+	 * direction, of so many lumens at its full, followed so many metres.
 	 */
 	USpotLightComponent& Hang(const FVector& Place, const FVector& Toward, double Lumens, double Reach);
 

@@ -56,8 +56,8 @@ namespace Perihelion::HallModels
 		const double Edge = CatwalkWidth / 2.0;
 		FPlanModel Walk = FPlanModel::ForStructure();
 
-		// The grating: its bearing bars across the way and the wires welded over them, open between, so light falls
-		// through it as it does in a real roof.
+		// The grating: its bearing bars across the way and the wires welded over
+		// them, open between, so light falls through it as it does in a real roof.
 		for (int32 Each = 0; Each < FMath::RoundToInt32(CatwalkPiece / BarPitch); ++Each)
 		{
 			Bar(Walk, FVector((Each + 0.5) * BarPitch - Half, -BarDepth / 2.0, 0.0), FVector(0.003, BarDepth, CatwalkWidth - 0.02), ESurface::Zinc);

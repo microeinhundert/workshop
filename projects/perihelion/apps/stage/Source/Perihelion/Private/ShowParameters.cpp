@@ -29,7 +29,9 @@ namespace Perihelion::ShowParameters
 				TEXT("0: Lumen refreshes them at its own pace (r.LumenScene.SurfaceCache.CardCaptureRefreshFraction), which trails the content by seconds."),
 			ECVF_Scalability);
 
-		/** The name of a scalar field, or of a vector field. */
+		/**
+		 * The name of a scalar field, or of a vector field.
+		 */
 		const TCHAR* NameOf(const FScalarField& Field)
 		{
 			return Field.Name;
@@ -40,7 +42,9 @@ namespace Perihelion::ShowParameters
 			return Field;
 		}
 
-		/** Names for the first `Count` of a list of fields, made once. */
+		/**
+		 * Names for the first `Count` of a list of fields, made once.
+		 */
 		template <int32 Count, typename TField, int32 Listed> TStaticArray<FName, Count> NamesOf(const TField (&Fields)[Listed])
 		{
 			static_assert(Count <= Listed, "The names come from the list.");
@@ -56,9 +60,9 @@ namespace Perihelion::ShowParameters
 		}
 
 		/**
-		 * A scalar field's value in a show state. The wall's level is the desk's, which `SetWallLevel` writes, and the
-		 * mist, the haze and the smoke are the air's parts' (`SetMist`, `SetHaze`, `SetSmoke`), as designed whatever
-		 * the state.
+		 * A scalar field's value in a show state. The wall's level is the desk's, which
+		 * `SetWallLevel` writes, and the mist, the haze and the smoke are the air's
+		 * parts' (`SetMist`, `SetHaze`, `SetSmoke`), as designed whatever the state.
 		 */
 		double ValueOf(const EShowScalar Field, const FShowState& State)
 		{

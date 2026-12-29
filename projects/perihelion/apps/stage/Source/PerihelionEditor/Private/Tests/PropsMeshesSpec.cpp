@@ -134,8 +134,8 @@ static TArray<UE::Geometry::FDynamicMesh3> PiecesOf(const Perihelion::FPlanModel
 }
 
 /**
- * Whether a piece has an end of a tube of a radius at a point of the plan (metres): vertices round it at that radius,
- * on every side of it.
+ * Whether a piece has an end of a tube of a radius at a point of the
+ * plan (metres): vertices round it at that radius, on every side of it.
  */
 static bool HasEndAt(const UE::Geometry::FDynamicMesh3& Piece, const FVector& Point, const double Radius)
 {

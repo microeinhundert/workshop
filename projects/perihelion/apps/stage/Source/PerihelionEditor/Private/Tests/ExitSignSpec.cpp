@@ -6,9 +6,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The exit sign's drawing against the signs it stands for: the arrow for the movement of people of ISO 3864-3, whose
- * point is 84 to 86 degrees wide, and the escape sign E002 of ISO 7010. Places are shares of a square field, x to the
- * right and y down.
+ * The exit sign's drawing against the signs it stands for: the arrow for the movement
+ * of people of ISO 3864-3, whose point is 84 to 86 degrees wide, and the escape sign
+ * E002 of ISO 7010. Places are shares of a square field, x to the right and y down.
  */
 BEGIN_DEFINE_SPEC(FExitSignSpec, "Perihelion.ExitSign", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

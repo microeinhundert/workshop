@@ -14,6 +14,18 @@ export const COMMENT_RULES = Tuple.make('unreadable', 'missing-doc', 'stray-doc'
 export type CommentRule = (typeof COMMENT_RULES)[number];
 
 /**
+ * The rules on how a comment is laid out, which the whole source keeps: `--fix` settles them in every language but C#.
+ */
+const LAYOUT_RULES: readonly CommentRule[] = ['doc-form', 'comment-width', 'comment-balance'];
+
+/**
+ * Whether a finding is of a comment's layout, and not of what it says or that there is none.
+ */
+export const isOfLayout = ({ rule }: CommentFinding) => {
+  return Array.contains(LAYOUT_RULES, rule);
+};
+
+/**
  * What a rule finds wrong in a file: where, what, and what to write instead.
  */
 export interface CommentFinding {

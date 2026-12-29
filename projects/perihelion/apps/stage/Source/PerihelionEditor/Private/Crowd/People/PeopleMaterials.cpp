@@ -28,8 +28,8 @@ namespace Perihelion::PeopleMaterials
 		constexpr double HairScatter = 0.55;
 
 		/**
-		 * A noise of 0 to 1 over the pixels that differs from each to the next and from frame to frame (interleaved
-		 * gradient noise).
+		 * A noise of 0 to 1 over the pixels that differs from each to
+		 * the next and from frame to frame (interleaved gradient noise).
 		 */
 		FGraphValue FrameNoise(FMaterialGraph& Graph)
 		{
@@ -110,9 +110,9 @@ namespace Perihelion::PeopleMaterials
 		};
 
 		/**
-		 * Skin: the person's tone, redder where blood shows and on the lips, darker under a beard's shadow and the
-		 * hair, blotched and freckled as skin is; oily and matt by turns over its pores, the light scattering under it
-		 * by the engine's subsurface profile.
+		 * Skin: the person's tone, redder where blood shows and on the lips, darker under a
+		 * beard's shadow and the hair, blotched and freckled as skin is; oily and matt by turns
+		 * over its pores, the light scattering under it by the engine's subsurface profile.
 		 */
 		TValueOrError<void, FString> Skin(FMaterialGraph& Graph, const FTextures& Textures, USubsurfaceProfile& Profile)
 		{
@@ -199,9 +199,9 @@ namespace Perihelion::PeopleMaterials
 			const FGraphValue Shade = (Graph.TextureCoordinate(2).X() * 0.5 + 0.75) * (Strands.Channel(TextureChannel::Green) * 0.7 + 0.62) * (1.0 - Strands.Channel(TextureChannel::Blue) * 0.45);
 			Graph.Connect(MP_BaseColor, HairColour(Graph) * Shade * (Open * 0.7 + 0.3) + 0.0006);
 			Graph.Connect(MP_Metallic, Graph.Constant(HairScatter));
-			// Where the texture's strands are finer than a pixel, as many of the pixels are cut out as the strands
-			// leave bare, by a noise that changes each frame, which the image's temporal upscaling evens out into a
-			// soft edge.
+			// Where the texture's strands are finer than a pixel, as many of the pixels
+			// are cut out as the strands leave bare, by a noise that changes each
+			// frame, which the image's temporal upscaling evens out into a soft edge.
 			Graph.Connect(MP_OpacityMask, Graph.Saturate(Strands.Channel(TextureChannel::Red) * 1.25) - FrameNoise(Graph) * 0.92 + 0.33);
 			Graph.Connect(MP_Roughness, Graph.Constant(0.44));
 			Graph.Connect(MP_Specular, Open * 0.26);
@@ -348,8 +348,8 @@ namespace Perihelion::PeopleMaterials
 		}
 
 		/**
-		 * The lenses of glasses: clear, so only what they mirror is drawn, a sixth of their points dithered in, which
-		 * the image's temporal upscaling evens out.
+		 * The lenses of glasses: clear, so only what they mirror is drawn, a sixth of
+		 * their points dithered in, which the image's temporal upscaling evens out.
 		 */
 		TValueOrError<void, FString> Lenses(FMaterialGraph& Graph)
 		{

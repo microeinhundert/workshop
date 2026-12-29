@@ -90,8 +90,8 @@ namespace Perihelion
 		FLinearColor HallNits = FLinearColor::Black;
 
 		/**
-		 * What the screens show (`ScreenAtlas`); null where the Generator has not written it, and they light no piece
-		 * then.
+		 * What the screens show (`ScreenAtlas`); null where the
+		 * Generator has not written it, and they light no piece then.
 		 */
 		FTextureRenderTargetResource* ScreenAtlas = nullptr;
 
@@ -101,8 +101,8 @@ namespace Perihelion
 		float WhiteNits = 0.0f;
 
 		/**
-		 * Whether the engine lights every piece, however small it is seen: where a light shines that the pass knows
-		 * nothing of.
+		 * Whether the engine lights every piece, however small it is
+		 * seen: where a light shines that the pass knows nothing of.
 		 */
 		bool bIsLitWhole = false;
 
@@ -140,10 +140,10 @@ namespace Perihelion
 	};
 
 	/**
-	 * Lets the confetti fall and finds what of it the game's picture shows (`Shaders/ConfettiAir.usf`). A piece's place
-	 * is worked out in steps of a tenth of a second from the shot on, so a shot's moment looks the same however the
-	 * show came to it. A jump may spread the steps over several frames (`Perihelion.Confetti.CatchUp`), which show no
-	 * confetti and let no capture be taken.
+	 * Lets the confetti fall and finds what of it the game's picture shows (`Shaders/ConfettiAir.usf`).
+	 * A piece's place is worked out in steps of a tenth of a second from the shot on, so a shot's
+	 * moment looks the same however the show came to it. A jump may spread the steps over several
+	 * frames (`Perihelion.Confetti.CatchUp`), which show no confetti and let no capture be taken.
 	 */
 	class FConfettiPass final : public FWorldSceneViewExtension
 	{
@@ -167,8 +167,8 @@ namespace Perihelion
 		void Take(FConfettiFrame&& NewFrame);
 
 		/**
-		 * Takes the people of the audience: where each stands, metres on the stage plan, and in the last component how
-		 * tall they are. On the game thread, once.
+		 * Takes the people of the audience: where each stands, metres on the stage
+		 * plan, and in the last component how tall they are. On the game thread, once.
 		 */
 		void Take(TArray<FVector4f>&& NewPeople);
 
@@ -264,8 +264,8 @@ namespace Perihelion
 		bool Advance(FRDGBuilder& GraphBuilder, const FSceneView& View, FShot& Shot, int32 Count, double Seconds, FRDGBufferSRV* Barrels, ConfettiCatchUp::FFrameWork& Work);
 
 		/**
-		 * Takes both shots toward the frame's moment, the last one first, and tells the game thread and the caller
-		 * whether they are there.
+		 * Takes both shots toward the frame's moment, the last one first,
+		 * and tells the game thread and the caller whether they are there.
 		 */
 		bool CatchUp(FRDGBuilder& GraphBuilder, const FSceneView& View, FRDGBufferSRV* Barrels);
 
@@ -275,8 +275,8 @@ namespace Perihelion
 		void MakeRoom(uint32 Pieces);
 
 		/**
-		 * The shots at the frame's moment as the picture sees them, which is then the moment they were shown at, and
-		 * what their passes write into.
+		 * The shots at the frame's moment as the picture sees them, which is
+		 * then the moment they were shown at, and what their passes write into.
 		 */
 		FPicture PictureOf(FRDGBuilder& GraphBuilder, const FSceneView& View, FRDGBufferSRV* Barrels);
 

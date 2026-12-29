@@ -38,8 +38,8 @@ namespace Perihelion::TubeSweep
 		};
 
 		/**
-		 * The rings along a line, each frame turned from the one before by the least rotation (Wang, Jüttler, Zheng and
-		 * Liu's double reflection).
+		 * The rings along a line, each frame turned from the one before by the
+		 * least rotation (Wang, Jüttler, Zheng and Liu's double reflection).
 		 */
 		TArray<FRing> RingsAlong(const TConstArrayView<FVector3d> Line)
 		{
@@ -84,8 +84,8 @@ namespace Perihelion::TubeSweep
 				const double SecondSquared = Second.SizeSquared();
 				const FVector3d Turned = SecondSquared > UE_DOUBLE_SMALL_NUMBER ? Reflected - (2.0 / SecondSquared) * Second.Dot(Reflected) * Second : Reflected;
 
-				// The reflections keep the normal square to the tangent; rounding is taken out so it stays so along any
-				// length.
+				// The reflections keep the normal square to the tangent;
+				// rounding is taken out so it stays so along any length.
 				Rings[Index + 1].Normal = (Turned - Turned.Dot(Rings[Index + 1].Tangent) * Rings[Index + 1].Tangent).GetSafeNormal();
 			}
 
@@ -148,8 +148,8 @@ namespace Perihelion::TubeSweep
 						const int32 UvRow = Index * (Sides + 1);
 						const int32 UvNextRow = (Index + 1) * (Sides + 1);
 
-						// The engine's tools face a triangle along its second edge crossed with its first: these face
-						// out of the tube.
+						// The engine's tools face a triangle along its second edge
+						// crossed with its first: these face out of the tube.
 						AddTriangle(FIndex3i(Quad.A, Quad.C, Quad.B), FIndex3i(Quad.A, Quad.C, Quad.B), FIndex3i(UvRow + Side, UvNextRow + Side, UvRow + Side + 1), 0);
 						AddTriangle(FIndex3i(Quad.B, Quad.C, Far), FIndex3i(Quad.B, Quad.C, Far), FIndex3i(UvRow + Side + 1, UvNextRow + Side, UvNextRow + Side + 1), 0);
 					}
@@ -157,8 +157,8 @@ namespace Perihelion::TubeSweep
 			}
 
 			/**
-			 * Adds the cap on the first or the last ring: a centre and that ring, flat, facing back along the line at
-			 * the start and on along it at the end.
+			 * Adds the cap on the first or the last ring: a centre and that ring, flat,
+			 * facing back along the line at the start and on along it at the end.
 			 */
 			void AddCap(const TConstArrayView<FRing> Rings, const bool bIsStart)
 			{
@@ -229,8 +229,8 @@ namespace Perihelion::TubeSweep
 			}
 
 			/**
-			 * Adds a triangle by its vertices, its normals and its texture coordinates, which both layers count alike,
-			 * in a chart: 0 the side, 1 and 2 the caps.
+			 * Adds a triangle by its vertices, its normals and its texture coordinates,
+			 * which both layers count alike, in a chart: 0 the side, 1 and 2 the caps.
 			 */
 			void AddTriangle(const FIndex3i& Vertices, const FIndex3i& NormalElements, const FIndex3i& UvElements, const int32 Chart)
 			{

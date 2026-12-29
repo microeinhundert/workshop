@@ -7,7 +7,7 @@ import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comm
 import { findingAmong } from '#src/features/comments/model/comment-finding.ts';
 import { findingsOf, listedFindings } from '#src/features/comments/model/comment-findings.ts';
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
-import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines } from '#src/features/comments/model/comment-report.ts';
+import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines, withLayoutAlone } from '#src/features/comments/model/comment-report.ts';
 import { missingDocument, namedDocuments } from '#src/features/comments/model/document-paths.ts';
 import { namedSources, stageSources } from '#src/shared/lib/named-sources.ts';
 import { readSource, type SourceFile, writeSource } from '#src/shared/lib/source-files.ts';
@@ -200,21 +200,9 @@ const printLines = Effect.fnUntraced(function* (lines: readonly string[]) {
 });
 
 /**
- * Says what is wrong in the files checked, or that nothing is: lists it and fails
- * with `CommentFindingsReported`, or counts it where the check only counts.
+ * Lists what is wrong in the files checked and fails with `CommentFindingsReported`.
  */
-const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], { names, shouldFailOnWholeSource, since }: CommentCheck) {
-  const findings = allFindings(files);
-  const isWhole = Array.isReadonlyArrayEmpty(names) && Option.isNone(since);
-
-  if (Array.isReadonlyArrayEmpty(findings)) {
-    return yield* Console.log(`comments: nothing wrong in ${counted(files.length, 'file')}`);
-  }
-
-  if (isWhole && !shouldFailOnWholeSource) {
-    return yield* printLines(summaryLines(files));
-  }
-
+const failOn = Effect.fnUntraced(function* (files: readonly CheckedFile[], since: Option.Option<string>) {
   yield* printLines(findingLines(files));
 
   const fixArguments = Option.match(since, {
@@ -225,9 +213,30 @@ const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], 
   });
 
   return yield* CommentFindingsReported.make({
-    count: findings.length,
+    count: allFindings(files).length,
     message: failureMessage(files, fixArguments),
   });
+});
+
+/**
+ * Says what is wrong in the files checked, or that nothing is, and fails on it. Of the whole source
+ * it fails on the layout alone and counts the rest, unless the whole source is held to every rule.
+ */
+const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], { names, shouldFailOnWholeSource, since }: CommentCheck) {
+  const findings = allFindings(files);
+  const isWhole = Array.isReadonlyArrayEmpty(names) && Option.isNone(since);
+
+  if (Array.isReadonlyArrayEmpty(findings)) {
+    return yield* Console.log(`comments: nothing wrong in ${counted(files.length, 'file')}`);
+  }
+
+  if (isWhole && !shouldFailOnWholeSource) {
+    const unbalanced = withLayoutAlone(files);
+
+    return yield* Array.isReadonlyArrayEmpty(allFindings(unbalanced)) ? printLines(summaryLines(files)) : failOn(unbalanced, since);
+  }
+
+  return yield* failOn(files, since);
 });
 
 /**

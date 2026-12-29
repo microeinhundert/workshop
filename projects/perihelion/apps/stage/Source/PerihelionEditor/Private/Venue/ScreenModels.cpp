@@ -33,8 +33,8 @@ namespace Perihelion::VenueModels
 		}
 
 		/**
-		 * The LED face of the first carrier of a kind that a point lies on, metres, looking toward the audience or away
-		 * from it.
+		 * The LED face of the first carrier of a kind that a point lies
+		 * on, metres, looking toward the audience or away from it.
 		 */
 		const ScreenAtlas::FFace* FaceAt(const ECarrier Carrier, const FVector& Point, const bool bIsBack)
 		{
@@ -46,8 +46,8 @@ namespace Perihelion::VenueModels
 		}
 
 		/**
-		 * Lays the triangles of a material out on the atlas, each where the picture of its face is, in the layer
-		 * `SurfaceLayout::AtlasLayer`.
+		 * Lays the triangles of a material out on the atlas, each where the
+		 * picture of its face is, in the layer `SurfaceLayout::AtlasLayer`.
 		 */
 		void LayOutOnAtlas(FPlanModel& Model, const ECarrier Carrier, const int32 Material)
 		{
@@ -93,9 +93,9 @@ namespace Perihelion::VenueModels
 		const FPanel Booth = BoothScreen();
 		Face(Screens, EScreen::Led, Booth.Centre, Booth.Width, Booth.Height);
 
-		// Each balcony's fascia carries a strip on a rail, along both sides and across the back: well before the
-		// fascia, whose Nanite mesh may stand a little farther out than modelled where the back of the hall sees it
-		// small.
+		// Each balcony's fascia carries a strip on a rail, along both sides and
+		// across the back: well before the fascia, whose Nanite mesh may stand a
+		// little farther out than modelled where the back of the hall sees it small.
 		for (int32 Balcony = 0; Balcony < BalconyCount; ++Balcony)
 		{
 			constexpr double Proud = 0.05;

@@ -7,16 +7,21 @@ namespace Perihelion::LaserBeams
 {
 	namespace
 	{
-		/** The luminous efficacy of light at the eye's peak sensitivity, lumens a watt: the photopic curve's scale (the candela's definition). */
+		/**
+		 * The luminous efficacy of light at the eye's peak sensitivity, lumens
+		 * a watt: the photopic curve's scale (the candela's definition).
+		 */
 		constexpr double LumensPerWatt = 683.002;
 
 		/**
-		 * The sine of the angle under which a stretch's two edges are one beam, as the material has it
-		 * (`StageLaserBeamAngle`).
+		 * The sine of the angle under which a stretch's two edges are
+		 * one beam, as the material has it (`StageLaserBeamAngle`).
 		 */
 		constexpr double BeamSine = 1e-4;
 
-		/** The distance along a ray to a plane it moves toward, or none where it moves along or away from it. */
+		/**
+		 * The distance along a ray to a plane it moves toward, or none where it moves along or away from it.
+		 */
 		TOptional<double> ToPlane(const double Origin, const double Direction, const double Plane)
 		{
 			if (FMath::IsNearlyZero(Direction) || (Plane - Origin) / Direction <= 0.0)
@@ -28,8 +33,9 @@ namespace Perihelion::LaserBeams
 		}
 
 		/**
-		 * Linear sRGB (Rec. 709 primaries, D65 white) for a CIE XYZ colour, keeping its luminance: a spectral line lies outside the gamut, so a colour with a negative channel is moved toward the
-		 * grey of its luminance until its lowest channel is 0, the most saturated colour of its luminance the screen shows.
+		 * Linear sRGB (Rec. 709 primaries, D65 white) for a CIE XYZ colour, keeping its luminance: a spectral
+		 * line lies outside the gamut, so a colour with a negative channel is moved toward the grey of its
+		 * luminance until its lowest channel is 0, the most saturated colour of its luminance the screen shows.
 		 */
 		FLinearColor FromXyz(const double X, const double Y, const double Z)
 		{
@@ -42,15 +48,17 @@ namespace Perihelion::LaserBeams
 			return FLinearColor(static_cast<float>(Y + (Red - Y) * Toward), static_cast<float>(Y + (Green - Y) * Toward), static_cast<float>(Y + (Blue - Y) * Toward));
 		}
 
-		/** The floor's height under a point of the hall, metres: level up to the rake, then rising toward the back wall. */
+		/**
+		 * The floor's height under a point of the hall, metres: level up to the rake, then rising toward the back wall.
+		 */
 		double FloorUnder(const double Z)
 		{
 			return Z < VenueLayout::RakeStart ? 0.0 : (Z - VenueLayout::RakeStart) * VenueLayout::RakeSlope;
 		}
 
 		/**
-		 * The angle the scanners travel between two points of the field, degrees: the two mirrors move at once, so the larger of the two
-		 * turns.
+		 * The angle the scanners travel between two points of the field,
+		 * degrees: the two mirrors move at once, so the larger of the two turns.
 		 */
 		double Travel(const FVector2D& From, const FVector2D& To)
 		{
@@ -58,8 +66,8 @@ namespace Perihelion::LaserBeams
 		}
 
 		/**
-		 * The points a jump between two points of the field takes, blanked: the scanners' travel, growing with the root of the angle, and
-		 * their settling; none where they do not move.
+		 * The points a jump between two points of the field takes, blanked: the scanners' travel,
+		 * growing with the root of the angle, and their settling; none where they do not move.
 		 */
 		double JumpPoints(const FVector2D& From, const FVector2D& To)
 		{
@@ -69,7 +77,8 @@ namespace Perihelion::LaserBeams
 		}
 
 		/**
-		 * A point of a look's figure in the scan field, degrees off the projector's axis, by how far along the figure it lies, 0 to 1.
+		 * A point of a look's figure in the scan field, degrees off the
+		 * projector's axis, by how far along the figure it lies, 0 to 1.
 		 */
 		FVector2D PointAt(const FLaserState& Look, const double Along)
 		{
@@ -95,8 +104,8 @@ namespace Perihelion::LaserBeams
 		}
 
 		/**
-		 * Whether a point along a look's figure is in its lit stretch: on a line the stretch runs along with the phase, a circle carries it
-		 * round as it turns.
+		 * Whether a point along a look's figure is in its lit stretch: on a line the
+		 * stretch runs along with the phase, a circle carries it round as it turns.
 		 */
 		bool IsFilled(const FLaserState& Look, const double Along)
 		{
@@ -167,8 +176,8 @@ namespace Perihelion::LaserBeams
 		}
 
 		/**
-		 * A figure scanned whole: every lit run of it unbroken, the beam held where the run starts and where it ends, and a circle that is
-		 * lit all round without a start or an end.
+		 * A figure scanned whole: every lit run of it unbroken, the beam held where the run
+		 * starts and where it ends, and a circle that is lit all round without a start or an end.
 		 */
 		FScan DrawWhole(const FLaserState& Look)
 		{
@@ -243,9 +252,9 @@ namespace Perihelion::LaserBeams
 		}
 
 		/**
-		 * The zones a projector's figure may cross: the audience's, and those of the cameras that reach into the cone
-		 * round it. They are judged by where the light would run with nothing of the rig in its way, since a projector
-		 * does not know where a batten hangs.
+		 * The zones a projector's figure may cross: the audience's, and those of the cameras
+		 * that reach into the cone round it. They are judged by where the light would run with
+		 * nothing of the rig in its way, since a projector does not know where a batten hangs.
 		 */
 		class FZones
 		{
@@ -528,7 +537,8 @@ namespace Perihelion::LaserBeams
 			}
 		};
 
-		// The height over the floor runs straight between the line's ends and where it crosses the apron's edge or the rake's foot, so its least is at one of them.
+		// The height over the floor runs straight between the line's ends and where it
+		// crosses the apron's edge or the rake's foot, so its least is at one of them.
 		Over(0.0);
 		Over(1.0);
 

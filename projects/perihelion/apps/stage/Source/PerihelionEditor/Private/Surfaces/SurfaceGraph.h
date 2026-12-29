@@ -19,8 +19,8 @@ namespace Perihelion
 	namespace SurfaceGraph
 	{
 		/**
-		 * The surface's point in the stage plan's metres, float3: across from the centre line, up from the deck, toward
-		 * the audience (`StageSpace`'s frame).
+		 * The surface's point in the stage plan's metres, float3: across from the
+		 * centre line, up from the deck, toward the audience (`StageSpace`'s frame).
 		 */
 		FGraphValue PlanPoint(FMaterialGraph& Graph);
 
