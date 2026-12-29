@@ -11,6 +11,14 @@ describe('package manager tabs', () => {
     assert.strictEqual(convertCommands(npm, 'bun'), 'bun add --dev @scope/tool\nbunx tool --version\nbun install --frozen-lockfile\nbun run lint');
   });
 
+  it('keep the version an install command pins in every tab', () => {
+    const shown = Array.map(PACKAGE_MANAGER_TABS, (tab) => {
+      return tab.command('npm install --save-dev @scope/tool@1.4.2');
+    });
+
+    assert.deepStrictEqual(shown, ['npm install --save-dev @scope/tool@1.4.2', 'pnpm add --save-dev @scope/tool@1.4.2', 'bun add --dev @scope/tool@1.4.2']);
+  });
+
   it('leave a tab out rather than show a line it cannot convert', () => {
     assert.isUndefined(convertCommands('npx tool settings sync\nnpm publish', 'pnpm'));
   });
