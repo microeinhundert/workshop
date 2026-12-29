@@ -1,14 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { provideBuilt } from '@microeinhundert/effect-kit';
-import { RemoteControl, type RemoteRequest, StageRemote } from '@microeinhundert/perihelion-remote-control';
-import { sessionQuotes } from '@microeinhundert/perihelion-remote-control/testing';
-import { Array, Effect, FileSystem, Layer, Option, Ref, Schema } from 'effect';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { Array, Effect, Equal, Option, Result } from 'effect';
 
 import { aimAHead } from '#examples/client/aim-a-head.ts';
 import { alternateTwoColours } from '#examples/client/alternate-two-colours.ts';
+import { answerTheWarning } from '#examples/client/answer-the-warning.ts';
 import { breatheAFan } from '#examples/client/breathe-a-fan.ts';
 import { breatheAStar } from '#examples/client/breathe-a-star.ts';
+import { chaseAlongTheRoof } from '#examples/client/chase-along-the-roof.ts';
 import { chaseTwoColours } from '#examples/client/chase-two-colours.ts';
 import { cutOutTheLamp } from '#examples/client/cut-out-the-lamp.ts';
 import { drawTheLines } from '#examples/client/draw-the-lines.ts';
@@ -19,13 +19,22 @@ import { flyABatten } from '#examples/client/fly-a-batten.ts';
 import { followAPreset } from '#examples/client/follow-a-preset.ts';
 import { followATrack } from '#examples/client/follow-a-track.ts';
 import { hangAnAurora } from '#examples/client/hang-an-aurora.ts';
+import { holdAMoment } from '#examples/client/hold-a-moment.ts';
 import { laserFan } from '#examples/client/laser-fan.ts';
 import { layAGradient } from '#examples/client/lay-a-gradient.ts';
+import { leavesOnTheDeck } from '#examples/client/leaves-on-the-deck.ts';
+import { lightAStretch } from '#examples/client/light-a-stretch.ts';
 import { lightThePool } from '#examples/client/light-the-pool.ts';
 import { openTwoWings } from '#examples/client/open-two-wings.ts';
+import { playTheFifthAct } from '#examples/client/play-the-fifth-act.ts';
+import { readTheApi } from '#examples/client/read-the-api.ts';
+import { readTheMoment } from '#examples/client/read-the-moment.ts';
 import { readTheStage } from '#examples/client/read-the-stage.ts';
 import { redRails } from '#examples/client/red-rails.ts';
+import { releaseTheFixtures } from '#examples/client/release-the-fixtures.ts';
+import { removeTheLamp } from '#examples/client/remove-the-lamp.ts';
 import { ringTheCurtains } from '#examples/client/ring-the-curtains.ts';
+import { rippleTheRings } from '#examples/client/ripple-the-rings.ts';
 import { runAFlashDownTheHall } from '#examples/client/run-a-flash-down-the-hall.ts';
 import { runAlongTheRoof } from '#examples/client/run-along-the-roof.ts';
 import { sendAWave } from '#examples/client/send-a-wave.ts';
@@ -36,256 +45,155 @@ import { storeAColour } from '#examples/client/store-a-colour.ts';
 import { storeADrawing } from '#examples/client/store-a-drawing.ts';
 import { storeAPicture } from '#examples/client/store-a-picture.ts';
 import { strikeTheHall } from '#examples/client/strike-the-hall.ts';
+import { strobeTooFast } from '#examples/client/strobe-too-fast.ts';
 import { tearTheRings } from '#examples/client/tear-the-rings.ts';
+import { tiltARail } from '#examples/client/tilt-a-rail.ts';
 import { twistTheStars } from '#examples/client/twist-the-stars.ts';
+import { watchFromTheCrane } from '#examples/client/watch-from-the-crane.ts';
+import { exampleTabsOf } from '#tests/helpers/example-tabs.ts';
+import { guides, requestOf, withoutQuestions } from '#tests/helpers/guide-requests.ts';
+import { bodiesSentBy } from '#tests/helpers/sent-bodies.ts';
 
 /**
- * Whether a request's body calls the function named.
+ * Every program a guide shows in a Client tab beside a JSON tab, by its file below `examples/`; `follow-a-track.ts`
+ * with the beat and the tempo of the request beside it.
  */
-const callsFunction = (functionName: string) => {
-  const isCall = Schema.is(
-    Schema.Struct({
-      functionName: Schema.Literal(functionName),
-    }),
-  );
-
-  return ({ body }: RemoteRequest) => {
-    return Option.exists(body, isCall);
-  };
-};
-
-/**
- * Whether a request asks for the version of the stage's API, which the client does before its first command.
- */
-const asksVersion = callsFunction('GetApi');
-
-/**
- * Whether a request asks for the stage's state.
- */
-const asksState = callsFunction('GetState');
-
-/**
- * What a stage answered to a request: its version, its state, the moment, or, to a command, that it plays it as asked,
- * which the client reads of the commands that program lights.
- */
-const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, readSeconds }) => {
-  return (request: RemoteRequest) => {
-    if (asksVersion(request)) {
-      return api;
-    }
-
-    if (asksState(request)) {
-      return firstState;
-    }
-
-    if (request.route !== '/remote/object/property') {
-      return {
-        ReturnValue: {
-          FlashForecast: 'NoneHeldBack',
-        },
-      };
-    }
-
-    return readSeconds;
-  };
+const PROGRAMS = LookupTable.make({
+  'client/aim-a-head.ts': Effect.asVoid(aimAHead),
+  'client/alternate-two-colours.ts': Effect.asVoid(alternateTwoColours),
+  'client/answer-the-warning.ts': Effect.asVoid(answerTheWarning),
+  'client/breathe-a-fan.ts': Effect.asVoid(breatheAFan),
+  'client/breathe-a-star.ts': Effect.asVoid(breatheAStar),
+  'client/chase-along-the-roof.ts': Effect.asVoid(chaseAlongTheRoof),
+  'client/chase-two-colours.ts': Effect.asVoid(chaseTwoColours),
+  'client/cut-out-the-lamp.ts': Effect.asVoid(cutOutTheLamp),
+  'client/draw-the-lines.ts': Effect.asVoid(drawTheLines),
+  'client/fade-to-smoke.ts': Effect.asVoid(fadeToSmoke),
+  'client/fill-the-lamp.ts': Effect.asVoid(fillTheLamp),
+  'client/fire-the-flames.ts': Effect.asVoid(fireTheFlames),
+  'client/fly-a-batten.ts': Effect.asVoid(flyABatten),
+  'client/follow-a-preset.ts': Effect.asVoid(followAPreset),
+  'client/follow-a-track.ts': Effect.asVoid(followATrack(32.5, 124)),
+  'client/hang-an-aurora.ts': Effect.asVoid(hangAnAurora),
+  'client/hold-a-moment.ts': Effect.asVoid(holdAMoment),
+  'client/laser-fan.ts': Effect.asVoid(laserFan),
+  'client/lay-a-gradient.ts': Effect.asVoid(layAGradient),
+  'client/leaves-on-the-deck.ts': Effect.asVoid(leavesOnTheDeck),
+  'client/light-a-stretch.ts': Effect.asVoid(lightAStretch),
+  'client/light-the-pool.ts': Effect.asVoid(lightThePool),
+  'client/open-two-wings.ts': Effect.asVoid(openTwoWings),
+  'client/play-the-fifth-act.ts': Effect.asVoid(playTheFifthAct),
+  'client/read-the-api.ts': Effect.asVoid(readTheApi),
+  'client/read-the-moment.ts': Effect.asVoid(readTheMoment),
+  'client/read-the-stage.ts': Effect.asVoid(readTheStage),
+  'client/red-rails.ts': Effect.asVoid(redRails),
+  'client/release-the-fixtures.ts': Effect.asVoid(releaseTheFixtures),
+  'client/remove-the-lamp.ts': Effect.asVoid(removeTheLamp),
+  'client/ring-the-curtains.ts': Effect.asVoid(ringTheCurtains),
+  'client/ripple-the-rings.ts': Effect.asVoid(rippleTheRings),
+  'client/run-a-flash-down-the-hall.ts': Effect.asVoid(runAFlashDownTheHall),
+  'client/run-along-the-roof.ts': Effect.asVoid(runAlongTheRoof),
+  'client/send-a-wave.ts': Effect.asVoid(sendAWave),
+  'client/show-a-drawing.ts': Effect.asVoid(showADrawing),
+  'client/show-a-picture.ts': Effect.asVoid(showAPicture),
+  'client/soften-the-flashes.ts': Effect.asVoid(softenTheFlashes),
+  'client/store-a-colour.ts': Effect.asVoid(storeAColour),
+  'client/store-a-drawing.ts': Effect.asVoid(storeADrawing),
+  'client/store-a-picture.ts': Effect.asVoid(storeAPicture),
+  'client/strike-the-hall.ts': Effect.asVoid(strikeTheHall),
+  'client/strobe-too-fast.ts': Effect.asVoid(strobeTooFast),
+  'client/tear-the-rings.ts': Effect.asVoid(tearTheRings),
+  'client/tilt-a-rail.ts': Effect.asVoid(tiltARail),
+  'client/twist-the-stars.ts': Effect.asVoid(twistTheStars),
+  'client/watch-from-the-crane.ts': Effect.asVoid(watchFromTheCrane),
 });
 
 /**
- * The bodies an example of the client sends to a stage that answers as the recorded one did, the question for the
- * version left out.
+ * The bodies a program sent, without the question for the version it asks before its first command.
  */
-const bodiesSentBy = Effect.fnUntraced(function* <Value, Failure>(example: Effect.Effect<Value, Failure, StageRemote>) {
-  const requests = yield* Ref.make<readonly RemoteRequest[]>([]);
-  const answerTo = yield* recordedAnswerTo;
+const commandsOf = withoutQuestions(['GetApi']);
 
-  const remoteControl = Layer.succeed(
-    RemoteControl,
-    RemoteControl.of({
-      send: (request) => {
-        return Ref.update(requests, Array.append(request)).pipe(
-          Effect.as({
-            body: Option.some(answerTo(request)),
-            status: 200,
-          }),
-        );
-      },
-    }),
-  );
+/**
+ * A program a guide shows and the request of the JSON tab beside it, once for each pair however many pages show it.
+ */
+const shownPairs = Effect.map(guides, (pages) => {
+  const pairs = Array.flatMap(pages, ({ file, text }) => {
+    return Array.flatMap(exampleTabsOf(file, text), ({ client, json }) => {
+      return Option.toArray(
+        Option.zipWith(json, client, (request, program) => {
+          return {
+            program,
+            request,
+          };
+        }),
+      );
+    });
+  });
 
-  yield* example.pipe(provideBuilt(StageRemote.layerNoDeps.pipe(Layer.provide(remoteControl))));
+  return Array.dedupeWith(pairs, Equal.equals);
+});
 
-  const sent = yield* Ref.get(requests);
+/**
+ * Where a program sends anything but the request beside it, as the program, what it sent and what the request holds,
+ * or where the program has no entry in `PROGRAMS`.
+ */
+const programMismatch = Effect.fnUntraced(function* ({ program, request }: { readonly program: string; readonly request: string }) {
+  const shown = yield* requestOf(request);
+  const example = PROGRAMS.lookup(program);
 
-  return Array.flatMap(sent, (request) => {
-    if (asksVersion(request)) {
-      return [];
-    }
+  if (Option.isNone(example)) {
+    return Option.some({
+      program,
+      sent: 'not in PROGRAMS',
+      shown,
+    });
+  }
 
-    return Option.toArray(request.body);
+  const bodies = yield* bodiesSentBy(example.value);
+  const sent = commandsOf(bodies, shown);
+
+  if (Equal.equals(sent, [shown])) {
+    return Option.none();
+  }
+
+  return Option.some({
+    program,
+    sent,
+    shown,
   });
 });
 
-/**
- * The request a JSON example holds.
- */
-const requestOf = Effect.fnUntraced(function* (file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const text = yield* fileSystem.readFileString(`examples/${file}`);
-
-  return yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Json))(text);
-});
-
-/**
- * Every example of the client that has a JSON tab beside it, with that request.
- */
-const TABS = [
-  {
-    example: Effect.asVoid(aimAHead),
-    file: 'requests/set-fixtures.json',
-  },
-  {
-    example: Effect.asVoid(redRails),
-    file: 'lights/red-rails.json',
-  },
-  {
-    example: Effect.asVoid(storeAColour),
-    file: 'requests/set-color-presets.json',
-  },
-  {
-    example: Effect.asVoid(followAPreset),
-    file: 'lights/follow-a-preset.json',
-  },
-  {
-    example: Effect.asVoid(alternateTwoColours),
-    file: 'lights/alternate-two-colours.json',
-  },
-  {
-    example: Effect.asVoid(breatheAFan),
-    file: 'lights/breathe-a-fan.json',
-  },
-  {
-    example: Effect.asVoid(chaseTwoColours),
-    file: 'lights/chase-two-colours.json',
-  },
-  {
-    example: Effect.asVoid(layAGradient),
-    file: 'lights/lay-a-gradient.json',
-  },
-  {
-    example: Effect.asVoid(openTwoWings),
-    file: 'lights/open-two-wings.json',
-  },
-  {
-    example: Effect.asVoid(sendAWave),
-    file: 'lights/send-a-wave.json',
-  },
-  {
-    example: laserFan,
-    file: 'lights/laser-fan.json',
-  },
-  {
-    example: Effect.asVoid(fireTheFlames),
-    file: 'lights/fire-the-flames.json',
-  },
-  {
-    example: Effect.asVoid(followATrack(32.5, 124)),
-    file: 'lights/follow-a-track.json',
-  },
-  {
-    example: flyABatten,
-    file: 'lights/fly-a-batten.json',
-  },
-  {
-    example: Effect.asVoid(strikeTheHall),
-    file: 'lights/strike-the-hall.json',
-  },
-  {
-    example: Effect.asVoid(runAlongTheRoof),
-    file: 'lights/run-along-the-roof.json',
-  },
-  {
-    example: Effect.asVoid(hangAnAurora),
-    file: 'requests/set-screens.json',
-  },
-  {
-    example: Effect.asVoid(ringTheCurtains),
-    file: 'visuals/ring-the-curtains.json',
-  },
-  {
-    example: Effect.asVoid(twistTheStars),
-    file: 'visuals/twist-the-stars.json',
-  },
-  {
-    example: Effect.asVoid(tearTheRings),
-    file: 'visuals/tear-the-rings.json',
-  },
-  {
-    example: Effect.asVoid(storeAPicture),
-    file: 'requests/set-screen-presets.json',
-  },
-  {
-    example: Effect.asVoid(showAPicture),
-    file: 'visuals/show-a-picture.json',
-  },
-  {
-    example: Effect.asVoid(runAFlashDownTheHall),
-    file: 'visuals/run-a-flash-down-the-hall.json',
-  },
-  {
-    example: Effect.asVoid(fadeToSmoke),
-    file: 'visuals/fade-to-smoke.json',
-  },
-  {
-    example: Effect.asVoid(breatheAStar),
-    file: 'visuals/breathe-a-star.json',
-  },
-  {
-    example: Effect.asVoid(storeADrawing),
-    file: 'requests/set-screen-drawings.json',
-  },
-  {
-    example: Effect.asVoid(showADrawing),
-    file: 'visuals/show-a-drawing.json',
-  },
-  {
-    example: Effect.asVoid(drawTheLines),
-    file: 'visuals/draw-the-lines.json',
-  },
-  {
-    example: Effect.asVoid(lightThePool),
-    file: 'visuals/light-the-pool.json',
-  },
-  {
-    example: Effect.asVoid(fillTheLamp),
-    file: 'visuals/fill-the-lamp.json',
-  },
-  {
-    example: Effect.asVoid(cutOutTheLamp),
-    file: 'visuals/cut-out-the-lamp.json',
-  },
-  {
-    example: softenTheFlashes,
-    file: 'lights/soften-the-flashes.json',
-  },
-  {
-    example: Effect.asVoid(readTheStage),
-    file: 'requests/get-state.json',
-  },
-  {
-    example: StageRemote.use((stageRemote) => {
-      return Effect.asVoid(stageRemote.readProperty('Seconds'));
-    }),
-    file: 'requests/read-seconds.json',
-  },
-];
-
 layer(NodeServices.layer)('The client’s examples', (it) => {
-  it.effect.each(TABS)('send the request of $file, which the page shows beside them', ({ example, file }) => {
+  it.effect('send the request of the JSON tab beside them, value for value', () => {
     return Effect.gen(function* () {
-      const bodies = yield* bodiesSentBy(example);
-      const request = yield* requestOf(file);
+      const pairs = yield* shownPairs;
 
-      assert.deepStrictEqual(bodies, [request]);
+      const mismatches = yield* Effect.forEach(pairs, programMismatch, {
+        concurrency: 1,
+      });
+
+      assert.isAbove(pairs.length, 40);
+      assert.deepStrictEqual(Array.getSomes(mismatches), []);
+    });
+  });
+
+  it.effect('are each shown beside a request', () => {
+    return Effect.gen(function* () {
+      const pairs = yield* shownPairs;
+
+      const shown = Array.map(pairs, ({ program }) => {
+        return program;
+      });
+
+      const unshown = Array.filterMap(PROGRAMS.toEntries(), ([program]) => {
+        if (Array.contains(shown, program)) {
+          return Result.failVoid;
+        }
+
+        return Result.succeed(program);
+      });
+
+      assert.deepStrictEqual(unshown, []);
     });
   });
 });
