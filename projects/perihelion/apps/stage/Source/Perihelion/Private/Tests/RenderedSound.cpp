@@ -92,7 +92,7 @@ namespace Perihelion
 	{
 		for (FConstPlayerControllerIterator Player = Played->GetPlayerControllerIterator(); Player; ++Player)
 		{
-			APlayerController* const Controller = Player->Get();
+			const APlayerController* const Controller = Player->Get();
 
 			if (!Controller || !Controller->PlayerCameraManager)
 			{

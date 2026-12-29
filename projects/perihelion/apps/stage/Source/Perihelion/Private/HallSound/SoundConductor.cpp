@@ -57,9 +57,9 @@ namespace Perihelion
 	{
 		const TOptional<double> Heard = Sound->Heard();
 		const FHeard* const Last = State.TryGet<FHeard>();
-		const bool bIsFirst = Heard && !Last;
+		const bool bIsFirst = Heard.IsSet() && Last == nullptr;
 		const bool bIsNew = bIsFirst || (Heard && *Heard > Last->Moment);
-		const double WaitedBefore = Last ? Last->Waited : State.Get<FWaiting>().Seconds;
+		const double WaitedBefore = Last != nullptr ? Last->Waited : State.Get<FWaiting>().Seconds;
 		const double Waited = bIsNew ? 0.0 : WaitedBefore + FMath::Min(WorldSeconds, LongestWait);
 
 		if (Waited > PatienceSeconds)

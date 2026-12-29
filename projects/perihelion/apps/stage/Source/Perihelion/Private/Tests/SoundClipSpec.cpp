@@ -118,9 +118,8 @@ void FSoundClipSpec::Define()
 			{
 				// A copy of its own length, so that a byte read past it is one past what the system gave.
 				const TArray<uint8> Cut(MakeArrayView(Whole).Left(Length));
-				const TArray<uint8> Before = Cut;
 				TestTrue(FString::Printf(TEXT("%d bytes of %d are refused"), Length, Whole.Num()), SoundClips::OfWav(Cut).HasError());
-				TestTrue(FString::Printf(TEXT("%d bytes stay as they were"), Length), Cut == Before);
+				TestTrue(FString::Printf(TEXT("%d bytes stay as they were"), Length), FMemory::Memcmp(Cut.GetData(), Whole.GetData(), Length) == 0);
 			}
 		});
 
