@@ -81,6 +81,15 @@ const enterHeld = (page: Page) => {
 };
 
 /**
+ * Lets go of Enter. A button takes its press only then, however long the key was held.
+ */
+const enterLetGo = (page: Page) => {
+  return Effect.promise(() => {
+    return page.keyboard.up('Enter');
+  });
+};
+
+/**
  * Waits until the button with the words takes a press, which it does not while a command is under way.
  */
 const buttonReady = (page: Page, name: string) => {
@@ -205,20 +214,21 @@ layer(NodeServices.layer, {
         yield* enterHeld(page);
         yield* begin;
         yield* screenShown(page, 'Opening playing');
-        yield* Effect.promise(() => {
-          return page.keyboard.up('Enter');
-        });
+        yield* enterLetGo(page);
         yield* buttonFocused(page, 'Skip');
         yield* enterHeld(page);
+        yield* enterLetGo(page);
         yield* screenShown(page, 'The Show is playing');
         yield* buttonReady(page, 'Pause');
 
         const words = yield* focusedWords(page);
 
         yield* enterHeld(page);
+        yield* enterLetGo(page);
+        yield* screenShown(page, 'The Show is paused');
 
         assert.strictEqual(words, 'Pause');
-        assert.deepStrictEqual(MutableRef.get(commands), ['/show/start', '/show/skip-opening']);
+        assert.deepStrictEqual(MutableRef.get(commands), ['/show/start', '/show/skip-opening', '/show/transport']);
       });
     },
     RUN_TIMEOUT,
