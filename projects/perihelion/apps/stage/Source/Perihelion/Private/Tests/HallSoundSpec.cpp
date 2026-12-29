@@ -208,6 +208,32 @@ void FHallSoundSpec::Define()
 		TestFalse(TEXT("A run after another was laid out is without the cue"), Rendered->FirstLouder(0.15f, Again).IsSet());
 	});
 
+	It(TEXT("lets a cue be laid over a run only a quarter second after its start, also before the run has said anything"), [this]() {
+		Pa->Lay(Noise(4.0, 0.1f));
+		Pa->Play(2.0);
+		// The thread that renders may have taken the order and rendered blocks of it before it is heard to say so.
+		TestEqual(TEXT("The earliest moment a cue can be laid over at before anything is rendered, seconds"), Pa->Reachable().Get(0.0), 2.25);
+		Run(0.1);
+		const double Later = Pa->Reachable().Get(0.0);
+		// What the thread last said is a block or two old, and it says the start of the block it renders.
+		TestTrue(FString::Printf(TEXT("A tenth of a second on it is as much later, within the two blocks its word is old by: %.3f s"), Later), Later > 2.35 - 2.0 * FRenderedSound::BlockFrames / FRenderedSound::SampleRate && Later <= 2.35);
+	});
+
+	It(TEXT("takes no cue whose clip has another rate than the device's, so nothing is converted as it is laid over"), [this]() {
+		Pa->Lay(Noise(1.0, 0.1f));
+		Pa->Play(0.0);
+		Run(0.1);
+		TArray<FSoundCue> Over = Noise(0.2, 0.5f);
+		const TSharedRef<FSoundClip> Slower = MakeShared<FSoundClip>(*Over[0].Clip);
+		Slower->SampleRate = FRenderedSound::SampleRate / 2;
+		Over[0] = {.Clip = Slower, .Seconds = 0.5};
+		Pa->LayOver(Over);
+		Run(0.9);
+
+		TestTrue(TEXT("The noise that was laid out is heard"), Rendered->Peak(0, Rendered->Rendered()) > 0.01f);
+		TestFalse(TEXT("The louder cue is not"), Rendered->FirstLouder(0.15f, 0).IsSet());
+	});
+
 	It(TEXT("takes the hall's answer off the device as it closes"), [this]() {
 		Run(0.1);
 		TestNotNull(TEXT("What answers while it is open"), Rendered->Device().GetCurrentReverbEffect());

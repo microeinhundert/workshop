@@ -107,23 +107,38 @@ void UPerihelionHallSoundComponent::Lay(const TConstArrayView<Perihelion::FSound
 	}
 }
 
+TOptional<int32> UPerihelionHallSoundComponent::Rate() const
+{
+	const FAudioDevice* const Device = GetAudioDevice();
+
+	return Device ? FMath::RoundToInt32(Device->GetSampleRate()) : TOptional<int32>();
+}
+
 void UPerihelionHallSoundComponent::LayOver(const TConstArrayView<Perihelion::FSoundCue> Cues)
 {
 	using namespace Perihelion;
 
-	Over.Append(Cues);
+	const TOptional<int32> DeviceRate = Rate();
+
+	if (!DeviceRate)
+	{
+		return;
+	}
+
+	const TArray<FSoundCue> Taken = Cues.FilterByPredicate([&DeviceRate](const FSoundCue& Cue) {
+		return Cue.Clip->SampleRate == *DeviceRate;
+	});
+	Over.Append(Taken);
 
 	// What stood there before keeps its clips, so a run that goes on with the sheet hears no seam.
 	if (Whole)
 	{
-		Whole = Whole->With(Cues);
+		Whole = Whole->With(Taken);
 	}
 
-	const FAudioDevice* const Device = GetAudioDevice();
-
-	if (Device && StartedAt)
+	if (StartedAt)
 	{
-		Line->Orders.WriteAndSwap(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = Run, .Sheet = SheetAt(FMath::RoundToInt32(Device->GetSampleRate())), .Seconds = *StartedAt}));
+		Line->Orders.WriteAndSwap(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = Run, .Sheet = SheetAt(*DeviceRate), .Seconds = *StartedAt}));
 	}
 }
 
@@ -143,8 +158,8 @@ TOptional<double> UPerihelionHallSoundComponent::Reachable() const
 	Line->Readings.SwapReadBuffers();
 	const Perihelion::FSoundReading Reading = Line->Readings.Read();
 
-	// Until the run is rendered, it starts with whatever is laid over by then.
-	return Reading.Run == Run ? Reading.Moment + LaysAheadSeconds : *StartedAt;
+	// A run that was asked for and has said nothing yet may have begun all the same, so it gets the margin too.
+	return (Reading.Run == Run ? Reading.Moment : *StartedAt) + LaysAheadSeconds;
 }
 
 void UPerihelionHallSoundComponent::Play(const double Seconds)
@@ -199,7 +214,8 @@ TSharedRef<const Perihelion::FSoundCueSheet> UPerihelionHallSoundComponent::Shee
 	if (!Sheet || Sheet->SampleRate() != SampleRate)
 	{
 		Sheet = MakeShared<const Perihelion::FSoundCueSheet>(Laid, SampleRate);
-		Whole.Reset();
+		// What was laid over has the rate of the device before, and is not converted here.
+		Lift();
 	}
 
 	if (Over.IsEmpty())

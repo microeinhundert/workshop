@@ -50,7 +50,7 @@ namespace Perihelion
 
 		/**
 		 * Has the voice of an announcement, by its ID, speak in the opening of the show the desk was just started
-		 * with, in place of any before.
+		 * with, in place of any before. Nothing is asked for where there is no audio device to hear it from.
 		 */
 		void Announce(FStringView Id);
 

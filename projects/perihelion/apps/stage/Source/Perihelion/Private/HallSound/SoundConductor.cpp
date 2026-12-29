@@ -25,8 +25,16 @@ namespace Perihelion
 
 	void FSoundConductor::Announce(const FStringView Id)
 	{
-		Voice.Announce(Id);
-		bIsAnnounced = true;
+		if (const TOptional<int32> Rate = Sound.IsValid() ? Sound->Rate() : TOptional<int32>())
+		{
+			Voice.Announce(Id, *Rate);
+			bIsAnnounced = true;
+		}
+		else
+		{
+			// Nothing of the announcement before is spoken in this show either.
+			Voice.Drop();
+		}
 	}
 
 	double FSoundConductor::Follow(const FDesk& Desk, const double WorldSeconds)
@@ -67,9 +75,10 @@ namespace Perihelion
 			State.Emplace<FWaiting>();
 		}
 
-		if (Moment.OpeningSeconds)
+		if (const TOptional<int32> Rate = Sound->Rate(); Rate && Moment.OpeningSeconds)
 		{
-			if (const TArray<FSoundCue> Spoken = Voice.Due(Sound->Reachable().Get(Moment.Position())); !Spoken.IsEmpty())
+			// Asked every frame, while the sound is heard too: a part is ready whenever its fetch and its task end.
+			if (const TArray<FSoundCue> Spoken = Voice.Due(Sound->Reachable().Get(Moment.Position()), *Rate); !Spoken.IsEmpty())
 			{
 				Sound->LayOver(Spoken);
 			}

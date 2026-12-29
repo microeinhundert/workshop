@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+
 #include "CoreMinimal.h"
 
 #include "HallSound/AnnouncementFetch.h"
@@ -10,9 +12,15 @@ namespace Perihelion
 	/**
 	 * The voice of the opening: the two sounds of an announcement, fetched from the Launcher by the announcement's ID
 	 * as a show starts, and handed on as cues at their beats (`Opening::GreetingBeat`, `Opening::WelcomeBeat`). The
-	 * opening never waits for it. A part is spoken only where it has come, whole and as a sound, before the moment it
-	 * starts at; any other is left out, and the log says once which and why. Another announcement, or none, takes the
-	 * place of the one before: its fetches end, and nothing of it comes after.
+	 * opening never waits for it. A part is spoken only where it is ready, whole and as a sound of the output's rate,
+	 * before the moment it starts at, and is no longer than the opening has room for; any other is left out, and the
+	 * log says once which and why. Another announcement, or none, takes the place of the one before: its fetches end,
+	 * and nothing of it comes after.
+	 *
+	 * A part is brought to the output's rate on a thread of the engine's tasks as its fetch ends, never on the game
+	 * thread: the conversion of the longest welcome takes a few hundredths of a second, which the picture would
+	 * stand still for. The task works on what it holds alone, a clip and the place its result goes, so it needs
+	 * neither the voice nor a world, and what it makes for a voice that has let go of it is thrown away with it.
 	 */
 	class FOpeningVoice
 	{
@@ -24,10 +32,20 @@ namespace Perihelion
 		static constexpr float Gain = 0.7f;
 
 		/**
-		 * A voice that asks the Launcher at a port of the loopback address; one without a port has nobody to ask,
-		 * and speaks nothing.
+		 * What does a piece of work away from the game thread, some time after it is handed over.
 		 */
-		explicit FOpeningVoice(TOptional<int32> Port);
+		using FWorker = TFunction<void(TUniqueFunction<void()>&&)>;
+
+		/**
+		 * A voice that asks the Launcher at a port of the loopback address; one without a port has nobody to ask,
+		 * and speaks nothing. Its parts are made ready by the engine's tasks, or by a worker a check hands it.
+		 */
+		explicit FOpeningVoice(TOptional<int32> Port, FWorker Worker = OnTasks());
+
+		/**
+		 * The worker that hands work to the engine's tasks.
+		 */
+		static FWorker OnTasks();
 
 		/**
 		 * The moment of the opening a part starts at, seconds.
@@ -35,9 +53,16 @@ namespace Perihelion
 		static double MomentOf(AnnouncementFetch::EPart Part);
 
 		/**
-		 * Fetches the sounds of an announcement, in place of what was fetched before.
+		 * How long a part may last to be spoken, seconds: a greeting until the welcome starts, and a welcome as long
+		 * as the bed leaves it room (`OpeningSound::LongestWelcomeSeconds`), and a little over.
 		 */
-		void Announce(FStringView Id);
+		static double LongestOf(AnnouncementFetch::EPart Part);
+
+		/**
+		 * Fetches the sounds of an announcement, in place of what was fetched before, and makes each ready at the
+		 * rate of the output it will be heard from, frames a second.
+		 */
+		void Announce(FStringView Id, int32 SampleRate);
 
 		/**
 		 * Lets go of the announcement: of what is still fetched, and of what has come and was not handed on.
@@ -45,13 +70,31 @@ namespace Perihelion
 		void Drop();
 
 		/**
-		 * The cues of the parts that have come since this was last asked and start no earlier than a moment of the
-		 * opening, seconds: the earliest a sound can still be heard whole from. A part that has not come by then, came
-		 * later, or is no sound, is given up here.
+		 * The cues of the parts that are ready since this was last asked and start no earlier than a moment of the
+		 * opening, seconds: the earliest a sound can still be heard whole from. Their clips have the rate of the
+		 * output, frames a second, so nothing is left to convert. A part that is not ready by then, is too long, is no
+		 * sound, or was made ready for another rate, is given up here.
 		 */
-		TArray<FSoundCue> Due(double Reachable);
+		TArray<FSoundCue> Due(double Reachable, int32 SampleRate);
 
 	private:
+		/**
+		 * What a part's fetch ended in, once it is ready: the sound at the output's rate, or why there is none.
+		 */
+		struct FReady
+		{
+			/**
+			 * The sound or the reason. Written once, by the game thread or by the task that converts, before
+			 * `bIsThere` is set; read by the game thread alone, after it.
+			 */
+			TOptional<TValueOrError<TSharedRef<const FSoundClip>, FString>> Outcome;
+
+			/**
+			 * Whether the outcome is written.
+			 */
+			std::atomic<bool> bIsThere = false;
+		};
+
 		/**
 		 * One sound of the announcement.
 		 */
@@ -68,11 +111,17 @@ namespace Perihelion
 			AnnouncementFetch::FFetch Asked;
 
 			/**
-			 * What the fetch ended in; empty until it has. The fetch writes it, which may outlive the voice by the call
-			 * it is made in.
+			 * Where its outcome goes. The fetch and the task that converts hold it too, and either may outlive the
+			 * voice.
 			 */
-			TSharedPtr<TOptional<AnnouncementFetch::FOutcome>> Came;
+			TSharedRef<FReady> Ready;
 		};
+
+		/**
+		 * Takes what a fetch ended in: an error and a sound that is too long are ready at once, as why there is none,
+		 * and any other sound is handed to a task that brings it to the rate.
+		 */
+		static void Take(const TSharedRef<FReady>& Ready, AnnouncementFetch::EPart Part, AnnouncementFetch::FOutcome&& Outcome, int32 SampleRate, const FWorker& Worker);
 
 		/**
 		 * Gives a part up, and says why in the log.
@@ -83,6 +132,11 @@ namespace Perihelion
 		 * The Launcher's port; none where no Launcher started the stage.
 		 */
 		TOptional<int32> Port;
+
+		/**
+		 * What makes the parts ready.
+		 */
+		FWorker Worker;
 
 		/**
 		 * The parts that are awaited or have come, and were neither handed on nor given up.

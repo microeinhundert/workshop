@@ -2,6 +2,7 @@
 
 #include "Engine/World.h"
 #include "HAL/PlatformMisc.h"
+#include "HAL/PlatformProcess.h"
 #include "Misc/Paths.h"
 
 #include "HallSound/AnnouncementFetch.h"
@@ -12,6 +13,7 @@
 #include "Score.h"
 #include "Score/Opening.h"
 #include "StandInLauncher.h"
+#include "Views.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
@@ -185,8 +187,8 @@ void Start(const FString& Announcement) const
 }
 
 /**
- * Has the stand-in and the stage's requests work until so many requests have ended, and what they ended in is with
- * the stage.
+ * Has the stand-in and the stage's requests work until so many requests have ended, what they ended in is with the
+ * stage, and the engine's tasks have made it ready: a fifth of a second, many times what the longest part takes.
  */
 void Settle(const int32 Requests) const
 {
@@ -194,10 +196,42 @@ void Settle(const int32 Requests) const
 		return Launcher->Ended() >= Requests;
 	});
 
-	for (int32 Turn = 0; Turn < 3; ++Turn)
+	for (int32 Turn = 0; Turn < 40; ++Turn)
 	{
 		Perihelion::FStandInLauncher::Turn();
+		FPlatformProcess::Sleep(0.005f);
 	}
+}
+
+/**
+ * Where in a sound a stretch of another lies: the frame of the first, between two of its frames, from which on its
+ * left samples are most like the left samples of the stretch.
+ */
+static int32 FoundAt(const TConstArrayView<float> Stretch, const TConstArrayView<float> Sound, const int32 From, const int32 To)
+{
+	int32 Best = From;
+	double Most = -1.0;
+
+	for (int32 Start = From; Start < To; ++Start)
+	{
+		double Alike = 0.0;
+		double Power = 0.0;
+
+		for (int32 Frame = 0; Frame < Stretch.Num() / 2; ++Frame)
+		{
+			const double Sample = Sound[(Start + Frame) * 2];
+			Alike += Sample * Stretch[Frame * 2];
+			Power += Sample * Sample;
+		}
+
+		if (const double Likeness = Alike / FMath::Sqrt(FMath::Max(Power, 1e-20)); Likeness > Most)
+		{
+			Most = Likeness;
+			Best = Start;
+		}
+	}
+
+	return Best;
 }
 
 /**
@@ -344,7 +378,19 @@ void FOpeningVoiceSpec::Define()
 		TestTrue(TEXT("What was rendered is kept for an ear"), SoundSamples::Save(Announced.Samples, File));
 
 		const int32 Welcome = Announced.FrameAt(FOpeningVoice::MomentOf(EPart::Welcome));
-		const int32 End = Welcome + FMath::RoundToInt32(OpeningSound::LongestWelcomeSeconds * Rate);
+		const float SpokenPeak = SoundSamples::Peak(Voice, Welcome, Voice.Num() / 2);
+		// The voice itself is far louder than what the hall answers, so its last loud sample is where it ends.
+		int32 End = Welcome;
+
+		for (int32 Frame = Welcome; Frame < Voice.Num() / 2; ++Frame)
+		{
+			if (FMath::Abs(Voice[Frame * 2]) > 0.5f * SpokenPeak)
+			{
+				End = Frame;
+			}
+		}
+
+		const int32 Dark = Announced.FrameAt(Opening::BlackBeat * 60.0 / Score::Tempo);
 		const double Spoken = SoundSamples::Decibels(Voice, Welcome, End);
 		const double Under = SoundSamples::Decibels(Bed.Samples, Welcome, End);
 		const double InItsTones = SoundSamples::Decibels(SoundSamples::Band(Bed.Samples, 300.0, 3400.0), Welcome, End);
@@ -356,9 +402,12 @@ void FOpeningVoiceSpec::Define()
 
 		TestTrue(TEXT("The voice is over the bed"), Spoken > Under + 12.0);
 		TestTrue(TEXT("The bed is far under it in the tones words are told by"), InItsTones < Spoken - 45.0);
-		TestTrue(TEXT("The longest welcome has ended before the dark"), static_cast<double>(End) / Rate < Announced.FrameAt(Opening::BlackBeat * 60.0 / Score::Tempo) / static_cast<double>(Rate));
-		// 3 dB of room under full scale, for a View that stands nearer to the PA than the Floor.
-		TestTrue(TEXT("Nothing clips"), Loudest < 0.708f);
+		AddInfo(FString::Printf(TEXT("The longest welcome's last loud sample is heard %.2f s after its first, and %.2f s before the dark"), static_cast<double>(End - Welcome) / Rate, static_cast<double>(Dark - End) / Rate));
+		TestEqual(TEXT("How long the longest welcome is heard for, seconds"), static_cast<double>(End - Welcome) / Rate, OpeningSound::LongestWelcomeSeconds, 0.25);
+		TestTrue(TEXT("It has ended before the dark, by three seconds and more"), Dark - End > 3 * Rate);
+		// At the Floor View, with a voice as loud as the Launcher's. What holds for any voice at any View is another
+		// test's.
+		TestTrue(TEXT("Nothing clips, with 3 dB of room"), Loudest < 0.708f);
 	});
 
 	It(TEXT("is the same with softened flashes"), [this]() {
@@ -562,16 +611,252 @@ void FOpeningVoiceSpec::Define()
 		const int32 Hold = Announced.Get<1>();
 		const int32 On = Announced.Get<2>();
 		const double Spoken = SoundSamples::Decibels(Voice, Hold - Rate / 5, Hold - Rate / 50);
-		// The greeting lasts two seconds of the opening, whatever was held in between.
-		const int32 End = Played.FrameAt(FOpeningVoice::MomentOf(EPart::Greeting) + 2.0, On);
-		AddInfo(FString::Printf(TEXT("The greeting is heard at %.1f dB of full scale; it ends %.2f s after the opening goes on"), Spoken, static_cast<double>(End - On) / Rate));
+		AddInfo(FString::Printf(TEXT("The greeting is heard at %.1f dB of full scale until it is held"), Spoken));
 
 		TestTrue(TEXT("The greeting is heard until it is held"), Spoken > -30.0);
 		TestTrue(TEXT("It is held without a click"), SoundSamples::LargestStep(Voice, Hold - Rate / 100, Hold + Rate / 10) <= 1.5f * SoundSamples::LargestStep(Voice, Hold - Rate / 5, Hold - Rate / 100));
 		TestTrue(TEXT("Only the hall is heard while it is held"), SoundSamples::Decibels(Voice, Hold + Rate / 2, On) < Spoken - 10.0);
-		TestEqual(TEXT("It goes on as loud, dB"), SoundSamples::Decibels(Voice, On + Rate / 5, End - Rate / 10), Spoken, 3.0);
-		TestTrue(TEXT("It ends where it would have, a second and a half on"), End - On > 13 * Rate / 10 && End - On < 17 * Rate / 10);
-		TestTrue(TEXT("Only the hall is heard after its end"), SoundSamples::Decibels(Voice, End + Rate / 5, End + 3 * Rate / 10) < Spoken - 6.0);
+		TestTrue(TEXT("It goes on without a click"), SoundSamples::LargestStep(Voice, On, On + Rate / 10) <= 1.5f * SoundSamples::LargestStep(Voice, Hold - Rate / 5, Hold - Rate / 100));
+	});
+
+	It(TEXT("goes on after a hold at the sample the light stands at, within the two blocks a run takes to start"), [this]() {
+		// A noise, so that where the voice stands can be read from any stretch of it.
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Noise(2.0));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), {}, EHttpServerResponseCodes::NotFound);
+		AddExpectedMessagePlain(TEXT("without the welcome of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+		const FPlayed Through = Whole(Id, 2);
+		const TArray<float> Unbroken = Through.Over(PlainOpening());
+		double HeldAt = 0.0;
+
+		/**
+		 * Plays a show into its greeting, holds it for a while and plays it on. Gives the frame of sound it went on
+		 * at, too.
+		 */
+		const auto Held = [this, &HeldAt](const FString& Announcement) {
+			Open();
+			Start(Announcement);
+			Settle(Announcement.IsEmpty() ? 0 : 4);
+			Run(FOpeningVoice::MomentOf(EPart::Greeting) + 0.5);
+			Stage->SetTransport({.bIsPlaying = false});
+			Run(1.5);
+			HeldAt = Opening::LengthSeconds - Stage->GetState().OpeningSecondsLeft;
+			const int32 On = Rendered->Rendered();
+			Stage->SetTransport({.bIsPlaying = true});
+			Run(3.0);
+
+			return MakeTuple(Close(), On);
+		};
+
+		const TTuple<FPlayed, int32> Announced = Held(Id);
+		const TArray<float> Voice = Announced.Key.Over(Held(FString()).Key);
+		const int32 On = Announced.Value;
+		const TOptional<int32> First = SoundSamples::FirstLouder(Unbroken, 1e-4f);
+
+		if (!TestTrue(TEXT("The greeting is heard in the show that is not held"), First.IsSet()))
+		{
+			return;
+		}
+
+		// A stretch of a twentieth of a second, taken once the run has started and faded in.
+		constexpr int32 Later = 1200;
+		const TConstArrayView<float> Stretch = MakeArrayView(Voice).Mid((On + Later) * 2, 2400 * 2);
+		const int32 Found = FoundAt(Stretch, Unbroken, *First, *First + 2 * Rate - 2400);
+		// The frame of the greeting that is heard as the stretch begins, and the one the light stood at through the
+		// hold.
+		const int32 Heard = Found - *First;
+		const int32 Stood = FMath::RoundToInt32((HeldAt - FOpeningVoice::MomentOf(EPart::Greeting)) * Rate);
+		const int32 Off = Heard - Later - Stood;
+		AddInfo(FString::Printf(TEXT("The light stood %.4f s into the greeting; the run that goes on starts %d frames of sound after it was asked for"), static_cast<double>(Stood) / Rate, -Off));
+
+		// A run starts within two blocks of being asked for, and the mixer smears a start by a few samples.
+		TestTrue(FString::Printf(TEXT("The voice goes on at the frame the light stood at: %d frames off"), Off), Off <= 16 && Off >= -2 * FRenderedSound::BlockFrames - 16);
+		const int32 End = On + Later - Heard + 2 * Rate;
+		const double Spoken = SoundSamples::Decibels(Voice, On + Later, End - Rate / 10);
+		TestTrue(TEXT("Only the hall is heard once its two seconds are through"), SoundSamples::Decibels(Voice, End + Rate / 5, End + 3 * Rate / 10) < Spoken - 6.0);
+	});
+
+	It(TEXT("speaks a part that comes a second before its beat while the opening plays, and leaves all before it as it was"), [this]() {
+		Launcher->Hold(PathOf(Id, EPart::Greeting));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), {}, EHttpServerResponseCodes::NotFound);
+		AddExpectedMessagePlain(TEXT("without the welcome of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		Open();
+		Start(Id);
+		Settle(1);
+		Run(FOpeningVoice::MomentOf(EPart::Greeting) - 1.0);
+		TestEqual(TEXT("The requests that wait"), Launcher->Held(), 1);
+		Launcher->Answer(FStandInLauncher::Tone(440.0, 0.5));
+		Settle(2);
+		Run(WholeSeconds - FOpeningVoice::MomentOf(EPart::Greeting) + 1.0);
+		const FPlayed Announced = Close();
+		const TArray<float> Voice = Announced.Over(PlainOpening());
+
+		// Played in two stretches, which may round to a frame of the picture more or less than one does.
+		const int32 Frames = FMath::Min(Announced.Lights.Num(), PlainOpening().Lights.Num());
+		TestTrue(TEXT("As many frames of the picture as without a voice, within one"), FMath::Abs(Announced.Lights.Num() - PlainOpening().Lights.Num()) <= 1);
+		TestTrue(TEXT("The light moves as it does without a voice"), TArray<FLight>(MakeArrayView(Announced.Lights).Left(Frames)) == TArray<FLight>(MakeArrayView(PlainOpening().Lights).Left(Frames)));
+		const int32 Greeting = TestSpoken(TEXT("The greeting"), Announced, Voice, FOpeningVoice::MomentOf(EPart::Greeting), 440.0);
+		TestEqual(TEXT("Every sample before it is as without a voice"), SoundSamples::Peak(Voice, 0, Greeting - Rate / 100), 0.0f);
+		const double Spoken = SoundSamples::Decibels(Voice, Greeting + Rate / 10, Greeting + 4 * Rate / 10);
+		TestTrue(TEXT("It is heard whole, and only the hall after its half second"), Spoken > -30.0 && SoundSamples::Decibels(Voice, Greeting + 7 * Rate / 10, Greeting + 8 * Rate / 10) < Spoken - 6.0);
+	});
+
+	It(TEXT("speaks a part whole that comes while the opening is held before its beat"), [this]() {
+		Launcher->Hold(PathOf(Id, EPart::Greeting));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), {}, EHttpServerResponseCodes::NotFound);
+		AddExpectedMessagePlain(TEXT("without the welcome of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+
+		/**
+		 * Plays a show to two seconds before its greeting, holds it, has the greeting come and plays it on.
+		 */
+		const auto Held = [this](const FString& Announcement) {
+			Open();
+			Start(Announcement);
+			Settle(Announcement.IsEmpty() ? 0 : 1);
+			Run(FOpeningVoice::MomentOf(EPart::Greeting) - 2.0);
+			Stage->SetTransport({.bIsPlaying = false});
+			Run(0.5);
+			Launcher->Answer(FStandInLauncher::Tone(440.0, 0.5));
+			Settle(Announcement.IsEmpty() ? 0 : 2);
+			Run(0.5);
+			Stage->SetTransport({.bIsPlaying = true});
+			Run(4.0);
+
+			return Close();
+		};
+
+		const FPlayed Announced = Held(Id);
+		const TArray<float> Voice = Announced.Over(Held(FString()));
+		const int32 Greeting = TestSpoken(TEXT("The greeting"), Announced, Voice, FOpeningVoice::MomentOf(EPart::Greeting), 440.0);
+		TestEqual(TEXT("Nothing is spoken before it, held or not"), SoundSamples::Peak(Voice, 0, Greeting - Rate / 100), 0.0f);
+		const double Spoken = SoundSamples::Decibels(Voice, Greeting + Rate / 10, Greeting + 4 * Rate / 10);
+		TestTrue(TEXT("It is heard whole, and only the hall after its half second"), Spoken > -30.0 && SoundSamples::Decibels(Voice, Greeting + 7 * Rate / 10, Greeting + 8 * Rate / 10) < Spoken - 6.0);
+	});
+
+	It(TEXT("leaves out a greeting that would run into the welcome and a welcome longer than the bed leaves room for, and says how long each is"), [this]() {
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, FOpeningVoice::LongestOf(EPart::Greeting) + 0.05));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Tone(660.0, FOpeningVoice::LongestOf(EPart::Welcome) + 0.05));
+		AddExpectedMessagePlain(TEXT("without the greeting of its announcement: it lasts 3.80 s, and the opening has room for 3.75 s."), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		AddExpectedMessagePlain(TEXT("without the welcome of its announcement: it lasts 5.30 s, and the opening has room for 5.25 s."), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		const FPlayed Announced = Whole(Id, 2);
+
+		TestEqual(TEXT("How long a welcome may last, seconds: what the bed leaves room for, and a quarter over"), FOpeningVoice::LongestOf(EPart::Welcome), OpeningSound::LongestWelcomeSeconds + OpeningSound::WelcomeToleranceSeconds);
+		TestEqual(TEXT("The room the bed leaves ends that long after the welcome's beat, seconds"), OpeningSound::Marks().Spoken, FOpeningVoice::MomentOf(EPart::Welcome) + OpeningSound::LongestWelcomeSeconds);
+		TestTrue(TEXT("Every sample is as without a voice"), Announced.Samples == PlainOpening().Samples);
+	});
+
+	It(TEXT("speaks a greeting and a welcome that are as long as they may be"), [this]() {
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, FOpeningVoice::LongestOf(EPart::Greeting)));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Tone(660.0, FOpeningVoice::LongestOf(EPart::Welcome)));
+		const FPlayed Announced = Whole(Id, 2);
+		const TArray<float> Voice = Announced.Over(PlainOpening());
+
+		TestSpoken(TEXT("The greeting"), Announced, Voice, FOpeningVoice::MomentOf(EPart::Greeting), 440.0);
+		const int32 Welcome = Announced.FrameAt(FOpeningVoice::MomentOf(EPart::Welcome));
+		// The greeting ends as the welcome begins, so the welcome is told by its pitch.
+		TestEqual(TEXT("The welcome's pitch a second into it, Hz"), SoundSamples::Pitch(Voice, Welcome + Rate, Welcome + 2 * Rate), 660.0, 33.0);
+	});
+
+	It(TEXT("never clips at any View, whatever is spoken: with both parts as long as they may be and at full scale all through"), [this]() {
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Loudest(FOpeningVoice::LongestOf(EPart::Greeting)));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Loudest(FOpeningVoice::LongestOf(EPart::Welcome)));
+		const UEnum* const Views = StaticEnum<EPerihelionView>();
+		float Loudest = 0.0f;
+		FString Told;
+
+		for (int32 Index = 0; Index < Views->NumEnums() - 1; ++Index)
+		{
+			Open();
+			Stage->SetView({.View = static_cast<EPerihelionView>(Views->GetValueByIndex(Index))});
+			Start(Id);
+			Settle(2 * (Index + 1));
+			Run(WholeSeconds);
+			const FPlayed Announced = Close();
+			const float Peak = SoundSamples::Peak(Announced.Samples, 0, Announced.Samples.Num() / 2);
+			const float Speaking = SoundSamples::Peak(Announced.Samples, Announced.FrameAt(FOpeningVoice::MomentOf(EPart::Greeting)), Announced.FrameAt(Opening::BlackBeat * 60.0 / Score::Tempo));
+			Told += FString::Printf(TEXT("%s%s %.1f (%.1f while the voice speaks)"), Index == 0 ? TEXT("") : TEXT(", "), *Views->GetNameStringByIndex(Index), 20.0 * FMath::LogX(10.0f, Peak), 20.0 * FMath::LogX(10.0f, Speaking));
+			Loudest = FMath::Max(Loudest, Peak);
+		}
+
+		AddInfo(FString::Printf(TEXT("The loudest sample of the opening with the loudest voice there can be, dB of full scale: %s"), *Told));
+		TestTrue(TEXT("Under full scale at every View"), Loudest < 1.0f);
+	});
+
+	Describe(TEXT("by itself, with a worker the test runs"), [this]() {
+		It(TEXT("makes a part ready away from the game thread, at the output's rate, and for nobody once it is let go"), [this]() {
+			Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, 0.5));
+			Launcher->Serve(PathOf(Id, EPart::Welcome), {}, EHttpServerResponseCodes::NotFound);
+			AddExpectedMessagePlain(TEXT("without the welcome of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+			AddExpectedMessagePlain(TEXT("without the greeting of its announcement: it was made ready for another output"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			TArray<TUniqueFunction<void()>> Handed;
+			TUniquePtr<FOpeningVoice> Voice = MakeUnique<FOpeningVoice>(Port, [&Handed](TUniqueFunction<void()>&& Work) {
+				Handed.Add(MoveTemp(Work));
+			});
+
+			Voice->Announce(Id, 48000);
+			Settle(2);
+			TestEqual(TEXT("The work that was handed over once both fetches have ended: the greeting's"), Handed.Num(), 1);
+			TestEqual(TEXT("The parts that are ready while the work waits"), Voice->Due(0.0, 48000).Num(), 0);
+
+			if (Handed.Num() != 1)
+			{
+				return;
+			}
+
+			Handed[0]();
+			const TArray<FSoundCue> Ready = Voice->Due(0.0, 48000);
+
+			if (TestEqual(TEXT("The parts that are ready once it is done"), Ready.Num(), 1))
+			{
+				TestEqual(TEXT("Its rate"), Ready[0].Clip->SampleRate, 48000);
+				TestEqual(TEXT("How long it lasts, seconds"), Ready[0].Clip->Seconds(), 0.5, 0.002);
+				TestEqual(TEXT("When it is heard, seconds"), Ready[0].Seconds, FOpeningVoice::MomentOf(EPart::Greeting));
+				TestEqual(TEXT("How loud it is"), Ready[0].Gain, FOpeningVoice::Gain);
+			}
+
+			// Made ready for one output and asked for at another's rate.
+			Voice->Announce(Id, 48000);
+			Settle(4);
+			Handed[1]();
+			TestEqual(TEXT("The parts that are handed to an output of another rate"), Voice->Due(0.0, 44100).Num(), 0);
+
+			// Let go while the work waits, and gone before it is done.
+			Voice->Announce(Id, 48000);
+			Settle(6);
+			Voice->Drop();
+			Handed[2]();
+			TestEqual(TEXT("The parts of an announcement that was let go"), Voice->Due(0.0, 48000).Num(), 0);
+			Voice->Announce(Id, 48000);
+			Settle(8);
+			Voice.Reset();
+			Handed[3]();
+			TestEqual(TEXT("All the work that was handed over"), Handed.Num(), 4);
+		});
+
+		It(TEXT("makes the longest welcome ready in far less than the quarter second it has to be there before its beat"), [this]() {
+			Launcher->Serve(PathOf(Id, EPart::Greeting), {}, EHttpServerResponseCodes::NotFound);
+			Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Speech(FOpeningVoice::LongestOf(EPart::Welcome)));
+			AddExpectedMessagePlain(TEXT("without the greeting of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			TArray<TUniqueFunction<void()>> Handed;
+			FOpeningVoice Voice(Port, [&Handed](TUniqueFunction<void()>&& Work) {
+				Handed.Add(MoveTemp(Work));
+			});
+			Voice.Announce(Id, 48000);
+			Settle(2);
+
+			if (!TestEqual(TEXT("The work that was handed over"), Handed.Num(), 1))
+			{
+				return;
+			}
+
+			const double Began = FPlatformTime::Seconds();
+			Handed[0]();
+			const double Took = FPlatformTime::Seconds() - Began;
+			AddInfo(FString::Printf(TEXT("A welcome of %.2f s at 24,000 frames a second is brought to 48,000 in %.1f ms"), FOpeningVoice::LongestOf(EPart::Welcome), 1000.0 * Took));
+
+			TestEqual(TEXT("The parts that are ready"), Voice.Due(0.0, 48000).Num(), 1);
+			// A machine that is busy with other checks may take several times as long; a second would be a fault.
+			TestTrue(TEXT("It takes less than a second"), Took < 1.0);
+		});
 	});
 }
 

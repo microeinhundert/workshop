@@ -1,6 +1,9 @@
 #include "HallSound/OpeningVoice.h"
 
 #include "Logging/StructuredLog.h"
+#include "Tasks/Task.h"
+
+#include "OpeningSound.h"
 
 #include "Score.h"
 #include "Score/Opening.h"
@@ -28,8 +31,15 @@ namespace Perihelion
 		}
 	}
 
-	FOpeningVoice::FOpeningVoice(const TOptional<int32> Port) : Port(Port)
+	FOpeningVoice::FOpeningVoice(const TOptional<int32> Port, FWorker Worker) : Port(Port), Worker(MoveTemp(Worker))
 	{
+	}
+
+	FOpeningVoice::FWorker FOpeningVoice::OnTasks()
+	{
+		return [](TUniqueFunction<void()>&& Work) {
+			UE::Tasks::Launch(UE_SOURCE_LOCATION, MoveTemp(Work));
+		};
 	}
 
 	double FOpeningVoice::MomentOf(const AnnouncementFetch::EPart Part)
@@ -39,7 +49,12 @@ namespace Perihelion
 		return Beat * 60.0 / Score::Tempo;
 	}
 
-	void FOpeningVoice::Announce(const FStringView Id)
+	double FOpeningVoice::LongestOf(const AnnouncementFetch::EPart Part)
+	{
+		return Part == AnnouncementFetch::EPart::Greeting ? MomentOf(AnnouncementFetch::EPart::Welcome) - MomentOf(AnnouncementFetch::EPart::Greeting) : OpeningSound::LongestWelcomeSeconds + OpeningSound::WelcomeToleranceSeconds;
+	}
+
+	void FOpeningVoice::Announce(const FStringView Id, const int32 SampleRate)
 	{
 		Drop();
 
@@ -52,12 +67,29 @@ namespace Perihelion
 
 		for (const AnnouncementFetch::EPart Part : {AnnouncementFetch::EPart::Greeting, AnnouncementFetch::EPart::Welcome})
 		{
-			const TSharedRef<TOptional<AnnouncementFetch::FOutcome>> Came = MakeShared<TOptional<AnnouncementFetch::FOutcome>>();
-			AnnouncementFetch::FFetch Asked = AnnouncementFetch::Fetch(*Port, Id, Part, [Came](AnnouncementFetch::FOutcome&& Outcome) {
-				Came->Emplace(MoveTemp(Outcome));
+			const TSharedRef<FReady> Ready = MakeShared<FReady>();
+			AnnouncementFetch::FFetch Asked = AnnouncementFetch::Fetch(*Port, Id, Part, [Ready, Part, SampleRate, Making = Worker](AnnouncementFetch::FOutcome&& Outcome) {
+				Take(Ready, Part, MoveTemp(Outcome), SampleRate, Making);
 			});
-			Open.Add({.Part = Part, .Asked = MoveTemp(Asked), .Came = Came});
+			Open.Add({.Part = Part, .Asked = MoveTemp(Asked), .Ready = Ready});
 		}
+	}
+
+	void FOpeningVoice::Take(const TSharedRef<FReady>& Ready, const AnnouncementFetch::EPart Part, AnnouncementFetch::FOutcome&& Outcome, const int32 SampleRate, const FWorker& Worker)
+	{
+		if (Outcome.HasValue() && Outcome.GetValue().Seconds() <= LongestOf(Part))
+		{
+			// Off the game thread: the best resampler takes long enough for a picture to stand still.
+			Worker([Ready, Clip = MakeShared<const FSoundClip>(Outcome.StealValue()), SampleRate]() {
+				Ready->Outcome.Emplace(MakeValue(SoundClips::AtRate(Clip, SampleRate)));
+				Ready->bIsThere = true;
+			});
+
+			return;
+		}
+
+		Ready->Outcome.Emplace(MakeError(Outcome.HasError() ? Outcome.StealError() : FString::Printf(TEXT("it lasts %.2f s, and the opening has room for %.2f s."), Outcome.GetValue().Seconds(), LongestOf(Part))));
+		Ready->bIsThere = true;
 	}
 
 	void FOpeningVoice::Drop()
@@ -65,32 +97,36 @@ namespace Perihelion
 		Open.Reset();
 	}
 
-	TArray<FSoundCue> FOpeningVoice::Due(const double Reachable)
+	TArray<FSoundCue> FOpeningVoice::Due(const double Reachable, const int32 SampleRate)
 	{
 		TArray<FSoundCue> Cues;
 
 		for (int32 Index = Open.Num() - 1; Index >= 0; --Index)
 		{
 			const AnnouncementFetch::EPart Part = Open[Index].Part;
-			TOptional<AnnouncementFetch::FOutcome>& Came = *Open[Index].Came;
+			const FReady& Ready = *Open[Index].Ready;
+			const bool bIsThere = Ready.bIsThere;
 			const bool bIsPast = MomentOf(Part) < Reachable;
 
-			if (!Came && !bIsPast)
+			if (!bIsThere && !bIsPast)
 			{
 				continue;
 			}
 
-			if (!Came || (bIsPast && !Came->HasError()))
+			if (bIsThere && Ready.Outcome->HasError())
+			{
+				LeaveOut(Part, Ready.Outcome->GetError());
+			}
+			else if (!bIsThere || bIsPast)
 			{
 				LeaveOut(Part, TEXTVIEW("it was not there in time to be spoken from its start."));
 			}
-			else if (Came->HasError())
+			else if (const TSharedRef<const FSoundClip> Clip = Ready.Outcome->GetValue(); Clip->SampleRate != SampleRate)
 			{
-				LeaveOut(Part, Came->GetError());
+				LeaveOut(Part, TEXTVIEW("it was made ready for another output than the one that plays now."));
 			}
 			else
 			{
-				const TSharedRef<const FSoundClip> Clip = MakeShared<const FSoundClip>(Came->StealValue());
 				Cues.Add({.Clip = Clip, .Seconds = MomentOf(Part), .Gain = Gain});
 			}
 

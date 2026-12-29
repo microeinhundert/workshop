@@ -54,10 +54,18 @@ namespace Perihelion::OpeningSound
 	};
 
 	/**
-	 * How long the longest welcome of an announcement lasts, seconds: the Launcher gives a name that takes longer than
-	 * about five seconds the generic words, and what it serves is cut close to the words.
+	 * How long a welcome of an announcement may last, seconds: the room the bed leaves it, and with
+	 * `WelcomeToleranceSeconds` the length the stage speaks a welcome up to. The Launcher aims under it by counting a
+	 * name's letters and does not measure what it made, so the stage is what holds it.
 	 */
 	inline constexpr double LongestWelcomeSeconds = 5.0;
+
+	/**
+	 * How much longer than that a welcome may be and still be spoken, seconds: the bed takes a beat, nearly half a
+	 * second, to come back after the longest welcome's end, so a welcome this much over is still spoken into the room
+	 * the bed leaves.
+	 */
+	inline constexpr double WelcomeToleranceSeconds = 0.25;
 
 	/**
 	 * The opening's moments.

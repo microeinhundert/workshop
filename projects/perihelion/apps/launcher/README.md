@@ -338,7 +338,7 @@ Both are WAV files of 24 kHz, 16 bits and one channel. The ID is 64 hexadecimal 
 
 The voice makes one announcement at a time, and Shows that are asked for at once begin one after the other, those without an Opening too. What a Show has begun with, or may have begun with as the Stage did not answer, is made whatever else is asked for, until its Opening has ended or was skipped. Only then is one that still waits given up, as is one whose Show the Stage refused: a person who tries several names waits for one, not for all of them.
 
-**When the Stage speaks it.** The Stage asks for both files as the Show starts and speaks each from the PA at its beat: the greeting on beat 28 and the welcome on beat 36, a bar before the name rises. A file that is not there a quarter of a second before its beat, or that is refused, is left out, and the Stage's log says which and why.
+**When the Stage speaks it.** The Stage asks for both files as the Show starts and speaks each from the PA at its beat: the greeting on beat 28 and the welcome on beat 36, a bar before the name rises. A file that is not there a quarter of a second before its beat, or that is refused, is left out, and the Stage's log says which and why. So is a greeting that lasts more than 3.75 s and a welcome that lasts more than 5.25 s: the Opening has no more room for them. The Launcher does not measure what it made, so its window does not say when the Stage leaves a welcome out for its length.
 
 **When there is no voice.** Nothing waits for it: the Opening plays without the words, and the window says that it does. `launcher.log` then has a line `announcement_failed` with the reason, or `announcements_not_served` where no port could be opened, in which case the Stage gets no variable.
 

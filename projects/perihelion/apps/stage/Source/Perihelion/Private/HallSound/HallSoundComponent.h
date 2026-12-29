@@ -43,9 +43,15 @@ public:
 	void Lay(TConstArrayView<Perihelion::FSoundCue> Cues);
 
 	/**
+	 * The rate of the audio device, frames a second; none without a device.
+	 */
+	TOptional<int32> Rate() const;
+
+	/**
 	 * Lays more cues over what was laid out, until they are lifted or something else is laid out: a sound that came
 	 * while the stage runs, such as a voice. A run that plays goes on with them, and one of them is heard whole where
-	 * it starts later than `Reachable`.
+	 * it starts later than `Reachable`. Their clips have the device's rate (`Rate`), so nothing is converted here, on
+	 * the game thread; a cue whose clip has another is not taken.
 	 */
 	void LayOver(TConstArrayView<Perihelion::FSoundCue> Cues);
 
@@ -56,8 +62,8 @@ public:
 
 	/**
 	 * The earliest moment of the opening, seconds, from which a cue that is laid over now is sure to be heard whole
-	 * in the run that plays: the thread that renders is ahead of what it last said, and of what is heard. None while
-	 * nothing plays.
+	 * in the run that plays: the thread that renders is ahead of what it last said, and of what is heard, and may
+	 * have begun a run it has said nothing of yet. None while nothing plays.
 	 */
 	TOptional<double> Reachable() const;
 
@@ -97,8 +103,9 @@ private:
 	TSharedRef<const Perihelion::FSoundCueSheet> SheetAt(int32 SampleRate);
 
 	/**
-	 * How far ahead of the moment the rendering thread last said a cue has to start to be laid over a run that plays,
-	 * seconds: that thread may have rendered some blocks more since, of up to 1,024 frames each.
+	 * How far ahead of the moment the rendering thread last said, or of a run's start it has not spoken of yet, a cue
+	 * has to start to be laid over a run that plays, seconds: that thread may have rendered some blocks more since,
+	 * of up to 1,024 frames each.
 	 */
 	static constexpr double LaysAheadSeconds = 0.25;
 
