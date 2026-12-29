@@ -25,15 +25,17 @@ If you have CommonJS files at the root, rename them to `.cjs`, or keep the setti
 
 The message names the folder it searched. Create the file there, or name yours with `--config`.
 
-### No folder holds the package.json looked for
+### No package.json declares workspaces
 
 <include lang="text">../../../examples/troubleshooting/no-workspaces.txt</include>
 
-No `package.json` from your folder up to the root of the git repository has `workspaces`. Add them to the root one:
+workspace-checks looks from your folder up to the root of the git repository. Add `workspaces` to the `package.json` there:
 
 ```bash
 npm pkg set "workspaces[0]=packages/*"
 ```
+
+If the message says that a `package.json` is broken, repair that file first. It may hold a merge conflict.
 
 ### The options do not decode
 

@@ -83,10 +83,41 @@ const isCheckoutTop = Effect.fn('isCheckoutTop')(function* (folder: string) {
 });
 
 /**
- * The nearest folder at or above `from` that a test accepts, failing when none does. The
+ * The folders a search went through, for the message of one that found nothing: from its start up to its last folder,
+ * which is the top of the git checkout where the search met one.
+ */
+const searchedFolders = (start: string, end: Option.Option<string>, checkout: Option.Option<string>) => {
+  const folders = Option.match(end, {
+    onNone: Function.constant(`from ${start} up to the root of the file system`),
+    onSome: (last) => {
+      if (last === start) {
+        return `in ${start}`;
+      }
+
+      return `from ${start} up to ${last}`;
+    },
+  });
+
+  if (Option.isSome(checkout)) {
+    return `${folders}, the root of the git repository`;
+  }
+
+  return folders;
+};
+
+/**
+ * What a search looks for: the test a folder passes, and what is said of the folders where none does.
+ */
+interface Sought<Failure, Requirement> {
+  readonly accepts: (folder: string) => Effect.Effect<boolean, Failure, Requirement>;
+  readonly missing: string;
+}
+
+/**
+ * The nearest folder at or above `from` that holds what is sought, failing when none does. The
  * search ends at the ceiling or at the top of the git checkout, whichever is nearer.
  */
-const nearest = Effect.fn('nearest')(function* <Failure, Requirement>(from: string, ceiling: string | undefined, accepts: (folder: string) => Effect.Effect<boolean, Failure, Requirement>) {
+const nearest = Effect.fn('nearest')(function* <Failure, Requirement>(from: string, ceiling: string | undefined, { accepts, missing }: Sought<Failure, Requirement>) {
   const path = yield* Path.Path;
   const start = path.resolve(from);
   const given = Option.map(Option.fromUndefinedOr(ceiling), path.resolve);
@@ -95,20 +126,53 @@ const nearest = Effect.fn('nearest')(function* <Failure, Requirement>(from: stri
   const found = yield* Effect.findFirst(ancestors(start, path, end), accepts);
 
   if (Option.isNone(found)) {
-    const limit = Option.match(end, {
-      onNone: Function.constant(''),
-      onSome: (folder) => {
-        return ` up to ${folder}`;
-      },
-    });
-
     return yield* ManifestFolderMissing.make({
       from,
-      message: `no folder at or above ${from}${limit} holds the package.json looked for`,
+      message: `${missing} ${searchedFolders(start, end, checkout)}`,
     });
   }
 
   return found.value;
+});
+
+/**
+ * The nearest folder at or above `from` whose `package.json` declares workspaces.
+ */
+const nearestDeclaring = (from: string, ceiling: string | undefined) => {
+  return nearest(from, ceiling, {
+    accepts: declaresWorkspaces,
+    missing: 'no package.json declares `workspaces`',
+  });
+};
+
+/**
+ * The nearest folder at or above `from` whose `package.json` is broken.
+ */
+const nearestBroken = (from: string, ceiling: string | undefined) => {
+  return nearest(from, ceiling, {
+    accepts: holdsBrokenManifest,
+    missing: 'no package.json is broken',
+  });
+};
+
+/**
+ * The failure of a search for the workspaces, which names a broken `package.json` it passed: that one may declare them.
+ */
+const withBrokenManifest = Effect.fn('withBrokenManifest')(function* (missing: ManifestFolderMissing, ceiling: string | undefined) {
+  const broken = yield* nearestBroken(missing.from, ceiling).pipe(
+    Effect.asSome,
+    Effect.catchTag('ManifestFolderMissing', Function.constant(Effect.succeedNone)),
+  );
+
+  return Option.match(broken, {
+    onNone: Function.constant(missing),
+    onSome: (folder) => {
+      return ManifestFolderMissing.make({
+        from: missing.from,
+        message: `${missing.message}, but the one in ${folder} is broken, so what it declares is unknown`,
+      });
+    },
+  });
 });
 
 /**
@@ -120,7 +184,11 @@ const nearest = Effect.fn('nearest')(function* <Failure, Requirement>(from: stri
  * `package.json` in the system's temporary folder, is never read.
  */
 export const workspaceRoot = (from: string, ceiling?: string) => {
-  return nearest(from, ceiling, declaresWorkspaces);
+  return nearestDeclaring(from, ceiling).pipe(
+    Effect.catchTag('ManifestFolderMissing', (missing) => {
+      return Effect.flatMap(withBrokenManifest(missing, ceiling), Effect.fail);
+    }),
+  );
 };
 
 /**
@@ -128,7 +196,10 @@ export const workspaceRoot = (from: string, ceiling?: string) => {
  * above `from`, within its git checkout, that holds a `package.json`.
  */
 export const packageRoot = (from: string, ceiling?: string) => {
-  return nearest(from, ceiling, holdsManifest);
+  return nearest(from, ceiling, {
+    accepts: holdsManifest,
+    missing: 'no package.json was found',
+  });
 };
 
 /**
@@ -138,9 +209,9 @@ export const packageRoot = (from: string, ceiling?: string) => {
  * where a package below it would pass for the whole repository.
  */
 export const repositoryRoot = (from: string, ceiling?: string) => {
-  return workspaceRoot(from, ceiling).pipe(
+  return nearestDeclaring(from, ceiling).pipe(
     Effect.catchTag('ManifestFolderMissing', () => {
-      return nearest(from, ceiling, holdsBrokenManifest);
+      return nearestBroken(from, ceiling);
     }),
     Effect.catchTag('ManifestFolderMissing', () => {
       return packageRoot(from, ceiling);
