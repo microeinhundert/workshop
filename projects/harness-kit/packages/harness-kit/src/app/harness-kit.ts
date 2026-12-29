@@ -3,6 +3,10 @@
 /**
  * `@microeinhundert/harness-kit`: the kit's library, each module named once.
  */
+export { readCommandLine } from '#src/features/command-line/lib/read-command-line.ts';
+
+export type { CommandLineReading, CommandWord, LineCommand } from '#src/features/command-line/model/command-line-reading.ts';
+
 export { adapterLayer, forgeLayer, trackerLayer } from '#src/features/config/lib/adapter-layers.ts';
 
 export { CONFIG_FILE_NAMES, configPath } from '#src/features/config/lib/config-discovery.ts';

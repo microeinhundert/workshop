@@ -1,14 +1,14 @@
 import { Array, Function, Option } from 'effect';
 
-import { givenEnvironment, type Scope, stageOf } from '#src/features/invocation/model/command-stage.ts';
-import { builtinTaken, evaluatedText, evaluatesHere, evaluatesUnread, isInCurrentShell, SOURCING } from '#src/features/invocation/model/current-shell.ts';
+import { type Scope, scriptStart, stageOf } from '#src/features/invocation/model/command-stage.ts';
+import { builtinTaken, evaluatedText, evaluatesHere, isInCurrentShell } from '#src/features/invocation/model/current-shell.ts';
 import { derivedScript } from '#src/features/invocation/model/derived-script.ts';
 import type { Wrapper } from '#src/features/invocation/model/invocation.ts';
-import { moved, type Outcome, settled, type Walk } from '#src/features/invocation/model/reading.ts';
-import { assignVariables, type Shell } from '#src/features/invocation/model/shell-state.ts';
+import { moved, type Outcome, settled, type Stage, type Walk } from '#src/features/invocation/model/reading.ts';
+import { assignVariables, changesDirectory, type Shell } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
 import { affordingShell, walkLookup } from '#src/features/invocation/model/walk-costs.ts';
-import { recordRedirections, type Stage, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
+import { recordRedirections, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { unwrap } from '#src/features/invocation/model/wrappers.ts';
 import type { SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
 import { commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
@@ -22,11 +22,6 @@ export interface SimpleOutcome extends Outcome {
   readonly readsInput: boolean;
   readonly stage: Option.Option<Stage>;
 }
-
-/**
- * The builtins that move the shell, which leave it where it was when they fail.
- */
-const MOVING = ['cd', 'popd', 'pushd'];
 
 /**
  * The outcome of something the walk cannot read that ran in the shell (a script it sources, an `eval` of a text it does
@@ -43,22 +38,24 @@ const afterUnread = ({ shell, walk }: Scope) => {
  * The outcome of a builtin of the current shell: the shells it leaves, where a move that fails leaves the shell as it
  * was. A move that leaves the very shell it found (`popd` with nothing on the stack) is one that fails.
  */
-const builtinOutcome = (command: SimpleCommand, unwrapped: Unwrapped, { lookup, shell, walk }: Scope): Outcome => {
+const builtinOutcome = (command: SimpleCommand, unwrapped: Unwrapped, { argumentOf, lookup, shell, walk }: Scope): Outcome => {
   const { program, taken } = builtinTaken(unwrapped);
 
   const after = walk.reading.afterBuiltin(shell, {
     args: Array.drop(command.words, unwrapped.consumed + taken),
+    argumentOf,
     lookup,
     program,
     texts: Array.drop(unwrapped.argv, taken),
     walk,
+    wrappers: unwrapped.wrappers,
   });
 
   const stays = Array.some(after, (left) => {
     return left === shell;
   });
 
-  if (Array.contains(MOVING, program) && !stays) {
+  if (changesDirectory(program) && !stays) {
     return moved(after, [shell]);
   }
 
@@ -71,12 +68,13 @@ const builtinOutcome = (command: SimpleCommand, unwrapped: Unwrapped, { lookup, 
  */
 const commandOutcome = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope): Outcome => {
   const { program } = builtinTaken(unwrapped);
+  const { reading } = scope.walk;
 
-  if (!isInCurrentShell(unwrapped)) {
+  if (!isInCurrentShell(unwrapped, reading)) {
     return settled([scope.shell]);
   }
 
-  if (Array.contains(SOURCING, program) || Array.contains(scope.shell.movers, program)) {
+  if (reading.isUnread(program) || Array.contains(scope.shell.movers, program)) {
     return afterUnread(scope);
   }
 
@@ -87,7 +85,7 @@ const commandOutcome = (command: SimpleCommand, unwrapped: Unwrapped, scope: Sco
  * Whether a command ends the shell it runs in, as the walk reads it.
  */
 const endsShell = (unwrapped: Unwrapped, { reading }: Walk) => {
-  return isInCurrentShell(unwrapped) && reading.endsShell(builtinTaken(unwrapped).program);
+  return isInCurrentShell(unwrapped, reading) && reading.endsShell(builtinTaken(unwrapped).program);
 };
 
 /**
@@ -104,8 +102,12 @@ export const stageless = (outcome: Outcome): SimpleOutcome => {
 /**
  * The outcome of a command of assignments alone, which fails only through a substitution in a value.
  */
-const assignmentOutcome = (command: SimpleCommand, { lookup, shell }: Scope): Outcome => {
-  const after = [assignVariables(shell, lookup, command.assignments)];
+const assignmentOutcome = (command: SimpleCommand, { lookup, shell, walk }: Scope): Outcome => {
+  const after = [
+    assignVariables(shell, command.assignments, (word) => {
+      return walk.reading.assignedValue(word, lookup);
+    }),
+  ];
 
   const substitutes = Array.some(commandWords(command), (word) => {
     return Array.isReadonlyArrayNonEmpty(wordScripts(word));
@@ -135,24 +137,25 @@ interface ScriptWalk {
  * something unread for an `eval` of a word whose value the walk does not know, else the shell as it was.
  */
 const walkedScript = (command: SimpleCommand, unwrapped: Unwrapped, { derivation, scope }: ScriptWalk) => {
-  const { lookup, shell, walk } = scope;
-  const here = evaluatesHere(unwrapped);
+  const { shell, walk } = scope;
+  const here = evaluatesHere(unwrapped, walk.reading);
 
-  const text = Option.getOrElse(evaluatedText(command, unwrapped, lookup), Function.constant(derivation.text));
-  const start = here ? walk.reading.evalShell : walk.reading.childShell;
+  const evaluated = here ? evaluatedText(command, unwrapped, scope.argumentOf) : Option.none();
+  const shellAt = here ? walk.reading.evalShell : walk.reading.childShell;
 
-  const outcome = walkDerived(walk, start(shell, givenEnvironment(command, unwrapped, scope)), {
+  const outcome = walkDerived(walk, shellAt(shell, scriptStart(command, unwrapped, scope)), {
     ...derivation,
+    place: '',
     remote: unwrapped.remote,
     span: command.span,
-    text,
+    text: Option.getOrElse(evaluated, Function.constant(derivation.text)),
   });
 
   if (!here) {
     return settled([shell]);
   }
 
-  if (evaluatesUnread(command, unwrapped, lookup)) {
+  if (Option.isNone(evaluated)) {
     return afterUnread(scope);
   }
 
@@ -167,8 +170,11 @@ const scopeIn = (command: SimpleCommand, before: Shell, walk: Walk): Scope => {
   const lookup = walkLookup(walk, shell);
 
   return {
+    argumentOf: (word) => {
+      return walk.reading.argumentValue(word, lookup, shell);
+    },
     lookup,
-    reader: walk.reading.textReader(lookup),
+    reader: walk.reading.textReader(lookup, shell),
     shell,
     walk,
   };

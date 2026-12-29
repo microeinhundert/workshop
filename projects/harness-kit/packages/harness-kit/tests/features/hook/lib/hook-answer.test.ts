@@ -51,7 +51,7 @@ const NO_POLICIES = HookPolicies.of({
  */
 const deciding = (decision: Decision): Policy => {
   return {
-    events: ['PostToolUse', 'PreToolUse', 'SessionStart', 'Stop', 'SubagentStop', 'UserPromptSubmit'],
+    events: ['PostToolUse', 'PostToolUseFailure', 'PreToolUse', 'SessionStart', 'Stop', 'SubagentStop', 'UserPromptSubmit'],
     failMode: 'closed',
     id: PolicyIdSchema.make('stand-in'),
     run: Function.constant(Effect.succeed(decision)),
@@ -127,6 +127,21 @@ layer(inMemorySessionState([]), {
       const failure = yield* Effect.flip(answerWith([deciding(deny)], 'PreToolUse', payload));
 
       assert.deepStrictEqual([failure._tag, failure.message], ['HookRefused', 'Pushing to main is not allowed.\nFix: Push to a feature branch.']);
+    });
+  });
+
+  it.effect('prints the context its Policies give a tool call that failed, for the agent to read beside the error', () => {
+    return Effect.gen(function* () {
+      const payload = yield* hookPayload('PostToolUseFailure');
+
+      const context = DecisionSchema.cases.Context.make({
+        text: 'Install the dependencies first.',
+      });
+
+      yield* answerWith([deciding(context)], 'PostToolUseFailure', payload);
+
+      const printed = yield* TestConsole.logLines;
+      assert.deepStrictEqual(printed, ['{"hookSpecificOutput":{"additionalContext":"Install the dependencies first.","hookEventName":"PostToolUseFailure"}}']);
     });
   });
 

@@ -4,6 +4,7 @@ import { Array, Effect, Ref, Tuple } from 'effect';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
+import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { checkOf, stopIn, subagentStopIn, touchedRepository } from '#tests/helpers/stop-check-world.ts';
 
@@ -94,6 +95,9 @@ layer(SESSION_STATE_LAYER)('stopCheck gives up', (it) => {
       const main = stopIn(root, true);
       const workerA = subagentStopIn(root, 'worker-a');
       const workerB = subagentStopIn(root, 'worker-b');
+
+      yield* recordTouch(workerA, root);
+      yield* recordTouch(workerB, root);
 
       const answers = yield* Effect.forEach(
         [Tuple.make(main, 'first'), Tuple.make(main, 'second'), Tuple.make(workerA, 'third'), Tuple.make(workerA, 'fourth'), Tuple.make(workerB, 'fifth'), Tuple.make(workerA, 'sixth'), Tuple.make(main, 'seventh'), Tuple.make(main, 'eighth')],

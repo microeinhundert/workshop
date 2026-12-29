@@ -7,7 +7,7 @@ import { TestConsole } from 'effect/testing';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 import { sessionTouches } from '#src/features/session/lib/touches.ts';
-import { hookPayloadOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { hookPayload, hookPayloadOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject, inProject } from '#tests/helpers/config-files.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
@@ -154,6 +154,19 @@ layer(SESSION_STATE_LAYER, {
         'Not run: stop-check',
         'The hook exits with 2 and writes to standard error:\nPushing is not allowed here.\nFix: Open a pull request instead.',
       ]);
+    });
+  });
+
+  it.effect('names the tool of a call that failed', () => {
+    return Effect.gen(function* () {
+      const root = yield* configProject({
+        'harness.config.ts': EXPLAINED_CONFIG,
+      });
+
+      yield* runHarnessKit(['explain'], hookPayload('PostToolUseFailure')).pipe(inProject(root));
+
+      const lines = yield* TestConsole.logLines;
+      assert.include(lines, 'PostToolUseFailure of Bash in session session-1');
     });
   });
 

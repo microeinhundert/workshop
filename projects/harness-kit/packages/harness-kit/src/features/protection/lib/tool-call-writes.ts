@@ -1,6 +1,6 @@
 import { Array, Context, Effect, Function, MutableHashMap, Option, Path, pipe, Record } from 'effect';
 
-import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import type { HookInput, ToolUse } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import type { FileWrite } from '#src/features/protection/model/file-write.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
@@ -37,16 +37,6 @@ export type ToolCall = Extract<
   HookInput,
   {
     readonly _tag: 'PreToolUse';
-  }
->;
-
-/**
- * A `PreToolUse` or `PostToolUse` call: a tool call before or after it runs.
- */
-export type ToolUse = Extract<
-  HookInput,
-  {
-    readonly _tag: 'PostToolUse' | 'PreToolUse';
   }
 >;
 
