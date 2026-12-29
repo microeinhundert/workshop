@@ -145,6 +145,17 @@ describe('Glossary links', () => {
     assert.deepStrictEqual(linkFirstUses(tree, [CHECK]), parent('root', [parent('paragraph', [parent('strong', [text('Check the output.')])]), parent('tableCell', [parent('strong', [termLink('check', 'Check')])])]));
   });
 
+  it('leaves code in bold alone, a key named like a term included', () => {
+    const key: MarkdownNode = {
+      type: 'inlineCode',
+      value: 'check',
+    };
+
+    const tree = parent('root', [parent('paragraph', [parent('strong', [key]), text(' names it.')])]);
+
+    assert.deepStrictEqual(linkFirstUses(tree, terms('Check')), parent('root', [parent('paragraph', [parent('strong', [key]), text(' names it.')])]));
+  });
+
   it('links on the Glossary page the first use of each other term in every entry', () => {
     const tree = linkUsesPerSection(parent('root', [...entry('Decision', 'A Decision of a Policy.'), ...entry('Policy', 'A Policy gives a Decision.')]), terms('Decision', 'Policy'));
 

@@ -156,6 +156,10 @@ const onlyText = (node: MarkdownNode) => {
 
   const [only] = children;
 
+  if (only.type !== 'text') {
+    return '';
+  }
+
   return only.value ?? '';
 };
 
