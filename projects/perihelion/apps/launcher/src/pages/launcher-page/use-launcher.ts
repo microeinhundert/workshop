@@ -201,6 +201,18 @@ const busyOf = ({ commands, isMoving, opening, reports }: LauncherControls): rea
 };
 
 /**
+ * Does a command unless its button takes no press just now. Enter in a field asks for what a button does, and no button
+ * holds it back, so both come through here.
+ */
+const unlessBusy = (busyCommands: readonly ScreenCommand[], onCommand: ScreenHands['onCommand']): ScreenHands['onCommand'] => {
+  return (command) => {
+    if (!Array.contains(busyCommands, command)) {
+      onCommand(command);
+    }
+  };
+};
+
+/**
  * What the buttons, the fields and the timeline of a screen do, and the button of the notice over it.
  */
 const handsOf = (controls: LauncherControls, isAboutReports: boolean): ScreenHands => {
@@ -212,11 +224,11 @@ const handsOf = (controls: LauncherControls, isAboutReports: boolean): ScreenHan
     fieldRefs: opening.fieldRefs,
     notice: {
       busyCommands,
-      onCommand: pressing(controls, inNotice),
+      onCommand: unlessBusy(busyCommands, pressing(controls, inNotice)),
       refusal: inNotice.refusal,
     },
     onCancel: show.follow,
-    onCommand: pressing(controls, commands),
+    onCommand: unlessBusy(busyCommands, pressing(controls, commands)),
     onField: opening.fill,
     onHold: show.hold,
     onOpening: opening.choose,

@@ -1,10 +1,12 @@
 import { pressKeys } from '@microeinhundert/storybook/keys';
+import { Duration } from 'effect';
 import { expect, waitFor, within } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
 import { coversNameAlone, DETAILS, openNotice } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
+import { passing } from '#.storybook/slow-clipboard.ts';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 
 /**
@@ -149,6 +151,42 @@ Moving.test('says so, and takes no command that ends with it', async ({ canvas }
   await expect(within(canvas.getByRole('group', DETAILS)).getByRole('button', MOVE)).toHaveAttribute('aria-disabled', 'true');
   await expect(canvas.getByRole('button', closing)).toHaveAttribute('aria-disabled', 'true');
   await expect(canvas.getByText('The Launcher is moving to Applications. It opens again by itself.')).toHaveRole('status');
+});
+
+/**
+ * The Launcher moves to another folder, and quits once it has. A Show that began now would lose its Launcher, so none
+ * begins, from the button or from a field.
+ */
+export const MovingBeforeAShow = meta.story({
+  args: {
+    screen: 'a Show to be started in a Launcher that moves',
+  },
+  name: 'Moving before a Show',
+});
+
+MovingBeforeAShow.test('starts no Show, with the button or with Enter in a field', async ({ canvas, step, userEvent }) => {
+  await step('the button takes no press', async () => {
+    await expect(
+      canvas.getByRole('button', {
+        name: 'Start the Show',
+      }),
+    ).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  await step('the name is typed and Enter pressed', async () => {
+    await userEvent.click(
+      canvas.getByRole('textbox', {
+        name: 'Artist',
+      }),
+    );
+    await pressKeys('Moderat{Enter}');
+  });
+
+  await step('the held Stage, which refuses every Show, was not asked', async () => {
+    // A refusal comes within a frame or two, as the story before the Show sees it.
+    await passing(Duration.millis(300));
+    await expect(canvas.queryByText('That didn’t work. Try again,')).not.toBeInTheDocument();
+  });
 });
 
 /**

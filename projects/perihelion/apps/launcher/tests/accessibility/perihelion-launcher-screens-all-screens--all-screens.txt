@@ -33,6 +33,7 @@
   - figure "A playing Show in a Launcher that can move"
   - figure "A playing Show in a Launcher that can move while a newer Stage arrives"
   - figure "A playing Show in a Launcher that moves"
+  - figure "A Show to be started in a Launcher that moves"
   - figure "A ready Stage in a Launcher that has moved"
   - figure "A playing Show in a Launcher that has moved while both arrive"
   - figure "A playing Show in a Launcher that has moved while a newer Launcher is ready"
