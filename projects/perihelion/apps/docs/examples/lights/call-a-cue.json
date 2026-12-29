@@ -1,0 +1,19 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetShow",
+  "parameters": {
+    "Command": {
+      "Cue": {
+        "Cue": {
+          "Focus": { "Focus": "Cross" },
+          "Laser": { "Laser": "Orbit" },
+          "Gel": { "Gel": { "R": 1, "G": 0.4, "B": 0.05 } },
+          "Motif": { "Motif": "Diamond" }
+        },
+        "Level": { "Level": 1 },
+        "Beat": { "Beat": 4 }
+      }
+    }
+  },
+  "generateTransaction": false
+}
