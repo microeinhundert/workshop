@@ -3,8 +3,8 @@ import { Array, Duration, Effect, Option, Record, Tuple } from 'effect';
 
 import { capturePlacement } from '#src/features/captures/model/capture-request.ts';
 import { benchRun, buildRun, captureRun, commandedRun, compileDatabaseRun, editorRun, gameRun, generateRun, globalShadersRun, mcpListRun, mcpWaitRun, sittingRun, testRun } from '#src/features/engine-runs/model/engine-runs.ts';
-import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-fixtures.ts';
-import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
+import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-inputs.ts';
+import { STAND_IN_ENGINE } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * A run of every builder, after the builder's name, in the order of the names.

@@ -5,7 +5,7 @@ import { compileDatabaseRun } from '#src/features/engine-runs/model/engine-runs.
 import { keepingResponseFiles } from '#src/features/source-lint/api/build-files.ts';
 import { analysedArguments, type AnalysedCommand, AnalysisDatabase, commandWords, type CompileCommand, CompileDatabase, dependencyFileOf, isProjectSource } from '#src/features/source-lint/model/compile-database.ts';
 import { AnalysisDatabaseUnwritable, CompileDatabaseUnreadable } from '#src/features/source-lint/model/lint-failures.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -127,7 +127,7 @@ const readCommand = Effect.fnUntraced(function* ({ command, directory, file }: C
  * The project's own translation units of the compile database the build tool wrote. Fails with
  * `CompileDatabaseUnreadable` where it cannot be read or holds none.
  */
-const projectCommands = Effect.fnUntraced(function* (stage: StageLayout) {
+const projectCommands = Effect.fnUntraced(function* (stage: ProjectLayout) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const file = path.join(stage.lintDatabase, DATABASE_FILE);
@@ -198,7 +198,7 @@ const writeAnalysisDatabase = Effect.fnUntraced(function* (database: string, ana
  * once a header of the project has changed: a generated header names the lines `GENERATED_BODY` and its like are on, so
  * clang-tidy cannot read a unit whose header has a line more or less than it had then.
  */
-export const renewReflection = Effect.fn('renewReflection')(function* (engine: UnrealEngine, stage: StageLayout) {
+export const renewReflection = Effect.fn('renewReflection')(function* (engine: UnrealEngine, stage: ProjectLayout) {
   yield* runTool(compileDatabaseRun(engine, stage)).pipe(keepingResponseFiles(stage.buildFiles));
 });
 
@@ -207,7 +207,7 @@ export const renewReflection = Effect.fn('renewReflection')(function* (engine: U
  * and reads the project's translation units from it with the response files their commands name,
  * before those of the build take their place again ({@link keepingResponseFiles}).
  */
-const readCommands = Effect.fnUntraced(function* (engine: UnrealEngine, stage: StageLayout) {
+const readCommands = Effect.fnUntraced(function* (engine: UnrealEngine, stage: ProjectLayout) {
   yield* runTool(compileDatabaseRun(engine, stage));
 
   const commands = yield* projectCommands(stage);
@@ -221,7 +221,7 @@ const readCommands = Effect.fnUntraced(function* (engine: UnrealEngine, stage: S
  * Has the build tool write the compile database of the editor target into a folder made first, then writes the
  * analysis's own beside it from the project's translation units: what clang-tidy reads.
  */
-export const analysisUnits = Effect.fn('analysisUnits')(function* (engine: UnrealEngine, stage: StageLayout) {
+export const analysisUnits = Effect.fn('analysisUnits')(function* (engine: UnrealEngine, stage: ProjectLayout) {
   const path = yield* Path.Path;
   const database = path.join(stage.lintDatabase, ANALYSIS_FOLDER);
 

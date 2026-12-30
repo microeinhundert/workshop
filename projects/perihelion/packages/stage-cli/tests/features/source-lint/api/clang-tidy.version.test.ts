@@ -6,9 +6,9 @@ import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' 
 import { Array, Effect, FileSystem } from 'effect';
 
 import { ClangTidyNotRunnable, ClangTidyUnsearchable } from '#src/features/source-lint/model/lint-failures.ts';
-import { brewNaming, homebrewAnswers, homebrewWithLlvm, located, PINNED_LLVM } from '#tests/helpers/homebrew-fixtures.ts';
-import { PINNED_MAJOR } from '#tests/helpers/lint-fixtures.ts';
-import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { PINNED_MAJOR } from '#tests/helpers/stand-in-clang-tidy.ts';
+import { brewNaming, homebrewAnswers, homebrewWithLlvm, located, PINNED_LLVM } from '#tests/helpers/stand-in-homebrew.ts';
+import { withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * What the dynamic loader prints where a clang-tidy cannot load a library it links: it exits before it names its LLVM.

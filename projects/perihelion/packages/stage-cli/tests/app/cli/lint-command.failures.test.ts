@@ -6,8 +6,8 @@ import { Array, Effect, Function, Option, Ref, String } from 'effect';
 
 import type { TidyRequest } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { ClangTidyUnusable, LintFindingsReported, LintUnitsFailed } from '#src/features/source-lint/model/lint-failures.ts';
-import { CUES, LASERS, MISSING_CLANG_TIDY, SCORE_HEADER, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { answering, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
+import { CUES, LASERS, MISSING_CLANG_TIDY, SCORE_HEADER, scriptedClangTidy } from '#tests/helpers/stand-in-clang-tidy.ts';
 
 /**
  * A finding of a safely fixed check in {@link CUES}.

@@ -7,7 +7,7 @@ import { stageCommand } from '#src/app/cli/stage-command.ts';
 import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
 import type { ClangTidyPort } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import type { StageProject } from '#src/shared/api/stage-project.ts';
-import { builtStageRoot, engineRoot, inStage, passingTools, withAutomationReport, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { builtStageRoot, engineRoot, inStage, passingTools, withAutomationReport, withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * The `stage` command line as it parses arguments.

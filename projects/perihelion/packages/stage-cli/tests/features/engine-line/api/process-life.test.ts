@@ -11,7 +11,7 @@ import { livesSince } from '#src/features/engine-line/api/process-life.ts';
 import { ProcessListUnanswered } from '#src/features/engine-line/model/engine-line-failures.ts';
 import { leftProgram } from '#tests/helpers/left-program.ts';
 import { GONE_PROCESS, HOST_PROCESS } from '#tests/helpers/permit-files.ts';
-import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * The moment a process is asked about: 22 December 2026, 01:00:00 UTC.

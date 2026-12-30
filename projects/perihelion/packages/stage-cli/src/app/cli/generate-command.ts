@@ -18,7 +18,7 @@ import { brokenMaterials } from '#src/features/generator/model/material-errors.t
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { counted } from '#src/shared/model/counted.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 
 /**
  * Steps of the Generator by name, joined by commas (`Materials,StageMap`): the flag
@@ -78,7 +78,7 @@ const registeredOnly = Effect.fnUntraced(function* (only: Option.Option<string>)
  * The digests of what the first run of the Generator saved into `Content/`, as it lists them, to set beside a second
  * run's: fails with `ContentUnreadable` where they cannot be read, and with `ContentNotSaved` where it saved no file.
  */
-const savedContent = Effect.fn('savedContent')(function* (stage: StageLayout) {
+const savedContent = Effect.fn('savedContent')(function* (stage: ProjectLayout) {
   const digests = yield* savedDigests(stage.content, stage.savedList);
 
   return yield* Effect.fromResult(requireSavedContent(stage.content, digests));
@@ -89,7 +89,7 @@ const savedContent = Effect.fn('savedContent')(function* (stage: StageLayout) {
  * `MaterialsBroken`, which holds the compiler's errors, where it ends because materials do not compile, and with
  * `ContentUnreadable`, naming the list and the cause, where an earlier run's list cannot be removed.
  */
-const runOnce = (run: UnattendedRun, stage: StageLayout) => {
+const runOnce = (run: UnattendedRun, stage: ProjectLayout) => {
   return runUnattended(run, explainedResult(brokenMaterials)).pipe(
     // The one error of the platform's that a run passes on as it is: that of the list it clears.
     Effect.catchTag('PlatformError', (cause) => {
@@ -110,7 +110,7 @@ const runOnce = (run: UnattendedRun, stage: StageLayout) => {
  * with `ContentNotReproducible`, naming every file whose bytes differ or that only one run saved and where the first
  * run's copy is, where the second run saved any otherwise or none at all.
  */
-const runAgain = Effect.fnUntraced(function* (run: UnattendedRun, stage: StageLayout) {
+const runAgain = Effect.fnUntraced(function* (run: UnattendedRun, stage: ProjectLayout) {
   const first = yield* savedContent(stage);
 
   yield* keepContent(stage.content, stage.firstRunContent);

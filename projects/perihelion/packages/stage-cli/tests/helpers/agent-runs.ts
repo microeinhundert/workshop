@@ -3,7 +3,7 @@ import { Array, Effect, Function, Number, Option, Path, pipe, Predicate, String,
 import { ChildProcess } from 'effect/process';
 
 import { frameOf, profileText, switchTo } from '#tests/helpers/gpu-profiles.ts';
-import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/stage-fixtures.ts';
+import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * The engine's programs that write a result file in agent mode: the editor, which runs the

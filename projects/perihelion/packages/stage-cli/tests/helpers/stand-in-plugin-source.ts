@@ -5,8 +5,8 @@ import { HttpClient, HttpClientResponse } from 'effect/http';
 
 import { fetchPlugin } from '#src/features/plugin/lib/fetch-plugin.ts';
 import type { PluginPin } from '#src/features/plugin/model/plugin-pin.ts';
-import { linesOf } from '#tests/helpers/homebrew-fixtures.ts';
-import { inStage, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { linesOf } from '#tests/helpers/stand-in-homebrew.ts';
+import { inStage, withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * What the stand-in archive holds: no zip, since a scripted program unpacks it.

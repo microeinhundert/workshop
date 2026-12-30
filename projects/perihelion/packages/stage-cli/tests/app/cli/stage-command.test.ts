@@ -11,8 +11,8 @@ import { EngineRunFailed } from '#src/features/engine-runs/model/engine-run-fail
 import { McpRecordUnreadable } from '#src/features/mcp/model/mcp-failures.ts';
 import { withCaptureFiles } from '#tests/helpers/agent-runs.ts';
 import { projectWith } from '#tests/helpers/laid-out-project.ts';
-import { AUTOMATION_REPORT_TEXT, inStage, passingTools, withAutomationReport, withMcpRecord } from '#tests/helpers/stage-fixtures.ts';
 import { flagRefused, lastLine, LEVEL_CALL_ARGUMENTS, passingReport, runStage, stage } from '#tests/helpers/stage-runs.ts';
+import { AUTOMATION_REPORT_TEXT, inStage, passingTools, withAutomationReport, withMcpRecord } from '#tests/helpers/stand-in-project.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {

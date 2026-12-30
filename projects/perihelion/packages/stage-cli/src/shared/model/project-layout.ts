@@ -10,7 +10,7 @@
  * takes its turn on, the folder of the C++ sources, whose steps of the Generator the command line lists, the folder of
  * the shaders, and the folder the engine writes the global shaders it compiled for a check to.
  */
-export interface StageLayout {
+export interface ProjectLayout {
   readonly automationReport: string;
   readonly buildFiles: string;
   readonly captures: string;

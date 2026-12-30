@@ -8,9 +8,9 @@ import { TestConsole } from 'effect/testing';
 import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
 import type { TidyRequest, TidyRun } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { ClangTidyTimedOut, LintUnitsFailed } from '#src/features/source-lint/model/lint-failures.ts';
-import { CUES, LASERS, SCORE_HEADER, STOPPED_IN_HEADER } from '#tests/helpers/lint-fixtures.ts';
 import { answering, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
-import { passingTools } from '#tests/helpers/stage-fixtures.ts';
+import { CUES, LASERS, SCORE_HEADER, STOPPED_IN_HEADER } from '#tests/helpers/stand-in-clang-tidy.ts';
+import { passingTools } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * A finding of a safely fixed check in the header both sources include.

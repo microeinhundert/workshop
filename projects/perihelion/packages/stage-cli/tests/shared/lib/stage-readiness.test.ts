@@ -6,7 +6,7 @@ import { Effect, Path, Result } from 'effect';
 
 import { builtStage, readyStage } from '#src/shared/lib/stage-readiness.ts';
 import { EditorNotBuilt } from '#src/shared/model/stage-failures.ts';
-import { builtStageRoot, engineRoot, inStage, unbuiltStageRoot, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { builtStageRoot, engineRoot, inStage, unbuiltStageRoot, withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
 
 layer(NodeServices.layer)('Stage readiness', (it) => {
   it.effect('gives the build the engine and the project once the toolchain and the engine are there', () => {

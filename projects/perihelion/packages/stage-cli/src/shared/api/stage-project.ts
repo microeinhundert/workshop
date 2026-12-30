@@ -1,6 +1,6 @@
 import { Config, Context, Effect, FileSystem, Layer, Path } from 'effect';
 
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 import { StageProjectMissing } from '#src/shared/model/stage-project-failures.ts';
 
 /**
@@ -16,7 +16,7 @@ const MAC_ENGINE_LINE = 'Library/Caches/Perihelion/EngineLine-3';
 const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: string) {
   const path = yield* Path.Path;
 
-  const layout: StageLayout = {
+  const layout: ProjectLayout = {
     automationReport: path.join(root, 'Saved/Automation/Report'),
     buildFiles: path.join(root, 'Intermediate/Build'),
     captures: path.join(root, 'Saved/Agent'),
@@ -64,7 +64,7 @@ const standInLayoutAt = Effect.fnUntraced(function* (root: string) {
  * The stage's Unreal project, which the commands build and run: the one of the folder the command line
  * runs in ({@link StageProject.layerIn}), or a stand-in project ({@link StageProject.layerAt}).
  */
-export class StageProject extends Context.Service<StageProject, StageLayout>()('@microeinhundert/perihelion-stage-cli/shared/api/stage-project/StageProject') {
+export class StageProject extends Context.Service<StageProject, ProjectLayout>()('@microeinhundert/perihelion-stage-cli/shared/api/stage-project/StageProject') {
   /**
    * The Unreal project in the given folder, for a test's stand-in project.
    */

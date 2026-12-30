@@ -11,7 +11,7 @@ import type { AttendedRun, ToolRun, UnattendedRun } from '#src/features/engine-r
 import { testRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { filesIn } from '#tests/helpers/permit-requests.ts';
-import { builtStageRoot, inStage, STAND_IN_ENGINE, withScriptedProcesses, withWrittenFiles } from '#tests/helpers/stage-fixtures.ts';
+import { builtStageRoot, inStage, STAND_IN_ENGINE, withScriptedProcesses, withWrittenFiles } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * The run of the Automation tests in the stage project, which clears its report folder.

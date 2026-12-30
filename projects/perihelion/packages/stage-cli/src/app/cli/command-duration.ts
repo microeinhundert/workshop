@@ -33,7 +33,7 @@ const timedScript = (args: readonly string[]) => {
  * say is said, how long it ran, its wait on the engine line included: whether it passed, failed or
  * was interrupted, for the commands of the engine alone. The program's outcome stays as it is.
  */
-export const withRunTime = Effect.fnUntraced(function* <Value, Failure, Requirements>(program: Effect.Effect<Value, Failure, Requirements>) {
+export const withCommandDuration = Effect.fnUntraced(function* <Value, Failure, Requirements>(program: Effect.Effect<Value, Failure, Requirements>) {
   const stdio = yield* Stdio.Stdio;
   const args = yield* stdio.args;
   const script = timedScript(args);

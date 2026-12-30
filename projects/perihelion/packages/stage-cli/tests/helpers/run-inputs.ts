@@ -1,7 +1,7 @@
 import { Option } from 'effect';
 
 import type { CaptureRequest } from '#src/features/captures/model/capture-request.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 
 /**
  * The switches that keep one run of the editor binary off the internet, as the engine reads them: the editor's
@@ -20,7 +20,7 @@ export const OFFLINE = [
 /**
  * A stage project at a fixed folder, for the run builders, which read no file.
  */
-export const STAGE: StageLayout = {
+export const STAGE: ProjectLayout = {
   automationReport: '/stage/Saved/Automation/Report',
   buildFiles: '/stage/Intermediate/Build',
   captures: '/stage/Saved/Agent',

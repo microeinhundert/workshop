@@ -4,7 +4,7 @@ import { forkUntilSleeping } from '@microeinhundert/test-kit';
 import { Array, Console, Duration, Effect, Exit, Fiber, Function, pipe, Record, Schema, Sink, Stdio, Stream, String } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
-import { withRunTime } from '#src/app/cli/run-time.ts';
+import { withCommandDuration } from '#src/app/cli/command-duration.ts';
 import { stageFile } from '#tests/helpers/stage-workspace.ts';
 
 /**
@@ -32,7 +32,7 @@ const decodeManifest = Schema.decodeEffect(
  * Runs a program as the command line runs one on the arguments, timed.
  */
 const timed = <Value, Failure, Requirements>(args: readonly string[], program: Effect.Effect<Value, Failure, Requirements>) => {
-  return withRunTime(program).pipe(
+  return withCommandDuration(program).pipe(
     Effect.provideService(
       Stdio.Stdio,
       Stdio.make({
@@ -71,7 +71,7 @@ const isTimedScript = (name: string) => {
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
-})('Run time of a command', (it) => {
+})('Duration of a command',(it) => {
   it.effect('prints how long the command ran as the last line on standard error, and gives its answer on', () => {
     return Effect.gen(function* () {
       const program = Console.error('what it says').pipe(Effect.delay(RUN), Effect.as('the answer'));

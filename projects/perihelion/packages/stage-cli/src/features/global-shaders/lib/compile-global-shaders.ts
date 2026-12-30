@@ -10,14 +10,14 @@ import { shaderErrorsOf } from '#src/features/global-shaders/model/shader-errors
 import { requireRegisteredShaders } from '#src/features/global-shaders/model/shader-registrations.ts';
 import { cppSourcesIn } from '#src/shared/api/cpp-sources.ts';
 import { clearEngineOutput } from '#src/shared/api/engine-output.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 import { spokenList } from '#src/shared/model/spoken-list.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
  * The types of the project's global shaders, as its sources register them.
  */
-const shaderTypes = Effect.fnUntraced(function* ({ shaders, sources }: StageLayout) {
+const shaderTypes = Effect.fnUntraced(function* ({ shaders, sources }: ProjectLayout) {
   const fileSystem = yield* FileSystem.FileSystem;
 
   const [texts, files] = yield* Effect.all([cppSourcesIn(sources), fileSystem.readDirectory(shaders)], {
@@ -80,7 +80,7 @@ const provenShaders = (folder: string, types: readonly string[]) => {
  * the compiler's errors, where one does not compile, with `GlobalShadersNotCompiled` where one was left out, and with
  * `ShaderSourcesUnusable`, before the engine starts, where the sources do not say which there are.
  */
-export const compileGlobalShaders = Effect.fn('compileGlobalShaders')(function* (engine: UnrealEngine, stage: StageLayout) {
+export const compileGlobalShaders = Effect.fn('compileGlobalShaders')(function* (engine: UnrealEngine, stage: ProjectLayout) {
   const types = yield* shaderTypes(stage);
   const run = globalShadersRun(engine, stage);
 
