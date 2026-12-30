@@ -214,32 +214,21 @@ const declarationsOf = (program: Program): Scope['declarations'] => {
 };
 
 /**
- * The scopes parsed so far, by source file: a module may be followed to from many
- * others, as an internal module of Effect is from the thousand aliases of `Effect.ts`.
+ * The scope of a source file, parsed as TypeScript once per file object: a module may be followed to
+ * from many others, as an internal module of Effect is from the thousand aliases of `Effect.ts`.
  */
-const SCOPES = new WeakMap<ModuleFile, Scope>();
-
-/**
- * The scope of a source file, parsed as TypeScript once per file object.
- */
-export const scopeOf = (file: ModuleFile): Scope => {
-  return Option.getOrElse(Option.fromNullishOr(SCOPES.get(file)), () => {
-    const { program } = parseSync(file.path, file.text, {
-      lang: 'ts',
-    });
-
-    const scope: Scope = {
-      declarations: declarationsOf(program),
-      exports: exportsOf(program),
-      file,
-      imports: importsOf(program),
-    };
-
-    SCOPES.set(file, scope);
-
-    return scope;
+export const scopeOf = Function.memoize((file: ModuleFile): Scope => {
+  const { program } = parseSync(file.path, file.text, {
+    lang: 'ts',
   });
-};
+
+  return {
+    declarations: declarationsOf(program),
+    exports: exportsOf(program),
+    file,
+    imports: importsOf(program),
+  };
+});
 
 /**
  * The variable declarators and function declarations a local name stands for.
