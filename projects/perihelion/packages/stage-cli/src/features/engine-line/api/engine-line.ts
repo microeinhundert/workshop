@@ -1,7 +1,7 @@
 import { Array, Clock, Console, Duration, Effect, MutableHashSet, Option, Ref, String } from 'effect';
 
 import { isEngineLeftBy } from '#src/features/engine-line/api/left-engine.ts';
-import { type PermitLine, withPermit } from '#src/features/engine-line/api/permit-line.ts';
+import { CurrentTurn, type PermitLine, withinTurn, withPermit } from '#src/features/engine-line/api/permit-line.ts';
 import { EngineLineBusy } from '#src/features/engine-line/model/engine-line-failures.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { spokenDuration } from '#src/shared/model/spoken-duration.ts';
@@ -81,15 +81,22 @@ const printWaited = Effect.fnUntraced(function* (title: string, queuedAt: Ref.Re
 });
 
 /**
- * Does the work of an engine run, titled as the runs behind it read it, once it is its turn on the
- * host's engine line, in order of arrival among the engine runs of every checkout of the host, and tells
- * on standard error, where it has to wait, who is ahead of it and how long it waited. The work holds
- * everything that reads or writes a file another run of the checkout writes too (a report, a capture's
- * files, `Content/`), before the engine starts and after it ended, so that no other run comes between.
- * Fails with `EngineLineBusy`, naming the runs ahead, where its turn does not come within three hours,
- * and with `EngineLineUnusable`, naming the line's folder, where the line cannot be read or written.
+ * Does the work of an engine run, titled as the runs behind it read it, once it is its turn on the host's engine
+ * line, in order of arrival among the engine runs of every checkout of the host, and tells on standard error, where
+ * it has to wait, who is ahead of it and how long it waited. The work holds everything that reads or writes a file
+ * another run of the checkout writes too (a report, a capture's files, `Content/`), before the engine starts and
+ * after it ended, so that no other run comes between. Called in work that has its turn already, does its own in
+ * that turn, as for runs that belong together, and there too one at a time, a wait it neither tells nor limits
+ * ({@link withinTurn}). Fails with `EngineLineBusy`, naming the runs ahead, where its turn does not come within
+ * three hours, and with `EngineLineUnusable`, naming the line's folder, where the line cannot be read or written.
  */
 export const inEngineTurn = Effect.fn('inEngineTurn')(function* <Value, Failure, Requirements>(title: string, work: Effect.Effect<Value, Failure, Requirements>) {
+  const currentTurn = yield* CurrentTurn;
+
+  if (Option.isSome(currentTurn)) {
+    return yield* withinTurn(currentTurn.value, work);
+  }
+
   const stageProject = yield* StageProject;
   const queuedAt = yield* Ref.make(Option.none<bigint>());
   const runner = String.uncapitalize(title);
