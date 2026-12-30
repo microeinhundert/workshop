@@ -7,10 +7,10 @@ import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { verifyCaptureFiles, verifySequence } from '#src/features/captures/api/capture-files.ts';
 import { completeRecord, recordLongestFrames } from '#src/features/captures/api/capture-record.ts';
-import { measuredProfile } from '#src/features/captures/model/capture-measurement.ts';
+import { frameFile, measuredProfile, measurementFile, recordFile, sequenceFolder } from '#src/features/captures/model/capture-file-names.ts';
 import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/features/captures/model/capture-name.ts';
 import { captureFiles, type CaptureRequest, lateStart, takenAt } from '#src/features/captures/model/capture-request.ts';
-import { FrameRate, requireSequence, sequenceFolder } from '#src/features/captures/model/capture-sequence.ts';
+import { FrameRate, requireSequence } from '#src/features/captures/model/capture-sequence.ts';
 import { FlashWarningControl } from '#src/features/captures/model/flash-warning.ts';
 import { type RunEnd, runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
 import { cleanGame } from '#src/features/engine-runs/api/game-run.ts';
@@ -78,15 +78,6 @@ const verifyCapture = Effect.fn('verifyCapture')(function* (captures: string, re
 });
 
 /**
- * The record of a capture's frame times in the captures folder.
- */
-const measurementRecord = Effect.fnUntraced(function* (captures: string, { name }: CaptureRequest) {
-  const path = yield* Path.Path;
-
-  return path.join(captures, `${name}.perf.json`);
-});
-
-/**
  * The longest frames of a capture's measurement, read from the profile it was taken
  * in and added to the record of its frame times; none where it measured none. Fails
  * with `ProfileUnreadable` or `CaptureRecordUnreadable` where one of the two is not whole.
@@ -101,9 +92,7 @@ const namedLongestFrames = Effect.fn('namedLongestFrames')(function* ({ captures
   const times = yield* readFrameTimes(profile);
   const longest = yield* Effect.fromResult(requireLongestFrames(profile, times, request.perfSeconds.value));
 
-  const record = yield* measurementRecord(captures, request);
-
-  yield* recordLongestFrames(record, longest);
+  yield* recordLongestFrames(path.join(captures, measurementFile(request.name)), longest);
 
   return longest;
 });
@@ -115,10 +104,10 @@ const namedLongestFrames = Effect.fn('namedLongestFrames')(function* ({ captures
 const printCaptured = Effect.fn('printCaptured')(function* (captures: string, request: CaptureRequest, longest: readonly LongFrame[]) {
   const path = yield* Path.Path;
 
-  yield* Console.log(`captured ${path.join(captures, `${request.name}.png`)}`);
+  yield* Console.log(`captured ${path.join(captures, frameFile(request.name))}`);
 
   if (Option.isSome(request.perfSeconds)) {
-    yield* Console.log(`measured ${yield* measurementRecord(captures, request)}`);
+    yield* Console.log(`measured ${path.join(captures, measurementFile(request.name))}`);
   }
 
   if (Array.isReadonlyArrayNonEmpty(longest)) {
@@ -145,7 +134,7 @@ const provenCapture = (stage: StageLayout, request: CaptureRequest) => {
 
     yield* verifyCapture(captures, request);
     yield* completeRecord(
-      path.join(captures, `${request.name}.json`),
+      path.join(captures, recordFile(request.name)),
       {
         requests: [],
         settings: request.settings,

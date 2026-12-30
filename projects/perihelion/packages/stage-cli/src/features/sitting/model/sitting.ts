@@ -1,6 +1,7 @@
 import type { StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array, DateTime, Duration, Function, Option, pipe, Schema, SchemaTransformation, String } from 'effect';
 
+import { frameFile, recordFile } from '#src/features/captures/model/capture-file-names.ts';
 import type { Resolution } from '#src/features/placement/model/resolution.ts';
 import type { StagePlacement } from '#src/features/placement/model/stage-placement.ts';
 
@@ -96,7 +97,7 @@ export const sittingFiles = ({ pictures }: Sitting): readonly string[] => {
   });
 
   return Array.flatMap([FIRST_PICTURE, ...names], (name) => {
-    return [`${name}.png`, `${name}.json`];
+    return [frameFile(name), recordFile(name)];
   });
 };
 

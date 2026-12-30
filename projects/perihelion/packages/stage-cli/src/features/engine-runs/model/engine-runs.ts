@@ -1,8 +1,7 @@
 import { Array, Duration, Function, Option } from 'effect';
 
-import { measuredProfile } from '#src/features/captures/model/capture-measurement.ts';
+import { measuredProfile, sequenceFolder } from '#src/features/captures/model/capture-file-names.ts';
 import { captureFiles, capturePlacement, type CaptureRequest, captureSwitches } from '#src/features/captures/model/capture-request.ts';
-import { sequenceFolder } from '#src/features/captures/model/capture-sequence.ts';
 import type { AttendedRun, ToolRun, UnattendedRun } from '#src/features/engine-runs/model/engine-run.ts';
 import { EDITOR_MCP_PORT, EDITOR_MCP_SWITCHES, EDITOR_MCP_WAIT } from '#src/features/mcp/model/editor-mcp.ts';
 import type { McpCall } from '#src/features/mcp/model/mcp-call.ts';

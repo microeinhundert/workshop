@@ -1,5 +1,7 @@
 import { pipe, Schema, String } from 'effect';
 
+import { withoutSequenceEnding } from '#src/features/captures/model/capture-file-names.ts';
+
 /**
  * A film to write: its file, the folder of its frames, how many of
  * them pass in a second, and the bits a second of it takes on average.
@@ -26,13 +28,8 @@ export const FilmFile = Schema.String.check(
 );
 
 /**
- * The ending of the folder a capture writes its sequence into.
- */
-const SEQUENCE_ENDING = /\.frames$/u;
-
-/**
  * The file a folder's film is written to where none is named: beside the folder, under the capture's name.
  */
 export const filmBeside = (folder: string) => {
-  return pipe(folder, String.replace(SEQUENCE_ENDING, ''), String.concat(FILM_ENDING));
+  return pipe(folder, withoutSequenceEnding, String.concat(FILM_ENDING));
 };

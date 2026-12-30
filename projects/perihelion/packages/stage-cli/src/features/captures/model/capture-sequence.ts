@@ -2,6 +2,7 @@ import { between, SHOW_LENGTH } from '@microeinhundert/perihelion-remote-control
 import { Duration, Function, Number, Option, Result, Schema } from 'effect';
 
 import { CaptureSequenceRefused } from '#src/features/captures/model/capture-failures.ts';
+import { sequenceFolder } from '#src/features/captures/model/capture-file-names.ts';
 import type { FlashWarningControl } from '#src/features/captures/model/flash-warning.ts';
 
 /**
@@ -72,13 +73,6 @@ export const requireSequence = ({ frameRate, perf, sequence, warning }: Sequence
     frameRate: Option.getOrElse(frameRate, Function.constant(DEFAULT_FRAME_RATE)),
     frames: sequence.value,
   });
-};
-
-/**
- * The folder of a capture's sequence, in the captures folder.
- */
-export const sequenceFolder = (name: string) => {
-  return `${name}.frames`;
 };
 
 /**
