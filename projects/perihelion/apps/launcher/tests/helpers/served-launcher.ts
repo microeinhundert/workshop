@@ -79,23 +79,6 @@ const refusalsOf = (page: Page) => {
 };
 
 /**
- * Counts how often the page asks the Stage to go somewhere: gives how often it did since that was last read.
- */
-const requestsOf = (page: Page) => {
-  const count = MutableRef.make(0);
-
-  page.on('request', (request) => {
-    if (pipe(request.url(), String.includes('/show/transport'))) {
-      MutableRef.increment(count);
-    }
-  });
-
-  return Effect.sync(() => {
-    return MutableRef.getAndSet(count, 0);
-  });
-};
-
-/**
  * Takes the run's build of the Launcher that answers a browser in place of its own window, starts it with these
  * variables, and opens its page in a browser of the scope, under the policy the Launcher sends with it. It needs no
  * Electron, so it shows the page where no window can open, too.
@@ -111,7 +94,6 @@ export const servedLauncher = Effect.fnUntraced(function* (env: Variables) {
   });
 
   const refused = refusalsOf(page);
-  const asked = requestsOf(page);
 
   yield* Effect.promise(() => {
     return page.addInitScript(tellRefusals, REFUSAL_MARK);
@@ -122,7 +104,6 @@ export const servedLauncher = Effect.fnUntraced(function* (env: Variables) {
 
   return {
     address,
-    asked,
     page,
     refused,
   };

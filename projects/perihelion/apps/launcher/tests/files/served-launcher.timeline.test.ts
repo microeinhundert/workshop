@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect } from 'effect';
+import { Duration, Effect, Number } from 'effect';
 import type { Page } from 'playwright';
 
+import { askedAtLast, askedInSilence, askedMovesOf, WAIT_LIMIT, waitedFor } from '#tests/helpers/asked-moves.ts';
 import { momentInPage, nowInPage, stepInPage } from '#tests/helpers/in-served-page.ts';
 import { pressed, screenShown, showPlayed, stageStarted, timelineOf } from '#tests/helpers/opened-launcher.ts';
 import { servedLauncher } from '#tests/helpers/served-launcher.ts';
@@ -10,12 +11,12 @@ import { servedLauncher } from '#tests/helpers/served-launcher.ts';
 /**
  * How long the build, the browser and the whole run may take together on a loaded machine.
  */
-const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(2));
+const RUN_LIMIT = Duration.minutes(2);
 
 /**
- * How long a request that should not come is waited for.
+ * How long a step of the timeline waits for the next one at most, on the clock of the page.
  */
-const SILENCE = Duration.millis(800);
+const STEP_PAUSE = Duration.seconds(1);
 
 /**
  * How long a key that is held down takes to repeat.
@@ -23,14 +24,26 @@ const SILENCE = Duration.millis(800);
 const REPEAT = Duration.millis(60);
 
 /**
- * Starts the ready Stage, answers its warning, skips the Opening and
- * pauses the Show, so that nothing but a hand moves the timeline.
+ * Opens the Launcher, starts the ready Stage, answers its warning, skips the Opening and pauses
+ * the Show, so that nothing but a hand moves the timeline. What that asked the Stage is answered and not counted.
  */
-const paused = Effect.fnUntraced(function* (page: Page) {
+const pausedLauncher = Effect.gen(function* () {
+  const { page } = yield* servedLauncher({});
+  const moves = askedMovesOf(page);
+
+  page.setDefaultTimeout(Duration.toMillis(WAIT_LIMIT));
+
+  yield* pressed(page, 'No, send nothing');
   yield* stageStarted(page);
   yield* showPlayed(page);
   yield* pressed(page, 'Pause');
   yield* screenShown(page, 'The Show is paused');
+  yield* askedAtLast(moves);
+
+  return {
+    moves,
+    page,
+  };
 });
 
 /**
@@ -125,19 +138,30 @@ const clockStopped = Effect.fnUntraced(function* (page: Page) {
     return page.evaluate(nowInPage);
   });
 
+  // The clock runs on until it is stopped, and stops at no moment that has passed: no test lasts until this one.
   yield* Effect.promise(() => {
-    return page.clock.pauseAt(now + 1000);
+    return page.clock.pauseAt(now + Duration.toMillis(RUN_LIMIT));
   });
 });
 
 /**
- * Lets as much time pass on the stopped clock of the page as any pause
- * of it takes, and then waits for a request that should not come.
+ * Lets as much time pass on the stopped clock of the page as any pause of it takes.
  */
 const passed = (page: Page) => {
   return Effect.promise(() => {
-    return page.clock.runFor(Duration.toMillis(SILENCE));
-  }).pipe(Effect.andThen(Effect.sleep(SILENCE)));
+    return page.clock.runFor(Duration.toMillis(STEP_PAUSE));
+  });
+};
+
+/**
+ * Waits until the timeline has gone on from a moment, which it does once the Stage has answered and told of its Show.
+ */
+const goneOnFrom = (page: Page, moment: number) => {
+  const now = Effect.promise(() => {
+    return timelineOf(page).evaluate(momentInPage);
+  });
+
+  return waitedFor(`the timeline going on from ${moment}`, now, Number.isGreaterThan(moment));
 };
 
 /**
@@ -163,68 +187,56 @@ layer(NodeServices.layer, {
     'asks the Stage once each time it is let go of, and not at all once the Stage has closed',
     () => {
       return Effect.gen(function* () {
-        const { asked, page } = yield* servedLauncher({});
-
-        yield* pressed(page, 'No, send nothing');
-        yield* paused(page);
-        yield* asked;
+        const { moves, page } = yield* pausedLauncher;
 
         yield* heldAt(page, 0.2, 0.6);
-        yield* Effect.sleep(SILENCE);
 
-        const whileHeld = yield* asked;
+        const whileHeld = yield* askedInSilence(moves);
 
         assert.strictEqual(whileHeld, 0, 'the Stage was asked while the pointer held the timeline');
 
         yield* letGo(page);
-        yield* Effect.sleep(SILENCE);
 
-        const afterDrag = yield* asked;
+        const afterDrag = yield* askedAtLast(moves);
 
         assert.strictEqual(afterDrag, 1);
 
         yield* keyHeld(page, 'ArrowRight');
-        yield* Effect.sleep(SILENCE);
 
-        const afterKey = yield* asked;
+        const afterKey = yield* askedAtLast(moves);
 
         assert.strictEqual(afterKey, 1);
 
         yield* keyHeldWithShift(page, 'PageDown');
-        yield* Effect.sleep(SILENCE);
 
-        const afterShift = yield* asked;
+        const afterShift = yield* askedAtLast(moves);
 
         assert.strictEqual(afterShift, 1);
 
         yield* heldAt(page, 0.6, 0.9);
         yield* closed(page);
         yield* letGo(page);
-        yield* Effect.sleep(SILENCE);
 
-        const afterClose = yield* asked;
+        const afterClose = yield* askedInSilence(moves);
 
         assert.strictEqual(afterClose, 0, 'the Stage was asked after it had closed');
       });
     },
-    RUN_TIMEOUT,
+    Duration.toMillis(RUN_LIMIT),
   );
 
   it.effect(
     'asks the Stage once for quick steps of a screen reader, and not at all once the Stage has closed',
     () => {
       return Effect.gen(function* () {
-        const { asked, page } = yield* servedLauncher({});
+        const { moves, page } = yield* pausedLauncher;
 
-        yield* pressed(page, 'No, send nothing');
-        yield* paused(page);
-        yield* asked;
         yield* clockStopped(page);
 
         yield* stepped(page, 40, 41, 42);
         yield* passed(page);
 
-        const afterSteps = yield* asked;
+        const afterSteps = yield* askedAtLast(moves);
 
         assert.strictEqual(afterSteps, 1);
 
@@ -232,59 +244,49 @@ layer(NodeServices.layer, {
         yield* closed(page);
         yield* passed(page);
 
-        const afterClose = yield* asked;
+        const afterClose = yield* askedInSilence(moves);
 
         assert.strictEqual(afterClose, 0, 'the Stage was asked after it was told to close');
       });
     },
-    RUN_TIMEOUT,
+    Duration.toMillis(RUN_LIMIT),
   );
 
   it.effect(
     'moves the Show to a step that still waits as another page takes the place of the timeline',
     () => {
       return Effect.gen(function* () {
-        const { asked, page } = yield* servedLauncher({});
+        const { moves, page } = yield* pausedLauncher;
 
-        yield* pressed(page, 'No, send nothing');
-        yield* paused(page);
         yield* pressed(page, 'Play');
         yield* screenShown(page, 'The Show is playing');
-        yield* Effect.sleep(SILENCE);
-        yield* asked;
+        yield* askedAtLast(moves);
         yield* clockStopped(page);
 
-        yield* stepped(page, 40);
+        // So far on that the Show does not come there by itself while the test runs.
+        yield* stepped(page, 60);
         yield* pressed(page, 'Reports are off');
         yield* screenShown(page, 'Reports are off');
         yield* passed(page);
 
-        const afterStep = yield* asked;
+        const afterStep = yield* askedAtLast(moves);
 
         assert.strictEqual(afterStep, 1);
 
         yield* pressed(page, 'Close');
         yield* screenShown(page, 'The Show is playing');
-        yield* passed(page);
-
-        const moment = yield* Effect.promise(() => {
-          return timelineOf(page).evaluate(momentInPage);
-        });
-
-        assert.isAbove(moment, 40, 'the timeline stands still');
+        yield* goneOnFrom(page, 60);
       });
     },
-    RUN_TIMEOUT,
+    Duration.toMillis(RUN_LIMIT),
   );
 
   it.effect(
     'asks the Stage once for a knob that is dragged with a key held that changes what others do',
     () => {
       return Effect.gen(function* () {
-        const { asked, page } = yield* servedLauncher({});
+        const { moves, page } = yield* pausedLauncher;
 
-        yield* pressed(page, 'No, send nothing');
-        yield* paused(page);
         yield* clockStopped(page);
 
         const counts = yield* Effect.forEach(
@@ -293,7 +295,7 @@ layer(NodeServices.layer, {
             // The knob stands in the middle, and the pointer takes it there.
             yield* stepped(page, 45);
             yield* passed(page);
-            yield* asked;
+            yield* askedAtLast(moves);
 
             yield* Effect.promise(() => {
               return page.keyboard.down(key);
@@ -301,7 +303,7 @@ layer(NodeServices.layer, {
             yield* heldAt(page, 0.5, 0.6);
             yield* passed(page);
 
-            const whileHeld = yield* asked;
+            const whileHeld = yield* askedInSilence(moves);
 
             yield* letGo(page);
             yield* Effect.promise(() => {
@@ -309,7 +311,7 @@ layer(NodeServices.layer, {
             });
             yield* passed(page);
 
-            const afterwards = yield* asked;
+            const afterwards = yield* askedAtLast(moves);
 
             return [key, whileHeld, afterwards];
           }),
@@ -325,6 +327,6 @@ layer(NodeServices.layer, {
         ]);
       });
     },
-    RUN_TIMEOUT,
+    Duration.toMillis(RUN_LIMIT),
   );
 });
