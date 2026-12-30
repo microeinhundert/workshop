@@ -33,6 +33,7 @@ import { STALE_BUILDS_CONSTRUCTOR } from '#src/features/workspace/lib/stale-buil
 import { SUITES_APART_CONSTRUCTOR } from '#src/features/workspace/lib/suites-apart-constructor.ts';
 import { SUPPRESSION_REASONS_CONSTRUCTOR } from '#src/features/workspace/lib/suppression-reasons-constructor.ts';
 import { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildcard-exports-constructor.ts';
+import { WORKSPACE_BOUNDARIES_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-boundaries-constructor.ts';
 import { WORKSPACE_READMES_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-readmes-constructor.ts';
 
 /**
@@ -63,6 +64,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   ADR_NUMBERS_CONSTRUCTOR,
   ADR_CITATIONS_CONSTRUCTOR,
   RULE_NAMES_CONSTRUCTOR,
+  WORKSPACE_BOUNDARIES_CONSTRUCTOR,
   WILDCARD_EXPORTS_CONSTRUCTOR,
   EXPORT_TARGETS_CONSTRUCTOR,
   WORKSPACE_READMES_CONSTRUCTOR,

@@ -68,5 +68,6 @@
   },
   "engines": {
     "node": ">=26.0.0"
-  }
+  },
+  "boundary": "library"
 }

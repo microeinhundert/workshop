@@ -33,5 +33,6 @@
   "devDependencies": {
     "@microeinhundert/perihelion-stage-cli": "*",
     "vite-plus": "1.12.0"
-  }
+  },
+  "boundary": "artifact"
 }

@@ -8,7 +8,7 @@
  * deploys on release, with no approval: Pages has no platform approval, and CI has verified the commit.
  *
  * A plain object rather than `defineConfig(…)`: the shell is a library, which may not depend on the release tool (the
- * root `turbo.json`'s boundaries), and `defineConfig` returns its argument unchanged.
+ * `workspace-boundaries` Check), and `defineConfig` returns its argument unchanged.
  */
 const release = {
   lanes: {
