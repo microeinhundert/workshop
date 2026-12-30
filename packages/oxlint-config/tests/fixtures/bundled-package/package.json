@@ -12,6 +12,14 @@
     "effect": "4.1.6"
   },
   "devDependencies": {
-    "@acme/shell-parser": "*"
+    "@acme/shell-parser": "*",
+    "@types/acme__tokens": "1.0.0",
+    "@types/mdx": "2.0.14"
+  },
+  "peerDependencies": {
+    "react": "*"
+  },
+  "optionalDependencies": {
+    "@acme/watcher": "1.0.0"
   }
 }
