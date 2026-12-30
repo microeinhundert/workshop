@@ -19,6 +19,7 @@ namespace Perihelion::ScreenText
 #include "StageGeneratorsGlitches.ush"
 #include "StageGeneratorsGradients.ush"
 #include "StageGeneratorsLines.ush"
+#include "StageGeneratorsOpening.ush"
 #include "StageGeneratorsOrganic.ush"
 #include "StageGeneratorsParticles.ush"
 #include "StageGeneratorsPatterns.ush"

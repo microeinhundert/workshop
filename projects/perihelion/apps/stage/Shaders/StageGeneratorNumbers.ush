@@ -226,6 +226,11 @@ static const int StageGeneratorFront = 41;
 static const int StageGeneratorDust = 42;
 
 /**
+ * The opening's shots (`StageGeneratorsOpening.ush`): the star's surface close by, veins of fire over ember.
+ */
+static const int StageGeneratorSkin = 43;
+
+/**
  * One past the last of all.
  */
-static const int StageGeneratorEnd = 43;
+static const int StageGeneratorEnd = 44;

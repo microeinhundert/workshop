@@ -101,6 +101,8 @@ namespace Perihelion::ScreenMoment
 					return StageGeneratorFront;
 				case EScreenGenerator::Dust:
 					return StageGeneratorDust;
+				case EScreenGenerator::Skin:
+					return StageGeneratorSkin;
 			}
 
 			checkNoEntry();

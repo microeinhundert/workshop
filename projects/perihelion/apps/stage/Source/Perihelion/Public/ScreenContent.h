@@ -232,6 +232,11 @@ namespace Perihelion
 		 * Motes that drift past.
 		 */
 		Dust,
+
+		/**
+		 * The star's surface close by, veins of fire over ember.
+		 */
+		Skin,
 	};
 
 	/**

@@ -8,6 +8,7 @@
 #include "/Project/Perihelion/StageGeneratorsGlitches.ush"
 #include "/Project/Perihelion/StageGeneratorsGradients.ush"
 #include "/Project/Perihelion/StageGeneratorsLines.ush"
+#include "/Project/Perihelion/StageGeneratorsOpening.ush"
 #include "/Project/Perihelion/StageGeneratorsOrganic.ush"
 #include "/Project/Perihelion/StageGeneratorsParticles.ush"
 #include "/Project/Perihelion/StageGeneratorsPatterns.ush"
@@ -113,6 +114,8 @@ FStageInk StageGenerated(int Generator, FStagePicturePoint Point, FStageLayer La
 			return StageFront(Point, Layer);
 		case StageGeneratorDust:
 			return StageDust(Point, Layer);
+		case StageGeneratorSkin:
+			return StageSkin(Point, Layer);
 		default:
 			return StageInkOf(0.0, 0.0);
 	}
