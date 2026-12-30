@@ -168,8 +168,10 @@ void FOpeningSkinSpec::Define()
 		It(TEXT("leaves a screen the part it cut to until the shot ends, however many cut in after it"), [this]() {
 			TMap<int32, FScreenLayer> CutTo;
 
-			for (double Beat = Opening::SkinBeat; Beat < Opening::CrossingBeat; Beat += 0.1)
+			for (int32 Tenth = 0; Opening::SkinBeat + 0.1 * Tenth < Opening::CrossingBeat; ++Tenth)
 			{
+				const double Beat = Opening::SkinBeat + 0.1 * Tenth;
+
 				for (const OpeningPictures::FPicture& Picture : OpeningPictures::PicturesAt({}, Beat))
 				{
 					for (const int32 Panel : Picture.Panels)

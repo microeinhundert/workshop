@@ -402,7 +402,7 @@ namespace Perihelion::OpeningBedSynth
 		 */
 		void AddRing(FTrack& Track, const OpeningSound::FMarks& Marks)
 		{
-			constexpr double Pitches[] = {5210.0, 5236.0, 7803.0};
+			static constexpr double Pitches[] = {5210.0, 5236.0, 7803.0};
 			const double From = Marks.Covered + 0.3;
 			const double Seconds = Marks.Name - From;
 			FTone Tones[UE_ARRAY_COUNT(Pitches)];
