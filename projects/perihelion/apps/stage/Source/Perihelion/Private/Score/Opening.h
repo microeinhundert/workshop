@@ -172,6 +172,17 @@ namespace Perihelion::Opening
 		double InHaze = 1.0;
 
 		/**
+		 * How many times over the front rows take the wall's: more under the sun, whose
+		 * disc is far brighter than the wall's mean that this light is taken from.
+		 */
+		double WallOnRows = 1.0;
+
+		/**
+		 * The same of the wings': more as their fire climbs, and less under the sun, which lights the middle.
+		 */
+		double WingsOnRows = 1.0;
+
+		/**
 		 * Whether two are the same.
 		 */
 		bool operator==(const FScreenGlow& Other) const = default;

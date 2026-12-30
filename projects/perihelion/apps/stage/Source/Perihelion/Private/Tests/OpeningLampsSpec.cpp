@@ -179,6 +179,10 @@ void FOpeningLampsSpec::Define()
 
 		TestTrue(TEXT("Beside the blades"), Glow(47.0).Wings.R > 0.0f);
 		TestTrue(TEXT("The Earth takes the left wings'"), Glow(25.0).OnLeft < 0.05 && Glow(47.0).OnLeft == 1.0);
+		TestTrue(TEXT("The sun lights the middle of the rows"), Glow(21.0).WallOnRows > 3.0 && Glow(21.0).WingsOnRows < 0.5);
+		TestTrue(TEXT("The fire lights their sides as it climbs"), Glow(43.0).WingsOnRows == 1.0 && Glow(48.0).WingsOnRows > 1.0 && Glow(54.0).WingsOnRows > 3.0);
+		TestTrue(TEXT("The rows are dark before the black"), Glow(Opening::BlackBeat - 0.02).WallOnRows == 0.0 && Glow(Opening::BlackBeat - 0.02).WingsOnRows == 0.0);
+		TestTrue(TEXT("The hit takes neither over"), Glow(Opening::Beats + 0.5).WallOnRows == 1.0 && Glow(Opening::Beats + 0.5).WingsOnRows == 1.0);
 		TestTrue(TEXT("In the show, no glow"), Opening::GlowAt(Score::StateAt(1.0), Light) == Opening::FScreenGlow());
 		TestEqual(TEXT("And none once the hit has rung out"), static_cast<double>(Glow(Opening::Beats + Opening::RingBeats).Wall.R), 0.0, 1e-6);
 	});

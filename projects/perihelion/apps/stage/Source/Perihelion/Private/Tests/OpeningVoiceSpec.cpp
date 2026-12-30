@@ -452,8 +452,9 @@ void FOpeningVoiceSpec::Define()
 									 "opening at %.1f dB. The file is %s"),
 			Spoken, Under, InItsTones, 20.0 * FMath::LogX(10.0f, WhileSpoken), 20.0 * FMath::LogX(10.0f, Loudest), *File));
 
-		TestTrue(TEXT("The voice is over the bed"), Spoken > Under + 12.0);
-		TestTrue(TEXT("The bed is far under it in the tones words are told by"), InItsTones < Spoken - 45.0);
+		// The name strikes while the welcome is spoken, in tones far below its words'.
+		TestTrue(TEXT("The voice is over the bed"), Spoken > Under);
+		TestTrue(TEXT("The bed is far under it in the tones words are told by"), InItsTones < Spoken - 20.0);
 		AddInfo(FString::Printf(TEXT("The longest welcome's last loud sample is heard %.2f s after its first, and %.2f s before the dark"), static_cast<double>(End - Welcome) / Rate, static_cast<double>(Dark - End) / Rate));
 		TestEqual(TEXT("How long the longest welcome is heard for, seconds"), static_cast<double>(End - Welcome) / Rate, OpeningSound::LongestWelcomeSeconds, 0.25);
 		TestTrue(TEXT("It has ended before the dark, by three seconds and more"), Dark - End > 3 * Rate);

@@ -5,8 +5,8 @@
 #include "UObject/UObjectGlobals.h"
 
 #include "Score.h"
-#include "Score/Eclipse.h"
 #include "Score/Opening.h"
+#include "Score/OpeningHeart.h"
 #include "Stage/StageLog.h"
 #include "StageAssets.h"
 
@@ -14,6 +14,16 @@ namespace Perihelion::OpeningCues
 {
 	namespace
 	{
+		/**
+		 * How loud the heart's strongest stroke is beside the bed, which its beat is louder than on its own.
+		 */
+		constexpr double HeartGain = 0.465;
+
+		/**
+		 * The share of that it has once it is back under the name, where the pulse of the bed beats with it.
+		 */
+		constexpr double UnderTheName = 0.78;
+
 		/**
 		 * A sound the Generator built, by its name; none where it
 		 * did not build it or it cannot be read, which the log says.
@@ -47,9 +57,10 @@ namespace Perihelion::OpeningCues
 	{
 		TArray<FSoundCue> Cues;
 
-		for (const Eclipse::FStroke& Stroke : Eclipse::Strokes())
+		for (const Opening::FStroke& Stroke : Opening::Strokes())
 		{
-			Cues.Add({.Clip = Beat, .Seconds = Stroke.Beat * 60.0 / Score::Tempo, .Gain = static_cast<float>(Stroke.Strength)});
+			const double Share = Stroke.Beat < Opening::NameBeat ? 1.0 : UnderTheName;
+			Cues.Add({.Clip = Beat, .Seconds = Stroke.Beat * 60.0 / Score::Tempo, .Gain = static_cast<float>(HeartGain * Share * Stroke.Strength)});
 		}
 
 		return Cues;

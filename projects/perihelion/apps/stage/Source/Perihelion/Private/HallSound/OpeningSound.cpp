@@ -2,6 +2,9 @@
 
 #include "Score.h"
 #include "Score/Opening.h"
+#include "Score/OpeningHeart.h"
+#include "Score/OpeningPanels.h"
+#include "VenueLayout.h"
 
 namespace Perihelion::OpeningSound
 {
@@ -23,15 +26,24 @@ namespace Perihelion::OpeningSound
 
 	FMarks Marks()
 	{
+		const Opening::FStroke* const Back = Opening::Strokes().FindByPredicate([](const Opening::FStroke& Stroke) {
+			return Stroke.Beat > Opening::NameBeat;
+		});
+
 		return {
 			.Beat = BeatSeconds,
-			.Fall = Opening::FallBeat * BeatSeconds,
-			.Disc = Opening::DiscBeat * BeatSeconds,
-			.Greeting = Opening::GreetingBeat * BeatSeconds,
+			.Skin = Opening::SkinBeat * BeatSeconds,
+			.SkinApart = Opening::PanelDelays::SkinCutBeats * BeatSeconds,
+			.Crossing = Opening::CrossingBeat * BeatSeconds,
+			.Covered = Opening::CoveredBeat * BeatSeconds,
+			.Name = Opening::NameBeat * BeatSeconds,
+			.BladesApart = Opening::PanelDelays::BladeBeats * BeatSeconds,
+			.HeartBack = Back->Beat * BeatSeconds,
 			.Spoken = SpokenSeconds,
 			.Black = Opening::BlackBeat * BeatSeconds,
 			.Hit = Opening::LengthSeconds,
 			.Ring = Opening::RingSeconds,
+			.Ranks = VenueLayout::Wings().Num() / 2,
 		};
 	}
 }

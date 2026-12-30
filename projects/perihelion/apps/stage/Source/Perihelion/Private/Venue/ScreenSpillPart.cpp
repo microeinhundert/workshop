@@ -75,8 +75,8 @@ void UPerihelionScreenSpillPart::Build()
 void UPerihelionScreenSpillPart::ShowFrame(const FShowFrame& Frame)
 {
 	const Opening::FScreenGlow Glow = Opening::GlowAt(Frame.Show, Frame.Picture);
-	const FLinearColor OnWings = Glow.Wings * static_cast<float>(WingLumensPerNit);
-	const FLinearColor Given[] = {OnWings * static_cast<float>(Glow.OnLeft), Glow.Wall * static_cast<float>(WallLumensPerNit), OnWings};
+	const FLinearColor OnWings = Glow.Wings * static_cast<float>(WingLumensPerNit * Glow.WingsOnRows);
+	const FLinearColor Given[] = {OnWings * static_cast<float>(Glow.OnLeft), Glow.Wall * static_cast<float>(WallLumensPerNit * Glow.WallOnRows), OnWings};
 	const double Nits = ScreenLuminance::LedWall * Frame.Show.Screens.WallLevel;
 
 	for (int32 Index = 0; Index < Lights.Num(); ++Index)

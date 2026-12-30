@@ -287,6 +287,21 @@ namespace Perihelion::Opening
 		}
 
 		/**
+		 * How many times over the front rows take the wall's light under the whole sun.
+		 */
+		constexpr double SunOnRows = 4.3;
+
+		/**
+		 * The share of the wings' light they take then.
+		 */
+		constexpr double SunBesideRows = 0.3;
+
+		/**
+		 * How many times over they take the wings' once the fire has climbed.
+		 */
+		constexpr double FireOnRows = 4.0;
+
+		/**
 		 * What the hall makes of the light of screens: warmer than it,
 		 * since the white of the blast lights the hall in the ember too.
 		 */
@@ -396,12 +411,17 @@ namespace Perihelion::Opening
 		const double Beat = BeatsOf(*State.OpeningSeconds);
 		const double Left = 1.0 - Envelope::SoftFade(Beat - Beats, StandingBackBeats, RingBeats);
 		const double Sun = Beat >= CrossingBeat && Beat < CoveredBeat ? SunShownAt(Beat) : 0.0;
+		const double Climbed = Beat < BlackBeat ? Envelope::SoftFade(Beat, ClimbBeat, BlackBeat - 2.0) : 0.0;
+		// What was lit stays in the pictures for some frames, so the rows go dark just before the fire is cut.
+		const double Lit = Beat < Beats ? 1.0 - Envelope::Fade(Beat, BlackBeat - 0.4, BlackBeat - 0.05) : 1.0;
 
 		return {
 			.Wall = Warmed(Light.MeanOf(EPerihelionScreenSurfaces::Wall)) * Left,
 			.Wings = Warmed(Light.MeanOf(EPerihelionScreenSurfaces::Wings)) * Left,
 			.OnLeft = Sun > 0.0 ? SunAt(Beat, -FMath::Abs(VenueLayout::Wings()[0].Centre.X)) / Sun : 1.0,
 			.InHaze = Beat < CoveredBeat || Beat >= Beats ? 1.0 : 0.0,
+			.WallOnRows = FMath::Lerp(1.0, SunOnRows, Sun) * Lit,
+			.WingsOnRows = FMath::Lerp(1.0, SunBesideRows, Sun) * FMath::Lerp(1.0, FireOnRows, Climbed) * Lit,
 		};
 	}
 

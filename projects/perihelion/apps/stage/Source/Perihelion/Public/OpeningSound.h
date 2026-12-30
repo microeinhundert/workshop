@@ -18,22 +18,42 @@ namespace Perihelion::OpeningSound
 		double Beat = 0.0;
 
 		/**
-		 * The fall toward the star begins: until then the heart beats, and the bed is barely there.
+		 * The cut to the star's skin.
 		 */
-		double Fall = 0.0;
+		double Skin = 0.0;
 
 		/**
-		 * The star stands large: the bed has risen, and holds from here.
+		 * How much later each pair of wings cuts in than the one within it.
 		 */
-		double Disc = 0.0;
+		double SkinApart = 0.0;
 
 		/**
-		 * The announcement's greeting starts: the bed leaves the voice its room from here.
+		 * The cut to the crossing, the whole sun.
 		 */
-		double Greeting = 0.0;
+		double Crossing = 0.0;
 
 		/**
-		 * The longest announcement has ended: the bed rises to its end from here.
+		 * The Earth has covered the sun, and the ring is all that is left.
+		 */
+		double Covered = 0.0;
+
+		/**
+		 * The name strikes.
+		 */
+		double Name = 0.0;
+
+		/**
+		 * How much later each pair of blades strikes than the one within it.
+		 */
+		double BladesApart = 0.0;
+
+		/**
+		 * The heart beats again, under the name.
+		 */
+		double HeartBack = 0.0;
+
+		/**
+		 * The longest announcement has ended: the last rise climbs from here.
 		 */
 		double Spoken = 0.0;
 
@@ -51,6 +71,11 @@ namespace Perihelion::OpeningSound
 		 * How long the hit rings on in the show.
 		 */
 		double Ring = 0.0;
+
+		/**
+		 * How many pairs of wings there are.
+		 */
+		int32 Ranks = 0;
 	};
 
 	/**

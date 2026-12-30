@@ -9,8 +9,8 @@
 #include "HallSound/SoundConductor.h"
 #include "RenderedSound.h"
 #include "Score.h"
-#include "Score/Eclipse.h"
 #include "Score/Opening.h"
+#include "Score/OpeningHeart.h"
 #include "Stage/Desk.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
@@ -195,16 +195,23 @@ void FSoundConductorSpec::Define()
 		});
 	});
 
-	It(TEXT("beats the heart where the light does, as strongly"), [this]() {
+	It(TEXT("beats the heart where the light does, as strongly, and under the name beneath the bed's own pulse"), [this]() {
 		const TArray<FSoundCue> Cues = OpeningCues::Heart(MakeShared<const FSoundClip>());
-		TestEqual(TEXT("Its strokes"), Cues.Num(), Eclipse::Strokes().Num());
+		const TConstArrayView<Opening::FStroke> Strokes = Opening::Strokes();
 
-		for (const FSoundCue& Cue : Cues)
+		if (!TestEqual(TEXT("Its strokes"), Cues.Num(), Strokes.Num()))
 		{
-			const double Beat = Cue.Seconds / BeatSeconds;
-			// The light swells right after a stroke, over what it was just before.
-			const double Swell = Eclipse::At(Beat + 0.06, Eclipse::RingRadius).StarRadius / Eclipse::At(Beat, Eclipse::RingRadius).StarRadius - 1.0;
-			TestTrue(FString::Printf(TEXT("The light swells at beat %.2f, by %.3f for a stroke of %.2f"), Beat, Swell, Cue.Gain), Swell > 0.25 * Cue.Gain);
+			return;
+		}
+
+		for (int32 Index = 0; Index < Cues.Num(); ++Index)
+		{
+			const double Beat = Cues[Index].Seconds / BeatSeconds;
+			TestEqual(FString::Printf(TEXT("Stroke %d falls on the light's beat"), Index), Beat, Strokes[Index].Beat, 1e-9);
+			TestTrue(FString::Printf(TEXT("The light swells at beat %.2f"), Beat), Opening::HeartAt(Beat + 0.1) > Opening::HeartAt(Beat));
+			const double Share = Cues[Index].Gain / Strokes[Index].Strength;
+			const double First = Cues[0].Gain / Strokes[0].Strength;
+			TestTrue(FString::Printf(TEXT("As strongly as the light at beat %.2f"), Beat), Beat < Opening::NameBeat ? FMath::IsNearlyEqual(Share, First, 1e-5) : Share < First);
 		}
 	});
 
