@@ -1,46 +1,11 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { git } from '@microeinhundert/git/testing';
-import { type FileTree, fixtureRepository, writeFiles } from '@microeinhundert/test-kit';
+import { fixtureRepository, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, Runtime } from 'effect';
 
 import { checkDocs } from '#src/features/public-surface/lib/docs-check.ts';
-
-/**
- * A module of the public surface, with a text that tells one version of it from another.
- */
-const surface = (text: string) => {
-  return `// @public-surface: read by the docs.\n\nexport const TEXT = '${text}';\n`;
-};
-
-/**
- * Two projects with a docs site, `widgets` and `gears`, and one without, `tools`:
- * each has a module of its public surface, and `widgets` one that is not part of it.
- */
-const FILES: FileTree = {
-  '.gitignore': 'reference/\n',
-  'projects/gears/apps/docs/content/docs/index.mdx': '# Gears\n',
-  'projects/gears/packages/gears/src/app/gears.ts': surface('start'),
-  'projects/tools/packages/tools/src/app/tools.ts': surface('start'),
-  'projects/widgets/apps/docs/content/docs/index.mdx': '# Widgets\n',
-  'projects/widgets/packages/widgets/src/app/widgets.ts': surface('start'),
-  'projects/widgets/packages/widgets/src/shared/lib/inner.ts': 'export const INNER = 1;\n',
-};
-
-/**
- * A repository of these projects with one commit, on which the given files are written and not committed.
- */
-const changedRepository = Effect.fnUntraced(function* (changes: FileTree) {
-  const root = yield* fixtureRepository({
-    files: FILES,
-    git: 'commit',
-  });
-
-  yield* writeFiles(root, changes);
-
-  return root;
-});
+import { changedRepository, docsCheckServices, FILES, surface } from '#tests/helpers/surface-repositories.ts';
 
 /**
  * What the check answers a repository whose docs are behind, since its first commit.
@@ -50,7 +15,7 @@ const refusalOf = (root: string) => {
 };
 
 // A live clock, since the deadline of a bounded process only a real clock fires.
-layer(NodeServices.layer, {
+layer(docsCheckServices, {
   excludeTestServices: true,
 })('Docs check', (it) => {
   it.effect('refuses a changed module of the public surface whose project has the docs it had, naming both', () => {
@@ -67,9 +32,16 @@ layer(NodeServices.layer, {
       assert.strictEqual(
         refusal.message,
         unindent`
-          widgets's public surface changed, but projects/widgets/apps/docs/content/docs did not: update the pages there that cover it in the same change, or say in the hand-off why no doc changes. Changed:
+          widgets's public surface changed, but projects/widgets/apps/docs/content/docs did not. Changed:
           projects/widgets/packages/widgets/src/app/added.ts
           projects/widgets/packages/widgets/src/app/widgets.ts
+
+          Update the pages that cover it in the same change. Where no page has to say anything new, give the reason, in two words or more, on a line of its own:
+
+          No docs change: <reason>
+
+          - In the description of the pull request, where CI reads it. After a correction there, run the failed job again: it needs no new commit.
+          - In the message of a new commit on this branch, where the check at a session's stop reads it. CI does not.
         `,
       );
     });

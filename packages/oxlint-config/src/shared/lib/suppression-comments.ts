@@ -133,7 +133,7 @@ const TOOL_WORDS: readonly string[] = ['preserve'];
  * Whether a text gives a reason for a directive: at least two words,
  * not all of which the directive and the rules it names say already.
  */
-const givesReason = (text: string, directive: string): boolean => {
+export const givesReason = (text: string, directive: string): boolean => {
   const said = HashSet.fromIterable([...wordsOf(directive), ...TOOL_WORDS]);
   const words = wordsOf(text);
 

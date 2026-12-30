@@ -31,6 +31,7 @@ A subagent takes none of these steps but the building and checking it was briefe
 4. **Open the pull request** against the base, ready for review, since CI skips a draft. Its title has [the form of a commit's subject](../conventions/commits.md). Its body (the `pr` skill) lists the decisions you made, what is unverified, and each check's last line with its time; the slowest gets a ticket.
    - **Every visual change shows a screenshot before and one after**, of the same screen at the same size, however small it is and also below the first screen. The one before comes from the base.
      - `npx --no-install repository-checks screenshots <folder> <n>` puts them into the pull request's "Artifacts" tab, from a folder of `before-<what>.png` and `after-<what>.png`; the body names the tab. Commit no picture for it.
+   - **Where a public surface changed and no docs page has to**, a line of its own says why, `No docs change: <reason>`. CI reads it there, and "Ready to merge" repeats the reason, so that the owner sees it before the merge.
    - **It links the Claude session that made it**, where it has an address (`https://claude.ai/code/session_…`).
    - **It ends with a line for every issue it touches**: `Closes #<n>`, or `Part of #<n>: <what is still missing>`.
 5. **Watch the pull request until it is merged or closed.** End your turn while you wait, and be woken, never poll.
