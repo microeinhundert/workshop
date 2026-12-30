@@ -3,16 +3,11 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Effect } from 'effect';
 import { Command } from 'effect/cli';
 
-import { pluginCommand } from '#src/app/cli/plugin-command.ts';
-
-/**
- * The command version; this private workspace package has no release version.
- */
-const VERSION = '0.0.0';
+import { agentPluginCommand } from '#src/app/cli/agent-plugin-command.ts';
 
 /**
  * Runs plugin validation on Node's platform services with Effect's CLI diagnostics and exit codes.
  */
-Command.run(pluginCommand, {
-  version: VERSION,
+Command.run(agentPluginCommand, {
+  version: '0.0.0',
 }).pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain());

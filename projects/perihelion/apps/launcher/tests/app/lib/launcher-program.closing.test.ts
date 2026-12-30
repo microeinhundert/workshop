@@ -3,8 +3,8 @@ import { Deferred, Duration, Effect, Fiber, FileSystem } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { fakeShell } from '#tests/helpers/fake-shell.ts';
+import { LAUNCHER_MACHINE } from '#tests/helpers/launcher-machine.ts';
 import { doneOnce, runningLauncher } from '#tests/helpers/running-launcher.ts';
-import { LAUNCHER_MACHINE } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
  * Longer than the Launcher waits for what it closes.

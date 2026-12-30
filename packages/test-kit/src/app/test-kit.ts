@@ -1,5 +1,7 @@
 export { commandRuns } from '#src/features/cli/lib/command-runs.ts';
 
+export { commandLineRuns, type ProgramStart, runProgram } from '#src/features/cli/lib/program-runs.ts';
+
 export { bodyText, createRequests, type FetchStub, firstRequest, formParameters, neverAnswering, type RequestsMatching, respondWith, scriptedFetch } from '#src/features/http/lib/fetch-stub.ts';
 
 export { type Fetcher, stubClient } from '#src/features/http/lib/http-client-stub.ts';

@@ -1,10 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { git, hermeticGit } from '@microeinhundert/git/testing';
-import { inRealTime } from '@microeinhundert/test-kit';
+import { inRealTime, runProgram } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, pipe, Predicate, Schema, String } from 'effect';
-import { ChildProcess } from 'effect/process';
 
 import { harnessKitDist } from '#src/shared/lib/harness-kit-sources.ts';
 import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';
@@ -85,14 +83,9 @@ const syncedSettings = Effect.fn('syncedSettings')(function* (config: string) {
 
   yield* git(folder, ['init', '--quiet']);
 
-  const sync = yield* runProcess(
-    ChildProcess.make('node', [path.join(dist, 'cli.mjs'), 'settings', 'sync', '--config', example], {
-      cwd: folder,
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  ).pipe(hermeticGit, inRealTime('harness-kit settings sync', STEP_LIMIT));
+  const sync = yield* runProgram(path.join(dist, 'cli.mjs'), ['settings', 'sync', '--config', example], {
+    cwd: folder,
+  }).pipe(hermeticGit, inRealTime('harness-kit settings sync', STEP_LIMIT));
 
   assert.strictEqual(sync.exitCode, 0, sync.stderr);
 

@@ -1,4 +1,6 @@
 import { provideBuilt } from '@microeinhundert/effect-kit';
+import { STAGE } from '@microeinhundert/perihelion-launcher-cli';
+import { packagedStage } from '@microeinhundert/perihelion-launcher-cli/testing';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import type { VersionInstall, VersionSource } from '@microeinhundert/updates';
 import { FreeSpace } from '@microeinhundert/updates/installing';
@@ -8,9 +10,7 @@ import { Effect, Layer, MutableRef, Option } from 'effect';
 import { stageInstallLayerNoDeps } from '#src/features/install/lib/stage-installer.ts';
 import { LauncherStageSource } from '#src/features/install/model/launcher-stage-source.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
-import { STAGE } from '#src/features/install/model/stage-version.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
-import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
 /**
  * A Launcher of a test: its folder and the source it downloads from.

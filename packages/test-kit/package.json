@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/test-kit",
   "private": true,
-  "description": "Test support every package of the workspace can use: scripted operations, fetch and HTTP client stubs, the lines one run printed to the test console, metric and log helpers, a fork that waits until the effect under test sleeps, image fixtures, helpers that wait for a rendered view's outcome, scoped Playwright browsers, axe checks of pages, scripted child processes and fixture repositories.",
+  "description": "Test support every package of the workspace can use: scripted operations, fetch and HTTP client stubs, runs of a command line in the test's process and in one of its own, the lines one run printed to the test console, metric and log helpers, a fork that waits until the effect under test sleeps, image fixtures, helpers that wait for a rendered view's outcome, scoped Playwright browsers, axe checks of pages, scripted child processes and fixture repositories.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",

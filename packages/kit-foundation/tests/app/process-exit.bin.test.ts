@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess, unindent, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { runProgram, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -65,12 +65,7 @@ layer(NodeServices.layer)('Process exit', (it) => {
         'bin.mjs': binModule(processExit),
       });
 
-      const run = yield* runProcess(
-        ChildProcess.make('node', [path.join(folder, 'bin.mjs')], {
-          forceKillAfter: WRITE_GRACE,
-          stdin: 'ignore',
-        }),
-      );
+      const run = yield* runProgram(path.join(folder, 'bin.mjs'), []);
 
       assert.deepStrictEqual([run.exitCode, run.stdout.length], [3, OUTPUT_LENGTH]);
     });

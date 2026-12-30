@@ -6,12 +6,12 @@ import { runLauncher } from '#src/app/lib/launcher-program.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { fakeShell } from '#tests/helpers/fake-shell.ts';
+import { LAUNCHER_MACHINE } from '#tests/helpers/launcher-machine.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce, runningLauncher } from '#tests/helpers/running-launcher.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
 import { PRIVATE_LAUNCHER, stillUpdateLayer } from '#tests/helpers/this-launcher.ts';
-import { LAUNCHER_MACHINE } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
  * Runs a Launcher whose services also do what the layer does, and

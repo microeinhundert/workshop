@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, inject, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { unindent } from '@microeinhundert/effect-kit';
+import { runProgram, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Path } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { spawnedBinEnv } from '#tests/helpers/spawned-bin-env.ts';
 
@@ -57,16 +57,12 @@ layer(NodeServices.layer, {
         const root = yield* temporaryDirectory(UNLOADABLE_CLI);
         const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
 
-        const run = yield* runBoundedProcess(
-          ChildProcess.make('node', ['--import', path.join(root, 'register.mjs'), '--no-warnings', bin, 'plan'], {
-            cwd: root,
-            env: spawnedBinEnv(),
-            extendEnv: true,
-            forceKillAfter: PROCESS_GRACE,
-            stdin: 'ignore',
-          }),
-          RUN_DEADLINE,
-        );
+        const run = yield* runProgram(bin, ['plan'], {
+          cwd: root,
+          deadline: RUN_DEADLINE,
+          env: spawnedBinEnv(),
+          nodeOptions: ['--import', path.join(root, 'register.mjs'), '--no-warnings'],
+        });
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
         assert.include(run.stderr, 'release-kit could not load its command line');
@@ -89,16 +85,12 @@ layer(NodeServices.layer, {
 
         const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
 
-        const run = yield* runBoundedProcess(
-          ChildProcess.make('node', ['--import', path.join(root, 'register.mjs'), '--no-warnings', bin, 'plan'], {
-            cwd: root,
-            env: spawnedBinEnv(),
-            extendEnv: true,
-            forceKillAfter: PROCESS_GRACE,
-            stdin: 'ignore',
-          }),
-          RUN_DEADLINE,
-        );
+        const run = yield* runProgram(bin, ['plan'], {
+          cwd: root,
+          deadline: RUN_DEADLINE,
+          env: spawnedBinEnv(),
+          nodeOptions: ['--import', path.join(root, 'register.mjs'), '--no-warnings'],
+        });
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
         assert.include(run.stderr, "release-kit could not load its command line: [Object: null prototype] { code: 'ENOLOAD' }\nFix: ");
@@ -115,16 +107,12 @@ layer(NodeServices.layer, {
         const root = yield* temporaryDirectory(UNLOADABLE_CLI);
         const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
 
-        const run = yield* runBoundedProcess(
-          ChildProcess.make('node', ['--import', path.join(root, 'register.mjs'), '--import', path.join(root, 'report-cache.mjs'), '--no-warnings', bin, 'plan'], {
-            cwd: root,
-            env: spawnedBinEnv(),
-            extendEnv: true,
-            forceKillAfter: PROCESS_GRACE,
-            stdin: 'ignore',
-          }),
-          RUN_DEADLINE,
-        );
+        const run = yield* runProgram(bin, ['plan'], {
+          cwd: root,
+          deadline: RUN_DEADLINE,
+          env: spawnedBinEnv(),
+          nodeOptions: ['--import', path.join(root, 'register.mjs'), '--import', path.join(root, 'report-cache.mjs'), '--no-warnings'],
+        });
 
         assert.include(run.stderr, `compile-cache-dir=${inject('compileCache')}/`);
       });
@@ -144,20 +132,16 @@ layer(NodeServices.layer, {
 
         yield* fileSystem.copy(path.join(import.meta.dirname, '..', '..', 'dist'), path.join(copy, 'dist'));
 
-        const run = yield* runBoundedProcess(
-          ChildProcess.make('node', ['--import', path.join(root, 'report-cache.mjs'), '--no-warnings', path.join(copy, 'dist', 'cli.mjs'), 'plan'], {
-            cwd: root,
-            env: {
-              NODE_COMPILE_CACHE: undefined,
-              NODE_DISABLE_COMPILE_CACHE: undefined,
-              NODE_V8_COVERAGE: undefined,
-            },
-            extendEnv: true,
-            forceKillAfter: PROCESS_GRACE,
-            stdin: 'ignore',
-          }),
-          RUN_DEADLINE,
-        );
+        const run = yield* runProgram(path.join(copy, 'dist', 'cli.mjs'), ['plan'], {
+          cwd: root,
+          deadline: RUN_DEADLINE,
+          env: {
+            NODE_COMPILE_CACHE: undefined,
+            NODE_DISABLE_COMPILE_CACHE: undefined,
+            NODE_V8_COVERAGE: undefined,
+          },
+          nodeOptions: ['--import', path.join(root, 'report-cache.mjs'), '--no-warnings'],
+        });
 
         assert.include(run.stderr, `compile-cache-dir=${path.join(home, 'node_modules', '.cache', 'release-kit', 'compile-cache')}/`);
       });

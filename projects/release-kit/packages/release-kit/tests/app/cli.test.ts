@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
+import { unindent } from '@microeinhundert/effect-kit';
+import { type FileTree, runProgram, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Config, Effect, FileSystem, Path, pipe, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 import manifest from '#package.json' with { type: 'json' };
 import { shippedWorkflowFile } from '#src/shared/api/shipped-workflow.ts';
@@ -198,23 +198,19 @@ layer(NodeServices.layer, {
 
         const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
 
-        const run = yield* runBoundedProcess(
-          ChildProcess.make('node', ['--no-warnings', bin, 'workflow'], {
-            cwd: root,
-            env: {
-              ...spawnedBinEnv(),
-              GH_TOKEN: undefined,
-              GITHUB_ACTIONS: undefined,
-              GITHUB_REPOSITORY: undefined,
-              GITHUB_TOKEN: undefined,
-              PATH: `${path.join(root, 'bin')}:${inherited}`,
-            },
-            extendEnv: true,
-            forceKillAfter: PROCESS_GRACE,
-            stdin: 'ignore',
-          }),
-          RUN_DEADLINE,
-        );
+        const run = yield* runProgram(bin, ['workflow'], {
+          cwd: root,
+          deadline: RUN_DEADLINE,
+          env: {
+            ...spawnedBinEnv(),
+            GH_TOKEN: undefined,
+            GITHUB_ACTIONS: undefined,
+            GITHUB_REPOSITORY: undefined,
+            GITHUB_TOKEN: undefined,
+            PATH: `${path.join(root, 'bin')}:${inherited}`,
+          },
+          nodeOptions: ['--no-warnings'],
+        });
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0), run.stderr);
         const askedGh = yield* fileSystem.exists(path.join(root, 'gh-was-called'));

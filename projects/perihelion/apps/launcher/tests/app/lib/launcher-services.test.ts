@@ -11,10 +11,10 @@ import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.
 import { OpeningSetting } from '#src/features/opening/model/opening-setting.ts';
 import { launcherSnapshots } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
+import { LAUNCHER_MACHINE } from '#tests/helpers/launcher-machine.ts';
 import { freePort } from '#tests/helpers/playback/stage-fixtures.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { PLAIN_OPENING, thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
-import { LAUNCHER_MACHINE } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
  * What a Launcher that opens gives its services, with a folder of its own.

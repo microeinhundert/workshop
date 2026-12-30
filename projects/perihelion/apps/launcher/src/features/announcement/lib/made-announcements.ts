@@ -1,4 +1,5 @@
 import { crashReporterFor } from '@microeinhundert/effect-kit';
+import { VOICE_VERSION } from '@microeinhundert/perihelion-launcher-cli';
 import { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
 import { Array, Cause, Duration, Effect, type FileSystem, Function, Match, Option, type Path, Schema, type Semaphore } from 'effect';
 import { Digest } from 'effect/crypto';
@@ -7,7 +8,6 @@ import { isKept, keep, keptLength } from '#src/features/announcement/api/kept-an
 import { AnnouncementFailure, VoiceFailed } from '#src/features/announcement/model/announcement-failures.ts';
 import { type AnnouncementWords, GENERIC_WORDS, LONGEST_WELCOME, type MadeAnnouncement } from '#src/features/announcement/model/announcement.ts';
 import { AnnouncerVoice } from '#src/features/announcement/model/announcer-voice.ts';
-import { VOICE_VERSION } from '#src/features/announcement/model/voice-files.ts';
 import type { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**

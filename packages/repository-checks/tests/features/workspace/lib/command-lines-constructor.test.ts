@@ -14,11 +14,9 @@ const ROOT = {
 };
 
 /**
- * A module that makes the command of the given name and that a shell can start.
+ * A module that runs a command line and that a shell can start.
  */
-const commandLine = (name: string) => {
-  return `#!/usr/bin/env node\nCommand.make('${name}');\n`;
-};
+const PROGRAM = '#!/usr/bin/env node\nCommand.run(command);\n';
 
 /**
  * The message of each Violation of a repository with the given files beside the root manifest.
@@ -59,8 +57,10 @@ layer(NodeServices.layer)('Command lines', (it) => {
           },
         },
         'packages/tool/README.md': 'Run `npx --no-install tool go`.\n',
-        'packages/tool/src/app/cli.ts': commandLine('tool'),
+        'packages/tool/src/app/cli.ts': PROGRAM,
+        'packages/tool/src/app/cli/tool-command.ts': "Command.make('tool');\n",
         'packages/tool/src/app/wrapper.ts': '#!/usr/bin/env node\n',
+        'packages/tool/tests/app/cli.test.ts': '',
       });
 
       assert.deepStrictEqual(messages, []);
@@ -74,7 +74,9 @@ layer(NodeServices.layer)('Command lines', (it) => {
           name: '@demo/tool',
           private: true,
         },
-        'packages/tool/src/app/cli.ts': commandLine('tool'),
+        'packages/tool/src/app/cli.ts': PROGRAM,
+        'packages/tool/src/app/cli/tool-command.ts': "Command.make('tool');\n",
+        'packages/tool/tests/app/cli.test.ts': '',
       });
 
       assert.deepStrictEqual(messages, ['packages/tool/src/app/cli.ts is a command line without a name.']);
@@ -98,7 +100,9 @@ layer(NodeServices.layer)('Command lines', (it) => {
           name: '@demo/plain',
           private: true,
         },
-        'packages/plain/src/app/cli.ts': "Command.make('plain');\n",
+        'packages/plain/src/app/cli.ts': 'Command.run(plainCommand);\n',
+        'packages/plain/src/app/cli/plain-command.ts': "Command.make('plain');\n",
+        'packages/plain/tests/app/cli.test.ts': '',
         'packages/renamed/package.json': {
           bin: {
             renamed: 'src/app/cli.ts',
@@ -106,13 +110,113 @@ layer(NodeServices.layer)('Command lines', (it) => {
           name: '@demo/renamed',
           private: true,
         },
-        'packages/renamed/src/app/cli.ts': commandLine('former'),
+        'packages/renamed/src/app/cli.ts': PROGRAM,
+        'packages/renamed/src/app/cli/former-command.ts': "Command.make('former');\n",
+        'packages/renamed/tests/app/cli.test.ts': '',
       });
 
       assert.deepStrictEqual(messages, [
         'The command `elsewhere` of packages/elsewhere starts scripts/run.ts, where no other workspace keeps its command line.',
         'The command `plain` starts packages/plain/src/app/cli.ts, which a shell cannot run by its name.',
         'The `bin` of packages/renamed calls its command `renamed`, but no `Command.make` in its src/app/ does, so its help text names another one.',
+      ]);
+    });
+  });
+
+  it.effect('reports each module of its own src/ that a script starts beside the command line, once', () => {
+    return Effect.gen(function* () {
+      const messages = yield* messagesIn({
+        'packages/tool/package.json': {
+          bin: {
+            tool: 'src/app/cli.ts',
+          },
+          name: '@demo/tool',
+          private: true,
+          scripts: {
+            build: 'node tooling/build.ts',
+            generate: 'node scripts/generate.ts',
+            pack: 'tool fetch && node src/app/package-main.ts',
+            'pack:quiet': 'node --no-warnings ./src/app/package-main.ts',
+            serve: 'node src/features/serving/lib/serve.ts',
+          },
+        },
+        'packages/tool/src/app/cli.ts': PROGRAM,
+        'packages/tool/src/app/cli/tool-command.ts': "Command.make('tool');\n",
+        'packages/tool/tests/app/cli.test.ts': '',
+      });
+
+      assert.deepStrictEqual(messages, [
+        'A script of packages/tool/package.json starts src/app/package-main.ts, a second entry beside the command line of packages/tool.',
+        'A script of packages/tool/package.json starts src/features/serving/lib/serve.ts, a second entry beside the command line of packages/tool.',
+      ]);
+    });
+  });
+
+  it.effect('passes a program of a workspace without a command line, as the page generator of a docs app is', () => {
+    return Effect.gen(function* () {
+      const messages = yield* messagesIn({
+        'packages/site/package.json': {
+          name: '@demo/site',
+          private: true,
+          scripts: {
+            build: 'node src/app/generate-pages.ts && react-router build',
+          },
+        },
+      });
+
+      assert.deepStrictEqual(messages, []);
+    });
+  });
+
+  it.effect('reports a command line that no suite starts', () => {
+    return Effect.gen(function* () {
+      const messages = yield* messagesIn({
+        'packages/tool/package.json': {
+          bin: {
+            tool: 'src/app/cli.ts',
+          },
+          name: '@demo/tool',
+          private: true,
+        },
+        'packages/tool/src/app/cli.ts': PROGRAM,
+        'packages/tool/src/app/cli/tool-command.ts': "Command.make('tool');\n",
+        'packages/tool/tests/app/cli/tool-command.test.ts': '',
+      });
+
+      assert.deepStrictEqual(messages, ['No suite of packages/tool starts its command line, src/app/cli.ts.']);
+    });
+  });
+
+  it.effect('passes a group of commands in one module, named after the group, and reports a command elsewhere or under another name', () => {
+    return Effect.gen(function* () {
+      const messages = yield* messagesIn({
+        'packages/loose/package.json': {
+          bin: {
+            loose: 'src/app/cli.ts',
+          },
+          name: '@demo/loose',
+          private: true,
+        },
+        'packages/loose/src/app/cli.ts': "#!/usr/bin/env node\nCommand.make('loose');\n",
+        'packages/loose/src/app/cli/show-command.ts': "Command.make('set-show');\n",
+        'packages/loose/tests/app/cli.test.ts': '',
+        'packages/tool/package.json': {
+          bin: {
+            tool: 'src/app/cli.ts',
+          },
+          name: '@demo/tool',
+          private: true,
+        },
+        'packages/tool/src/app/cli.ts': PROGRAM,
+        'packages/tool/src/app/cli/compare-command.ts': "Command.make('images');\nCommand.make('compare');\n",
+        'packages/tool/src/app/cli/tool-command.ts': "Command.make('take');\nCommand.make('tool');\n",
+        'packages/tool/tests/app/cli.test.ts': '',
+      });
+
+      assert.sameMembers(messages, [
+        'packages/loose/src/app/cli.ts makes `loose`, but is not the module of a command it makes.',
+        'packages/loose/src/app/cli/show-command.ts makes `set-show`, but is not the module of a command it makes.',
+        "packages/tool/src/app/cli/tool-command.ts makes `take`, `tool`, though the module of the command line's own name only lists its subcommands.",
       ]);
     });
   });

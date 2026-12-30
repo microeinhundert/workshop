@@ -149,3 +149,19 @@ export const fixesUnsettled = (remaining: Option.Option<number>): string => {
 
   return `The fixes did not settle in ${MAX_FIX_PASSES} passes: ${left}, and another fix run may change the files again. Fixes that undo each other are repaired by hand.`;
 };
+
+/**
+ * How many times the fix passes and the formatter run in turn: a comment the formatter rewraps, or a line it joins, can
+ * make a fix possible that the passes before it could not apply, and a fix leaves its output unformatted again.
+ */
+const FIX_FORMAT_ROUNDS = 2;
+
+/**
+ * Runs the fix passes and the formatter in turn, {@link FIX_FORMAT_ROUNDS} times, the formatter always last so the
+ * output is formatted, and gives what the passes of each round left.
+ */
+export const fixAndFormat = <Left, Failure, Context>(fix: Effect.Effect<Left, Failure, Context>, format: Effect.Effect<unknown, Failure, Context>) => {
+  return Effect.replicateEffect(Effect.tap(fix, Function.constant(format)), FIX_FORMAT_ROUNDS, {
+    concurrency: 1,
+  });
+};

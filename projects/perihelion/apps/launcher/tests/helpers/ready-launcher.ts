@@ -1,10 +1,10 @@
+import { packagedStage } from '@microeinhundert/perihelion-launcher-cli/testing';
 import { VersionSource } from '@microeinhundert/updates';
 import { Array, Effect, MutableRef, Schema } from 'effect';
 
 import { freshLauncher, offer, type TestLauncher } from '#tests/helpers/install-runs.ts';
 import type { LauncherSource } from '#tests/helpers/launcher-builds.ts';
 import { openedLauncher } from '#tests/helpers/opened-launcher.ts';
-import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 import { standInScript } from '#tests/helpers/playback/stage-fixtures.ts';
 import { builtLauncher } from '#tests/helpers/served-builds.ts';
 

@@ -1,7 +1,7 @@
+import { LAUNCHER } from '@microeinhundert/perihelion-launcher-cli';
 import type { AppStartSettings } from '@microeinhundert/updates/mac-app';
 import { Effect, Path, Struct } from 'effect';
 
-import { LAUNCHER } from '#src/features/launcher-update/model/launcher-product.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
