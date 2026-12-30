@@ -1,27 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Predicate, String } from 'effect';
-import { CliOutput, Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { lintRuleCommand } from '#src/app/cli/lint-rule-command.ts';
+import { commandRuns } from '#tests/helpers/command-runs.ts';
 
 /**
- * Runs the actual command with test arguments and platform services, with a formatter that never colors, so what it
- * prints is the same whatever terminal or `FORCE_COLOR` the tests run under.
+ * Runs `lint:rule` on the given arguments.
  */
-const runLintRule = (args: readonly string[]) => {
-  return Command.runWith(lintRuleCommand, {
-    version: '0.0.0',
-  })(args).pipe(
-    Effect.provideService(
-      CliOutput.Formatter,
-      CliOutput.defaultFormatter({
-        colors: false,
-      }),
-    ),
-  );
-};
+const runLintRule = commandRuns(lintRuleCommand);
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {

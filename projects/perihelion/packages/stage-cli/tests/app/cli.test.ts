@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
+import { unindent } from '@microeinhundert/effect-kit';
+import { commandLineRuns, type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Config, Duration, Effect, FileSystem, Path, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 /**
  * How long a case may take whose command lines each start a process of their own.
@@ -71,18 +71,14 @@ const runStage = Effect.fnUntraced(function* (
 
   yield* fileSystem.chmod(path.join(folder, 'xcodebuild'), 0o755);
 
-  return yield* runProcess(
-    ChildProcess.make('node', ['--import', path.join(folder, 'client-unloadable.mjs'), path.join(import.meta.dirname, '..', '..', 'src', 'app', 'cli.ts'), ...args], {
-      cwd: folder,
-      env: {
-        ...env,
-        PATH: `${folder}:${systemPath}`,
-      },
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
+  return yield* commandLineRuns(import.meta.dirname)(args, {
+    cwd: folder,
+    env: {
+      ...env,
+      PATH: `${folder}:${systemPath}`,
+    },
+    nodeOptions: ['--import', path.join(folder, 'client-unloadable.mjs')],
+  });
 });
 
 /**

@@ -1,9 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess, unindent, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { unindent } from '@microeinhundert/effect-kit';
+import { runProgram, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, Schema } from 'effect';
-import { ChildProcess } from 'effect/process';
 
 /**
  * What the child process reports: the folder `enableCompileCache` returned and the folder Node keeps its cache in.
@@ -52,19 +51,13 @@ layer(NodeServices.layer)('Compile cache', (it) => {
 
       yield* fileSystem.symlink(bundle, linked);
 
-      const run = yield* runProcess(
-        ChildProcess.make('node', [path.join(linked, 'bin.mjs')], {
-          // Without what `test:coverage` sets for its own process, which turns the compile cache off.
-          env: {
-            NODE_COMPILE_CACHE: undefined,
-            NODE_DISABLE_COMPILE_CACHE: undefined,
-            NODE_V8_COVERAGE: undefined,
-          },
-          extendEnv: true,
-          forceKillAfter: WRITE_GRACE,
-          stdin: 'ignore',
-        }),
-      );
+      const run = yield* runProgram(path.join(linked, 'bin.mjs'), [], {
+        // Without what `test:coverage` sets for its own process, which turns the compile cache off.
+        env: {
+          NODE_COMPILE_CACHE: undefined,
+          NODE_DISABLE_COMPILE_CACHE: undefined,
+        },
+      });
 
       const report = yield* decodeReport(run.stdout);
 
@@ -83,18 +76,12 @@ layer(NodeServices.layer)('Compile cache', (it) => {
         'src/app/bin.ts': binModule(compileCache),
       });
 
-      const run = yield* runProcess(
-        ChildProcess.make('node', [path.join(real, 'src/app/bin.ts')], {
-          env: {
-            NODE_COMPILE_CACHE: undefined,
-            NODE_DISABLE_COMPILE_CACHE: undefined,
-            NODE_V8_COVERAGE: undefined,
-          },
-          extendEnv: true,
-          forceKillAfter: WRITE_GRACE,
-          stdin: 'ignore',
-        }),
-      );
+      const run = yield* runProgram(path.join(real, 'src/app/bin.ts'), [], {
+        env: {
+          NODE_COMPILE_CACHE: undefined,
+          NODE_DISABLE_COMPILE_CACHE: undefined,
+        },
+      });
 
       const report = yield* decodeReport(run.stdout);
 

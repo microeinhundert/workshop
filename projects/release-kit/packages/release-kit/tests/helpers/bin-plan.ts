@@ -1,8 +1,6 @@
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
+import { type FileTree, runProgram, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, Layer, Path, Predicate, Ref } from 'effect';
 import { HttpServer } from 'effect/http';
-import { ChildProcess } from 'effect/process';
 
 import { refusingGitHubApi } from '#tests/helpers/refusing-github-api.ts';
 import { spawnedBinEnv } from '#tests/helpers/spawned-bin-env.ts';
@@ -71,23 +69,19 @@ export const planIn = Effect.fn('planIn')(function* (configText: string, inActio
   const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
   const preloads = Predicate.isUndefined(preload) ? [] : ['--import', path.join(root, preload)];
 
-  return yield* runBoundedProcess(
-    ChildProcess.make('node', [...preloads, '--no-warnings', bin, 'plan', '--config', 'release.config.ts'], {
-      cwd: root,
-      env: {
-        GITHUB_ACTIONS: inActions ? 'true' : undefined,
-        GITHUB_API_URL: origin,
-        GITHUB_OUTPUT: undefined,
-        GITHUB_REPOSITORY: 'acme/widgets',
-        GITHUB_STEP_SUMMARY: undefined,
-        GITHUB_TOKEN: 'stand-in-token',
-        ...spawnedBinEnv(),
-        ...env,
-      },
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-    RUN_DEADLINE,
-  );
+  return yield* runProgram(bin, ['plan', '--config', 'release.config.ts'], {
+    cwd: root,
+    deadline: RUN_DEADLINE,
+    env: {
+      GITHUB_ACTIONS: inActions ? 'true' : undefined,
+      GITHUB_API_URL: origin,
+      GITHUB_OUTPUT: undefined,
+      GITHUB_REPOSITORY: 'acme/widgets',
+      GITHUB_STEP_SUMMARY: undefined,
+      GITHUB_TOKEN: 'stand-in-token',
+      ...spawnedBinEnv(),
+      ...env,
+    },
+    nodeOptions: [...preloads, '--no-warnings'],
+  });
 });

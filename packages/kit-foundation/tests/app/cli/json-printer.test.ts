@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { runProgram } from '@microeinhundert/test-kit';
 import { Duration, Effect, Path } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 /**
  * How long a case may run: starting Node on the sources takes a second, far below it.
@@ -16,12 +16,7 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(30));
 const printerRun = Effect.fn('printerRun')(function* (printerCase: string) {
   const path = yield* Path.Path;
 
-  return yield* runProcess(
-    ChildProcess.make('node', [path.join(import.meta.dirname, '..', '..', 'helpers', 'json-printer-run.ts'), printerCase], {
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
+  return yield* runProgram(path.join(import.meta.dirname, '..', '..', 'helpers', 'json-printer-run.ts'), [printerCase]);
 });
 
 layer(NodeServices.layer)('printJson', (it) => {

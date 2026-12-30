@@ -28,7 +28,7 @@ What nearly every change needs is below. Four topics have a file of their own, i
 
 - `house/package-layout` holds the folders. A slice, `src/features/<slice>/`, has `model/` (schemas, pure decisions), `lib/` (effects, use cases) and `api/` (processes, files, HTTP), and in an application `ui/` and `client/`; `src/shared/` has the same folders for what several slices share, and `src/app/` composes them.
 - A module sits where its role is, not where its caller is: a pure function is domain code in `model/` even when only `lib/` calls it. A concept, port or error that one slice owns lives in that slice, in the lowest one that uses it; an application's `src/shared/` holds what no single slice owns, its shell included.
-- Code a tool runs as configuration sits with the adapter it plugs into: a Vite plugin or configuration factory in `src/app/vite/`, a command's logic in `src/app/cli/`, a lint rule in `src/app/lint/`. The `*.config.ts` files at the package root only call them.
+- Code a tool runs as configuration sits with the adapter it plugs into: a Vite plugin or configuration factory in `src/app/vite/`, a command in `src/app/cli/` ([the form of a command line](../.agents/skills/effect/references/node-programs.md#the-entry-point)), a lint rule in `src/app/lint/`. The `*.config.ts` files at the package root only call them.
 - File names that no rule holds: a second Vitest suite of one module is `<module>.<aspect>.test.ts`, a Playwright suite `<flow>.spec.ts`; a TLA+ model is `tooling/models/<Module>.tla` with `<Module>.cfg` and `<Module><Variant>.cfg`, in PascalCase as TLA+ names its modules.
 
 ### Generic code apart from one vendor's or case's
