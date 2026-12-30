@@ -22,7 +22,7 @@ const binModule = (processExit: string) => {
     import { exitProcess } from '${processExit}';
 
     setInterval(() => {}, 1000);
-    globalThis.process.stdout.write('x'.repeat(${OUTPUT_LENGTH}));
+    process.stdout.write('x'.repeat(${OUTPUT_LENGTH}));
     exitProcess(3);
   `;
 };
@@ -124,7 +124,7 @@ layer(NodeServices.layer)('Process exit', (it) => {
   ])('keeps the code $code where an exception nothing catches comes while the outputs flush: $thrown', ({ code, thrown }) => {
     return Effect.gen(function* () {
       const run = yield* runModule(unindent`
-        globalThis.process.nextTick(() => {
+        process.nextTick(() => {
           throw ${thrown};
         });
 
@@ -159,7 +159,7 @@ layer(NodeServices.layer)('Process exit', (it) => {
   it.effect('ends with its code where the process ends of itself, since an output never says it has flushed', () => {
     return Effect.gen(function* () {
       const run = yield* runModule(unindent`
-        globalThis.process.stdout.write = () => true;
+        process.stdout.write = () => true;
         exitProcess(2);
       `);
 
@@ -170,7 +170,7 @@ layer(NodeServices.layer)('Process exit', (it) => {
   it.effect('keeps its code where an exception comes that cannot be told, since reading it throws', () => {
     return Effect.gen(function* () {
       const run = yield* runModule(unindent`
-        globalThis.process.nextTick(() => {
+        process.nextTick(() => {
           throw Object.defineProperty(new Error('untold'), 'stack', {
             get: () => {
               throw new Error('no stack');
@@ -196,12 +196,12 @@ layer(NodeServices.layer)('Process exit', (it) => {
   ])('ends with the code $code, whatever still runs, where a listener to the exit throws', ({ code }) => {
     return Effect.gen(function* () {
       const run = yield* runModule(unindent`
-        globalThis.process.on('exit', () => {
+        process.on('exit', () => {
           throw new Error('no exit');
         });
 
         setTimeout(() => {
-          globalThis.process.stdout.write('still running');
+          process.stdout.write('still running');
         }, 1000);
 
         exitProcess(${code});
@@ -222,7 +222,7 @@ layer(NodeServices.layer)('Process exit', (it) => {
 
           import { exitProcess } from '${path.resolve(import.meta.dirname, '../../src/app/process-exit.ts')}';
 
-          const { stderr, stdout } = globalThis.process;
+          const { stderr, stdout } = process;
           const write = stderr.write.bind(stderr);
           let writes = 0;
           let countsLeft = 5;

@@ -22,7 +22,7 @@ The parts are `@microeinhundert/kit-foundation`'s (the failure reports, `exiting
   - Its test reads each stream by itself: one that joins them passes whichever stream the text is on.
 - **`runMain` ends the process only after a signal or with a code other than 0.** After a success, a timer or socket of foreign code (a configuration module, a plugin) keeps the process alive; on another code it exits at once and cuts off what a slow pipe has not taken. `exitingTeardown(teardown, exitProcess)` ends it on every code once both outputs have flushed.
 - **An exit code read as a verdict** needs `failClosedTeardown`, since `defaultTeardown` ends a bare help request with 0. The built-in flags `--help`, `--version` and `--completions` still end as a success before any handler runs, so wrap each handler in `answering` and the `Command.run` in `failWithoutAnswer`.
-- **Reading `process`** where Effect has no API: `globalThis.process`, exempted with its reason, never `import … from 'node:process'`. Node's ESM facade reads every property of `process` as the module links, `process.stdin` included (`syncExports`, verified on Node 26.13.1), so a bin started with a standard input whose getter throws dies with exit 1 before its code runs, and a hook that should block with 2 fails open.
+- **Reading `process`** where Effect has no API: `process` itself, with an exemption from `eslint/no-restricted-globals` that states its reason, never `import … from 'node:process'`. Node's ESM facade reads every property of `process` as the module links, `process.stdin` included (`syncExports`, verified on Node 26.13.1), so a bin started with a standard input whose getter throws dies with exit 1 before its code runs, and a hook that should block with 2 fails open.
 
 ## Failures
 

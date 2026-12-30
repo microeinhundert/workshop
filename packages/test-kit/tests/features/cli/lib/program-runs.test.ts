@@ -23,7 +23,7 @@ const PROGRAM = `
 
   const { GIVEN, NODE_V8_COVERAGE } = process.env;
 
-  process.stdout.write(JSON.stringify({ args: process.argv.slice(2), coverage: NODE_V8_COVERAGE ?? null, folder: process.cwd(), given: GIVEN ?? null, input, preloaded: globalThis.preloaded ?? null }));
+  process.stdout.write(JSON.stringify({ args: process.argv.slice(2), coverage: NODE_V8_COVERAGE ?? null, folder: process.cwd(), given: GIVEN ?? null, input, preloaded: typeof preloaded === 'undefined' ? null : preloaded }));
   process.stderr.write('started');
   process.exitCode = 3;
 `;

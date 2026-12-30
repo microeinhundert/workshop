@@ -16,7 +16,7 @@ export const loadFailureText = (cause: unknown): string => {
       return String(cause);
     }
 
-    return globalThis.process.getBuiltinModule('node:util').inspect(cause, {
+    return process.getBuiltinModule('node:util').inspect(cause, {
       breakLength: Infinity,
       compact: true,
       customInspect: false,

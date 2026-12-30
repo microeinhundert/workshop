@@ -23,7 +23,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // Which system this is, the one fact Effect offers no API for.
     files: ['src/shared/api/host-platform.ts'],
     rules: {
-      'eslint/no-restricted-properties': 'off',
+      'eslint/no-restricted-globals': 'off',
     },
   },
   {

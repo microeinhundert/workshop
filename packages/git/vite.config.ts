@@ -19,7 +19,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     files: ['tests/helpers/hermetic-git.test.ts'],
     rules: {
       'effecttsgo/process-env-in-effect': 'off',
-      'eslint/no-restricted-properties': 'off',
+      'eslint/no-restricted-globals': 'off',
       'house/no-mutation': 'off',
     },
   },

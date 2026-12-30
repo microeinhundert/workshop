@@ -35,7 +35,7 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     // Only the process says which system it runs on.
     files: ['src/features/reports/api/this-machine.ts'],
     rules: {
-      'eslint/no-restricted-properties': 'off',
+      'eslint/no-restricted-globals': 'off',
     },
   },
   {
@@ -62,14 +62,14 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     // A program that is started takes a whole environment, and `Config` lists none of the names it holds.
     files: ['src/shared/api/sentry-free-environment.ts'],
     rules: {
-      'eslint/no-restricted-properties': 'off',
+      'eslint/no-restricted-globals': 'off',
     },
   },
   {
     // Node tells only its own process of an error nobody caught.
     files: ['src/app/lib/open-launcher.ts'],
     rules: {
-      'eslint/no-restricted-properties': 'off',
+      'eslint/no-restricted-globals': 'off',
     },
   },
   {
@@ -95,7 +95,7 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     // The machine a Version fits is the one Node names, which neither `Config` nor `effect/process` says.
     files: ['src/features/install/api/this-platform.ts'],
     rules: {
-      'eslint/no-restricted-properties': 'off',
+      'eslint/no-restricted-globals': 'off',
     },
   },
   {
