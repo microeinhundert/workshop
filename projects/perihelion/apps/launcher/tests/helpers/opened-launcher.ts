@@ -1,4 +1,4 @@
-import { Array, Config, Effect, Function, Option, Record, Struct, Tuple } from 'effect';
+import { Array, Config, Duration, Effect, Function, Option, Record, Struct, Tuple } from 'effect';
 import { _electron, type ElectronApplication, type Page } from 'playwright';
 
 import { electronPath } from '#tests/helpers/electron.ts';
@@ -68,6 +68,12 @@ export const openedLauncher = Effect.fnUntraced(function* (build: string, env: {
 });
 
 /**
+ * How long a screen may take to show. Where every suite of the repository runs at once, a
+ * download, its unpacking and the start of the Stage take several times as long as alone.
+ */
+const SCREEN_TIMEOUT = Duration.toMillis(Duration.minutes(2));
+
+/**
  * Waits until the page shows the screen with the title.
  */
 export const screenShown = (page: Page, name: string) => {
@@ -76,7 +82,9 @@ export const screenShown = (page: Page, name: string) => {
       .getByRole('heading', {
         name,
       })
-      .waitFor();
+      .waitFor({
+        timeout: SCREEN_TIMEOUT,
+      });
   });
 };
 

@@ -211,7 +211,8 @@ export const recordsOf = Effect.fnUntraced(function* ({ record }: StandInPlaces)
 });
 
 /**
- * The lines what opens an app has written into this file, one for each time, none where it opened nothing.
+ * The lines what opens an app has written into this file, one for each time, none where it opened
+ * nothing. A line without its end is still being written: the shell makes the file before the line.
  */
 const writtenByOpener = (name: string) => {
   return Effect.fnUntraced(function* ({ root }: StandInPlaces) {
@@ -222,7 +223,7 @@ const writtenByOpener = (name: string) => {
     return pipe(
       written,
       Option.map((text) => {
-        return String.split(String.trim(text), '\n');
+        return Array.dropRight(String.split(text, '\n'), 1);
       }),
       Option.getOrElse(Array.empty<string>),
     );
