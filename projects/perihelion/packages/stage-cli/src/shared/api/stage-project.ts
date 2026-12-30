@@ -13,7 +13,7 @@ const MAC_ENGINE_LINE = 'Library/Caches/Perihelion/EngineLine-3';
  * The layout of the stage's Unreal project in a folder, its runs
  * taking their turn on the engine line in the given folder outside it.
  */
-const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: string) {
+const projectLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: string) {
   const path = yield* Path.Path;
 
   const layout: ProjectLayout = {
@@ -47,7 +47,7 @@ const hostLayoutIn = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
   const home = yield* Config.String('HOME');
 
-  return yield* stageLayoutAt(path.resolve(folder), path.join(home, MAC_ENGINE_LINE));
+  return yield* projectLayoutAt(path.resolve(folder), path.join(home, MAC_ENGINE_LINE));
 });
 
 /**
@@ -57,7 +57,7 @@ const hostLayoutIn = Effect.fnUntraced(function* (folder: string) {
 const standInLayoutAt = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;
 
-  return yield* stageLayoutAt(root, path.join(root, 'Saved/EngineLine'));
+  return yield* projectLayoutAt(root, path.join(root, 'Saved/EngineLine'));
 });
 
 /**

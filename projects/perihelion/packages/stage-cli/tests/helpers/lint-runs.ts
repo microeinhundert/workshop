@@ -30,6 +30,11 @@ export const listing = (sources: readonly string[]): DatabaseWriter => {
 export const BOTH_SOURCES = listing([CUES, LASERS]);
 
 /**
+ * What a lint that stopped while it fixed a header through {@link CUES} says on standard error.
+ */
+export const STOPPED_IN_HEADER = `The lint stopped while it fixed a header through ${CUES}, so the reflection headers may be stale, and clang-tidy then reports errors that are none: run \`npm run unreal:build\`, which generates them again.`;
+
+/**
  * How a run of `lint` is set up: the compile database the stand-in build tool leaves, and how its processes answer.
  */
 interface LintSetup {
