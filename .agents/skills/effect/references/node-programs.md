@@ -5,7 +5,7 @@ The parts are `@microeinhundert/kit-foundation`'s (the failure reports, `exiting
 ## The entry point
 
 - **A command line** has one `cli.ts` in `src/app/` that runs an `effect/cli` tree. A subcommand is one module, `src/app/cli/<name>-command.ts`, that wires a `features/<slice>/lib/` function and holds no logic.
-  - **One command line per workspace.** Every task of it is a subcommand, never a second entry beside `cli.ts`. A wrapper that hands its arguments to another tool (`house-lint`) has no tree, and is `src/app/<name>.ts`.
+  - **One command line per workspace.** Every task of it is a subcommand, never a second entry beside `cli.ts`: what a script starts from the workspace's `src/` is one, while a generator or a build step lies in `scripts/` or `tooling/`. A wrapper that hands its arguments to another tool (`house-lint`) has no tree, and is `src/app/<name>.ts`.
   - **One name.** The `bin` of the manifest and the root `Command.make` name it the same. Check that no dependency has a command of that name (`ls node_modules/.bin`): hence `house-storybook`. After a change of a `bin`, `npm ci` links it.
   - **It is called by that name**: bare in a script of a manifest, `npx --no-install <name>` everywhere else, since plain `npx` downloads a stranger's package where the install lacks ours. A document names the npm script instead where one wraps the command. Only the commit hook starts it by its path, because it meets installs older than itself.
   - The `command-lines` Check holds all of this but the calls in TypeScript.

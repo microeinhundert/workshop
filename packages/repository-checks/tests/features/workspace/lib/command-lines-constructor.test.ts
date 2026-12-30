@@ -117,6 +117,49 @@ layer(NodeServices.layer)('Command lines', (it) => {
     });
   });
 
+  it.effect('reports each module of its own src/ that a script starts beside the command line, once', () => {
+    return Effect.gen(function* () {
+      const messages = yield* messagesIn({
+        'packages/tool/package.json': {
+          bin: {
+            tool: 'src/app/cli.ts',
+          },
+          name: '@demo/tool',
+          private: true,
+          scripts: {
+            build: 'node tooling/build.ts',
+            generate: 'node scripts/generate.ts',
+            pack: 'tool fetch && node src/app/package-main.ts',
+            'pack:quiet': 'node --no-warnings ./src/app/package-main.ts',
+            serve: 'node src/features/serving/lib/serve.ts',
+          },
+        },
+        'packages/tool/src/app/cli.ts': commandLine('tool'),
+      });
+
+      assert.deepStrictEqual(messages, [
+        'A script of packages/tool/package.json starts src/app/package-main.ts, a second entry beside the command line of packages/tool.',
+        'A script of packages/tool/package.json starts src/features/serving/lib/serve.ts, a second entry beside the command line of packages/tool.',
+      ]);
+    });
+  });
+
+  it.effect('passes a program of a workspace without a command line, as the page generator of a docs app is', () => {
+    return Effect.gen(function* () {
+      const messages = yield* messagesIn({
+        'packages/site/package.json': {
+          name: '@demo/site',
+          private: true,
+          scripts: {
+            build: 'node src/app/generate-pages.ts && react-router build',
+          },
+        },
+      });
+
+      assert.deepStrictEqual(messages, []);
+    });
+  });
+
   it.effect("reports a call by path in a document, a workflow and a script, and a script that starts another workspace's module", () => {
     return Effect.gen(function* () {
       const messages = yield* messagesIn({
