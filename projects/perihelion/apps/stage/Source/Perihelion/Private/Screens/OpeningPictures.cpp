@@ -477,7 +477,7 @@ namespace Perihelion::OpeningPictures
 		{
 			const double Since = (Beat - Opening::NameBeat) / BeatsASecond;
 			const double Come = 1.0 - FMath::Exp(-9.0 * Since);
-			FScreenLayer Struck = Name(Screens, FVector2D::ZeroVector, NameWhite, NameLevel * Come * (1.0 + FMath::Exp(-4.0 * Since)), {.Paint = EScreenDrawingPaint::Palette, .Outline = 1.5, .Fill = 1.0});
+			FScreenLayer Struck = Name(Screens, FVector2D::ZeroVector, NameWhite, NameLevel * Come * (1.0 + FMath::Exp(-4.0 * Since)), {.Paint = EScreenDrawingPaint::Palette, .Outline = 0.0, .Fill = 1.0});
 			Struck.Scale = 1.0 + NameGrows * (1.0 - FMath::Exp(-0.22 * Since));
 
 			return Struck;

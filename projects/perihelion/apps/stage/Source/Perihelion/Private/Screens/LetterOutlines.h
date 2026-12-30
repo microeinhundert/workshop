@@ -25,6 +25,16 @@ namespace Perihelion
 		 * Its paths, the line's start at 0 and the line's foot at height 0, in ems.
 		 */
 		TArray<FSvgContour> Contours;
+
+		/**
+		 * Moves it along the line, ems, and up from its foot.
+		 */
+		void Move(const FVector2D& By);
+
+		/**
+		 * Its paths as straight stretches, each from a point to the next, a curve in enough of them to be measured by.
+		 */
+		TArray<TPair<FVector2D, FVector2D>> Stretches() const;
 	};
 
 	/**
@@ -82,8 +92,8 @@ namespace Perihelion
 		bool Has(FStringView Letter) const;
 
 		/**
-		 * Adds the outlines of a run of a text behind a place on the
-		 * line, ems, and gives the place the next run stands at.
+		 * Adds the outlines of a run of a text behind a place on the line, ems, each
+		 * clear of the letter before it, and gives the place the next run stands at.
 		 */
 		double Append(TArray<FLetterOutline>& Letters, FStringView Text, const FLetterRun& Run, double Place) const;
 
@@ -110,5 +120,10 @@ namespace Perihelion
 		 * How much further apart than their own spacing the letters stand, ems.
 		 */
 		double Tracking = 0.0;
+
+		/**
+		 * The least that stands clear between two of them, ems.
+		 */
+		double Clear = 0.0;
 	};
 }

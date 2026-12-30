@@ -444,6 +444,13 @@ namespace Perihelion::Opening
 		return Beat < 0.0 ? 1.0 : Envelope::SoftFade(Beat, 2.0, RingBeats);
 	}
 
+	double GlareAt(const FShowState& State)
+	{
+		const double Beat = BeatsOf(State.OpeningSeconds.Get(0.0));
+
+		return Beat < Beats ? 1.0 - Envelope::Fade(Beat, NameBeat - 0.25, NameBeat) : 1.0;
+	}
+
 	void RingOn(FShowFrame& Frame)
 	{
 		const double Beat = BeatsOf(Frame.Show.OpeningSeconds.Get(0.0)) - Beats;

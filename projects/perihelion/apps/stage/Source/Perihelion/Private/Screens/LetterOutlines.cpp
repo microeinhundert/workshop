@@ -179,6 +179,115 @@ namespace Perihelion
 		 * What FreeType calls to draw a glyph with an `FPen`.
 		 */
 		constexpr FT_Outline_Funcs PenCalls{.move_to = BeginPath, .line_to = DrawLine, .conic_to = DrawQuadratic, .cubic_to = DrawCubic, .shift = 0, .delta = 0};
+
+		/**
+		 * The steps a curve is measured in.
+		 */
+		constexpr int32 MeasuredSteps = 16;
+
+		/**
+		 * How near to a letter's clearance its place is brought, ems.
+		 */
+		constexpr double ClearWithin = 0.0005;
+
+		/**
+		 * The distance between two letters' outlines, the later one
+		 * moved along the line; no more than a distance asked for.
+		 */
+		double DistanceOf(const TConstArrayView<TPair<FVector2D, FVector2D>> One, const TConstArrayView<TPair<FVector2D, FVector2D>> Other, const double Moved, const double Most)
+		{
+			const FVector By(Moved, 0.0, 0.0);
+			double Least = Most;
+
+			for (const TPair<FVector2D, FVector2D>& Left : One)
+			{
+				const double End = FMath::Max(Left.Key.X, Left.Value.X);
+
+				for (const TPair<FVector2D, FVector2D>& Right : Other)
+				{
+					if (FMath::Min(Right.Key.X, Right.Value.X) + Moved - End >= Least)
+					{
+						continue;
+					}
+
+					FVector OnLeft;
+					FVector OnRight;
+					FMath::SegmentDistToSegmentSafe(FVector(Left.Key, 0.0), FVector(Left.Value, 0.0), FVector(Right.Key, 0.0) + By, FVector(Right.Value, 0.0) + By, OnLeft, OnRight);
+					Least = FMath::Min(Least, FVector::Distance(OnLeft, OnRight));
+				}
+			}
+
+			return Least;
+		}
+
+		/**
+		 * How far the last of some letters has to move along the line to stand clear of the one before it, ems.
+		 */
+		double ShortOf(const TConstArrayView<FLetterOutline> Letters, const double Clear)
+		{
+			if (Clear <= 0.0 || Letters.Num() < 2)
+			{
+				return 0.0;
+			}
+
+			const TArray<TPair<FVector2D, FVector2D>> Before = Letters[Letters.Num() - 2].Stretches();
+			const TArray<TPair<FVector2D, FVector2D>> Last = Letters.Last().Stretches();
+			double Moved = 0.0;
+			double Distance = DistanceOf(Before, Last, Moved, Clear);
+
+			// A letter moved by what it is short of comes no nearer than it should, whatever way its edge leans.
+			while (Distance < Clear - ClearWithin)
+			{
+				Moved += Clear - Distance;
+				Distance = DistanceOf(Before, Last, Moved, Clear);
+			}
+
+			return Moved;
+		}
+	}
+
+	void FLetterOutline::Move(const FVector2D& By)
+	{
+		for (FSvgContour& Contour : Contours)
+		{
+			Contour.Start += By;
+
+			for (FSvgCurve& Curve : Contour.Curves)
+			{
+				Curve.First += By;
+				Curve.Second += By;
+				Curve.End += By;
+			}
+		}
+	}
+
+	TArray<TPair<FVector2D, FVector2D>> FLetterOutline::Stretches() const
+	{
+		TArray<TPair<FVector2D, FVector2D>> Found;
+
+		for (const FSvgContour& Contour : Contours)
+		{
+			FVector2D From = Contour.Start;
+			FVector2D Point = From;
+
+			for (const FSvgCurve& Curve : Contour.Curves)
+			{
+				const int32 Steps = Curve.bIsStraight ? 1 : MeasuredSteps;
+
+				for (int32 Step = 1; Step <= Steps; ++Step)
+				{
+					const double Along = static_cast<double>(Step) / Steps;
+					const double Left = 1.0 - Along;
+					const FVector2D Next = Curve.bIsStraight ? Curve.End : Left * Left * Left * From + 3.0 * Left * Left * Along * Curve.First + 3.0 * Left * Along * Along * Curve.Second + Along * Along * Along * Curve.End;
+					Found.Emplace(Point, Next);
+					Point = Next;
+				}
+
+				From = Curve.End;
+			}
+		}
+
+		return Found;
 	}
 
 	/**
@@ -302,7 +411,7 @@ namespace Perihelion
 		uint32 Em = 1;
 	};
 
-	FLetterOutlines::FLetterOutlines(const Typefaces::FTypeface& Typeface) : Tracking(Typeface.Tracking)
+	FLetterOutlines::FLetterOutlines(const Typefaces::FTypeface& Typeface) : Tracking(Typeface.Tracking), Clear(Typeface.Clear)
 	{
 		const FString Path = StageAssets::ObjectPath(StageAssets::TypefacePath(Typeface.Name));
 		Face.Reset(LoadObject<UFontFace>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet));
@@ -359,12 +468,26 @@ namespace Perihelion
 		FVector2D At(Place * Em, 0.0);
 		int32 Before = INDEX_NONE;
 
+		/**
+		 * Moves the letter just drawn, and the place behind it, clear of the one before it.
+		 */
+		const auto StandClear = [this, &Letters, &At, Em]() {
+			const double Moved = ShortOf(Letters, Clear);
+			Letters.Last().Move(FVector2D(Moved, 0.0));
+			At.X += Moved * Em;
+		};
+
 		for (unsigned int Glyph = 0; Glyph < Count; ++Glyph)
 		{
 			// The glyphs of one letter follow each other.
 			if (const int32 Index = static_cast<int32>(Glyphs[Glyph].cluster); Index != Before)
 			{
-				At.X += Before != INDEX_NONE ? Tracking * Em : 0.0;
+				if (Before != INDEX_NONE)
+				{
+					StandClear();
+					At.X += Tracking * Em;
+				}
+
 				Letters.Add({.Index = Index});
 				Before = Index;
 			}
@@ -382,6 +505,11 @@ namespace Perihelion
 		}
 
 		hb_buffer_destroy(Buffer);
+
+		if (Before != INDEX_NONE)
+		{
+			StandClear();
+		}
 
 		return At.X / Em;
 	}

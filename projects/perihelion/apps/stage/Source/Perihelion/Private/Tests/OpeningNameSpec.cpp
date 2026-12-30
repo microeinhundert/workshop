@@ -61,6 +61,67 @@ namespace
 	}
 
 	/**
+	 * How many pieces a name falls into on the LED wall, drawn alone and at the wall's own pixels, of which those
+	 * count that have more than a share of its letters' light. Pixels that meet at a corner alone are one piece.
+	 */
+	int32 PiecesOf(const FScreenState& Named, const double Beat, const double Share)
+	{
+		FScreenDrawing Drawing = DrawingWith(Named, Beat);
+
+		for (FScreenUseDrawing& Use : Drawing.Uses)
+		{
+			Use.Layers.RemoveAll([](const FScreenLayerDrawing& Layer) {
+				return !Layer.Drawing;
+			});
+		}
+
+		const FIntPoint Pixels(FMath::RoundToInt32(Backdrop::WallWidth * ScreenAtlasLayout::ScreenAtlasTexelsPerMetre), FMath::RoundToInt32(Backdrop::WallHeight * ScreenAtlasLayout::ScreenAtlasTexelsPerMetre));
+		TArray<float> Light;
+		Light.SetNumUninitialized(Pixels.X * Pixels.Y);
+
+		for (int32 Pixel = 0; Pixel < Light.Num(); ++Pixel)
+		{
+			const int32 Row = Pixel / Pixels.X;
+			const FVector2D Within(2.0 * (Pixel % Pixels.X + 0.5) / Pixels.X - 1.0, 1.0 - 2.0 * (Row + 0.5) / Pixels.Y);
+			Light[Pixel] = ShownOnPanel::At(Drawing, 0, Within).GetLuminance();
+		}
+
+		const float Lit = static_cast<float>(Share) * FMath::Max(Light);
+		int32 Pieces = 0;
+
+		for (int32 First = 0; First < Light.Num(); ++First)
+		{
+			if (Light[First] <= Lit)
+			{
+				continue;
+			}
+
+			++Pieces;
+			TArray<int32> Open = {First};
+			Light[First] = 0.0f;
+
+			while (!Open.IsEmpty())
+			{
+				const int32 Pixel = Open.Pop();
+
+				for (int32 Beside = 0; Beside < 9; ++Beside)
+				{
+					const FIntPoint Place(Pixel % Pixels.X + Beside % 3 - 1, Pixel / Pixels.X + Beside / 3 - 1);
+					const int32 Other = Place.Y * Pixels.X + Place.X;
+
+					if (Place.X >= 0 && Place.X < Pixels.X && Place.Y >= 0 && Place.Y < Pixels.Y && Light[Other] > Lit)
+					{
+						Light[Other] = 0.0f;
+						Open.Add(Other);
+					}
+				}
+			}
+		}
+
+		return Pieces;
+	}
+
+	/**
 	 * The mean light of a panel over a stretch of its height, from -1 at its foot to 1 at its head.
 	 */
 	double MeanBetween(const FScreenDrawing& Drawing, const int32 Panel, const double From, const double To)
@@ -137,8 +198,20 @@ void FOpeningNameSpec::Define()
 				Dark += Light < 0.06 ? 1 : 0;
 			}
 
-			TestTrue(FString::Printf(TEXT("\"%s\" gives %.2f"), Artist, Lightest), Lightest > 0.16 && Lightest < 0.24);
+			// The ring's rim shows between small letters, and is a little lighter than they are.
+			TestTrue(FString::Printf(TEXT("\"%s\" gives %.2f"), Artist, Lightest), Lightest > 0.16 && Lightest < 0.3);
 			TestTrue(FString::Printf(TEXT("\"%s\": %d of %d places between its letters are dark"), Artist, Dark, Across * Up), Dark > Across * Up / 5);
+		}
+	});
+
+	It(TEXT("keeps every letter apart from the next on the wall's own pixels, whatever its length"), [this]() {
+		const FString Longest = FString(TEXT("Travatar Yvyra Lyra Xaxa Ataraxea Avatara Vyrmathrax Altavyra Tyra Kakava Rax Atlatl Wawa Vaya Taxa Yaya Avarax Lava")).Left(WallNames::Longest);
+
+		for (const FString& Artist : {FString(TEXT("Vyrmathrax")), FString(TEXT("Altavyra")), FString(TEXT("Атлатл Аута")), Longest})
+		{
+			// Between small letters the gap is little more than a pixel, which then is partly theirs.
+			const double Share = Artist == Longest ? 0.6 : 0.2;
+			TestEqual(FString::Printf(TEXT("\"%s\": pieces"), *Artist), PiecesOf(With(*Artist), 54.0, Share), Artist.Replace(TEXT(" "), TEXT("")).Len());
 		}
 	});
 

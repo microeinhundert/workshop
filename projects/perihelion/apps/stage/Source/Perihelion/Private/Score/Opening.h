@@ -136,4 +136,10 @@ namespace Perihelion::Opening
 	 * the stage would stand in a row on the dark body, and all of them again once it has rung out.
 	 */
 	double FlaresAt(const FShowState& State);
+
+	/**
+	 * How much of the lens's glare round every light a state keeps, 0 to 1: none while the name stands, so that nothing
+	 * glows round a letter. It goes in the quarter of a beat before the name strikes, and is back with the hit.
+	 */
+	double GlareAt(const FShowState& State);
 }

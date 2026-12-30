@@ -34,7 +34,9 @@ void UPerihelionImagePart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	if (Image)
 	{
-		Image->Settings.LensFlareIntensity = LensFlares * static_cast<float>(Perihelion::Opening::FlaresAt(Frame.Show));
+		const float Glare = static_cast<float>(Perihelion::Opening::GlareAt(Frame.Show));
+		Image->Settings.BloomIntensity = BloomIntensity * Glare;
+		Image->Settings.LensFlareIntensity = LensFlares * Glare * static_cast<float>(Perihelion::Opening::FlaresAt(Frame.Show));
 	}
 }
 

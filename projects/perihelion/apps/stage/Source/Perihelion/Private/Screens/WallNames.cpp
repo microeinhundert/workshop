@@ -52,12 +52,7 @@ namespace Perihelion::WallNames
 		 * The em, in half the wall's height, at which a name reads from the hall's end: on
 		 * the fewest lines that give it so much it stays, though more would make it larger.
 		 */
-		constexpr double GoodEm = 0.3;
-
-		/**
-		 * The steps a curve is measured in.
-		 */
-		constexpr int32 MeasuredSteps = 16;
+		constexpr double GoodEm = 0.28;
 
 		/**
 		 * How far apart the points of its letters stand, ems, each time a name is drawn coarser.
@@ -181,22 +176,10 @@ namespace Perihelion::WallNames
 
 			for (const FLetterOutline& Letter : Letters)
 			{
-				for (const FSvgContour& Contour : Letter.Contours)
+				for (const TPair<FVector2D, FVector2D>& Stretch : Letter.Stretches())
 				{
-					FVector2D From = Contour.Start;
-					Ink += From;
-
-					for (const FSvgCurve& Curve : Contour.Curves)
-					{
-						for (int32 Step = 1; Step <= (Curve.bIsStraight ? 1 : MeasuredSteps); ++Step)
-						{
-							const double Along = Curve.bIsStraight ? 1.0 : static_cast<double>(Step) / MeasuredSteps;
-							const double Left = 1.0 - Along;
-							Ink += Left * Left * Left * From + 3.0 * Left * Left * Along * Curve.First + 3.0 * Left * Along * Along * Curve.Second + Along * Along * Along * Curve.End;
-						}
-
-						From = Curve.End;
-					}
+					Ink += Stretch.Key;
+					Ink += Stretch.Value;
 				}
 			}
 
@@ -308,7 +291,7 @@ namespace Perihelion::WallNames
 
 					for (FLetterOutline& Outline : Placed)
 					{
-						Move(Outline, FVector2D(-0.5 * Width, 0.0));
+						Outline.Move(FVector2D(-0.5 * Width, 0.0));
 					}
 				}
 
@@ -318,7 +301,7 @@ namespace Perihelion::WallNames
 				{
 					for (FLetterOutline& Outline : Lines[Line])
 					{
-						Move(Outline, FVector2D(0.0, -Pitch * Line));
+						Outline.Move(FVector2D(0.0, -Pitch * Line));
 						Laid.Add(MoveTemp(Outline));
 					}
 				}
@@ -335,24 +318,6 @@ namespace Perihelion::WallNames
 				const uint32 First = Letter[0];
 
 				return First >= 0xD800 && First < 0xDC00 && Letter.Len() > 1 ? 0x10000 + ((First - 0xD800) << 10) + (static_cast<uint32>(Letter[1]) - 0xDC00) : First;
-			}
-
-			/**
-			 * Moves a letter, ems.
-			 */
-			static void Move(FLetterOutline& Outline, const FVector2D& By)
-			{
-				for (FSvgContour& Contour : Outline.Contours)
-				{
-					Contour.Start += By;
-
-					for (FSvgCurve& Curve : Contour.Curves)
-					{
-						Curve.First += By;
-						Curve.Second += By;
-						Curve.End += By;
-					}
-				}
 			}
 
 			/**

@@ -1,8 +1,10 @@
 #include "Misc/AutomationTest.h"
 
+#include "Backdrop.h"
 #include "Score.h"
 #include "Score/Eclipse.h"
 #include "Score/Opening.h"
+#include "ScreenAtlas.h"
 #include "Screens/LetterOutlines.h"
 #include "Screens/WallNames.h"
 #include "Stage/OpeningNames.h"
@@ -27,6 +29,16 @@ static FBox2D BoxOf(TConstArrayView<Perihelion::ScreenText::FStageDrawingSegment
  * The box round one letter of a drawing.
  */
 static FBox2D LetterOf(const Perihelion::FSvgDrawing& Drawing, int32 Letter);
+
+/**
+ * The lines of one letter of a drawing.
+ */
+static TArray<Perihelion::ScreenText::FStageDrawingSegment> LinesOf(const Perihelion::FSvgDrawing& Drawing, int32 Letter);
+
+/**
+ * The distance between two letters of a drawing where they come closest, pixels of the LED wall.
+ */
+static double Between(const Perihelion::FSvgDrawing& Drawing, int32 One, int32 Other);
 
 /**
  * The name that was asked for, once a worker has drawn it: `FOpeningNames::Wait` would draw it on this thread.
@@ -60,6 +72,32 @@ FBox2D FWallNamesSpec::BoxOf(const TConstArrayView<Perihelion::ScreenText::FStag
 
 FBox2D FWallNamesSpec::LetterOf(const Perihelion::FSvgDrawing& Drawing, const int32 Letter)
 {
+	return BoxOf(LinesOf(Drawing, Letter));
+}
+
+double FWallNamesSpec::Between(const Perihelion::FSvgDrawing& Drawing, const int32 One, const int32 Other)
+{
+	using namespace Perihelion::ScreenText;
+
+	const double Pixel = 2.0 / (Perihelion::Backdrop::WallHeight * Perihelion::ScreenAtlasLayout::ScreenAtlasTexelsPerMetre);
+	double Least = TNumericLimits<double>::Max();
+
+	for (const FStageDrawingSegment& Left : LinesOf(Drawing, One))
+	{
+		for (const FStageDrawingSegment& Right : LinesOf(Drawing, Other))
+		{
+			FVector OnLeft;
+			FVector OnRight;
+			FMath::SegmentDistToSegmentSafe(FVector(Left.From.x, Left.From.y, 0.0), FVector(Left.To.x, Left.To.y, 0.0), FVector(Right.From.x, Right.From.y, 0.0), FVector(Right.To.x, Right.To.y, 0.0), OnLeft, OnRight);
+			Least = FMath::Min(Least, FVector::Distance(OnLeft, OnRight));
+		}
+	}
+
+	return Least / Pixel;
+}
+
+TArray<Perihelion::ScreenText::FStageDrawingSegment> FWallNamesSpec::LinesOf(const Perihelion::FSvgDrawing& Drawing, const int32 Letter)
+{
 	using namespace Perihelion::ScreenText;
 
 	const int32 Part = Drawing.Names[Letter].First;
@@ -80,7 +118,7 @@ FBox2D FWallNamesSpec::LetterOf(const Perihelion::FSvgDrawing& Drawing, const in
 		Segments.Add(Drawing.Segments[Place]);
 	}
 
-	return BoxOf(Segments);
+	return Segments;
 }
 
 TSharedPtr<const Perihelion::FWallName> FWallNamesSpec::Drawn(Perihelion::FOpeningNames& Names)
@@ -243,6 +281,26 @@ void FWallNamesSpec::Define()
 			const FVector2D Size = BoxOf(Drawing.Segments).GetSize();
 			TestEqual(FString::Printf(TEXT("\"%s\": half its width"), Name), 0.5 * Size.X, WallNames::WidestShare * WallNames::WallHalfWidth, 0.005);
 			TestTrue(FString::Printf(TEXT("\"%s\" is %.3f high"), Name, Size.Y), Size.Y < 0.5);
+		}
+	});
+
+	It(TEXT("keeps two pixels of the wall clear between any two letters, and over one in the longest names"), [this]() {
+		const FString Longest = FString(TEXT("Travatar Yvyra Lyra Xaxa Ataraxia Avatara Vyrmathrax Altavyra Tyra Kakava Rax Atlatl Wawa Vaya Taxa Yaya Avarax Lava")).Left(WallNames::Longest);
+
+		for (const FString& Artist : {FString(TEXT("Vyrmathrax")), FString(TEXT("Altavyra")), FString(TEXT("Ävä Tyra")), FString(TEXT("Atlatl Taxa")), FString(TEXT("Аута Тара")), FString(TEXT("Ѵѵѡ Ѧѧ")), Longest})
+		{
+			const FSvgDrawing Drawing = TestName(Artist, FString(Artist).Replace(TEXT(" "), TEXT("")).Len());
+			const double Clear = Artist == Longest ? 1.2 : 2.0;
+
+			for (int32 Letter = 1; Letter < Drawing.Names.Num(); ++Letter)
+			{
+				const double Pixels = Between(Drawing, Letter - 1, Letter);
+
+				if (Pixels < Clear)
+				{
+					AddError(FString::Printf(TEXT("\"%s\": letters %d and %d stand %.2f pixels apart"), *Artist, Letter - 1, Letter, Pixels));
+				}
+			}
 		}
 	});
 

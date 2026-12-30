@@ -503,6 +503,14 @@ void FOpeningSpec::DefinePictures()
 		TestEqual(TEXT("A show without an opening"), Opening::FlaresAt({}), 1.0);
 	});
 
+	It(TEXT("keeps the lens's glare off the name, and gives it back with the hit"), [this]() {
+		TestEqual(TEXT("With the ring"), Opening::GlareAt(Opening::StateAt((Opening::NameBeat - 0.3) * Beat)), 1.0);
+		TestEqual(TEXT("As the name strikes"), Opening::GlareAt(Opening::StateAt(Opening::NameBeat * Beat)), 0.0, 1e-9);
+		TestEqual(TEXT("Before it goes dark"), Opening::GlareAt(Opening::StateAt((Opening::BlackBeat - 0.01) * Beat)), 0.0);
+		TestEqual(TEXT("With the hit"), Opening::GlareAt(Opening::StateAt(Opening::LengthSeconds)), 1.0);
+		TestEqual(TEXT("A show without an opening"), Opening::GlareAt({}), 1.0);
+	});
+
 	It(TEXT("gives sound light on every face at every beat"), [this]() {
 		for (const double At : BeatsFrom(0.0, Opening::Beats + Opening::RingBeats, 0.75))
 		{
@@ -609,10 +617,29 @@ void FOpeningSpec::DefineOnTheStage()
 				return Stage->FindComponentByClass<UPostProcessComponent>()->Settings.LensFlareIntensity;
 			};
 
-			const float Usual = FlaresAt(Opening::LengthSeconds - 0.1);
-			TestTrue(TEXT("There are flares before the hit"), Usual > 0.0f);
+			const float Usual = FlaresAt((Opening::NameBeat - 1.0) * Beat);
+			TestTrue(TEXT("There are flares before the name"), Usual > 0.0f);
+			TestEqual(TEXT("With the name"), FlaresAt((Opening::NameBeat + 2.0) * Beat), 0.0f);
 			TestEqual(TEXT("With it"), FlaresAt(Opening::LengthSeconds + Beat), 0.0f);
 			TestEqual(TEXT("Rung out"), FlaresAt(Opening::LengthSeconds + Opening::RingSeconds), Usual);
+		});
+
+		It(TEXT("draws the image without bloom while the name stands, and with it before and after"), [this]() {
+			/**
+			 * The intensity of the bloom the image is drawn with at a beat of the opening.
+			 */
+			const auto BloomAt = [this](const double At) {
+				FShowFrame Frame = Score::FrameAt(0.0);
+				Frame.Show = Opening::StateAt(At * Beat);
+				Stage->FindComponentByClass<UPerihelionImagePart>()->ShowFrame(Frame);
+
+				return Stage->FindComponentByClass<UPostProcessComponent>()->Settings.BloomIntensity;
+			};
+
+			const float Usual = BloomAt(Opening::NameBeat - 1.0);
+			TestTrue(TEXT("There is bloom round the ring"), Usual > 0.0f);
+			TestEqual(TEXT("With the name"), BloomAt(Opening::NameBeat + 2.0), 0.0f);
+			TestEqual(TEXT("With the hit"), BloomAt(Opening::Beats), Usual);
 		});
 
 		It(TEXT("starts without drawing the artist's name, and takes it once a worker has"), [this]() {
