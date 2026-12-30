@@ -1,6 +1,6 @@
 # Perihelion conventions
 
-The conventions of the stage's C++, C# and HLSL. They carry the repository's [code conventions](../../docs/conventions.md) over to Unreal Engine, which forces some of its own; where the two differ, this file and its references say which wins and why. The TypeScript of the workspace's command line follows the repository's conventions unchanged.
+The conventions of the stage's C++, C# and HLSL. They carry the repository's [code conventions](../../docs/conventions.md) over to Unreal Engine, which forces some of its own; where the two differ, this file and its references say which wins and why. The TypeScript of the stage's command line follows the repository's conventions unchanged.
 
 ## What always holds
 

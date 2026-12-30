@@ -28,5 +28,7 @@
 .surroundings-display {
   font: var(--display-font);
   font-stretch: var(--display-width);
+  font-variation-settings: var(--display-cut);
   letter-spacing: var(--display-spacing);
+  word-spacing: var(--display-word-spacing);
 }

@@ -1,4 +1,5 @@
 @import 'tailwindcss' source('..');
+@import '@microeinhundert/perihelion-typeface/typeface.css';
 @import '#src/shared/ui/tokens.css';
 
 /**
@@ -10,7 +11,7 @@
     background: var(--color-ground);
     color: var(--color-paper);
     color-scheme: dark;
-    font-family: var(--face-text);
+    font-family: var(--face);
   }
 
   body {

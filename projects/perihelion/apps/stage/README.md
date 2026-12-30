@@ -1,6 +1,6 @@
 # @microeinhundert/perihelion-stage
 
-This app is the Unreal Engine 5.9 project of Perihelion's stage (`Perihelion.uproject`) and its command line. The command line builds, generates, tests, runs and drives the stage on a Mac, and measures its captures. The app is private.
+This app is the Unreal Engine 5.9 project of Perihelion's stage (`Perihelion.uproject`). Its scripts build, generate, test, run and drive the stage on a Mac, and measure its captures. They call the [command line of the stage](../../packages/stage-cli/README.md). The app is private.
 
 ## Usage
 
@@ -9,7 +9,7 @@ You need a Mac with Apple silicon and:
 - **Unreal Engine 5.9**. The Epic Games Launcher installs it to `/Users/Shared/Epic Games/UE_5.9`. For another folder, set `UNREAL_ENGINE_ROOT`.
 - **Xcode 15.2 to 27.9**. The host uses 27.3 on macOS 27.3.1. Select it with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`. Accept its license with `sudo xcodebuild -license accept`.
 - **Xcode's Metal toolchain**. From Xcode 26 on, it is a separate download: `xcodebuild -downloadComponent metalToolchain`.
-- **Homebrew's LLVM**, only for `unreal:lint`: `brew install llvm`. The major version of its clang-tidy must be equal to that of the pinned clang-format (`@wasm-fmt/clang-format` in the `package.json` of this workspace).
+- **Homebrew's LLVM**, only for `unreal:lint`: `brew install llvm`. The major version of its clang-tidy must be equal to that of the pinned clang-format (`@wasm-fmt/clang-format` in the [`package.json`](../../packages/stage-cli/package.json) of the command line).
 
 Each command checks what it needs. If something is missing, it fails and names the command that repairs it. In a new checkout, run:
 
@@ -25,7 +25,7 @@ npm run unreal:game       # play the stage in a window
 
 ### The engine line
 
-A run of the engine uses many gigabytes, and the host does not have the memory for two. Thus all engine runs on the host wait in one line, for every checkout, and run one at a time in the order of their requests. These commands use the line: `unreal:global-shaders`, `unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:bench`, `unreal:game`, `unreal:editor` and `compare:reaches`.
+A run of the engine uses many gigabytes, and the host does not have the memory for two. Thus all engine runs on the host wait in one line, for every checkout, and run one at a time in the order of their requests. These commands use the line: `unreal:global-shaders`, `unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:sitting`, `unreal:bench`, `unreal:game`, `unreal:editor` and `compare:reaches`.
 
 - **Waiting.** A run that waits names the runs before it on standard error. After three hours it fails with `EngineLineBusy`.
 - **The folder of the line** is `~/Library/Caches/Perihelion/EngineLine-3`. Its number is the version of the protocol. If a run is killed, its files stay there and the next run removes them. Do not delete anything by hand.
@@ -91,7 +91,7 @@ A game that a person plays can report faults to Sentry. The program that starts 
 
 ## Limits
 
-- The project does not build in CI, because no runner has the engine. CI runs the gates of the workspace. Build, test and lint the C++ on the Mac.
+- The project does not build in CI, because no runner has the engine. CI checks only the layout and the comments of the sources. Build, test and lint the C++ on the Mac.
 - The project supports only the Mac, with Metal SM6.
 - `Content/` is not committed. In a new checkout, the stage is empty until you run `unreal:generate`.
 - **While the engine runs, one port is open to other machines.** The launcher build opens its trace control port, 1985, on every interface. No setting closes it.
@@ -99,4 +99,4 @@ A game that a person plays can report faults to Sentry. The program that starts 
 
 ## Development
 
-The gates need no engine. `npm run test:models` checks the model of the engine line, which `npm run test` leaves out. Contributors read the [`AGENTS.md`](../../AGENTS.md) of the project, and its [`CONVENTIONS.md`](../../CONVENTIONS.md) for the Unreal code.
+Contributors read the [`AGENTS.md`](../../AGENTS.md) of the project, and its [`CONVENTIONS.md`](../../CONVENTIONS.md) for the Unreal code.

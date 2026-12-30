@@ -7,21 +7,28 @@ import { aimAHead } from '#examples/client/aim-a-head.ts';
 import { alternateTwoColours } from '#examples/client/alternate-two-colours.ts';
 import { answerTheWarning } from '#examples/client/answer-the-warning.ts';
 import { blackOutTheWall } from '#examples/client/black-out-the-wall.ts';
+import { blowTheSmoke } from '#examples/client/blow-the-smoke.ts';
 import { breatheAFan } from '#examples/client/breathe-a-fan.ts';
 import { breatheAStar } from '#examples/client/breathe-a-star.ts';
+import { callACue } from '#examples/client/call-a-cue.ts';
 import { carryTheScreens } from '#examples/client/carry-the-screens.ts';
 import { chaseAlongTheRoof } from '#examples/client/chase-along-the-roof.ts';
 import { chaseTwoColours } from '#examples/client/chase-two-colours.ts';
 import { colourTheWall } from '#examples/client/colour-the-wall.ts';
 import { cutOutTheLamp } from '#examples/client/cut-out-the-lamp.ts';
 import { darkEverySecond } from '#examples/client/dark-every-second.ts';
+import { drawALaserWave } from '#examples/client/draw-a-laser-wave.ts';
 import { drawASlowWave } from '#examples/client/draw-a-slow-wave.ts';
+import { drawATunnel } from '#examples/client/draw-a-tunnel.ts';
 import { drawTheLines } from '#examples/client/draw-the-lines.ts';
 import { fadeToSmoke } from '#examples/client/fade-to-smoke.ts';
 import { fillTheLamp } from '#examples/client/fill-the-lamp.ts';
 import { fireTheConfetti } from '#examples/client/fire-the-confetti.ts';
 import { fireTheFlames } from '#examples/client/fire-the-flames.ts';
+import { fireTheJets } from '#examples/client/fire-the-jets.ts';
+import { fireTheSparks } from '#examples/client/fire-the-sparks.ts';
 import { flyABatten } from '#examples/client/fly-a-batten.ts';
+import { flyTheBafflesIn } from '#examples/client/fly-the-baffles-in.ts';
 import { followAPreset } from '#examples/client/follow-a-preset.ts';
 import { followATrack } from '#examples/client/follow-a-track.ts';
 import { giveTheScreensBack } from '#examples/client/give-the-screens-back.ts';
@@ -85,21 +92,28 @@ const PROGRAMS = LookupTable.make({
   'client/alternate-two-colours.ts': Effect.asVoid(alternateTwoColours),
   'client/answer-the-warning.ts': Effect.asVoid(answerTheWarning),
   'client/black-out-the-wall.ts': Effect.asVoid(blackOutTheWall),
+  'client/blow-the-smoke.ts': Effect.asVoid(blowTheSmoke),
   'client/breathe-a-fan.ts': Effect.asVoid(breatheAFan),
   'client/breathe-a-star.ts': Effect.asVoid(breatheAStar),
+  'client/call-a-cue.ts': Effect.asVoid(callACue),
   'client/carry-the-screens.ts': Effect.asVoid(carryTheScreens),
   'client/chase-along-the-roof.ts': Effect.asVoid(chaseAlongTheRoof),
   'client/chase-two-colours.ts': Effect.asVoid(chaseTwoColours),
   'client/colour-the-wall.ts': Effect.asVoid(colourTheWall),
   'client/cut-out-the-lamp.ts': Effect.asVoid(cutOutTheLamp),
   'client/dark-every-second.ts': Effect.asVoid(darkEverySecond),
+  'client/draw-a-laser-wave.ts': Effect.asVoid(drawALaserWave),
   'client/draw-a-slow-wave.ts': Effect.asVoid(drawASlowWave),
+  'client/draw-a-tunnel.ts': Effect.asVoid(drawATunnel),
   'client/draw-the-lines.ts': Effect.asVoid(drawTheLines),
   'client/fade-to-smoke.ts': Effect.asVoid(fadeToSmoke),
   'client/fill-the-lamp.ts': Effect.asVoid(fillTheLamp),
   'client/fire-the-confetti.ts': Effect.asVoid(fireTheConfetti),
   'client/fire-the-flames.ts': Effect.asVoid(fireTheFlames),
+  'client/fire-the-jets.ts': Effect.asVoid(fireTheJets),
+  'client/fire-the-sparks.ts': Effect.asVoid(fireTheSparks),
   'client/fly-a-batten.ts': Effect.asVoid(flyABatten),
+  'client/fly-the-baffles-in.ts': Effect.asVoid(flyTheBafflesIn),
   'client/follow-a-preset.ts': Effect.asVoid(followAPreset),
   'client/follow-a-track.ts': Effect.asVoid(followATrack(32.5, 124)),
   'client/give-the-screens-back.ts': Effect.asVoid(giveTheScreensBack),

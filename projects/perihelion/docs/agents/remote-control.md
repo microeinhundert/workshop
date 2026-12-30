@@ -1,6 +1,6 @@
 # Remote Control
 
-The game (`npm run unreal:game`, a run [that draws](../../AGENTS.md#the-gpu)) serves Remote Control on `127.0.0.1:30010` (HTTP) and `127.0.0.1:30020` (WebSocket). How to drive the stage is in its [docs](../../apps/docs/README.md), and what a change to the API has to keep in [`docs/remote-control.md`](../remote-control.md).
+The game (`npm run unreal:game`) serves Remote Control on `127.0.0.1:30010` (HTTP) and `127.0.0.1:30020` (WebSocket). How to drive the stage is in its [docs](../../apps/docs/README.md), and what a change to the API has to keep in [`docs/remote-control.md`](../remote-control.md).
 
 - **From a shell**, `npm run unreal:remote -- <command>` (`-- --help` lists the commands), or a request of your own:
 

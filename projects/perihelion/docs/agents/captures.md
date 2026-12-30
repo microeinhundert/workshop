@@ -2,8 +2,6 @@
 
 `<Engine>` and `<Stage>` are the folders [`AGENTS.md`](../../AGENTS.md) names.
 
-A capture draws, so it waits for the owner's word ([The GPU](../../AGENTS.md#the-gpu)).
-
 A claim about how the stage looks rests on a capture: `npm run unreal:capture -- --view crane --time 16.25 --name crane_16.25s` writes `Saved/Agent/<name>.png` and its record `<name>.json` (`-- --help` lists the flags). Compare two with `npm run compare:images`, frames of a sequence with `npm run compare:sequence`, never with a script of your own, so that two agents' numbers mean the same. The pictures and films a pull request rests on stay in `Saved/Agent/`, each beside its record, whose `taken` says the View and the second.
 
 ## Comparing two captures
@@ -21,7 +19,8 @@ A claim about how the stage looks rests on a capture: `npm run unreal:capture --
 - **`HighResShot`** in `-ExecCmds` writes one of the run's first frames, unsettled and with none of the capture's checks: take a larger picture with `unreal:capture -- --resolution 2560x1440`.
 - **No haze** is `Perihelion.Air.Haze=0`: it clears the air, and with it the heads' shafts and the lasers' beams, and keeps the passes that draw them. `r.VolumetricFog 0` drops the fog's pass as well, a different pipeline. `Perihelion.Air.Mist=0` leaves an even haze of the same density: what the mist's folds cost.
 - **How dark a thing is** is judged by the light on it, not by one View's picture, since each View is exposed for what it frames. Judge the noise at 100 %: a smaller picture averages it away.
-- **Show what Remote Control changed.** `-RCWebControlEnable -AgentCapture=<name> -AgentCaptureFrames=<frames>` on a direct `-game` command leaves the frames' time to send requests before the frame is written.
+- **Show what Remote Control changed.** `npm run unreal:capture -- --request <file>` sends the stage the request, or the list of them, in a JSON file before the frame, and the record's `requests` holds them. Many pictures, each with its own requests, are one run of `npm run unreal:sitting -- --plan <file>`, a minute each.
+  - **A device that has fired burns on in a held Show**, so sparks, jets, smoke and confetti held at a second look long burnt out: give the picture a `playedFrom` in a plan, a little before they fire. The Show then plays into it, and the record's `seconds` says where it stood, up to about a second beside the one asked.
 
 ## Checks only a capture can make
 

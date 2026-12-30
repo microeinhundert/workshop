@@ -17,8 +17,8 @@
   - list:
     - listitem:
       - code: "--space-field"
-      - code: calc(9.5 * var(--unit))
-      - paragraph: 9.5 px in this window
+      - code: calc(10 * var(--unit))
+      - paragraph: 10.0 px in this window
       - figure "Right. The label, the line to type in and its help are one thing."
       - figure "Wrong. The label drifts off, and the help could be anything’s."
   - heading "Between two groups, one below the other" [level=2]

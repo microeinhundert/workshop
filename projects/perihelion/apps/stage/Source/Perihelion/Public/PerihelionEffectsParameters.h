@@ -27,7 +27,8 @@ struct PERIHELION_API FPerihelionEffectsParameters
 	FPerihelionEffectCueParameters Sparks;
 
 	/**
-	 * The fireballs' brightness, 0 to 1, which lights the stage and dims the heads.
+	 * The fireballs' brightness, 0 to 1, which lights the stage and dims the heads;
+	 * left out where the flames' start is programmed, it rises and falls with their burst.
 	 */
 	UPROPERTY()
 	TOptional<double> FlameLevel;
@@ -39,8 +40,8 @@ struct PERIHELION_API FPerihelionEffectsParameters
 	FPerihelionEffectCueParameters Jets;
 
 	/**
-	 * Which jets blast, bit j for jet j, 0 to 63: 0 to 2 on the
-	 * audience's left from the centre out, 3 to 5 on the right.
+	 * Which jets blast, bit j for jet j, 0 to 63: 0 to 2 on the audience's left from the centre
+	 * out, 3 to 5 on the right; left out where the jets' start is programmed, all six do.
 	 */
 	UPROPERTY()
 	TOptional<uint8> JetMask;

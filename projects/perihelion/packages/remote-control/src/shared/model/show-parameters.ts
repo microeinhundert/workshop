@@ -182,13 +182,13 @@ export const EffectsState = Schema.Struct({
     description: 'How many pieces of confetti the cannons throw together. The Show throws 500000.',
   }).pipe(Schema.optionalKey),
   flameLevel: Level.annotate({
-    description: 'The fireballs’ brightness, which lights the Stage and dims the heads: 0 is dark, 1 is full.',
+    description: 'The fireballs’ brightness, which lights the Stage and dims the heads: 0 is dark, 1 is full. Left out, it rises and falls with the burst.',
   }).pipe(Schema.optionalKey),
   flames: EffectCue.annotate({
     description: 'The burst of the ten flame units, which fire together.',
   }).pipe(Schema.optionalKey),
   jetMask: JetMask.annotate({
-    description: 'Which CO2 jets blast, as a sum: 1, 2 and 4 for the three on the audience’s left from the centre out, 8, 16 and 32 for the three on the right. 63 is all six.',
+    description: 'Which CO2 jets blast, as a sum: 1, 2 and 4 for the three on the audience’s left from the centre out, 8, 16 and 32 for the three on the right. 63 is all six. Left out beside a start of the jets, all six blast.',
   }).pipe(Schema.optionalKey),
   jets: EffectCue.annotate({
     description: 'The blast of the CO2 jets.',

@@ -623,3 +623,26 @@ Release {"Command":{}}
 SetTransport {"Command":{"Seconds":2.8,"bIsPlaying":false,"Rate":1}}
 → 200 {"Command":{"Seconds":2.7999999999999998,"bIsPlaying":false,"Rate":1}}
 ```
+
+### A session with the effects, a Cue and the lasers' patterns
+
+Real requests and answers of a stage of version 11, sent from Node to a game started as `unreal:game` starts it, with `-PerihelionView=Floor -PerihelionTime=2.8 -AgentMode -PerihelionWarned` and the confetti left out as in the session above (Unreal 5.9.0, 29 December 2026), in one run: the sparks, the CO2 jets, the smoke machines, a Cue, the baffles, a laser tunnel and a laser wave.
+
+`"Command":…` stands for the form of a function, shown above:
+
+```json
+SetShow {"Command":{"Effects":{"Sparks":{"StartSeconds":{"StartSeconds":12}}}}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetShow {"Command":{"Effects":{"Jets":{"StartSeconds":{"StartSeconds":65}},"JetMask":{"JetMask":63}}}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetShow {"Command":{"Effects":{"SmokeColumns":{"StartSeconds":{"StartSeconds":20}},"SmokeBed":{"StartSeconds":{"StartSeconds":20}}}}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetShow {"Command":{"Cue":{"Cue":{"Focus":{"Focus":"Cross"},"Laser":{"Laser":"Orbit"},"Gel":{"Gel":{"R":1,"G":0.4,"B":0.05}},"Motif":{"Motif":"Diamond"}},"Level":{"Level":1},"Beat":{"Beat":4}}}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetShow {"Command":{"bAreBafflesFlownIn":{"bAreBafflesFlownIn":true}}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetLasers {"Command":{"Lasers":[{"Bank":{"Bank":"Low"},"Parameters":{"Pattern":{"Pattern":"Circle"},"Beams":{"Values":[0]},"Width":{"Values":[28]},"Height":{"Values":[28]},"Tilt":{"Values":[5]},"Color":{"Values":[{"R":0,"G":1,"B":0.4}]},"Level":{"Values":[1]}}}]}}
+→ 200 {"Command":…}
+SetLasers {"Command":{"Lasers":[{"Bank":{"Bank":"Low"},"Parameters":{"Pattern":{"Pattern":"Line"},"Beams":{"Values":[0]},"Width":{"Values":[40]},"Height":{"Values":[8]},"Tilt":{"Values":[-5]},"Color":{"Values":[{"R":1,"G":0,"B":0.5}]},"Level":{"Values":[1]}}}]}}
+→ 200 {"Command":…}
+```

@@ -1,4 +1,5 @@
 import type { Options } from '@electron/packager';
+import { LICENSES_DIRECTORY } from '@microeinhundert/perihelion-typeface';
 import { String } from 'effect';
 
 import { LAUNCHER, LAUNCHER_NAME } from '#src/features/launcher-update/model/launcher-product.ts';
@@ -61,8 +62,9 @@ export const packageOptions = (launcherFolder: string, versions: PackagedVersion
     extendInfo: {
       CFBundleIconFile: ICON,
     },
-    // Outside the app's archive: its icon, and in `Contents/Resources/licenses` the licences of its voice.
-    extraResource: [`${launcherFolder}/src/app/${ICON}`, `${launcherFolder}/voice/licenses`],
+    // Outside the app's archive, in `Contents/Resources`: its icon, and the licences of its voice and of its typeface.
+    // The packager copies them side by side under their last names, and fails where two have the same.
+    extraResource: [`${launcherFolder}/src/app/${ICON}`, `${launcherFolder}/voice/licenses`, LICENSES_DIRECTORY],
     ignore: (path) => {
       // The empty path is the folder itself.
       return String.isNonEmpty(path) && !PACKAGED.test(path);

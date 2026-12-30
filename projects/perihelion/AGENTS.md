@@ -16,18 +16,10 @@ The design sheet says what the stage is, and the engine's own system for each jo
 
 - `<Stage>/Source/`: the runtime module `Perihelion` and the editor module `PerihelionEditor` with the Generator; `Shaders/` the HLSL; `Config/Default*.ini` the settings, each with its reason beside it.
 - `<Stage>/Content/` is a build product of `npm run unreal:generate` and is git-ignored: a change to an asset is a change to the Generator's C++, never an asset saved from the editor or edited as text ([Assets](docs/conventions/building.md#assets)).
-- `<Stage>/src/`: the workspace's Effect command line, which every `unreal:*` script runs. A new kind of engine run is a builder in `apps/stage/src/shared/model/engine-runs.ts`, a command in `src/app/cli/` and an `unreal:<name>` script.
-- [`apps/docs/`](apps/docs/AGENTS.md): the docs of programming the stage, a docs contribution whose reference comes from the client's schemas and the stage's `apps/stage/tooling/reference/print-reference.ts`.
+- [`packages/stage-cli/`](packages/stage-cli/README.md): the Effect command line `stage`, which every `unreal:*` script of `<Stage>` runs in its folder. A new kind of engine run is a builder in `packages/stage-cli/src/features/engine-runs/model/engine-runs.ts`, a command in `packages/stage-cli/src/app/cli/` and an `unreal:<name>` script in `<Stage>/package.json`.
+- [`apps/docs/`](apps/docs/AGENTS.md): the docs of programming the stage, a docs contribution whose reference comes from the client's schemas and the command line's `packages/stage-cli/tooling/reference/print-reference.ts`.
+- [`packages/docs-pictures/`](packages/docs-pictures/README.md): the recipe of every picture of the docs, `npm run due` for those a change made out of date and `npm run take` to take them again on the built stage.
 - [`docs/research/unreal-5.9-on-apple-silicon.md`](docs/research/unreal-5.9-on-apple-silicon.md): what holds for Unreal 5.9 on this Mac, with its sources, and the open questions only a running editor answers. Read it before changing the renderer settings, Remote Control or a command line.
-
-## The GPU
-
-- **A wedged GPU.** The sign: `ioreg -r -d 1 -c IOAccelerator` reports Device, Renderer and Tiler utilisation at 100 % with `recoveryCount` 0 while nothing draws, and an engine program that was ended stays in `ps` in state `E` and takes no signal. On this sign end every engine program at once, whether it draws or not, start none, and open a `ready-for-human` issue assigned to the owner ([Issue tracker](../../docs/agents/issue-tracker.md#the-states-of-an-issue)) before anything else, since they alone restart the Mac: the window server can stop answering and take the Mac down with it (on 24 December within 28 minutes, while runs that drew nothing went on).
-  - One wedge cleared by itself (on 25 December after about 20 minutes with nothing running), so read the sign again before a restart, and draw nothing until all three read 0 %.
-- **A run that draws starts only on the owner's word, until #2831 is closed**: their comment on the ticket that answers the question naming the runs, which holds for those runs alone. A run that draws can hang in its first frames and wedge the GPU, and the window server has then failed within 50 s, before anyone could read the sign. It happened five times, all on macOS 15: three in runs held after the confetti's shot with the confetti on (45.02 s, 52.5 s, 61 s), and twice with it off, at 16.25 s after 23 clean captures of the same sitting and at 2.8 s, so no moment and no setting is known to be safe. The first five runs on macOS 27 were clean (#3437, #3448), too few to say that it is gone.
-  - **The runs that draw:** `unreal:capture`, `unreal:bench`, `unreal:game`, `unreal:editor` and `compare:reaches`. A ticket that needs one is blocked until that comment ([When to ask](../../docs/agents/work-tracking.md#when-to-ask)): do everything else first, and have the question name the runs, how many they are, and that the owner saves their work before they answer.
-  - **The runs that draw nothing:** `unreal:build`, `unreal:lint`, `unreal:global-shaders`, `unreal:generate` and `unreal:test`, the last three on the engine's null driver.
-  - Read the sign before and after every run that draws, and keep to `--set Perihelion.Confetti.Show=0` at 45 s or later.
 
 ## What always holds
 

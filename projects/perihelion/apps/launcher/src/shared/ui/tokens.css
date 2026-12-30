@@ -1,37 +1,4 @@
 /**
- * What stands in for the Launcher's narrow face where the Mac's own is missing: the narrowest heavy face of the system,
- * scaled so that every line is as long as in the Mac's face, and so stays inside the window. The lines are lower then,
- * not longer.
- */
-@font-face {
-  font-family: 'Poster Impact';
-  font-weight: 700;
-  size-adjust: 51%;
-  src: local('Impact');
-}
-
-@font-face {
-  font-family: 'Poster Narrow';
-  font-weight: 700;
-  size-adjust: 46%;
-  src: local('Liberation Sans Narrow Bold'), local('Arial Narrow Bold');
-}
-
-@font-face {
-  font-family: 'Poster Plain';
-  font-weight: 700;
-  size-adjust: 37.5%;
-  src: local('Liberation Sans Bold'), local('Arial Bold');
-}
-
-@font-face {
-  font-family: 'Poster Wide';
-  font-weight: 700;
-  size-adjust: 34%;
-  src: local('DejaVu Sans Bold');
-}
-
-/**
  * The tokens of the Launcher's design system, each named for its job. The parts and layouts beside this file take every
  * colour, type step, space, stroke, duration and easing from here. A comment names what stands below it and, after a
  * colon, says what it is for: the Storybook's pages about the design system are made of both.
@@ -54,7 +21,7 @@
    * E on a page, and at half of the way there, so that four things stand in even steps and the third of them at the E
    * too.
    */
-  --at-h: 39.35%;
+  --at-h: 39.05%;
   --at-e: 51.6%;
   --at-quarter: 25.8%;
 
@@ -124,58 +91,62 @@
   --dim-outdated: 0.76;
 
   /**
-   * Faces: the Mac's own, which alone has the width and the weight of a poster. Asked for by the general name of a
-   * system's face, another system would give its wide one before its narrow one was tried.
+   * Face: Roboto Flex, which has every width and weight from a poster's to a note's and comes with the app. The system's
+   * own face sets only what it has no letter for, as an artist's name in Arabic.
    */
-  --face-display: BlinkMacSystemFont, 'Poster Impact', 'Poster Narrow', 'Poster Plain', 'Poster Wide', sans-serif;
-  --face-text: BlinkMacSystemFont, -apple-system, 'Liberation Sans', Arial, system-ui, sans-serif;
+  --face: 'Roboto Flex', system-ui;
 
   /**
    * Display: the title of every screen, and at a part of its size the poster's one button.
    *
-   * The five steps of type, each as a font, its width and its spacing. The smaller a step, the wider and more open it
-   * is.
+   * The five steps of type, each as a font, its width and its spacing. The largest is the narrowest, the smallest the
+   * widest, and none is narrower than a larger one. The letters of this one have the cut for the largest size at every
+   * size, so a title takes the same part of every window.
    */
-  --display-size: min(0.0955 * var(--measure), 14.4vh);
-  --display-font: 700 var(--display-size) / 0.86 var(--face-display);
-  --display-width: 30%;
-  --display-spacing: 0.012em;
-  --display-word-spacing: 0.02em;
-  --display-hang: -0.01em;
-  --display-cap: calc(0.7045 * var(--display-size));
-  --display-figure-gap: 0.17em;
-  --slab-font: 700 calc(0.46 * var(--display-size)) / 1 var(--face-display);
+  --display-size: min(0.0946 * var(--measure), 14.27vh);
+  --display-font: 595 var(--display-size) / 0.868 var(--face);
+  --display-width: 25%;
+  --display-cut: 'opsz' 144;
+  --display-spacing: 0.006em;
+  --display-word-spacing: -0.03em;
+  --display-hang: -0.014em;
+  --display-cap: calc(0.7109 * var(--display-size));
+  --display-figure-gap: 0.19em;
+  --slab-font: 620 calc(0.46 * var(--display-size)) / 1 var(--face);
+  --slab-spacing: 0.04em;
+  --slab-word-spacing: -0.04em;
 
   /**
    * Lead: the one sentence to read by whoever reads no other.
    */
-  --lead-font: 500 calc(30 * var(--unit)) / calc(38 * var(--unit)) var(--face-text);
-  --lead-width: 56%;
-  --lead-spacing: 0;
-  --lead-weight-amount: 600;
+  --lead-font: 520 calc(30 * var(--unit)) / calc(38 * var(--unit)) var(--face);
+  --lead-width: 34%;
+  --lead-spacing: -0.006em;
+  --lead-weight-amount: 580;
 
   /**
    * Voice: facts, and what helps.
    */
-  --voice-font: 600 calc(21 * var(--unit)) / calc(27 * var(--unit)) var(--face-text);
-  --voice-width: 56%;
-  --voice-spacing: 0.004em;
+  --voice-font: 570 calc(21 * var(--unit)) / calc(27 * var(--unit)) var(--face);
+  --voice-width: 34%;
+  --voice-spacing: -0.029em;
 
   /**
    * Control: what is pressed, and at a smaller size the header.
    */
-  --control-font: 600 calc(19 * var(--unit)) / 1 var(--face-text);
-  --control-width: 64%;
-  --control-spacing: 0.006em;
+  --control-font: 580 calc(19 * var(--unit)) / 1 var(--face);
+  --control-width: 42%;
+  --control-spacing: -0.009em;
   --control-underline-offset: 0.34em;
-  --control-small-font: 500 1rem / 1 var(--face-text);
-  --control-small-font-framed: 600 1rem / 1 var(--face-text);
-  --control-small-spacing: 0.012em;
+  --control-small-font: 480 1rem / 1 var(--face);
+  --control-small-font-framed: 560 1rem / 1 var(--face);
+  --control-small-spacing: -0.006em;
 
   /**
    * Text: what stands behind the facts, as the label over them and the note beside the buttons.
    */
-  --text-font: 400 calc(16 * var(--unit)) / calc(24 * var(--unit)) var(--face-text);
+  --text-font: 410 calc(16 * var(--unit)) / calc(24 * var(--unit)) var(--face);
+  --text-spacing: 0.016em;
 
   /**
    * Inside a group, one below the other: from a label to its facts.
@@ -189,7 +160,7 @@
    * Inside a field, one below the other: from its label to the line to type in, and from there to what helps with it.
    * Less than inside a group, since the three are one thing.
    */
-  --space-field: calc(9.5 * var(--unit));
+  --space-field: calc(10 * var(--unit));
 
   /**
    * Between two groups, one below the other: from a title to its rule, from the rule to the facts, from the facts to
@@ -273,16 +244,16 @@
   --name-cap: min(0.3011 * var(--measure), 100vh - var(--name-top) - var(--margin) - var(--display-cap) - 9.4vw - 4.5rem);
 
   /**
-   * A page: where it begins, and how high the fullest one is: a title of two lines, a rule, a label with facts of two
-   * lines, and buttons.
+   * A page: where it begins, and how high the fullest one is, which is the question of who is on stage: a title of two
+   * lines, a rule, a row of fields, and buttons.
    */
   --page-top: calc(var(--header-height) + var(--space-edge));
-  --page-height: calc(var(--display-cap) + 0.86 * var(--display-size) + 3 * var(--space-between) + var(--space-within) + 102 * var(--unit));
+  --page-height: calc(var(--display-cap) + 0.868 * var(--display-size) + 3 * var(--space-between) + var(--space-within) + 104 * var(--unit));
 
   /**
    * The name on a page: as wide as ever and set in lower letters, which take what the page leaves. It is what gives
-   * way in a low window, as far as the widest letters the face has. Cropped higher than this, its E would be read as
-   * an F, and its P and R as a D.
+   * way in a low window, as far as the widest letters the face has with a little room between them. Cropped higher than
+   * this, its E would be read as an F, and its P and R as a D.
    */
   --name-low-part: 0.9;
   --name-low-least: calc(0.09 * var(--measure));
