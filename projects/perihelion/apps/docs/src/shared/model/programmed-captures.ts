@@ -61,7 +61,7 @@ export const PROGRAMMED_CAPTURES = {
     source: HEAD_ANIMATION,
   },
   'head-blades': {
-    alt: 'The pool of light on the deck, cut to a shape with straight edges.',
+    alt: 'The pool of light on the deck, its upper part cut off along one straight, slanted edge.',
     source: HEAD_BLADES,
   },
   'head-colour-split': {

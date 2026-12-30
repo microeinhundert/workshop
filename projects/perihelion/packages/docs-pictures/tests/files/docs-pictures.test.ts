@@ -81,7 +81,7 @@ layer(NodeServices.layer)('The pictures of the docs', (it) => {
     const others = Array.filter(StageView.literals, (view) => {
       const recipe = RECIPES[`view-${view}`];
 
-      return recipe?.kind !== 'stage' || recipe.view !== view;
+      return recipe?.kind !== 'show' || recipe.view !== view;
     });
 
     assert.deepStrictEqual(others, []);

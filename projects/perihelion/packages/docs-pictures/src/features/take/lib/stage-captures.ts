@@ -2,7 +2,7 @@ import { Array, Effect, Function, Match, Option, Record } from 'effect';
 
 import type { Recipe, Recipes } from '#src/features/recipes/model/recipe.ts';
 import type { ProjectFolders } from '#src/features/take/api/project-folders.ts';
-import { captureOpening, captureWarning, runSitting } from '#src/features/take/api/unreal-runs.ts';
+import { captureOpening, captureShow, captureWarning, runSitting } from '#src/features/take/api/unreal-runs.ts';
 import { requestBodies } from '#src/features/take/lib/recipe-requests.ts';
 import { sittingsOf, type StagePicture } from '#src/features/take/model/sittings.ts';
 
@@ -31,6 +31,9 @@ const captureAlone = (folders: ProjectFolders, name: string, recipe: Recipe) => 
     Match.discriminator('kind')('opening', (opening) => {
       return captureOpening(folders, name, opening);
     }),
+    Match.discriminator('kind')('show', (show) => {
+      return captureShow(folders, name, show);
+    }),
     Match.discriminator('kind')('warning', (warning) => {
       return captureWarning(folders, name, warning);
     }),
@@ -57,7 +60,7 @@ const stagePictures = Effect.fnUntraced(function* (folders: ProjectFolders, reci
 
 /**
  * Takes the captures the given recipes ask of the stage, one run after
- * the other: the sittings, then the Opening and the flash warning.
+ * the other: the sittings, then each picture that is a run of its own.
  */
 export const captureAll = Effect.fn('captureAll')(function* (folders: ProjectFolders, recipes: Recipes) {
   const pictures = yield* stagePictures(folders, recipes);

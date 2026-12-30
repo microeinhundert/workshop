@@ -1,4 +1,5 @@
-import { stageRecipe } from '#src/features/recipes/model/stage-recipe.ts';
+import type { ShowRecipe } from '#src/features/recipes/model/recipe.ts';
+import { PAGE_WIDTH, RESOLUTION } from '#src/features/recipes/model/stage-recipe.ts';
 
 /**
  * The width of a picture of a View, of which two stand beside each other, pixels.
@@ -6,67 +7,80 @@ import { stageRecipe } from '#src/features/recipes/model/stage-recipe.ts';
 const VIEW_WIDTH = 800;
 
 /**
+ * The recipe of a picture of the Show, as wide as a page's text where it does not say.
+ */
+const showRecipe = (moment: Partial<ShowRecipe> & Pick<ShowRecipe, 'seconds' | 'view'>): ShowRecipe => {
+  return {
+    kind: 'show',
+    resolution: RESOLUTION,
+    width: PAGE_WIDTH,
+    ...moment,
+  };
+};
+
+/**
  * The pictures of the Show as it plays by itself.
  */
 export const SHOW_RECIPES = {
-  'crane-crown': stageRecipe({
+  'crane-crown': showRecipe({
     seconds: 47.4,
     view: 'crane',
   }),
-  flames: stageRecipe({
+  flames: showRecipe({
     seconds: 7.9,
     view: 'floor',
   }),
-  'floor-rise': stageRecipe({
+  'floor-rise': showRecipe({
     seconds: 2.2,
     view: 'floor',
   }),
-  'floor-tunnels': stageRecipe({
+  'floor-tunnels': showRecipe({
     seconds: 9.4,
     view: 'floor',
   }),
   // The landing page shows it across the whole opening.
-  'floor-wings': stageRecipe({
+  'floor-wings': showRecipe({
     resolution: '2560x1440',
     seconds: 42,
     view: 'floor',
     width: 2560,
   }),
-  'strobes-hit': stageRecipe({
-    seconds: 45.02,
+  // The strobes are still white-hot, and the flames that fire with them have risen.
+  'strobes-hit': showRecipe({
+    seconds: 45.13,
     view: 'crane',
   }),
-  'view-booth': stageRecipe({
+  'view-booth': showRecipe({
     seconds: 32.34,
     view: 'booth',
     width: VIEW_WIDTH,
   }),
-  'view-crane': stageRecipe({
+  'view-crane': showRecipe({
     seconds: 50.6,
     view: 'crane',
     width: VIEW_WIDTH,
   }),
-  'view-floor': stageRecipe({
+  'view-floor': showRecipe({
     seconds: 42.6,
     view: 'floor',
     width: VIEW_WIDTH,
   }),
-  'view-front-row': stageRecipe({
+  'view-front-row': showRecipe({
     seconds: 45.02,
     view: 'front-row',
     width: VIEW_WIDTH,
   }),
-  'view-hall': stageRecipe({
+  'view-hall': showRecipe({
     seconds: 16.8,
     view: 'hall',
     width: VIEW_WIDTH,
   }),
-  'view-in-crowd': stageRecipe({
+  'view-in-crowd': showRecipe({
     seconds: 5,
     view: 'in-crowd',
     width: VIEW_WIDTH,
   }),
-  'view-stage': stageRecipe({
+  'view-stage': showRecipe({
     seconds: 47.34,
     view: 'stage',
     width: VIEW_WIDTH,
