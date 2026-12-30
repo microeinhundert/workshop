@@ -60,9 +60,14 @@ React Doctor finds what no house rule about React does. The `react-doctor` Check
 - **Run it through the Check or the script**, never as a bare `npx react-doctor`: only they turn its usage data and crash reports off.
 - **License**: a modified MIT license; it may not serve to train a model or be sold as a service.
 
-## Turborepo
+## Vite+ as the task runner
 
-Before changing `turbo.json` or a `turbo` command, read `node_modules/turbo/docs/README.md` and the pages it points to, which match the installed version.
+`vp run` runs the workspaces' `package.json` scripts and caches each that passes. It records what a script reads by itself, so no script lists its inputs. Its guide for the installed version is `node_modules/vite-plus/docs/guide/`.
+
+- **Order comes from hooks alone.** The runner orders packages by `workspace:` dependencies, which npm does not have, so `-r` has no order here and a filter with `...` finds nothing. A script that reads another package's build makes it in its `pre` hook, uncached (`vp run --no-cache <package>#build-if-stale`); the `stale-builds` Check holds it.
+- **A cached script sees few environment variables**: `CI`, `PATH`, `HOME` and some others. A program that reads another asks the runner for it (`taskVariables` of `@microeinhundert/effect-kit`), which also makes its value count. One that does not runs with the default, without a word.
+- **On a Mac, a cached script gets another shell and other core tools** than the system's, since macOS lets no one watch its own. A package whose tests need the system's says `"systemShell": true` in its manifest, and its `test` is not cached there.
+- **`EVERY='<scripts>' npx vp run every`** runs several scripts of every workspace as one run (the root's `vite.config.ts`).
 
 ## Claude Code
 

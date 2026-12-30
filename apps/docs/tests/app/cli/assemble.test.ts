@@ -165,7 +165,7 @@ layer(NodeServices.layer)('The docs assembler', (it) => {
       const failure = yield* Effect.flip(assemble(root, out, FIXTURE_BASE));
 
       assert.instanceOf(failure, NoDocumentedProjects);
-      assert.include(failure.message, 'npx turbo run build');
+      assert.include(failure.message, 'npm run build at the root');
     });
   });
 

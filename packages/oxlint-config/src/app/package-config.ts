@@ -1,4 +1,5 @@
-import { Array } from 'effect';
+import { getEnv } from '@voidzero-dev/vite-task-client';
+import { Array, Function, UndefinedOr } from 'effect';
 import type { UserConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { configDefaults } from 'vite-plus/test/config';
@@ -43,6 +44,31 @@ export const HOUSE_CHAI_CONFIG = {
 } as const satisfies TestSettings['chaiConfig'];
 
 /**
+ * How many workers a test run may use where `VITEST_MAX_WORKERS` limits it, as the root `npm run check` does, which
+ * runs several suites at once; nothing where it does not. Vitest reads the variable itself, but `vp run` keeps it from
+ * the suites it caches, so it is asked of the runner here: untracked, since a suite passes with any number of workers.
+ */
+export const houseWorkers = (ask: (name: string, options: { readonly tracked: boolean }) => string | undefined): Pick<TestSettings, 'maxWorkers'> => {
+  const answer = ask('VITEST_MAX_WORKERS', {
+    tracked: false,
+  });
+
+  return UndefinedOr.match(answer, {
+    onDefined: (maxWorkers) => {
+      return {
+        maxWorkers,
+      };
+    },
+    onUndefined: Function.constant({}),
+  });
+};
+
+/**
+ * The limit of workers the runner of this process says ({@link houseWorkers}).
+ */
+export const HOUSE_WORKERS = houseWorkers(getEnv);
+
+/**
  * What the usual run of a package leaves out: what Vitest does by default, and the suites that run apart
  * ({@link SUITE_FILES_APART}). A package that leaves more out spreads it into its own `exclude`.
  */
@@ -71,11 +97,12 @@ export const houseLint = (exemptions: Exemptions = [], preset: OxlintConfig = HO
 
 /**
  * A package's test settings: the suites of `tests/` but those that run apart ({@link HOUSE_EXCLUDE}) in one shared
- * module graph, mocks and stubbed globals restored after each test, with {@link HOUSE_COVERAGE} and
- * {@link HOUSE_CHAI_CONFIG}; the package's own settings replace these.
+ * module graph, mocks and stubbed globals restored after each test, with {@link HOUSE_COVERAGE},
+ * {@link HOUSE_CHAI_CONFIG} and {@link HOUSE_WORKERS}; the package's own settings replace these.
  */
 export const houseTest = (settings: TestSettings = {}): TestSettings => {
   return {
+    ...HOUSE_WORKERS,
     chaiConfig: HOUSE_CHAI_CONFIG,
     coverage: HOUSE_COVERAGE,
     exclude: [...HOUSE_EXCLUDE],

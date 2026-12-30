@@ -15,7 +15,7 @@ export const OWN_SOURCES: readonly string[] = ['src', 'tooling/compile-hints', '
  * bundled-bin tests run, and what to do about a bundle that is missing or built from other sources.
  */
 export const BUNDLE: BundleConfig = {
-  buildAdvice: 'and the bundled-bin tests run the bundle, so run `npm run build` in projects/harness-kit/packages/harness-kit first (turbo builds it before the tests).',
+  buildAdvice: 'and the bundled-bin tests run the bundle, so run `npm run build` in projects/harness-kit/packages/harness-kit first (`npm run test` builds it before the tests).',
   bundledWorkspaces: BUNDLED_PACKAGES,
   entry: 'dist/cli.mjs',
   noBuildVariable: 'HARNESS_KIT_TEST_NO_BUILD',

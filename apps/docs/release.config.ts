@@ -3,7 +3,7 @@
  * every project's docs app assembled (`includeDependents`, so a change to a docs app needs a changeset covering the
  * site), with every shared app that is a part of the site and the workspaces that one is built from (`bundles`, since
  * they are its development dependents), released again after every release of a package the docs document (`follows`).
- * Its build task, `site`, builds them all under the base path Pages serves the site at and assembles them into
+ * Its build script, `site`, builds them all under the base path Pages serves the site at and assembles them into
  * `dist/site`. A test never reaches the site (`ignore`). The one lane
  * deploys on release, with no approval: Pages has no platform approval, and CI has verified the commit.
  *
@@ -20,7 +20,7 @@ const release = {
   name: 'docs',
   targets: [
     {
-      buildTask: 'site',
+      buildScript: 'site',
       bundles: ['@microeinhundert/perihelion-launcher', '@microeinhundert/storybook'],
       follows: ['@microeinhundert/harness-kit', '@microeinhundert/release-kit', '@microeinhundert/workspace-checks'],
       ignore: ['tests/**'],

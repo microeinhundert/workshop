@@ -1,4 +1,4 @@
-import { HOUSE_CHAI_CONFIG, HOUSE_COVERAGE, HOUSE_EXCLUDE } from '@microeinhundert/oxlint-config/package-config';
+import { HOUSE_CHAI_CONFIG, HOUSE_COVERAGE, HOUSE_EXCLUDE, HOUSE_WORKERS } from '@microeinhundert/oxlint-config/package-config';
 import type { UserConfig } from 'vite-plus';
 
 /**
@@ -20,6 +20,7 @@ const LINT_RULE_SUITES = ['tests/tooling/lint/**/*.test.ts'];
  * `npm run build`, though nothing of the bundle changed. This folder is no source of the bundle.
  */
 export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
+  ...HOUSE_WORKERS,
   chaiConfig: HOUSE_CHAI_CONFIG,
   coverage: {
     ...HOUSE_COVERAGE,

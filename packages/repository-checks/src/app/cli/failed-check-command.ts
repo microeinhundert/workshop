@@ -1,5 +1,5 @@
 import { answering } from '@microeinhundert/effect-kit';
-import { Console, Effect, FileSystem, Option, Path } from 'effect';
+import { Console, Effect, FileSystem, Option } from 'effect';
 import { Argument, Command } from 'effect/cli';
 
 import { failureReport } from '#src/features/check-log/lib/failure-report.ts';
@@ -17,7 +17,6 @@ export const failedCheckCommand = Command.make(
   },
   Effect.fnUntraced(function* ({ cores, log, samples }) {
     const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
 
     const [logText, samplesText] = yield* Effect.all([fileSystem.readFileString(log), fileSystem.readFileString(samples)], {
       concurrency: 2,
@@ -26,7 +25,6 @@ export const failedCheckCommand = Command.make(
     const report = failureReport({
       cores,
       log: logText,
-      root: path.resolve('.'),
       samples: samplesText,
     });
 

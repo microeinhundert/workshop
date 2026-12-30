@@ -29,7 +29,7 @@ const packageFolder = Effect.fn('packageFolder')(function* (built: boolean) {
 });
 
 layer(NodeServices.layer)('The workspace-checks build check', (it) => {
-  it.effect('names the missing entry and the turbo command that builds it', () => {
+  it.effect('names the missing entry and the command that builds it', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const directory = yield* packageFolder(false);
@@ -48,10 +48,10 @@ layer(NodeServices.layer)('The workspace-checks build check', (it) => {
     });
   });
 
-  it('puts the entry and the turbo command into the message', () => {
+  it('puts the entry and the command into the message', () => {
     const message = missingBuildMessage('/x/dist/a.mjs');
 
     assert.include(message, '/x/dist/a.mjs');
-    assert.include(message, 'npx turbo run test --filter=@microeinhundert/repository-checks');
+    assert.include(message, '`npm run test` in packages/repository-checks');
   });
 });

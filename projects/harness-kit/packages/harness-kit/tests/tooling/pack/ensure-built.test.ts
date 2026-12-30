@@ -93,7 +93,7 @@ layer(ENSURE_BUILT_SERVICES, {
       };
 
       // The older build is in dist; the cache holds the newer one, of
-      // the same sources, and turbo writes its files over the folder.
+      // the same sources, and a restore writes its files over the folder.
       yield* stagedBuild('rule-OLD.mjs');
       yield* fileSystem.writeFileString(path.join(dist, 'rule-NEW.mjs'), 'rule-NEW.mjs');
       yield* fileSystem.writeFileString(path.join(dist, 'files.txt'), 'cli.mjs\nrule-NEW.mjs\nsources.sha256\n');

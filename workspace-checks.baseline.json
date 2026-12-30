@@ -72,7 +72,6 @@
     "packages/oxlint-config/src/shared/lib/rule-tester.ts: test-only export checked",
     "packages/oxlint-config/src/shared/lib/rule-tester.ts: test-only export scriptRuleTester",
     "packages/oxlint-config/src/shared/lib/rule-tester.ts: test-only export unusedExpectedData",
-    "packages/oxlint-config/src/shared/lib/stylesheet-comments.ts: test-only export strayCommentLines",
     "packages/repository-checks/src/features/agents/lib/primitive-map-constructor.ts: test-only export READ_ONLY_COMMAND",
     "packages/repository-checks/src/features/workspace/lib/coverage-scripts.ts: test-only export isOpenCoverageScript",
     "packages/repository-checks/src/features/workspace/lib/glob-copies.ts: test-only export formatNegationMismatches",

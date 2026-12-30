@@ -35,12 +35,14 @@ export interface ProgramStart {
 
 /**
  * Runs a file with Node in a process of its own, on the given arguments, and gives its exit code and what it wrote to
- * each output. A coverage run of the test (`NODE_V8_COVERAGE`) does not reach it, since it would write a report too.
+ * each output. A coverage run of the test (`NODE_V8_COVERAGE`) does not reach it, since it would write a report too,
+ * nor does the colour `vp run` turns on for its tasks (`FORCE_COLOR`): the program writes to a pipe, as plain text.
  */
 export const runProgram = Effect.fn('runProgram')(function* (file: string, args: readonly string[], { cwd, deadline, env = {}, node = 'node', nodeOptions = [], stdin }: ProgramStart = {}) {
   const command = ChildProcess.make(node, [...nodeOptions, file, ...args], {
     cwd,
     env: {
+      FORCE_COLOR: undefined,
       NODE_V8_COVERAGE: undefined,
       ...env,
     },

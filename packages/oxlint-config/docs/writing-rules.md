@@ -44,7 +44,3 @@ To assert only that a message names something, check the template: `assert.inclu
 ### A rule of the `effecttsgo` plugin
 
 The Oxlint probe (`tests/helpers/oxlint-probe.ts`) and the plain `oxlint` binary cannot load the `effecttsgo` plugin ("Unknown plugin"); only the effect-tsgo wrapper does. A test that needs what such a rule reports lints a module through `wrapperLint` (`tests/helpers/wrapper-lint.ts`: it writes the module to a hidden, git-ignored `tests/.lint-probe-*` folder, runs `effect-tsgo --tsrs-lint vp lint` on it and removes it) and asserts on the printed `effecttsgo(<rule>)` line (`tests/app/preset.strict-effect-provide.test.ts`). A run takes a few seconds, so write one positive case and one control per rule, and lint a table of probes in one run with `wrapperLintAll`.
-
-### Stylesheet comments
-
-Oxlint reads no CSS, so `tests/shared/lib/stylesheet-comments.workspace.test.ts` reads every stylesheet `git ls-files` lists and names each comment that `strayCommentLines` (`src/shared/lib/stylesheet-comments.ts`) rejects. `turbo.json` adds the stylesheets below every package's `src/` to the inputs of `test` and `test:coverage`; the test also fails on a tracked stylesheet outside them, which those inputs would miss.

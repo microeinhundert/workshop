@@ -1,9 +1,10 @@
-import { Array, Config, Effect, Option, pipe, String } from 'effect';
+import { taskVariables } from '@microeinhundert/effect-kit';
+import { Array, Config, ConfigProvider, Effect, Option, pipe, String } from 'effect';
 
 /**
- * The environment variable that holds the path every URL of the docs starts with: the base path GitHub Pages serves the
- * deployment under (`/name` for a repository's site, nothing for a user's), which the workflow reads from the Pages
- * configuration. It is the only place the docs learn it; turbo lists it in the `env` of every task that reads it.
+ * The environment variable that holds the path every URL of the docs starts with: the base path
+ * GitHub Pages serves the deployment under (`/name` for a repository's site, nothing for a user's),
+ * which the workflow reads from the Pages configuration. It is the only place the docs learn it.
  */
 const BASE_PATH_VARIABLE = 'DOCS_BASE_PATH';
 
@@ -46,10 +47,11 @@ export const docsBasePath = Config.String(BASE_PATH_VARIABLE).pipe(Config.withDe
 /**
  * The base path of the deployment as the environment gives it when a build configuration is made. Vite and React Router
  * load a configuration outside any application runtime and want its values at once, so the read runs its effect here,
- * each time a factory asks: nothing is read when this module loads.
+ * each time a factory asks: nothing is read when this module loads. It reads the variables of the task the build runs
+ * as, so pages built under one base path are never taken for those of another.
  */
 export const environmentBasePath = (): string => {
-  return docsBasePath.pipe(Effect.runSync);
+  return docsBasePath.pipe(Effect.provideService(ConfigProvider.ConfigProvider, taskVariables()), Effect.runSync);
 };
 
 /**

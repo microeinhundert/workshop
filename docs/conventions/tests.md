@@ -38,7 +38,7 @@
 
 ### Configuration has no test
 
-- No unit tests of the repository's own manifests, `turbo.json`, configuration files or release workflows: a test that asserts their fields restates the file. Test the code that reads such a file instead, over fixtures.
+- No unit tests of the repository's own manifests, configuration files or release workflows: a test that asserts their fields restates the file. Test the code that reads such a file instead, over fixtures.
 - Where the line falls: a test may run the program that loads such a file, and assert what the program does (a packed tarball installed into another project, the agent hooks deciding under the repository's `harness.config.ts`, the workflow checks of `@microeinhundert/repository-checks`).
 
 ### Wording has no test

@@ -19,7 +19,7 @@ export const builtSiteOf = Effect.fn('builtSiteOf')(function* (app: string) {
 
   if (Option.isSome(problem)) {
     return yield* SiteNotBuilt.make({
-      message: `${problem.value}: the suites of the built site read the build, so build it first with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
+      message: `${problem.value}: the suites of the built site read the build, so build it first with \`npm run build\` in the docs app of the project (or at the root, for every project).`,
     });
   }
 

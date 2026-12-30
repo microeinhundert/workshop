@@ -1,6 +1,6 @@
 # Agent instructions
 
-This repository is a Turborepo monorepo of projects. Each project owns one folder, `projects/<project>/`, with its apps, packages, documents and agent instructions; [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the projects. Work inside a project follows its `projects/<project>/AGENTS.md` and the `AGENTS.md` of the package it touches, where it has one; every TypeScript package follows the code rules of [`docs/conventions.md`](docs/conventions.md), with the differences that `AGENTS.md` lists.
+This repository is a monorepo of projects, whose scripts Vite+ runs (`vp run`). Each project owns one folder, `projects/<project>/`, with its apps, packages, documents and agent instructions; [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the projects. Work inside a project follows its `projects/<project>/AGENTS.md` and the `AGENTS.md` of the package it touches, where it has one; every TypeScript package follows the code rules of [`docs/conventions.md`](docs/conventions.md), with the differences that `AGENTS.md` lists.
 
 Follow the majority convention in all code: before writing, find how the codebase already does the same thing (CodeGraph, `git grep`) and write it the way most occurrences do. Then challenge that convention. When it holds, bring every outlier in line in the same change. When the challenge yields a better one:
 
@@ -46,7 +46,7 @@ Each kind of work has one file, which holds its rules in full; the line says whe
 - **Anything a user reads to learn a product** (a page of a docs site, a README's usage, an example): the `writing-user-docs` skill, and for a docs site [what every project's docs hold to](apps/docs/AGENTS.md#what-every-projects-docs-hold-to).
 - **Handing work to an agent, being one, or cutting work into pieces that could run side by side**: [Delegation](docs/agents/delegation.md), which agent takes what, when side by side ends sooner, the brief and the channels.
 - **Any change to Effect code**: the `effect` skill and [Effect](docs/conventions/effect.md), which holds the audit due before it is committed.
-- **A question about how the code hangs together, or a change to skills, rules, hooks, MCP servers, `turbo.json` or an install, or a design to model-check**: [Tools of an agent](docs/agents/tools.md), CodeGraph first.
+- **A question about how the code hangs together, or a change to skills, rules, hooks, MCP servers, how a script runs or is cached, or an install, or a design to model-check**: [Tools of an agent](docs/agents/tools.md), CodeGraph first.
 - **Git in a worktree, an agent's worktree, parallel work or a heavy step on the owner's Mac, or a `git` or another `/usr/bin` tool that fails there**: [Worktrees and the owner's Mac](docs/agents/worktree-agents.md).
 - **Reading or writing an issue, asking the owner anything or telling them anything, or merging a pull request**: [Issue tracker](docs/agents/issue-tracker.md), since the owner works through issues alone: the states and labels, the form of a question, and the `gh api` command for each step.
 - **Running as the dispatcher**: [The loop](docs/agents/loop.md).

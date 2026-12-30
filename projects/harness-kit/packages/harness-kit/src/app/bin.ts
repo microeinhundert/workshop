@@ -20,7 +20,7 @@ import { environmentRefusal } from '#src/app/supported-environment.ts';
  * share of a warm hook's startup; `tests/app/cli.startup.timing.test.ts` prints the current figures on every run.
  * The cache lives in `node_modules/.cache/harness-kit/compile-cache` of the package that holds the bundle
  * (`enableCompileCache` of `@microeinhundert/kit-foundation/compile-cache`), one per installed kit and never in
- * `dist/`, whose files a build writes and turbo caches, nor in the temporary folder every Node on the machine
+ * `dist/`, whose files a build writes and a task cache keeps, nor in the temporary folder every Node on the machine
  * shares, where it only grew; a `NODE_COMPILE_CACHE` the process starts with wins, as the tests point it at a
  * folder of their run (`tests/helpers/compile-cache-isolation.ts`). A cache Node cannot write, as in a read-only
  * install, is left off without a failure. The cache must be on before the modules load, so the program is imported

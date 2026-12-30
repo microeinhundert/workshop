@@ -16,7 +16,7 @@ Run each script from the repository root as `node .agents/skills/reconcile/scrip
 | `mentions.mjs`       | The lines that name a removed workspace or project and that the target does not hold.                                                       |
 | `orphans.mjs`        | The **orphans**: exports the source added whose consumers the merge removed.                                                                |
 | `relapses.mjs`       | The **relapses**: helpers the source replaced with a shared import that the target's new code defines again.                                |
-| `check-failures.mjs` | The log of a `turbo run`, as failed tasks per workspace folder plus the files to format.                                                    |
+| `check-failures.mjs` | The log of the root check, as failed tasks per workspace folder plus the files to format.                                                   |
 | `coverage.mjs`       | `test:coverage` in every workspace that differs from the target, one at a time.                                                             |
 
 ## 1. Survey
@@ -67,7 +67,7 @@ Done when every relapse is moved, or named in the pull request as a copy that st
 
 ## 5. Check rounds
 
-Each round, run the checks of the workspaces that differ from the target in the background, `VITEST_MAX_WORKERS=4 npx turbo run fmt:check lint typecheck test --filter='[<target>]' --concurrency=34% --continue=dependencies-successful --output-logs=errors-only > <scratchpad>/check-<n>.log 2>&1`, a saturating step on [the owner's Mac](../../../docs/agents/worktree-agents.md#the-owners-mac). Then run `check-failures.mjs <scratchpad>/check-<n>.log`, and fix in this order:
+Each round, run the root check in the background, `npm run -s check > <scratchpad>/check-<n>.log 2>&1`, whose cache answers for what no edit since the last round reached, a saturating step on [the owner's Mac](../../../docs/agents/worktree-agents.md#the-owners-mac). Then run `check-failures.mjs <scratchpad>/check-<n>.log`, and fix in this order:
 
 1. **Lint**: `npm run -s lint --prefix <root>/<folder> -- --fix` per failing package, then by hand. The source's checkpoint commits often never ran it.
 2. **Format**: `npx vp fmt <files>` once from the root, over the `--fmt-list` output and every file you edited, always after `lint --fix`.
@@ -75,7 +75,7 @@ Each round, run the checks of the workspaces that differ from the target in the 
 4. **Failures under load only**: run the file alone; where it passes, comment on its issue or file a papercut.
 5. **File modes**: read `git diff --summary` before each commit. A test run can flip one; put it back with `chmod`.
 
-Done when the log ends with `Tasks: <n> successful, <n> total`.
+Done when the check exits with 0.
 
 ## 6. Review
 

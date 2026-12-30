@@ -1,6 +1,7 @@
 .DS_Store
 # Both forms: the directory, and the symlink an agent worktree borrows from the main checkout.
 node_modules
+# Logs of the task runner before Vite+, which every checkout older than the switch still holds.
 .turbo/
 
 # Coverage reports of `npm run test:coverage`, which each package writes to its own `coverage/` folder; a source folder

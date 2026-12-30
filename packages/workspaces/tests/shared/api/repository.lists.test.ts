@@ -43,6 +43,25 @@ layer(NodeServices.layer)('workspace lists', (it) => {
     });
   });
 
+  it.effect.each([{ glob: 'modules/*' }, { glob: 'modules/**' }])('lists of $glob only the folders that hold a manifest', ({ glob }) => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'modules/a/package.json': {
+          name: 'a',
+        },
+        'modules/notes/README.md': '',
+        'modules/README.md': '',
+        'package.json': {
+          workspaces: [glob],
+        },
+      });
+
+      const workspaces = yield* workspacesAt(root);
+
+      assert.deepStrictEqual(Array.map(workspaces, Struct.get('folder')), ['modules/a']);
+    });
+  });
+
   it.effect('lists the workspaces whose manifests a glob names, without those an exclusion takes out', () => {
     return Effect.gen(function* () {
       const root = yield* fileTree({

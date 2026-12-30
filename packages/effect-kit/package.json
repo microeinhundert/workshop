@@ -22,6 +22,7 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {
+    "@voidzero-dev/vite-task-client": "0.2.0",
     "effect": "4.2.2"
   },
   "devDependencies": {
@@ -40,5 +41,6 @@
   "engines": {
     "node": ">=26.0.0"
   },
-  "boundary": "config"
+  "boundary": "config",
+  "systemShell": true
 }

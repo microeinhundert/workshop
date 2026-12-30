@@ -5,27 +5,27 @@ import { stepsOf } from '#src/features/workflows/lib/workflow-jobs.ts';
 import type { Workflow } from '#src/features/workflows/model/workflow.ts';
 
 /**
- * The tasks a line's `turbo run` command names: the words after `turbo run`, up to its first flag or expression.
+ * The root task that runs the scripts the variable `EVERY` names, and none by itself.
  */
-const turboTasks = (line: string): readonly string[] => {
+const EVERY_TASK = 'every';
+
+/**
+ * The scripts a line runs: those its `EVERY='…'` names for the root task {@link EVERY_TASK}, which `vp run every` waits
+ * for, else the one script of its `vp run`, after the flags. A flag that takes a value has it as the next word.
+ */
+const lineChecks = (line: string): readonly string[] => {
   return pipe(
     line,
-    String.match(/turbo run (?<tasks>\w[\w:-]*(?: \w[\w:-]*)*)/u),
+    String.match(/\bEVERY=(?<quote>["']?)(?<scripts>[\w: -]+?)\k<quote>;? .*?\bvp run .*\bevery\b/u),
+    Option.orElse(() => {
+      return pipe(line, String.match(/\bvp run(?: --(?:concurrency-limit|filter|log) \S+| -\S+)* (?<scripts>\w[\w:-]*)/u));
+    }),
     Option.flatMapNullishOr((match) => {
-      return match.groups?.tasks;
+      return match.groups?.scripts;
     }),
     Option.map(String.split(' ')),
     Option.getOrElse(Array.empty<string>),
   );
-};
-
-/**
- * The checks a line runs: the tasks of its `turbo run` and `boundaries` for its `turbo boundaries`.
- */
-const lineChecks = (line: string): readonly string[] => {
-  const boundaries = pipe(line, String.match(/\bturbo boundaries\b/u), Option.as('boundaries'), Option.toArray);
-
-  return [...turboTasks(line), ...boundaries];
 };
 
 /**
@@ -55,11 +55,13 @@ const ciTaskFor = (task: string) => {
 };
 
 /**
- * The checks of the root `check` script (a command line of `turbo run` and `turbo boundaries` commands) that no step
- * of the CI workflow runs, each as CI would run it, so that a check added to `npm run check` is not left out of CI.
+ * The checks of the root `check` script (a command line of `vp run` commands) that no step of the
+ * CI workflow runs, each as CI would run it, so that a check added to `npm run check` is not left out of CI. A run of
+ * {@link EVERY_TASK} whose scripts cannot be read is always among them, since nothing tells what it covers.
  */
 export const checksMissingFromCi = (checkScript: string, ci: Workflow): readonly string[] => {
   const checked = pipe(checkScript, String.split('&&'), Array.flatMap(lineChecks), Array.map(ciTaskFor), Array.dedupe);
+  const covered = Array.difference(workflowChecks(ci), [EVERY_TASK]);
 
-  return Array.difference(checked, workflowChecks(ci));
+  return Array.difference(checked, covered);
 };

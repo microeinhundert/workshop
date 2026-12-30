@@ -1,4 +1,4 @@
-import type { Exemptions } from '@microeinhundert/oxlint-config/package-config';
+import { type Exemptions, HOUSE_WORKERS } from '@microeinhundert/oxlint-config/package-config';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { playwright } from '@vitest/browser-playwright';
 import type { TestProjectInlineConfiguration } from 'vitest/config';
@@ -98,6 +98,7 @@ export const storiesProject = (directory: string): TestProjectInlineConfiguratio
     ],
     root: directory,
     test: {
+      ...HOUSE_WORKERS,
       // Storybook takes the right to write files from the tests'
       // browser unless a project asks for it, and a picture is one.
       api: {

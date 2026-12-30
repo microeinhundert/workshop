@@ -48,6 +48,8 @@ export { streamProcessLines } from '#src/shared/lib/stream-process-lines.ts';
 
 export { systemFailure } from '#src/shared/lib/system-failure.ts';
 
+export { taskVariables } from '#src/shared/lib/task-variables.ts';
+
 export { thrownError } from '#src/shared/lib/thrown-error.ts';
 
 export { thrownText } from '#src/shared/lib/thrown-text.ts';

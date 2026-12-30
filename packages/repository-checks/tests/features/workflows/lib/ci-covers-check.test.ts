@@ -4,20 +4,20 @@ import { checksMissingFromCi } from '#src/features/workflows/lib/ci-covers-check
 import type { Workflow } from '#src/features/workflows/model/workflow.ts';
 
 /**
- * A CI workflow whose one job runs two `turbo run` commands and `turbo boundaries`.
+ * A CI workflow whose one job runs several scripts at once and two by themselves.
  */
 const CI: Workflow = {
   jobs: {
     tasks: {
       steps: [
         {
-          run: 'npx turbo run fmt:check lint --concurrency=100%',
+          run: "EVERY='fmt:check lint' npx vp run --no-bail --log grouped every",
         },
         {
-          run: 'npx turbo boundaries',
+          run: 'npx vp run -r --concurrency-limit 1 --log grouped test:coverage\n--shard=1/4',
         },
         {
-          run: 'npx turbo run test:coverage --concurrency=1 --\n--shard=1/4',
+          run: 'npx vp run test:every-page',
         },
       ],
     },
@@ -25,27 +25,60 @@ const CI: Workflow = {
 };
 
 describe('checksMissingFromCi', () => {
-  it('passes a check script whose tasks CI runs, its tests as `test:coverage` and its boundaries as `turbo boundaries`', () => {
-    assert.deepStrictEqual(checksMissingFromCi('turbo run fmt:check lint test --continue=dependencies-successful && turbo boundaries', CI), []);
+  it('passes a check script whose scripts CI runs, its tests as `test:coverage`', () => {
+    assert.deepStrictEqual(checksMissingFromCi("EVERY='fmt:check lint test test:every-page' VITEST_MAX_WORKERS=4 vp run --no-bail every", CI), []);
   });
 
-  it('reads a task whose name has a hyphen, and those after it', () => {
-    assert.deepStrictEqual(checksMissingFromCi('turbo run test:every-page lint settings:check --concurrency=34%', CI), ['test:every-page', 'settings:check']);
+  it('reads a script whose name has a hyphen, and those after it', () => {
+    assert.deepStrictEqual(checksMissingFromCi("EVERY='test:model-checks lint settings:check' vp run every", CI), ['test:model-checks', 'settings:check']);
   });
 
-  it('names each task of the check script, and its boundaries, that no step of CI runs', () => {
+  it.each([
+    {
+      named: "EVERY='lint knip'",
+    },
+    {
+      named: 'EVERY="lint knip"',
+    },
+    {
+      named: 'EVERY=knip',
+    },
+    {
+      named: "export EVERY='lint knip';",
+    },
+  ])('reads the scripts $named names, however they are quoted', ({ named }) => {
+    assert.deepStrictEqual(checksMissingFromCi(`${named} vp run every`, CI), ['knip']);
+  });
+
+  it('counts a run of `every` that names no script as covered by no step', () => {
     const ci: Workflow = {
       jobs: {
         tasks: {
           steps: [
             {
-              run: 'npx turbo run lint',
+              run: 'npx vp run every',
             },
           ],
         },
       },
     };
 
-    assert.deepStrictEqual(checksMissingFromCi('turbo run fmt:root:check lint test --output-logs=errors-only && turbo boundaries', ci), ['fmt:root:check', 'test:coverage', 'boundaries']);
+    assert.deepStrictEqual(checksMissingFromCi('vp run every', ci), ['every']);
+  });
+
+  it('names each script of the check script that no step of CI runs', () => {
+    const ci: Workflow = {
+      jobs: {
+        tasks: {
+          steps: [
+            {
+              run: 'npx vp run -r lint',
+            },
+          ],
+        },
+      },
+    };
+
+    assert.deepStrictEqual(checksMissingFromCi('vp run fmt:root:check && vp run -r lint && vp run -r --concurrency-limit 3 test', ci), ['fmt:root:check', 'test:coverage']);
   });
 });

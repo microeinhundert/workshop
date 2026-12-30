@@ -16,8 +16,8 @@ layer(NodeServices.layer)('Saved cache keys', (it) => {
         {
           entry: CheckIdSchema.make('saved-cache-keys'),
           fix: 'Save the key in an `actions/cache/save` step of the workflows, or restore a key one of them saves.',
-          message: 'ci.yml tasks key: turbo-cache is restored, but no `actions/cache/save` step of any workflow saves it, so the restore always misses.',
-          subject: 'ci.yml tasks key: turbo-cache',
+          message: 'ci.yml tasks key: task-cache is restored, but no `actions/cache/save` step of any workflow saves it, so the restore always misses.',
+          subject: 'ci.yml tasks key: task-cache',
         },
       ]);
     });

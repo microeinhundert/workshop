@@ -1,94 +1,63 @@
 import { readFileSync } from 'node:fs';
 import { stripVTControlCharacters } from 'node:util';
 
-import { root, workspacesInTree } from './git-lib.mjs';
 import { argumentsOr, print } from './script-lib.mjs';
 
 /**
- * A file a failed format check names: the task's package name, then the path inside the package.
+ * What a format check wrote: its heading, which names the package, and the lines up to the next heading.
  */
-const UNFORMATTED_FILE = /^(?<name>\S+?):fmt:check: (?<file>\S+) \(\d+ms\)$/gmu;
+const FORMAT_CHECK = /^── \[(?<name>[^#\]]+)#fmt:check\] ──$(?<written>[\s\S]*?)(?=^── \[|^---$|(?![\s\S]))/gmu;
 
 /**
- * Turbo's line of the tasks that failed.
+ * The line that starts a task, which names its folder.
  */
-const FAILED_TASKS = /^Failed:\s+(?<tasks>.*)$/mu;
+const STARTED_TASK = /^\[(?<name>[^#\]]+)#[^\]]+\] ~\/(?<folder>[^$\s]+)\$ /gmu;
 
 /**
- * Turbo's line of totals.
+ * A file a failed format check names, by its path inside the package.
  */
-const TASK_TOTALS = /^\s*Tasks:\s+(?<totals>.*)$/mu;
+const UNFORMATTED_FILE = /^(?<file>\S+) \(\d+ms\)$/gmu;
 
 /**
- * The result line of `turbo boundaries`.
+ * A failed task in the runner's details of its last run, which the root check ends with; the root's own have no folder.
  */
-const BOUNDARIES = /^Checked \d+ files in \d+ packages, .*$/mu;
+const FAILED_TASK = /^\s*\[\d+\] \S+#(?<script>\S+): (?:~\/(?<folder>[^$\s]+))?\$ .*✗ \(exit code: \d+\)/gmu;
+
+/**
+ * The runner's line of totals.
+ */
+const TOTALS = /^vp run: (?<totals>.*?)\.?(?: \(Run .*)?$/mu;
 
 /**
  * How wide the column of a failed task's script is.
  */
-const SCRIPT_WIDTH = 14;
-
-/**
- * A lookup of each workspace's folder by its package name.
- */
-const folderLookup = () => {
-  const named = workspacesInTree(root()).filter((workspace) => {
-    return workspace.name !== null;
-  });
-
-  const folders = new Map(
-    named.map((workspace) => {
-      return [workspace.name, workspace.folder];
-    }),
-  );
-
-  return (name) => {
-    return folders.get(name) ?? `(unknown workspace ${name})`;
-  };
-};
+const SCRIPT_WIDTH = 18;
 
 /**
  * The files the failed format checks named, as paths from the repository root.
  */
-const unformattedOf = (log, folderOf) => {
-  return [...log.matchAll(UNFORMATTED_FILE)].map((match) => {
-    return `${folderOf(match.groups.name)}/${match.groups.file}`;
+const unformattedOf = (log) => {
+  const folders = new Map(
+    [...log.matchAll(STARTED_TASK)].map(({ groups }) => {
+      return [groups.name, groups.folder];
+    }),
+  );
+
+  return [...log.matchAll(FORMAT_CHECK)].flatMap(({ groups }) => {
+    return [...groups.written.matchAll(UNFORMATTED_FILE)].map((match) => {
+      return `${folders.get(groups.name) ?? `(unknown workspace ${groups.name})`}/${match.groups.file}`;
+    });
   });
 };
 
 /**
- * The tasks Turbo's summary lists as failed, as `package#script`.
+ * Prints the summary: the totals, each failed task by folder and the files to format.
  */
-const failedTasksOf = (log) => {
-  const line = FAILED_TASKS.exec(log);
+const printSummary = (log, unformatted) => {
+  const totals = TOTALS.exec(log);
 
-  if (line === null) {
-    return [];
-  }
-
-  return line.groups.tasks.split(',').flatMap((task) => {
-    const name = task.trim();
-
-    if (name === '') {
-      return [];
-    }
-
-    return [name];
-  });
-};
-
-/**
- * Prints the summary: the totals, the boundaries result, each failed task by folder and the files to format.
- */
-const printSummary = (log, folderOf, unformatted) => {
-  const totals = TASK_TOTALS.exec(log);
-  const boundaries = BOUNDARIES.exec(log);
-
-  const failed = failedTasksOf(log).map((task) => {
-    const [name, script] = task.split('#');
-
-    return `failed  ${script.padEnd(SCRIPT_WIDTH)} ${folderOf(name)}`;
+  const failed = [...log.matchAll(FAILED_TASK)].map(({ groups }) => {
+    return `failed  ${groups.script.padEnd(SCRIPT_WIDTH)} ${groups.folder ?? '(the root)'}`;
   });
 
   const formatting =
@@ -101,23 +70,7 @@ const printSummary = (log, folderOf, unformatted) => {
           }),
         ];
 
-  print(`tasks: ${totals === null ? 'no summary (the run did not finish?)' : totals.groups.totals}`, `boundaries: ${boundaries === null ? 'no result' : boundaries.at(0)}`, ...failed, ...formatting);
-};
-
-/**
- * Prints the summary of a log, or with `--fmt-list` only the files to format, one per line.
- */
-const printReport = (log, isFormatList) => {
-  const folderOf = folderLookup();
-  const unformatted = unformattedOf(log, folderOf);
-
-  if (isFormatList) {
-    print(unformatted.join('\n'));
-
-    return;
-  }
-
-  printSummary(log, folderOf, unformatted);
+  print(`tasks: ${totals === null ? 'no summary (the run did not finish?)' : totals.groups.totals}`, ...failed, ...formatting);
 };
 
 /**
@@ -137,8 +90,15 @@ const main = () => {
 
   const [logPath] = args;
   const log = stripVTControlCharacters(readFileSync(logPath, 'utf8'));
+  const unformatted = unformattedOf(log);
 
-  printReport(log, args.includes('--fmt-list'));
+  if (args.includes('--fmt-list')) {
+    print(unformatted.join('\n'));
+
+    return;
+  }
+
+  printSummary(log, unformatted);
 };
 
 main();

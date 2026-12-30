@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -55,6 +55,80 @@ const VENDORED_AGENT_FILES = Object.keys(LOCKED_SKILLS).map((skill) => `.agents/
 const GENERATED_FILES = ['**/*.module.css.d.ts', '**/dist/**', '.claude/**', '.codegraph/**', '**/LICENSE', '**/generated-specs/**', 'package-lock.json', 'workspace-checks.baseline.json'];
 
 /**
+ * What the root and every workspace declare in their `package.json`, as far as a run of their scripts needs it.
+ */
+interface Manifest {
+  readonly name: string;
+  readonly scripts?: { readonly [script: string]: string };
+  /**
+   * Whether the package's tests need the shell and the tools of the system itself. To record what a cached script
+   * reads, `vp run` gives it others on a Mac, which know less (`set -m`), in place of those macOS protects.
+   */
+  readonly systemShell?: boolean;
+  readonly workspaces?: readonly string[];
+}
+
+/**
+ * The manifest of the root or of a workspace, by its path from the root.
+ */
+const manifestAt = (path: string): Manifest => JSON.parse(readFileSync(`${ROOT}/${path}`, 'utf8'));
+
+/**
+ * The scripts `EVERY` names, which a run of the task `every` runs. A cached task is not given the variable, so none of
+ * them reads the manifests below, which would each count as an input of it.
+ */
+const EVERY = (process.env.EVERY ?? '').split(' ').filter((name) => name !== '');
+
+/**
+ * Whether no run may answer a script from its cache: the root's `workspace:check` reads what git tracks, which is no
+ * file it opens, and the tests that need the system's own shell are not run as a cached script on a Mac.
+ */
+const isNeverCached = ({ systemShell = false }: Manifest, script: string) => script === 'workspace:check' || (systemShell && script === 'test' && process.platform === 'darwin');
+
+/**
+ * Each script {@link EVERY} names, of every workspace that has it, or else of the root. A script
+ * nobody has stops the run, since a check that is gone would otherwise pass.
+ */
+const everyScript = () => {
+  if (EVERY.length === 0) {
+    return [];
+  }
+
+  const root = manifestAt('package.json');
+  const workspaces = globSync(
+    (root.workspaces ?? []).map((folders) => `${folders}/package.json`),
+    { cwd: ROOT },
+  ).map(manifestAt);
+
+  return EVERY.flatMap((script) => {
+    const inWorkspaces = workspaces.filter(({ scripts }) => scripts?.[script] !== undefined);
+    const owners = inWorkspaces.length > 0 ? inWorkspaces : [root].filter(({ scripts }) => scripts?.[script] !== undefined);
+
+    if (owners.length === 0) {
+      throw new Error(`EVERY names the script \`${script}\`, which neither a workspace nor the root has.`);
+    }
+
+    return owners.map((owner) => ({ isCached: !isNeverCached(owner, script), specifier: `${owner.name}#${script}` }));
+  });
+};
+
+/**
+ * What a run of the task `every` waits for.
+ */
+const EVERY_SCRIPT = everyScript();
+
+/**
+ * The name of the root's task that runs a script uncached, which the script's own name may not be.
+ */
+const uncachedTask = (specifier: string) => `uncached:${specifier.replace('#', ':')}`;
+
+/**
+ * What the task `every` runs itself: nothing beside the scripts it waits for, but where `EVERY` names
+ * none, a command that says so and fails, since a run that checked nothing would otherwise pass.
+ */
+const EVERY_COMMAND = EVERY.length > 0 ? [] : `node --input-type=module -e "console.error('Name the scripts to run: EVERY=\\'lint test\\' npx vp run every'); process.exit(1);"`;
+
+/**
  * The one format configuration of the workspace. `vp fmt` discovers it from any directory, so a package's `fmt` and
  * `fmt:check` tasks and a run from the repository root format a file the same way.
  */
@@ -79,4 +153,21 @@ export default defineConfig({
     },
   },
   lint: await rootLint(),
+  // How `vp run` runs the scripts of every workspace: it records what each reads, answers an unchanged one from its
+  // cache, and needs no list of inputs. A script stays in its `package.json`; what it reads of the environment, its
+  // program asks of the runner (`taskVariables` of the effect-kit, `HOUSE_WORKERS` of the lint configuration).
+  run: {
+    cache: {
+      scripts: true,
+    },
+    tasks: {
+      // `EVERY='lint typecheck' vp run every` runs several scripts of every workspace at once, where `vp run` takes one.
+      every: {
+        cache: false,
+        command: EVERY_COMMAND,
+        dependsOn: EVERY_SCRIPT.map(({ isCached, specifier }) => (isCached ? specifier : uncachedTask(specifier))),
+      },
+      ...Object.fromEntries(EVERY_SCRIPT.filter(({ isCached }) => !isCached).map(({ specifier }) => [uncachedTask(specifier), { cache: false, command: `vp run --no-cache ${specifier}` }])),
+    },
+  },
 });

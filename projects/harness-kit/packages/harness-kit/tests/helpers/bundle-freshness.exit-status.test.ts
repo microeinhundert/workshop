@@ -37,7 +37,7 @@ const NO_THRESHOLDS = ['--coverage.thresholds.lines=0', '--coverage.thresholds.b
 
 /**
  * The environment of the nested run beside this run's own: without what this Vitest run sets for its workers, so that
- * the nested Vitest starts as `npm run test:coverage` does in a shell, and without colour, which Turborepo and CI turn
+ * the nested Vitest starts as `npm run test:coverage` does in a shell, and without colour, which Vite+ and CI turn
  * on and whose codes would split the summary lines the cases read.
  */
 const NESTED_ENVIRONMENT = {
@@ -104,11 +104,12 @@ const standInPackage = Effect.gen(function* () {
 });
 
 /**
- * Runs the stand-in package's `npm run test:coverage` on the bundled-bin suite alone.
+ * Runs the stand-in package's `npm run test:coverage` on the bundled-bin suite alone, without the steps that build
+ * the kits before it, which the stand-in of the workspace lacks.
  */
 const testCoverageRun = (standIn: string) => {
   return runProcess(
-    ChildProcess.make('npm', ['run', '-s', 'test:coverage', '--prefix', standIn, '--', 'run', BUNDLED_BIN_SUITE, ...NO_THRESHOLDS], {
+    ChildProcess.make('npm', ['run', '-s', '--ignore-scripts', 'test:coverage', '--prefix', standIn, '--', 'run', BUNDLED_BIN_SUITE, ...NO_THRESHOLDS], {
       env: NESTED_ENVIRONMENT,
       extendEnv: true,
       forceKillAfter: PROCESS_GRACE,

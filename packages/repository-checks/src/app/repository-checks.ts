@@ -30,6 +30,7 @@ import { REACT_DOCTOR_CONSTRUCTOR } from '#src/features/workspace/lib/react-doct
 import { README_HEADINGS_CONSTRUCTOR } from '#src/features/workspace/lib/readme-headings-constructor.ts';
 import { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release-targets-constructor.ts';
 import { STALE_BUILDS_CONSTRUCTOR } from '#src/features/workspace/lib/stale-builds-constructor.ts';
+import { STYLESHEET_COMMENTS_CONSTRUCTOR } from '#src/features/workspace/lib/stylesheet-comments-constructor.ts';
 import { SUITES_APART_CONSTRUCTOR } from '#src/features/workspace/lib/suites-apart-constructor.ts';
 import { SUPPRESSION_REASONS_CONSTRUCTOR } from '#src/features/workspace/lib/suppression-reasons-constructor.ts';
 import { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildcard-exports-constructor.ts';
@@ -74,6 +75,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   LINT_OVERRIDES_CONSTRUCTOR,
   REACT_DOCTOR_CONSTRUCTOR,
   SUPPRESSION_REASONS_CONSTRUCTOR,
+  STYLESHEET_COMMENTS_CONSTRUCTOR,
 ];
 
 /**
