@@ -288,8 +288,16 @@ void FOpeningSpec::Define()
 		}
 
 		TestTrue(TEXT("Runners lead toward it"), LinesOf(RigAt(Opening::FallBeat + 2.0)) > 0.1);
-		TestTrue(TEXT("The heads grow with it"), HeadsOf(RigAt(Opening::DiscBeat - 3.0)) > 4.0 * HeadsOf(RigAt(Opening::FallBeat + 6.0)) && HeadsOf(RigAt(Opening::FallBeat + 6.0)) > 0.0);
-		TestTrue(TEXT("And fade with its crescent"), HeadsOf(RigAt(Opening::GreetingBeat)) < 0.5 * HeadsOf(RigAt(Opening::DiscBeat - 3.0)));
+
+		// On the star's skin the screens alone light the hall.
+		for (const double At : BeatsFrom(Opening::SkinBeat, Opening::CrossingBeat, 1.0))
+		{
+			const FShowFrame Frame = RigAt(At);
+			TestEqual(FString::Printf(TEXT("Heads and lines at beat %.1f"), At), HeadsOf(Frame) + LinesOf(Frame), 0.0, 1e-6);
+		}
+
+		TestTrue(TEXT("The heads come back with the crossing"), HeadsOf(RigAt(Opening::CrossingBeat + 2.0)) > 0.0);
+		TestTrue(TEXT("And fade with its crescent"), HeadsOf(RigAt(Opening::GreetingBeat)) < 0.5 * HeadsOf(RigAt(Opening::CrossingBeat + 2.0)));
 		TestEqual(TEXT("No laser before the eclipse"), LasersOf(RigAt(Opening::TotalityBeat)), 0.0, 1e-6);
 
 		for (const double At : BeatsFrom(Opening::TotalityBeat, Opening::BlackBeat, 1.0))

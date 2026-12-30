@@ -161,11 +161,28 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * How much of the star's light the rig gives at a beat, 0 to 1: none while the star is but a point.
+		 * How far the rig's lamps are up at a beat, 0 to 1: down while the screens show the
+		 * star's skin, whose own light is all the hall has then, a beat going and two coming.
+		 */
+		double LampsUp(const double Beat)
+		{
+			return 1.0 - Envelope::SoftFade(Beat, SkinBeat - 1.0, SkinBeat) * (1.0 - Envelope::SoftFade(Beat, CrossingBeat, CrossingBeat + 2.0));
+		}
+
+		/**
+		 * How bright the star stands before the hall at a beat, 0 to 1: not at all while it is but a point.
+		 */
+		double Starlit(const double Beat)
+		{
+			return Envelope::SoftFade(Beat, FallBeat, FallBeat + 6.0) * Eclipse::LightAt(Beat);
+		}
+
+		/**
+		 * How much of the star's light the rig gives at a beat, 0 to 1.
 		 */
 		double Sunlit(const double Beat)
 		{
-			return Envelope::SoftFade(Beat, FallBeat, FallBeat + 6.0) * Eclipse::LightAt(Beat);
+			return LampsUp(Beat) * Starlit(Beat);
 		}
 
 		/**
@@ -354,7 +371,7 @@ namespace Perihelion::Opening
 		{
 			const double Delay = RunnerDelayBeats * FMath::Abs(Line - PixelLineCount / 2);
 			FPixelTubeState Look;
-			Look.Level = RunnerLevel * Envelope::Fade(Beat, FallBeat, FallBeat + 1.0) * (1.0 - Envelope::SoftFade(Beat, DiscBeat - 1.0, TotalityBeat - 2.0));
+			Look.Level = RunnerLevel * LampsUp(Beat) * Envelope::Fade(Beat, FallBeat, FallBeat + 1.0) * (1.0 - Envelope::SoftFade(Beat, DiscBeat - 1.0, TotalityBeat - 2.0));
 			Look.Color = ScoreColors::FromHex(Gold);
 			Look.Source = EPixelLineSource::Runner;
 			Look.Length = RunnerLength;
@@ -377,7 +394,7 @@ namespace Perihelion::Opening
 			constexpr double ByTheCorona = 0.4;
 			const double Corona = ByTheCorona * Envelope::SoftFade(Beat, TotalityBeat - 2.0, TotalityBeat + 4.0) * (1.0 - Envelope::Fade(Beat, BlackBeat - 0.5, BlackBeat));
 
-			return FMath::RoundToDouble(Steps * FMath::Lerp(InTheDark, 1.0, FMath::Max(Sunlit(Beat), Corona))) / Steps;
+			return FMath::RoundToDouble(Steps * FMath::Lerp(InTheDark, 1.0, FMath::Max(Starlit(Beat), Corona))) / Steps;
 		}
 	}
 

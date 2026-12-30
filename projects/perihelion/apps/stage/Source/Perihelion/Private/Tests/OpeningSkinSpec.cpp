@@ -88,8 +88,9 @@ void FOpeningSkinSpec::Define()
 				double Risen = 0.0;
 				double Lowest = TNumericLimits<double>::Max();
 
-				for (double Beat = First; Beat < First + 1.5; Beat += Step)
+				for (int32 Taken = 0; Taken * Step < 1.5; ++Taken)
 				{
+					const double Beat = First + Taken * Step;
 					const double Swell = Opening::SwellAt(Beat);
 					Most = FMath::Max(Most, Swell);
 					Fallen = FMath::Max(Fallen, Most - Swell);
@@ -189,21 +190,26 @@ void FOpeningSkinSpec::Define()
 	});
 
 	Describe(TEXT("the heart on the skin"), [this]() {
-		It(TEXT("lights the whole LED wall with each pair of strokes, by more than the limit on flicker counts as a flash"), [this]() {
-			// A tenth of the screens' full light is a mean of a twentieth of the wall's white.
-			constexpr double Swing = 0.05;
+		It(TEXT("lifts the LED wall's picture by two fifths with each pair of strokes, within a third of a second, and its light with it"), [this]() {
+			// The skin is mostly dark and flows on meanwhile, so the wall's light follows its level less than fully.
+			constexpr double Lift = 1.4;
+			constexpr double Lit = 1.1;
 
 			for (const double First : {14.0, 16.0, 18.0})
 			{
-				const double Before = WallLightAt(First);
-				double Most = 0.0;
+				const double LevelBefore = OpeningPictures::PicturesAt({}, First)[0].Layers[0].Level;
+				const double LightBefore = WallLightAt(First);
+				double MostLevel = 0.0;
+				double MostLight = 0.0;
 
-				for (double Beat = First; Beat < First + FlashLimits::LeastSeconds * Score::Tempo / 60.0; Beat += Step)
+				for (int32 Taken = 0; Taken * Step < FlashLimits::LeastSeconds * Score::Tempo / 60.0; ++Taken)
 				{
-					Most = FMath::Max(Most, WallLightAt(Beat));
+					MostLevel = FMath::Max(MostLevel, OpeningPictures::PicturesAt({}, First + Taken * Step)[0].Layers[0].Level);
+					MostLight = FMath::Max(MostLight, WallLightAt(First + Taken * Step));
 				}
 
-				TestTrue(FString::Printf(TEXT("Beat %.0f: from %.3f to %.3f of white"), First, Before, Most), Most - Before > Swing);
+				TestTrue(FString::Printf(TEXT("Beat %.0f: its level from %.2f to %.2f"), First, LevelBefore, MostLevel), MostLevel > Lift * LevelBefore);
+				TestTrue(FString::Printf(TEXT("Beat %.0f: its light from %.3f to %.3f of white"), First, LightBefore, MostLight), MostLight > Lit * LightBefore);
 			}
 		});
 

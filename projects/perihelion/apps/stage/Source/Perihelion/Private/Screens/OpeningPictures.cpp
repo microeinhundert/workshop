@@ -214,7 +214,7 @@ namespace Perihelion::OpeningPictures
 		/**
 		 * How much a stroke of the heart at full strength whitens the hottest of the star's skin.
 		 */
-		constexpr double StrokeWhitens = 1.0;
+		constexpr double StrokeWhitens = 0.3;
 
 		/**
 		 * How much it widens the skin's veins, a share of their width at rest.
@@ -229,12 +229,12 @@ namespace Perihelion::OpeningPictures
 		/**
 		 * The level of the skin between two pairs of strokes.
 		 */
-		constexpr double RestLevel = 0.5;
+		constexpr double RestLevel = 0.35;
 
 		/**
 		 * How much a pair's swell at full strength adds to that level.
 		 */
-		constexpr double StrokeLights = 2.2;
+		constexpr double StrokeLights = 0.5;
 
 		/**
 		 * How much hotter a screen burns as it cuts to the skin, which is gone a beat after.

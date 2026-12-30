@@ -477,16 +477,23 @@ void FDeskOpeningSpec::TestReached(const bool bIsSoftened)
 		TestEqual(FString::Printf(TEXT("%.1f s: the same strobes"), Moment), One.Strobes[24].Flashed * One.Strobes[24].Intensity, Other.Strobes[24].Flashed * Other.Strobes[24].Intensity, Apart);
 		TestEqual(FString::Printf(TEXT("%.1f s: the same lines"), Moment), One.PixelTubes[40].Level * One.PixelTubes[40].Passed, Other.PixelTubes[40].Level * Other.PixelTubes[40].Passed, Apart);
 
-		// A desk that plays shows the picture of the show's step it last took, up to a step before the moment,
-		// and one that jumps shows the moment's own. So the pictures are compared at the step the playing one shows.
+		// A desk that plays shows the screens as its mechanics' last step found them, at most a
+		// step before the moment, and one that jumps shows the moment's own. So the pictures are
+		// compared at the moment the playing one shows, which may lie no further back than that.
 		FShowFrame Pictured = Other;
 
-		if (const TOptional<double> Shown = One.Show.Screens.OpeningBeat; Shown && !FMath::IsNearlyEqual(*Shown, Other.Show.Screens.OpeningBeat.Get(*Shown), 1e-6))
+		if (const TOptional<double> Shown = One.Show.Screens.OpeningBeat)
 		{
-			FDesk There;
-			There.SetFlashes(Softened(bIsSoftened));
-			There.StartShow({.OpeningSeconds = *Shown * 60.0 / Score::Tempo});
-			Pictured = There.Frame();
+			const double Behind = Moment - *Shown * 60.0 / Score::Tempo;
+			TestTrue(FString::Printf(TEXT("%.1f s: the picture is %.4f s behind, a step of the mechanics at most"), Moment, Behind), Behind > -1e-9 && Behind < FDesk::MechanicsStepSeconds + 1e-9);
+
+			if (Behind > 1e-9)
+			{
+				FDesk There;
+				There.SetFlashes(Softened(bIsSoftened));
+				There.StartShow({.OpeningSeconds = Moment - Behind});
+				Pictured = There.Frame();
+			}
 		}
 
 		for (int32 Group = 0; Group < PanelGroupCount; ++Group)
