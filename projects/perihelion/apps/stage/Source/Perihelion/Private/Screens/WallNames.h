@@ -22,10 +22,9 @@ namespace Perihelion
 		TSharedPtr<const FSvgDrawing> Drawing;
 
 		/**
-		 * The radius of the ring that stands round it, in half the wall's height: the eclipse's own
-		 * (`Eclipse::RingRadius`), or wider where the name asks for it.
+		 * Half its width and its height, in half the wall's height.
 		 */
-		double Ring = 0.0;
+		FVector2D Half = FVector2D::ZeroVector;
 	};
 }
 
@@ -57,31 +56,21 @@ namespace Perihelion::WallNames
 	inline constexpr double WallHalfWidth = Backdrop::WallWidth / Backdrop::WallHeight;
 
 	/**
-	 * The share of the ring's radius a name of a line or two reaches to.
+	 * The share of the wall's width a name fills, right across the ring. It leaves the room that the name grows into.
 	 */
-	inline constexpr double InsideRing = 0.9;
+	inline constexpr double WidestShare = 0.945;
 
 	/**
-	 * The largest radius of the ring round a name, in half the wall's height: its sides still stand on the wall.
+	 * Half the most height a name takes about the wall's middle: the performer's
+	 * head hides what lies lower from In crowd, the lowest View, once it has grown.
 	 */
-	inline constexpr double WidestRing = 1.35;
+	inline constexpr double MostHalfHeight = 0.47;
 
 	/**
-	 * How far a name reaches in the widest ring: its many lines end round the whole rim, so they keep further from it.
+	 * The most em a name is set in, in half the wall's height, so that a name of one
+	 * small sign is as small as it is beside others, and no shape that fills the wall.
 	 */
-	inline constexpr double WidestReach = 1.13;
-
-	/**
-	 * Half the most height a name takes about the star's middle: seen from the floor, the booth hides the wall's foot.
-	 */
-	inline constexpr double MostHalfHeight = 0.62;
-
-	/**
-	 * The most em a name is set in, in half the wall's height: what a name of two short
-	 * words comes out at in the eclipse's own ring ("Nova Kestrel"). So a name of one
-	 * small sign is as small as it is beside others, and no shape that fills the ring.
-	 */
-	inline constexpr double LargestEm = 0.5126;
+	inline constexpr double LargestEm = 0.72;
 
 	/**
 	 * The typefaces of the names (`Typefaces::All`), opened together. They are
@@ -118,10 +107,10 @@ namespace Perihelion::WallNames
 	};
 
 	/**
-	 * An artist's name as it is written, its middle in the drawing's, as large as the ring round it takes and
-	 * `LargestEm` allows, on as many lines as that needs. The drawing's named elements are its letters in the order
-	 * they are read, however the script runs. A letter that none of the typefaces has is left out, and there is no name
-	 * where nothing is left or the work is given up. Any thread may ask.
+	 * An artist's name in capitals, its middle in the drawing's, as wide as the wall takes and `LargestEm` allows, on
+	 * one line wherever that leaves its letters large enough to read from the hall's end. The drawing's named elements
+	 * are its letters in the order they are read, however the script runs. A letter that none of the typefaces has is
+	 * left out, and there is no name where nothing is left or the work is given up. Any thread may ask.
 	 */
 	TSharedPtr<const FWallName> NameOf(FStringView Artist, const FNameTypefaces& Typefaces, const std::atomic<bool>& bIsGivenUp);
 }

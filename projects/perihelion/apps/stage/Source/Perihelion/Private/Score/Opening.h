@@ -62,15 +62,10 @@ namespace Perihelion::Opening
 	inline constexpr double TotalityBeat = 32.0;
 
 	/**
-	 * The beat the eclipse's ring begins to grow to the size the name
-	 * asks for on: from here on the pictures follow from the name.
+	 * The beat the name strikes on, whole, right across the ring. From
+	 * here on the pictures follow from it, so it must be drawn by then.
 	 */
-	inline constexpr double NameRingBeat = TotalityBeat + 2.0;
-
-	/**
-	 * The beat the name starts to rise on, whole, inside the ring.
-	 */
-	inline constexpr double NameBeat = 40.0;
+	inline constexpr double NameBeat = 40.2;
 
 	/**
 	 * The beat everything goes dark on, the name too: the breath held before the hit.
@@ -90,14 +85,9 @@ namespace Perihelion::Opening
 
 	/**
 	 * The beat its welcome starts on: a bar before the name, so the artist
-	 * is named as it rises, and the longest welcome ends before the dark.
+	 * is named as it comes, and the longest welcome ends before the dark.
 	 */
-	inline constexpr double WelcomeBeat = NameBeat - Score::BeatsPerBar;
-
-	/**
-	 * The pale blue of the lasers and of the corona's far ends, sRGB.
-	 */
-	inline constexpr uint32 Ice = 0xa9ccff;
+	inline constexpr double WelcomeBeat = 36.0;
 
 	/**
 	 * The ember, linear: the one colour of the opening's light, which its hottest places run to white from.

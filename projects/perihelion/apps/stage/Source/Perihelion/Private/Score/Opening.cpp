@@ -8,7 +8,6 @@
 #include "Score/Eclipse.h"
 #include "Score/Envelope.h"
 #include "Score/KeyLight.h"
-#include "Score/LaserAim.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSteps.h"
 #include "VenueLayout.h"
@@ -337,32 +336,6 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * A laser projector, dark until the name: with it the low pair's fan opens slowly out of
-		 * the stage and sinks over the audience, and the upper pair's comes down through it, in
-		 * the ember's light. Both leave the last beats to the screens.
-		 */
-		FLaserState LaserIn(const double Beat, const FLaserProjector& Projector)
-		{
-			FLaserState Look;
-
-			if (Projector.Bank == ELaserBank::Low)
-			{
-				const double Opened = Envelope::SoftFade(Beat, NameBeat, NameBeat + 8.0);
-				Look = Aimed(Projector, -3.0, GrazingElevation(Projector) + FMath::Lerp(16.0, 1.5, Opened), {.Beams = 9, .Width = FMath::Lerp(3.0, 42.0, Opened), .Level = Envelope::Fade(Beat, NameBeat, NameBeat + 2.0)});
-			}
-			else if (Projector.Bank == ELaserBank::Upper)
-			{
-				const double Opened = Envelope::SoftFade(Beat, NameBeat, NameBeat + 10.0);
-				Look = Aimed(Projector, -5.0, GrazingElevation(Projector) + FMath::Lerp(9.0, 2.5, Opened), {.Beams = 7, .Width = FMath::Lerp(6.0, 38.0, Opened), .Level = Envelope::Fade(Beat, NameBeat, NameBeat + 2.0)});
-			}
-
-			Look.Color = Ember;
-			Look.Level *= 1.0 - Envelope::SoftFade(Beat, BlackBeat - 4.0, BlackBeat - 0.5);
-
-			return Look;
-		}
-
-		/**
 		 * A tube of a pixel line, by its line: runners from the back of the hall to the
 		 * stage, one a bar, an arrow of all the lines with the middle one's first. They
 		 * fall toward the star with the audience, and go out as the body hides it.
@@ -454,11 +427,6 @@ namespace Perihelion::Opening
 		{
 			const FRigFixture& Fixture = RigLayout::Fixtures()[Id];
 			Frame.Fixtures[Id] = HeadIn(Beat, First, Fixture, RigLights::CarrierState(Frame, Fixture));
-		}
-
-		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
-		{
-			Frame.Lasers[Projector.Index] = LaserIn(Beat, Projector);
 		}
 
 		for (int32 Place = 0; Place < PixelTubeCount; ++Place)

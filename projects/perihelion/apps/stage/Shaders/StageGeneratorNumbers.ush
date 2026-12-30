@@ -251,6 +251,11 @@ static const int StageGeneratorSun = 46;
 static const int StageGeneratorThreads = 47;
 
 /**
+ * A blade of light down each panel, and fire that climbs in it.
+ */
+static const int StageGeneratorBlaze = 48;
+
+/**
  * One past the last of all.
  */
-static const int StageGeneratorEnd = 48;
+static const int StageGeneratorEnd = 49;

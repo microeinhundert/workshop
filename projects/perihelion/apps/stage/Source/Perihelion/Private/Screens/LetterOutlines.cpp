@@ -10,6 +10,7 @@
 THIRD_PARTY_INCLUDES_START
 #include "ft2build.h"
 #include FT_FREETYPE_H
+#include FT_MULTIPLE_MASTERS_H
 #include FT_OUTLINE_H
 #include "hb-ot.h"
 #include "hb.h"
@@ -188,7 +189,7 @@ namespace Perihelion
 		/**
 		 * The handles of a typeface's bytes, which must outlive them.
 		 */
-		explicit FFont(const TArray<uint8>& Bytes)
+		explicit FFont(const TArray<uint8>& Bytes, const TConstArrayView<Typefaces::FAxis> Axes)
 		{
 			hb_blob_t* const Blob = hb_blob_create(reinterpret_cast<const char*>(Bytes.GetData()), Bytes.Num(), HB_MEMORY_MODE_READONLY, nullptr, nullptr);
 			hb_face_t* const Typeface = hb_face_create(Blob, 0);
@@ -196,13 +197,24 @@ namespace Perihelion
 			Em = FMath::Max(hb_face_get_upem(Typeface), 1U);
 			hb_font_set_scale(Handle, static_cast<int>(Em), static_cast<int>(Em));
 			hb_ot_font_set_funcs(Handle);
+			TArray<hb_variation_t> Settings;
+
+			for (const Typefaces::FAxis& Axis : Axes)
+			{
+				if (Axis.Tag[0] != '\0')
+				{
+					Settings.Add({.tag = HB_TAG(Axis.Tag[0], Axis.Tag[1], Axis.Tag[2], Axis.Tag[3]), .value = static_cast<float>(Axis.Value)});
+				}
+			}
+
+			hb_font_set_variations(Handle, Settings.GetData(), Settings.Num());
 			// The font holds the face, and the face the bytes.
 			hb_face_destroy(Typeface);
 			hb_blob_destroy(Blob);
 
-			if (FT_Init_FreeType(&Library) == 0)
+			if (FT_Init_FreeType(&Library) == 0 && FT_New_Memory_Face(Library, Bytes.GetData(), Bytes.Num(), 0, &Glyphs) == 0)
 			{
-				FT_New_Memory_Face(Library, Bytes.GetData(), Bytes.Num(), 0, &Glyphs);
+				SetOutlines(Settings);
 			}
 		}
 
@@ -243,6 +255,33 @@ namespace Perihelion
 		}
 
 		/**
+		 * Sets the axes of the outlines as those of the spacing, each other one at its own middle.
+		 */
+		void SetOutlines(const TConstArrayView<hb_variation_t> Settings) const
+		{
+			FT_MM_Var* Variable = nullptr;
+
+			if (Settings.IsEmpty() || FT_Get_MM_Var(Glyphs, &Variable) != 0)
+			{
+				return;
+			}
+
+			TArray<FT_Fixed> Places;
+
+			for (const FT_Var_Axis& Axis : MakeArrayView(Variable->axis, static_cast<int32>(Variable->num_axis)))
+			{
+				const hb_variation_t* const Setting = Settings.FindByPredicate([&Axis](const hb_variation_t& One) {
+					return One.tag == Axis.tag;
+				});
+				// FreeType counts in the sixteenth bits of a whole.
+				Places.Add(Setting ? FMath::RoundToInt64(65536.0 * Setting->value) : Axis.def);
+			}
+
+			FT_Set_Var_Design_Coordinates(Glyphs, Places.Num(), Places.GetData());
+			FT_Done_MM_Var(Library, Variable);
+		}
+
+		/**
 		 * The font as HarfBuzz sets it.
 		 */
 		hb_font_t* Handle = nullptr;
@@ -263,9 +302,9 @@ namespace Perihelion
 		uint32 Em = 1;
 	};
 
-	FLetterOutlines::FLetterOutlines(const TCHAR* const Name)
+	FLetterOutlines::FLetterOutlines(const Typefaces::FTypeface& Typeface) : Tracking(Typeface.Tracking)
 	{
-		const FString Path = StageAssets::ObjectPath(StageAssets::TypefacePath(Name));
+		const FString Path = StageAssets::ObjectPath(StageAssets::TypefacePath(Typeface.Name));
 		Face.Reset(LoadObject<UFontFace>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet));
 
 		if (!Face || !Face->GetFontFaceData()->HasData())
@@ -275,7 +314,7 @@ namespace Perihelion
 			return;
 		}
 
-		Font = MakeUnique<FFont>(Face->GetFontFaceData()->GetData());
+		Font = MakeUnique<FFont>(Face->GetFontFaceData()->GetData(), Typeface.Axes);
 	}
 
 	FLetterOutlines::~FLetterOutlines() = default;
@@ -325,6 +364,7 @@ namespace Perihelion
 			// The glyphs of one letter follow each other.
 			if (const int32 Index = static_cast<int32>(Glyphs[Glyph].cluster); Index != Before)
 			{
+				At.X += Before != INDEX_NONE ? Tracking * Em : 0.0;
 				Letters.Add({.Index = Index});
 				Before = Index;
 			}

@@ -51,21 +51,10 @@ namespace Perihelion::OpeningPictures
 	TArray<FPicture> PicturesAt(const FScreenState& Screens, double Beat);
 
 	/**
-	 * The layers at a beat of the opening (`FScreenState::OpeningBeat`) and of the show while it rings on, the lowest
-	 * first, on every face but the LED wall. None in the dark before the hit.
-	 */
-	TArray<FScreenLayer> LayersAt(const FScreenState& Screens, double Beat);
-
-	/**
-	 * The layers on the LED wall at such a beat: the same with the name before them.
-	 */
-	TArray<FScreenLayer> WallAt(const FScreenState& Screens, double Beat);
-
-	/**
 	 * How far from the star the screens show anything at a beat of the show,
 	 * in half the LED wall's height: as far as the front of the hit has come.
 	 */
-	double LitTo(const FScreenState& Screens, double Beat);
+	double LitTo(double Beat);
 
 	/**
 	 * How much of the opening's picture stands over the show's own at a beat, 0 to 1:

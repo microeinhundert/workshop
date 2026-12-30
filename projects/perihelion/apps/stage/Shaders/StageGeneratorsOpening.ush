@@ -241,11 +241,13 @@ FStageInk StageSun(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
- * Threads: what is left of the covered sun, a thin ring of fire round a black disc of radius .735, spun of threads that
- * run along it and turn, faster the nearer they lie. The unit is the shots' own. `Density` is how far it has grown out
- * of the dark, 0 to 1, `Distortion` how wild it has become, 0 for a hair of light and 1 for fire far out from the rim,
- * and `Glow` how bright a stroke of the heart has it, 1 at rest. Threads are cut from noise that is even along the
- * ring and fine across it: the way out from the rim takes the place of the time in it, so the ring has no seam.
+ * Threads: what is left of the covered sun, a thin ring of fire round a black disc of radius .735, spun of
+ * threads that run along it and turn, faster the nearer they lie. The unit is the shots' own. `Density` is
+ * how far it has grown out of the dark, 0 to 1, `Distortion` how wild it has become, 0 for a hair of light
+ * and 1 for fire far out from the rim, and `Glow` how bright a stroke of the heart has it, 1 at rest.
+ * `First` and `Second` are half the width and the height of the name that stands before it, and `Softness`
+ * how far it darkens behind the letters, 0 to 1. Threads are cut from noise that is even along the ring
+ * and fine across it: the way out from the rim takes the place of the time in it, so the ring has no seam.
  */
 FStageInk StageThreads(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -277,14 +279,16 @@ FStageInk StageThreads(FStagePicturePoint Point, FStageLayer Layer)
 	const float Rim = Out + 0.012 * Bend;
 	const float Within = smoothstep(-0.004 - Texel, 0.006, Rim);
 	const float Wide = lerp(0.05, 0.12, Layer.Density) + 0.34 * Layer.Distortion;
-	const float Body = 1.8 * exp(-max(Bent, 0.0) / Wide) * (0.06 + 1.1 * Broad + 0.8 * Fine * (0.3 + Grain)) * Thick;
+	const float Body = 1.8 * exp(-max(Bent, 0.0) / Wide) * (0.06 + lerp(1.1, 0.8, Layer.Distortion) * Broad + lerp(0.8, 1.4, Layer.Distortion) * Fine * (0.3 + Grain)) * lerp(Thick, 1.0, 0.25 * Layer.Distortion);
 	const float Thread = 1.9 * exp(-abs(Rim - 0.006) / max(0.0042, 0.4 * Texel));
 	const float Line = Thread + 0.3 * exp(-Beyond / 0.028);
 	const float Grown = 0.25 + 0.75 * Layer.Density;
 	const float Veil = 0.05 * exp(-Beyond / 0.5) * (Layer.Density + 1.6 * Layer.Distortion) * (0.5 + 0.5 * Bend);
 	const float Light = Within * (Layer.Glow * Grown * (1.0 + 1.3 * Layer.Distortion) * Bright * (Body + 1.35 * Line) + Veil);
 	const float Tone = 0.12 * smoothstep(0.12, 0.0, Bent) + 0.4 * saturate(Thread);
-	return StageInkOf(0.38 * (1.0 - exp(-0.55 * Light)), Tone);
+	const float2 Past = float2(max(abs(Point.Place.x) - Layer.First, 0.0), max(abs(Point.Place.y) - Layer.Second, 0.0));
+	const float Shade = 1.0 - Layer.Softness * smoothstep(0.16, 0.0, length(Past));
+	return StageInkOf(0.38 * Shade * (1.0 - exp(-0.55 * Light)), Tone);
 }
 
 /**
@@ -297,4 +301,33 @@ FStageInk StageBlade(FStagePicturePoint Point, FStageLayer Layer)
 {
 	const float Beside = abs(Layer.First * Point.Within.x + Layer.Second * Point.Within.y);
 	return StageInkOf(exp(-Beside / Layer.Width) + 0.25 * exp(-Beside / (5.0 * Layer.Width)), 0.0);
+}
+
+/**
+ * Blaze: a blade of light down the middle of each panel, and fire that climbs in it. `First` and `Second` say across
+ * which way the blade is measured, as `StageBlade`'s do, and the fire climbs the other way, from the panel's foot or
+ * its left end. `Width` is how wide the blade stands, `Glow` how bright it burns and `Softness` how white its core.
+ * `Density` is how far the fire has climbed, 0 to 1, and `Distortion` how bright a stroke of the heart has it.
+ */
+FStageInk StageBlaze(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float Along = 0.5 + 0.5 * (Layer.Second * Point.Within.x + Layer.First * Point.Within.y);
+	const float Sway = 0.05 * (1.0 + 3.0 * Layer.Density) * StageLivingFractal(float2(2.5 * Along, 3.7), 0.25 * Time, 3, Layer.Seed, 2.5 * Point.Footprint).x;
+	const float Beside = Layer.First * Point.Within.x + Layer.Second * Point.Within.y + Sway;
+	const float Fine = 0.5 + 0.5 * StageLivingFractal(float2(2.2 * Beside + 6.0 * Sway, 7.0 * Along - 1.4 * Time), 0.3 * Time, 4, Layer.Seed + 5, 7.0 * Point.Footprint).x;
+	const float Far = abs(Beside);
+	const float Core = Layer.Softness * exp(-Far / (0.5 * Layer.Width));
+	float Light = Layer.Glow * (exp(-Far / Layer.Width) + 0.25 * exp(-Far / (5.0 * Layer.Width))) * (0.45 + 1.2 * Fine) + Core;
+
+	if (Layer.Density > 0.0)
+	{
+		const float Risen = smoothstep(0.0, 0.25, 1.25 * Layer.Density - Along + 0.18 * (Fine - 0.5));
+		const float Veins = StageVein(StageLivingFractal(float2(0.9 * Beside + 4.0 * Sway, 2.2 * Along - 0.45 * Time), 0.1 * Time, 5, Layer.Seed + 9, 2.2 * Point.Footprint).x, 5.0);
+		Light += Risen * Layer.Density * (1.9 * Veins + 0.15) * Layer.Distortion;
+	}
+
+	const float Full = Layer.Density * Layer.Density;
+	const float Tone = 0.75 * Core / max(Light, 1e-4) + (0.2 + 0.1 * Full) * smoothstep(1.0, 5.0, Light);
+	return StageInkOf((0.36 + 0.16 * Full + 0.1 * saturate(Core)) * (1.0 - exp(-0.45 * Light)), saturate(Tone));
 }

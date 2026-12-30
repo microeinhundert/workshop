@@ -4,6 +4,7 @@
 #include "UObject/StrongObjectPtr.h"
 
 #include "Svg/SvgPicture.h"
+#include "Typefaces.h"
 
 class UFontFace;
 
@@ -55,10 +56,10 @@ namespace Perihelion
 	{
 	public:
 		/**
-		 * The letters of a typeface the Generator brought in (`Typefaces.h`), by its
-		 * asset's name; none, with an error in the log, where the asset is not there.
+		 * The letters of a typeface the Generator brought in;
+		 * none, with an error in the log, where its asset is not there.
 		 */
-		explicit FLetterOutlines(const TCHAR* Name);
+		explicit FLetterOutlines(const Typefaces::FTypeface& Typeface);
 
 		/**
 		 * One reader for each typeface: what it holds is freed once.
@@ -104,5 +105,10 @@ namespace Perihelion
 		 * The handles, null where the asset is not there.
 		 */
 		TUniquePtr<FFont> Font;
+
+		/**
+		 * How much further apart than their own spacing the letters stand, ems.
+		 */
+		double Tracking = 0.0;
 	};
 }

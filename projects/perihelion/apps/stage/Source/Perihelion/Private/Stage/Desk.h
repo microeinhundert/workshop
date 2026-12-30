@@ -78,7 +78,7 @@ namespace Perihelion
 
 		/**
 		 * Whether the opening, since it was last started or skipped on, has played up to
-		 * where its pictures follow from its name (`Opening::NameRingBeat`). One that was
+		 * where its pictures follow from its name (`Opening::NameBeat`). One that was
 		 * started or skipped to a later moment has not: its name may come in there still.
 		 */
 		bool IsNameDue() const;

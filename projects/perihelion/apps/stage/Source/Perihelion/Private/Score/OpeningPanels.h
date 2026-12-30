@@ -50,5 +50,20 @@ namespace Perihelion::Opening
 		 * The cut to the star's skin, beats.
 		 */
 		inline constexpr double SkinCutBeats = 0.5;
+
+		/**
+		 * The blades that the name strikes, beats.
+		 */
+		inline constexpr double BladeBeats = 0.16;
+
+		/**
+		 * A stroke of the heart in the fire that climbs in the blades, seconds.
+		 */
+		inline constexpr double HeartInFireSeconds = 0.075;
+
+		/**
+		 * The same, beats.
+		 */
+		inline constexpr double HeartInFireBeats = HeartInFireSeconds * Score::Tempo / 60.0;
 	}
 }

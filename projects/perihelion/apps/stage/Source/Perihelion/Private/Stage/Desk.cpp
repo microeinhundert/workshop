@@ -411,7 +411,7 @@ namespace Perihelion
 		const FShowMoment After = Before.At(Before.Position() + Moved);
 		Transport.Seconds = After.Seconds;
 		OpeningSeconds = After.OpeningSeconds;
-		constexpr double NameSeconds = Opening::NameRingBeat * 60.0 / Score::Tempo;
+		constexpr double NameSeconds = Opening::NameBeat * 60.0 / Score::Tempo;
 		bIsNameDue |= Before.IsOpening() && Before.Position() < NameSeconds && After.Position() >= NameSeconds;
 		++Changes;
 

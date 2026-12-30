@@ -9,7 +9,6 @@
 #include "Fixtures/HoistMechanics.h"
 #include "HoistPersonality.h"
 #include "Image/ImagePart.h"
-#include "LaserBeams.h"
 #include "PerihelionStage.h"
 #include "PixelLines.h"
 #include "RigLights.h"
@@ -280,20 +279,12 @@ void FOpeningSpec::Define()
 		TestTrue(TEXT("The welcome's room"), (Opening::BlackBeat - Opening::WelcomeBeat) * Beat >= 6.5);
 	});
 
-	It(TEXT("leaves the hall to the screens until the name, and keeps the heads and lines dark under it, where the lasers stand alone"), [this]() {
-		for (const double At : BeatsFrom(0.0, Opening::NameBeat, 0.5))
+	It(TEXT("leaves the hall to the screens until the hit: no head, no laser and no line gives light"), [this]() {
+		for (const double At : BeatsFrom(0.0, Opening::Beats, 0.5))
 		{
 			const FShowFrame Frame = RigAt(At);
 			TestEqual(FString::Printf(TEXT("The rig at beat %.1f"), At), HeadsOf(Frame) + LasersOf(Frame) + LinesOf(Frame), 0.0, 1e-6);
 		}
-
-		for (const double At : BeatsFrom(Opening::NameBeat, Opening::BlackBeat, 1.0))
-		{
-			const FShowFrame Frame = RigAt(At);
-			TestEqual(FString::Printf(TEXT("Heads and lines at beat %.1f"), At), HeadsOf(Frame) + LinesOf(Frame), 0.0, 1e-6);
-		}
-
-		TestTrue(TEXT("The lasers open"), LasersOf(RigAt(Opening::NameBeat + 4.0)) > 1.0);
 	});
 
 	It(TEXT("dims what the audience films with the hall, and lights it again with the hit"), [this]() {
@@ -421,37 +412,6 @@ void FOpeningSpec::Define()
 		TestTrue(TEXT("And the trusses do fly"), Fastest > 0.3);
 	});
 
-	It(TEXT("keeps every laser over the audience's heads"), [this]() {
-		double Lowest = TNumericLimits<double>::Max();
-
-		for (const double At : BeatsFrom(Opening::TotalityBeat, Opening::BlackBeat, 0.25))
-		{
-			const FShowFrame Frame = RigAt(At);
-
-			for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
-			{
-				const FLaserState& Laser = Frame.Lasers[Projector.Index];
-
-				if (Laser.Level < LaserBeams::DarkLevel)
-				{
-					continue;
-				}
-
-				for (const LaserBeams::FStretch& Stretch : LaserBeams::ScanOf(Laser).Stretches)
-				{
-					for (const FVector2D& Point : {Stretch.From, Stretch.To})
-					{
-						const FVector Along = LaserBeams::Direction(Projector, Point);
-						const FVector Aperture = Projector.Aperture();
-						Lowest = FMath::Min(Lowest, LaserBeams::AudienceClearance(Aperture, Aperture + LaserBeams::ReachInHall(Aperture, Along) * Along).Get(Lowest));
-					}
-				}
-			}
-		}
-
-		TestTrue(FString::Printf(TEXT("The lowest beam clears the audience by %.2f m"), Lowest), Lowest > 0.0);
-	});
-
 	It(TEXT("asks for no strobe, no flame, no jet and no shot"), [this]() {
 		for (const double At : BeatsFrom(0.0, Opening::Beats, 0.5))
 		{
@@ -498,23 +458,6 @@ void FOpeningSpec::Define()
 void FOpeningSpec::DefinePictures()
 {
 	using namespace Perihelion;
-
-	It(TEXT("leaves the corona round a black disc once the body has moved before the star"), [this]() {
-		const FScreenDrawing Hidden = ScreenPictures::DrawingOf(FrameAt(Opening::NameBeat + 4.0));
-
-		for (int32 Turn = 0; Turn < 16; ++Turn)
-		{
-			const double Angle = UE_DOUBLE_TWO_PI * Turn / 16;
-			const FVector2D Way(FMath::Cos(Angle), FMath::Sin(Angle));
-			TestEqual(FString::Printf(TEXT("The disc at %d sixteenths of a turn"), Turn), ShownAt(Hidden, WallFace(), OnWall(0.9 * Eclipse::RingRadius * Way)).GetLuminance(), 0.0f, 1e-3f);
-
-			// The ring's top stands at the wall's edge.
-			if (Way.Y < 0.9)
-			{
-				TestTrue(FString::Printf(TEXT("The ring at %d sixteenths of a turn"), Turn), ShownAt(Hidden, WallFace(), OnWall(1.015 * Eclipse::RingRadius * Way)).GetLuminance() > 0.3);
-			}
-		}
-	});
 
 	It(TEXT("lets the hit run outward over the screens, the wall first and the farthest last, and fills them all"), [this]() {
 		TMap<int32, double> Reached;
@@ -580,109 +523,21 @@ void FOpeningSpec::DefineName()
 {
 	using namespace Perihelion;
 
-	It(TEXT("lets the name rise out of the dark whole and in its place, its size settling, and stand after two beats"), [this]() {
-		const FScreenState Screens = FrameAt(Opening::NameBeat, TEXT("Ada")).Show.Screens;
-		constexpr double Risen = Opening::NameBeat + 2.0;
-		constexpr double Standing = 0.5;
-		double Level = 0.0;
-		double Scale = 1.0401;
-
-		for (const double At : BeatsFrom(Opening::NameBeat + 0.05, Risen + 2.0, 0.05))
-		{
-			const bool bRises = At < Risen - 0.025;
-			const TArray<FScreenLayer> Names = OpeningPictures::WallAt(Screens, At).FilterByPredicate([](const FScreenLayer& Layer) {
-				return Layer.Drawing.IsValid();
-			});
-
-			if (!TestEqual(FString::Printf(TEXT("Layers with the name at beat %.2f"), At), Names.Num(), 1))
-			{
-				return;
-			}
-
-			const FScreenLayer& Name = Names[0];
-			TestTrue(FString::Printf(TEXT("No letter apart from the others at beat %.2f"), At), Name.DrawingLook.Elements.IsEmpty() && Name.Position == Eclipse::Star);
-
-			if (bRises)
-			{
-				TestTrue(FString::Printf(TEXT("Beat %.2f: level %.5f, more than %.5f and not yet the standing one"), At, Name.Level, Level), Name.Level > Level && Name.Level < Standing);
-				TestTrue(FString::Printf(TEXT("Beat %.2f: size %.5f, less than %.5f and not yet its own"), At, Name.Scale, Scale), Name.Scale < Scale && Name.Scale > 1.0);
-			}
-			else
-			{
-				TestEqual(FString::Printf(TEXT("Its level at beat %.2f"), At), Name.Level, Standing, 1e-6);
-				TestEqual(FString::Printf(TEXT("Its size at beat %.2f"), At), Name.Scale, 1.0, 1e-6);
-			}
-
-			if (At < Opening::NameBeat + 0.075)
-			{
-				TestTrue(FString::Printf(TEXT("It begins dark, at %.5f, and large, at %.4f"), Name.Level, Name.Scale), Name.Level < 0.01 && Name.Scale > 1.035);
-			}
-
-			Level = Name.Level;
-			Scale = Name.Scale;
-		}
-	});
-
-	It(TEXT("lets the corona swell once with the name, in its light and in how far its streamers reach, and breathe again a bar after"), [this]() {
-		const FScreenState Screens = FrameAt(Opening::NameBeat).Show.Screens;
-		/**
-		 * The corona at a beat: how bright it is, and how far its streamers reach.
-		 */
-		const auto HaloAt = [&Screens](const double At) {
-			const TArray<FScreenLayer> Layers = OpeningPictures::LayersAt(Screens, At);
-			const FScreenLayer* const Halo = Layers.FindByPredicate([](const FScreenLayer& Layer) {
-				return Layer.Generator == EScreenGenerator::Halo;
-			});
-
-			return Halo ? FVector2D(Halo->Glow, Halo->Distortion) : FVector2D::ZeroVector;
-		};
-
-		// The breath alone keeps the reach within this of its middle.
-		constexpr double Breath = 0.12;
-		constexpr double Reach = 0.85;
-		const FVector2D Before = HaloAt(Opening::NameBeat);
-		const FVector2D Risen = HaloAt(Opening::NameBeat + 2.0);
-		const FVector2D After = HaloAt(Opening::NameBeat + 6.0);
-		TestEqual(TEXT("The light as the name begins"), Before.X, 1.0, 1e-6);
-		TestTrue(TEXT("Brightest as the name has risen"), Risen.X > 1.3 && Risen.X > HaloAt(Opening::NameBeat + 1.0).X && Risen.X > HaloAt(Opening::NameBeat + 3.0).X);
-		TestEqual(TEXT("The light a bar after"), After.X, 1.0, 1e-6);
-		TestTrue(FString::Printf(TEXT("The reach as the name begins, %.3f, is a breath's"), Before.Y), FMath::Abs(Before.Y - Reach) <= Breath + 1e-6);
-		TestTrue(FString::Printf(TEXT("The reach as the name has risen, %.3f, is more than a breath's"), Risen.Y), Risen.Y > Reach + Breath + 0.05);
-		TestTrue(FString::Printf(TEXT("The reach a bar after, %.3f, is a breath's"), After.Y), FMath::Abs(After.Y - Reach) <= Breath + 1e-6);
-	});
-
-	It(TEXT("sets every name light on black in the eclipse and black on light in the star, whatever its length"), [this]() {
+	It(TEXT("sets every name black on light in the star, whatever its length"), [this]() {
 		for (const TCHAR* const Name : {TEXT("Ada"), WallNames::StagesOwn, TEXT("The Extraordinarily Long Travelling Orchestra of Upper Bavaria and Its Many Friends")})
 		{
-			const FShowFrame Frame = FrameAt(Opening::BlackBeat - 4.0, Name);
-			const FScreenDrawing Eclipsed = ScreenPictures::DrawingOf(Frame);
-			const FScreenDrawing Freed = ScreenPictures::DrawingOf(FrameAt(Opening::Beats + 3.0, Name));
-			const double Reach = WallNames::InsideRing * Frame.Show.Screens.OpeningName->Ring;
-			double Lightest = 0.0;
+			const FShowFrame Frame = FrameAt(Opening::Beats + 3.0, Name);
+			const FScreenDrawing Freed = ScreenPictures::DrawingOf(Frame);
+			const FVector2D Half = Frame.Show.Screens.OpeningName->Half;
 			double Least = 1.0;
-			int32 Black = 0;
-			int32 Places = 0;
 
 			for (int32 Place = 0; Place < 120 * 60; ++Place)
 			{
 				const int32 Row = Place / 120;
-				const FVector2D From((Place % 120 / 59.5 - 1.0) * Reach, (Row / 29.5 - 1.0) * WallNames::MostHalfHeight);
-
-				if (From.Size() > Reach || FMath::Abs(OnWall(From).Y) > 1.0)
-				{
-					continue;
-				}
-
-				const double InEclipse = ShownAt(Eclipsed, WallFace(), OnWall(From)).GetLuminance();
-				const double InStar = ShownAt(Freed, WallFace(), OnWall(From)).GetLuminance();
-				Lightest = FMath::Max(Lightest, InEclipse);
-				Least = FMath::Min(Least, InStar);
-				Black += InEclipse < 0.03 ? 1 : 0;
-				++Places;
+				const FVector2D From((Place % 120 / 59.5 - 1.0) * Half.X, (Row / 29.5 - 1.0) * Half.Y);
+				Least = FMath::Min(Least, static_cast<double>(ShownAt(Freed, WallFace(), OnWall(From)).GetLuminance()));
 			}
 
-			TestTrue(FString::Printf(TEXT("\"%s\" in the eclipse, %.2f at its lightest"), Name, Lightest), Lightest > 0.3 && Lightest < 0.6);
-			TestTrue(FString::Printf(TEXT("Round \"%s\" it is black, %d of %d places"), Name, Black, Places), Black > Places / 3);
 			TestTrue(FString::Printf(TEXT("\"%s\" in the star, %.2f at its darkest"), Name, Least), Least < 0.05);
 		}
 	});
@@ -809,7 +664,7 @@ void FOpeningSpec::DefineOnTheStage()
 			const FHeldWorkers Workers;
 			Stage->StartShow(ByDenseName());
 
-			for (int32 Half = 0; Half < 31; ++Half)
+			for (int32 Half = 0; Half < 37; ++Half)
 			{
 				Stage->Tick(0.5f);
 			}

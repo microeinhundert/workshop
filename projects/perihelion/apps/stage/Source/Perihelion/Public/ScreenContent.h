@@ -257,6 +257,11 @@ namespace Perihelion
 		 * A thin ring of fire round a black disc.
 		 */
 		Threads,
+
+		/**
+		 * A blade of light down each panel, and fire that climbs in it.
+		 */
+		Blaze,
 	};
 
 	/**

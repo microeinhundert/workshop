@@ -9,6 +9,22 @@
 namespace Perihelion::Typefaces
 {
 	/**
+	 * A setting of one axis of a variable typeface.
+	 */
+	struct FAxis
+	{
+		/**
+		 * The axis, as the typeface's file names it; nothing for none.
+		 */
+		char Tag[5] = "";
+
+		/**
+		 * The value, in the axis's own unit.
+		 */
+		double Value = 0.0;
+	};
+
+	/**
 	 * A typeface the Generator brings in from its file, so a packaged stage carries it.
 	 */
 	struct FTypeface
@@ -27,14 +43,26 @@ namespace Perihelion::Typefaces
 		 * Whether the engine ships it.
 		 */
 		bool bIsEngines = false;
+
+		/**
+		 * What its axes are set to, where it is a variable one.
+		 */
+		FAxis Axes[3] = {};
+
+		/**
+		 * How much further apart than its own spacing its letters stand, ems. Only for
+		 * one whose scripts do not join their letters.
+		 */
+		double Tracking = 0.0;
 	};
 
 	/**
-	 * The typefaces, the one that sets the name first. Each after it sets the letters that
-	 * none before it has: Greek, Arabic, Thai, and last Chinese, Japanese and Korean.
+	 * The typefaces, the one that sets the name first: the Launcher's own, extra bold and as wide as it
+	 * goes, so that the two show an artist's name in the same letters. Each after it sets the letters
+	 * that none before it has: old Cyrillic ones, Arabic, Thai, and last Chinese, Japanese and Korean.
 	 */
 	inline constexpr FTypeface All[] = {
-		{.Name = TEXT("FF_OswaldBold"), .File = TEXT("Fonts/Oswald-Bold.ttf")},
+		{.Name = TEXT("FF_RobotoFlex"), .File = TEXT("../../packages/typeface/src/app/fonts/RobotoFlex.ttf"), .Axes = {{"wght", 800.0}, {"wdth", 151.0}, {"opsz", 144.0}}, .Tracking = -0.02},
 		{.Name = TEXT("FF_RobotoBoldCondensed"), .File = TEXT("Slate/Fonts/Roboto-BoldCondensed.ttf"), .bIsEngines = true},
 		{.Name = TEXT("FF_NotoNaskhArabicUI"), .File = TEXT("Slate/Fonts/NotoNaskhArabicUI-Regular.ttf"), .bIsEngines = true},
 		{.Name = TEXT("FF_NotoSansThai"), .File = TEXT("Slate/Fonts/NotoSansThai-Regular.ttf"), .bIsEngines = true},

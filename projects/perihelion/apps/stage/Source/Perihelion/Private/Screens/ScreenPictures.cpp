@@ -357,7 +357,7 @@ namespace Perihelion::ScreenPictures
 			return OpeningOf(Screens, *Screens.OpeningBeat, StageCrossingCut, 1.0);
 		}
 
-		if (const double Opened = Screens.OpeningBeat ? IrisOpenedTo(OpeningPictures::LitTo(Screens, *Screens.OpeningBeat)) : 1.0; Opened < 1.0)
+		if (const double Opened = Screens.OpeningBeat ? IrisOpenedTo(OpeningPictures::LitTo(*Screens.OpeningBeat)) : 1.0; Opened < 1.0)
 		{
 			return OpeningOf(Screens, *Screens.OpeningBeat, StageCrossingIris, Opened);
 		}

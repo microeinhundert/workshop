@@ -16,29 +16,9 @@ namespace Perihelion::OpeningPictures
 	namespace
 	{
 		/**
-		 * The beats the name takes to rise out of the dark and settle.
+		 * The level of the name before the ring: a white that the camera's bloom leaves its hard edges.
 		 */
-		constexpr double NameBeats = 2.0;
-
-		/**
-		 * How much larger the name is as it begins to rise than where it settles.
-		 */
-		constexpr double NameSettling = 0.04;
-
-		/**
-		 * The beats the corona takes to breathe out again once the name has risen.
-		 */
-		constexpr double SwellBeats = 4.0;
-
-		/**
-		 * How much the name has grown when the dark comes, with the ring round it.
-		 */
-		constexpr double NamePush = 0.03;
-
-		/**
-		 * The level of the name in the ring: a lamp's white that the camera's bloom leaves its hard edges.
-		 */
-		constexpr double NameLevel = 0.5;
+		constexpr double NameLevel = 0.2;
 
 		/**
 		 * The beat of the show the name strikes on, black on the freed star: once the body has left it
@@ -52,9 +32,9 @@ namespace Perihelion::OpeningPictures
 		constexpr double GivingBeat = 5.0;
 
 		/**
-		 * The colour of the name, sRGB: the white of a lamp.
+		 * The white of the name, linear.
 		 */
-		constexpr uint32 LampWhite = 0xfff0d8;
+		const FLinearColor NameWhite(1.0f, 0.96f, 0.91f);
 
 		/**
 		 * The colours of the star's fire, sRGB, from its ember to its heart.
@@ -77,14 +57,6 @@ namespace Perihelion::OpeningPictures
 		}
 
 		/**
-		 * The radius of the ring round the name, which a long one has wider.
-		 */
-		double RingOf(const FScreenState& Screens)
-		{
-			return Screens.OpeningName ? Screens.OpeningName->Ring : Eclipse::RingRadius;
-		}
-
-		/**
 		 * A layer with the star in its middle and the body where it stands before it, in a unit of so much.
 		 */
 		FScreenLayer RoundStar(FScreenLayer Layer, const Eclipse::FMoment& Moment, const double Unit)
@@ -99,77 +71,22 @@ namespace Perihelion::OpeningPictures
 		}
 
 		/**
-		 * The motes that the fall runs through.
-		 */
-		FScreenLayer Dust(const Eclipse::FMoment& Moment, const double Beat)
-		{
-			const double Shown = Envelope::Fade(Beat, Opening::FallBeat, Opening::FallBeat + 4.0) * (1.0 - Envelope::Fade(Beat, Opening::DiscBeat - 1.0, Opening::TotalityBeat - 2.0));
-
-			return RoundStar({.Generator = EScreenGenerator::Dust, .Palette = {ScoreColors::FromHex(Opening::Gold)}, .Beats = 24.0, .Count = 26, .Detail = 5, .Seed = 3, .Density = 0.12, .Softness = 0.5, .Level = 0.3 * Shown}, Moment, 1.0);
-		}
-
-		/**
-		 * The star. Its glare grows with the fall, and the freed one's blinds and dies down.
+		 * The freed star, whose glare blinds and dies down.
 		 */
 		FScreenLayer Star(const Eclipse::FMoment& Moment, const double Beat)
 		{
 			// Fire as high as the large star's would notch the outline of the small one.
 			constexpr double FireRadius = 0.35;
-			const double Since = Beat - Opening::Beats;
-			const double Glare = Since < 0.0 ? Envelope::SoftFade(Beat, Opening::FallBeat - 1.0, Opening::DiscBeat - 4.0) : 1.0 + 7.0 * FMath::Exp(-1.6 * Since);
 
 			return RoundStar({.Generator = EScreenGenerator::Star,
 								 .Palette = FireFrom(0),
 								 .Beats = 16.0,
 								 .Detail = 5,
 								 .Seed = 7,
-								 .Density = Since < 0.0 ? 0.0 : 1.0,
-								 .Glow = Glare,
-								 .Distortion = 0.6 * FMath::Min(Moment.StarRadius / FireRadius, 1.0),
-								 .Level = Envelope::Fade(Beat, 0.0, 0.8)},
+								 .Density = 1.0,
+								 .Glow = 1.0 + 7.0 * FMath::Exp(-1.6 * (Beat - Opening::Beats)),
+								 .Distortion = 0.6 * FMath::Min(Moment.StarRadius / FireRadius, 1.0)},
 				Moment, Moment.StarRadius);
-		}
-
-		/**
-		 * The corona, whose streamers breathe over the wings and the canopy, and which swells once as the name rises.
-		 */
-		FScreenLayer Halo(const Eclipse::FMoment& Moment, const double Beat)
-		{
-			constexpr double Risen = Opening::NameBeat + NameBeats;
-			const double Swell = Envelope::Fade(Beat, Opening::NameBeat, Risen) * (1.0 - Envelope::SoftFade(Beat, Risen, Risen + SwellBeats));
-			const double Breath = 0.85 + 0.12 * FMath::Sin(Envelope::TurnAt(Beat, 16.0));
-
-			return RoundStar({.Generator = EScreenGenerator::Halo,
-								 .Palette = {ScoreColors::FromHex(0xff3a1a), ScoreColors::FromHex(0xfff2e0), ScoreColors::FromHex(Opening::Ice)},
-								 .Beats = 32.0,
-								 .Seed = 5,
-								 .Softness = 0.35,
-								 .Glow = (1.0 + 0.6 * Swell) * Envelope::Fade(Beat, Opening::TotalityBeat - 3.0, Opening::TotalityBeat + 1.0),
-								 .Distortion = (Breath + 0.3 * Swell) * Envelope::SoftFade(Beat, Opening::TotalityBeat - 3.0, Opening::TotalityBeat + 5.0)},
-				Moment, Moment.StarRadius);
-		}
-
-		/**
-		 * The body, whose lit limb narrows to a hair as it moves away and then before the star.
-		 */
-		FScreenLayer Body(const Eclipse::FMoment& Moment, const double Beat)
-		{
-			const double Shown = Envelope::Fade(Beat, Opening::FallBeat, Opening::FallBeat + 2.0) * (1.0 - Envelope::Fade(Beat, Opening::DiscBeat + 1.0, Opening::TotalityBeat - 1.0));
-
-			return {.Generator = EScreenGenerator::Body,
-				.Palette = {ScoreColors::FromHex(0x4f8dff), ScoreColors::FromHex(0xffb064), ScoreColors::FromHex(0xfff0d8)},
-				.Beats = 0.0,
-				.Count = 5,
-				.Detail = 3,
-				.Seed = 9,
-				.Softness = 0.2,
-				.Glow = 1.0,
-				.Distortion = 1.2,
-				.First = FMath::Lerp(0.26, 0.05, Envelope::SoftFade(Beat, 12.0, 22.0)),
-				.Position = Eclipse::Star + Moment.Body,
-				.Scale = Moment.BodyRadius,
-				.Rotation = FMath::RadiansToDegrees(FMath::Atan2(-Moment.Body.Y, -Moment.Body.X)),
-				.Level = Shown};
 		}
 
 		/**
@@ -181,25 +98,11 @@ namespace Perihelion::OpeningPictures
 		}
 
 		/**
-		 * The name at a level, before the star's middle.
+		 * The name about a place at a level.
 		 */
-		FScreenLayer Name(const FScreenState& Screens, const FLinearColor& Color, const double Level, FScreenDrawingLook Look)
+		FScreenLayer Name(const FScreenState& Screens, const FVector2D& Place, const FLinearColor& Color, const double Level, FScreenDrawingLook Look)
 		{
-			return {.Generator = EScreenGenerator::Drawing, .Palette = {Color}, .Beats = 0.0, .Glow = 0.0, .Position = Eclipse::Star, .Drawing = Screens.OpeningName->Drawing, .DrawingLook = MoveTemp(Look), .Blend = EScreenBlend::Normal, .Level = Level};
-		}
-
-		/**
-		 * The name in the ring: whole from its first light, it rises out of the dark in its place as its size settles.
-		 */
-		FScreenLayer RisingName(const FScreenState& Screens, const double Beat)
-		{
-			constexpr double Risen = Opening::NameBeat + NameBeats;
-			// The eye takes light by its cube root, so the cube of the fade rises evenly over both beats to it.
-			const double Level = NameLevel * FMath::Cube(Envelope::Fade(Beat, Opening::NameBeat, Risen));
-			FScreenLayer Rising = Name(Screens, ScoreColors::FromHex(LampWhite), Level, {.Paint = EScreenDrawingPaint::Palette, .Outline = 1.5, .Fill = 1.0});
-			Rising.Scale = 1.0 + NameSettling * (1.0 - Envelope::SoftFade(Beat, Opening::NameBeat, Risen)) + NamePush * Envelope::SoftFade(Beat, Opening::NameBeat + 4.0, Opening::BlackBeat);
-
-			return Rising;
+			return {.Generator = EScreenGenerator::Drawing, .Palette = {Color}, .Beats = 0.0, .Glow = 0.0, .Position = Place, .Drawing = Screens.OpeningName->Drawing, .DrawingLook = MoveTemp(Look), .Blend = EScreenBlend::Normal, .Level = Level};
 		}
 
 		/**
@@ -511,8 +414,17 @@ namespace Perihelion::OpeningPictures
 		constexpr double RingBoothLevel = 0.15;
 
 		/**
-		 * The ring on the plane before the stage at a beat: it comes out of the
-		 * covered sun's black within a beat and a half, and draws nearer all along.
+		 * How wild the fire has become under the name at a beat, 0 to 1: it
+		 * breaks out of the ring and climbs in the blades until all is dark.
+		 */
+		double WildAt(const double Beat)
+		{
+			return FMath::SmoothStep(43.5, Opening::BlackBeat, Beat);
+		}
+
+		/**
+		 * The ring on the plane before the stage at a beat: it comes out of the covered sun's black within
+		 * a beat and a half, draws nearer all along, dims for the name and grows wild behind it.
 		 */
 		FScreenLayer RingAt(const double Beat)
 		{
@@ -524,8 +436,8 @@ namespace Perihelion::OpeningPictures
 				.Beats = BeatsASecond,
 				.Seed = 21,
 				.Density = FMath::SmoothStep(29.6, 34.0, Beat),
-				.Glow = 1.0 + 0.3 * Opening::HeartAt(Beat),
-				.Distortion = 0.0,
+				.Glow = (1.0 + 0.3 * Opening::HeartAt(Beat)) * (1.0 - 0.35 * FMath::SmoothStep(39.6, 41.0, Beat) * (1.0 - WildAt(Beat))),
+				.Distortion = WildAt(Beat),
 				.Scale = Nearer,
 				.Level = FMath::SmoothStep(Opening::CoveredBeat, Opening::CoveredBeat + 1.3, Beat)};
 		}
@@ -538,7 +450,7 @@ namespace Perihelion::OpeningPictures
 			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
 			const FScreenLayer OnWall = RingAt(Beat);
 			FScreenLayer OnBooth = OnWall;
-			OnBooth.Level *= RingBoothLevel;
+			OnBooth.Level *= FMath::Lerp(RingBoothLevel, BoothLevel, WildAt(Beat));
 			TArray<FPicture> Pictures = {{.Layers = {OnWall}}, {.Layers = {OnBooth}}};
 
 			for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
@@ -547,6 +459,120 @@ namespace Perihelion::OpeningPictures
 				{
 					Pictures[Panels[Panel].Group == EPerihelionScreenSurfaces::Booth ? 1 : 0].Panels.Add(Panel);
 				}
+			}
+
+			return Pictures;
+		}
+
+		/**
+		 * How much the name grows in the end, as though it came nearer.
+		 */
+		constexpr double NameGrows = 0.045;
+
+		/**
+		 * The name before the ring: whole from its first light, it strikes a little brighter than
+		 * it stands, is there within half a second and grows slowly from then on.
+		 */
+		FScreenLayer StrikingName(const FScreenState& Screens, const double Beat)
+		{
+			const double Since = (Beat - Opening::NameBeat) / BeatsASecond;
+			const double Come = 1.0 - FMath::Exp(-9.0 * Since);
+			FScreenLayer Struck = Name(Screens, FVector2D::ZeroVector, NameWhite, NameLevel * Come * (1.0 + FMath::Exp(-4.0 * Since)), {.Paint = EScreenDrawingPaint::Palette, .Outline = 1.5, .Fill = 1.0});
+			Struck.Scale = 1.0 + NameGrows * (1.0 - FMath::Exp(-0.22 * Since));
+
+			return Struck;
+		}
+
+		/**
+		 * How bright the fire is on the rails and the flown battens beside that on the wings.
+		 */
+		constexpr double FireStripLevel = 0.75;
+
+		/**
+		 * The blade that the name strikes down the middle of each panel of a rank, a moment later
+		 * than on the rank before it, and the fire that climbs in it with every stroke of the heart.
+		 */
+		FScreenLayer BlazeOf(const double Rank, const bool bIsWing, const double Beat)
+		{
+			const double Since = Beat - Opening::NameBeat - Opening::PanelDelays::BladeBeats * Rank;
+			const double Struck = Since > 0.0 ? FMath::Exp(-1.1 * Since) : 0.0;
+			const double Heart = Opening::HeartAt(Beat - Opening::PanelDelays::HeartInFireBeats * Rank);
+			const double Wild = WildAt(Beat);
+			const double Level = bIsWing ? 1.0 : FireStripLevel;
+
+			return {.Generator = EScreenGenerator::Blaze,
+				.Palette = Embers,
+				.Beats = BeatsASecond,
+				.Seed = 60 + FMath::RoundToInt32(20.0 * Rank),
+				.Density = Wild,
+				.Width = 0.035 + 0.1 * Struck + 0.05 * Heart + 0.55 * Wild * Wild,
+				.Softness = 4.0 * Struck,
+				.Glow = 0.1 + 5.0 * Struck + 1.5 * Heart + 0.5 * Wild,
+				.Distortion = 0.5 + 1.1 * Heart,
+				.First = bIsWing ? 1.0 : 0.0,
+				.Second = bIsWing ? 0.0 : 1.0,
+				.Level = Since > 0.0 ? Level : 0.0};
+		}
+
+		/**
+		 * The name: on the LED wall before the ring, whose fire darkens behind its letters, with a blade on every
+		 * screen beside it, the panels of a rank in a use of their own and each with a part of the fire of its own.
+		 */
+		TArray<FPicture> Naming(const FScreenState& Screens, const double Beat)
+		{
+			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
+			TArray<FPicture> Pictures = Ring(Beat);
+
+			if (Screens.OpeningName)
+			{
+				const FScreenLayer Struck = StrikingName(Screens, Beat);
+				FScreenLayer& Behind = Pictures[0].Layers[0];
+				const FVector2D Half = Struck.Scale / Behind.Scale * Screens.OpeningName->Half;
+				Behind.First = Half.X;
+				Behind.Second = Half.Y;
+				Behind.Softness = 0.72 * FMath::SmoothStep(0.0, 0.6 * BeatsASecond, Beat - Opening::NameBeat);
+				Pictures[0].Layers.Add(Struck);
+			}
+
+			TMap<double, int32> Places;
+
+			for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
+			{
+				const double Rank = Opening::RankOf(Panels[Panel]);
+
+				if (Rank == 0.0)
+				{
+					continue;
+				}
+
+				const int32* const Place = Places.Find(Rank);
+				const int32 Own = Place ? *Place : Places.Add(Rank, Pictures.Add({.Layers = {BlazeOf(Rank, Panels[Panel].Group == EPerihelionScreenSurfaces::Wings, Beat)}, .Apart = 37.0}));
+				Pictures[Own].Panels.Add(Panel);
+			}
+
+			return Pictures;
+		}
+
+		/**
+		 * The freed star of the hit and of the show it rings on in, on every screen, and black before it on the LED
+		 * wall the name, which is gone before the show's own picture comes in, as that would cut its letters.
+		 */
+		TArray<FPicture> Freed(const FScreenState& Screens, const double Beat)
+		{
+			const Eclipse::FMoment Moment = Eclipse::At(Beat, Eclipse::RingRadius);
+			const TArray<FScreenLayer> Layers = {Star(Moment, Beat), Front(Moment, Beat)};
+			// The LED wall is the first of the panels.
+			TArray<FPicture> Pictures = {{.Layers = Layers, .Panels = {0}, .bIsFromFloor = true}, {.Layers = Layers, .bIsFromFloor = true}};
+
+			for (int32 Panel = 1; Panel < ScreenPanels::Count; ++Panel)
+			{
+				Pictures[1].Panels.Add(Panel);
+			}
+
+			if (Screens.OpeningName && Beat >= Opening::Beats + StrikeBeat)
+			{
+				const double Left = 1.0 - Envelope::Fade(Beat, Opening::Beats + GivingBeat - 1.0, Opening::Beats + GivingBeat + 0.5);
+				Pictures[0].Layers.Add(Name(Screens, Eclipse::Star, FLinearColor::Black, Left, {.Paint = EScreenDrawingPaint::Palette, .Fill = 1.0}));
 			}
 
 			return Pictures;
@@ -575,65 +601,17 @@ namespace Perihelion::OpeningPictures
 			return Ring(Beat);
 		}
 
-		// The LED wall is the first of the panels.
-		TArray<int32> Others;
-
-		for (int32 Panel = 1; Panel < ScreenPanels::Count; ++Panel)
+		if (Beat < Opening::BlackBeat)
 		{
-			Others.Add(Panel);
+			return Naming(Screens, Beat);
 		}
 
-		return {{.Layers = LayersAt(Screens, Beat), .Panels = MoveTemp(Others), .bIsFromFloor = true}, {.Layers = WallAt(Screens, Beat), .Panels = {0}, .bIsFromFloor = true}};
+		return Beat < Opening::Beats ? TArray<FPicture>() : Freed(Screens, Beat);
 	}
 
-	TArray<FScreenLayer> LayersAt(const FScreenState& Screens, const double Beat)
+	double LitTo(const double Beat)
 	{
-		if (Beat >= Opening::BlackBeat && Beat < Opening::Beats)
-		{
-			return {};
-		}
-
-		const Eclipse::FMoment Moment = Eclipse::At(Beat, RingOf(Screens));
-
-		if (Beat >= Opening::Beats)
-		{
-			return {Star(Moment, Beat), Front(Moment, Beat)};
-		}
-
-		TArray<FScreenLayer> Layers = {Dust(Moment, Beat), Star(Moment, Beat), Halo(Moment, Beat), Body(Moment, Beat)};
-		Layers.RemoveAll([](const FScreenLayer& Layer) {
-			return Layer.Level <= 0.0;
-		});
-
-		return Layers;
-	}
-
-	TArray<FScreenLayer> WallAt(const FScreenState& Screens, const double Beat)
-	{
-		TArray<FScreenLayer> Layers = LayersAt(Screens, Beat);
-
-		if (!Screens.OpeningName)
-		{
-			return Layers;
-		}
-
-		if (Beat > Opening::NameBeat && Beat < Opening::BlackBeat)
-		{
-			Layers.Add(RisingName(Screens, Beat));
-		}
-		else if (Beat >= Opening::Beats + StrikeBeat)
-		{
-			// It is gone before the show's own picture comes in, which would cut its letters.
-			const double Left = 1.0 - Envelope::Fade(Beat, Opening::Beats + GivingBeat - 1.0, Opening::Beats + GivingBeat + 0.5);
-			Layers.Add(Name(Screens, FLinearColor::Black, Left, {.Paint = EScreenDrawingPaint::Palette, .Fill = 1.0}));
-		}
-
-		return Layers;
-	}
-
-	double LitTo(const FScreenState& Screens, const double Beat)
-	{
-		return Eclipse::At(Beat, RingOf(Screens)).Front;
+		return Eclipse::At(Beat, Eclipse::RingRadius).Front;
 	}
 
 	double RemainingAt(const double Beat)

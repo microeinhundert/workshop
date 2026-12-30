@@ -386,8 +386,8 @@ void FDeskOpeningSpec::Define()
 		TestTrue(TEXT("The other one, while it stands"), Desk.Frame().Show.Screens.OpeningName == Second);
 		TestOpening(TEXT("Where it stood"), Desk, 26.25);
 
-		Desk.StartShow({.OpeningSeconds = 15.9});
-		TestFalse(TEXT("Due before the ring grows to it"), Desk.IsNameDue());
+		Desk.StartShow({.OpeningSeconds = 18.8});
+		TestFalse(TEXT("Due before it strikes"), Desk.IsNameDue());
 		Play(Desk, 0.1);
 		TestTrue(TEXT("Due as it does"), Desk.IsNameDue());
 	});
@@ -407,12 +407,12 @@ void FDeskOpeningSpec::Define()
 		Play(Desk, 0.5);
 		TestFalse(TEXT("Due after a start beyond it"), Desk.IsNameDue());
 
-		Desk.StartShow({.OpeningSeconds = 15.9});
+		Desk.StartShow({.OpeningSeconds = 18.8});
 		Play(Desk, 0.1);
 		Desk.SetTransport({.Seconds = 30.0});
 		TestFalse(TEXT("Due after a jump into the show"), Desk.IsNameDue());
 
-		Desk.StartShow({.OpeningSeconds = 15.9});
+		Desk.StartShow({.OpeningSeconds = 18.8});
 		Play(Desk, 0.1);
 		Desk.StartShow({.OpeningSeconds = 0.0});
 		TestFalse(TEXT("Due in the next opening from its start"), Desk.IsNameDue());
@@ -441,7 +441,7 @@ void FDeskOpeningSpec::TestReached(const bool bIsSoftened)
 	double At = 0.0;
 
 	// None in the two seconds after a cut: softened, the screens still swell to the picture they cut to.
-	for (const double Moment : {4.0, 9.0, 16.5, 20.0, 24.0, 26.2, 26.3, 27.5, 31.0})
+	for (const double Moment : {4.0, 9.0, 16.5, 21.5, 24.0, 26.2, 26.3, 27.5, 31.0})
 	{
 		// A desk that jumps to a softened hit has no darkness behind it to swell from.
 		if (bIsSoftened && Moment >= Opening::LengthSeconds)
