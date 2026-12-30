@@ -49,7 +49,7 @@
 
 - A script that a test spawns as a process of its own is a plain Node file in `tests/fixtures/spawned/<name>.mjs`, never a string in a helper.
 - A helper that knows nothing of the application lives in [`@microeinhundert/test-kit`](../../packages/test-kit/README.md); a double that knows a port of its package stays in that package's `tests/helpers/`, imported through `#tests/helpers/<name>.ts`. A helper exports operations named for the intent they serve and holds no assertions unless its name says it asserts.
-- A shell script of a test runs on macOS and on the Linux of CI, whose `sh` is dash and whose tools are GNU's. One that uses `set -m` runs in `bash`: without a terminal, dash leaves the job in the script's own process group, so a test about a daemon has none and may pass all the same. Ask a tool for its form by a flag instead of relying on its default (`grep -Hrn`).
+- A shell script of a test runs on macOS and on Linux, whose `sh` is dash and whose tools are GNU's or a rewrite of them. One that uses `set -m` runs in `bash`: without a terminal, dash leaves the job in the script's own process group, so a test about a daemon has none and may pass all the same. Ask a tool for its form by a flag instead of relying on its default (`grep -Hrn`).
 - A test-support module in a package's `src/` fails a test with `assert` from `vite-plus/test`, the one form lint allows there. How it registers tests is a parameter with the Vitest registration as its default, so its own test records the registration (`packages/oxlint-config/src/shared/lib/rule-tester.ts`).
 
 ## Services and doubles

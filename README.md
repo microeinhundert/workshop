@@ -22,6 +22,8 @@ Workshop is a monorepo of projects that agents build on one stack: Effect 4 on N
 
 ## Development
 
+The repository supports three environments equally: a local Mac, a local Linux computer, and cloud sessions of an agent. You need Node.js (the version in [`package.json`](package.json)) and Git. A few parts need more, and their README names it. [`docs/agents/environments.md`](docs/agents/environments.md) says what is different in each environment.
+
 ```sh
 npm ci                    # install every package
 npm run check             # every gate CI runs
@@ -36,7 +38,7 @@ npm run lint:workflows    # lint the GitHub workflows as CI does (Docker, or act
 - **Memory.** If a task ends with `exited (137)` and a `Killed` line, the system stopped it because memory ran out. The task did not fail. Stop other programs that use much memory and run the task again, or pass `--concurrency=2`.
 - **Git worktrees.** Run `npm ci` in each worktree. Without it, the apps there run the packages of the main checkout.
 - **TypeScript.** There is no `tsconfig.json` at the root. A package imports its own modules through Node subpath imports (`#src/*`, `#tests/*`). These imports resolve to the same files when another package checks the types.
-- **Browser suites.** They need the Chromium of the pinned Playwright. Install it once: `npx playwright install --only-shell chromium`.
+- **Browser suites.** They need the Chromium of the pinned Playwright. Install it once: `npx playwright install --only-shell chromium`. On Linux, `npx playwright install-deps chromium` installs the system libraries that it needs.
 
 ## Knowledge
 
