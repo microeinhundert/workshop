@@ -31,6 +31,22 @@ namespace Perihelion::Opening
 	inline constexpr double FallBeat = 6.0;
 
 	/**
+	 * The unit the shots that run across the hall were drawn in, a share of the picture
+	 * plane's, which is half the LED wall's height: 7.56 m, 152 px of the still they were drawn over.
+	 */
+	inline constexpr double ShotUnit = 0.889;
+
+	/**
+	 * The beat of the cut to the star's skin, close over its flowing surface.
+	 */
+	inline constexpr double SkinBeat = 12.0;
+
+	/**
+	 * The beat of the cut to the crossing, the whole sun in haze.
+	 */
+	inline constexpr double CrossingBeat = 20.0;
+
+	/**
 	 * The beat the star stands large on the wall by, and the body that has passed over the audience beside it.
 	 */
 	inline constexpr double DiscBeat = 23.0;
