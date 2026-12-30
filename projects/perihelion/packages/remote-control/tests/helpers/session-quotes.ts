@@ -17,9 +17,10 @@ export const readJson = (text: string) => {
 };
 
 /**
- * The requests and answers `docs/remote-control-sessions.md` quotes from a running stage behind its guard, each verbatim, the
- * answers as the stage sent them with their whitespace taken out, so the client is checked against what the engine
- * really took and answered. Only `api` is written by hand, with the number of the version the client is built for.
+ * The requests and answers `docs/remote-control-sessions.md` quotes from a running stage
+ * behind its guard, each verbatim, the answers as the stage sent them with their whitespace
+ * taken out, so the client is checked against what the engine really took and answered.
+ * Only `api` is written by hand, with the number of the version the client is built for.
  *
  * From "A session with the Opening" (Unreal 5.9.0, 28 December 2026) are `firstState`, which is `GetState` of a stage
  * nobody has programmed yet, `openingState`, that of one that plays the Opening, and `statePush`, the push a subscriber
