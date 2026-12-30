@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
+      pull-requests: read
     steps:
       # The whole history, so that the stop checks below find where the pull request's history meets main's.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,9 +70,20 @@ jobs:
         run: npx turbo boundaries
       # The stop checks of the harness configuration, which a session's Stop hook runs: a pull request written where no
       # hook runs (a Claude Code Project's thread loads no settings) is held to them here. They read the builds of the
-      # steps above and compare the pull request with `origin/main`.
+      # steps above and compare the pull request with `origin/main`. The check of the docs reads in the pull request's
+      # description why no page changes. It is asked of GitHub, since the event holds the one of the run's start: so a
+      # corrected one counts when the job is run again. It is anyone's text, so it reaches the check as a file and never
+      # as part of a script.
+      - name: Fetch the pull request's description
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.body // ""' > "$RUNNER_TEMP/pull-request-description.md"
       - name: Run the stop checks
         if: github.event_name == 'pull_request'
+        env:
+          PULL_REQUEST_DESCRIPTION_FILE: ${{ runner.temp }}/pull-request-description.md
         run: npm run -s stop:check
       # The cache is saved only when a task added a result: a run the restored entry answered for in full uploads
       # nothing. Also after a failed step, so that the results of the tasks that passed are not computed again; not

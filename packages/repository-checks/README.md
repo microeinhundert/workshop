@@ -33,13 +33,22 @@ This command lists each branch that a pull request merged into `main`. With `--d
 
 ### `repository-checks public-surface`
 
-This command checks that the docs of each project moved with its public surface. The public surface is every module in a `src/` folder of the project with a line that starts `// @public-surface`. The command fails if such a module changed but no page in `projects/<project>/apps/docs/content/docs` did. It counts the changes since the branch left `--base`, and those that are not committed.
+This command checks that the docs of each project moved with its public surface. The public surface is every module in a `src/` folder of the project with a line that starts `// @public-surface`. The command fails if such a module changed but no page in `projects/<project>/apps/docs/content/docs` did, and nothing says why. It counts the changes since the branch left `--base`, and those that are not committed.
 
 ```sh
 npx --no-install repository-checks public-surface --base origin/main
 ```
 
-- Exit code 1: the docs of a project did not move. The command names the docs and each changed module.
+If no page has to say anything new, write the reason on a line of its own. The reason must have two words or more.
+
+```text
+No docs change: every help text stays the same.
+```
+
+- If the variable `PULL_REQUEST_DESCRIPTION_FILE` names a file, the command looks for the line in that file only. CI writes the description of the pull request into it.
+- Without the variable, the command looks in the messages of the commits that the branch made itself since `--base`. The check at the end of a session uses this.
+- One line counts for all projects that the branch changes.
+- Exit code 1: the docs of a project did not move, and no line gives a reason. The command names the docs and each changed module.
 - Exit code 2: the command could not check, for example because git does not know the commit.
 - It does not see a project without a docs site, a deleted module, or whether the page that changed is the right one.
 

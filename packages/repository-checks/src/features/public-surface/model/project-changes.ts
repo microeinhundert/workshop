@@ -1,4 +1,7 @@
+import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Filter, Option, pipe, String } from 'effect';
+
+import { DOCS_REASON_LINE } from '#src/features/public-surface/model/docs-reason.ts';
 
 /**
  * A module of a project's source, whose first group is the project: what
@@ -64,6 +67,25 @@ export const undocumentedChanges = (changed: readonly string[]): readonly Undocu
 /**
  * What a project is told whose public surface changed without its docs, with the modules that did.
  */
-export const behindText = ({ docs, modules, project }: UndocumentedChange) => {
-  return Array.join([`${project}'s public surface changed, but ${docs} did not: update the pages there that cover it in the same change, or say in the hand-off why no doc changes. Changed:`, ...modules], '\n');
+const behindText = ({ docs, modules, project }: UndocumentedChange) => {
+  return Array.join([`${project}'s public surface changed, but ${docs} did not. Changed:`, ...modules], '\n');
+};
+
+/**
+ * What makes the check pass, at a session's stop and in CI.
+ */
+const REMEDY = unindent`
+  Update the pages that cover it in the same change. Where no page has to say anything new, give the reason, in two words or more, on a line of its own:
+
+  ${DOCS_REASON_LINE}
+
+  - In the description of the pull request, where CI reads it. After a correction there, run the failed job again: it needs no new commit.
+  - In the message of a new commit on this branch, where the check at a session's stop reads it. CI does not.
+`;
+
+/**
+ * The refusal of a change that left the docs of some projects behind: each project, then what makes the check pass.
+ */
+export const refusalText = (behind: readonly UndocumentedChange[]) => {
+  return Array.join([...Array.map(behind, behindText), REMEDY], '\n\n');
 };

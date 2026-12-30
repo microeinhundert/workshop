@@ -1,0 +1,128 @@
+import { assert, layer } from '@effect/vitest';
+import { git } from '@microeinhundert/git/testing';
+import { type FileTree, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
+import { Effect, Path } from 'effect';
+
+import { checkDocs } from '#src/features/public-surface/lib/docs-check.ts';
+import { changedRepository, docsCheckServices, surface } from '#tests/helpers/surface-repositories.ts';
+
+/**
+ * The line that says why no doc changes.
+ */
+const REASON = 'No docs change: every help text stays the same.';
+
+/**
+ * Writes files and commits all that changed.
+ */
+const commitChanges = Effect.fnUntraced(function* (root: string, changes: FileTree, message: string) {
+  yield* writeFiles(root, changes);
+  yield* git(root, ['add', '--all']);
+  yield* git(root, ['commit', '--quiet', '--message', message]);
+});
+
+/**
+ * Checks a repository as CI does a pull request, whose description is the repository's `description.md`.
+ */
+const checkPullRequest = Effect.fnUntraced(function* (root: string) {
+  const path = yield* Path.Path;
+
+  yield* checkDocs(root, 'main').pipe(
+    withEnvironment({
+      PULL_REQUEST_DESCRIPTION_FILE: path.join(root, 'description.md'),
+    }),
+  );
+});
+
+// A live clock, since the deadline of a bounded process only a real clock fires.
+layer(docsCheckServices, {
+  excludeTestServices: true,
+})('The reason the docs check accepts', (it) => {
+  it.effect('passes a change of several projects where a commit of the branch says why no doc changes', () => {
+    return Effect.gen(function* () {
+      const root = yield* changedRepository({});
+      yield* git(root, ['switch', '--quiet', '--create', 'topic']);
+
+      yield* commitChanges(
+        root,
+        {
+          'projects/gears/packages/gears/src/app/gears.ts': surface('changed'),
+          'projects/widgets/packages/widgets/src/app/widgets.ts': surface('changed'),
+        },
+        `Change both\n\n${REASON}`,
+      );
+
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Go on']);
+
+      yield* checkDocs(root, 'main');
+    });
+  });
+
+  it.effect('takes no reason from a commit the branch did not make: one before the base, or one merged in', () => {
+    return Effect.gen(function* () {
+      const root = yield* changedRepository({});
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', `Before\n\n${REASON}`]);
+      yield* git(root, ['branch', 'start']);
+      yield* git(root, ['switch', '--quiet', '--create', 'topic']);
+
+      yield* commitChanges(
+        root,
+        {
+          'projects/widgets/packages/widgets/src/app/widgets.ts': surface('changed'),
+        },
+        'Change the widgets',
+      );
+
+      yield* git(root, ['switch', '--quiet', 'main']);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', `Beside\n\n${REASON}`]);
+      yield* git(root, ['switch', '--quiet', 'topic']);
+      yield* git(root, ['merge', '--quiet', '--no-edit', 'main']);
+
+      const refusal = yield* Effect.flip(checkDocs(root, 'start'));
+
+      assert.strictEqual(refusal._tag, 'DocsBehind');
+    });
+  });
+
+  it.effect('passes where the description of the pull request says why no doc changes', () => {
+    return Effect.gen(function* () {
+      const root = yield* changedRepository({
+        'description.md': `Files move.\r\n\r\n${REASON}\r\n`,
+        'projects/widgets/packages/widgets/src/app/widgets.ts': surface('changed'),
+      });
+
+      yield* checkPullRequest(root);
+    });
+  });
+
+  it.effect('reads the description alone where there is one, however empty, and not the commits', () => {
+    return Effect.gen(function* () {
+      const root = yield* changedRepository({});
+      yield* git(root, ['switch', '--quiet', '--create', 'topic']);
+
+      yield* commitChanges(
+        root,
+        {
+          'description.md': '',
+          'projects/widgets/packages/widgets/src/app/widgets.ts': surface('changed'),
+        },
+        `Change the widgets\n\n${REASON}`,
+      );
+
+      const refusal = yield* Effect.flip(checkPullRequest(root));
+
+      assert.strictEqual(refusal._tag, 'DocsBehind');
+    });
+  });
+
+  it.effect('fails otherwise than with a refusal for a description that is not there', () => {
+    return Effect.gen(function* () {
+      const root = yield* changedRepository({
+        'projects/widgets/packages/widgets/src/app/widgets.ts': surface('changed'),
+      });
+
+      const failure = yield* Effect.flip(checkPullRequest(root));
+
+      assert.strictEqual(failure._tag, 'PlatformError');
+    });
+  });
+});
