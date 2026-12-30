@@ -17,6 +17,8 @@ import { projectWith } from '#tests/helpers/laid-out-project.ts';
 const CRAMPED_SHADER = unindent`
   #include "/Engine/Private/SceneData.ush"
   #include "/Engine/Private/Common.ush"
+  #include "/Engine/Shared/Beat.h"
+  #include "/Engine/Shared/Bar.h"
   struct FStageBar { float3 Colour : TEXCOORD0; };
   [numthreads(BAR_GROUP,1,1)][WaveSize(32)] void Trace(uint3 Group:SV_GroupID,inout uint Thread:SV_GroupIndex){
   FStageBar Bar=(FStageBar)0;
@@ -31,6 +33,8 @@ const CRAMPED_SHADER = unindent`
 const LAID_OUT_SHADER = unindent`
   #include "/Engine/Private/SceneData.ush"
   #include "/Engine/Private/Common.ush"
+  #include "/Engine/Shared/Beat.h"
+  #include "/Engine/Shared/Bar.h"
   struct FStageBar
   {
   \tfloat3 Colour : TEXCOORD0;
@@ -114,7 +118,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const shaders = '#include "StageLimb.ush"\n#include "/Engine/Private/Common.ush"\n#include "StageBar.usf" // reads the limb\n';
+      const shaders = '#include "StageLimb.ush"\n#include "/Engine/Private/Common.ush" // the engine\n#include "StageBar.usf"               // reads the limb\n';
 
       const root = yield* projectWith({
         'Shaders/Beat.ush': '#pragma once\n',

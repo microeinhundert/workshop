@@ -3,8 +3,8 @@ import { Array, Console, Effect, FileSystem, flow, Option, Path } from 'effect';
 import { formatSource } from '#src/features/source-format/api/clang-format.ts';
 import { SourcePlaceholderHeld, SourcesUnformatted, SourceTokensChanged, SourceUndecodable } from '#src/features/source-format/model/format-failures.ts';
 import { hlslChange } from '#src/features/source-format/model/hlsl-change.ts';
-import { withoutVeils, withVeiledAttributes } from '#src/features/source-format/model/shader-attributes.ts';
-import { withShaderIncludes, withVeiledIncludes } from '#src/features/source-format/model/shader-includes.ts';
+import { withoutAttributeVeils, withVeiledAttributes } from '#src/features/source-format/model/shader-attributes.ts';
+import { withoutIncludeVeils, withVeiledIncludes } from '#src/features/source-format/model/shader-includes.ts';
 import { readSources, type SourceFile, writeSource } from '#src/features/sources/lib/source-files.ts';
 import { hlslTexts, isShader, lineIn, placeholdersIn } from '#src/features/sources/model/hlsl-texts.ts';
 
@@ -24,16 +24,16 @@ const isUnformatted = ({ formatted, held }: SourceLayout) => {
 
 /**
  * A file's text as clang-format lays it out. It reads a shader as C++, which holds but for the attributes in square
- * brackets, and sorts includes, which holds but for those of shaders, so both stand behind a veil meanwhile.
+ * brackets, and sorts includes, which holds but for a shader's and those of shaders, so both are veiled meanwhile.
  */
 const laidOutText = ({ file, held }: SourceFile, style: string) => {
-  const veiled = withVeiledIncludes(held.text);
+  const veiled = withVeiledIncludes(file, held.text);
 
   if (!isShader(file)) {
-    return Effect.map(formatSource(veiled, file, style), withShaderIncludes);
+    return Effect.map(formatSource(veiled, file, style), withoutIncludeVeils);
   }
 
-  return Effect.map(formatSource(withVeiledAttributes(file, veiled), file, style), flow(withoutVeils, withShaderIncludes));
+  return Effect.map(formatSource(withVeiledAttributes(file, veiled), file, style), flow(withoutAttributeVeils, withoutIncludeVeils));
 };
 
 /**
