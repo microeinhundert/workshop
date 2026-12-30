@@ -13,10 +13,11 @@ export const RECIPES: Recipes = {
   'flash-warning': {
     kind: 'warning',
     moment: 'start',
-    resolution: '1366x768',
+    // The largest window the panel fills the same share of on every display, whatever its pixel density.
+    resolution: '1024x576',
     seconds: 0,
     view: 'floor',
-    width: 1366,
+    width: 1024,
   },
   'opening-name': {
     artist: 'Nova Kestrel',

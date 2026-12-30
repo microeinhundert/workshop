@@ -28,22 +28,11 @@ const DARK_SECOND = 16.25;
 const LOOK_WIDTH = 640;
 
 /**
- * White as a request writes it, at half of the full colour: the full one burns the deck's texture out.
+ * White as a request writes it: every channel of the colour full.
  */
-const SOFT_WHITE = Record.fromIterableWith(['R', 'G', 'B'], (channel) => {
-  return [channel, 0.5];
+const WHITE = Record.fromIterableWith(['R', 'G', 'B'], (channel) => {
+  return [channel, 1];
 });
-
-/**
- * What makes that head's beam open and white, whatever colour the Show gives it.
- */
-const OPEN_BEAM = {
-  Color: {
-    Values: [SOFT_WHITE],
-  },
-  RotatingGobo: null,
-  RotatingGoboAngle: null,
-};
 
 /**
  * One value of a channel, as a request writes it.
@@ -52,6 +41,19 @@ const values = (value: number) => {
   return {
     Values: [value],
   };
+};
+
+/**
+ * What makes that head's beam open and white, whatever colour the Show gives it, and dim
+ * enough that the deck keeps its texture: the head sets a colour's hue alone.
+ */
+const OPEN_BEAM = {
+  Color: {
+    Values: [WHITE],
+  },
+  Dimmer: values(0.5),
+  RotatingGobo: null,
+  RotatingGoboAngle: null,
 };
 
 /**
