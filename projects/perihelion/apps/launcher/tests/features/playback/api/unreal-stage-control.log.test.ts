@@ -7,7 +7,7 @@ import { Duration, Effect, Layer } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { CASE_TIMEOUT, controlAt, runWhere, standIn, startedElsewhere, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, controlAt, runWhere, standIn, startedElsewhere, startedStage } from '#tests/helpers/playback/stand-in-runs.ts';
 
 /**
  * The line an end of the Stage leaves in the log.

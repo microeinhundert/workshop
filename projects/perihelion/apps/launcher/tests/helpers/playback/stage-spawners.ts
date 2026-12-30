@@ -3,7 +3,7 @@ import { inRealTime } from '@microeinhundert/test-kit';
 import { Deferred, Effect } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { STATE_WAIT } from '#tests/helpers/playback/stage-fixtures.ts';
+import { STATE_WAIT } from '#tests/helpers/playback/stand-in-runs.ts';
 
 /**
  * A spawner that starts every command as before, and the id of the program's process, known as soon as it is started:

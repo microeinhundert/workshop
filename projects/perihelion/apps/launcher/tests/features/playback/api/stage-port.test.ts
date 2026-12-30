@@ -7,7 +7,7 @@ import { TestClock } from 'effect/testing';
 
 import { isPortFree } from '#src/features/playback/api/stage-port.ts';
 import { hungProgram } from '#tests/helpers/playback/hung-program.ts';
-import { freePort } from '#tests/helpers/playback/stage-fixtures.ts';
+import { freePort } from '#tests/helpers/playback/stand-in-runs.ts';
 
 /**
  * How long one look at the port waits for an answer.

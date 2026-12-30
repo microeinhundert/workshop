@@ -6,7 +6,7 @@ import { Duration, Effect, Function, Predicate, Schedule } from 'effect';
 import { ChildProcess } from 'effect/process';
 import { Socket } from 'effect/socket';
 
-import { programOf } from '#tests/helpers/playback/stage-fixtures.ts';
+import { programOf } from '#tests/helpers/playback/stand-in-runs.ts';
 
 /**
  * How long a connection may take before the queue of the program counts as full.

@@ -4,7 +4,7 @@ import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit
 import { Cause, Duration, Effect } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { CASE_TIMEOUT, programOf, standIn, startedElsewhere } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, programOf, standIn, startedElsewhere } from '#tests/helpers/playback/stand-in-runs.ts';
 
 describe(
   'A stand-in for the Stage',

@@ -12,7 +12,7 @@ import { OpeningSetting } from '#src/features/opening/model/opening-setting.ts';
 import { launcherSnapshots } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { LAUNCHER_MACHINE } from '#tests/helpers/launcher-machine.ts';
-import { freePort } from '#tests/helpers/playback/stage-fixtures.ts';
+import { freePort } from '#tests/helpers/playback/stand-in-runs.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { PLAIN_OPENING, thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
 
