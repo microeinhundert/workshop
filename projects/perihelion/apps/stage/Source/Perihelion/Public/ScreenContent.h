@@ -237,6 +237,16 @@ namespace Perihelion
 		 * The star's surface close by, veins of fire over ember.
 		 */
 		Skin,
+
+		/**
+		 * The star's limb as a line across the hall, with fire standing on it.
+		 */
+		Edge,
+
+		/**
+		 * One line of light through the middle of each panel.
+		 */
+		Blade,
 	};
 
 	/**

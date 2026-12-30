@@ -142,3 +142,52 @@ FStageInk StageSkin(FStagePicturePoint Point, FStageLayer Layer)
 	const float Tone = saturate(0.5 * Shade * White / max(Light, 1e-4) + 0.15 * smoothstep(1.0, 4.0, Light));
 	return StageInkOf(1.0 - exp(-0.6 * Light), Tone);
 }
+
+/**
+ * Edge: the star's limb from so near that it is a line across the whole hall, turned a little out of the level, with
+ * fire standing on it and a veil over that, and dark body under it. The picture space's unit is the shot's. `Density`
+ * is how far the shot has come, 0 to 1: the limb turns and sinks slowly, and the stretch that is lit, a third right of
+ * the middle at first, wanders left and widens. `Glow` is how high its light stands, which a stroke of the heart
+ * lifts. The tone runs from the ember to the white of the limb's own line.
+ */
+FStageInk StageEdge(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float Come = Layer.Density;
+	const float Angle = 0.03 * Come - 0.13;
+	const float2 Turned = float2(cos(Angle) * Point.Place.x - sin(Angle) * Point.Place.y, sin(Angle) * Point.Place.x + cos(Angle) * Point.Place.y - 0.02 * Come);
+
+	// A star 22 units in radius, whose limb passes just under the middle.
+	const float Over = length(Turned - float2(0.9, -22.05)) - 22.0;
+	const float Along = Turned.x - (0.62 - 0.25 * Come);
+	const float Lit = Layer.Glow * (exp(-Along * Along * (1.3 - 0.8 * Come)) + 0.42 / (1.0 + 0.35 * Along * Along));
+
+	if (Over <= 0.0)
+	{
+		// The body under the limb: grain that glows a hand's breadth deep.
+		const float Grain = 0.5 + 0.5 * StageLivingFractal(float2(9.0 * Turned.x, 60.0 * Over), 0.0, 3, Layer.Seed + 5, 60.0 * Point.Footprint).x;
+		return StageInkOf(1.0 - exp(-0.6 * 0.55 * Lit * exp(Over / 0.035) * Grain * Grain), 0.0);
+	}
+
+	// No line is drawn finer than a texel.
+	const float Fine = max(0.0045, 0.75 * Point.Footprint);
+	const float Finest = max(0.0016, 0.5 * Point.Footprint);
+	const float Fire = 0.5 + 0.5 * StageLivingFractal(float2(3.0 * Turned.x, 14.0 * Over - 0.1 * Time), 0.16 * Time, 3, Layer.Seed, 14.0 * Point.Footprint).x;
+	const float Veil = 0.5 + 0.5 * StageLivingFractal(1.4 * Turned + float2(0.03 * Time, 0.0), 0.09 * Time, 3, Layer.Seed + 31, 1.4 * Point.Footprint).x;
+	const float Ember = Lit * (5.0 * exp(-Over / Fine) + 0.55 * exp(-Over / (0.035 + 0.02 * Fire)) * (0.4 + 1.2 * Fire) + 0.16 * exp(-Over / 0.34) * (0.15 + 1.7 * Veil * Veil));
+	const float White = 7.0 * Lit * Lit * exp(-Over / Finest);
+	const float Light = Ember + White;
+	return StageInkOf(1.0 - exp(-0.6 * Light), saturate(White / max(Light, 1e-4)));
+}
+
+/**
+ * Blade: one line of light through the middle of each panel, bright at its core and with a
+ * skirt five times as wide and a quarter as bright. `First` and `Second` say across which way
+ * it is measured, as shares of the panel's half width and half height, and `Width` how far from
+ * the middle its core has fallen to a third, in the same measure. The tone is the first.
+ */
+FStageInk StageBlade(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Beside = abs(Layer.First * Point.Within.x + Layer.Second * Point.Within.y);
+	return StageInkOf(exp(-Beside / Layer.Width) + 0.25 * exp(-Beside / (5.0 * Layer.Width)), 0.0);
+}
