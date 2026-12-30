@@ -72,7 +72,7 @@ describe('house/no-global-this', () => {
           code: 'const seconds = globalThis.Math.ceil(elapsed);',
           errors: [
             {
-              message: 'Write `Math` without `globalThis`, or what `effect` has in its place. Where neither is possible, allow the global in the `allow` option of the lint configuration, with the reason.',
+              message: 'Write `Math` without `globalThis`, or what `effect` has in its place.',
             },
           ],
           name: 'a global no module of Effect shadows',
@@ -90,7 +90,7 @@ describe('house/no-global-this', () => {
         {
           code: 'const folder = globalThis.process.cwd();',
           errors: [globalError('process')],
-          name: 'a global the options do not allow',
+          name: 'the process',
         },
       ],
       valid: [
@@ -157,39 +157,39 @@ describe('house/no-global-this', () => {
     });
   });
 
-  describe('allows the globals of its options', () => {
+  describe('names the global in the text of a program', () => {
     ruleTester.run('house/no-global-this', noGlobalThis, {
       invalid: [
         {
-          code: 'const text = globalThis.String(globalThis.process.pid);',
-          errors: [constructorError('String')],
-          name: 'a global beside an allowed one',
-          options: [
-            {
-              allow: ['process'],
-            },
-          ],
+          code: "const PROGRAM = 'globalThis.process.exitCode = 2;';",
+          errors: [globalError('process')],
+          name: 'a string',
         },
         {
-          code: 'const { process } = globalThis;',
-          errors: [WHOLE_ERROR],
-          name: 'an allowed global destructured from the global object',
-          options: [
-            {
-              allow: ['process'],
-            },
-          ],
+          code: 'const program = unindent`globalThis.process.nextTick(() => { throw ${thrown}; }); globalThis.fetch(${url});`;',
+          errors: [globalError('process'), globalError('fetch')],
+          name: 'a template, with each of its parts',
+        },
+        {
+          code: "const program = 'globalThis.process.kill(globalThis.process.pid)';",
+          errors: [globalError('process')],
+          name: 'a global a text reads twice, reported once',
+        },
+        {
+          code: "const program = 'if (globalThis.origin === own) {}';",
+          errors: [globalError('origin')],
+          name: 'a global a text compares',
         },
       ],
       valid: [
+        "const program = 'process.exitCode = 2;';",
         {
-          code: 'globalThis.process.exitCode = 2; const { stdout } = globalThis.process;',
-          name: 'an allowed global',
-          options: [
-            {
-              allow: ['process'],
-            },
-          ],
+          code: "const preload = 'globalThis.preloaded = true;';",
+          name: 'a global a text makes, which has no other name to be written by',
+        },
+        {
+          code: "const text = 'the global object (globalThis) of host.globalThis.process';",
+          name: 'the object as a word, and a member of that name',
         },
       ],
     });

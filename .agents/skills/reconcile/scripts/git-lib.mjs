@@ -76,7 +76,7 @@ export const root = () => {
 export const enterRoot = () => {
   const top = root();
 
-  globalThis.process.chdir(top);
+  process.chdir(top);
 
   return top;
 };

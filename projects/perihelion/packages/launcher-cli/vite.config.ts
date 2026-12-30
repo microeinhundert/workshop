@@ -22,7 +22,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // The machine a Version fits is the one Node names, which neither `Config` nor `effect/process` says.
     files: ['tests/helpers/packaged-stage.ts'],
     rules: {
-      'eslint/no-restricted-properties': 'off',
+      'eslint/no-restricted-globals': 'off',
     },
   },
 ];

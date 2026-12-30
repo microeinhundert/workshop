@@ -29,7 +29,7 @@ const binModule = (compileCache: string) => {
 
     const folder = enableCompileCache(import.meta.url, 'stand-in');
 
-    globalThis.process.stdout.write(JSON.stringify({ cache: getCompileCacheDir(), folder }));
+    process.stdout.write(JSON.stringify({ cache: getCompileCacheDir(), folder }));
   `;
 };
 

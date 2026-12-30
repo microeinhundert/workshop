@@ -29,7 +29,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // `process` ends a process, and importing `node:process` would read standard input when the module loads.
     files: ['src/app/process-exit.ts'],
     rules: {
-      'no-restricted-properties': 'off',
+      'no-restricted-globals': 'off',
     },
   },
   {

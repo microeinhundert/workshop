@@ -41,7 +41,7 @@ export class HostPlatform extends Context.Service<HostPlatform, EnginePlatform>(
    */
   static readonly layer = Layer.unwrap(
     Effect.sync(() => {
-      return HostPlatform.layerOf(globalThis.process.platform);
+      return HostPlatform.layerOf(process.platform);
     }),
   );
 }

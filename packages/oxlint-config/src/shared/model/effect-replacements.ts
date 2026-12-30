@@ -153,17 +153,6 @@ const RESTRICTED_PROPERTIES = [
 ];
 
 /**
- * The restricted globals reached through `globalThis`, which `no-restricted-globals` does not see.
- */
-const GLOBAL_THIS_PROPERTIES = Array.map(RESTRICTED_GLOBALS, ({ message, name }) => {
-  return {
-    message,
-    object: 'globalThis',
-    property: name,
-  };
-});
-
-/**
  * The Web Storage globals reached through `window`.
  */
 const WINDOW_PROPERTIES = Array.map(STORAGE_GLOBALS, ({ message, name }) => {
@@ -179,6 +168,6 @@ const WINDOW_PROPERTIES = Array.map(STORAGE_GLOBALS, ({ message, name }) => {
  */
 export const EFFECT_REPLACEMENT_RULES: NonNullable<OxlintConfig['rules']> = {
   'eslint/no-restricted-globals': ['error', ...RESTRICTED_GLOBALS],
-  'eslint/no-restricted-properties': ['error', ...RESTRICTED_PROPERTIES, ...GLOBAL_THIS_PROPERTIES, ...WINDOW_PROPERTIES],
+  'eslint/no-restricted-properties': ['error', ...RESTRICTED_PROPERTIES, ...WINDOW_PROPERTIES],
   'import/no-nodejs-modules': 'error',
 };

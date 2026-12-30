@@ -46,7 +46,7 @@ const SHELL: LauncherShell = {
   openWindow: () => {
     return new BrowserWindow(WINDOW_OPTIONS);
   },
-  process: globalThis.process,
+  process,
   protocol,
 };
 
@@ -112,11 +112,11 @@ const runningLauncher = Effect.fnUntraced(function* (source: Option.Option<Versi
 
   return ThisLauncher.of({
     applications,
-    args: globalThis.process.argv,
+    args: process.argv,
     bundle,
     platform: THIS_PLATFORM,
     source,
-    system: globalThis.process.getSystemVersion(),
+    system: process.getSystemVersion(),
     version: VersionNumber.make(manifest.version),
   });
 });

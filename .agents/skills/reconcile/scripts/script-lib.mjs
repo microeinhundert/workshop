@@ -17,7 +17,7 @@ export const lines = (text) => {
  * Writes lines to standard output.
  */
 export const print = (...texts) => {
-  globalThis.process.stdout.write(`${texts.join('\n')}\n`);
+  process.stdout.write(`${texts.join('\n')}\n`);
 };
 
 /**
@@ -25,11 +25,11 @@ export const print = (...texts) => {
  */
 export const exitWith = (code, message = '') => {
   if (message !== '') {
-    globalThis.process.stderr.write(`${message}\n`);
+    process.stderr.write(`${message}\n`);
   }
 
   // The one write the scripts make to a shared object: Node reads the exit code from it when the script ends.
-  globalThis.process.exitCode = code;
+  process.exitCode = code;
 };
 
 /**
@@ -37,7 +37,7 @@ export const exitWith = (code, message = '') => {
  * writes the usage, sets the exit code to 2 and returns `null`, so the script stops.
  */
 export const argumentsOr = (count, usage) => {
-  const args = globalThis.process.argv.slice(2);
+  const args = process.argv.slice(2);
 
   const given = args.filter((arg) => {
     return !arg.startsWith('--');
