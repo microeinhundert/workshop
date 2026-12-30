@@ -2,12 +2,12 @@ import { suitesApart } from '@microeinhundert/oxlint-config/package-config';
 import { defineConfig } from 'vite-plus';
 
 /**
- * The configuration of `npm run test:models`: the model checks alone, which run
+ * The configuration of `npm run test:model-checks`: the model checks alone, which run
  * `everystate` on the TLA+ models of `tooling/models/` and need no global setup. Each
  * check may take as long as the longest model needs while other suites run beside it.
  */
 export default defineConfig({
-  test: suitesApart('models', {
+  test: suitesApart('model-checks', {
     testTimeout: 120_000,
   }),
 });

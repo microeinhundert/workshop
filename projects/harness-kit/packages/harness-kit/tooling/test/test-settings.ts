@@ -4,9 +4,9 @@ import type { UserConfig } from 'vite-plus';
 /**
  * The suites that measure how long the bundled bin takes. They run in a group of their
  * own, one file at a time, after every other suite has finished, so that no other
- * suite competes for the machine while they measure; list a suite here to move it.
+ * suite competes for the machine while they measure.
  */
-const TIMING_SUITES = ['tests/app/cli.main-checkout.test.ts', 'tests/app/cli.repository-config.timing.test.ts', 'tests/app/cli.startup.test.ts'];
+const TIMING_SUITES = ['tests/**/*.timing.test.ts'];
 
 /**
  * The suites of the kit's own lint rule (`tooling/lint/`), which run where Vitest installs its globals for RuleTester.
@@ -23,10 +23,10 @@ export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
   chaiConfig: HOUSE_CHAI_CONFIG,
   coverage: {
     ...HOUSE_COVERAGE,
-    // The bin's entry modules run only in the built bundle, which the bundled-bin tests spawn (`tests/app/cli.test.ts`,
-    // `cli.startup.test.ts` and the other `tests/app/cli.*.test.ts`, through `tests/helpers/bundled-bin.ts`), and V8
-    // counts no line of the source for them: `bin.ts` checks the environment and loads `cli.ts`, which runs the
-    // program and ends the process. Left in, they read as untested at 0 %.
+    // The bin's entry modules run only in the built bundle, which the bundled-bin tests spawn
+    // (`tests/app/cli.test.ts`, `cli.startup.timing.test.ts` and the other `tests/app/cli.*.test.ts`, through
+    // `tests/helpers/bundled-bin.ts`), and V8 counts no line of the source for them: `bin.ts` checks the environment
+    // and loads `cli.ts`, which runs the program and ends the process. Left in, they read as untested at 0 %.
     exclude: ['src/app/bin.ts', 'src/app/cli.ts'],
   },
   // Every git the run spawns, the code under test's too, reads an empty global configuration of the run's own and no

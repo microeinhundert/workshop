@@ -100,9 +100,9 @@ describe('failureReport', () => {
 
   it.each([
     {
-      file: 'tests/a.model.test.ts',
+      file: 'tests/a.model-checks.test.ts',
       flags: '--config model-checks.config.ts',
-      task: 'test:models',
+      task: 'test:model-checks',
     },
     {
       file: 'tests/a.every-page.test.ts',

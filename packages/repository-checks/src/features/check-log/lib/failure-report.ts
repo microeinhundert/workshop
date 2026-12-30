@@ -1,4 +1,4 @@
-import { SUITES_APART } from '@microeinhundert/oxlint-config/suites-apart';
+import { configFlag, SUITES_APART } from '@microeinhundert/oxlint-config/suites-apart';
 import { Array, Function, Match, Number, Option, pipe, Record, String } from 'effect';
 
 import { type FailedTask, failedTasksIn, type FailedTest, type FailureKind } from '#src/features/check-log/model/failed-tests.ts';
@@ -136,11 +136,10 @@ const testLines = (test: FailedTest) => {
 };
 
 /**
- * The flag that names the configuration of suites that run apart, without which
- * Vitest finds none of their files, by the task's name in its package.
+ * The flag that finds the files of suites that run apart, by the task's name in its package.
  */
-const CONFIG_FLAGS = Record.fromIterableWith(Record.toEntries(SUITES_APART), ([run, { config }]) => {
-  return [`test:${run}`, `--config ${config}`];
+const CONFIG_FLAGS = Record.fromIterableWith(SUITES_APART, (name) => {
+  return [`test:${name}`, configFlag(name)];
 });
 
 /**

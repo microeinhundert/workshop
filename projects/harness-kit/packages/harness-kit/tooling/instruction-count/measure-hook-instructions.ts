@@ -22,8 +22,9 @@ interface MeasuredPayload {
 }
 
 /**
- * The payloads measured: a prompt, a Bash call of the main agent, which loads the shell parser, one of the verifier,
- * which the repository's command tables screen too (the call `tests/app/cli.startup.test.ts` times), and an edit.
+ * The payloads measured: a prompt, a Bash call of the main agent, which loads the
+ * shell parser, one of the verifier, which the repository's command tables screen
+ * too (the call `tests/app/cli.startup.timing.test.ts` times), and an edit.
  */
 const PAYLOADS: readonly MeasuredPayload[] = [
   {

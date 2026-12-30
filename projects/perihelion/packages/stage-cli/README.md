@@ -21,4 +21,4 @@ npx --no-install stage capture --view floor --time 7.9
 
 ## Development
 
-The tests need no engine: they use stand-ins for it, and they read the sources of the stage. `npm run test:models` checks the model of the line in which engine runs wait. `npm run test` does not run it. Contributors read the [`AGENTS.md`](../../AGENTS.md) of the project.
+The tests need no engine: they use stand-ins for it, and they read the sources of the stage. `npm run test:model-checks` checks the model of the line in which engine runs wait. `npm run test` does not run it. Contributors read the [`AGENTS.md`](../../AGENTS.md) of the project.

@@ -189,7 +189,7 @@ const OWN_MARKERS = ['harness-kit/dist/cli.mjs', NOT_BUILT];
  * The Node options a hook runs the bin with. `--min-semi-space-size=16` starts V8's young
  * generation at 16 MB, so the few megabytes a warm hook allocates while it loads the bundle need
  * no garbage collection (about six scavenges otherwise); a V8 option set from inside the process
- * comes too late for the heap. `tests/app/cli.startup.test.ts` runs the bin with the same options.
+ * comes too late for the heap. `tests/app/cli.startup.timing.test.ts` runs the bin with the same options.
  */
 export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
 

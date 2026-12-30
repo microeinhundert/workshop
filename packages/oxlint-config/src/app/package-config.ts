@@ -1,11 +1,11 @@
-import { Array, Record } from 'effect';
+import { Array } from 'effect';
 import type { UserConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { configDefaults } from 'vite-plus/test/config';
 
 import { COVERAGE } from './coverage-run.ts';
 import { HOUSE_PRESET } from './preset.ts';
-import { SUITES_APART } from './suites-apart.ts';
+import { SUITE_FILES_APART, suiteFiles, type SuitesApart } from './suites-apart.ts';
 
 /**
  * The overrides a package adds to the preset: where a house rule does not apply, each with its reason.
@@ -44,14 +44,9 @@ export const HOUSE_CHAI_CONFIG = {
 
 /**
  * What the usual run of a package leaves out: what Vitest does by default, and the suites that run apart
- * ({@link SUITES_APART}). A package that leaves more out spreads it into its own `exclude`.
+ * ({@link SUITE_FILES_APART}). A package that leaves more out spreads it into its own `exclude`.
  */
-export const HOUSE_EXCLUDE: readonly string[] = [
-  ...configDefaults.exclude,
-  ...Array.map(Record.values(SUITES_APART), ({ files }) => {
-    return files;
-  }),
-];
+export const HOUSE_EXCLUDE: readonly string[] = [...configDefaults.exclude, ...SUITE_FILES_APART];
 
 /**
  * A package's lint configuration: the preset (the house preset, or one with a project's rule plugins added), the
@@ -93,15 +88,15 @@ export const houseTest = (settings: TestSettings = {}): TestSettings => {
 };
 
 /**
- * The test settings of a run of {@link SUITES_APART}: the files of that run alone, with the house settings and what the
- * run adds. Its configuration file is the one the table names, so that every such run is started in the same way.
+ * The test settings of a kind of suites that runs apart: its files alone, with the
+ * house settings and what the run adds. They stand in the package's `<name>.config.ts`.
  */
-export const suitesApart = (run: keyof typeof SUITES_APART, settings: TestSettings = {}): TestSettings => {
+export const suitesApart = (name: SuitesApart, settings: TestSettings = {}): TestSettings => {
   return houseTest({
     ...settings,
     exclude: [...configDefaults.exclude],
-    include: [SUITES_APART[run].files],
-    name: run,
+    include: [suiteFiles(name)],
+    name,
   });
 };
 

@@ -33,7 +33,7 @@
 
 ### Tests of what is no module
 
-- A test of a TLA+ model's exit codes is `<module>.model.test.ts`, beside the module the model describes.
+- A test of a TLA+ model's exit codes is `<module>.model-checks.test.ts`, beside the module the model describes.
 - A test of a file that is no module (a stylesheet, a document) is `tests/files/<name>.test.ts`, named after what it checks. Do not hang either on an unrelated module's name.
 
 ### Configuration has no test
@@ -90,9 +90,12 @@
 
 - **One suite** runs from the package's folder with `npx vp test run <file>`, and from the repository root with `npx vp test run --root <package> <file>`.
 - **`npm run test:coverage`** fails below 90% of a package's lines, branches or functions.
-- **Suites that take minutes run apart**, in neither: each kind has a file name, a script and a configuration of its own, which `SUITES_APART` of `@microeinhundert/oxlint-config` lists, and one file runs with `npx vp test run --config <configuration> <file>`.
-  - **The model checks** (`*.model.test.ts`): `npm run test:models`, with `model-checks.config.ts`.
-  - **The checks of every page of a docs site** (`*.every-page.test.ts`): `npm run test:every-page`, with `every-page.config.ts`. CI runs them on `main` and not on a pull request.
+- **Suites that take minutes or reach a live service run apart**, in neither. A kind has one name, listed in `SUITES_APART` of `@microeinhundert/oxlint-config`: its files are `*.<name>.test.ts`, its script `npm run test:<name>` and its configuration `<name>.config.ts`, so one file runs with `npx vp test run --config <name>.config.ts <file>`.
+  - **`model-checks`**: the checks of the TLA+ models.
+  - **`every-page`**: the checks of every page of a docs site. CI runs them on `main` and not on a pull request.
+  - **`live`**: the contracts against the live services. Neither CI nor the root check runs them, and an agent does not start them.
+- **No environment variable chooses which suites run**: one only sets a parameter of a run, such as `DOCS_PAGES`. A suite that needs other settings within the usual run is a Vitest project, chosen by folder or file name (such as `*.timing.test.ts`), and one that needs what a machine may lack skips itself.
+- **Kept outputs** (`toMatchFileSnapshot`) are written anew with `--update`, last on the line: before a file's name it takes the name as its value, and every suite runs.
 
 ### A stale build
 

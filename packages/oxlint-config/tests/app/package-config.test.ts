@@ -61,18 +61,18 @@ describe('the package configuration', () => {
   });
 
   it('leaves the suites that run apart out of the usual run, beside what Vitest leaves out', () => {
-    assert.deepStrictEqual(HOUSE_EXCLUDE, [...configDefaults.exclude, 'tests/**/*.every-page.test.ts', 'tests/**/*.model.test.ts']);
+    assert.deepStrictEqual(HOUSE_EXCLUDE, [...configDefaults.exclude, 'tests/**/*.every-page.test.ts', 'tests/**/*.live.test.ts', 'tests/**/*.model-checks.test.ts']);
   });
 
   it('runs the files of a run apart alone, with the house settings and its own', () => {
     assert.deepStrictEqual(
-      suitesApart('models', {
+      suitesApart('model-checks', {
         testTimeout: 120_000,
       }),
       houseTest({
         exclude: configDefaults.exclude,
-        include: ['tests/**/*.model.test.ts'],
-        name: 'models',
+        include: ['tests/**/*.model-checks.test.ts'],
+        name: 'model-checks',
         testTimeout: 120_000,
       }),
     );

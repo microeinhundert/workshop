@@ -31,9 +31,9 @@
         "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/sentry/*.patch"
       ]
     },
-    "test:models": {
+    "test:model-checks": {
       "description": "Model-checks the engine line's TLA+ model with everystate; reruns only when the model, its test or the line changed.",
-      "inputs": ["tooling/models/**", "tests/**/*.model.test.ts", "src/**/permit-*.ts", "model-checks.config.ts", "$TURBO_ROOT$/packages/oxlint-config/src/app/{package-config,suites-apart}.ts", "package.json"],
+      "inputs": ["tooling/models/**", "tests/**/*.model-checks.test.ts", "src/**/permit-*.ts", "model-checks.config.ts", "$TURBO_ROOT$/packages/oxlint-config/src/app/{package-config,suites-apart}.ts", "package.json"],
       "dependsOn": []
     }
   }
