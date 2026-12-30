@@ -1,10 +1,10 @@
 import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
+import { packagedStage } from '@microeinhundert/perihelion-launcher-cli/testing';
 import { INSTALL_PLATFORM, statesToEnd, updatesToReady, updatesToRest } from '@microeinhundert/updates/testing';
 import { Effect, MutableRef } from 'effect';
 
 import { freshLauncher, offer, offeredUpdate, opened } from '#tests/helpers/install-runs.ts';
-import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 import { tracesIn, tracesOf } from '#tests/helpers/recorded-sentry.ts';
 
 layer(INSTALL_PLATFORM, {
