@@ -74,6 +74,8 @@ namespace
 		SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float4>, Stack)
 		SHADER_PARAMETER(int, Crossing)
 		SHADER_PARAMETER(float, Crossed)
+		SHADER_PARAMETER(float, Torn)
+		SHADER_PARAMETER(int, TornStep)
 		SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float4>, Atlas)
 		END_SHADER_PARAMETER_STRUCT()
 	};
@@ -242,6 +244,8 @@ namespace
 			Parameters->Stack = DrawStack(GraphBuilder, Level, Places, Use.Layers);
 			Parameters->Crossing = Use.Crossing;
 			Parameters->Crossed = Use.Crossed;
+			Parameters->Torn = Use.Tear.Torn;
+			Parameters->TornStep = Use.Tear.Step;
 			Parameters->Atlas = GraphBuilder.CreateUAV(&Atlas);
 			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Compose %d faces", Use.Faces.Num()), TShaderMapRef<FScreenComposeCS>(GetGlobalShaderMap(Level)), Parameters, Places.Groups);
 		}

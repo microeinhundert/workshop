@@ -4,9 +4,8 @@
 #include "Sound/SoundWave.h"
 #include "UObject/UObjectGlobals.h"
 
-#include "Score.h"
+#include "OpeningSound.h"
 #include "Score/Opening.h"
-#include "Score/OpeningHeart.h"
 #include "Stage/StageLog.h"
 #include "StageAssets.h"
 
@@ -15,14 +14,9 @@ namespace Perihelion::OpeningCues
 	namespace
 	{
 		/**
-		 * How loud the heart's strongest stroke is beside the bed, which its beat is louder than on its own.
+		 * How loud everything of the mix is played.
 		 */
-		constexpr double HeartGain = 0.465;
-
-		/**
-		 * The share of that it has once it is back under the name, where the pulse of the bed beats with it.
-		 */
-		constexpr double UnderTheName = 0.78;
+		constexpr float Gain = static_cast<float>(OpeningSound::Level);
 
 		/**
 		 * A sound the Generator built, by its name; none where it
@@ -57,10 +51,12 @@ namespace Perihelion::OpeningCues
 	{
 		TArray<FSoundCue> Cues;
 
-		for (const Opening::FStroke& Stroke : Opening::Strokes())
+		for (const OpeningSound::FHeartBeat& Stroke : OpeningSound::HeartBeats())
 		{
-			const double Share = Stroke.Beat < Opening::NameBeat ? 1.0 : UnderTheName;
-			Cues.Add({.Clip = Beat, .Seconds = Stroke.Beat * 60.0 / Score::Tempo, .Gain = static_cast<float>(HeartGain * Share * Stroke.Strength)});
+			if (!Stroke.bIsTorn)
+			{
+				Cues.Add({.Clip = Beat, .Seconds = Stroke.Seconds, .Gain = static_cast<float>(Gain * Stroke.Gain)});
+			}
 		}
 
 		return Cues;
@@ -77,14 +73,19 @@ namespace Perihelion::OpeningCues
 
 		if (const TSharedPtr<const FSoundClip> Bed = Built(StageAssets::OpeningBedSound))
 		{
-			Cues.Add({.Clip = Bed.ToSharedRef(), .Seconds = 0.0});
+			Cues.Add({.Clip = Bed.ToSharedRef(), .Seconds = 0.0, .Gain = Gain});
 		}
 
 		if (const TSharedPtr<const FSoundClip> Hit = Built(StageAssets::OpeningHitSound))
 		{
-			Cues.Add({.Clip = Hit.ToSharedRef(), .Seconds = Opening::LengthSeconds});
+			Cues.Add({.Clip = Hit.ToSharedRef(), .Seconds = Opening::LengthSeconds, .Gain = Gain});
 		}
 
 		return Cues;
+	}
+
+	TSharedPtr<const FSoundClip> Answer()
+	{
+		return Built(StageAssets::OpeningAnswerSound);
 	}
 }

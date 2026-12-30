@@ -14,8 +14,9 @@ PERIHELION_GENERATOR_STEP(Sounds, Perihelion::StepOrder::Textures)
 
 	WriteSound(Context, StageAssets::SoundPath(StageAssets::HeartSound), HeartSynth::Samples(), 1, HeartSynth::SampleRate);
 	const OpeningSound::FMarks Marks = OpeningSound::Marks();
-	WriteSound(Context, StageAssets::SoundPath(StageAssets::OpeningBedSound), OpeningBedSynth::Bed(Marks), OpeningBedSynth::Channels, OpeningBedSynth::SampleRate);
-	WriteSound(Context, StageAssets::SoundPath(StageAssets::OpeningHitSound), OpeningBedSynth::Hit(Marks), 1, OpeningBedSynth::SampleRate);
+	WriteSound(Context, StageAssets::SoundPath(StageAssets::OpeningBedSound), OpeningBedSynth::Bed(Marks), SynthParts::Channels, SynthParts::SampleRate);
+	WriteSound(Context, StageAssets::SoundPath(StageAssets::OpeningAnswerSound), OpeningBedSynth::Answer(), SynthParts::Channels, SynthParts::SampleRate);
+	WriteSound(Context, StageAssets::SoundPath(StageAssets::OpeningHitSound), OpeningBedSynth::Hit(Marks), SynthParts::Channels, SynthParts::SampleRate);
 
 	return MakeValue();
 }

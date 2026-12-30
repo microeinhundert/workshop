@@ -3,6 +3,7 @@
 #include "Logging/StructuredLog.h"
 
 #include "HallSound/HallSoundComponent.h"
+#include "OpeningSound.h"
 #include "Stage/Desk.h"
 #include "Stage/ShowMoment.h"
 #include "Stage/StageLog.h"
@@ -18,9 +19,14 @@ namespace Perihelion
 		constexpr double LongestWait = 0.1;
 	}
 
-	FSoundConductor::FSoundConductor(UPerihelionHallSoundComponent& Sound, const TConstArrayView<FSoundCue> Cues, const TOptional<int32> Port) : Sound(&Sound), Voice(Port)
+	FSoundConductor::FSoundConductor(UPerihelionHallSoundComponent& Sound, const TConstArrayView<FSoundCue> Cues, const TOptional<int32> Port, TSharedPtr<const FSoundClip> Answer) : Sound(&Sound), Voice(Port), Answer(MoveTemp(Answer))
 	{
 		Sound.Lay(Cues);
+
+		if (const TOptional<int32> Rate = Sound.Rate(); Rate && this->Answer)
+		{
+			this->Answer = SoundClips::AtRate(this->Answer.ToSharedRef(), *Rate);
+		}
 	}
 
 	void FSoundConductor::Announce(const FStringView Id)
@@ -55,6 +61,7 @@ namespace Perihelion
 		{
 			// What was spoken in the show before is not heard in this one, and no skip or jump is survived by a voice.
 			Sound->Lift();
+			bIsAnswerLaid = false;
 
 			if (!bIsAnnounced)
 			{
@@ -63,6 +70,9 @@ namespace Perihelion
 		}
 
 		bIsAnnounced = false;
+
+		// Before a run that no announcement goes with starts, so a moment sounds the same played to and jumped to.
+		LayAnswer();
 
 		if (State.IsType<FSilent>() && bIsMoving && Moment.OpeningSeconds)
 		{
@@ -77,11 +87,22 @@ namespace Perihelion
 			{
 				Sound->LayOver(Spoken);
 			}
+
+			LayAnswer();
 		}
 
 		const bool bIsFollowed = State.IsType<FWaiting>() || State.IsType<FHeard>();
 
 		return bIsFollowed && Moment.IsOpening() ? StepWithSound(Moment.Position(), WorldSeconds) : WorldSeconds;
+	}
+
+	void FSoundConductor::LayAnswer()
+	{
+		if (Answer && !bIsAnswerLaid && !Voice.AwaitsWelcome())
+		{
+			Sound->LayOver({FSoundCue{.Clip = Answer.ToSharedRef(), .Seconds = OpeningSound::AnswerAt(Voice.SpokenUntil()), .Gain = static_cast<float>(OpeningSound::Level)}});
+			bIsAnswerLaid = true;
+		}
 	}
 
 	double FSoundConductor::StepWithSound(const double Light, const double WorldSeconds)

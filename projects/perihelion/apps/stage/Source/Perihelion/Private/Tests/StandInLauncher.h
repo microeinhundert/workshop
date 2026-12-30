@@ -80,16 +80,15 @@ namespace Perihelion
 		static TArray<uint8> Tone(double Pitch, double Seconds);
 
 		/**
+		 * Nothing, some seconds long, in the same kind of file.
+		 */
+		static TArray<uint8> Silence(double Seconds);
+
+		/**
 		 * A noise that is the same every time and nowhere like itself, some seconds long, in the same kind of file:
 		 * where in it a stretch of samples lies can be told to the sample.
 		 */
 		static TArray<uint8> Noise(double Seconds);
-
-		/**
-		 * The loudest sound such a file can hold, some seconds long: a
-		 * low tone that stands at full scale, up or down, all through.
-		 */
-		static TArray<uint8> Loudest(double Seconds);
 
 		/**
 		 * Something like speech, some seconds long, in the same kind of file: a low voice's tone

@@ -4,10 +4,12 @@
 #include "Score.h"
 #include "Score/Opening.h"
 #include "Score/OpeningHeart.h"
+#include "Score/OpeningIgnition.h"
 #include "Score/OpeningPanels.h"
 #include "Screens/OpeningPictures.h"
 #include "Screens/ScreenPanels.h"
 #include "Screens/ScreenUses.h"
+#include "ShownOnPanel.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -31,25 +33,62 @@ namespace
 	}
 
 	/**
-	 * The panels that show a picture of the opening's at a beat, each as often as it does.
+	 * The pictures of the star's skin at a beat, the LED wall's first.
 	 */
-	TArray<int32> PanelsLitAt(const double Beat)
+	TArray<OpeningPictures::FPicture> SkinAt(const double Beat)
 	{
-		TArray<int32> Lit;
+		return OpeningPictures::PicturesAt({}, Beat).FilterByPredicate([](const OpeningPictures::FPicture& Picture) {
+			return Picture.Layers[0].Generator == EScreenGenerator::Skin;
+		});
+	}
 
-		for (const OpeningPictures::FPicture& Picture : OpeningPictures::PicturesAt({}, Beat))
+	/**
+	 * How often a panel is among those of some pictures.
+	 */
+	int32 TimesIn(const TConstArrayView<OpeningPictures::FPicture> Pictures, const int32 Panel)
+	{
+		int32 Times = 0;
+
+		for (const OpeningPictures::FPicture& Picture : Pictures)
 		{
-			Lit.Append(Picture.Panels);
+			Times += Picture.Panels.Contains(Panel) ? 1 : 0;
 		}
 
-		return Lit;
+		return Times;
+	}
+
+	/**
+	 * The mean light of every panel at a beat, a share of its white, by places spread over it.
+	 */
+	TArray<double> LightOfPanels(const double Beat)
+	{
+		constexpr int32 Across = 5;
+		constexpr int32 Up = 41;
+		const FScreenDrawing Drawing = ShownOnPanel::DrawingAt(Beat);
+		TArray<double> Light;
+
+		for (int32 Panel = 0; Panel < ScreenPanels::Count; ++Panel)
+		{
+			double Sum = 0.0;
+
+			for (int32 Place = 0; Place < Across * Up; ++Place)
+			{
+				const int32 Row = Place / Across;
+				const FVector2D Within(2.0 * (Place % Across + 0.5) / Across - 1.0, 2.0 * (Row + 0.5) / Up - 1.0);
+				Sum += ShownOnPanel::At(Drawing, Panel, Within).GetLuminance();
+			}
+
+			Light.Add(Sum / (Across * Up));
+		}
+
+		return Light;
 	}
 }
 
 /**
  * The opening's second shot, the star's skin on every screen
- * (`projects/perihelion/docs/design-sheet/opening.md`): which screen cuts to it when, and how
- * the heart shows on it. That the limit on flicker leaves out none of it is `DeskOpeningSpec`'s.
+ * (`projects/perihelion/docs/design-sheet/opening.md`): how it catches fire from the edge, which screen catches
+ * when, and how the heart shows on it. That the limit on flicker leaves out none of it is `DeskOpeningSpec`'s.
  */
 BEGIN_DEFINE_SPEC(FOpeningSkinSpec, "Perihelion.OpeningSkin", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FOpeningSkinSpec)
@@ -143,53 +182,144 @@ void FOpeningSkinSpec::Define()
 		});
 	});
 
-	Describe(TEXT("the cut to the skin"), [this]() {
-		It(TEXT("takes the LED wall and the booth on beat 12, and every other screen half a beat after the rank before it"), [this]() {
-			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
+	Describe(TEXT("the ignition"), [this]() {
+		It(TEXT("spreads over the LED wall from beat 9.9 to 12.9, slowly at first, never back, and faster with each stroke"), [this]() {
+			TestEqual(TEXT("Nothing has caught"), Opening::SpreadAt(Opening::IgnitionBeat), 0.0);
+			TestEqual(TEXT("All of it has"), Opening::SpreadAt(Opening::IgnitedBeat), 1.0);
+			TestTrue(TEXT("Little in the first third"), Opening::SpreadAt(10.9) < 0.25);
 
-			for (const double Beat : {12.0, 12.4, 12.6, 13.1, 13.9, 14.6, 16.0, 19.9})
+			const int32 Steps = FMath::CeilToInt32((Opening::IgnitedBeat - Opening::IgnitionBeat) / Step);
+
+			for (int32 Index = 0; Index < Steps; ++Index)
 			{
-				const TArray<int32> Lit = PanelsLitAt(Beat);
+				const double Beat = Opening::IgnitionBeat + Index * Step;
+				TestTrue(FString::Printf(TEXT("Beat %.2f: no less than before"), Beat), Opening::SpreadAt(Beat + Step) >= Opening::SpreadAt(Beat));
+			}
 
-				for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
+			for (const double Stroke : {10.5, 12.0, 12.5})
+			{
+				const double Before = Opening::SpreadAt(Stroke) - Opening::SpreadAt(Stroke - 0.1);
+				const double After = Opening::SpreadAt(Stroke + 0.1) - Opening::SpreadAt(Stroke);
+				TestTrue(FString::Printf(TEXT("The stroke at beat %.1f drives it: by %.3f after %.3f"), Stroke, After, Before), After > 1.2 * Before || Opening::SpreadAt(Stroke + 0.1) == 1.0);
+			}
+		});
+
+		It(TEXT("catches at the edge first, in a deep red"), [this]() {
+			const FScreenDrawing Before = ShownOnPanel::DrawingAt(9.8);
+			const FScreenDrawing Caught = ShownOnPanel::DrawingAt(11.5);
+			double Reddest = 0.0;
+			double AtTheFoot = 0.0;
+
+			for (int32 Place = 0; Place < 41 * 21; ++Place)
+			{
+				const int32 Row = Place / 41;
+				const FVector2D Within(Place % 41 / 20.0 - 1.0, Row / 10.0 - 1.0);
+				const FLinearColor Color = ShownOnPanel::At(Caught, 0, Within);
+
+				if (Color.R > 0.05f)
 				{
-					const bool bIsDue = Beat >= Opening::SkinBeat + Opening::PanelDelays::SkinCutBeats * Opening::RankOf(Panels[Panel]);
-					const int32 Times = Lit.FilterByPredicate([Panel](const int32 Shown) {
-						return Shown == Panel;
-					}).Num();
-					TestEqual(FString::Printf(TEXT("Beat %.1f: panel %d"), Beat, Panel), Times, bIsDue ? 1 : 0);
+					Reddest = FMath::Max(Reddest, 1.0 - Color.G / Color.R);
+				}
+
+				if (Within.Y < -0.95)
+				{
+					AtTheFoot = FMath::Max(AtTheFoot, static_cast<double>(Color.R - ShownOnPanel::At(Before, 0, Within).R));
 				}
 			}
 
-			TestEqual(TEXT("All but the outermost wings at beat 14.4"), PanelsLitAt(14.4).Num(), Panels.Num() - 2);
-			TestEqual(TEXT("Every screen by beat 14.5"), PanelsLitAt(14.5).Num(), Panels.Num());
+			TestTrue(FString::Printf(TEXT("Red without yellow somewhere: %.2f"), Reddest), Reddest > 0.8);
+			TestTrue(FString::Printf(TEXT("Its foot has not caught yet: %.3f"), AtTheFoot), AtTheFoot < 0.02);
 		});
 
-		It(TEXT("leaves a screen the part it cut to until the shot ends, however many cut in after it"), [this]() {
-			TMap<int32, FScreenLayer> CutTo;
+		It(TEXT("hardly moves the skin at first, and has it at its own pace once the wall has caught"), [this]() {
+			TestEqual(TEXT("Where its movement begins"), Opening::SkinBeatAt(Opening::IgnitionBeat), Opening::SkinBeat);
+			TestTrue(TEXT("Hardly in the first beat"), Opening::SkinBeatAt(10.9) - Opening::SkinBeat < 0.05);
+			TestEqual(TEXT("Its own pace at the end"), (Opening::IgnitedBeat - Opening::SkinBeatAt(Opening::IgnitedBeat - 0.01)) / 0.01, 1.0, 0.02);
+			TestEqual(TEXT("Its own beat from there"), Opening::SkinBeatAt(15.0), 15.0);
+		});
 
-			for (int32 Tenth = 0; Opening::SkinBeat + 0.1 * Tenth < Opening::CrossingBeat; ++Tenth)
+		It(TEXT("leaves every screen beside the LED wall its part of the edge until its turn, half a beat after the rank before it"), [this]() {
+			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
+
+			for (const double Beat : {9.95, 12.0, 12.4, 12.6, 13.1, 13.9, 14.6, 16.0, 18.4})
 			{
-				const double Beat = Opening::SkinBeat + 0.1 * Tenth;
+				const TArray<OpeningPictures::FPicture> Skins = SkinAt(Beat);
+				const TArray<OpeningPictures::FPicture> All = OpeningPictures::PicturesAt({}, Beat);
 
-				for (const OpeningPictures::FPicture& Picture : OpeningPictures::PicturesAt({}, Beat))
+				for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
+				{
+					const double Rank = Opening::RankOf(Panels[Panel]);
+					const bool bIsDue = Rank == 0.0 || Beat > Opening::SkinBeat + Opening::PanelDelays::SkinCutBeats * Rank;
+					TestEqual(FString::Printf(TEXT("Beat %.2f: panel %d shows the skin"), Beat, Panel), TimesIn(Skins, Panel), bIsDue ? 1 : 0);
+					TestTrue(FString::Printf(TEXT("Beat %.2f: panel %d shows the edge until then"), Beat, Panel), bIsDue || TimesIn(All, Panel) == 1);
+				}
+			}
+
+			TestEqual(TEXT("Nothing is left of the edge at beat 17"), OpeningPictures::PicturesAt({}, 17.0).Num(), SkinAt(17.0).Num());
+		});
+
+		It(TEXT("brings no panel's light up or down at once as it catches"), [this]() {
+			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
+			TArray<double> Before = LightOfPanels(9.9 - Step);
+			TArray<double> Largest;
+			TArray<double> Most = Before;
+			Largest.SetNumZeroed(Before.Num());
+
+			// Until the outermost wings have caught.
+			const int32 Steps = FMath::CeilToInt32((15.1 - 9.9) / Step);
+
+			for (int32 Index = 0; Index < Steps; ++Index)
+			{
+				const double Beat = 9.9 + Index * Step;
+				const TArray<double> Now = LightOfPanels(Beat);
+
+				for (int32 Panel = 0; Panel < Now.Num(); ++Panel)
+				{
+					const double Rank = Opening::RankOf(Panels[Panel]);
+					const double Turn = Opening::SkinBeat + Opening::PanelDelays::SkinCutBeats * Rank;
+					Most[Panel] = FMath::Max(Most[Panel], Now[Panel]);
+
+					// What the heart lifts before and after its turn is another matter.
+					if (Rank == 0.0 ? Beat < Opening::IgnitedBeat : FMath::IsWithin(Beat, Turn, Turn + 0.6))
+					{
+						Largest[Panel] = FMath::Max(Largest[Panel], FMath::Abs(Now[Panel] - Before[Panel]));
+					}
+				}
+
+				Before = Now;
+			}
+
+			for (int32 Panel = 0; Panel < Largest.Num(); ++Panel)
+			{
+				TestTrue(FString::Printf(TEXT("Panel %d: %.4f of its white at most in a step of the desk, of %.4f"), Panel, Largest[Panel], Most[Panel]), Largest[Panel] < 0.25 * Most[Panel]);
+			}
+		});
+
+		It(TEXT("leaves a screen its part of the skin until the shot ends, however many catch after it"), [this]() {
+			TMap<int32, FScreenLayer> Caught;
+
+			for (int32 Index = 0; Index < 101; ++Index)
+			{
+				const double Beat = Opening::IgnitionBeat + 0.1 * Index;
+
+				for (const OpeningPictures::FPicture& Picture : SkinAt(Beat))
 				{
 					for (const int32 Panel : Picture.Panels)
 					{
 						const FScreenLayer& Now = Picture.Layers[0];
-						const FScreenLayer& First = CutTo.FindOrAdd(Panel, Now);
-						TestTrue(FString::Printf(TEXT("Beat %.1f: panel %d shows part %d and cut to %d"), Beat, Panel, Now.Seed, First.Seed), Now.Seed == First.Seed && Now.First == First.First && Now.Second == First.Second);
+						const FScreenLayer& First = Caught.FindOrAdd(Panel, Now);
+						TestTrue(FString::Printf(TEXT("Beat %.1f: panel %d shows part %d and caught as %d"), Beat, Panel, Now.Seed, First.Seed), Now.Seed == First.Seed && Now.First == First.First && Now.Second == First.Second);
 					}
 				}
 			}
 
-			TestEqual(TEXT("Every screen"), CutTo.Num(), ScreenPanels::All().Num());
+			TestEqual(TEXT("Every screen"), Caught.Num(), ScreenPanels::All().Num());
 		});
 
 		It(TEXT("shows each screen a part of its own: the wall and the booth one plain, every other rank a close-up framed by its panel"), [this]() {
 			TSet<int32> Seeds;
 
-			for (const OpeningPictures::FPicture& Picture : OpeningPictures::PicturesAt({}, 19.0))
+			for (const OpeningPictures::FPicture& Picture : SkinAt(18.0))
 			{
 				if (!TestEqual(TEXT("Layers"), Picture.Layers.Num(), 1))
 				{
@@ -218,14 +348,14 @@ void FOpeningSkinSpec::Define()
 
 			for (const double First : {14.0, 16.0, 18.0})
 			{
-				const double LevelBefore = OpeningPictures::PicturesAt({}, First)[0].Layers[0].Level;
+				const double LevelBefore = SkinAt(First)[0].Layers[0].Level;
 				const double LightBefore = WallLightAt(First);
 				double MostLevel = 0.0;
 				double MostLight = 0.0;
 
 				for (int32 Taken = 0; Taken * Step < FlashLimits::LeastSeconds * Score::Tempo / 60.0; ++Taken)
 				{
-					MostLevel = FMath::Max(MostLevel, OpeningPictures::PicturesAt({}, First + Taken * Step)[0].Layers[0].Level);
+					MostLevel = FMath::Max(MostLevel, SkinAt(First + Taken * Step)[0].Layers[0].Level);
 					MostLight = FMath::Max(MostLight, WallLightAt(First + Taken * Step));
 				}
 
@@ -236,10 +366,10 @@ void FOpeningSkinSpec::Define()
 
 		It(TEXT("reaches a rank later than the one before it, by 60 ms"), [this]() {
 			TMap<double, double> Levels;
-			const TArray<OpeningPictures::FPicture> AtRest = OpeningPictures::PicturesAt({}, 16.0);
+			const TArray<OpeningPictures::FPicture> AtRest = SkinAt(16.0);
 
 			// A fifth of a beat into the first stroke of a pair, an outer rank is behind an inner one.
-			for (const OpeningPictures::FPicture& Picture : OpeningPictures::PicturesAt({}, 16.2))
+			for (const OpeningPictures::FPicture& Picture : SkinAt(16.2))
 			{
 				const OpeningPictures::FPicture* const Rested = AtRest.FindByPredicate([&Picture](const OpeningPictures::FPicture& Other) {
 					return Other.Panels == Picture.Panels;

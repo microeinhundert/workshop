@@ -36,7 +36,7 @@ END_DEFINE_SPEC(FOpeningEdgeSpec)
 void FOpeningEdgeSpec::Define()
 {
 	It(TEXT("shows the edge as one picture over the stage's front on the LED wall, the booth and the wings, and one line on every strip"), [this]() {
-		for (const double Beat : {0.0, 4.0, 8.0, 11.9})
+		for (const double Beat : {0.0, 4.0, 8.0, 9.8})
 		{
 			TArray<int32> Shown;
 
@@ -116,7 +116,7 @@ void FOpeningEdgeSpec::Define()
 		TestTrue(TEXT("Nearly dark before the next"), LineAt(11.95) < 0.2 * LineAt(10.4));
 	});
 
-	It(TEXT("is no flash: no group of screens swings by a tenth of its full light before the cut to the skin"), [this]() {
+	It(TEXT("is no flash: no group of screens swings by a tenth of its full light before the skin's first beat"), [this]() {
 		// A tenth of a group's full light is a mean of about a twentieth of its white.
 		constexpr double Swing = 0.05;
 		constexpr double Step = Score::Tempo / 60.0 / 44.0;

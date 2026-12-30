@@ -3,7 +3,9 @@
 #include "Score/Envelope.h"
 #include "Score/Opening.h"
 #include "Score/OpeningCrossing.h"
+#include "Score/OpeningGlitch.h"
 #include "Score/OpeningHeart.h"
+#include "Score/OpeningIgnition.h"
 #include "Score/OpeningPanels.h"
 #include "Screens/ScreenPanels.h"
 #include "Screens/WallNames.h"
@@ -72,9 +74,9 @@ namespace Perihelion::OpeningPictures
 		constexpr double StrokeLights = 0.5;
 
 		/**
-		 * How much hotter a screen burns as it cuts to the skin, which is gone a beat after.
+		 * How much hotter a screen burns as the skin catches on it, which is gone a beat after.
 		 */
-		constexpr double CutWhitens = 1.5;
+		constexpr double CatchingWhitens = 1.5;
 
 		/**
 		 * The level of the booth's screen, which stands before the performer.
@@ -93,7 +95,7 @@ namespace Perihelion::OpeningPictures
 		FScreenLayer SkinOf(const double Rank, const double Beat)
 		{
 			const double Felt = Beat - Opening::PanelDelays::HeartOnSkinBeats * Rank;
-			const double Cut = Opening::SkinBeat + Opening::PanelDelays::SkinCutBeats * Rank;
+			const double Turn = Opening::SkinBeat + Opening::PanelDelays::SkinCutBeats * Rank;
 
 			return {.Generator = EScreenGenerator::Skin,
 				.Palette = Embers,
@@ -101,7 +103,7 @@ namespace Perihelion::OpeningPictures
 				.Detail = 5,
 				.Width = StrokeCarries * (Opening::CarriedAt(Felt) - Opening::CarriedAt(Opening::SkinBeat)),
 				.Softness = StrokeSwells * Opening::HeartAt(Felt),
-				.Glow = 1.0 + StrokeWhitens * Opening::HeartAt(Felt) + CutWhitens * FMath::Exp(-3.0 * (Beat - Cut)),
+				.Glow = 1.0 + StrokeWhitens * Opening::HeartAt(Felt) + CatchingWhitens * FMath::Exp(-3.0 * (Beat - Turn)),
 				.Distortion = 1.0,
 				.Level = RestLevel + StrokeLights * Opening::SwellAt(Felt)};
 		}
@@ -157,7 +159,8 @@ namespace Perihelion::OpeningPictures
 		 */
 		FScreenLayer EdgeOf(const double Rank, const double Beat)
 		{
-			const double Come = Beat / Opening::SkinBeat;
+			// It has come as far as it does by the skin's first beat, and stands so while the skin catches on it.
+			const double Come = FMath::Min(Beat / Opening::SkinBeat, 1.0);
 
 			return {.Generator = EScreenGenerator::Edge,
 				.Palette = Embers,
@@ -184,6 +187,7 @@ namespace Perihelion::OpeningPictures
 		 * The star's edge: across the LED wall, the booth and the wings as one picture, the panels of a
 		 * rank in a use of their own, and on every rail and flown batten the line through its middle
 		 * alone, since a strip hangs over the hall and has no place in the picture plane before the stage.
+		 * It dies away on a screen beside the LED wall once that catches, and is burnt on the wall by the end.
 		 */
 		TArray<FPicture> Edge(const double Beat)
 		{
@@ -201,18 +205,27 @@ namespace Perihelion::OpeningPictures
 					const EPerihelionScreenSurfaces Group = Panels[Panel].Group;
 					const bool bIsStrip = Group == EPerihelionScreenSurfaces::Rails || Group == EPerihelionScreenSurfaces::Battens;
 					Place = Ranks.Add(Rank);
-					Pictures.Add({.Layers = {bIsStrip ? BladeOf(Rank, Beat) : EdgeOf(Rank, Beat)}});
+					FScreenLayer Layer = bIsStrip ? BladeOf(Rank, Beat) : EdgeOf(Rank, Beat);
+					Layer.Level *= Rank == 0.0 ? 1.0 : Opening::EdgeLeftAt(Rank, Beat);
+					Pictures.Add({.Layers = {Layer}});
 				}
 
-				Pictures[Place].Panels.Add(Panel);
+				if (Rank == 0.0 ? Beat < Opening::IgnitedBeat : Opening::EdgeLeftAt(Rank, Beat) > 0.0)
+				{
+					Pictures[Place].Panels.Add(Panel);
+				}
 			}
+
+			Pictures.RemoveAll([](const FPicture& Picture) {
+				return Picture.Panels.IsEmpty();
+			});
 
 			return Pictures;
 		}
 
 		/**
-		 * The cut to the star's skin: the wall and the booth at once, and every other screen
-		 * half a beat after the rank before it, from the middle outward.
+		 * The star's skin: it spreads over the wall and the booth from the edge on them, moving
+		 * slowly at first, and every other screen catches half a beat after the rank before it.
 		 */
 		TArray<FPicture> Skin(const double Beat)
 		{
@@ -227,7 +240,17 @@ namespace Perihelion::OpeningPictures
 
 				if (Rank == 0.0)
 				{
-					Pictures.Add(SkinPlain(Beat, Panel, Group == EPerihelionScreenSurfaces::Booth ? BoothLevel : 1.0));
+					const double Moved = Opening::SkinBeatAt(Beat);
+					FPicture Plain = SkinPlain(Moved, Panel, Group == EPerihelionScreenSurfaces::Booth ? BoothLevel : 1.0);
+					Plain.Beat = Moved;
+
+					if (Beat < Opening::IgnitedBeat)
+					{
+						Plain.Crossing = ScreenText::StageCrossingIgnites;
+						Plain.Crossed = Opening::SpreadAt(Beat);
+					}
+
+					Pictures.Add(MoveTemp(Plain));
 					Ranks.Add(Rank);
 					continue;
 				}
@@ -235,14 +258,17 @@ namespace Perihelion::OpeningPictures
 				// The wings' ranks are whole numbers and the strips' are not, so no wing shares one with a strip.
 				int32 Place = Ranks.IndexOfByKey(Rank);
 
-				// A rank has its place before it cuts in, since its part of the skin follows from it.
+				// A rank has its place before it catches, since its part of the skin follows from it.
 				if (Place == INDEX_NONE)
 				{
 					Place = Ranks.Add(Rank);
-					Pictures.Add(SkinClose(Rank, Place, Group == EPerihelionScreenSurfaces::Wings, Beat));
+					FPicture Close = SkinClose(Rank, Place, Group == EPerihelionScreenSurfaces::Wings, Beat);
+					Close.Crossing = ScreenText::StageCrossingKindles;
+					Close.Crossed = Opening::KindledAt(Rank, Beat);
+					Pictures.Add(MoveTemp(Close));
 				}
 
-				if (Beat >= Opening::SkinBeat + Opening::PanelDelays::SkinCutBeats * Rank)
+				if (Pictures[Place].Crossed > 0.0)
 				{
 					Pictures[Place].Panels.Add(Panel);
 				}
@@ -545,18 +571,72 @@ namespace Perihelion::OpeningPictures
 
 			return Pictures;
 		}
+
+		/**
+		 * The edge until the skin has caught on every screen, and the skin over it.
+		 */
+		TArray<FPicture> EdgeAndSkin(const double Beat)
+		{
+			TArray<FPicture> Pictures = Edge(Beat);
+
+			if (Beat >= Opening::IgnitionBeat)
+			{
+				Pictures.Append(Skin(Beat));
+			}
+
+			return Pictures;
+		}
+
+		/**
+		 * The skin as it breaks into the sun, by a step of the glitch: the fire hangs still wherever the pictures
+		 * are torn, and the sun stands over it in the strips that have changed. Its last steps tear the whole sun.
+		 */
+		TArray<FPicture> Glitch(const int32 Place, const double Beat)
+		{
+			const Opening::FGlitchStep& Step = Opening::GlitchSteps()[Place];
+			const FScreenTear Tear{.Torn = static_cast<float>(Step.Torn), .Step = Place};
+			TArray<FPicture> Pictures;
+
+			if (Step.Sun < 1.0)
+			{
+				const double Hung = Step.Torn > 0.0 ? Step.Beat : Beat;
+				Pictures = Skin(Hung);
+
+				for (FPicture& Picture : Pictures)
+				{
+					Picture.Beat = Hung;
+				}
+			}
+
+			if (Step.Sun > 0.0)
+			{
+				for (FPicture& Picture : Crossing(Beat))
+				{
+					Picture.Crossing = ScreenText::StageCrossingStrips;
+					Picture.Crossed = Step.Sun;
+					Pictures.Add(MoveTemp(Picture));
+				}
+			}
+
+			for (FPicture& Picture : Pictures)
+			{
+				Picture.Tear = Tear;
+			}
+
+			return Pictures;
+		}
 	}
 
 	TArray<FPicture> PicturesAt(const FScreenState& Screens, const double Beat)
 	{
-		if (Beat < Opening::SkinBeat)
+		if (const TOptional<int32> Step = Opening::GlitchAt(Beat))
 		{
-			return Edge(Beat);
+			return Glitch(*Step, Beat);
 		}
 
 		if (Beat < Opening::CrossingBeat)
 		{
-			return Skin(Beat);
+			return EdgeAndSkin(Beat);
 		}
 
 		if (Beat < Opening::CoveredBeat)

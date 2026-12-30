@@ -30,6 +30,7 @@ Section 1 and the decisions lie in one file per topic. A section keeps its lette
 | [How the show is programmed](design-sheet/programme.md)            | none          | 15             |
 | [The Views and their cameras](design-sheet/views.md)               | (h)           | 6, 7, 18, 21   |
 | [The Opening](design-sheet/opening.md)                             | none          | 26             |
+| [The Opening's name](design-sheet/opening-name.md)                 | none          | 26             |
 | [Sound](design-sheet/sound.md)                                     | (i)           | 27             |
 | This file                                                          | (a)           | 1, 4, 8, 9, 10 |
 

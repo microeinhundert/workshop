@@ -120,6 +120,18 @@ namespace Perihelion
 		return File;
 	}
 
+	TArray<uint8> FStandInLauncher::Silence(const double Seconds)
+	{
+		constexpr int32 Rate = 24000;
+		TArray<int16> Voice;
+		Voice.SetNumZeroed(FMath::RoundToInt32(Seconds * Rate));
+
+		TArray<uint8> File;
+		SerializeWaveFile(File, reinterpret_cast<const uint8*>(Voice.GetData()), static_cast<int32>(Voice.NumBytes()), 1, Rate);
+
+		return File;
+	}
+
 	TArray<uint8> FStandInLauncher::Noise(const double Seconds)
 	{
 		constexpr int32 Rate = 24000;
@@ -129,23 +141,6 @@ namespace Perihelion
 		for (int32 Frame = 0; Frame < FMath::RoundToInt32(Seconds * Rate); ++Frame)
 		{
 			Voice.Add(static_cast<int16>(Random.RandRange(-12000, 12000)));
-		}
-
-		TArray<uint8> File;
-		SerializeWaveFile(File, reinterpret_cast<const uint8*>(Voice.GetData()), static_cast<int32>(Voice.NumBytes()), 1, Rate);
-
-		return File;
-	}
-
-	TArray<uint8> FStandInLauncher::Loudest(const double Seconds)
-	{
-		constexpr int32 Rate = 24000;
-		TArray<int16> Voice;
-
-		for (int32 Frame = 0; Frame < FMath::RoundToInt32(Seconds * Rate); ++Frame)
-		{
-			// 220 swings a second, each half of one at full scale.
-			Voice.Add(FMath::Frac(220.0 * Frame / Rate) < 0.5 ? MAX_int16 : MIN_int16);
 		}
 
 		TArray<uint8> File;

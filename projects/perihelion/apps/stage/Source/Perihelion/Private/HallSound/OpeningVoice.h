@@ -6,6 +6,7 @@
 
 #include "HallSound/AnnouncementFetch.h"
 #include "HallSound/SoundCue.h"
+#include "OpeningSound.h"
 
 namespace Perihelion
 {
@@ -26,10 +27,10 @@ namespace Perihelion
 	{
 	public:
 		/**
-		 * How loud the voice is, a multiple of the level the Launcher hands it over at, which peaks 1 dB under full
-		 * scale: the loudest of the opening's sounds, with room left for what plays under it.
+		 * How loud the voice is, a multiple of the level the Launcher hands it over at, which peaks 1 dB
+		 * under full scale: its place in the opening's mix, over the bed in the tones words are told by.
 		 */
-		static constexpr float Gain = 0.7f;
+		static constexpr float Gain = static_cast<float>(0.37 * OpeningSound::Level);
 
 		/**
 		 * What does a piece of work away from the game thread, some time after it is handed over.
@@ -82,6 +83,16 @@ namespace Perihelion
 		 * sound, or was made ready for another rate, is given up here.
 		 */
 		TArray<FSoundCue> Due(double Reachable, int32 SampleRate);
+
+		/**
+		 * Whether it is still open if a welcome will be spoken, and so when the announcement ends.
+		 */
+		bool AwaitsWelcome() const;
+
+		/**
+		 * The moment of the opening the welcome's sound ends at, seconds; none where no welcome was handed on.
+		 */
+		TOptional<double> SpokenUntil() const;
 
 	private:
 		/**
@@ -163,5 +174,10 @@ namespace Perihelion
 		 * The parts that are awaited or have come, and were neither handed on nor given up.
 		 */
 		TArray<FPart> Open;
+
+		/**
+		 * The moment the welcome ends at, once it is handed on.
+		 */
+		TOptional<double> Ends;
 	};
 }

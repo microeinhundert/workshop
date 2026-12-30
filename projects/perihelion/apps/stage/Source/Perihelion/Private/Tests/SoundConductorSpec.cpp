@@ -7,9 +7,11 @@
 #include "HallSound/HallSoundComponent.h"
 #include "HallSound/OpeningCues.h"
 #include "HallSound/SoundConductor.h"
+#include "OpeningSound.h"
 #include "RenderedSound.h"
 #include "Score.h"
 #include "Score/Opening.h"
+#include "Score/OpeningGlitch.h"
 #include "Score/OpeningHeart.h"
 #include "Stage/Desk.h"
 
@@ -79,19 +81,28 @@ TUniquePtr<Perihelion::FSoundConductor> Conductor;
 TArray<FLight> Lights;
 
 /**
- * A tick on every beat of the opening and of what it rings on for, but for the first.
+ * One tick.
  */
-static TArray<Perihelion::FSoundCue> Ticks()
+static TSharedRef<const Perihelion::FSoundClip> MakeTick()
 {
-	using namespace Perihelion;
-
-	const TSharedRef<FSoundClip> Tick = MakeShared<FSoundClip>();
+	const TSharedRef<Perihelion::FSoundClip> Tick = MakeShared<Perihelion::FSoundClip>();
 
 	for (int32 Frame = 0; Frame < 480; ++Frame)
 	{
 		Tick->Samples.Add((Frame % 24 < 12 ? 0.8f : -0.8f) * (1.0f - static_cast<float>(Frame) / 480.0f));
 	}
 
+	return Tick;
+}
+
+/**
+ * A tick on every beat of the opening and of what it rings on for, but for the first.
+ */
+static TArray<Perihelion::FSoundCue> Ticks()
+{
+	using namespace Perihelion;
+
+	const TSharedRef<const FSoundClip> Tick = MakeTick();
 	TArray<FSoundCue> Cues;
 
 	for (int32 Beat = 1; Beat < Opening::Beats + Opening::RingBeats; ++Beat)
@@ -195,23 +206,59 @@ void FSoundConductorSpec::Define()
 		});
 	});
 
-	It(TEXT("beats the heart where the light does, as strongly, and under the name beneath the bed's own pulse"), [this]() {
+	It(TEXT("beats the heart where the light does, as strongly, softer as the sun comes and under the name, and leaves the strokes the glitch tears to the bed"), [this]() {
+		const TArray<OpeningSound::FHeartBeat> Beats = OpeningSound::HeartBeats();
 		const TArray<FSoundCue> Cues = OpeningCues::Heart(MakeShared<const FSoundClip>());
 		const TConstArrayView<Opening::FStroke> Strokes = Opening::Strokes();
 
-		if (!TestEqual(TEXT("Its strokes"), Cues.Num(), Strokes.Num()))
+		if (!TestEqual(TEXT("Its strokes"), Beats.Num(), Strokes.Num()))
 		{
 			return;
 		}
 
-		for (int32 Index = 0; Index < Cues.Num(); ++Index)
+		const double First = Beats[0].Gain / Strokes[0].Strength;
+		int32 Cue = 0;
+
+		for (int32 Index = 0; Index < Beats.Num(); ++Index)
 		{
-			const double Beat = Cues[Index].Seconds / BeatSeconds;
+			const double Beat = Beats[Index].Seconds / BeatSeconds;
 			TestEqual(FString::Printf(TEXT("Stroke %d falls on the light's beat"), Index), Beat, Strokes[Index].Beat, 1e-9);
 			TestTrue(FString::Printf(TEXT("The light swells at beat %.2f"), Beat), Opening::HeartAt(Beat + 0.1) > Opening::HeartAt(Beat));
-			const double Share = Cues[Index].Gain / Strokes[Index].Strength;
-			const double First = Cues[0].Gain / Strokes[0].Strength;
-			TestTrue(FString::Printf(TEXT("As strongly as the light at beat %.2f"), Beat), Beat < Opening::NameBeat ? FMath::IsNearlyEqual(Share, First, 1e-5) : Share < First);
+			const double Share = Beats[Index].Gain / Strokes[Index].Strength / First;
+			const bool bIsAsTheSunComes = Beat > Opening::CrossingBeat && Beat < 22.0;
+			const double BesideTheSun = Beat < Opening::NameBeat ? 1.0 : 0.78;
+			TestEqual(FString::Printf(TEXT("Its share at beat %.2f"), Beat), Share, bIsAsTheSunComes ? 0.45 : BesideTheSun, 1e-6);
+			TestEqual(FString::Printf(TEXT("Torn at beat %.2f"), Beat), Beats[Index].bIsTorn, Opening::GlitchAt(Beat).IsSet());
+
+			if (Beats[Index].bIsTorn)
+			{
+				continue;
+			}
+
+			if (TestTrue(TEXT("It has a cue"), Cues.IsValidIndex(Cue)))
+			{
+				TestEqual(FString::Printf(TEXT("The cue at beat %.2f"), Beat), Cues[Cue].Seconds, Beats[Index].Seconds, 1e-9);
+				TestEqual(FString::Printf(TEXT("How loud it is at beat %.2f"), Beat), Cues[Cue].Gain, static_cast<float>(OpeningSound::Level * Beats[Index].Gain), 1e-6f);
+			}
+
+			++Cue;
+		}
+
+		TestEqual(TEXT("No other cue"), Cues.Num(), Cue);
+	});
+
+	It(TEXT("answers the name a breath after the announcement's end, no sooner than a beat after the name, and has died away by the dark"), [this]() {
+		const double Name = Opening::NameBeat * BeatSeconds;
+		const double Dark = Opening::BlackBeat * BeatSeconds;
+		const double Longest = Opening::WelcomeBeat * BeatSeconds + OpeningSound::LongestWelcomeSeconds + OpeningSound::WelcomeToleranceSeconds;
+		TestEqual(TEXT("After a welcome of three seconds"), OpeningSound::AnswerAt(20.0), 20.155, 1e-9);
+		TestEqual(TEXT("After one that is over before the name"), OpeningSound::AnswerAt(17.4), Name + BeatSeconds, 1e-9);
+		TestTrue(TEXT("After the longest there may be"), OpeningSound::AnswerAt(Longest) >= Longest);
+		TestTrue(TEXT("Where none is known"), OpeningSound::AnswerAt() >= Opening::WelcomeBeat * BeatSeconds + OpeningSound::LongestWelcomeSeconds);
+
+		for (const double SpokenUntil : {17.4, 20.0, 21.5, Longest})
+		{
+			TestTrue(FString::Printf(TEXT("Over by the dark after %.2f s"), SpokenUntil), OpeningSound::AnswerAt(SpokenUntil) + OpeningSound::AnswerSeconds <= Dark + 1e-9);
 		}
 	});
 
@@ -259,6 +306,24 @@ void FSoundConductorSpec::Define()
 			Start(12.3);
 			Run(3.0);
 			TestTrue(TEXT("Beats are heard from a moment of it"), TestTogether(TEXT("From 12.3 s"), Jumped + 2 * FRenderedSound::BlockFrames) >= 5);
+		});
+
+		It(TEXT("answers the name once in each run, played to or jumped to, where none is announced"), [this]() {
+			Conductor = MakeUnique<FSoundConductor>(*Pa, TArray<FSoundCue>(), TOptional<int32>(), MakeTick());
+
+			for (const double From : {OpeningSound::AnswerAt() - 1.5, OpeningSound::AnswerAt() - 0.5})
+			{
+				const int32 Began = Rendered->Rendered() + 2 * FRenderedSound::BlockFrames;
+				Start(From);
+				Run(2.5);
+				const TOptional<int32> Heard = Rendered->FirstLouder(TickLevel, Began);
+
+				if (TestTrue(TEXT("It is heard"), Heard.IsSet()))
+				{
+					TestEqual(TEXT("Where the light stands, seconds"), LightAt(*Heard), OpeningSound::AnswerAt(), FRenderedSound::FrameSeconds);
+					TestTrue(TEXT("Once"), IsSilentFrom(*Heard + HalfBeatFrames));
+				}
+			}
 		});
 
 		It(TEXT("falls silent when the desk holds, and goes on with the light from there"), [this]() {

@@ -1,6 +1,7 @@
 #pragma once
 
 #ifndef __cplusplus
+#include "/Project/Perihelion/StageOpeningTurns.ush"
 #include "/Project/Perihelion/StagePictureFrame.ush"
 #include "/Project/Perihelion/StageScreenTypes.ush"
 #endif
@@ -85,6 +86,19 @@ FStageCrossing StageCrossingAt(int Crossing, float Crossed, float2 Place, float 
 float3 StageComposed(float3 Beneath, float3 Picture, FStageFaceMap Map, float2 Within, int Crossing, float Crossed)
 {
 	const float2 Place = StageFacePlace(Map, Within);
+
+	switch (Crossing)
+	{
+		case StageCrossingIgnites:
+			return StageIgnited(Beneath, Picture, Place, Crossed);
+		case StageCrossingKindles:
+			return Beneath + StageKindled(Picture, Crossed);
+		case StageCrossingStrips:
+			return Crossed >= StageStripChanges(Map, Within) ? Picture : Beneath;
+		default:
+			break;
+	}
+
 	const FStageCrossing Shares = StageCrossingAt(Crossing, Crossed, Place, Map.Aspect);
 	return Shares.From * Beneath + Shares.To * StageFramedShare(Map, Place) * Picture;
 }

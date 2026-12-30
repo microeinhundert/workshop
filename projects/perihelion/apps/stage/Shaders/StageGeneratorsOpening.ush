@@ -2,6 +2,7 @@
 
 #ifndef __cplusplus
 #include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageLimb.ush"
 #include "/Project/Perihelion/StageScreenTypes.ush"
 #endif
 
@@ -156,11 +157,8 @@ FStageInk StageEdge(FStagePicturePoint Point, FStageLayer Layer)
 {
 	const float Time = float(Layer.Turn) + Layer.Cycle;
 	const float Come = Layer.Density;
-	const float Angle = 0.03 * Come - 0.13;
-	const float2 Turned = float2(cos(Angle) * Point.Place.x - sin(Angle) * Point.Place.y, sin(Angle) * Point.Place.x + cos(Angle) * Point.Place.y - 0.02 * Come);
-
-	// A star 22 units in radius, whose limb passes just under the middle.
-	const float Over = length(Turned - float2(0.9, -22.05)) - 22.0;
+	const float2 Turned = StageLimbTurned(Point.Place, Come);
+	const float Over = StageOverLimb(Turned);
 	const float Along = Turned.x - (0.62 - 0.25 * Come);
 	const float Lit = Layer.Glow * (exp(-Along * Along * (1.3 - 0.8 * Come)) + 0.42 / (1.0 + 0.35 * Along * Along));
 

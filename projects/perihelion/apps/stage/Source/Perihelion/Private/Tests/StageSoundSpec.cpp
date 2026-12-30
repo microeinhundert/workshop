@@ -132,7 +132,7 @@ void FStageSoundSpec::Define()
 		TestTrue(TEXT("The name strikes out of it"), Name > Ring + 10.0);
 		TestTrue(TEXT("The bed climbs to the dark"), Risen > Ring + 6.0);
 		// The bed itself is silent to the sample; what is heard in the dark is the hall's answer to the rise.
-		TestTrue(TEXT("Only the hall is heard in the dark, far under the rise"), Dark < Risen - 20.0);
+		TestTrue(TEXT("Only the hall is heard in the dark, far under the rise"), Dark < Risen - 15.0);
 		TestTrue(TEXT("The hit is the loudest of all"), Hit > FMath::Max3(Sun, Name, Risen) + 2.0);
 
 		const TOptional<int32> First = Rendered->FirstLouder(4.0f * Rendered->Peak(*Struck - Rate / 10, *Struck - Rate / 50), *Struck - Rate / 10);

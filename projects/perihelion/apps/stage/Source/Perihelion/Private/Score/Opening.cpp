@@ -8,7 +8,9 @@
 #include "Score/Envelope.h"
 #include "Score/KeyLight.h"
 #include "Score/OpeningCrossing.h"
+#include "Score/OpeningGlitch.h"
 #include "Score/OpeningHeart.h"
+#include "Score/OpeningIgnition.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSteps.h"
 #include "VenueLayout.h"
@@ -141,8 +143,20 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * How much of the whole sun's light falls on a place across the hall at a beat of the crossing, 0 to 1:
-		 * less as the Earth covers the sun, and none once its edge, which comes from the left, has passed there.
+		 * How much of a place across the hall the Earth has left the sun's light at a beat of the
+		 * crossing, 0 to 1: none once its edge, which comes from the left, has passed there.
+		 */
+		double UncoveredAt(const double Beat, const double Across)
+		{
+			const FEarth Earth = EarthAt(Beat);
+			const double Edge = (SunPlace.X + Earth.Centre.X + Earth.Radius) * ShotUnit * VenueLayout::LedWall().Height / 2.0;
+
+			return FMath::SmoothStep(-0.5, 0.5, (Across - Edge) / EdgeMetres);
+		}
+
+		/**
+		 * How much of the whole sun's light a lamp there gives, 0 to 1: it comes
+		 * up with the sun and goes as the Earth covers it and passes the lamp.
 		 */
 		double SunAt(const double Beat, const double Across)
 		{
@@ -151,10 +165,7 @@ namespace Perihelion::Opening
 				return 0.0;
 			}
 
-			const FEarth Earth = EarthAt(Beat);
-			const double Edge = (SunPlace.X + Earth.Centre.X + Earth.Radius) * ShotUnit * VenueLayout::LedWall().Height / 2.0;
-
-			return Envelope::SoftFade(Beat, CrossingBeat, CrossingBeat + 1.0) * SunShownAt(Beat) * FMath::SmoothStep(-0.5, 0.5, (Across - Edge) / EdgeMetres);
+			return Envelope::SoftFade(Beat, CrossingBeat, CrossingBeat + 1.0) * SunShownAt(Beat) * UncoveredAt(Beat, Across);
 		}
 
 		/**
@@ -318,7 +329,7 @@ namespace Perihelion::Opening
 		{
 			constexpr double Steps = 16.0;
 			constexpr double InTheDark = 0.2;
-			const double Skin = Envelope::Fade(Beat, SkinBeat, SkinBeat + 0.5) * (1.0 - Envelope::Fade(Beat, CrossingBeat, CrossingBeat + 0.5));
+			const double Skin = Envelope::Fade(Beat, SkinBeat - 1.0, IgnitedBeat) * (1.0 - Envelope::Fade(Beat, CrossingBeat, CrossingBeat + 0.5));
 			const double Sun = Beat < CoveredBeat ? Envelope::Fade(Beat, CrossingBeat - 0.5, CrossingBeat) * SunShownAt(Beat) : 0.0;
 			const double Name = Envelope::Fade(Beat, NameBeat - 0.5, NameBeat) * (1.0 - Envelope::Fade(Beat, BlackBeat - 0.5, BlackBeat));
 
@@ -410,7 +421,7 @@ namespace Perihelion::Opening
 
 		const double Beat = BeatsOf(*State.OpeningSeconds);
 		const double Left = 1.0 - Envelope::SoftFade(Beat - Beats, StandingBackBeats, RingBeats);
-		const double Sun = Beat >= CrossingBeat && Beat < CoveredBeat ? SunShownAt(Beat) : 0.0;
+		const double Sun = Beat < CoveredBeat ? SunRisenAt(Beat) * SunShownAt(Beat) : 0.0;
 		const double Climbed = Beat < BlackBeat ? Envelope::SoftFade(Beat, ClimbBeat, BlackBeat - 2.0) : 0.0;
 		// What was lit stays in the pictures for some frames, so the rows go dark just before the fire is cut.
 		const double Lit = Beat < Beats ? 1.0 - Envelope::Fade(Beat, BlackBeat - 0.4, BlackBeat - 0.05) : 1.0;
@@ -418,7 +429,7 @@ namespace Perihelion::Opening
 		return {
 			.Wall = Warmed(Light.MeanOf(EPerihelionScreenSurfaces::Wall)) * Left,
 			.Wings = Warmed(Light.MeanOf(EPerihelionScreenSurfaces::Wings)) * Left,
-			.OnLeft = Sun > 0.0 ? SunAt(Beat, -FMath::Abs(VenueLayout::Wings()[0].Centre.X)) / Sun : 1.0,
+			.OnLeft = Sun > 0.0 ? UncoveredAt(Beat, -FMath::Abs(VenueLayout::Wings()[0].Centre.X)) : 1.0,
 			.InHaze = Beat < CoveredBeat || Beat >= Beats ? 1.0 : 0.0,
 			.WallOnRows = FMath::Lerp(1.0, SunOnRows, Sun) * Lit,
 			.WingsOnRows = FMath::Lerp(1.0, SunBesideRows, Sun) * FMath::Lerp(1.0, FireOnRows, Climbed) * Lit,

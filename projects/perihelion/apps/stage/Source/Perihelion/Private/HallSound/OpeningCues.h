@@ -10,8 +10,7 @@
 namespace Perihelion::OpeningCues
 {
 	/**
-	 * The cues of the heart the opening's point of light beats like,
-	 * one for each of the light's strokes and as strong as it.
+	 * The cues of the heart (`OpeningSound::HeartBeats`), but for the strokes the glitch tears, which the bed holds.
 	 */
 	TArray<FSoundCue> Heart(const TSharedRef<const FSoundClip>& Beat);
 
@@ -21,4 +20,9 @@ namespace Perihelion::OpeningCues
 	 * A sound it did not build, or that cannot be read, is left out, which the log says.
 	 */
 	TArray<FSoundCue> Load();
+
+	/**
+	 * The brass that answers the name, whose moment follows from the announcement's end; none where it cannot be read.
+	 */
+	TSharedPtr<const FSoundClip> Answer();
 }

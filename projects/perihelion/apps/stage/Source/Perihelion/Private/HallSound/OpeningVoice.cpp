@@ -127,6 +127,7 @@ namespace Perihelion
 	void FOpeningVoice::Drop()
 	{
 		Open.Reset();
+		Ends.Reset();
 	}
 
 	TArray<FSoundCue> FOpeningVoice::Due(const double Reachable, const int32 SampleRate)
@@ -162,6 +163,11 @@ namespace Perihelion
 				const double Length = Clip->Seconds();
 				UE_LOGFMT(LogPerihelionStage, Display, "The {Part} of the announcement is laid over the opening: {Length} s of sound.", NameOf(Part), Length);
 				Cues.Add({.Clip = Clip, .Seconds = MomentOf(Part), .Gain = Gain});
+
+				if (Part == AnnouncementFetch::EPart::Welcome)
+				{
+					Ends = MomentOf(Part) + Length;
+				}
 			}
 
 			// Its fetch ends with it, so nothing of it comes after.
@@ -169,6 +175,18 @@ namespace Perihelion
 		}
 
 		return Cues;
+	}
+
+	bool FOpeningVoice::AwaitsWelcome() const
+	{
+		return Open.ContainsByPredicate([](const FPart& Each) {
+			return Each.Part == AnnouncementFetch::EPart::Welcome;
+		});
+	}
+
+	TOptional<double> FOpeningVoice::SpokenUntil() const
+	{
+		return Ends;
 	}
 
 	void FOpeningVoice::LeaveOut(const AnnouncementFetch::EPart Part, const FStringView Reason)

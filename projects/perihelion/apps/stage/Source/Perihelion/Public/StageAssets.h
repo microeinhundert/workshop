@@ -60,6 +60,11 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* OpeningBedSound = TEXT("S_OpeningBed");
 
 	/**
+	 * The brass that answers the name once the announcement has been spoken.
+	 */
+	inline constexpr const TCHAR* OpeningAnswerSound = TEXT("S_OpeningAnswer");
+
+	/**
 	 * The hit the opening ends in, which is the show's first beat.
 	 */
 	inline constexpr const TCHAR* OpeningHitSound = TEXT("S_OpeningHit");

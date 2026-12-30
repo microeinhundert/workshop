@@ -177,6 +177,21 @@ static const int StageCrossingWipe = 3;
 static const int StageCrossingIris = 4;
 
 /**
+ * The skin catches fire along the edge and spreads from it. This and those below are the opening's alone.
+ */
+static const int StageCrossingIgnites = 5;
+
+/**
+ * The picture's light is laid over the one there, up from a deep red.
+ */
+static const int StageCrossingKindles = 6;
+
+/**
+ * Strip by strip, each at once.
+ */
+static const int StageCrossingStrips = 7;
+
+/**
  * What a face shows where it reaches past the picture's frame (`StagePictureFrame.ush`): the drawing, which runs on.
  */
 static const int StageOutsideIsDrawn = 0;

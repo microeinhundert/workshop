@@ -140,7 +140,7 @@ namespace
 }
 
 /**
- * The opening's fifth shot, the name (`projects/perihelion/docs/design-sheet/opening.md`): the
+ * The opening's fifth shot, the name (`projects/perihelion/docs/design-sheet/opening-name.md`): the
  * name before the ring, the blades that it strikes and the fire that climbs in them.
  */
 BEGIN_DEFINE_SPEC(FOpeningNameSpec, "Perihelion.OpeningName", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
