@@ -8,12 +8,12 @@ type StageMoment = Partial<StageRecipe> & Pick<StageRecipe, 'seconds' | 'view'>;
 /**
  * The size most pictures are captured at.
  */
-const RESOLUTION = '1920x1080';
+export const RESOLUTION = '1920x1080';
 
 /**
  * The width of a picture across the text of a page, pixels.
  */
-const PAGE_WIDTH = 1280;
+export const PAGE_WIDTH = 1280;
 
 /**
  * The recipe of a picture of the stage, as wide as a page's text and sent nothing where it does not say.

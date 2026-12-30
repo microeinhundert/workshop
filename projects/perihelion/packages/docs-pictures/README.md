@@ -23,4 +23,5 @@ npm run take -- flames sparks    # take these pictures again, and those cut from
 2. Run `npm run take -- <name>`.
 3. Give it its alt text in `apps/docs/src/shared/model/`, and show it on a page with `<Capture name="<name>">`.
 
-An effect that is fired, such as the sparks, needs `playedFrom`: the Show then plays into the picture. In a held Show the effect would look long burnt out.
+- **A picture of the Show as it plays by itself** goes into `show-recipes.ts` and is a run of its own. A sitting would jump to its second: the limit on flicker then holds back a strobe, and flames look long burnt out.
+- **An effect that a request fires**, such as the sparks, needs `playedFrom`: the Show then plays into the picture, up to about a second beside the one asked. Look whether the effect stands as its caption says, and take it again where it does not.

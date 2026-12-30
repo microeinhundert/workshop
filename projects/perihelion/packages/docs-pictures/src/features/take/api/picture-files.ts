@@ -77,7 +77,7 @@ const encoded = (capture: string, recipe: Recipe, quality: number) => {
     Match.discriminator('kind')('cut', ({ height, width }) => {
       return sharp(capture).resize(width, height).jpeg(options).toBuffer();
     }),
-    Match.discriminator('kind')('opening', 'stage', 'warning', ({ width }) => {
+    Match.discriminator('kind')('opening', 'show', 'stage', 'warning', ({ width }) => {
       return sharp(capture).resize(width).webp(options).toBuffer();
     }),
     Match.exhaustive,

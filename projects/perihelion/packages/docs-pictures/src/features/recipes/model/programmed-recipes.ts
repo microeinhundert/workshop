@@ -127,7 +127,7 @@ export const PROGRAMMED_RECIPES = {
   'rails-gradient': rails('lights/lay-a-gradient.json'),
   'red-rails': rails('lights/red-rails.json'),
   'rings-over-curtains': sent('visuals/ring-the-curtains.json', 16.25),
-  smoke: fired('lights/blow-the-smoke.json', 32),
+  smoke: fired('lights/blow-the-smoke.json', 28),
   sparks: fired('lights/fire-the-sparks.json', 12.5),
   'torn-rings': sent('visuals/tear-the-rings.json', 2.8),
   'twisted-stars': sent('visuals/twist-the-stars.json', 2.8),
