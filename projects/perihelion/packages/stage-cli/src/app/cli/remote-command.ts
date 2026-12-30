@@ -14,7 +14,8 @@ import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { screenDrawingCommands } from '#src/app/cli/screen-drawing-commands.ts';
 import { screenPresetCommands } from '#src/app/cli/screen-preset-commands.ts';
 import { screensCommand } from '#src/app/cli/screens-command.ts';
-import { showStartCommands } from '#src/app/cli/show-start-commands.ts';
+import { skipOpeningCommand } from '#src/app/cli/skip-opening-command.ts';
+import { startShowCommand } from '#src/app/cli/start-show-command.ts';
 import { watchCommand } from '#src/app/cli/watch-command.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 
@@ -260,7 +261,8 @@ export const remoteCommand = Command.make('remote').pipe(
     setViewCommand,
     setTransportCommand,
     nextActCommand,
-    ...showStartCommands,
+    startShowCommand,
+    skipOpeningCommand,
     ...programmerCommands,
     screensCommand,
     ...colourPresetCommands,

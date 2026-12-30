@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
+import { packagedStage } from '@microeinhundert/perihelion-launcher-cli/testing';
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
 import { InstallState, Platform, UpdateState, VersionNumber } from '@microeinhundert/updates';
 import { failureTag, INSTALL_PLATFORM, kindsOf, nextVersion, statesToEnd, updatesToReady } from '@microeinhundert/updates/testing';
@@ -8,7 +9,6 @@ import { HttpClient } from 'effect/http';
 
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { freshLauncher, offer, offeredUpdate, opened, openedToEnd } from '#tests/helpers/install-runs.ts';
-import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
 /**
  * The record of an installed Stage as a Launcher wrote it, letter by letter. The Stages

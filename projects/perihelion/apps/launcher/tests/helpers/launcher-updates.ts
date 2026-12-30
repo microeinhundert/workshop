@@ -1,4 +1,5 @@
 import { absentWhenMissing, provideBuilt } from '@microeinhundert/effect-kit';
+import { LAUNCHER } from '@microeinhundert/perihelion-launcher-cli';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
 import { AppUpdateState, VersionNumber } from '@microeinhundert/updates';
 import { FreeSpace } from '@microeinhundert/updates/installing';
@@ -9,7 +10,6 @@ import { Effect, FileSystem, Layer, MutableRef, Number, Option, Path, Predicate,
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { launcherUpdateLayerNoDeps } from '#src/features/launcher-update/lib/launcher-updater.ts';
 import { LauncherOpening } from '#src/features/launcher-update/model/launcher-opening.ts';
-import { LAUNCHER } from '#src/features/launcher-update/model/launcher-product.ts';
 import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.ts';
 import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';

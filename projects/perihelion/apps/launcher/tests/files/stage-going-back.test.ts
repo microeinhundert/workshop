@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { packagedStage } from '@microeinhundert/perihelion-launcher-cli/testing';
 import type { RemoteEndpoint } from '@microeinhundert/perihelion-remote-control';
 import { printedBy, structuredLogs } from '@microeinhundert/test-kit';
 import { UpdateState, type VersionInstall, VersionNumber } from '@microeinhundert/updates';
@@ -9,7 +10,6 @@ import { TestConsole } from 'effect/testing';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { freshLauncher, offer, opened } from '#tests/helpers/install-runs.ts';
-import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 import { CASE_TIMEOUT, controlAt, freePort, type StandInHabit, standInScript } from '#tests/helpers/playback/stage-fixtures.ts';
 
 /**

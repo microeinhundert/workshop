@@ -1,3 +1,4 @@
+import { VOICE_FILES } from '@microeinhundert/perihelion-launcher-cli';
 import { Context, Deferred, Duration, Effect, FileSystem, Function, Layer, Match, Option, Path, Record, Schema } from 'effect';
 import { Worker } from 'effect/workers';
 
@@ -6,7 +7,6 @@ import { VoiceFailed, VoiceMissing } from '#src/features/announcement/model/anno
 import type { AnnouncementWords } from '#src/features/announcement/model/announcement.ts';
 import { AnnouncerVoice } from '#src/features/announcement/model/announcer-voice.ts';
 import { thrownName } from '#src/features/announcement/model/thrown-name.ts';
-import { VOICE_FILES } from '#src/features/announcement/model/voice-files.ts';
 import { VoiceAnswer, type VoiceRequest } from '#src/features/announcement/model/voice-messages.ts';
 
 /**

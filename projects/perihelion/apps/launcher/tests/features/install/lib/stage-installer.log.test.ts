@@ -1,5 +1,6 @@
 import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
+import { packagedStage } from '@microeinhundert/perihelion-launcher-cli/testing';
 import { exitedWith, printedBy, standInSpawner, structuredLogs, unspawnableSpawner } from '@microeinhundert/test-kit';
 import { INSTALL_PLATFORM, statesToEnd, updatesToRest } from '@microeinhundert/updates/testing';
 import { Effect, FileSystem, Layer, MutableRef, Option, Stream } from 'effect';
@@ -8,7 +9,6 @@ import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
 import { freshLauncher, offer, offeredUpdate, opened } from '#tests/helpers/install-runs.ts';
-import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
 /**
  * A spawner whose every program names a folder of the person's, and fails.
