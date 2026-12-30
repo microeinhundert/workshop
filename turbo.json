@@ -109,6 +109,7 @@
           "globs": ["dist/pages/**"]
         },
         "tests/**/*.every-page.test.ts",
+        "every-page.config.ts",
         "$TURBO_ROOT$/apps/docs/tests/helpers/**",
         "!$TURBO_ROOT$/apps/docs/tests/helpers/**/*.test.ts",
         "$TURBO_ROOT$/apps/docs/tests/suites/**"

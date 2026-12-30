@@ -106,7 +106,7 @@ describe('failureReport', () => {
     },
     {
       file: 'tests/a.every-page.test.ts',
-      flags: '--mode every-page',
+      flags: '--config every-page.config.ts',
       task: 'test:every-page',
     },
   ])('runs the files of $task alone with the flags that find them', ({ file, flags, task }) => {

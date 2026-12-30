@@ -90,8 +90,9 @@
 
 - **One suite** runs from the package's folder with `npx vp test run <file>`, and from the repository root with `npx vp test run --root <package> <file>`.
 - **`npm run test:coverage`** fails below 90% of a package's lines, branches or functions.
-- **The model checks** (`tests/**/*.model.test.ts`) are in neither: `npm run test:models` runs them, one file with `npx vp test run --config model-checks.config.ts <file>`.
-- **The checks of every page of a docs site** (`tests/**/*.every-page.test.ts`) are in neither: `npm run test:every-page` runs them, one file with `npx vp test run --mode every-page <file>`. CI runs them on `main` and not on a pull request.
+- **Suites that take minutes run apart**, in neither: each kind has a file name, a script and a configuration of its own, which `SUITES_APART` of `@microeinhundert/oxlint-config` lists, and one file runs with `npx vp test run --config <configuration> <file>`.
+  - **The model checks** (`*.model.test.ts`): `npm run test:models`, with `model-checks.config.ts`.
+  - **The checks of every page of a docs site** (`*.every-page.test.ts`): `npm run test:every-page`, with `every-page.config.ts`. CI runs them on `main` and not on a pull request.
 
 ### A stale build
 

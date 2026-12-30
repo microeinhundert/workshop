@@ -1,9 +1,11 @@
-import { Array } from 'effect';
+import { Array, Record } from 'effect';
 import type { UserConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
+import { configDefaults } from 'vite-plus/test/config';
 
 import { COVERAGE } from './coverage-run.ts';
 import { HOUSE_PRESET } from './preset.ts';
+import { SUITES_APART } from './suites-apart.ts';
 
 /**
  * The overrides a package adds to the preset: where a house rule does not apply, each with its reason.
@@ -41,6 +43,17 @@ export const HOUSE_CHAI_CONFIG = {
 } as const satisfies TestSettings['chaiConfig'];
 
 /**
+ * What the usual run of a package leaves out: what Vitest does by default, and the suites that run apart
+ * ({@link SUITES_APART}). A package that leaves more out spreads it into its own `exclude`.
+ */
+export const HOUSE_EXCLUDE: readonly string[] = [
+  ...configDefaults.exclude,
+  ...Array.map(Record.values(SUITES_APART), ({ files }) => {
+    return files;
+  }),
+];
+
+/**
  * A package's lint configuration: the preset (the house preset, or one with a project's rule plugins added), the
  * package's exemptions after the preset's own overrides, and the files it leaves out of lint (`ignorePatterns`, globs
  * from the package's folder) beside those the preset leaves out.
@@ -62,19 +75,34 @@ export const houseLint = (exemptions: Exemptions = [], preset: OxlintConfig = HO
 };
 
 /**
- * A package's test settings: the suites of `tests/` in one shared module graph, mocks and stubbed globals restored
- * after each test, with {@link HOUSE_COVERAGE} and {@link HOUSE_CHAI_CONFIG}; the package's own settings replace these.
+ * A package's test settings: the suites of `tests/` but those that run apart ({@link HOUSE_EXCLUDE}) in one shared
+ * module graph, mocks and stubbed globals restored after each test, with {@link HOUSE_COVERAGE} and
+ * {@link HOUSE_CHAI_CONFIG}; the package's own settings replace these.
  */
 export const houseTest = (settings: TestSettings = {}): TestSettings => {
   return {
     chaiConfig: HOUSE_CHAI_CONFIG,
     coverage: HOUSE_COVERAGE,
+    exclude: [...HOUSE_EXCLUDE],
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,
     unstubGlobals: true,
     ...settings,
   };
+};
+
+/**
+ * The test settings of a run of {@link SUITES_APART}: the files of that run alone, with the house settings and what the
+ * run adds. Its configuration file is the one the table names, so that every such run is started in the same way.
+ */
+export const suitesApart = (run: keyof typeof SUITES_APART, settings: TestSettings = {}): TestSettings => {
+  return houseTest({
+    ...settings,
+    exclude: [...configDefaults.exclude],
+    include: [SUITES_APART[run].files],
+    name: run,
+  });
 };
 
 /**

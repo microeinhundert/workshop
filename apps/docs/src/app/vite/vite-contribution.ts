@@ -1,6 +1,5 @@
-import { type Exemptions, HOUSE_COVERAGE, houseLint, houseTest } from '@microeinhundert/oxlint-config/package-config';
+import { type Exemptions, HOUSE_COVERAGE, houseLint, houseTest, suitesApart, type TestSettings } from '@microeinhundert/oxlint-config/package-config';
 import type { UserConfig } from 'vite-plus';
-import { configDefaults } from 'vite-plus/test/config';
 
 import { docsSiteConfig } from '#src/app/vite/vite-site.ts';
 import type { DocsProfile } from '#src/shared/model/contribution.ts';
@@ -16,8 +15,7 @@ interface DocsContributionOptions {
    */
   readonly exemptions?: Exemptions;
   /**
-   * Vite's mode: a test run needs the contribution, not the routing, so React Router's plugin stays out of `test` and
-   * of `every-page`, the mode in which `npm run test:every-page` runs the suites that open every page.
+   * Vite's mode: a test run (`test`) needs the contribution, not the routing, so React Router's plugin stays out of it.
    */
   readonly mode: string;
   /**
@@ -59,21 +57,10 @@ const LAYOUT_EXEMPTIONS: Exemptions = [
 ];
 
 /**
- * The mode of the test run that opens every page of the built site in a browser.
+ * What every test run of a contribution shares: its suites start once the
+ * shell's global setup has written the pages its build generates.
  */
-const EVERY_PAGE_MODE = 'every-page';
-
-/**
- * The suites that open every page of the built site in a browser. They take minutes where
- * the others take seconds, so they run in a mode of their own and no other run holds them.
- */
-const EVERY_PAGE_SUITES = 'tests/**/*.every-page.test.ts';
-
-/**
- * The usual test run of a contribution: the suites of its `tests/` and the tests of its `examples/`, as a reader's
- * project would run them, after the shell's global setup has written the pages its build generates.
- */
-const CONTRIBUTION_TEST = houseTest({
+const CONTRIBUTION_TEST: TestSettings = {
   // The pages (`*.tsx`) are checked in the prerendered build instead; `src/app/generate-pages.ts`
   // only runs the page generator on Node's file system, as `npm run build` does before
   // the build reads the content, and the suites run the generator itself.
@@ -81,7 +68,6 @@ const CONTRIBUTION_TEST = houseTest({
     ...HOUSE_COVERAGE,
     exclude: ['src/app/generate-pages.ts'],
   },
-  exclude: [...configDefaults.exclude, EVERY_PAGE_SUITES],
   // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the contribution's
   // collection into the list of the content's files, and a page's MDX with the `examples/` files its
   // `<include>` embeds: a page the build generated since would stay missing from a cached list, and
@@ -89,19 +75,9 @@ const CONTRIBUTION_TEST = houseTest({
   fsModuleCache: false,
   // The suites read the generated pages of `content/docs/` as the build does, so the setup writes them first.
   globalSetup: [`${import.meta.dirname}/generated-pages-setup.ts`],
-  include: ['tests/**/*.test.ts', 'examples/**/*.test.ts'],
   // The tests of `examples/` are shown on the pages as a reader writes them, without a timeout of their own, and one
   // that runs a hook loads its configuration first: under the root check's load that took longer than Vitest's 5 s.
   testTimeout: 30_000,
-});
-
-/**
- * The test run in the mode {@link EVERY_PAGE_MODE}: the usual one, with {@link EVERY_PAGE_SUITES} alone.
- */
-const EVERY_PAGE_TEST = {
-  ...CONTRIBUTION_TEST,
-  exclude: configDefaults.exclude,
-  include: [EVERY_PAGE_SUITES],
 };
 
 /**
@@ -110,15 +86,31 @@ const EVERY_PAGE_TEST = {
  * with the shell's page generator. The contribution's `vite.config.ts` keeps only what is its own.
  */
 export const docsContributionConfig = ({ directory, exemptions = [], mode, profile }: DocsContributionOptions): UserConfig => {
-  const isEveryPage = mode === EVERY_PAGE_MODE;
-
   return {
     ...docsSiteConfig({
       directory,
-      framework: mode !== 'test' && !isEveryPage,
+      framework: mode !== 'test',
       profile,
     }),
     lint: houseLint([...LAYOUT_EXEMPTIONS, ...exemptions]),
-    test: isEveryPage ? EVERY_PAGE_TEST : CONTRIBUTION_TEST,
+    test: houseTest({
+      ...CONTRIBUTION_TEST,
+      include: ['tests/**/*.test.ts', 'examples/**/*.test.ts'],
+    }),
+  };
+};
+
+/**
+ * The configuration of `npm run test:every-page` (a contribution's `every-page.config.ts`): the suites that open every
+ * page of the built site in a browser alone, with the site's plugins and the settings of the usual run.
+ */
+export const everyPageConfig = ({ directory, profile }: Pick<DocsContributionOptions, 'directory' | 'profile'>): UserConfig => {
+  return {
+    ...docsSiteConfig({
+      directory,
+      framework: false,
+      profile,
+    }),
+    test: suitesApart('every-page', CONTRIBUTION_TEST),
   };
 };

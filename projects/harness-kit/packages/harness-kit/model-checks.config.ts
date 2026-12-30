@@ -1,18 +1,13 @@
-import { HOUSE_CHAI_CONFIG } from '@microeinhundert/oxlint-config/package-config';
+import { suitesApart } from '@microeinhundert/oxlint-config/package-config';
 import { defineConfig } from 'vite-plus';
 
-import { MODEL_SUITES } from '#tooling/test/test-settings.ts';
-
 /**
- * The configuration of `npm run test:models`: only the model checks (`MODEL_SUITES`), which run `everystate` on the
- * TLA+ models and need no bundle, so none of the global setups of `tooling/test/test-settings.ts` runs. Each check may
- * take as long as the longest model needs while other suites run beside it.
+ * The configuration of `npm run test:models`: the model checks alone, which run
+ * `everystate` on the TLA+ models of `tooling/models/` and need no global setup. Each
+ * check may take as long as the longest model needs while other suites run beside it.
  */
 export default defineConfig({
-  test: {
-    chaiConfig: HOUSE_CHAI_CONFIG,
-    include: MODEL_SUITES,
-    name: 'models',
+  test: suitesApart('models', {
     testTimeout: 120_000,
-  },
+  }),
 });

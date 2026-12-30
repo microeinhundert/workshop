@@ -32,6 +32,7 @@
         "src/features/plan/model/npm-decision.ts",
         "workflow/release-kit.yml",
         "model-checks.config.ts",
+        "$TURBO_ROOT$/packages/oxlint-config/src/app/{package-config,suites-apart}.ts",
         "package.json"
       ]
     },
