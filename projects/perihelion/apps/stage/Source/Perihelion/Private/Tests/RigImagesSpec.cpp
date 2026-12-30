@@ -182,7 +182,7 @@ void FRigImagesSpec::Define()
 		TestEqual(TEXT("With every head's turned otherwise again"), WithoutImageAfter(TurnedBy(Apart)), Lit - FixtureOptics::ImageCount);
 	});
 
-	It(TEXT("are counted as none missing at the moments and commands of the session docs/remote-control.md records"), [this]() {
+	It(TEXT("are counted as none missing at the moments and commands of the session docs/remote-control-sessions.md records"), [this]() {
 		FPerihelionTransport Transport;
 		Transport.Seconds = 2.8;
 		Stage->SetTransport(Transport);

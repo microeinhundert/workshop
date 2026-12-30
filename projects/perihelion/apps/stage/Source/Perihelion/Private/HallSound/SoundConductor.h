@@ -44,9 +44,10 @@ namespace Perihelion
 
 		/**
 		 * Plays cues on the opening's clock over a component that is open, which they are laid out on once, here. The
-		 * voice of an announcement is asked for at the Launcher's port; without one, none is spoken.
+		 * voice of an announcement is asked for at the Launcher's port; without one, none is spoken. A sound that
+		 * answers the announcement is laid over the cues once it is known when that ends (`OpeningSound::AnswerAt`).
 		 */
-		FSoundConductor(UPerihelionHallSoundComponent& Sound, TConstArrayView<FSoundCue> Cues, TOptional<int32> Port = {});
+		FSoundConductor(UPerihelionHallSoundComponent& Sound, TConstArrayView<FSoundCue> Cues, TOptional<int32> Port = {}, TSharedPtr<const FSoundClip> Answer = nullptr);
 
 		/**
 		 * Has the voice of an announcement, by its ID, speak in the opening of the show the desk was just started
@@ -74,6 +75,11 @@ namespace Perihelion
 		double StepWithSound(double Light, double WorldSeconds);
 
 		/**
+		 * Lays the answer over the cues, once a run, as soon as it is settled when the announcement ends.
+		 */
+		void LayAnswer();
+
+		/**
 		 * What plays it. The stage owns both.
 		 */
 		TWeakObjectPtr<UPerihelionHallSoundComponent> Sound;
@@ -87,6 +93,16 @@ namespace Perihelion
 		 * The voice of the opening that plays.
 		 */
 		FOpeningVoice Voice;
+
+		/**
+		 * What answers it, at the rate of the output; none where there is none to hear.
+		 */
+		TSharedPtr<const FSoundClip> Answer;
+
+		/**
+		 * Whether the answer lies over the cues.
+		 */
+		bool bIsAnswerLaid = false;
 
 		/**
 		 * Whether a voice was announced since the sound last followed

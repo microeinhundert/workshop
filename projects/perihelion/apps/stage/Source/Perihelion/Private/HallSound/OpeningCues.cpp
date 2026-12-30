@@ -4,8 +4,7 @@
 #include "Sound/SoundWave.h"
 #include "UObject/UObjectGlobals.h"
 
-#include "Score.h"
-#include "Score/Eclipse.h"
+#include "OpeningSound.h"
 #include "Score/Opening.h"
 #include "Stage/StageLog.h"
 #include "StageAssets.h"
@@ -14,6 +13,11 @@ namespace Perihelion::OpeningCues
 {
 	namespace
 	{
+		/**
+		 * How loud everything of the mix is played.
+		 */
+		constexpr float Gain = static_cast<float>(OpeningSound::Level);
+
 		/**
 		 * A sound the Generator built, by its name; none where it
 		 * did not build it or it cannot be read, which the log says.
@@ -47,9 +51,12 @@ namespace Perihelion::OpeningCues
 	{
 		TArray<FSoundCue> Cues;
 
-		for (const Eclipse::FStroke& Stroke : Eclipse::Strokes())
+		for (const OpeningSound::FHeartBeat& Stroke : OpeningSound::HeartBeats())
 		{
-			Cues.Add({.Clip = Beat, .Seconds = Stroke.Beat * 60.0 / Score::Tempo, .Gain = static_cast<float>(Stroke.Strength)});
+			if (!Stroke.bIsTorn)
+			{
+				Cues.Add({.Clip = Beat, .Seconds = Stroke.Seconds, .Gain = static_cast<float>(Gain * Stroke.Gain)});
+			}
 		}
 
 		return Cues;
@@ -66,14 +73,19 @@ namespace Perihelion::OpeningCues
 
 		if (const TSharedPtr<const FSoundClip> Bed = Built(StageAssets::OpeningBedSound))
 		{
-			Cues.Add({.Clip = Bed.ToSharedRef(), .Seconds = 0.0});
+			Cues.Add({.Clip = Bed.ToSharedRef(), .Seconds = 0.0, .Gain = Gain});
 		}
 
 		if (const TSharedPtr<const FSoundClip> Hit = Built(StageAssets::OpeningHitSound))
 		{
-			Cues.Add({.Clip = Hit.ToSharedRef(), .Seconds = Opening::LengthSeconds});
+			Cues.Add({.Clip = Hit.ToSharedRef(), .Seconds = Opening::LengthSeconds, .Gain = Gain});
 		}
 
 		return Cues;
+	}
+
+	TSharedPtr<const FSoundClip> Answer()
+	{
+		return Built(StageAssets::OpeningAnswerSound);
 	}
 }

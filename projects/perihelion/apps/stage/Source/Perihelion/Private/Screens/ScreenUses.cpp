@@ -114,26 +114,6 @@ namespace Perihelion::ScreenUses
 		}
 
 		/**
-		 * The same as they are seen from the floor.
-		 */
-		const TArray<FStageFaceMap>& WindowsFromFloor()
-		{
-			static const TArray<FStageFaceMap> Windows = [] {
-				const TUniquePtr<FShowFrame> Rest = AtRest();
-				TArray<FStageFaceMap> Seen;
-
-				for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
-				{
-					Seen.Add(ScreenPictures::WindowFromFloor(*Rest, Face));
-				}
-
-				return Seen;
-			}();
-
-			return Windows;
-		}
-
-		/**
 		 * The part of the canvas that the panels a use was laid on reach over at rest, picture space.
 		 */
 		FBox2D ReachOf(const FScreenUse& Use)
@@ -197,41 +177,12 @@ namespace Perihelion::ScreenUses
 		}
 
 		/**
-		 * How a face that is a picture's whole frame shows it, where the whole picture has the canvas's proportions.
-		 */
-		FStageFaceMap PanelMapOf(const FStageFaceMap& Window, const EScreenFit Fit)
-		{
-			const double Canvas = Window.Aspect;
-			const double Panel = static_cast<double>(Window.TexelsAcross) / Window.TexelsDown;
-			FVector2D Half(Panel, 1.0);
-
-			if (Fit == EScreenFit::Stretch)
-			{
-				Half.X = Canvas;
-			}
-			else if (Fit != EScreenFit::Fill)
-			{
-				// A panel narrower than the picture shows all of its width, and more than its height.
-				Half *= FMath::Max(Canvas / Panel, 1.0);
-			}
-
-			FStageFaceMap Map = Window;
-			Map.Centre = float2(0.0, 0.0);
-			Map.Right = float2(Half.X, 0.0);
-			Map.Up = float2(0.0, Half.Y);
-			Map.Aspect = static_cast<float>(Fit == EScreenFit::Fill ? Panel : Canvas);
-			Map.Footprint = static_cast<float>(2.0 * FMath::Max(Half.X / Window.TexelsAcross, Half.Y / Window.TexelsDown));
-
-			return Map;
-		}
-
-		/**
 		 * How a face of one of a use's panels shows its picture, where every LED face has a window onto the canvas.
 		 */
 		FStageFaceMap MapOf(const TConstArrayView<FStageFaceMap> Windows, const FScreenUse& Use, const FScreenUsePanel& Panel, const int32 Face)
 		{
 			const FStageFaceMap& Window = Windows[Face];
-			FStageFaceMap Map = Use.Frame == EScreenFrame::Canvas ? CanvasMapOf(Window, Use) : PanelMapOf(Window, Use.Fit);
+			FStageFaceMap Map = Use.Frame == EScreenFrame::Canvas ? CanvasMapOf(Window, Use) : ScreenPictures::FramedByPanel(Window, Use.Fit);
 			Map.Outside = OutsideOf(Use.Fit);
 			Map.Phase = static_cast<float>(-Panel.Behind);
 			Map.Panel = Panel.Place;
@@ -314,29 +265,26 @@ namespace Perihelion::ScreenUses
 		void TakeShow(const FShowState& State, const TArrayView<FPlaceOfShow> Places, const TConstArrayView<int32> Covered, const EParallelForFlags Flags)
 		{
 			const TArray<FScreenUseDrawing> Pictures = ScreenPictures::PicturesOf(State.Screens, State.Clock);
+			TArray<TArray<FPictureOnFace>> OnFaces;
+			OnFaces.SetNum(ScreenAtlas::Faces().Num());
 
-			ParallelFor(TEXT("ScreenUses.TakeShow"), Places.Num(), PlacesATask, [&Pictures, &Places, &Covered](const int32 Index) {
+			for (int32 Picture = 0; Picture < Pictures.Num(); ++Picture)
+			{
+				for (int32 Face = 0; Face < OnFaces.Num(); ++Face)
+				{
+					if (const TOptional<FStageFaceMap> Map = Covered.Contains(Face) ? TOptional<FStageFaceMap>() : ScreenPictures::MapOf(Pictures[Picture], Face, WindowsAtRest()[Face]))
+					{
+						OnFaces[Face].Add({.Picture = Picture, .Map = *Map});
+					}
+				}
+			}
+
+			ParallelFor(TEXT("ScreenUses.TakeShow"), Places.Num(), PlacesATask, [&Pictures, &Places, &OnFaces](const int32 Index) {
 				FPlaceOfShow& Place = Places[Index];
 
-				if (Covered.Contains(Place.Place.Face))
+				for (const FPictureOnFace& Shown : OnFaces[Place.Place.Face])
 				{
-					return;
-				}
-
-				const bool bIsWall = ScreenPanels::GroupOf(Place.Place.Face) == EPerihelionScreenSurfaces::Wall;
-
-				for (int32 Number = 0; Number < Pictures.Num(); ++Number)
-				{
-					const FScreenUseDrawing& Picture = Pictures[Number];
-					// The wall's own takes the place of the one before it there.
-					const bool bIsReplaced = bIsWall && Pictures.IsValidIndex(Number + 1) && Pictures[Number + 1].bIsForWall;
-
-					if (bIsReplaced || (Picture.bIsForWall && !bIsWall))
-					{
-						continue;
-					}
-
-					Place.Show = ScreenLight::ComposedOver(Place.Show, Picture, (Picture.bIsFromFloor ? WindowsFromFloor() : WindowsAtRest())[Place.Place.Face], Place.Place.Within);
+					Place.Show = ScreenLight::ComposedOver(Place.Show, Pictures[Shown.Picture], Shown.Map, Place.Place.Within);
 				}
 			}, Flags);
 		}

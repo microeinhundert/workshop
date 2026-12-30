@@ -39,5 +39,6 @@ The gates of the workspaces run without the engine, in CI and on any machine. Th
 - [`GLOSSARY.md`](GLOSSARY.md): the terms.
 - [`docs/adr/`](docs/adr/): the decisions.
 - [`docs/design-sheet.md`](docs/design-sheet.md): the stage in numbers.
-- [`docs/remote-control.md`](docs/remote-control.md): what a change to the stage's API must keep, and a recorded session with a running stage.
+- [`docs/remote-control.md`](docs/remote-control.md): what a change to the stage's API must keep.
+- [`docs/remote-control-sessions.md`](docs/remote-control-sessions.md): recorded sessions with a running stage, which tests read.
 - [`docs/research/`](docs/research/): facts from outside sources and measurements.

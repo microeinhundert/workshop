@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Flash.h"
 #include "Stage/FlickerLimit.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -190,7 +191,7 @@ namespace
 
 /**
  * The limit on flicker by itself: what it leaves of a room that
- * asks for more than ITU-R BT.1702-3 allows, and what it lets pass.
+ * asks for more than `FlashLimits` allow, and what it lets pass.
  */
 BEGIN_DEFINE_SPEC(FFlickerLimitSpec, "Perihelion.FlickerLimit", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FFlickerLimitSpec)
@@ -200,13 +201,15 @@ void FFlickerLimitSpec::Define()
 	Describe(TEXT("a room that flashes in step"), [this]() {
 		for (const double Rate : {4.0, 10.0, 16.0, 20.0})
 		{
-			It(FString::Printf(TEXT("plays three flashes in any second and five in any five of the %.0f a second it is asked for, 334 ms apart and more"), Rate), [this, Rate]() {
+			It(FString::Printf(TEXT("plays three flashes in any second and eleven in any five of the %.0f a second it is asked for, 334 ms apart and more"), Rate), [this, Rate]() {
 				const FRoom Room = Play(12.0, [Rate](int32 /*Source*/, const double Seconds) {
 					return Flashing(Rate, 1.0, Seconds);
 				});
 
 				TestTrue(FString::Printf(TEXT("%d in a second"), MostWithin(Room.Flashes, 1.0)), MostWithin(Room.Flashes, 1.0) <= 3);
-				TestEqual(TEXT("In any five seconds"), MostWithin(Room.Flashes, 5.0), 5);
+				// A flash is played or left out whole, so those played are a whole number of the asked ones apart.
+				const double Apart = FMath::CeilToDouble(FlashLimits::LeastSeconds * Rate) / Rate;
+				TestEqual(TEXT("In any five seconds"), MostWithin(Room.Flashes, 5.0), FMath::Min(FlashLimits::MostInFiveSeconds, FMath::CeilToInt32(5.0 / Apart)));
 				TestTrue(FString::Printf(TEXT("%.3f s apart"), LeastApart(Room.Flashes)), LeastApart(Room.Flashes) >= 0.334 - DeskStep);
 				TestTrue(TEXT("Some were left out"), Room.LeftOut > 0);
 			});
@@ -243,6 +246,23 @@ void FFlickerLimitSpec::Define()
 
 			TestEqual(TEXT("Flashes"), Room.Flashes.Num(), 11);
 			TestEqual(TEXT("Left out"), Room.LeftOut, 0);
+		});
+
+		It(TEXT("plays a flash on every beat at 128 BPM for a whole minute, and of one on every half beat only those on the beat"), [this]() {
+			const double BeatsASecond = 128.0 / 60.0;
+			const FRoom OnTheBeat = Play(61.0, [BeatsASecond](int32 /*Source*/, const double Seconds) {
+				return Flashing(BeatsASecond, 1.0, Seconds);
+			});
+			const FRoom OnTheHalf = Play(61.0, [BeatsASecond](int32 /*Source*/, const double Seconds) {
+				return Flashing(2.0 * BeatsASecond, 1.0, Seconds);
+			});
+
+			TestEqual(TEXT("Flashes on the beat"), OnTheBeat.Flashes.Num(), 128);
+			TestEqual(TEXT("Left out on the beat"), OnTheBeat.LeftOut, 0);
+			TestEqual(TEXT("In any five seconds on the beat"), MostWithin(OnTheBeat.Flashes, 5.0), FlashLimits::MostInFiveSeconds);
+			TestEqual(TEXT("Flashes on the half beat"), OnTheHalf.Flashes.Num(), 128);
+			TestEqual(TEXT("Left out on the half beat"), OnTheHalf.LeftOut, 128);
+			TestTrue(FString::Printf(TEXT("%d in a second on the half beat"), MostWithin(OnTheHalf.Flashes, 1.0)), MostWithin(OnTheHalf.Flashes, 1.0) <= FlashLimits::MostASecond);
 		});
 
 		It(TEXT("counts the world's seconds, however fast the devices' clock runs"), [this]() {
@@ -329,7 +349,7 @@ void FFlickerLimitSpec::Define()
 			{
 				const TArray<double> Flashes = RisesOf(Lights[Group]);
 				TestTrue(FString::Printf(TEXT("Group %d: %d in a second"), Group, MostWithin(Flashes, 1.0)), MostWithin(Flashes, 1.0) <= 3);
-				TestTrue(FString::Printf(TEXT("Group %d: %d in five"), Group, MostWithin(Flashes, 5.0)), Flashes.Num() >= 3 && MostWithin(Flashes, 5.0) <= 5);
+				TestTrue(FString::Printf(TEXT("Group %d: %d in five"), Group, MostWithin(Flashes, 5.0)), Flashes.Num() >= 3 && MostWithin(Flashes, 5.0) <= FlashLimits::MostInFiveSeconds);
 			}
 		});
 
@@ -346,7 +366,7 @@ void FFlickerLimitSpec::Define()
 
 			const TArray<double> Flashes = RisesOf(Together);
 			TestTrue(FString::Printf(TEXT("%d in a second"), MostWithin(Flashes, 1.0)), MostWithin(Flashes, 1.0) <= 3);
-			TestTrue(FString::Printf(TEXT("%d in five"), MostWithin(Flashes, 5.0)), Flashes.Num() >= 3 && MostWithin(Flashes, 5.0) <= 5);
+			TestTrue(FString::Printf(TEXT("%d in five"), MostWithin(Flashes, 5.0)), Flashes.Num() >= 3 && MostWithin(Flashes, 5.0) <= FlashLimits::MostInFiveSeconds);
 		});
 
 		It(TEXT("leave a group that burns as it is, and one that brightens slowly"), [this, IsLit]() {
@@ -389,7 +409,7 @@ void FFlickerLimitSpec::Define()
 			});
 
 			TestTrue(FString::Printf(TEXT("%d in a second"), MostWithin(Room.Flashes, 1.0)), MostWithin(Room.Flashes, 1.0) <= 3);
-			TestTrue(FString::Printf(TEXT("%d in five"), MostWithin(Room.Flashes, 5.0)), MostWithin(Room.Flashes, 5.0) <= 5);
+			TestTrue(FString::Printf(TEXT("%d in five"), MostWithin(Room.Flashes, 5.0)), MostWithin(Room.Flashes, 5.0) <= FlashLimits::MostInFiveSeconds);
 		});
 
 		It(TEXT("brings a light that was switched on too soon up as soon as it may"), [this]() {

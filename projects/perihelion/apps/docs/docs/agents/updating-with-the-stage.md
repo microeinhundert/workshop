@@ -14,7 +14,7 @@ Due with a change to the stage's API (a function, a field, a range, a default), 
    - **A list of calls** (`examples/landing/`) is one request per call, in the list's order: the call with the `objectPath` of any whole request and `"generateTransaction": false` added.
    - **A message** (`examples/web-socket/`) is sent as it is written, as one text message over a WebSocket connection to `ws://127.0.0.1:30020`.
 
-   Then record both in [`docs/remote-control.md`](../../../../docs/remote-control.md), in the last session or one of its own with the day and the API's version: a call as its function with its parameters, any other request and a message whole, and the answer with its white space taken out and every digit as it came. `npx vp test run tests/files/examples.test.ts` names the file of each example the record lacks. An example with a client program beside it changes with it.
+   Then record both in [`docs/remote-control-sessions.md`](../../../../docs/remote-control-sessions.md), in the last session or one of its own with the day and the API's version: a call as its function with its parameters, any other request and a message whole, and the answer with its white space taken out and every digit as it came. `npx vp test run tests/files/examples.test.ts` names the file of each example the record lacks. An example with a client program beside it changes with it.
 
 4. **A picture.** Its recipe (View, second, requests, size) is in [`@microeinhundert/perihelion-docs-pictures`](../../../../packages/docs-pictures/README.md), whose `npm run due` lists what a change made due and whose `npm run take -- <name>` takes it again and writes it here. Look at each on the sheet it prints, before and after:
 

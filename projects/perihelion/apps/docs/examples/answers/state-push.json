@@ -23,7 +23,7 @@
     "PixelLinesSource": "Playback",
     "ScreensSource": "Playback",
     "MostFlashesASecond": 3,
-    "MostFlashesInFiveSeconds": 5,
+    "MostFlashesInFiveSeconds": 11,
     "FlashesHeldBack": 0,
     "FlashForecast": "NoneHeldBack",
     "bAreFlashesSoftened": false,

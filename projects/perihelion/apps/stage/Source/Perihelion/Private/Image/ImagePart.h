@@ -22,7 +22,8 @@ class UPerihelionImagePart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Holds the lens flares back while the opening's hit falls (`Opening::FlaresAt`).
+	 * Holds the lens flares back while the opening's hit falls (`Opening::FlaresAt`),
+	 * and the bloom and the flares while the name stands (`Opening::GlareAt`).
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 

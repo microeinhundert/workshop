@@ -171,7 +171,7 @@ _Avoid_: Run, session
 _In the docs_: with a capital
 
 **Opening**:
-What the **Stage** plays before the first beat of a **Show** that is started from its beginning: twenty-six seconds of a fall toward a star, an eclipse with the artist's name inside its ring on the LED wall, and one hit as the star breaks free, which is that beat. A jump or a pause never brings it on. The transport holds it and plays it on where it stands, as it does the **Show**, and a jump to any second ends it.
+What the **Stage** plays before the first beat of a **Show** that is started from its beginning: twenty-six seconds of a star that comes out of the dark, the Earth that covers it, the artist's name across the ring that is left, and one hit, which is that beat. A jump or a pause never brings it on. The transport holds it and plays it on where it stands, as it does the **Show**, and a jump to any second ends it.
 _Avoid_: Intro (a **Track**'s own first section), countdown, trailer
 _In the docs_: with a capital
 
@@ -371,7 +371,7 @@ How a **Picture** comes in over the one the **Screens** showed before: at once, 
 _Avoid_: Transition (a step's, in a **Phaser**), fade (one kind of it), cut (another)
 
 **Flicker limit**:
-How often everything that can light a large part of the picture may flash, taken together: three times in any second and five in any five, held behind the **Desk** whatever asks for more.
+How often everything that can light a large part of the picture may flash, taken together: three times in any second and eleven in any five, held behind the **Desk** whatever asks for more.
 _Avoid_: Safety mode, epilepsy filter
 
 **Flash forecast**:

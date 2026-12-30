@@ -66,7 +66,7 @@ export const StageState = Schema.Struct({
     description: 'The most flashes of the room the Stage plays in any second, whatever it is asked for. No command changes it.',
   }),
   mostFlashesInFiveSeconds: FlashCount.annotate({
-    description: 'The most it plays in any five seconds. No command changes it.',
+    description: 'The most it plays in any five seconds: one on every beat at 128 BPM. No command changes it.',
   }),
   openingSecondsLeft: OpeningSeconds.annotate({
     description: 'How long the Opening still plays until the Show’s first beat, seconds. 0 in the Show.',

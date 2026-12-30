@@ -2,15 +2,16 @@
 
 #include "CoreMinimal.h"
 
+#include "PanelsLight.h"
 #include "Score.h"
 #include "ShowFrame.h"
 
 /**
- * The opening: what the stage plays before a show that is started from its beginning, a fall toward
- * a star that a dark world hides, the artist's name inside the ring it leaves, and one hit as the
- * star breaks free, which is the show's first beat. It is counted on a clock of its own from 0, in
- * the score's beats, and it always plays in real time. A pure function of that clock, as the score
- * is of the show's. Whatever else keys to it, a voice or a bed of sound, keys to the beats below.
+ * The opening: what the stage plays before a show that is started from its beginning, a star that comes
+ * out of the dark, the Earth that covers it, the artist's name on the ring it leaves, and one hit, which
+ * is the show's first beat. It is counted on a clock of its own from 0, in the score's beats, and it always
+ * plays in real time. A pure function of that clock, as the score is of the show's. Whatever else keys to
+ * it, a voice or a bed of sound, keys to the beats below.
  */
 namespace Perihelion::Opening
 {
@@ -25,31 +26,31 @@ namespace Perihelion::Opening
 	inline constexpr double LengthSeconds = Beats * 60.0 / Score::Tempo;
 
 	/**
-	 * The beat the fall toward the star begins on: until then the hall is
-	 * dark but for a point of light on the LED wall that beats like a heart.
+	 * The unit the shots that run across the hall were drawn in, a share of the picture
+	 * plane's, which is half the LED wall's height: 7.56 m, 152 px of the still they were drawn over.
 	 */
-	inline constexpr double FallBeat = 6.0;
+	inline constexpr double ShotUnit = 0.889;
 
 	/**
-	 * The beat the star stands large on the wall by, and the body that has passed over the audience beside it.
+	 * The beat of the cut to the star's skin, close over its flowing surface.
 	 */
-	inline constexpr double DiscBeat = 23.0;
+	inline constexpr double SkinBeat = 12.0;
 
 	/**
-	 * The beat the body hides the star on: the corona stands round it, and the lasers open over the audience.
+	 * The beat of the cut to the crossing, the whole sun in haze.
 	 */
-	inline constexpr double TotalityBeat = 32.0;
+	inline constexpr double CrossingBeat = 20.0;
 
 	/**
-	 * The beat the eclipse's ring begins to grow to the size the name
-	 * asks for on: from here on the pictures follow from the name.
+	 * The beat the Earth has covered the sun on, and of the cut to the ring that is left.
 	 */
-	inline constexpr double NameRingBeat = TotalityBeat + 2.0;
+	inline constexpr double CoveredBeat = 30.2;
 
 	/**
-	 * The beat the name starts to rise on, whole, inside the ring.
+	 * The beat the name strikes on, whole, right across the ring. From
+	 * here on the pictures follow from it, so it must be drawn by then.
 	 */
-	inline constexpr double NameBeat = 40.0;
+	inline constexpr double NameBeat = 40.2;
 
 	/**
 	 * The beat everything goes dark on, the name too: the breath held before the hit.
@@ -63,25 +64,20 @@ namespace Perihelion::Opening
 	inline constexpr double FrontSpeed = 55.0;
 
 	/**
-	 * The beat the announcement's greeting starts on, as the star's light narrows to a crescent.
+	 * The beat the announcement's greeting starts on, as the sun narrows to a crescent.
 	 */
 	inline constexpr double GreetingBeat = 28.0;
 
 	/**
 	 * The beat its welcome starts on: a bar before the name, so the artist
-	 * is named as it rises, and the longest welcome ends before the dark.
+	 * is named as it comes, and the longest welcome ends before the dark.
 	 */
-	inline constexpr double WelcomeBeat = NameBeat - Score::BeatsPerBar;
+	inline constexpr double WelcomeBeat = 36.0;
 
 	/**
-	 * The pale blue of the lasers and of the corona's far ends, sRGB.
+	 * The ember, linear: the one colour of the opening's light, which its hottest places run to white from.
 	 */
-	inline constexpr uint32 Ice = 0xa9ccff;
-
-	/**
-	 * The gold of the star's light, sRGB.
-	 */
-	inline constexpr uint32 Gold = 0xffb347;
+	inline const FLinearColor Ember(1.0f, 0.235f, 0.045f);
 
 	/**
 	 * How long what it struck on the show's first beat rings on in the show,
@@ -117,7 +113,62 @@ namespace Perihelion::Opening
 
 	/**
 	 * How much of the lens's flares a state keeps, 0 to 1: none as the hit falls, since the ghosts of the strobes over
-	 * the stage would stand in a row on the dark body, and all of them again once it has rung out.
+	 * the stage would stand in a row on the screens, and all of them again once it has rung out.
 	 */
 	double FlaresAt(const FShowState& State);
+
+	/**
+	 * How much of the lens's glare round every light a state keeps, 0 to 1: none while the name stands, so that nothing
+	 * glows round a letter. It goes in the quarter of a beat before the name strikes, and is back with the hit.
+	 */
+	double GlareAt(const FShowState& State);
+
+	/**
+	 * The light the screens throw into the hall about them, linear, 1 for a panel's full white: the only light
+	 * the opening has for its front rows and its haze. None in the show, whose lamps outshine it.
+	 */
+	struct FScreenGlow
+	{
+		/**
+		 * The LED wall's.
+		 */
+		FLinearColor Wall = FLinearColor::Black;
+
+		/**
+		 * The wings'.
+		 */
+		FLinearColor Wings = FLinearColor::Black;
+
+		/**
+		 * The share of it the wings on the left have, 0 to 1: less as the Earth comes over them.
+		 */
+		double OnLeft = 1.0;
+
+		/**
+		 * The share of the wall's the haze beside it glows with, 0 or 1:
+		 * none beside the ring and the name, whose black is the picture.
+		 */
+		double InHaze = 1.0;
+
+		/**
+		 * How many times over the front rows take the wall's: more under the sun, whose
+		 * disc is far brighter than the wall's mean that this light is taken from.
+		 */
+		double WallOnRows = 1.0;
+
+		/**
+		 * The same of the wings': more as their fire climbs, and less under the sun, which lights the middle.
+		 */
+		double WingsOnRows = 1.0;
+
+		/**
+		 * Whether two are the same.
+		 */
+		bool operator==(const FScreenGlow& Other) const = default;
+	};
+
+	/**
+	 * That light for a state whose panels give a light.
+	 */
+	FScreenGlow GlowAt(const FShowState& State, const FPanelsLight& Light);
 }

@@ -3,11 +3,11 @@
 #ifndef __cplusplus
 #include "/Project/Perihelion/StageGeneratorNumbers.ush"
 #include "/Project/Perihelion/StageGeneratorsBars.ush"
-#include "/Project/Perihelion/StageGeneratorsEclipse.ush"
 #include "/Project/Perihelion/StageGeneratorsFlashes.ush"
 #include "/Project/Perihelion/StageGeneratorsGlitches.ush"
 #include "/Project/Perihelion/StageGeneratorsGradients.ush"
 #include "/Project/Perihelion/StageGeneratorsLines.ush"
+#include "/Project/Perihelion/StageGeneratorsOpening.ush"
 #include "/Project/Perihelion/StageGeneratorsOrganic.ush"
 #include "/Project/Perihelion/StageGeneratorsParticles.ush"
 #include "/Project/Perihelion/StageGeneratorsPatterns.ush"
@@ -103,16 +103,20 @@ FStageInk StageGenerated(int Generator, FStagePicturePoint Point, FStageLayer La
 			return StageBeams(Point, Layer);
 		case StageGeneratorHorizon:
 			return StageHorizon(Point, Layer);
-		case StageGeneratorStar:
-			return StageStar(Point, Layer);
-		case StageGeneratorHalo:
-			return StageHalo(Point, Layer);
-		case StageGeneratorBody:
-			return StageBody(Point, Layer);
-		case StageGeneratorFront:
-			return StageFront(Point, Layer);
-		case StageGeneratorDust:
-			return StageDust(Point, Layer);
+		case StageGeneratorSkin:
+			return StageSkin(Point, Layer);
+		case StageGeneratorEdge:
+			return StageEdge(Point, Layer);
+		case StageGeneratorBlade:
+			return StageBlade(Point, Layer);
+		case StageGeneratorSun:
+			return StageSun(Point, Layer);
+		case StageGeneratorThreads:
+			return StageThreads(Point, Layer);
+		case StageGeneratorBlaze:
+			return StageBlaze(Point, Layer);
+		case StageGeneratorBlast:
+			return StageBlast(Point, Layer);
 		default:
 			return StageInkOf(0.0, 0.0);
 	}

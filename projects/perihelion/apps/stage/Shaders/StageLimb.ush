@@ -1,0 +1,29 @@
+#pragma once
+
+/**
+ * Where the limb of the opening's star runs (`projects/perihelion/docs/design-sheet/opening.md`): one text
+ * for the shot that shows it and for the fire that catches along it. The C++ compiles this same text.
+ */
+
+/**
+ * The opening's shots' unit in picture space (`Opening::ShotUnit`).
+ */
+static const float StageShotUnit = 0.889;
+
+/**
+ * A point of the shot, in its unit, as the limb is measured: turned out of the
+ * level, less the further the shot has come, 0 to 1, and higher as the limb sinks.
+ */
+float2 StageLimbTurned(float2 Place, float Come)
+{
+	const float Angle = 0.03 * Come - 0.13;
+	return float2(cos(Angle) * Place.x - sin(Angle) * Place.y, sin(Angle) * Place.x + cos(Angle) * Place.y - 0.02 * Come);
+}
+
+/**
+ * How far over the limb such a point lies: the star is 22 units in radius, and its limb passes just under the middle.
+ */
+float StageOverLimb(float2 Turned)
+{
+	return length(Turned - float2(0.9, -22.05)) - 22.0;
+}

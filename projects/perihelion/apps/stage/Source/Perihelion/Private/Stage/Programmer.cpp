@@ -418,7 +418,7 @@ namespace Perihelion
 		return Frame;
 	}
 
-	void FProgrammer::LayHeadsAndScreens(FShowFrame& Frame, FMeasuredPicture& Measured) const
+	void FProgrammer::LayHeads(FShowFrame& Frame) const
 	{
 		if (!Opening::IsPlaying(Frame.Show))
 		{
@@ -431,7 +431,11 @@ namespace Perihelion
 
 			Frame.ScreenUses = ScreensAt(Frame.Show, Now.Beat);
 		}
+	}
 
+	void FProgrammer::LayHeadsAndScreens(FShowFrame& Frame, FMeasuredPicture& Measured) const
+	{
+		LayHeads(Frame);
 		Frame.Picture = Measured.Of(Frame);
 	}
 

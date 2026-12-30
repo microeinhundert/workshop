@@ -2,6 +2,7 @@
 
 #include "PanelsLight.h"
 #include "RigLights.h"
+#include "Score.h"
 #include "Score/Opening.h"
 #include "Screens/ScreenPictures.h"
 #include "Screens/WallNames.h"
@@ -386,8 +387,8 @@ void FDeskOpeningSpec::Define()
 		TestTrue(TEXT("The other one, while it stands"), Desk.Frame().Show.Screens.OpeningName == Second);
 		TestOpening(TEXT("Where it stood"), Desk, 26.25);
 
-		Desk.StartShow({.OpeningSeconds = 15.9});
-		TestFalse(TEXT("Due before the ring grows to it"), Desk.IsNameDue());
+		Desk.StartShow({.OpeningSeconds = 18.8});
+		TestFalse(TEXT("Due before it strikes"), Desk.IsNameDue());
 		Play(Desk, 0.1);
 		TestTrue(TEXT("Due as it does"), Desk.IsNameDue());
 	});
@@ -407,12 +408,12 @@ void FDeskOpeningSpec::Define()
 		Play(Desk, 0.5);
 		TestFalse(TEXT("Due after a start beyond it"), Desk.IsNameDue());
 
-		Desk.StartShow({.OpeningSeconds = 15.9});
+		Desk.StartShow({.OpeningSeconds = 18.8});
 		Play(Desk, 0.1);
 		Desk.SetTransport({.Seconds = 30.0});
 		TestFalse(TEXT("Due after a jump into the show"), Desk.IsNameDue());
 
-		Desk.StartShow({.OpeningSeconds = 15.9});
+		Desk.StartShow({.OpeningSeconds = 18.8});
 		Play(Desk, 0.1);
 		Desk.StartShow({.OpeningSeconds = 0.0});
 		TestFalse(TEXT("Due in the next opening from its start"), Desk.IsNameDue());
@@ -440,7 +441,8 @@ void FDeskOpeningSpec::TestReached(const bool bIsSoftened)
 	Played.StartShow({.OpeningSeconds = 0.0});
 	double At = 0.0;
 
-	for (const double Moment : {4.0, 10.0, 16.5, 20.0, 24.0, 26.2, 26.3, 27.5, 31.0})
+	// None in the two seconds after a cut: softened, the screens still swell to the picture they cut to.
+	for (const double Moment : {4.0, 9.0, 16.5, 21.5, 24.0, 26.2, 26.3, 27.5, 31.0})
 	{
 		// A desk that jumps to a softened hit has no darkness behind it to swell from.
 		if (bIsSoftened && Moment >= Opening::LengthSeconds)
@@ -476,13 +478,32 @@ void FDeskOpeningSpec::TestReached(const bool bIsSoftened)
 		TestEqual(FString::Printf(TEXT("%.1f s: the same strobes"), Moment), One.Strobes[24].Flashed * One.Strobes[24].Intensity, Other.Strobes[24].Flashed * Other.Strobes[24].Intensity, Apart);
 		TestEqual(FString::Printf(TEXT("%.1f s: the same lines"), Moment), One.PixelTubes[40].Level * One.PixelTubes[40].Passed, Other.PixelTubes[40].Level * Other.PixelTubes[40].Passed, Apart);
 
+		// A desk that plays shows the screens as its mechanics' last step found them, at most a
+		// step before the moment, and one that jumps shows the moment's own. So the pictures are
+		// compared at the moment the playing one shows, which may lie no further back than that.
+		FShowFrame Pictured = Other;
+
+		if (const TOptional<double> Shown = One.Show.Screens.OpeningBeat)
+		{
+			const double Behind = Moment - *Shown * 60.0 / Score::Tempo;
+			TestTrue(FString::Printf(TEXT("%.1f s: the picture is %.4f s behind, a step of the mechanics at most"), Moment, Behind), Behind > -1e-9 && Behind < FDesk::MechanicsStepSeconds + 1e-9);
+
+			if (Behind > 1e-9)
+			{
+				FDesk There;
+				There.SetFlashes(Softened(bIsSoftened));
+				There.StartShow({.OpeningSeconds = Moment - Behind});
+				Pictured = There.Frame();
+			}
+		}
+
 		for (int32 Group = 0; Group < PanelGroupCount; ++Group)
 		{
-			TestEqual(FString::Printf(TEXT("%.1f s: the same light of panel group %d"), Moment, Group), LightOf(One, Group), LightOf(Other, Group), Apart);
+			TestEqual(FString::Printf(TEXT("%.1f s: the same light of panel group %d"), Moment, Group), LightOf(One, Group), LightOf(Pictured, Group), Apart);
 		}
 
 		// By its colours too, where no swell stands between a picture and what is shown of it.
-		TestTrue(FString::Printf(TEXT("%.1f s: the same picture"), Moment), bIsSoftened || One.Picture.Mean().Equals(Other.Picture.Mean(), 1e-4f));
+		TestTrue(FString::Printf(TEXT("%.1f s: the same picture"), Moment), bIsSoftened || One.Picture.Mean().Equals(Pictured.Picture.Mean(), 1e-4f));
 	}
 }
 
@@ -565,6 +586,8 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 			// struck one swells in a second where the flashes are softened, both of the brightest picture's light.
 			constexpr double Strike = 0.1 * 1.39;
 			constexpr double SwellASecond = 0.2 * 1.39;
+			// The most a softened flash gives at once, half the swing that counts as a flash.
+			constexpr double Glimmer = 0.05 * 1.39;
 			TStaticArray<bool, PanelGroupCount> IsStruck(InPlace, false);
 
 			for (const bool bIsSoftened : {false, true})
@@ -604,9 +627,9 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 					if (bIsSoftened)
 					{
 						// The hit's front reaches a group with a glimmer, which is no strike, before the swell.
-						const double Bound = IsStruck[Group] ? 0.25 * Strike : Strike;
+						const double Bound = IsStruck[Group] ? Glimmer : Strike;
 						TestTrue(FString::Printf(TEXT("Panel group %d softened: %.4f in a frame, %.4f at most"), Group, Risen[Group], Bound), Risen[Group] <= Bound);
-						TestTrue(FString::Printf(TEXT("Panel group %d softened: %.4f by the second beat"), Group, Most[Group]), !IsStruck[Group] || Most[Group] <= SwellASecond * 60.0 / Score::Tempo + Bound);
+						TestTrue(FString::Printf(TEXT("Panel group %d softened: %.4f by the second beat"), Group, Most[Group]), !IsStruck[Group] || Most[Group] <= SwellASecond * 60.0 / Score::Tempo + 0.25 * Strike);
 					}
 				}
 			}
@@ -617,6 +640,8 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 		It(TEXT("tells in the opening whether it will leave out a flash of the show's first seconds, the hit among them, and does"), [this]() {
 			int32 Told = 0;
 
+			// The front of the hit runs out for half a second, and
+			// at 1.5 and at 2 a second a flash falls into that time.
 			for (const double Rate : {0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0})
 			{
 				for (const double From : {0.0, 20.0, 26.0})
@@ -642,12 +667,13 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 			TestTrue(TEXT("Some are held back"), Told > 0);
 		});
 
-		It(TEXT("counts the hit in what it tells: as many flashes as five seconds may have pass without it, and not behind it"), [this]() {
+		It(TEXT("counts the hit among the flashes five seconds may have: behind it a field loses its eleventh flash, and without it none before its twelfth"), [this]() {
+			// As often as two flashes may follow each other for a while, which is more often than five seconds hold.
 			FPerihelionStrobes Flashing;
 			FPerihelionStrobe& Field = Flashing.Strobes.AddDefaulted_GetRef();
 			Field.Parameters.Intensity = 1.0;
 			Field.Parameters.Mode = EPerihelionStrobeMode::Flash;
-			Field.Parameters.Rate = 1.0;
+			Field.Parameters.Rate = 2.5;
 
 			// The heads and the pixel lines stay dark, so the screens and the field are all that strikes.
 			FPerihelionFixtures Dark;
@@ -662,34 +688,57 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 			FPerihelionPixelLines Unlit;
 			Unlit.Lines.AddDefaulted_GetRef().Parameters.Level = 0.0;
 
-			// The field flashes this long after the show's first beat, when the hit has died down, and each second from
-			// there. With the hit that is a flash too many within five seconds of it, and without it none.
+			// The field flashes from this long after the show's first beat, when the hit has died down. Its eleventh
+			// flash is the twelfth within five seconds of the hit, and by itself its twelfth is the first too many.
 			constexpr double First = 0.8;
-			constexpr double PastFifth = First + 4.1;
+			constexpr double BeforeHit = 0.2;
+			constexpr double PastEleventh = First + 4.1;
 
 			for (const bool bHasOpening : {false, true})
 			{
 				FDesk Desk;
 				Desk.SetFixtures(Dark);
 				Desk.SetPixelLines(Unlit);
-
-				if (bHasOpening)
-				{
-					// The devices run through the opening: a second before the first of those flashes is another.
-					Desk.StartShow({.OpeningSeconds = Opening::LengthSeconds + First - 1.0});
-				}
-				else
-				{
-					Desk.StartShow({});
-					Play(Desk, First);
-				}
+				Desk.StartShow(bHasOpening ? FShowMoment{.OpeningSeconds = Opening::LengthSeconds - BeforeHit} : FShowMoment{});
+				Play(Desk, (bHasOpening ? BeforeHit : 0.0) + First);
 
 				Desk.SetStrobes(Flashing);
-				Desk.AwaitForecast();
-				TestEqual(FString::Printf(TEXT("Told, with the hit %d"), bHasOpening), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack, bHasOpening);
-				Play(Desk, PastFifth - Desk.State().Seconds + Desk.State().OpeningSecondsLeft);
+				Play(Desk, PastEleventh - Desk.State().Seconds);
 				TestEqual(FString::Printf(TEXT("Held back, with the hit %d: %d"), bHasOpening, Desk.State().FlashesHeldBack), Desk.State().FlashesHeldBack > 0, bHasOpening);
 			}
+		});
+
+		It(TEXT("tells of a flash that the hit alone leaves no room for, and no more of it once the show has come round to its beginning"), [this]() {
+			// Two flashes a second pass by themselves: neither too close nor too many in any second or five.
+			FPerihelionStrobes Flashing;
+			FPerihelionStrobe& Field = Flashing.Strobes.AddDefaulted_GetRef();
+			Field.Parameters.Intensity = 1.0;
+			Field.Parameters.Mode = EPerihelionStrobeMode::Flash;
+			Field.Parameters.Rate = 2.0;
+
+			// A picture that moves, so that the look ahead draws the pictures to come, and that is too dim to strike.
+			FPerihelionScreenUse Turning;
+			Turning.Surfaces = EPerihelionScreenSurfaces::Booth;
+			FPerihelionScreenLayer& Layer = Turning.Layers.AddDefaulted_GetRef();
+			Layer.Name = TEXT("Tunnel");
+			Layer.Generator = EPerihelionScreenGenerator::Tunnel;
+			Layer.Level = FPerihelionNumbers::Hard(0.05);
+
+			// One flash falls this long after the show's first beat, as the hit still burns.
+			constexpr double AfterHit = 0.3;
+			constexpr double BeforeHit = 0.5 - AfterHit;
+			FDesk Desk;
+			Desk.SetScreens({{Turning}});
+			Desk.StartShow({.OpeningSeconds = Opening::LengthSeconds - BeforeHit});
+			Desk.SetStrobes(Flashing);
+			Desk.AwaitForecast();
+			TestTrue(TEXT("Told before the hit"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
+
+			Play(Desk, BeforeHit + Score::LoopSeconds + AfterHit);
+			TestEqual(TEXT("Come round to"), Desk.State().Seconds, AfterHit, 0.001);
+			Desk.SetStrobes(Flashing);
+			Desk.AwaitForecast();
+			TestTrue(TEXT("Not told where the show begins without the hit"), Desk.State().FlashForecast == EPerihelionFlashForecast::NoneHeldBack);
 		});
 	});
 }

@@ -12,6 +12,7 @@
 #include "HallSound/AnnouncementFetch.h"
 #include "HallSound/HallSoundComponent.h"
 #include "HallSound/OpeningVoice.h"
+#include "HallSound/SoundClip.h"
 #include "HallSound/SoundConductor.h"
 #include "OpeningSound.h"
 #include "PerihelionStage.h"
@@ -452,14 +453,29 @@ void FOpeningVoiceSpec::Define()
 									 "opening at %.1f dB. The file is %s"),
 			Spoken, Under, InItsTones, 20.0 * FMath::LogX(10.0f, WhileSpoken), 20.0 * FMath::LogX(10.0f, Loudest), *File));
 
-		TestTrue(TEXT("The voice is over the bed"), Spoken > Under + 12.0);
-		TestTrue(TEXT("The bed is far under it in the tones words are told by"), InItsTones < Spoken - 45.0);
+		// The name strikes while the welcome is spoken, in tones far below its words'.
+		TestTrue(TEXT("The voice is over the bed"), Spoken > Under);
+		TestTrue(TEXT("The bed is far under it in the tones words are told by"), InItsTones < Spoken - 20.0);
 		AddInfo(FString::Printf(TEXT("The longest welcome's last loud sample is heard %.2f s after its first, and %.2f s before the dark"), static_cast<double>(End - Welcome) / Rate, static_cast<double>(Dark - End) / Rate));
 		TestEqual(TEXT("How long the longest welcome is heard for, seconds"), static_cast<double>(End - Welcome) / Rate, OpeningSound::LongestWelcomeSeconds, 0.25);
 		TestTrue(TEXT("It has ended before the dark, by three seconds and more"), Dark - End > 3 * Rate);
 		// At the Floor View, with a voice as loud as the Launcher's.
 		// What holds for any voice at any View is another test's.
 		TestTrue(TEXT("Nothing clips, with 3 dB of room"), Loudest < 0.708f);
+	});
+
+	It(TEXT("is answered by the brass a breath after its own last word, and by none before"), [this]() {
+		// A welcome that says nothing, so that all it changes in what is heard is when the brass comes.
+		constexpr double Seconds = 3.0;
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Silence(1.0));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Silence(Seconds));
+		const FPlayed Announced = Whole(Id, 2);
+		const TArray<float> Moved = Announced.Over(PlainOpening());
+		const double Ends = FOpeningVoice::MomentOf(EPart::Welcome) + Seconds;
+		const double Comes = OpeningSound::AnswerAt(Ends);
+		TestEqual(TEXT("When it comes, seconds"), Comes, Ends + 0.155, 1e-6);
+		TestEqual(TEXT("The loudest that is changed before it"), SoundSamples::Peak(Moved, 0, Announced.FrameAt(Comes - 0.02)), 0.0f);
+		TestTrue(TEXT("It swells from there"), SoundSamples::Peak(Moved, Announced.FrameAt(Comes), Announced.FrameAt(Comes + 1.5)) > 0.01f);
 	});
 
 	// The Launcher's own voice, where its files were laid out: what a film of
@@ -496,7 +512,7 @@ void FOpeningVoiceSpec::Define()
 			TestTrue(TEXT("The light moves as it does without a voice"), Announced.Lights == Bed.Lights);
 			// A greeting is over before the welcome starts, which the same difference holds too.
 			TellSpoken(TEXT("The greeting"), Announced, Bed, Voice, FOpeningVoice::MomentOf(EPart::Greeting), FOpeningVoice::MomentOf(EPart::Welcome) - FOpeningVoice::MomentOf(EPart::Greeting) - 1.0);
-			TellSpoken(TEXT("The welcome"), Announced, Bed, Voice, FOpeningVoice::MomentOf(EPart::Welcome), OpeningSound::LongestWelcomeSeconds + OpeningSound::WelcomeToleranceSeconds);
+			TellSpoken(TEXT("The welcome"), Announced, Bed, Voice, FOpeningVoice::MomentOf(EPart::Welcome), SoundClips::OfWav(Welcome).GetValue().Seconds());
 
 			// The sound is kept from the frame the opening's first moment
 			// is heard at, so a film that starts there plays beside it.
@@ -859,9 +875,9 @@ void FOpeningVoiceSpec::Define()
 		TestEqual(TEXT("The welcome's pitch a second into it, Hz"), SoundSamples::Pitch(Voice, Welcome + Rate, Welcome + 2 * Rate), 660.0, 33.0);
 	});
 
-	It(TEXT("never clips at any View, whatever is spoken: with both parts as long as they may be and at full scale all through"), [this]() {
-		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Loudest(FOpeningVoice::LongestOf(EPart::Greeting)));
-		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Loudest(FOpeningVoice::LongestOf(EPart::Welcome)));
+	It(TEXT("keeps 3 dB of room under full scale at every View, with both parts as long as they may be and as loud as the Launcher makes them"), [this]() {
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Speech(FOpeningVoice::LongestOf(EPart::Greeting)));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Speech(FOpeningVoice::LongestOf(EPart::Welcome)));
 		const UEnum* const Views = StaticEnum<EPerihelionView>();
 		float Loudest = 0.0f;
 		FString Told;
@@ -880,8 +896,8 @@ void FOpeningVoiceSpec::Define()
 			Loudest = FMath::Max(Loudest, Peak);
 		}
 
-		AddInfo(FString::Printf(TEXT("The loudest sample of the opening with the loudest voice there can be, dB of full scale: %s"), *Told));
-		TestTrue(TEXT("Under full scale at every View"), Loudest < 1.0f);
+		AddInfo(FString::Printf(TEXT("The loudest sample of the opening with the longest voice there can be, dB of full scale: %s"), *Told));
+		TestTrue(TEXT("3 dB under full scale at every View"), Loudest < 0.708f);
 	});
 
 	Describe(TEXT("by itself, with a worker the test runs"), [this]() {
@@ -923,7 +939,7 @@ void FOpeningVoiceSpec::Define()
 				TestEqual(TEXT("Its rate"), Ready[0].Clip->SampleRate, 48000);
 				TestEqual(TEXT("How long it lasts, seconds"), Ready[0].Clip->Seconds(), 0.5, 0.002);
 				TestEqual(TEXT("When it is heard, seconds"), Ready[0].Seconds, FOpeningVoice::MomentOf(EPart::Greeting));
-				TestEqual(TEXT("How loud it is"), Ready[0].Gain, 0.7f);
+				TestEqual(TEXT("How loud it is"), Ready[0].Gain, FOpeningVoice::Gain);
 			}
 
 			// Made ready for one output and asked for at another's rate.

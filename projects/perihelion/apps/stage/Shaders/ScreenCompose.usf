@@ -1,6 +1,7 @@
 #include "/Engine/Public/Platform.ush"
 
 #include "/Project/Perihelion/StageCrossing.ush"
+#include "/Project/Perihelion/StageOpeningTurns.ush"
 #include "/Project/Perihelion/StageScreenTypes.ush"
 
 /**
@@ -33,9 +34,29 @@ int Crossing;
 float Crossed;
 
 /**
+ * The share of its strips that are torn, 0 to 1.
+ */
+float Torn;
+
+/**
+ * Which step of the glitch tears them.
+ */
+int TornStep;
+
+/**
  * The atlas, as the uses before this one left it.
  */
 RWTexture2D<float4> Atlas;
+
+/**
+ * The use's picture at a place of a face, across and up from its centre, each -1 to 1.
+ */
+float3 PictureAt(FStageFaceMap Map, float2 Within)
+{
+	const float2 Texels = float2(Map.TexelsAcross, Map.TexelsDown);
+	const int2 Texel = int2(clamp(floor(float2(0.5 + 0.5 * Within.x, 0.5 - 0.5 * Within.y) * Texels), 0.0, Texels - 1.0));
+	return Stack[int2(Map.CornerAcross, Map.CornerDown) + Texel].rgb;
+}
 
 /**
  * Writes a tile of a face.
@@ -54,5 +75,7 @@ void Compose(uint3 Group : SV_GroupID, uint3 Thread : SV_GroupThreadID)
 
 	const float2 Within = float2(2.0 * (Texel.x + 0.5) / Map.TexelsAcross - 1.0, 1.0 - 2.0 * (Texel.y + 0.5) / Map.TexelsDown);
 	const int2 Written = int2(Map.CornerAcross, Map.CornerDown) + Texel;
-	Atlas[Written] = float4(StageComposed(Atlas[Written].rgb, Stack[Written].rgb, Map, Within, Crossing, Crossed), 1.0);
+	const FStageTear Tear = StageTornAt(Map, Within, Torn, TornStep);
+	const float3 Picture = Tear.IsTorn == 1 ? StageFringed(PictureAt(Map, Tear.Within), PictureAt(Map, Tear.Beside)) : Stack[Written].rgb;
+	Atlas[Written] = float4(StageComposed(Atlas[Written].rgb, Picture, Map, Within, Crossing, Crossed), 1.0);
 }

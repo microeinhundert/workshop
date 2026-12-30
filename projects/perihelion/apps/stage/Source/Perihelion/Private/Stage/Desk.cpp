@@ -19,7 +19,7 @@ namespace Perihelion
 		constexpr double NextActEntrySeconds = 1.25;
 
 		/**
-		 * What a skip leaves of the opening, seconds: the last of the eclipse and the breath held before the hit.
+		 * What a skip leaves of the opening, seconds: the last of the fire and the breath held before the hit.
 		 */
 		constexpr double SkippedSeconds = 0.9;
 
@@ -411,7 +411,7 @@ namespace Perihelion
 		const FShowMoment After = Before.At(Before.Position() + Moved);
 		Transport.Seconds = After.Seconds;
 		OpeningSeconds = After.OpeningSeconds;
-		constexpr double NameSeconds = Opening::NameRingBeat * 60.0 / Score::Tempo;
+		constexpr double NameSeconds = Opening::NameBeat * 60.0 / Score::Tempo;
 		bIsNameDue |= Before.IsOpening() && Before.Position() < NameSeconds && After.Position() >= NameSeconds;
 		++Changes;
 
@@ -616,6 +616,7 @@ namespace Perihelion
 		const double UntilShow = bIsOpening ? Opening::LengthSeconds - Moment.Position() : 0.0;
 		const double DeviceSeconds = Heads.ClockAt(SinceStep) + UntilShow;
 		const bool bIsShowMoving = Transport.bIsPlaying && Transport.Rate > 0.0;
+		const bool bIsRinging = bIsShowMoving && Moment.OpeningSeconds.IsSet();
 		FLookAhead Look{
 			.Programmer = Programmer,
 			.Lights = Lights,
@@ -624,6 +625,7 @@ namespace Perihelion
 			.Step = {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = bIsShowMoving ? Transport.Rate : 1.0},
 			.Seconds = Transport.Seconds,
 			.Rate = bIsShowMoving ? Transport.Rate : 0.0,
+			.bIsRinging = bIsRinging,
 		};
 
 		if (bIsOpening)
@@ -634,16 +636,16 @@ namespace Perihelion
 			Look.Lights.Play(AskedAt(Moment.At(Opening::LengthSeconds - MechanicsStepSeconds), DarkSeconds, Look.Measured), {.DeviceSeconds = DarkSeconds, .WorldSeconds = UntilShow, .DeviceSpeed = 1.0});
 		}
 
-		if (!bIsShowMoving || !Programmer.DoPicturesRun(Look.Under.Show.Clock.Beat))
+		if (!bIsRinging && (!bIsShowMoving || !Programmer.DoPicturesRun(Look.Under.Show.Clock.Beat)))
 		{
 			Forecaster.Tell(Look.WouldHoldBack(false));
 
 			return Forecaster.Forecast();
 		}
 
-		if (const int32 Step = ShowSteps::Nearest(Transport.Seconds); !Pictures || !Pictures->Serves(Step))
+		if (const int32 Step = ShowSteps::Nearest(Transport.Seconds); !Pictures || !Pictures->Serves(Step, bIsRinging))
 		{
-			Pictures = MakeShared<FPicturesAhead>(Programmer, Look.Under.Show, Step, Transport.Rate);
+			Pictures = MakeShared<FPicturesAhead>(Programmer, bIsRinging ? Programmer.StateAt({.Seconds = Opening::RingSeconds}, Transport.Rate) : Look.Under.Show, Step, Transport.Rate, bIsRinging);
 		}
 
 		// The pictures take far longer than a command may.

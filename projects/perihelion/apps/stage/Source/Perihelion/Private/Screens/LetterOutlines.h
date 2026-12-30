@@ -4,6 +4,7 @@
 #include "UObject/StrongObjectPtr.h"
 
 #include "Svg/SvgPicture.h"
+#include "Typefaces.h"
 
 class UFontFace;
 
@@ -24,6 +25,16 @@ namespace Perihelion
 		 * Its paths, the line's start at 0 and the line's foot at height 0, in ems.
 		 */
 		TArray<FSvgContour> Contours;
+
+		/**
+		 * Moves it along the line, ems, and up from its foot.
+		 */
+		void Move(const FVector2D& By);
+
+		/**
+		 * Its paths as straight stretches, each from a point to the next, a curve in enough of them to be measured by.
+		 */
+		TArray<TPair<FVector2D, FVector2D>> Stretches() const;
 	};
 
 	/**
@@ -55,10 +66,10 @@ namespace Perihelion
 	{
 	public:
 		/**
-		 * The letters of a typeface the Generator brought in (`Typefaces.h`), by its
-		 * asset's name; none, with an error in the log, where the asset is not there.
+		 * The letters of a typeface the Generator brought in;
+		 * none, with an error in the log, where its asset is not there.
 		 */
-		explicit FLetterOutlines(const TCHAR* Name);
+		explicit FLetterOutlines(const Typefaces::FTypeface& Typeface);
 
 		/**
 		 * One reader for each typeface: what it holds is freed once.
@@ -81,8 +92,8 @@ namespace Perihelion
 		bool Has(FStringView Letter) const;
 
 		/**
-		 * Adds the outlines of a run of a text behind a place on the
-		 * line, ems, and gives the place the next run stands at.
+		 * Adds the outlines of a run of a text behind a place on the line, ems, each
+		 * clear of the letter before it, and gives the place the next run stands at.
 		 */
 		double Append(TArray<FLetterOutline>& Letters, FStringView Text, const FLetterRun& Run, double Place) const;
 
@@ -104,5 +115,15 @@ namespace Perihelion
 		 * The handles, null where the asset is not there.
 		 */
 		TUniquePtr<FFont> Font;
+
+		/**
+		 * How much further apart than their own spacing the letters stand, ems.
+		 */
+		double Tracking = 0.0;
+
+		/**
+		 * The least that stands clear between two of them, ems.
+		 */
+		double Clear = 0.0;
 	};
 }

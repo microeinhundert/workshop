@@ -151,7 +151,7 @@ struct PERIHELION_API FPerihelionStageState
 	int32 MostFlashesASecond = Perihelion::FlashLimits::MostASecond;
 
 	/**
-	 * The most it plays in any five seconds. No command changes it.
+	 * The most it plays in any five seconds: one on every beat at 128 BPM. No command changes it.
 	 */
 	UPROPERTY()
 	int32 MostFlashesInFiveSeconds = Perihelion::FlashLimits::MostInFiveSeconds;

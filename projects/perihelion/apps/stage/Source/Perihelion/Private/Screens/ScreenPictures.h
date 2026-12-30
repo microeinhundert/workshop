@@ -19,8 +19,8 @@ namespace Perihelion::ScreenPictures
 	/**
 	 * The show's own pictures with the screens in a state at a moment, on no face yet: the act's and,
 	 * once the next act crosses in, that one's over it. While the opening plays they are its own
-	 * (`OpeningPictures`), one for every face and one for the LED wall; with the hit they open from
-	 * the wall's middle over the dark, and as they ring out the act's comes up from beneath them.
+	 * (`OpeningPictures`), each for the panels it names; the hit is
+	 * theirs too, and as it rings out the act's comes up from beneath it.
 	 */
 	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock);
 
@@ -38,11 +38,16 @@ namespace Perihelion::ScreenPictures
 	ScreenText::FStageFaceMap WindowIn(const FShowFrame& Frame, int32 Face);
 
 	/**
-	 * The window such a face is onto a canvas that stands in the LED wall's plane, for
-	 * whoever stands on the floor where the audience's camera does: the picture runs on from
-	 * the wall over the wings and the canopy as one, in perspective, and shows nowhere twice.
+	 * How a face that is a picture's whole frame shows it, by its window onto the canvas, where the whole picture has
+	 * the canvas's proportions: the frame's unit is half the face's height.
 	 */
-	ScreenText::FStageFaceMap WindowFromFloor(const FShowFrame& Frame, int32 Face);
+	ScreenText::FStageFaceMap FramedByPanel(const ScreenText::FStageFaceMap& Window, EScreenFit Fit);
+
+	/**
+	 * How a face, by its place in `ScreenAtlas::Faces()` and its window onto the canvas, shows
+	 * one of the show's own pictures; none where the picture is for other panels than its own.
+	 */
+	TOptional<ScreenText::FStageFaceMap> MapOf(const FScreenUseDrawing& Picture, int32 Face, const ScreenText::FStageFaceMap& Window);
 
 	/**
 	 * How bright a picture of a mean colour is at a master level, a share of the opening's at the show's level.

@@ -6,7 +6,6 @@
 #include "Internationalization/Text.h"
 #include "Logging/StructuredLog.h"
 
-#include "Score/Eclipse.h"
 #include "Screens/LetterOutlines.h"
 #include "Screens/WrittenText.h"
 #include "Stage/StageLog.h"
@@ -26,7 +25,7 @@ namespace Perihelion::WallNames
 		/**
 		 * The gap between the letters of one line and those of the next where they come closest, ems.
 		 */
-		constexpr double LineGap = 0.18;
+		constexpr double LineGap = 0.26;
 
 		/**
 		 * The height of one line's letters, ems, as the lines are chosen.
@@ -50,14 +49,10 @@ namespace Perihelion::WallNames
 		constexpr double SmallestEm = 0.2;
 
 		/**
-		 * The em a name is set in at least while a wider ring gives it the room.
+		 * The em, in half the wall's height, at which a name reads from the hall's end: on
+		 * the fewest lines that give it so much it stays, though more would make it larger.
 		 */
-		constexpr double GoodEm = 0.36;
-
-		/**
-		 * The steps a curve is measured in.
-		 */
-		constexpr int32 MeasuredSteps = 16;
+		constexpr double GoodEm = 0.28;
 
 		/**
 		 * How far apart the points of its letters stand, ems, each time a name is drawn coarser.
@@ -181,22 +176,10 @@ namespace Perihelion::WallNames
 
 			for (const FLetterOutline& Letter : Letters)
 			{
-				for (const FSvgContour& Contour : Letter.Contours)
+				for (const TPair<FVector2D, FVector2D>& Stretch : Letter.Stretches())
 				{
-					FVector2D From = Contour.Start;
-					Ink += From;
-
-					for (const FSvgCurve& Curve : Contour.Curves)
-					{
-						for (int32 Step = 1; Step <= (Curve.bIsStraight ? 1 : MeasuredSteps); ++Step)
-						{
-							const double Along = Curve.bIsStraight ? 1.0 : static_cast<double>(Step) / MeasuredSteps;
-							const double Left = 1.0 - Along;
-							Ink += Left * Left * Left * From + 3.0 * Left * Left * Along * Curve.First + 3.0 * Left * Along * Along * Curve.Second + Along * Along * Along * Curve.End;
-						}
-
-						From = Curve.End;
-					}
+					Ink += Stretch.Key;
+					Ink += Stretch.Value;
 				}
 			}
 
@@ -204,15 +187,11 @@ namespace Perihelion::WallNames
 		}
 
 		/**
-		 * The em of a name that reaches so far from its middle and is half so high, both in ems: as large as the
-		 * eclipse's own ring takes, up to `LargestEm`, and where that is small, as a wider ring does.
+		 * The em of a name that is half so wide and half so high, both in ems: as large as the wall takes.
 		 */
-		double EmOf(const double Reach, const double HalfHeight)
+		double EmOf(const double HalfWidth, const double HalfHeight)
 		{
-			const double InOwnRing = InsideRing * Eclipse::RingRadius / Reach;
-			const double InWidestRing = WidestReach / Reach;
-
-			return FMath::Min3(FMath::Clamp(GoodEm, InOwnRing, FMath::Max(InOwnRing, InWidestRing)), MostHalfHeight / HalfHeight, LargestEm);
+			return FMath::Min3(WidestShare * WallHalfWidth / HalfWidth, MostHalfHeight / HalfHeight, LargestEm);
 		}
 
 		/**
@@ -229,8 +208,9 @@ namespace Perihelion::WallNames
 			}
 
 			/**
-			 * The name in its composed form, with one space for each stretch of white
-			 * space, and without the letters no typeface has, which the log counts.
+			 * The name in its composed form and in capitals, with one space for each
+			 * stretch of white space, and without the letters no typeface has, which the
+			 * log counts. One whose capital alone no typeface has stays as it is written.
 			 */
 			FString Settable(const FStringView Name) const
 			{
@@ -243,6 +223,10 @@ namespace Perihelion::WallNames
 					if (WrittenText::IsGap(CodeOf(Letter)))
 					{
 						Kept += TEXT(" ");
+					}
+					else if (const FString Capital = FText::AsCultureInvariant(FString(Letter)).ToUpper().ToString(); Typefaces.Of(Capital))
+					{
+						Kept += Capital;
 					}
 					else if (Typefaces.Of(Letter))
 					{
@@ -307,7 +291,7 @@ namespace Perihelion::WallNames
 
 					for (FLetterOutline& Outline : Placed)
 					{
-						Move(Outline, FVector2D(-0.5 * Width, 0.0));
+						Outline.Move(FVector2D(-0.5 * Width, 0.0));
 					}
 				}
 
@@ -317,7 +301,7 @@ namespace Perihelion::WallNames
 				{
 					for (FLetterOutline& Outline : Lines[Line])
 					{
-						Move(Outline, FVector2D(0.0, -Pitch * Line));
+						Outline.Move(FVector2D(0.0, -Pitch * Line));
 						Laid.Add(MoveTemp(Outline));
 					}
 				}
@@ -334,24 +318,6 @@ namespace Perihelion::WallNames
 				const uint32 First = Letter[0];
 
 				return First >= 0xD800 && First < 0xDC00 && Letter.Len() > 1 ? 0x10000 + ((First - 0xD800) << 10) + (static_cast<uint32>(Letter[1]) - 0xDC00) : First;
-			}
-
-			/**
-			 * Moves a letter, ems.
-			 */
-			static void Move(FLetterOutline& Outline, const FVector2D& By)
-			{
-				for (FSvgContour& Contour : Outline.Contours)
-				{
-					Contour.Start += By;
-
-					for (FSvgCurve& Curve : Contour.Curves)
-					{
-						Curve.First += By;
-						Curve.Second += By;
-						Curve.End += By;
-					}
-				}
 			}
 
 			/**
@@ -519,7 +485,7 @@ namespace Perihelion::WallNames
 
 				FLines Best;
 
-				for (int32 Count = 1; Count <= FMath::Min(MostLines, Pieces.Num()); ++Count)
+				for (int32 Count = 1; Count <= FMath::Min(MostLines, Pieces.Num()) && Best.Em < GoodEm; ++Count)
 				{
 					double Low = Widest;
 					double High = Whole + UE_KINDA_SMALL_NUMBER;
@@ -543,7 +509,7 @@ namespace Perihelion::WallNames
 
 					const double HalfHeight = 0.5 * (LineHeight * (Lines.Num() - 1) + LetterHeight);
 
-					if (const double Em = EmOf(FVector2D(0.5 * Width, HalfHeight).Size(), HalfHeight); Em > Best.Em * (Best.Lines.IsEmpty() ? 1.0 : WorthALine))
+					if (const double Em = EmOf(0.5 * Width, HalfHeight); Em > Best.Em * (Best.Lines.IsEmpty() ? 1.0 : WorthALine))
 					{
 						Best = {.Lines = MoveTemp(Lines), .Em = Em};
 					}
@@ -594,7 +560,7 @@ namespace Perihelion::WallNames
 		}
 
 		/**
-		 * A drawing of letters about its middle, as large as the ring takes, a named element for each in the order they
+		 * A drawing of letters about its middle, as large as the wall takes, a named element for each in the order they
 		 * are read. Letters of more curves than a drawing holds, as a name of a hundred dense ones has, are drawn
 		 * coarser until they fit: so many are so small that a point moves by an LED or two.
 		 */
@@ -622,15 +588,7 @@ namespace Perihelion::WallNames
 			}
 
 			const FBox2D Ink = InkOf(Letters);
-			double Reach = 0.0;
-
-			for (const FLetterOutline& Letter : Letters)
-			{
-				const FBox2D Own = InkOf({Letter}).ShiftBy(-Ink.GetCenter());
-				Reach = FMath::Max(Reach, FVector2D::Max(Own.Min.GetAbs(), Own.Max.GetAbs()).Size());
-			}
-
-			const double Em = EmOf(Reach, 0.5 * Ink.GetSize().Y);
+			const double Em = EmOf(0.5 * Ink.GetSize().X, 0.5 * Ink.GetSize().Y);
 			const FSvgMatrix Matrix{.Across = FVector2D(Em, 0.0), .Along = FVector2D(0.0, Em), .Origin = -Em * Ink.GetCenter()};
 			FSvgPicture Picture{.HalfWidth = WallHalfWidth};
 
@@ -679,18 +637,18 @@ namespace Perihelion::WallNames
 		}
 
 		/**
-		 * The radius of the ring that stands round a name's drawing (`FWallName::Ring`), by how far its letters reach.
+		 * Half the width and the height of a name's drawing, whose middle is the letters' own.
 		 */
-		double RingRound(const FSvgDrawing& Name)
+		FVector2D HalfOf(const FSvgDrawing& Name)
 		{
-			double Reach = 0.0;
+			FVector2D Half = FVector2D::ZeroVector;
 
 			for (const ScreenText::FStageDrawingSegment& Segment : Name.Segments)
 			{
-				Reach = FMath::Max3(Reach, FVector2D(Segment.From.x, Segment.From.y).Size(), FVector2D(Segment.To.x, Segment.To.y).Size());
+				Half = FVector2D::Max(Half, FVector2D::Max(FVector2D(Segment.From.x, Segment.From.y).GetAbs(), FVector2D(Segment.To.x, Segment.To.y).GetAbs()));
 			}
 
-			return FMath::GetMappedRangeValueClamped(FVector2D(InsideRing * Eclipse::RingRadius, WidestReach), FVector2D(Eclipse::RingRadius, WidestRing), Reach);
+			return Half;
 		}
 	}
 
@@ -715,7 +673,7 @@ namespace Perihelion::WallNames
 	{
 		for (const Typefaces::FTypeface& Typeface : Typefaces::All)
 		{
-			Outlines.Add(MakeUnique<FLetterOutlines>(Typeface.Name));
+			Outlines.Add(MakeUnique<FLetterOutlines>(Typeface));
 		}
 	}
 
@@ -747,6 +705,6 @@ namespace Perihelion::WallNames
 
 		const TSharedPtr<const FSvgDrawing> Drawing = DrawingOf(Setting.Set(Name), bIsGivenUp);
 
-		return Drawing ? MakeShared<FWallName>(FWallName{.Drawing = Drawing, .Ring = RingRound(*Drawing)}) : TSharedPtr<const FWallName>();
+		return Drawing ? MakeShared<FWallName>(FWallName{.Drawing = Drawing, .Half = HalfOf(*Drawing)}) : TSharedPtr<const FWallName>();
 	}
 }

@@ -418,7 +418,7 @@ void APerihelionStage::OpenSound()
 	Sound->SetupAttachment(GetRootComponent());
 	Sound->RegisterComponent();
 	Sound->Open();
-	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load(), AnnouncementFetch::Port());
+	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load(), AnnouncementFetch::Port(), OpeningCues::Answer());
 }
 
 void APerihelionStage::LetNameLand()

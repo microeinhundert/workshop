@@ -42,6 +42,22 @@ namespace Perihelion
 	};
 
 	/**
+	 * How a picture is torn into strips that have jumped out of their places (`StageOpeningTurns.ush`).
+	 */
+	struct FScreenTear
+	{
+		/**
+		 * The share of the strips that have, 0 to 1.
+		 */
+		float Torn = 0.0f;
+
+		/**
+		 * Which step of the glitch it is, each of which deals the strips anew.
+		 */
+		int32 Step = 0;
+	};
+
+	/**
 	 * One picture on some of the LED faces at one moment, as the shaders draw it.
 	 */
 	struct FScreenUseDrawing
@@ -62,21 +78,32 @@ namespace Perihelion
 		int32 Crossing = ScreenText::StageCrossingCut;
 
 		/**
-		 * How far it has come in, 0 to 1: at 1 nothing of the pictures before it is left on its faces.
+		 * How far it has come in, 0 to 1: at 1 nothing of the pictures before it is
+		 * left on its faces, unless it is one that adds its light to theirs.
 		 */
 		float Crossed = 1.0f;
 
 		/**
-		 * Whether it is for the LED wall alone, where it takes the place of the picture
-		 * before it. Of a picture that no face has been chosen for yet, as the next.
+		 * How it is torn.
 		 */
-		bool bIsForWall = false;
+		FScreenTear Tear;
 
 		/**
-		 * Whether the faces are windows onto it as they are seen from the floor
-		 * (`ScreenPictures::WindowFromFloor`), and not as they hang before the LED wall.
+		 * The panels it is for, by their places in `ScreenPanels::All()`: every panel where it
+		 * names none. Of one of the show's own pictures that no face has been chosen for yet, as all below.
 		 */
-		bool bIsFromFloor = false;
+		TArray<int32> Panels;
+
+		/**
+		 * Whether each of its faces is its whole frame, and no window onto the canvas.
+		 */
+		bool bIsFramedByPanel = false;
+
+		/**
+		 * How many cycles each of its panels runs ahead of the one before it, so
+		 * that panels that share its layers show another moment of them each.
+		 */
+		float Apart = 0.0f;
 	};
 
 	/**

@@ -8,6 +8,66 @@
 namespace Perihelion::OpeningSound
 {
 	/**
+	 * How loud the opening is: a multiple of the one mix its sounds are computed in, the heart, the bed, the
+	 * brass that answers the name, the hit and the voice alike. So what each is beside the others is the
+	 * mix's, and this the level: the most that leaves the hit 3 dB under full scale at the loudest View.
+	 */
+	inline constexpr double Level = 1.6;
+
+	/**
+	 * One stroke of the heart, as it is heard.
+	 */
+	struct FHeartBeat
+	{
+		/**
+		 * The moment it falls on, seconds since the opening began.
+		 */
+		double Seconds = 0.0;
+
+		/**
+		 * How loud it is in the mix, a multiple of the beat's own level.
+		 */
+		double Gain = 0.0;
+
+		/**
+		 * Whether the glitch tears it: it is laid into the bed then, which stutters, and not over it.
+		 */
+		bool bIsTorn = false;
+	};
+
+	/**
+	 * The strokes, each at the light's own beat and as strong as the light has it, softer
+	 * where the sun has just come and under the name, where the bed beats with them.
+	 */
+	PERIHELION_API TArray<FHeartBeat> HeartBeats();
+
+	/**
+	 * One step of the glitch between the skin and the sun, as it is heard.
+	 */
+	struct FGlitchStep
+	{
+		/**
+		 * The moment it starts at, seconds since the opening began.
+		 */
+		double From = 0.0;
+
+		/**
+		 * How long it lasts, seconds.
+		 */
+		double Seconds = 0.0;
+
+		/**
+		 * Whether any of the picture is torn: the bed stutters then.
+		 */
+		bool bIsTorn = false;
+
+		/**
+		 * Whether the sun is whole already.
+		 */
+		bool bIsSunWhole = false;
+	};
+
+	/**
 	 * The moments of the opening its bed of sound follows, seconds since the opening began.
 	 */
 	struct FMarks
@@ -18,22 +78,47 @@ namespace Perihelion::OpeningSound
 		double Beat = 0.0;
 
 		/**
-		 * The fall toward the star begins: until then the heart beats, and the bed is barely there.
+		 * The first beat of the star's skin, by which most of the LED wall has caught fire.
 		 */
-		double Fall = 0.0;
+		double Skin = 0.0;
 
 		/**
-		 * The star stands large: the bed has risen, and holds from here.
+		 * How much later each pair of wings catches than the one within it.
 		 */
-		double Disc = 0.0;
+		double SkinApart = 0.0;
 
 		/**
-		 * The announcement's greeting starts: the bed leaves the voice its room from here.
+		 * The steps of the glitch the skin breaks into the sun by.
 		 */
-		double Greeting = 0.0;
+		TArray<FGlitchStep> Glitch;
 
 		/**
-		 * The longest announcement has ended: the bed rises to its end from here.
+		 * The sun is whole.
+		 */
+		double Crossing = 0.0;
+
+		/**
+		 * The Earth has covered the sun, and the ring is all that is left.
+		 */
+		double Covered = 0.0;
+
+		/**
+		 * The name strikes.
+		 */
+		double Name = 0.0;
+
+		/**
+		 * How much later each pair of blades strikes than the one within it.
+		 */
+		double BladesApart = 0.0;
+
+		/**
+		 * The heart beats again, under the name.
+		 */
+		double HeartBack = 0.0;
+
+		/**
+		 * The longest announcement has ended: the last rise climbs from here.
 		 */
 		double Spoken = 0.0;
 
@@ -51,6 +136,11 @@ namespace Perihelion::OpeningSound
 		 * How long the hit rings on in the show.
 		 */
 		double Ring = 0.0;
+
+		/**
+		 * How many pairs of wings there are.
+		 */
+		int32 Ranks = 0;
 	};
 
 	/**
@@ -67,6 +157,18 @@ namespace Perihelion::OpeningSound
 	 * end, so a welcome this much over is still spoken into the room the bed leaves.
 	 */
 	inline constexpr double WelcomeToleranceSeconds = 0.25;
+
+	/**
+	 * How long the brass lasts that answers the name, seconds.
+	 */
+	inline constexpr double AnswerSeconds = 3.6;
+
+	/**
+	 * The moment that brass begins to swell at, seconds since the opening began: just
+	 * after the announcement's last word, whose moment is given, however long it is;
+	 * or after the longest there may be, where none is known or none is spoken.
+	 */
+	PERIHELION_API double AnswerAt(TOptional<double> SpokenUntil = {});
 
 	/**
 	 * The opening's moments.

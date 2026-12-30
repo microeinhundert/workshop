@@ -7,30 +7,37 @@ Only the Opening sounds (decision 27). `HallAcoustics.h` holds these numbers.
 - **From where:** the PA of section 1(c), as one stereo sound at the middle of its cabinets, whose two channels stand as far apart as the inner arrays, 26.7 m.
 - **To where:** the camera of the View that is on; nothing else listens.
 - **On the way:** full level within 20 m of the PA, then falling, to −6 dB at 100 m, and no softer beyond. An array throws its sound far and the walls hold it.
-- **What the hall adds, in one setting** (`HallShare`): .3 of a sound's level goes to the hall's reverberation. It answers after 60 ms, falls by 60 dB in 3.4 s, a full arena's with a roof and walls of steel, and its heights fall in .6 of that.
-- **The heart:** a skin struck once, .7 s long, peaking at .7 of full scale. It beats with the star's light on every stroke of the Opening's first nine beats, the second stroke of a pair at .6 of the first. On the floor, 20 m from the stage's front, its loudest sample is 7 dB under full scale, the hall's share included, which leaves room for what plays over it.
-- **The bed:** one sound from the Opening's start to the hit, computed, peaking at .4 of full scale where its last rise ends. `OpeningBedSynth` holds its numbers.
-  - **Under the heart** (beats 0 to 6) it is a drone on the heart's own tone, 46 Hz, with its fifth and its octave, barely there.
-  - **With the fall** (beats 6 to 23) the drone swells and pulses on the beat, and a tone and a wind climb with it, which are gone a beat before the voice.
-  - **Under the voice** (from two beats before beat 28 until the longest welcome has ended, 5 s after beat 36) it is thinner and driven less, so it has nearly nothing between 300 and 3,400 Hz, the tones words are told by; above 6 kHz there is a little air. The bed does not listen for the voice: it leaves this room in every Opening.
-  - **The last rise** (from there to beat 55): the drone swells again, a rush climbs through the voice's tones and a tone climbs two octaves, pulsing twice a beat over the last bar.
-  - **The dark** (beat 55) is silent to the sample, after a cut of 8 ms. What is heard in it is the hall's answer to the rise.
-- **The hit:** a large skin struck and what it throws off, 3.6 s long, peaking at .85 of full scale, the loudest thing the Opening plays. It starts on the Show's first beat and has rung out before the Opening's ring has.
-- **The voice** is spoken at .7 of the level the Launcher hands it over at, whose loudest sample is 1 dB under full scale.
+- **What the hall adds, in one setting** (`HallShare`): .24 of a sound's level goes to the hall's reverberation. It answers after 60 ms, falls by 60 dB in 3.4 s, a full arena's with a roof and walls of steel, and its heights fall in .6 of that.
+- **The heart:** a skin struck once, .7 s long, peaking at .7 of full scale, played at .368 of that in the mix. It beats with the star's light, in pairs half a beat apart whose second stroke is at .7 of the first (`Opening::Strokes`), at .45 of its level at beats 20.5 and 21, where the sun's brass swells, and again under the name, at .78. The stroke at beat 18.5 lies in the bed, which stutters.
+- **One mix and one gain.** The heart, the bed, the brass that answers the name, the hit and the voice are computed at the levels they have beside each other; `OpeningSound::Level` plays all of them. The levels are set by what is heard at the Floor View, from where the two channels stand close together: what sounds wide loses its sides on the way, up to 1.5 dB, and is computed louder by that.
+- **The bed:** one sound from the Opening's start to the hit, computed of tones, chords and noise under steep slopes, in two channels. It follows the picture's own beats (`OpeningSound::Marks`); `OpeningBedSynth` holds its numbers.
+  - **The edge** (beats 0 to 12) has air and a drone, barely there.
+  - **The skin:** a bed and brass rise from one second before beat 12, and a roar tears apart as the ranks catch, up to the glitch.
+  - **The glitch** (beats 18.5 to 20.375) repeats a scrap of what sounds on every torn step, with a low square tone.
+  - **The sun** (beat 20) has brass with a soft attack. The Earth is a rumble that crosses the hall from the left to the right with it.
+  - **The ring** (beat 30.2) is one blow that rings out into near silence: the first words are spoken there.
+  - **The name** (beat 40.2) is the hardest blow, with a tone for each blade to both sides, then from beat 44 a pulse that fades in and climbs with the fire to beat 55, twice a beat and at last four times. Once the longest welcome has ended, a tone climbs over it.
+  - **Under the voice** it has little between 300 and 3,400 Hz, the tones words are told by. The welcome of a long name is still being spoken as the name strikes, which is why that blow lies far below its words.
+  - **The dark** (beat 55) is silent to the sample, after a cut of 8 ms. What is heard in it is the hall's answer.
+- **The brass that answers the name** swells for 1.3 s and lasts 3.6 s, a sound of its own. It begins .155 s after the welcome's own end, whatever the name's length, but not before beat 41.2; where no welcome is spoken, after the longest there may be (`OpeningSound::AnswerAt`). It has died away by the dark.
+- **The hit:** a large skin struck, a dark, short burst and a chord, 2.25 s long, the loudest thing the Opening plays. It starts on the Show's first beat and has rung out before the Opening's ring has.
+- **The voice** is spoken at .37 of the level the Launcher hands it over at in the mix, whose loudest sample is 1 dB under full scale.
 - **How loud it all is** at the Floor View, mean levels in dB of full scale, the hall's share included; the voice is a stand-in as loud as the Launcher's:
 
-  | What                                    | Mean level |
-  | --------------------------------------- | ---------- |
-  | The bed after the heart, beats 10 to 12 | −38.7      |
-  | The fall's last bar                     | −32.3      |
-  | The bed while the voice speaks          | −39.2      |
-  | The same between 300 and 3,400 Hz       | −86.9      |
-  | The voice                               | −23.0      |
-  | The last beat before the dark           | −26.0      |
-  | The dark's second half                  | −47.3      |
-  | The hit's first half second             | −17.8      |
+  | What                                              | Mean level |
+  | ------------------------------------------------- | ---------- |
+  | The bed after a stroke of the heart, beats 7 to 8 | −31.9      |
+  | The sun's first beat                              | −22.6      |
+  | The ring, before the welcome                      | −45.2      |
+  | The name's first beat                             | −18.8      |
+  | The bed while the longest welcome is spoken       | −26.2      |
+  | The same between 300 and 3,400 Hz                 | −55.7      |
+  | The voice                                         | −24.6      |
+  | The last beat before the dark                     | −22.4      |
+  | The dark's second half                            | −44.0      |
+  | The hit's first half second                       | −16.6      |
 
-  The loudest sample of the whole Opening is the hit's, 7.8 dB under full scale; while the voice speaks it is 8.3 dB under. A listener within 20 m of the PA hears a sound about 1 dB louder than the Floor View does (`Perihelion.HallSound`), and a Spec holds 3 dB of room under full scale.
+  The loudest sample is the hit's, 5.0 dB under full scale at the Floor View and 3.1 dB at the Hall View, the loudest. While the voice speaks the Floor View has 6.7 dB of room. `OpeningSound::Level` is the most that leaves 3 dB at every View, which a Spec holds.
 
 ## Decision 27
 
@@ -40,11 +47,11 @@ Only the Opening sounds (decision 27). `HallAcoustics.h` holds these numbers.
 - **The light waits for the sound, and not for long.** The Opening holds its first moment until its sound is heard, a few hundredths of a second. A sound that does not come within .6 s, or stops, is given up, the log says so, and the Opening plays on in silence.
 - **What the desk does, the sound does.** A hold silences it and a resume starts it at the moment the light stands at; a skip and a jump into the Opening start it at the new moment; a jump into the Show ends it. Each start and end within a sound is faded over 10 ms, so none clicks, and the hall rings on.
 - **Laid out as cues, rendered by one source.** An Opening's sound is a list of clips, each with its second and its gain, played by one source that never stops and is silent between runs. So any moment sounds as if it had been played to, and a run starts within two blocks of the device. A clip is a sound the Generator wrote or a WAV file fetched into memory; both play alike.
-- **Generated sounds are assets.** `HeartSynth` and `OpeningBedSynth` compute the samples and the Generator's step `Sounds` saves them uncompressed, as `S_Heart`, `S_OpeningBed` and `S_OpeningHit`, byte for byte alike in two runs. Nothing recorded is shipped. The bed is computed from the Opening's own beats (`OpeningSound::Marks`), so a beat that moves takes the bed with it.
-- **The bed and the hit are cues like the heart (#3078).** The bed lies at the Opening's start and the hit at its end, so a hold, a resume, a skip and a jump do to them what they do to the heart. A skip lands 0.9 s before the hit and leaves the last 0.43 s of the rise, nearly a beat, then the dark and the hit.
+- **Generated sounds are assets.** `HeartSynth` and `OpeningBedSynth` compute the samples and the Generator's step `Sounds` saves them uncompressed, as `S_Heart`, `S_OpeningBed`, `S_OpeningAnswer` and `S_OpeningHit`, byte for byte alike in two runs. Nothing recorded is shipped. The bed is computed from the Opening's own beats (`OpeningSound::Marks`), so a beat that moves takes the bed with it.
+- **The bed and the hit are cues like the heart (#3078).** The bed lies at the Opening's start and the hit at its end, so a hold, a resume, a skip and a jump do to them what they do to the heart. A skip lands 0.9 s before the hit and leaves the last 0.43 s of the pulse, nearly a beat, then the dark and the hit.
 - **A sound from outside comes by an ID** (ADR 0040). The stage builds the address itself, on the loopback address and the port the Launcher hands it as it starts it (`PERIHELION_ANNOUNCEMENTS_PORT`), and asks for nothing that is no ID: no path, no address. A redirection, a file that is no 16-bit WAV, one that is cut off and one longer than 30 s are refused, and a body larger than the longest such file is stopped as it arrives. A sound that is still being fetched when the Show is started again is dropped.
-- **The voice is spoken from the PA, and nothing waits for it (#3080).** As a Show starts with an announcement, the stage asks for its greeting and its welcome at once, and lays each over the Opening's cues at its beat (decision 26, "When the voice speaks") at 0.7 of the level it comes at, with the hall's answer like every other sound.
-  - **A part is spoken only whole and only where it has room.** One that is not ready a quarter of a second before its moment, that the Launcher refuses, that is no sound, or that is too long (a greeting of more than 3.75 s, which would run into the welcome, or a welcome of more than 5.25 s, which would run into the rise) is left out, the log says once which and why, and the Opening is as long as ever.
+- **The voice is spoken from the PA, and nothing waits for it (#3080).** As a Show starts with an announcement, the stage asks for its greeting and its welcome at once, and lays each over the Opening's cues at its beat (decision 26, "When the voice speaks"), with the hall's answer like every other sound.
+  - **A part is spoken only whole and only where it has room.** One that is not ready a quarter of a second before its moment, that the Launcher refuses, that is no sound, or that is too long (a greeting of more than 3.75 s, which would run into the welcome, or a welcome of more than 5.25 s, which would run far into the pulse) is left out, the log says once which and why, and the Opening is as long as ever.
   - **What a run does to it.** A run that plays goes on untouched under a part that is laid over it. A hold holds the voice and a resume goes on where it stood; a skip, a jump, another Show and the stage's end end it as they end the rest, and let go of what is still being fetched. A stage no Launcher started has no port to ask and speaks nothing. Softened flashes change nothing of it.
   - **Ready** means fetched and brought to the output's rate, which a task does away from the game thread as the fetch ends, so the picture never stands still for a voice.
 - **Heard behind the Launcher.** The engine mutes an app that is not in front; the stage plays on.

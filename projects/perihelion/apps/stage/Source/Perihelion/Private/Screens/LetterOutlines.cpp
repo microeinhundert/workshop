@@ -10,6 +10,7 @@
 THIRD_PARTY_INCLUDES_START
 #include "ft2build.h"
 #include FT_FREETYPE_H
+#include FT_MULTIPLE_MASTERS_H
 #include FT_OUTLINE_H
 #include "hb-ot.h"
 #include "hb.h"
@@ -178,6 +179,115 @@ namespace Perihelion
 		 * What FreeType calls to draw a glyph with an `FPen`.
 		 */
 		constexpr FT_Outline_Funcs PenCalls{.move_to = BeginPath, .line_to = DrawLine, .conic_to = DrawQuadratic, .cubic_to = DrawCubic, .shift = 0, .delta = 0};
+
+		/**
+		 * The steps a curve is measured in.
+		 */
+		constexpr int32 MeasuredSteps = 16;
+
+		/**
+		 * How near to a letter's clearance its place is brought, ems.
+		 */
+		constexpr double ClearWithin = 0.0005;
+
+		/**
+		 * The distance between two letters' outlines, the later one
+		 * moved along the line; no more than a distance asked for.
+		 */
+		double DistanceOf(const TConstArrayView<TPair<FVector2D, FVector2D>> One, const TConstArrayView<TPair<FVector2D, FVector2D>> Other, const double Moved, const double Most)
+		{
+			const FVector By(Moved, 0.0, 0.0);
+			double Least = Most;
+
+			for (const TPair<FVector2D, FVector2D>& Left : One)
+			{
+				const double End = FMath::Max(Left.Key.X, Left.Value.X);
+
+				for (const TPair<FVector2D, FVector2D>& Right : Other)
+				{
+					if (FMath::Min(Right.Key.X, Right.Value.X) + Moved - End >= Least)
+					{
+						continue;
+					}
+
+					FVector OnLeft;
+					FVector OnRight;
+					FMath::SegmentDistToSegmentSafe(FVector(Left.Key, 0.0), FVector(Left.Value, 0.0), FVector(Right.Key, 0.0) + By, FVector(Right.Value, 0.0) + By, OnLeft, OnRight);
+					Least = FMath::Min(Least, FVector::Distance(OnLeft, OnRight));
+				}
+			}
+
+			return Least;
+		}
+
+		/**
+		 * How far the last of some letters has to move along the line to stand clear of the one before it, ems.
+		 */
+		double ShortOf(const TConstArrayView<FLetterOutline> Letters, const double Clear)
+		{
+			if (Clear <= 0.0 || Letters.Num() < 2)
+			{
+				return 0.0;
+			}
+
+			const TArray<TPair<FVector2D, FVector2D>> Before = Letters[Letters.Num() - 2].Stretches();
+			const TArray<TPair<FVector2D, FVector2D>> Last = Letters.Last().Stretches();
+			double Moved = 0.0;
+			double Distance = DistanceOf(Before, Last, Moved, Clear);
+
+			// A letter moved by what it is short of comes no nearer than it should, whatever way its edge leans.
+			while (Distance < Clear - ClearWithin)
+			{
+				Moved += Clear - Distance;
+				Distance = DistanceOf(Before, Last, Moved, Clear);
+			}
+
+			return Moved;
+		}
+	}
+
+	void FLetterOutline::Move(const FVector2D& By)
+	{
+		for (FSvgContour& Contour : Contours)
+		{
+			Contour.Start += By;
+
+			for (FSvgCurve& Curve : Contour.Curves)
+			{
+				Curve.First += By;
+				Curve.Second += By;
+				Curve.End += By;
+			}
+		}
+	}
+
+	TArray<TPair<FVector2D, FVector2D>> FLetterOutline::Stretches() const
+	{
+		TArray<TPair<FVector2D, FVector2D>> Found;
+
+		for (const FSvgContour& Contour : Contours)
+		{
+			FVector2D From = Contour.Start;
+			FVector2D Point = From;
+
+			for (const FSvgCurve& Curve : Contour.Curves)
+			{
+				const int32 Steps = Curve.bIsStraight ? 1 : MeasuredSteps;
+
+				for (int32 Step = 1; Step <= Steps; ++Step)
+				{
+					const double Along = static_cast<double>(Step) / Steps;
+					const double Left = 1.0 - Along;
+					const FVector2D Next = Curve.bIsStraight ? Curve.End : Left * Left * Left * From + 3.0 * Left * Left * Along * Curve.First + 3.0 * Left * Along * Along * Curve.Second + Along * Along * Along * Curve.End;
+					Found.Emplace(Point, Next);
+					Point = Next;
+				}
+
+				From = Curve.End;
+			}
+		}
+
+		return Found;
 	}
 
 	/**
@@ -188,7 +298,7 @@ namespace Perihelion
 		/**
 		 * The handles of a typeface's bytes, which must outlive them.
 		 */
-		explicit FFont(const TArray<uint8>& Bytes)
+		explicit FFont(const TArray<uint8>& Bytes, const TConstArrayView<Typefaces::FAxis> Axes)
 		{
 			hb_blob_t* const Blob = hb_blob_create(reinterpret_cast<const char*>(Bytes.GetData()), Bytes.Num(), HB_MEMORY_MODE_READONLY, nullptr, nullptr);
 			hb_face_t* const Typeface = hb_face_create(Blob, 0);
@@ -196,13 +306,24 @@ namespace Perihelion
 			Em = FMath::Max(hb_face_get_upem(Typeface), 1U);
 			hb_font_set_scale(Handle, static_cast<int>(Em), static_cast<int>(Em));
 			hb_ot_font_set_funcs(Handle);
+			TArray<hb_variation_t> Settings;
+
+			for (const Typefaces::FAxis& Axis : Axes)
+			{
+				if (Axis.Tag[0] != '\0')
+				{
+					Settings.Add({.tag = HB_TAG(Axis.Tag[0], Axis.Tag[1], Axis.Tag[2], Axis.Tag[3]), .value = static_cast<float>(Axis.Value)});
+				}
+			}
+
+			hb_font_set_variations(Handle, Settings.GetData(), Settings.Num());
 			// The font holds the face, and the face the bytes.
 			hb_face_destroy(Typeface);
 			hb_blob_destroy(Blob);
 
-			if (FT_Init_FreeType(&Library) == 0)
+			if (FT_Init_FreeType(&Library) == 0 && FT_New_Memory_Face(Library, Bytes.GetData(), Bytes.Num(), 0, &Glyphs) == 0)
 			{
-				FT_New_Memory_Face(Library, Bytes.GetData(), Bytes.Num(), 0, &Glyphs);
+				SetOutlines(Settings);
 			}
 		}
 
@@ -243,6 +364,33 @@ namespace Perihelion
 		}
 
 		/**
+		 * Sets the axes of the outlines as those of the spacing, each other one at its own middle.
+		 */
+		void SetOutlines(const TConstArrayView<hb_variation_t> Settings) const
+		{
+			FT_MM_Var* Variable = nullptr;
+
+			if (Settings.IsEmpty() || FT_Get_MM_Var(Glyphs, &Variable) != 0)
+			{
+				return;
+			}
+
+			TArray<FT_Fixed> Places;
+
+			for (const FT_Var_Axis& Axis : MakeArrayView(Variable->axis, static_cast<int32>(Variable->num_axis)))
+			{
+				const hb_variation_t* const Setting = Settings.FindByPredicate([&Axis](const hb_variation_t& One) {
+					return One.tag == Axis.tag;
+				});
+				// FreeType counts in the sixteenth bits of a whole.
+				Places.Add(Setting ? FMath::RoundToInt64(65536.0 * Setting->value) : Axis.def);
+			}
+
+			FT_Set_Var_Design_Coordinates(Glyphs, Places.Num(), Places.GetData());
+			FT_Done_MM_Var(Library, Variable);
+		}
+
+		/**
 		 * The font as HarfBuzz sets it.
 		 */
 		hb_font_t* Handle = nullptr;
@@ -263,9 +411,9 @@ namespace Perihelion
 		uint32 Em = 1;
 	};
 
-	FLetterOutlines::FLetterOutlines(const TCHAR* const Name)
+	FLetterOutlines::FLetterOutlines(const Typefaces::FTypeface& Typeface) : Tracking(Typeface.Tracking), Clear(Typeface.Clear)
 	{
-		const FString Path = StageAssets::ObjectPath(StageAssets::TypefacePath(Name));
+		const FString Path = StageAssets::ObjectPath(StageAssets::TypefacePath(Typeface.Name));
 		Face.Reset(LoadObject<UFontFace>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet));
 
 		if (!Face || !Face->GetFontFaceData()->HasData())
@@ -275,7 +423,7 @@ namespace Perihelion
 			return;
 		}
 
-		Font = MakeUnique<FFont>(Face->GetFontFaceData()->GetData());
+		Font = MakeUnique<FFont>(Face->GetFontFaceData()->GetData(), Typeface.Axes);
 	}
 
 	FLetterOutlines::~FLetterOutlines() = default;
@@ -320,11 +468,26 @@ namespace Perihelion
 		FVector2D At(Place * Em, 0.0);
 		int32 Before = INDEX_NONE;
 
+		/**
+		 * Moves the letter just drawn, and the place behind it, clear of the one before it.
+		 */
+		const auto StandClear = [this, &Letters, &At, Em]() {
+			const double Moved = ShortOf(Letters, Clear);
+			Letters.Last().Move(FVector2D(Moved, 0.0));
+			At.X += Moved * Em;
+		};
+
 		for (unsigned int Glyph = 0; Glyph < Count; ++Glyph)
 		{
 			// The glyphs of one letter follow each other.
 			if (const int32 Index = static_cast<int32>(Glyphs[Glyph].cluster); Index != Before)
 			{
+				if (Before != INDEX_NONE)
+				{
+					StandClear();
+					At.X += Tracking * Em;
+				}
+
 				Letters.Add({.Index = Index});
 				Before = Index;
 			}
@@ -342,6 +505,11 @@ namespace Perihelion
 		}
 
 		hb_buffer_destroy(Buffer);
+
+		if (Before != INDEX_NONE)
+		{
+			StandClear();
+		}
 
 		return At.X / Em;
 	}

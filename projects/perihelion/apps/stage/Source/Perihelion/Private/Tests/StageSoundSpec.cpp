@@ -7,8 +7,8 @@
 #include "PerihelionStage.h"
 #include "RenderedSound.h"
 #include "Score.h"
-#include "Score/Eclipse.h"
 #include "Score/Opening.h"
+#include "Score/OpeningHeart.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
@@ -80,7 +80,7 @@ void FStageSoundSpec::Define()
 		TestEqual(TEXT("Where the light stands at the first stroke, seconds"), Light ? Light->Value : -1.0, 0.0, FRenderedSound::FrameSeconds);
 
 		constexpr double BeatFrames = 60.0 / Score::Tempo * FRenderedSound::SampleRate;
-		const TArray<Eclipse::FStroke> Strokes = Eclipse::Strokes();
+		const TConstArrayView<Opening::FStroke> Strokes = Opening::Strokes();
 		const int32 Third = *First + FMath::RoundToInt32(Strokes[2].Beat * BeatFrames);
 		const float Between = Rendered->Peak(Third - 1200, Third - 100);
 		AddInfo(FString::Printf(TEXT("A stroke is heard at %.1f dB of full scale at its loudest, and between two strokes the loudest sample is at %.1f dB"), 20.0 * FMath::LogX(10.0f, Rendered->Peak(Third, Third + 2400)), 20.0 * FMath::LogX(10.0f, Between)));
@@ -88,7 +88,7 @@ void FStageSoundSpec::Define()
 		TestTrue(TEXT("The bed is there between two strokes, barely"), Between > 0.0f && Between < Stroke);
 	});
 
-	It(TEXT("rises with the fall, holds its breath in the dark, strikes the show's first beat with the light, and never clips"), [this]() {
+	It(TEXT("strikes with the sun and the name, is nearly silent between them, holds its breath in the dark, strikes the show's first beat with the light, and never clips"), [this]() {
 		Stage->StartShow({.bHasOpening = true});
 		TOptional<int32> Struck;
 		Rendered->Run(Opening::LengthSeconds + 6.0, [this, &Struck](const double Frame) {
@@ -115,23 +115,25 @@ void FStageSoundSpec::Define()
 			return Rendered->Decibels(*Struck + FMath::RoundToInt32((From - Opening::Beats) * BeatFrames), *Struck + FMath::RoundToInt32((To - Opening::Beats) * BeatFrames));
 		};
 
-		const double Still = Level(10.0, 12.0);
-		const double Fallen = Level(Opening::DiscBeat - 4.0, Opening::DiscBeat);
-		const double Spoken = Level(Opening::GreetingBeat, Opening::NameBeat);
+		const double Still = Level(7.0, 8.0);
+		const double Sun = Level(Opening::CrossingBeat, Opening::CrossingBeat + 1.0);
+		const double Ring = Level(Opening::WelcomeBeat, Opening::NameBeat - 1.5);
+		const double Name = Level(Opening::NameBeat, Opening::NameBeat + 1.0);
 		const double Risen = Level(Opening::BlackBeat - 1.0, Opening::BlackBeat);
 		const double Dark = Level(Opening::BlackBeat + 0.5, Opening::Beats - 0.05);
 		const double Hit = Rendered->Decibels(*Struck + Rate / 100, *Struck + Rate / 2);
 		const float Loudest = Rendered->Peak(0, Rendered->Rendered());
-		AddInfo(FString::Printf(TEXT("Mean levels, dB of full scale at the Floor View: after the heart %.1f, the fall's last bar %.1f, under the voice %.1f, the last beat before the dark %.1f, the dark's second half %.1f, the hit's first half second %.1f. "
-									 "The loudest sample is at %.1f dB."),
-			Still, Fallen, Spoken, Risen, Dark, Hit, 20.0 * FMath::LogX(10.0f, Loudest)));
+		AddInfo(FString::Printf(TEXT("Mean levels, dB of full scale at the Floor View: after a stroke of the heart %.1f, the sun's first beat %.1f, the ring %.1f, the name's first beat %.1f, the last beat before the dark %.1f, the dark's second half %.1f, "
+									 "the hit's first half second %.1f. The loudest sample is at %.1f dB."),
+			Still, Sun, Ring, Name, Risen, Dark, Hit, 20.0 * FMath::LogX(10.0f, Loudest)));
 
-		TestTrue(TEXT("The bed rises with the fall"), Fallen > Still + 6.0);
-		TestTrue(TEXT("It leaves the voice its room"), Spoken < Fallen - 3.0);
-		TestTrue(TEXT("It rises once more before the dark"), Risen > Spoken + 6.0);
+		TestTrue(TEXT("The sun strikes"), Sun > Still + 6.0);
+		TestTrue(TEXT("The ring is nearly silent"), Ring < Sun - 12.0);
+		TestTrue(TEXT("The name strikes out of it"), Name > Ring + 10.0);
+		TestTrue(TEXT("The bed climbs to the dark"), Risen > Ring + 6.0);
 		// The bed itself is silent to the sample; what is heard in the dark is the hall's answer to the rise.
-		TestTrue(TEXT("Only the hall is heard in the dark, far under the rise"), Dark < Risen - 20.0);
-		TestTrue(TEXT("The hit is the loudest of all"), Hit > Risen + 3.0);
+		TestTrue(TEXT("Only the hall is heard in the dark, far under the rise"), Dark < Risen - 15.0);
+		TestTrue(TEXT("The hit is the loudest of all"), Hit > FMath::Max3(Sun, Name, Risen) + 2.0);
 
 		const TOptional<int32> First = Rendered->FirstLouder(4.0f * Rendered->Peak(*Struck - Rate / 10, *Struck - Rate / 50), *Struck - Rate / 10);
 
@@ -147,8 +149,8 @@ void FStageSoundSpec::Define()
 
 	It(TEXT("holds the bed without a click, and goes on with it as loud"), [this]() {
 		Stage->StartShow({.bHasOpening = true});
-		// Into the fall's last bars, where the bed is loud and the heart has long ended.
-		Run(10.0);
+		// Onto the star's skin, whose roar is as loud after the hold as before.
+		Run(7.9);
 		const int32 Held = Rendered->Rendered();
 		Stage->SetTransport({.bIsPlaying = false});
 		Run(6.0);

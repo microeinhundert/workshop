@@ -73,7 +73,7 @@ The engine starts a sound at the next update of the audio thread and mixes it fr
 
 ## Silence in a hall
 
-- **A sound that is cut is not silence where it is heard.** The bed is silent to the sample for the beat before the hit, and the hall goes on answering what came before. **Measured** at the Floor View: the last beat of the rise is at -26.0 dB of full scale and the second half of the dark at -47.3 dB, 21 dB under it. A dark that is silent where it is heard would need the hall's answer taken away for that beat, which the stage does not do.
+- **A sound that is cut is not silence where it is heard.** The bed is silent to the sample for the beat before the hit, and the hall goes on answering what came before. **Measured** at the Floor View: the last beat of the rise is at -22.4 dB of full scale and the second half of the dark at -44.0 dB, 22 dB under it. A dark that is silent where it is heard would need the hall's answer taken away for that beat, which the stage does not do.
 
 ## A sound over HTTP
 

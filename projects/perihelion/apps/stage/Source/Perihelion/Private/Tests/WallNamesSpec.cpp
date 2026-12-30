@@ -1,8 +1,9 @@
 #include "Misc/AutomationTest.h"
 
+#include "Backdrop.h"
 #include "Score.h"
-#include "Score/Eclipse.h"
 #include "Score/Opening.h"
+#include "ScreenAtlas.h"
 #include "Screens/LetterOutlines.h"
 #include "Screens/WallNames.h"
 #include "Stage/OpeningNames.h"
@@ -12,7 +13,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The name on the LED wall in the opening: that any name fits the ring of the eclipse with every letter of it, in the
+ * The name on the LED wall in the opening: that any name fits the LED wall with every letter of it, in the
  * order it is read, and that the stage's own stands there where there is none.
  */
 BEGIN_DEFINE_SPEC(FWallNamesSpec, "Perihelion.WallNames", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
@@ -27,6 +28,16 @@ static FBox2D BoxOf(TConstArrayView<Perihelion::ScreenText::FStageDrawingSegment
  * The box round one letter of a drawing.
  */
 static FBox2D LetterOf(const Perihelion::FSvgDrawing& Drawing, int32 Letter);
+
+/**
+ * The lines of one letter of a drawing.
+ */
+static TArray<Perihelion::ScreenText::FStageDrawingSegment> LinesOf(const Perihelion::FSvgDrawing& Drawing, int32 Letter);
+
+/**
+ * The distance between two letters of a drawing where they come closest, pixels of the LED wall.
+ */
+static double Between(const Perihelion::FSvgDrawing& Drawing, int32 One, int32 Other);
 
 /**
  * The name that was asked for, once a worker has drawn it: `FOpeningNames::Wait` would draw it on this thread.
@@ -60,6 +71,32 @@ FBox2D FWallNamesSpec::BoxOf(const TConstArrayView<Perihelion::ScreenText::FStag
 
 FBox2D FWallNamesSpec::LetterOf(const Perihelion::FSvgDrawing& Drawing, const int32 Letter)
 {
+	return BoxOf(LinesOf(Drawing, Letter));
+}
+
+double FWallNamesSpec::Between(const Perihelion::FSvgDrawing& Drawing, const int32 One, const int32 Other)
+{
+	using namespace Perihelion::ScreenText;
+
+	const double Pixel = 2.0 / (Perihelion::Backdrop::WallHeight * Perihelion::ScreenAtlasLayout::ScreenAtlasTexelsPerMetre);
+	double Least = TNumericLimits<double>::Max();
+
+	for (const FStageDrawingSegment& Left : LinesOf(Drawing, One))
+	{
+		for (const FStageDrawingSegment& Right : LinesOf(Drawing, Other))
+		{
+			FVector OnLeft;
+			FVector OnRight;
+			FMath::SegmentDistToSegmentSafe(FVector(Left.From.x, Left.From.y, 0.0), FVector(Left.To.x, Left.To.y, 0.0), FVector(Right.From.x, Right.From.y, 0.0), FVector(Right.To.x, Right.To.y, 0.0), OnLeft, OnRight);
+			Least = FMath::Min(Least, FVector::Distance(OnLeft, OnRight));
+		}
+	}
+
+	return Least / Pixel;
+}
+
+TArray<Perihelion::ScreenText::FStageDrawingSegment> FWallNamesSpec::LinesOf(const Perihelion::FSvgDrawing& Drawing, const int32 Letter)
+{
 	using namespace Perihelion::ScreenText;
 
 	const int32 Part = Drawing.Names[Letter].First;
@@ -80,7 +117,7 @@ FBox2D FWallNamesSpec::LetterOf(const Perihelion::FSvgDrawing& Drawing, const in
 		Segments.Add(Drawing.Segments[Place]);
 	}
 
-	return BoxOf(Segments);
+	return Segments;
 }
 
 TSharedPtr<const Perihelion::FWallName> FWallNamesSpec::Drawn(Perihelion::FOpeningNames& Names)
@@ -123,23 +160,11 @@ Perihelion::FSvgDrawing FWallNamesSpec::TestName(const FString& Artist, const in
 	const TSharedPtr<const FSvgDrawing>& Drawing = Name->Drawing;
 	const FBox2D Box = BoxOf(Drawing->Segments);
 	TestEqual(FString::Printf(TEXT("\"%s\": letters"), *Artist), Drawing->Names.Num(), Letters);
-	const double Ring = Name->Ring;
-	TestTrue(FString::Printf(TEXT("The ring round \"%s\", %.3f, has its sides on the wall"), *Artist, Ring), Ring >= Eclipse::RingRadius && Ring <= WallNames::WidestRing + 0.001);
-	double Farthest = 0.0;
-
-	for (const ScreenText::FStageDrawingSegment& Segment : Drawing->Segments)
-	{
-		Farthest = FMath::Max(Farthest, FVector2D(Segment.From.x, Segment.From.y).Size());
-	}
-
-	// As far as it is built to reach: in the eclipse's own ring a share of that, and
-	// in a wider one, whose rim many lines end at, no farther than in the widest.
-	const double Reach = FMath::GetMappedRangeValueClamped(FVector2D(Eclipse::RingRadius, WallNames::WidestRing), FVector2D(WallNames::InsideRing * Eclipse::RingRadius, WallNames::WidestReach), Ring);
-	TestTrue(FString::Printf(TEXT("\"%s\" keeps its margin to its ring: it reaches %.4f of %.4f"), *Artist, Farthest, Reach), Farthest <= Reach + 1e-3);
+	TestTrue(FString::Printf(TEXT("\"%s\" is half %.4f wide, no wider than the wall takes"), *Artist, Name->Half.X), Name->Half.X <= WallNames::WidestShare * WallNames::WallHalfWidth + 1e-3);
+	TestTrue(FString::Printf(TEXT("\"%s\" says how large it is"), *Artist), (0.5 * Box.GetSize()).Equals(Name->Half, 0.005));
 	// Seen from the floor, the performer's head and his decks reach this far up the wall.
 	constexpr double BoothTop = -0.7;
-	const double Foot = Eclipse::Star.Y + Box.Min.Y;
-	TestTrue(FString::Printf(TEXT("\"%s\" stands clear of the booth, its foot at %.3f"), *Artist, Foot), Foot > BoothTop + 0.1);
+	TestTrue(FString::Printf(TEXT("\"%s\" stands clear of the booth, its foot at %.3f"), *Artist, Box.Min.Y), Box.Min.Y > BoothTop + 0.1);
 	TestEqual(FString::Printf(TEXT("\"%s\" stands in the middle across"), *Artist), Box.GetCenter().X, 0.0, 0.005);
 
 	return *Drawing;
@@ -149,7 +174,7 @@ void FWallNamesSpec::Define()
 {
 	using namespace Perihelion;
 
-	It(TEXT("sets a name as it is written, a letter each from left to right"), [this]() {
+	It(TEXT("sets a name in capitals, a letter each from left to right"), [this]() {
 		const FSvgDrawing Drawing = TestName(TEXT("Ada Lovelace"), 11);
 
 		for (int32 Letter = 1; Letter < Drawing.Names.Num() && Letter < 3; ++Letter)
@@ -157,9 +182,9 @@ void FWallNamesSpec::Define()
 			TestTrue(FString::Printf(TEXT("Letter %d stands right of the one before"), Letter), LetterOf(Drawing, Letter).GetCenter().X > LetterOf(Drawing, Letter - 1).GetCenter().X);
 		}
 
-		// A small letter is not set as a capital.
-		const FSvgDrawing Capitals = TestName(TEXT("ADA LOVELACE"), 11);
-		TestNotEqual(TEXT("Its lines beside those of the same name in capitals"), Drawing.Segments.Num(), Capitals.Segments.Num());
+		TestAlike(TEXT("Beside the name in capitals"), Drawing, TestName(TEXT("ADA LOVELACE"), 11));
+		TestAlike(TEXT("With umlauts"), TestName(TEXT("Jürgen Größe"), 12), TestName(TEXT("JÜRGEN GRÖSSE"), 12));
+		TestAlike(TEXT("In Cyrillic"), TestName(TEXT("Бьянка"), 6), TestName(TEXT("БЬЯНКА"), 6));
 	});
 
 	It(TEXT("shows the stage's own name where there is none, or nothing but white space, or no letter it can set"), [this]() {
@@ -231,19 +256,49 @@ void FWallNamesSpec::Define()
 		}
 	});
 
-	It(TEXT("sets a letter, however few there are, no larger than in a name of two short words"), [this]() {
-		const FSvgDrawing Reference = TestName(TEXT("Nova Kestrel"), 11);
+	It(TEXT("sets a letter, however few there are, no larger than in a name of one short word"), [this]() {
+		const FSvgDrawing Reference = TestName(TEXT("Kai"), 3);
 		const FSvgDrawing Letter = TestName(TEXT("K"), 1);
 
-		if (Reference.Names.Num() == 11 && Letter.Names.Num() == 1)
+		if (Reference.Names.Num() == 3 && Letter.Names.Num() == 1)
 		{
-			const double Height = LetterOf(Reference, 4).GetSize().Y;
+			const double Height = LetterOf(Reference, 0).GetSize().Y;
 			TestEqual(TEXT("A K alone as high as the reference's"), LetterOf(Letter, 0).GetSize().Y, Height, 0.01);
 
 			for (const TCHAR* const Sign : {TEXT("."), TEXT("-")})
 			{
 				const FVector2D Size = BoxOf(TestName(Sign, 1).Segments).GetSize();
 				TestTrue(FString::Printf(TEXT("\"%s\" is %.3f by %.3f beside a K of %.3f"), Sign, Size.X, Size.Y, Height), Size.X < 0.6 * Height && Size.Y < 0.3 * Height);
+			}
+		}
+	});
+
+	It(TEXT("sets a name of one or two words on one line, right across the wall"), [this]() {
+		for (const TCHAR* const Name : {TEXT("Vyrmathrax"), TEXT("Nova Kestrel"), WallNames::StagesOwn})
+		{
+			const FSvgDrawing Drawing = TestName(Name, FString(Name).Replace(TEXT(" "), TEXT("")).Len());
+			const FVector2D Size = BoxOf(Drawing.Segments).GetSize();
+			TestEqual(FString::Printf(TEXT("\"%s\": half its width"), Name), 0.5 * Size.X, WallNames::WidestShare * WallNames::WallHalfWidth, 0.005);
+			TestTrue(FString::Printf(TEXT("\"%s\" is %.3f high"), Name, Size.Y), Size.Y < 0.5);
+		}
+	});
+
+	It(TEXT("keeps two pixels of the wall clear between any two letters, and over one in the longest names"), [this]() {
+		const FString Longest = FString(TEXT("Travatar Yvyra Lyra Xaxa Ataraxia Avatara Vyrmathrax Altavyra Tyra Kakava Rax Atlatl Wawa Vaya Taxa Yaya Avarax Lava")).Left(WallNames::Longest);
+
+		for (const FString& Artist : {FString(TEXT("Vyrmathrax")), FString(TEXT("Altavyra")), FString(TEXT("Ävä Tyra")), FString(TEXT("Atlatl Taxa")), FString(TEXT("Аута Тара")), FString(TEXT("Ѵѵѡ Ѧѧ")), Longest})
+		{
+			const FSvgDrawing Drawing = TestName(Artist, FString(Artist).Replace(TEXT(" "), TEXT("")).Len());
+			const double Clear = Artist == Longest ? 1.2 : 2.0;
+
+			for (int32 Letter = 1; Letter < Drawing.Names.Num(); ++Letter)
+			{
+				const double Pixels = Between(Drawing, Letter - 1, Letter);
+
+				if (Pixels < Clear)
+				{
+					AddError(FString::Printf(TEXT("\"%s\": letters %d and %d stand %.2f pixels apart"), *Artist, Letter - 1, Letter, Pixels));
+				}
 			}
 		}
 	});
@@ -277,7 +332,7 @@ void FWallNamesSpec::Define()
 			WallNames::NameOf(Name, Typefaces, bIsGivenUp);
 			const double Took = FPlatformTime::Seconds() - Start;
 			AddInfo(FString::Printf(TEXT("\"%s\" took %.3f s"), *Name.Left(12), Took));
-			TestTrue(FString::Printf(TEXT("\"%s\" takes %.3f s, long before it is due"), *Name.Left(12), Took), Took < 0.2 * Opening::NameRingBeat * 60.0 / Score::Tempo);
+			TestTrue(FString::Printf(TEXT("\"%s\" takes %.3f s, long before it is due"), *Name.Left(12), Took), Took < 0.2 * Opening::NameBeat * 60.0 / Score::Tempo);
 		}
 	});
 

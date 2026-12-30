@@ -27,6 +27,9 @@ public class Perihelion : ModuleRules
 		// asks for itself and passes on to no module (`WrittenText.cpp`).
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "ICU");
 
+		// The licence of the typeface that a packaged stage carries (`Typefaces.h`), which has to lie beside it.
+		RuntimeDependencies.Add("$(ProjectDir)/Content/Licenses/roboto-flex-ofl.txt", Path.Combine(ModuleDirectory, "..", "..", "..", "..", "packages", "typeface", "src", "app", "typeface-licenses", "roboto-flex-ofl.txt"), StagedFileType.NonUFS);
+
 		// Sentry's plugin is fetched by `npm run unreal:sentry` and lies in no checkout
 		// by itself, so the module is built without it too, and then reports nothing.
 		string SentryPlugin = Path.Combine(ModuleDirectory, "..", "..", "Plugins", "Sentry", "Sentry.uplugin");

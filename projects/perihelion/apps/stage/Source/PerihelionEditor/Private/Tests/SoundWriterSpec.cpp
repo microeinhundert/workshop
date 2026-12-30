@@ -5,6 +5,7 @@
 #include "HallSound/HeartSynth.h"
 #include "HallSound/OpeningBedSynth.h"
 #include "HallSound/SoundWriter.h"
+#include "HallSound/SynthParts.h"
 #include "Kernel/GeneratorContext.h"
 #include "OpeningSound.h"
 #include "StageAssets.h"
@@ -96,73 +97,138 @@ void FSoundWriterSpec::Define()
 		TestTrue(TEXT("Its mean tone, Hz"), FMath::IsWithin(Crossings / 2.0 / HeartSynth::Seconds, 40.0, 60.0));
 	});
 
-	It(TEXT("computes a bed that comes out of silence, is barely there under the heart, rises, thins for the voice, rises again and is silent in the dark"), [this]() {
+	It(TEXT("computes a bed that is barely there under the heart, rises as the skin catches and with the sun, falls nearly silent for the ring, strikes with the name, climbs under it and is silent in the dark"), [this]() {
 		const OpeningSound::FMarks Marks = OpeningSound::Marks();
 		const TArray<float> Bed = OpeningBedSynth::Bed(Marks);
+		constexpr int32 Second = SynthParts::SampleRate * SynthParts::Channels;
 
 		/**
-		 * The mean level between two moments of it, seconds, dB of full scale.
+		 * The mean level of a channel, or of both, between two moments of it, seconds, dB of full scale.
 		 */
-		const auto Level = [&Bed](const double From, const double To) {
+		const auto Level = [&Bed](const double From, const double To, const TOptional<int32> Channel = {}) {
 			double Power = 0.0;
-			const int32 First = FMath::RoundToInt32(From * OpeningBedSynth::SampleRate);
-			const int32 End = FMath::RoundToInt32(To * OpeningBedSynth::SampleRate);
+			int32 Count = 0;
 
-			for (int32 Frame = First; Frame < End; ++Frame)
+			for (int32 Sample = FMath::RoundToInt32(From * SynthParts::SampleRate) * SynthParts::Channels; Sample < FMath::RoundToInt32(To * SynthParts::SampleRate) * SynthParts::Channels; ++Sample)
 			{
-				Power += FMath::Square(static_cast<double>(Bed[Frame]));
+				if (Channel.Get(Sample % SynthParts::Channels) == Sample % SynthParts::Channels)
+				{
+					Power += FMath::Square(static_cast<double>(Bed[Sample]));
+					++Count;
+				}
 			}
 
-			return 10.0 * FMath::LogX(10.0, FMath::Max(Power / (End - First), 1e-20));
+			return 10.0 * FMath::LogX(10.0, FMath::Max(Power / Count, 1e-20));
 		};
 
-		const double Still = Level(0.0, Marks.Fall);
-		const double Risen = Level(Marks.Disc - 4.0 * Marks.Beat, Marks.Disc);
-		const double Thin = Level(Marks.Greeting, Marks.Spoken);
-		const double Last = Level(Marks.Black - 4.0 * Marks.Beat, Marks.Black);
-		AddInfo(FString::Printf(TEXT("Mean levels, dB of full scale: under the heart %.1f, the fall's last bar %.1f, under the voice %.1f, the last bar before the dark %.1f"), Still, Risen, Thin, Last));
+		const double Still = Level(0.0, Marks.Skin - 1.5);
+		const double Rising = Level(Marks.Skin - 1.0, Marks.Skin - 0.5);
+		const double Skin = Level(Marks.Skin, Marks.Skin + 0.5);
+		const double Roar = Level(Marks.Glitch[0].From - 0.4, Marks.Glitch[0].From);
+		const double Struck = Level(Marks.Crossing, Marks.Crossing + 0.2);
+		const double Sun = Level(Marks.Crossing + 0.5, Marks.Crossing + 1.0);
+		const double Ring = Level(Marks.Covered + 2.2, Marks.Name - 0.6);
+		const double Name = Level(Marks.Name, Marks.Name + 0.5);
+		const double Spoken = Level(Marks.Spoken - Marks.Beat, Marks.Spoken);
+		const double Last = Level(Marks.Black - 2.0 * Marks.Beat, Marks.Black);
+		const double OnLeft = Level(Marks.Crossing + 1.0, Marks.Crossing + 1.5, 0);
+		const double OnRight = Level(Marks.Crossing + 1.0, Marks.Crossing + 1.5, 1);
+		AddInfo(FString::Printf(TEXT("Mean levels, dB of full scale: under the heart %.1f, as the skin catches %.1f and by its first beat %.1f, its roar %.1f, as the sun is whole %.1f and once its brass has swelled %.1f, the ring %.1f, the name %.1f, as the "
+									 "voice ends %.1f, the last two beats before the dark %.1f; "
+									 "as the Earth comes %.1f on the left and %.1f on the right"),
+			Still, Rising, Skin, Roar, Struck, Sun, Ring, Name, Spoken, Last, OnLeft, OnRight));
 
-		TestEqual(TEXT("How long it lasts, seconds"), static_cast<double>(Bed.Num()) / OpeningBedSynth::SampleRate, Marks.Hit, 1e-4);
+		TestEqual(TEXT("How long it lasts, seconds"), static_cast<double>(Bed.Num()) / Second, Marks.Hit, 1e-4);
 		TestEqual(TEXT("Its first sample"), Bed[0], 0.0f);
-		TestEqual(TEXT("Its loudest sample"), Loudest(Bed), static_cast<float>(OpeningBedSynth::BedPeak), 1e-4f);
-		TestTrue(TEXT("It is barely there under the heart"), Still < -36.0 && Still > -60.0);
-		TestTrue(TEXT("It rises with the fall"), Risen > Still + 12.0);
-		TestTrue(TEXT("It thins for the voice"), Thin < Risen - 6.0);
-		TestTrue(TEXT("It rises again to its loudest"), Last > Risen);
+		TestTrue(TEXT("Its loudest sample leaves the heart and the voice room"), Loudest(Bed) > 0.25f && Loudest(Bed) < 0.45f);
+		TestTrue(TEXT("It is barely there under the heart"), Still < -30.0 && Still > -60.0);
+		TestTrue(TEXT("It rises for a second before the skin's first beat"), Rising > Still + 6.0 && Skin > Rising + 6.0);
+		TestTrue(TEXT("The sun is louder than the skin's roar, and its brass swells"), Sun > Roar + 6.0 && Sun > Struck + 2.0);
+		TestTrue(TEXT("The Earth comes from the left"), OnLeft > OnRight + 0.5);
+		TestTrue(TEXT("The ring is nearly silent"), Ring < Sun - 20.0);
+		TestTrue(TEXT("The name strikes out of it"), Name > Ring + 15.0);
+		TestTrue(TEXT("It climbs from where the voice ends"), Last > Spoken);
 
-		const int32 Dark = FMath::RoundToInt32(Marks.Black * OpeningBedSynth::SampleRate);
-		TestTrue(TEXT("The dark lasts a beat"), Bed.Num() - Dark == FMath::RoundToInt32(Marks.Beat * OpeningBedSynth::SampleRate));
+		const int32 Dark = FMath::RoundToInt32(Marks.Black * SynthParts::SampleRate) * SynthParts::Channels;
+		TestEqual(TEXT("The dark lasts a beat, seconds"), static_cast<double>(Bed.Num() - Dark) / Second, Marks.Beat, 1e-4);
 		TestEqual(TEXT("The loudest sample in the dark"), Loudest(MakeArrayView(Bed).RightChop(Dark)), 0.0f);
-		TestTrue(TEXT("It is still heard a hundredth of a second before the dark"), FMath::Abs(Bed[Dark - 480]) + FMath::Abs(Bed[Dark - 500]) > 0.0f);
+		TestTrue(TEXT("It is still heard a hundredth of a second before the dark"), Loudest(MakeArrayView(Bed).Slice(Dark - Second / 50, Second / 100)) > 0.0f);
 		TestTrue(TEXT("The same moments give the same samples"), OpeningBedSynth::Bed(Marks) == Bed);
+	});
+
+	It(TEXT("stutters on the steps of the glitch that are torn"), [this]() {
+		const OpeningSound::FMarks Marks = OpeningSound::Marks();
+		const TArray<float> Bed = OpeningBedSynth::Bed(Marks);
+		OpeningSound::FMarks Whole = Marks;
+
+		for (OpeningSound::FGlitchStep& Step : Whole.Glitch)
+		{
+			Step.bIsTorn = false;
+		}
+
+		const TArray<float> Unbroken = OpeningBedSynth::Bed(Whole);
+
+		for (const OpeningSound::FGlitchStep& Step : Marks.Glitch)
+		{
+			const int32 First = FMath::RoundToInt32((Step.From + 0.25 * Step.Seconds) * SynthParts::SampleRate) * SynthParts::Channels;
+			const int32 Count = FMath::RoundToInt32(0.5 * Step.Seconds * SynthParts::SampleRate) * SynthParts::Channels;
+			float Changed = 0.0f;
+
+			for (int32 Sample = First; Sample < First + Count; ++Sample)
+			{
+				Changed = FMath::Max(Changed, FMath::Abs(Bed[Sample] - Unbroken[Sample]));
+			}
+
+			TestTrue(FString::Printf(TEXT("The step at %.3f s: %.4f of full scale is other than it would be"), Step.From, Changed), Changed > 0.01f || !Step.bIsTorn);
+		}
+	});
+
+	It(TEXT("computes a brass that swells for more than a second and dies away"), [this]() {
+		const TArray<float> Answer = OpeningBedSynth::Answer();
+
+		/**
+		 * The loudest sample between two moments of it, seconds.
+		 */
+		const auto Peak = [&Answer](const double From, const double To) {
+			const int32 First = FMath::RoundToInt32(From * SynthParts::SampleRate) * SynthParts::Channels;
+
+			return Loudest(MakeArrayView(Answer).Slice(First, FMath::RoundToInt32(To * SynthParts::SampleRate) * SynthParts::Channels - First));
+		};
+
+		TestEqual(TEXT("How long it lasts, seconds"), static_cast<double>(Answer.Num()) / SynthParts::Channels / SynthParts::SampleRate, OpeningSound::AnswerSeconds, 1e-4);
+		TestEqual(TEXT("Its first sample"), Answer[0], 0.0f);
+		TestEqual(TEXT("Its last sample"), Answer.Last(), 0.0f, 1e-3f);
+		TestTrue(TEXT("Soft in its first tenth"), Peak(0.0, 0.1) < 0.3f * Peak(1.0, 1.6));
+		TestTrue(TEXT("Still swelling at half a second"), Peak(0.4, 0.5) < 0.8f * Peak(1.0, 1.6));
 	});
 
 	It(TEXT("computes a hit that strikes at once, is the loudest sound of the opening, and has rung out before the show is on its own"), [this]() {
 		const OpeningSound::FMarks Marks = OpeningSound::Marks();
 		const TArray<float> Hit = OpeningBedSynth::Hit(Marks);
-		const int32 Loud = Hit.IndexOfByPredicate([](const float Sample) {
-			return FMath::Abs(Sample) > 0.5f * static_cast<float>(OpeningBedSynth::HitPeak);
+		const float Peak = Loudest(Hit);
+		const int32 Loud = Hit.IndexOfByPredicate([Peak](const float Sample) {
+			return FMath::Abs(Sample) > 0.5f * Peak;
 		});
 
 		TestEqual(TEXT("Its first sample"), Hit[0], 0.0f);
-		TestEqual(TEXT("Its last sample"), Hit.Last(), 0.0f, 1e-6f);
-		TestEqual(TEXT("Its loudest sample"), Loudest(Hit), static_cast<float>(OpeningBedSynth::HitPeak), 1e-4f);
-		TestTrue(TEXT("It is louder than the bed and the heart"), OpeningBedSynth::HitPeak > OpeningBedSynth::BedPeak && OpeningBedSynth::HitPeak > HeartSynth::Peak);
-		TestTrue(TEXT("It is at half its loudest within a hundredth of a second"), Loud >= 0 && Loud < OpeningBedSynth::SampleRate / 100);
-		TestTrue(TEXT("It is no longer than it rings on in the show"), static_cast<double>(Hit.Num()) / OpeningBedSynth::SampleRate <= Marks.Ring);
+		TestEqual(TEXT("Its last sample"), Hit.Last(), 0.0f, 1e-3f);
+		TestTrue(TEXT("It is louder than the bed and the heart"), Peak > 2.0f * Loudest(OpeningBedSynth::Bed(Marks)) && Peak > HeartSynth::Peak * OpeningSound::HeartBeats()[0].Gain);
+		TestTrue(TEXT("It is at half its loudest within two hundredths of a second"), Loud >= 0 && Loud < SynthParts::Channels * SynthParts::SampleRate / 50);
+		TestTrue(TEXT("It is no longer than it rings on in the show"), static_cast<double>(Hit.Num()) / SynthParts::Channels / SynthParts::SampleRate <= Marks.Ring);
 		TestTrue(TEXT("The same moments give the same samples"), OpeningBedSynth::Hit(Marks) == Hit);
 	});
 
-	It(TEXT("wrote the bed and the hit the stage loads, as long as they were computed"), [this]() {
+	It(TEXT("wrote the bed, the brass and the hit the stage loads, as long as they were computed"), [this]() {
 		const OpeningSound::FMarks Marks = OpeningSound::Marks();
 
-		for (const TPair<const TCHAR*, int32>& Sound : {MakeTuple(StageAssets::OpeningBedSound, OpeningBedSynth::Bed(Marks).Num()), MakeTuple(StageAssets::OpeningHitSound, OpeningBedSynth::Hit(Marks).Num())})
+		for (const TPair<const TCHAR*, int32>& Sound : {MakeTuple(StageAssets::OpeningBedSound, OpeningBedSynth::Bed(Marks).Num() / SynthParts::Channels), MakeTuple(StageAssets::OpeningAnswerSound, OpeningBedSynth::Answer().Num() / SynthParts::Channels),
+				 MakeTuple(StageAssets::OpeningHitSound, OpeningBedSynth::Hit(Marks).Num() / SynthParts::Channels)})
 		{
 			const USoundWave* const Wave = LoadObject<USoundWave>(nullptr, *StageAssets::ObjectPath(StageAssets::SoundPath(Sound.Key)), nullptr, LOAD_NoWarn | LOAD_Quiet);
 
 			if (TestNotNull(FString::Printf(TEXT("%s, which the Generator wrote"), Sound.Key), Wave))
 			{
-				TestEqual(FString::Printf(TEXT("%s: its length, seconds"), Sound.Key), Wave->Duration, static_cast<float>(Sound.Value) / OpeningBedSynth::SampleRate, 1e-4f);
+				TestEqual(FString::Printf(TEXT("%s: its length, seconds"), Sound.Key), Wave->Duration, static_cast<float>(Sound.Value) / SynthParts::SampleRate, 1e-4f);
 				TestTrue(FString::Printf(TEXT("%s is not compressed"), Sound.Key), Wave->GetSoundAssetCompressionType() == ESoundAssetCompressionType::PCM);
 				TestTrue(FString::Printf(TEXT("%s is not streamed"), Sound.Key), Wave->LoadingBehavior == ESoundWaveLoadingBehavior::ForceInline);
 			}
