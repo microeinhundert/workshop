@@ -5,8 +5,8 @@ import { Array, Equal, Function, Option, pipe, Predicate, String } from 'effect'
 import { type FieldKind, kindsOf } from '#src/shared/model/reference/field-kinds.ts';
 import { byTopic } from '#src/shared/model/reference/field-topics.ts';
 import { groupFields, listed, takesText } from '#src/shared/model/reference/field-values.ts';
-import { GENERATOR_OWNED } from '#src/shared/model/reference/generator-meanings.ts';
 import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
+import { SCREEN_GENERATOR_OWNED } from '#src/shared/model/reference/screen-generator-meanings.ts';
 
 /**
  * How the tables of a page read: whether the fields are of a command, which a request writes,
@@ -47,7 +47,7 @@ const meaningText = (field: StageField, { hasRepeated, isCommand }: FieldUse) =>
  * Whether a layer that leaves a field out has its generator's value for it.
  */
 const isGeneratorOwned = ({ name }: StageField) => {
-  return Array.some(GENERATOR_OWNED, (parameter) => {
+  return Array.some(SCREEN_GENERATOR_OWNED, (parameter) => {
     return parameter === name;
   });
 };

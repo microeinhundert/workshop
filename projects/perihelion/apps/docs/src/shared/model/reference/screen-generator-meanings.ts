@@ -182,7 +182,7 @@ const GENERATORS = LookupTable.make<ScreenGenerator, GeneratorMeaning>({
  * The parameters of a layer whose value hangs on its generator
  * where they are left out, in the order a reader meets them.
  */
-export const GENERATOR_OWNED: readonly Exclude<keyof ScreenGeneratorDefaults, 'generator'>[] = ['count', 'beats', 'density', 'width', 'softness', 'distortion', 'detail', 'first', 'second', 'glow'];
+export const SCREEN_GENERATOR_OWNED: readonly Exclude<keyof ScreenGeneratorDefaults, 'generator'>[] = ['count', 'beats', 'density', 'width', 'softness', 'distortion', 'detail', 'first', 'second', 'glow'];
 
 /**
  * What the cell of a setting says that a generator does not read.
@@ -205,7 +205,7 @@ const drawingRows = (words: readonly StageWord[]) => {
 /**
  * What a layer of each generator has for the parameters given where it leaves them out.
  */
-const defaultsTable = (words: readonly StageWord[], parameters: typeof GENERATOR_OWNED) => {
+const defaultsTable = (words: readonly StageWord[], parameters: typeof SCREEN_GENERATOR_OWNED) => {
   const columns = Array.map(parameters, (parameter) => {
     return inlineCode(String.capitalize(parameter));
   });
@@ -236,13 +236,13 @@ const PARAMETERS_A_TABLE = 5;
  * The generators as tables: what each draws, then what a layer of it has
  * for the parameters it leaves out. None for words that are no generators.
  */
-export const generatorTables = (words: readonly StageWord[]) => {
+export const screenGeneratorTables = (words: readonly StageWord[]) => {
   return Option.map(drawingRows(words), (rows) => {
     const drawn = table(['Value', 'What it draws', inlineCode('First'), inlineCode('Second')], rows);
     const lead = 'A layer that leaves one of these parameters out has the value of its generator:';
 
     const defaults = pipe(
-      GENERATOR_OWNED,
+      SCREEN_GENERATOR_OWNED,
       Array.chunksOf(PARAMETERS_A_TABLE),
       Array.map((parameters) => {
         return defaultsTable(words, parameters);

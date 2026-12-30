@@ -2,9 +2,9 @@ import { type PlacedField, placedFields, requireStageFields, STAGE_FUNCTIONS, Wi
 import { sessionQuotes } from '@microeinhundert/perihelion-remote-control/testing';
 import { Array, Effect, FileSystem, Option, pipe, Record, Result, Schema } from 'effect';
 
-import type { KnownNames } from '#tests/helpers/docs-names.ts';
 import { jsonExamples, keysIn } from '#tests/helpers/examples.ts';
 import { PrintedCommandLine } from '#tests/helpers/printed-reference.ts';
+import type { KnownNames } from '#tests/helpers/unknown-names.ts';
 
 /**
  * Reads the npm scripts of a package's manifest.
