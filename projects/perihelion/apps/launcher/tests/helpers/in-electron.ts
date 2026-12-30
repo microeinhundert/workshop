@@ -130,6 +130,10 @@ export interface BoxInPage {
   readonly isUpper: boolean;
   readonly left: number;
   readonly right: number;
+  /**
+   * How large its letters are, in pixels, 0 for a frame.
+   */
+  readonly size: number;
   readonly text: string;
   readonly top: number;
 }
@@ -160,7 +164,7 @@ export const textsInPage = ({ blocks, groups }: PartsInPage): readonly BoxInPage
   return read.flatMap((element) => {
     const block = all.indexOf(element.closest(blocks) ?? element);
     const group = all.indexOf(element.closest(groups));
-    const isUpper = getComputedStyle(element).textTransform === 'uppercase';
+    const { fontSize, textTransform } = getComputedStyle(element);
 
     return [...element.childNodes].flatMap((node) => {
       const text = node.textContent ?? '';
@@ -178,9 +182,10 @@ export const textsInPage = ({ blocks, groups }: PartsInPage): readonly BoxInPage
           block,
           bottom,
           group,
-          isUpper,
+          isUpper: textTransform === 'uppercase',
           left,
           right,
+          size: Number(fontSize.slice(0, -2)),
           text,
           top,
         };
@@ -213,6 +218,7 @@ export const framesInPage = ({ blocks, frames, groups }: FramesInPage): readonly
         isUpper: false,
         left,
         right,
+        size: 0,
         text: element.textContent,
         top,
       },

@@ -105,7 +105,7 @@ A shell script replaces the app, and the script continues after the app ends. On
 - The package judges a Version only by its start. If a Version works and fails later, it stays in use until a newer one arrives.
 - A refused Version is never tried again, also if the machine caused the fault. Publish a newer one.
 - If `history.json` cannot be written, nothing is removed, and the record of the Versions is lost when the app closes. If it cannot be read, the app continues as if there were no record.
-- An archive is a `.tar.gz`. `/usr/bin/tar` of macOS unpacks it.
+- An archive is a `.tar.gz`. `/usr/bin/tar` of the system unpacks it, on macOS and on Linux.
 
 **The Version list and its keys**
 

@@ -1,10 +1,22 @@
 import { Array, ByteSize, Effect, FileSystem, Number, Path, pipe, Stream, String } from 'effect';
 
+import type { EnginePlatform } from '#src/shared/model/engine-platform.ts';
+
 /**
- * The file the engine writes the global shaders it compiled for the Mac to, below its folder of cooked shaders: those
- * of Shader Model 6 on Metal, the one the stage runs on (`Config/`).
+ * What a run of the engine's commandlet leaves: its folder of cooked shaders, and the system they are for.
  */
-const COOKED_FILE = 'Mac/Engine/GlobalShaderCache-METAL_SM6.bin';
+export interface CookedOutput {
+  readonly folder: string;
+  readonly platform: EnginePlatform;
+}
+
+/**
+ * The file the engine writes the global shaders it compiled for a system to, below its
+ * folder of cooked shaders: those of the one shader format the stage renders in there.
+ */
+const cookedFile = ({ name, shaderFormat }: EnginePlatform) => {
+  return `${name}/Engine/GlobalShaderCache-${shaderFormat}.bin`;
+};
 
 /**
  * How many bytes of a cooked file are read at once: the file is 200 MB, most of it the engine's own shaders.
@@ -59,17 +71,17 @@ const longestEntry = (types: readonly string[]) => {
 };
 
 /**
- * The types, of those given, that the engine's folder of cooked shaders holds no shader of for the Mac. The engine
+ * The types, of those given, that the engine's folder of cooked shaders holds no shader of for the system. The engine
  * names a type in its file once it holds one of its shaders, compiled from the source as it is or taken from the cache,
  * whose key is made from that source; it names none that the compiler refused, or that is switched off for the
  * platform. Fails with the platform's error where there is no file.
  */
-export const typesMissingFrom = Effect.fn('typesMissingFrom')(function* (folder: string, types: readonly string[], pieceSize: number = PIECE_SIZE) {
+export const typesMissingFrom = Effect.fn('typesMissingFrom')(function* ({ folder, platform }: CookedOutput, types: readonly string[], pieceSize: number = PIECE_SIZE) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const pieces = fileSystem
-    .stream(path.join(folder, COOKED_FILE), {
+    .stream(path.join(folder, cookedFile(platform)), {
       chunkSize: pieceSize,
     })
     .pipe(

@@ -208,6 +208,28 @@ export const dependencyFileOf = (words: readonly string[]) => {
 };
 
 /**
+ * The flag that names a folder of system headers, joined with it or followed by it.
+ */
+const SYSTEM_HEADERS = '-isystem';
+
+/**
+ * A compiler's own headers (`<toolchain>/lib/clang/20/include`), which the build of the engine for Linux names among
+ * the system's. They fit that compiler alone: clang-tidy, of a newer LLVM, stops at them, and finds its own by itself.
+ */
+const COMPILER_HEADERS = /\/lib\/clang\/\d+\/include$/u;
+
+/**
+ * The arguments without a `-isystem` at their end that waits for its folder.
+ */
+const withoutOpenSystemHeaders = (kept: readonly string[]): readonly string[] => {
+  if (Option.contains(Array.last(kept), SYSTEM_HEADERS)) {
+    return Array.dropRight(kept, 1);
+  }
+
+  return kept;
+};
+
+/**
  * Whether the analysis drops a word that stands alone.
  */
 const isDroppedFlag = (word: string) => {
@@ -258,6 +280,13 @@ const keepWord = (state: ArgumentsKept, word: string): ArgumentsKept => {
     return keptWith(state, []);
   }
 
+  if (COMPILER_HEADERS.test(word)) {
+    return {
+      ...state,
+      kept: withoutOpenSystemHeaders(state.kept),
+    };
+  }
+
   return keptWith(state, [word]);
 };
 
@@ -280,7 +309,8 @@ const keepArgument = (state: ArgumentsKept, word: string): ArgumentsKept => {
  * The arguments of a build's compile command (its response files spelled out, the compiler
  * itself left out) that clang-tidy analyses with: every flag that decides how the source
  * parses (includes, defines, language, standard, target, SDK), without the flags of
- * {@link DROPPED_FLAGS}, {@link DROPPED_WITH_VALUE} and {@link DROPPED_FRONT_END_OPTIONS}.
+ * {@link DROPPED_FLAGS}, {@link DROPPED_WITH_VALUE} and {@link DROPPED_FRONT_END_OPTIONS},
+ * and without the compiler's own headers ({@link COMPILER_HEADERS}).
  */
 export const analysedArguments = (words: readonly string[]) => {
   return pipe(

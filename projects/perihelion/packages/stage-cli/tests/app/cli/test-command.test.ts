@@ -1,19 +1,110 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { Effect } from 'effect';
+import { causeProblem } from '@microeinhundert/effect-kit';
+import { Array, Effect, Latch, Number, Ref, String } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
+import { TestConsole } from 'effect/testing';
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
 import { flagRefused, lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
-import { withAutomationReport } from '#tests/helpers/written-files.ts';
+import { argumentsOf, withAutomationReport, withFirstPartReport } from '#tests/helpers/written-files.ts';
 
-layer(NodeServices.layer)('Test command', (it) => {
+/**
+ * The report of an engine in which one Automation test passed, by its name.
+ */
+const LOOPS_PASSED = '{"succeeded":1,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Score.loops","state":"Success"}]}';
+
+/**
+ * Runs an effect whose engines for a part of the tests each start only once as many as
+ * the count are about to, so that one that waits for another to end hangs.
+ */
+const enginesTogether = Effect.fnUntraced(function* <Value, Failure, Requirements>(count: number, effect: Effect.Effect<Value, Failure, Requirements>) {
+  const arrived = yield* Ref.make(0);
+  const allArrived = yield* Latch.make();
+
+  return yield* Effect.updateService(effect, ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
+    return ChildProcessSpawner.make(
+      Effect.fnUntraced(function* (command) {
+        if (!Array.some(argumentsOf(command), String.startsWith('-TestPart='))) {
+          return yield* spawner.spawn(command);
+        }
+
+        const now = yield* Ref.updateAndGet(arrived, Number.increment);
+
+        if (now >= count) {
+          yield* allArrived.open;
+        }
+
+        yield* allArrived.await;
+
+        return yield* spawner.spawn(command);
+      }),
+    );
+  });
+});
+
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('Test command', (it) => {
   it.effect('test --filter runs only the Automation tests whose names start with the prefix, and still takes the verdict from their report', () => {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(['test', '--filter', 'Perihelion.PlanModel'], passingReport);
 
       assertSuccess(result, undefined);
       assert.include(lastLine(lines), '-ExecCmds=Automation RunTests ^Perihelion.PlanModel; SoftQuit -ReportExportPath=');
+    });
+  });
+
+  it.effect('test --parts shares the tests out among processes of the engine and counts a test two of them ran once', () => {
+    return Effect.gen(function* () {
+      const { lines, result } = yield* runStage(['test', '--parts', '2'], (effect) => {
+        return withAutomationReport(effect, LOOPS_PASSED);
+      });
+
+      const printed = yield* TestConsole.logLines;
+      const engines = Array.filter(lines, String.includes('-ExecCmds=Perihelion.RunTestPart 2 '));
+
+      assertSuccess(result, undefined);
+      assert.deepStrictEqual(printed, ['passed 1 Automation test']);
+      assert.lengthOf(engines, 2);
+      assert.isTrue(Array.some(engines, String.includes('-TestPart=0 ')));
+      assert.isTrue(Array.some(engines, String.includes('-TestPart=1 ')));
+    });
+  });
+
+  it.effect('test --parts starts every part before one of them ends', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* runStage(['test', '--parts', '2'], (effect) => {
+        return enginesTogether(2, withAutomationReport(effect, LOOPS_PASSED));
+      });
+
+      assertSuccess(result, undefined);
+    });
+  });
+
+  it.effect('test --parts fails as the first part without a report does, and tells of the others on standard error', () => {
+    return Effect.gen(function* () {
+      const { project, result } = yield* runStage(['test', '--parts', '2']);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const told = yield* TestConsole.errorLines;
+
+      assert.include(causeProblem(failure), `${project}/Saved/Automation/Report/part-1`);
+      assert.include(Array.join(Array.map(told, String.String), ' '), `${project}/Saved/Automation/Report/part-2`);
+    });
+  });
+
+  it.effect('test --parts tells of the tests that failed in one part where another left no report', () => {
+    return Effect.gen(function* () {
+      const { project, result } = yield* runStage(['test', '--parts', '2'], (effect) => {
+        return withFirstPartReport(effect, '{"succeeded":0,"succeededWithWarnings":0,"failed":1,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Score.loops","state":"Fail"}]}');
+      });
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const told = yield* TestConsole.errorLines;
+
+      assert.include(causeProblem(failure), `${project}/Saved/Automation/Report/part-2`);
+      assert.include(Array.join(Array.map(told, String.String), ' '), 'Perihelion.Score.loops');
     });
   });
 

@@ -238,7 +238,7 @@ void FCrowdMotionSpec::Define()
 			{
 				const int32 Track = EagerTrack(Band);
 
-				if (!TestNotEqual(FString::Printf(TEXT("An eager track of band %d"), Band), Track, int32(INDEX_NONE)))
+				if (!TestNotEqual(FString::Printf(TEXT("An eager track of band %d"), Band), Track, static_cast<int32>(INDEX_NONE)))
 				{
 					return;
 				}

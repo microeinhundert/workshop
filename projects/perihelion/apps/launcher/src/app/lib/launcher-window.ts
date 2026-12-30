@@ -13,7 +13,8 @@ export const WINDOW_OPTIONS: BrowserWindowConstructorOptions = {
   backgroundColor: '#0a0a0b',
   fullscreenable: false,
   height: 720,
-  // The poster is made for the sizes between these, and for no other.
+  // The poster is made for the sizes between these, and for no other. On
+  // Linux a window manager may zoom the window past the largest all the same.
   maxHeight: 900,
   maxWidth: 1440,
   minHeight: 600,

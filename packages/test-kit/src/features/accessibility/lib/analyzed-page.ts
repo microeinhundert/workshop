@@ -15,17 +15,24 @@ interface AnalysisOptions {
 }
 
 /**
- * Runs axe on a page as it is, for WCAG 2.2 AA (and the best practices, where
- * `bestPractices` is set) without the `skippedRules`. The promise rejects where axe
- * cannot run; `checkedPage` is the effect that turns the rejection into `AxeCheckFailed`.
+ * Runs axe on a page as it is, for WCAG 2.2 AA (and the best practices, where `bestPractices` is
+ * set) without the `skippedRules`; only the violations name all their elements. The promise rejects
+ * where axe cannot run; `checkedPage` is the effect that turns the rejection into `AxeCheckFailed`.
  */
 export const analyzedPage = (page: Page, options: AnalysisOptions = {}) => {
-  return new AxeBuilder({
-    page,
-  })
-    .withTags(axeTags(options))
-    .disableRules([...(options.skippedRules ?? [])])
-    .analyze();
+  return (
+    new AxeBuilder({
+      page,
+    })
+      // Before the tags, which are added to these options. Without it axe also writes a
+      // selector for every element that passes, a third of the time of a long page.
+      .options({
+        resultTypes: ['violations'],
+      })
+      .withTags(axeTags(options))
+      .disableRules([...(options.skippedRules ?? [])])
+      .analyze()
+  );
 };
 
 /**

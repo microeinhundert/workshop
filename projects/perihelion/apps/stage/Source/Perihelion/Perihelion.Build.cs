@@ -33,7 +33,7 @@ public class Perihelion : ModuleRules
 		// Sentry's plugin is fetched by `npm run unreal:sentry` and lies in no checkout
 		// by itself, so the module is built without it too, and then reports nothing.
 		string SentryPlugin = Path.Combine(ModuleDirectory, "..", "..", "Plugins", "Sentry", "Sentry.uplugin");
-		bool bHasSentry = Target.Platform == UnrealTargetPlatform.Mac && File.Exists(SentryPlugin);
+		bool bHasSentry = File.Exists(SentryPlugin);
 		PrivateDefinitions.Add($"WITH_PERIHELION_SENTRY={(bHasSentry ? 1 : 0)}");
 		ExternalDependencies.Add(SentryPlugin);
 

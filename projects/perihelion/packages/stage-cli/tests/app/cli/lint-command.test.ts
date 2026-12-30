@@ -13,9 +13,9 @@ import { printingTidy, scriptedClangTidy } from '#tests/helpers/stand-in-clang-t
 import { CUES, LASERS, SCORE_HEADER } from '#tests/helpers/stand-in-compile-database.ts';
 
 /**
- * How many translation units the lint analyses at once: one per performance core of the M2 Max.
+ * How many translation units the lint analyses at once on the machine the tests' command line runs on.
  */
-const LINT_CONCURRENCY = 8;
+const LINT_CONCURRENCY = 2;
 
 /**
  * A finding in a header both stand-in sources include, which each of their runs reports.

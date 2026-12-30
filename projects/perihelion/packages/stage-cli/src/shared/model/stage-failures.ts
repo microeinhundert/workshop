@@ -21,6 +21,25 @@ export class EngineNotFound extends Schema.TaggedError<
 }
 
 /**
+ * A system the stage is not built on.
+ */
+export class PlatformUnsupported extends Schema.TaggedError<
+  PlatformUnsupported,
+  {
+    readonly brand: unique symbol;
+  }
+>()('PlatformUnsupported', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the systems it is built on.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * Xcode cannot build: it is not installed, not selected, or its license is not accepted yet.
  */
 export class XcodeUnusable extends Schema.TaggedError<

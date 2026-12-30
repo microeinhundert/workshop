@@ -20,7 +20,10 @@ export const lintCommand = Command.make(
       Flag.withDescription('Check no translation unit where there are more than this many to check, and fail with the command that checks them: for a run at a stop, whose time is short'),
     ),
     shouldFix: Flag.Boolean('fix').pipe(Flag.withDefault(false), Flag.withDescription('First apply the fixes of the checks whose fixes are safe (then run fmt:source), and report what is left')),
-    shouldPassUnbuilt: Flag.Boolean('if-built').pipe(Flag.withDefault(false), Flag.withDescription('Pass with one line where this checkout holds no built stage, without looking for the engine, Xcode or LLVM: for a run at a stop, in the cloud and in CI')),
+    shouldPassUnbuilt: Flag.Boolean('if-built').pipe(
+      Flag.withDefault(false),
+      Flag.withDescription('Pass with one line where this checkout holds no built stage, without looking for the engine, its toolchain or LLVM: for a run at a stop, in the cloud and in CI'),
+    ),
     since: Flag.String('since').pipe(
       Flag.optional,
       Flag.withDescription('Check only the translation units that changed since this commit, committed or not, and those that include a file that did, which the dependency files of the last unreal:build tell: what to run before a commit'),

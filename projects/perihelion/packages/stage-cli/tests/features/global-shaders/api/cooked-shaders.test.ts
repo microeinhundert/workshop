@@ -4,6 +4,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { typesMissingFrom } from '#src/features/global-shaders/api/cooked-shaders.ts';
+import { LINUX, MAC } from '#src/shared/model/engine-platform.ts';
 import { cookedText } from '#tests/helpers/cooked-shaders.ts';
 
 /**
@@ -14,7 +15,14 @@ const missing = Effect.fnUntraced(function* (text: string, types: readonly strin
     'Mac/Engine/GlobalShaderCache-METAL_SM6.bin': text,
   });
 
-  return yield* typesMissingFrom(folder, types, chunkSize);
+  return yield* typesMissingFrom(
+    {
+      folder,
+      platform: MAC,
+    },
+    types,
+    chunkSize,
+  );
 });
 
 layer(NodeServices.layer)('The cooked global shaders', (it) => {
@@ -23,6 +31,24 @@ layer(NodeServices.layer)('The cooked global shaders', (it) => {
       const types = yield* missing(cookedText(['FSmokeFillCS', 'FSmokeSeeCSOld', 'FOldSmokeCS']), ['FSmokeFillCS', 'FSmokeSeeCS', 'FSmokeCS']);
 
       assert.deepStrictEqual(types, ['FSmokeSeeCS', 'FSmokeCS']);
+    });
+  });
+
+  it.effect('are read on Linux from the file of its own shader format', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory({
+        'Linux/Engine/GlobalShaderCache-VULKAN_SM6.bin': cookedText(['FSmokeFillCS']),
+      });
+
+      const types = yield* typesMissingFrom(
+        {
+          folder,
+          platform: LINUX,
+        },
+        ['FSmokeFillCS', 'FSmokeSeeCS'],
+      );
+
+      assert.deepStrictEqual(types, ['FSmokeSeeCS']);
     });
   });
 

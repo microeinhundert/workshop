@@ -56,7 +56,7 @@ namespace Perihelion::StatelessEmitters
 	void Curve(FNiagaraDistributionBase& Distribution, const int32 Channels, const int32 Samples, const TFunctionRef<void(float Age, TArray<float>& Values)>& Sample)
 	{
 		Distribution.Mode = Channels == 1 ? ENiagaraDistributionMode::UniformCurve : ENiagaraDistributionMode::NonUniformCurve;
-		Distribution.LookupValueMode = uint8(ENiagaraDistributionLookupValueMode::ParticlesNormalizedAge);
+		Distribution.LookupValueMode = static_cast<uint8>(ENiagaraDistributionLookupValueMode::ParticlesNormalizedAge);
 		Distribution.ChannelCurves.Reset(Channels);
 		Distribution.ChannelCurves.AddDefaulted(Channels);
 		Distribution.MaxLutSampleCount = FMath::Max(Samples * 2, 32);

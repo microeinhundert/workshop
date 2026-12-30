@@ -1,5 +1,6 @@
 import { Array, Duration, Function, Option } from 'effect';
 
+import { partReportOf, type TestPart } from '#src/features/automation-tests/model/test-parts.ts';
 import { measuredProfile, sequenceFolder } from '#src/features/captures/model/capture-file-names.ts';
 import { captureFiles, capturePlacement, type CaptureRequest, captureSwitches } from '#src/features/captures/model/capture-request.ts';
 import type { AttendedRun, ToolRun, UnattendedRun } from '#src/features/engine-runs/model/engine-run.ts';
@@ -41,7 +42,7 @@ const COMPILE_DATABASE_DEADLINE = Duration.minutes(30);
  * The switches every run of the engine takes: `-notraceserver` keeps the engine from starting
  * Unreal Insights' trace server, which listens on every interface (ports 1981 and 1989) and
  * which nothing here reads, and `-culture=en` writes the engine's messages in English
- * whatever the Mac's language, so a log reads, and is searched, the same on every machine.
+ * whatever the machine's language, so a log reads, and is searched, the same on every machine.
  */
 const ENGINE_SWITCHES = ['-notraceserver', '-culture=en'];
 
@@ -50,18 +51,19 @@ const ENGINE_SWITCHES = ['-notraceserver', '-culture=en'];
  * for this run alone, none of the four things an engine run reaches the internet for (issues #2491 and #2698,
  * ADR 0037), the first three of them where it is no commandlet:
  *
- * - The editor's usage data, which it sends to `datarouter.ol.epicgames.com` (`FEngineAnalytics::Initialize`, gated on
- *   `UEditorEngine::AreEditorAnalyticsEnabled`, which reads `bSendUsageData` of `UAnalyticsPrivacySettings` in
- *   `EditorSettings.ini`); off, a crash report's client is also started with `-NoAnalytics` (`MacPlatformMisc.cpp`).
+ * - The editor's usage data, which it sends to `datarouter.ol.epicgames.com`
+ *   (`FEngineAnalytics::Initialize`, gated on `UEditorEngine::AreEditorAnalyticsEnabled`, which reads
+ *   `bSendUsageData` of `UAnalyticsPrivacySettings` in `EditorSettings.ini`); off, a crash report's
+ *   client is also started with `-NoAnalytics` (`MacPlatformMisc.cpp`, `UnixPlatformCrashContext.cpp`).
  * - The Fab plugin, which signs in through the EOS SDK as it starts (`FabAuthentication::Init`), fetching the SDK's
  *   configuration from Epic and starting an EOS analytics session; nothing of the stage uses it.
  * - The home panel, which asks `www.google.com/generate_204` every few seconds whether the internet answers
  *   (`SHomeScreen::CheckInternetConnection`), behind the read-only `HomeScreen.EnableHomeScreen`.
- * - The report of a crash or an ensure that nobody is asked about, the log and the command line with it,
- *   which the engine's crash program posts to `datarouter.ol.epicgames.com` where `bSendUnattendedBugReports`
- *   of `UCrashReportsPrivacySettings` allows it, as it does by default; off, the program does not start, and
- *   the engine writes no folder for it (`FMacCrashContext::GenerateInfoAndLaunchCrashReporter`). An ensure
- *   asks nobody in a game a person plays either.
+ * - The report of a crash or an ensure that nobody is asked about, the log and the command line with it, which the
+ *   engine's crash program posts to `datarouter.ol.epicgames.com` where `bSendUnattendedBugReports` of
+ *   `UCrashReportsPrivacySettings` allows it, as it does by default; off, the program does not start, and the engine
+ *   writes no folder for it (`FMacCrashContext::GenerateInfoAndLaunchCrashReporter`,
+ *   `FUnixCrashContext::GenerateCrashInfoAndLaunchReporter`). An ensure asks nobody in a game a person plays either.
  *
  * None of them is saved: the editor a person opens keeps the owner's own choices (Editor Preferences, Privacy, Usage
  * Data and Send Unattended Bug Reports; the Fab plugin; the home panel).
@@ -82,7 +84,7 @@ const INHERITED = {};
 /**
  * The environment of every run of the editor binary but the editor a person opens: it skips the check of every
  * platform's SDK that the editor starts UnrealBuildTool for (`-Mode=ValidatePlatforms -AllPlatforms`), whose
- * reports of the Win64, Linux and Wasm SDKs a Mac never has read like errors, and takes every platform as valid,
+ * reports of the SDKs of systems this machine never builds for read like errors, and takes every platform as valid,
  * as the engine does for its programs (`NeedsToRunSetupPlatformsUBT` in `TargetPlatformManagerModule.cpp`). The
  * editor a person opens keeps the check, so its platform menus stay true.
  */
@@ -114,14 +116,14 @@ const unattendedRun = (stage: ProjectLayout, { args, clears, command, title }: U
 };
 
 /**
- * The editor target, built for the Mac in the Development configuration, waiting for another build of the same engine
- * to end rather than failing. `-UBADisableRemote` keeps the build accelerator from starting its server for remote
- * helpers, which would listen on every interface (`0.0.0.0:1345`) while the build runs and which no helper here uses;
- * the build still runs its actions through the accelerator on this Mac.
+ * The editor target, built for this system in the Development configuration, waiting for another build of
+ * the same engine to end rather than failing. `-UBADisableRemote` keeps the build accelerator from starting
+ * its server for remote helpers, which would listen on every interface (`0.0.0.0:1345`) while the build runs
+ * and which no helper here uses; the build still runs its actions through the accelerator on this machine.
  */
 export const buildRun = (engine: UnrealEngine, stage: ProjectLayout): ToolRun => {
   return {
-    args: [EDITOR_TARGET, 'Mac', 'Development', `-Project=${stage.project}`, '-WaitMutex', '-UBADisableRemote'],
+    args: [EDITOR_TARGET, engine.platform.name, 'Development', `-Project=${stage.project}`, '-WaitMutex', '-UBADisableRemote', ...engine.platform.buildSwitches],
     // The next build starts from what the last one left.
     clears: [],
     command: engine.buildScript,
@@ -140,7 +142,7 @@ export const buildRun = (engine: UnrealEngine, stage: ProjectLayout): ToolRun =>
  */
 export const compileDatabaseRun = (engine: UnrealEngine, stage: ProjectLayout): ToolRun => {
   return {
-    args: [EDITOR_TARGET, 'Mac', 'Development', `-Project=${stage.project}`, '-Mode=GenerateClangDatabase', `-OutputDir=${stage.lintDatabase}`, '-WaitMutex'],
+    args: [EDITOR_TARGET, engine.platform.name, 'Development', `-Project=${stage.project}`, '-Mode=GenerateClangDatabase', `-OutputDir=${stage.lintDatabase}`, '-WaitMutex'],
     // The folder also holds the analysis's own database, which
     // clang-tidy reads on after a run that only renews the headers.
     clears: [],
@@ -155,8 +157,7 @@ export const compileDatabaseRun = (engine: UnrealEngine, stage: ProjectLayout): 
 
 /**
  * The Generator (`UPerihelionGenerateCommandlet`), headless, in agent mode: no dialogs, crashes as exit
- * codes and a result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/`
- * on the Mac). It lists the files it saved below `Content/` in the stage's saved list (`-SavedList=`),
+ * codes and a result file. It lists the files it saved below `Content/` in the stage's saved list (`-SavedList=`),
  * which a result file cannot hold: the engine keeps no more than 200 of a run's records in it.
  */
 export const generateRun = (engine: UnrealEngine, stage: ProjectLayout, steps: Option.Option<string>): UnattendedRun => {
@@ -176,6 +177,15 @@ export const generateRun = (engine: UnrealEngine, stage: ProjectLayout, steps: O
 };
 
 /**
+ * Which of the project's Automation tests a run is for: those whose names start with
+ * a prefix, or every one, and the part of them it runs, or all where it runs alone.
+ */
+interface TestChoice {
+  readonly prefix: Option.Option<string>;
+  readonly testPart: Option.Option<TestPart>;
+}
+
+/**
  * The tests `Automation RunTests` runs: every test named `Perihelion…`, or with a prefix only those whose names start
  * with it (`^`, the engine's mark for a match from the start, `AutomationCommandline.cpp`).
  */
@@ -189,29 +199,76 @@ const testsMatched = (prefix: Option.Option<string>) => {
 };
 
 /**
- * The project's Automation tests (every test named `Perihelion.*`, or those under a name prefix),
- * headless and without rendering, writing their report as `index.json` in the stage's report
- * folder and quitting once they ran. The engine's exit code says nothing about the tests on the
- * Mac, where an exit requested with a code ends the process with 0, so the report is the verdict.
+ * How long the engine waits for a sound device to take what it was told before it goes on without it, milliseconds: the
+ * tests' devices render on request alone and never answer, so the engine's own second is a second lost each time.
  */
-export const testRun = (engine: UnrealEngine, stage: ProjectLayout, prefix: Option.Option<string>): UnattendedRun => {
-  return unattendedRun(stage, {
-    args: ['-AgentMode', '-nullrhi', `-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`, `-ReportExportPath=${stage.automationReport}`],
-    clears: [stage.automationReport],
-    command: engine.editorCommandLine,
-    title: 'The Automation tests',
+const DEVICE_WAIT = '-ini:Engine:[ConsoleVariables]:au.CommandBufferFlushWaitTimeMs=20';
+
+/**
+ * What tells the engine which tests to run, in a part of them the switches that keep
+ * it apart from the others: its number, by which it takes its own tests and ports, its
+ * share of the threads, and no writing of the list of assets, which all would replace.
+ */
+const testChoice = (prefix: Option.Option<string>, testPart: Option.Option<TestPart>) => {
+  return Option.match(testPart, {
+    onNone: () => {
+      return [`-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`];
+    },
+    onSome: ({ part, parts, threads }) => {
+      const words = ['Perihelion.RunTestPart', `${parts}`, ...Option.toArray(prefix)];
+
+      return [`-ExecCmds=${Array.join(words, ' ')}`, `-TestPart=${part}`, `-corelimit=${threads}`, '-NoAssetRegistryCacheWrite'];
+    },
   });
 };
 
 /**
- * The engine's commandlet that compiles the global shaders, its own and the project's, for the
- * Mac (`CookGlobalShaderCommandlet.cpp`), headless and in agent mode, into the stage's folder of
+ * What a run of the tests, or a part of them, is called in a message, and the folder of its report.
+ */
+const partNames = (stage: ProjectLayout, testPart: Option.Option<TestPart>) => {
+  return Option.match(testPart, {
+    onNone: () => {
+      return {
+        report: stage.automationReport,
+        title: 'The Automation tests',
+      };
+    },
+    onSome: (own) => {
+      return {
+        report: partReportOf(stage, own),
+        title: `The Automation tests, part ${own.part + 1} of ${own.parts}`,
+      };
+    },
+  });
+};
+
+/**
+ * The project's Automation tests (every test named `Perihelion.*`, or those under a name prefix), or
+ * one part of them that runs beside the others, headless and without rendering, writing their report as
+ * `index.json` in the stage's report folder, a part in a folder of its own there, and quitting once
+ * they ran. The engine's exit code says nothing about the tests on a Mac, where an exit requested
+ * with a code ends the process with 0, so the report is the verdict.
+ */
+export const testRun = (engine: UnrealEngine, stage: ProjectLayout, { prefix, testPart }: TestChoice): UnattendedRun => {
+  const { report, title } = partNames(stage, testPart);
+
+  return unattendedRun(stage, {
+    args: ['-AgentMode', '-nullrhi', ...testChoice(prefix, testPart), `-ReportExportPath=${report}`, DEVICE_WAIT],
+    clears: [report],
+    command: engine.editorCommandLine,
+    title,
+  });
+};
+
+/**
+ * The engine's commandlet that compiles the global shaders, its own and the project's, for this
+ * system (`CookGlobalShaderCommandlet.cpp`), headless and in agent mode, into the stage's folder of
  * cooked shaders. It is given the null renderer by name, so nothing hangs on the engine's choice
  * of one for a commandlet, and none of the switches that deploy or reload shaders on a device.
  */
 export const globalShadersRun = (engine: UnrealEngine, stage: ProjectLayout): UnattendedRun => {
   return unattendedRun(stage, {
-    args: ['-run=CookGlobalShaders', '-platform=Mac', '-AgentMode', '-nullrhi'],
+    args: ['-run=CookGlobalShaders', `-platform=${engine.platform.name}`, '-AgentMode', '-nullrhi'],
     clears: [stage.cookedShaders],
     command: engine.editorCommandLine,
     title: 'The global shaders',

@@ -2,17 +2,20 @@
 
 #include "HAL/PlatformProcess.h"
 #include "Misc/CString.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "Templates/Function.h"
 
+#include "Screens/WrittenText.h"
+
+#include <pwd.h>
+#include <unistd.h>
+
 #if PLATFORM_MAC
-#include "Apple/ScopeAutoreleasePool.h"
 #include "Mac/MacSystemIncludes.h"
 
 #include <SystemConfiguration/SystemConfiguration.h>
-#include <pwd.h>
-#include <unistd.h>
 #endif
 
 namespace Perihelion
@@ -25,7 +28,7 @@ namespace Perihelion
 		constexpr int32 FewestLetters = 2;
 
 		/**
-		 * The Mac's own address, which tells nothing of whose Mac it is.
+		 * The machine's own address, which tells nothing of whose machine it is.
 		 */
 		constexpr const TCHAR* Loopback = TEXT("127.0.0.1");
 
@@ -78,18 +81,16 @@ namespace Perihelion
 		}
 
 		/**
-		 * A name in every form the Mac writes it in: its accents as part of their letters and behind them, both of
+		 * A name in every form a machine writes it in: its accents as part of their letters and behind them, both of
 		 * which paths and names use, none, as in the name of a machine or an account, and `ue` for `ü`.
 		 */
 		TArray<FString> FormsOf(const FString& Name)
 		{
 			TArray<FString> Forms{Name};
 
-#if PLATFORM_MAC
 			if (!FCString::IsPureAnsi(*Name))
 			{
-				SCOPED_AUTORELEASE_POOL;
-				const FString Apart([Name.GetNSString() decomposedStringWithCanonicalMapping]);
+				const FString Apart = WrittenText::Decomposed(Name);
 				FString Bare;
 				FString Spelled;
 
@@ -109,9 +110,8 @@ namespace Perihelion
 				}
 
 				Spelled.ReplaceInline(TEXT("ß"), TEXT("ss"));
-				Forms.Append({FString([Name.GetNSString() precomposedStringWithCanonicalMapping]), Apart, Bare, Spelled});
+				Forms.Append({WrittenText::Composed(Name), Apart, Bare, Spelled});
 			}
-#endif
 
 			return Forms;
 		}
@@ -234,14 +234,76 @@ namespace Perihelion
 			return Names;
 		}
 
+#if PLATFORM_MAC
 		/**
-		 * The names of the person whose Mac it is, as the account holds
+		 * The person's whole name in what the account holds of them, which is nothing else on a Mac.
+		 */
+		FString WholeNameIn(const FString& Account)
+		{
+			return Account;
+		}
+
+		/**
+		 * The name the machine's owner gave it, as the system's settings show it; empty where there is none.
+		 */
+		FString ShownMachineName()
+		{
+			const CFStringRef Shown = SCDynamicStoreCopyComputerName(nullptr, nullptr);
+
+			if (!Shown)
+			{
+				return FString();
+			}
+
+			FString Name(Shown);
+			CFRelease(Shown);
+
+			return Name;
+		}
+#else
+		/**
+		 * The person's whole name in what the account holds of them, before
+		 * the room and the telephones that follow it behind commas on Linux.
+		 */
+		FString WholeNameIn(const FString& Account)
+		{
+			FString WholeName;
+			FString Rest;
+
+			return Account.Split(TEXT(","), &WholeName, &Rest) ? WholeName : Account;
+		}
+
+		/**
+		 * The name the machine's owner gave it, as the system's settings
+		 * show it (`machine-info(5)`); empty where there is none.
+		 */
+		FString ShownMachineName()
+		{
+			FString Text;
+			FFileHelper::LoadFileToString(Text, TEXT("/etc/machine-info"), FFileHelper::EHashOptions::None, FILEREAD_Silent);
+			TArray<FString> Lines;
+			Text.ParseIntoArrayLines(Lines);
+
+			for (FString& Line : Lines)
+			{
+				if (Line.RemoveFromStart(TEXT("PRETTY_HOSTNAME="), ESearchCase::CaseSensitive))
+				{
+					return Line.TrimQuotes();
+				}
+			}
+
+			return FString();
+		}
+#endif
+
+		/**
+		 * The names of the person whose machine it is, as the account holds
 		 * them, and the machine's, as the network and as its owner write it.
 		 */
-		TArray<FString> NamesOfThisMac()
+		TArray<FString> NamesOfThisMachine()
 		{
 			const FString Machine = FPlatformProcess::ComputerName();
-			TArray<FString> Names{FPlatformProcess::UserName(false), Machine};
+			TArray<FString> Names{FPlatformProcess::UserName(false), Machine, ShownMachineName()};
 			FString Host;
 			FString Domain;
 
@@ -251,19 +313,11 @@ namespace Perihelion
 				Names.Add(Host);
 			}
 
-#if PLATFORM_MAC
 			if (const passwd* const Account = getpwuid(getuid()))
 			{
 				Names.Add(UTF8_TO_TCHAR(Account->pw_name));
-				Names.Append(NamesOfPerson(UTF8_TO_TCHAR(Account->pw_gecos)));
+				Names.Append(NamesOfPerson(WholeNameIn(UTF8_TO_TCHAR(Account->pw_gecos))));
 			}
-
-			if (const CFStringRef Shown = SCDynamicStoreCopyComputerName(nullptr, nullptr))
-			{
-				Names.Add(FString(Shown));
-				CFRelease(Shown);
-			}
-#endif
 
 			return Names;
 		}
@@ -290,9 +344,9 @@ namespace Perihelion
 		});
 	}
 
-	FTextCleaner FTextCleaner::OfThisMac(const FString& Consent)
+	FTextCleaner FTextCleaner::OfThisMachine(const FString& Consent)
 	{
-		return FTextCleaner({{Consent, TEXT("<consent>")}, {WholePath(FPaths::ProjectDir()), TEXT("<stage>")}, {WholePath(FPaths::RootDir()), TEXT("<engine>")}, {WholePath(FPlatformProcess::UserHomeDir()), TEXT("~")}}, NamesOfThisMac());
+		return FTextCleaner({{Consent, TEXT("<consent>")}, {WholePath(FPaths::ProjectDir()), TEXT("<stage>")}, {WholePath(FPaths::RootDir()), TEXT("<engine>")}, {WholePath(FPlatformProcess::UserHomeDir()), TEXT("~")}}, NamesOfThisMachine());
 	}
 
 	FString FTextCleaner::Clean(const FString& Text) const

@@ -1,18 +1,18 @@
 import { runTool, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, String } from 'effect';
+import { Duration, Effect, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { PluginUnusable } from '#src/features/plugin/model/plugin-failures.ts';
 import { type PluginPin, pluginTitle } from '#src/features/plugin/model/plugin-pin.ts';
 
 /**
- * The Mac's own program for archives, which reads a zip and keeps the
- * modes of its files, as a program that comes with a plugin needs them.
+ * The system's own program for zip archives, the same on a Mac and on Linux, which
+ * keeps the modes of the files, as a program that comes with a plugin needs them.
  */
-const TAR = '/usr/bin/tar';
+const UNZIP = '/usr/bin/unzip';
 
 /**
- * The Mac's own program for patches.
+ * The system's own program for patches.
  */
 const PATCH = '/usr/bin/patch';
 
@@ -22,7 +22,7 @@ const PATCH = '/usr/bin/patch';
 const DEADLINE = Duration.minutes(5);
 
 /**
- * Runs one of the Mac's programs on a plugin to its end. Fails with
+ * Runs one of the system's programs on a plugin to its end. Fails with
  * `PluginUnusable`, giving what it printed, where it does not end with 0.
  */
 const run = Effect.fnUntraced(function* (pin: PluginPin, program: string, args: readonly string[]) {
@@ -52,11 +52,7 @@ const run = Effect.fnUntraced(function* (pin: PluginPin, program: string, args: 
  * Unpacks what is kept of a plugin's archive into a folder that exists.
  */
 export const unpackEntries = Effect.fn('unpackEntries')(function* (pin: PluginPin, archive: string, folder: string) {
-  const included = Array.flatMap(pin.entries, (entry) => {
-    return ['--include', entry];
-  });
-
-  yield* run(pin, TAR, ['-xpf', archive, '-C', folder, ...included]);
+  yield* run(pin, UNZIP, ['-q', archive, ...pin.entries, '-d', folder]);
 });
 
 /**

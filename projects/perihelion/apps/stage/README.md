@@ -1,17 +1,26 @@
 # @microeinhundert/perihelion-stage
 
-This app is the Unreal Engine 5.9 project of Perihelion's stage (`Perihelion.uproject`). Its scripts build, generate, test, run and drive the stage on a Mac, and measure its captures. They call the [command line of the stage](../../packages/stage-cli/README.md). The app is private.
+This app is the Unreal Engine 5.9 project of Perihelion's stage (`Perihelion.uproject`). Its scripts build, generate, test, run and drive the stage on a Mac or on Linux, and measure its captures. They call the [command line of the stage](../../packages/stage-cli/README.md). The app is private.
 
 ## Usage
 
-You need a Mac with Apple silicon and:
+You need Unreal Engine 5.9 and the tools of your system. Each command checks what it needs. If something is missing, it fails and names the step that repairs it. `UNREAL_ENGINE_ROOT` names the engine's folder if the command does not find it.
 
-- **Unreal Engine 5.9**. The Epic Games Launcher installs it to `/Users/Shared/Epic Games/UE_5.9`. For another folder, set `UNREAL_ENGINE_ROOT`.
-- **Xcode 15.2 to 27.9**. The host uses 27.3 on macOS 27.3.1. Select it with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`. Accept its license with `sudo xcodebuild -license accept`.
+**On a Mac** with Apple silicon:
+
+- **Unreal Engine 5.9**. The Epic Games Launcher installs it to `/Users/Shared/Epic Games/UE_5.9`.
+- **Xcode 15.2 to 27.9**. Select it with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`. Accept its license with `sudo xcodebuild -license accept`.
 - **Xcode's Metal toolchain**. From Xcode 26 on, it is a separate download: `xcodebuild -downloadComponent metalToolchain`.
 - **Homebrew's LLVM**, only for `unreal:lint`: `brew install llvm`. The major version of its clang-tidy must be equal to that of the pinned clang-format (`@wasm-fmt/clang-format` in the [`package.json`](../../packages/stage-cli/package.json) of the command line).
 
-Each command checks what it needs. If something is missing, it fails and names the command that repairs it. In a new checkout, run:
+**On Linux** with an x86-64 processor:
+
+- **Unreal Engine 5.9**. Download Epic's build for Linux from [unrealengine.com](https://www.unrealengine.com/linux) and unpack it. Open its editor once: then the engine lists its folder in `~/.config/Epic/UnrealEngine/Install.ini`, where the commands find it. It brings its own compiler.
+- **A graphics card that traces rays in hardware**, and its Vulkan driver. The stage was tested with a Radeon RX 7900 and Mesa's RADV driver.
+- **clang-tidy**, only for `unreal:lint`: `uv tool install clang-tidy==<version>`. Take the version of the pinned clang-format, because their major versions must be equal.
+- **ffmpeg** with `libx264`, only for `unreal:film`: the package `ffmpeg` of your distribution.
+
+In a new checkout, run:
 
 ```sh
 npm run unreal:build      # build the editor and the project's modules
@@ -28,10 +37,12 @@ npm run unreal:game       # play the stage in a window
 A run of the engine uses many gigabytes, and the host does not have the memory for two. Thus all engine runs on the host wait in one line, for every checkout, and run one at a time in the order of their requests. These commands use the line: `unreal:global-shaders`, `unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:sitting`, `unreal:bench`, `unreal:game`, `unreal:editor` and `compare:reaches`.
 
 - **Waiting.** A run that waits names the runs before it on standard error. After three hours it fails with `EngineLineBusy`.
-- **The folder of the line** is `~/Library/Caches/Perihelion/EngineLine-3`. Its number is the version of the protocol. If a run is killed, its files stay there and the next run removes them. Do not delete anything by hand.
+- **The folder of the line** is `~/Library/Caches/Perihelion/EngineLine-3` on a Mac and `~/.cache/Perihelion/EngineLine-3` on Linux. Its number is the version of the protocol. If a run is killed, its files stay there and the next run removes them. Do not delete anything by hand.
 - **An open editor or game** keeps the line until a person closes it, also if its command was killed. The next run ends an unattended program itself.
 - **What does not use the line.** `unreal:build`, `unreal:lint`, `npm ci`, the tests of a workspace, and an engine program that you start by hand. Do not run them while the engine runs.
 - **Too little memory.** If the system ends a run because of this, the run fails with `EngineRunSignalled` and names `SIGKILL`. Run it again alone.
+
+`unreal:test` takes one turn in the line and starts several engines in it. Each engine runs a part of the tests. The number of engines depends on the threads and the memory of the machine: three threads and 7 GiB for each, after 12 GiB for everything else. `--parts` sets another number. With `--filter`, one engine runs unless `--parts` says otherwise. The report of each part is in `Saved/Automation/Report/part-<n>`.
 
 The time limits are:
 
@@ -85,14 +96,15 @@ A game that a person plays can report faults to Sentry. The program that starts 
 | `SENTRY_TRACES_SAMPLE_RATE`      | The share of starts that send a trace, from 0 to 1. Without a valid number, no start sends one.                                                                  |
 | `SENTRY_TRACE`, `SENTRY_BAGGAGE` | The trace that the start continues, in the form of Sentry's headers with these names. Without a valid one, the start has its own trace.                          |
 
-- **What a report says about the Mac**: the chip and its number of cores, the memory, the graphics processor, and the versions of macOS and its kernel.
+- **What a report says about the computer**: the processor and its number of cores, the memory, the graphics processor, and the versions of the system and its kernel.
 - **A crash** is sent by the next start, if it has the same `SENTRY_CONSENT`. Until then, the report is in `Saved/Sentry/`.
 - **A stage that hangs before its first frame** does not report itself. The Launcher ends it after three minutes and reports that it did not answer.
 
 ## Limits
 
-- The project does not build in CI, because no runner has the engine. CI checks only the layout and the comments of the sources. Build, test and lint the C++ on the Mac.
-- The project supports only the Mac, with Metal SM6.
+- The project does not build in CI, because no runner has the engine. CI checks only the layout and the comments of the sources. Build, test and lint the C++ on a computer with the engine.
+- The stage renders with Metal (SM6) on a Mac and with Vulkan (SM6) on Linux. It does not run on Windows.
+- **The Mac is the reference for the look and the cost.** The numbers of the docs and the pictures come from there. The same frame on Linux can differ in small details, so compare a capture only with one from the same computer.
 - `Content/` is not committed. In a new checkout, the stage is empty until you run `unreal:generate`.
 - **While the engine runs, one port is open to other machines.** The launcher build opens its trace control port, 1985, on every interface. No setting closes it.
 - The shaft of a head is drawn. It is not a light, so it lights nothing beside it. A real head at full power gets a little light from its shaft: about 6 of 255 on the arm of its yoke, seen from 2 m.

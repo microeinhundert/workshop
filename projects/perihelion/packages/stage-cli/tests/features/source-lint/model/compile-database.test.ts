@@ -108,4 +108,10 @@ describe('Compile database', () => {
   it('analysedArguments keeps an -Xclang that passes something the analysis needs', () => {
     assert.deepStrictEqual(analysedArguments(['-Xclang', '-fno-pch-timestamp', '-Xclang', '-fexperimental-new-pass-manager']), ['-Xclang', '-fexperimental-new-pass-manager']);
   });
+
+  it('analysedArguments leaves out the headers of the compiler the engine ships for Linux, and keeps the other system headers', () => {
+    const words = ['-isystem/sdk/include/c++/v1', '-isystem', '/sdk/lib/clang/20/include', '-isystem/sdk/lib/clang/20/include', '-isystem', '/sdk/usr/include', 'Cues.cpp'];
+
+    assert.deepStrictEqual(analysedArguments(words), ['-isystem/sdk/include/c++/v1', '-isystem', '/sdk/usr/include', 'Cues.cpp']);
+  });
 });

@@ -20,7 +20,7 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
   ...STORIES_EXEMPTIONS,
   {
     // Only Node says who is signed in and what the machine is called, which no report may hold.
-    files: ['src/features/reports/api/this-machine.ts'],
+    files: ['src/features/reports/api/machine-names.ts'],
     rules: {
       'effecttsgo/node-builtin-import': 'off',
       'import/no-nodejs-modules': [
@@ -29,6 +29,13 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
           allow: ['node:os'],
         },
       ],
+    },
+  },
+  {
+    // Only the process says which system it runs on.
+    files: ['src/features/reports/api/this-machine.ts'],
+    rules: {
+      'eslint/no-restricted-properties': 'off',
     },
   },
   {

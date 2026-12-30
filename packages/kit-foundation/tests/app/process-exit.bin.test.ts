@@ -124,7 +124,7 @@ layer(NodeServices.layer)('Process exit', (it) => {
   ])('keeps the code $code where an exception nothing catches comes while the outputs flush: $thrown', ({ code, thrown }) => {
     return Effect.gen(function* () {
       const run = yield* runModule(unindent`
-        queueMicrotask(() => {
+        globalThis.process.nextTick(() => {
           throw ${thrown};
         });
 
@@ -170,7 +170,7 @@ layer(NodeServices.layer)('Process exit', (it) => {
   it.effect('keeps its code where an exception comes that cannot be told, since reading it throws', () => {
     return Effect.gen(function* () {
       const run = yield* runModule(unindent`
-        queueMicrotask(() => {
+        globalThis.process.nextTick(() => {
           throw Object.defineProperty(new Error('untold'), 'stack', {
             get: () => {
               throw new Error('no stack');

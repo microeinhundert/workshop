@@ -617,7 +617,8 @@ namespace Perihelion
 		const double DeviceSeconds = Heads.ClockAt(SinceStep) + UntilShow;
 		const bool bIsShowMoving = Transport.bIsPlaying && Transport.Rate > 0.0;
 		const bool bIsRinging = bIsShowMoving && Moment.OpeningSeconds.IsSet();
-		FLookAhead Look{
+		// On the heap: a look is over a megabyte, and Linux runs the game on the process's own stack of eight.
+		const TSharedRef<FLookAhead> Look = MakeShareable(new FLookAhead{
 			.Programmer = Programmer,
 			.Lights = Lights,
 			.Under = bIsOpening ? Programmer.FrameUnderHeads(ShowStateAt(Moment.At(Opening::LengthSeconds)), DeviceSeconds, 0.0) : UnderHeadsAt(Moment, DeviceSeconds),
@@ -626,32 +627,32 @@ namespace Perihelion
 			.Seconds = Transport.Seconds,
 			.Rate = bIsShowMoving ? Transport.Rate : 0.0,
 			.bIsRinging = bIsRinging,
-		};
+		});
 
 		if (bIsOpening)
 		{
 			// By then the room stands in the dark before the hit, and
 			// what it flashed before the opening lies as far back.
 			const double DarkSeconds = DeviceSeconds - MechanicsStepSeconds;
-			Look.Lights.Play(AskedAt(Moment.At(Opening::LengthSeconds - MechanicsStepSeconds), DarkSeconds, Look.Measured), {.DeviceSeconds = DarkSeconds, .WorldSeconds = UntilShow, .DeviceSpeed = 1.0});
+			Look->Lights.Play(AskedAt(Moment.At(Opening::LengthSeconds - MechanicsStepSeconds), DarkSeconds, Look->Measured), {.DeviceSeconds = DarkSeconds, .WorldSeconds = UntilShow, .DeviceSpeed = 1.0});
 		}
 
-		if (!bIsRinging && (!bIsShowMoving || !Programmer.DoPicturesRun(Look.Under.Show.Clock.Beat)))
+		if (!bIsRinging && (!bIsShowMoving || !Programmer.DoPicturesRun(Look->Under.Show.Clock.Beat)))
 		{
-			Forecaster.Tell(Look.WouldHoldBack(false));
+			Forecaster.Tell(Look->WouldHoldBack(false));
 
 			return Forecaster.Forecast();
 		}
 
 		if (const int32 Step = ShowSteps::Nearest(Transport.Seconds); !Pictures || !Pictures->Serves(Step, bIsRinging))
 		{
-			Pictures = MakeShared<FPicturesAhead>(Programmer, bIsRinging ? Programmer.StateAt({.Seconds = Opening::RingSeconds}, Transport.Rate) : Look.Under.Show, Step, Transport.Rate, bIsRinging);
+			Pictures = MakeShared<FPicturesAhead>(Programmer, bIsRinging ? Programmer.StateAt({.Seconds = Opening::RingSeconds}, Transport.Rate) : Look->Under.Show, Step, Transport.Rate, bIsRinging);
 		}
 
 		// The pictures take far longer than a command may.
-		Look.Pictures = Pictures;
-		Forecaster.Run([Look = MoveTemp(Look)](const std::atomic<bool>& bIsOvertaken) {
-			return Look.WouldHoldBack(bIsOvertaken);
+		Look->Pictures = Pictures;
+		Forecaster.Run([Look](const std::atomic<bool>& bIsOvertaken) {
+			return Look->WouldHoldBack(bIsOvertaken);
 		});
 
 		return EPerihelionFlashForecast::Looking;

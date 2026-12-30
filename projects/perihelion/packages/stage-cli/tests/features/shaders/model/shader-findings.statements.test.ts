@@ -214,9 +214,9 @@ describe('Shader findings about statements', () => {
     const found = statementReports('const half3 Way = 0.0;\nconst min16float2 Bar = 0.0;\nconst MaterialFloat Level = Pow2(Bar.x);');
 
     assert.deepStrictEqual(found, [
-      '1 word: `half3`: write `float3`: a `half` is a real 16-bit number on this Mac, too coarse for a place in the hall or a small divisor.',
-      '2 word: `min16float2`: write `float2`: a `half` is a real 16-bit number on this Mac, too coarse for a place in the hall or a small divisor.',
-      '3 word: `MaterialFloat`: write `float`: a `half` is a real 16-bit number on this Mac, too coarse for a place in the hall or a small divisor.',
+      "1 word: `half3`: write `float3`: a `half` is a real 16-bit number on the stage's GPUs, too coarse for a place in the hall or a small divisor.",
+      "2 word: `min16float2`: write `float2`: a `half` is a real 16-bit number on the stage's GPUs, too coarse for a place in the hall or a small divisor.",
+      "3 word: `MaterialFloat`: write `float`: a `half` is a real 16-bit number on the stage's GPUs, too coarse for a place in the hall or a small divisor.",
       '3 word: `Pow2`: write `Square`, which the C++ calls it too (`FMath::Square`).',
     ]);
   });

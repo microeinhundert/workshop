@@ -271,7 +271,7 @@ void FMaterialAssetWriterSpec::Define()
 		if (TestTrue(TEXT("The compile fails"), Compiled.HasError()))
 		{
 			TestTrue(TEXT("It names the material"), Compiled.GetError().Contains(Broken->GetName()));
-			TestTrue(TEXT("It names the platform"), Compiled.GetError().Contains(TEXT("METAL_SM6")));
+			TestTrue(TEXT("It names the platform"), Compiled.GetError().Contains(LexToString(MaterialAssetWriter::ShaderPlatform)));
 		}
 	});
 }

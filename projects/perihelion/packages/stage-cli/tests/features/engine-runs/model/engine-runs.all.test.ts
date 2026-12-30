@@ -52,7 +52,13 @@ const RUNS = [
       resolution: QHD,
     }),
   ),
-  Tuple.make('testRun', testRun(STAND_IN_ENGINE, STAGE, Option.none())),
+  Tuple.make(
+    'testRun',
+    testRun(STAND_IN_ENGINE, STAGE, {
+      prefix: Option.none(),
+      testPart: Option.none(),
+    }),
+  ),
 ];
 
 /**

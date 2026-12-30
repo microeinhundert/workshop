@@ -35,4 +35,4 @@ export const filmCommand = Command.make(
     output: schemaFlag(Primitive.String, 'output', FilmFile).pipe(Flag.optional, Flag.withMetavar('file'), Flag.withDescription('The film to write, a .mp4; <name>.mp4 beside a folder <name>.frames where not given')),
   },
   filmFrames,
-).pipe(Command.withDescription("Write the frames of a capture's sequence as a film (H.264 in an .mp4), which the Mac, a browser and GitHub play, with the Mac's own encoder"));
+).pipe(Command.withDescription("Write the frames of a capture's sequence as a film (H.264 in an .mp4), which any player, a browser and GitHub play, with the Mac's own encoder or, on Linux, ffmpeg"));

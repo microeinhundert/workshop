@@ -1,4 +1,4 @@
-import { Array, Function, Number, Option, Result, Schema } from 'effect';
+import { Array, Function, Number, Option, pipe, Result, Schema } from 'effect';
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
 import { counted } from '#src/shared/model/counted.ts';
@@ -35,6 +35,40 @@ export const AutomationReport = Schema.Struct({
  * A report of the Automation tests.
  */
 export type AutomationReport = typeof AutomationReport.Type;
+
+/**
+ * How many tests ended in a state.
+ */
+const countIn = (tests: AutomationReport['tests'], state: string) => {
+  return Array.countBy(tests, (test) => {
+    return test.state === state;
+  });
+};
+
+/**
+ * The reports of the parts of one run as the report of the whole: each test once,
+ * though two parts ran it, as where there are more parts than there is to share out.
+ */
+export const mergedReport = (reports: readonly AutomationReport[]): AutomationReport => {
+  const tests = pipe(
+    reports,
+    Array.flatMap((report) => {
+      return report.tests;
+    }),
+    Array.dedupeWith((one, other) => {
+      return one.fullTestPath === other.fullTestPath && one.state === other.state;
+    }),
+  );
+
+  return {
+    failed: countIn(tests, 'Fail'),
+    inProcess: countIn(tests, 'InProcess'),
+    notRun: countIn(tests, 'NotRun'),
+    succeeded: countIn(tests, 'Success'),
+    succeededWithWarnings: countIn(tests, 'SuccessWithWarnings'),
+    tests,
+  };
+};
 
 /**
  * The tests of a report that did not pass, each with how it ended.

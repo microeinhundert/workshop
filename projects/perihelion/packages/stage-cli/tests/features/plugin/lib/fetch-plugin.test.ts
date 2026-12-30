@@ -30,10 +30,7 @@ layer(NodeServices.layer, {
 
       assertSuccess(result, undefined);
       assert.deepStrictEqual(asked, [LANTERN.address]);
-      assert.deepStrictEqual(lines, [
-        `/usr/bin/tar -xpf ${root}/${ARRIVAL}/plugin.zip -C ${root}/${ARRIVAL}/Lantern --include Lantern.uplugin --include Source/*`,
-        `/usr/bin/patch -p1 -F0 -N -t -s -d ${root}/${ARRIVAL}/Lantern -i ${root}/tooling/lantern/lantern.patch`,
-      ]);
+      assert.deepStrictEqual(lines, [`/usr/bin/unzip -q ${root}/${ARRIVAL}/plugin.zip Lantern.uplugin Source/* -d ${root}/${ARRIVAL}/Lantern`, `/usr/bin/patch -p1 -F0 -N -t -s -d ${root}/${ARRIVAL}/Lantern -i ${root}/tooling/lantern/lantern.patch`]);
       assert.deepStrictEqual(held, PLUGIN_HELD);
       assert.deepStrictEqual(printed, [`fetched the plugin Lantern 2.1.0 into ${root}/Plugins/Lantern`]);
     });
@@ -48,7 +45,7 @@ layer(NodeServices.layer, {
       });
 
       assertSuccess(result, undefined);
-      assert.isTrue(Array.every(lines, String.startsWith('/usr/bin/tar ')));
+      assert.isTrue(Array.every(lines, String.startsWith('/usr/bin/unzip ')));
       assert.lengthOf(lines, 1);
     });
   });
