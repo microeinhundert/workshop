@@ -141,7 +141,7 @@ The parts and screens of the Launcher are in the repository's [Storybook](../../
 
 A packaged Launcher has the same identifier and folder as the Launcher that you play with. **If you open it without a change, it uses your Stage, your answer about reports and your updates.** Later, macOS can open it in place of yours. Give a trial its own identifier and folder:
 
-1. **Change two lines, and do not commit them.** In `src/features/launcher-update/model/launcher-product.ts`, set `identifier` to `com.microeinhundert.perihelion.trial`. In `src/app/main.ts`, set the folder to `Config.succeed('Perihelion trial')`. If one trial must update to another, both need the same two lines.
+1. **Change two lines, and do not commit them.** In `../../packages/launcher-cli/src/shared/model/launcher-product.ts`, set `identifier` to `com.microeinhundert.perihelion.trial`. In `src/app/main.ts`, set the folder to `Config.succeed('Perihelion trial')`. If one trial must update to another, both need the same two lines.
 2. **Run `npm run package`**, and open the app from `packaged/`.
 3. **Quit the trial, then clean up.** Run in this folder:
 
