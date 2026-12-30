@@ -331,3 +331,34 @@ FStageInk StageBlaze(FStagePicturePoint Point, FStageLayer Layer)
 	const float Tone = 0.75 * Core / max(Light, 1e-4) + (0.2 + 0.1 * Full) * smoothstep(1.0, 5.0, Light);
 	return StageInkOf((0.36 + 0.16 * Full + 0.1 * saturate(Core)) * (1.0 - exp(-0.45 * Light)), saturate(Tone));
 }
+
+/**
+ * Blast: a flash of white that dies within a beat, its front running out from the middle, and the fire it leaves, whose
+ * broad veins roll outward over the whole hall. `Density` is how many beats ago it struck, a cycle is a second, and
+ * `Glow` how much brighter than the middle it strikes here, 1 for as bright. The picture space's unit is the shot's.
+ */
+FStageInk StageBlast(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float Since = Layer.Density;
+	const float Away = length(Point.Place);
+	// Eased about the middle, where the ways part, so that the fire is not drawn to a point there.
+	const float2 Way = (1.0 / sqrt(Away * Away + 0.12)) * Point.Place;
+	const float Front = Away - (0.72 + 1.9 * (1.0 - exp(-1.2 * Since)));
+
+	// The fire rolls toward the eye and outward, fast at first.
+	const float2 Near = (0.75 - 0.1 * smoothstep(0.0, 4.0, Since)) * Point.Place;
+	const float2 Flow = StageLivingFractal(1.3 * Near, 0.35 * Time, 4, Layer.Seed, 1.0 * Point.Footprint);
+	const float2 Fire = Near + 0.45 * Flow - 0.22 * Since * exp(-0.4 * Since) * Way;
+	const float Broad = StageVein(StageLivingFractal(1.9 * Fire, 0.4 * Time, 5, Layer.Seed + 7, 1.5 * Point.Footprint).x, 6.0);
+	const float Fine = StageVein(StageLivingFractal(4.6 * Fire + float2(3.0, 3.0), 0.6 * Time, 4, Layer.Seed + 13, 3.5 * Point.Footprint).y, 5.0);
+	const float Heat = smoothstep(-0.4, 0.4, StageLivingFractal(0.9 * Fire + float2(4.0, 4.0), 0.2 * Time, 4, Layer.Seed + 29, 0.7 * Point.Footprint).x);
+
+	const float Blast = 6.0 * exp(-4.2 * Since) + 1.6 * exp(-1.1 * Since) * exp(-Front * Front / 0.05);
+	const float Embers = 1.5 * exp(-0.16 * Since) * (0.05 + 2.3 * Broad + 0.8 * Fine) * (0.18 + 1.5 * Heat * Heat);
+	const float Pale = 3.0 * exp(-0.3 * Since) * Broad * Broad * Heat * Heat;
+	const float Light = Layer.Glow * (Blast + Embers + Pale);
+	const float White = saturate(0.35 * Blast);
+	const float Tone = White + (1.0 - White) * (0.4 * Pale / max(Embers + Pale, 1e-4) + 0.2 * smoothstep(1.5, 6.0, Light));
+	return StageInkOf(lerp(0.5, 0.85, White) * (1.0 - exp(-0.5 * Light)), saturate(Tone));
+}

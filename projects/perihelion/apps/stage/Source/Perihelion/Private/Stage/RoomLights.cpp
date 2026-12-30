@@ -363,11 +363,6 @@ namespace Perihelion
 
 			Step.DeviceSeconds += DeviceStep;
 
-			if (RunOn)
-			{
-				RunOn((Played + 1) * DeviceStep, Asked);
-			}
-
 			for (FStrobeState& Strobe : Asked.Strobes)
 			{
 				Strobe.SinceStart += DeviceStep;
@@ -376,6 +371,12 @@ namespace Perihelion
 			for (FPixelTubeState& Tube : Asked.PixelTubes)
 			{
 				Tube.SinceStart += DeviceStep;
+			}
+
+			// Behind the clocks, so that a frame it plays anew has them as they are then.
+			if (RunOn)
+			{
+				RunOn((Played + 1) * DeviceStep, Asked);
 			}
 		}
 

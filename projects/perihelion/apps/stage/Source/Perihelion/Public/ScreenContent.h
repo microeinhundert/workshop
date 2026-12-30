@@ -262,6 +262,11 @@ namespace Perihelion
 		 * A blade of light down each panel, and fire that climbs in it.
 		 */
 		Blaze,
+
+		/**
+		 * A shock that runs out from the middle and leaves fire behind it.
+		 */
+		Blast,
 	};
 
 	/**

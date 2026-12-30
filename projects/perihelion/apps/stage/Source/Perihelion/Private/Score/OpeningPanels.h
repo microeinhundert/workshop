@@ -65,5 +65,10 @@ namespace Perihelion::Opening
 		 * The same, beats.
 		 */
 		inline constexpr double HeartInFireBeats = HeartInFireSeconds * Score::Tempo / 60.0;
+
+		/**
+		 * The hit, beats.
+		 */
+		inline constexpr double HitBeats = 0.11;
 	}
 }

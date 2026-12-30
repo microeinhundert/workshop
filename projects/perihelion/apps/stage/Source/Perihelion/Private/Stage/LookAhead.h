@@ -52,7 +52,12 @@ namespace Perihelion
 		double Rate = 0.0;
 
 		/**
-		 * The light of the held pictures to come; none where none moves.
+		 * Whether the opening's hit rings on in the show from that moment, so that the rig plays it on too.
+		 */
+		bool bIsRinging = false;
+
+		/**
+		 * The light of the pictures to come; none where none moves.
 		 */
 		TSharedPtr<FPicturesAhead> Pictures;
 

@@ -59,7 +59,7 @@ void FOpeningRingSpec::Define()
 		{
 			for (const OpeningPictures::FPicture& Picture : OpeningPictures::PicturesAt({}, Beat))
 			{
-				TestFalse(FString::Printf(TEXT("Beat %.1f: framed by its panel, or as the floor sees it"), Beat), Picture.bIsFramedByPanel || Picture.bIsFromFloor);
+				TestFalse(FString::Printf(TEXT("Beat %.1f: framed by its panel"), Beat), Picture.bIsFramedByPanel);
 
 				for (const int32 Panel : Picture.Panels)
 				{

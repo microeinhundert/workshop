@@ -114,26 +114,6 @@ namespace Perihelion::ScreenUses
 		}
 
 		/**
-		 * The same as they are seen from the floor.
-		 */
-		const TArray<FStageFaceMap>& WindowsFromFloor()
-		{
-			static const TArray<FStageFaceMap> Windows = [] {
-				const TUniquePtr<FShowFrame> Rest = AtRest();
-				TArray<FStageFaceMap> Seen;
-
-				for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
-				{
-					Seen.Add(ScreenPictures::WindowFromFloor(*Rest, Face));
-				}
-
-				return Seen;
-			}();
-
-			return Windows;
-		}
-
-		/**
 		 * The part of the canvas that the panels a use was laid on reach over at rest, picture space.
 		 */
 		FBox2D ReachOf(const FScreenUse& Use)
@@ -290,11 +270,9 @@ namespace Perihelion::ScreenUses
 
 			for (int32 Picture = 0; Picture < Pictures.Num(); ++Picture)
 			{
-				const TArray<FStageFaceMap>& Windows = Pictures[Picture].bIsFromFloor ? WindowsFromFloor() : WindowsAtRest();
-
 				for (int32 Face = 0; Face < OnFaces.Num(); ++Face)
 				{
-					if (const TOptional<FStageFaceMap> Map = Covered.Contains(Face) ? TOptional<FStageFaceMap>() : ScreenPictures::MapOf(Pictures[Picture], Face, Windows[Face]))
+					if (const TOptional<FStageFaceMap> Map = Covered.Contains(Face) ? TOptional<FStageFaceMap>() : ScreenPictures::MapOf(Pictures[Picture], Face, WindowsAtRest()[Face]))
 					{
 						OnFaces[Face].Add({.Picture = Picture, .Map = *Map});
 					}

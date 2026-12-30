@@ -45,7 +45,6 @@ void FOpeningEdgeSpec::Define()
 				Shown.Append(Picture.Panels);
 				TestEqual(FString::Printf(TEXT("Beat %.1f: layers"), Beat), Picture.Layers.Num(), 1);
 				TestFalse(FString::Printf(TEXT("Beat %.1f: framed by its panel"), Beat), Picture.bIsFramedByPanel);
-				TestFalse(FString::Printf(TEXT("Beat %.1f: as the floor sees it"), Beat), Picture.bIsFromFloor);
 
 				for (const int32 Panel : Picture.Panels)
 				{

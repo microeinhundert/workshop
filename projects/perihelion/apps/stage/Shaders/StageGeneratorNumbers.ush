@@ -256,6 +256,11 @@ static const int StageGeneratorThreads = 47;
 static const int StageGeneratorBlaze = 48;
 
 /**
+ * A shock that runs out from the middle and leaves fire behind it.
+ */
+static const int StageGeneratorBlast = 49;
+
+/**
  * One past the last of all.
  */
-static const int StageGeneratorEnd = 49;
+static const int StageGeneratorEnd = 50;

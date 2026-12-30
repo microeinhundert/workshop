@@ -169,6 +169,11 @@ namespace Perihelion
 		FShowFrame FrameUnderHeads(const FShowState& State, double DeviceSeconds, double StoodSeconds) const;
 
 		/**
+		 * Lays the held heads and pictures over a frame that `FrameUnderHeads` gave, without measuring their light.
+		 */
+		void LayHeads(FShowFrame& Frame) const;
+
+		/**
 		 * Lays the held heads and pictures over a frame that `FrameUnderHeads` gave, and
 		 * measures the light the screens give then. That light is the caller's to keep:
 		 * several threads may lay frames at once, each with a `Measured` of its own.

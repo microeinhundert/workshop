@@ -115,7 +115,7 @@ void FOpeningCrossingSpec::Define()
 				{
 					Shown.Append(Picture.Panels);
 					TestTrue(FString::Printf(TEXT("Beat %.1f: the sun"), Beat), Picture.Layers[0].Generator == EScreenGenerator::Sun);
-					TestFalse(FString::Printf(TEXT("Beat %.1f: framed by its panel, or as the floor sees it"), Beat), Picture.bIsFramedByPanel || Picture.bIsFromFloor);
+					TestFalse(FString::Printf(TEXT("Beat %.1f: framed by its panel"), Beat), Picture.bIsFramedByPanel);
 				}
 
 				Shown.Sort();

@@ -1,12 +1,10 @@
 #include "Screens/OpeningPictures.h"
 
-#include "Score/Eclipse.h"
 #include "Score/Envelope.h"
 #include "Score/Opening.h"
 #include "Score/OpeningCrossing.h"
 #include "Score/OpeningHeart.h"
 #include "Score/OpeningPanels.h"
-#include "Score/ScoreColors.h"
 #include "Screens/ScreenPanels.h"
 #include "Screens/WallNames.h"
 #include "Svg/SvgDrawing.h"
@@ -21,13 +19,7 @@ namespace Perihelion::OpeningPictures
 		constexpr double NameLevel = 0.2;
 
 		/**
-		 * The beat of the show the name strikes on, black on the freed star: once the body has left it
-		 * and the light in the air before the wall has thinned.
-		 */
-		constexpr double StrikeBeat = 2.0;
-
-		/**
-		 * The beat of the show the freed star begins to give way to the show's own picture on.
+		 * The beat of the show the fire of the hit begins to give way to the show's own picture on.
 		 */
 		constexpr double GivingBeat = 5.0;
 
@@ -35,67 +27,6 @@ namespace Perihelion::OpeningPictures
 		 * The white of the name, linear.
 		 */
 		const FLinearColor NameWhite(1.0f, 0.96f, 0.91f);
-
-		/**
-		 * The colours of the star's fire, sRGB, from its ember to its heart.
-		 */
-		constexpr uint32 Fire[] = {0xc23a06, 0xff8a1e, 0xffc66a, 0xfff1d6};
-
-		/**
-		 * Some of those colours, from one on.
-		 */
-		TArray<FLinearColor> FireFrom(const int32 First)
-		{
-			TArray<FLinearColor> Colors;
-
-			for (int32 Place = First; Place < static_cast<int32>(UE_ARRAY_COUNT(Fire)); ++Place)
-			{
-				Colors.Add(ScoreColors::FromHex(Fire[Place]));
-			}
-
-			return Colors;
-		}
-
-		/**
-		 * A layer with the star in its middle and the body where it stands before it, in a unit of so much.
-		 */
-		FScreenLayer RoundStar(FScreenLayer Layer, const Eclipse::FMoment& Moment, const double Unit)
-		{
-			Layer.Position = Eclipse::Star;
-			Layer.Scale = Unit;
-			Layer.First = Moment.Body.X / Unit;
-			Layer.Second = Moment.Body.Y / Unit;
-			Layer.Width = Moment.BodyRadius / Unit;
-
-			return Layer;
-		}
-
-		/**
-		 * The freed star, whose glare blinds and dies down.
-		 */
-		FScreenLayer Star(const Eclipse::FMoment& Moment, const double Beat)
-		{
-			// Fire as high as the large star's would notch the outline of the small one.
-			constexpr double FireRadius = 0.35;
-
-			return RoundStar({.Generator = EScreenGenerator::Star,
-								 .Palette = FireFrom(0),
-								 .Beats = 16.0,
-								 .Detail = 5,
-								 .Seed = 7,
-								 .Density = 1.0,
-								 .Glow = 1.0 + 7.0 * FMath::Exp(-1.6 * (Beat - Opening::Beats)),
-								 .Distortion = 0.6 * FMath::Min(Moment.StarRadius / FireRadius, 1.0)},
-				Moment, Moment.StarRadius);
-		}
-
-		/**
-		 * The front of the hit.
-		 */
-		FScreenLayer Front(const Eclipse::FMoment& Moment, const double Beat)
-		{
-			return RoundStar({.Generator = EScreenGenerator::Front, .Palette = FireFrom(1), .Beats = 4.0, .Seed = 3, .Density = Moment.Front, .Softness = 0.4, .Level = 1.0 - Envelope::Fade(Beat, Opening::Beats + 1.0, Opening::Beats + 2.5)}, Moment, 1.0);
-		}
 
 		/**
 		 * The name about a place at a level.
@@ -515,12 +446,35 @@ namespace Perihelion::OpeningPictures
 		}
 
 		/**
+		 * Adds a picture for each rank of the screens beside the LED wall and the booth,
+		 * its panels so many seconds apart, of the layer that is drawn for a rank and a wing.
+		 */
+		void AddByRank(TArray<FPicture>& Pictures, const double Apart, const TFunctionRef<FScreenLayer(double Rank, bool bIsWing)>& LayerOf)
+		{
+			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
+			TMap<double, int32> Places;
+
+			for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
+			{
+				const double Rank = Opening::RankOf(Panels[Panel]);
+
+				if (Rank == 0.0)
+				{
+					continue;
+				}
+
+				const int32* const Place = Places.Find(Rank);
+				const int32 Own = Place ? *Place : Places.Add(Rank, Pictures.Add({.Layers = {LayerOf(Rank, Panels[Panel].Group == EPerihelionScreenSurfaces::Wings)}, .Apart = Apart}));
+				Pictures[Own].Panels.Add(Panel);
+			}
+		}
+
+		/**
 		 * The name: on the LED wall before the ring, whose fire darkens behind its letters, with a blade on every
 		 * screen beside it, the panels of a rank in a use of their own and each with a part of the fire of its own.
 		 */
 		TArray<FPicture> Naming(const FScreenState& Screens, const double Beat)
 		{
-			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
 			TArray<FPicture> Pictures = Ring(Beat);
 
 			if (Screens.OpeningName)
@@ -534,46 +488,54 @@ namespace Perihelion::OpeningPictures
 				Pictures[0].Layers.Add(Struck);
 			}
 
-			TMap<double, int32> Places;
-
-			for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
-			{
-				const double Rank = Opening::RankOf(Panels[Panel]);
-
-				if (Rank == 0.0)
-				{
-					continue;
-				}
-
-				const int32* const Place = Places.Find(Rank);
-				const int32 Own = Place ? *Place : Places.Add(Rank, Pictures.Add({.Layers = {BlazeOf(Rank, Panels[Panel].Group == EPerihelionScreenSurfaces::Wings, Beat)}, .Apart = 37.0}));
-				Pictures[Own].Panels.Add(Panel);
-			}
+			AddByRank(Pictures, 37.0, [Beat](const double Rank, const bool bIsWing) {
+				return BlazeOf(Rank, bIsWing, Beat);
+			});
 
 			return Pictures;
 		}
 
 		/**
-		 * The freed star of the hit and of the show it rings on in, on every screen, and black before it on the LED
-		 * wall the name, which is gone before the show's own picture comes in, as that would cut its letters.
+		 * How much brighter the hit strikes on a screen beside the LED wall than on the wall itself.
 		 */
-		TArray<FPicture> Freed(const FScreenState& Screens, const double Beat)
+		constexpr double HitBeside = 1.2;
+
+		/**
+		 * The hit on the screens of a rank: dark until its front is there, and then the one picture they share.
+		 */
+		FScreenLayer BlastOf(const double Rank, const double Beat)
 		{
-			const Eclipse::FMoment Moment = Eclipse::At(Beat, Eclipse::RingRadius);
-			const TArray<FScreenLayer> Layers = {Star(Moment, Beat), Front(Moment, Beat)};
-			// The LED wall is the first of the panels.
-			TArray<FPicture> Pictures = {{.Layers = Layers, .Panels = {0}, .bIsFromFloor = true}, {.Layers = Layers, .bIsFromFloor = true}};
+			const double Since = Beat - Opening::Beats;
+			const double Here = Since - Opening::PanelDelays::HitBeats * Rank;
 
-			for (int32 Panel = 1; Panel < ScreenPanels::Count; ++Panel)
+			return {.Generator = EScreenGenerator::Blast,
+				.Palette = Embers,
+				.Beats = BeatsASecond,
+				.Seed = 83,
+				.Density = Since,
+				.Glow = Rank > 0.0 ? 1.0 + HitBeside * FMath::Exp(-3.0 * FMath::Max(Here, 0.0)) : 1.0,
+				.Scale = Opening::ShotUnit,
+				.Level = FMath::SmoothStep(-0.02, 0.05, Here)};
+		}
+
+		/**
+		 * The hit: a shock from the LED wall outward over every screen, .11 of a beat a rank, and the fire it leaves.
+		 */
+		TArray<FPicture> Blast(const double Beat)
+		{
+			TArray<FPicture> Pictures = {{.Layers = {BlastOf(0.0, Beat)}}};
+
+			for (int32 Panel = 0; Panel < ScreenPanels::Count; ++Panel)
 			{
-				Pictures[1].Panels.Add(Panel);
+				if (Opening::RankOf(ScreenPanels::All()[Panel]) == 0.0)
+				{
+					Pictures[0].Panels.Add(Panel);
+				}
 			}
 
-			if (Screens.OpeningName && Beat >= Opening::Beats + StrikeBeat)
-			{
-				const double Left = 1.0 - Envelope::Fade(Beat, Opening::Beats + GivingBeat - 1.0, Opening::Beats + GivingBeat + 0.5);
-				Pictures[0].Layers.Add(Name(Screens, Eclipse::Star, FLinearColor::Black, Left, {.Paint = EScreenDrawingPaint::Palette, .Fill = 1.0}));
-			}
+			AddByRank(Pictures, 0.0, [Beat](const double Rank, bool) {
+				return BlastOf(Rank, Beat);
+			});
 
 			return Pictures;
 		}
@@ -606,12 +568,7 @@ namespace Perihelion::OpeningPictures
 			return Naming(Screens, Beat);
 		}
 
-		return Beat < Opening::Beats ? TArray<FPicture>() : Freed(Screens, Beat);
-	}
-
-	double LitTo(const double Beat)
-	{
-		return Eclipse::At(Beat, Eclipse::RingRadius).Front;
+		return Beat < Opening::Beats ? TArray<FPicture>() : Blast(Beat);
 	}
 
 	double RemainingAt(const double Beat)

@@ -82,12 +82,6 @@ namespace Perihelion
 		 * that panels that share its layers show another moment of them each.
 		 */
 		float Apart = 0.0f;
-
-		/**
-		 * Whether the faces are windows onto it as they are seen from the floor
-		 * (`ScreenPictures::WindowFromFloor`), and not as they hang before the LED wall.
-		 */
-		bool bIsFromFloor = false;
 	};
 
 	/**

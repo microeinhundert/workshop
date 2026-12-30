@@ -37,11 +37,6 @@ namespace Perihelion::OpeningPictures
 		 * How many seconds each of its panels runs ahead of the one before it, so that each shows a part of its own.
 		 */
 		double Apart = 0.0;
-
-		/**
-		 * Whether that plane is laid out for the floor's eye, as the pictures of the eclipse are.
-		 */
-		bool bIsFromFloor = false;
 	};
 
 	/**
@@ -51,14 +46,8 @@ namespace Perihelion::OpeningPictures
 	TArray<FPicture> PicturesAt(const FScreenState& Screens, double Beat);
 
 	/**
-	 * How far from the star the screens show anything at a beat of the show,
-	 * in half the LED wall's height: as far as the front of the hit has come.
-	 */
-	double LitTo(double Beat);
-
-	/**
 	 * How much of the opening's picture stands over the show's own at a beat, 0 to 1:
-	 * all of it until the freed star has filled the hall, none once it has rung out.
+	 * all of it until the hit has filled the hall with fire, none once it has rung out.
 	 */
 	double RemainingAt(double Beat);
 }

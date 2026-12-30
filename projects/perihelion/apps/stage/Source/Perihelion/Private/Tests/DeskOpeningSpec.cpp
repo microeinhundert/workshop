@@ -585,6 +585,8 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 			// struck one swells in a second where the flashes are softened, both of the brightest picture's light.
 			constexpr double Strike = 0.1 * 1.39;
 			constexpr double SwellASecond = 0.2 * 1.39;
+			// The most a softened flash gives at once, half the swing that counts as a flash.
+			constexpr double Glimmer = 0.05 * 1.39;
 			TStaticArray<bool, PanelGroupCount> IsStruck(InPlace, false);
 
 			for (const bool bIsSoftened : {false, true})
@@ -624,9 +626,9 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 					if (bIsSoftened)
 					{
 						// The hit's front reaches a group with a glimmer, which is no strike, before the swell.
-						const double Bound = IsStruck[Group] ? 0.25 * Strike : Strike;
+						const double Bound = IsStruck[Group] ? Glimmer : Strike;
 						TestTrue(FString::Printf(TEXT("Panel group %d softened: %.4f in a frame, %.4f at most"), Group, Risen[Group], Bound), Risen[Group] <= Bound);
-						TestTrue(FString::Printf(TEXT("Panel group %d softened: %.4f by the second beat"), Group, Most[Group]), !IsStruck[Group] || Most[Group] <= SwellASecond * 60.0 / Score::Tempo + Bound);
+						TestTrue(FString::Printf(TEXT("Panel group %d softened: %.4f by the second beat"), Group, Most[Group]), !IsStruck[Group] || Most[Group] <= SwellASecond * 60.0 / Score::Tempo + 0.25 * Strike);
 					}
 				}
 			}
@@ -637,10 +639,9 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 		It(TEXT("tells in the opening whether it will leave out a flash of the show's first seconds, the hit among them, and does"), [this]() {
 			int32 Told = 0;
 
-			// The front of the hit runs out for a third of a second, and the look ahead
-			// sees the hit as it first strikes. A flash that falls into that time is
-			// told wrongly, as at 1.5 and at 2 a second: these rates keep clear of it.
-			for (const double Rate : {0.5, 1.0, 2.5, 3.0, 4.0})
+			// The front of the hit runs out for half a second, and
+			// at 1.5 and at 2 a second a flash falls into that time.
+			for (const double Rate : {0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0})
 			{
 				for (const double From : {0.0, 20.0, 26.0})
 				{

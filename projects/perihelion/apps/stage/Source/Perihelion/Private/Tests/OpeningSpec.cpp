@@ -459,37 +459,6 @@ void FOpeningSpec::DefinePictures()
 {
 	using namespace Perihelion;
 
-	It(TEXT("lets the hit run outward over the screens, the wall first and the farthest last, and fills them all"), [this]() {
-		TMap<int32, double> Reached;
-
-		for (const double After : BeatsFrom(0.0, 1.6, 0.05))
-		{
-			const FScreenDrawing Drawing = ScreenPictures::DrawingOf(FrameAt(Opening::Beats + After));
-
-			for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
-			{
-				if (!Reached.Contains(Face) && LightOf(Drawing, Face) > 0.05)
-				{
-					Reached.Add(Face, After);
-				}
-			}
-		}
-
-		TestEqual(TEXT("Faces it has reached"), Reached.Num(), ScreenAtlas::Faces().Num());
-		TestTrue(TEXT("The wall at once"), Reached.FindRef(WallFace()) < 0.11);
-
-		// Each side's wings, inside out.
-		for (const int32 First : {1, 6})
-		{
-			for (int32 Wing = First; Wing < First + 4; ++Wing)
-			{
-				TestTrue(FString::Printf(TEXT("Wing %d no later than the one outside it"), Wing), Reached.FindRef(ScreenPanels::All()[Wing].Front) <= Reached.FindRef(ScreenPanels::All()[Wing + 1].Front));
-			}
-
-			TestTrue(TEXT("The innermost well before the outermost"), Reached.FindRef(ScreenPanels::All()[First].Front) + 0.15 < Reached.FindRef(ScreenPanels::All()[First + 4].Front));
-		}
-	});
-
 	It(TEXT("gives way to the show's own picture once the front has passed, and is gone when it has rung out"), [this]() {
 		TestEqual(TEXT("Alone at first"), OpeningPictures::RemainingAt(Opening::Beats + 2.0), 1.0);
 		TestEqual(TEXT("Gone"), OpeningPictures::RemainingAt(Opening::Beats + Opening::RingBeats), 0.0);
@@ -531,29 +500,10 @@ void FOpeningSpec::DefineName()
 {
 	using namespace Perihelion;
 
-	It(TEXT("sets every name black on light in the star, whatever its length"), [this]() {
-		for (const TCHAR* const Name : {TEXT("Ada"), WallNames::StagesOwn, TEXT("The Extraordinarily Long Travelling Orchestra of Upper Bavaria and Its Many Friends")})
-		{
-			const FShowFrame Frame = FrameAt(Opening::Beats + 3.0, Name);
-			const FScreenDrawing Freed = ScreenPictures::DrawingOf(Frame);
-			const FVector2D Half = Frame.Show.Screens.OpeningName->Half;
-			double Least = 1.0;
-
-			for (int32 Place = 0; Place < 120 * 60; ++Place)
-			{
-				const int32 Row = Place / 120;
-				const FVector2D From((Place % 120 / 59.5 - 1.0) * Half.X, (Row / 29.5 - 1.0) * Half.Y);
-				Least = FMath::Min(Least, static_cast<double>(ShownAt(Freed, WallFace(), OnWall(From)).GetLuminance()));
-			}
-
-			TestTrue(FString::Printf(TEXT("\"%s\" in the star, %.2f at its darkest"), Name, Least), Least < 0.05);
-		}
-	});
-
-	It(TEXT("shows the name on the LED wall alone, and no piece of it on another panel, the hit's first beats included"), [this]() {
+	It(TEXT("shows the name on the LED wall alone, and no piece of it on another panel"), [this]() {
 		const ScreenAtlas::FFace& Wall = ScreenAtlas::Faces()[ScreenPanels::All()[0].Front];
 
-		for (const double At : {Opening::NameBeat + 4.0, 53.0, Opening::Beats + 2.0, Opening::Beats + 5.0})
+		for (const double At : {Opening::NameBeat + 4.0, 53.0})
 		{
 			const FShowState State = Opening::StateAt(At * Beat);
 			FShowFrame Frame = Opening::IsPlaying(State) ? Opening::RigFrom(State) : Score::FrameAt(At * Beat - Opening::LengthSeconds);
