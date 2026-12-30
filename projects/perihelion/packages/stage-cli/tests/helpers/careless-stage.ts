@@ -2,8 +2,8 @@ import { git, hermeticGit } from '@microeinhundert/git/testing';
 import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
 
-import { inStage } from '#tests/helpers/stage-fixtures.ts';
 import { stage } from '#tests/helpers/stage-runs.ts';
+import { inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * A header whose one constant is documented as the rules ask.

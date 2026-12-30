@@ -10,7 +10,7 @@ import { TestConsole } from 'effect/testing';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { freshLauncher, offer, opened } from '#tests/helpers/install-runs.ts';
-import { CASE_TIMEOUT, controlAt, freePort, type StandInHabit, standInScript } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, controlAt, freePort, type StandInHabit, standInScript } from '#tests/helpers/playback/stand-in-runs.ts';
 
 /**
  * The Version that was installed before there was a history, as today's Launcher leaves it.

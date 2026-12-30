@@ -10,7 +10,7 @@ import { sittingRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { preparePicture, untilWritten } from '#src/features/sitting/lib/prepare-picture.ts';
 import { type ReadyPictures, requireInTime, requireReady } from '#src/features/sitting/model/ready-pictures.ts';
 import { FIRST_PICTURE, type Sitting, sittingCommands, sittingFiles, type SittingPicture } from '#src/features/sitting/model/sitting.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -102,7 +102,7 @@ const provenSitting = (sitting: Sitting, captures: string, ready: Ref.Ref<ReadyP
  * Takes the pictures of a sitting into the captures folder in one run of the game, each of a stage that was sent its
  * scene and its requests. Stops the run and fails where the stage refuses one or a picture was begun too early.
  */
-export const takePictures = Effect.fn('takePictures')(function* (engine: UnrealEngine, stage: StageLayout, sitting: Sitting) {
+export const takePictures = Effect.fn('takePictures')(function* (engine: UnrealEngine, stage: ProjectLayout, sitting: Sitting) {
   const ready = yield* Ref.make<ReadyPictures>(HashMap.empty());
 
   const run = sittingRun(engine, stage, {

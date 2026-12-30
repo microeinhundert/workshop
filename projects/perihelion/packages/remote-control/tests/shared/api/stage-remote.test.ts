@@ -3,7 +3,7 @@ import { deepStrictEqual } from '@effect/vitest/utils';
 import { unexpectedAt } from '@microeinhundert/test-kit';
 import { Array, Effect, Schema, String } from 'effect';
 
-import { Degrees, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+import { Degrees, Level } from '#src/shared/model/desk-measures.ts';
 import { FixtureId, FixtureIndex } from '#src/shared/model/fixtures-command.ts';
 import { PanDegrees, TiltDegrees } from '#src/shared/model/head-measures.ts';
 import { LaserIndex } from '#src/shared/model/lasers-command.ts';
@@ -11,10 +11,11 @@ import { LineMetres, PixelLineIndex } from '#src/shared/model/pixel-lines-comman
 import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
 import { ActIndex, Rate, TransportSeconds } from '#src/shared/model/show-measures.ts';
 import { FlashRate, FlashSeconds, StrobeRow } from '#src/shared/model/strobes-command.ts';
-import { RailIndex } from '#src/shared/model/trusses-command.ts';
+import { RailIndex, TrussHeight, TrussTiltDegrees } from '#src/shared/model/trusses-command.ts';
+import { PitchDegrees, ViewZoom } from '#src/shared/model/view-command.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { accepted, againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * A level outside 0 to 1, built past its range check, as a caller that skips the schema could send one.

@@ -1,7 +1,7 @@
 import type { Option } from 'effect';
 
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
-import type { StageStruct } from '#src/shared/model/stage-fields.ts';
+import type { StageStruct } from '#src/shared/model/reference/stage-fields.ts';
 import type { StageFunction } from '#src/shared/model/stage-object.ts';
 
 /**

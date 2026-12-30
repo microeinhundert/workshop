@@ -3,8 +3,8 @@ import { Effect } from 'effect';
 
 import type { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { accepted, againstRemote } from '#tests/helpers/scripted-stage.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * The body of the one request a command for the Flashes sends.

@@ -7,7 +7,7 @@ import { Duration, Effect, Function, pipe, String } from 'effect';
 import { isEngineLeftBy } from '#src/features/engine-line/api/left-engine.ts';
 import { ProcessListUnanswered } from '#src/features/engine-line/model/engine-line-failures.ts';
 import { leftProgram } from '#tests/helpers/left-program.ts';
-import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * How long the case may take whose program outlives the first signal it is sent.

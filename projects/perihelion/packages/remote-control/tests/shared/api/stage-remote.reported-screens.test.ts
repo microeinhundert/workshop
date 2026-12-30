@@ -5,8 +5,8 @@ import { ScreenLayer } from '#src/shared/model/screen-layer.ts';
 import { LayerName } from '#src/shared/model/screen-measures.ts';
 import { FILLED_AS_READ, filledState } from '#tests/helpers/reported-state.ts';
 import { answered } from '#tests/helpers/scripted-remote-control.ts';
+import { againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * What the client reads of the state with pictures in it, through `StageRemote.state`.

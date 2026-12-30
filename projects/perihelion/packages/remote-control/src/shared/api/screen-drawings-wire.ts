@@ -1,8 +1,8 @@
 import { Effect, Function, Schema, Struct } from 'effect';
 
 import { wirePictureNumbers } from '#src/shared/api/channel-wire.ts';
+import { WireColour } from '#src/shared/api/colour-wire.ts';
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { WireColour } from '#src/shared/api/stage-wire.ts';
 import { LEVEL } from '#src/shared/model/channel-measures.ts';
 import { ScreenDrawingElement } from '#src/shared/model/screen-drawing-element.ts';
 import { ScreenDrawing, ScreenDrawingRemoval, ScreenDrawingsCommand, StoredDrawing } from '#src/shared/model/screen-drawing.ts';

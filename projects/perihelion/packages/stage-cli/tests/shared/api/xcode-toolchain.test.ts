@@ -7,7 +7,7 @@ import { ChildProcessSpawner } from 'effect/process';
 
 import { verifyToolchain } from '#src/shared/api/xcode-toolchain.ts';
 import { MetalToolchainMissing, XcodeUnusable } from '#src/shared/model/stage-failures.ts';
-import { failingTool, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { failingTool, withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * What `xcodebuild` prints while the Xcode license is not accepted.

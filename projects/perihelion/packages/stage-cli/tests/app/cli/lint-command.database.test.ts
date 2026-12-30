@@ -8,9 +8,10 @@ import { TestClock } from 'effect/testing';
 import { EngineRunTimedOut } from '#src/features/engine-runs/model/engine-run-failures.ts';
 import { CompileDatabase } from '#src/features/source-lint/model/compile-database.ts';
 import { AnalysisDatabaseUnwritable, CompileDatabaseUnreadable } from '#src/features/source-lint/model/lint-failures.ts';
-import { CUES, LINT_FOLDER, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { BOTH_SOURCES, findingNothing, listing, runLint } from '#tests/helpers/lint-runs.ts';
-import { passingTools } from '#tests/helpers/stage-fixtures.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
+import { scriptedClangTidy } from '#tests/helpers/stand-in-clang-tidy.ts';
+import { CUES, LINT_FOLDER } from '#tests/helpers/stand-in-compile-database.ts';
 
 /**
  * How long the lint gives the build tool to write the compile database, as the stage's README says.

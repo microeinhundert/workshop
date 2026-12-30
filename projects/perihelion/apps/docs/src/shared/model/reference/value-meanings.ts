@@ -20,7 +20,7 @@ import {
 import type { StageWord } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Function, Option } from 'effect';
 
-import { generatorTables } from '#src/shared/model/reference/generator-meanings.ts';
+import { screenGeneratorTables } from '#src/shared/model/reference/screen-generator-meanings.ts';
 import { SCREEN_MEANINGS, SCREEN_TITLES } from '#src/shared/model/reference/screen-meanings.ts';
 
 /**
@@ -260,7 +260,7 @@ const groupsTable = (words: readonly StageWord[]) => {
  */
 export const valuesTable = (words: readonly StageWord[]): Option.Option<string> => {
   return Option.firstSomeOf(
-    Array.map([groupsTable, generatorTables, meaningsTable], (tableOf) => {
+    Array.map([groupsTable, screenGeneratorTables, meaningsTable], (tableOf) => {
       return tableOf(words);
     }),
   );

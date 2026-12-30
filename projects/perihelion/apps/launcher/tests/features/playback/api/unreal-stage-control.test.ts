@@ -4,7 +4,7 @@ import { Array, Duration, Effect, Exit, Number, Option, Ref, Scope, Stream } fro
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { starterOf } from '#tests/helpers/playback/program-starter.ts';
-import { CASE_TIMEOUT, clientOf, controlAt, isGroupLeft, runWhere, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, clientOf, controlAt, isGroupLeft, runWhere, standIn, startedStage } from '#tests/helpers/playback/stand-in-runs.ts';
 
 /**
  * Whether the Show plays.

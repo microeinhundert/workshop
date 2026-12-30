@@ -11,8 +11,8 @@ import { CycleBeats, FormCount, LayerName, ScreenPresetName, SegmentCount, Varia
 import { ScreenPresetRemoval, ScreenPresetsCommand } from '#src/shared/model/screen-preset.ts';
 import { ScreensCommand } from '#src/shared/model/screens-command.ts';
 import { SelectionCount } from '#src/shared/model/selection.ts';
+import { accepted, againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * The body of the first request sent.

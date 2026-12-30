@@ -3,7 +3,7 @@ import { Array, Effect, Option, Path } from 'effect';
 import type { FoundClangTidy } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { ClangTidyFailed, type ClangTidyTimedOut } from '#src/features/source-lint/model/lint-failures.ts';
 import { findingsIn, isCompileError, outputTail, type UnitFindings } from '#src/features/source-lint/model/lint-finding.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -20,7 +20,7 @@ export interface TidySetup {
   readonly clangTidy: FoundClangTidy;
   readonly database: string;
   readonly engine: UnrealEngine;
-  readonly stage: StageLayout;
+  readonly stage: ProjectLayout;
 }
 
 /**

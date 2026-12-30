@@ -47,7 +47,7 @@ const drawingRefusal = ({ drawing, generator }: Drawn) => {
 
 /**
  * A layer of a picture on the screens: what draws it, with what, and how its light goes over the layers beneath it. A
- * parameter without a default of its own here takes its generator's where it is left out (`GENERATOR_DEFAULTS`).
+ * parameter without a default of its own here takes its generator's where it is left out (`SCREEN_GENERATOR_DEFAULTS`).
  */
 export const ScreenLayer = Schema.Struct({
   ...ScreenLayerParameters.fields,

@@ -1,8 +1,7 @@
 // @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
 
-import { LookupTable, provideBuilt } from '@microeinhundert/effect-kit';
+import { provideBuilt } from '@microeinhundert/effect-kit';
 import {
-  type FlashForecast,
   httpRemoteControlLayer,
   type RemoteAnswerUnreadable,
   type RemoteCallRefused,
@@ -10,24 +9,17 @@ import {
   type RemoteCommandRefused,
   type RemoteControlUnreachable,
   type RemoteEndpoint,
-  type StageAnswer,
   StageEndpoint,
   StageRemote,
-  StageState,
   type StageVersionUnsupported,
   webSocketRemoteControlLayer,
 } from '@microeinhundert/perihelion-remote-control';
-import { Console, Effect, Layer, Schema } from 'effect';
+import { Effect, Layer } from 'effect';
 import { Flag } from 'effect/cli';
 import { FetchHttpClient } from 'effect/http';
 import { Socket } from 'effect/socket';
 
 import { RemoteRequestFailed } from '#src/features/remote/model/remote-failures.ts';
-
-/**
- * Writes the stage's state as one line of JSON.
- */
-const encodeState = Schema.encodeEffect(Schema.fromJsonString(StageState));
 
 /**
  * The flag every subcommand takes that picks the connection it goes over.
@@ -112,39 +104,3 @@ export const requestFailed = (failure: ClientFailure) => {
 export const onStage = <Value>(webSocket: boolean, operation: (stageRemote: StageRemote['Service']) => Effect.Effect<Value, ClientFailure>) => {
   return StageRemote.use(operation).pipe(provideBuilt(stageRemoteOver(webSocket)), Effect.mapError(requestFailed));
 };
-
-/**
- * Prints the stage's state as one line of JSON in the client's words.
- */
-export const printState = Effect.fn('printState')(function* (state: StageState) {
-  const line = yield* encodeState(state).pipe(Effect.orDie);
-
-  yield* Console.log(line);
-});
-
-/**
- * What a person reads of each forecast of the room's flashes: nothing where every flash passes.
- */
-const FORECAST_LINES = LookupTable.make<FlashForecast, readonly string[]>({
-  looking: ['the stage is still looking whether its limit on flicker leaves out a flash of the room: watch prints what it finds, and get-state does in a moment'],
-  'none-held-back': [],
-  'some-held-back': ['in the next five seconds the stage leaves out some of the room’s flashes, to keep to its limit on flicker (get-state counts them)'],
-});
-
-/**
- * Prints that lights were programmed, by their name, and what the
- * stage expects of its limit on flicker where a flash may be left out.
- */
-export const printProgrammed = Effect.fn('printProgrammed')(function* (what: string, { flashForecast }: StageAnswer) {
-  yield* Console.log(`programmed the ${what}`);
-  yield* Effect.forEach(
-    FORECAST_LINES.entries[flashForecast],
-    (line) => {
-      return Console.log(line);
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
-});

@@ -6,8 +6,8 @@ import { Array, Effect, Option, String } from 'effect';
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { againstRemote, STAGE } from '#tests/helpers/scripted-stage.ts';
 import { FIRST_PALETTE, FIRST_SCREEN_PRESETS, SESSION_DRAWINGS, SESSION_SCREENS, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { againstRemote, STAGE } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * Calls `NextAct`, keeping how it ended.

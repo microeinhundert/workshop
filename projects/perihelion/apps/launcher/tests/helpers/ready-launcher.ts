@@ -5,7 +5,7 @@ import { Array, Effect, MutableRef, Schema } from 'effect';
 import { freshLauncher, offer, type TestLauncher } from '#tests/helpers/install-runs.ts';
 import type { LauncherSource } from '#tests/helpers/launcher-builds.ts';
 import { openedLauncher } from '#tests/helpers/opened-launcher.ts';
-import { standInScript } from '#tests/helpers/playback/stage-fixtures.ts';
+import { standInScript } from '#tests/helpers/playback/stand-in-runs.ts';
 import { builtLauncher } from '#tests/helpers/served-builds.ts';
 
 /**

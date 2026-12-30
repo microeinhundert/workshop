@@ -3,9 +3,12 @@ import { Array, Effect, type FileSystem, Function, Option, type Path, pipe, type
 import { TestConsole } from 'effect/testing';
 
 import type { ClangTidyPort, TidyRequest, TidyRun } from '#src/features/source-lint/model/clang-tidy-port.ts';
-import { CUES, LASERS, printingTidy, withCompileDatabase } from '#tests/helpers/lint-fixtures.ts';
-import { builtStageRoot, engineRoot, inStage, passingTools, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { passingTools, withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 import { stage } from '#tests/helpers/stage-runs.ts';
+import { printingTidy } from '#tests/helpers/stand-in-clang-tidy.ts';
+import { CUES, LASERS, withCompileDatabase } from '#tests/helpers/stand-in-compile-database.ts';
+import { engineRoot } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * Writes the compile database the stand-in build tool leaves in a project.
@@ -25,6 +28,11 @@ export const listing = (sources: readonly string[]): DatabaseWriter => {
  * The compile database the stand-in build tool leaves by default: one that lists {@link CUES} and {@link LASERS}.
  */
 export const BOTH_SOURCES = listing([CUES, LASERS]);
+
+/**
+ * What a lint that stopped while it fixed a header through {@link CUES} says on standard error.
+ */
+export const STOPPED_IN_HEADER = `The lint stopped while it fixed a header through ${CUES}, so the reflection headers may be stale, and clang-tidy then reports errors that are none: run \`npm run unreal:build\`, which generates them again.`;
 
 /**
  * How a run of `lint` is set up: the compile database the stand-in build tool leaves, and how its processes answer.

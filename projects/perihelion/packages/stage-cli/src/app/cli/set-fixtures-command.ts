@@ -6,7 +6,8 @@ import { Command, Flag, Primitive } from 'effect/cli';
 
 import { CHANNEL_HELP, channelColourFlag, channelFlag } from '#src/app/cli/channel-flag.ts';
 import { given } from '#src/app/cli/given-flag.ts';
-import { type ConnectionFlags, onStage, printProgrammed, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { printProgrammed } from '#src/app/cli/remote-output.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { HEAD_FLAGS, type SelectionFlags, selectionOf } from '#src/app/cli/selection-flags.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';

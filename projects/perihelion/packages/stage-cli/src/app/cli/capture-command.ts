@@ -22,7 +22,7 @@ import { type LongFrame, longFrameText, requireLongestFrames } from '#src/featur
 import { requireRequestable } from '#src/features/sitting/model/requested-capture.ts';
 import { RequestBodies } from '#src/features/sitting/model/sitting.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 
 /**
  * The flags of `capture`: those that place the run, and those of what it records.
@@ -82,7 +82,7 @@ const verifyCapture = Effect.fn('verifyCapture')(function* (captures: string, re
  * in and added to the record of its frame times; none where it measured none. Fails
  * with `ProfileUnreadable` or `CaptureRecordUnreadable` where one of the two is not whole.
  */
-const namedLongestFrames = Effect.fn('namedLongestFrames')(function* ({ captures, profiles }: StageLayout, request: CaptureRequest) {
+const namedLongestFrames = Effect.fn('namedLongestFrames')(function* ({ captures, profiles }: ProjectLayout, request: CaptureRequest) {
   if (Option.isNone(request.perfSeconds)) {
     return Array.empty<LongFrame>();
   }
@@ -124,7 +124,7 @@ const printCaptured = Effect.fn('printCaptured')(function* (captures: string, re
  * was taken, the console variables the run set and the internal resolution it rendered at: still in the run's turn,
  * since every capture of the name in the checkout writes the same files. Gives the longest frames it measured.
  */
-const provenCapture = (stage: StageLayout, request: CaptureRequest) => {
+const provenCapture = (stage: ProjectLayout, request: CaptureRequest) => {
   return Effect.fnUntraced(function* (end: RunEnd) {
     const path = yield* Path.Path;
     const { captures } = stage;

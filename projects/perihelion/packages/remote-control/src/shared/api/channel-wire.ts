@@ -1,6 +1,6 @@
 import { Array, Option, Predicate, Schema, SchemaTransformation } from 'effect';
 
-import { WireColour } from '#src/shared/api/stage-wire.ts';
+import { WireColour } from '#src/shared/api/colour-wire.ts';
 import type { SwungMeasure } from '#src/shared/model/channel-measures.ts';
 import { ChannelColour, countsOf, numbersOf } from '#src/shared/model/channel-value.ts';
 import { blendingStep, phaserThrough, snappingStep } from '#src/shared/model/phaser.ts';

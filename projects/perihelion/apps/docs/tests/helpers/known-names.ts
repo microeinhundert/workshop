@@ -2,9 +2,19 @@ import { type PlacedField, placedFields, requireStageFields, STAGE_FUNCTIONS, Wi
 import { sessionQuotes } from '@microeinhundert/perihelion-remote-control/testing';
 import { Array, Effect, FileSystem, Option, pipe, Record, Result, Schema } from 'effect';
 
-import type { KnownNames } from '#tests/helpers/docs-names.ts';
+import type { CommandLine } from '#src/shared/model/command-line.ts';
 import { jsonExamples, keysIn } from '#tests/helpers/examples.ts';
 import { PrintedCommandLine } from '#tests/helpers/printed-reference.ts';
+
+/**
+ * What the stage and its client have to name: the commands and flags of `unreal:remote`, the npm scripts of the stage,
+ * and the functions, fields, values and failures a page may write in code.
+ */
+export interface KnownNames {
+  readonly commandLine: CommandLine;
+  readonly scripts: readonly string[];
+  readonly stageNames: readonly string[];
+}
 
 /**
  * Reads the npm scripts of a package's manifest.

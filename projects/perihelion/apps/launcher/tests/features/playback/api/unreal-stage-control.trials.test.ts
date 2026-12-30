@@ -8,7 +8,7 @@ import { Array, Duration, Effect, Ref } from 'effect';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { hungProgram } from '#tests/helpers/playback/hung-program.ts';
 import { starterOf } from '#tests/helpers/playback/program-starter.ts';
-import { CASE_TIMEOUT, controlAt, runWhere, standIn, startedElsewhere } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, controlAt, runWhere, standIn, startedElsewhere } from '#tests/helpers/playback/stand-in-runs.ts';
 
 /**
  * The stand-in a test starts: its program, and where it answers.

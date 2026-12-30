@@ -9,7 +9,7 @@ import { answerFor } from '#tests/helpers/announcement-runs.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { VOICE_FOLDER } from '#tests/helpers/fetched-voice.ts';
 import { pressed, quit, screenShown, showPlayed, soughtToEnd, stageStarted, typed } from '#tests/helpers/opened-launcher.ts';
-import { freePort, isGroupLeft } from '#tests/helpers/playback/stage-fixtures.ts';
+import { freePort, isGroupLeft } from '#tests/helpers/playback/stand-in-runs.ts';
 import { readyToOpen } from '#tests/helpers/ready-launcher.ts';
 
 /**
