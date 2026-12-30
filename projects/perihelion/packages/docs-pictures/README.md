@@ -4,7 +4,7 @@ This package takes the pictures of the stage that the docs show. It holds the re
 
 ## Usage
 
-You need a Mac with a built stage ([`apps/stage/`](../../apps/stage/README.md)). Build and generate it again after a change to it: the pictures show the stage as it was last built, and `take` cannot tell that from its sources. Run the commands in this folder:
+You need a built stage ([`apps/stage/`](../../apps/stage/README.md)), on macOS or Linux. The pictures in the docs come from the Mac, which is the reference for the look. Build and generate it again after a change to it: the pictures show the stage as it was last built, and `take` cannot tell that from its sources. Run the commands in this folder:
 
 ```sh
 npm run due                      # list the pictures that are due, each with the reason
