@@ -3,7 +3,10 @@
 #include "Score/Eclipse.h"
 #include "Score/Envelope.h"
 #include "Score/Opening.h"
+#include "Score/OpeningHeart.h"
+#include "Score/OpeningPanels.h"
 #include "Score/ScoreColors.h"
+#include "Screens/ScreenPanels.h"
 #include "Screens/WallNames.h"
 #include "Svg/SvgDrawing.h"
 
@@ -197,6 +200,172 @@ namespace Perihelion::OpeningPictures
 
 			return Rising;
 		}
+
+		/**
+		 * How many beats a second has: a layer whose cycle is this long counts its time in seconds.
+		 */
+		constexpr double BeatsASecond = Score::Tempo / 60.0;
+
+		/**
+		 * The colours of the opening's fire, linear: the ember, the hot of a vein and the pale of its core.
+		 */
+		const TArray<FLinearColor> Ember = {FLinearColor(1.0f, 0.235f, 0.045f), FLinearColor(1.0f, 0.62f, 0.32f), FLinearColor(1.0f, 0.8f, 0.62f)};
+
+		/**
+		 * How much a stroke of the heart at full strength whitens the hottest of the star's skin.
+		 */
+		constexpr double StrokeWhitens = 1.0;
+
+		/**
+		 * How much it widens the skin's veins, a share of their width at rest.
+		 */
+		constexpr double StrokeSwells = 0.12;
+
+		/**
+		 * How far it carries the skin's flow on, seconds of its drift.
+		 */
+		constexpr double StrokeCarries = 0.9;
+
+		/**
+		 * The level of the skin between two pairs of strokes.
+		 */
+		constexpr double RestLevel = 0.5;
+
+		/**
+		 * How much a pair's swell at full strength adds to that level.
+		 */
+		constexpr double StrokeLights = 2.2;
+
+		/**
+		 * How much hotter a screen burns as it cuts to the skin, which is gone a beat after.
+		 */
+		constexpr double CutWhitens = 1.5;
+
+		/**
+		 * The level of the booth's screen, which stands before the performer.
+		 */
+		constexpr double BoothLevel = 0.55;
+
+		/**
+		 * The level of the rails and the flown battens, which hang nearest the audience's eyes.
+		 */
+		constexpr double StripLevel = 0.8;
+
+		/**
+		 * The star's skin as a screen of a rank shows it at a beat, at rest: what the heart does to it,
+		 * and nothing of its place. The heart reaches a rank later than the one before it.
+		 */
+		FScreenLayer SkinOf(const double Rank, const double Beat)
+		{
+			const double Felt = Beat - Opening::PanelDelays::HeartOnSkinBeats * Rank;
+			const double Cut = Opening::SkinBeat + Opening::PanelDelays::SkinCutBeats * Rank;
+
+			return {.Generator = EScreenGenerator::Skin,
+				.Palette = Ember,
+				.Beats = BeatsASecond,
+				.Detail = 5,
+				.Width = StrokeCarries * (Opening::CarriedAt(Felt) - Opening::CarriedAt(Opening::SkinBeat)),
+				.Softness = StrokeSwells * Opening::HeartAt(Felt),
+				.Glow = 1.0 + StrokeWhitens * Opening::HeartAt(Felt) + CutWhitens * FMath::Exp(-3.0 * (Beat - Cut)),
+				.Distortion = 1.0,
+				.Level = RestLevel + StrokeLights * Opening::SwellAt(Felt)};
+		}
+
+		/**
+		 * The skin on the LED wall and the booth: a plain that runs away to a horizon over
+		 * the wall's upper edge and turns slowly, in the unit the shot was drawn in.
+		 */
+		FPicture SkinPlain(const double Beat, const int32 Panel, const double Level)
+		{
+			const double Seconds = (Beat - Opening::SkinBeat) / BeatsASecond;
+			FScreenLayer Layer = SkinOf(0.0, Beat);
+			Layer.Count = 3;
+			Layer.Seed = 7;
+			Layer.Density = 1.0;
+			Layer.Second = 0.16;
+			Layer.Scale = Opening::ShotUnit;
+			Layer.Rotation = FMath::RadiansToDegrees(0.018 * Seconds - 0.1);
+			Layer.Level *= Level;
+
+			return {.Layers = {Layer}, .Panels = {Panel}};
+		}
+
+		/**
+		 * The skin on the panels of a rank beside the wall: nearer still, each
+		 * a part of its own, running down a wing and along a strip at its own pace.
+		 */
+		FPicture SkinClose(const double Rank, const int32 Place, const bool bIsWing, const double Beat)
+		{
+			// Every second rank runs the other way.
+			const double Pace = (Place % 2 == 0 ? 0.5 : -0.5) * (0.1 + 0.035 * Rank);
+			FScreenLayer Layer = SkinOf(Rank, Beat);
+			Layer.Count = 2;
+			Layer.Seed = 40 + 3 * Place;
+			Layer.Density = 0.0;
+			(bIsWing ? Layer.Second : Layer.First) = Pace;
+			Layer.Scale = bIsWing ? 1.2 : 9.8;
+			Layer.Stretch = bIsWing ? 0.575 : 0.486;
+			Layer.Level *= bIsWing ? 1.0 : StripLevel;
+
+			return {.Layers = {Layer}, .bIsFramedByPanel = true, .Apart = 37.0};
+		}
+
+		/**
+		 * The cut to the star's skin: the wall and the booth at once, and every other screen
+		 * half a beat after the rank before it, from the middle outward.
+		 */
+		TArray<FPicture> Skin(const double Beat)
+		{
+			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
+			TArray<FPicture> Pictures;
+			TArray<double> Ranks;
+
+			for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
+			{
+				const EPerihelionScreenSurfaces Group = Panels[Panel].Group;
+				const double Rank = Opening::RankOf(Panels[Panel]);
+
+				if (Rank == 0.0)
+				{
+					Pictures.Add(SkinPlain(Beat, Panel, Group == EPerihelionScreenSurfaces::Booth ? BoothLevel : 1.0));
+					Ranks.Add(Rank);
+				}
+				else if (Beat >= Opening::SkinBeat + Opening::PanelDelays::SkinCutBeats * Rank)
+				{
+					const bool bIsWing = Group == EPerihelionScreenSurfaces::Wings;
+					// The wings' ranks are whole numbers and the strips' are not, so no wing shares one with a strip.
+					int32 Place = Ranks.IndexOfByKey(Rank);
+
+					if (Place == INDEX_NONE)
+					{
+						Place = Ranks.Add(Rank);
+						Pictures.Add(SkinClose(Rank, Place, bIsWing, Beat));
+					}
+
+					Pictures[Place].Panels.Add(Panel);
+				}
+			}
+
+			return Pictures;
+		}
+	}
+
+	TArray<FPicture> PicturesAt(const FScreenState& Screens, const double Beat)
+	{
+		if (Beat >= Opening::SkinBeat && Beat < Opening::CrossingBeat)
+		{
+			return Skin(Beat);
+		}
+
+		// The LED wall is the first of the panels.
+		TArray<int32> Others;
+
+		for (int32 Panel = 1; Panel < ScreenPanels::Count; ++Panel)
+		{
+			Others.Add(Panel);
+		}
+
+		return {{.Layers = LayersAt(Screens, Beat), .Panels = MoveTemp(Others), .bIsFromFloor = true}, {.Layers = WallAt(Screens, Beat), .Panels = {0}, .bIsFromFloor = true}};
 	}
 
 	TArray<FScreenLayer> LayersAt(const FScreenState& Screens, const double Beat)

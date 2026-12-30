@@ -244,51 +244,68 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * Every LED face's window onto the canvas in a frame, as it
-		 * hangs or as it is seen from the floor, numbered from the left.
+		 * The faces one of the show's own pictures is on in a frame, as they hang or as they
+		 * are seen from the floor, from the left and numbered so among all the LED faces.
 		 */
-		TArray<FStageFaceMap> WindowsIn(const FShowFrame& Frame, const bool bIsFromFloor)
+		TArray<FStageFaceMap> FacesOf(const FShowFrame& Frame, const FScreenUseDrawing& Picture)
 		{
 			TArray<FStageFaceMap> Windows;
 
 			for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
 			{
-				Windows.Add(bIsFromFloor ? WindowFromFloor(Frame, Face) : WindowIn(Frame, Face));
+				Windows.Add(Picture.bIsFromFloor ? WindowFromFloor(Frame, Face) : WindowIn(Frame, Face));
 			}
 
-			Windows.StableSort([](const FStageFaceMap& One, const FStageFaceMap& Other) {
-				return One.Centre.x < Other.Centre.x;
+			TArray<int32> FromLeft;
+
+			for (int32 Face = 0; Face < Windows.Num(); ++Face)
+			{
+				FromLeft.Add(Face);
+			}
+
+			FromLeft.StableSort([&Windows](const int32 One, const int32 Other) {
+				return Windows[One].Centre.x < Windows[Other].Centre.x;
 			});
 
-			for (int32 Panel = 0; Panel < Windows.Num(); ++Panel)
-			{
-				Windows[Panel].Panel = Panel;
-				Windows[Panel].PanelCount = Windows.Num();
-			}
-
 			// A face a picture of the programmer's has come in on whole needs none of the show's beneath it.
-			for (const int32 Face : ScreenUses::FacesCovered(Frame.ScreenUses))
+			const TArray<int32> Covered = ScreenUses::FacesCovered(Frame.ScreenUses);
+			TArray<FStageFaceMap> Faces;
+
+			for (int32 Place = 0; Place < FromLeft.Num(); ++Place)
 			{
-				Windows.RemoveAll([&Corner = ScreenAtlas::Faces()[Face].Corner](const FStageFaceMap& Window) {
-					return Corner == FIntPoint(Window.CornerAcross, Window.CornerDown);
-				});
+				const int32 Face = FromLeft[Place];
+				Windows[Face].Panel = Place;
+				Windows[Face].PanelCount = Windows.Num();
+
+				if (const TOptional<FStageFaceMap> Map = Covered.Contains(Face) ? TOptional<FStageFaceMap>() : MapOf(Picture, Face, Windows[Face]))
+				{
+					Faces.Add(*Map);
+				}
 			}
 
-			return Windows;
+			return Faces;
 		}
 
 		/**
-		 * The opening's pictures on every face and on the LED wall at a beat of it
-		 * or of the show it rings on in, coming in some way as far as they have.
+		 * The opening's pictures at a beat of it or of the show it rings
+		 * on in, coming in some way as far as they have, on no face yet.
 		 */
 		TArray<FScreenUseDrawing> OpeningOf(const FScreenState& Screens, const double Beat, const int32 Crossing, const double Crossed)
 		{
-			const FScreenUseDrawing Everywhere{.Layers = StackOf(OpeningPictures::LayersAt(Screens, Beat), Beat), .Crossing = Crossing, .Crossed = static_cast<float>(Crossed), .bIsFromFloor = true};
-			FScreenUseDrawing Wall = Everywhere;
-			Wall.Layers = StackOf(OpeningPictures::WallAt(Screens, Beat), Beat);
-			Wall.bIsForWall = true;
+			TArray<FScreenUseDrawing> Drawings;
 
-			return {Everywhere, Wall};
+			for (const OpeningPictures::FPicture& Picture : OpeningPictures::PicturesAt(Screens, Beat))
+			{
+				Drawings.Add({.Layers = StackOf(Picture.Layers, Beat),
+					.Crossing = Crossing,
+					.Crossed = static_cast<float>(Crossed),
+					.Panels = Picture.Panels,
+					.bIsFramedByPanel = Picture.bIsFramedByPanel,
+					.Apart = static_cast<float>(Picture.Apart),
+					.bIsFromFloor = Picture.bIsFromFloor});
+			}
+
+			return Drawings;
 		}
 
 		/**
@@ -309,26 +326,9 @@ namespace Perihelion::ScreenPictures
 		FScreenDrawing Drawing;
 		Drawing.Uses = PicturesOf(Frame.Show.Screens, Frame.PictureClock());
 
-		// The LED wall is the first of the panels.
-		const FIntPoint WallCorner = ScreenAtlas::Faces()[ScreenPanels::All()[0].Front].Corner;
-
-		/**
-		 * Whether a window is the LED wall's.
-		 */
-		const auto IsWall = [&WallCorner](const FStageFaceMap& Window) {
-			return WallCorner == FIntPoint(Window.CornerAcross, Window.CornerDown);
-		};
-
-		for (int32 Place = 0; Place < Drawing.Uses.Num(); ++Place)
+		for (FScreenUseDrawing& Picture : Drawing.Uses)
 		{
-			FScreenUseDrawing& Picture = Drawing.Uses[Place];
-			Picture.Faces = WindowsIn(Frame, Picture.bIsFromFloor);
-
-			if (Picture.bIsForWall)
-			{
-				Picture.Faces = Picture.Faces.FilterByPredicate(IsWall);
-				Drawing.Uses[Place - 1].Faces.RemoveAll(IsWall);
-			}
+			Picture.Faces = FacesOf(Frame, Picture);
 		}
 
 		Drawing.Uses.RemoveAll([](const FScreenUseDrawing& Picture) {
@@ -410,6 +410,48 @@ namespace Perihelion::ScreenPictures
 		Window.PanelCount = 1;
 
 		return Window;
+	}
+
+	FStageFaceMap FramedByPanel(const FStageFaceMap& Window, const EScreenFit Fit)
+	{
+		const double Canvas = Window.Aspect;
+		const double Panel = static_cast<double>(Window.TexelsAcross) / Window.TexelsDown;
+		FVector2D Half(Panel, 1.0);
+
+		if (Fit == EScreenFit::Stretch)
+		{
+			Half.X = Canvas;
+		}
+		else if (Fit != EScreenFit::Fill)
+		{
+			// A panel narrower than the picture shows all of its width, and more than its height.
+			Half *= FMath::Max(Canvas / Panel, 1.0);
+		}
+
+		FStageFaceMap Map = Window;
+		Map.Centre = float2(0.0, 0.0);
+		Map.Right = float2(Half.X, 0.0);
+		Map.Up = float2(0.0, Half.Y);
+		Map.Aspect = static_cast<float>(Fit == EScreenFit::Fill ? Panel : Canvas);
+		Map.Footprint = static_cast<float>(2.0 * FMath::Max(Half.X / Window.TexelsAcross, Half.Y / Window.TexelsDown));
+
+		return Map;
+	}
+
+	TOptional<FStageFaceMap> MapOf(const FScreenUseDrawing& Picture, const int32 Face, const FStageFaceMap& Window)
+	{
+		const int32 Panel = ScreenPanels::PanelOf(Face);
+		const int32 Place = Picture.Panels.IsEmpty() ? Panel : Picture.Panels.IndexOfByKey(Panel);
+
+		if (Place == INDEX_NONE)
+		{
+			return {};
+		}
+
+		FStageFaceMap Map = Picture.bIsFramedByPanel ? FramedByPanel(Window, EScreenFit::Fill) : Window;
+		Map.Phase = Picture.Apart * static_cast<float>(Place);
+
+		return Map;
 	}
 
 	FStageFaceMap WindowFromFloor(const FShowFrame& Frame, const int32 Face)

@@ -67,10 +67,21 @@ namespace Perihelion
 		float Crossed = 1.0f;
 
 		/**
-		 * Whether it is for the LED wall alone, where it takes the place of the picture
-		 * before it. Of a picture that no face has been chosen for yet, as the next.
+		 * The panels it is for, by their places in `ScreenPanels::All()`: every panel where it
+		 * names none. Of one of the show's own pictures that no face has been chosen for yet, as all below.
 		 */
-		bool bIsForWall = false;
+		TArray<int32> Panels;
+
+		/**
+		 * Whether each of its faces is its whole frame, and no window onto the canvas.
+		 */
+		bool bIsFramedByPanel = false;
+
+		/**
+		 * How many cycles each of its panels runs ahead of the one before it, so
+		 * that panels that share its layers show another moment of them each.
+		 */
+		float Apart = 0.0f;
 
 		/**
 		 * Whether the faces are windows onto it as they are seen from the floor

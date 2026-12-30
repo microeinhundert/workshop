@@ -440,7 +440,8 @@ void FDeskOpeningSpec::TestReached(const bool bIsSoftened)
 	Played.StartShow({.OpeningSeconds = 0.0});
 	double At = 0.0;
 
-	for (const double Moment : {4.0, 10.0, 16.5, 20.0, 24.0, 26.2, 26.3, 27.5, 31.0})
+	// None in the two seconds after a cut: softened, the screens still swell to the picture they cut to.
+	for (const double Moment : {4.0, 9.0, 16.5, 20.0, 24.0, 26.2, 26.3, 27.5, 31.0})
 	{
 		// A desk that jumps to a softened hit has no darkness behind it to swell from.
 		if (bIsSoftened && Moment >= Opening::LengthSeconds)
@@ -476,13 +477,25 @@ void FDeskOpeningSpec::TestReached(const bool bIsSoftened)
 		TestEqual(FString::Printf(TEXT("%.1f s: the same strobes"), Moment), One.Strobes[24].Flashed * One.Strobes[24].Intensity, Other.Strobes[24].Flashed * Other.Strobes[24].Intensity, Apart);
 		TestEqual(FString::Printf(TEXT("%.1f s: the same lines"), Moment), One.PixelTubes[40].Level * One.PixelTubes[40].Passed, Other.PixelTubes[40].Level * Other.PixelTubes[40].Passed, Apart);
 
+		// A desk that plays shows the picture of the show's step it last took, up to a step before the moment,
+		// and one that jumps shows the moment's own. So the pictures are compared at the step the playing one shows.
+		FShowFrame Pictured = Other;
+
+		if (const TOptional<double> Shown = One.Show.Screens.OpeningBeat; Shown && !FMath::IsNearlyEqual(*Shown, Other.Show.Screens.OpeningBeat.Get(*Shown), 1e-6))
+		{
+			FDesk There;
+			There.SetFlashes(Softened(bIsSoftened));
+			There.StartShow({.OpeningSeconds = *Shown * 60.0 / Score::Tempo});
+			Pictured = There.Frame();
+		}
+
 		for (int32 Group = 0; Group < PanelGroupCount; ++Group)
 		{
-			TestEqual(FString::Printf(TEXT("%.1f s: the same light of panel group %d"), Moment, Group), LightOf(One, Group), LightOf(Other, Group), Apart);
+			TestEqual(FString::Printf(TEXT("%.1f s: the same light of panel group %d"), Moment, Group), LightOf(One, Group), LightOf(Pictured, Group), Apart);
 		}
 
 		// By its colours too, where no swell stands between a picture and what is shown of it.
-		TestTrue(FString::Printf(TEXT("%.1f s: the same picture"), Moment), bIsSoftened || One.Picture.Mean().Equals(Other.Picture.Mean(), 1e-4f));
+		TestTrue(FString::Printf(TEXT("%.1f s: the same picture"), Moment), bIsSoftened || One.Picture.Mean().Equals(Pictured.Picture.Mean(), 1e-4f));
 	}
 }
 

@@ -588,7 +588,7 @@ void FOpeningSpec::DefinePictures()
 	});
 
 	It(TEXT("keeps space black round the star in the fall: its light falls off with the way from it, and the farthest wings are dark"), [this]() {
-		for (const double At : {15.0, Opening::DiscBeat - 3.0, Opening::DiscBeat + 2.0})
+		for (const double At : {21.0, Opening::DiscBeat - 3.0, Opening::DiscBeat + 2.0})
 		{
 			const FScreenDrawing Drawing = ScreenPictures::DrawingOf(FrameAt(At));
 			const double Near = LightOf(Drawing, WallFace());
