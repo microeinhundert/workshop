@@ -1,7 +1,7 @@
 import { codeTexts, commandLineProblems, flagForms } from '@microeinhundert/docs/generators';
 import { Array, Function, Option, pipe, String } from 'effect';
 
-import type { CommandLine } from '#src/shared/model/command-line.ts';
+import type { KnownNames } from '#tests/helpers/known-names.ts';
 
 /**
  * A command line of `unreal:remote` as a page writes it: npm's own words, then the command and its flags, up to a pipe.
@@ -23,16 +23,6 @@ const SCRIPT = /^npm run (?:--silent )?(?<script>unreal:[a-z]+)/u;
  * switch, with a `b` before it, and is no word in capitals alone (`PUT`).
  */
 const STAGE_NAME = /^b?[A-Z][A-Za-z]*[a-z][A-Za-z]*$/u;
-
-/**
- * What the stage and its client have to name: the commands and flags of `unreal:remote`, the npm scripts of the stage,
- * and the functions, fields, values and failures a page may write in code.
- */
-export interface KnownNames {
-  readonly commandLine: CommandLine;
-  readonly scripts: readonly string[];
-  readonly stageNames: readonly string[];
-}
 
 /**
  * The group of a pattern's match in the text, none where it does not match.
