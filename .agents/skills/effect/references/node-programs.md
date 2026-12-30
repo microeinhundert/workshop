@@ -40,7 +40,7 @@ The parts are `@microeinhundert/kit-foundation`'s (the failure reports, `exiting
 - **Tests run a command with test-kit**, never by hand:
   - `commandRuns(command)(args)` runs it in the test's process, with stand-ins for its services and without the terminal's colours (`house/require-plain-command-runs`). Its own standard input is `Effect.provideService(Stdio.Stdio, Stdio.make({ … }))`.
   - `commandLineRuns(import.meta.dirname)(args, start)` runs the package's `cli.ts` as a program, and `runProgram(file, args, start)` another file, such as the built bin of a kit.
-  - Only `oxlint-config` runs its own by hand: test-kit is linted with it, so it cannot depend on test-kit.
+  - `oxlint-config` has both under the same names in `packages/oxlint-config/tests/helpers/command-runs.ts`: test-kit is linted with it, so it cannot depend on test-kit.
 
 ## Child processes
 

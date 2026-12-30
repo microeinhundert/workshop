@@ -96,6 +96,32 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
+    'run it on the Node.js they are given',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+
+        const folder = yield* temporaryDirectory({
+          'other-node': '#!/bin/sh\necho "other: $*"\n',
+        });
+
+        const node = path.join(folder, 'other-node');
+
+        yield* fileSystem.chmod(node, 0o755);
+
+        const { stdout } = yield* runProgram('program.mjs', ['check'], {
+          node,
+          nodeOptions: ['--no-warnings'],
+        });
+
+        assert.strictEqual(stdout, 'other: --no-warnings program.mjs check\n');
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
     'fail where it has not ended by its deadline',
     () => {
       return Effect.gen(function* () {

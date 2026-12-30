@@ -20,6 +20,10 @@ export interface ProgramStart {
    */
   readonly env?: { readonly [Name in string]: string | undefined };
   /**
+   * The Node.js that runs it, by its path or its name on `PATH`; `node` where none is given.
+   */
+  readonly node?: string;
+  /**
    * The options of Node that stand before the program, such as a module it loads first (`--import`).
    */
   readonly nodeOptions?: readonly string[];
@@ -33,8 +37,8 @@ export interface ProgramStart {
  * Runs a file with Node in a process of its own, on the given arguments, and gives its exit code and what it wrote to
  * each output. A coverage run of the test (`NODE_V8_COVERAGE`) does not reach it, since it would write a report too.
  */
-export const runProgram = Effect.fn('runProgram')(function* (file: string, args: readonly string[], { cwd, deadline, env = {}, nodeOptions = [], stdin }: ProgramStart = {}) {
-  const command = ChildProcess.make('node', [...nodeOptions, file, ...args], {
+export const runProgram = Effect.fn('runProgram')(function* (file: string, args: readonly string[], { cwd, deadline, env = {}, node = 'node', nodeOptions = [], stdin }: ProgramStart = {}) {
+  const command = ChildProcess.make(node, [...nodeOptions, file, ...args], {
     cwd,
     env: {
       NODE_V8_COVERAGE: undefined,
