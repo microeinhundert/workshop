@@ -9,8 +9,8 @@ import { AutomationReportUnreadable, AutomationTestsCrashed } from '#src/feature
 import { runFilesStem, withRunLog } from '#tests/helpers/agent-runs.ts';
 import { ASSERTION_CRASH_LOG, BAD_ACCESS_CRASH_LOG, LOADING_CRASH_LOG, SHADER_CRASH_LOG } from '#tests/helpers/crash-logs.ts';
 import { CRASHED } from '#tests/helpers/crash-results.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
-import { passingTools } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * How `test` fails where the engine leaves a log and no report: the failure, and the log the run gave itself.

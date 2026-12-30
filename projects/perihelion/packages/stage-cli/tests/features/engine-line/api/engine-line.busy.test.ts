@@ -12,7 +12,8 @@ import { editorRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { gatedFileSystem, stopOf } from '#tests/helpers/gated-file-system.ts';
 import { arrivingNow, leavePermit, livingProcess } from '#tests/helpers/permit-files.ts';
-import { builtStageRoot, inStage, STAND_IN_ENGINE } from '#tests/helpers/stand-in-project.ts';
+import { STAND_IN_ENGINE } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * How often a run that waits looks at the engine line.

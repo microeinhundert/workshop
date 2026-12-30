@@ -1,7 +1,7 @@
 import { Array, type Effect, Option, pipe, String } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
-import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/stand-in-project.ts';
+import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/written-files.ts';
 
 /**
  * The part of a cooked file of global shaders that names the types whose shaders it holds, each as the engine writes a

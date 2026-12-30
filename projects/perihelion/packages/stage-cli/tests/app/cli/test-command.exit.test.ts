@@ -9,8 +9,9 @@ import { AutomationTestsFailed, AutomationTestsUnreported } from '#src/features/
 import { runFilesStem, withEngineResult, withRunLog } from '#tests/helpers/agent-runs.ts';
 import { UNCRASHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
 import { CRASHED, SHORT_CRASHED_RESULT_TEXT, withCrashResult } from '#tests/helpers/crash-results.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { type EngineWrites, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
-import { AUTOMATION_REPORT_TEXT, passingTools, withAutomationReport } from '#tests/helpers/stand-in-project.ts';
+import { AUTOMATION_REPORT_TEXT, withAutomationReport } from '#tests/helpers/written-files.ts';
 
 /**
  * What `test` prints and how it ends where the engine, whose log holds no

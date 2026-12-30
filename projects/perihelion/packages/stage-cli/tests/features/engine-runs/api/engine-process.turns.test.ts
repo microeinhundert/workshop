@@ -10,7 +10,9 @@ import { inEngineTurn } from '#src/features/engine-line/api/engine-line.ts';
 import { runAttended, runTool, runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
 import { buildRun, editorRun, testRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
-import { builtStageRoot, inStage, passingTools, STAND_IN_ENGINE, withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
+import { passingTools, withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
+import { STAND_IN_ENGINE } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * What the turn is called that the runs share.

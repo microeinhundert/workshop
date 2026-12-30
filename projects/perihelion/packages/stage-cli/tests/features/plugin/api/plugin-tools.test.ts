@@ -6,8 +6,8 @@ import { TestClock } from 'effect/testing';
 
 import { applyPatch, unpackEntries } from '#src/features/plugin/api/plugin-tools.ts';
 import { PluginUnusable } from '#src/features/plugin/model/plugin-failures.ts';
+import { withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 import { LANTERN } from '#tests/helpers/stand-in-plugin-source.ts';
-import { withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * How long either program may take.

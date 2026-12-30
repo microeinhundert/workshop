@@ -6,9 +6,9 @@ import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' 
 import { Effect } from 'effect';
 
 import { ClangTidyUnusable } from '#src/features/source-lint/model/lint-failures.ts';
+import { linesOf, withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 import { OLDER_VERSION, PINNED_MAJOR } from '#tests/helpers/stand-in-clang-tidy.ts';
-import { brewNaming, homebrewAnswers, homebrewWithLlvm, linesOf, located, PINNED_LLVM } from '#tests/helpers/stand-in-homebrew.ts';
-import { withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
+import { brewNaming, homebrewAnswers, homebrewWithLlvm, located, PINNED_LLVM } from '#tests/helpers/stand-in-homebrew.ts';
 
 /**
  * What a clang-tidy of an older LLVM prints for `--version`.

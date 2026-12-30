@@ -9,8 +9,8 @@ import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
 import type { TidyRequest, TidyRun } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { ClangTidyTimedOut, LintUnitsFailed } from '#src/features/source-lint/model/lint-failures.ts';
 import { answering, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
-import { CUES, LASERS, SCORE_HEADER, STOPPED_IN_HEADER } from '#tests/helpers/stand-in-clang-tidy.ts';
-import { passingTools } from '#tests/helpers/stand-in-project.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
+import { CUES, LASERS, SCORE_HEADER, STOPPED_IN_HEADER } from '#tests/helpers/stand-in-compile-database.ts';
 
 /**
  * A finding of a safely fixed check in the header both sources include.

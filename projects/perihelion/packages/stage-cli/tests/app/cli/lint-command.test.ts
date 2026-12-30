@@ -9,7 +9,8 @@ import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
 import type { TidyRequest } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { LintFindingsReported } from '#src/features/source-lint/model/lint-failures.ts';
 import { answering, findingNothing, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
-import { CUES, LASERS, printingTidy, SCORE_HEADER, scriptedClangTidy } from '#tests/helpers/stand-in-clang-tidy.ts';
+import { printingTidy, scriptedClangTidy } from '#tests/helpers/stand-in-clang-tidy.ts';
+import { CUES, LASERS, SCORE_HEADER } from '#tests/helpers/stand-in-compile-database.ts';
 
 /**
  * How many translation units the lint analyses at once: one per performance core of the M2 Max.

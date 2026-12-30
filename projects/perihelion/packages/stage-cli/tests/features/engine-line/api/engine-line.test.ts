@@ -4,8 +4,8 @@ import { forkUntilSleeping, HANGING, untilSleeping } from '@microeinhundert/test
 import { Duration, Effect, Fiber, Function, pipe, String } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { sharedCheckout } from '#tests/helpers/shared-checkout.ts';
-import { passingTools } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * How often a run that waits looks at the engine line.

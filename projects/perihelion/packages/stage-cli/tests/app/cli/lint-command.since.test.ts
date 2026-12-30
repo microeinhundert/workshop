@@ -10,7 +10,7 @@ import { LintFindingsReported, LintUnitsFailed } from '#src/features/source-lint
 import { SourceGitUnanswered } from '#src/features/sources/model/source-failures.ts';
 import { LAYOUT, LAYOUT_HEADER, lintChanged, lintedStage } from '#tests/helpers/changed-lint.ts';
 import { answering, findingNothing, type StandInFinding } from '#tests/helpers/lint-runs.ts';
-import { CUES, LASERS, SCORE_HEADER } from '#tests/helpers/stand-in-clang-tidy.ts';
+import { CUES, LASERS, SCORE_HEADER } from '#tests/helpers/stand-in-compile-database.ts';
 
 /**
  * A finding of a safely fixed check in a source of the project.

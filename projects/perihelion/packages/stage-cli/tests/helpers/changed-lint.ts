@@ -5,9 +5,12 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { stageRepository } from '#tests/helpers/careless-stage.ts';
 import { projectOf } from '#tests/helpers/lint-runs.ts';
+import { withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 import { stage } from '#tests/helpers/stage-runs.ts';
-import { CUES, dependencyFileOf, LASERS, SCORE_HEADER, scriptedClangTidy, type TidyAnswer, withCompileDatabase } from '#tests/helpers/stand-in-clang-tidy.ts';
-import { engineRoot, inStage, withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
+import { scriptedClangTidy, type TidyAnswer } from '#tests/helpers/stand-in-clang-tidy.ts';
+import { CUES, dependencyFileOf, LASERS, SCORE_HEADER, withCompileDatabase } from '#tests/helpers/stand-in-compile-database.ts';
+import { engineRoot } from '#tests/helpers/stand-in-engine.ts';
+import { inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * A source of the project that includes none of its headers but {@link LAYOUT_HEADER}.

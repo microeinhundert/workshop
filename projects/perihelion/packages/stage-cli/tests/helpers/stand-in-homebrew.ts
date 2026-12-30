@@ -1,6 +1,6 @@
-import { printing, type ProcessAnswer, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
+import { printing, type ProcessAnswer, temporaryDirectory } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
-import { Array, Context, Effect, Function, Layer, Match, String } from 'effect';
+import { Context, Effect, Function, Layer, Match, String } from 'effect';
 
 import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
 
@@ -41,12 +41,3 @@ export const located = Effect.fnUntraced(function* (roots: readonly string[]) {
 
   return yield* clangTidy.find;
 }, Effect.scoped);
-
-/**
- * The command lines of the processes started.
- */
-export const linesOf = (processes: readonly StartedProcess[]) => {
-  return Array.map(processes, ({ line }) => {
-    return line;
-  });
-};

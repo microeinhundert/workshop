@@ -5,7 +5,7 @@ import { Effect } from 'effect';
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
 import { flagRefused, lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
-import { withAutomationReport } from '#tests/helpers/stand-in-project.ts';
+import { withAutomationReport } from '#tests/helpers/written-files.ts';
 
 layer(NodeServices.layer)('Test command', (it) => {
   it.effect('test --filter runs only the Automation tests whose names start with the prefix, and still takes the verdict from their report', () => {

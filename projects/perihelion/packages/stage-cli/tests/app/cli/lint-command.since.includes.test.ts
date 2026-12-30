@@ -8,7 +8,7 @@ import { Context, Effect, FileSystem, Function, Path, Predicate } from 'effect';
 import { IncludesUnreadable } from '#src/features/source-lint/model/lint-failures.ts';
 import { LAYOUT, LAYOUT_HEADER, lintChanged, lintChanging, lintedStage, withDependencyFiles } from '#tests/helpers/changed-lint.ts';
 import { findingNothing } from '#tests/helpers/lint-runs.ts';
-import { CUES, dependencyFileOf, LASERS } from '#tests/helpers/stand-in-clang-tidy.ts';
+import { CUES, dependencyFileOf, LASERS } from '#tests/helpers/stand-in-compile-database.ts';
 
 /**
  * What the lint says of units whose includes it cannot tell, behind how many they are.

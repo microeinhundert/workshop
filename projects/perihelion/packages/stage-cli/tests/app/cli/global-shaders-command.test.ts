@@ -11,9 +11,9 @@ import { CLEAN_RESULT_TEXT, runFilesStem, UNCLEAN_RESULT_TEXT, withEngineResult,
 import { withCookedShaders } from '#tests/helpers/cooked-shaders.ts';
 import { ASSERTION_CRASH_LOG } from '#tests/helpers/crash-logs.ts';
 import { CRASHED } from '#tests/helpers/crash-results.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { COMPILED_LOG, STRUCT_CHOICE_ERRORS, STRUCT_CHOICE_LOG } from '#tests/helpers/shader-logs.ts';
 import { type EngineWrites, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
-import { passingTools } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * The sources of a stand-in project with two global shaders, by path under its folder.

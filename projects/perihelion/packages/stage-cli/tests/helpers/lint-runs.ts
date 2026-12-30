@@ -3,9 +3,12 @@ import { Array, Effect, type FileSystem, Function, Option, type Path, pipe, type
 import { TestConsole } from 'effect/testing';
 
 import type { ClangTidyPort, TidyRequest, TidyRun } from '#src/features/source-lint/model/clang-tidy-port.ts';
+import { passingTools, withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 import { stage } from '#tests/helpers/stage-runs.ts';
-import { CUES, LASERS, printingTidy, withCompileDatabase } from '#tests/helpers/stand-in-clang-tidy.ts';
-import { builtStageRoot, engineRoot, inStage, passingTools, withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
+import { printingTidy } from '#tests/helpers/stand-in-clang-tidy.ts';
+import { CUES, LASERS, withCompileDatabase } from '#tests/helpers/stand-in-compile-database.ts';
+import { engineRoot } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * Writes the compile database the stand-in build tool leaves in a project.

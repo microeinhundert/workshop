@@ -9,7 +9,8 @@ import { runAttended, runTool } from '#src/features/engine-runs/api/engine-proce
 import { buildRun, editorRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { filesIn } from '#tests/helpers/permit-requests.ts';
-import { builtStageRoot, inStage, STAND_IN_ENGINE } from '#tests/helpers/stand-in-project.ts';
+import { STAND_IN_ENGINE } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * The mark of the turn an engine program was started in: the last word of its command line.

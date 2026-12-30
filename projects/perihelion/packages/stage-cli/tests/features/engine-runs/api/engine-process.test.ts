@@ -9,7 +9,7 @@ import { TestClock } from 'effect/testing';
 import { runTool } from '#src/features/engine-runs/api/engine-process.ts';
 import { EngineRunFailed, EngineRunSignalled, EngineRunTimedOut, EngineRunUnfinished } from '#src/features/engine-runs/model/engine-run-failures.ts';
 import type { ToolRun } from '#src/features/engine-runs/model/engine-run.ts';
-import { withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
+import { withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * A run of the editor in a project folder, which takes no turn here.

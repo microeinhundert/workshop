@@ -7,8 +7,8 @@ import { Array, Duration, Effect, Fiber, Option, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ClangTidyFailed, ClangTidyTimedOut } from '#src/features/source-lint/model/lint-failures.ts';
+import { withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 import { brewNaming, homebrewAnswers, homebrewWithLlvm, located, PINNED_LLVM } from '#tests/helpers/stand-in-homebrew.ts';
-import { withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * How long the lint gives a run of clang-tidy over one translation unit, as the stage's README says.

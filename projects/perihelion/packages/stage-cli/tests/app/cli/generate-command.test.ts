@@ -10,8 +10,8 @@ import { CLEAN_RESULT_TEXT, runFilesStem, UNCLEAN_RESULT_TEXT, withEngineResult 
 import { CRASHED } from '#tests/helpers/crash-results.ts';
 import { GENERATOR_SWITCH, REMOVED } from '#tests/helpers/generated-content.ts';
 import { generatingCleanly } from '#tests/helpers/generator-sources.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
-import { passingTools } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * Whether a line the stand-in engine was run with is a run of the Generator.

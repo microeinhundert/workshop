@@ -9,7 +9,10 @@ import { runAccompanied } from '#src/features/engine-runs/api/engine-process.ts'
 import { testRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { RemoteRequestFailed } from '#src/features/remote/model/remote-failures.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
-import { argumentsOf, builtStageRoot, inStage, passingTools, STAND_IN_ENGINE, withScriptedProcesses } from '#tests/helpers/stand-in-project.ts';
+import { passingTools, withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
+import { STAND_IN_ENGINE } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
+import { argumentsOf } from '#tests/helpers/written-files.ts';
 
 /**
  * The run of the Automation tests in the stage project, which stands for any run.
