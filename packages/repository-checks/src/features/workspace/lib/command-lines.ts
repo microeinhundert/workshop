@@ -188,6 +188,35 @@ const calledPaths = (text: string, pattern: RegExp): readonly string[] => {
 };
 
 /**
+ * A module of its own `src/` that a script of a manifest starts, the command line's own aside.
+ */
+const CALL_BESIDE = /\bnode (?:-\S+ )*["']?(?:\.\/)?(?<path>src\/(?!app\/cli\.ts\b)[^\s"'`]+)/gu;
+
+/**
+ * The findings of the programs a workspace's scripts start beside its command
+ * line, each of which is a task without a name, a help text or a check of its flags.
+ */
+export const besideFindings = ({ folder, manifest }: Workspace, files: readonly TextFile[]): readonly Finding[] => {
+  const hasCommandLine = Array.some(files, ({ path }) => {
+    return path === `${folder}/${ENTRY}`;
+  });
+
+  if (!hasCommandLine) {
+    return [];
+  }
+
+  const scripts = Array.join(Record.values(manifest.scripts ?? {}), '\n');
+
+  return Array.map(calledPaths(scripts, CALL_BESIDE), (called) => {
+    return {
+      fix: `Make it a subcommand, \`src/app/cli/<name>-command.ts\`, and call it by the name of the command line. A generator or a build step, which no one runs by hand, lies in \`scripts/\` or \`tooling/\` instead.`,
+      message: `A script of ${folder}/package.json starts ${called}, a second entry beside the command line of ${folder}.`,
+      subject: `${folder} ${called}`,
+    };
+  });
+};
+
+/**
  * The calls of a file that name a command line by its path, or a program of another workspace.
  */
 export const callFindings = ({ path, text }: TextFile): readonly Finding[] => {
