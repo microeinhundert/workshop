@@ -2,7 +2,7 @@
 
 `--help` gives the usage of `lint:rule` and `lint:fix`. What it does not say:
 
-- **`lint:rule`** lints every workspace package once, whatever the number of rules, since Oxlint's command line cannot switch on one plugin rule alone. The whole workspace takes about two minutes: name the packages the rule touches (`npm run lint:rule -- house/no-throw @microeinhundert/atlas-site`), or run the sweep [in the background](../../../docs/agents/commands-and-permissions.md) with its output in a file.
+- **`lint:rule`** lints every workspace package once, whatever the number of rules, since Oxlint's command line cannot switch on one plugin rule alone. The whole workspace takes over a minute: name the packages the rule touches (`npm run lint:rule -- house/no-throw @microeinhundert/atlas-site`), or run the sweep [in the background](../../../docs/agents/commands-and-permissions.md) with its output in a file.
   - Exemptions apply, so the rule has to be enabled in the configuration first (step 3 of [Adding a rule](adding-a-rule.md)). A project's rule reports in the packages whose configuration enables it.
   - It exits with 1 for a rule that is not known, and with 2 when a lint could not run, as `lint:fix` does.
 - **`lint:fix`** repeats fixes and formatting in each named package until nothing changes, since a comment the formatter rewraps can unlock a fix.
