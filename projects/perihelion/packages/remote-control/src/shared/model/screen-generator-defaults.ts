@@ -5,7 +5,7 @@ import type { ScreenGenerator } from '#src/shared/model/screen-words.ts';
 /**
  * What a layer of a generator takes for each parameter it leaves out whose value hangs on its generator.
  */
-export interface GeneratorDefaults {
+export interface ScreenGeneratorDefaults {
   readonly beats: number;
   readonly count: number;
   readonly density: number;
@@ -23,7 +23,7 @@ export interface GeneratorDefaults {
  * What a layer takes for each parameter it leaves out whose value hangs on
  * its generator, generator by generator in the order of `ScreenGenerator`.
  */
-export const GENERATOR_DEFAULTS: readonly GeneratorDefaults[] = [
+export const SCREEN_GENERATOR_DEFAULTS: readonly ScreenGeneratorDefaults[] = [
   { beats: 4, count: 8, density: 1, detail: 3, distortion: 0, first: 1, generator: 'lines', glow: 0.6, second: 0.5, softness: 0.4, width: 0.1 },
   { beats: 2, count: 3, density: 1, detail: 3, distortion: 0, first: 0.4, generator: 'chevrons', glow: 0.5, second: 0.5, softness: 0.3, width: 0.8 },
   { beats: 4, count: 4, density: 0.5, detail: 2, distortion: 0.1, first: 0.4, generator: 'rings', glow: 0.6, second: 0.5, softness: 0.4, width: 0.1 },

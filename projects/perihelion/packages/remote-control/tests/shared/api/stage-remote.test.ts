@@ -13,8 +13,8 @@ import { ActIndex, Rate, TransportSeconds } from '#src/shared/model/show-measure
 import { FlashRate, FlashSeconds, StrobeRow } from '#src/shared/model/strobes-command.ts';
 import { RailIndex } from '#src/shared/model/trusses-command.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { accepted, againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * A level outside 0 to 1, built past its range check, as a caller that skips the schema could send one.

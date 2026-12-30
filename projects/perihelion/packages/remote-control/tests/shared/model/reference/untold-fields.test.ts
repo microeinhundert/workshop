@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Function, Schema } from 'effect';
 
-import { requireStageFields } from '#src/shared/model/stage-fields.ts';
+import { requireStageFields } from '#src/shared/model/reference/stage-fields.ts';
 import { requireLevel, unreadMessage } from '#tests/helpers/level-field.ts';
 
 /**

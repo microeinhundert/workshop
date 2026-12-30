@@ -6,10 +6,10 @@ import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { WireColour } from '#src/shared/api/stage-wire.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { between, upToComposedLength, upToLength } from '#src/shared/model/measure-range.ts';
+import { StageFieldUnnamed } from '#src/shared/model/reference/stage-field-failures.ts';
+import { StageValue } from '#src/shared/model/reference/stage-field.ts';
+import { requireStageFields } from '#src/shared/model/reference/stage-fields.ts';
 import { StageColour } from '#src/shared/model/stage-colour.ts';
-import { StageFieldUnnamed } from '#src/shared/model/stage-field-failures.ts';
-import { StageValue } from '#src/shared/model/stage-field.ts';
-import { requireStageFields } from '#src/shared/model/stage-fields.ts';
 
 /**
  * A share, 0 to 1.

@@ -5,8 +5,8 @@ import { Effect, Option, Schema } from 'effect';
 import { WireFixtures } from '#src/shared/api/programmer-wire.ts';
 import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { LasersCommand } from '#src/shared/model/lasers-command.ts';
+import { accepted, againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * Reads a command of the heads as an application gives it.

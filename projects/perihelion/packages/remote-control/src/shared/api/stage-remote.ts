@@ -12,7 +12,7 @@ import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { WireReportedState } from '#src/shared/api/stage-state-wire.ts';
 import { checkedConnection } from '#src/shared/api/stage-version.ts';
 import { WireControlSource, WireFlashes, WireStageApi, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
-import { UnrealView } from '#src/shared/api/unreal-view.ts';
+import { UnrealView } from '#src/shared/api/view-wire.ts';
 import type { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import type { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { RemoteControl, type RemoteControlPort, type RemoteRequest } from '#src/shared/model/remote-control.ts';

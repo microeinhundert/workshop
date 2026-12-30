@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
-import { StageValue, wordsOf } from '#src/shared/model/stage-field.ts';
+import { StageValue, wordsOf } from '#src/shared/model/reference/stage-field.ts';
 
 describe('The words of a field', () => {
   it('reads the words of a list’s elements, through lists in lists', () => {

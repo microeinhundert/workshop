@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
 import { Option, Schema } from 'effect';
 
-import { StageValue, wordsOf } from '#src/shared/model/stage-field.ts';
-import { requireStageFields } from '#src/shared/model/stage-fields.ts';
+import { StageValue, wordsOf } from '#src/shared/model/reference/stage-field.ts';
+import { requireStageFields } from '#src/shared/model/reference/stage-fields.ts';
 
 describe('requireStageFields on a channel', () => {
   it('reads a channel as its single value and the fields that spread it, and the words of the single value as its own', () => {

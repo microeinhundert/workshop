@@ -8,8 +8,8 @@ import { ScreenDrawingRemoval, ScreenDrawingsCommand } from '#src/shared/model/s
 import { DrawingName, ElementId, LayerName, OutlineWidth, ScreenPresetName, SvgText } from '#src/shared/model/screen-measures.ts';
 import { ScreensCommand } from '#src/shared/model/screens-command.ts';
 import { answered } from '#tests/helpers/scripted-remote-control.ts';
+import { accepted, againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * A drawing of one ring.

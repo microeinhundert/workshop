@@ -26,8 +26,6 @@ export { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 
 export { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 
-export { GENERATOR_DEFAULTS, type GeneratorDefaults } from '#src/shared/model/generator-defaults.ts';
-
 export {
   AnimationRotationSpeed,
   BeamDegrees,
@@ -76,6 +74,8 @@ export { ScreenDrawing, ScreenDrawingRemoval, ScreenDrawingsCommand, StoredDrawi
 export { BlockSize, EchoCount, EffectDegrees, EffectReach, GlitchAmount, LightSteps, PulseAmount, SliceSize, TwirlDegrees, WarpAmount } from '#src/shared/model/screen-effect-measures.ts';
 
 export { ScreenEffect } from '#src/shared/model/screen-effect.ts';
+
+export { SCREEN_GENERATOR_DEFAULTS, type ScreenGeneratorDefaults } from '#src/shared/model/screen-generator-defaults.ts';
 
 export { ScreenLayer, ScreenOverride } from '#src/shared/model/screen-layer.ts';
 

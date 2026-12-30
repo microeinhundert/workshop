@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { UnrealView } from '#src/shared/api/unreal-view.ts';
+import { UnrealView } from '#src/shared/api/view-wire.ts';
 import { StageView } from '#src/shared/model/stage-view.ts';
 
 describe('The Views’ names on the wire', () => {

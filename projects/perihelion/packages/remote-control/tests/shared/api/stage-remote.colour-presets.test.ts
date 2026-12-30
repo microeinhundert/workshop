@@ -6,8 +6,8 @@ import { ColourPreset, ColourPresetRemoval, ColourPresetsCommand, PresetName } f
 import { Level } from '#src/shared/model/desk-measures.ts';
 import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { answered } from '#tests/helpers/scripted-remote-control.ts';
+import { accepted, againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * A preset by its name and its colour's channels.

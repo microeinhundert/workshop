@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
-import { placedFields, type StageField, StageValue } from '#src/shared/model/stage-field.ts';
+import { placedFields, type StageField, StageValue } from '#src/shared/model/reference/stage-field.ts';
 
 /**
  * A field of the given name that holds a value.

@@ -6,8 +6,8 @@ import { Effect, Schema, String } from 'effect';
 import { FixtureIndex, FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { RemoteAnswerUnreadable, RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { accepted, againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 describe('Stage remote programmer commands', () => {
   it.effect('answers whether the limit on flicker leaves out a flash of what the show’s state and the Fixtures are asked for', () => {

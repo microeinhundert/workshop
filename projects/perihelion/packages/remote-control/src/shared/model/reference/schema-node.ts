@@ -1,8 +1,8 @@
 import { thrownText } from '@microeinhundert/effect-kit';
 import { Array, Effect, Predicate, Record, Result, Schema, SchemaAST } from 'effect';
 
-import { StageFieldUnread } from '#src/shared/model/stage-field-failures.ts';
-import { untoldFields } from '#src/shared/model/untold-fields.ts';
+import { StageFieldUnread } from '#src/shared/model/reference/stage-field-failures.ts';
+import { untoldFields } from '#src/shared/model/reference/untold-fields.ts';
 
 /**
  * The words of a node, none where it names none. Every word the stage takes is a text.

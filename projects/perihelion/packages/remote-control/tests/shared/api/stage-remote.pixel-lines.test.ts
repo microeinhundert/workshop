@@ -6,8 +6,8 @@ import { Array, Brand, Effect, Schema, String } from 'effect';
 import { LineMetres, type PixelLineEntry, PixelLineIndex, PixelLinesCommand, type RunnerSpeed } from '#src/shared/model/pixel-lines-command.ts';
 import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * The refusal of a stretch between the middles of two tubes.

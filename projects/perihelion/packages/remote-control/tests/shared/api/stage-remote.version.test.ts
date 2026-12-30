@@ -9,8 +9,8 @@ import { RemoteCallRefused, RemoteCommandInvalid, StageVersionUnsupported } from
 import type { RemoteRequest } from '#src/shared/model/remote-control.ts';
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { againstAnyStage, isVersionRequest } from '#tests/helpers/scripted-stage.ts';
 import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { againstAnyStage, isVersionRequest } from '#tests/helpers/stage-remote-fixtures.ts';
 import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
 import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
 

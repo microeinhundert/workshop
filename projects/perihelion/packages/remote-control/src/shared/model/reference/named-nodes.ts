@@ -1,8 +1,8 @@
 import { Array, Function, Option, pipe, Record, Result, type Schema, String } from 'effect';
 
-import { type ClientNode, requireClientNode, requireWireNode, takenProperties, type WireNode } from '#src/shared/model/schema-node.ts';
-import { type StageFieldFailure, StageFieldUnnamed, StageFieldUnread } from '#src/shared/model/stage-field-failures.ts';
-import type { StageField, StageValue, StageWord } from '#src/shared/model/stage-field.ts';
+import { type ClientNode, requireClientNode, requireWireNode, takenProperties, type WireNode } from '#src/shared/model/reference/schema-node.ts';
+import { type StageFieldFailure, StageFieldUnnamed, StageFieldUnread } from '#src/shared/model/reference/stage-field-failures.ts';
+import type { StageField, StageValue, StageWord } from '#src/shared/model/reference/stage-field.ts';
 
 /**
  * A field by its name in the client, with the node that says what it takes and the node it is written by.

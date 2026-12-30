@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertSuccess, assertTrue } from '@effect/vitest/utils';
 import { Option, pipe, Predicate, Result, Schema } from 'effect';
 
-import { StageValue } from '#src/shared/model/stage-field.ts';
-import { requireStageFields } from '#src/shared/model/stage-fields.ts';
+import { StageValue } from '#src/shared/model/reference/stage-field.ts';
+import { requireStageFields } from '#src/shared/model/reference/stage-fields.ts';
 import { requireLevel, unreadMessage } from '#tests/helpers/level-field.ts';
 
 describe('requireStageFields on the checks of a field', () => {

@@ -3,8 +3,8 @@ import { assertSuccess } from '@effect/vitest/utils';
 import { Array, Option, Result, Schema } from 'effect';
 
 import { between } from '#src/shared/model/measure-range.ts';
-import { heldFields, type StageField, StageValue } from '#src/shared/model/stage-field.ts';
-import { requireStageFields } from '#src/shared/model/stage-fields.ts';
+import { heldFields, type StageField, StageValue } from '#src/shared/model/reference/stage-field.ts';
+import { requireStageFields } from '#src/shared/model/reference/stage-fields.ts';
 import { requireLevel } from '#tests/helpers/level-field.ts';
 
 /**

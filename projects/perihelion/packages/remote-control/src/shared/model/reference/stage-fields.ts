@@ -1,10 +1,10 @@
 import { Array, Match, Option, Predicate, Record, Result, type Schema } from 'effect';
 
-import { type NamedNodes, type ReadValue, requireFields, requireHeldNode, requireWords, type ValueRead } from '#src/shared/model/named-nodes.ts';
-import { numberOf, rangeBesideOff } from '#src/shared/model/number-value.ts';
-import { type ClientNode, requireClientNode, requireClientObject, requireWireNode, requireWireObject, takenProperties } from '#src/shared/model/schema-node.ts';
-import { StageFieldUnread } from '#src/shared/model/stage-field-failures.ts';
-import { StageValue } from '#src/shared/model/stage-field.ts';
+import { type NamedNodes, type ReadValue, requireFields, requireHeldNode, requireWords, type ValueRead } from '#src/shared/model/reference/named-nodes.ts';
+import { numberOf, rangeBesideOff } from '#src/shared/model/reference/number-value.ts';
+import { type ClientNode, requireClientNode, requireClientObject, requireWireNode, requireWireObject, takenProperties } from '#src/shared/model/reference/schema-node.ts';
+import { StageFieldUnread } from '#src/shared/model/reference/stage-field-failures.ts';
+import { StageValue } from '#src/shared/model/reference/stage-field.ts';
 
 /**
  * A command or an answer of the stage: the client's schema, whose fields say what they are (`description`), the range

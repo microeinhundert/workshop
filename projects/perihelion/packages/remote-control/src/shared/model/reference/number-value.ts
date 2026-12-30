@@ -1,7 +1,7 @@
 import { Option, pipe, Predicate, Schema } from 'effect';
 
-import type { ClientNode } from '#src/shared/model/schema-node.ts';
-import { type RangeEnd, StageValue } from '#src/shared/model/stage-field.ts';
+import type { ClientNode } from '#src/shared/model/reference/schema-node.ts';
+import { type RangeEnd, StageValue } from '#src/shared/model/reference/stage-field.ts';
 
 /**
  * An end of a number's range, none where neither keyword gives one: a whole number's document names the largest whole

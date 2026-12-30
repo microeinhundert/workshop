@@ -1,7 +1,7 @@
 import { Function, Schema, Struct } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { UnrealView } from '#src/shared/api/unreal-view.ts';
+import { UnrealView } from '#src/shared/api/view-wire.ts';
 import { ColourPreset, ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
 import { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 import { FlashesCommand } from '#src/shared/model/flashes-command.ts';

@@ -1,6 +1,6 @@
 import { inlineCode, table, tableCell } from '@microeinhundert/docs/generators';
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { GENERATOR_DEFAULTS, type GeneratorDefaults, type ScreenGenerator } from '@microeinhundert/perihelion-remote-control';
+import { SCREEN_GENERATOR_DEFAULTS, type ScreenGenerator, type ScreenGeneratorDefaults } from '@microeinhundert/perihelion-remote-control';
 import type { StageWord } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Option, pipe, String } from 'effect';
 
@@ -182,7 +182,7 @@ const GENERATORS = LookupTable.make<ScreenGenerator, GeneratorMeaning>({
  * The parameters of a layer whose value hangs on its generator
  * where they are left out, in the order a reader meets them.
  */
-export const GENERATOR_OWNED: readonly Exclude<keyof GeneratorDefaults, 'generator'>[] = ['count', 'beats', 'density', 'width', 'softness', 'distortion', 'detail', 'first', 'second', 'glow'];
+export const GENERATOR_OWNED: readonly Exclude<keyof ScreenGeneratorDefaults, 'generator'>[] = ['count', 'beats', 'density', 'width', 'softness', 'distortion', 'detail', 'first', 'second', 'glow'];
 
 /**
  * What the cell of a setting says that a generator does not read.
@@ -211,7 +211,7 @@ const defaultsTable = (words: readonly StageWord[], parameters: typeof GENERATOR
   });
 
   const rows = Array.flatMap(words, ({ name, wireName }) => {
-    const own = Array.findFirst(GENERATOR_DEFAULTS, ({ generator }) => {
+    const own = Array.findFirst(SCREEN_GENERATOR_DEFAULTS, ({ generator }) => {
       return generator === name;
     });
 

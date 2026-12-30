@@ -1,6 +1,6 @@
 import { Function } from 'effect';
 
-import { requireStageFields } from '#src/shared/model/stage-fields.ts';
+import { requireStageFields } from '#src/shared/model/reference/stage-fields.ts';
 
 /**
  * The fields of a command or an answer, read once for all the tests of a file that ask for them: reading them walks
