@@ -1,9 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandLineRuns, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Path, String } from 'effect';
-import { ChildProcess } from 'effect/process';
 
 /**
  * How long the case may take, whose command line starts a process of its own.
@@ -20,13 +18,7 @@ layer(NodeServices.layer)('The command line of the Launcher', (it) => {
         const folder = yield* temporaryDirectory();
         const key = path.join(folder, 'key');
 
-        const { exitCode, stderr, stdout } = yield* runProcess(
-          ChildProcess.make('node', [path.join(import.meta.dirname, '..', '..', 'src', 'app', 'cli.ts'), 'create-key', '--private-key', key], {
-            extendEnv: true,
-            forceKillAfter: PROCESS_GRACE,
-            stdin: 'ignore',
-          }),
-        );
+        const { exitCode, stderr, stdout } = yield* commandLineRuns(import.meta.dirname)(['create-key', '--private-key', key]);
 
         const privateText = yield* fileSystem.readFileString(key);
 

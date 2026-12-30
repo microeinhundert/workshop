@@ -1,9 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandLineRuns, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Path } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { fixtureSite } from '#tests/fixtures/fixture-site.ts';
 
@@ -20,23 +19,13 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 /**
  * Runs the bin from the package's sources with the given arguments, in the given folder.
  */
-const run = Effect.fn('run')(function* (root: string, args: readonly string[]) {
-  const path = yield* Path.Path;
-  const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'cli.ts');
-
-  return yield* runBoundedProcess(
-    ChildProcess.make('node', ['--no-warnings', bin, ...args], {
-      cwd: root,
-      env: {
-        NODE_V8_COVERAGE: undefined,
-      },
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-    RUN_DEADLINE,
-  );
-});
+const run = (root: string, args: readonly string[]) => {
+  return commandLineRuns(import.meta.dirname)(args, {
+    cwd: root,
+    deadline: RUN_DEADLINE,
+    nodeOptions: ['--no-warnings'],
+  });
+};
 
 // A live clock, since a run is bounded by a real deadline.
 layer(NodeServices.layer, {

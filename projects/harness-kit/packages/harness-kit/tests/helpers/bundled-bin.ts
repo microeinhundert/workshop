@@ -1,7 +1,6 @@
 import { inject } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Config, Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { runProgram } from '@microeinhundert/test-kit';
+import { Config, Duration, Effect, FileSystem, Function, Number, Option, Path, String, Struct } from 'effect';
 
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
 
@@ -83,7 +82,6 @@ const projectOptions = (run: BinRun) => {
     onNone: () => {
       return {
         env: Struct.assign(binEnvironment(), run.env),
-        extendEnv: true,
       };
     },
     onSome: (root) => {
@@ -94,7 +92,6 @@ const projectOptions = (run: BinRun) => {
           ...run.env,
           CLAUDE_PROJECT_DIR: root,
         },
-        extendEnv: true,
       };
     },
   });
@@ -113,13 +110,11 @@ export const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readon
 
   const text = yield* input;
 
-  return yield* runProcess(
-    ChildProcess.make('node', [...HOOK_NODE_OPTIONS, ...run.nodeOptions, bin, ...args], {
-      ...projectOptions(run),
-      forceKillAfter: PROCESS_GRACE,
-      stdin: Stream.encodeText(Stream.make(text)),
-    }),
-  );
+  return yield* runProgram(bin, args, {
+    ...projectOptions(run),
+    nodeOptions: [...HOOK_NODE_OPTIONS, ...run.nodeOptions],
+    stdin: text,
+  });
 });
 
 /**

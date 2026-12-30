@@ -15,7 +15,7 @@ import { globalShadersCommand } from '#src/app/cli/global-shaders-command.ts';
 import { lintCommand } from '#src/app/cli/lint-command.ts';
 import { mcpCommand } from '#src/app/cli/mcp-command.ts';
 import { profileCommand } from '#src/app/cli/profile-command.ts';
-import { sentryPluginCommand } from '#src/app/cli/sentry-plugin-command.ts';
+import { sentryCommand } from '#src/app/cli/sentry-command.ts';
 import { shadersCommand } from '#src/app/cli/shaders-command.ts';
 import { testCommand } from '#src/app/cli/test-command.ts';
 
@@ -31,7 +31,7 @@ const root = Command.make('stage').pipe(Command.withDescription('Build, generate
  * (`./stage-terms`), so a client that does not load, as in the middle of an edit, stops none of them.
  */
 const LOCAL_COMMANDS = Tuple.make(
-  sentryPluginCommand,
+  sentryCommand,
   buildCommand,
   globalShadersCommand,
   generateCommand,

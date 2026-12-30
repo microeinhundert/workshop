@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Option, Path, Predicate, String } from 'effect';
-import { CliOutput, Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
-import { newRuleCommand, scaffoldRule } from '#src/app/cli/new-rule-command.ts';
+import { newRuleCommand } from '#src/app/cli/new-rule-command.ts';
+import { scaffoldRule } from '#src/app/cli/new-rule.ts';
+import { commandRuns } from '#tests/helpers/command-runs.ts';
 import { fileTree } from '#tests/helpers/file-tree.ts';
 
 /**
@@ -26,20 +27,9 @@ const FULL_REGISTRY = String.concat(
 );
 
 /**
- * Runs the actual command with test arguments, with a formatter that never colors.
+ * Runs `new-rule` on the given arguments.
  */
-const runNewRule = (args: readonly string[]) => {
-  return Command.runWith(newRuleCommand, {
-    version: '0.0.0',
-  })(args).pipe(
-    Effect.provideService(
-      CliOutput.Formatter,
-      CliOutput.defaultFormatter({
-        colors: false,
-      }),
-    ),
-  );
-};
+const runNewRule = commandRuns(newRuleCommand);
 
 /**
  * A package folder holding the registry of the `ui` area.

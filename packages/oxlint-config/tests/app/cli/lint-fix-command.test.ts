@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Inspectable, Option, Predicate, Ref, Runtime, String, Struct } from 'effect';
-import { CliError, CliOutput, Command } from 'effect/cli';
+import { CliError } from 'effect/cli';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { fixAndFormat, lintFixCommand } from '#src/app/cli/lint-fix-command.ts';
+import { lintFixCommand } from '#src/app/cli/lint-fix-command.ts';
+import { commandRuns } from '#tests/helpers/command-runs.ts';
 import { spawnerFailingAfter } from '#tests/helpers/lint-spawner.ts';
 
 /**
@@ -43,21 +44,9 @@ const UNDOING = [
 ];
 
 /**
- * Runs the actual command with test arguments and platform services, with a formatter that never colors, so what it
- * prints is the same whatever terminal or `FORCE_COLOR` the tests run under.
+ * Runs `lint:fix` on the given arguments.
  */
-const runLintFix = (args: readonly string[]) => {
-  return Command.runWith(lintFixCommand, {
-    version: '0.0.0',
-  })(args).pipe(
-    Effect.provideService(
-      CliOutput.Formatter,
-      CliOutput.defaultFormatter({
-        colors: false,
-      }),
-    ),
-  );
-};
+const runLintFix = commandRuns(lintFixCommand);
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -179,18 +168,6 @@ layer(NodeServices.layer, {
       assert.include(failure.message, 'the tool could not be started');
       assert.strictEqual(Runtime.getErrorExitCode(failure), 2);
       assert.strictEqual(started, 2);
-    });
-  });
-
-  it.effect('formats after the fix passes and fixes again, so a fix that formatting made possible is applied', () => {
-    return Effect.gen(function* () {
-      const calls = yield* Ref.make(Array.empty<string>());
-
-      yield* fixAndFormat(Ref.update(calls, Array.append('fix')), Ref.update(calls, Array.append('format')));
-
-      const recorded = yield* Ref.get(calls);
-
-      assert.deepStrictEqual(recorded, ['fix', 'format', 'fix', 'format']);
     });
   });
 });

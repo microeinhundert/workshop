@@ -1,11 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { documentOf } from '@microeinhundert/docs/generators';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { DECIDE_OPERATION } from '@microeinhundert/harness-kit';
+import { runProgram } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, pipe, Record, Result, Schema, String } from 'effect';
 import { Jsonc } from 'effect/encoding';
-import { ChildProcess } from 'effect/process';
 
 import { harnessKitDist, harnessKitReference } from '#src/shared/lib/harness-kit-sources.ts';
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
@@ -124,12 +123,7 @@ const configCheck = Effect.fnUntraced(function* (folder: string, code: string) {
 
   yield* fileSystem.writeFileString(config, code);
 
-  const run = yield* runProcess(
-    ChildProcess.make('node', [path.join(dist, 'cli.mjs'), 'config', 'check', '--root', folder, '--config', config], {
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
+  const run = yield* runProgram(path.join(dist, 'cli.mjs'), ['config', 'check', '--root', folder, '--config', config]);
 
   return String.concat(run.stdout, run.stderr);
 });

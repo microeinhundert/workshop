@@ -213,7 +213,7 @@ const WIDENED_LOOKUP_EXEMPTIONS: Exemptions[number] = {
 /**
  * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit` and so cannot depend on it: the CLI tests
  * (through `toolRun` of `tests/helpers/tool-run.ts`, or the root lint's own run) and `src/app/cli/lint-run.ts` (which
- * the commands of `src/app/cli/lint-rule-command.ts` and `src/app/cli/lint-fix-command.ts` run Oxlint through) each
+ * the tasks of `src/app/cli/lint-rule.ts` and `src/app/cli/lint-fix.ts` run Oxlint through) each
  * need the exit code and both outputs of an Oxlint run (the script to print each run's standard error under its
  * package), so they spawn the process themselves and read both outputs to their end at once, as `runProcess` would.
  * The `house-lint` bin (`src/features/lint-runs/lib/package-lint.ts`) needs the exit code with the report it relays,

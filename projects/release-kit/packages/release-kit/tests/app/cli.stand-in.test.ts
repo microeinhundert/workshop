@@ -1,9 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { runProgram, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Path } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 /**
  * How long a run of the stand-in may take.
@@ -33,18 +32,10 @@ const runStandIn = Effect.fnUntraced(function* (files: { readonly [key: string]:
     ...files,
   });
 
-  return yield* runBoundedProcess(
-    ChildProcess.make('node', [path.join(root, 'bin', 'release-kit.mjs')], {
-      cwd: root,
-      env: {
-        NODE_V8_COVERAGE: undefined,
-      },
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-    RUN_DEADLINE,
-  );
+  return yield* runProgram(path.join(root, 'bin', 'release-kit.mjs'), [], {
+    cwd: root,
+    deadline: RUN_DEADLINE,
+  });
 });
 
 /**

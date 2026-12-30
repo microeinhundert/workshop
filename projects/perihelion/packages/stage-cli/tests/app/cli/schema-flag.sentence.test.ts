@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
+import { commandRuns } from '@microeinhundert/test-kit';
 import { Effect, Predicate, Schema, String } from 'effect';
 import { Command, Primitive } from 'effect/cli';
 
@@ -24,12 +25,9 @@ const named = Command.make('named', {
 });
 
 /**
- * Runs the command with the given arguments, its refusals left unprinted.
+ * Runs the command with the given arguments.
  */
-const runNamed = Command.runWith(named, {
-  renderErrors: false,
-  version: '0.0.0',
-});
+const runNamed = commandRuns(named);
 
 layer(NodeServices.layer)('The sentence of a flag’s refusal', (it) => {
   it.effect('is the message of a check that states only its message', () => {

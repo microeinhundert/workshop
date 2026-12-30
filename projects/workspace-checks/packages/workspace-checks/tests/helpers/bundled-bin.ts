@@ -1,7 +1,6 @@
 import { inject } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Effect, FileSystem, Path, Record, String, Struct } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { runProgram } from '@microeinhundert/test-kit';
+import { Effect, FileSystem, Path, String, Struct } from 'effect';
 
 import { type FileTree, type RepositoryExtras, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
 
@@ -112,16 +111,11 @@ export const plainBin = (file: string): LaunchedBin => {
  * Runs the given bin file with Node as its launch says, with the given arguments, in the given folder.
  */
 export const runBinFile = Effect.fnUntraced(function* (bin: LaunchedBin, cwd: string, args: readonly string[]) {
-  const run = yield* runProcess(
-    ChildProcess.make('node', [...bin.nodeOptions, bin.file, ...args], {
-      cwd,
-      // Coverage of the test run would make the bin write its own report; the bin's code is the bundle's, not src/.
-      env: Struct.assign(Record.fromEntries([['NODE_V8_COVERAGE', undefined]]), bin.env),
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
+  const run = yield* runProgram(bin.file, args, {
+    cwd,
+    env: bin.env,
+    nodeOptions: bin.nodeOptions,
+  });
 
   const answered: BinRun = {
     exitCode: run.exitCode,

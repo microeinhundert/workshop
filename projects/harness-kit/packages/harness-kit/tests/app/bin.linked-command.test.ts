@@ -1,9 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { runProgram, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, Schema } from 'effect';
-import { ChildProcess } from 'effect/process';
 
 import { binEnvironment } from '#tests/helpers/bundled-bin.ts';
 
@@ -33,14 +31,9 @@ const EXECUTABLE_BITS = 0o111;
  * Runs a bin file with Node on the given arguments.
  */
 const runBin = (bin: string, args: readonly string[]) => {
-  return runProcess(
-    ChildProcess.make('node', [bin, ...args], {
-      env: binEnvironment(),
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
+  return runProgram(bin, args, {
+    env: binEnvironment(),
+  });
 };
 
 /**

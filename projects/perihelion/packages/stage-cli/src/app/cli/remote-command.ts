@@ -4,16 +4,24 @@ import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageApi, StageTranspor
 import { Array, Console, Effect, Function, Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
-import { colourPresetCommands } from '#src/app/cli/colour-preset-commands.ts';
-import { flashesCommand } from '#src/app/cli/flashes-command.ts';
+import { getPropertyCommand } from '#src/app/cli/get-property-command.ts';
 import { given } from '#src/app/cli/given-flag.ts';
-import { programmerCommands } from '#src/app/cli/programmer-commands.ts';
-import { getPropertyCommand } from '#src/app/cli/property-commands.ts';
 import { type ConnectionFlags, onStage, printState, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { removeColourPresetsCommand } from '#src/app/cli/remove-color-presets-command.ts';
+import { removeScreenDrawingsCommand } from '#src/app/cli/remove-screen-drawings-command.ts';
+import { removeScreenPresetsCommand } from '#src/app/cli/remove-screen-presets-command.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { screenDrawingCommands } from '#src/app/cli/screen-drawing-commands.ts';
-import { screenPresetCommands } from '#src/app/cli/screen-preset-commands.ts';
-import { screensCommand } from '#src/app/cli/screens-command.ts';
+import { setColourPresetsCommand } from '#src/app/cli/set-color-presets-command.ts';
+import { setFixturesCommand } from '#src/app/cli/set-fixtures-command.ts';
+import { setFlashesCommand } from '#src/app/cli/set-flashes-command.ts';
+import { setLasersCommand } from '#src/app/cli/set-lasers-command.ts';
+import { setPixelLinesCommand } from '#src/app/cli/set-pixel-lines-command.ts';
+import { setScreenDrawingsCommand } from '#src/app/cli/set-screen-drawings-command.ts';
+import { setScreenPresetsCommand } from '#src/app/cli/set-screen-presets-command.ts';
+import { setScreensCommand } from '#src/app/cli/set-screens-command.ts';
+import { setShowCommand } from '#src/app/cli/set-show-command.ts';
+import { setStrobesCommand } from '#src/app/cli/set-strobes-command.ts';
+import { setTrussesCommand } from '#src/app/cli/set-trusses-command.ts';
 import { skipOpeningCommand } from '#src/app/cli/skip-opening-command.ts';
 import { startShowCommand } from '#src/app/cli/start-show-command.ts';
 import { watchCommand } from '#src/app/cli/watch-command.ts';
@@ -263,12 +271,20 @@ export const remoteCommand = Command.make('remote').pipe(
     nextActCommand,
     startShowCommand,
     skipOpeningCommand,
-    ...programmerCommands,
-    screensCommand,
-    ...colourPresetCommands,
-    ...screenPresetCommands,
-    ...screenDrawingCommands,
-    flashesCommand,
+    setShowCommand,
+    setFixturesCommand,
+    setTrussesCommand,
+    setLasersCommand,
+    setStrobesCommand,
+    setPixelLinesCommand,
+    setScreensCommand,
+    setColourPresetsCommand,
+    removeColourPresetsCommand,
+    setScreenPresetsCommand,
+    removeScreenPresetsCommand,
+    setScreenDrawingsCommand,
+    removeScreenDrawingsCommand,
+    setFlashesCommand,
     releaseCommand,
     getPropertyCommand,
   ]),
