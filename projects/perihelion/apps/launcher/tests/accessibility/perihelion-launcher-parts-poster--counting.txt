@@ -3,4 +3,4 @@
   - paragraph: The download picks up where it left off.
   - paragraph: 108.8 GB of 110.8 GB
   - heading "Downloading the Stage" [level=1]
-  - text: 98 %
+  - text: 98%

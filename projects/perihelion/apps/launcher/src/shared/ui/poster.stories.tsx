@@ -64,7 +64,7 @@ export const WithSlab = meta.story();
 export const Counting = meta.story({
   args: {
     actions: null,
-    figure: <Figure isDecorative={false} part={0.98} text="98 %" />,
+    figure: <Figure isDecorative={false} part={0.98} text="98%" />,
     title: (
       <Title describedBy="words" titleRef={null} tone="plain">
         Downloading the Stage
