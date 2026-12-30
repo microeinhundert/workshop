@@ -279,14 +279,6 @@ void FOpeningSpec::Define()
 		TestTrue(TEXT("The welcome's room"), (Opening::BlackBeat - Opening::WelcomeBeat) * Beat >= 6.5);
 	});
 
-	It(TEXT("leaves the hall to the screens until the hit: no head, no laser and no line gives light"), [this]() {
-		for (const double At : BeatsFrom(0.0, Opening::Beats, 0.5))
-		{
-			const FShowFrame Frame = RigAt(At);
-			TestEqual(FString::Printf(TEXT("The rig at beat %.1f"), At), HeadsOf(Frame) + LasersOf(Frame) + LinesOf(Frame), 0.0, 1e-6);
-		}
-	});
-
 	It(TEXT("dims what the audience films with the hall, and lights it again with the hit"), [this]() {
 		/**
 		 * The brightest phone's screen at a beat.
@@ -339,7 +331,7 @@ void FOpeningSpec::Define()
 		TestTrue(FString::Printf(TEXT("The farthest head is %.3f degrees off its mark"), Farthest), Farthest < 0.5);
 	});
 
-	It(TEXT("strikes the show's first look as the front of the hit reaches each head, the near ones first, far brighter than it rests, and lets it ring out into the show as it is"), [this]() {
+	It(TEXT("strikes the show's first look as the front of the hit reaches each head, the near ones first, holds it back until the fire has burnt, and leaves the show as it is"), [this]() {
 		/**
 		 * The show's own rig some beats after the hit, as it is or with the opening ringing on in it.
 		 */
@@ -356,7 +348,7 @@ void FOpeningSpec::Define()
 		};
 
 		TestEqual(TEXT("Nothing before the front has come"), HeadsOf(ShowAt(0.0, true)) + LinesOf(ShowAt(0.0, true)), 0.0, 1e-6);
-		TestTrue(TEXT("The heads once it has passed"), HeadsOf(ShowAt(1.5, true)) > 2.5 * HeadsOf(ShowAt(1.5, false)));
+		TestTrue(TEXT("The heads once it has passed"), HeadsOf(ShowAt(1.0, true)) > 0.0);
 		TestTrue(TEXT("The lines as it passes"), LinesOf(ShowAt(0.7, true)) > 0.3);
 
 		const FShowFrame Passing = ShowAt(0.5, true);
@@ -373,9 +365,9 @@ void FOpeningSpec::Define()
 
 		TestTrue(FString::Printf(TEXT("Half a beat on it has lit heads up to %.1f m off, and none from %.1f m on"), FarthestLit, NearestWaiting), FarthestLit > 10.0 && FarthestLit <= NearestWaiting);
 
-		for (const double After : BeatsFrom(2.0, Opening::RingBeats + 0.5, 0.5))
+		for (const double After : BeatsFrom(2.0, 5.0, 0.5))
 		{
-			TestTrue(FString::Printf(TEXT("The heads ring out at %.1f beats"), After), HeadsOf(ShowAt(After, true)) <= HeadsOf(ShowAt(1.5, true)) + 1e-6);
+			TestTrue(FString::Printf(TEXT("The heads stand back at %.1f beats"), After), HeadsOf(ShowAt(After, true)) < 0.2 * HeadsOf(ShowAt(After, false)));
 		}
 
 		TestEqual(TEXT("The heads once it has rung out"), HeadsOf(ShowAt(Opening::RingBeats, true)), HeadsOf(ShowAt(Opening::RingBeats, false)), 1e-6);

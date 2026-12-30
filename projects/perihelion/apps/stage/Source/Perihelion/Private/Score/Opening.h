@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "PanelsLight.h"
 #include "Score.h"
 #include "ShowFrame.h"
 
@@ -142,4 +143,42 @@ namespace Perihelion::Opening
 	 * glows round a letter. It goes in the quarter of a beat before the name strikes, and is back with the hit.
 	 */
 	double GlareAt(const FShowState& State);
+
+	/**
+	 * The light the screens throw into the hall about them, linear, 1 for a panel's full white: the only light
+	 * the opening has for its front rows and its haze. None in the show, whose lamps outshine it.
+	 */
+	struct FScreenGlow
+	{
+		/**
+		 * The LED wall's.
+		 */
+		FLinearColor Wall = FLinearColor::Black;
+
+		/**
+		 * The wings'.
+		 */
+		FLinearColor Wings = FLinearColor::Black;
+
+		/**
+		 * The share of it the wings on the left have, 0 to 1: less as the Earth comes over them.
+		 */
+		double OnLeft = 1.0;
+
+		/**
+		 * The share of the wall's the haze beside it glows with, 0 or 1:
+		 * none beside the ring and the name, whose black is the picture.
+		 */
+		double InHaze = 1.0;
+
+		/**
+		 * Whether two are the same.
+		 */
+		bool operator==(const FScreenGlow& Other) const = default;
+	};
+
+	/**
+	 * That light for a state whose panels give a light.
+	 */
+	FScreenGlow GlowAt(const FShowState& State, const FPanelsLight& Light);
 }

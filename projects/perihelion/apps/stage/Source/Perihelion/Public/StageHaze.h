@@ -36,6 +36,33 @@ namespace Perihelion::StageHaze
 	inline constexpr const TCHAR* AmountParameter = TEXT("Amount");
 
 	/**
+	 * The material's colour for the light the haze beside the LED wall glows with,
+	 * nits: the wall's own in the opening, black in the show, whose lamps light the haze.
+	 */
+	inline constexpr const TCHAR* WallGlowParameter = TEXT("WallGlow");
+
+	/**
+	 * The same beside the wings.
+	 */
+	inline constexpr const TCHAR* WingGlowParameter = TEXT("WingGlow");
+
+	/**
+	 * The share of the wings' glow the left ones have, 0 to 1.
+	 */
+	inline constexpr const TCHAR* LeftGlowParameter = TEXT("LeftGlow");
+
+	/**
+	 * How far from the LED wall its glow falls to a third, metres.
+	 */
+	inline constexpr double WallGlowReach = 4.0;
+
+	/**
+	 * How far from the wings theirs does, metres: it is gone well before
+	 * the wall's picture, so that the black round the name stays black.
+	 */
+	inline constexpr double WingGlowReach = 1.2;
+
+	/**
 	 * How much light a gram of the haze's droplets scatters, square metres, by Mie's calculation for droplets of oil or
 	 * glycol about 0.6 µm across (`projects/perihelion/docs/research/hall-air.md`).
 	 */

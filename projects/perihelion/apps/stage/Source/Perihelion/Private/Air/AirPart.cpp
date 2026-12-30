@@ -6,11 +6,13 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Logging/StructuredLog.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "UObject/UObjectIterator.h"
 
+#include "ScreenLuminance.h"
 #include "ShowParameters.h"
 #include "StageAssets.h"
 #include "StageHaze.h"
@@ -45,6 +47,21 @@ namespace
 	constexpr double HazeReach = 120.0;
 
 	/**
+	 * How much of the screens' light the haze right beside them gives back in the opening, for each of its droplets'
+	 * share: more than it scatters, as the show's lamps are not there to light it.
+	 */
+	constexpr double GlowShare = 1.0;
+
+	/**
+	 * What the haze beside screens glows with, nits, for the light they throw: the more of it the brighter
+	 * they are, so that the blast fills the air about the wall and the skin only tints it.
+	 */
+	FLinearColor Glowing(const FLinearColor& Light, const double Nits)
+	{
+		return Light * static_cast<float>(GlowShare * Nits * (1.0 + 4.0 * Light.GetLuminance()));
+	}
+
+	/**
 	 * The engine's cube, a metre on each side about its centre: the box the haze's volume material fills.
 	 */
 	constexpr const TCHAR* UnitCube = TEXT("/Engine/BasicShapes/Cube.Cube");
@@ -53,6 +70,8 @@ namespace
 void UPerihelionAirPart::Build()
 {
 	Band = nullptr;
+	Drawn = nullptr;
+	AppliedGlow.Reset();
 
 	// The height fog carries next to no haze of its own (the volume material holds it) and its
 	// own (non-volumetric) light stays black: it is there for the volumetric fog, in which the
@@ -76,7 +95,7 @@ void UPerihelionAirPart::Build()
 	{
 		Band = &NewPiece<UStaticMeshComponent>(TEXT("HazeBand"), *this);
 		Band->SetStaticMesh(Cube);
-		Band->SetMaterial(0, Material);
+		Drawn = Band->CreateDynamicMaterialInstance(0, Material);
 		Band->SetRelativeTransform(StageSpace::Transform(FTransform(FQuat::Identity, StageHaze::BoxCentre, StageHaze::BoxSize)));
 		Band->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Band->SetCastShadow(false);
@@ -140,6 +159,23 @@ void UPerihelionAirPart::TickComponent(const float DeltaTime, const ELevelTick T
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	ThickenTo(static_cast<float>(StageHaze::Share()));
 	StirTo(MistAmount.GetValueOnGameThread());
+}
+
+void UPerihelionAirPart::ShowFrame(const FShowFrame& Frame)
+{
+	const TPair<Opening::FScreenGlow, double> Glow(Opening::GlowAt(Frame.Show, Frame.Picture), Frame.Show.Screens.WallLevel);
+
+	if (!Drawn || AppliedGlow == Glow)
+	{
+		return;
+	}
+
+	AppliedGlow = Glow;
+
+	const double Nits = ScreenLuminance::LedWall * Glow.Value;
+	Drawn->SetVectorParameterValue(StageHaze::WallGlowParameter, Glowing(Glow.Key.Wall, Nits * Glow.Key.InHaze));
+	Drawn->SetVectorParameterValue(StageHaze::WingGlowParameter, Glowing(Glow.Key.Wings, Nits));
+	Drawn->SetScalarParameterValue(StageHaze::LeftGlowParameter, static_cast<float>(Glow.Key.OnLeft));
 }
 
 void UPerihelionAirPart::BeginPlay()
