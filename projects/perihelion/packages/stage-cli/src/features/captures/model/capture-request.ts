@@ -1,6 +1,7 @@
 import type { StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array, Function, Option, Struct } from 'effect';
 
+import { frameFile, measurementFile, recordFile } from '#src/features/captures/model/capture-file-names.ts';
 import { measurementSwitches } from '#src/features/captures/model/capture-measurement.ts';
 import { type FrameSequence, lateSequence, openedInFrom, playedInFrom, sequenceSwitches } from '#src/features/captures/model/capture-sequence.ts';
 import type { FlashWarningControl } from '#src/features/captures/model/flash-warning.ts';
@@ -190,8 +191,8 @@ export const captureSwitches = (request: CaptureRequest, captures: string): read
  * The files a capture writes into the captures folder: its frame, the
  * frame's record and, where frame times are measured, their record.
  */
-export const captureFiles = (request: CaptureRequest): readonly string[] => {
-  const perf = Option.as(request.perfSeconds, `${request.name}.perf.json`);
+export const captureFiles = ({ name, perfSeconds }: CaptureRequest): readonly string[] => {
+  const measured = Option.as(perfSeconds, measurementFile(name));
 
-  return Array.appendAll([`${request.name}.png`, `${request.name}.json`], Option.toArray(perf));
+  return Array.appendAll([frameFile(name), recordFile(name)], Option.toArray(measured));
 };

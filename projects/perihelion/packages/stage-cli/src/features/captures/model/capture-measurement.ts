@@ -1,5 +1,6 @@
 import { Duration } from 'effect';
 
+import { measuredProfile } from '#src/features/captures/model/capture-file-names.ts';
 import { FRAMES_AFTER, settledFrame } from '#src/features/captures/model/capture-sequence.ts';
 
 /**
@@ -16,13 +17,6 @@ interface MeasuredRun {
   readonly seconds: number;
   readonly settleFrames: number;
 }
-
-/**
- * The file name of the CSV profile a capture's frame times are taken in.
- */
-export const measuredProfile = (name: string) => {
-  return `${name}.perf.csv`;
-};
 
 /**
  * The switches of a run that takes a settled frame and, once that is written, the seconds of frame times. The engine

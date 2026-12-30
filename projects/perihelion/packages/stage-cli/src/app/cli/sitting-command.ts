@@ -4,6 +4,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { placementFlags } from '#src/app/cli/placement-flags.ts';
 import { readFlag, textReader } from '#src/app/cli/schema-flag.ts';
 import { takeOnStage } from '#src/app/cli/take-on-stage.ts';
+import { frameFile } from '#src/features/captures/model/capture-file-names.ts';
 import { type ConsoleSetting, requireDistinctSettings } from '#src/features/placement/model/console-setting.ts';
 import type { Resolution } from '#src/features/placement/model/resolution.ts';
 import { OPENING_SECOND } from '#src/features/placement/model/stage-opening.ts';
@@ -55,7 +56,7 @@ const sitting = Effect.fn('sitting')(function* (flags: SittingFlags) {
   yield* Effect.forEach(
     pictures,
     ({ name }) => {
-      return Console.log(`captured ${path.join(stage.captures, `${name}.png`)}`);
+      return Console.log(`captured ${path.join(stage.captures, frameFile(name))}`);
     },
     {
       concurrency: 1,
