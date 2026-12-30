@@ -110,6 +110,25 @@ layer(NodeServices.layer, {
     }).pipe(hermeticGit);
   });
 
+  it.effect('leaves the shaders a C++ file includes in the order they are written in, and sorts its headers', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const shaders = '#include "StageLimb.ush"\n#include "/Engine/Private/Common.ush"\n#include "StageBar.usf" // reads the limb\n';
+
+      const root = yield* projectWith({
+        'Shaders/Beat.ush': '#pragma once\n',
+        'Source/Perihelion/Bar.cpp': `#include "ScreenAtlas.h"\n#include "Bar.h"\n\nnamespace Bar\n{\n${shaders}}\n`,
+      });
+
+      yield* writeSources(root);
+
+      const source = yield* fileSystem.readFileString(path.join(root, 'Source/Perihelion/Bar.cpp'));
+
+      assert.strictEqual(source, `#include "Bar.h"\n#include "ScreenAtlas.h"\n\nnamespace Bar\n{\n${shaders}}\n`);
+    }).pipe(hermeticGit);
+  });
+
   it.effect('fails the check with SourcesUnformatted on a shader that is not laid out', () => {
     return Effect.gen(function* () {
       const root = yield* projectWith({

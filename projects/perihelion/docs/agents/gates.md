@@ -16,6 +16,7 @@ For a change to `Source/`, `Shaders/` or `Config/` ([Work tracking](../../../../
   - `npm run unreal:test -- --filter <the prefix of its Specs>`, after [the generate it needs](engine-runs.md#what-needs-a-generate);
   - `npm run -s comments -- --since <base>` and `npm run fmt:source:check`;
   - its pictures.
+- **While `unreal:test` runs, edit nothing in `Shaders/`**: the binary is built, but the engine reads the shaders from the checkout as it runs, so Specs fail that the change has nothing to do with.
 - **The whole stage's checks**, once before a pull request into `main`; for a spec its last ticket runs them: `unreal:build`, `unreal:global-shaders`, `unreal:generate -- --twice` where the Generator changed, `unreal:test`, the whole `unreal:lint`, and `compare:reaches` where a light, a mesh or the ray-traced scene changed.
 
 ## What the harness does
