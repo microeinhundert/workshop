@@ -247,6 +247,11 @@ namespace Perihelion
 		 * One line of light through the middle of each panel.
 		 */
 		Blade,
+
+		/**
+		 * The whole sun in haze, and the Earth before it.
+		 */
+		Sun,
 	};
 
 	/**

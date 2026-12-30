@@ -280,15 +280,13 @@ void FOpeningSpec::Define()
 		TestTrue(TEXT("The welcome's room"), (Opening::BlackBeat - Opening::WelcomeBeat) * Beat >= 6.5);
 	});
 
-	It(TEXT("leaves the hall to the screens on the star's edge and skin, brings the heads back with the crossing, and keeps them dark in the eclipse, where the lasers stand alone"), [this]() {
-		for (const double At : BeatsFrom(0.0, Opening::CrossingBeat, 0.5))
+	It(TEXT("leaves the hall to the screens until the sun is covered, and keeps the heads dark in the eclipse, where the lasers stand alone"), [this]() {
+		for (const double At : BeatsFrom(0.0, Opening::CoveredBeat, 0.5))
 		{
 			const FShowFrame Frame = RigAt(At);
 			TestEqual(FString::Printf(TEXT("The rig at beat %.1f"), At), HeadsOf(Frame) + LasersOf(Frame) + LinesOf(Frame), 0.0, 1e-6);
 		}
 
-		TestTrue(TEXT("The heads come back with the crossing"), HeadsOf(RigAt(Opening::CrossingBeat + 2.0)) > 0.0);
-		TestTrue(TEXT("And fade with its crescent"), HeadsOf(RigAt(Opening::GreetingBeat)) < 0.5 * HeadsOf(RigAt(Opening::CrossingBeat + 2.0)));
 		TestEqual(TEXT("No laser before the eclipse"), LasersOf(RigAt(Opening::TotalityBeat)), 0.0, 1e-6);
 
 		for (const double At : BeatsFrom(Opening::TotalityBeat, Opening::BlackBeat, 1.0))
@@ -503,11 +501,8 @@ void FOpeningSpec::DefinePictures()
 {
 	using namespace Perihelion;
 
-	It(TEXT("takes the star's light from the hall as the body moves before it, and leaves the corona round a black disc"), [this]() {
-		const FScreenDrawing Before = ScreenPictures::DrawingOf(FrameAt(Opening::DiscBeat - 3.0));
+	It(TEXT("leaves the corona round a black disc once the body has moved before the star"), [this]() {
 		const FScreenDrawing Hidden = ScreenPictures::DrawingOf(FrameAt(Opening::NameBeat + 4.0));
-
-		TestTrue(TEXT("The large star"), ShownAt(Before, WallFace(), OnWall(FVector2D::ZeroVector)).GetLuminance() > 0.25);
 
 		for (int32 Turn = 0; Turn < 16; ++Turn)
 		{
@@ -558,18 +553,6 @@ void FOpeningSpec::DefinePictures()
 		TestEqual(TEXT("Alone at first"), OpeningPictures::RemainingAt(Opening::Beats + 2.0), 1.0);
 		TestEqual(TEXT("Gone"), OpeningPictures::RemainingAt(Opening::Beats + Opening::RingBeats), 0.0);
 		TestEqual(TEXT("The show's one picture"), ScreenPictures::PicturesOf(FrameAt(Opening::Beats + Opening::RingBeats).Show.Screens, {}).Num(), 1);
-	});
-
-	It(TEXT("keeps space black round the star in the fall: its light falls off with the way from it, and the farthest wings are dark"), [this]() {
-		for (const double At : {21.0, Opening::DiscBeat - 3.0, Opening::DiscBeat + 2.0})
-		{
-			const FScreenDrawing Drawing = ScreenPictures::DrawingOf(FrameAt(At));
-			const double Near = LightOf(Drawing, WallFace());
-			// The side the body does not come from, whose wings it covers none of.
-			const double Wing = LightOf(Drawing, ScreenPanels::All()[1].Front);
-			const double Farthest = LightOf(Drawing, ScreenPanels::All()[5].Front);
-			TestTrue(FString::Printf(TEXT("Beat %.0f: the wall gives %.5f, its nearest wing %.5f, the farthest %.5f"), At, Near, Wing, Farthest), Near > 4.0 * Wing && Wing > 1.5 * Farthest && Farthest < 0.01);
-		}
 	});
 
 	It(TEXT("holds the lens's flares back as the hit falls, and gives them back once it has rung out"), [this]() {

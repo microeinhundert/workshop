@@ -183,6 +183,64 @@ FStageInk StageEdge(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
+ * Sun: the whole star in haze, and the Earth, a black disc, that may stand before it. The place is the sun's middle
+ * and the unit the shots' own, in which its radius is .7. `First` and `Second` are where the Earth's middle lies from
+ * the sun's, `Width` is its radius, `Softness` how far its edge fades, 0 for as sharp as a texel, and `Distortion` how
+ * bright the hair of light on its edge toward the sun stands. `Density` is 1 for the picture with the sun in it, and 0
+ * for the haze alone: that of a height over the sun, whatever height the point lies at, for a screen that hangs before
+ * the hall and could only show a cut of the disc. `Glow` is how bright the sun's face burns, 1 at rest. The haze has
+ * its light from what still shows of the sun. The tone runs from the ember to the white of the sun's middle.
+ */
+FStageInk StageSun(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Radius = 0.7;
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float2 Seen = float2(Point.Place.x, lerp(max(abs(Point.Place.y), 1.6), Point.Place.y, Layer.Density));
+	const float2 Earth = float2(Layer.First, Layer.Second);
+	const float Away = length(Earth);
+	const float Shown = saturate((Away - (Layer.Width - Radius)) / (2.0 * Radius));
+	const float Beyond = length(Seen - Earth) - Layer.Width;
+	const float Edge = max(Layer.Softness, max(0.0022, 0.75 * Point.Footprint));
+	const float Open = smoothstep(-Edge, Edge, Beyond);
+
+	// The haze drifts to the right in streaks, bent by a slower one.
+	const float2 Bend = StageLivingFractal(0.8 * Point.Place, 0.08 * Time, 3, Layer.Seed + 11, 0.8 * Point.Footprint);
+	const float2 Streaked = float2(0.9 * Point.Place.x - 0.1 * Time, 1.7 * Point.Place.y) + 0.7 * Bend;
+	const float Haze = saturate(0.5 + 0.45 * StageLivingFractal(Streaked, 0.12 * Time, 5, Layer.Seed, 1.7 * Point.Footprint).x);
+	const float Lit = sqrt(Shown);
+	const float Over = length(Seen) / Radius;
+	const float Out = max(Over - 1.0, 0.0);
+	float Light = 1.5 * Lit * (1.1 * Layer.Density * exp(-Out / 0.04) + 0.4 * exp(-Out / 0.4) * (0.35 + 1.5 * Haze * Haze) + 0.3 * exp(-Out / 2.6) * (0.03 + 3.4 * Haze * Haze * Haze));
+
+	if (Layer.Density > 0.0 && Over < 1.05 && Beyond > -Edge)
+	{
+		// The sun's own face, whose edge the air bends a little, and which dims toward it.
+		const float2 Shiver = 0.002 * StageLivingFractal(7.0 * Point.Place, 0.8 * Time, 2, Layer.Seed + 17, 7.0 * Point.Footprint);
+		const float Shivered = length(Point.Place + Shiver) / Radius;
+		const float Soft = max(0.011, Point.Footprint / Radius);
+		const float Face = Layer.Density * smoothstep(1.0 + Soft, 1.0 - Soft, Shivered);
+		const float2 Stirred = StageLivingFractal(3.0 * Point.Place, 0.08 * Time, 3, Layer.Seed + 23, 3.0 * Point.Footprint);
+		const float Grain = 0.5 + 0.45 * StageLivingFractal(5.0 * Point.Place + 0.7 * Stirred, 0.1 * Time, 4, Layer.Seed + 29, 5.0 * Point.Footprint).x;
+		const float Risen = sqrt(max(1.0 - Shivered * Shivered, 0.0));
+		// Never dimmer than the glow at its edge, or a dark line would part the two.
+		Light = lerp(Light, max(Light, 3.9 * Layer.Glow * (0.35 + 1.5 * Risen) * (0.72 + 0.55 * Grain)), Face);
+	}
+
+	Light *= Open;
+	// Haze lies before the Earth too, so its black has a depth.
+	Light += 0.03 * Lit * exp(-1.1 * length(Seen - float2(0.5, 0.0))) * (0.4 + Haze);
+
+	if (Layer.Distortion > 0.0)
+	{
+		const float Toward = max(dot(Seen - Earth, float2(0.0, 0.0) - Earth) / max(length(Seen - Earth) * Away, 1e-4), 0.0);
+		Light += 1.6 * Layer.Distortion * exp(-abs(Beyond) / max(0.0035, 0.5 * Point.Footprint)) * Toward * Toward * Toward * sqrt(Lit);
+	}
+
+	// Full light would burn the disc out to a white hole, so the brightest of it keeps the ember's warmth.
+	return StageInkOf(0.45 * (1.0 - exp(-0.55 * Light)), 0.36 * smoothstep(0.8, 6.0, Light));
+}
+
+/**
  * Blade: one line of light through the middle of each panel, bright at its core and with a
  * skirt five times as wide and a quarter as bright. `First` and `Second` say across which way
  * it is measured, as shares of the panel's half width and half height, and `Width` how far from

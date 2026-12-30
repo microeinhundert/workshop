@@ -120,6 +120,8 @@ FStageInk StageGenerated(int Generator, FStagePicturePoint Point, FStageLayer La
 			return StageEdge(Point, Layer);
 		case StageGeneratorBlade:
 			return StageBlade(Point, Layer);
+		case StageGeneratorSun:
+			return StageSun(Point, Layer);
 		default:
 			return StageInkOf(0.0, 0.0);
 	}

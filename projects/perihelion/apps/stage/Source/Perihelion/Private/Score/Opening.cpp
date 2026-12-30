@@ -161,12 +161,12 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * How far the rig's lamps are up at a beat, 0 to 1: down while the screens show the star's
-		 * edge and its skin, whose own light is all the hall has then, and two beats coming.
+		 * How far the rig's lamps are up at a beat, 0 to 1: down until the Earth has covered
+		 * the sun, since the screens' own light is all the hall has then, and two beats coming.
 		 */
 		double LampsUp(const double Beat)
 		{
-			return Envelope::SoftFade(Beat, CrossingBeat, CrossingBeat + 2.0);
+			return Envelope::SoftFade(Beat, CoveredBeat, CoveredBeat + 2.0);
 		}
 
 		/**

@@ -241,6 +241,11 @@ static const int StageGeneratorEdge = 44;
 static const int StageGeneratorBlade = 45;
 
 /**
+ * The whole sun in haze, and the Earth before it.
+ */
+static const int StageGeneratorSun = 46;
+
+/**
  * One past the last of all.
  */
-static const int StageGeneratorEnd = 46;
+static const int StageGeneratorEnd = 47;

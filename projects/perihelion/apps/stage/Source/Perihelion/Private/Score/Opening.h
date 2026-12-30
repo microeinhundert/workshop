@@ -47,6 +47,11 @@ namespace Perihelion::Opening
 	inline constexpr double CrossingBeat = 20.0;
 
 	/**
+	 * The beat the Earth has covered the sun on, and of the cut to the ring that is left.
+	 */
+	inline constexpr double CoveredBeat = 30.2;
+
+	/**
 	 * The beat the star stands large on the wall by, and the body that has passed over the audience beside it.
 	 */
 	inline constexpr double DiscBeat = 23.0;

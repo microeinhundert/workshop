@@ -3,6 +3,7 @@
 #include "Score/Eclipse.h"
 #include "Score/Envelope.h"
 #include "Score/Opening.h"
+#include "Score/OpeningCrossing.h"
 #include "Score/OpeningHeart.h"
 #include "Score/OpeningPanels.h"
 #include "Score/ScoreColors.h"
@@ -413,6 +414,96 @@ namespace Perihelion::OpeningPictures
 
 			return Pictures;
 		}
+
+		/**
+		 * How bright the line of light in a right wing is as the wing has narrowed to it.
+		 */
+		constexpr double NarrowedLevel = 0.22;
+
+		/**
+		 * The level of the haze on the rails and the flown battens, which hang nearer the audience than the sun's.
+		 */
+		constexpr double HazeLevel = 0.4;
+
+		/**
+		 * The sun in its haze at a beat of the crossing, with the Earth where it stands before it:
+		 * one picture on the plane before the stage, which drifts and draws nearer all along.
+		 */
+		FScreenLayer SunOf(const double Beat)
+		{
+			const double Seconds = Beat / BeatsASecond;
+			const double Nearer = Opening::ShotUnit * (1.0 + 0.1 * (Beat - Opening::CrossingBeat) / 12.0);
+			const FVector2D Drift(0.012 * FMath::Sin(0.5 * Seconds), 0.008 * FMath::Sin(0.37 * Seconds));
+			const Opening::FEarth Earth = Opening::EarthAt(Beat);
+
+			return {.Generator = EScreenGenerator::Sun,
+				.Palette = Ember,
+				.Beats = BeatsASecond,
+				.Seed = 11,
+				.Density = 1.0,
+				.Width = Earth.Radius,
+				.Softness = 0.0,
+				.Glow = 1.0 + 0.12 * Opening::HeartAt(Beat),
+				.Distortion = 1.0 - FMath::SmoothStep(Opening::CoveredBeat - 0.8, Opening::CoveredBeat, Beat),
+				.First = Earth.Centre.X,
+				.Second = Earth.Centre.Y,
+				.Position = Nearer * (Opening::SunPlace - Drift),
+				.Scale = Nearer};
+		}
+
+		/**
+		 * The crossing: the sun on the LED wall, the booth and the wings as one picture. A rail or a flown batten
+		 * hangs before it and has its haze alone, which the Earth darkens without an edge. The right wings,
+		 * which the Earth never reaches, narrow to a line of light each, the outermost last, and go out.
+		 */
+		TArray<FPicture> Crossing(const double Beat)
+		{
+			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
+			const FScreenLayer Sun = SunOf(Beat);
+			FScreenLayer BoothSun = Sun;
+			BoothSun.Level = BoothLevel;
+			FScreenLayer Haze = Sun;
+			Haze.Density = 0.0;
+			Haze.Level = HazeLevel;
+			Haze.Softness = 0.4;
+			Haze.Distortion = 0.0;
+			TArray<FPicture> Pictures = {{.Layers = {Sun}}, {.Layers = {BoothSun}}, {.Layers = {Haze}}};
+
+			for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
+			{
+				switch (Panels[Panel].Group)
+				{
+					case EPerihelionScreenSurfaces::Booth:
+						Pictures[1].Panels.Add(Panel);
+						break;
+					case EPerihelionScreenSurfaces::Rails:
+					case EPerihelionScreenSurfaces::Battens:
+						Pictures[2].Panels.Add(Panel);
+						break;
+					case EPerihelionScreenSurfaces::Wings:
+					{
+						if (Panels[Panel].Across < 0.0)
+						{
+							Pictures[0].Panels.Add(Panel);
+							break;
+						}
+
+						const double Rank = Opening::RankOf(Panels[Panel]);
+						const double Narrowed = FMath::SmoothStep(23.0 + 0.3 * Rank, 29.6 - 0.27 * (5.0 - Rank), Beat);
+						const double Out = FMath::SmoothStep(28.2, 30.0 - 0.12 * Rank, Beat);
+						FScreenLayer Giving = Sun;
+						Giving.Level = 1.0 - Narrowed;
+						Pictures.Add({.Layers = {Giving, {.Generator = EScreenGenerator::Blade, .Palette = Ember, .Width = FMath::Lerp(0.9, 0.05, Narrowed), .First = 1.0, .Second = 0.0, .Level = NarrowedLevel * Narrowed * (1.0 - Out)}}, .Panels = {Panel}});
+						break;
+					}
+					default:
+						Pictures[0].Panels.Add(Panel);
+						break;
+				}
+			}
+
+			return Pictures;
+		}
 	}
 
 	TArray<FPicture> PicturesAt(const FScreenState& Screens, const double Beat)
@@ -425,6 +516,11 @@ namespace Perihelion::OpeningPictures
 		if (Beat < Opening::CrossingBeat)
 		{
 			return Skin(Beat);
+		}
+
+		if (Beat < Opening::CoveredBeat)
+		{
+			return Crossing(Beat);
 		}
 
 		// The LED wall is the first of the panels.
