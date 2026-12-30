@@ -44,7 +44,7 @@ A label is both the instruction to the agents and the status for the owner. The 
   Several open decisions go into one comment, each with its own recommendation and options. Then the label `needs-info` takes the place of `ready-for-agent` and `in-progress`, the issue is assigned to the owner, and the session ends.
 
 - **Silence means wait.** A product decision is never assumed, and a question is never asked again or chased.
-- **"Ready to merge"**, for a pull request into `main` that is not [low-risk](work-tracking.md#a-low-risk-pull-request), is one comment with the pull request, what changes for users, the decisions made and what is unverified, with the issue assigned to the owner. It names the order too: the other pull requests that wait for the owner and change a file this one changes ([Issue tracker](issue-tracker.md#a-tickets-own-pull-request)), and which of them to merge first, the older one unless one builds on the other.
+- **"Ready to merge"**, for a pull request into `main` that is not [low-risk](work-tracking.md#a-low-risk-pull-request), is one comment with the pull request, what changes for users, the reason of a [`No docs change` line](work-tracking.md#the-steps-of-a-tickets-session), the decisions made and what is unverified, with the issue assigned to the owner. It names the order too: the other pull requests that wait for the owner and change a file this one changes ([Issue tracker](issue-tracker.md#a-tickets-own-pull-request)), and which of them to merge first, the older one unless one builds on the other.
 
 ## Labels
 

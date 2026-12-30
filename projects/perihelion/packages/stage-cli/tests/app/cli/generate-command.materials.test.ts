@@ -9,7 +9,7 @@ import { MaterialsBroken } from '#src/features/generator/model/content-failures.
 import { CLEAN_RESULT_TEXT, runFilesStem, withEngineResult, withRunLog } from '#tests/helpers/agent-runs.ts';
 import { type GeneratedContent, GENERATOR_SWITCH, withGeneratedContent } from '#tests/helpers/generated-content.ts';
 import { VERTEX_FACTORY_ERROR, VERTEX_FACTORY_LOG } from '#tests/helpers/material-logs.ts';
-import { passingTools } from '#tests/helpers/stage-fixtures.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { type EngineWrites, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**

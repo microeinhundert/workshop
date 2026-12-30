@@ -1,11 +1,11 @@
 import { Function, Schema, Struct } from 'effect';
 
 import { wirePictureCounts, wirePictureNumbers } from '#src/shared/api/channel-wire.ts';
+import { WireColour } from '#src/shared/api/colour-wire.ts';
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { WireDrawingElement } from '#src/shared/api/screen-drawings-wire.ts';
 import { WireMaskEffect, WireScreenEffect } from '#src/shared/api/screen-effect-wire.ts';
 import { WireDrawingOrder, WireDrawingPaint, WireDrawingReveal, WireScreenBlend, WireScreenCurve, WireScreenDirection, WireScreenGenerator } from '#src/shared/api/screen-words-wire.ts';
-import { WireColour } from '#src/shared/api/stage-wire.ts';
 import { LEVEL } from '#src/shared/model/channel-measures.ts';
 import { CONTRAST, CYCLE_PHASE, DISTORTION, OUTLINE, POSITION, REVEAL_ANGLE, ROTATION, SCALE, STRETCH } from '#src/shared/model/screen-channels.ts';
 import type { DRAWN_FIELDS } from '#src/shared/model/screen-drawn-fields.ts';

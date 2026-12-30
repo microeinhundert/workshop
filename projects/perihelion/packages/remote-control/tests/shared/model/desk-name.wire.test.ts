@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Schema, String } from 'effect';
 
-import { WireFixtures } from '#src/shared/api/programmer-wire.ts';
+import { WireColourPresetRemoval, WireColourPresets } from '#src/shared/api/colour-wire.ts';
+import { WireFixtures } from '#src/shared/api/fixtures-wire.ts';
 import { WireScreenPresetRemoval, WireScreenPresets, WireScreens } from '#src/shared/api/screens-wire.ts';
-import { WireColourPresetRemoval, WireColourPresets } from '#src/shared/api/stage-wire.ts';
 
 /**
  * Names the stage refuses: none, a figure or a space first, a character it does not take, and one character too many.

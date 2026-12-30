@@ -7,7 +7,9 @@ import { Array, Effect, FileSystem, Function, Option, Path, String, Tuple } from
 import { writeFilm } from '#src/features/film/api/film-writer.ts';
 import { FilmUnwritten } from '#src/features/film/model/film-failures.ts';
 import { LINUX } from '#src/shared/model/engine-platform.ts';
-import { onPlatform, withScriptedProcesses, withWrittenFiles } from '#tests/helpers/stage-fixtures.ts';
+import { onPlatform } from '#tests/helpers/on-platform.ts';
+import { withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
+import { withWrittenFiles } from '#tests/helpers/written-files.ts';
 
 /**
  * Writes a film of two frames on Linux where an older one stands, with an `ffmpeg` that writes half a film and then

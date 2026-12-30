@@ -9,8 +9,8 @@ import { TestConsole } from 'effect/testing';
 import { ShaderFindingsReported } from '#src/features/shaders/model/shader-failures.ts';
 import { SourcesLinked, SourcesMissing } from '#src/features/sources/model/source-failures.ts';
 import { projectOf } from '#tests/helpers/laid-out-project.ts';
-import { inStage } from '#tests/helpers/stage-fixtures.ts';
 import { stage } from '#tests/helpers/stage-runs.ts';
+import { inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * A shader in the style.

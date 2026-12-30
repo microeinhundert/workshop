@@ -18,7 +18,7 @@ const meta = preview.meta({
   args: {
     isDecorative: false,
     part: 0.42,
-    text: '42 %',
+    text: '42%',
   },
   component: Figure,
   decorators: [
@@ -47,7 +47,7 @@ Halfway.test(
     tags: ['!dev'],
   },
   async ({ canvas }) => {
-    await expect(getComputedStyle(canvas.getByText('42 %')).backgroundImage).toBe('none');
+    await expect(getComputedStyle(canvas.getByText('42%')).backgroundImage).toBe('none');
   },
 );
 
@@ -58,11 +58,11 @@ export const Counting = meta.story({
   render: ({ isDecorative }) => {
     return (
       <Row>
-        <Figure isDecorative={isDecorative} part={0} text="0 %" />
-        <Figure isDecorative={isDecorative} part={0.25} text="25 %" />
-        <Figure isDecorative={isDecorative} part={0.5} text="50 %" />
-        <Figure isDecorative={isDecorative} part={0.75} text="75 %" />
-        <Figure isDecorative={isDecorative} part={1} text="100 %" />
+        <Figure isDecorative={isDecorative} part={0} text="0%" />
+        <Figure isDecorative={isDecorative} part={0.25} text="25%" />
+        <Figure isDecorative={isDecorative} part={0.5} text="50%" />
+        <Figure isDecorative={isDecorative} part={0.75} text="75%" />
+        <Figure isDecorative={isDecorative} part={1} text="100%" />
       </Row>
     );
   },

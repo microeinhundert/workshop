@@ -1,6 +1,6 @@
 import { Array, Context, MutableRef, Option, Predicate, Tracer } from 'effect';
 
-import type { DynamicSamplingContext } from '#src/shared/lib/dynamic-sampling-context.ts';
+import type { DynamicSamplingContext } from '#src/shared/lib/sentry-dynamic-sampling-context.ts';
 
 /**
  * The most child spans a transaction carries, as the official SDK caps them; a span ending beyond them is dropped.

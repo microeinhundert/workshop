@@ -1,7 +1,7 @@
 import { Array, Option, pipe, Result, Schema } from 'effect';
 
-import { type StageFieldFailure, StageFieldUnread } from '#src/shared/model/stage-field-failures.ts';
-import { requireStageFields } from '#src/shared/model/stage-fields.ts';
+import { type StageFieldFailure, StageFieldUnread } from '#src/shared/model/reference/stage-field-failures.ts';
+import { requireStageFields } from '#src/shared/model/reference/stage-fields.ts';
 
 /**
  * What the reader makes of the one field, `level`, of a struct the wire writes by the same schema.

@@ -2,6 +2,7 @@ import { Array, Effect, Function, HashMap, Option, Path, pipe, Ref, Struct } fro
 
 import { verifyCaptureFiles } from '#src/features/captures/api/capture-files.ts';
 import { completeRecord } from '#src/features/captures/api/capture-record.ts';
+import { recordFile } from '#src/features/captures/model/capture-file-names.ts';
 import { runAccompanied, type RunEnd } from '#src/features/engine-runs/api/engine-process.ts';
 import { cleanGame } from '#src/features/engine-runs/api/game-run.ts';
 import type { RunFiles } from '#src/features/engine-runs/api/run-files.ts';
@@ -9,7 +10,7 @@ import { sittingRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { preparePicture, untilWritten } from '#src/features/sitting/lib/prepare-picture.ts';
 import { type ReadyPictures, requireInTime, requireReady } from '#src/features/sitting/model/ready-pictures.ts';
 import { FIRST_PICTURE, type Sitting, sittingCommands, sittingFiles, type SittingPicture } from '#src/features/sitting/model/sitting.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -26,7 +27,7 @@ const preparing = ({ pictures }: Sitting, captures: string, ready: Ref.Ref<Ready
     return Effect.fnUntraced(function* ([last, picture]: readonly [string, SittingPicture], position: number) {
       const path = yield* Path.Path;
 
-      yield* untilWritten(path.join(captures, `${last}.json`));
+      yield* untilWritten(path.join(captures, recordFile(last)));
 
       const turn = {
         index: position + 1,
@@ -87,7 +88,7 @@ const provenSitting = (sitting: Sitting, captures: string, ready: Ref.Ref<ReadyP
           taken: takenAsStood(picture, readyPictures),
         };
 
-        return completeRecord(path.join(captures, `${picture.name}.json`), circumstances, logged);
+        return completeRecord(path.join(captures, recordFile(picture.name)), circumstances, logged);
       },
       {
         concurrency: 1,
@@ -101,7 +102,7 @@ const provenSitting = (sitting: Sitting, captures: string, ready: Ref.Ref<ReadyP
  * Takes the pictures of a sitting into the captures folder in one run of the game, each of a stage that was sent its
  * scene and its requests. Stops the run and fails where the stage refuses one or a picture was begun too early.
  */
-export const takePictures = Effect.fn('takePictures')(function* (engine: UnrealEngine, stage: StageLayout, sitting: Sitting) {
+export const takePictures = Effect.fn('takePictures')(function* (engine: UnrealEngine, stage: ProjectLayout, sitting: Sitting) {
   const ready = yield* Ref.make<ReadyPictures>(HashMap.empty());
 
   const run = sittingRun(engine, stage, {

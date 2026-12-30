@@ -16,10 +16,12 @@
     "prelint": "npm run -s build-if-stale --prefix ../../packages/workspace-checks",
     "pretest": "npm run -s build-if-stale --prefix ../../packages/workspace-checks && docs build-if-stale",
     "pretest:coverage": "npm run -s build-if-stale --prefix ../../packages/workspace-checks && docs build-if-stale",
+    "pretest:every-page": "docs build-if-stale",
     "pretypecheck": "npm run -s build-if-stale --prefix ../../packages/workspace-checks",
     "stamp-version": "docs stamp @microeinhundert/workspace-checks content examples src ../../packages/workspace-checks/tooling/pack/npm-readme.md",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "test:every-page": "vp test run --mode every-page",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {

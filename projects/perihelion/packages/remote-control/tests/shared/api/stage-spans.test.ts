@@ -6,7 +6,7 @@ import { PresetName } from '#src/shared/model/colour-preset.ts';
 import type { RemoteResponse } from '#src/shared/model/remote-control.ts';
 import { recordedSpans } from '#tests/helpers/recorded-spans.ts';
 import { answered } from '#tests/helpers/scripted-remote-control.ts';
-import { accepted, againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
+import { accepted, againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 
 /**
  * The name of a colour no span may hold.

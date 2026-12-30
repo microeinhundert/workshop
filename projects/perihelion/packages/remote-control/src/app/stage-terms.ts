@@ -1,4 +1,4 @@
-export { UnrealView } from '#src/shared/api/unreal-view.ts';
+export { UnrealView } from '#src/shared/api/view-wire.ts';
 
 export { NO_SUCH_FIELD } from '#src/shared/model/forbidden-field.ts';
 

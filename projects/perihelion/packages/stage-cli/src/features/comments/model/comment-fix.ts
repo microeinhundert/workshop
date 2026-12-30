@@ -4,7 +4,7 @@ import type { CommentBlock } from '#src/features/comments/model/comment-block.ts
 import { type CommentedSource, commentedSource } from '#src/features/comments/model/commented-source.ts';
 import { canBeDoc, canBeWrapped, docText, strayEnds, wideLines, wrappedText } from '#src/features/comments/model/doc-layout.ts';
 import { misformedDocs } from '#src/features/comments/model/doc-rules.ts';
-import { hasFixer } from '#src/features/sources/model/source-language.ts';
+import { hasFixer } from '#src/features/comments/model/fixer-languages.ts';
 import type { SourceText } from '#src/features/sources/model/source-text.ts';
 
 /**

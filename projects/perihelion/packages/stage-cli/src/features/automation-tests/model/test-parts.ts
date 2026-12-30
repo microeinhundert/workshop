@@ -1,7 +1,7 @@
 import { Array, ByteSize, Number } from 'effect';
 
 import type { HostResources } from '#src/shared/model/host-capacity.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 
 /**
  * One of several engine processes that share out the Automation tests:
@@ -62,6 +62,6 @@ export const partsOf = (parts: number, { threads }: HostResources): readonly Tes
 /**
  * The folder a part writes its report into, below that of the whole.
  */
-export const partReportOf = ({ automationReport }: StageLayout, { part }: TestPart) => {
+export const partReportOf = ({ automationReport }: ProjectLayout, { part }: TestPart) => {
   return `${automationReport}/part-${part + 1}`;
 };

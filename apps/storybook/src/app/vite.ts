@@ -32,11 +32,13 @@ const STORY_BROWSER: ProjectTest['browser'] = {
   enabled: true,
   expect: {
     toMatchScreenshot: {
-      // Every pixel counts: the default lets a colour move by a few shades, as that of a changed token does.
+      // Every pixel counts: the default lets a colour move by a few shades, as that of a changed
+      // token does. The browser rounds a pixel it blends up in one run and down in the next, so one
+      // step of 255 in one channel passes, which nobody sees; a grey one step lighter still fails.
       comparatorName: 'pixelmatch',
       comparatorOptions: {
         includeAA: true,
-        threshold: 0,
+        threshold: 0.0027,
       },
       resolveScreenshotPath: ({ arg, ext, root }) => {
         return `${root}/tests/pictures/${arg}${ext}`;

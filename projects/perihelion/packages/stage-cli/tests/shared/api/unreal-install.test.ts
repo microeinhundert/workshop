@@ -7,7 +7,8 @@ import { Effect, Path, Schema } from 'effect';
 import { locateEngine } from '#src/shared/api/unreal-install.ts';
 import { type EnginePlatform, LINUX, MAC } from '#src/shared/model/engine-platform.ts';
 import { EngineNotFound } from '#src/shared/model/stage-failures.ts';
-import { ENGINE_5_9_VERSION, engineRoot, onPlatform } from '#tests/helpers/stage-fixtures.ts';
+import { onPlatform } from '#tests/helpers/on-platform.ts';
+import { ENGINE_5_9_VERSION, engineRoot } from '#tests/helpers/stand-in-engine.ts';
 
 /**
  * {@link locateEngine} on Linux in a home folder, with no other word on where the engine is.

@@ -4,8 +4,8 @@ import { Effect, FileSystem, Path } from 'effect';
 
 import { stageRepository } from '#tests/helpers/careless-stage.ts';
 import { stageStyle } from '#tests/helpers/laid-out-project.ts';
-import { inStage } from '#tests/helpers/stage-fixtures.ts';
 import { stage } from '#tests/helpers/stage-runs.ts';
+import { inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * A line of C++, and of HLSL, with its layout lost.

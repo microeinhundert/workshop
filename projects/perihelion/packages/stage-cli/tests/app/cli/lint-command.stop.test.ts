@@ -7,10 +7,11 @@ import { Array, Effect, String } from 'effect';
 
 import { IncludesUnreadable, LintFlagsRefused, LintLimitExceeded } from '#src/features/source-lint/model/lint-failures.ts';
 import { LAYOUT, lintChanged, lintedStage } from '#tests/helpers/changed-lint.ts';
-import { CUES, LASERS, SCORE_HEADER } from '#tests/helpers/lint-fixtures.ts';
 import { findingNothing, runLint } from '#tests/helpers/lint-runs.ts';
-import { inStage, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 import { flagRefused, stage } from '#tests/helpers/stage-runs.ts';
+import { CUES, LASERS, SCORE_HEADER } from '#tests/helpers/stand-in-compile-database.ts';
+import { inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * What a lint asked for a built stage alone says in a checkout that holds none.

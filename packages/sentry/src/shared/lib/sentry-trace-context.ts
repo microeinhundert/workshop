@@ -1,8 +1,8 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Cause, Context, Duration, Exit, Formatter, Function, Match, Option, pipe, Predicate, Record, Schema, Struct, type Tracer, Tuple } from 'effect';
 
-import type { DynamicSamplingContext } from '#src/shared/lib/dynamic-sampling-context.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
+import type { DynamicSamplingContext } from '#src/shared/lib/sentry-dynamic-sampling-context.ts';
 import type { SentrySpanStatus, SentryTraceContext } from '#src/shared/lib/sentry-event.ts';
 import { SentrySpanIdSchema, SentryTraceIdSchema } from '#src/shared/lib/sentry-ids.ts';
 import { IncomingSamplingContext, isTransactionSpan, type TransactionSpan } from '#src/shared/lib/sentry-span.ts';

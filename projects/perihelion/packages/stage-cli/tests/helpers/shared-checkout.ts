@@ -3,8 +3,11 @@ import { Array, Effect, pipe, Predicate, Ref, String, Tuple } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { stopOf } from '#tests/helpers/gated-file-system.ts';
-import { argumentsOf, builtStageRoot, engineRoot, inStage, passingTools } from '#tests/helpers/stage-fixtures.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { type EngineWrites, stage } from '#tests/helpers/stage-runs.ts';
+import { engineRoot } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
+import { argumentsOf } from '#tests/helpers/written-files.ts';
 
 /**
  * A place the next run of the engine with a switch stands at, once it started and wrote its files.

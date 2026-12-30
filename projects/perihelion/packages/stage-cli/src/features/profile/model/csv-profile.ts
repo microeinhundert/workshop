@@ -13,12 +13,18 @@ const PASS_COLUMN = 'GPU/';
 const CLOSING_LINE = '[HasHeaderRowAtEnd],1';
 
 /**
- * A frame of a profile: the events marked in it, its frame time, the GPU's total
- * and the time of each pass, in the profile's order of the passes, in milliseconds.
+ * How long a frame of a profile took, in milliseconds, and the events marked in it.
  */
-export interface ProfiledFrame {
+export interface FrameTime {
   readonly events: string;
   readonly frameMs: number;
+}
+
+/**
+ * A frame of a profile with the GPU's total and the time of
+ * each pass, in the profile's order of the passes, in milliseconds.
+ */
+export interface ProfiledFrame extends FrameTime {
   readonly gpuMs: number;
   readonly passesMs: readonly number[];
 }
@@ -60,30 +66,44 @@ const cellsOf = (line: string) => {
 };
 
 /**
- * The columns of a header, or what it lacks: the two totals are in every
- * profile, and the passes where the run was started with `-csvGpuStats`.
+ * The columns a header names.
  */
-const requireColumns = (header: string): Result.Result<Columns, string> => {
-  const columns = Array.map(cellsOf(header), (name, index): Column => {
+const columnsOf = (header: string) => {
+  return Array.map(cellsOf(header), (name, index): Column => {
     return {
       index,
       name,
     };
   });
+};
 
-  /**
-   * The column of a name.
-   */
-  const requireColumn = (name: string) => {
-    return Result.fromOption(
-      Array.findFirst(columns, (column) => {
-        return column.name === name;
-      }),
-      () => {
-        return `has no column ${name}`;
-      },
-    );
-  };
+/**
+ * The column of a name, or that there is none.
+ */
+const requireColumn = (columns: readonly Column[], name: string) => {
+  return Result.fromOption(
+    Array.findFirst(columns, (column) => {
+      return column.name === name;
+    }),
+    () => {
+      return `has no column ${name}`;
+    },
+  );
+};
+
+/**
+ * The column of the time of a frame.
+ */
+const requireFrameColumn = (columns: readonly Column[]) => {
+  return requireColumn(columns, 'FrameTime');
+};
+
+/**
+ * The columns of a header, or what it lacks: the two totals are in every
+ * profile, and the passes where the run was started with `-csvGpuStats`.
+ */
+const requireColumns = (header: string): Result.Result<Columns, string> => {
+  const columns = columnsOf(header);
 
   const passes = Array.filter(columns, ({ name }) => {
     return pipe(name, String.startsWith(PASS_COLUMN));
@@ -94,8 +114,8 @@ const requireColumns = (header: string): Result.Result<Columns, string> => {
   }
 
   return Result.all({
-    frame: requireColumn('FrameTime'),
-    gpu: requireColumn('GPUTime'),
+    frame: requireFrameColumn(columns),
+    gpu: requireColumn(columns, 'GPUTime'),
     passes: Result.succeed(passes),
   });
 };
@@ -155,13 +175,20 @@ const unreadable = (file: string, remedy: string) => {
 };
 
 /**
- * The profile in the text of a CSV file the engine wrote with `-csvGpuStats`, the file named for a message. A column is
+ * The lines of a profile: the header that names every column, and one for each frame.
+ */
+interface ProfileLines {
+  readonly frames: readonly string[];
+  readonly header: string;
+}
+
+/**
+ * The lines in the text of a CSV file the engine wrote, the file named for a message. A column is
  * added as its pass first runs, so only the header the engine writes at the end, before the line of metadata it closes
  * the file with, names every one; the first line lacks those that came later. Fails with `ProfileUnreadable` where the
- * file ends without them, as a run that quit or crashed before the profile closed leaves it, where it has no column of
- * a pass of the GPU or of a total, and where a time in it is no number.
+ * file ends without them, as a run that quit or crashed before the profile closed leaves it.
  */
-export const requireCsvProfile = (file: string, text: string): Result.Result<CsvProfile, ProfileUnreadable> => {
+const requireLines = (file: string, text: string): Result.Result<ProfileLines, ProfileUnreadable> => {
   const lines = Array.filter(String.split(text, /\r?\n/u), String.isNonEmpty);
   const closing = Option.filter(Array.last(lines), String.startsWith(CLOSING_LINE));
   const header = Array.get(lines, lines.length - 2);
@@ -174,9 +201,47 @@ export const requireCsvProfile = (file: string, text: string): Result.Result<Csv
     );
   }
 
+  return Result.succeed({
+    frames: pipe(lines, Array.drop(1), Array.dropRight(2)),
+    header: header.value,
+  });
+};
+
+/**
+ * The time of each frame of a profile, which the engine writes whatever switches it ran with. Fails
+ * with `ProfileUnreadable` as {@link requireCsvProfile} does, but for the columns of the GPU.
+ */
+export const requireFrameTimes = (file: string, text: string): Result.Result<readonly FrameTime[], ProfileUnreadable> => {
   return Result.gen(function* () {
-    const columns = yield* Result.mapError(requireColumns(header.value), unreadable(file, 'record the profile with -csvGpuStats'));
-    const frames = yield* pipe(lines, Array.drop(1), Array.dropRight(2), Array.map(requireFrame(columns)), Result.all, Result.mapError(unreadable(file, 'profile again')));
+    const { frames, header } = yield* requireLines(file, text);
+    const column = yield* Result.mapError(requireFrameColumn(columnsOf(header)), unreadable(file, 'profile again'));
+
+    return yield* pipe(
+      frames,
+      Array.map((line, before) => {
+        const cells = cellsOf(line);
+
+        return Result.all({
+          events: Result.succeed(Array.headNonEmpty(cells)),
+          frameMs: requireTime(cells, before + 2)(column),
+        });
+      }),
+      Result.all,
+      Result.mapError(unreadable(file, 'profile again')),
+    );
+  });
+};
+
+/**
+ * The profile in the text of a CSV file the engine wrote with `-csvGpuStats`, the file named for
+ * a message. Fails with `ProfileUnreadable` where the file is not whole ({@link requireLines}),
+ * where it has no column of a pass of the GPU or of a total, and where a time in it is no number.
+ */
+export const requireCsvProfile = (file: string, text: string): Result.Result<CsvProfile, ProfileUnreadable> => {
+  return Result.gen(function* () {
+    const lines = yield* requireLines(file, text);
+    const columns = yield* Result.mapError(requireColumns(lines.header), unreadable(file, 'record the profile with -csvGpuStats'));
+    const frames = yield* pipe(lines.frames, Array.map(requireFrame(columns)), Result.all, Result.mapError(unreadable(file, 'profile again')));
 
     return {
       frames,

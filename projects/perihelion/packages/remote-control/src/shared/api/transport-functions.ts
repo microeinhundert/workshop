@@ -4,7 +4,8 @@ import { Option } from 'effect';
 
 import { WireShowStart, WireSkipOpening } from '#src/shared/api/show-start-wire.ts';
 import type { StageFunctionReference } from '#src/shared/api/stage-function-reference.ts';
-import { WireNextAct, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { WireNextAct, WireTransport } from '#src/shared/api/transport-wire.ts';
+import { WireViewCommand } from '#src/shared/api/view-wire.ts';
 import { ShowStart } from '#src/shared/model/show-start.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
 import { ViewCommand } from '#src/shared/model/view-command.ts';

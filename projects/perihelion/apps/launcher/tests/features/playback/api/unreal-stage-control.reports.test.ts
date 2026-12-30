@@ -6,7 +6,7 @@ import { Array, Duration, Effect, Function, Option, Stream } from 'effect';
 
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { CASE_TIMEOUT, controlAt, freeze, runWhere, STAND_IN_VERSION, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, controlAt, freeze, HANGING_LIMITS, runWhere, STAND_IN_VERSION, standIn, startedStage } from '#tests/helpers/playback/stand-in-runs.ts';
 import { failuresIn, traceIdsIn, tracesIn, tracesOf } from '#tests/helpers/recorded-sentry.ts';
 
 describe(
@@ -189,7 +189,7 @@ describe(
         return Effect.gen(function* () {
           const sent = yield* tracesOf(
             Effect.gen(function* () {
-              const { pid, stageControl } = yield* startedStage();
+              const { pid, stageControl } = yield* startedStage({}, HANGING_LIMITS);
 
               yield* freeze(pid);
               yield* runWhere(stageControl, StageRun.guards.Lost);

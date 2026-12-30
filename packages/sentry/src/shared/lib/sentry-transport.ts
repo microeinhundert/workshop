@@ -3,11 +3,11 @@ import { Array, Clock, DateTime, Duration, Effect, type Fiber, FiberSet, Functio
 import { Headers, HttpClient, HttpClientRequest } from 'effect/http';
 
 import { ownWordsOf } from '#src/shared/lib/own-words.ts';
-import { isRateLimited, NO_RATE_LIMITS, type RateLimits, updateRateLimits } from '#src/shared/lib/rate-limits.ts';
 import { sentryAuthHeader, type SentryDsn } from '#src/shared/lib/sentry-dsn.ts';
 import { dataCategoryOf, encodeEnvelope, SENTRY_ENVELOPE_CONTENT_TYPE, type SentryEnvelope } from '#src/shared/lib/sentry-envelope.ts';
 import { markInternal } from '#src/shared/lib/sentry-internal.ts';
 import type { ResolvedSentryOptions } from '#src/shared/lib/sentry-options.ts';
+import { isRateLimited, NO_RATE_LIMITS, type RateLimits, updateRateLimits } from '#src/shared/lib/sentry-rate-limits.ts';
 import type { SentryScrubber } from '#src/shared/lib/sentry-scrub.ts';
 
 /**

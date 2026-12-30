@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { WireFlashForecast } from '#src/shared/api/stage-wire.ts';
+import { WireFlashForecast } from '#src/shared/api/flashes-wire.ts';
 import { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 import { requireEnumNames } from '#tests/helpers/cpp-text.ts';
 import { StageCpp } from '#tests/helpers/stage-sources.ts';

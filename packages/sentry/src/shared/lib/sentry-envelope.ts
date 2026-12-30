@@ -1,6 +1,6 @@
 import { Array, Data, Effect, Function, Match, pipe, Schema } from 'effect';
 
-import { DynamicSamplingContextSchema } from '#src/shared/lib/dynamic-sampling-context.ts';
+import { DynamicSamplingContextSchema } from '#src/shared/lib/sentry-dynamic-sampling-context.ts';
 import { type SentryEvent, SentryEventSchema } from '#src/shared/lib/sentry-event.ts';
 import { SentryEventIdSchema } from '#src/shared/lib/sentry-ids.ts';
 import { type SentryLog, SentryLogSchema } from '#src/shared/lib/sentry-log.ts';

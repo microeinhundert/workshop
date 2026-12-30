@@ -42,8 +42,8 @@ export class CaptureSequenceRefused extends Schema.TaggedError<
 }
 
 /**
- * The record a capture wrote beside its frame (`<name>.json`) could not be read
- * as a JSON object or written back with the console variables the capture set.
+ * A record the engine wrote for a capture (`<name>.json`, or `<name>.perf.json` of its frame times)
+ * could not be read as a JSON object or written back with what the capture adds to it.
  */
 export class CaptureRecordUnreadable extends Schema.TaggedError<
   CaptureRecordUnreadable,

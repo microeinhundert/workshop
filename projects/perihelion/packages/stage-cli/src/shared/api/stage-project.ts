@@ -1,18 +1,18 @@
 import { Config, Context, Effect, FileSystem, Layer, Path } from 'effect';
 
 import { HostPlatform } from '#src/shared/api/host-platform.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 import { StageProjectMissing } from '#src/shared/model/stage-project-failures.ts';
 
 /**
  * The layout of the stage's Unreal project in a folder, its runs
  * taking their turn on the engine line in the given folder outside it.
  */
-const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: string) {
+const projectLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: string) {
   const path = yield* Path.Path;
   const { name } = yield* HostPlatform;
 
-  const layout: StageLayout = {
+  const layout: ProjectLayout = {
     automationReport: path.join(root, 'Saved/Automation/Report'),
     buildFiles: path.join(root, 'Intermediate/Build'),
     captures: path.join(root, 'Saved/Agent'),
@@ -44,7 +44,7 @@ const hostLayoutIn = Effect.fnUntraced(function* (folder: string) {
   const home = yield* Config.String('HOME');
   const { engineLine } = yield* HostPlatform;
 
-  return yield* stageLayoutAt(path.resolve(folder), path.join(home, engineLine));
+  return yield* projectLayoutAt(path.resolve(folder), path.join(home, engineLine));
 });
 
 /**
@@ -54,14 +54,14 @@ const hostLayoutIn = Effect.fnUntraced(function* (folder: string) {
 const standInLayoutAt = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;
 
-  return yield* stageLayoutAt(root, path.join(root, 'Saved/EngineLine'));
+  return yield* projectLayoutAt(root, path.join(root, 'Saved/EngineLine'));
 });
 
 /**
  * The stage's Unreal project, which the commands build and run: the one of the folder the command line
  * runs in ({@link StageProject.layerIn}), or a stand-in project ({@link StageProject.layerAt}).
  */
-export class StageProject extends Context.Service<StageProject, StageLayout>()('@microeinhundert/perihelion-stage-cli/shared/api/stage-project/StageProject') {
+export class StageProject extends Context.Service<StageProject, ProjectLayout>()('@microeinhundert/perihelion-stage-cli/shared/api/stage-project/StageProject') {
   /**
    * The Unreal project in the given folder, for a test's stand-in project.
    */

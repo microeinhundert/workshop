@@ -1,5 +1,6 @@
 import { type Exemptions, HOUSE_COVERAGE, houseLint, houseTest } from '@microeinhundert/oxlint-config/package-config';
 import type { UserConfig } from 'vite-plus';
+import { configDefaults } from 'vite-plus/test/config';
 
 import { docsSiteConfig } from '#src/app/vite/vite-site.ts';
 import type { DocsProfile } from '#src/shared/model/contribution.ts';
@@ -15,7 +16,8 @@ interface DocsContributionOptions {
    */
   readonly exemptions?: Exemptions;
   /**
-   * Vite's mode: a test run needs the contribution, not the routing, so React Router's plugin stays out of `test`.
+   * Vite's mode: a test run needs the contribution, not the routing, so React Router's plugin stays out of `test` and
+   * of `every-page`, the mode in which `npm run test:every-page` runs the suites that open every page.
    */
   readonly mode: string;
   /**
@@ -57,8 +59,19 @@ const LAYOUT_EXEMPTIONS: Exemptions = [
 ];
 
 /**
- * The test run of a contribution: the suites of its `tests/` and the tests of its `examples/`, as a reader's project
- * would run them, after the shell's global setup has written the pages its build generates.
+ * The mode of the test run that opens every page of the built site in a browser.
+ */
+const EVERY_PAGE_MODE = 'every-page';
+
+/**
+ * The suites that open every page of the built site in a browser. They take minutes where
+ * the others take seconds, so they run in a mode of their own and no other run holds them.
+ */
+const EVERY_PAGE_SUITES = 'tests/**/*.every-page.test.ts';
+
+/**
+ * The usual test run of a contribution: the suites of its `tests/` and the tests of its `examples/`, as a reader's
+ * project would run them, after the shell's global setup has written the pages its build generates.
  */
 const CONTRIBUTION_TEST = houseTest({
   // The pages (`*.tsx`) are checked in the prerendered build instead; `src/app/generate-pages.ts`
@@ -68,6 +81,7 @@ const CONTRIBUTION_TEST = houseTest({
     ...HOUSE_COVERAGE,
     exclude: ['src/app/generate-pages.ts'],
   },
+  exclude: [...configDefaults.exclude, EVERY_PAGE_SUITES],
   // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the contribution's
   // collection into the list of the content's files, and a page's MDX with the `examples/` files its
   // `<include>` embeds: a page the build generated since would stay missing from a cached list, and
@@ -82,18 +96,29 @@ const CONTRIBUTION_TEST = houseTest({
 });
 
 /**
+ * The test run in the mode {@link EVERY_PAGE_MODE}: the usual one, with {@link EVERY_PAGE_SUITES} alone.
+ */
+const EVERY_PAGE_TEST = {
+  ...CONTRIBUTION_TEST,
+  exclude: configDefaults.exclude,
+  include: [EVERY_PAGE_SUITES],
+};
+
+/**
  * The whole Vite configuration of a docs contribution, from its folder alone: the site's plugins and base
  * (`docsSiteConfig`), the lint of the house preset with the exemptions its layout needs and its own, and the test run
  * with the shell's page generator. The contribution's `vite.config.ts` keeps only what is its own.
  */
 export const docsContributionConfig = ({ directory, exemptions = [], mode, profile }: DocsContributionOptions): UserConfig => {
+  const isEveryPage = mode === EVERY_PAGE_MODE;
+
   return {
     ...docsSiteConfig({
       directory,
-      framework: mode !== 'test',
+      framework: mode !== 'test' && !isEveryPage,
       profile,
     }),
     lint: houseLint([...LAYOUT_EXEMPTIONS, ...exemptions]),
-    test: CONTRIBUTION_TEST,
+    test: isEveryPage ? EVERY_PAGE_TEST : CONTRIBUTION_TEST,
   };
 };

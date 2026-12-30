@@ -1,4 +1,4 @@
-import { Array, HashSet, Match, Number, Option, Order, pipe, Predicate, String } from 'effect';
+import { Array, HashSet, Match, MutableHashMap, Number, Option, Order, pipe, Predicate, String } from 'effect';
 import type { Definition, ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { EFFECT_CONSTRUCTORS } from '../model/effect-constructors.ts';
@@ -8,11 +8,10 @@ import { resolveVariable } from './scope.ts';
 import { isSyntaxWrapper, unwrapSyntax } from './typed-wrappers.ts';
 
 /**
- * What a rule resolves references against: the scopes of the file it lints, the packages whose
- * imports count, whether globals count and whether type-only imports count. Built once per file
- * with `packageReferences`, `globalReferences`, `packageAndGlobalReferences` or `typeReferences`.
+ * What counts when a reference is resolved: the packages whose imports
+ * count, whether globals count and whether type-only imports count.
  */
-export interface References {
+interface ReferenceScope {
   /**
    * Whether a name no binding of the file declares counts as the global of that name.
    */
@@ -25,14 +24,63 @@ export interface References {
    */
   readonly packages: readonly string[];
   /**
-   * The source of the file the rule lints, whose scopes resolve the references.
-   */
-  readonly sourceCode: SourceCode;
-  /**
    * Whether imports that bring only types (`import type`) count too.
    */
   readonly types: boolean;
 }
+
+/**
+ * The path each node stands for, none included, as far as a rule has asked for it.
+ */
+type PathsByNode = WeakMap<ESTree.Node, Option.Option<readonly string[]>>;
+
+/**
+ * What a rule resolves references against: the scopes of the file it lints and what counts. Built once per
+ * file with `packageReferences`, `globalReferences`, `packageAndGlobalReferences` or `typeReferences`.
+ */
+export interface References extends ReferenceScope {
+  /**
+   * The paths already resolved with the same packages, globals and types, by any rule.
+   */
+  readonly paths: PathsByNode;
+  /**
+   * The source of the file the rule lints, whose scopes resolve the references.
+   */
+  readonly sourceCode: SourceCode;
+}
+
+/**
+ * The resolved paths by what counts for them. Most rules ask for the path of every call, and nearly all count the same
+ * few packages, so each path is resolved once for all of them: resolving it per rule takes two thirds of a lint. A node
+ * belongs to one file and is released with it, so no path outlives its file.
+ */
+const PATHS_BY_SCOPE = MutableHashMap.empty<string, PathsByNode>();
+
+/**
+ * The resolved paths that all references with the same packages, globals and types share.
+ */
+const sharedPaths = ({ globals, packages, types }: ReferenceScope): PathsByNode => {
+  const key = Array.join([`${globals}`, `${types}`, ...packages], ' ');
+
+  return Option.getOrElse(MutableHashMap.get(PATHS_BY_SCOPE, key), () => {
+    const paths: PathsByNode = new WeakMap();
+
+    MutableHashMap.set(PATHS_BY_SCOPE, key, paths);
+
+    return paths;
+  });
+};
+
+/**
+ * The references of a file with what counts for them.
+ */
+const referencesOf = (sourceCode: SourceCode, scope: ReferenceScope): References => {
+  return {
+    ...scope,
+    paths: sharedPaths(scope),
+    sourceCode,
+  };
+};
 
 /**
  * Orders paths from the shortest: of the packages an import matches, the
@@ -47,12 +95,11 @@ const SHORTEST_FIRST = Order.mapInput(Number.Order, (path: readonly string[]) =>
  * one of them, under any local name; a name no binding declares resolves to none.
  */
 export const packageReferences = (sourceCode: SourceCode, ...packages: readonly string[]): References => {
-  return {
+  return referencesOf(sourceCode, {
     globals: false,
     packages,
-    sourceCode,
     types: false,
-  };
+  });
 };
 
 /**
@@ -60,12 +107,11 @@ export const packageReferences = (sourceCode: SourceCode, ...packages: readonly 
  * globals (`Reflect`, `URL`, `document`), read directly or from a global owner.
  */
 export const globalReferences = (sourceCode: SourceCode): References => {
-  return {
+  return referencesOf(sourceCode, {
     globals: true,
     packages: [],
-    sourceCode,
     types: false,
-  };
+  });
 };
 
 /**
@@ -74,23 +120,23 @@ export const globalReferences = (sourceCode: SourceCode): References => {
  * `Effect` is imported or, as in a snippet or under Vitest's globals, used without a declaration.
  */
 export const packageAndGlobalReferences = (sourceCode: SourceCode, ...packages: readonly string[]): References => {
-  return {
+  return referencesOf(sourceCode, {
     globals: true,
     packages,
-    sourceCode,
     types: false,
-  };
+  });
 };
 
 /**
  * The same references, with type-only imports counting too, for resolving the names of types (`import type { Record }
  * from 'effect'` then `Record.ReadonlyRecord`, which `resolvePath` reads as a member of `Record`).
  */
-export const typeReferences = (references: References): References => {
-  return {
-    ...references,
+export const typeReferences = ({ globals, packages, sourceCode }: References): References => {
+  return referencesOf(sourceCode, {
+    globals,
+    packages,
     types: true,
-  };
+  });
 };
 
 /**
@@ -239,11 +285,17 @@ const constructorName = (member: ESTree.MemberExpression): Option.Option<string>
 };
 
 /**
+ * Resolves the path a node stands for.
+ */
+type PathResolver = (references: References, node: ESTree.Node) => Option.Option<readonly string[]>;
+
+/**
  * The segments of the path a node stands for. A global constructor read from the module of
  * Effect that shadows it stands for the global, whatever packages the references count, so
  * a rule about the global sees both spellings and one about the module sees neither.
+ * `resolve` resolves the owner of a member and what a wrapper holds.
  */
-const resolvePath = (references: References, node: ESTree.Node): Option.Option<readonly string[]> => {
+const nodePath = (references: References, node: ESTree.Node, resolve: PathResolver): Option.Option<readonly string[]> => {
   return Match.value(node).pipe(
     Match.withReturnType<Option.Option<readonly string[]>>(),
     Match.discriminator('type')('Identifier', (identifier) => {
@@ -251,12 +303,12 @@ const resolvePath = (references: References, node: ESTree.Node): Option.Option<r
     }),
     Match.discriminator('type')('MemberExpression', (member) => {
       const constructor = Option.filter(constructorName(member), (name) => {
-        return Option.contains(Option.map(resolvePath(packageReferences(references.sourceCode, 'effect'), member.object), Array.join('.')), name);
+        return Option.contains(Option.map(resolve(packageReferences(references.sourceCode, 'effect'), member.object), Array.join('.')), name);
       });
 
       return Option.match(constructor, {
         onNone: () => {
-          return memberPath(resolvePath(references, member.object), dotName(member));
+          return memberPath(resolve(references, member.object), dotName(member));
         },
         onSome: (name) => {
           return globalPath(references, name);
@@ -264,13 +316,30 @@ const resolvePath = (references: References, node: ESTree.Node): Option.Option<r
       });
     }),
     Match.discriminator('type')('TSQualifiedName', ({ left, right }) => {
-      return memberPath(resolvePath(references, left), Option.some(right.name));
+      return memberPath(resolve(references, left), Option.some(right.name));
     }),
     Match.when(isSyntaxWrapper, (wrapper) => {
-      return resolvePath(references, unwrapSyntax(wrapper));
+      return resolve(references, unwrapSyntax(wrapper));
     }),
     Match.orElse(Option.none<readonly string[]>),
   );
+};
+
+/**
+ * The segments of the path a node stands for, resolved once for all references that count the same ({@link nodePath}).
+ */
+const resolvePath: PathResolver = (references, node) => {
+  const known = references.paths.get(node);
+
+  if (Predicate.isNotUndefined(known)) {
+    return known;
+  }
+
+  const path = nodePath(references, node, resolvePath);
+
+  references.paths.set(node, path);
+
+  return path;
 };
 
 /**

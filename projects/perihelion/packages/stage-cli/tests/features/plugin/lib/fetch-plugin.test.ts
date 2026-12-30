@@ -6,7 +6,7 @@ import { Array, Deferred, Effect, Fiber, FileSystem, Option, String } from 'effe
 import { TestConsole } from 'effect/testing';
 
 import type { PluginPin } from '#src/features/plugin/model/plugin-pin.ts';
-import { ARRIVAL, fetched, heldBy, LANTERN, PATCH, PLUGIN_HELD } from '#tests/helpers/plugin-fixtures.ts';
+import { ARRIVAL, fetched, heldBy, LANTERN, PATCH, PLUGIN_HELD } from '#tests/helpers/stand-in-plugin-source.ts';
 
 /**
  * Another plugin, from the same archive, which needs no patch.

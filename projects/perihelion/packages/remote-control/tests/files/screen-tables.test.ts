@@ -3,11 +3,11 @@ import { Array, Effect, Number, Option, pipe, Record, Result, Schema, String, St
 
 import { WireScreenEffect } from '#src/shared/api/screen-effect-wire.ts';
 import { WireScreenLayer } from '#src/shared/api/screen-layer-wire.ts';
-import { GENERATOR_DEFAULTS } from '#src/shared/model/generator-defaults.ts';
+import { type StageField, StageValue } from '#src/shared/model/reference/stage-field.ts';
+import { requireStageFields, type StageStruct } from '#src/shared/model/reference/stage-fields.ts';
 import { ScreenEffect } from '#src/shared/model/screen-effect.ts';
+import { SCREEN_GENERATOR_DEFAULTS } from '#src/shared/model/screen-generator-defaults.ts';
 import { ScreenLayer } from '#src/shared/model/screen-layer.ts';
-import { type StageField, StageValue } from '#src/shared/model/stage-field.ts';
-import { requireStageFields, type StageStruct } from '#src/shared/model/stage-fields.ts';
 import { effectDefaults, effectRanges, generatorTable, layerStarts } from '#tests/helpers/screen-tables.ts';
 import { StageCpp } from '#tests/helpers/stage-sources.ts';
 import { requireFieldsOnce } from '#tests/helpers/struct-fields.ts';
@@ -120,7 +120,7 @@ layer(StageCpp.layer)('The client against the stage’s tables of the screens’
     return Effect.gen(function* () {
       const { sources } = yield* StageCpp;
 
-      const client = Array.map(GENERATOR_DEFAULTS, ({ generator, ...values }) => {
+      const client = Array.map(SCREEN_GENERATOR_DEFAULTS, ({ generator, ...values }) => {
         const texts = Record.map(values, (value) => {
           return `${value}`;
         });

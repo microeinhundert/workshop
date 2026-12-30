@@ -5,7 +5,7 @@ import { Effect, Fiber, FileSystem, Function, Match, Stream, String } from 'effe
 import { TestClock } from 'effect/testing';
 
 import { PluginArchiveRefused, PluginUnreachable, PluginUnusable } from '#src/features/plugin/model/plugin-failures.ts';
-import { ARCHIVE_TEXT, ARRIVAL, heldBy, LANTERN, NOTHING_HELD, PATCH, PATIENCE, refused } from '#tests/helpers/plugin-fixtures.ts';
+import { ARCHIVE_TEXT, ARRIVAL, heldBy, LANTERN, NOTHING_HELD, PATCH, PATIENCE, refused } from '#tests/helpers/stand-in-plugin-source.ts';
 
 layer(NodeServices.layer)('Refusing a plugin', (it) => {
   it.effect('refuses an archive with another hash before it unpacks anything', () => {

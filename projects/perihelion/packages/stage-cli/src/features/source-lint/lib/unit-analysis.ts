@@ -5,7 +5,7 @@ import { ClangTidyFailed, type ClangTidyTimedOut } from '#src/features/source-li
 import { findingsIn, isCompileError, outputTail, type UnitFindings } from '#src/features/source-lint/model/lint-finding.ts';
 import { unitsAtOnce } from '#src/features/source-lint/model/units-at-once.ts';
 import { HostCapacity } from '#src/shared/api/host-capacity.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -16,7 +16,7 @@ export interface TidySetup {
   readonly clangTidy: FoundClangTidy;
   readonly database: string;
   readonly engine: UnrealEngine;
-  readonly stage: StageLayout;
+  readonly stage: ProjectLayout;
 }
 
 /**

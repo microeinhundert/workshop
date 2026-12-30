@@ -9,15 +9,13 @@ namespace Perihelion::ScreenText
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wimplicit-float-conversion"
 #pragma clang diagnostic ignored "-Wshorten-64-to-32"
+// Each text stands on those above it.
 #include "StageLayer.ush"
 #include "StageLimb.ush"
 #include "StagePictureFrame.ush"
 	using ScreenAtlasLayout::ScreenAtlasTexelsPerMetre;
-// The opening's turns stand on the layer's text and the limb's.
 #include "StageOpeningTurns.ush"
-// The crossings' text stands on the turns' and the frame's.
 #include "StageCrossing.ush"
-// The layers' text stands on every generator's, and those on the layer's.
 #include "StageGeneratorsBars.ush"
 #include "StageGeneratorsFlashes.ush"
 #include "StageGeneratorsGlitches.ush"

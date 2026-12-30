@@ -8,7 +8,8 @@ import { ChildProcessSpawner } from 'effect/process';
 
 import type { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { CASE_TIMEOUT, clientOf, controlAt, decodePid, freeze, isGroupLeft, namingSpawner, programOf, runWhere, STAND_IN_VERSION, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { namingSpawner } from '#tests/helpers/playback/stage-spawners.ts';
+import { CASE_TIMEOUT, clientOf, controlAt, decodePid, freeze, HANGING_LIMITS, isGroupLeft, programOf, runWhere, STAND_IN_VERSION, standIn, startedStage } from '#tests/helpers/playback/stand-in-runs.ts';
 
 /**
  * Has a running Stage drop its connections, and waits until a command moves the Show to the moment again.
@@ -69,7 +70,7 @@ describe(
 
       it.effect('loses a Stage that hangs, and ends its process', () => {
         return Effect.gen(function* () {
-          const { pid, stageControl } = yield* startedStage();
+          const { pid, stageControl } = yield* startedStage({}, HANGING_LIMITS);
 
           yield* freeze(pid);
           yield* runWhere(stageControl, StageRun.guards.Lost);

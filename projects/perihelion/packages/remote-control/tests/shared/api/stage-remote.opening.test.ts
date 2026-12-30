@@ -4,8 +4,8 @@ import { Array, Effect, pipe, Result, Schema, String } from 'effect';
 
 import { AnnouncementId, ArtistName, LONGEST_ARTIST_NAME } from '#src/shared/model/show-start.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { accepted, againstRemote } from '#tests/helpers/scripted-stage.ts';
 import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * The artist's name decoded from a text, failing with the message of its refusal.

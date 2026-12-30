@@ -4,11 +4,13 @@ import { HANGING, LOST, printing, type ProcessAnswer, scriptedSpawner, signalled
 import { Array, Deferred, Effect, Fiber, Function, Option, pipe, Ref, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { runAttended } from '#src/features/engine-runs/api/engine-process.ts';
-import { editorRun } from '#src/features/engine-runs/model/engine-runs.ts';
+import { inEngineTurn } from '#src/features/engine-line/api/engine-line.ts';
+import { runAttended, runTool } from '#src/features/engine-runs/api/engine-process.ts';
+import { buildRun, editorRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { filesIn } from '#tests/helpers/permit-requests.ts';
-import { builtStageRoot, inStage, STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
+import { STAND_IN_ENGINE } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * The mark of the turn an engine program was started in: the last word of its command line.
@@ -57,17 +59,29 @@ const spawnerOf = Effect.fnUntraced(function* (answer: ProcessAnswer, isListed: 
 });
 
 /**
- * Runs the editor in its turn on a line of its own, its program ending as the answer says, and stops the run where the
- * program hangs: how many files are left on the line, and how often the process list was asked.
+ * Runs the editor of the stage project in its turn on the line.
  */
-const leftAfter = Effect.fnUntraced(function* (answer: ProcessAnswer, isListed: boolean) {
+const editorOfStage = Effect.flatMap(StageProject, (stageProject) => {
+  return runAttended(editorRun(STAND_IN_ENGINE, stageProject));
+});
+
+/**
+ * Builds the stage project.
+ */
+const buildOfStage = Effect.flatMap(StageProject, (stageProject) => {
+  return runTool(buildRun(STAND_IN_ENGINE, stageProject));
+});
+
+/**
+ * Runs a program on a line of its own, which ends as the answer says, and stops the run where the program
+ * hangs: how many files are left on the line, and how often the process list was asked.
+ */
+const leftAfter = Effect.fnUntraced(function* <Failure, Requirements>(programRun: Effect.Effect<void, Failure, Requirements>, answer: ProcessAnswer, isListed: boolean) {
   const project = yield* builtStageRoot;
   const { engineLine } = yield* StageProject.pipe(inStage(project));
   const { asked, begun, spawner } = yield* spawnerOf(answer, isListed);
 
-  const run = Effect.flatMap(StageProject, (stageProject) => {
-    return runAttended(editorRun(STAND_IN_ENGINE, stageProject));
-  }).pipe(inStage(project), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+  const run = programRun.pipe(inStage(project), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
 
   const fiber = yield* Effect.forkChild(run);
 
@@ -127,9 +141,31 @@ layer(NodeServices.layer)('The engine line after a run whose engine program may 
     },
   ])('where $how', ({ answer, expected, isListed }) => {
     return Effect.gen(function* () {
-      const left = yield* leftAfter(answer, isListed);
+      const left = yield* leftAfter(editorOfStage, answer, isListed);
 
       assert.deepStrictEqual(left, expected);
+    });
+  });
+
+  it.effect('keeps the place of a turn in which one of several runs lost its engine', () => {
+    return Effect.gen(function* () {
+      const left = yield* leftAfter(inEngineTurn('The shared turn', editorOfStage), LOST, true);
+
+      assert.deepStrictEqual(left, {
+        asked: 1,
+        files: 2,
+      });
+    });
+  });
+
+  it.effect('frees the line after a turn that lost a tool, which is no engine', () => {
+    return Effect.gen(function* () {
+      const left = yield* leftAfter(inEngineTurn('The shared turn', buildOfStage), LOST, true);
+
+      assert.deepStrictEqual(left, {
+        asked: 0,
+        files: 0,
+      });
     });
   });
 });

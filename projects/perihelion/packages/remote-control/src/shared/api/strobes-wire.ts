@@ -1,7 +1,7 @@
 import { Function, Schema, Struct } from 'effect';
 
+import { WireColour } from '#src/shared/api/colour-wire.ts';
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { WireColour } from '#src/shared/api/stage-wire.ts';
 import { Level } from '#src/shared/model/desk-measures.ts';
 import { ChaseSpread, FlashRate, FlashSeconds, SparkleDensity, StrobeColumn, StrobeEntry, StrobeIndex, StrobeMode, StrobeParameters, StrobeRow, StrobeSegments, TailSeconds } from '#src/shared/model/strobes-command.ts';
 

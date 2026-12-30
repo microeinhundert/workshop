@@ -7,7 +7,10 @@ import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { CAPTURE_RECORD_TEXT, CLEAN_GAME_LOG, CLEAN_RESULT_TEXT, withEngineResult, withRunLog } from '#tests/helpers/agent-runs.ts';
-import { argumentsOf, builtStageRoot, engineRoot, inStage, passingTools, withWrittenFiles, type WrittenFile } from '#tests/helpers/stage-fixtures.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
+import { engineRoot } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
+import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/written-files.ts';
 
 /**
  * The line the engine logs as a picture of a sitting begins, at the second given after the epoch.

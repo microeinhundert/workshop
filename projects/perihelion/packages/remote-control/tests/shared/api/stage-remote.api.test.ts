@@ -7,8 +7,8 @@ import { RemoteAnswerUnreadable } from '#src/shared/model/remote-control-failure
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
 import { STORE_DRAWINGS_MESSAGE, SUBSCRIBE_MESSAGE, UNSUBSCRIBE_MESSAGE } from '#src/shared/model/stage-object.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { againstAnyStage } from '#tests/helpers/scripted-stage.ts';
 import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { againstAnyStage } from '#tests/helpers/stage-remote-fixtures.ts';
 
 describe('Stage remote API', () => {
   it.effect('reads the API’s version and the stage’s own WebSocket messages from the return value of GetApi, as the documented session answered it, a version the client is built for', () => {

@@ -20,10 +20,10 @@ export type { SentryEventHint, SentryOptions, SentrySamplingContext } from '#src
 
 export { withContext, withExtra, withFingerprint, withLevel, withTags, withUser } from '#src/shared/lib/sentry-scope.ts';
 
+export { stackFramesOf } from '#src/shared/lib/sentry-stack-frames.ts';
+
 export { layerSwitch, SentrySwitch } from '#src/shared/lib/sentry-switch.ts';
 
 export { SENTRY_OP_ATTRIBUTE } from '#src/shared/lib/sentry-trace-context.ts';
 
-export { stackFramesOf } from '#src/shared/lib/stack-frames.ts';
-
-export { continueTrace, type SentryTraceHeaders, traceHeaders, withTracePropagation } from '#src/shared/lib/trace-propagation.ts';
+export { continueTrace, type SentryTraceHeaders, traceHeaders, withTracePropagation } from '#src/shared/lib/sentry-trace-propagation.ts';

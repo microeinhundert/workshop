@@ -6,8 +6,8 @@ import { Array, Effect, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
-import { withAutomationReport, withFirstPartReport } from '#tests/helpers/stage-fixtures.ts';
 import { flagRefused, lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
+import { withAutomationReport, withFirstPartReport } from '#tests/helpers/written-files.ts';
 
 layer(NodeServices.layer, {
   buildPerTest: true,

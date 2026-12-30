@@ -16,7 +16,7 @@ import { Status } from '#src/shared/ui/status.tsx';
  */
 const meta = preview.meta({
   args: {
-    figure: <Figure isDecorative={false} part={0.42} text="42 %" />,
+    figure: <Figure isDecorative={false} part={0.42} text="42%" />,
     text: 'Downloading the Stage',
   },
   component: Status,

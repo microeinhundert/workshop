@@ -199,11 +199,12 @@ const runProgram = Effect.fnUntraced(function* (run: EngineRun) {
 });
 
 /**
- * Runs a tool of the engine's, which takes no turn, as {@link runProgram} does: an exit with 0 is its success.
+ * Runs a tool of the engine's, which takes no turn, as {@link runProgram} does: an exit with 0 is its success. Within
+ * a turn it runs as outside one, since it is no engine that could be left over and refuses the switch that marks one.
  */
 export const runTool = Effect.fn('runTool')(function* (run: ToolRun) {
   yield* clearLeftovers(run);
-  yield* runProgram(run);
+  yield* Effect.provideService(runProgram(run), CurrentTurn, Option.none());
 });
 
 /**
@@ -232,7 +233,8 @@ export interface RunEnd {
 type RunProof<Value, Failure, Requirements> = (end: RunEnd) => Effect.Effect<Value, Failure, Requirements>;
 
 /**
- * What is done beside a running engine, given the files the engine writes meanwhile.
+ * What is done beside a running engine, given the files the engine
+ * writes meanwhile. It starts no engine, which would run beside that one.
  */
 type RunCompany<Failure, Requirements> = (files: RunFiles) => Effect.Effect<unknown, Failure, Requirements>;
 
@@ -273,25 +275,17 @@ const provenBy = <Value, Failure, Requirements>(proof: RunProof<Value, Failure, 
 
 /**
  * Runs the engine with nobody at it but its company, and answers what the proof makes of it, all in one turn on the
- * host's engine line, so that no other run writes the same files before they are read: in the turn it is called in,
- * where there is one, as for runs that belong together, and otherwise in its own ({@link inEngineTurn}). Fails as the
- * proof does, and, without asking it, as the company does, which stops the engine, with `EngineRunUnfinished` where the
- * engine did not start or may still run, with `RunFilesUnwritable` where there is no folder for its log, and with the
- * platform's error where an earlier run's results cannot be cleared.
+ * host's engine line ({@link inEngineTurn}), so that no other run writes the same files before they are read. Fails as
+ * the proof does, and, without asking it, as the company does, which stops the engine, with `EngineRunUnfinished` where
+ * the engine did not start or may still run, with `RunFilesUnwritable` where there is no folder for its log, and with
+ * the platform's error where an earlier run's results cannot be cleared.
  */
 export const runAccompanied = Effect.fn('runAccompanied')(function* <Value, Failure, Requirements, CompanyFailure, CompanyRequirements>(
   run: UnattendedRun,
   company: RunCompany<CompanyFailure, CompanyRequirements>,
   proof: RunProof<Value, Failure, Requirements>,
 ) {
-  const currentTurn = yield* CurrentTurn;
-  const proven = Effect.flatMap(endOf(run, company), provenBy(proof));
-
-  if (Option.isSome(currentTurn)) {
-    return yield* proven;
-  }
-
-  return yield* inEngineTurn(run.title, proven);
+  return yield* inEngineTurn(run.title, Effect.flatMap(endOf(run, company), provenBy(proof)));
 });
 
 /**

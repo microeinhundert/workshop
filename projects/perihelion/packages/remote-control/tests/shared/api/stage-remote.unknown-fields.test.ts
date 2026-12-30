@@ -6,7 +6,7 @@ import { Level } from '#src/shared/model/desk-measures.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ScreenEffect } from '#src/shared/model/screen-effect.ts';
 import { LayerName, ScreenPresetName } from '#src/shared/model/screen-measures.ts';
-import { againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
+import { againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 
 /**
  * A field no command has.

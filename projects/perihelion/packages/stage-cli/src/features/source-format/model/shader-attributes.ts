@@ -63,7 +63,7 @@ const attributeAt = (source: SourceText, index: number): Option.Option<Attribute
 /**
  * A shader's text with each of its attributes written as a statement: clang-format reads one
  * as an attribute or a lambda of C++, writes it onto the line of the function or loop below
- * and takes the brace of the body for the lambda's. {@link withoutVeils} turns them back.
+ * and takes the brace of the body for the lambda's. {@link withoutAttributeVeils} turns them back.
  */
 export const withVeiledAttributes = (file: string, text: string) => {
   const source = sourceOf(file, text);
@@ -86,6 +86,6 @@ export const withVeiledAttributes = (file: string, text: string) => {
 /**
  * A shader's text with the statements of {@link withVeiledAttributes} turned back into attributes.
  */
-export const withoutVeils = (text: string) => {
+export const withoutAttributeVeils = (text: string) => {
   return String.replaceAll(text, VEILED, '$1');
 };

@@ -7,8 +7,8 @@ import type { LaserBeamCount, ScanOffset } from '#src/shared/model/laser-measure
 import { type LaserEntry, LaserIndex, type LaserParameters, LasersCommand } from '#src/shared/model/lasers-command.ts';
 import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { accepted, againstRemote } from '#tests/helpers/scripted-stage.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * The refusal of an index beside a bank or a gap.

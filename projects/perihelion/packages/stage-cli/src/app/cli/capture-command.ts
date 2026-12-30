@@ -6,19 +6,23 @@ import { type PlacementFlags, placementFlags, stagePlacement } from '#src/app/cl
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { verifyCaptureFiles, verifySequence } from '#src/features/captures/api/capture-files.ts';
-import { completeRecord } from '#src/features/captures/api/capture-record.ts';
+import { completeRecord, recordLongestFrames } from '#src/features/captures/api/capture-record.ts';
+import { frameFile, measuredProfile, measurementFile, recordFile, sequenceFolder } from '#src/features/captures/model/capture-file-names.ts';
 import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/features/captures/model/capture-name.ts';
-import { captureFiles, type CaptureRequest, takenAt } from '#src/features/captures/model/capture-request.ts';
-import { FrameRate, requireSequence, sequenceFolder } from '#src/features/captures/model/capture-sequence.ts';
+import { captureFiles, type CaptureRequest, lateStart, takenAt } from '#src/features/captures/model/capture-request.ts';
+import { FrameRate, requireSequence } from '#src/features/captures/model/capture-sequence.ts';
 import { FlashWarningControl } from '#src/features/captures/model/flash-warning.ts';
 import { type RunEnd, runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
 import { cleanGame } from '#src/features/engine-runs/api/game-run.ts';
 import { captureRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import type { Resolution } from '#src/features/placement/model/resolution.ts';
 import { OPENING_VIEW } from '#src/features/placement/model/stage-opening.ts';
+import { readFrameTimes } from '#src/features/profile/lib/read-profile.ts';
+import { type LongFrame, longFrameText, requireLongestFrames } from '#src/features/profile/model/longest-frames.ts';
 import { requireRequestable } from '#src/features/sitting/model/requested-capture.ts';
 import { RequestBodies } from '#src/features/sitting/model/sitting.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 
 /**
  * The flags of `capture`: those that place the run, and those of what it records.
@@ -74,16 +78,40 @@ const verifyCapture = Effect.fn('verifyCapture')(function* (captures: string, re
 });
 
 /**
- * Prints the files a capture wrote into the captures folder: its frame and,
- * where it wrote them, its frame times and the folder of its sequence.
+ * The longest frames of a capture's measurement, read from the profile it was taken
+ * in and added to the record of its frame times; none where it measured none. Fails
+ * with `ProfileUnreadable` or `CaptureRecordUnreadable` where one of the two is not whole.
  */
-const printCaptured = Effect.fn('printCaptured')(function* (captures: string, request: CaptureRequest) {
+const namedLongestFrames = Effect.fn('namedLongestFrames')(function* ({ captures, profiles }: ProjectLayout, request: CaptureRequest) {
+  if (Option.isNone(request.perfSeconds)) {
+    return Array.empty<LongFrame>();
+  }
+
+  const path = yield* Path.Path;
+  const profile = path.join(profiles, measuredProfile(request.name));
+  const times = yield* readFrameTimes(profile);
+  const longest = yield* Effect.fromResult(requireLongestFrames(profile, times, request.perfSeconds.value));
+
+  yield* recordLongestFrames(path.join(captures, measurementFile(request.name)), longest);
+
+  return longest;
+});
+
+/**
+ * Prints the files a capture wrote into the captures folder: its frame and, where it wrote
+ * them, its frame times with the longest of them, and the folder of its sequence.
+ */
+const printCaptured = Effect.fn('printCaptured')(function* (captures: string, request: CaptureRequest, longest: readonly LongFrame[]) {
   const path = yield* Path.Path;
 
-  yield* Console.log(`captured ${path.join(captures, `${request.name}.png`)}`);
+  yield* Console.log(`captured ${path.join(captures, frameFile(request.name))}`);
 
   if (Option.isSome(request.perfSeconds)) {
-    yield* Console.log(`measured ${path.join(captures, `${request.name}.perf.json`)}`);
+    yield* Console.log(`measured ${path.join(captures, measurementFile(request.name))}`);
+  }
+
+  if (Array.isReadonlyArrayNonEmpty(longest)) {
+    yield* Console.log(`longest frames: ${Array.join(Array.map(longest, longFrameText), ', ')}`);
   }
 
   if (Option.isSome(request.sequence)) {
@@ -94,18 +122,19 @@ const printCaptured = Effect.fn('printCaptured')(function* (captures: string, re
 /**
  * The proof of a capture's run: that it is clean and left every file. Records in the frame's record where and when it
  * was taken, the console variables the run set and the internal resolution it rendered at: still in the run's turn,
- * since every capture of the name in the checkout writes the same files.
+ * since every capture of the name in the checkout writes the same files. Gives the longest frames it measured.
  */
-const provenCapture = (captures: string, request: CaptureRequest) => {
+const provenCapture = (stage: ProjectLayout, request: CaptureRequest) => {
   return Effect.fnUntraced(function* (end: RunEnd) {
     const path = yield* Path.Path;
+    const { captures } = stage;
 
     // The run's log names the size the stage's view rendered at, which the record takes.
     const logged = yield* cleanGame(end);
 
     yield* verifyCapture(captures, request);
     yield* completeRecord(
-      path.join(captures, `${request.name}.json`),
+      path.join(captures, recordFile(request.name)),
       {
         requests: [],
         settings: request.settings,
@@ -113,6 +142,8 @@ const provenCapture = (captures: string, request: CaptureRequest) => {
       },
       logged,
     );
+
+    return yield* namedLongestFrames(stage, request);
   });
 };
 
@@ -132,12 +163,13 @@ const captureRequested = Effect.fnUntraced(function* (request: CaptureRequest, r
   }).pipe(Effect.catch(Effect.failCause));
 
   yield* takeOnStage(engine, stage, sitting);
-  yield* printCaptured(stage.captures, request);
+  yield* printCaptured(stage.captures, request, []);
 });
 
 /**
- * Captures one settled frame of the built stage and, where asked, its
- * frame times or a sequence of frames, and prints the files written.
+ * Captures one settled frame of the built stage and, where asked, its frame times
+ * or a sequence of frames, and prints the files written. Says before the run
+ * where a sequence will not start at the second asked, so that it can be stopped.
  */
 const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const request = yield* captureRequest(flags);
@@ -148,9 +180,15 @@ const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   }
 
   const { engine, stage } = yield* builtStage;
+  const late = lateStart(request);
 
-  yield* runUnattended(captureRun(engine, stage, request), provenCapture(stage.captures, request));
-  yield* printCaptured(stage.captures, request);
+  if (Option.isSome(late)) {
+    yield* Console.error(late.value);
+  }
+
+  const longest = yield* runUnattended(captureRun(engine, stage, request), provenCapture(stage, request));
+
+  yield* printCaptured(stage.captures, request, longest);
 });
 
 /**
@@ -170,11 +208,11 @@ export const captureCommand = Command.make(
       Flag.withDescription('Let the image settle for this many frames before it is written: at 30, two captures of one held moment differ by about 0.1/255 from the temporal history; at 240 by 0.006 to 0.05'),
     ),
     name: schemaFlag(Primitive.String, 'name', CaptureName).pipe(Flag.withDefault(DEFAULT_CAPTURE_NAME), Flag.withDescription('The name the files are written under, in Saved/Agent/: letters, digits, _, . and -')),
-    perf: schemaFlag(Primitive.Int, 'perf', Schema.Int.check(atLeast(1))).pipe(Flag.optional, Flag.withDescription('Also record this many seconds of frame, game, render and GPU times after the frame')),
+    perf: schemaFlag(Primitive.Int, 'perf', Schema.Int.check(atLeast(1))).pipe(Flag.optional, Flag.withDescription('Also record this many seconds of frame, game, render and GPU times after the frame, and name the longest frames with their moment')),
     request: schemaFlag(Primitive.FileText, 'request', RequestBodies).pipe(
       Flag.atLeast(0),
       Flag.withDescription(
-        'Send the stage the request in this JSON file, or each of the list it holds, before the frame: the body of a call to /remote/object/call, as the docs show it. Repeat it for more; they are sent in order, and the capture fails where the stage refuses one. The moment is held; not with --playing, --perf, --sequence or --warning',
+        'Send the stage the request in this JSON file, or each of the list it holds, before the frame: the body of a call to /remote/object/call, as the docs show it. Repeat it for more; they are sent in order, and the capture fails where the stage refuses one. The moment is held; not with --playing, --perf, --sequence or --warning, and in the --opening none that programs the stage, which the Opening plays without',
       ),
     ),
     sequence: schemaFlag(Primitive.Int, 'sequence', Schema.Int.check(atLeast(2))).pipe(

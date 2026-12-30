@@ -2,7 +2,8 @@ import { ownProcessId, unindent } from '@microeinhundert/effect-kit';
 import { Array, Effect, Function, Number, Option, Path, pipe, Predicate, String, Tuple } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/stage-fixtures.ts';
+import { frameOf, profileText, switchTo } from '#tests/helpers/gpu-profiles.ts';
+import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/written-files.ts';
 
 /**
  * The engine's programs that write a result file in agent mode: the editor, which runs the
@@ -181,7 +182,7 @@ export const CAPTURE_FILE_ENDINGS = ['.png', '.json', '.perf.json'];
 const captureFilesOf = (endings: readonly string[]) => {
   return (command: ChildProcess.Command): readonly WrittenFile[] => {
     const args = argumentsOf(command);
-    const measures = Array.some(args, String.startsWith('-AgentPerf='));
+    const measures = Array.some(args, String.includes('Agent.PerfCapture'));
 
     const named = pipe(
       args,
@@ -251,37 +252,9 @@ const sequenceFilesOf = (most: number) => {
 };
 
 /**
- * What a run of the game leaves for a capture: the files of the capture,
- * the frames of its sequence at most, the result file and its log.
+ * The profile a command line names, in the profiles folder beside its project; none for a run that names none.
  */
-interface CaptureLeavings {
-  readonly endings?: readonly string[];
-  readonly frames?: number;
-  readonly log?: string;
-  readonly record?: string;
-  readonly result?: string;
-}
-
-/**
- * Runs an effect whose runs of the game leave a capture as the engine does: the files of the capture
- * (those of the endings given, every one by default, holding the record's text given, a record of the
- * engine's shape by default), the frames of its sequence (as many as asked for, or the number given
- * at most), the result file (a clean one by default) and the log (of materials that all compiled by
- * default), each where the command line names it; for an effect run under `withScriptedProcesses`.
- */
-export const withCapture = ({ endings = CAPTURE_FILE_ENDINGS, frames = Infinity, log = CLEAN_GAME_LOG, record = CAPTURE_RECORD_TEXT, result = CLEAN_RESULT_TEXT }: CaptureLeavings = {}) => {
-  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
-    return withWrittenFiles(withCaptureFiles(endings, record)(withEngineResult(result)(withRunLog(log)(effect))), {
-      filesOf: sequenceFilesOf(frames),
-      text: '',
-    });
-  };
-};
-
-/**
- * The profile a bench's command line names, in the profiles folder beside its project; none for another run.
- */
-const benchProfileOf = (command: ChildProcess.Command): readonly WrittenFile[] => {
+const profileFileOf = (command: ChildProcess.Command): readonly WrittenFile[] => {
   const args = argumentsOf(command);
   const named = pipe(args, Array.join(' '), String.match(PROFILE_NAMED), Option.flatMap(Array.get(1)));
 
@@ -292,6 +265,48 @@ const benchProfileOf = (command: ChildProcess.Command): readonly WrittenFile[] =
     }),
     Option.toArray,
   );
+};
+
+/**
+ * The profile of a capture that measured two frames, the longer first.
+ */
+const MEASURED_PROFILE = profileText([frameOf(15, switchTo(0)), frameOf(35), frameOf(15)]);
+
+/**
+ * What a run of the game leaves for a capture: the files of the capture, the frames of its
+ * sequence at most, the profile its frame times are taken in, the result file and its log.
+ */
+interface CaptureLeavings {
+  readonly endings?: readonly string[];
+  readonly frames?: number;
+  readonly log?: string;
+  readonly profile?: string;
+  readonly record?: string;
+  readonly result?: string;
+}
+
+/**
+ * Runs an effect whose runs of the game leave a capture as the engine does: the files of the capture
+ * (those of the endings given, every one by default, holding the record's text given, a record of the
+ * engine's shape by default), the frames of its sequence (as many as asked for, or the number given
+ * at most), the profile of its frame times (of two frames by default), the result file (a clean one
+ * by default) and the log (of materials that all compiled by default), each where the command line
+ * names it; for an effect run under `withScriptedProcesses`.
+ */
+export const withCapture = ({ endings = CAPTURE_FILE_ENDINGS, frames = Infinity, log = CLEAN_GAME_LOG, profile = MEASURED_PROFILE, record = CAPTURE_RECORD_TEXT, result = CLEAN_RESULT_TEXT }: CaptureLeavings = {}) => {
+  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
+    const captured = withCaptureFiles(endings, record)(withEngineResult(result)(withRunLog(log)(effect)));
+
+    const profiled = withWrittenFiles(captured, {
+      filesOf: profileFileOf,
+      text: profile,
+    });
+
+    return withWrittenFiles(profiled, {
+      filesOf: sequenceFilesOf(frames),
+      text: '',
+    });
+  };
 };
 
 /**
@@ -311,7 +326,7 @@ interface BenchLeavings {
 export const withBench = ({ log, profile, result = CLEAN_RESULT_TEXT }: BenchLeavings) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
     return withWrittenFiles(withEngineResult(result)(withRunLog(log)(effect)), {
-      filesOf: Predicate.isUndefined(profile) ? Function.constant([]) : benchProfileOf,
+      filesOf: Predicate.isUndefined(profile) ? Function.constant([]) : profileFileOf,
       text: profile ?? '',
     });
   };

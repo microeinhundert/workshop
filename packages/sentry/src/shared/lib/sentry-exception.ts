@@ -2,7 +2,7 @@ import { thrownError, thrownText } from '@microeinhundert/effect-kit';
 import { Array, Cause, Function, Option, pipe, Predicate, Result, String, Struct, Tuple } from 'effect';
 
 import type { SentryException, SentryMechanism } from '#src/shared/lib/sentry-event.ts';
-import { stackFramesOf } from '#src/shared/lib/stack-frames.ts';
+import { stackFramesOf } from '#src/shared/lib/sentry-stack-frames.ts';
 
 /**
  * The most causes an exception follows from the error itself.

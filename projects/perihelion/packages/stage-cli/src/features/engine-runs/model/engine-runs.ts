@@ -1,14 +1,14 @@
 import { Array, Duration, Function, Option } from 'effect';
 
 import { partReportOf, type TestPart } from '#src/features/automation-tests/model/test-parts.ts';
+import { measuredProfile, sequenceFolder } from '#src/features/captures/model/capture-file-names.ts';
 import { captureFiles, capturePlacement, type CaptureRequest, captureSwitches } from '#src/features/captures/model/capture-request.ts';
-import { sequenceFolder } from '#src/features/captures/model/capture-sequence.ts';
 import type { AttendedRun, ToolRun, UnattendedRun } from '#src/features/engine-runs/model/engine-run.ts';
 import { EDITOR_MCP_PORT, EDITOR_MCP_SWITCHES, EDITOR_MCP_WAIT } from '#src/features/mcp/model/editor-mcp.ts';
 import type { McpCall } from '#src/features/mcp/model/mcp-call.ts';
 import { type Resolution, resolutionSwitches } from '#src/features/placement/model/resolution.ts';
 import { placementSwitches, type StagePlacement } from '#src/features/placement/model/stage-placement.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -102,7 +102,7 @@ type UnattendedParts = Pick<UnattendedRun, 'args' | 'clears' | 'command' | 'titl
  * An unattended run of the engine with the project: off the internet, without the
  * check of every platform's SDK, and bounded from inside and from outside.
  */
-const unattendedRun = (stage: StageLayout, { args, clears, command, title }: UnattendedParts): UnattendedRun => {
+const unattendedRun = (stage: ProjectLayout, { args, clears, command, title }: UnattendedParts): UnattendedRun => {
   return {
     args: [stage.project, ...OFFLINE_SWITCHES, ...args, ...UNATTENDED_BOUNDS],
     clears,
@@ -121,7 +121,7 @@ const unattendedRun = (stage: StageLayout, { args, clears, command, title }: Una
  * its server for remote helpers, which would listen on every interface (`0.0.0.0:1345`) while the build runs
  * and which no helper here uses; the build still runs its actions through the accelerator on this machine.
  */
-export const buildRun = (engine: UnrealEngine, stage: StageLayout): ToolRun => {
+export const buildRun = (engine: UnrealEngine, stage: ProjectLayout): ToolRun => {
   return {
     args: [EDITOR_TARGET, engine.platform.name, 'Development', `-Project=${stage.project}`, '-WaitMutex', '-UBADisableRemote', ...engine.platform.buildSwitches],
     // The next build starts from what the last one left.
@@ -140,7 +140,7 @@ export const buildRun = (engine: UnrealEngine, stage: StageLayout): ToolRun => {
  * folder rather than the engine's root, which every project shares. It compiles nothing but runs the reflection tool,
  * so the generated headers the sources include are current, and it waits for another build of the same engine to end.
  */
-export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): ToolRun => {
+export const compileDatabaseRun = (engine: UnrealEngine, stage: ProjectLayout): ToolRun => {
   return {
     args: [EDITOR_TARGET, engine.platform.name, 'Development', `-Project=${stage.project}`, '-Mode=GenerateClangDatabase', `-OutputDir=${stage.lintDatabase}`, '-WaitMutex'],
     // The folder also holds the analysis's own database, which
@@ -160,7 +160,7 @@ export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): To
  * codes and a result file. It lists the files it saved below `Content/` in the stage's saved list (`-SavedList=`),
  * which a result file cannot hold: the engine keeps no more than 200 of a run's records in it.
  */
-export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Option.Option<string>): UnattendedRun => {
+export const generateRun = (engine: UnrealEngine, stage: ProjectLayout, steps: Option.Option<string>): UnattendedRun => {
   const only = Option.match(steps, {
     onNone: Function.constant<readonly string[]>([]),
     onSome: (names) => {
@@ -225,7 +225,7 @@ const testChoice = (prefix: Option.Option<string>, testPart: Option.Option<TestP
 /**
  * What a run of the tests, or a part of them, is called in a message, and the folder of its report.
  */
-const partNames = (stage: StageLayout, testPart: Option.Option<TestPart>) => {
+const partNames = (stage: ProjectLayout, testPart: Option.Option<TestPart>) => {
   return Option.match(testPart, {
     onNone: () => {
       return {
@@ -249,7 +249,7 @@ const partNames = (stage: StageLayout, testPart: Option.Option<TestPart>) => {
  * they ran. The engine's exit code says nothing about the tests on a Mac, where an exit requested
  * with a code ends the process with 0, so the report is the verdict.
  */
-export const testRun = (engine: UnrealEngine, stage: StageLayout, { prefix, testPart }: TestChoice): UnattendedRun => {
+export const testRun = (engine: UnrealEngine, stage: ProjectLayout, { prefix, testPart }: TestChoice): UnattendedRun => {
   const { report, title } = partNames(stage, testPart);
 
   return unattendedRun(stage, {
@@ -266,7 +266,7 @@ export const testRun = (engine: UnrealEngine, stage: StageLayout, { prefix, test
  * cooked shaders. It is given the null renderer by name, so nothing hangs on the engine's choice
  * of one for a commandlet, and none of the switches that deploy or reload shaders on a device.
  */
-export const globalShadersRun = (engine: UnrealEngine, stage: StageLayout): UnattendedRun => {
+export const globalShadersRun = (engine: UnrealEngine, stage: ProjectLayout): UnattendedRun => {
   return unattendedRun(stage, {
     args: ['-run=CookGlobalShaders', `-platform=${engine.platform.name}`, '-AgentMode', '-nullrhi'],
     clears: [stage.cookedShaders],
@@ -278,7 +278,7 @@ export const globalShadersRun = (engine: UnrealEngine, stage: StageLayout): Unat
 /**
  * The editor with the project open, serving Epic's MCP server on its port for agents.
  */
-export const editorRun = (engine: UnrealEngine, stage: StageLayout): AttendedRun => {
+export const editorRun = (engine: UnrealEngine, stage: ProjectLayout): AttendedRun => {
   return {
     args: [stage.project, ...ENGINE_SWITCHES, ...EDITOR_MCP_SWITCHES],
     clears: [],
@@ -295,7 +295,7 @@ export const editorRun = (engine: UnrealEngine, stage: StageLayout): AttendedRun
  * The engine's MCP client, waiting until the editor's MCP server
  * answers: it fails once the wait is over without an answer.
  */
-export const mcpWaitRun = (engine: UnrealEngine, stage: StageLayout): ToolRun => {
+export const mcpWaitRun = (engine: UnrealEngine, stage: ProjectLayout): ToolRun => {
   return {
     args: ['-I', engine.mcpClient, 'wait', '--port', `${EDITOR_MCP_PORT}`, '--seconds', `${Duration.toSeconds(EDITOR_MCP_WAIT)}`],
     clears: [],
@@ -313,7 +313,7 @@ export const mcpWaitRun = (engine: UnrealEngine, stage: StageLayout): ToolRun =>
  * with its arguments (JSON text) and writing the record of the call, with what it answered, as
  * `mcp.json` into the project's MCP record folder (the client prints only whether the call passed).
  */
-export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Option.Option<McpCall>): ToolRun => {
+export const mcpListRun = (engine: UnrealEngine, stage: ProjectLayout, call: Option.Option<McpCall>): ToolRun => {
   const callSwitches = Option.match(call, {
     onNone: Function.constant<readonly string[]>([]),
     onSome: ({ arguments: json, tool }) => {
@@ -346,7 +346,7 @@ interface GameRequest {
  * The game in a window of the given resolution, with the Remote Control servers started, which outside the editor start
  * only for `-RCWebControlEnable`, and without the flash warning where its viewer has been warned (`-PerihelionWarned`).
  */
-export const gameRun = (engine: UnrealEngine, stage: StageLayout, { isWarned, resolution }: GameRequest): AttendedRun => {
+export const gameRun = (engine: UnrealEngine, stage: ProjectLayout, { isWarned, resolution }: GameRequest): AttendedRun => {
   const warned = isWarned ? ['-PerihelionWarned'] : [];
 
   return {
@@ -362,19 +362,20 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, { isWarned, re
 };
 
 /**
- * The game in agent mode, capturing one frame settled for the frames asked
- * (`-AgentCaptureFrames=`) as `Saved/Agent/<name>.png` (with its `.json`) and, where asked,
- * frame times as `Saved/Agent/<name>.perf.json`, then quitting: exit 0 once the frame is
- * written, 1 where it is not. A sequence's frames go into `Saved/Agent/<name>.frames`.
+ * The game in agent mode, capturing one settled frame as `Saved/Agent/<name>.png` (with its
+ * `.json`) and, where asked, frame times as `Saved/Agent/<name>.perf.json`, whose profile goes into
+ * the profiles folder, then quitting. A sequence's frames go into `Saved/Agent/<name>.frames`.
  */
-export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): UnattendedRun => {
-  const written = [...captureFiles(request), sequenceFolder(request.name)];
+export const captureRun = (engine: UnrealEngine, stage: ProjectLayout, request: CaptureRequest): UnattendedRun => {
+  const captured = Array.map([...captureFiles(request), sequenceFolder(request.name)], (file) => {
+    return `${stage.captures}/${file}`;
+  });
+
+  const profiled = Option.as(request.perfSeconds, `${stage.profiles}/${measuredProfile(request.name)}`);
 
   return unattendedRun(stage, {
     args: ['-game', '-windowed', ...resolutionSwitches(request.resolution), ...placementSwitches(capturePlacement(request)), '-AgentMode', ...captureSwitches(request, stage.captures)],
-    clears: Array.map(written, (file) => {
-      return `${stage.captures}/${file}`;
-    }),
+    clears: Array.appendAll(captured, Option.toArray(profiled)),
     command: engine.editor,
     title: 'The capture',
   });
@@ -408,7 +409,7 @@ interface CommandedRun extends GameCommands {
 /**
  * The game in agent mode, running console commands that quit once they are done.
  */
-export const commandedRun = (engine: UnrealEngine, stage: StageLayout, run: CommandedRun): UnattendedRun => {
+export const commandedRun = (engine: UnrealEngine, stage: ProjectLayout, run: CommandedRun): UnattendedRun => {
   return unattendedRun(stage, {
     args: commandedArgs(run, []),
     clears: [],
@@ -429,7 +430,7 @@ interface SittingRun extends GameCommands {
  * servers started, which outside the editor start only for `-RCWebControlEnable`, and without the flash warning
  * (`-PerihelionWarned`), which would stand over every picture.
  */
-export const sittingRun = (engine: UnrealEngine, stage: StageLayout, run: SittingRun): UnattendedRun => {
+export const sittingRun = (engine: UnrealEngine, stage: ProjectLayout, run: SittingRun): UnattendedRun => {
   return unattendedRun(stage, {
     args: commandedArgs(run, ['-RCWebControlEnable', '-PerihelionWarned']),
     clears: Array.map(run.files, (file) => {
@@ -451,7 +452,7 @@ interface BenchRun extends GameCommands {
  * The game in agent mode, running console commands that profile it into the project's profiles folder with the time of
  * every GPU pass (`-csvGpuStats`), alternate its variants and quit once they are done.
  */
-export const benchRun = (engine: UnrealEngine, stage: StageLayout, run: BenchRun): UnattendedRun => {
+export const benchRun = (engine: UnrealEngine, stage: ProjectLayout, run: BenchRun): UnattendedRun => {
   return unattendedRun(stage, {
     args: commandedArgs(run, ['-csvGpuStats']),
     clears: [run.profile],

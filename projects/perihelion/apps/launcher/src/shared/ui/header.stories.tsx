@@ -60,7 +60,7 @@ const meta = preview.meta({
   args: {
     link: false,
     notice: NOTICE,
-    status: <Status figure={<Figure isDecorative={false} part={0.42} text="42 %" />} text="Downloading the Stage" />,
+    status: <Status figure={<Figure isDecorative={false} part={0.42} text="42%" />} text="Downloading the Stage" />,
     step: null,
   },
   component: Header,

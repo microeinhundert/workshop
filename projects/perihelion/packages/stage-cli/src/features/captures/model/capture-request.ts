@@ -1,7 +1,9 @@
 import type { StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array, Function, Option, Struct } from 'effect';
 
-import { type FrameSequence, openedInFrom, playedInFrom, sequenceSwitches } from '#src/features/captures/model/capture-sequence.ts';
+import { frameFile, measurementFile, recordFile } from '#src/features/captures/model/capture-file-names.ts';
+import { measurementSwitches } from '#src/features/captures/model/capture-measurement.ts';
+import { type FrameSequence, lateSequence, openedInFrom, playedInFrom, sequenceSwitches } from '#src/features/captures/model/capture-sequence.ts';
 import type { FlashWarningControl } from '#src/features/captures/model/flash-warning.ts';
 import { planPointText } from '#src/features/placement/model/plan-point.ts';
 import type { Resolution } from '#src/features/placement/model/resolution.ts';
@@ -119,9 +121,36 @@ export const capturePlacement = (request: CaptureRequest): StagePlacement => {
 };
 
 /**
- * The switches of the capture itself: one frame settled for the frames asked (`-AgentCaptureFrames=`) and, where asked,
- * the frame times after it (`-AgentPerf=`) and the flash warning in it (`-PerihelionWarning=`), then the end of the
- * run; or, for a sequence, those that write its frames into the captures folder too ({@link sequenceSwitches}).
+ * What a person is told of a film of the Opening whose first frame shows a later second than the one asked, with what
+ * to ask for instead; none for any other capture. It is no refusal, since a film from second 0 always starts late.
+ */
+export const lateStart = ({ frames, isPlaying, opening, sequence }: CaptureRequest): Option.Option<string> => {
+  if (!isPlaying) {
+    return Option.none();
+  }
+
+  return Option.gen(function* () {
+    const asked = yield* opening;
+    const late = yield* lateSequence(asked.seconds, frames, yield* sequence);
+
+    const remedy = Option.match(late.fittingFrames, {
+      onNone: () => {
+        return `No --frames is few enough to start at ${asked.seconds} s.`;
+      },
+      onSome: (fitting) => {
+        return `To start at ${asked.seconds} s, let it settle for ${fitting} --frames at most.`;
+      },
+    });
+
+    return `The first frame will show the Opening at ${late.seconds} s, not at ${asked.seconds} s: the Opening plays while the image settles for ${frames} frames, and nothing comes before it. ${remedy}`;
+  });
+};
+
+/**
+ * The switches of the capture itself: one frame settled for the frames asked (`-AgentCaptureFrames=`)
+ * and, where asked, the flash warning in it (`-PerihelionWarning=`), then the end of the run; those
+ * that take frame times after the frame too ({@link measurementSwitches}); or, for a sequence, those
+ * that write its frames into the captures folder too ({@link sequenceSwitches}).
  */
 export const captureSwitches = (request: CaptureRequest, captures: string): readonly string[] => {
   const { frames, isPlaying, name, perfSeconds, sequence, warning } = request;
@@ -138,23 +167,32 @@ export const captureSwitches = (request: CaptureRequest, captures: string): read
     );
   }
 
-  const perf = Option.map(perfSeconds, (seconds) => {
-    return `-AgentPerf=${seconds}`;
-  });
-
   const shown = Option.map(warning, (control) => {
     return `-PerihelionWarning=${control}`;
   });
 
-  return [...Option.toArray(shown), `-AgentCapture=${name}`, `-AgentCaptureFrames=${frames}`, ...Option.toArray(perf), '-AgentCaptureExit'];
+  const taken = Option.match(perfSeconds, {
+    onNone: () => {
+      return [`-AgentCapture=${name}`, `-AgentCaptureFrames=${frames}`, '-AgentCaptureExit'];
+    },
+    onSome: (seconds) => {
+      return measurementSwitches({
+        name,
+        seconds,
+        settleFrames: frames,
+      });
+    },
+  });
+
+  return Array.appendAll(Option.toArray(shown), taken);
 };
 
 /**
  * The files a capture writes into the captures folder: its frame, the
  * frame's record and, where frame times are measured, their record.
  */
-export const captureFiles = (request: CaptureRequest): readonly string[] => {
-  const perf = Option.as(request.perfSeconds, `${request.name}.perf.json`);
+export const captureFiles = ({ name, perfSeconds }: CaptureRequest): readonly string[] => {
+  const measured = Option.as(perfSeconds, measurementFile(name));
 
-  return Array.appendAll([`${request.name}.png`, `${request.name}.json`], Option.toArray(perf));
+  return Array.appendAll([frameFile(name), recordFile(name)], Option.toArray(measured));
 };

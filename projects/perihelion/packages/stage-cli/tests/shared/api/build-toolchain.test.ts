@@ -8,7 +8,8 @@ import { ChildProcessSpawner } from 'effect/process';
 import { verifyToolchain } from '#src/shared/api/build-toolchain.ts';
 import { LINUX, MAC } from '#src/shared/model/engine-platform.ts';
 import { MetalToolchainMissing, XcodeUnusable } from '#src/shared/model/stage-failures.ts';
-import { failingTool, onPlatform, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { onPlatform } from '#tests/helpers/on-platform.ts';
+import { failingTool, withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * The check on a Mac.

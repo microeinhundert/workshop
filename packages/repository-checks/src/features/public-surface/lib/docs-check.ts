@@ -1,10 +1,11 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
-import { changedPaths, mergeBase, untrackedPaths } from '@microeinhundert/git';
+import { changedPaths, mergeBase, ownCommitMessages, untrackedPaths } from '@microeinhundert/git';
 import { carriesMarker } from '@microeinhundert/workspaces';
-import { Array, Duration, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Config, Duration, Effect, FileSystem, Option, Path } from 'effect';
 
 import { DocsBehind, NoCommonCommit } from '#src/features/public-surface/lib/docs-check-failures.ts';
-import { behindText, type UndocumentedChange, undocumentedChanges } from '#src/features/public-surface/model/project-changes.ts';
+import { statesDocsReason } from '#src/features/public-surface/model/docs-reason.ts';
+import { refusalText, type UndocumentedChange, undocumentedChanges } from '#src/features/public-surface/model/project-changes.ts';
 
 /**
  * The marker of a module of a project's public surface: what its users meet and its docs describe (a command or a flag,
@@ -12,6 +13,12 @@ import { behindText, type UndocumentedChange, undocumentedChanges } from '#src/f
  * is kept: a new one joins by its marker, and a deleted one is gone from the surface with its file.
  */
 const PUBLIC_SURFACE = 'public-surface';
+
+/**
+ * The variable that names the file with the description of the pull request CI checks. A file and no text of its own,
+ * since a description can be longer than a variable may be on Linux.
+ */
+const DESCRIPTION_FILE_VARIABLE = 'PULL_REQUEST_DESCRIPTION_FILE';
 
 /**
  * How long git may take to list what changed.
@@ -71,22 +78,27 @@ const surfaceChange = Effect.fnUntraced(function* (root: string, change: Undocum
 });
 
 /**
- * The files that changed since the branch left a base: what was committed
- * since, what is not committed and what git does not track yet, each once.
+ * The commit where the branch left a base.
  */
-const branchChanges = Effect.fn('branchChanges')(function* (root: string, base: string) {
+const forkPointOf = Effect.fnUntraced(function* (root: string, base: string) {
   const forkPoint = yield* mergeBase(root, base, GIT_DEADLINE);
 
-  if (Option.isNone(forkPoint)) {
-    return yield* NoCommonCommit.make({
+  return yield* Effect.fromOption(forkPoint, () => {
+    return NoCommonCommit.make({
       message: `This branch has no commit in common with ${base}.`,
     });
-  }
+  });
+});
 
+/**
+ * The files that changed since a commit: what was committed since, what
+ * is not committed and what git does not track yet, each once.
+ */
+const branchChanges = Effect.fn('branchChanges')(function* (root: string, forkPoint: string) {
   const changed = yield* changedPaths(
     root,
     {
-      base: forkPoint.value,
+      base: forkPoint,
     },
     GIT_DEADLINE,
   );
@@ -98,14 +110,32 @@ const branchChanges = Effect.fn('branchChanges')(function* (root: string, base: 
 });
 
 /**
- * Checks that the docs of every project moved with its public surface since the branch
- * left a base: fails with `DocsBehind` where a module of a project's surface changed and
- * no page of its docs did. The generated reference, which git ignores, is no such page.
+ * The texts that may say why no doc changes: in CI the description of the pull request alone, where the
+ * owner reads the reason before the merge, and elsewhere the messages of the commits the branch made.
+ */
+const reasonTexts = Effect.fnUntraced(function* (root: string, forkPoint: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const descriptionFile = yield* Config.String(DESCRIPTION_FILE_VARIABLE).pipe(Config.option);
+
+  if (Option.isSome(descriptionFile)) {
+    const description = yield* fileSystem.readFileString(descriptionFile.value);
+
+    return [description];
+  }
+
+  return yield* ownCommitMessages(root, forkPoint, GIT_DEADLINE);
+});
+
+/**
+ * Checks that the docs of every project moved with its public surface since the branch left a base: fails with
+ * `DocsBehind` where a module of a project's surface changed, no page of its docs did and nothing says why. The
+ * generated reference, which git ignores, is no such page.
  */
 export const checkDocs = Effect.fn('checkDocs')(function* (root: string, base: string) {
-  const changed = yield* branchChanges(root, base);
+  const forkPoint = yield* forkPointOf(root, base);
+  const changed = yield* branchChanges(root, forkPoint);
 
-  const behind = yield* Effect.forEach(
+  const changes = yield* Effect.forEach(
     undocumentedChanges(changed),
     (change) => {
       return surfaceChange(root, change);
@@ -115,11 +145,17 @@ export const checkDocs = Effect.fn('checkDocs')(function* (root: string, base: s
     },
   );
 
-  const texts = Array.map(Array.flatten(behind), behindText);
+  const behind = Array.flatten(changes);
 
-  if (Array.isReadonlyArrayNonEmpty(texts)) {
+  if (Array.isReadonlyArrayEmpty(behind)) {
+    return;
+  }
+
+  const texts = yield* reasonTexts(root, forkPoint);
+
+  if (!Array.some(texts, statesDocsReason)) {
     return yield* DocsBehind.make({
-      message: Array.join(texts, '\n\n'),
+      message: refusalText(behind),
     });
   }
 });

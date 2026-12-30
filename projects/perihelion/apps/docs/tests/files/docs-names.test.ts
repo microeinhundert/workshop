@@ -2,10 +2,10 @@ import { assert, layer } from '@effect/vitest';
 import { PRINT_TIMEOUT } from '@microeinhundert/docs/testing';
 import { Array, Effect } from 'effect';
 
-import { unknownNames } from '#tests/helpers/docs-names.ts';
 import { guides } from '#tests/helpers/guide-requests.ts';
 import { knownNames } from '#tests/helpers/known-names.ts';
 import { PrintedCommandLine } from '#tests/helpers/printed-reference.ts';
+import { unknownNames } from '#tests/helpers/unknown-names.ts';
 
 /**
  * A page that names a field, a flag of a command, the `--no-` form of a

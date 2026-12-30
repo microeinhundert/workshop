@@ -10,7 +10,9 @@ import { editorRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { leftProgram } from '#tests/helpers/left-program.ts';
 import { GONE_PROCESS, leavePermit } from '#tests/helpers/permit-files.ts';
-import { builtStageRoot, inStage, passingTools, STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
+import { STAND_IN_ENGINE } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * How often a run that waits looks at the engine line.

@@ -1,7 +1,7 @@
 import { Context, Function, Match, MutableRef, Option, Schema, SchemaTransformation, Struct, Tracer } from 'effect';
 
-import type { DynamicSamplingContext } from '#src/shared/lib/dynamic-sampling-context.ts';
 import type { SentryClient, SentryClientPort } from '#src/shared/lib/sentry-client.ts';
+import type { DynamicSamplingContext } from '#src/shared/lib/sentry-dynamic-sampling-context.ts';
 import { isSampledBy } from '#src/shared/lib/sentry-random.ts';
 import { IncomingSampled, IncomingSamplingContext, isTransactionSpan, TransactionSpan } from '#src/shared/lib/sentry-span.ts';
 

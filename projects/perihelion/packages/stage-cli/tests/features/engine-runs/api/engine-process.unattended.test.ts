@@ -1,18 +1,20 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, expectTypeOf, layer } from '@effect/vitest';
-import { assertSome, assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
+import { assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { lostSpawner, type ProcessAnswer } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Option, Path, Ref, String, Tuple } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { inEngineTurn } from '#src/features/engine-line/api/engine-line.ts';
 import { type runAttended, type RunEnd, type runTool, runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
 import { EngineRunFailed, EngineRunUnfinished } from '#src/features/engine-runs/model/engine-run-failures.ts';
 import type { AttendedRun, ToolRun, UnattendedRun } from '#src/features/engine-runs/model/engine-run.ts';
 import { testRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { filesIn } from '#tests/helpers/permit-requests.ts';
-import { builtStageRoot, inStage, passingTools, STAND_IN_ENGINE, withScriptedProcesses, withWrittenFiles } from '#tests/helpers/stage-fixtures.ts';
+import { withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
+import { STAND_IN_ENGINE } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
+import { withWrittenFiles } from '#tests/helpers/written-files.ts';
 
 /**
  * The run of the Automation tests in the stage project, which clears its report folder.
@@ -135,23 +137,6 @@ layer(NodeServices.layer)('Running the engine unattended', (it) => {
         }),
       );
       assert.isFalse(wasAsked);
-    });
-  });
-
-  it.effect('runs in the turn that is already its own, so that runs that belong together share one', () => {
-    return Effect.gen(function* () {
-      const project = yield* builtStageRoot;
-
-      const twice = Effect.flatMap(testsOfStage, (tests) => {
-        const run = runUnattended(tests, Function.constant(Effect.void));
-
-        return inEngineTurn(tests.title, Effect.andThen(run, run));
-      });
-
-      const { processes, result } = yield* withScriptedProcesses(twice.pipe(inStage(project)), passingTools);
-
-      assertSuccess(result, undefined);
-      assert.strictEqual(processes.length, 2);
     });
   });
 
