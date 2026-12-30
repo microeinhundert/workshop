@@ -9,8 +9,11 @@
 #include "Effects/JetFogPart.h"
 #include "JetFog.h"
 #include "JetLights.h"
+#include "Light/RigLightsPart.h"
+#include "LightReach.h"
 #include "PerihelionStage.h"
 #include "PropsLayout.h"
+#include "RigLayout.h"
 #include "Score.h"
 #include "ShowFrame.h"
 
@@ -77,6 +80,48 @@ int32 CountShown() const
 	}
 
 	return Shown;
+}
+
+/**
+ * Tests that every head a jet's fog is lit by carries the tile and the direction
+ * of its image as the rig shows them now, and that each jet is lit by some.
+ */
+void TestImagesAreTheRigs(const UPerihelionRigLightsPart& Rig)
+{
+	using namespace Perihelion;
+
+	for (int32 Jet = 0; Jet < JetCount; ++Jet)
+	{
+		const UStaticMeshComponent* const Box = FindObjectFast<UStaticMeshComponent>(Stage, *FString::Printf(TEXT("JetFog%d"), Jet));
+		const UMaterialInstanceDynamic* const Fog = Box ? Cast<UMaterialInstanceDynamic>(Box->GetMaterial(0)) : nullptr;
+
+		if (!TestNotNull(*FString::Printf(TEXT("jet %d's fog (the Generator wrote its material)"), Jet), Fog))
+		{
+			return;
+		}
+
+		float Lights = 0.0f;
+		Fog->GetScalarParameterValue(FMaterialParameterInfo(JetFog::LightCountParameter), Lights);
+		TestTrue(*FString::Printf(TEXT("heads light jet %d"), Jet), Lights > 0.0f);
+
+		for (int32 Light = 0; Light < FMath::RoundToInt32(Lights); ++Light)
+		{
+			constexpr int32 ImageVector = 3;
+			FLinearColor Image;
+			Fog->GetVectorParameterValue(FMaterialParameterInfo(*JetFog::LightName(Light * JetFog::VectorsPerLight + ImageVector)), Image);
+			const int32 Tile = FMath::RoundToInt32(Image.A);
+			bool bIsShown = false;
+
+			for (int32 Head = 0; Head < FixtureCount && !bIsShown; ++Head)
+			{
+				const RigLights::FShownImage Shown = Rig.ShownImage(Head);
+				bIsShown = Shown.Tile == Tile && Shown.Right.Equals(FVector(Image.R, Image.G, Image.B), 1e-5);
+			}
+
+			TestTrue(*FString::Printf(TEXT("light %d of jet %d has a tile (%d)"), Light, Jet, Tile), Tile >= 0);
+			TestTrue(*FString::Printf(TEXT("light %d of jet %d carries a head's image as the rig shows it"), Light, Jet), bIsShown);
+		}
+	}
 }
 
 END_DEFINE_SPEC(FJetFogSpec)
@@ -221,7 +266,8 @@ void FJetFogSpec::Define()
 			TestEqual(TEXT("jets with fog before any fires"), CountShown(), 0);
 
 			// Act 4 blasts every jet from 60 s on.
-			Part->ShowFrame(Score::FrameAt(61.0));
+			UPerihelionLightReach& Reach = *Stage->FindComponentByClass<UPerihelionLightReach>();
+			Part->ShowLight(Score::FrameAt(61.0), Reach);
 			TestEqual(TEXT("jets with fog a second into the blast"), CountShown(), 6);
 
 			FShowFrame Spent = Score::FrameAt(61.0);
@@ -231,7 +277,7 @@ void FJetFogSpec::Define()
 				Jet.Shot.SinceFiredSeconds = 30.0;
 			}
 
-			Part->ShowFrame(Spent);
+			Part->ShowLight(Spent, Reach);
 			TestEqual(TEXT("jets with fog half a minute on"), CountShown(), 0);
 		});
 
@@ -252,7 +298,7 @@ void FJetFogSpec::Define()
 				Frame.Show.Effects.Devices.Co2Jets[Jet].Shot.bHasFired = Jet == 2 || Jet == 4;
 			}
 
-			Part->ShowFrame(Frame);
+			Part->ShowLight(Frame, *Stage->FindComponentByClass<UPerihelionLightReach>());
 			const UMaterialInstanceDynamic* const Fog = Cast<UMaterialInstanceDynamic>(Box->GetMaterial(0));
 
 			if (TestNotNull(TEXT("the fog's material"), Fog))
@@ -261,6 +307,33 @@ void FJetFogSpec::Define()
 				Fog->GetScalarParameterValue(FMaterialParameterInfo(JetFog::PlumeParameter), Plume);
 				TestEqual(TEXT("the plume it draws"), Plume, 1.0f);
 			}
+		});
+
+		It(TEXT("takes the images of the heads that cross it from the frame it is shown in, though that is the only one, as in a held show"), [this]() {
+			const UPerihelionRigLightsPart* const Rig = Stage->FindComponentByClass<UPerihelionRigLightsPart>();
+
+			if (!TestNotNull(TEXT("the rig"), Rig))
+			{
+				return;
+			}
+
+			FPerihelionFixtures Gobos;
+
+			for (int32 Group = 0; Group < FixtureGroupCount; ++Group)
+			{
+				FPerihelionFixture& Entry = Gobos.Fixtures.AddDefaulted_GetRef();
+				Entry.Group = static_cast<EPerihelionFixtureGroup>(Group);
+				Entry.Parameters.RotatingGobo = FPerihelionCounts::Hard(1);
+				Entry.Parameters.RotatingGoboAngle = FPerihelionNumbers::Hard(0.0);
+			}
+
+			// The jump lands the wheels where the command has them; after it they would still turn in the first frame.
+			Stage->SetFixtures(Gobos);
+			Stage->SetTransport({.Seconds = 61.0, .bIsPlaying = false});
+			Stage->Tick(1.0f / 30.0f);
+
+			TestEqual(TEXT("jets with fog"), CountShown(), 6);
+			TestImagesAreTheRigs(*Rig);
 		});
 	});
 }
