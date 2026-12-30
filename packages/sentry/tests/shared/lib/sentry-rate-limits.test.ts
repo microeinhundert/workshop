@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Duration, Option, pipe } from 'effect';
 
-import { isRateLimited, NO_RATE_LIMITS, updateRateLimits } from '#src/shared/lib/rate-limits.ts';
+import { isRateLimited, NO_RATE_LIMITS, updateRateLimits } from '#src/shared/lib/sentry-rate-limits.ts';
 
 /**
  * The time of day each response of these tests arrives at.

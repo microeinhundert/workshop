@@ -1,9 +1,9 @@
 import { Array, Context, Effect, type Fiber, Function, Option, pipe, Predicate, String, Tracer } from 'effect';
 import { Headers, HttpClient, HttpClientRequest } from 'effect/http';
 
-import { baggageOf, dynamicSamplingContextOfBaggage } from '#src/shared/lib/dynamic-sampling-context.ts';
 import { spanOf } from '#src/shared/lib/sentry-client-state.ts';
 import { currentClient, type SentryClientPort } from '#src/shared/lib/sentry-client.ts';
+import { baggageOf, dynamicSamplingContextOfBaggage } from '#src/shared/lib/sentry-dynamic-sampling-context.ts';
 import { IncomingSampled, IncomingSamplingContext } from '#src/shared/lib/sentry-span.ts';
 import { BAGGAGE_HEADER, parseSentryTrace, SENTRY_TRACE_HEADER, sentryTraceOf } from '#src/shared/lib/sentry-trace-header.ts';
 
