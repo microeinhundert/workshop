@@ -49,7 +49,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // of `process`, standard input included, when the bin loads.
     files: ['src/features/session/api/state-entry.ts'],
     rules: {
-      'no-restricted-properties': 'off',
+      'no-restricted-globals': 'off',
     },
   },
   {
@@ -78,6 +78,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // point of its own that provides its platform layer and hands Vitest the promise it awaits.
     files: ['tests/helpers/git-config-isolation.ts'],
     rules: {
+      'eslint/no-restricted-globals': 'off',
       'eslint/no-restricted-properties': 'off',
       'house/no-mutation': 'off',
     },
@@ -87,7 +88,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // time a piece of code takes, does not grow while other processes wait for the machine (#1356).
     files: ['tests/helpers/thread-cpu-time.ts'],
     rules: {
-      'eslint/no-restricted-properties': 'off',
+      'eslint/no-restricted-globals': 'off',
     },
   },
   {

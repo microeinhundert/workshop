@@ -1,21 +1,17 @@
-import { Array, Effect, HashSet, Match, Option, pipe, Schema } from 'effect';
+import { Array, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
 import type { IdentifierNode } from '../../shared/lib/node-types.ts';
 import { globalReferences, isReferenceTo } from '../../shared/lib/references.ts';
-import { ruleOptions } from '../../shared/lib/rule-options.ts';
 import { outermostTypedWrapper } from '../../shared/lib/typed-wrappers.ts';
 import { EFFECT_CONSTRUCTORS } from '../../shared/model/effect-constructors.ts';
 
 /**
- * The rule options: the globals that may be read through `globalThis`, such as `process`.
+ * The globals a text reads through `globalThis`, as the text of a program does. One that it
+ * sets is left out: a module makes a global of its own by that name alone.
  */
-const readOptions = ruleOptions(
-  Schema.Struct({
-    allow: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  }),
-);
+const GLOBALS_IN_TEXT = /(?<![\w$.])globalThis\.([A-Za-z_$][\w$]*)(?![\w$]|\s*=(?!=))/gu;
 
 /**
  * Whether an identifier reads the global object: a reference that no binding
@@ -73,79 +69,98 @@ const namedGlobal = (identifier: IdentifierNode): Option.Option<NamedGlobal> => 
 };
 
 /**
+ * The names of the globals a text reads through `globalThis`, each once.
+ */
+const globalsInText = (text: string): readonly string[] => {
+  return pipe(
+    Array.fromIterable(String.matchAll(text, GLOBALS_IN_TEXT)),
+    Array.map((found) => {
+      return Array.get(found, 1);
+    }),
+    Array.getSomes,
+    Array.dedupe,
+  );
+};
+
+/**
+ * Reports an identifier that reads the global object, by the global it names or for taking the object whole.
+ */
+const reportIdentifier = (context: Context, identifier: IdentifierNode): void => {
+  if (!readsGlobalObject(context, identifier)) {
+    return;
+  }
+
+  const named = namedGlobal(identifier);
+
+  if (Option.isNone(named)) {
+    context.report({
+      messageId: 'globalObject',
+      node: identifier,
+    });
+
+    return;
+  }
+
+  const { name, node } = named.value;
+
+  context.report({
+    data: {
+      name,
+    },
+    messageId: HashSet.has(EFFECT_CONSTRUCTORS, name) ? 'effectConstructor' : 'namedGlobal',
+    node,
+  });
+};
+
+/**
+ * Reports each global a text reads through `globalThis`.
+ */
+const reportText = (context: Context, node: ESTree.Node, text: string): void => {
+  Array.forEach(globalsInText(text), (name) => {
+    context.report({
+      data: {
+        name,
+      },
+      messageId: 'namedGlobal',
+      node,
+    });
+  });
+};
+
+/**
  * Reports a global read through `globalThis`, which hides it from the rules that restrict a global by
- * its name, unless the options allow it, and `globalThis` taken as a whole, of which no reader can
- * tell the globals it stands for. A constructor whose module of Effect shadows it (`String`, `Number`,
- * `Array`, `RegExp`, `BigInt`, `Boolean`) is an export of that module (`String.String(cause)`,
- * `Number.Number.parseInt(digits, 16)`), and any other global has its own name (`Math.ceil`), so
- * `globalThis` is left to the few that have neither, each with its reason in the `allow` option.
+ * its name, and `globalThis` taken as a whole, of which no reader can tell the globals it stands for.
+ * A constructor whose module of Effect shadows it (`String`, `Number`, `Array`, `RegExp`, `BigInt`,
+ * `Boolean`) is an export of that module (`String.String(cause)`, `Number.Number.parseInt(digits, 16)`),
+ * and any other global has its own name (`Math.ceil`, `process.platform`). The text of a program, as a
+ * test writes one to run it, is held to the same, though no import of its own shadows a name there.
  */
 export const noGlobalThis = defineRule({
   create: (context) => {
-    const allowed = readOptions(context.options[0]).allow;
-
     return {
       Identifier: (identifier) => {
-        if (!readsGlobalObject(context, identifier)) {
-          return;
+        reportIdentifier(context, identifier);
+      },
+      Literal: (node) => {
+        if (Predicate.isString(node.value)) {
+          reportText(context, node, node.value);
         }
-
-        const named = namedGlobal(identifier);
-
-        if (Option.isNone(named)) {
-          context.report({
-            messageId: 'globalObject',
-            node: identifier,
-          });
-
-          return;
-        }
-
-        const { name, node } = named.value;
-
-        if (Array.contains(allowed, name)) {
-          return;
-        }
-
-        context.report({
-          data: {
-            name,
-          },
-          messageId: HashSet.has(EFFECT_CONSTRUCTORS, name) ? 'effectConstructor' : 'namedGlobal',
-          node,
-        });
+      },
+      TemplateElement: (node) => {
+        reportText(context, node, node.value.raw);
       },
     };
   },
   meta: {
-    defaultOptions: [
-      {
-        allow: [],
-      },
-    ],
     docs: {
-      description: 'Disallow reading a global through `globalThis` unless the options allow it.',
+      description: 'Disallow reading a global through `globalThis`.',
     },
     messages: {
       effectConstructor:
         "Effect's `{{name}}` module exports the global constructor: write `{{name}}.{{name}}`, also for its statics, where the module imports `{{name}}` of `effect`, and `{{name}}` alone where it does not. As a type, `{{name}}` alone names the global beside that import too.",
       globalObject: 'Name the one global the code reads instead of taking the whole global object (`globalThis`), which hides from a reader and from the lint which global that is.',
-      namedGlobal: 'Write `{{name}}` without `globalThis`, or what `effect` has in its place. Where neither is possible, allow the global in the `allow` option of the lint configuration, with the reason.',
+      namedGlobal: 'Write `{{name}}` without `globalThis`, or what `effect` has in its place.',
     },
-    schema: [
-      {
-        additionalProperties: false,
-        properties: {
-          allow: {
-            items: {
-              type: 'string',
-            },
-            type: 'array',
-          },
-        },
-        type: 'object',
-      },
-    ],
     type: 'suggestion',
   },
 });

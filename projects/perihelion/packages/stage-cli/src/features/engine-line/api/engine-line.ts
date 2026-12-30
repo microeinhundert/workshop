@@ -1,4 +1,4 @@
-import { Array, Clock, Console, Duration, Effect, MutableHashSet, Option, Ref, String } from 'effect';
+import { Array, Clock, Console, Duration, Effect, MutableHashSet, Option, Ref, Semaphore, String } from 'effect';
 
 import { isEngineLeftBy } from '#src/features/engine-line/api/left-engine.ts';
 import { CurrentTurn, type PermitLine, withinTurn, withPermit } from '#src/features/engine-line/api/permit-line.ts';
@@ -113,4 +113,23 @@ export const inEngineTurn = Effect.fn('inEngineTurn')(function* <Value, Failure,
       );
     },
   })(Effect.andThen(printWaited(title, queuedAt), work));
+});
+
+/**
+ * Lets a run go beside the others of the turn it is called in, where they would otherwise go one at a time. For runs
+ * that share out one job, write no file of each other's and draw nothing; outside a turn it changes nothing.
+ */
+export const besideOthers = Effect.fnUntraced(function* <Value, Failure, Requirements>(run: Effect.Effect<Value, Failure, Requirements>) {
+  const currentTurn = yield* CurrentTurn;
+
+  if (Option.isNone(currentTurn)) {
+    return yield* run;
+  }
+
+  const ownTurn = {
+    ...currentTurn.value,
+    parts: yield* Semaphore.make(1),
+  };
+
+  return yield* Effect.provideService(run, CurrentTurn, Option.some(ownTurn));
 });

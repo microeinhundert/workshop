@@ -10,7 +10,7 @@ class FAudioDevice;
 namespace Perihelion::OutputLatency
 {
 	/**
-	 * The longest the Mac's own word on its output is believed, seconds: more than any wireless headphones take.
+	 * The longest the machine's own word on its output is believed, seconds: more than any wireless headphones take.
 	 */
 	inline constexpr double LongestSeconds = 0.4;
 
@@ -27,14 +27,15 @@ namespace Perihelion::OutputLatency
 	double OfEngine(const FAudioDevice& Device);
 
 	/**
-	 * What the Mac's default output takes from there, seconds, as Core Audio tells it: 0 where it tells nothing.
-	 * Loudspeakers of the Mac take some milliseconds, and wireless headphones far more than a frame.
+	 * What the machine's default output takes from there, seconds: as Core Audio tells it on a Mac, and 0 where it
+	 * tells nothing and on Linux, where neither SDL nor the engine passes on what the sound server knows of it.
+	 * Built-in loudspeakers take some milliseconds, and wireless headphones far more than a frame.
 	 */
 	double OfHardware();
 
 	/**
 	 * How long a sound a device has rendered takes to be heard, seconds:
-	 * the engine's share and, where the device has hardware, the Mac's.
+	 * the engine's share and, where the device has hardware, the machine's.
 	 */
 	double Of(const FAudioDevice& Device);
 }

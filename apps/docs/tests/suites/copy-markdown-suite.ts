@@ -1,18 +1,19 @@
 import { assert, layer } from '@effect/vitest';
 import { scopedBrowser, scopedContext, scopedPage, settledInTime, waitedInTime, withinTime } from '@microeinhundert/test-kit/browsers';
-import { Array, Duration, Effect, Option, pipe, String } from 'effect';
+import { Array, Duration, Effect, Option, pipe, Semaphore, String } from 'effect';
 import { HttpServer } from 'effect/http';
-import type { BrowserContext } from 'playwright';
+import type { BrowserContext, Page } from 'playwright';
 import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { markdownUrl } from '#src/shared/model/site-paths.ts';
 import { selectedPagePaths } from '#tests/helpers/built-site.ts';
 import { hydrated } from '#tests/helpers/hydrated.ts';
+import { pagesAtOnce } from '#tests/helpers/pages-at-once.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
 
 /**
- * How long copying every docs page may take: some 60 pages, one at a time, since they share the clipboard.
+ * How long copying every docs page may take: some 60 pages, several at a time.
  */
 const COPY_TIMEOUT = Duration.toMillis(Duration.minutes(10));
 
@@ -41,17 +42,10 @@ const CLICK_TIMEOUT = Duration.seconds(15);
 const CLIPBOARD_TIMEOUT = Duration.seconds(3);
 
 /**
- * What the clipboard holds after clicking a page's "Copy Markdown" button, none when the button never says it copied.
+ * What the clipboard holds after clicking the hydrated "Copy Markdown" button
+ * of an open page, none when the button never says it copied.
  */
-const copiedMarkdown = Effect.fn('copiedMarkdown')(function* (context: BrowserContext, url: string) {
-  const page = yield* scopedPage(context, url);
-
-  // A click on the server-rendered button before React hydrates it is lost, and the button never says it copied.
-  yield* hydrated(page, url, {
-    awaited: 'the "Copy Markdown" button to be hydrated',
-    ready: HYDRATED_BUTTON,
-  });
-
+const copiedBy = Effect.fn('copiedBy')(function* (page: Page, url: string) {
   yield* waitedInTime({
     awaited: 'the "Copy Markdown" button to take a click',
     page: url,
@@ -97,6 +91,22 @@ const copiedMarkdown = Effect.fn('copiedMarkdown')(function* (context: BrowserCo
   );
 
   return Option.some(text);
+});
+
+/**
+ * What the clipboard holds after clicking a page's "Copy Markdown" button, none when the button never says it
+ * copied. The pages load side by side, and take the one clipboard of the browser in turn.
+ */
+const copiedMarkdown = Effect.fn('copiedMarkdown')(function* (context: BrowserContext, url: string, clipboard: Semaphore.Semaphore) {
+  const page = yield* scopedPage(context, url);
+
+  // A click on the server-rendered button before React hydrates it is lost, and the button never says it copied.
+  yield* hydrated(page, url, {
+    awaited: 'the "Copy Markdown" button to be hydrated',
+    ready: HYDRATED_BUTTON,
+  });
+
+  return yield* clipboard.withPermit(copiedBy(page, url));
 }, Effect.scoped);
 
 /**
@@ -136,16 +146,18 @@ export const copyMarkdownSuite = () => {
             permissions: ['clipboard-read', 'clipboard-write'],
           });
 
+          const clipboard = yield* Semaphore.make(1);
+
           const problems = yield* Effect.forEach(
             docsPaths,
             Effect.fnUntraced(function* (path: string) {
               const served = yield* servedText(pipe(markdownUrl(`/${path}`), String.slice(1)));
-              const copied = yield* copiedMarkdown(context, pipe(origin, String.concat(SITE_BASE), String.concat(path)));
+              const copied = yield* copiedMarkdown(context, pipe(origin, String.concat(SITE_BASE), String.concat(path)), clipboard);
 
               return copyProblems(path, copied, served);
             }),
             {
-              concurrency: 1,
+              concurrency: yield* pagesAtOnce,
             },
           );
 

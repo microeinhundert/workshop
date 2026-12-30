@@ -1,8 +1,10 @@
-import { printing, type ProcessAnswer, temporaryDirectory } from '@microeinhundert/test-kit';
+import { printing, type ProcessAnswer, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Context, Effect, Function, Layer, Match, String } from 'effect';
 
 import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
+import { type EnginePlatform, MAC } from '#src/shared/model/engine-platform.ts';
+import { onPlatform } from '#tests/helpers/on-platform.ts';
 
 /**
  * What Homebrew's clang-tidy of the pinned LLVM, the version of the pinned clang-format, prints for `--version`.
@@ -29,15 +31,46 @@ export const brewNaming = (root: string) => {
  */
 export const homebrewAnswers = (brew: ProcessAnswer, version: ProcessAnswer, tidy: ProcessAnswer = printing('')) => {
   return (line: string): ProcessAnswer => {
-    return Match.value(line).pipe(Match.when('brew --prefix', Function.constant(brew)), Match.when(String.endsWith('clang-tidy --version'), Function.constant(version)), Match.orElse(Function.constant(tidy)));
+    return Match.value(line).pipe(Match.when('brew --prefix', Function.constant(brew)), Match.when(String.endsWith(' --version'), Function.constant(version)), Match.orElse(Function.constant(tidy)));
   };
 };
 
 /**
- * The clang-tidy the adapter finds, looking in the Homebrew root `brew --prefix` names and then in the given roots.
+ * The system and the path a clang-tidy is looked for on.
  */
-export const located = Effect.fnUntraced(function* (roots: readonly string[]) {
-  const clangTidy = yield* Effect.map(Layer.build(ClangTidy.layerFrom(roots)), Context.get(ClangTidy));
+interface SearchedMachine {
+  readonly path: string;
+  readonly platform: EnginePlatform;
+}
 
-  return yield* clangTidy.find;
-}, Effect.scoped);
+/**
+ * A Mac with nothing on its path.
+ */
+const BARE_MAC: SearchedMachine = {
+  path: '',
+  platform: MAC,
+};
+
+/**
+ * The clang-tidy the adapter finds on a machine, looking in the Homebrew
+ * root `brew --prefix` names, in the given roots and on the path.
+ */
+export const locatedOn = ({ path, platform }: SearchedMachine, roots: readonly string[]) => {
+  return Effect.flatMap(Layer.build(ClangTidy.layerFrom(roots)), (context) => {
+    return Context.get(context, ClangTidy).find;
+  }).pipe(
+    Effect.scoped,
+    onPlatform(platform),
+    withEnvironment({
+      PATH: path,
+    }),
+  );
+};
+
+/**
+ * The clang-tidy the adapter finds on a Mac with nothing on its path, looking
+ * in the Homebrew root `brew --prefix` names and then in the given roots.
+ */
+export const located = (roots: readonly string[]) => {
+  return locatedOn(BARE_MAC, roots);
+};

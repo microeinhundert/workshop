@@ -182,23 +182,30 @@ const ROOMY = Array.map(SIZES, (size) => {
   };
 });
 
-// Skipped as a whole, so that nothing is built where no Electron runs.
-describe.skipIf(Option.isNone(electronPath()))('the room round every text and button in Electron', () => {
-  // The live clock, so that a build or a program that hangs is ended.
-  layer(LauncherBuild.layer.pipe(Layer.provideMerge(NodeServices.layer)), {
-    excludeTestServices: true,
-    timeout: BUILD_TIMEOUT,
-  })((it) => {
-    it.effect.each(MEASURED_SCREENS)(
-      'is there for $name at every size of the window',
-      (screen) => {
-        return Effect.gen(function* () {
-          const crowded = yield* crowdedAtSizes(screen);
+// Skipped as a whole, so that nothing is built where no Electron runs. Several screens at once, since each has an
+// Electron and a folder of its own, and a start is mostly a wait; a layer without a name takes this from its suite.
+describe.skipIf(Option.isNone(electronPath()))(
+  'the room round every text and button in Electron',
+  {
+    concurrent: true,
+  },
+  () => {
+    // The live clock, so that a build or a program that hangs is ended.
+    layer(LauncherBuild.layer.pipe(Layer.provideMerge(NodeServices.layer)), {
+      excludeTestServices: true,
+      timeout: BUILD_TIMEOUT,
+    })((it) => {
+      it.effect.each(MEASURED_SCREENS)(
+        'is there for $name at every size of the window',
+        (screen) => {
+          return Effect.gen(function* () {
+            const crowded = yield* crowdedAtSizes(screen);
 
-          assert.deepStrictEqual(crowded, ROOMY);
-        });
-      },
-      RUN_TIMEOUT,
-    );
-  });
-});
+            assert.deepStrictEqual(crowded, ROOMY);
+          });
+        },
+        RUN_TIMEOUT,
+      );
+    });
+  },
+);

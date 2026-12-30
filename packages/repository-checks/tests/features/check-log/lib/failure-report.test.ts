@@ -100,13 +100,13 @@ describe('failureReport', () => {
 
   it.each([
     {
-      file: 'tests/a.model.test.ts',
+      file: 'tests/a.model-checks.test.ts',
       flags: '--config model-checks.config.ts',
-      task: 'test:models',
+      task: 'test:model-checks',
     },
     {
       file: 'tests/a.every-page.test.ts',
-      flags: '--mode every-page',
+      flags: '--config every-page.config.ts',
       task: 'test:every-page',
     },
   ])('runs the files of $task alone with the flags that find them', ({ file, flags, task }) => {

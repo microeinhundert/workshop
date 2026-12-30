@@ -4,7 +4,7 @@ import { Effect, Function, Option } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
 import { GitHubRequestFailed, GitHubUploadAltered } from '#src/shared/model/github-failures.ts';
-import { LIVE_PLATFORM } from '#tests/helpers/live-contracts.ts';
+import { LIVE_PLATFORM } from '#tests/helpers/live-platform.ts';
 import { BEYOND_BUFFERS, DISCARDED, requestsOf, SMALL_DIGEST, smallFile, sparseFile, UPLOADED, uploadTo } from '#tests/helpers/upload-case.ts';
 import { answerAsset, answerJson, recordingServer, takeUpload, uploadServer } from '#tests/helpers/upload-server.ts';
 

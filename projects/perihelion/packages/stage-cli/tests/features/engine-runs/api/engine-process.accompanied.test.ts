@@ -18,7 +18,10 @@ import { argumentsOf } from '#tests/helpers/written-files.ts';
  * The run of the Automation tests in the stage project, which stands for any run.
  */
 const testsOfStage = Effect.map(StageProject, (stageProject) => {
-  return testRun(STAND_IN_ENGINE, stageProject, Option.none());
+  return testRun(STAND_IN_ENGINE, stageProject, {
+    prefix: Option.none(),
+    testPart: Option.none(),
+  });
 });
 
 /**

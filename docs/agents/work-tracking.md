@@ -6,7 +6,7 @@ Every change to the repository runs through an issue and ends in a pull request.
 
 The **base** is the branch a ticket's pull request merges into: the spec's branch for a ticket of a spec, `main` for one without.
 
-**A ticket's session runs in the cloud**, and on the owner's Mac only where the ticket needs what is there alone (Unreal, a local tool or MCP server, what a project's `AGENTS.md` keeps there); its body then says so. In a cloud session nothing outlives the session but what is pushed, so push before you end a turn.
+**A ticket's session runs in the cloud**, and on one of the owner's machines only where the ticket needs what is there alone (Unreal, a local tool or MCP server, what a project's `AGENTS.md` keeps there): its body then says so, and its label which machine ([Which one a ticket needs](environments.md#which-one-a-ticket-needs)).
 
 ## What a session does with an issue
 
@@ -21,7 +21,7 @@ A session that was given an issue reads it, its parent and their comments, and t
 
 A subagent takes none of these steps but the building and checking it was briefed for ([Delegation](delegation.md)).
 
-1. **Take the ticket.** Read it, its parent and their comments, and find that it is [yours to build](#what-a-session-does-with-an-issue). Work without an issue gets one first: one per piece that ships alone, with acceptance criteria as boxes and the [labels](issue-tracker.md#labels). Work on a branch of your own cut from the base's tip, on the Mac in a [worktree](worktree-agents.md); where the ticket has a `## Session` comment, go on from it and its branch. Done when the ticket carries `in-progress` and its `## Session` comment names your branch.
+1. **Take the ticket.** Read it, its parent and their comments, and find that it is [yours to build](#what-a-session-does-with-an-issue). Work without an issue gets one first: one per piece that ships alone, with acceptance criteria as boxes and the [labels](issue-tracker.md#labels). Work on a branch of your own cut from the base's tip, in a local session in a [worktree](worktree-agents.md); where the ticket has a `## Session` comment, go on from it and its branch. Done when the ticket carries `in-progress` and its `## Session` comment names your branch.
 2. **Build.** Where the code or a better design speaks against the ticket, build what serves the spec's problem best; the acceptance boxes still bind.
    - Go [red first](#testing-first), and have a change to Effect code [audited](../conventions/effect.md#the-effect-audit) before you commit it.
    - For work judged by eye, look at each picture yourself and rework what falls short.
@@ -36,8 +36,8 @@ A subagent takes none of these steps but the building and checking it was briefe
    - **It ends with a line for every issue it touches**: `Closes #<n>`, or `Part of #<n>: <what is still missing>`.
 5. **Watch the pull request until it is merged or closed.** End your turn while you wait, and be woken, never poll.
    - **In a cloud session**, `subscribe_pr_activity` wakes you for its checks, its reviews and its merge.
-   - **On the Mac**, the desktop app's Auto-fix wakes you on a failed check, a conflict or a review comment: bind the pull request with `mcp__ccd_pr__bind_pr` where `mcp__ccd_pr__get_status` does not report it, and turn `auto_fix` on with `mcp__ccd_pr__set_monitor`. Leave `auto_archive_on_close` off: it would end the session before step 7.
-   - **On the Mac, also** run `gh pr checks <number> --watch --fail-fast` in the background after each push, since Auto-fix does not report a green run, and once it is green the waiter of [Issue tracker](issue-tracker.md#a-tickets-own-pull-request) for the merge. Without Auto-fix this command is the whole watch: at each wake read `mergeable_state` and the review comments too.
+   - **In a local session**, the desktop app's Auto-fix wakes you on a failed check, a conflict or a review comment: bind the pull request with `mcp__ccd_pr__bind_pr` where `mcp__ccd_pr__get_status` does not report it, and turn `auto_fix` on with `mcp__ccd_pr__set_monitor`. Leave `auto_archive_on_close` off: it would end the session before step 7.
+   - **In a local session, also** run `gh pr checks <number> --watch --fail-fast` in the background after each push, since Auto-fix does not report a green run, and once it is green the waiter of [Issue tracker](issue-tracker.md#a-tickets-own-pull-request) for the merge. Without Auto-fix this command is the whole watch: at each wake read `mergeable_state` and the review comments too.
    - **A conflict** with the base is resolved on your branch with the `reconcile` skill. **A review comment** is answered like a failure: fix what holds, say why for what does not.
    - **Green** means that `Tasks`, `Coverage` and `Workflows` are all listed and passed, and into `main` `Title` too. `Coverage` is listed only once the tests are through. Where no check is listed at all, the pull request may conflict with its base: merge the base in (but never into the branch of a [release pull request](#a-low-risk-pull-request)).
    - **Red**: read the failed job's log, fix it and push, at most three rounds; after the third, you are [blocked](#when-to-ask). A failure your change cannot reach is run again once and filed as a papercut.
@@ -47,7 +47,7 @@ A subagent takes none of these steps but the building and checking it was briefe
    - **Into `main`, a [low-risk](#a-low-risk-pull-request) one**: merge it yourself, and put the same comment on the ticket.
    - **Into `main`, any other** is the owner's to merge: say so on the ticket with ["Ready to merge"](issue-tracker.md#a-sessions-comments), and wait.
 7. **Clean up after the merge, and end.** Do what [After a merge into main](#after-a-merge-into-main) says, [start the sessions](#starting-a-tickets-session) of the issues that are free now and name them in your `## Session` comment, and leave nothing of yours behind: no worktree, no remote branch, no background command, no `in-progress`. A pull request closed unmerged gets a comment on its ticket saying so, and the same clean-up.
-   - **Archive yourself as the last act** (the owner agreed to this for every session that finished its ticket or asked its question, #3342): on the Mac `mcp__ccd_session_mgmt__archive_session` with `"self"`, in the cloud `archive_session` with your own id from `get_session`.
+   - **Archive yourself as the last act** (the owner agreed to this for every session that finished its ticket or asked its question, #3342): in a local session `mcp__ccd_session_mgmt__archive_session` with `"self"`, in the cloud `archive_session` with your own id from `get_session`.
 
 ### A low-risk pull request
 
@@ -77,12 +77,12 @@ A session asks only when it is **blocked**: the ticket and the spec leave a prod
 
 The planning session starts the first ones, and every ticket's session the next at its end; the owner has asked for these sessions (#3342).
 
-- **Which.** The spec's open tickets with no open blocker and without `in-progress`, and after a merge into `main` the `ready-for-agent` issues that waited for what it closed: all that run in the cloud, and of those for the Mac as many as it carries ([The owner's Mac](worktree-agents.md#the-owners-mac)). Several start together only where they pass [the test for side by side](delegation.md#side-by-side-or-one-after-another).
+- **Which.** The spec's open tickets with no open blocker and without `in-progress`, and after a merge into `main` the `ready-for-agent` issues that waited for what it closed: all that run in the cloud, and of those for the machine you run on as many as it carries ([Local sessions](environments.md#local-sessions)). Several start together only where they pass [the test for side by side](delegation.md#side-by-side-or-one-after-another).
 - **Say so first.** Put `in-progress` on the ticket before you start its session, so nothing starts a second one.
 - **The brief** names the ticket, the base, the research notes and maps, and the earlier commits that matter.
-- **In the cloud**, with `create_session`: `source_url` the repository, `source_revision` the base, pushed before, `environment_id` a cloud environment of `list_environments` where you run on the Mac yourself, and `model` the one of `.claude/settings.json`, since the session otherwise inherits yours.
-- **On the Mac**, with `start_session`: a worktree of its own, `source_branch` the base, whose local copy you bring to the tip before (`git fetch origin <branch>:<branch>`), and the same `model`.
-- **A ticket for the Mac while the Mac cannot be reached** waits for it: nobody builds it in the cloud with the part that needs the Mac left out or unproven. Comment on the ticket that it waits and since when, and name it in your last message. The next session on the Mac finds it by its labels (`ready-for-agent,runs-on-mac`) and starts it.
+- **In the cloud**, with `create_session`: `source_url` the repository, `source_revision` the base, pushed before, `environment_id` a cloud environment of `list_environments` where you run locally yourself, and `model` the one of `.claude/settings.json`, since the session otherwise inherits yours.
+- **On the machine you run on**, with `start_session`: a worktree of its own, `source_branch` the base, whose local copy you bring to the tip before (`git fetch origin <branch>:<branch>`), and the same `model`.
+- **A ticket for a machine you do not run on** waits for it: nobody builds it elsewhere with the part that needs that machine left out or unproven. Comment on the ticket that it waits and since when, and name it in your last message. The next session there finds it by its labels (`ready-for-agent` with `runs-locally` or the machine's own) and starts it.
 
 ## The spec's last ticket
 

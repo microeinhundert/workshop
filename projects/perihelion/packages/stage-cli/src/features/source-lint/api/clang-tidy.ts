@@ -2,10 +2,12 @@ import { PROCESS_GRACE, type ProcessUnfinished, runBoundedProcess, WRITE_GRACE }
 import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Match, Option, Path, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { homebrewClangTidy, KNOWN_HOMEBREW_ROOTS } from '#src/features/source-lint/api/homebrew-clang-tidy.ts';
+import { KNOWN_HOMEBREW_ROOTS } from '#src/features/source-lint/api/homebrew-clang-tidy.ts';
+import { installedClangTidy } from '#src/features/source-lint/api/installed-clang-tidy.ts';
 import type { ClangTidyPort, FoundClangTidy, TidyRequest, TidyRun } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { ClangTidyFailed, ClangTidyTimedOut } from '#src/features/source-lint/model/lint-failures.ts';
 import { printedBeforeEnd, printedBy } from '#src/features/source-lint/model/printed-output.ts';
+import { HostPlatform } from '#src/shared/api/host-platform.ts';
 
 /**
  * How long a run of clang-tidy over one translation unit may take before it is stopped: the stage's heaviest unit, with
@@ -109,10 +111,10 @@ const runWith = (binary: string, services: Context.Context<ChildProcessSpawner.C
 };
 
 /**
- * The clang-tidy {@link homebrewClangTidy} finds, ready to run; fails as it does.
+ * The clang-tidy {@link installedClangTidy} finds, ready to run; fails as it does.
  */
 const locate = Effect.fnUntraced(function* (knownRoots: readonly string[]) {
-  const { binary, version } = yield* homebrewClangTidy(knownRoots);
+  const { binary, version } = yield* installedClangTidy(knownRoots);
   const services = yield* Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, Path.Path));
 
   const clangTidy: FoundClangTidy = {
@@ -124,18 +126,18 @@ const locate = Effect.fnUntraced(function* (knownRoots: readonly string[]) {
 });
 
 /**
- * clang-tidy of the LLVM the workspace pins, from Homebrew ({@link ClangTidy.layerNoDeps}), or as a test fakes it.
+ * clang-tidy of the LLVM the workspace pins, as installed ({@link ClangTidy.layerNoDeps}), or as a test fakes it.
  */
 export class ClangTidy extends Context.Service<ClangTidy, ClangTidyPort>()('@microeinhundert/perihelion-stage-cli/features/source-lint/api/clang-tidy/ClangTidy') {
   /**
-   * clang-tidy as it is found, when a command looks for it, in the
-   * Homebrew root `brew --prefix` names, or else in the given roots.
+   * clang-tidy as it is found, when a command looks for it, in the Homebrew
+   * root `brew --prefix` names, in the given roots, or else on the path.
    */
   static readonly layerFrom = (knownRoots: readonly string[]) => {
     return Layer.effect(
       this,
       Effect.gen(function* () {
-        const services = yield* Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path));
+        const services = yield* Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | HostPlatform | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, HostPlatform, Path.Path));
 
         return ClangTidy.of({
           find: Effect.provideContext(locate(knownRoots), services),

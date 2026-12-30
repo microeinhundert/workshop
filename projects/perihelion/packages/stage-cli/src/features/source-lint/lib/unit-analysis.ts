@@ -3,14 +3,10 @@ import { Array, Effect, Option, Path } from 'effect';
 import type { FoundClangTidy } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { ClangTidyFailed, type ClangTidyTimedOut } from '#src/features/source-lint/model/lint-failures.ts';
 import { findingsIn, isCompileError, outputTail, type UnitFindings } from '#src/features/source-lint/model/lint-finding.ts';
+import { unitsAtOnce } from '#src/features/source-lint/model/units-at-once.ts';
+import { HostCapacity } from '#src/shared/api/host-capacity.ts';
 import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
-
-/**
- * How many translation units clang-tidy analyses at once: one per performance core of the M2 Max. A lint of the stage
- * then takes about 20 seconds to start and 2.0 to 2.6 seconds a unit on a quiet Mac.
- */
-const LINT_CONCURRENCY = 8;
 
 /**
  * What every run of clang-tidy in a lint shares: clang-tidy itself, the folder of the
@@ -75,12 +71,14 @@ const analyseUnit = ({ clangTidy, database, stage: { root } }: TidySetup) => {
 };
 
 /**
- * Analyses translation units, as many at once as {@link LINT_CONCURRENCY} says,
+ * Analyses translation units, as many at once as the machine holds,
  * every one to its end: what clang-tidy found, and the units it did not finish.
  */
 export const analyseUnits = Effect.fn('analyseUnits')(function* (setup: TidySetup, files: readonly string[]) {
+  const hostCapacity = yield* HostCapacity;
+
   const [units, failed] = yield* Effect.partition(files, analyseUnit(setup), {
-    concurrency: LINT_CONCURRENCY,
+    concurrency: unitsAtOnce(hostCapacity),
   });
 
   const analysed: UnitsOutcome = {

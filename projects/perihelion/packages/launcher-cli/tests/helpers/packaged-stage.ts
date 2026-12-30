@@ -14,7 +14,7 @@ export const STAGE_EXECUTABLE = InnerPath.make('Stage.app/Contents/MacOS/Stage')
 /**
  * The machine the tests run on.
  */
-const THIS_PLATFORM = Platform.make(`${globalThis.process.platform}-${globalThis.process.arch}`);
+const THIS_PLATFORM = Platform.make(`${process.platform}-${process.arch}`);
 
 /**
  * What a packaged Stage in a test says of itself.

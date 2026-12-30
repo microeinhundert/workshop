@@ -1,6 +1,5 @@
 import { type Exemptions, HOUSE_COVERAGE, packageConfig } from '@microeinhundert/oxlint-config/package-config';
 import { defineConfig } from 'vite-plus';
-import { configDefaults } from 'vite-plus/test/config';
 
 /**
  * Where a house rule does not apply in this package, with its reason.
@@ -16,6 +15,26 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
         'error',
         {
           allow: ['node:crypto'],
+        },
+      ],
+    },
+  },
+  {
+    // Which system this is, the one fact Effect offers no API for.
+    files: ['src/shared/api/host-platform.ts'],
+    rules: {
+      'eslint/no-restricted-globals': 'off',
+    },
+  },
+  {
+    // How many threads and how much memory the machine has, which Effect offers no API for either.
+    files: ['src/shared/api/host-capacity.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:os'],
         },
       ],
     },
@@ -55,8 +74,6 @@ export default defineConfig(
         ...HOUSE_COVERAGE,
         exclude: ['src/app/cli.ts'],
       },
-      // The model checks run in a task of their own, `test:models`.
-      exclude: [...configDefaults.exclude, 'tests/**/*.model.test.ts'],
     },
   }),
 );

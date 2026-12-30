@@ -16,24 +16,24 @@ import { environmentRefusal } from '#src/app/supported-environment.ts';
  * has passed, since a static import of an export an old Node lacks fails before any code runs.
  *
  * It then turns on Node's compile cache before it loads its program (`src/app/cli.ts`), so a warm hook reuses the
- * compiled bundle and the type-stripped `harness.config.ts` instead of compiling them on every tool call, a large share
- * of a warm hook's startup; `tests/app/cli.startup.test.ts` prints the current figures on every run. The cache lives in
- * `node_modules/.cache/harness-kit/compile-cache` of the package that holds the bundle (`enableCompileCache` of
- * `@microeinhundert/kit-foundation/compile-cache`), one per installed kit and never in `dist/`, whose files a build
- * writes and turbo caches, nor in the temporary folder every Node on the machine shares, where it only grew; a
- * `NODE_COMPILE_CACHE` the process starts with wins, as the tests point it at a folder of their run
- * (`tests/helpers/compile-cache-isolation.ts`). A cache Node cannot write, as in a read-only install, is left off
- * without a failure. The cache must be on before the modules load, so the program is imported dynamically, and without
- * a top-level `await`: one in any module of the bundle turns off `vp pack`'s chunk optimizations, which then splits
- * every module a rule chunk shares with the hook path into a chunk of its own that every hook call loads
- * (projects/harness-kit/packages/harness-kit/docs/agents/hook-path.md#keeping-it-small). A program
- * that fails to load rejects the import, which `reportUnloadable` reports, with the build to run, ending with 2 like
- * every other failure of the kit, where Node's own end for an unhandled rejection is 1.
+ * compiled bundle and the type-stripped `harness.config.ts` instead of compiling them on every tool call, a large
+ * share of a warm hook's startup; `tests/app/cli.startup.timing.test.ts` prints the current figures on every run.
+ * The cache lives in `node_modules/.cache/harness-kit/compile-cache` of the package that holds the bundle
+ * (`enableCompileCache` of `@microeinhundert/kit-foundation/compile-cache`), one per installed kit and never in
+ * `dist/`, whose files a build writes and turbo caches, nor in the temporary folder every Node on the machine
+ * shares, where it only grew; a `NODE_COMPILE_CACHE` the process starts with wins, as the tests point it at a
+ * folder of their run (`tests/helpers/compile-cache-isolation.ts`). A cache Node cannot write, as in a read-only
+ * install, is left off without a failure. The cache must be on before the modules load, so the program is imported
+ * dynamically, and without a top-level `await`: one in any module of the bundle turns off `vp pack`'s chunk
+ * optimizations, which then splits every module a rule chunk shares with the hook path into a chunk of its own that
+ * every hook call loads (projects/harness-kit/packages/harness-kit/docs/agents/hook-path.md#keeping-it-small). A
+ * program that fails to load rejects the import, which `reportUnloadable` reports, with the build to run, ending
+ * with 2 like every other failure of the kit, where Node's own end for an unhandled rejection is 1.
  *
  * Before the program, it registers its resolution of the bundle's chunks (`bundleResolution`) and its loading of a
  * chunk a rebuild replaced while it ran, from the retired chunks beside the bundle (`retiredChunkLoading`).
  */
-const refusal = environmentRefusal(globalThis.process.argv.slice(2), globalThis.process.platform, globalThis.process.versions.node);
+const refusal = environmentRefusal(process.argv.slice(2), process.platform, process.versions.node);
 
 /**
  * Says that the command line could not be loaded, why, that a rebuild running at the
@@ -41,17 +41,17 @@ const refusal = environmentRefusal(globalThis.process.argv.slice(2), globalThis.
  * failure of the kit does, rather than with Node's 1 for an unhandled rejection.
  */
 const reportUnloadable = (cause: unknown): void => {
-  globalThis.process.stderr.write(
+  process.stderr.write(
     `harness-kit could not load its command line: ${loadFailureText(cause)}\nFix: A rebuild of the kit that runs at the same moment can cause this: run the command again in a moment, and if it fails again, run \`npm run build -w @microeinhundert/harness-kit\` and run the command again.\n`,
   );
-  globalThis.process.exitCode = 2;
+  process.exitCode = 2;
 };
 
 if (refusal === undefined) {
   const folder = enableCompileCache(import.meta.url, 'harness-kit');
-  const bundle = globalThis.process.getBuiltinModule('node:url').pathToFileURL(folder);
+  const bundle = process.getBuiltinModule('node:url').pathToFileURL(folder);
 
-  globalThis.process.getBuiltinModule('node:module').registerHooks({
+  process.getBuiltinModule('node:module').registerHooks({
     load: retiredChunkLoading(`${bundle.href}/`),
     resolve: bundleResolution(`${bundle.href}/`),
   });
@@ -59,6 +59,6 @@ if (refusal === undefined) {
   // Not awaited: a chunk that cannot be loaded (a build stopped half-way) is reported by `reportUnloadable`.
   import('#src/app/cli.ts').catch(reportUnloadable);
 } else {
-  globalThis.process[refusal.stream].write(refusal.text);
-  globalThis.process.exitCode = refusal.code;
+  process[refusal.stream].write(refusal.text);
+  process.exitCode = refusal.code;
 }

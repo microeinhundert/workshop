@@ -1,6 +1,6 @@
 import { absentWhenMissing, LookupTable, PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
-import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Array, Deferred, Effect, Fiber, FileSystem, Option, Path, pipe, String, Struct } from 'effect';
+import { type FileTree, inRealTime, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { Array, Deferred, Duration, Effect, Fiber, FileSystem, Option, Path, pipe, Schedule, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { manifestFile } from '#tests/helpers/bundled-manifest.ts';
@@ -142,6 +142,44 @@ export const putStandIn = Effect.fnUntraced(function* (app: string, build: strin
 });
 
 /**
+ * Whether anything still runs from an app.
+ */
+export const runsFrom = Effect.fnUntraced(function* (app: string) {
+  const { stdout } = yield* runProcess(
+    ChildProcess.make('ps', ['-axww', '-o', 'args='], {
+      forceKillAfter: PROCESS_GRACE,
+      stdin: 'ignore',
+    }),
+  );
+
+  return String.includes(stdout, `${app}/Contents/MacOS/Editor`);
+});
+
+/**
+ * Ends what still runs of all that a test started in its folder, which every
+ * command of it names. The opener, the script of a change and the apps go on
+ * without the test, and one that still writes keeps the folder from being removed.
+ */
+const endAll = (root: string) => {
+  return runProcess(
+    ChildProcess.make('pkill', ['-KILL', '-f', root], {
+      forceKillAfter: PROCESS_GRACE,
+      stdin: 'ignore',
+    }),
+  ).pipe(
+    Effect.repeat({
+      schedule: Schedule.spaced(Duration.millis(20)),
+      // It answers 0 as long as it found one to end.
+      while: ({ exitCode }) => {
+        return exitCode === 0;
+      },
+    }),
+    inRealTime('ending what a test started in its folder', Duration.seconds(20)),
+    Effect.orDie,
+  );
+};
+
+/**
  * Where the app of a test, a newer one beside it and the record of the
  * change lie, with nothing there yet but the folders and what opens an app.
  */
@@ -153,6 +191,10 @@ export const standInPlaces = Effect.gen(function* () {
     [`${APPLICATIONS}/Other.app/Contents/build`]: 'another app\n',
     'kept/other.txt': 'something else\n',
     open: `#!/bin/sh\n${OPENER}`,
+  });
+
+  yield* Effect.addFinalizer(() => {
+    return endAll(root);
   });
 
   const folder = path.join(root, 'kept');
@@ -211,7 +253,8 @@ export const recordsOf = Effect.fnUntraced(function* ({ record }: StandInPlaces)
 });
 
 /**
- * The lines what opens an app has written into this file, one for each time, none where it opened nothing.
+ * The lines what opens an app has written into this file, one for each time, none where it opened
+ * nothing. A line without its end is still being written: the shell makes the file before the line.
  */
 const writtenByOpener = (name: string) => {
   return Effect.fnUntraced(function* ({ root }: StandInPlaces) {
@@ -222,7 +265,7 @@ const writtenByOpener = (name: string) => {
     return pipe(
       written,
       Option.map((text) => {
-        return String.split(String.trim(text), '\n');
+        return Array.dropRight(String.split(text, '\n'), 1);
       }),
       Option.getOrElse(Array.empty<string>),
     );
@@ -238,20 +281,6 @@ export const openedBuilds = writtenByOpener('opened');
  * What the Mac was told with each app to open, beside the app.
  */
 export const toldWithOpened = writtenByOpener('told');
-
-/**
- * Whether anything still runs from an app.
- */
-export const runsFrom = Effect.fnUntraced(function* (app: string) {
-  const { stdout } = yield* runProcess(
-    ChildProcess.make('ps', ['-axww', '-o', 'args='], {
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
-
-  return String.includes(stdout, `${app}/Contents/MacOS/Editor`);
-});
 
 /**
  * A process that runs until it is told to end or the scope closes, as the

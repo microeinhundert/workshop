@@ -17,7 +17,7 @@ const ANSWER_TIME = Duration.seconds(1);
 
 /**
  * How often a slow answer is measured again: other work on the machine inflates CPU
- * time too, for seconds at a time (`cli.startup.test.ts`), while a slow pattern is
+ * time too, for seconds at a time (`cli.startup.timing.test.ts`), while a slow pattern is
  * slow in every run. A run that never ends is stopped by the test's timeout.
  */
 const RETRIES = 2;

@@ -153,6 +153,21 @@ export const withAutomationReport = <Value, Failure, Requirements>(effect: Effec
 };
 
 /**
+ * Runs an effect as {@link withAutomationReport} does, but of the parts of a run shared out
+ * (`--parts`) only the first writes the report, and the others end without one.
+ */
+export const withFirstPartReport = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, report: string) => {
+  return withWrittenFiles(effect, {
+    filesOf: (command) => {
+      return Array.filter(fileInFolder(reportFolderOf, 'index.json')(command), ([folder]) => {
+        return String.endsWith(folder, 'part-1');
+      });
+    },
+    text: report,
+  });
+};
+
+/**
  * Runs an effect whose runs of the MCP client write the given record as `mcp.json` into the folder they are given, as
  * the client does before it ends; for an effect run under `withScriptedProcesses`.
  */

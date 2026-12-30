@@ -33,7 +33,7 @@
 
 ### Tests of what is no module
 
-- A test of a TLA+ model's exit codes is `<module>.model.test.ts`, beside the module the model describes.
+- A test of a TLA+ model's exit codes is `<module>.model-checks.test.ts`, beside the module the model describes.
 - A test of a file that is no module (a stylesheet, a document) is `tests/files/<name>.test.ts`, named after what it checks. Do not hang either on an unrelated module's name.
 
 ### Configuration has no test
@@ -49,7 +49,7 @@
 
 - A script that a test spawns as a process of its own is a plain Node file in `tests/fixtures/spawned/<name>.mjs`, never a string in a helper.
 - A helper that knows nothing of the application lives in [`@microeinhundert/test-kit`](../../packages/test-kit/README.md); a double that knows a port of its package stays in that package's `tests/helpers/`, imported through `#tests/helpers/<name>.ts`. A helper exports operations named for the intent they serve and holds no assertions unless its name says it asserts.
-- A shell script of a test runs on macOS and on the Linux of CI, whose `sh` is dash and whose tools are GNU's. One that uses `set -m` runs in `bash`: without a terminal, dash leaves the job in the script's own process group, so a test about a daemon has none and may pass all the same. Ask a tool for its form by a flag instead of relying on its default (`grep -Hrn`).
+- A shell script of a test runs on macOS and on Linux, whose `sh` is dash and whose tools are GNU's or a rewrite of them. One that uses `set -m` runs in `bash`: without a terminal, dash leaves the job in the script's own process group, so a test about a daemon has none and may pass all the same. Ask a tool for its form by a flag instead of relying on its default (`grep -Hrn`).
 - A test-support module in a package's `src/` fails a test with `assert` from `vite-plus/test`, the one form lint allows there. How it registers tests is a parameter with the Vitest registration as its default, so its own test records the registration (`packages/oxlint-config/src/shared/lib/rule-tester.ts`).
 
 ## Services and doubles
@@ -90,8 +90,12 @@
 
 - **One suite** runs from the package's folder with `npx vp test run <file>`, and from the repository root with `npx vp test run --root <package> <file>`.
 - **`npm run test:coverage`** fails below 90% of a package's lines, branches or functions.
-- **The model checks** (`tests/**/*.model.test.ts`) are in neither: `npm run test:models` runs them, one file with `npx vp test run --config model-checks.config.ts <file>`.
-- **The checks of every page of a docs site** (`tests/**/*.every-page.test.ts`) are in neither: `npm run test:every-page` runs them, one file with `npx vp test run --mode every-page <file>`. CI runs them on `main` and not on a pull request.
+- **Suites that take minutes or reach a live service run apart**, in neither. A kind has one name, listed in `SUITES_APART` of `@microeinhundert/oxlint-config`: its files are `*.<name>.test.ts`, its script `npm run test:<name>` and its configuration `<name>.config.ts`, so one file runs with `npx vp test run --config <name>.config.ts <file>`.
+  - **`model-checks`**: the checks of the TLA+ models.
+  - **`every-page`**: the checks of every page of a docs site. CI runs them on `main` and not on a pull request.
+  - **`live`**: the contracts against the live services. Neither CI nor the root check runs them, and an agent does not start them.
+- **No environment variable chooses which suites run**: one only sets a parameter of a run, such as `DOCS_PAGES`. A suite that needs other settings within the usual run is a Vitest project, chosen by folder or file name (such as `*.timing.test.ts`), and one that needs what a machine may lack skips itself.
+- **Kept outputs** (`toMatchFileSnapshot`) are written anew with `--update`, last on the line: before a file's name it takes the name as its value, and every suite runs.
 
 ### A stale build
 

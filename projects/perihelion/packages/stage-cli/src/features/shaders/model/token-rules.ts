@@ -119,7 +119,7 @@ const wordFault = (text: string): Option.Option<string> => {
     String.match(text, COARSE_TYPE),
     Option.flatMap(Array.get(1)),
     Option.map((size) => {
-      return `\`${text}\`: write \`float${size}\`: a \`half\` is a real 16-bit number on this Mac, too coarse for a place in the hall or a small divisor.`;
+      return `\`${text}\`: write \`float${size}\`: a \`half\` is a real 16-bit number on the stage's GPUs, too coarse for a place in the hall or a small divisor.`;
     }),
   );
 

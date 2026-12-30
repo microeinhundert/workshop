@@ -414,7 +414,7 @@ _Avoid_: Release list, manifest, feed, appcast
 _In the docs_: left out
 
 **Working Version**:
-A **Version** of the **Stage** that has reached the running state at least once on this Mac.
+A **Version** of the **Stage** that has reached the running state at least once on this machine.
 _Avoid_: Good version, stable version, last version
 _In the docs_: left out
 

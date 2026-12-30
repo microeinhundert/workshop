@@ -4,14 +4,14 @@ import { Duration, Effect, Fiber, Function, Ref } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { thisMachine } from '#src/features/reports/api/this-machine.ts';
+import { machineOn } from '#src/features/reports/api/machine-names.ts';
 
 /**
- * What the log says once the Launcher has asked a machine whose programs all answer as given, a second later.
+ * What the log says once the Launcher has asked a Mac whose programs all answer as given, a second later.
  */
 const loggedOf = Effect.fnUntraced(function* (answer: ProcessAnswer) {
   const started = yield* Ref.make<readonly StartedProcess[]>([]);
-  const learning = yield* thisMachine.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, Function.constant(answer))), printedBy, Effect.forkChild);
+  const learning = yield* machineOn('darwin').pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, Function.constant(answer))), printedBy, Effect.forkChild);
 
   yield* TestClock.adjust(Duration.seconds(1));
 

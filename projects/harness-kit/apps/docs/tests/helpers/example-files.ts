@@ -1,5 +1,6 @@
-import { assert } from '@effect/vitest';
-import { Config, Effect, FileSystem, Path, pipe, Record, String } from 'effect';
+// oxlint-disable-next-line no-restricted-imports -- Vitest compares a kept file, and writes it with `--update`, on `expect` alone.
+import { assert, expect } from '@effect/vitest';
+import { Effect, FileSystem, Path, pipe, Record, String } from 'effect';
 
 /**
  * The folder of the files the guides embed, relative to this module.
@@ -74,30 +75,15 @@ export const writeFiles = Effect.fn('writeFiles')(function* (folder: string, fil
 });
 
 /**
- * Whether the run writes the outputs of the examples anew instead of comparing them.
- */
-const writesOutputs = Config.Boolean('WRITE_EXAMPLES').pipe(Config.withDefault(false));
-
-/**
- * Holds what a step printed to the file of `examples/` a page shows, or writes the file under `WRITE_EXAMPLES`.
+ * Holds what a step printed to the file of `examples/` a page shows, which a run with `--update` writes anew.
  */
 export const assertShown = Effect.fn('assertShown')(function* (output: string, printed: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const isWriting = yield* writesOutputs;
+  const location = yield* examplePath(output);
 
   assert.notStrictEqual(printed, '\n', `the step of ${output} printed nothing`);
 
-  if (isWriting) {
-    const location = yield* examplePath(output);
-
-    yield* fileSystem.makeDirectory(path.dirname(location), {
-      recursive: true,
-    });
-    yield* fileSystem.writeFileString(location, printed);
-  }
-
-  const expected = yield* exampleText(output);
-
-  assert.strictEqual(printed, expected, `${output} is not what the step printed`);
+  yield* Effect.promise(() => {
+    // oxlint-disable-next-line vitest/no-standalone-expect -- a helper of the tests, which each step of a session runs inside one.
+    return expect(printed, `${output} is not what the step printed`).toMatchFileSnapshot(location);
+  });
 });

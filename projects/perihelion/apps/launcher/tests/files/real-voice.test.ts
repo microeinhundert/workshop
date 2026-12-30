@@ -5,6 +5,7 @@ import { Duration, Effect, Option, Schema } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type AnnouncementWords, announcementWords, LONGEST_WELCOME } from '#src/features/announcement/model/announcement.ts';
+import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { FindingsText, WordsText } from '#tests/helpers/speaking-program.ts';
 
 /**
@@ -17,6 +18,26 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(1));
  * and nothing else: no address, this machine's own included.
  */
 const WITHOUT_NETWORK = ['--permission', '--allow-fs-read=*', '--allow-worker'];
+
+/**
+ * Whether this machine speaks the very samples the owner heard, which were made on Apple silicon: the model's
+ * arithmetic rounds otherwise on another processor, so the voice is the same there and its samples are not.
+ */
+const SPEAKS_AS_HEARD = THIS_PLATFORM === 'darwin-arm64';
+
+/**
+ * How far the length of what is said may lie from what it is on Apple silicon, seconds.
+ */
+const LENGTH_TOLERANCE = 0.1;
+
+/**
+ * Checks that a sound is the one the owner heard, by its hash, where this machine can tell.
+ */
+const assertAsHeard = (sound: string, heard: string) => {
+  if (SPEAKS_AS_HEARD) {
+    assert.strictEqual(sound, heard);
+  }
+};
 
 /**
  * Writes what the program is to say.
@@ -50,8 +71,8 @@ const spokenOffline = Effect.fnUntraced(function* (words: AnnouncementWords) {
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('the real voice', (it) => {
-  // The hashes are of the very sounds the owner chose the voice by. Where
-  // one changes on purpose, listen to it and raise `VOICE_VERSION`.
+  // The hashes are of the very sounds the owner chose the voice by, on Apple
+  // silicon. Where one changes on purpose, listen to it and raise `VOICE_VERSION`.
   it.effect.skipIf(!inject('isVoiceFetched'))(
     'speaks an artist without the network, as the owner heard it',
     () => {
@@ -67,12 +88,10 @@ layer(NodeServices.layer, {
 
         assert.include(request, 'ERR_ACCESS_DENIED');
         // The greeting is one sentence, and the Stage gives it 3.75 s.
-        assert.deepStrictEqual(seconds, {
-          greeting: 1.59,
-          welcome: 2.99,
-        });
-        assert.strictEqual(greeting, 'c80a539bf8c8daa8dc58e56ec649d0d997802e23abc3e9ee28c505398eadc540');
-        assert.strictEqual(welcome, 'd7ab33b7df474844ce5602ac458b5dd4ca355222e1cdef32df80314cb83dda3d');
+        assert.closeTo(seconds.greeting, 1.59, LENGTH_TOLERANCE);
+        assert.closeTo(seconds.welcome, 2.99, LENGTH_TOLERANCE);
+        assertAsHeard(greeting, 'c80a539bf8c8daa8dc58e56ec649d0d997802e23abc3e9ee28c505398eadc540');
+        assertAsHeard(welcome, 'd7ab33b7df474844ce5602ac458b5dd4ca355222e1cdef32df80314cb83dda3d');
       });
     },
     CASE_TIMEOUT,
@@ -85,7 +104,7 @@ layer(NodeServices.layer, {
         const { request, welcome } = yield* spokenOffline(announcementWords(Option.none()));
 
         assert.include(request, 'ERR_ACCESS_DENIED');
-        assert.strictEqual(welcome, 'bd8a54e162e2295ec7e5be18a1267b5ed2d52ce775dcd1a84f8ff9d51877f254');
+        assertAsHeard(welcome, 'bd8a54e162e2295ec7e5be18a1267b5ed2d52ce775dcd1a84f8ff9d51877f254');
       });
     },
     CASE_TIMEOUT,
@@ -105,7 +124,7 @@ layer(NodeServices.layer, {
         const { seconds } = yield* spokenOffline(words);
 
         assert.strictEqual(words.welcome, 'Please welcome... Sharon Jones and the Dap Kings with the Budos Band!');
-        assert.strictEqual(seconds.welcome, 5.58);
+        assert.closeTo(seconds.welcome, 5.58, LENGTH_TOLERANCE);
         assert.isAbove(seconds.welcome, Duration.toSeconds(LONGEST_WELCOME));
       });
     },

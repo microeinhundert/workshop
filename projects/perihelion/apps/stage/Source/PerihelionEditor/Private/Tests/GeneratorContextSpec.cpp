@@ -166,7 +166,7 @@ void FGeneratorContextSpec::Define()
 			if (TestTrue(TEXT("The run fails"), Saved.HasError()))
 			{
 				TestTrue(TEXT("It names the material"), Saved.GetError().Contains(TEXT("M_GeneratorContextSpecBroken")));
-				TestTrue(TEXT("It names the platform"), Saved.GetError().Contains(TEXT("METAL_SM6")));
+				TestTrue(TEXT("It names the platform"), Saved.GetError().Contains(LexToString(MaterialAssetWriter::ShaderPlatform)));
 				TestTrue(TEXT("It quotes the compiler"), Saved.GetError().Contains(TEXT("append"), ESearchCase::IgnoreCase));
 			}
 
@@ -352,7 +352,9 @@ void FGeneratorContextSpec::Define()
 		});
 
 		It(TEXT("keeps a file under the folder that no run recorded, such as one put there by hand"), [this]() {
-			const FString Planted = FPackageName::LongPackageNameToFilename(FString(SpecFolder) + TEXT("/SM_Planted"), FPackageName::GetAssetPackageExtension());
+			// No asset by its name either: every engine that has the
+			// project open reads those, and calls this one broken.
+			const FString Planted = FPackageName::LongPackageNameToFilename(FString(SpecFolder) + TEXT("/Planted"), TEXT(".txt"));
 			FFileHelper::SaveStringToFile(TEXT("planted"), *Planted);
 
 			FGeneratorContext Run;
@@ -364,10 +366,10 @@ void FGeneratorContextSpec::Define()
 		});
 
 		It(TEXT("keeps a file the manifest names outside the folder"), [this]() {
-			const FString Outside = FPackageName::LongPackageNameToFilename(FString(SpecFolder) + TEXT("Outside/SM_Outside"), FPackageName::GetAssetPackageExtension());
+			const FString Outside = FPackageName::LongPackageNameToFilename(FString(SpecFolder) + TEXT("Outside/Outside"), TEXT(".txt"));
 			FFileHelper::SaveStringToFile(TEXT("outside"), *Outside);
 			const FString Sibling = FPaths::GetPathLeaf(FPaths::GetPath(Outside));
-			FFileHelper::SaveStringToFile(FString::Printf(TEXT("../%s/SM_Outside.uasset\n%s\n"), *Sibling, *Outside), *FGeneratorContext::ManifestOf(SpecFolder));
+			FFileHelper::SaveStringToFile(FString::Printf(TEXT("../%s/Outside.txt\n%s\n"), *Sibling, *Outside), *FGeneratorContext::ManifestOf(SpecFolder));
 
 			FGeneratorContext Run;
 			Run.NewAsset<UMaterial>(FString(SpecFolder) + TEXT("/SM_Saved"));

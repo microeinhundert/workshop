@@ -3,7 +3,7 @@ title: What reports hold
 description: What the Launcher and the Stage send when you turn reports on, what they take out first, what they never send, and how to turn them off.
 ---
 
-When something breaks on your Mac, a report tells the people who build Perihelion what happened. The Launcher asks you once whether it may send them. Until you say yes, neither the Launcher nor the Stage sends any.
+When something breaks on your computer, a report tells the people who build Perihelion what happened. The Launcher asks you once whether it may send them. Until you say yes, neither the Launcher nor the Stage sends any.
 
 <Story height={600} id="perihelion-launcher-screens-reports--asked-beside-a-ready-stage" title="The Launcher asks whether to report what goes wrong" width={960}>
   The question. You can start the Stage at the top without answering it.
@@ -20,7 +20,7 @@ Reports go to [Sentry](https://sentry.io), a service that collects errors for th
   The page while reports are on.
 </Story>
 
-Turning them off works at once in the Launcher: it deletes what it had collected and breaks off what it was sending. A report that has already left your Mac may still arrive.
+Turning them off works at once in the Launcher: it deletes what it had collected and breaks off what it was sending. A report that has already left your computer may still arrive.
 
 If the Launcher cannot save your answer, it says so and offers **Turn them off** again. Until you quit it, it sends nothing. Try again before then, or it may go by your earlier answer the next time it opens.
 
@@ -32,7 +32,7 @@ If the Launcher cannot save your answer, it says so and offers **Turn them off**
 - **Its log:** every line it writes from your yes on, such as a download that failed or a Stage that ended by itself.
 - **Times:** how long it took to open, to install the Stage, to get a newer Stage or a newer Launcher and to start the Stage, and how long each button you press takes to be answered.
 
-Each report also has the Launcher's version. The Launcher adds no description of your Mac.
+Each report also has the Launcher's version. The Launcher adds no description of your computer.
 
 ## What the Stage sends
 
@@ -43,29 +43,29 @@ Each report also has the Launcher's version. The Launcher adds no description of
 Each error and each start also says:
 
 - **What the Stage was playing:** the Act, the View and the second of the Show, and the version of its API.
-- **Your Mac:** its chip and number of cores, its memory, its graphics processor, and the version and build of macOS and its kernel.
+- **Your computer:** its chip and number of cores, its memory, its graphics processor, and the version and build of its system and its kernel.
 - **The build:** the versions of the Stage, of Unreal Engine and of the part that sends the reports.
 
-A line of the log has only the version of macOS beside its text.
+A line of the log has only the version of the system beside its text.
 
-**A crash is sent the next time you start the Stage.** Until then the report lies on your Mac, and what is personal is still in it. The Stage takes that out before it sends anything. If you turn reports off first, the report is never sent, even if you turn them on again later. The next start of the Stage deletes it.
+**A crash is sent the next time you start the Stage.** Until then the report lies on your computer, and what is personal is still in it. The Stage takes that out before it sends anything. If you turn reports off first, the report is never sent, even if you turn them on again later. The next start of the Stage deletes it.
 
 ## What is taken out
 
-An error or a line of the log can mention something personal. Both programs search every text for these, and take them out before it leaves your Mac:
+An error or a line of the log can mention something personal. Both programs search every text for these, and take them out before it leaves your computer:
 
-- Your name, as your account and your Mac write it, and the name of your Mac
-- The path of your home folder, and of other people's on your Mac
+- Your name, as your account and your computer write it, and the name of your computer
+- The path of your home folder, and of other people's on your computer
 - The names of disks
 - IP addresses
 - In a web address, what follows the `?` or `#`, and a name and password if it has them
 
-**Some names can slip through.** A program knows the names your Mac knows. It cannot recognise a nickname, a single initial, another person's name, or your name grown together with another word.
+**Some names can slip through.** A program knows the names your computer knows. It cannot recognise a nickname, a single initial, another person's name, or your name grown together with another word.
 
-**Sentry sees where a report comes from.** Like every server, it sees the IP address your Mac connects from. The reports ask it not to keep that address, but it may work out your city from it.
+**Sentry sees where a report comes from.** Like every server, it sees the IP address your computer connects from. The reports ask it not to keep that address, but it may work out your city from it.
 
 ## What is never sent
 
 - Pictures of your screen
-- The contents of your Mac's memory
+- The contents of your computer's memory
 - What is in your files

@@ -67,7 +67,7 @@ Done when every relapse is moved, or named in the pull request as a copy that st
 
 ## 5. Check rounds
 
-Each round, run the checks of the workspaces that differ from the target in the background, `VITEST_MAX_WORKERS=4 npx turbo run fmt:check lint typecheck test --filter='[<target>]' --concurrency=34% --continue=dependencies-successful --output-logs=errors-only > <scratchpad>/check-<n>.log 2>&1`, a saturating step on [the owner's Mac](../../../docs/agents/worktree-agents.md#the-owners-mac). Then run `check-failures.mjs <scratchpad>/check-<n>.log`, and fix in this order:
+Each round, run the checks of the workspaces that differ from the target in the background, `VITEST_MAX_WORKERS=4 npx turbo run fmt:check lint typecheck test --filter='[<target>]' --concurrency=34% --continue=dependencies-successful --output-logs=errors-only > <scratchpad>/check-<n>.log 2>&1`, a saturating step on [a local session's machine](../../../docs/agents/environments.md#local-sessions). Then run `check-failures.mjs <scratchpad>/check-<n>.log`, and fix in this order:
 
 1. **Lint**: `npm run -s lint --prefix <root>/<folder> -- --fix` per failing package, then by hand. The source's checkpoint commits often never ran it.
 2. **Format**: `npx vp fmt <files>` once from the root, over the `--fmt-list` output and every file you edited, always after `lint --fix`.

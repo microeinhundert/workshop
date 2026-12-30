@@ -124,10 +124,10 @@ const materialsInWords = (materials: readonly [string, ...string[]]) => {
  */
 const titleOf = (materials: readonly [string, ...string[]]) => {
   if (Predicate.isTupleOfAtLeast(materials, 2)) {
-    return `${materials.length} materials do not compile for the Mac:`;
+    return `${materials.length} materials do not compile:`;
   }
 
-  return `The material ${Array.headNonEmpty(materials)} does not compile for the Mac:`;
+  return `The material ${Array.headNonEmpty(materials)} does not compile:`;
 };
 
 /**

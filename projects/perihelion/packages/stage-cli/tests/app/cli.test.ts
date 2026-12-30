@@ -29,13 +29,18 @@ const CLIENT_UNLOADABLE = unindent`
 `;
 
 /**
- * An `xcodebuild` that says its license is not accepted, so that a command stops at its first check.
+ * A tool of Xcode that passes every check of it, so that a command stops where the engine is
+ * looked for, on a Mac as on Linux, where none of Xcode's is asked.
  */
-const LICENSE_REFUSED = unindent`
+const PASSING_TOOL = unindent`
   #!/bin/sh
-  echo 'the stand-in license is not accepted' >&2
-  exit 69
+  exit 0
 `;
+
+/**
+ * An engine root that is not there.
+ */
+const NO_ENGINE = '/nowhere/engine';
 
 /**
  * How a case runs the command line: the variables it adds, one given as `undefined`
@@ -48,7 +53,7 @@ interface StageProcess {
 
 /**
  * Runs the stage's command line in a process of its own on the arguments, with a client that
- * does not load and an Xcode whose license is not accepted: its exit code and what it printed.
+ * does not load and an engine that is not there: its exit code and what it printed.
  */
 const runStage = Effect.fnUntraced(function* (
   args: readonly string[],
@@ -65,24 +70,35 @@ const runStage = Effect.fnUntraced(function* (
 
   const folder = yield* temporaryDirectory({
     'client-unloadable.mjs': CLIENT_UNLOADABLE,
-    xcodebuild: LICENSE_REFUSED,
+    xcodebuild: PASSING_TOOL,
+    xcrun: PASSING_TOOL,
     ...files,
   });
 
-  yield* fileSystem.chmod(path.join(folder, 'xcodebuild'), 0o755);
+  yield* Effect.forEach(
+    ['xcodebuild', 'xcrun'],
+    (tool) => {
+      return fileSystem.chmod(path.join(folder, tool), 0o755);
+    },
+    {
+      concurrency: 'unbounded',
+      discard: true,
+    },
+  );
 
   return yield* commandLineRuns(import.meta.dirname)(args, {
     cwd: folder,
     env: {
       ...env,
       PATH: `${folder}:${systemPath}`,
+      UNREAL_ENGINE_ROOT: NO_ENGINE,
     },
     nodeOptions: ['--import', path.join(folder, 'client-unloadable.mjs')],
   });
 });
 
 /**
- * The commands that check Xcode first, before anything of the engine runs.
+ * The commands that look for the engine first, before anything of it runs.
  */
 const ENGINE_COMMANDS = [['build'], ['generate'], ['test'], ['editor'], ['game'], ['capture'], ['lint']];
 
@@ -104,7 +120,7 @@ layer(NodeServices.layer)('The command line where the Remote Control client does
         const reached = Array.map(runs, ({ exitCode, stderr }) => {
           return {
             exitCode,
-            isRefused: String.includes(stderr, 'the stand-in license is not accepted'),
+            isStopped: String.includes(stderr, NO_ENGINE),
           };
         });
 
@@ -113,7 +129,7 @@ layer(NodeServices.layer)('The command line where the Remote Control client does
           Array.map(ENGINE_COMMANDS, () => {
             return {
               exitCode: ChildProcessSpawner.ExitCode(1),
-              isRefused: true,
+              isStopped: true,
             };
           }),
         );
@@ -143,7 +159,7 @@ layer(NodeServices.layer)('The command line where the Remote Control client does
         const refused = yield* runStage(['lint']);
         const defect = yield* runStage(['remote', 'get-state']);
 
-        assert.match(refused.stderr, /the stand-in license is not accepted[\s\S]*\nunreal:lint ran for \d+s\.\n$/u);
+        assert.match(refused.stderr, /No Unreal Engine 5\.9 in \/nowhere\/engine[\s\S]*\nunreal:lint ran for \d+s\.\n$/u);
         assert.match(defect.stderr, /the client is in the middle of an edit[\s\S]*\nunreal:remote ran for \d+s\.\n$/u);
         assert.strictEqual(refused.stdout, '');
         assert.strictEqual(defect.stdout, '');

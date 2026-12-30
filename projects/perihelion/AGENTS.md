@@ -1,8 +1,8 @@
 # Perihelion: agent instructions
 
-Perihelion is a concert stage built with Unreal Engine 5.9's own systems on the Mac and played from the Launcher ([`README.md`](README.md)). These instructions add to the root [`AGENTS.md`](../../AGENTS.md). The C++, C# and HLSL follow [`CONVENTIONS.md`](CONVENTIONS.md); the words follow [`GLOSSARY.md`](GLOSSARY.md).
+Perihelion is a concert stage built with Unreal Engine 5.9's own systems on macOS and Linux and played from the Launcher ([`README.md`](README.md)). These instructions add to the root [`AGENTS.md`](../../AGENTS.md). The C++, C# and HLSL follow [`CONVENTIONS.md`](CONVENTIONS.md); the words follow [`GLOSSARY.md`](GLOSSARY.md).
 
-`<Engine>` below is the engine root: `$UNREAL_ENGINE_ROOT`, or the launcher's `/Users/Shared/Epic Games/UE_5.9`. `<Stage>` is `projects/perihelion/apps/stage`, the workspace `@microeinhundert/perihelion-stage`, which holds `Perihelion.uproject`.
+`<Engine>` below is the engine root: `$UNREAL_ENGINE_ROOT`, or the launcher's `/Users/Shared/Epic Games/UE_5.9` on macOS and what `~/.config/Epic/UnrealEngine/Install.ini` lists on Linux. `<System>` is the engine's name for the system, `Mac` or `Linux`. `<Stage>` is `projects/perihelion/apps/stage`, the workspace `@microeinhundert/perihelion-stage`, which holds `Perihelion.uproject`.
 
 ## Building from the design sheet
 
@@ -20,14 +20,18 @@ The design sheet says what the stage is, and the engine's own system for each jo
 - [`packages/launcher-cli/`](packages/launcher-cli/README.md): the Effect command line `launcher`, which the scripts of the Launcher run in its folder: it fetches the voice, packages the app and signs the Version lists.
 - [`apps/docs/`](apps/docs/AGENTS.md): the docs of programming the stage, a docs contribution whose reference comes from the client's schemas and the command line's `packages/stage-cli/tooling/reference/print-reference.ts`.
 - [`packages/docs-pictures/`](packages/docs-pictures/README.md): the recipe of every picture of the docs, `npm run due` for those a change made out of date and `npm run take` to take them again on the built stage.
-- [`docs/research/unreal-5.9-on-apple-silicon.md`](docs/research/unreal-5.9-on-apple-silicon.md): what holds for Unreal 5.9 on this Mac, with its sources, and the open questions only a running editor answers. Read it before changing the renderer settings, Remote Control or a command line.
+- [`packages/stage-cli/src/shared/model/engine-platform.ts`](packages/stage-cli/src/shared/model/engine-platform.ts): all that the engine and its programs differ in between macOS and Linux, chosen once by `HostPlatform`. A new difference is a field there, never a question for the system elsewhere. In the C++ it is one `#if PLATFORM_MAC` in the file that owns the matter.
+- [`docs/research/unreal-5.9-on-apple-silicon.md`](docs/research/unreal-5.9-on-apple-silicon.md): what holds for Unreal 5.9 on the Mac, with its sources, and the open questions only a running editor answers. Read it before changing the renderer settings, Remote Control or a command line.
 
 ## What always holds
 
 - **The engine runs through the workspace's `unreal:*` scripts**, one run at a time on the host's engine line, and unattended ones in agent mode.
 - **The engine phones home and listens on every interface unless its switches say otherwise**: a direct engine command takes the ones [Engine runs](docs/agents/engine-runs.md) lists.
 - **The docs follow the stage's look too**: beside a page's words and its example, its picture ([Updating the docs with the stage](apps/docs/docs/agents/updating-with-the-stage.md)).
-- **What needs the owner's Mac.** A ticket that changes `<Stage>/Source/`, `Shaders/` or `Config/`, or that runs the engine, runs there and carries the label `runs-on-mac`; one for the Launcher, the command line or the docs alone needs no engine and runs in the cloud. A worktree with a built stage costs about 15 GiB and a full build, so a spec's tickets that build the stage block each other in a row, and each removes its worktree at its end.
+- **What needs a machine with the engine.** A ticket that changes `<Stage>/Source/`, `Shaders/` or `Config/`, or that runs the engine, carries the label `runs-locally` ([Which one a ticket needs](../../docs/agents/environments.md#which-one-a-ticket-needs)).
+  - One judged by the reference look or by GPU times, that takes the docs' pictures, or that packages the Launcher takes `runs-on-mac`; one about Vulkan or the Linux build `runs-on-linux`.
+  - One for the Launcher, the command line or the docs alone needs no engine and runs in the cloud.
+  - A worktree with a built stage costs about 15 GiB and a full build, so a spec's tickets that build the stage block each other in a row, and each removes its worktree at its end.
 - **The harness lays out the C++, C# and shaders you write**, and at a session's stop checks what changed in them; a subagent runs those checks itself ([Gates](docs/agents/gates.md)).
 
 ## Read before you act

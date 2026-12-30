@@ -291,6 +291,6 @@ describe('house/package-layout unmirrored message', () => {
   });
 
   it('names the model aspect as the name of a test of a TLA+ model', () => {
-    assert.include(messageOf(packageLayout, 'unmirrored'), '`<module>.model.test.ts`');
+    assert.include(messageOf(packageLayout, 'unmirrored'), '`<module>.model-checks.test.ts`');
   });
 });

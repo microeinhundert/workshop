@@ -14,6 +14,12 @@ namespace Perihelion::WrittenText
 	FString Composed(FStringView Text);
 
 	/**
+	 * A text in its decomposed form (NFD): every letter apart from the
+	 * marks it carries, as some file systems write the name of a file.
+	 */
+	FString Decomposed(FStringView Text);
+
+	/**
 	 * Whether a character shows nothing by itself where a typeface does not serve it: Unicode's own property
 	 * (`Default_Ignorable_Code_Point`), which a joiner, a mark of direction and a choice of a variant have.
 	 */

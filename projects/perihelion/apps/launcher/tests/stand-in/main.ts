@@ -72,6 +72,10 @@ const standInFolder = Effect.gen(function* () {
  * window, built from this folder into a build of its own, so nothing here reaches the Launcher people download. One
  * Launcher runs at a time in each folder, so each run has its own.
  */
+// Electron writes the index of its cache once everything of the Launcher's has closed, and on
+// Linux makes the folder removed by then anew for it. The page's files need no cache.
+app.commandLine.appendSwitch('disable-http-cache');
+
 openLauncher({
   folder: standInFolder,
   services: Function.constant(standInServices),

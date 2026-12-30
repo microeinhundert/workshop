@@ -1,5 +1,6 @@
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 
+import { LINUX, MAC } from '#src/shared/model/engine-platform.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -21,7 +22,20 @@ export const STAND_IN_ENGINE: UnrealEngine = {
   editor: '/engine/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor',
   editorCommandLine: '/engine/Engine/Binaries/Mac/UnrealEditor-Cmd',
   mcpClient: '/engine/Engine/Extras/AgentTools/mcp/mcp_smoke.py',
+  platform: MAC,
   python: '/engine/Engine/Binaries/ThirdParty/Python3/3.13/Mac/bin/python3',
+};
+
+/**
+ * The programs of the same engine on Linux.
+ */
+export const LINUX_ENGINE: UnrealEngine = {
+  buildScript: '/engine/Engine/Build/BatchFiles/Linux/Build.sh',
+  editor: '/engine/Engine/Binaries/Linux/UnrealEditor',
+  editorCommandLine: '/engine/Engine/Binaries/Linux/UnrealEditor-Cmd',
+  mcpClient: '/engine/Engine/Extras/AgentTools/mcp/mcp_smoke.py',
+  platform: LINUX,
+  python: '/engine/Engine/Binaries/ThirdParty/Python3/3.13/Linux/bin/python3',
 };
 
 /**

@@ -11,7 +11,7 @@ class FJsonObject;
 namespace Perihelion
 {
 	/**
-	 * Takes out of a report, in the form Sentry takes it in, what may not leave the Mac: every text of
+	 * Takes out of a report, in the form Sentry takes it in, what may not leave the machine: every text of
 	 * it is cleaned (`FTextCleaner`), a file or a module keeps its name and loses its folder, and the
 	 * fields that describe the person or the machine go, whatever they hold. What stands by itself in
 	 * Sentry then says that it is the stage's, since the Launcher reports to the same project. The

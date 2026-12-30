@@ -2,6 +2,8 @@ import { axeProblems, checkedPage, scopedContext, scopedPage, withinTime } from 
 import { Array, Duration, Effect } from 'effect';
 import type { Browser, Page } from 'playwright';
 
+import { pagesAtOnce } from '#tests/helpers/pages-at-once.ts';
+
 /**
  * The best practice the pages are not held to: fumadocs puts the table of contents' links outside any landmark.
  */
@@ -67,7 +69,7 @@ export const accessibilityProblems = Effect.fn('accessibilityProblems')(function
       return yield* pageProblems(page, url, scheme);
     }, Effect.scoped),
     {
-      concurrency: 4,
+      concurrency: yield* pagesAtOnce,
     },
   );
 

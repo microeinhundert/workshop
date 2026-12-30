@@ -6,7 +6,7 @@ import { Array, Duration, Effect, Function, Option, pipe, Ref, String } from 'ef
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { inEngineTurn } from '#src/features/engine-line/api/engine-line.ts';
+import { besideOthers, inEngineTurn } from '#src/features/engine-line/api/engine-line.ts';
 import { runAttended, runTool, runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
 import { buildRun, editorRun, testRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
@@ -23,7 +23,10 @@ const TURN = 'The shared turn';
  * The run of the Automation tests in the stage project, which stands for any unattended run.
  */
 const testsOfStage = Effect.map(StageProject, (stageProject) => {
-  return testRun(STAND_IN_ENGINE, stageProject, Option.none());
+  return testRun(STAND_IN_ENGINE, stageProject, {
+    prefix: Option.none(),
+    testPart: Option.none(),
+  });
 });
 
 /**
@@ -100,6 +103,28 @@ layer(NodeServices.layer)('Engine programs inside a turn', (it) => {
       const startedByProof = yield* sideBySide.pipe(inStage(project), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, passingTools)));
 
       assert.deepStrictEqual(startedByProof, [1, 2]);
+    });
+  });
+
+  it.effect('runs those side by side that say they share no file, both started before either is proven', () => {
+    return Effect.gen(function* () {
+      const project = yield* builtStageRoot;
+      const started = yield* Ref.make<readonly StartedProcess[]>([]);
+
+      const sideBySide = Effect.flatMap(testsOfStage, (tests) => {
+        const run = besideOthers(runUnattended(tests, Function.constant(Effect.andThen(realWork, enginesStarted(started)))));
+
+        return inEngineTurn(
+          TURN,
+          Effect.all([run, run], {
+            concurrency: 'unbounded',
+          }),
+        );
+      });
+
+      const startedByProof = yield* sideBySide.pipe(inStage(project), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, passingTools)));
+
+      assert.deepStrictEqual(startedByProof, [2, 2]);
     });
   });
 

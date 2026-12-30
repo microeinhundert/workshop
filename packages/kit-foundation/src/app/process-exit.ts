@@ -9,7 +9,7 @@ import { endingProcess, type ExitProcess } from '#src/app/flushed-exit.ts';
  * holds any tool, until it reads or the process is stopped. It reads Node's `process` global rather than importing
  * `node:process`, whose module facade reads every property of `process`, standard input included, when it loads.
  */
-export const exitProcess: ExitProcess = endingProcess(globalThis.process);
+export const exitProcess: ExitProcess = endingProcess(process);
 
 /**
  * The given teardown, followed by ending the process with its exit code, success included. Node's `runMain` ends the

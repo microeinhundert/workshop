@@ -69,8 +69,8 @@ const SOURCE_VARIABLE = 'MICROEINHUNDERT_SOURCE';
  * @param {string} report - What is wrong and the build to run.
  */
 const reportNotRunnable = (kit, report) => {
-  globalThis.process.stderr.write(report);
-  globalThis.process.exitCode = kit.failureExitCode;
+  process.stderr.write(report);
+  process.exitCode = kit.failureExitCode;
 };
 
 /**
@@ -119,7 +119,7 @@ const neededNodeMajor = () => {
  * @returns {boolean} Whether that Node is too old, so nothing of the kit may run.
  */
 const reportsOldNode = (kit) => {
-  const found = globalThis.process.versions.node;
+  const found = process.versions.node;
   const needed = neededNodeMajor();
   const isTooOld = Number(found.split('.')[0]) < needed;
 
@@ -179,7 +179,7 @@ const fallBack = (kit, problem, fix) => {
     return Promise.resolve();
   }
 
-  globalThis.process.stderr.write(`${kit.name}: ${problem}, so it runs from src/ until ${kit.build} builds it.\n`);
+  process.stderr.write(`${kit.name}: ${problem}, so it runs from src/ until ${kit.build} builds it.\n`);
 
   return runSource(kit);
 };
@@ -192,7 +192,7 @@ const fallBack = (kit, problem, fix) => {
  * @returns {Promise<unknown>} Settles once the command has loaded, or its failure to is reported.
  */
 export const launchKit = (kit) => {
-  if (globalThis.process.env[SOURCE_VARIABLE] === 'true') {
+  if (process.env[SOURCE_VARIABLE] === 'true') {
     if (reportsOldNode(kit)) {
       return Promise.resolve();
     }

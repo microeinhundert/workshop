@@ -173,6 +173,16 @@ const GLOBAL_NAMES_EXEMPTION: Exemptions[number] = {
 };
 
 /**
+ * The suites of the rules, whose cases hold the code a rule refuses as text.
+ */
+const RULE_CASES_EXEMPTION: Exemptions[number] = {
+  files: ['tests/**/*.test.ts'],
+  rules: {
+    'house/no-global-this': 'off',
+  },
+};
+
+/**
  * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit`, so it cannot depend on it: its tables stay
  * annotated tables, read through `Record.get<string, V>`, instead of a `LookupTable`. A table of functions keyed by
  * name takes one of two forms, since `Record<string, fn>` fails `house/readonly-types` and a widened read fails
@@ -299,6 +309,7 @@ export default defineConfig(
       NAMESPACE_IMPORT_EXEMPTIONS,
       NAMESPACE_LOOKUP_EXEMPTIONS,
       GLOBAL_NAMES_EXEMPTION,
+      RULE_CASES_EXEMPTION,
       RULE_PLUGIN_EXEMPTION,
       LOOKUP_TABLE_EXEMPTIONS,
       WIDENED_LOOKUP_EXEMPTIONS,
