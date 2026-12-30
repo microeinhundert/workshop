@@ -12,7 +12,6 @@
 #include "PerihelionStage.h"
 #include "PixelLines.h"
 #include "RigLights.h"
-#include "Score/Eclipse.h"
 #include "Score/Opening.h"
 #include "ScreenAtlas.h"
 #include "Screens/OpeningPictures.h"
@@ -185,14 +184,6 @@ static int32 WallFace()
 }
 
 /**
- * A place of the LED wall by where it lies from the star, in half the wall's height.
- */
-static FVector2D OnWall(const FVector2D& FromStar)
-{
-	return (Perihelion::Eclipse::Star + FromStar) / FVector2D(Perihelion::WallNames::WallHalfWidth, 1.0);
-}
-
-/**
  * The world the stage stands in while a check of it runs.
  */
 UWorld* World = nullptr;
@@ -295,8 +286,8 @@ void FOpeningSpec::Define()
 		};
 
 		TestTrue(TEXT("In the dark"), PhonesAt(3.0) > 0.0 && PhonesAt(3.0) < 0.4);
-		TestTrue(TEXT("Before the large star"), PhonesAt(Opening::DiscBeat - 3.0) > 0.7);
-		TestTrue(TEXT("Before the corona"), PhonesAt(Opening::NameBeat) > PhonesAt(3.0) && PhonesAt(Opening::NameBeat) < 0.7);
+		TestTrue(TEXT("Before the whole sun"), PhonesAt(Opening::CrossingBeat) > 0.7);
+		TestTrue(TEXT("Before the ring and the name"), PhonesAt(Opening::NameBeat) > PhonesAt(3.0) && PhonesAt(Opening::NameBeat) < 0.7);
 		TestTrue(TEXT("In the held breath"), PhonesAt(Opening::BlackBeat + 0.5) < 0.4);
 	});
 

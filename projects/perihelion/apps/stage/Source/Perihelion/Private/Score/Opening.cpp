@@ -340,7 +340,7 @@ namespace Perihelion::Opening
 			State.Clock = ClockAt(LoopSeconds - LengthSeconds + Seconds);
 			State.Clock.Act = 0;
 			State.Clock.Pulse = 0.0;
-			State.Palette = {.Primary = ScoreColors::FromHex(Gold), .Secondary = ScoreColors::FromHex(Depths)};
+			State.Palette = {.Primary = ScoreColors::FromHex(Fire), .Secondary = ScoreColors::FromHex(Depths)};
 			State.Screens.Primary = State.Palette.Primary;
 			State.Screens.Secondary = State.Palette.Secondary;
 			// The baffles close the space over the stage, as the show finds them.

@@ -209,32 +209,7 @@ namespace Perihelion
 		Drawing,
 
 		/**
-		 * The opening's own, as all below: a burning star that a body may stand before.
-		 */
-		Star,
-
-		/**
-		 * The corona round that body.
-		 */
-		Halo,
-
-		/**
-		 * The body, lit along its limb.
-		 */
-		Body,
-
-		/**
-		 * A burning edge that runs out from the star.
-		 */
-		Front,
-
-		/**
-		 * Motes that drift past.
-		 */
-		Dust,
-
-		/**
-		 * The star's surface close by, veins of fire over ember.
+		 * The opening's own, as all below: the star's surface close by, veins of fire over ember.
 		 */
 		Skin,
 

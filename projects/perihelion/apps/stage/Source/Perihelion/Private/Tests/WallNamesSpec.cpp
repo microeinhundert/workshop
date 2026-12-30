@@ -2,7 +2,6 @@
 
 #include "Backdrop.h"
 #include "Score.h"
-#include "Score/Eclipse.h"
 #include "Score/Opening.h"
 #include "ScreenAtlas.h"
 #include "Screens/LetterOutlines.h"

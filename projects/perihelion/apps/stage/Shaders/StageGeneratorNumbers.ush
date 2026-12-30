@@ -201,66 +201,41 @@ static const int StageGeneratorCount = 37;
 static const int StageGeneratorDrawing = 37;
 
 /**
- * The opening's own (`StageGeneratorsEclipse.ush`): a burning star that a body may stand before.
- */
-static const int StageGeneratorStar = 38;
-
-/**
- * The corona round that body.
- */
-static const int StageGeneratorHalo = 39;
-
-/**
- * The body, lit along its limb.
- */
-static const int StageGeneratorBody = 40;
-
-/**
- * A burning edge that runs out from the star.
- */
-static const int StageGeneratorFront = 41;
-
-/**
- * Motes that drift past.
- */
-static const int StageGeneratorDust = 42;
-
-/**
  * The opening's shots (`StageGeneratorsOpening.ush`): the star's surface close by, veins of fire over ember.
  */
-static const int StageGeneratorSkin = 43;
+static const int StageGeneratorSkin = 38;
 
 /**
  * The star's limb as a line across the hall, with fire standing on it.
  */
-static const int StageGeneratorEdge = 44;
+static const int StageGeneratorEdge = 39;
 
 /**
  * One line of light through the middle of each panel.
  */
-static const int StageGeneratorBlade = 45;
+static const int StageGeneratorBlade = 40;
 
 /**
  * The whole sun in haze, and the Earth before it.
  */
-static const int StageGeneratorSun = 46;
+static const int StageGeneratorSun = 41;
 
 /**
  * A thin ring of fire round a black disc.
  */
-static const int StageGeneratorThreads = 47;
+static const int StageGeneratorThreads = 42;
 
 /**
  * A blade of light down each panel, and fire that climbs in it.
  */
-static const int StageGeneratorBlaze = 48;
+static const int StageGeneratorBlaze = 43;
 
 /**
  * A shock that runs out from the middle and leaves fire behind it.
  */
-static const int StageGeneratorBlast = 49;
+static const int StageGeneratorBlast = 44;
 
 /**
  * One past the last of all.
  */
-static const int StageGeneratorEnd = 50;
+static const int StageGeneratorEnd = 45;

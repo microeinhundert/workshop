@@ -4,11 +4,10 @@
 #include "ShowFrame.h"
 
 /**
- * What the opening puts on the screens (`projects/perihelion/docs/design-sheet.md`, decision 26): the perihelion the
- * stage is named after, one event on one canvas that every LED face is a window onto. A point of light beats in the
- * dark, the hall falls toward it, a dark world passes over the audience and moves before the star; the corona stands
- * round it, the name comes up inside its ring, and after a beat of black the star breaks free. Where everything stands
- * is `Eclipse`'s; every picture hangs on the opening's beat alone.
+ * What the opening puts on the screens (`projects/perihelion/docs/design-sheet/opening.md`): the
+ * perihelion the stage is named after, in six shots that are cut hard. The edge of the star, its skin
+ * close by, the whole sun as the Earth crosses it, the ring that is left, the artist's name on it, and
+ * after a beat of black the hit. Every picture hangs on the opening's beat alone.
  */
 namespace Perihelion::OpeningPictures
 {

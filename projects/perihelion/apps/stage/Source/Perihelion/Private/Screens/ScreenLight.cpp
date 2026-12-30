@@ -14,7 +14,6 @@ namespace Perihelion::ScreenText
 #include "StageLayer.ush"
 // The layers' text stands on every generator's, and those on the layer's.
 #include "StageGeneratorsBars.ush"
-#include "StageGeneratorsEclipse.ush"
 #include "StageGeneratorsFlashes.ush"
 #include "StageGeneratorsGlitches.ush"
 #include "StageGeneratorsGradients.ush"

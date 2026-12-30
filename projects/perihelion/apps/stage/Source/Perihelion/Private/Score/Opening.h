@@ -7,11 +7,11 @@
 #include "ShowFrame.h"
 
 /**
- * The opening: what the stage plays before a show that is started from its beginning, a fall toward
- * a star that a dark world hides, the artist's name inside the ring it leaves, and one hit as the
- * star breaks free, which is the show's first beat. It is counted on a clock of its own from 0, in
- * the score's beats, and it always plays in real time. A pure function of that clock, as the score
- * is of the show's. Whatever else keys to it, a voice or a bed of sound, keys to the beats below.
+ * The opening: what the stage plays before a show that is started from its beginning, a star that comes
+ * out of the dark, the Earth that covers it, the artist's name on the ring it leaves, and one hit, which
+ * is the show's first beat. It is counted on a clock of its own from 0, in the score's beats, and it always
+ * plays in real time. A pure function of that clock, as the score is of the show's. Whatever else keys to
+ * it, a voice or a bed of sound, keys to the beats below.
  */
 namespace Perihelion::Opening
 {
@@ -24,12 +24,6 @@ namespace Perihelion::Opening
 	 * How long it lasts, seconds: a whole number of the desk's steps.
 	 */
 	inline constexpr double LengthSeconds = Beats * 60.0 / Score::Tempo;
-
-	/**
-	 * The beat the fall toward the star begins on: until then the hall is
-	 * dark but for a point of light on the LED wall that beats like a heart.
-	 */
-	inline constexpr double FallBeat = 6.0;
 
 	/**
 	 * The unit the shots that run across the hall were drawn in, a share of the picture
@@ -53,16 +47,6 @@ namespace Perihelion::Opening
 	inline constexpr double CoveredBeat = 30.2;
 
 	/**
-	 * The beat the star stands large on the wall by, and the body that has passed over the audience beside it.
-	 */
-	inline constexpr double DiscBeat = 23.0;
-
-	/**
-	 * The beat the body hides the star on: the corona stands round it, and the lasers open over the audience.
-	 */
-	inline constexpr double TotalityBeat = 32.0;
-
-	/**
 	 * The beat the name strikes on, whole, right across the ring. From
 	 * here on the pictures follow from it, so it must be drawn by then.
 	 */
@@ -80,7 +64,7 @@ namespace Perihelion::Opening
 	inline constexpr double FrontSpeed = 55.0;
 
 	/**
-	 * The beat the announcement's greeting starts on, as the star's light narrows to a crescent.
+	 * The beat the announcement's greeting starts on, as the sun narrows to a crescent.
 	 */
 	inline constexpr double GreetingBeat = 28.0;
 
@@ -94,11 +78,6 @@ namespace Perihelion::Opening
 	 * The ember, linear: the one colour of the opening's light, which its hottest places run to white from.
 	 */
 	inline const FLinearColor Ember(1.0f, 0.235f, 0.045f);
-
-	/**
-	 * The gold of the star's light, sRGB.
-	 */
-	inline constexpr uint32 Gold = 0xffb347;
 
 	/**
 	 * How long what it struck on the show's first beat rings on in the show,
@@ -134,7 +113,7 @@ namespace Perihelion::Opening
 
 	/**
 	 * How much of the lens's flares a state keeps, 0 to 1: none as the hit falls, since the ghosts of the strobes over
-	 * the stage would stand in a row on the dark body, and all of them again once it has rung out.
+	 * the stage would stand in a row on the screens, and all of them again once it has rung out.
 	 */
 	double FlaresAt(const FShowState& State);
 

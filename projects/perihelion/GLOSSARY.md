@@ -171,7 +171,7 @@ _Avoid_: Run, session
 _In the docs_: with a capital
 
 **Opening**:
-What the **Stage** plays before the first beat of a **Show** that is started from its beginning: twenty-six seconds of a fall toward a star, an eclipse with the artist's name inside its ring on the LED wall, and one hit as the star breaks free, which is that beat. A jump or a pause never brings it on. The transport holds it and plays it on where it stands, as it does the **Show**, and a jump to any second ends it.
+What the **Stage** plays before the first beat of a **Show** that is started from its beginning: twenty-six seconds of a star that comes out of the dark, the Earth that covers it, the artist's name across the ring that is left, and one hit, which is that beat. A jump or a pause never brings it on. The transport holds it and plays it on where it stands, as it does the **Show**, and a jump to any second ends it.
 _Avoid_: Intro (a **Track**'s own first section), countdown, trailer
 _In the docs_: with a capital
 
