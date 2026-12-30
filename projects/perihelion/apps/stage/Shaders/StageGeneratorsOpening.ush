@@ -210,7 +210,7 @@ FStageInk StageSun(FStagePicturePoint Point, FStageLayer Layer)
 	const float Lit = sqrt(Shown);
 	const float Over = length(Seen) / Radius;
 	const float Out = max(Over - 1.0, 0.0);
-	float Light = 1.5 * Lit * (1.1 * Layer.Density * exp(-Out / 0.04) + 0.4 * exp(-Out / 0.4) * (0.35 + 1.5 * Haze * Haze) + 0.3 * exp(-Out / 2.6) * (0.03 + 3.4 * Haze * Haze * Haze));
+	float Light = 1.5 * Lit * (2.2 * Layer.Density * exp(-Out / 0.06) + 0.4 * exp(-Out / 0.4) * (0.35 + 1.5 * Haze * Haze) + 0.3 * exp(-Out / 2.6) * (0.03 + 3.4 * Haze * Haze * Haze));
 
 	if (Layer.Density > 0.0 && Over < 1.05 && Beyond > -Edge)
 	{
@@ -223,7 +223,7 @@ FStageInk StageSun(FStagePicturePoint Point, FStageLayer Layer)
 		const float Grain = 0.5 + 0.45 * StageLivingFractal(5.0 * Point.Place + 0.7 * Stirred, 0.1 * Time, 4, Layer.Seed + 29, 5.0 * Point.Footprint).x;
 		const float Risen = sqrt(max(1.0 - Shivered * Shivered, 0.0));
 		// Never dimmer than the glow at its edge, or a dark line would part the two.
-		Light = lerp(Light, max(Light, 3.9 * Layer.Glow * (0.35 + 1.5 * Risen) * (0.72 + 0.55 * Grain)), Face);
+		Light = lerp(Light, max(Light, 3.9 * Layer.Glow * (0.6 + 1.25 * Risen) * (0.72 + 0.55 * Grain)), Face);
 	}
 
 	Light *= Open;
@@ -237,7 +237,54 @@ FStageInk StageSun(FStagePicturePoint Point, FStageLayer Layer)
 	}
 
 	// Full light would burn the disc out to a white hole, so the brightest of it keeps the ember's warmth.
-	return StageInkOf(0.45 * (1.0 - exp(-0.55 * Light)), 0.36 * smoothstep(0.8, 6.0, Light));
+	return StageInkOf(0.58 * (1.0 - exp(-0.55 * Light)), 0.18 * smoothstep(0.8, 6.0, Light));
+}
+
+/**
+ * Threads: what is left of the covered sun, a thin ring of fire round a black disc of radius .735, spun of threads that
+ * run along it and turn, faster the nearer they lie. The unit is the shots' own. `Density` is how far it has grown out
+ * of the dark, 0 to 1, `Distortion` how wild it has become, 0 for a hair of light and 1 for fire far out from the rim,
+ * and `Glow` how bright a stroke of the heart has it, 1 at rest. Threads are cut from noise that is even along the
+ * ring and fine across it: the way out from the rim takes the place of the time in it, so the ring has no seam.
+ */
+FStageInk StageThreads(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Radius = 0.735;
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float Away = length(Point.Place);
+	const float Out = (Away - Radius) / Radius;
+
+	if (Out < -0.12)
+	{
+		return StageInkOf(0.0, 0.0);
+	}
+
+	const float Beyond = max(Out, 0.0);
+	const float Texel = Point.Footprint / Radius;
+	const float2 Way = (1.0 / max(Away, 1e-4)) * Point.Place;
+	const float2 Turned = StageTurned(Way, -(0.16 * Time + 0.9 * exp(-4.0 * Beyond)));
+	const float Bend = 0.5 * StageLivingFractal(1.6 * Turned, 1.25 * Out + 0.025 * Time, 3, Layer.Seed, 1.6 * Texel).x;
+	const float Bent = Out + 0.12 * Bend * (0.25 + 5.0 * Out);
+
+	const float Broad = StageVein(StageLivingFractal(2.2 * Turned, 13.0 * Bent - 0.05 * Time, 4, Layer.Seed + 7, 13.0 * Texel).x, 7.0);
+	const float Fine = StageVein(StageLivingFractal(3.4 * Turned + float2(4.0, 4.0), 31.0 * Bent + 0.065 * Time, 3, Layer.Seed + 13, 31.0 * Texel).y, 6.0);
+	const float Grain = 0.5 + 0.5 * StageLivingFractal(1.9 * Turned, 60.0 * Bent, 2, Layer.Seed + 19, 60.0 * Texel).x;
+	const float Thick = smoothstep(0.22, 0.75, 0.5 + 0.5 * StageLivingFractal(1.7 * Turned + float2(2.0, 2.0), 2.5 * Bent - 0.06 * Time, 3, Layer.Seed + 29, 2.5 * Texel).x);
+
+	// One side of the ring burns brighter, and wanders round it.
+	const float Side = 0.5 + 0.5 * dot(Way, float2(cos(2.19 + 0.11 * Time), sin(2.19 + 0.11 * Time)));
+	const float Bright = 0.3 + 1.35 * pow(max(Side, 0.0), 2.2);
+	const float Rim = Out + 0.012 * Bend;
+	const float Within = smoothstep(-0.004 - Texel, 0.006, Rim);
+	const float Wide = lerp(0.05, 0.12, Layer.Density) + 0.34 * Layer.Distortion;
+	const float Body = 1.8 * exp(-max(Bent, 0.0) / Wide) * (0.06 + 1.1 * Broad + 0.8 * Fine * (0.3 + Grain)) * Thick;
+	const float Thread = 1.9 * exp(-abs(Rim - 0.006) / max(0.0042, 0.4 * Texel));
+	const float Line = Thread + 0.3 * exp(-Beyond / 0.028);
+	const float Grown = 0.25 + 0.75 * Layer.Density;
+	const float Veil = 0.05 * exp(-Beyond / 0.5) * (Layer.Density + 1.6 * Layer.Distortion) * (0.5 + 0.5 * Bend);
+	const float Light = Within * (Layer.Glow * Grown * (1.0 + 1.3 * Layer.Distortion) * Bright * (Body + 1.35 * Line) + Veil);
+	const float Tone = 0.12 * smoothstep(0.12, 0.0, Bent) + 0.4 * saturate(Thread);
+	return StageInkOf(0.38 * (1.0 - exp(-0.55 * Light)), Tone);
 }
 
 /**

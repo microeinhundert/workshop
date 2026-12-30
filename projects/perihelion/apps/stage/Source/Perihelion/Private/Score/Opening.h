@@ -100,6 +100,11 @@ namespace Perihelion::Opening
 	inline constexpr uint32 Ice = 0xa9ccff;
 
 	/**
+	 * The ember, linear: the one colour of the opening's light, which its hottest places run to white from.
+	 */
+	inline const FLinearColor Ember(1.0f, 0.235f, 0.045f);
+
+	/**
 	 * The gold of the star's light, sRGB.
 	 */
 	inline constexpr uint32 Gold = 0xffb347;

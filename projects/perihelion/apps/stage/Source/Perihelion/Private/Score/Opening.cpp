@@ -161,12 +161,12 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * How far the rig's lamps are up at a beat, 0 to 1: down until the Earth has covered
-		 * the sun, since the screens' own light is all the hall has then, and two beats coming.
+		 * How far the rig's lamps are up at a beat, 0 to 1: down until the name, since the
+		 * screens' own light is all the hall has until then, and two beats coming.
 		 */
 		double LampsUp(const double Beat)
 		{
-			return Envelope::SoftFade(Beat, CoveredBeat, CoveredBeat + 2.0);
+			return Envelope::SoftFade(Beat, NameBeat, NameBeat + 2.0);
 		}
 
 		/**
@@ -337,9 +337,9 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * A laser projector: with the corona the low pair's fan opens slowly out of the
-		 * stage and sinks over the audience, and with the name the upper pair's comes
-		 * down through it. Both leave the last beats to the bead of light at the ring.
+		 * A laser projector, dark until the name: with it the low pair's fan opens slowly out of
+		 * the stage and sinks over the audience, and the upper pair's comes down through it, in
+		 * the ember's light. Both leave the last beats to the screens.
 		 */
 		FLaserState LaserIn(const double Beat, const FLaserProjector& Projector)
 		{
@@ -347,8 +347,8 @@ namespace Perihelion::Opening
 
 			if (Projector.Bank == ELaserBank::Low)
 			{
-				const double Opened = Envelope::SoftFade(Beat, TotalityBeat, NameBeat + 8.0);
-				Look = Aimed(Projector, -3.0, GrazingElevation(Projector) + FMath::Lerp(16.0, 1.5, Opened), {.Beams = 9, .Width = FMath::Lerp(3.0, 42.0, Opened), .Level = Envelope::Fade(Beat, TotalityBeat, TotalityBeat + 2.0)});
+				const double Opened = Envelope::SoftFade(Beat, NameBeat, NameBeat + 8.0);
+				Look = Aimed(Projector, -3.0, GrazingElevation(Projector) + FMath::Lerp(16.0, 1.5, Opened), {.Beams = 9, .Width = FMath::Lerp(3.0, 42.0, Opened), .Level = Envelope::Fade(Beat, NameBeat, NameBeat + 2.0)});
 			}
 			else if (Projector.Bank == ELaserBank::Upper)
 			{
@@ -356,7 +356,7 @@ namespace Perihelion::Opening
 				Look = Aimed(Projector, -5.0, GrazingElevation(Projector) + FMath::Lerp(9.0, 2.5, Opened), {.Beams = 7, .Width = FMath::Lerp(6.0, 38.0, Opened), .Level = Envelope::Fade(Beat, NameBeat, NameBeat + 2.0)});
 			}
 
-			Look.Color = ScoreColors::FromHex(Ice);
+			Look.Color = Ember;
 			Look.Level *= 1.0 - Envelope::SoftFade(Beat, BlackBeat - 4.0, BlackBeat - 0.5);
 
 			return Look;

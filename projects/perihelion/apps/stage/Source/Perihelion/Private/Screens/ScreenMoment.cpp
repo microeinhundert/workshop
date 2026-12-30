@@ -109,6 +109,8 @@ namespace Perihelion::ScreenMoment
 					return StageGeneratorBlade;
 				case EScreenGenerator::Sun:
 					return StageGeneratorSun;
+				case EScreenGenerator::Threads:
+					return StageGeneratorThreads;
 			}
 
 			checkNoEntry();

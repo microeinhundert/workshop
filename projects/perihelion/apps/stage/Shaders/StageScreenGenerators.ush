@@ -122,6 +122,8 @@ FStageInk StageGenerated(int Generator, FStagePicturePoint Point, FStageLayer La
 			return StageBlade(Point, Layer);
 		case StageGeneratorSun:
 			return StageSun(Point, Layer);
+		case StageGeneratorThreads:
+			return StageThreads(Point, Layer);
 		default:
 			return StageInkOf(0.0, 0.0);
 	}

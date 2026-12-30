@@ -280,22 +280,20 @@ void FOpeningSpec::Define()
 		TestTrue(TEXT("The welcome's room"), (Opening::BlackBeat - Opening::WelcomeBeat) * Beat >= 6.5);
 	});
 
-	It(TEXT("leaves the hall to the screens until the sun is covered, and keeps the heads dark in the eclipse, where the lasers stand alone"), [this]() {
-		for (const double At : BeatsFrom(0.0, Opening::CoveredBeat, 0.5))
+	It(TEXT("leaves the hall to the screens until the name, and keeps the heads and lines dark under it, where the lasers stand alone"), [this]() {
+		for (const double At : BeatsFrom(0.0, Opening::NameBeat, 0.5))
 		{
 			const FShowFrame Frame = RigAt(At);
 			TestEqual(FString::Printf(TEXT("The rig at beat %.1f"), At), HeadsOf(Frame) + LasersOf(Frame) + LinesOf(Frame), 0.0, 1e-6);
 		}
 
-		TestEqual(TEXT("No laser before the eclipse"), LasersOf(RigAt(Opening::TotalityBeat)), 0.0, 1e-6);
-
-		for (const double At : BeatsFrom(Opening::TotalityBeat, Opening::BlackBeat, 1.0))
+		for (const double At : BeatsFrom(Opening::NameBeat, Opening::BlackBeat, 1.0))
 		{
 			const FShowFrame Frame = RigAt(At);
 			TestEqual(FString::Printf(TEXT("Heads and lines at beat %.1f"), At), HeadsOf(Frame) + LinesOf(Frame), 0.0, 1e-6);
 		}
 
-		TestTrue(TEXT("The lasers open"), LasersOf(RigAt(Opening::TotalityBeat + 4.0)) > 1.0);
+		TestTrue(TEXT("The lasers open"), LasersOf(RigAt(Opening::NameBeat + 4.0)) > 1.0);
 	});
 
 	It(TEXT("dims what the audience films with the hall, and lights it again with the hit"), [this]() {

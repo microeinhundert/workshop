@@ -210,7 +210,7 @@ namespace Perihelion::OpeningPictures
 		/**
 		 * The colours of the opening's fire, linear: the ember, the hot of a vein and the pale of its core.
 		 */
-		const TArray<FLinearColor> Ember = {FLinearColor(1.0f, 0.235f, 0.045f), FLinearColor(1.0f, 0.62f, 0.32f), FLinearColor(1.0f, 0.8f, 0.62f)};
+		const TArray<FLinearColor> Embers = {Opening::Ember, FLinearColor(1.0f, 0.62f, 0.32f), FLinearColor(1.0f, 0.8f, 0.62f)};
 
 		/**
 		 * How much a stroke of the heart at full strength whitens the hottest of the star's skin.
@@ -262,7 +262,7 @@ namespace Perihelion::OpeningPictures
 			const double Cut = Opening::SkinBeat + Opening::PanelDelays::SkinCutBeats * Rank;
 
 			return {.Generator = EScreenGenerator::Skin,
-				.Palette = Ember,
+				.Palette = Embers,
 				.Beats = BeatsASecond,
 				.Detail = 5,
 				.Width = StrokeCarries * (Opening::CarriedAt(Felt) - Opening::CarriedAt(Opening::SkinBeat)),
@@ -326,7 +326,7 @@ namespace Perihelion::OpeningPictures
 			const double Come = Beat / Opening::SkinBeat;
 
 			return {.Generator = EScreenGenerator::Edge,
-				.Palette = Ember,
+				.Palette = Embers,
 				.Beats = BeatsASecond,
 				.Seed = 3,
 				.Density = Come,
@@ -343,7 +343,7 @@ namespace Perihelion::OpeningPictures
 		{
 			const double Heart = Opening::HeartAt(Beat - Opening::PanelDelays::HeartOnEdgeBeats * Rank);
 
-			return {.Generator = EScreenGenerator::Blade, .Palette = Ember, .Width = 0.07, .First = 0.0, .Second = 1.0, .Level = BladeLevel * (0.05 + 0.95 * Heart) * FMath::SmoothStep(3.0, 8.0, Beat) * FMath::Exp(-0.5 * (Rank - 1.15))};
+			return {.Generator = EScreenGenerator::Blade, .Palette = Embers, .Width = 0.07, .First = 0.0, .Second = 1.0, .Level = BladeLevel * (0.05 + 0.95 * Heart) * FMath::SmoothStep(3.0, 8.0, Beat) * FMath::Exp(-0.5 * (Rank - 1.15))};
 		}
 
 		/**
@@ -437,7 +437,7 @@ namespace Perihelion::OpeningPictures
 			const Opening::FEarth Earth = Opening::EarthAt(Beat);
 
 			return {.Generator = EScreenGenerator::Sun,
-				.Palette = Ember,
+				.Palette = Embers,
 				.Beats = BeatsASecond,
 				.Seed = 11,
 				.Density = 1.0,
@@ -493,12 +493,59 @@ namespace Perihelion::OpeningPictures
 						const double Out = FMath::SmoothStep(28.2, 30.0 - 0.12 * Rank, Beat);
 						FScreenLayer Giving = Sun;
 						Giving.Level = 1.0 - Narrowed;
-						Pictures.Add({.Layers = {Giving, {.Generator = EScreenGenerator::Blade, .Palette = Ember, .Width = FMath::Lerp(0.9, 0.05, Narrowed), .First = 1.0, .Second = 0.0, .Level = NarrowedLevel * Narrowed * (1.0 - Out)}}, .Panels = {Panel}});
+						Pictures.Add({.Layers = {Giving, {.Generator = EScreenGenerator::Blade, .Palette = Embers, .Width = FMath::Lerp(0.9, 0.05, Narrowed), .First = 1.0, .Second = 0.0, .Level = NarrowedLevel * Narrowed * (1.0 - Out)}}, .Panels = {Panel}});
 						break;
 					}
 					default:
 						Pictures[0].Panels.Add(Panel);
 						break;
+				}
+			}
+
+			return Pictures;
+		}
+
+		/**
+		 * The level of the ring's light on the booth's screen: a hint of it, as the performer stands before the black.
+		 */
+		constexpr double RingBoothLevel = 0.15;
+
+		/**
+		 * The ring on the plane before the stage at a beat: it comes out of the
+		 * covered sun's black within a beat and a half, and draws nearer all along.
+		 */
+		FScreenLayer RingAt(const double Beat)
+		{
+			const double Seconds = (Beat - Opening::CoveredBeat) / BeatsASecond;
+			const double Nearer = Opening::ShotUnit * (1.0 + 0.1 * FMath::SmoothStep(32.0, 55.0, Beat) + 0.004 * Seconds);
+
+			return {.Generator = EScreenGenerator::Threads,
+				.Palette = Embers,
+				.Beats = BeatsASecond,
+				.Seed = 21,
+				.Density = FMath::SmoothStep(29.6, 34.0, Beat),
+				.Glow = 1.0 + 0.3 * Opening::HeartAt(Beat),
+				.Distortion = 0.0,
+				.Scale = Nearer,
+				.Level = FMath::SmoothStep(Opening::CoveredBeat, Opening::CoveredBeat + 1.3, Beat)};
+		}
+
+		/**
+		 * The ring: on the LED wall and the booth alone, which it fits, and every other screen is black.
+		 */
+		TArray<FPicture> Ring(const double Beat)
+		{
+			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
+			const FScreenLayer OnWall = RingAt(Beat);
+			FScreenLayer OnBooth = OnWall;
+			OnBooth.Level *= RingBoothLevel;
+			TArray<FPicture> Pictures = {{.Layers = {OnWall}}, {.Layers = {OnBooth}}};
+
+			for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
+			{
+				if (Opening::RankOf(Panels[Panel]) == 0.0)
+				{
+					Pictures[Panels[Panel].Group == EPerihelionScreenSurfaces::Booth ? 1 : 0].Panels.Add(Panel);
 				}
 			}
 
@@ -521,6 +568,11 @@ namespace Perihelion::OpeningPictures
 		if (Beat < Opening::CoveredBeat)
 		{
 			return Crossing(Beat);
+		}
+
+		if (Beat < Opening::NameBeat)
+		{
+			return Ring(Beat);
 		}
 
 		// The LED wall is the first of the panels.

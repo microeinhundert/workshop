@@ -252,6 +252,11 @@ namespace Perihelion
 		 * The whole sun in haze, and the Earth before it.
 		 */
 		Sun,
+
+		/**
+		 * A thin ring of fire round a black disc.
+		 */
+		Threads,
 	};
 
 	/**

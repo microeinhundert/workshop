@@ -4,48 +4,17 @@
 #include "Score/Opening.h"
 #include "Score/OpeningCrossing.h"
 #include "Score/OpeningPanels.h"
-#include "ScreenAtlas.h"
 #include "Screens/OpeningPictures.h"
-#include "Screens/ScreenLight.h"
 #include "Screens/ScreenPanels.h"
 #include "Screens/ScreenPictures.h"
 #include "Screens/ScreenUses.h"
+#include "Tests/ShownOnPanel.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 namespace
 {
 	using namespace Perihelion;
-
-	/**
-	 * The screens' pictures at a beat of the opening.
-	 */
-	FScreenDrawing DrawingAt(const double Beat)
-	{
-		return ScreenPictures::DrawingOf(Opening::RigFrom(Opening::StateAt(Beat * 60.0 / Score::Tempo)));
-	}
-
-	/**
-	 * What a panel shows of some pictures at a place of its own, from -1 to 1 each way.
-	 */
-	FLinearColor ShownAt(const FScreenDrawing& Drawing, const int32 Panel, const FVector2D& Within)
-	{
-		const ScreenAtlas::FFace& Face = ScreenAtlas::Faces()[ScreenPanels::All()[Panel].Front];
-		FLinearColor Color = FLinearColor::Black;
-
-		for (const FScreenUseDrawing& Use : Drawing.Uses)
-		{
-			for (const ScreenText::FStageFaceMap& Map : Use.Faces)
-			{
-				if (Face.Corner == FIntPoint(Map.CornerAcross, Map.CornerDown))
-				{
-					Color = ScreenLight::ComposedOver(Color, Use, Map, Within);
-				}
-			}
-		}
-
-		return ScreenLight::HeldToWhite(Color);
-	}
 
 	/**
 	 * The most light of a panel along its middle, from its foot to its head.
@@ -56,7 +25,7 @@ namespace
 
 		for (int32 Place = 0; Place < 41; ++Place)
 		{
-			Most = FMath::Max(Most, static_cast<double>(ShownAt(Drawing, Panel, FVector2D(Across, Place / 20.0 - 1.0)).GetLuminance()));
+			Most = FMath::Max(Most, static_cast<double>(ShownOnPanel::At(Drawing, Panel, FVector2D(Across, Place / 20.0 - 1.0)).GetLuminance()));
 		}
 
 		return Most;
@@ -126,13 +95,13 @@ void FOpeningCrossingSpec::Define()
 		It(TEXT("hides the left wings one after another as it comes, and gives them back as it draws away"), [this]() {
 			const int32 Outermost = WingAt(-1.0, 5);
 			const int32 Innermost = WingAt(-1.0, 1);
-			const FScreenDrawing Coming = DrawingAt(20.2);
-			const FScreenDrawing Near = DrawingAt(23.5);
-			const FScreenDrawing Hiding = DrawingAt(25.6);
+			const FScreenDrawing Coming = ShownOnPanel::DrawingAt(20.2);
+			const FScreenDrawing Near = ShownOnPanel::DrawingAt(23.5);
+			const FScreenDrawing Hiding = ShownOnPanel::DrawingAt(25.6);
 			TestTrue(TEXT("Both lit as it comes"), MostUp(Coming, Outermost, 0.0) > 0.005 && MostUp(Coming, Innermost, 0.0) > 0.01);
 			TestTrue(TEXT("The outermost hidden first"), MostUp(Near, Outermost, 0.0) < 0.2 * MostUp(Near, Innermost, 0.0));
 			TestTrue(TEXT("Both hidden"), MostUp(Hiding, Outermost, 0.0) < 0.002 && MostUp(Hiding, Innermost, 0.0) < 0.002);
-			TestTrue(TEXT("The outermost given back"), MostUp(DrawingAt(27.8), Outermost, 0.0) > 0.004);
+			TestTrue(TEXT("The outermost given back"), MostUp(ShownOnPanel::DrawingAt(27.8), Outermost, 0.0) > 0.004);
 		});
 	});
 
@@ -161,11 +130,11 @@ void FOpeningCrossingSpec::Define()
 
 		It(TEXT("over the hall show the haze alone, never a cut of the sun, though it stands behind them"), [this]() {
 			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
-			TestTrue(TEXT("The sun on the wall"), MostUp(DrawingAt(21.0), 0, 0.05) > 0.2);
+			TestTrue(TEXT("The sun on the wall"), MostUp(ShownOnPanel::DrawingAt(21.0), 0, 0.05) > 0.2);
 
 			for (const double Beat : {20.5, 23.0, 26.0})
 			{
-				const FScreenDrawing Drawing = DrawingAt(Beat);
+				const FScreenDrawing Drawing = ShownOnPanel::DrawingAt(Beat);
 
 				for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
 				{
@@ -178,7 +147,7 @@ void FOpeningCrossingSpec::Define()
 
 					for (int32 Place = 0; Place < 21; ++Place)
 					{
-						Most = FMath::Max(Most, static_cast<double>(ShownAt(Drawing, Panel, FVector2D(Place / 10.0 - 1.0, 0.0)).GetLuminance()));
+						Most = FMath::Max(Most, static_cast<double>(ShownOnPanel::At(Drawing, Panel, FVector2D(Place / 10.0 - 1.0, 0.0)).GetLuminance()));
 					}
 
 					TestTrue(FString::Printf(TEXT("Beat %.1f: strip %d gives %.3f at most"), Beat, Panel, Most), Most < 0.15);
@@ -187,9 +156,9 @@ void FOpeningCrossingSpec::Define()
 		});
 
 		It(TEXT("on the right narrow to a line in the middle of each wing and go out, the outermost last to narrow"), [this]() {
-			const FScreenDrawing Narrowing = DrawingAt(27.0);
-			const FScreenDrawing Narrow = DrawingAt(28.0);
-			const FScreenDrawing Last = DrawingAt(30.1);
+			const FScreenDrawing Narrowing = ShownOnPanel::DrawingAt(27.0);
+			const FScreenDrawing Narrow = ShownOnPanel::DrawingAt(28.0);
+			const FScreenDrawing Last = ShownOnPanel::DrawingAt(30.1);
 
 			for (int32 Rank = 1; Rank <= 5; ++Rank)
 			{
