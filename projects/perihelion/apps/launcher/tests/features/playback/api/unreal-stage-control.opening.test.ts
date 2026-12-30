@@ -156,11 +156,7 @@ describe(
             habit: 'dropping',
           });
 
-          // Time enough to connect again on a machine that is busy.
-          const stageControl = yield* controlAt(stage.endpoint, {
-            answer: Duration.seconds(5),
-            reconnect: Duration.seconds(15),
-          });
+          const stageControl = yield* controlAt(stage.endpoint);
 
           yield* stageControl.start(stage);
           yield* runWhere(stageControl, StageRun.guards.Running);

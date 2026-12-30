@@ -3,12 +3,12 @@ import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { packagedStage } from '@microeinhundert/perihelion-launcher-cli/testing';
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
 import { InstallState, Platform, UpdateState, VersionNumber } from '@microeinhundert/updates';
-import { failureTag, INSTALL_PLATFORM, kindsOf, nextVersion, statesToEnd, updatesToReady } from '@microeinhundert/updates/testing';
+import { failureTag, kindsOf, nextVersion, statesToEnd, updatesToReady } from '@microeinhundert/updates/testing';
 import { Array, Effect, FileSystem, MutableRef, Option, Path, pipe, String, Struct } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
-import { freshLauncher, offer, offeredUpdate, opened, openedToEnd } from '#tests/helpers/install-runs.ts';
+import { freshLauncher, installedLauncher, installSuiteLayer, offer, offeredLauncher, offeredUpdate, opened, openedToEnd } from '#tests/helpers/install-runs.ts';
 
 /**
  * The record of an installed Stage as a Launcher wrote it, letter by letter. The Stages
@@ -22,16 +22,12 @@ const WRITTEN_RECORD =
  */
 const FITTING_RECORD = pipe(WRITTEN_RECORD, String.replace('"darwin-arm64"', `"${THIS_PLATFORM}"`), String.replace('"apiVersion":10', `"apiVersion":${STAGE_API_VERSION}`));
 
-layer(INSTALL_PLATFORM, {
+layer(installSuiteLayer, {
   excludeTestServices: true,
 })('Installing the Stage', (it) => {
   it.effect('downloads, checks and unpacks the Stage on the first opening', () => {
     return Effect.gen(function* () {
-      const launcher = yield* freshLauncher;
-      const stage = yield* packagedStage();
-
-      yield* offer(launcher, stage);
-
+      const { launcher, stage } = yield* offeredLauncher;
       const { installed, states } = yield* openedToEnd(launcher);
 
       deepStrictEqual(kindsOf(states), ['Checking', 'Downloading', 'Unpacking', 'Installed']);
@@ -49,11 +45,7 @@ layer(INSTALL_PLATFORM, {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const launcher = yield* freshLauncher;
-      const stage = yield* packagedStage();
-
-      yield* offer(launcher, stage);
-      yield* opened(launcher, statesToEnd);
+      const { launcher } = yield* installedLauncher;
       const left = yield* fileSystem.readDirectory(path.join(launcher.folder, 'stage'));
 
       assert.sameMembers(left, ['accepted-list.json', 'versions']);
@@ -92,11 +84,8 @@ layer(INSTALL_PLATFORM, {
 
   it.effect('finds the Stage on a later opening without the network', () => {
     return Effect.gen(function* () {
-      const launcher = yield* freshLauncher;
-      const stage = yield* packagedStage();
+      const { launcher, stage } = yield* installedLauncher;
 
-      yield* offer(launcher, stage);
-      yield* opened(launcher, statesToEnd);
       MutableRef.set(launcher.source, Option.none());
 
       const { installed, states } = yield* openedToEnd(launcher);

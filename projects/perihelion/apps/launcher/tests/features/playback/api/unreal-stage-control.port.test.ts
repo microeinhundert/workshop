@@ -4,7 +4,8 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { Duration, Effect } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { CASE_TIMEOUT, controlAt, endOf, isGroupLeft, programOf, runWhere, STAND_IN_VERSION, standIn, startedElsewhere, startedStage, withoutListing } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, controlAt, endOf, isGroupLeft, programOf, runWhere, STAND_IN_VERSION, standIn, startedElsewhere, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { withoutListing } from '#tests/helpers/playback/stage-spawners.ts';
 
 describe(
   'The control of a Stage whose port is taken',

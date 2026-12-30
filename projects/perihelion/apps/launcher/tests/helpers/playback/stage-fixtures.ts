@@ -3,8 +3,8 @@ import { DigitsNumberSchema, PROCESS_GRACE, type ProcessRun, runProcess, signalP
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
 import { type InstalledVersion, VersionNumber } from '@microeinhundert/updates';
-import { Array, Context, Deferred, Duration, Effect, Fiber, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Array, Context, Duration, Effect, Fiber, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String } from 'effect';
+import { ChildProcess } from 'effect/process';
 import { Socket } from 'effect/socket';
 
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
@@ -38,19 +38,29 @@ interface StandInOptions {
 export const STAND_IN_VERSION = VersionNumber.make('1.4.0');
 
 /**
- * The limits of the tests: short, but for a start, which has to load Node.
+ * The limits of the tests: no Stage that answers is lost on a machine that is busy. An attempt to connect loads `lsof`,
+ * and a start loads Node. Only the looks after a running Stage follow each other sooner than in the Launcher.
  */
 const TEST_LIMITS = {
-  answer: Duration.seconds(1),
+  answer: Duration.seconds(10),
   check: Duration.millis(200),
-  reconnect: Duration.seconds(1),
+  reconnect: Duration.seconds(10),
   start: Duration.seconds(20),
+};
+
+/**
+ * The limits of a test that waits until a Stage that hangs is lost. An attempt to connect still
+ * outlasts the longest look for who listens on the port, which gives up after three seconds and a second of grace.
+ */
+export const HANGING_LIMITS = {
+  answer: Duration.seconds(5),
+  reconnect: Duration.seconds(1),
 };
 
 /**
  * How long a test waits for the Stage to come to a state: longer than the grace a process gets to end.
  */
-const STATE_WAIT = Duration.seconds(25);
+export const STATE_WAIT = Duration.seconds(25);
 
 /**
  * How long a case may take that starts processes and ends them, on a machine that is busy.
@@ -226,11 +236,11 @@ export const runWhere = Effect.fnUntraced(function* <Run extends StageRun>(stage
 });
 
 /**
- * Starts a stand-in and waits until it runs.
+ * Starts a stand-in, within other limits where some are given, and waits until it runs.
  */
-export const startedStage = Effect.fnUntraced(function* (options: StandInOptions = {}) {
+export const startedStage = Effect.fnUntraced(function* (options: StandInOptions = {}, limits?: Parameters<typeof controlAt>[1]) {
   const stage = yield* standIn(options);
-  const stageControl = yield* controlAt(stage.endpoint);
+  const stageControl = yield* controlAt(stage.endpoint, limits);
 
   yield* stageControl.start(stage);
   yield* runWhere(stageControl, StageRun.guards.Running);
@@ -357,52 +367,4 @@ export const clientOf = Effect.fnUntraced(function* (endpoint: RemoteEndpoint) {
   const connection = yield* webSocketRemoteControlLayer(endpoint).pipe(Layer.provide(Socket.layerWebSocketConstructorGlobal), Layer.build);
 
   return yield* Effect.provideContext(StageRemote.make, connection);
-});
-
-/**
- * A spawner that starts every command as before, and the id of the program's process, known as soon as it is started:
- * for a Stage that may be ended before it has written its id itself.
- */
-export const namingSpawner = Effect.fnUntraced(function* (executable: string) {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const started = yield* Deferred.make<ChildProcessSpawner.ProcessId>();
-
-  const spawner = ChildProcessSpawner.make((command) => {
-    const spawned = childProcessSpawner.spawn(command);
-
-    if (ChildProcess.isStandardCommand(command) && command.command === executable) {
-      return Effect.tap(spawned, ({ pid }) => {
-        return Deferred.succeed(started, pid);
-      });
-    }
-
-    return spawned;
-  });
-
-  return {
-    pid: Deferred.await(started).pipe(inRealTime('the Stage being started', STATE_WAIT)),
-    spawner,
-  };
-});
-
-/**
- * Runs an effect on a machine without `lsof`: every other command is started as before.
- */
-export const withoutListing = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
-  const without = ChildProcessSpawner.make((command) => {
-    if (ChildProcess.isStandardCommand(command) && command.command === 'lsof') {
-      return childProcessSpawner.spawn(
-        ChildProcess.make('no-such-program', [], {
-          forceKillAfter: PROCESS_GRACE,
-          stdin: 'ignore',
-        }),
-      );
-    }
-
-    return childProcessSpawner.spawn(command);
-  });
-
-  return yield* Effect.provideService(effect, ChildProcessSpawner.ChildProcessSpawner, without);
 });
