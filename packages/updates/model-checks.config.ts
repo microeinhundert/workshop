@@ -11,6 +11,10 @@ export default defineConfig({
     chaiConfig: HOUSE_CHAI_CONFIG,
     include: ['tests/**/*.model.test.ts'],
     name: 'models',
+    // Side by side, since each check is a process of its own that runs on one thread.
+    sequence: {
+      concurrent: true,
+    },
     testTimeout: 120_000,
   },
 });
