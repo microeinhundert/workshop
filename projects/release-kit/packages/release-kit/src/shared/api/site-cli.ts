@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, type FileSystem, pipe, Predicate, String } from 'effect';
+import { Array, Duration, Effect, type FileSystem, Match, pipe, Predicate, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { type BoundedCommand, exitedWords, runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
@@ -55,52 +55,95 @@ const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: S
 });
 
 /**
- * Where a site's build runs, and its environment.
+ * How a site is built: the command, where it runs, and the command a person repeats it with.
  */
-const buildOptions = ({ basePath, root }: SiteBuild): BoundedCommand['options'] => {
+interface BuildLine {
+  readonly cwd: string;
+  readonly line: BoundedCommand['line'];
+  readonly repeat: string;
+}
+
+/**
+ * The command that builds a site: a script of the manifest in the workspace's folder, as release files are built, or
+ * the turbo task of the workspace (with the tasks it depends on) in the repository's root.
+ */
+const buildLine = ({ builder, folder, root, workspace }: SiteBuild) => {
+  return Match.value(builder.kind).pipe(
+    Match.withReturnType<BuildLine>(),
+    Match.when('script', () => {
+      return {
+        cwd: folder,
+        line: ['npm', 'run', '--silent', '--', builder.name],
+        repeat: `npm run ${builder.name} --workspace=${workspace}`,
+      };
+    }),
+    Match.when('task', () => {
+      return {
+        cwd: root,
+        line: ['npx', '--no-install', 'turbo', 'run', builder.name, `--filter=${workspace}`],
+        repeat: `npx turbo run ${builder.name} --filter=${workspace}`,
+      };
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * The environment of a site's build: the job's, with the base path.
+ */
+const buildEnvironment = (basePath: string) => {
   return {
-    cwd: root,
-    env: {
-      [BASE_PATH_VARIABLE]: basePath,
-      // The build runs the target's own code, which has no use for the
-      // workflow's token: it is removed, under both names the GitHub CLI reads.
-      GH_TOKEN: undefined,
-      GITHUB_TOKEN: undefined,
-    },
-    extendEnv: true,
+    [BASE_PATH_VARIABLE]: basePath,
+    // The build runs the target's own code, which has no use for the
+    // workflow's token: it is removed, under both names the GitHub CLI reads.
+    GH_TOKEN: undefined,
+    GITHUB_TOKEN: undefined,
   };
 };
 
 /**
- * Builds a site: the turbo task of its workspace (with the tasks it depends on) in the repository's root, the base
- * path in {@link BASE_PATH_VARIABLE}; the folder it was to write must be there afterwards.
+ * Checks that the folder a build was to write the site into is there after it.
+ */
+const checkOutput = Effect.fnUntraced(function* (fileSystem: FileSystem.FileSystem, { builder, output, workspace }: SiteBuild) {
+  const written = yield* Effect.mapError(fileSystem.exists(output), (error) => {
+    return SiteCommandFailed.make({
+      fix: 'Check that the folder can be read, then rerun the job.',
+      message: `The site's output folder ${output} could not be read: ${error.message}.`,
+    });
+  });
+
+  if (!written) {
+    return yield* SiteCommandFailed.make({
+      fix: `Correct the target's \`outputDirectory\`, or the \`${builder.name}\` ${builder.kind}, so that the build writes the site there.`,
+      message: `The \`${builder.name}\` ${builder.kind} of ${workspace} wrote no ${output}.`,
+    });
+  }
+});
+
+/**
+ * Builds a site with its script or turbo task, the base path in {@link BASE_PATH_VARIABLE};
+ * the folder it was to write must be there afterwards.
  */
 const build = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
   return Effect.fn('Site.build')(function* (site: SiteBuild) {
+    const { cwd, line, repeat } = buildLine(site);
+
     yield* runBuildCommand(spawner, {
       failed: (words) => {
         return SiteCommandFailed.make(words);
       },
-      fix: `Run \`npx turbo run ${site.task} --filter=${site.workspace}\` and correct what it reports, then rerun the job.`,
-      line: ['npx', '--no-install', 'turbo', 'run', site.task, `--filter=${site.workspace}`],
-      options: buildOptions(site),
+      fix: `Run \`${repeat}\` and correct what it reports, then rerun the job.`,
+      line,
+      options: {
+        cwd,
+        env: buildEnvironment(site.basePath),
+        extendEnv: true,
+      },
       tool: 'the command',
       usual: BUILD_TIMEOUT,
     });
 
-    const written = yield* Effect.mapError(fileSystem.exists(site.output), (error) => {
-      return SiteCommandFailed.make({
-        fix: 'Check that the folder can be read, then rerun the job.',
-        message: `The site's output folder ${site.output} could not be read: ${error.message}.`,
-      });
-    });
-
-    if (!written) {
-      return yield* SiteCommandFailed.make({
-        fix: `Correct the target's \`outputDirectory\`, or the \`${site.task}\` task, so that the build writes the site there.`,
-        message: `The \`${site.task}\` task of ${site.workspace} wrote no ${site.output}.`,
-      });
-    }
+    yield* checkOutput(fileSystem, site);
   });
 };
 
@@ -176,7 +219,7 @@ const extract = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
 };
 
 /**
- * A site's build and its packing over the command line: turbo for the build, `tar` for the tarball.
+ * A site's build and its packing over the command line: npm or turbo for the build, `tar` for the tarball.
  */
 export const siteOverCli = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
   return {

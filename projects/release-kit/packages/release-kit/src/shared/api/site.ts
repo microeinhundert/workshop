@@ -5,14 +5,23 @@ import { siteOverCli } from '#src/shared/api/site-cli.ts';
 import type { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 
 /**
- * A site to build: the repository's root, the workspace (its package name) and its turbo task, the base path GitHub
- * Pages serves the site under, and the folder the build writes the site into, absolute.
+ * What builds a site: a script of its workspace's manifest or a turbo task, by its name.
+ */
+export interface SiteBuilder {
+  readonly kind: 'script' | 'task';
+  readonly name: string;
+}
+
+/**
+ * A site to build: the repository's root, the workspace (its package name) and its folder, what builds it, the base
+ * path GitHub Pages serves the site under, and the folder the build writes the site into; the folders are absolute.
  */
 export interface SiteBuild {
   readonly basePath: string;
+  readonly builder: SiteBuilder;
+  readonly folder: string;
   readonly output: string;
   readonly root: string;
-  readonly task: string;
   readonly workspace: string;
 }
 
@@ -35,7 +44,7 @@ export interface SitePort {
 }
 
 /**
- * The command line on the job's checkout: turbo builds, `tar` packs.
+ * The command line on the job's checkout: npm or turbo builds, `tar` packs.
  */
 const make = Effect.gen(function* () {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;

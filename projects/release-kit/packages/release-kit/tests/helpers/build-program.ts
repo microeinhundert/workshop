@@ -35,9 +35,13 @@ const site = Effect.fnUntraced(function* (root: string) {
   return yield* outcome(
     pages.build({
       basePath: '',
+      builder: {
+        kind: 'task',
+        name: 'build',
+      },
+      folder: root,
       output: path.join(root, 'dist'),
       root,
-      task: 'build',
       workspace: '@acme/site',
     }),
   );

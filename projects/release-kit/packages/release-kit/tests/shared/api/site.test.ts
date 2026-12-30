@@ -4,7 +4,7 @@ import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signal
 import { Array, ConfigProvider, Effect, Exit, FileSystem, Function, Option, Path, Ref } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { Site, type SiteBuild } from '#src/shared/api/site.ts';
+import { Site, type SiteBuild, type SiteBuilder } from '#src/shared/api/site.ts';
 import type { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 import { withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
 
@@ -18,10 +18,26 @@ const withSite = Effect.fnUntraced(function* <Value>(operation: (site: (typeof S
 });
 
 /**
- * Builds a site in a repository whose build answers as given, its output folder written
- * beforehand where `writes` says; the exit, the processes started and the build asked for.
+ * A site's build by the turbo task `build`.
  */
-const buildOverScript = Effect.fnUntraced(function* (answer: ProcessAnswer, writes: boolean) {
+const BY_TASK: SiteBuilder = {
+  kind: 'task',
+  name: 'build',
+};
+
+/**
+ * A site's build by the script `pages` of its manifest.
+ */
+const BY_SCRIPT: SiteBuilder = {
+  kind: 'script',
+  name: 'pages',
+};
+
+/**
+ * Builds a site in a repository whose build answers as given, its output folder written
+ * beforehand where `writes` says; the exit, the processes started and the repository's root.
+ */
+const buildOverScript = Effect.fnUntraced(function* (answer: ProcessAnswer, writes: boolean, builder: SiteBuilder = BY_TASK) {
   const path = yield* Path.Path;
 
   const files = writes
@@ -35,9 +51,10 @@ const buildOverScript = Effect.fnUntraced(function* (answer: ProcessAnswer, writ
 
   const build: SiteBuild = {
     basePath: '/widgets',
+    builder,
+    folder: path.join(root, 'packages/site'),
     output: path.join(root, 'packages/site/dist'),
     root,
-    task: 'build',
     workspace: '@acme/site',
   };
 
@@ -76,9 +93,33 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     });
   });
 
-  it.effect('builds with the base path set and without the workflow token under either name, which a build has no use for', () => {
+  it.effect("runs the manifest's script in the workspace's folder, and succeeds once the output folder is there", () => {
     return Effect.gen(function* () {
-      const run = yield* buildOverScript(printing(''), true);
+      const path = yield* Path.Path;
+      const run = yield* buildOverScript(printing(''), true, BY_SCRIPT);
+
+      assert.isTrue(Exit.isSuccess(run.exit));
+      assert.deepStrictEqual(
+        Array.map(run.processes, (process) => {
+          return [process.line, process.cwd];
+        }),
+        [['npm run --silent -- pages', Option.some(path.join(run.root, 'packages/site'))]],
+      );
+    });
+  });
+
+  it.effect.each([
+    {
+      builder: BY_SCRIPT,
+      title: 'a script',
+    },
+    {
+      builder: BY_TASK,
+      title: 'a turbo task',
+    },
+  ])('builds by $title with the base path set and without the workflow token under either name, which a build has no use for', ({ builder }) => {
+    return Effect.gen(function* () {
+      const run = yield* buildOverScript(printing(''), true, builder);
 
       assert.deepStrictEqual(
         Array.map(run.processes, (process) => {
@@ -106,11 +147,22 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     });
   });
 
-  it.effect('fails where the build wrote no output folder', () => {
+  it.effect.each([
+    {
+      build: 'The `pages` script of @acme/site wrote no ',
+      builder: BY_SCRIPT,
+      title: 'a script',
+    },
+    {
+      build: 'The `build` task of @acme/site wrote no ',
+      builder: BY_TASK,
+      title: 'a turbo task',
+    },
+  ])('fails where $title wrote no output folder', ({ build, builder }) => {
     return Effect.gen(function* () {
-      const run = yield* buildOverScript(printing(''), false);
+      const run = yield* buildOverScript(printing(''), false, builder);
 
-      assert.include(Option.getOrElse(failureMessage(run.exit), Function.constant('')), 'The `build` task of @acme/site wrote no ');
+      assert.include(Option.getOrElse(failureMessage(run.exit), Function.constant('')), build);
     });
   });
 

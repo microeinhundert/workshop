@@ -10,7 +10,7 @@ export default defineConfig({
   name: 'widgets-site',
   targets: [
     {
-      buildTask: 'build',
+      buildScript: 'build',
       includeDependents: true,
       kind: 'pages',
       outputDirectory: 'dist',

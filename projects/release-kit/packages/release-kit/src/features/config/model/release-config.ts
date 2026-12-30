@@ -224,12 +224,16 @@ export const carries = (target: Target, name: string, lane: Lane) => {
 
 /**
  * A workspace shipped as a GitHub Pages site: `outputDirectory` is the folder of the workspace its build writes the
- * site into, and `buildTask` the turbo task that builds it, `build` when absent.
+ * site into; either `buildScript`, a script of its manifest, or `buildTask`, a turbo task, builds it.
  */
 export const PagesTargetSchema = Schema.Struct({
   ...TARGET_FIELDS,
+  buildScript: Schema.NonEmptyString.annotate({
+    description: "The script of the workspace's manifest that builds the site, run as `npm run <script>` in the workspace's folder, in place of a turbo task.",
+    examples: ['build'],
+  }).pipe(Schema.optionalKey),
   buildTask: Schema.NonEmptyString.annotate({
-    description: 'The turbo task that builds the site; `build` when absent.',
+    description: 'The turbo task that builds the site; `build` when neither it nor `buildScript` is given.',
     examples: ['build'],
   }).pipe(Schema.optionalKey),
   kind: Schema.Literal('pages').annotate({

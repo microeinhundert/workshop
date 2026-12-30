@@ -47,13 +47,26 @@ layer(NodeServices.layer)('Config loading', (it) => {
     });
   });
 
-  it.effect('decodes a pages target with its build task and output directory', () => {
+  it.effect.each([
+    {
+      build: {
+        buildScript: 'build:site',
+      },
+      title: 'build script',
+    },
+    {
+      build: {
+        buildTask: 'build:site',
+      },
+      title: 'build task',
+    },
+  ])('decodes a pages target with its $title and output directory', ({ build }) => {
     return Effect.gen(function* () {
       const config: ReleaseConfigInput = {
         ...VALID_CONFIG,
         targets: [
           {
-            buildTask: 'build:site',
+            ...build,
             includeDependents: true,
             kind: 'pages',
             lanes: ['prod'],

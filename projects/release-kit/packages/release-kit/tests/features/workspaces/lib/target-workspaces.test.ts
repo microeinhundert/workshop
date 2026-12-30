@@ -103,6 +103,28 @@ layer(NodeServices.layer)('Target workspaces', (it) => {
     });
   });
 
+  it.effect('refuses a site built with a script the manifest does not have', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        resolveIn(monorepo('https://github.com/acme/widgets'), {
+          ...VALID_CONFIG,
+          targets: [
+            {
+              buildScript: 'pages',
+              kind: 'pages',
+              outputDirectory: 'dist',
+              workspace: '@acme/docs',
+            },
+          ],
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'BuildScriptMissing');
+      assert.strictEqual(failure.message, 'The pages target @acme/docs builds its site with `npm run pages`, which its manifest does not have.');
+      assert.strictEqual(failure.fix, 'Add the script to `scripts` in packages/docs/package.json, or correct `buildScript` in the configuration.');
+    });
+  });
+
   it.effect("finds each target's workspace by its package name, with its folder and version", () => {
     return Effect.gen(function* () {
       const resolved = yield* resolveIn(monorepo('https://github.com/acme/widgets'), {

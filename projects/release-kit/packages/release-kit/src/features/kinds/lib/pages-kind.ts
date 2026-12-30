@@ -1,5 +1,5 @@
 import type { Workspace } from '@microeinhundert/workspaces';
-import { Array, Effect, Option, Path } from 'effect';
+import { Array, Effect, Option, Path, Predicate } from 'effect';
 
 import type { PagesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { downloadSite } from '#src/features/kinds/lib/site-download.ts';
@@ -18,7 +18,7 @@ import { SiteAssetMissing } from '#src/features/steps/model/step-failures.ts';
 import { releaseBody } from '#src/features/workspaces/api/release-body.ts';
 import { currentRun } from '#src/shared/api/current-run.ts';
 import { GitHub } from '#src/shared/api/github.ts';
-import { Site } from '#src/shared/api/site.ts';
+import { Site, type SiteBuilder } from '#src/shared/api/site.ts';
 import { carriesAsset, type GitHubRelease } from '#src/shared/model/github-records.ts';
 import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 
@@ -55,9 +55,27 @@ const basePath = Effect.fn('basePath')(function* () {
 });
 
 /**
- * The `Build` step of a Pages target: its build task (`buildTask`, `build` when absent) under the base path GitHub
- * Pages serves the site at, then its output folder packed into the site's tarball in the workspace's folder. A build
- * has no durable fact to probe; the release attaches this tarball, and every deployment unpacks the release's.
+ * What builds a Pages target's site: its `buildScript`, else its
+ * `buildTask`, the turbo task `build` when it names neither.
+ */
+const builderOf = ({ buildScript, buildTask = 'build' }: PagesTarget): SiteBuilder => {
+  if (Predicate.isUndefined(buildScript)) {
+    return {
+      kind: 'task',
+      name: buildTask,
+    };
+  }
+
+  return {
+    kind: 'script',
+    name: buildScript,
+  };
+};
+
+/**
+ * The `Build` step of a Pages target: its build ({@link builderOf}) under the base path GitHub Pages serves the site
+ * at, then its output folder packed into the site's tarball in the workspace's folder. A build has no durable fact to
+ * probe; the release attaches this tarball, and every deployment unpacks the release's.
  */
 export const buildSite = Effect.fn('buildSite')(function* ({ root, target, workspace }: SiteWorkspace, release: SiteRelease) {
   const site = yield* Site;
@@ -68,9 +86,10 @@ export const buildSite = Effect.fn('buildSite')(function* ({ root, target, works
 
   yield* site.build({
     basePath: yield* basePath(),
+    builder: builderOf(target),
+    folder,
     output,
     root,
-    task: target.buildTask ?? 'build',
     workspace: release.workspace,
   });
 
