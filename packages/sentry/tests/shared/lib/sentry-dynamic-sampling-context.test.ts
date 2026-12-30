@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
-import { baggageOf, dynamicSamplingContextOfBaggage } from '#src/shared/lib/dynamic-sampling-context.ts';
+import { baggageOf, dynamicSamplingContextOfBaggage } from '#src/shared/lib/sentry-dynamic-sampling-context.ts';
 import { SentryTraceIdSchema } from '#src/shared/lib/sentry-ids.ts';
 
 /**

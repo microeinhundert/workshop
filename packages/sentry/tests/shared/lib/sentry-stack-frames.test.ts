@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { Array } from 'effect';
 
-import { stackFramesOf } from '#src/shared/lib/stack-frames.ts';
+import { stackFramesOf } from '#src/shared/lib/sentry-stack-frames.ts';
 
 /**
  * A V8 stack with a frame of the application, a dependency, the runtime and one without a location.

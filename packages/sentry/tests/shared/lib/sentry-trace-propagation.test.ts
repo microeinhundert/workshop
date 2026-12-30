@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
-import { isPropagationTarget } from '#src/shared/lib/trace-propagation.ts';
+import { isPropagationTarget } from '#src/shared/lib/sentry-trace-propagation.ts';
 
 describe('isPropagationTarget', () => {
   it('takes every URL without targets', () => {

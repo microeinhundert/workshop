@@ -1,6 +1,5 @@
 import { Clock, Context, type Duration, Effect, FiberSet, Function, Layer, MutableRef, Option, Random, Redacted, type Tracer } from 'effect';
 
-import type { DynamicSamplingContext } from '#src/shared/lib/dynamic-sampling-context.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { clientAttributesOf } from '#src/shared/lib/own-words.ts';
 import { breadcrumbsIn, CurrentIsolationBreadcrumbs, makeBreadcrumbBuffer, recordBreadcrumb, type SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
@@ -8,6 +7,7 @@ import { guardCallbacks, logCallbackThrew } from '#src/shared/lib/sentry-callbac
 import { captureLog, flushLogs, flushLogsPeriodically } from '#src/shared/lib/sentry-client-logs.ts';
 import { annotationTagsOf, type AnyFiber, type ClientState, LONG_ID_DIGITS, newEventId, nowSeconds, sentAt, spanOf } from '#src/shared/lib/sentry-client-state.ts';
 import { parseSentryDsn, type SentryDsn } from '#src/shared/lib/sentry-dsn.ts';
+import type { DynamicSamplingContext } from '#src/shared/lib/sentry-dynamic-sampling-context.ts';
 import { SentryEnvelopeItem } from '#src/shared/lib/sentry-envelope.ts';
 import { buildEvent, type SentryEventDraft } from '#src/shared/lib/sentry-event-builder.ts';
 import type { SentryEvent } from '#src/shared/lib/sentry-event.ts';
