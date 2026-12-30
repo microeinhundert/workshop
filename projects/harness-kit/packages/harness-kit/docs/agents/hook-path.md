@@ -1,6 +1,6 @@
 # The hook path
 
-Claude Code waits for a `PreToolUse` hook before every tool call, so a warm one stays under 200 ms of CPU time (`tests/app/cli.startup.test.ts`, whose budgets carry their own measurements). Most of it is Node's start (about 25 ms) and Effect's own modules, compiled from the cache and evaluated; loading Effect unbundled from `node_modules` alone takes about 500 ms, which is why the kit ships as one bundle.
+Claude Code waits for a `PreToolUse` hook before every tool call, so a warm one stays under 200 ms of CPU time (`tests/app/cli.startup.timing.test.ts`, whose budgets carry their own measurements). Most of it is Node's start (about 25 ms) and Effect's own modules, compiled from the cache and evaluated; loading Effect unbundled from `node_modules` alone takes about 500 ms, which is why the kit ships as one bundle.
 
 ## Keeping it small
 

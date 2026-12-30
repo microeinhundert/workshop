@@ -17,7 +17,7 @@ The [documentation site](https://microeinhundert.com/harness-kit/) has the guide
 
 ## Development
 
-`npm run lint`, `npm run typecheck`, `npm run test` and `npm run test:coverage` build `dist/` if it is missing or old. `npm run test:models` checks the TLA+ models, which `npm run test` leaves out. Contributors read [`AGENTS.md`](AGENTS.md).
+`npm run lint`, `npm run typecheck`, `npm run test` and `npm run test:coverage` build `dist/` if it is missing or old. `npm run test:model-checks` checks the TLA+ models, which `npm run test` leaves out. Contributors read [`AGENTS.md`](AGENTS.md).
 
 ## License
 

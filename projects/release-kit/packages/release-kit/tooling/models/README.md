@@ -7,7 +7,7 @@ This folder contains two TLA+ models. They share no state.
 
 The header of each model names the source files that it models (`Models:`). If you change how those files probe, write, retry or take a concurrency group, change the model too. The comments in the models explain each action, property and constant.
 
-`npm run test:models` in the package checks every configuration with [everystate](../../../../../../.agents/skills/formal-verification/SKILL.md) and asserts each result (`tests/features/steps/lib/*.model.test.ts`). To run one by hand, use this command at the repository root. It reads `ReleaseSteps.cfg`:
+`npm run test:model-checks` in the package checks every configuration with [everystate](../../../../../../.agents/skills/formal-verification/SKILL.md) and asserts each result (`tests/features/steps/lib/*.model-checks.test.ts`). To run one by hand, use this command at the repository root. It reads `ReleaseSteps.cfg`:
 
 ```sh
 npx everystate -workers auto projects/release-kit/packages/release-kit/tooling/models/ReleaseSteps.tla

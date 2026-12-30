@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { configDefaults } from 'vite-plus/test/config';
 
-import { type Exemptions, HOUSE_CHAI_CONFIG, HOUSE_COVERAGE, houseLint, houseTest, packageConfig } from '#src/app/package-config.ts';
+import { type Exemptions, HOUSE_CHAI_CONFIG, HOUSE_COVERAGE, HOUSE_EXCLUDE, houseLint, houseTest, packageConfig, suitesApart } from '#src/app/package-config.ts';
 import { HOUSE_PRESET } from '#src/app/preset.ts';
 
 /**
@@ -49,12 +50,31 @@ describe('the package configuration', () => {
       {
         chaiConfig: HOUSE_CHAI_CONFIG,
         coverage: HOUSE_COVERAGE,
+        exclude: [...HOUSE_EXCLUDE],
         include: ['tests/**/*.test.ts'],
         isolate: false,
         restoreMocks: true,
         testTimeout: 30_000,
         unstubGlobals: true,
       },
+    );
+  });
+
+  it('leaves the suites that run apart out of the usual run, beside what Vitest leaves out', () => {
+    assert.deepStrictEqual(HOUSE_EXCLUDE, [...configDefaults.exclude, 'tests/**/*.every-page.test.ts', 'tests/**/*.live.test.ts', 'tests/**/*.model-checks.test.ts']);
+  });
+
+  it('runs the files of a run apart alone, with the house settings and its own', () => {
+    assert.deepStrictEqual(
+      suitesApart('model-checks', {
+        testTimeout: 120_000,
+      }),
+      houseTest({
+        exclude: configDefaults.exclude,
+        include: ['tests/**/*.model-checks.test.ts'],
+        name: 'model-checks',
+        testTimeout: 120_000,
+      }),
     );
   });
 

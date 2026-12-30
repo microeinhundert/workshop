@@ -1,4 +1,4 @@
-import { LookupTable } from '@microeinhundert/effect-kit';
+import { configFlag, SUITES_APART } from '@microeinhundert/oxlint-config/suites-apart';
 import { Array, Function, Match, Number, Option, pipe, Record, String } from 'effect';
 
 import { type FailedTask, failedTasksIn, type FailedTest, type FailureKind } from '#src/features/check-log/model/failed-tests.ts';
@@ -136,19 +136,25 @@ const testLines = (test: FailedTest) => {
 };
 
 /**
- * The flags without which Vitest finds none of a task's files, by the task's name in its package: the model checks have
- * a configuration of their own, and the suites that open every page of a docs site a mode of their own.
+ * The flag that finds the files of suites that run apart, by the task's name in its package.
  */
-const FLAGS = LookupTable.make({
-  'test:every-page': '--mode every-page',
-  'test:models': '--config model-checks.config.ts',
+const CONFIG_FLAGS = Record.fromIterableWith(SUITES_APART, (name) => {
+  return [`test:${name}`, configFlag(name)];
 });
 
 /**
  * The command that runs files of a task (`<package>#<task>`) alone, from the repository's folder.
  */
 const aloneCommand = (task: string, folder: string, files: readonly string[]) => {
-  const flags = pipe(task, String.split('#'), Array.lastNonEmpty, FLAGS.lookup, Option.toArray);
+  const flags = pipe(
+    task,
+    String.split('#'),
+    Array.lastNonEmpty,
+    (name) => {
+      return Record.get(CONFIG_FLAGS, name);
+    },
+    Option.toArray,
+  );
 
   return `(cd ${folder} && npx vp test run ${Array.join([...flags, ...files], ' ')})`;
 };

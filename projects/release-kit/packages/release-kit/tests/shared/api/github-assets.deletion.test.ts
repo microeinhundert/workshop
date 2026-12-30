@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, Function } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
-import { LIVE_PLATFORM } from '#tests/helpers/live-contracts.ts';
+import { LIVE_PLATFORM } from '#tests/helpers/live-platform.ts';
 import { withGitHub } from '#tests/helpers/scripted-github.ts';
 import { requestsOf } from '#tests/helpers/upload-case.ts';
 import { answerJson, overServer, takeUpload, uploadServer } from '#tests/helpers/upload-server.ts';

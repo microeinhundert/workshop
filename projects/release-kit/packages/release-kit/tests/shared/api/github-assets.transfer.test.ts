@@ -10,7 +10,7 @@ import { GitHubFileFailed, GitHubRequestFailed, GitHubUnanswered } from '#src/sh
 import type { UploadProgress } from '#src/shared/model/github-records.ts';
 import { withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
 import { heldBuffers } from '#tests/helpers/held-memory.ts';
-import { LIVE_PLATFORM } from '#tests/helpers/live-contracts.ts';
+import { LIVE_PLATFORM } from '#tests/helpers/live-platform.ts';
 import { BEYOND_BUFFERS, MEBIBYTE, requestsOf, smallFile, sparseFile, UPLOADED, uploadTo } from '#tests/helpers/upload-case.ts';
 import { answerAsset, takeUpload, uploadServer } from '#tests/helpers/upload-server.ts';
 

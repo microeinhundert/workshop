@@ -1,10 +1,9 @@
-import { type Exemptions, HOUSE_CHAI_CONFIG, HOUSE_COVERAGE, houseLint } from '@microeinhundert/oxlint-config/package-config';
+import { type Exemptions, HOUSE_CHAI_CONFIG, HOUSE_COVERAGE, HOUSE_EXCLUDE, houseLint } from '@microeinhundert/oxlint-config/package-config';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { Record } from 'effect';
 import { defineConfig } from 'vite-plus';
-import { configDefaults } from 'vite-plus/test/config';
 
 import manifest from './package.json' with { type: 'json' };
 import { RELEASE_KIT_RULES } from './tooling/lint/release-kit-rules.ts';
@@ -107,9 +106,7 @@ export default defineConfig({
       ...HOUSE_COVERAGE,
       exclude: ['src/app/bin.ts', 'src/app/cli.ts'],
     },
-    // The model checks run `everystate` for up to a minute each;
-    // `npm run test:models` runs them (`model-checks.config.ts`).
-    exclude: [...configDefaults.exclude, 'tests/**/*.model.test.ts'],
+    exclude: [...HOUSE_EXCLUDE],
     // Builds a bundle that is missing or stale, under the build lock, and hands the tests what is wrong with it
     // (`tests/helpers/bundle-freshness.ts`); every bin the run spawns keeps its compile cache in a folder of the run's
     // own (`tests/helpers/compile-cache-isolation.ts`), not in the package's tree, where it would change the sources.
@@ -121,7 +118,7 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          exclude: [...configDefaults.exclude, 'tests/**/*.model.test.ts', 'tests/tooling/lint/**'],
+          exclude: ['tests/tooling/lint/**'],
           include: ['tests/**/*.test.ts'],
           name: 'suites',
         },

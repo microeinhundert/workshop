@@ -1,14 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { describe, layer } from '@effect/vitest';
-import { Config, Effect, Function, Layer, Option, Struct } from 'effect';
-import { HttpClientRequest } from 'effect/http';
+import { Effect, Option, Struct } from 'effect';
 
-import { GitHub } from '#src/shared/api/github.ts';
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
 import { makeWorld, RELEASED_COMMIT, type WorldSettings } from '#tests/helpers/fake-world.ts';
 import { gitHubAnswering, type ScriptedRepository } from '#tests/helpers/github-answering.ts';
 import { type GitHubFacts, gitHubReadContract, REFUSED_SECRETS_CASE } from '#tests/helpers/github-read-contract.ts';
-import { LIVE_PLATFORM, liveContractsRun } from '#tests/helpers/live-contracts.ts';
 import { attachedAsset, halfUploadedAsset } from '#tests/helpers/release-assets.ts';
 import { overScriptedHttp } from '#tests/helpers/scripted-github.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
@@ -136,19 +133,6 @@ const KNOWN_FACTS: GitHubFacts = {
 };
 
 /**
- * Nothing known ahead of the live repository: its contract runs the cases that need no facts.
- */
-const NO_FACTS: GitHubFacts = {
-  asset: Option.none(),
-  defaultBranch: Option.none(),
-  deployment: Option.none(),
-  draft: Option.none(),
-  pagesUrl: Option.none(),
-  settings: Option.none(),
-  tag: Option.none(),
-};
-
-/**
  * What the scripted repository holds: the same facts as the fake's world.
  */
 const SCRIPTED: ScriptedRepository = {
@@ -166,53 +150,12 @@ const SCRIPTED: ScriptedRepository = {
 };
 
 /**
- * The read that tells whether the live repository answers: `GITHUB_REPOSITORY` read with the run's token, where it has
- * one, on `GITHUB_API_URL`; none where the run names no repository.
- */
-const repositoryProbe = Effect.gen(function* () {
-  const repository = yield* Config.option(Config.String('GITHUB_REPOSITORY'));
-  const token = yield* Config.option(Config.Redacted('GITHUB_TOKEN'));
-  const apiUrl = yield* Config.String('GITHUB_API_URL').pipe(Config.withDefault('https://api.github.com'));
-
-  return Option.map(repository, (name) => {
-    const request = HttpClientRequest.get(`${apiUrl}/repos/${name}`);
-
-    return Option.match(token, {
-      onNone: Function.constant(request),
-      onSome: (bearer) => {
-        return HttpClientRequest.bearerToken(request, bearer);
-      },
-    });
-  });
-});
-
-/**
  * The settings the fake and the scripted GitHub hold for a token that may not list the secrets.
  */
 const SECRETS_REFUSED: WorldSettings = {
   ...SETTINGS,
   secrets: Option.none(),
 };
-
-/**
- * The read that tells whether the run's token may list the live repository's
- * secrets: the listing itself, none where the run names no repository.
- */
-const secretsProbe = Effect.map(repositoryProbe, (request) => {
-  return Option.map(request, HttpClientRequest.appendUrl('/actions/secrets'));
-});
-
-/**
- * Whether the contract runs against the live repository too: an opted-in run without a network, behind a proxy that
- * refuses GitHub, or without the credentials a private repository needs skips it.
- */
-const live = await liveContractsRun(repositoryProbe);
-
-/**
- * Whether the live run's token may list the repository's secrets, as a maintainer's admin token may and a job's
- * workflow token may not; the refused read's case runs against the live repository only where it may not.
- */
-const liveSecretsListed = await liveContractsRun(secretsProbe);
 
 describe('the GitHub reads contract', () => {
   layer(NodeServices.layer)('on the fake', (it) => {
@@ -267,21 +210,6 @@ describe('the GitHub reads contract', () => {
           settings: SECRETS_REFUSED,
         }),
       )(REFUSED_SECRETS_CASE.check);
-    });
-  });
-
-  describe.runIf(live)('on the live service against GITHUB_REPOSITORY, opted in with RELEASE_KIT_LIVE_CONTRACTS=1', () => {
-    layer(Layer.provideMerge(GitHub.layerNoDeps, LIVE_PLATFORM), {
-      excludeTestServices: true,
-    })('reads only', (it) => {
-      it.effect.each(gitHubReadContract(NO_FACTS))('$title', ({ check }) => {
-        return check;
-      });
-
-      // Skipped where the run's token may list the secrets (a maintainer's admin token): no read is refused to it.
-      it.effect.skipIf(liveSecretsListed)(REFUSED_SECRETS_CASE.title, () => {
-        return REFUSED_SECRETS_CASE.check;
-      });
     });
   });
 });
