@@ -643,7 +643,7 @@ namespace Perihelion
 			return Forecaster.Forecast();
 		}
 
-		if (const int32 Step = ShowSteps::Nearest(Transport.Seconds); !Pictures || !Pictures->Serves(Step))
+		if (const int32 Step = ShowSteps::Nearest(Transport.Seconds); !Pictures || !Pictures->Serves(Step, bIsRinging))
 		{
 			Pictures = MakeShared<FPicturesAhead>(Programmer, bIsRinging ? Programmer.StateAt({.Seconds = Opening::RingSeconds}, Transport.Rate) : Look.Under.Show, Step, Transport.Rate, bIsRinging);
 		}

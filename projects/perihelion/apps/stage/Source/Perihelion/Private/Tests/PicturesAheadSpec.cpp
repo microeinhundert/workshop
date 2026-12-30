@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Score/Opening.h"
 #include "Stage/PicturesAhead.h"
 #include "Stage/RoomLights.h"
 #include "Stage/ShowSteps.h"
@@ -63,10 +64,24 @@ void FPicturesAheadSpec::Define()
 		const FPicturesAhead Pictures(Programmer, Programmer.StateAt({.Seconds = ShowSteps::MomentOf(First)}, 1.0), First, 1.0);
 		const int32 Reach = FRoomLights::StepsAhead(1.0);
 
-		TestFalse(TEXT("The step before"), Pictures.Serves(First - 1));
-		TestTrue(TEXT("Its own"), Pictures.Serves(First));
-		TestTrue(TEXT("The last"), Pictures.Serves(First + Reach));
-		TestFalse(TEXT("The step after"), Pictures.Serves(First + Reach + 1));
+		TestFalse(TEXT("The step before"), Pictures.Serves(First - 1, false));
+		TestTrue(TEXT("Its own"), Pictures.Serves(First, false));
+		TestTrue(TEXT("The last"), Pictures.Serves(First + Reach, false));
+		TestFalse(TEXT("The step after"), Pictures.Serves(First + Reach + 1, false));
+	});
+
+	It(TEXT("serves the show's first steps only with the hit it was made with, and those after it either way"), [this]() {
+		const FProgrammer Programmer = Holding();
+		const FShowState RungOut = Programmer.StateAt({.Seconds = Opening::RingSeconds}, 1.0);
+		const int32 LastRinging = ShowSteps::Nearest(Opening::RingSeconds) - 1;
+
+		for (const bool bIsRinging : {false, true})
+		{
+			const FPicturesAhead Pictures(Programmer, RungOut, 0, 1.0, bIsRinging);
+			TestTrue(TEXT("With the same"), Pictures.Serves(LastRinging, bIsRinging));
+			TestFalse(TEXT("With the other"), Pictures.Serves(LastRinging, !bIsRinging));
+			TestTrue(TEXT("Rung out"), Pictures.Serves(LastRinging + 2, false));
+		}
 	});
 }
 

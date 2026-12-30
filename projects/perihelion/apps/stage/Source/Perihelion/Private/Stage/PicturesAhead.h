@@ -22,10 +22,11 @@ namespace Perihelion
 		FPicturesAhead(FProgrammer InProgrammer, FShowState InState, int32 InFirst, double InRate, bool bInIsRinging = false);
 
 		/**
-		 * Whether it serves a look ahead from a step: one that lies no further
-		 * on than one look reaches, since the show's own pictures move on.
+		 * Whether it serves a look ahead from a step: one that lies no further on than one look reaches, since
+		 * the show's own pictures move on, and one from the show's first steps only where the hit rings there
+		 * for both or for neither. A show that loops comes back to these steps, and without the hit.
 		 */
-		bool Serves(int32 Step) const;
+		bool Serves(int32 Step, bool bDoesHitRing) const;
 
 		/**
 		 * The light of the LED panels at a step, for a look that ends

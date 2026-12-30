@@ -2,6 +2,7 @@
 
 #include "PanelsLight.h"
 #include "RigLights.h"
+#include "Score.h"
 #include "Score/Opening.h"
 #include "Screens/ScreenPictures.h"
 #include "Screens/WallNames.h"
@@ -702,11 +703,42 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 				Play(Desk, (bHasOpening ? BeforeHit : 0.0) + First);
 
 				Desk.SetStrobes(Flashing);
-				Desk.AwaitForecast();
-				TestTrue(FString::Printf(TEXT("Told, with the hit %d"), bHasOpening), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
 				Play(Desk, PastEleventh - Desk.State().Seconds);
 				TestEqual(FString::Printf(TEXT("Held back, with the hit %d: %d"), bHasOpening, Desk.State().FlashesHeldBack), Desk.State().FlashesHeldBack > 0, bHasOpening);
 			}
+		});
+
+		It(TEXT("tells of a flash that the hit alone leaves no room for, and no more of it once the show has come round to its beginning"), [this]() {
+			// Two flashes a second pass by themselves: neither too close nor too many in any second or five.
+			FPerihelionStrobes Flashing;
+			FPerihelionStrobe& Field = Flashing.Strobes.AddDefaulted_GetRef();
+			Field.Parameters.Intensity = 1.0;
+			Field.Parameters.Mode = EPerihelionStrobeMode::Flash;
+			Field.Parameters.Rate = 2.0;
+
+			// A picture that moves, so that the look ahead draws the pictures to come, and that is too dim to strike.
+			FPerihelionScreenUse Turning;
+			Turning.Surfaces = EPerihelionScreenSurfaces::Booth;
+			FPerihelionScreenLayer& Layer = Turning.Layers.AddDefaulted_GetRef();
+			Layer.Name = TEXT("Tunnel");
+			Layer.Generator = EPerihelionScreenGenerator::Tunnel;
+			Layer.Level = FPerihelionNumbers::Hard(0.05);
+
+			// One flash falls this long after the show's first beat, as the hit still burns.
+			constexpr double AfterHit = 0.3;
+			constexpr double BeforeHit = 0.5 - AfterHit;
+			FDesk Desk;
+			Desk.SetScreens({{Turning}});
+			Desk.StartShow({.OpeningSeconds = Opening::LengthSeconds - BeforeHit});
+			Desk.SetStrobes(Flashing);
+			Desk.AwaitForecast();
+			TestTrue(TEXT("Told before the hit"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
+
+			Play(Desk, BeforeHit + Score::LoopSeconds + AfterHit);
+			TestEqual(TEXT("Come round to"), Desk.State().Seconds, AfterHit, 0.001);
+			Desk.SetStrobes(Flashing);
+			Desk.AwaitForecast();
+			TestTrue(TEXT("Not told where the show begins without the hit"), Desk.State().FlashForecast == EPerihelionFlashForecast::NoneHeldBack);
 		});
 	});
 }

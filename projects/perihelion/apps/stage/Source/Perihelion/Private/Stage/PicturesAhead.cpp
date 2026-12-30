@@ -22,9 +22,11 @@ namespace Perihelion
 	{
 	}
 
-	bool FPicturesAhead::Serves(const int32 Step) const
+	bool FPicturesAhead::Serves(const int32 Step, const bool bDoesHitRing) const
 	{
-		return Step >= First && Step - First <= FRoomLights::StepsAhead(Rate);
+		const bool bHasSameHit = bDoesHitRing == bIsRinging || ShowSteps::MomentOf(Step) >= Opening::RingSeconds;
+
+		return bHasSameHit && Step >= First && Step - First <= FRoomLights::StepsAhead(Rate);
 	}
 
 	FPanelsLight FPicturesAhead::LightAt(const int32 Step) const
