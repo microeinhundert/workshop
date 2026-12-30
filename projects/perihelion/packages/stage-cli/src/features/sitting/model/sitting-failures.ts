@@ -21,7 +21,8 @@ export class SittingLate extends Schema.TaggedError<
 }
 
 /**
- * A capture sends requests to the stage together with a flag whose frame the requests could not reach in time.
+ * A capture sends the stage requests its frame could not show: together with
+ * a flag whose frame they would not reach in time, or in the Opening, which plays without them.
  */
 export class CaptureRequestsRefused extends Schema.TaggedError<
   CaptureRequestsRefused,

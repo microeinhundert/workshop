@@ -52,6 +52,16 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('capture --sequence tells on standard error, and films all the same, where a playing film of the Opening starts later than asked', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* runStage(['capture', '--opening', '5.4', '--playing', '--frames', '240', '--sequence', '2'], withCapture());
+      const told = yield* TestConsole.errorLines;
+
+      assertSuccess(result, undefined);
+      assert.deepStrictEqual(told, ['The first frame will show the Opening at 8.167 s, not at 5.4 s: the Opening plays while the image settles for 240 frames, and nothing comes before it. To start at 5.4 s, let it settle for 157 --frames at most.']);
+    });
+  });
+
   it.effect('capture --sequence takes the frames at the rate of --frame-rate, 30 a second where none is given', () => {
     return Effect.gen(function* () {
       const usual = yield* runStage(['capture', '--sequence', '2'], withCapture());
