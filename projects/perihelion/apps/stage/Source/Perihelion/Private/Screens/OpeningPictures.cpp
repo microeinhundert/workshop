@@ -311,6 +311,71 @@ namespace Perihelion::OpeningPictures
 		}
 
 		/**
+		 * How bright the line through a rail's or a flown batten's middle is at a full stroke of the heart.
+		 */
+		constexpr double BladeLevel = 0.2;
+
+		/**
+		 * The star's edge as the panels of a rank show it at a beat: one picture across the
+		 * whole hall, each panel the part where it hangs, lifted by the heart a rank later
+		 * than the one before it. It comes out of the black within the first half beat.
+		 */
+		FScreenLayer EdgeOf(const double Rank, const double Beat)
+		{
+			const double Come = Beat / Opening::SkinBeat;
+
+			return {.Generator = EScreenGenerator::Edge,
+				.Palette = Ember,
+				.Beats = BeatsASecond,
+				.Seed = 3,
+				.Density = Come,
+				.Glow = 0.05 + 0.9 * Opening::HeartAt(Beat - Opening::PanelDelays::HeartOnEdgeBeats * Rank) + 0.55 * Come * Come,
+				.Scale = Opening::ShotUnit,
+				.Level = FMath::SmoothStep(-0.3, 0.3, Beat)};
+		}
+
+		/**
+		 * The line through the middle of a rail or a flown batten, which the heart lights from beat 3 on, fully by
+		 * beat 8: all but dark between two strokes, and dimmer the further out the strip hangs.
+		 */
+		FScreenLayer BladeOf(const double Rank, const double Beat)
+		{
+			const double Heart = Opening::HeartAt(Beat - Opening::PanelDelays::HeartOnEdgeBeats * Rank);
+
+			return {.Generator = EScreenGenerator::Blade, .Palette = Ember, .Width = 0.07, .First = 0.0, .Second = 1.0, .Level = BladeLevel * (0.05 + 0.95 * Heart) * FMath::SmoothStep(3.0, 8.0, Beat) * FMath::Exp(-0.5 * (Rank - 1.15))};
+		}
+
+		/**
+		 * The star's edge: across the LED wall, the booth and the wings as one picture, the panels of a
+		 * rank in a use of their own, and on every rail and flown batten the line through its middle
+		 * alone, since a strip hangs over the hall and has no place in the picture plane before the stage.
+		 */
+		TArray<FPicture> Edge(const double Beat)
+		{
+			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
+			TArray<FPicture> Pictures;
+			TArray<double> Ranks;
+
+			for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
+			{
+				const double Rank = Opening::RankOf(Panels[Panel]);
+				int32 Place = Ranks.IndexOfByKey(Rank);
+
+				if (Place == INDEX_NONE)
+				{
+					const EPerihelionScreenSurfaces Group = Panels[Panel].Group;
+					const bool bIsStrip = Group == EPerihelionScreenSurfaces::Rails || Group == EPerihelionScreenSurfaces::Battens;
+					Place = Ranks.Add(Rank);
+					Pictures.Add({.Layers = {bIsStrip ? BladeOf(Rank, Beat) : EdgeOf(Rank, Beat)}});
+				}
+
+				Pictures[Place].Panels.Add(Panel);
+			}
+
+			return Pictures;
+		}
+
+		/**
 		 * The cut to the star's skin: the wall and the booth at once, and every other screen
 		 * half a beat after the rank before it, from the middle outward.
 		 */
@@ -352,7 +417,12 @@ namespace Perihelion::OpeningPictures
 
 	TArray<FPicture> PicturesAt(const FScreenState& Screens, const double Beat)
 	{
-		if (Beat >= Opening::SkinBeat && Beat < Opening::CrossingBeat)
+		if (Beat < Opening::SkinBeat)
+		{
+			return Edge(Beat);
+		}
+
+		if (Beat < Opening::CrossingBeat)
 		{
 			return Skin(Beat);
 		}

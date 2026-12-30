@@ -280,20 +280,11 @@ void FOpeningSpec::Define()
 		TestTrue(TEXT("The welcome's room"), (Opening::BlackBeat - Opening::WelcomeBeat) * Beat >= 6.5);
 	});
 
-	It(TEXT("lights the hall as the star does: not at all while it is a point, more as it nears, and not in the eclipse, where the lasers stand alone"), [this]() {
-		for (const double At : BeatsFrom(0.0, Opening::FallBeat, 0.5))
+	It(TEXT("leaves the hall to the screens on the star's edge and skin, brings the heads back with the crossing, and keeps them dark in the eclipse, where the lasers stand alone"), [this]() {
+		for (const double At : BeatsFrom(0.0, Opening::CrossingBeat, 0.5))
 		{
 			const FShowFrame Frame = RigAt(At);
 			TestEqual(FString::Printf(TEXT("The rig at beat %.1f"), At), HeadsOf(Frame) + LasersOf(Frame) + LinesOf(Frame), 0.0, 1e-6);
-		}
-
-		TestTrue(TEXT("Runners lead toward it"), LinesOf(RigAt(Opening::FallBeat + 2.0)) > 0.1);
-
-		// On the star's skin the screens alone light the hall.
-		for (const double At : BeatsFrom(Opening::SkinBeat, Opening::CrossingBeat, 1.0))
-		{
-			const FShowFrame Frame = RigAt(At);
-			TestEqual(FString::Printf(TEXT("Heads and lines at beat %.1f"), At), HeadsOf(Frame) + LinesOf(Frame), 0.0, 1e-6);
 		}
 
 		TestTrue(TEXT("The heads come back with the crossing"), HeadsOf(RigAt(Opening::CrossingBeat + 2.0)) > 0.0);
@@ -307,15 +298,6 @@ void FOpeningSpec::Define()
 		}
 
 		TestTrue(TEXT("The lasers open"), LasersOf(RigAt(Opening::TotalityBeat + 4.0)) > 1.0);
-	});
-
-	It(TEXT("sends its first runner before the floor's eyes within two beats of the fall"), [this]() {
-		// The camera on the floor sees a line only this far into the hall.
-		constexpr double SeenTo = 9.5;
-		const FPixelTubeState Tube = RigAt(Opening::FallBeat + 2.0).PixelTubes[PixelLineCount / 2 * PixelTubesPerLine];
-
-		TestTrue(TEXT("Is lit"), Tube.Level > 0.0);
-		TestTrue(TEXT("The first head on the middle line is in sight"), PixelLines::FirstZ + PixelLines::LineLength + Tube.Speed * Tube.SinceStart < SeenTo);
 	});
 
 	It(TEXT("dims what the audience films with the hall, and lights it again with the hit"), [this]() {
@@ -520,23 +502,6 @@ void FOpeningSpec::Define()
 void FOpeningSpec::DefinePictures()
 {
 	using namespace Perihelion;
-
-	It(TEXT("shows a point of light in the middle of the LED wall and nothing else until the fall begins"), [this]() {
-		for (const double At : {1.0, 3.0, Opening::FallBeat - 1.0})
-		{
-			const FScreenDrawing Drawing = ScreenPictures::DrawingOf(FrameAt(At));
-			TestTrue(FString::Printf(TEXT("The point at beat %.1f"), At), ShownAt(Drawing, WallFace(), OnWall(FVector2D::ZeroVector)).GetLuminance() > 0.3);
-			TestEqual(FString::Printf(TEXT("The wall beside it at beat %.1f"), At), ShownAt(Drawing, WallFace(), OnWall(FVector2D(0.3, 0.0))).GetLuminance(), 0.0f, 1e-3f);
-
-			for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
-			{
-				if (Face != WallFace() && LightOf(Drawing, Face) > 1e-3)
-				{
-					AddError(FString::Printf(TEXT("Face %d gives light at beat %.1f"), Face, At));
-				}
-			}
-		}
-	});
 
 	It(TEXT("takes the star's light from the hall as the body moves before it, and leaves the corona round a black disc"), [this]() {
 		const FScreenDrawing Before = ScreenPictures::DrawingOf(FrameAt(Opening::DiscBeat - 3.0));

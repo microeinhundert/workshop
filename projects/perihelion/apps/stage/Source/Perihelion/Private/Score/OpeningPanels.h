@@ -27,6 +27,16 @@ namespace Perihelion::Opening
 	namespace PanelDelays
 	{
 		/**
+		 * A stroke of the heart on the star's edge, seconds.
+		 */
+		inline constexpr double HeartOnEdgeSeconds = 0.085;
+
+		/**
+		 * The same, beats.
+		 */
+		inline constexpr double HeartOnEdgeBeats = HeartOnEdgeSeconds * Score::Tempo / 60.0;
+
+		/**
 		 * A stroke of the heart on the star's skin, seconds.
 		 */
 		inline constexpr double HeartOnSkinSeconds = 0.06;
