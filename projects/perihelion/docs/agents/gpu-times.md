@@ -2,7 +2,7 @@
 
 `<Engine>` and `<Stage>` are the folders [`AGENTS.md`](../../AGENTS.md) names.
 
-The Mac runs macOS 27, and what was read there stands in [the research note](../research/unreal-5.9-on-apple-silicon.md#on-macos-27) (#3448): the whole frame from the Floor and from the Crane, which takes what it took on macOS 15, and the Crane's without MegaLights. Every other GPU time in Perihelion's pages, ADRs and comments, each cost of a setting or a part among them, is from macOS 15: compare a new time with a new one, never with one of those.
+The pages' times are the Mac's. It runs macOS 27, and what was read there stands in [the research note](../research/unreal-5.9-on-apple-silicon.md#on-macos-27) (#3448): the whole frame from the Floor and from the Crane, which takes what it took on macOS 15, and the Crane's without MegaLights. Every other GPU time in Perihelion's pages, ADRs and comments, each cost of a setting or a part among them, is from macOS 15: compare a new time with a new one, never with one of those, and never one machine's with another's.
 
 - **Compare within one run.** GPU times on the M2 Max vary by up to two times between runs minutes apart, all passes alike, so times of two runs do not compare: `npm run unreal:bench -- --time 40 --variant base --variant Perihelion.Crowd.Show=0` alternates variants of the settings in one run, and is the way to say what a setting costs.
   - **When a difference counts.** Where it is larger than what the `rounds` of each variant lie between. Name `base` twice to see how large a difference nothing makes.

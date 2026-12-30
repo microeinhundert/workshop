@@ -1,6 +1,6 @@
 # Perihelion
 
-Perihelion is a concert stage in Unreal Engine 5.9 that renders on a Mac with Apple silicon. It uses Nanite, hardware ray tracing, and the engine's own geometry, materials, lights, fog and effects. People play its show from the Launcher, a desktop app that downloads the stage ([ADR 0039](docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)).
+Perihelion is a concert stage in Unreal Engine 5.9 that renders on a Mac with Apple silicon and on Linux. It uses Nanite, hardware ray tracing, and the engine's own geometry, materials, lights, fog and effects. People play its show from the Launcher, a desktop app that downloads the stage ([ADR 0039](docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)).
 
 ## Workspaces
 
@@ -14,7 +14,7 @@ Perihelion is a concert stage in Unreal Engine 5.9 that renders on a Mac with Ap
 
 ## Usage
 
-You need a Mac with Unreal Engine 5.9 and Xcode. Run these commands from the repository root:
+You need Unreal Engine 5.9, on a Mac with Xcode or on Linux. Run these commands from the repository root:
 
 ```sh
 npm run unreal:build --workspace=@microeinhundert/perihelion-stage
@@ -30,7 +30,7 @@ The stage's [README](apps/stage/README.md) lists what you must install. The [doc
 
 ## Development
 
-The gates of the workspaces run without the engine, in CI and on any machine. The C++ is built and tested only on the Mac. Contributors read [`AGENTS.md`](AGENTS.md).
+The gates of the workspaces run without the engine, in CI and on any machine. The C++ is built and tested only on a computer with the engine, a Mac or a Linux one. Contributors read [`AGENTS.md`](AGENTS.md).
 
 ## Knowledge
 

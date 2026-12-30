@@ -82,7 +82,7 @@ No tool can judge what a comment says, so a reader holds these:
 
 ## Tests
 
-- **Automation Specs** (`BEGIN_DEFINE_SPEC`) in `Private/Tests/` of the module they test, one per type, named `<Type>Spec.cpp`, with the test path `Perihelion.<Type>`. `npm run unreal:test` runs every test below `Perihelion`.
+- **Automation Specs** (`BEGIN_DEFINE_SPEC`) in `Private/Tests/` of the module they test, one per type, named `<Type>Spec.cpp`, with the test path `Perihelion.<Type>`. `npm run unreal:test` runs every test below `Perihelion`, shared out among several engines at once: a Spec writes only under a path of its own, and one that listens takes its port from `TestPart::Number()`. A test of many seconds gets its time in the list of `Tests/TestPart.cpp`, so that the parts end together.
 - **Names and cases** are the repository's ([The shape of a case](../../docs/conventions/tests.md#the-shape-of-a-case)): behaviour in the third-person present tense (`"keeps a direction's length"`).
 - **Design facts**: a Spec checks the stage against the design sheet's numbers (the LED wall at 16.9 m upstage, 384 fixtures), not against numbers recomputed by the code under test, with a tolerance a viewer could see: millimetres, a tenth of a degree, 1/255 of a colour. No Spec holds a mesh to a vertex count, an index order or its bits.
 
