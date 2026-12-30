@@ -129,7 +129,7 @@ export const PROGRAMMED_CAPTURES = {
     source: LEAVES_ON_THE_DECK,
   },
   'opening-name': {
-    alt: 'The dark Stage from the floor: the name Nova Kestrel in white inside a black disc, round which a thin ring of white light shines out over the screens, under blue laser beams and before the lit phones of the crowd.',
+    alt: 'The dark Stage from the floor: the name Nova Kestrel in wide white capitals across a black disc with a thin bright rim, round which copper light swirls on the LED wall, between tall strips of copper light and before the lit phones of the crowd.',
     source: OPENING_NAME,
   },
   'pixel-lines-runners': {
