@@ -7,7 +7,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * What a report loses before it leaves the Mac, and what of it stays as it was.
+ * What a report loses before it leaves the machine, and what of it stays as it was.
  */
 BEGIN_DEFINE_SPEC(FSentryReportCleanerSpec, "Perihelion.SentryReportCleaner", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

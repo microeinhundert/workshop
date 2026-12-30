@@ -49,6 +49,9 @@ namespace Perihelion
 	{
 		GEngine->DestroyWorldContext(Played);
 		Played->DestroyWorld(false);
+		// The world waits for the next garbage collection, and would keep the device until then. The engine waits a
+		// second for each device that renders on request alone whenever it lets go of a sound.
+		Played->SetAudioDevice(FAudioDeviceHandle());
 	}
 
 	UWorld& FRenderedSound::World() const

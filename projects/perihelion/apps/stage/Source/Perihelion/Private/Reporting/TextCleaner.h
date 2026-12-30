@@ -7,9 +7,9 @@
 namespace Perihelion
 {
 	/**
-	 * Takes out of a text what tells whose Mac it was written on: the folders the run knows become
+	 * Takes out of a text what tells whose machine it was written on: the folders the run knows become
 	 * names of their own, every other home folder `~`, the names of the person and of the machine
-	 * `<name>`, and an address of a network `<address>`, but for the Mac's own loopback one. The
+	 * `<name>`, and an address of a network `<address>`, but for the machine's own loopback one. The
 	 * address of a page loses what follows its `?` or `#`, and a name and a password before its host.
 	 */
 	class FTextCleaner
@@ -43,10 +43,10 @@ namespace Perihelion
 		FTextCleaner(TArray<FPlace> Places, const TArray<FString>& Names);
 
 		/**
-		 * A cleaner that knows this run's folders, whose Mac it runs on, and the id of the
+		 * A cleaner that knows this run's folders, whose machine it runs on, and the id of the
 		 * yes it reports under, which becomes `<consent>` and is empty where there is none.
 		 */
-		static FTextCleaner OfThisMac(const FString& Consent);
+		static FTextCleaner OfThisMachine(const FString& Consent);
 
 		/**
 		 * The text without any of it.

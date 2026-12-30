@@ -24,8 +24,10 @@ BEGIN_DEFINE_SPEC(FScreenGeneratorCostSpec, "Perihelion.ScreenGeneratorCost", EA
  * The most a layer that draws a quarter of a full stack's pictures may take at a place, in
  * yardsticks. On the M2 Max of the stage's Mac 46 of them are about 1 ms of a step with
  * four such layers, so this is about 3.5 ms: what ADR 0042 calls at the limit still passes.
+ * An x86 processor is quicker at the yardstick's sines than at a layer, by a fifth more than
+ * that Mac is, so the same layers count for more of them there and take no more of a step.
  */
-static constexpr double Most = 160.0;
+static constexpr double Most = PLATFORM_CPU_ARM_FAMILY ? 160.0 : 195.0;
 
 /**
  * How often a layer over that is timed before it counts: a busy machine can only make it look dearer for a while.

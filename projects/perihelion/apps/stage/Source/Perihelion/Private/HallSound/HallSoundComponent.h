@@ -74,7 +74,7 @@ public:
 
 	/**
 	 * Has the PA ask another for how long a sound a device has rendered takes to be heard, seconds, in place of the
-	 * engine and the Mac (`Perihelion::OutputLatency::Of`): a check does, whose device has no output to wait for.
+	 * engine and the machine (`Perihelion::OutputLatency::Of`): a check does, whose device has no output to wait for.
 	 */
 	void AskLatency(TFunction<double(const FAudioDevice&)> Asked);
 

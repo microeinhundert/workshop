@@ -226,7 +226,7 @@ void FWallNamesSpec::Define()
 
 	It(TEXT("sets a name whose letters are written in pieces as the same name in whole letters"), [this]() {
 		/**
-		 * Checks that a name in pieces, as a file's name on the Mac is copied, comes out as the one that is typed.
+		 * Checks that a name in pieces, as a file's name on a Mac is copied, comes out as the one that is typed.
 		 */
 		const auto TestPieces = [this](const TCHAR* const Pieces, const TCHAR* const Whole, const int32 Letters) {
 			TestAlike(FString::Printf(TEXT("\"%s\""), Whole), TestName(Pieces, Letters), TestName(Whole, Letters));

@@ -8,7 +8,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * What a text of a report loses before it leaves the Mac, and what it keeps.
+ * What a text of a report loses before it leaves the machine, and what it keeps.
  */
 BEGIN_DEFINE_SPEC(FTextCleanerSpec, "Perihelion.TextCleaner", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -32,7 +32,7 @@ void FTextCleanerSpec::Define()
 	using Perihelion::FTextCleaner;
 
 	/**
-	 * A cleaner that knows one person's Mac.
+	 * A cleaner that knows one person's machine.
 	 */
 	const auto Known = []() {
 		return FTextCleaner({{TEXT("/Users/ada"), TEXT("~")}, {TEXT("/Users/ada/Stage"), TEXT("<stage>")}}, {TEXT("ada"), TEXT("Lovelace"), TEXT("Adas-Mac"), TEXT("Al")});
@@ -91,7 +91,7 @@ void FTextCleanerSpec::Define()
 																									   });
 	});
 
-	It(TEXT("takes out a name with accents however the Mac writes them"), [this]() {
+	It(TEXT("takes out a name with accents however a machine writes them"), [this]() {
 		Hold(FTextCleaner({}, {TEXT("Jörg"), TEXT("Zoë")}), {
 																{TEXT("JÖRG, Jo\u0308rg"), TEXT("<name>, <name>")},
 																{TEXT("jorg on Joergs-Mac"), TEXT("<name> on <name>-Mac")},
@@ -112,7 +112,7 @@ void FTextCleanerSpec::Define()
 		Hold(Known(), {{TEXT("2d02e9cd-07d0-3d54-ada1-9350f8ded351"), TEXT("2d02e9cd-07d0-3d54-ada1-9350f8ded351")}});
 	});
 
-	It(TEXT("takes out addresses of a network, and leaves the Mac's own, a version, a time and a C++ name"), [this, Known]() {
+	It(TEXT("takes out addresses of a network, and leaves the machine's own, a version, a time and a C++ name"), [this, Known]() {
 		Hold(Known(), {
 						  {TEXT("client 192.168.1.20:51000 left"), TEXT("client <address>:51000 left")},
 						  {TEXT("from fe80::1c2b:3a4d:5e6f:7788"), TEXT("from <address>")},
@@ -137,13 +137,13 @@ void FTextCleanerSpec::Define()
 
 	It(TEXT("takes out the id of the yes it reports under, in a path and alone"), [this]() {
 		const TCHAR* const Consent = TEXT("5f0c3b9e-1d2a-4c6b-8e7f-0123456789ab");
-		const FTextCleaner Cleaner = FTextCleaner::OfThisMac(Consent);
+		const FTextCleaner Cleaner = FTextCleaner::OfThisMachine(Consent);
 		TestEqual(TEXT("In a path"), Cleaner.Clean(FString::Printf(TEXT("../Saved/Sentry/%s/cache"), Consent)), TEXT("../Saved/Sentry/<consent>/cache"));
 		TestEqual(TEXT("Alone"), Cleaner.Clean(Consent), TEXT("<consent>"));
 	});
 
-	It(TEXT("knows whose Mac it runs on"), [this]() {
-		const FTextCleaner Cleaner = FTextCleaner::OfThisMac(TEXT(""));
+	It(TEXT("knows whose machine it runs on"), [this]() {
+		const FTextCleaner Cleaner = FTextCleaner::OfThisMachine(TEXT(""));
 		const FString Home = FPlatformProcess::UserHomeDir();
 		const FString User = FPlatformProcess::UserName(false);
 

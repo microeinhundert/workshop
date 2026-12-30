@@ -250,12 +250,12 @@ static UMaterialInterface* Load(const FString& Name)
 }
 
 /**
- * Why a material's or a static permutation's shaders do not compile for Metal SM6, the stage's one shader platform,
+ * Why a material's or a static permutation's shaders do not compile for the stage's one shader platform,
  * compiled here and now by the Generator's own compile; none where they do (an instance without a permutation of its
  * own has its parent's). The compile releases its resource on the render thread, always: deleted here once its compile
  * finished, it would still hold the render thread's side of the compile, which only the render thread clears.
  */
-static TOptional<FString> MetalError(UMaterialInterface& Material)
+static TOptional<FString> CompileError(UMaterialInterface& Material)
 {
 	const TValueOrError<void, FString> Compiled = Perihelion::MaterialAssetWriter::Compile({&Material});
 
@@ -287,7 +287,7 @@ void FSurfaceMaterialsSpec::Define()
 				}
 			});
 
-			It(TEXT("compiles for Metal SM6 without errors"), [this, Material]() {
+			It(TEXT("compiles for the stage's shader platform without errors"), [this, Material]() {
 				UMaterialInterface* const Loaded = Load(Material.Name);
 
 				if (!TestNotNull(Material.Name, Loaded))
@@ -295,7 +295,7 @@ void FSurfaceMaterialsSpec::Define()
 					return;
 				}
 
-				const TOptional<FString> Error = MetalError(*Loaded);
+				const TOptional<FString> Error = CompileError(*Loaded);
 				TestFalse(Error.Get(FString::Printf(TEXT("%s compiles"), *Material.Name)), Error.IsSet());
 			});
 		});
