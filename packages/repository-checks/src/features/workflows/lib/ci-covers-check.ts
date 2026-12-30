@@ -10,7 +10,7 @@ import type { Workflow } from '#src/features/workflows/model/workflow.ts';
 const turboTasks = (line: string): readonly string[] => {
   return pipe(
     line,
-    String.match(/turbo run (?<tasks>[\w:]+(?: [\w:]+)*)/u),
+    String.match(/turbo run (?<tasks>\w[\w:-]*(?: \w[\w:-]*)*)/u),
     Option.flatMapNullishOr((match) => {
       return match.groups?.tasks;
     }),

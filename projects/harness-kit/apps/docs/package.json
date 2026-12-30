@@ -18,10 +18,12 @@
     "prelint": "npm run -s build-if-stale --prefix ../../packages/harness-kit",
     "pretest": "npm run -s build-if-stale --prefix ../../packages/harness-kit && docs build-if-stale",
     "pretest:coverage": "npm run -s build-if-stale --prefix ../../packages/harness-kit && docs build-if-stale",
+    "pretest:every-page": "npm run -s build-if-stale --prefix ../../packages/harness-kit && docs build-if-stale",
     "pretypecheck": "npm run -s build-if-stale --prefix ../../packages/harness-kit",
     "stamp-version": "docs stamp @microeinhundert/harness-kit content examples src ../../packages/harness-kit/tooling/pack/npm-readme.md",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "test:every-page": "vp test run --mode every-page",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {

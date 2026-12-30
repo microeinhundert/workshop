@@ -22,8 +22,8 @@ export interface ContributionSuiteOptions {
  * its own (its landing page, its pages' content, assertions against its code) stays in its other test files.
  *
  * The three suites that drive a browser over every page (`accessibilitySuite`, `copyMarkdownSuite`, `phoneWidthSuite`)
- * take most of a contribution's test run, so a contribution registers each in a test file of its own: Vitest runs test
- * files side by side and CI's shards split a package by test file, which spreads the three across runners.
+ * take minutes, so a contribution registers each in a test file of its own, `*.every-page.test.ts`, which `npm test`
+ * leaves out and `npm run test:every-page` runs side by side (`docsContributionConfig`).
  */
 export const contributionSuite = ({ expectedUrls, minimumPages }: ContributionSuiteOptions) => {
   docsSourceSuite(expectedUrls);

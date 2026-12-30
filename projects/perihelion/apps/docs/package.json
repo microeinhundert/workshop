@@ -16,8 +16,10 @@
     "lint": "house-lint",
     "pretest": "docs build-if-stale",
     "pretest:coverage": "docs build-if-stale",
+    "pretest:every-page": "docs build-if-stale",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "test:every-page": "vp test run --mode every-page",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {

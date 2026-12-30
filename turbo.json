@@ -13,6 +13,7 @@
     "errorsOnlyShowHash": true,
     "githubActionsRemoteBaseRefFallback": true,
     "hashFilePermissions": true,
+    "strictTaskEntrypointSelection": true,
     "watchUsingTaskInputs": true
   },
   "boundaries": {
@@ -97,6 +98,21 @@
       "dependsOn": ["^transit"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.vscode/**"],
       "outputs": ["coverage/**", ".vitest/blob/**"]
+    },
+    "test:every-page": {
+      "description": "Opens every page of a docs app's built site in a browser; `test` and `test:coverage` leave these suites out, and CI runs them on main. Its inputs are the built pages and the checks, hashed once the build is done, and no source: a site whose pages are the ones that last passed is answered by the cache, whatever changed in what it is built from.",
+      "dependsOn": ["build"],
+      "env": ["DOCS_BASE_PATH"],
+      "inputs": [
+        {
+          "mode": "dependencyOutputs",
+          "globs": ["dist/pages/**"]
+        },
+        "tests/**/*.every-page.test.ts",
+        "$TURBO_ROOT$/apps/docs/tests/helpers/**",
+        "!$TURBO_ROOT$/apps/docs/tests/helpers/**/*.test.ts",
+        "$TURBO_ROOT$/apps/docs/tests/suites/**"
+      ]
     },
     "dev": {
       "description": "Runs the package's development server.",
