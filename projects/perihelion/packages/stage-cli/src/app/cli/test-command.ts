@@ -5,13 +5,15 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { reportIn } from '#src/features/automation-tests/lib/test-report.ts';
 import { type AutomationReport, mergedReport, requireTestsPassed } from '#src/features/automation-tests/model/automation-report.ts';
-import { partReportOf, partsFor, partsOf } from '#src/features/automation-tests/model/test-parts.ts';
-import { inEngineTurn } from '#src/features/engine-line/api/engine-line.ts';
+import { partReportOf, partsFor, partsOf, type TestPart } from '#src/features/automation-tests/model/test-parts.ts';
+import { besideOthers, inEngineTurn } from '#src/features/engine-line/api/engine-line.ts';
 import { runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
 import { testRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { HostCapacity } from '#src/shared/api/host-capacity.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { counted } from '#src/shared/model/counted.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
+import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
  * A name prefix of the project's Automation tests (`Perihelion.PlanModel`): `Perihelion` and names joined by dots,
@@ -48,6 +50,26 @@ const printFailedTests = Effect.fnUntraced(function* (reports: readonly Automati
 });
 
 /**
+ * One part of the tests under a name prefix, or of all of them.
+ */
+interface PartChoice {
+  readonly part: TestPart;
+  readonly prefix: Option.Option<string>;
+}
+
+/**
+ * Runs one part of the tests in an engine beside the others of the turn, and gives their report.
+ */
+const runPart = (engine: UnrealEngine, stage: ProjectLayout, { part, prefix }: PartChoice) => {
+  const run = testRun(engine, stage, {
+    prefix,
+    testPart: Option.some(part),
+  });
+
+  return besideOthers(runUnattended(run, reportIn(partReportOf(stage, part))));
+};
+
+/**
  * Runs the parts of the tests side by side in one turn on the engine line, each to its
  * end whatever becomes of the others, and gives their reports as one. Fails as the first
  * part that left no report does, with the failures of the others on standard error, the
@@ -59,14 +81,11 @@ const runParts = Effect.fnUntraced(function* (prefix: Option.Option<string>, par
 
   const runs = Effect.partition(
     partsOf(parts, hostCapacity),
-    (testPart) => {
-      return runUnattended(
-        testRun(engine, stage, {
-          prefix,
-          testPart: Option.some(testPart),
-        }),
-        reportIn(partReportOf(stage, testPart)),
-      );
+    (part) => {
+      return runPart(engine, stage, {
+        part,
+        prefix,
+      });
     },
     {
       concurrency: 'unbounded',

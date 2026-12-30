@@ -2,12 +2,47 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { causeProblem } from '@microeinhundert/effect-kit';
-import { Array, Effect, String } from 'effect';
+import { Array, Effect, Latch, Number, Ref, String } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
 import { flagRefused, lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
-import { withAutomationReport, withFirstPartReport } from '#tests/helpers/written-files.ts';
+import { argumentsOf, withAutomationReport, withFirstPartReport } from '#tests/helpers/written-files.ts';
+
+/**
+ * The report of an engine in which one Automation test passed, by its name.
+ */
+const LOOPS_PASSED = '{"succeeded":1,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Score.loops","state":"Success"}]}';
+
+/**
+ * Runs an effect whose engines for a part of the tests each start only once as many as
+ * the count are about to, so that one that waits for another to end hangs.
+ */
+const enginesTogether = Effect.fnUntraced(function* <Value, Failure, Requirements>(count: number, effect: Effect.Effect<Value, Failure, Requirements>) {
+  const arrived = yield* Ref.make(0);
+  const allArrived = yield* Latch.make();
+
+  return yield* Effect.updateService(effect, ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
+    return ChildProcessSpawner.make(
+      Effect.fnUntraced(function* (command) {
+        if (!Array.some(argumentsOf(command), String.startsWith('-TestPart='))) {
+          return yield* spawner.spawn(command);
+        }
+
+        const now = yield* Ref.updateAndGet(arrived, Number.increment);
+
+        if (now >= count) {
+          yield* allArrived.open;
+        }
+
+        yield* allArrived.await;
+
+        return yield* spawner.spawn(command);
+      }),
+    );
+  });
+});
 
 layer(NodeServices.layer, {
   buildPerTest: true,
@@ -24,7 +59,7 @@ layer(NodeServices.layer, {
   it.effect('test --parts shares the tests out among processes of the engine and counts a test two of them ran once', () => {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(['test', '--parts', '2'], (effect) => {
-        return withAutomationReport(effect, '{"succeeded":1,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Score.loops","state":"Success"}]}');
+        return withAutomationReport(effect, LOOPS_PASSED);
       });
 
       const printed = yield* TestConsole.logLines;
@@ -35,6 +70,16 @@ layer(NodeServices.layer, {
       assert.lengthOf(engines, 2);
       assert.isTrue(Array.some(engines, String.includes('-TestPart=0 ')));
       assert.isTrue(Array.some(engines, String.includes('-TestPart=1 ')));
+    });
+  });
+
+  it.effect('test --parts starts every part before one of them ends', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* runStage(['test', '--parts', '2'], (effect) => {
+        return enginesTogether(2, withAutomationReport(effect, LOOPS_PASSED));
+      });
+
+      assertSuccess(result, undefined);
     });
   });
 
