@@ -29,6 +29,10 @@ describe('checksMissingFromCi', () => {
     assert.deepStrictEqual(checksMissingFromCi('turbo run fmt:check lint test --continue=dependencies-successful && turbo boundaries', CI), []);
   });
 
+  it('reads a task whose name has a hyphen, and those after it', () => {
+    assert.deepStrictEqual(checksMissingFromCi('turbo run test:every-page lint settings:check --concurrency=34%', CI), ['test:every-page', 'settings:check']);
+  });
+
   it('names each task of the check script, and its boundaries, that no step of CI runs', () => {
     const ci: Workflow = {
       jobs: {

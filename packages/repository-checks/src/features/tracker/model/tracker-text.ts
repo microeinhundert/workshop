@@ -1,15 +1,6 @@
 import { Array, Number, Option, pipe, Result, String } from 'effect';
 
-/**
- * What a text shows and does not say: a comment, code between fences, and code in a line. A fence of backticks has none
- * after it in its line, and one that is never closed goes on to the end, as a comment does.
- */
-const HIDDEN = [/<!--[\s\S]*?(?:-->|(?![\s\S]))/gu, /^[\t ]*(?:[*+-][\t ]+)?(?<fence>`{3,}(?![^\n]*`)|~{3,})[\s\S]*?(?:^[\t ]*\k<fence>[`~]*[\t ]*$|(?![\s\S]))/gmu, /(?<!`)(?<ticks>`+)(?!`)(?:(?!\n\n)[\s\S]){1,1000}?(?<!`)\k<ticks>(?!`)/gu];
-
-/**
- * What stands in the place of what is hidden, so that the words around it do not come to stand side by side.
- */
-const GAP = '``';
+import { saidText } from '#src/shared/model/said-text.ts';
 
 /**
  * A box of a task list, ticked or not.
@@ -29,15 +20,6 @@ const NAMED = /(?<![\w-])(?<word>close[ds]?|fix(?:e[ds])?|resolve[ds]?|part of):
 const REFERENCE = /(?<![\w&/-])#(?<number>\d+)\b/gu;
 
 /**
- * A text without what is hidden in it.
- */
-const proseOf = (text: string) => {
-  return Array.reduce(HIDDEN, text, (left, hidden) => {
-    return String.replaceAll(left, hidden, GAP);
-  });
-};
-
-/**
  * Every match of a pattern in a text.
  */
 const matchesOf = (text: string, pattern: RegExp) => {
@@ -48,7 +30,7 @@ const matchesOf = (text: string, pattern: RegExp) => {
  * How many boxes a text has, and how many of them are not ticked.
  */
 export const boxesIn = (text: string) => {
-  const boxes = matchesOf(proseOf(text), BOX);
+  const boxes = matchesOf(saidText(text), BOX);
 
   const unticked = Array.filter(boxes, ({ groups }) => {
     return groups?.mark === ' ';
@@ -76,7 +58,7 @@ export const namedIn = (text: string): readonly number[] => {
  * (`Closes`, `Fixes`, `Resolves`) and those it is a part of.
  */
 export const intentionsIn = (text: string) => {
-  const [closes, partOf] = Array.partition(matchesOf(proseOf(text), NAMED), ({ groups }) => {
+  const [closes, partOf] = Array.partition(matchesOf(saidText(text), NAMED), ({ groups }) => {
     const { issues = '', word = '' } = groups ?? {};
 
     if (String.toLowerCase(word) !== 'part of') {

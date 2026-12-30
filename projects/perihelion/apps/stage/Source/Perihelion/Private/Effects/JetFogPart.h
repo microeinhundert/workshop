@@ -9,6 +9,7 @@
 #include "JetFogPart.generated.h"
 
 class UMaterialInstanceDynamic;
+class UPerihelionLightReach;
 class UStaticMeshComponent;
 
 /**
@@ -29,9 +30,9 @@ public:
 	void BeginPlay() override;
 
 	/**
-	 * Reads `Show.Effects.Devices` and the heads that shine.
+	 * Reads `Show.Effects.Devices` and the heads that shine, with the images the rig shows of them in this frame.
 	 */
-	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
 
 	/**
 	 * Shows every game world's jets again at their last frame, under the effects' settings as they now stand.

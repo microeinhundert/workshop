@@ -51,14 +51,16 @@ public:
 	/**
 	 * Shows a frame of the show: moves, aims, colours and dims what the part built. The stage calls it
 	 * at most once a tick, and only with a frame that differs from the last it handed over, so a part
-	 * sets a component only where a field it reads changed. A part that never changes ignores it.
+	 * sets a component only where a field it reads changed. A part that never changes ignores it. What
+	 * another part shows of the frame is read in `ShowLight`: here that part may not have shown it yet.
 	 */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame);
 
 	/**
-	 * Asks for the rays of the part's lights, which end at the first solid thing in their way. The stage calls it once
-	 * every part has shown the frame, so everything stands where the frame has it, with the rays of the last frame
-	 * forgotten: a part asks for all of its own each time. A part without such light ignores it.
+	 * Asks for the rays of the part's lights, which end at the first solid thing in their way, and shows what another
+	 * part's light falls on. The stage calls it once every part has shown the frame, so everything stands and shines
+	 * as the frame has it, with the rays of the last frame forgotten: a part asks for all of its own each time. A part
+	 * that neither throws such light nor is lit by another's ignores it.
 	 */
 	virtual void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach);
 

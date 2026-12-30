@@ -98,20 +98,31 @@ describe('failureReport', () => {
     assert.include(report, '      It logged too: AssertionError: left behind');
   });
 
-  it('runs model checks alone with the configuration that finds them', () => {
+  it.each([
+    {
+      file: 'tests/a.model.test.ts',
+      flags: '--config model-checks.config.ts',
+      task: 'test:models',
+    },
+    {
+      file: 'tests/a.every-page.test.ts',
+      flags: '--mode every-page',
+      task: 'test:every-page',
+    },
+  ])('runs the files of $task alone with the flags that find them', ({ file, flags, task }) => {
     const report = Option.getOrThrow(
       reportOn(
         checkLog([
           {
             folder: '/repo/packages/kit',
-            lines: [failedTests(1), ' FAIL  tests/a.model.test.ts > a', 'TestTimeoutError: Test timed out in 5000ms.'],
-            task: '@house/kit#test:models',
+            lines: [failedTests(1), ` FAIL  ${file} > a`, 'TestTimeoutError: Test timed out in 5000ms.'],
+            task: `@house/kit#${task}`,
           },
         ]),
       ),
     );
 
-    assert.include(report, '(cd packages/kit && npx vp test run --config model-checks.config.ts tests/a.model.test.ts)');
+    assert.include(report, `(cd packages/kit && npx vp test run ${flags} ${file})`);
   });
 
   it.each([

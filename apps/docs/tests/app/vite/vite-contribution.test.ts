@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 import type { UserConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
+import { configDefaults } from 'vite-plus/test/config';
 
 import { docsContributionConfig } from '#src/app/vite/vite-contribution.ts';
 import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
@@ -58,10 +59,28 @@ describe('the Vite configuration of a docs contribution', () => {
     assert.deepStrictEqual(test?.include, ['tests/**/*.test.ts', 'examples/**/*.test.ts']);
   });
 
-  it('leaves React Router out of a test run and takes it into a build', () => {
-    const test = docsContributionConfig({
+  it('runs the suites that open every page in a mode of their own, and leaves them out of every other run', () => {
+    const usual = docsContributionConfig({
       directory: DIRECTORY,
       mode: 'test',
+      profile: PROFILE,
+    });
+
+    const everyPage = docsContributionConfig({
+      directory: DIRECTORY,
+      mode: 'every-page',
+      profile: PROFILE,
+    });
+
+    assert.deepStrictEqual(usual.test?.exclude, [...configDefaults.exclude, 'tests/**/*.every-page.test.ts']);
+    assert.deepStrictEqual(everyPage.test?.include, ['tests/**/*.every-page.test.ts']);
+    assert.deepStrictEqual(everyPage.test?.exclude, configDefaults.exclude);
+  });
+
+  it.each([{ mode: 'test' }, { mode: 'every-page' }])('leaves React Router out of a test run in the mode $mode and takes it into a build', ({ mode }) => {
+    const test = docsContributionConfig({
+      directory: DIRECTORY,
+      mode,
       profile: PROFILE,
     });
 
