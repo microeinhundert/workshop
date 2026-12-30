@@ -1,13 +1,18 @@
 import { Effect, Schema } from 'effect';
 
+import { WireColourPresetRemoval, WireColourPresets } from '#src/shared/api/colour-wire.ts';
+import { WireFixtures } from '#src/shared/api/fixtures-wire.ts';
+import { WireStageAnswer } from '#src/shared/api/flashes-wire.ts';
+import { WireLasers } from '#src/shared/api/lasers-wire.ts';
 import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
-import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
+import { WireRelease } from '#src/shared/api/release-wire.ts';
 import { functionSpan } from '#src/shared/api/sentry-operations.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import { commandEncoder, readAnswer, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
 import { withOutcome } from '#src/shared/api/stage-spans.ts';
-import { WireColourPresetRemoval, WireColourPresets, WireNextAct, WireRelease, WireStageAnswer } from '#src/shared/api/stage-wire.ts';
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
+import { WireNextAct } from '#src/shared/api/transport-wire.ts';
+import { WireTrusses } from '#src/shared/api/trusses-wire.ts';
 import type { ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
 import type { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import type { LasersCommand } from '#src/shared/model/lasers-command.ts';

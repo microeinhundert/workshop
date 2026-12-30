@@ -10,7 +10,7 @@ import { CLEAN_RESULT_TEXT, runFilesStem, UNCLEAN_RESULT_TEXT, withEngineResult 
 import { CRASHED } from '#tests/helpers/crash-results.ts';
 import { GENERATOR_SWITCH, REMOVED } from '#tests/helpers/generated-content.ts';
 import { generatingCleanly } from '#tests/helpers/generator-sources.ts';
-import { passingTools } from '#tests/helpers/stage-fixtures.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**

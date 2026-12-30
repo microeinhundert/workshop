@@ -6,7 +6,7 @@ import { Effect } from 'effect';
 
 import { readAutomationReport } from '#src/features/automation-tests/api/automation-report.ts';
 import { AutomationReportUnreadable } from '#src/features/automation-tests/model/automation-failures.ts';
-import { AUTOMATION_REPORT_TEXT } from '#tests/helpers/stage-fixtures.ts';
+import { AUTOMATION_REPORT_TEXT } from '#tests/helpers/written-files.ts';
 
 layer(NodeServices.layer)('Automation report files', (it) => {
   it.effect('readAutomationReport reads the counts and tests of the report the engine wrote, byte-order mark included', () => {

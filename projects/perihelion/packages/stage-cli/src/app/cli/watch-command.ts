@@ -5,7 +5,8 @@ import { stateChanges } from '@microeinhundert/perihelion-remote-control';
 import { Effect, Stream } from 'effect';
 import { Command } from 'effect/cli';
 
-import { printState, requestFailed, webSocketConnection } from '#src/app/cli/remote-connection.ts';
+import { requestFailed, webSocketConnection } from '#src/app/cli/remote-connection.ts';
+import { printState } from '#src/app/cli/remote-output.ts';
 
 /**
  * Prints the stage's state each time it changes, until interrupted; the subscription ends with the command.

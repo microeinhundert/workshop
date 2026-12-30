@@ -3,16 +3,19 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Context, Effect, Layer, Option, Schema } from 'effect';
 
+import { WireFlashes } from '#src/shared/api/flashes-wire.ts';
 import { nextAct, releaseOn, removeColourPresetsOn, setColourPresetsOn, setFixturesOn, setLasersOn, setPixelLinesOn, setShowOn, setStrobesOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
+import { WireControlSource } from '#src/shared/api/release-wire.ts';
 import { removeScreenDrawingsOn, removeScreenPresetsOn, setScreenDrawingsOn, setScreenPresetsOn, setScreensOn } from '#src/shared/api/screen-commands.ts';
 import { functionSpan, OPERATION_SPAN } from '#src/shared/api/sentry-operations.ts';
 import { skipOpening, startShowOn } from '#src/shared/api/show-start-commands.ts';
+import { WireStageApi } from '#src/shared/api/stage-api-wire.ts';
 import { accepted, commandEncoder, readAnswer, sendCommand, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
 import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { WireReportedState } from '#src/shared/api/stage-state-wire.ts';
 import { checkedConnection } from '#src/shared/api/stage-version.ts';
-import { WireControlSource, WireFlashes, WireStageApi, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
-import { UnrealView } from '#src/shared/api/unreal-view.ts';
+import { WireTransport } from '#src/shared/api/transport-wire.ts';
+import { UnrealView, WireViewCommand } from '#src/shared/api/view-wire.ts';
 import type { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import type { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { RemoteControl, type RemoteControlPort, type RemoteRequest } from '#src/shared/model/remote-control.ts';

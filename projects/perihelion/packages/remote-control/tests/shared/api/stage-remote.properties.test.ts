@@ -3,14 +3,14 @@ import { assertFailure } from '@effect/vitest/utils';
 import { missingAt, mistypedAt, unexpectedAt } from '@microeinhundert/test-kit';
 import { Effect, Option, Predicate, type Schema, SchemaAST, String } from 'effect';
 
-import { UnrealView } from '#src/shared/api/unreal-view.ts';
+import { UnrealView } from '#src/shared/api/view-wire.ts';
 import type { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { RemoteAnswerUnreadable } from '#src/shared/model/remote-control-failures.ts';
 import type { StageProperty } from '#src/shared/model/stage-object.ts';
 import type { StageView } from '#src/shared/model/stage-view.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { againstRemote, STAGE } from '#tests/helpers/scripted-stage.ts';
 import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
-import { againstRemote, STAGE } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * Answers to a read of a property that hold no value of it the client can read

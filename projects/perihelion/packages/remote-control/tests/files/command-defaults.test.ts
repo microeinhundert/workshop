@@ -3,8 +3,8 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option, Order, pipe, Schema, String, Tuple } from 'effect';
 
 import { STAGE_FUNCTIONS } from '#src/shared/api/stage-functions.ts';
-import { placedFields } from '#src/shared/model/stage-field.ts';
-import { requireStageFields } from '#src/shared/model/stage-fields.ts';
+import { placedFields } from '#src/shared/model/reference/stage-field.ts';
+import { requireStageFields } from '#src/shared/model/reference/stage-fields.ts';
 import type { StageFunction } from '#src/shared/model/stage-object.ts';
 import { requireCommandInitials } from '#tests/helpers/cpp-fields.ts';
 import { StageCpp } from '#tests/helpers/stage-sources.ts';

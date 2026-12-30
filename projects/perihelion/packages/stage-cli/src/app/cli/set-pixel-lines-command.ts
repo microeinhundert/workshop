@@ -6,7 +6,8 @@ import { Command, Flag, Primitive } from 'effect/cli';
 
 import { colourFlag } from '#src/app/cli/colour-flag.ts';
 import { given } from '#src/app/cli/given-flag.ts';
-import { type ConnectionFlags, onStage, printProgrammed, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { printProgrammed } from '#src/app/cli/remote-output.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { type PixelLineTarget, requirePixelLineEntry } from '#src/features/remote/model/programmer-targets.ts';

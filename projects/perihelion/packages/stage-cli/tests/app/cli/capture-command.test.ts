@@ -9,8 +9,10 @@ import { TestConsole } from 'effect/testing';
 import { CaptureIncomplete } from '#src/features/captures/model/capture-failures.ts';
 import { CameraUnplaced } from '#src/features/placement/model/placement-failures.ts';
 import { withCapture } from '#tests/helpers/agent-runs.ts';
-import { builtStageRoot, engineRoot, inStage, passingTools, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { passingTools, withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 import { flagRefused, lastLine, runStage, stage } from '#tests/helpers/stage-runs.ts';
+import { engineRoot } from '#tests/helpers/stand-in-engine.ts';
+import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
 
 /**
  * The path of the capture command, as its help is shown for.

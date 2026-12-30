@@ -14,7 +14,7 @@ export { ChannelColour } from '#src/shared/model/channel-value.ts';
 
 export { ColourPreset, ColourPresetRemoval, ColourPresetsCommand, PresetName } from '#src/shared/model/colour-preset.ts';
 
-export { ConfettiPieces, Degrees, FlashCount, HeadCount, JetMask, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+export { Degrees, Level } from '#src/shared/model/desk-measures.ts';
 
 export { FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixture-groups.ts';
 
@@ -25,8 +25,6 @@ export { FIXTURE_COUNT, FixtureEntry, FixtureId, FixtureIndex, FixturesCommand }
 export { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 
 export { FlashesCommand } from '#src/shared/model/flashes-command.ts';
-
-export { GENERATOR_DEFAULTS, type GeneratorDefaults } from '#src/shared/model/generator-defaults.ts';
 
 export {
   AnimationRotationSpeed,
@@ -77,6 +75,8 @@ export { BlockSize, EchoCount, EffectDegrees, EffectReach, GlitchAmount, LightSt
 
 export { ScreenEffect } from '#src/shared/model/screen-effect.ts';
 
+export { SCREEN_GENERATOR_DEFAULTS, type ScreenGeneratorDefaults } from '#src/shared/model/screen-generator-defaults.ts';
+
 export { ScreenLayer, ScreenOverride } from '#src/shared/model/screen-layer.ts';
 
 export { MOST_DRAWINGS, MOST_EFFECTS, MOST_ELEMENTS, MOST_LAYERS, MOST_OVERRIDES, MOST_PALETTE_COLOURS, MOST_PICTURES, MOST_STORED_DRAWINGS, MOST_SVG_CHARACTERS, PANEL_COUNT } from '#src/shared/model/screen-lists.ts';
@@ -116,7 +116,7 @@ export { Selection, SelectionCount, SelectionGroups, SelectionOffset, SelectionO
 
 export { ACT_COUNT, ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Rate, Seconds, SHOW_LENGTH, ShowSeconds, Tempo, TransportSeconds } from '#src/shared/model/show-measures.ts';
 
-export { AnswerCue, CueFocus, CueState, EffectCue, EffectsState, LaserCue, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
+export { AnswerCue, ConfettiPieces, CueFocus, CueState, EffectCue, EffectsState, JetMask, LaserCue, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
 
 export { AnnouncementId, ArtistName, LONGEST_ARTIST_NAME, OPENING_LENGTH, OpeningSeconds, ShowPhase, ShowStart } from '#src/shared/model/show-start.ts';
 
@@ -128,7 +128,7 @@ export { PresetColour, StageColour } from '#src/shared/model/stage-colour.ts';
 
 export { STAGE_ACTOR_NAME, STAGE_OBJECT_PATH, StageProperty } from '#src/shared/model/stage-object.ts';
 
-export { StageState } from '#src/shared/model/stage-state.ts';
+export { FlashCount, HeadCount, StageState } from '#src/shared/model/stage-state.ts';
 
 export { StageTransport } from '#src/shared/model/stage-transport.ts';
 
@@ -153,6 +153,6 @@ export {
   TailSeconds,
 } from '#src/shared/model/strobes-command.ts';
 
-export { FLOWN_BATTEN_COUNT, FlownEntry, FlownIndex, FlownParameters, RAIL_COUNT, RailEntry, RailIndex, RailParameters, TrussesCommand } from '#src/shared/model/trusses-command.ts';
+export { FLOWN_BATTEN_COUNT, FlownEntry, FlownIndex, FlownParameters, RAIL_COUNT, RailEntry, RailIndex, RailParameters, TrussesCommand, TrussHeight, TrussTiltDegrees } from '#src/shared/model/trusses-command.ts';
 
-export { ViewCommand } from '#src/shared/model/view-command.ts';
+export { PitchDegrees, ViewCommand, ViewZoom } from '#src/shared/model/view-command.ts';

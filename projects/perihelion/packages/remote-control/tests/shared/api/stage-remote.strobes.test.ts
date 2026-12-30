@@ -6,8 +6,8 @@ import { Array, Brand, Effect, Schema, String } from 'effect';
 import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
 import { type FlashRate, StrobeIndex, type StrobeParameters, StrobeRow, StrobesCommand, type StrobeSegments } from '#src/shared/model/strobes-command.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * The refusal of an index beside a row or a column.

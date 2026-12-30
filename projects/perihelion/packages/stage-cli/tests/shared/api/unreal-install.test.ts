@@ -6,7 +6,7 @@ import { Effect, Path, Schema } from 'effect';
 
 import { locateEngine } from '#src/shared/api/unreal-install.ts';
 import { EngineNotFound } from '#src/shared/model/stage-failures.ts';
-import { ENGINE_5_9_VERSION, engineRoot } from '#tests/helpers/stage-fixtures.ts';
+import { ENGINE_5_9_VERSION, engineRoot } from '#tests/helpers/stand-in-engine.ts';
 
 /**
  * {@link locateEngine} with `UNREAL_ENGINE_ROOT` set to a folder.

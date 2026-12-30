@@ -44,13 +44,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       ],
     },
   },
-  {
-    // Finds clang-tidy where Homebrew puts it, beside how it is run; it waits for its split (#3021).
-    files: ['src/features/source-lint/api/clang-tidy.ts'],
-    rules: {
-      'house/vendor-module-name': 'off',
-    },
-  },
 ];
 
 export default defineConfig(

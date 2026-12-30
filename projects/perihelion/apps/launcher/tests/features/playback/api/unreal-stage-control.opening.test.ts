@@ -4,7 +4,7 @@ import { AnnouncementId, ArtistName } from '@microeinhundert/perihelion-remote-c
 import { Boolean, Duration, Effect, Option, type Predicate, String } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { CASE_TIMEOUT, clientOf, controlAt, freeze, runWhere, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, clientOf, controlAt, freeze, runWhere, standIn, startedStage } from '#tests/helpers/playback/stand-in-runs.ts';
 
 /**
  * A running Stage that plays an Opening, by how long that still does.

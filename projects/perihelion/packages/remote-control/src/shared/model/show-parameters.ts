@@ -2,9 +2,21 @@
 
 import { Schema } from 'effect';
 
-import { ConfettiPieces, JetMask, Level } from '#src/shared/model/desk-measures.ts';
+import { Level } from '#src/shared/model/desk-measures.ts';
+import { between } from '#src/shared/model/measure-range.ts';
 import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
 import { StageColour } from '#src/shared/model/stage-colour.ts';
+
+/**
+ * Which CO2 jets blast, bit j for jet j, 0 to 63: jets 0 to 2 on
+ * the audience's left from the centre out, 3 to 5 on the right.
+ */
+export const JetMask = Schema.Int.check(between(0, 63)).pipe(Schema.brand('JetMask'));
+
+/**
+ * How many pieces of confetti the cannons throw together, 0 to a million.
+ */
+export const ConfettiPieces = Schema.Int.check(between(0, 1_000_000)).pipe(Schema.brand('ConfettiPieces'));
 
 /**
  * How an answer Cue refocuses the stage's heads.

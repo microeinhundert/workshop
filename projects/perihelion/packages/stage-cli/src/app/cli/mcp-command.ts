@@ -8,7 +8,7 @@ import { readMcpRecord } from '#src/features/mcp/api/mcp-record.ts';
 import { McpArguments, type McpCall } from '#src/features/mcp/model/mcp-call.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { locateEngine } from '#src/shared/api/unreal-install.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -27,7 +27,7 @@ interface McpFlags {
 /**
  * Prints what a call answered, one line per item, from the record the client wrote.
  */
-const printCallAnswer = Effect.fn('printCallAnswer')(function* (stage: StageLayout) {
+const printCallAnswer = Effect.fn('printCallAnswer')(function* (stage: ProjectLayout) {
   const record = yield* readMcpRecord(stage.mcpRecord);
 
   yield* Effect.forEach(
@@ -46,7 +46,7 @@ const printCallAnswer = Effect.fn('printCallAnswer')(function* (stage: StageLayo
  * Lists the editor's tools and calls one, then prints what the call answered,
  * also where the call failed: the client itself prints only whether it passed.
  */
-const callTool = Effect.fn('callTool')(function* (engine: UnrealEngine, stage: StageLayout, call: McpCall) {
+const callTool = Effect.fn('callTool')(function* (engine: UnrealEngine, stage: ProjectLayout, call: McpCall) {
   // The run's own failure is the verdict; what the failed call answered is printed where the client recorded it. Where
   // an earlier call's record could not be cleared, the client did not run, and that record is not this call's answer.
   yield* runTool(mcpListRun(engine, stage, Option.some(call))).pipe(

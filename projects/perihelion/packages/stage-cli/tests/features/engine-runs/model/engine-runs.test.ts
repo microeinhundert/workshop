@@ -3,8 +3,8 @@ import { Array, Duration, Option, pipe, Predicate, String } from 'effect';
 
 import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, globalShadersRun, mcpListRun, mcpWaitRun, testRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { screenPercentageSetting } from '#src/features/placement/model/console-setting.ts';
-import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-fixtures.ts';
-import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
+import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-inputs.ts';
+import { STAND_IN_ENGINE } from '#tests/helpers/stand-in-engine.ts';
 
 /**
  * The switches a capture run places the stage and its camera with (`-Perihelion…`,
