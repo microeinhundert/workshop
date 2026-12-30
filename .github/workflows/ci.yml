@@ -3,7 +3,8 @@ name: CI
 # Runs for main and for every pull request: on every push to main, on a pull request's every push, and when one starts
 # it by hand (`workflow_dispatch`), as a reusable release workflow does to verify a commit no run verified yet. It runs
 # the gates of every workspace through Turborepo and names no project: what one project needs beside them is a task of
-# that project, or a workflow named after that project.
+# that project, or a workflow named after that project. The job `Every page` alone runs on no pull request: it takes
+# longer than all the others, and what it finds keeps a release waiting, not a merge.
 # A newer push to a pull request cancels the run of the older one; a run for main is never cancelled. A draft pull
 # request runs nothing, so work in progress can be pushed without spending a run (about 45 runner minutes with a cold
 # cache); marking it ready for review starts the run.
@@ -138,21 +139,25 @@ jobs:
       # hit skips the download; GitHub's Ubuntu image already holds the system libraries it needs. The version is that of
       # `playwright`, which the tests launch and the install below runs: an update of the lockfile can leave an older
       # `playwright-core` beside it that neither uses.
-      - name: Read the Playwright version
+      - &read-playwright
+        name: Read the Playwright version
         id: playwright
         run: |
           version="$(node --input-type=module -e 'import manifest from "playwright/package.json" with { type: "json" }; console.log(manifest.version);')"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Restore the browsers
+      - &restore-browsers
+        name: Restore the browsers
         id: browsers
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
-      - name: Install the browsers
+      - &install-browsers
+        name: Install the browsers
         if: steps.browsers.outputs.cache-hit != 'true'
         run: npx --no-install playwright install --only-shell chromium
-      - name: Save the browsers
+      - &save-browsers
+        name: Save the browsers
         if: steps.browsers.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -225,6 +230,53 @@ jobs:
             printf '::error::Coverage below the thresholds, or the merge failed, in %s\n' "${failed[@]}"
             exit 1
           fi
+
+  # Opens every page of the docs sites in a browser (`test:every-page`: accessibility, phone width, "Copy Markdown"), of
+  # those sites alone whose built pages, or whose checks, are not the ones that last passed. Turborepo's cache tells
+  # them: it keeps a pass under the hash of the built pages, and no failure. So a run that was cancelled or failed leaves
+  # its sites to the next one, which a comparison with the commit before would pass over. A site is also checked again
+  # once its pass is two weeks old, when `cacheMaxAge` evicts it. One site is checked at a time, since each drives three
+  # browsers.
+  every-page:
+    name: Every page
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore the Turborepo cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-every-page-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: turbo-${{ runner.os }}-every-page-
+      - name: Mark the restore
+        run: touch "$RUNNER_TEMP/turbo-restored"
+      - name: Install dependencies
+        uses: ./.github/actions/install
+      - *read-playwright
+      - *restore-browsers
+      - *install-browsers
+      - *save-browsers
+      - name: Open every page of the docs that changed
+        run: npx turbo run test:every-page --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
+      - name: Say which docs were checked
+        if: ${{ !cancelled() }}
+        run: sh scripts/every-page-report.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Look for new task results
+        id: turbo-results
+        if: ${{ !cancelled() }}
+        run: *new-turbo-results
+      - name: Save the Turborepo cache
+        if: ${{ !cancelled() && steps.turbo-results.outputs.new == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-every-page-${{ github.sha }}-${{ github.run_attempt }}
 
   workflows:
     name: Workflows

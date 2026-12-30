@@ -24,6 +24,9 @@
       "env": ["DOCS_BASE_PATH"],
       "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/harness-kit/GLOSSARY.md", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/tooling/harness/**"]
     },
+    "test:every-page": {
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/harness-kit#build"]
+    },
     "lint": {
       "description": "Lints the docs with their type-aware rules, which read harness-kit's types from the declarations the kit's build writes.",
       "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/harness-kit#build"]

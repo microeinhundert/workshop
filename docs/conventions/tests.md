@@ -86,15 +86,16 @@
 
 ## Running tests
 
-### One suite, the coverage run and the model checks
+### One suite, the coverage run and what runs apart
 
 - **One suite** runs from the package's folder with `npx vp test run <file>`, and from the repository root with `npx vp test run --root <package> <file>`.
 - **`npm run test:coverage`** fails below 90% of a package's lines, branches or functions.
 - **The model checks** (`tests/**/*.model.test.ts`) are in neither: `npm run test:models` runs them, one file with `npx vp test run --config model-checks.config.ts <file>`.
+- **The checks of every page of a docs site** (`tests/**/*.every-page.test.ts`) are in neither: `npm run test:every-page` runs them, one file with `npx vp test run --mode every-page <file>`. CI runs them on `main` and not on a pull request.
 
 ### A stale build
 
-- **A package script builds first**: `npm run lint`, `typecheck`, `test` and `test:coverage` build a `dist/` they read that is missing or older than its sources.
+- **A package script builds first**: `npm run lint`, `typecheck`, `test`, `test:coverage` and `test:every-page` build a `dist/` they read that is missing or older than its sources.
 - **`npx vp test` skips those scripts.** A kit's test run then builds its bundle in its global setup, unless `<KIT>_TEST_NO_BUILD=true` keeps it from it. A docs site's test run builds nothing: run its `npm run build` after a change.
 - **Two runs of one package share its build**: end one before you start the next.
 
