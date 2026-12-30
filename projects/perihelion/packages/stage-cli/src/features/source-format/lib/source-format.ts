@@ -1,9 +1,10 @@
-import { Array, Console, Effect, FileSystem, Option, Path, String } from 'effect';
+import { Array, Console, Effect, FileSystem, flow, Option, Path } from 'effect';
 
 import { formatSource } from '#src/features/source-format/api/clang-format.ts';
 import { SourcePlaceholderHeld, SourcesUnformatted, SourceTokensChanged, SourceUndecodable } from '#src/features/source-format/model/format-failures.ts';
 import { hlslChange } from '#src/features/source-format/model/hlsl-change.ts';
-import { withoutVeils, withVeiledAttributes } from '#src/features/source-format/model/shader-attributes.ts';
+import { withoutAttributeVeils, withVeiledAttributes } from '#src/features/source-format/model/shader-attributes.ts';
+import { withoutIncludeVeils, withVeiledIncludes } from '#src/features/source-format/model/shader-includes.ts';
 import { readSources, type SourceFile, writeSource } from '#src/features/sources/lib/source-files.ts';
 import { hlslTexts, isShader, lineIn, placeholdersIn } from '#src/features/sources/model/hlsl-texts.ts';
 
@@ -22,23 +23,17 @@ const isUnformatted = ({ formatted, held }: SourceLayout) => {
 };
 
 /**
- * The project's style for its shaders: that of the C++, but for the
- * includes, which the compiler reads in their order and which stay in it.
- */
-const shaderStyle = (style: string) => {
-  return String.replace(style, /^SortIncludes: .*$/mu, 'SortIncludes: Never');
-};
-
-/**
- * A file's text as clang-format lays it out. It reads a shader as C++, which holds
- * but for the attributes in square brackets, so those stand behind a veil meanwhile.
+ * A file's text as clang-format lays it out. It reads a shader as C++, which holds but for the attributes in square
+ * brackets, and sorts includes, which holds but for a shader's and those of shaders, so both are veiled meanwhile.
  */
 const laidOutText = ({ file, held }: SourceFile, style: string) => {
+  const veiled = withVeiledIncludes(file, held.text);
+
   if (!isShader(file)) {
-    return formatSource(held.text, file, style);
+    return Effect.map(formatSource(veiled, file, style), withoutIncludeVeils);
   }
 
-  return Effect.map(formatSource(withVeiledAttributes(file, held.text), file, shaderStyle(style)), withoutVeils);
+  return Effect.map(formatSource(withVeiledAttributes(file, veiled), file, style), flow(withoutAttributeVeils, withoutIncludeVeils));
 };
 
 /**
