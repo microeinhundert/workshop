@@ -1,4 +1,4 @@
-import { Array, Context, type Duration, Effect, Number, Option, Predicate, Ref } from 'effect';
+import { Array, Context, type Duration, Effect, Number, Option, Predicate, Ref, Semaphore } from 'effect';
 
 import { leaveLine, type OtherRequest, otherRequests, type Place, placeOf, raisePermit, type RequestLine, withdrawPermit, writeTicket } from '#src/features/engine-line/api/permit-requests.ts';
 
@@ -25,6 +25,10 @@ export interface PermitLine extends RequestLine {
  */
 interface Turn {
   readonly name: string;
+  /**
+   * Lets one part of the turn's work go at a time ({@link withinTurn}).
+   */
+  readonly parts: Semaphore.Semaphore;
   readonly programsOut: Ref.Ref<number>;
 }
 
@@ -49,6 +53,20 @@ export const noteProgram = Effect.fnUntraced(function* (isOut: boolean) {
       return Number.max(programsOut + (isOut ? 1 : -1), 0);
     });
   }
+});
+
+/**
+ * Runs a part of a turn's work in that turn, once no other part of it runs. A part
+ * may have parts of its own, which wait for each other and never for the one they are in.
+ * One that failed may have left its program running, so its caller starts no other after it.
+ */
+export const withinTurn = Effect.fnUntraced(function* <Value, Failure, Requirements>(turn: Turn, part: Effect.Effect<Value, Failure, Requirements>) {
+  const partTurn: Turn = {
+    ...turn,
+    parts: yield* Semaphore.make(1),
+  };
+
+  return yield* turn.parts.withPermit(Effect.provideService(part, CurrentTurn, Option.some(partTurn)));
 });
 
 /**
@@ -203,6 +221,7 @@ const requestTurn = Effect.fnUntraced(function* (holder: string) {
     place,
     turn: {
       name: place.name,
+      parts: yield* Semaphore.make(1),
       programsOut: yield* Ref.make(0),
     },
   };
