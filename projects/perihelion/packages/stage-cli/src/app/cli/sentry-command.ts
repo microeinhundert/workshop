@@ -3,7 +3,8 @@ import { Effect, Layer } from 'effect';
 import { Command } from 'effect/cli';
 
 import { fetchPlugin } from '#src/features/plugin/lib/fetch-plugin.ts';
-import { SENTRY_PLUGIN } from '#src/features/plugin/model/sentry-plugin.ts';
+import { sentryPlugin } from '#src/features/plugin/model/sentry-plugin.ts';
+import { HostPlatform } from '#src/shared/api/host-platform.ts';
 
 /**
  * `sentry`: puts Sentry's plugin into the project, with which a build of the stage can report its faults. It alone of
@@ -13,9 +14,10 @@ export const sentryCommand = Command.make(
   'sentry',
   {},
   Effect.fnUntraced(function* () {
+    const hostPlatform = yield* HostPlatform;
     const network = yield* Layer.build(NodeHttpClient.layerUndici);
 
-    yield* Effect.provideContext(fetchPlugin(SENTRY_PLUGIN), network);
+    yield* Effect.provideContext(fetchPlugin(sentryPlugin(hostPlatform)), network);
   }, Effect.scoped),
 ).pipe(
   Command.withDescription(

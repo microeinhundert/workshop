@@ -15,7 +15,7 @@ import { type EngineWrites, runStage } from '#tests/helpers/stage-runs.ts';
 /**
  * The failure of a run whose confetti does not compile.
  */
-const CONFETTI_MESSAGE = `The material M_Confetti does not compile for the Mac:\n\n${VERTEX_FACTORY_ERROR}`;
+const CONFETTI_MESSAGE = `The material M_Confetti does not compile:\n\n${VERTEX_FACTORY_ERROR}`;
 
 /**
  * A stand-in engine whose runs of the Generator save the given files, run by run, and write the log.

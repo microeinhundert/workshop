@@ -8,6 +8,10 @@ import { defineConfig } from 'vite-plus';
  */
 export default defineConfig({
   test: suitesApart('model-checks', {
+    // Side by side, since each check is a process of its own that runs on one thread.
+    sequence: {
+      concurrent: true,
+    },
     testTimeout: 120_000,
   }),
 });

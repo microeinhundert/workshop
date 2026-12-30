@@ -47,7 +47,8 @@ Each kind of work has one file, which holds its rules in full; the line says whe
 - **Handing work to an agent, being one, or cutting work into pieces that could run side by side**: [Delegation](docs/agents/delegation.md), which agent takes what, when side by side ends sooner, the brief and the channels.
 - **Any change to Effect code**: the `effect` skill and [Effect](docs/conventions/effect.md), which holds the audit due before it is committed.
 - **A question about how the code hangs together, or a change to skills, rules, hooks, MCP servers, how a script runs or is cached, or an install, or a design to model-check**: [Tools of an agent](docs/agents/tools.md), CodeGraph first.
-- **Git in a worktree, an agent's worktree, parallel work or a heavy step on the owner's Mac, or a `git` or another `/usr/bin` tool that fails there**: [Worktrees and the owner's Mac](docs/agents/worktree-agents.md).
+- **What depends on the machine or on where the session runs** (a program that is missing or fails, a heavy step or parallel work on the owner's machine, a script or an instruction that names a system, the label of a ticket that needs a machine): [Environments](docs/agents/environments.md), local macOS, local Linux and cloud sessions.
+- **Git in a worktree, or an agent's worktree**: [Worktrees](docs/agents/worktree-agents.md).
 - **Reading or writing an issue, asking the owner anything or telling them anything, or merging a pull request**: [Issue tracker](docs/agents/issue-tracker.md), since the owner works through issues alone: the states and labels, the form of a question, and the `gh api` command for each step.
 - **Running as the dispatcher**: [The loop](docs/agents/loop.md).
 - **A domain term, a glossary or an ADR**: [Domain docs](docs/agents/domain.md), one context per project.

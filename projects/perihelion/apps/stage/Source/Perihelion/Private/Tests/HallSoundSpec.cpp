@@ -310,12 +310,12 @@ void FHallSoundSpec::Define()
 	It(TEXT("does not wait for hardware there is none of, and believes no output more than the longest wait"), [this]() {
 		TestEqual(TEXT("The engine's share, seconds"), OutputLatency::OfEngine(Rendered->Device()), 0.0);
 		TestEqual(TEXT("All of it, seconds"), OutputLatency::Of(Rendered->Device()), 0.0);
-		TestTrue(TEXT("The Mac's output"), OutputLatency::OfHardware() >= 0.0 && OutputLatency::OfHardware() <= OutputLatency::LongestSeconds);
-		AddInfo(FString::Printf(TEXT("This Mac's output takes %.1f ms"), 1000.0 * OutputLatency::OfHardware()));
+		TestTrue(TEXT("The machine's output"), OutputLatency::OfHardware() >= 0.0 && OutputLatency::OfHardware() <= OutputLatency::LongestSeconds);
+		AddInfo(FString::Printf(TEXT("This machine's output takes %.1f ms"), 1000.0 * OutputLatency::OfHardware()));
 	});
 
 	It(TEXT("counts every buffer the engine queues for an output, and the one that plays"), [this]() {
-		TestEqual(TEXT("Two buffers of 1,024 frames at 48 kHz, as on the Mac, seconds"), OutputLatency::OfBuffers(2, 1024, 48000.0), 0.064, 1e-9);
+		TestEqual(TEXT("Two buffers of 1,024 frames at 48 kHz, seconds"), OutputLatency::OfBuffers(2, 1024, 48000.0), 0.064, 1e-9);
 	});
 
 	It(TEXT("keeps the stage's sound when another app stands in front of it"), [this]() {

@@ -4,15 +4,15 @@ import { Duration, Effect, Fiber, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { thisMachine } from '#src/features/reports/api/this-machine.ts';
+import { machineOn } from '#src/features/reports/api/machine-names.ts';
 
 /**
- * What the Launcher learns of a machine whose programs answer as given.
+ * What the Launcher learns of a machine whose programs answer as given, a Mac where no other system is named.
  */
-const learnedFrom = Effect.fnUntraced(function* (answer: (line: string) => ProcessAnswer) {
+const learnedFrom = Effect.fnUntraced(function* (answer: (line: string) => ProcessAnswer, system: string = 'darwin') {
   const started = yield* Ref.make<readonly StartedProcess[]>([]);
 
-  return yield* Effect.provideService(thisMachine, ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, answer));
+  return yield* Effect.provideService(machineOn(system), ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, answer));
 });
 
 /**
@@ -28,7 +28,7 @@ const answeredBut = (program: string, answer: ProcessAnswer) => {
   };
 };
 
-describe('thisMachine', () => {
+describe('machineOn', () => {
   it.effect('asks the Mac for the whole name of the person and for the name the computer shows', () => {
     return Effect.gen(function* () {
       const { computer, person } = yield* learnedFrom(answeredBut('scutil', printing('Ada’s MacBook Pro\n')));
@@ -54,6 +54,35 @@ describe('thisMachine', () => {
       assert.strictEqual(computer, '');
       assert.strictEqual(person, 'Ada Lovelace');
       assert.isNotEmpty(home);
+    });
+  });
+
+  it.effect('asks Linux for the name the computer shows and for the account, whose whole name stands before a comma', () => {
+    return Effect.gen(function* () {
+      const { computer, person } = yield* learnedFrom((line) => {
+        if (String.includes(line, 'hostnamectl --pretty')) {
+          return printing('Ada’s Workstation\n');
+        }
+
+        return printing('ada:x:1000:1000:Ada Lovelace,Room 1,,:/home/ada:/bin/bash\n');
+      }, 'linux');
+
+      assert.strictEqual(computer, 'Ada’s Workstation');
+      assert.strictEqual(person, 'Ada Lovelace');
+    });
+  });
+
+  it.effect('knows no person on Linux where the database holds no such account', () => {
+    return Effect.gen(function* () {
+      const { person } = yield* learnedFrom((line) => {
+        if (String.includes(line, 'getent')) {
+          return failing('');
+        }
+
+        return printing('Ada’s Workstation\n');
+      }, 'linux');
+
+      assert.strictEqual(person, '');
     });
   });
 

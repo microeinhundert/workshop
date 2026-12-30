@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/perihelion-stage",
   "private": true,
-  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project: Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, and Remote Control. Its scripts run the stage's command line (@microeinhundert/perihelion-stage-cli) on it.",
+  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project: Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Vulkan SM6 on Linux, and Remote Control. Its scripts run the stage's command line (@microeinhundert/perihelion-stage-cli) on it.",
   "type": "module",
   "scripts": {
     "comments": "stage comments",

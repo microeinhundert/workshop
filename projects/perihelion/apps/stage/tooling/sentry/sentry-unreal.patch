@@ -7,7 +7,7 @@ compiles against Unreal 5.9 as it is.
    symbols. The command leaves both out of the archive as it unpacks it, so the plugin must not name them.
 3. FSentryModule::OnNativeOptions: hands the options of Sentry's C++ SDK over before it starts. The plugin has no
    setting for the program that takes a crash, and its handlers of what is sent are skipped while the engine collects
-   garbage and never see the paths of the modules, so neither can keep a home folder from leaving the Mac.
+   garbage and never see the paths of the modules, so neither can keep a home folder from leaving the machine.
 
 --- a/Sentry.uplugin
 +++ b/Sentry.uplugin

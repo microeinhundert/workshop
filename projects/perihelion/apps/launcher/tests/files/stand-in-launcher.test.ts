@@ -5,7 +5,7 @@ import type { Page } from 'playwright';
 
 import manifest from '#package.json' with { type: 'json' };
 import { CLIPBOARD_IN_PAGE } from '#tests/helpers/clipboard-in-page.ts';
-import { electronPath } from '#tests/helpers/electron.ts';
+import { electronPath, KEEPS_ZOOM } from '#tests/helpers/electron.ts';
 import { foldersInElectron, knobFromLight, reachInPage, seekInPage, sizesInElectron, typefacesInPage } from '#tests/helpers/in-electron.ts';
 import { openedLauncher, pressed, quit, screenShown, showPlayed, soughtToEnd, stageStarted, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
 import { builtLauncher } from '#tests/helpers/served-builds.ts';
@@ -200,7 +200,10 @@ layer(NodeServices.layer, {
 
         assert.deepStrictEqual(sizes.smallest, [960, 600]);
         assert.deepStrictEqual(sizes.largest, largest);
-        assert.deepStrictEqual(sizes.zoomed, largest);
+
+        if (KEEPS_ZOOM) {
+          assert.deepStrictEqual(sizes.zoomed, largest);
+        }
       });
     },
     RUN_TIMEOUT,

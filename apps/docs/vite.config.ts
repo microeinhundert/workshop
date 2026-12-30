@@ -55,6 +55,18 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // How many threads the machine has, which Effect offers no API for.
+    files: ['tests/helpers/pages-at-once.ts'],
+    rules: {
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:os'],
+        },
+      ],
+    },
+  },
+  {
     // The global setup of a contribution's test run makes the contribution's folder the
     // working directory the suites' workers start in, since they read `content/`, `examples/`
     // and `dist/` relative to it; Effect has no way to change it, so the setup calls Node's.

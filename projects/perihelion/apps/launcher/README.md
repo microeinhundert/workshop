@@ -1,6 +1,6 @@
 # @microeinhundert/perihelion-launcher
 
-This app is the Launcher, the desktop app that people use to play Perihelion. It downloads the Stage when it is first opened, keeps it up to date, and starts and stops it. It warns of flashing lights, opens the Show with the name of the artist, and plays, pauses and seeks the Show. It is an Electron app for Macs with Apple silicon, built with Effect on React Router ([ADR 0039](../../docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)). The app is private.
+This app is the Launcher, the desktop app that people use to play Perihelion. It downloads the Stage when it is first opened, keeps it up to date, and starts and stops it. It warns of flashing lights, opens the Show with the name of the artist, and plays, pauses and seeks the Show. It is an Electron app for Macs with Apple silicon and, from the repository, for Linux, built with Effect on React Router ([ADR 0039](../../docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)). The app is private.
 
 ![The name Perihelion fills the window, its letters lit by a show. Below it stands "The Stage is ready", with a button that starts the Stage.](tests/pictures/perihelion-launcher-screens-stage-ready.png)
 
@@ -23,8 +23,12 @@ Run `npm ci` at the repository root. Then run these commands in this folder:
 ```sh
 npm run dev       # build the Launcher and open it
 npm run build     # only build it, into dist/
-npm run package   # build it, and make the app and its archive, in packaged/
+npm run package   # build it, and make the app and its archive, in packaged/ (on a Mac)
 ```
+
+On Linux, [Electron can need one step first](docs/on-linux.md).
+
+### A Launcher for other people
 
 A Launcher for other people needs the addresses of two lists and the keys that sign them. Without them, it says that it has no download source and never uses the network to find one:
 
@@ -93,7 +97,7 @@ After the person agrees, the Launcher and the Stage report faults to Sentry. A b
 
 - **What is not a fault.** Expected problems are only in the log: no network, a full disk, a port in use, or a Stage that was closed.
 - **How to find reports.** Both programs report to one project. Filter by the tag `app`, with the value `launcher` or `stage`. The environment is `production` for a packaged Launcher and `development` for others.
-- **`reports_name_unknown`** in `launcher.log` means that the Mac did not give the name of the person or the machine within one second. Reports can then contain that name.
+- **`reports_name_unknown`** in `launcher.log` means that the computer did not give the name of the person or the machine within one second. Reports can then contain that name.
 
 ### What the packaged app refuses
 
@@ -103,7 +107,7 @@ After the person agrees, the Launcher and the Stage report faults to Sentry. A b
 
 ### Where it keeps its files
 
-All files are in `~/Library/Application Support/Perihelion`. To start again from nothing, quit the Launcher and delete that folder.
+All files are in `~/Library/Application Support/Perihelion` on a Mac and in `~/.config/Perihelion` on Linux. To start again from nothing, quit the Launcher and delete that folder.
 
 - **`stage/versions/`** contains the installed Stages, each in a folder with the name of its version. `stage/archives/` contains a download that is not complete.
 - **`stage/history.json`** records which Stages worked and which were set aside. To try a Stage again that was set aside, quit the Launcher and delete this file.
@@ -131,7 +135,7 @@ All files are in `~/Library/Application Support/Perihelion`. To start again from
 - **Sentry sees the address that a report comes from**, as every server does. The Launcher tells Sentry not to keep it. Sentry can still derive a city from it. Only the settings of the project in Sentry prevent that.
 - **You cannot read the stacks of its page.** The build makes the scripts of the page small and writes no source maps, so a frame shows a short name in a file of the build. Frames of the main program keep the names of the functions, but give the line in a file of the build. Both need source maps that are uploaded to Sentry with each release.
 - **A crash in the code of Electron is not reported** if it ends the main program.
-- **It runs only on Apple silicon.**
+- **The app that people download runs only on Apple silicon.** `npm run package`, the signing of its Versions and its own updates need a Mac.
 
 ## Development
 

@@ -93,9 +93,10 @@ namespace Perihelion
 	namespace MaterialAssetWriter
 	{
 		/**
-		 * The one shader platform the stage renders on, which every material is compiled and checked for.
+		 * The one shader platform the stage renders on, which every material is
+		 * compiled and checked for: Shader Model 6 in the machine's own graphics API.
 		 */
-		inline constexpr EShaderPlatform ShaderPlatform = SP_METAL_SM6;
+		inline constexpr EShaderPlatform ShaderPlatform = PLATFORM_MAC ? SP_METAL_SM6 : SP_VULKAN_SM6;
 
 		/**
 		 * The function that builds a material's graph, failing with the reason.

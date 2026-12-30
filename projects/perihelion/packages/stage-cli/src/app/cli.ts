@@ -7,6 +7,8 @@ import { withCommandDuration } from '#src/app/cli/command-duration.ts';
 import { REFUSALS_ON_STANDARD_ERROR } from '#src/app/cli/refusal-presenter.ts';
 import { stageProgram } from '#src/app/cli/stage-program.ts';
 import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
+import { HostCapacity } from '#src/shared/api/host-capacity.ts';
+import { HostPlatform } from '#src/shared/api/host-platform.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
 /**
@@ -22,7 +24,13 @@ import { StageProject } from '#src/shared/api/stage-project.ts';
 stageProgram.pipe(
   withFailureReport,
   withCommandDuration,
-  Effect.provide(Layer.mergeAll(StageProject.layerIn('.'), ClangTidy.layerNoDeps).pipe(withLayerFailureReport, Layer.provideMerge(Layer.mergeAll(NodeServices.layer, LOGS_ON_STANDARD_ERROR, REFUSALS_ON_STANDARD_ERROR)))),
+  Effect.provide(
+    Layer.mergeAll(StageProject.layerIn('.'), ClangTidy.layerNoDeps, HostCapacity.layer).pipe(
+      Layer.provideMerge(HostPlatform.layer),
+      withLayerFailureReport,
+      Layer.provideMerge(Layer.mergeAll(NodeServices.layer, LOGS_ON_STANDARD_ERROR, REFUSALS_ON_STANDARD_ERROR)),
+    ),
+  ),
   NodeRuntime.runMain({
     disableErrorReporting: true,
     teardown: exitingTeardown(Runtime.defaultTeardown, exitProcess),

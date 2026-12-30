@@ -4,7 +4,7 @@ import { Array, Duration, Option, pipe, Predicate, String } from 'effect';
 import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, globalShadersRun, mcpListRun, mcpWaitRun, testRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import { screenPercentageSetting } from '#src/features/placement/model/console-setting.ts';
 import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-inputs.ts';
-import { STAND_IN_ENGINE } from '#tests/helpers/stand-in-engine.ts';
+import { LINUX_ENGINE, STAND_IN_ENGINE } from '#tests/helpers/stand-in-engine.ts';
 
 /**
  * The switches a capture run places the stage and its camera with (`-Perihelion…`,
@@ -38,6 +38,12 @@ describe('Engine runs', () => {
     });
   });
 
+  it('a build, its compile database and the global shaders are for Linux there, where a build leaves out the accelerator’s sandboxes', () => {
+    assert.deepStrictEqual(buildRun(LINUX_ENGINE, STAGE).args, ['PerihelionEditor', 'Linux', 'Development', '-Project=/stage/Perihelion.uproject', '-WaitMutex', '-UBADisableRemote', '-NoUBA']);
+    assert.include(compileDatabaseRun(LINUX_ENGINE, STAGE).args, 'Linux');
+    assert.include(globalShadersRun(LINUX_ENGINE, STAGE).args, '-platform=Linux');
+  });
+
   it("compileDatabaseRun has the build tool write the editor target's compile database into the project's lint folder, waiting for another build", () => {
     assert.deepStrictEqual(compileDatabaseRun(STAND_IN_ENGINE, STAGE), {
       args: ['PerihelionEditor', 'Mac', 'Development', '-Project=/stage/Perihelion.uproject', '-Mode=GenerateClangDatabase', '-OutputDir=/stage/Intermediate/Lint', '-WaitMutex'],
@@ -66,7 +72,12 @@ describe('Engine runs', () => {
   });
 
   it("testRun runs the project's Automation tests without rendering, writes their report and quits once they ran", () => {
-    assert.deepStrictEqual(testRun(STAND_IN_ENGINE, STAGE, Option.none()).args, [
+    const { args } = testRun(STAND_IN_ENGINE, STAGE, {
+      prefix: Option.none(),
+      testPart: Option.none(),
+    });
+
+    assert.deepStrictEqual(args, [
       '/stage/Perihelion.uproject',
       '-notraceserver',
       '-culture=en',
@@ -75,9 +86,25 @@ describe('Engine runs', () => {
       '-nullrhi',
       '-ExecCmds=Automation RunTests Perihelion; SoftQuit',
       '-ReportExportPath=/stage/Saved/Automation/Report',
+      '-ini:Engine:[ConsoleVariables]:au.CommandBufferFlushWaitTimeMs=20',
       '-ExitTimeout=3600',
       '-NoProgressTimeout=600',
     ]);
+  });
+
+  it('testRun tells a part of the tests which it is, and keeps its report and the list of assets apart from the others', () => {
+    const { args, clears, title } = testRun(STAND_IN_ENGINE, STAGE, {
+      prefix: Option.some('Perihelion.Desk'),
+      testPart: Option.some({
+        part: 1,
+        parts: 3,
+        threads: 6,
+      }),
+    });
+
+    assert.includeMembers(Array.fromIterable(args), ['-ExecCmds=Perihelion.RunTestPart 3 Perihelion.Desk', '-TestPart=1', '-corelimit=6', '-NoAssetRegistryCacheWrite', '-ReportExportPath=/stage/Saved/Automation/Report/part-2']);
+    assert.deepStrictEqual(clears, ['/stage/Saved/Automation/Report/part-2']);
+    assert.strictEqual(title, 'The Automation tests, part 2 of 3');
   });
 
   it('globalShadersRun has the engine’s commandlet compile the global shaders for the Mac without a renderer, in agent mode', () => {

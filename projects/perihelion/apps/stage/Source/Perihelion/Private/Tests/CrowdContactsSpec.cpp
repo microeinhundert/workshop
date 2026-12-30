@@ -45,9 +45,10 @@ static constexpr double Touch = 1.5;
 
 /**
  * How deep a body may lie in itself, centimetres: an arm that rests on the ribs or
- * the hip presses a loose top flat, which stands off the body by about that much.
+ * the hip presses a loose top flat, which stands off the body by about 3 cm. The people's meshes differ a little
+ * between the systems they are generated on, and a body is measured by its mesh, which makes up to 4 mm more.
  */
-static constexpr double Rest = 3.0;
+static constexpr double Rest = 3.5;
 
 /**
  * The generated crowd.

@@ -6,11 +6,12 @@ import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { selectedPagePaths } from '#tests/helpers/built-site.ts';
+import { pagesAtOnce } from '#tests/helpers/pages-at-once.ts';
 import { landingCodeProblems, PHONE_WIDTHS, scopedWidthContext, TABLE_WIDTHS, tableProblems, widthProblems } from '#tests/helpers/phone-browser.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 
 /**
- * How long loading every page at phone width may take: some 60 pages, four at a time.
+ * How long loading every page at phone width may take: some 60 pages, several at a time.
  */
 const PAGES_TIMEOUT = Duration.toMillis(Duration.minutes(5));
 
@@ -40,7 +41,7 @@ export const phoneWidthSuite = () => {
               return widthProblems(context, pipe(origin, String.concat(SITE_BASE), String.concat(path)), path);
             },
             {
-              concurrency: 4,
+              concurrency: yield* pagesAtOnce,
             },
           );
 
@@ -66,7 +67,7 @@ export const phoneWidthSuite = () => {
               return tableProblems(context, pipe(origin, String.concat(SITE_BASE), String.concat(path)), path);
             },
             {
-              concurrency: 4,
+              concurrency: yield* pagesAtOnce,
             },
           );
 

@@ -10,27 +10,26 @@ Claude Code screens every tool call with the rules of [`.claude/settings.json`](
 
 ## Shell
 
-The Bash tool runs zsh on the owner's Mac.
+The Bash tool runs the machine's own shell, zsh on macOS and bash on Linux ([Environments](environments.md#operating-systems)). Write a command that both read alike.
 
 - **Code in files, run by path.** Put a multi-step script, or anything holding a `$` or a backtick, in a file in the scratchpad and run it with one plain command (`python3 -I <file>`, `node <file>`, `git commit -F <file>`). Without `-I` a scratch file named like a standard-library module shadows it.
 - **Inline Node is an ES module**: run it as `node --input-type=module -e '…'` (there is no module form of `node -p`), and read a manifest with `import manifest from "<package>/package.json" with { type: "json" }`.
 - **Chain with `&&` after `cd`**, so a failed `cd` stops the line.
 - **Name a script's folder with `--prefix`.** `npm run -s <script>` where no such script exists exits 1 with no output, which reads as a pass behind a pipe: write `npm run -s <script> --prefix <folder>`, and drop `-s` when a script prints nothing at all.
-- **Every path its own word.** zsh passes an unquoted `$FILES` as one argument: write the files out or pipe a list through `xargs`.
-- **Quote a `?`**, which zsh reads as a glob, and name a scratch function with more than one letter: the owner's profile defines one-letter aliases.
-- **`log` is a builtin of zsh**: read the system log with `/usr/bin/log`.
+- **Every path its own word.** The two shells split an unquoted `$FILES` differently: write the files out or pipe a list through `xargs`.
+- **Quote a `?` and a `*`** that is no glob, and name a scratch function with more than one letter: the owner's profile defines one-letter aliases.
 
 ## Searching
 
 Search with the Grep tool or `git grep`; `grep` in the agent's Bash is ugrep, which stops on an unescaped `)` or `{`.
 
 - **An installed package**: `git grep` passes over ignored files without a word. Search `node_modules` with the Grep tool and a path, or `git grep --no-index <pattern> -- node_modules/effect/src`.
-- **`git grep -E` knows no `\b`, `\s`, `\d` or `\w`** and finds nothing for them on macOS, without an error: use `-P` or `-w`.
+- **`git grep -E` knows no `\b`, `\s`, `\d` or `\w`** and may find nothing for them, without an error: use `-P` or `-w`.
 - **A pathspec starts at the current folder**, and one written from the root matches nothing, without an error: write `':(top)packages/git'`.
 
 ## Waiting
 
-- **A long run goes in the background** (`run_in_background`), which reports when it exits; wait on a condition with the Monitor tool over a loop that counts its rounds, and bound a command with `/usr/bin/timeout <seconds>`. A foreground call that runs long is moved to the background and returns early: wait for its report and read no result before it. In a subagent that happens after about 180 s, whatever `timeout` it asked for.
+- **A long run goes in the background** (`run_in_background`), which reports when it exits; wait on a condition with the Monitor tool over a loop that counts its rounds, and bound a command with `timeout <seconds>`. A foreground call that runs long is moved to the background and returns early: wait for its report and read no result before it. In a subagent that happens after about 180 s, whatever `timeout` it asked for.
 - **Wait for a process by its PID** (`kill -0 <pid>`). A waiter on `pgrep -f <pattern>` matches other waiters, so two wait for each other without end.
 - **Stop what you started**, by its task or process id, and only your own. Its address dies with it, so none goes into a pull request.
 - **Measure with the repository's own tool** where it has one: numbers from two tools do not compare.

@@ -3,11 +3,12 @@ import { Array, Function, Option, pipe, String } from 'effect';
 import { AutomationTestsCrashed } from '#src/features/automation-tests/model/automation-failures.ts';
 
 /**
- * What the engine says of an assertion or a fatal error of its own that ends it, with the next line of it, below a
- * blank one or not, which tells the values an assertion failed on or what the error is
- * (`FMacErrorOutputDevice::Serialize`): `LogMac: Error: appError called: Assertion failed: …`.
+ * What the engine says of an assertion or a fatal error of its own that ends it, with the next
+ * line of it, below a blank one or not, which tells the values an assertion failed on or what
+ * the error is (`FMacErrorOutputDevice::Serialize`, `FUnixErrorOutputDevice::Serialize`):
+ * `LogMac: Error: appError called: Assertion failed: …`.
  */
-const FATAL_ERROR = /LogMac: Error: appError called: (?<cause>[^\n]+(?:\n+(?!\[)[^\n]+)?)/u;
+const FATAL_ERROR = /Log(?:Core|Mac): Error: appError called: (?<cause>[^\n]+(?:\n+(?!\[)[^\n]+)?)/u;
 
 /**
  * What the engine says of the signal that ended it, the bad access or one it raised itself after a fatal error, on the
@@ -17,9 +18,10 @@ const CRITICAL_ERROR = /[=]== Critical error: ===\n(?<cause>[^\n]+)/u;
 
 /**
  * The first function of the stage's own modules in the stack of a crash:
- * `0x83628028 libUnrealEditor-Perihelion.dylib!UPerihelionStagePart::Assemble()   [UnknownFile])`.
+ * `0x83628028 libUnrealEditor-Perihelion.dylib!UPerihelionStagePart::Assemble()   [UnknownFile])`,
+ * and on Linux with the file and the line in the brackets.
  */
-const STAGE_FRAME = /[=]== Critical error: ===[\s\S]*?libUnrealEditor-Perihelion\w*\.dylib!(?<frame>[^\n]+?) {2,}\[/u;
+const STAGE_FRAME = /[=]== Critical error: ===[\s\S]*?libUnrealEditor-Perihelion\w*\.(?:dylib|so)!(?<frame>[^\n]+?) +\[/u;
 
 /**
  * The start or the end of a Spec: `LogAutomationController: Display: Test Started. Name={<name>} Path={<full name>}`.

@@ -20,6 +20,7 @@
 #include "Score.h"
 #include "Score/Opening.h"
 #include "StandInLauncher.h"
+#include "TestPart.h"
 #include "Views.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
@@ -113,9 +114,10 @@ struct FPlayed
 };
 
 /**
- * The port a test serves on: each its own, since the system holds one back for a while after its use.
+ * The port a test serves on: each its own, since the system holds one back for a while
+ * after its use, and none of those of another part of the tests, which runs beside this one.
  */
-int32 Port = 47960;
+int32 Port = 47960 + 50 * Perihelion::TestPart::Number();
 
 /**
  * An announcement's ID, as the Launcher makes them.
@@ -388,6 +390,9 @@ void FOpeningVoiceSpec::Define()
 	BeforeEach([this]() {
 		Launcher = MakeUnique<FStandInLauncher>(++Port);
 		TestTrue(TEXT("It listens"), Launcher->Listens());
+		// A stage that no longer wants a part hangs up on it, and the engine's server then
+		// says that its answer was not sent: always on Linux, and seldom on a Mac.
+		AddExpectedMessagePlain(TEXT("socket_send_failure"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, -1);
 		FPlatformMisc::SetEnvironmentVar(AnnouncementFetch::PortVariable, *FString::FromInt(Port));
 	});
 

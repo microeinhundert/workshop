@@ -296,7 +296,7 @@ namespace Perihelion
 		}
 
 		const FString Folder = SentryLeftReports::Claim(All, Settings->Consent);
-		const FSentryReportCleaner Cleaner(FTextCleaner::OfThisMac(Settings->Consent));
+		const FSentryReportCleaner Cleaner(FTextCleaner::OfThisMachine(Settings->Consent));
 		const int32 Left = SentryLeftReports::Queue(Folder, Cleaner);
 		TUniquePtr<IReporter> Reporter = StartPlugin(Settings.GetValue(), Folder, Cleaner, Collection);
 

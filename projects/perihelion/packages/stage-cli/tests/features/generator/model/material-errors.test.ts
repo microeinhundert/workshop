@@ -40,24 +40,24 @@ const read = (log: string) => {
 
 describe('The errors of the materials in a log', () => {
   it('name the one material that does not compile, with the compiler’s error once and without the jobs that ended with it', () => {
-    assert.deepStrictEqual(read(VERTEX_FACTORY_LOG), Option.some(`The material M_Confetti does not compile for the Mac:\n\n${VERTEX_FACTORY_ERROR}`));
+    assert.deepStrictEqual(read(VERTEX_FACTORY_LOG), Option.some(`The material M_Confetti does not compile:\n\n${VERTEX_FACTORY_ERROR}`));
   });
 
   it('show an error that breaks several materials once, and name each, an instance by its own name', () => {
-    assert.deepStrictEqual(read(BROKEN_INCLUDE_LOG), Option.some(`3 materials do not compile for the Mac:\n\n${BROKEN_INCLUDE_ERROR}\n\nIn MI_Finish_LensGlass, MI_Finish_WaveformScreen and M_Led.`));
+    assert.deepStrictEqual(read(BROKEN_INCLUDE_LOG), Option.some(`3 materials do not compile:\n\n${BROKEN_INCLUDE_ERROR}\n\nIn MI_Finish_LensGlass, MI_Finish_WaveformScreen and M_Led.`));
   });
 
   it('show an error once for every permutation it stands in, and different errors in the order of the log', () => {
     const errors = [errorOn(2), errorOn(1), errorOn(2, 1)];
     const log = Array.join([warningOf('M_0', errors), generatorErrorOf('M_0', errors)], '');
 
-    assert.deepStrictEqual(read(log), Option.some(`The material M_0 does not compile for the Mac:\n\n${errorOn(2)}\n\n${errorOn(1)}`));
+    assert.deepStrictEqual(read(log), Option.some(`The material M_0 does not compile:\n\n${errorOn(2)}\n\n${errorOn(1)}`));
   });
 
   it('name with each error the materials it breaks', () => {
     const log = Array.join([warningOf('M_0', [errorOn(1)]), warningOf('M_1', [errorOn(2), errorOn(1)]), generatorErrorOf('M_0', [errorOn(1)])], '');
 
-    assert.deepStrictEqual(read(log), Option.some(`2 materials do not compile for the Mac:\n\n${errorOn(1)}\n\nIn M_0 and M_1.\n\n${errorOn(2)}\n\nIn M_1.`));
+    assert.deepStrictEqual(read(log), Option.some(`2 materials do not compile:\n\n${errorOn(1)}\n\nIn M_0 and M_1.\n\n${errorOn(2)}\n\nIn M_1.`));
   });
 
   it('name the first ten of many materials, say how many more there are and where the log is', () => {
@@ -67,7 +67,7 @@ describe('The errors of the materials in a log', () => {
 
     const log = Array.join([Array.join(warnings, ''), generatorErrorOf('M_0', [errorOn(1)])], '');
 
-    assert.deepStrictEqual(read(log), Option.some(`24 materials do not compile for the Mac:\n\n${errorOn(1)}\n\nIn M_0, M_1, M_2, M_3, M_4, M_5, M_6, M_7, M_8, M_9 and 14 more.\n\nThe run’s log: /stage/Saved/Logs/Runs/generator.log`));
+    assert.deepStrictEqual(read(log), Option.some(`24 materials do not compile:\n\n${errorOn(1)}\n\nIn M_0, M_1, M_2, M_3, M_4, M_5, M_6, M_7, M_8, M_9 and 14 more.\n\nThe run’s log: /stage/Saved/Logs/Runs/generator.log`));
   });
 
   it('are the first ten of many errors, with how many more there are and where the log is', () => {
@@ -77,13 +77,13 @@ describe('The errors of the materials in a log', () => {
 
     const log = Array.join([warningOf('M_0', errors), generatorErrorOf('M_0', errors)], '');
 
-    assert.deepStrictEqual(read(log), Option.some(`The material M_0 does not compile for the Mac:\n\n${Array.join(Array.take(errors, 10), '\n\n')}\n\n2 more errors in the log.\n\nThe run’s log: /stage/Saved/Logs/Runs/generator.log`));
+    assert.deepStrictEqual(read(log), Option.some(`The material M_0 does not compile:\n\n${Array.join(Array.take(errors, 10), '\n\n')}\n\n2 more errors in the log.\n\nThe run’s log: /stage/Saved/Logs/Runs/generator.log`));
   });
 
   it('are what the engine says of a job that ended without a message where the material has no other error, read from the Generator’s line alone where the engine warned of nothing', () => {
     const internal = "Internal Error!\n\tM_0/Default/FLumenCardPS/0 Type 'FLumenCardPS'";
 
-    assert.deepStrictEqual(read(generatorErrorOf('M_0', [internal])), Option.some(`The material M_0 does not compile for the Mac:\n\n${internal}`));
+    assert.deepStrictEqual(read(generatorErrorOf('M_0', [internal])), Option.some(`The material M_0 does not compile:\n\n${internal}`));
   });
 
   it('are told as well where the step ran and its materials do not compile as they are saved', () => {

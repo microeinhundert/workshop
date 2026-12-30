@@ -140,7 +140,7 @@ const reportUnits = Effect.fnUntraced(function* ({ failed, scope, since, units }
 
 /**
  * Whether the checkout holds no built stage, for a lint that passes there: asked of the checkout alone, never of the
- * engine, Xcode or clang-tidy, which a host without a built stage may lack.
+ * engine, its toolchain or clang-tidy, which a host without a built stage may lack.
  */
 const isUnbuilt = Effect.gen(function* () {
   const { buildFiles } = yield* StageProject;
