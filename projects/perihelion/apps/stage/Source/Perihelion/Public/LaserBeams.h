@@ -44,10 +44,53 @@ namespace Perihelion::LaserBeams
 	inline constexpr const TCHAR* ReachesParameter = TEXT("Reaches");
 
 	/**
-	 * The custom data floats of an instance, in Unreal's world: the aperture (3, centimetres), the
-	 * unit directions of the stretch's two edges (3 each), how far each edge runs to the hall's
-	 * own surfaces (2, centimetres), the flux in linear colour (3, lumens), the points along the
-	 * figure its edges lie at (2), and the first texel of its run in the reach texture (2).
+	 * Where an instance holds the aperture, Unreal's world, centimetres, three floats.
+	 * The dust reads the same numbers in rows of four (`Shaders/StageLaserData.ush`).
+	 */
+	inline constexpr int32 ApertureData = 0;
+
+	/**
+	 * Where it holds the way the stretch's first edge runs, a unit vector of that world, three floats.
+	 */
+	inline constexpr int32 FromData = 3;
+
+	/**
+	 * Where it holds the way its other edge does, three floats.
+	 */
+	inline constexpr int32 ToData = 6;
+
+	/**
+	 * Where it holds how far the first edge runs to the hall's own surfaces, centimetres.
+	 */
+	inline constexpr int32 FromReachData = 9;
+
+	/**
+	 * Where it holds how far the other does, centimetres.
+	 */
+	inline constexpr int32 ToReachData = 10;
+
+	/**
+	 * Where it holds the flux, linear colour times lumens, three floats.
+	 */
+	inline constexpr int32 FluxData = 11;
+
+	/**
+	 * Where it holds the point along the figure the first edge lies at (`FStretch`).
+	 */
+	inline constexpr int32 FirstPointData = 14;
+
+	/**
+	 * Where it holds the point the other lies at.
+	 */
+	inline constexpr int32 LastPointData = 15;
+
+	/**
+	 * Where it holds the first texel of the stretch's run in the reach texture, two floats.
+	 */
+	inline constexpr int32 RunData = 16;
+
+	/**
+	 * How many floats an instance holds.
 	 */
 	inline constexpr int32 InstanceDataFloats = 18;
 

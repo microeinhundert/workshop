@@ -31,14 +31,88 @@ namespace Perihelion::RigLights
 	inline constexpr const TCHAR* BeamMaterial = TEXT("M_FixtureBeam");
 
 	/**
-	 * The beam as the beams' instances carry it, for their material, in Unreal's world (centimetres):
-	 * `BeamDataFloats` custom data floats, the apex (3), the axis (3), the tangent of the half angle its field
-	 * fills, the lens's and the end's distances from the apex along the axis, the intensity on the axis as
-	 * linear colour times candela (3), the image's right (3; its up is the axis crossed with it), the image's
-	 * tile in the images' atlas (-1 for a disc, `FixtureOptics`), the share of the field a disc is flat over,
-	 * the focus distance, the frosts' share and spread, a Gaussian's deviation over the field's radius, and
-	 * where from and to along the axis the jets' fog cuts the beam and the share of its light that passes (3,
-	 * `BeamCut`), and which head it is, whose tile of the reach texture says where its light ends (`RaysOf`).
+	 * Where a beam's instance holds its apex, Unreal's world, centimetres, three floats. The confetti
+	 * and the dust read the same numbers in rows of four (`Shaders/StageBeamData.ush`).
+	 */
+	inline constexpr int32 BeamApexData = 0;
+
+	/**
+	 * Where it holds its axis, a unit vector of that world, three floats.
+	 */
+	inline constexpr int32 BeamAxisData = 3;
+
+	/**
+	 * Where it holds the tangent of the half angle its field fills.
+	 */
+	inline constexpr int32 BeamTanHalfAngleData = 6;
+
+	/**
+	 * Where it holds how far along the axis from the apex the lens is, centimetres.
+	 */
+	inline constexpr int32 BeamStartData = 7;
+
+	/**
+	 * Where it holds how far along it the beam ends, centimetres.
+	 */
+	inline constexpr int32 BeamEndData = 8;
+
+	/**
+	 * Where it holds the intensity on the axis, linear colour times candela, three floats.
+	 */
+	inline constexpr int32 BeamIntensityData = 9;
+
+	/**
+	 * Where it holds the image's right, a unit vector of the world, three floats; its up is the axis crossed with it.
+	 */
+	inline constexpr int32 BeamImageRightData = 12;
+
+	/**
+	 * Where it holds the image's tile in the images' atlas, -1 for a disc (`FixtureOptics`).
+	 */
+	inline constexpr int32 BeamTileData = 15;
+
+	/**
+	 * Where it holds the share of the field a disc is flat over.
+	 */
+	inline constexpr int32 BeamFlatShareData = 16;
+
+	/**
+	 * Where it holds the distance the head is focused at, centimetres.
+	 */
+	inline constexpr int32 BeamFocusData = 17;
+
+	/**
+	 * Where it holds the share of the light that crosses a frost.
+	 */
+	inline constexpr int32 BeamFrostShareData = 18;
+
+	/**
+	 * Where it holds how far the frosts spread it, a Gaussian's deviation over the field's radius.
+	 */
+	inline constexpr int32 BeamFrostSpreadData = 19;
+
+	/**
+	 * Where it holds how far along the axis the jets' fog begins to cut the beam, centimetres (`BeamCut`).
+	 */
+	inline constexpr int32 BeamCutFromData = 20;
+
+	/**
+	 * Where it holds how far along it the fog has taken its share, centimetres.
+	 */
+	inline constexpr int32 BeamCutToData = 21;
+
+	/**
+	 * Where it holds the share of the light that passes the fog.
+	 */
+	inline constexpr int32 BeamCutPassesData = 22;
+
+	/**
+	 * Where it holds which head it is, whose tile of the reach texture says where its light ends (`RaysOf`).
+	 */
+	inline constexpr int32 BeamHeadData = 23;
+
+	/**
+	 * How many floats a beam's instance holds.
 	 */
 	inline constexpr int32 BeamDataFloats = 24;
 

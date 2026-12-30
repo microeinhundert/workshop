@@ -11,6 +11,7 @@
 #include "UObject/UObjectIterator.h"
 
 #include "LaserBeams.h"
+#include "Light/CustomData.h"
 #include "LightReach.h"
 #include "Motes.h"
 #include "PropsLayout.h"
@@ -111,14 +112,21 @@ namespace
 	TStaticArray<float, LaserBeams::InstanceDataFloats> DataOf(const LaserBeams::FBeamLine& Line, const int32 Place, const FTransform& Component)
 	{
 		const FIntPoint Run = LaserBeams::RaysOf(Line, Place).Texel;
-		const FVector Aperture = Component.TransformPosition(StageSpace::Position(Line.Start));
 		const FVector From = Component.TransformVectorNoScale(StageSpace::Direction(Line.FromEnd - Line.Start)) * StageSpace::CentimetresPerMetre;
 		const FVector To = Component.TransformVectorNoScale(StageSpace::Direction(Line.ToEnd - Line.Start)) * StageSpace::CentimetresPerMetre;
-		const FVector3f FromAlong(From.GetSafeNormal());
-		const FVector3f ToAlong(To.GetSafeNormal());
 
-		return {static_cast<float>(Aperture.X), static_cast<float>(Aperture.Y), static_cast<float>(Aperture.Z), FromAlong.X, FromAlong.Y, FromAlong.Z, ToAlong.X, ToAlong.Y, ToAlong.Z, static_cast<float>(From.Size()), static_cast<float>(To.Size()), Line.Flux.R,
-			Line.Flux.G, Line.Flux.B, static_cast<float>(Line.FirstPoint), static_cast<float>(Line.LastPoint), static_cast<float>(Run.X), static_cast<float>(Run.Y)};
+		TStaticArray<float, LaserBeams::InstanceDataFloats> Data(InPlace, 0.0f);
+		CustomData::Write(Data, LaserBeams::ApertureData, FVector3f(Component.TransformPosition(StageSpace::Position(Line.Start))));
+		CustomData::Write(Data, LaserBeams::FromData, FVector3f(From.GetSafeNormal()));
+		CustomData::Write(Data, LaserBeams::ToData, FVector3f(To.GetSafeNormal()));
+		Data[LaserBeams::FromReachData] = static_cast<float>(From.Size());
+		Data[LaserBeams::ToReachData] = static_cast<float>(To.Size());
+		CustomData::Write(Data, LaserBeams::FluxData, FVector3f(Line.Flux));
+		Data[LaserBeams::FirstPointData] = static_cast<float>(Line.FirstPoint);
+		Data[LaserBeams::LastPointData] = static_cast<float>(Line.LastPoint);
+		Data[LaserBeams::RunData] = static_cast<float>(Run.X);
+		Data[LaserBeams::RunData + 1] = static_cast<float>(Run.Y);
+		return Data;
 	}
 }
 

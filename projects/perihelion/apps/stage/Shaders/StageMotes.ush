@@ -2,8 +2,10 @@
 
 #include "/Project/Perihelion/StageAirLayout.ush"
 #include "/Project/Perihelion/StageBeam.ush"
+#include "/Project/Perihelion/StageBeamData.ush"
 #include "/Project/Perihelion/StageHaze.ush"
 #include "/Project/Perihelion/StageLaser.ush"
+#include "/Project/Perihelion/StageLaserData.ush"
 #include "/Project/Perihelion/StageMoteLayout.ush"
 
 /**
@@ -221,7 +223,8 @@ float StageMoteThrown(float CosAngle)
 float3 StageMoteOfHead(float4 Texels[6], float3 Point, float3 Toward, float LensRadius, float2 Chance, Texture2D Images, SamplerState ImagesSampler, Texture2D Reaches, float BeamExtinction)
 {
 	const FStageBeamLight Light = StageBeamAt(Texels, Point, LensRadius, Chance, Images, ImagesSampler, Reaches, BeamExtinction);
-	return any(Light.Lux > 0.0) ? Light.Lux * StageMoteThrown(dot(Point - Texels[0].xyz, Toward) / Light.Distance) : 0.0;
+	const float3 Apex = StageBeamConeOf(Texels[0], Texels[1], Texels[2]).Apex;
+	return any(Light.Lux > 0.0) ? Light.Lux * StageMoteThrown(dot(Point - Apex, Toward) / Light.Distance) : 0.0;
 }
 
 /**
@@ -230,12 +233,10 @@ float3 StageMoteOfHead(float4 Texels[6], float3 Point, float3 Toward, float Lens
  */
 float3 StageMoteOfLaser(float4 Texels[6], float3 Point, float3 Toward, float2 Beam, Texture2D Reaches, float BeamExtinction)
 {
-	const float3 Aperture = Texels[0].xyz;
-	const float3 From = float3(Texels[0].w, Texels[1].xy);
-	const float3 To = float3(Texels[1].zw, Texels[2].x);
-	const float3 At = (Point - Aperture) * 0.01;
+	const FStageLaserData Laser = StageLaserDataOf(Texels);
+	const float3 At = (Point - Laser.Aperture) * 0.01;
 	const FStageLaserSight Sight = (FStageLaserSight)0;
-	const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Texels[2].yz, Texels[4].xy, 0.0);
+	const FStageLaserStretch Stretch = StageLaserStretch(normalize(Laser.From), normalize(Laser.To), Laser.Hall, Laser.Run, 0.0);
 	const float Lux = dot(At, Stretch.Middle) > 0.0 ? StageLaserLanded(Stretch, Reaches, Sight, Beam, At, 1.0) : 0.0;
 
 	if (Lux <= 0.0)
@@ -243,17 +244,17 @@ float3 StageMoteOfLaser(float4 Texels[6], float3 Point, float3 Toward, float2 Be
 		return 0.0;
 	}
 
-	return float3(Texels[2].w, Texels[3].xy) * Lux * exp(-BeamExtinction * length(At)) * StageMoteThrown(dot(normalize(At), Toward));
+	return Laser.Flux * Lux * exp(-BeamExtinction * length(At)) * StageMoteThrown(dot(normalize(At), Toward));
 }
 
 /**
  * The light of one row of the lights' texture on a mote, as `StageMoteOfHead` gives a
- * moving head's: the last texel's fourth number is below 0 for a laser's stretch. Each
- * reads the reaches and a head its image too, so only the one that is there is worked out.
+ * moving head's: its head is below 0 for a laser's stretch. Each reads the
+ * reaches and a head its image too, so only the one that is there is worked out.
  */
 float3 StageMoteOfLight(float4 Texels[6], float3 Point, float3 Toward, float LensRadius, float2 LaserBeam, float2 Chance, Texture2D Images, SamplerState ImagesSampler, Texture2D Reaches, float BeamExtinction)
 {
-	if (Texels[5].w < 0.0)
+	if (StageBeamDataOf(Texels).Head < 0.0)
 	{
 		return StageMoteOfLaser(Texels, Point, Toward, LaserBeam, Reaches, BeamExtinction);
 	}
