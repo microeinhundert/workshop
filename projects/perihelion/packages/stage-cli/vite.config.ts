@@ -1,6 +1,5 @@
 import { type Exemptions, HOUSE_COVERAGE, packageConfig } from '@microeinhundert/oxlint-config/package-config';
 import { defineConfig } from 'vite-plus';
-import { configDefaults } from 'vite-plus/test/config';
 
 /**
  * Where a house rule does not apply in this package, with its reason.
@@ -75,8 +74,6 @@ export default defineConfig(
         ...HOUSE_COVERAGE,
         exclude: ['src/app/cli.ts'],
       },
-      // The model checks run in a task of their own, `test:models`.
-      exclude: [...configDefaults.exclude, 'tests/**/*.model.test.ts'],
     },
   }),
 );

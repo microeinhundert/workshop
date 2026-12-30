@@ -36,4 +36,4 @@ Use this for a read-only agent, or for a checkout whose build fails.
 
 ## Development
 
-`npm run test:models` checks the model of the lock. Contributors read [`AGENTS.md`](AGENTS.md).
+`npm run test:model-checks` checks the model of the lock. Contributors read [`AGENTS.md`](AGENTS.md).

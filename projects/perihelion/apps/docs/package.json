@@ -19,7 +19,7 @@
     "pretest:every-page": "docs build-if-stale",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
-    "test:every-page": "vp test run --mode every-page",
+    "test:every-page": "vp test run --config every-page.config.ts",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {

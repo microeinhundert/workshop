@@ -79,7 +79,7 @@ Rank the highest-impact entropy in scope
   → update the decision log and open the pull request
 ```
 
-**Verify** with the ticket's checks, `npm run test:models` of a package whose modelled code changed, and `npm run test:browser` for a change visible in the UI.
+**Verify** with the ticket's checks, `npm run test:model-checks` of a package whose modelled code changed, and `npm run test:browser` for a change visible in the UI.
 
 **Review** in two steps that do not overlap:
 

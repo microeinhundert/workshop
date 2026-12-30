@@ -1,10 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
+import { HOUSE_EXCLUDE } from '@microeinhundert/oxlint-config/package-config';
 import { Array, Option } from 'effect';
 import type { UserConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { configDefaults } from 'vite-plus/test/config';
 
-import { docsContributionConfig } from '#src/app/vite/vite-contribution.ts';
+import { docsContributionConfig, everyPageConfig } from '#src/app/vite/vite-contribution.ts';
 import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
 
 /**
@@ -59,28 +60,33 @@ describe('the Vite configuration of a docs contribution', () => {
     assert.deepStrictEqual(test?.include, ['tests/**/*.test.ts', 'examples/**/*.test.ts']);
   });
 
-  it('runs the suites that open every page in a mode of their own, and leaves them out of every other run', () => {
+  it('runs the suites that open every page with a configuration of their own, and leaves them out of the usual run', () => {
     const usual = docsContributionConfig({
       directory: DIRECTORY,
       mode: 'test',
       profile: PROFILE,
     });
 
-    const everyPage = docsContributionConfig({
+    const everyPage = everyPageConfig({
       directory: DIRECTORY,
-      mode: 'every-page',
       profile: PROFILE,
     });
 
-    assert.deepStrictEqual(usual.test?.exclude, [...configDefaults.exclude, 'tests/**/*.every-page.test.ts']);
+    assert.deepStrictEqual(usual.test?.exclude, [...HOUSE_EXCLUDE]);
     assert.deepStrictEqual(everyPage.test?.include, ['tests/**/*.every-page.test.ts']);
     assert.deepStrictEqual(everyPage.test?.exclude, configDefaults.exclude);
+    assert.deepStrictEqual(everyPage.test?.globalSetup, usual.test?.globalSetup);
   });
 
-  it.each([{ mode: 'test' }, { mode: 'every-page' }])('leaves React Router out of a test run in the mode $mode and takes it into a build', ({ mode }) => {
+  it('leaves React Router out of both test runs and takes it into a build', () => {
     const test = docsContributionConfig({
       directory: DIRECTORY,
-      mode,
+      mode: 'test',
+      profile: PROFILE,
+    });
+
+    const everyPage = everyPageConfig({
+      directory: DIRECTORY,
       profile: PROFILE,
     });
 
@@ -91,6 +97,7 @@ describe('the Vite configuration of a docs contribution', () => {
     });
 
     assert.lengthOf(Option.getOrThrow(Option.fromUndefinedOr(test.plugins)), 3);
+    assert.lengthOf(Option.getOrThrow(Option.fromUndefinedOr(everyPage.plugins)), 3);
     assert.lengthOf(Option.getOrThrow(Option.fromUndefinedOr(build.plugins)), 5);
   });
 });

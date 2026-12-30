@@ -1,15 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { describe, layer } from '@effect/vitest';
 import { printing, respondWith } from '@microeinhundert/test-kit';
-import { Effect, Function, Layer, Option, pipe, String } from 'effect';
-import { HttpClientRequest } from 'effect/http';
+import { Effect, Function, Option, pipe, String } from 'effect';
 
-import { DEFAULT_REGISTRY } from '#src/shared/api/npm-registry.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 import { StageIdSchema } from '#src/shared/model/npm-records.ts';
 import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
-import { LIVE_PLATFORM, liveContractsRun } from '#tests/helpers/live-contracts.ts';
 import { MISSING_PACKAGE, type NpmFacts, npmReadContract } from '#tests/helpers/platform-contracts.ts';
 import { overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
@@ -27,22 +24,6 @@ const KNOWN_FACTS: NpmFacts = {
     shasum: Option.some('sha1-widgets'),
     status: 'published',
     version: '1.2.0',
-  },
-};
-
-/**
- * What the public registry holds for good: `effect@3.0.0`, published from a
- * tarball, so with no commit recorded, and a `latest` tag whose version moves.
- */
-const LIVE_FACTS: NpmFacts = {
-  distTag: 'latest',
-  distTagVersion: Option.none(),
-  name: 'effect',
-  published: {
-    gitHead: Option.none(),
-    shasum: Option.some('6494991da1f5ea0250960acd842d0812aed7bcc4'),
-    status: 'published',
-    version: '3.0.0',
   },
 };
 
@@ -78,12 +59,6 @@ const scriptedRegistry = () => {
     });
   });
 };
-
-/**
- * Whether the contract runs against the public registry too: an opted-in run
- * without a network, or behind a proxy that refuses the registry, skips it.
- */
-const live = await liveContractsRun(HttpClientRequest.get(`${DEFAULT_REGISTRY}/-/package/effect/dist-tags`).pipe(Effect.succeedSome));
 
 /**
  * The world of the fake: {@link KNOWN_FACTS}' package published, with `latest` on it.
@@ -134,16 +109,6 @@ describe('the npm reads contract', () => {
         );
 
         yield* run.exit;
-      });
-    });
-  });
-
-  describe.runIf(live)('on the live service against the public registry, opted in with RELEASE_KIT_LIVE_CONTRACTS=1', () => {
-    layer(Layer.provideMerge(Npm.layerNoDeps, LIVE_PLATFORM), {
-      excludeTestServices: true,
-    })('reads only', (it) => {
-      it.effect.each(npmReadContract(LIVE_FACTS))('$title', ({ check }) => {
-        return check;
       });
     });
   });

@@ -23,6 +23,7 @@
     "./rule-tester": "./src/app/rule-tester.ts",
     "./rule-kit": "./src/app/rule-kit.ts",
     "./rule-plugins": "./src/app/rule-plugins.ts",
+    "./suites-apart": "./src/app/suites-apart.ts",
     "./suppression-comments": "./src/app/suppression-comments.ts"
   },
   "scripts": {

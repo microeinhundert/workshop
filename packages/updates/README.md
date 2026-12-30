@@ -132,4 +132,4 @@ A shell script replaces the app, and the script continues after the app ends. On
 
 ## Development
 
-`npm run test:models` checks the model of the replacement of an app (`tooling/models/HandOver.tla`). It covers every order of the script, the apps and an interruption. Contributors read [`AGENTS.md`](AGENTS.md).
+`npm run test:model-checks` checks the model of the replacement of an app (`tooling/models/HandOver.tla`). It covers every order of the script, the apps and an interruption. Contributors read [`AGENTS.md`](AGENTS.md).

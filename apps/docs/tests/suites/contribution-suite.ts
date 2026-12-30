@@ -23,7 +23,7 @@ export interface ContributionSuiteOptions {
  *
  * The three suites that drive a browser over every page (`accessibilitySuite`, `copyMarkdownSuite`, `phoneWidthSuite`)
  * take minutes, so a contribution registers each in a test file of its own, `*.every-page.test.ts`, which `npm test`
- * leaves out and `npm run test:every-page` runs side by side (`docsContributionConfig`).
+ * leaves out and `npm run test:every-page` runs side by side (`everyPageConfig`).
  */
 export const contributionSuite = ({ expectedUrls, minimumPages }: ContributionSuiteOptions) => {
   docsSourceSuite(expectedUrls);
