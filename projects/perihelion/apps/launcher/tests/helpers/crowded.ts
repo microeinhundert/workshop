@@ -19,14 +19,13 @@ interface WindowSize {
 }
 
 /**
- * How large the letters of the typeface are, in parts of their size: how far its line reaches over the letters' feet
- * and how high it is, a small letter with a stem, a capital, and what hangs below the line.
+ * How large the letters of the typeface are, in parts of their size: how far its line reaches over the letters' feet,
+ * a small letter with a stem, a capital, and what hangs below the line.
  */
 const FACE = {
   ascent: 0.928,
   capital: 0.711,
   hang: 0.213,
-  line: 1.172,
   stem: 0.751,
 };
 
@@ -57,11 +56,11 @@ const leastAt = ({ height }: WindowSize, smallest: number, normal: number): numb
 };
 
 /**
- * The ink of a line of text, whose box reaches above and below it.
+ * The ink of a line of text, whose box reaches above and below it. The browser puts the feet of the letters a whole
+ * number of pixels below the top of that box and rounds its height on its own, so neither tells the size.
  */
-const inkOf = ({ isUpper, ...line }: BoxInPage): Box => {
-  const size = (line.bottom - line.top) / FACE.line;
-  const foot = line.top + FACE.ascent * size;
+const inkOf = ({ isUpper, size, ...line }: BoxInPage): Box => {
+  const foot = line.top + Number.round(FACE.ascent * size, 0);
   const isSmall = !isUpper && /[a-z]/u.test(line.text);
 
   return {
@@ -136,7 +135,7 @@ const outside = ({ height, width }: WindowSize, { bottom, left, right, text, top
 /**
  * A frame, which is as large as it is measured.
  */
-const boxOf = (frame: BoxInPage, kind: Box['kind']): Box => {
+const boxOf = ({ size: _size, ...frame }: BoxInPage, kind: Box['kind']): Box => {
   return {
     ...frame,
     kind,

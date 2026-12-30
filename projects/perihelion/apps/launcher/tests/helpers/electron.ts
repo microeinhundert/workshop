@@ -9,6 +9,12 @@ import { Config, Effect, FileSystem, Option, Path } from 'effect';
 const PATH_FILE = 'path.txt';
 
 /**
+ * Whether a window that is zoomed keeps to its largest size, at once: on Linux the
+ * window manager zooms it, a moment later and past that size where it likes.
+ */
+export const KEEPS_ZOOM = process.platform !== 'linux';
+
+/**
  * Whether the machine has a screen for a window: every one but a
  * Linux machine without a display server, as a runner of the CI is.
  */

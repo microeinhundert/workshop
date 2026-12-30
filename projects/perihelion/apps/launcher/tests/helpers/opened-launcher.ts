@@ -1,4 +1,4 @@
-import { Effect, Function } from 'effect';
+import { Array, Config, Effect, Function, Option, Record, Struct, Tuple } from 'effect';
 import { _electron, type ElectronApplication, type Page } from 'playwright';
 
 import { electronPath } from '#tests/helpers/electron.ts';
@@ -7,17 +7,46 @@ import { quitInElectron } from '#tests/helpers/in-electron.ts';
 import type { PressedButton } from '#tests/helpers/measured-screen.ts';
 
 /**
- * Opens the Launcher of the build with these variables as its whole environment, and closes it with the scope
- * where the test has not: gives the Launcher and its page.
+ * The variables by which a program on Linux finds the screen it opens its window on; a Mac has none of them.
+ */
+const DISPLAY_VARIABLES = ['DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'XDG_RUNTIME_DIR'];
+
+/**
+ * The variables of the screen that are set here.
+ */
+const displayVariables = Effect.map(
+  Effect.forEach(
+    DISPLAY_VARIABLES,
+    (name) => {
+      return Effect.map(
+        Config.option(Config.String(name)),
+        Option.map((value) => {
+          return Tuple.make(name, value);
+        }),
+      );
+    },
+    {
+      concurrency: 1,
+    },
+  ),
+  (variables) => {
+    return Record.fromEntries(Array.getSomes(variables));
+  },
+);
+
+/**
+ * Opens the Launcher of the build with these variables and those of the screen as its whole
+ * environment, and closes it with the scope where the test has not: gives the Launcher and its page.
  */
 export const openedLauncher = Effect.fnUntraced(function* (build: string, env: { readonly [name: string]: string }) {
+  const display = yield* displayVariables;
   const executablePath = yield* Effect.fromOption(electronPath());
 
   const application = yield* Effect.acquireRelease(
     Effect.promise(() => {
       return _electron.launch({
         args: [`${build}/server/index.js`],
-        env,
+        env: Struct.assign(display, env),
         executablePath,
       });
     }),
