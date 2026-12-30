@@ -126,7 +126,7 @@ void UPerihelionJetFogPart::BeginPlay()
 	}
 }
 
-void UPerihelionJetFogPart::ShowFrame(const Perihelion::FShowFrame& Frame)
+void UPerihelionJetFogPart::ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& /*Reach*/)
 {
 	const bool bHasFog = Algo::AnyOf(Frame.Show.Effects.Devices.Co2Jets, [](const FCo2JetState& Jet) {
 		return EffectDevices::IsShowing(Jet.Shot, EffectDevices::Co2VisibleSeconds(Jet.Shot));
@@ -156,8 +156,7 @@ void UPerihelionJetFogPart::ShowFogs()
 	const UPerihelionRigLightsPart* const Rig = GetOwner()->FindComponentByClass<UPerihelionRigLightsPart>();
 	UTextureRenderTarget2D* const Images = Rig ? Rig->ShownImages() : nullptr;
 
-	// A tile means nothing without the atlas it is in, so until the rig draws one the heads light the fog as discs.
-	if (Images)
+	if (Rig)
 	{
 		for (JetLights::FJetLight& Head : Heads)
 		{
