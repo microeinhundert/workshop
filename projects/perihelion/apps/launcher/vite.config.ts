@@ -16,11 +16,11 @@ const CHECKS = packageConfig({
     coverage: {
       ...HOUSE_COVERAGE,
       exclude: [
-        // Only runs inside Electron, and `package-main.ts` only calls its
+        // Only runs inside Electron, and `package-command.ts` only calls its
         // packager: the test that opens the Launcher runs the first two.
         'src/app/main.ts',
         'src/app/lib/open-launcher.ts',
-        'src/app/package-main.ts',
+        'src/app/cli/package-command.ts',
         // Only run in the thread of the voice, with the model: `real-voice.test.ts` runs them, where it is fetched.
         'src/app/voice-thread.ts',
         'src/features/announcement/api/phonon-model.ts',

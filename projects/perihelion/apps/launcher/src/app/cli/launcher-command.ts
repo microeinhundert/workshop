@@ -2,6 +2,7 @@ import { createKeyCommand } from '@microeinhundert/updates/signing';
 import { Command } from 'effect/cli';
 
 import { fetchVoiceCommand } from '#src/app/cli/fetch-voice-command.ts';
+import { packageCommand } from '#src/app/cli/package-command.ts';
 import { removeLauncherVersionCommand } from '#src/app/cli/remove-launcher-version-command.ts';
 import { removeStageVersionCommand } from '#src/app/cli/remove-stage-version-command.ts';
 import { signLauncherVersionCommand } from '#src/app/cli/sign-launcher-version-command.ts';
@@ -16,6 +17,6 @@ const launcherKeyCommand = createKeyCommand.pipe(Command.withDescription('Create
  * `launcher` with every subcommand.
  */
 export const launcherCommand = Command.make('launcher').pipe(
-  Command.withDescription('Prepare what the Launcher speaks with, its voice, and what it downloads the Stage and its own newer Versions from: the signing keys and the two signed Version lists'),
-  Command.withSubcommands([launcherKeyCommand, fetchVoiceCommand, signStageVersionCommand, removeStageVersionCommand, signLauncherVersionCommand, removeLauncherVersionCommand]),
+  Command.withDescription('Fetch the voice the Launcher speaks with, package the Launcher as an app, and prepare what it downloads the Stage and its own newer Versions from: the signing keys and the two signed Version lists'),
+  Command.withSubcommands([launcherKeyCommand, fetchVoiceCommand, packageCommand, signStageVersionCommand, removeStageVersionCommand, signLauncherVersionCommand, removeLauncherVersionCommand]),
 );

@@ -20,7 +20,7 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
-    "package": "react-router build && launcher fetch-voice && node src/app/package-main.ts",
+    "package": "react-router build && launcher fetch-voice && launcher package",
     "storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-version-updates",
     "storybook:tools": "STORYBOOK_DISABLE_TELEMETRY=1 storybook tools",
     "test": "STORYBOOK_DISABLE_TELEMETRY=1 vp test",

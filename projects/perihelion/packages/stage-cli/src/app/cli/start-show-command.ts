@@ -1,7 +1,7 @@
 // @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
 
 import { AnnouncementId, ArtistName, ShowStart } from '@microeinhundert/perihelion-remote-control';
-import { Console, Effect, Function, Option, Schema, Tuple } from 'effect';
+import { Console, Effect, Function, Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { given } from '#src/app/cli/given-flag.ts';
@@ -53,7 +53,7 @@ const startShow = Effect.fn('startShow')(function* ({ webSocket, ...choice }: Co
 /**
  * `remote start-show`: starts the Show from its beginning.
  */
-const startShowCommand = Command.make(
+export const startShowCommand = Command.make(
   'start-show',
   {
     announcement: schemaFlag(Primitive.String, 'announcement', AnnouncementId).pipe(
@@ -73,29 +73,3 @@ const startShowCommand = Command.make(
   },
   startShow,
 ).pipe(Command.withDescription('Start the Show from its beginning, with the Opening before it: 26 seconds that build to the artist’s name on the LED wall and the Show’s first beat'));
-
-/**
- * Ends the Opening that plays.
- */
-const skipOpening = Effect.fn('skipOpening')(function* ({ webSocket }: ConnectionFlags) {
-  yield* onStage(webSocket, (stageRemote) => {
-    return stageRemote.skipOpening;
-  });
-  yield* Console.log('skipped the Opening');
-});
-
-/**
- * `remote skip-opening`: ends the Opening that plays on the Show's first beat.
- */
-const skipOpeningCommand = Command.make(
-  'skip-opening',
-  {
-    webSocket: webSocketFlag,
-  },
-  skipOpening,
-).pipe(Command.withDescription('End the Opening that plays: the Show’s first beat comes within a second. Changes nothing while the Show plays'));
-
-/**
- * The commands that start the Show from its beginning.
- */
-export const showStartCommands = Tuple.make(startShowCommand, skipOpeningCommand);

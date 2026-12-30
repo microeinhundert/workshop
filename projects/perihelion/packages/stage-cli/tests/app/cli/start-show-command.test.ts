@@ -16,8 +16,8 @@ const START_SHOW = ['remote', 'start-show'];
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
-})('Show start commands', (it) => {
-  it.effect('start-show starts the Show with its Opening and the artist’s name as it is written', () => {
+})('Start show command', (it) => {
+  it.effect('starts the Show with its Opening and the artist’s name as it is written', () => {
     return Effect.gen(function* () {
       const { bodies, printed } = yield* againstStage(['start-show', '--artist', 'Björk & 坂本龍一'], 200, {});
       const expected = yield* readJson('{"Command": {"bHasOpening": true, "Artist": {"Artist": "Björk & 坂本龍一"}}}');
@@ -27,7 +27,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('start-show starts with the Opening where no flag is given, and on the first beat with --no-opening', () => {
+  it.effect('starts with the Opening where no flag is given, and on the first beat with --no-opening', () => {
     return Effect.gen(function* () {
       const opened = yield* againstStage(['start-show'], 200, {});
       const straight = yield* againstStage(['start-show', '--no-opening'], 200, {});
@@ -40,7 +40,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('start-show refuses a name longer than the wall holds, before it asks the stage anything', () => {
+  it.effect('refuses a name longer than the wall holds, before it asks the stage anything', () => {
     return Effect.gen(function* () {
       const value = pipe('x', String.repeat(121));
       const { bodies, result } = yield* againstStage(['start-show', '--artist', value], 200, {});
@@ -57,7 +57,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('start-show counts a name’s letters composed, as the stage does, and refuses a name with nothing to see', () => {
+  it.effect('counts a name’s letters composed, as the stage does, and refuses a name with nothing to see', () => {
     return Effect.gen(function* () {
       // The Mac writes a file's name so: 61 letters, each of two characters.
       const inPieces = pipe('e\u0301', String.repeat(61));
@@ -78,7 +78,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('start-show names the announcement by its ID, and refuses a path before it asks the stage anything', () => {
+  it.effect('names the announcement by its ID, and refuses a path before it asks the stage anything', () => {
     return Effect.gen(function* () {
       const named = yield* againstStage(['start-show', '--announcement', '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'], 200, {});
       const path = yield* againstStage(['start-show', '--announcement', '/Users/ada/voice.wav'], 200, {});
@@ -97,7 +97,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('start-show takes a name that starts with a minus joined with =, and refuses it after a space, where the parser reads flags', () => {
+  it.effect('takes a name that starts with a minus joined with =, and refuses it after a space, where the parser reads flags', () => {
     return Effect.gen(function* () {
       const joined = yield* againstStage(['start-show', '--artist=-M-'], 200, {});
       const spaced = yield* againstStage(['start-show', '--artist', '-M-'], 200, {});
@@ -108,16 +108,6 @@ layer(NodeServices.layer, {
       assert.instanceOf(failure, CliError.ShowHelp);
       assert.strictEqual(failure.errors[0]?.message, 'Missing value for flag --artist. Expected: name');
       assert.deepStrictEqual(spaced.bodies, []);
-    });
-  });
-
-  it.effect('skip-opening ends the Opening with a command that carries nothing', () => {
-    return Effect.gen(function* () {
-      const { bodies, printed } = yield* againstStage(['skip-opening'], 200, {});
-      const expected = yield* readJson('{"Command": {}}');
-
-      assert.deepStrictEqual(bodies, [stageCallOf('SkipOpening', expected)]);
-      assert.deepStrictEqual(printed, ['skipped the Opening']);
     });
   });
 });
