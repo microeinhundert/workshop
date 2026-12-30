@@ -71,7 +71,7 @@ const isTimedScript = (name: string) => {
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
-})('Duration of a command',(it) => {
+})('Duration of a command', (it) => {
   it.effect('prints how long the command ran as the last line on standard error, and gives its answer on', () => {
     return Effect.gen(function* () {
       const program = Console.error('what it says').pipe(Effect.delay(RUN), Effect.as('the answer'));

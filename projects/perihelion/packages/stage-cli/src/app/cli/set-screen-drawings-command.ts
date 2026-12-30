@@ -4,7 +4,8 @@ import { DrawingName, SvgText } from '@microeinhundert/perihelion-remote-control
 import { Effect } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
-import { type ConnectionFlags, onStage, printProgrammed, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { printProgrammed } from '#src/app/cli/remote-output.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 
 /**

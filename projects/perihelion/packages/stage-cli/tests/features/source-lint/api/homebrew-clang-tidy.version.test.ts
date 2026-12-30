@@ -30,7 +30,7 @@ const foundAnswering = Effect.fnUntraced(function* (version: string) {
   return result;
 });
 
-layer(NodeServices.layer)('clang-tidy version', (it) => {
+layer(NodeServices.layer)('Homebrew’s clang-tidy, its version', (it) => {
   it.effect('reads the three numbers of the version from the line that names it, a digit right after the third as part of it, whatever else follows them and whatever heading is above it', () => {
     return Effect.gen(function* () {
       const versions = yield* Effect.forEach(

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
-import { stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
+import { sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
 import { Array, Effect } from 'effect';
 
 import { againstStage } from '#tests/helpers/remote-stage.ts';
@@ -10,8 +10,18 @@ import { flagRefused } from '#tests/helpers/stage-runs.ts';
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
-})('Remote command, the transport', (it) => {
-  it.effect('set-transport holds the transport and plays it on where it stands, naming no moment and no rate', () => {
+})('Set transport command', (it) => {
+  it.effect('moves to a moment at a rate with the command of the documented session', () => {
+    return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+      const { bodies, printed } = yield* againstStage(['set-transport', '--time', '16.25', '--rate', '1'], 200, {});
+
+      assert.deepStrictEqual(bodies, [stageCallOf('SetTransport', session.setTransport)]);
+      assert.deepStrictEqual(printed, ['moved to 16.25 s']);
+    });
+  });
+
+  it.effect('holds the transport and plays it on where it stands, naming no moment and no rate', () => {
     return Effect.gen(function* () {
       const held = yield* againstStage(['set-transport'], 200, {});
       const playing = yield* againstStage(['set-transport', '--playing'], 200, {});
@@ -30,7 +40,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('set-transport moves to any moment, the stage wrapping it into the Score, at a rate up to 8', () => {
+  it.effect('moves to any moment, the stage wrapping it into the Score, at a rate up to 8', () => {
     return Effect.gen(function* () {
       const moved = yield* againstStage(['set-transport', '--time', '95', '--rate', '8', '--playing'], 200, {});
       const tooFast = yield* againstStage(['set-transport', '--time', '0', '--rate', '9'], 200, {});

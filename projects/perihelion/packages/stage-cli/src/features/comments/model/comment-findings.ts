@@ -3,13 +3,13 @@ import { Array, Number, Option, Order, pipe } from 'effect';
 import { COMMENT_RULES, type CommentFinding, type CommentRule } from '#src/features/comments/model/comment-finding.ts';
 import { type CommentedSource, commentedSource } from '#src/features/comments/model/commented-source.ts';
 import { docForms, missingDocs, unbalancedComments, wideComments } from '#src/features/comments/model/doc-rules.ts';
+import { hasFixer } from '#src/features/comments/model/fixer-languages.ts';
 import { idleComments } from '#src/features/comments/model/inline-comment-rule.ts';
 import { membersInTypeDocs } from '#src/features/comments/model/member-doc-rule.ts';
 import { prohibitedProse } from '#src/features/comments/model/prose-rules.ts';
 import { DEEPEST_BLOCK } from '#src/features/comments/model/source-declarations.ts';
 import { labelledSpecs } from '#src/features/comments/model/spec-name-rule.ts';
 import { strayDocs } from '#src/features/comments/model/stray-doc-rule.ts';
-import { hasFixer } from '#src/features/sources/model/source-language.ts';
 import { type SourceText, unpairedBracket } from '#src/features/sources/model/source-text.ts';
 
 /**
