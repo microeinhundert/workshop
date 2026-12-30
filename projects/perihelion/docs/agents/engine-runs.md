@@ -55,7 +55,7 @@ Only a game a person plays reports ([ADR 0044](../adr/0044-faults-are-reported-t
 
 - **Never prove it against sentry.io.** Point `SENTRY_DSN` at a stand-in on `127.0.0.1` that keeps what it is sent, and read that for names, paths of the home folder and addresses.
 - **Make it fail** with the engine's own commands in `-ExecCmds` of a direct `-game -nullrhi` command, in a turn on the line: `debug crash`, `debug check`, `debug ensure`. A hang is seen only after the first frame: `Perihelion.Alternate 4 1 stat none | debug sleep`.
-- **Keep Epic's crash program out of it.** A crash of such a run starts `CrashReportClient`, a window that draws and names Epic's address. Run the command where it can start neither that program nor reach any address but this machine's: on macOS under `sandbox-exec` with a profile that denies both, on Linux with no network but a loopback (`unshare --user --map-current-user --keep-caps --net`, then `ip link set lo up` inside).
+- **Keep Epic's crash program out of it.** A crash of such a run starts `CrashReportClient`, a window that draws and names Epic's address. Run the command where it can start neither that program nor reach any address but this machine's: on macOS under `sandbox-exec` with a profile that denies both, on Linux with no network but a loopback (`unshare --user --map-current-user --keep-caps --net`, then `ip link set lo up` inside) and no display (`unset DISPLAY WAYLAND_DISPLAY`), or the game waits for that window to close.
 - **A crash is sent by the next start** with `SENTRY_DSN` and the same `SENTRY_CONSENT` (a UUID, or none in both); any other start deletes what waits in `<Stage>/Saved/Sentry`.
 
 ## The engine's own skills
