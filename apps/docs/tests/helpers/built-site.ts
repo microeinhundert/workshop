@@ -54,7 +54,7 @@ export const builtPagePaths = Effect.gen(function* () {
 
 /**
  * The environment variable that limits the browser suites to some pages: a comma-separated list of text each chosen
- * page's path holds, so a change to one page checks that page alone (`DOCS_PAGES=guides/first-steps npm test`).
+ * page's path holds, so a change to one page checks that page alone (`DOCS_PAGES=first-steps npm run test:every-page`).
  */
 export const PAGES_VARIABLE = 'DOCS_PAGES';
 

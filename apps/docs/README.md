@@ -24,10 +24,11 @@ To add docs to a project, add a private workspace at `projects/<project>/apps/do
 
 **Tests.** Register the suites of `@microeinhundert/docs/testing` in the tests of the project:
 
-- Put `contributionSuite` in one file. Put each suite that drives a browser in its own file, because these suites take most of the time and a runner spreads files.
-- The suites test the project's `dist/pages`. Let the `pretest` scripts of the project run `docs build-if-stale`. `npx vp test` alone does not build.
+- Put `contributionSuite` in one file. Put each suite that drives a browser in its own file, because a runner spreads files.
+- `accessibilitySuite`, `phoneWidthSuite` and `copyMarkdownSuite` open every page, which takes minutes. Name their files `*.every-page.test.ts` and add the script `test:every-page`: `vp test run --mode every-page`. `npm test` leaves these files out. CI runs them on `main` only, and only for a site whose built pages are not the same as when they last passed.
+- The suites test the project's `dist/pages`. Let the scripts `pretest`, `pretest:coverage` and `pretest:every-page` of the project run `docs build-if-stale`. `npx vp test` alone does not build.
 - The suites need Chromium. Install it once: `npx playwright install --only-shell chromium`.
-- To check only the pages whose path contains a text, set `DOCS_PAGES`: `DOCS_PAGES=getting-started npx vp test run <file>`.
+- To open only the pages whose path contains a text, set `DOCS_PAGES`: `DOCS_PAGES=getting-started npm run test:every-page`.
 
 **Releases.** A change to the docs app of a project is released with the site. Add a changeset that names `@microeinhundert/docs`. If nothing on the site changes, add an empty changeset. Without one, the release check refuses the pull request.
 

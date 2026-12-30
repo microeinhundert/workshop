@@ -16,10 +16,12 @@
     "prelint": "npm run -s build-if-stale --prefix ../../packages/release-kit",
     "pretest": "npm run -s build-if-stale --prefix ../../packages/release-kit && docs build-if-stale",
     "pretest:coverage": "npm run -s build-if-stale --prefix ../../packages/release-kit && docs build-if-stale",
+    "pretest:every-page": "docs build-if-stale",
     "pretypecheck": "npm run -s build-if-stale --prefix ../../packages/release-kit",
     "stamp-version": "docs stamp @microeinhundert/release-kit content examples src ../../packages/release-kit/README.md",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "test:every-page": "vp test run --mode every-page",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
