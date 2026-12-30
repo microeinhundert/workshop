@@ -38,7 +38,7 @@ const SelectionRules = Schema.Struct({
 /**
  * The rules of a selection of lights as their flags give them.
  */
-export type SelectionRules = typeof SelectionRules.Type;
+type SelectionRules = typeof SelectionRules.Type;
 
 /**
  * Writes the rules as the client's selection of panels; values the flags already read always write.
@@ -114,3 +114,10 @@ export const panelSelectionOf = (rules: PanelRules) => {
 export const selectionOf = (rules: SelectionRules) => {
   return writeRules(rules).pipe(Effect.orDie, Effect.map(Option.liftPredicate(hasRule)));
 };
+
+/**
+ * The rules of the selection as their flags give them.
+ */
+export interface SelectionFlags {
+  readonly selection: SelectionRules;
+}

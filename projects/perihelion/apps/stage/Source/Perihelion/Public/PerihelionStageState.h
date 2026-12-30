@@ -6,6 +6,7 @@
 #include "PerihelionColorPreset.h"
 #include "PerihelionControlSource.h"
 #include "PerihelionFlashForecast.h"
+#include "PerihelionPhase.h"
 #include "PerihelionScreenDrawingState.h"
 #include "PerihelionScreenPreset.h"
 #include "PerihelionScreenUseState.h"
@@ -23,7 +24,19 @@ struct PERIHELION_API FPerihelionStageState
 	GENERATED_BODY()
 
 	/**
-	 * The transport's moment, seconds, from 0 up to 90.
+	 * What the stage plays: the show, or the opening before it.
+	 */
+	UPROPERTY()
+	EPerihelionPhase Phase = EPerihelionPhase::Show;
+
+	/**
+	 * How long the opening still plays, seconds of real time, until the show's first beat; 0 in the show.
+	 */
+	UPROPERTY()
+	double OpeningSecondsLeft = 0.0;
+
+	/**
+	 * The transport's moment in the show, seconds, from 0 up to 90; 0 all through the opening.
 	 */
 	UPROPERTY()
 	double Seconds = 0.0;
@@ -138,7 +151,7 @@ struct PERIHELION_API FPerihelionStageState
 	int32 MostFlashesASecond = Perihelion::FlashLimits::MostASecond;
 
 	/**
-	 * The most it plays in any five seconds. No command changes it.
+	 * The most it plays in any five seconds: one on every beat at 128 BPM. No command changes it.
 	 */
 	UPROPERTY()
 	int32 MostFlashesInFiveSeconds = Perihelion::FlashLimits::MostInFiveSeconds;

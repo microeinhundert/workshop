@@ -204,9 +204,44 @@ namespace Perihelion
 		Horizon,
 
 		/**
-		 * An SVG.
+		 * An SVG: the last that a programmer may use.
 		 */
 		Drawing,
+
+		/**
+		 * The opening's own, as all below: the star's surface close by, veins of fire over ember.
+		 */
+		Skin,
+
+		/**
+		 * The star's limb as a line across the hall, with fire standing on it.
+		 */
+		Edge,
+
+		/**
+		 * One line of light through the middle of each panel.
+		 */
+		Blade,
+
+		/**
+		 * The whole sun in haze, and the Earth before it.
+		 */
+		Sun,
+
+		/**
+		 * A thin ring of fire round a black disc.
+		 */
+		Threads,
+
+		/**
+		 * A blade of light down each panel, and fire that climbs in it.
+		 */
+		Blaze,
+
+		/**
+		 * A shock that runs out from the middle and leaves fire behind it.
+		 */
+		Blast,
 	};
 
 	/**

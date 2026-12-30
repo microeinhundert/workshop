@@ -100,10 +100,10 @@ const BY_PATH = Order.mapInput(Order.String, ([path]: Fallback) => {
 });
 
 /**
- * How many fields of each command have a default a request can rest on: a reading of the C++ that
- * misses some reads fewer. They are three of the transport and four of the View, the Desk's own two in
- * `SetTrusses`, each selection's 8 (6 of the panels'), the isStepped, Beats, Width and Transition of
- * every channel, and the 6 of how a use of the screens shows its picture with the 3 of its crossing.
+ * How many fields of each command have a default a request can rest on: a reading of the C++ that misses some
+ * reads fewer. They are one of the transport and four of the View, the start of the Show's one, the Desk's
+ * own two in `SetTrusses`, each selection's 8 (6 of the panels'), the isStepped, Beats, Width and Transition
+ * of every channel, and the 6 of how a use of the screens shows its picture with the 3 of its crossing.
  */
 const RESTED = LookupTable.make<StageFunction, number>({
   GetApi: 0,
@@ -123,9 +123,11 @@ const RESTED = LookupTable.make<StageFunction, number>({
   SetScreens: 571,
   SetShow: 0,
   SetStrobes: 0,
-  SetTransport: 3,
+  SetTransport: 1,
   SetTrusses: 2,
   SetView: 4,
+  SkipOpening: 0,
+  StartShow: 1,
 });
 
 /**

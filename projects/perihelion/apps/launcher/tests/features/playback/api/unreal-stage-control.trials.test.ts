@@ -18,12 +18,12 @@ interface TriedStage extends InstalledVersion {
 }
 
 /**
- * Starts a stand-in, which may take the time to get ready that is given: what is
- * done with it, and what its start has said of its Version so far, each word once.
+ * Starts a stand-in, within other limits where some are given, such as the time it may take to get ready: what is done
+ * with it, and what its start has said of its Version so far, each word once.
  */
-const tried = Effect.fnUntraced(function* (stage: TriedStage, start?: Duration.Duration) {
+const tried = Effect.fnUntraced(function* (stage: TriedStage, limits?: Parameters<typeof controlAt>[1]) {
   const words = yield* Ref.make<readonly string[]>([]);
-  const stageControl = yield* controlAt(stage.endpoint, start);
+  const stageControl = yield* controlAt(stage.endpoint, limits);
 
   const starter = starterOf(stage, (word) => {
     return Ref.update(words, (heard) => {
@@ -184,7 +184,9 @@ describe(
             habit: 'silent',
           });
 
-          const { heard, stageControl } = yield* tried(stage, Duration.seconds(2));
+          const { heard, stageControl } = yield* tried(stage, {
+            start: Duration.seconds(2),
+          });
 
           yield* runWhere(stageControl, StageRun.guards.Lost);
           const words = yield* heard;

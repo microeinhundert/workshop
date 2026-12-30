@@ -20,6 +20,7 @@ export interface StageSources {
   readonly laserBeams: string;
   readonly laserPersonality: string;
   readonly names: string;
+  readonly opening: string;
   readonly personality: string;
   readonly score: string;
   readonly screenContent: string;
@@ -34,6 +35,7 @@ export interface StageSources {
   readonly spreadLimits: string;
   readonly stageActor: string;
   readonly svgLimits: string;
+  readonly wallNames: string;
 }
 
 /**
@@ -53,11 +55,11 @@ const LASER_PERSONALITY_FILE = 'LaserPersonality.h';
 
 /**
  * A file of the stage's C++ the check reads its constants from, by its name and the source that holds its text, and the
- * class its constants belong to where another file has constants of the same names.
+ * class or namespace its constants belong to where another file has constants of the same names.
  */
 interface SourceFile {
   readonly file: string;
-  readonly owner?: `F${string}::`;
+  readonly owner?: 'WallNames::' | `F${string}::`;
   readonly source: keyof StageSources;
 }
 
@@ -65,6 +67,8 @@ interface SourceFile {
  * The files the check reads constants from, a later one winning on a shared name.
  */
 const SOURCE_FILES: readonly SourceFile[] = [
+  { file: 'Opening.h', source: 'opening' },
+  { file: 'WallNames.h', owner: 'WallNames::', source: 'wallNames' },
   { file: 'SvgLimits.h', source: 'svgLimits' },
   { file: 'ScreenDrawings.h', source: 'screenDrawings' },
   { file: 'Score.h', source: 'score' },

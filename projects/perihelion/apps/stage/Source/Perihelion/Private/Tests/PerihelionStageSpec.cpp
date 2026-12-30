@@ -15,6 +15,7 @@
 #include "PerihelionScreenUse.h"
 #include "PerihelionStage.h"
 #include "PerihelionStageState.h"
+#include "Screens/WallNames.h"
 #include "Stage/ColorPresets.h"
 #include "Stage/CommandRanges.h"
 #include "Stage/Names.h"
@@ -154,6 +155,14 @@ static FString ApiDescription()
 		{
 			Bound = FString::Printf(TEXT("a text of %d characters at most"), Text->Longest);
 		}
+		else if (Declared.Bound.IsType<Perihelion::CommandRanges::FArtistName>())
+		{
+			Bound = FString::Printf(TEXT("an artist's name of %d characters at most, composed, with something to see"), Perihelion::WallNames::Longest);
+		}
+		else if (Declared.Bound.IsType<Perihelion::CommandRanges::FDigest>())
+		{
+			Bound = FString::Printf(TEXT("%d small hexadecimal digits"), Perihelion::CommandRanges::FDigest::Digits);
+		}
 		else if (const Perihelion::CommandRanges::FRangeOrOff* const OrOff = Declared.Bound.TryGet<Perihelion::CommandRanges::FRangeOrOff>())
 		{
 			Bound = FString::Printf(TEXT("0 or %.17g to %.17g"), OrOff->Range.Lowest, OrOff->Range.Highest);
@@ -249,6 +258,7 @@ static TOptional<FString> ApiFingerprintError()
 		{9, 0xF17FDC80u},
 		{10, 0x29BED11Cu},
 		{11, 0x03DBC4EEu},
+		{12, 0x27E44C24u},
 	};
 
 	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);
@@ -269,7 +279,7 @@ void FPerihelionStageSpec::Define()
 	Describe(TEXT("Remote Control surface"), [this]() {
 		It(TEXT("takes each command as a public, Blueprint-callable function of one struct named Command, answering nothing but whether the flicker limit holds back what may flash"), [this]() {
 			for (const TCHAR* const Name : {TEXT("SetTransport"), TEXT("Release"), TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetTrusses"), TEXT("SetLasers"), TEXT("SetStrobes"), TEXT("SetPixelLines"), TEXT("SetColorPresets"), TEXT("RemoveColorPresets"),
-					 TEXT("SetScreens"), TEXT("SetScreenPresets"), TEXT("RemoveScreenPresets"), TEXT("SetScreenDrawings"), TEXT("RemoveScreenDrawings"), TEXT("SetFlashes"), TEXT("SetView"), TEXT("NextAct")})
+					 TEXT("SetScreens"), TEXT("SetScreenPresets"), TEXT("RemoveScreenPresets"), TEXT("SetScreenDrawings"), TEXT("RemoveScreenDrawings"), TEXT("SetFlashes"), TEXT("SetView"), TEXT("NextAct"), TEXT("StartShow"), TEXT("SkipOpening")})
 			{
 				const UFunction* const Function = APerihelionStage::StaticClass()->FindFunctionByName(Name);
 

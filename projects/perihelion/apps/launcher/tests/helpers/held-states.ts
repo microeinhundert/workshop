@@ -1,5 +1,5 @@
 import { AppUpdateState, type InstallFailure, InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
-import { Function } from 'effect';
+import { Function, Option } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { HeldState } from '#tests/stand-in/stand-in-services.ts';
@@ -44,11 +44,25 @@ const NOTHING_NEWER = {
 };
 
 /**
+ * What the Launcher knows of the Opening beside the Stage: whether it plays, and how its voice is.
+ */
+type HeldOpening = Pick<typeof HeldState.Type, 'isOpeningPlayed' | 'voice'>;
+
+/**
+ * An Opening that plays before a Show, whose voice has what it needs.
+ */
+const PLAYED: HeldOpening = {
+  isOpeningPlayed: true,
+  voice: 'ready',
+};
+
+/**
  * An installation while no Stage runs.
  */
 export const installing = (install: InstallState): HeldStateMaker => {
   return Function.constant({
     ...NOTHING_NEWER,
+    ...PLAYED,
     install,
     run: StageRun.cases.Stopped.make({}),
   });
@@ -57,9 +71,10 @@ export const installing = (install: InstallState): HeldStateMaker => {
 /**
  * An installed Stage in this state.
  */
-export const running = (run: StageRun): HeldStateMaker => {
+export const running = (run: StageRun, opening = PLAYED): HeldStateMaker => {
   return Function.constant({
     ...NOTHING_NEWER,
+    ...opening,
     install: INSTALLED,
     run,
   });
@@ -125,6 +140,7 @@ export const failed = (failure: () => InstallFailure): HeldStateMaker => {
   return () => {
     return {
       ...NOTHING_NEWER,
+      ...PLAYED,
       install: InstallState.cases.Failed.make({
         failure: failure(),
       }),
@@ -143,6 +159,41 @@ export const showing = (isFlashWarningGiven: boolean, isPlaying: boolean): HeldS
       isPlaying,
       seconds: 80,
     }),
+  );
+};
+
+/**
+ * A Stage that waits at the beginning of its Show.
+ */
+export const beginning = (isOpeningPlayed: boolean): HeldStateMaker => {
+  return running(
+    StageRun.cases.Running.make({
+      isFlashWarningGiven: true,
+      isPlaying: false,
+      seconds: 0,
+    }),
+    {
+      isOpeningPlayed,
+      voice: 'ready',
+    },
+  );
+};
+
+/**
+ * A Stage whose Opening is a little further than its middle.
+ */
+export const opening = (isPlaying: boolean, voice: HeldOpening['voice']): HeldStateMaker => {
+  return running(
+    StageRun.cases.Running.make({
+      isFlashWarningGiven: true,
+      isPlaying,
+      openingSecondsLeft: Option.some(11),
+      seconds: 0,
+    }),
+    {
+      isOpeningPlayed: true,
+      voice,
+    },
   );
 };
 
@@ -185,6 +236,16 @@ export const PORT_TAKEN = running(StageRun.cases.PortTaken.make({}));
  * A Stage that waits for the answer to its warning.
  */
 export const WARNING = showing(false, false);
+
+/**
+ * A Stage whose Show can be started, with the Opening before it.
+ */
+export const BEGINNING = beginning(true);
+
+/**
+ * A Stage whose Opening plays.
+ */
+export const OPENING = opening(true, 'ready');
 
 /**
  * A Stage whose Show plays.

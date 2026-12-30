@@ -2,9 +2,15 @@ import { AppUpdateState, type InstallFailure, InstallState, VersionNumber } from
 import { Array, Struct } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
+import { launcherScreen, type PageOfStage } from '#src/pages/launcher-page/launcher-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import type { LauncherScreen, StageScreen } from '#src/pages/launcher-page/screen-parts.ts';
+import { UNTOUCHED_SHOW } from '#src/pages/launcher-page/show-screens.ts';
+
+/**
+ * What the Launcher knows of the Opening beside the Stage.
+ */
+type OpeningSnapshot = Pick<LauncherSnapshot, 'isOpeningPlayed' | 'voice'>;
 
 /**
  * A Stage that does not run.
@@ -12,9 +18,26 @@ import type { LauncherScreen, StageScreen } from '#src/pages/launcher-page/scree
 export const STOPPED = StageRun.cases.Stopped.make({});
 
 /**
- * An installed Stage that does not run, in a Launcher that knows of no newer one.
+ * What the Launcher knows of the Opening: it plays before a Show, and its voice has what it needs.
  */
-const RESTING: Pick<LauncherSnapshot, 'install' | 'launcherUpdate' | 'run'> = {
+export const PLAYED: OpeningSnapshot = {
+  isOpeningPlayed: true,
+  voice: 'ready',
+};
+
+/**
+ * A page on which nothing was pressed or typed.
+ */
+const UNTOUCHED: PageOfStage = {
+  isStopAsked: false,
+  show: UNTOUCHED_SHOW,
+};
+
+/**
+ * An installed Stage that does not run, in a Launcher that knows of no newer one, with an Opening that plays.
+ */
+const RESTING: Pick<LauncherSnapshot, 'install' | 'isOpeningPlayed' | 'launcherUpdate' | 'run' | 'voice'> = {
+  ...PLAYED,
   install: InstallState.cases.Installed.make({
     version: VersionNumber.make('1.4.0'),
   }),
@@ -23,7 +46,8 @@ const RESTING: Pick<LauncherSnapshot, 'install' | 'launcherUpdate' | 'run'> = {
 };
 
 /**
- * The screen of an installed Stage that rests, but for what is changed.
+ * The screen of an installed Stage that rests, but for what is changed,
+ * on a page nobody has touched but to close the Stage where that is said.
  */
 export const screenWhere = (changed: Partial<typeof RESTING>, isStopAsked = false): StageScreen => {
   return launcherScreen(
@@ -32,6 +56,7 @@ export const screenWhere = (changed: Partial<typeof RESTING>, isStopAsked = fals
       ...changed,
     },
     {
+      ...UNTOUCHED,
       isStopAsked,
     },
   );
@@ -58,12 +83,20 @@ export const screenOfFailure = (failure: InstallFailure): StageScreen => {
 };
 
 /**
- * The screen of an installed Stage.
+ * The screen of an installed Stage, with an Opening that plays and a page nobody has touched unless they are given.
  */
-export const screenOfRun = (run: StageRun): StageScreen => {
-  return screenWhere({
-    run,
-  });
+export const screenOfRun = (run: StageRun, opening: OpeningSnapshot = PLAYED, page: Partial<PageOfStage> = {}): StageScreen => {
+  return launcherScreen(
+    {
+      ...RESTING,
+      ...opening,
+      run,
+    },
+    {
+      ...UNTOUCHED,
+      ...page,
+    },
+  );
 };
 
 /**

@@ -72,11 +72,14 @@ void FStageCollectionsSpec::Define()
 		BeforeEach([this]() {
 			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("StageCollectionsSpec"));
 			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+			World->InitializeActorsForPlay(FURL());
 			Stage = World->SpawnActor<APerihelionStage>();
 			Stage->DispatchBeginPlay();
 		});
 
 		AfterEach([this]() {
+			// Ends its play, which gives back its routes and its camera before the world goes.
+			Stage->Destroy();
 			GEngine->DestroyWorldContext(World);
 			World->DestroyWorld(false);
 			World = nullptr;

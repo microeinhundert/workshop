@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 
 /**
  * What the Launcher knows of the Stage's process and of the Show on it.
@@ -20,7 +20,11 @@ export const StageRun = Schema.TaggedUnion({
     isFlashWarningGiven: Schema.Boolean,
     isPlaying: Schema.Boolean,
     /**
-     * The moment of the Score the Show is at.
+     * How long the Opening still plays until the Show's first beat, in seconds. None in the Show.
+     */
+    openingSecondsLeft: Schema.OptionFromNullOr(Schema.Finite).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
+    /**
+     * The moment of the Score the Show is at, 0 all through the Opening.
      */
     seconds: Schema.Finite,
   },

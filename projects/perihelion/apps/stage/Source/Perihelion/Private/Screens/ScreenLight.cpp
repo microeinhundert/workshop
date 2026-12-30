@@ -1,5 +1,6 @@
 #include "Screens/ScreenLight.h"
 
+#include "ScreenAtlas.h"
 #include "Svg/SvgDrawing.h"
 
 namespace Perihelion::ScreenText
@@ -8,16 +9,21 @@ namespace Perihelion::ScreenText
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wimplicit-float-conversion"
 #pragma clang diagnostic ignored "-Wshorten-64-to-32"
-#include "StagePictureFrame.ush"
-// The crossings' text stands on the frame's.
-#include "StageCrossing.ush"
 #include "StageLayer.ush"
+#include "StageLimb.ush"
+#include "StagePictureFrame.ush"
+	using ScreenAtlasLayout::ScreenAtlasTexelsPerMetre;
+// The opening's turns stand on the layer's text and the limb's.
+#include "StageOpeningTurns.ush"
+// The crossings' text stands on the turns' and the frame's.
+#include "StageCrossing.ush"
 // The layers' text stands on every generator's, and those on the layer's.
 #include "StageGeneratorsBars.ush"
 #include "StageGeneratorsFlashes.ush"
 #include "StageGeneratorsGlitches.ush"
 #include "StageGeneratorsGradients.ush"
 #include "StageGeneratorsLines.ush"
+#include "StageGeneratorsOpening.ush"
 #include "StageGeneratorsOrganic.ush"
 #include "StageGeneratorsParticles.ush"
 #include "StageGeneratorsPatterns.ush"
@@ -161,6 +167,19 @@ namespace Perihelion::ScreenLight
 		return FLinearColor(Color.x, Color.y, Color.z);
 	}
 
+	namespace
+	{
+		/**
+		 * The light of a use's picture at a place of a face.
+		 */
+		float3 PictureAt(const FScreenUseDrawing& Use, const FStageFaceMap& Face, const float2& Within)
+		{
+			const FLinearColor Color = ColorAt(Use.Layers, Face, FVector2D(Within.x, Within.y));
+
+			return float3(Color.R, Color.G, Color.B);
+		}
+	}
+
 	FLinearColor ComposedOver(const FLinearColor& Beneath, const FScreenUseDrawing& Use, const FStageFaceMap& Face, const FVector2D& Within)
 	{
 		if (Use.Crossed <= 0.0f)
@@ -168,8 +187,16 @@ namespace Perihelion::ScreenLight
 			return Beneath;
 		}
 
-		const FLinearColor Picture = ColorAt(Use.Layers, Face, Within);
-		const float3 Composed = StageComposed(float3(Beneath.R, Beneath.G, Beneath.B), float3(Picture.R, Picture.G, Picture.B), Face, float2(Within.X, Within.Y), Use.Crossing, Use.Crossed);
+		const float2 Place(Within.X, Within.Y);
+		const FStageTear Tear = StageTornAt(Face, Place, Use.Tear.Torn, Use.Tear.Step);
+		float3 Picture = PictureAt(Use, Face, Tear.Within);
+
+		if (Tear.IsTorn == 1)
+		{
+			Picture = StageFringed(Picture, PictureAt(Use, Face, Tear.Beside));
+		}
+
+		const float3 Composed = StageComposed(float3(Beneath.R, Beneath.G, Beneath.B), Picture, Face, Place, Use.Crossing, Use.Crossed);
 
 		return FLinearColor(Composed.x, Composed.y, Composed.z);
 	}

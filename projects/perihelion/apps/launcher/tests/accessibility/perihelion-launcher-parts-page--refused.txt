@@ -5,6 +5,6 @@
   - list:
     - listitem: Check your internet connection, then try again.
     - listitem: What has arrived so far is kept.
-  - button "Play with softened flashes"
-  - button "Play with full flashes"
+  - button "Use softened flashes"
+  - button "Use full flashes"
   - status: That didn’t work. Try again, or close the Stage and start it again.

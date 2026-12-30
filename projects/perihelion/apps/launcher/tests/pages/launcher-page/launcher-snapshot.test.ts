@@ -77,7 +77,7 @@ describe('currentSnapshot', () => {
     });
   });
 
-  it.effect('holds the installation, the choice of reports and the Stage as they are now, without the cause of a failure', () => {
+  it.effect('holds the installation, the choices, the voice and the Stage as they are now, without the cause of a failure', () => {
     return Effect.gen(function* () {
       const failed = InstallState.cases.Failed.make({
         failure: SourceUnreachable.make({
@@ -91,6 +91,8 @@ describe('currentSnapshot', () => {
       assert.notNestedProperty(snapshot, 'install.failure.cause');
       assert.nestedPropertyVal(snapshot, 'run._tag', 'Stopped');
       assert.propertyVal(snapshot, 'reports', 'unasked');
+      assert.propertyVal(snapshot, 'isOpeningPlayed', true);
+      assert.propertyVal(snapshot, 'voice', 'ready');
     });
   });
 });

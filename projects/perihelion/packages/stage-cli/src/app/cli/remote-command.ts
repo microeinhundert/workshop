@@ -1,18 +1,29 @@
 // @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
 
-import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageApi, StageView, TransportSeconds, type ViewCommand, ViewZoom } from '@microeinhundert/perihelion-remote-control';
-import { Array, Console, Effect, Function, Schema } from 'effect';
+import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageApi, StageTransport, StageView, TransportSeconds, type ViewCommand, ViewZoom } from '@microeinhundert/perihelion-remote-control';
+import { Array, Console, Effect, Function, Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
-import { colourPresetCommands } from '#src/app/cli/colour-preset-commands.ts';
-import { flashesCommand } from '#src/app/cli/flashes-command.ts';
-import { programmerCommands } from '#src/app/cli/programmer-commands.ts';
-import { getPropertyCommand } from '#src/app/cli/property-commands.ts';
+import { getPropertyCommand } from '#src/app/cli/get-property-command.ts';
+import { given } from '#src/app/cli/given-flag.ts';
 import { type ConnectionFlags, onStage, printState, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { removeColourPresetsCommand } from '#src/app/cli/remove-color-presets-command.ts';
+import { removeScreenDrawingsCommand } from '#src/app/cli/remove-screen-drawings-command.ts';
+import { removeScreenPresetsCommand } from '#src/app/cli/remove-screen-presets-command.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { screenDrawingCommands } from '#src/app/cli/screen-drawing-commands.ts';
-import { screenPresetCommands } from '#src/app/cli/screen-preset-commands.ts';
-import { screensCommand } from '#src/app/cli/screens-command.ts';
+import { setColourPresetsCommand } from '#src/app/cli/set-color-presets-command.ts';
+import { setFixturesCommand } from '#src/app/cli/set-fixtures-command.ts';
+import { setFlashesCommand } from '#src/app/cli/set-flashes-command.ts';
+import { setLasersCommand } from '#src/app/cli/set-lasers-command.ts';
+import { setPixelLinesCommand } from '#src/app/cli/set-pixel-lines-command.ts';
+import { setScreenDrawingsCommand } from '#src/app/cli/set-screen-drawings-command.ts';
+import { setScreenPresetsCommand } from '#src/app/cli/set-screen-presets-command.ts';
+import { setScreensCommand } from '#src/app/cli/set-screens-command.ts';
+import { setShowCommand } from '#src/app/cli/set-show-command.ts';
+import { setStrobesCommand } from '#src/app/cli/set-strobes-command.ts';
+import { setTrussesCommand } from '#src/app/cli/set-trusses-command.ts';
+import { skipOpeningCommand } from '#src/app/cli/skip-opening-command.ts';
+import { startShowCommand } from '#src/app/cli/start-show-command.ts';
 import { watchCommand } from '#src/app/cli/watch-command.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 
@@ -69,7 +80,7 @@ const getStateCommand = Command.make(
   getState,
 ).pipe(
   Command.withDescription(
-    'Print the stage’s state as JSON: the transport, the tempo, beat and Act, the View, where each channel’s values come from, the colour presets, the screen presets, the drawings and what the LED panels show, and how it has the flashes',
+    'Print the stage’s state as JSON: whether the Opening or the Show plays and how long the Opening still does, the transport, the tempo, beat and Act, the View, where each channel’s values come from, the colour presets, the screen presets, the drawings and what the LED panels show, and how it has the flashes',
   ),
 );
 
@@ -129,41 +140,63 @@ const setViewCommand = Command.make(
 ).pipe(Command.withDescription('Show the stage from a View'));
 
 /**
- * What `set-transport` is given: the moment, whether the Show plays on from it, and how fast.
+ * What the flags say about the transport, written as the client's command with only what they name.
  */
-interface TransportFlags extends ConnectionFlags {
-  readonly playing: boolean;
-  readonly rate: Rate;
-  readonly time: TransportSeconds;
-}
-
-/**
- * Moves the transport to a moment of the Score, held or playing.
- */
-const setTransport = Effect.fn('setTransport')(function* ({ playing, rate, time, webSocket }: TransportFlags) {
-  yield* onStage(webSocket, (stageRemote) => {
-    return stageRemote.setTransport({
-      isPlaying: playing,
-      rate,
-      seconds: time,
-    });
-  });
-  yield* Console.log(`moved to ${time} s`);
+const TransportChoice = Schema.Struct({
+  isPlaying: Schema.toType(StageTransport.fields.isPlaying),
+  rate: given(Rate),
+  seconds: given(TransportSeconds),
 });
 
 /**
- * `remote set-transport`: moves the transport to a moment, playing or held.
+ * Writes what the flags say as the client's command.
+ */
+const transportOf = Schema.encodeEffect(TransportChoice);
+
+/**
+ * What the transport did, as a person reads it.
+ */
+const transportLine = ({ isPlaying, seconds }: typeof TransportChoice.Type) => {
+  if (Option.isSome(seconds)) {
+    return `moved to ${seconds.value} s`;
+  }
+
+  if (isPlaying) {
+    return 'playing on from where it stood';
+  }
+
+  return 'held where it stands';
+};
+
+/**
+ * Holds the transport or plays it on, where it stands or from a moment of the Score.
+ */
+const setTransport = Effect.fn('setTransport')(function* ({ webSocket, ...choice }: ConnectionFlags & typeof TransportChoice.Type) {
+  const command = yield* transportOf(choice).pipe(Effect.orDie);
+
+  yield* onStage(webSocket, (stageRemote) => {
+    return stageRemote.setTransport(command);
+  });
+  yield* Console.log(transportLine(choice));
+});
+
+/**
+ * `remote set-transport`: holds the transport or plays it on, where it stands or from a moment.
  */
 const setTransportCommand = Command.make(
   'set-transport',
   {
-    playing: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Play on from the moment instead of holding it')),
-    rate: schemaFlag(Primitive.Finite, 'rate', Rate).pipe(Flag.withDefault(Rate.make(1)), Flag.withDescription('How fast it plays, a multiple of real time, 0 to 8; 1 plays the Score at 128 BPM')),
-    time: schemaFlag(Primitive.Finite, 'time', TransportSeconds).pipe(Flag.withMetavar('seconds'), Flag.withDescription('The moment of the Score in seconds; the stage wraps a moment outside 0 to 90 into the loop')),
+    isPlaying: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Play on instead of holding')),
+    rate: schemaFlag(Primitive.Finite, 'rate', Rate).pipe(Flag.optional, Flag.withDescription('How fast the Show plays, a multiple of real time, 0 to 8; 1 plays the Score at 128 BPM. The rate stays as it is where none is given')),
+    seconds: schemaFlag(Primitive.Finite, 'time', TransportSeconds).pipe(
+      Flag.optional,
+      Flag.withMetavar('seconds'),
+      Flag.withDescription('The moment of the Score to jump to, in seconds; the stage wraps a moment outside 0 to 90 into the loop. A jump ends an Opening that plays. The transport stays where it is where none is given, in the Opening or in the Show'),
+    ),
     webSocket: webSocketFlag,
   },
   setTransport,
-).pipe(Command.withDescription('Move the transport to a moment of the Score, held unless --playing'));
+).pipe(Command.withDescription('Hold the transport, or play it on with --playing, where it stands or from a moment of the Score'));
 
 /**
  * What `release` is given: the channels to release, every channel where none is named.
@@ -236,12 +269,22 @@ export const remoteCommand = Command.make('remote').pipe(
     setViewCommand,
     setTransportCommand,
     nextActCommand,
-    ...programmerCommands,
-    screensCommand,
-    ...colourPresetCommands,
-    ...screenPresetCommands,
-    ...screenDrawingCommands,
-    flashesCommand,
+    startShowCommand,
+    skipOpeningCommand,
+    setShowCommand,
+    setFixturesCommand,
+    setTrussesCommand,
+    setLasersCommand,
+    setStrobesCommand,
+    setPixelLinesCommand,
+    setScreensCommand,
+    setColourPresetsCommand,
+    removeColourPresetsCommand,
+    setScreenPresetsCommand,
+    removeScreenPresetsCommand,
+    setScreenDrawingsCommand,
+    removeScreenDrawingsCommand,
+    setFlashesCommand,
     releaseCommand,
     getPropertyCommand,
   ]),

@@ -4,6 +4,7 @@
 #include "Math/RandomStream.h"
 
 #include "Score.h"
+#include "Score/Opening.h"
 
 namespace Perihelion::CrowdMotion
 {
@@ -29,6 +30,11 @@ namespace Perihelion::CrowdMotion
 		 * The energy a drop of a quiet act adds, one whose own energy moves nobody to bounce.
 		 */
 		constexpr double QuietDropEnergy = 0.1;
+
+		/**
+		 * The energy of an audience that waits in the dark for the show to begin: nobody bounces, however eager.
+		 */
+		constexpr double OpeningEnergy = 0.2;
 
 		/**
 		 * The acts whose phrases open with the flames, which the crowd cheers.
@@ -288,11 +294,12 @@ namespace Perihelion::CrowdMotion
 		 */
 		FDecision Feel(const FTrackCharacter& Track, const int32 Beat, const FCrowdState& Desk)
 		{
-			const double Energy = FMath::Clamp((Desk.bIsEnergyHeld ? Desk.Energy : MusicEnergy(Beat)) + EagernessReach * (2.0 * Track.Eagerness - 1.0), 0.0, 1.0);
+			const double Energy = FMath::Clamp(EnergyAt(Beat, Desk) + EagernessReach * (2.0 * Track.Eagerness - 1.0), 0.0, 1.0);
 			const int32 Act = Beat / Score::BeatsPerAct;
 			const int32 PhraseBeat = Beat % Score::BeatsPerPhrase;
-			const bool bIsDrop = PhraseBeat >= Score::BeatsPerPhrase / 2;
-			const bool bIsFlames = bActOpensWithFlames[Act] && PhraseBeat < CheerBeats;
+			const bool bIsOpening = IsOpeningBeat(Beat, Desk);
+			const bool bIsDrop = !bIsOpening && PhraseBeat >= Score::BeatsPerPhrase / 2;
+			const bool bIsFlames = !bIsOpening && bActOpensWithFlames[Act] && PhraseBeat < CheerBeats;
 			FDecision Decision;
 			Decision.Body = EPerihelionCrowdMotion::IdleSway;
 
@@ -625,6 +632,21 @@ namespace Perihelion::CrowdMotion
 		return ActEnergy[Act] + (bIsDrop ? Drop : 0.0);
 	}
 
+	bool IsOpeningBeat(const int32 Beat, const FCrowdState& Desk)
+	{
+		return Desk.bIsFromOpening && Beat >= ShowBeats - Opening::Beats;
+	}
+
+	double EnergyAt(const int32 Beat, const FCrowdState& Desk)
+	{
+		if (Desk.bIsEnergyHeld)
+		{
+			return Desk.Energy;
+		}
+
+		return IsOpeningBeat(Beat, Desk) ? OpeningEnergy : MusicEnergy(Beat);
+	}
+
 	FTrackPose PoseAt(const FTrackCharacter& Track, const double ShowSeconds, const FCrowdState& Desk)
 	{
 		const double Beats = HeardBeats(Track, ShowSeconds);
@@ -644,7 +666,7 @@ namespace Perihelion::CrowdMotion
 		{
 			const FLayerPose& Fading = Pose.Layer(CrowdAssets::ELayer::FadingArms);
 			const FLayerPose& Arms = Pose.Layer(CrowdAssets::ELayer::Arms);
-			Pose.ScreenLevel = FMath::Max(IsFilming(Arms.Motion) ? Arms.Weight : 0.0, IsFilming(Fading.Motion) ? Fading.Weight : 0.0);
+			Pose.ScreenLevel = Desk.Filmed * FMath::Max(IsFilming(Arms.Motion) ? Arms.Weight : 0.0, IsFilming(Fading.Motion) ? Fading.Weight : 0.0);
 		}
 
 		return Pose;

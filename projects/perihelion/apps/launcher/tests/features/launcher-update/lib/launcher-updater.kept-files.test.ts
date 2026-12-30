@@ -1,14 +1,14 @@
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
+import { LAUNCHER } from '@microeinhundert/perihelion-launcher-cli';
 import { encodeJson, writeFiles } from '@microeinhundert/test-kit';
 import { AppStart, startApp } from '@microeinhundert/updates/mac-app';
 import { INSTALL_PLATFORM } from '@microeinhundert/updates/testing';
 import { Array, Effect, FileSystem, Layer, Path, Predicate, String, Struct } from 'effect';
 
 import { launcherAppSettings } from '#src/features/launcher-update/lib/launcher-app-settings.ts';
-import { LAUNCHER } from '#src/features/launcher-update/model/launcher-product.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
-import { readChoice, writeChoice } from '#src/features/reports/api/kept-choice.ts';
+import { keptChoice } from '#src/features/reports/api/kept-choice.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { type AppLauncher, appLauncher, NEWER_LAUNCHER, STAND_IN_MAC, whileOpen } from '#tests/helpers/launcher-updates.ts';
 
@@ -143,11 +143,11 @@ layer(Layer.provideMerge(STAND_IN_MAC, INSTALL_PLATFORM), {
       const { folder } = yield* appLauncher;
 
       yield* writeFiles(folder, OWN_FILES);
-      const kept = yield* Effect.provideService(readChoice, LauncherFolder, folder);
+      const kept = yield* Effect.provideService(keptChoice.read, LauncherFolder, folder);
       const choice = yield* Effect.fromOption(kept);
 
       yield* fileSystem.remove(path.join(folder, 'reports.json'));
-      yield* Effect.provideService(writeChoice(choice), LauncherFolder, folder);
+      yield* Effect.provideService(keptChoice.write(choice), LauncherFolder, folder);
       const after = yield* fileSystem.readFileString(path.join(folder, 'reports.json'));
 
       assert.strictEqual(after, CHOICE);

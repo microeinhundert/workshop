@@ -1,0 +1,24 @@
+- main:
+  - button "Stage 10.20.30"
+  - status
+  - status
+  - button "Reports are on"
+  - heading "Who is on stage?" [level=1]
+  - paragraph: The Opening puts the name on the LED wall, and a voice announces it.
+  - separator
+  - group "The Opening":
+    - text: Artist
+    - textbox "Artist": WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+    - status
+    - paragraph: Leave it empty for an Opening without a name.
+    - text: Say it as
+    - textbox "Say it as": WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+    - status
+    - paragraph: If the voice gets it wrong.
+    - text: Opening
+    - switch "Opening" [checked]
+    - paragraph: Plays before every Show.
+  - button "Start the Show"
+  - button "Close the Stage"
+  - status: That didn’t work. Try again, or close the Stage and start it again.
+# read out by itself: That didn’t work. Try again, or close the Stage and start it again.

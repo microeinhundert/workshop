@@ -46,6 +46,10 @@ const READING_ORDER: readonly string[] = [
   'View',
   'Yaw',
   'Pitch',
+  // How the Show starts.
+  'Artist',
+  'Announcement',
+  'bHasOpening',
   // What a channel takes.
   'Values',
   'bIsStepped',
@@ -148,6 +152,8 @@ const READING_ORDER: readonly string[] = [
   'Roll',
   'Fill',
   'Phase',
+  // Beside the state's phase, whose name a laser's has too.
+  'OpeningSecondsLeft',
   'Dimmer',
   'Shutter',
   'ShutterMode',

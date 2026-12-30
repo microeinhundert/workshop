@@ -1,6 +1,6 @@
 # @microeinhundert/perihelion-launcher
 
-This app is the Launcher, the desktop app that people use to play Perihelion. It downloads the Stage when it is first opened, keeps it up to date, and starts and stops it. It warns of flashing lights, and it plays, pauses and seeks the Show. It is an Electron app for Macs with Apple silicon, built with Effect on React Router ([ADR 0039](../../docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)). The app is private.
+This app is the Launcher, the desktop app that people use to play Perihelion. It downloads the Stage when it is first opened, keeps it up to date, and starts and stops it. It warns of flashing lights, opens the Show with the name of the artist, and plays, pauses and seeks the Show. It is an Electron app for Macs with Apple silicon, built with Effect on React Router ([ADR 0039](../../docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)). The app is private.
 
 ![The name Perihelion fills the window, its letters lit by a show. Below it stands "The Stage is ready", with a button that starts the Stage.](tests/pictures/perihelion-launcher-screens-stage-ready.png)
 
@@ -11,6 +11,10 @@ This app is the Launcher, the desktop app that people use to play Perihelion. It
 | Before a Show with flashing lights                                                                                                                                      | Asking about reports                                                                                                                                                                                     |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![A page warns of flashing lights and offers softened flashes, full flashes and closing the Stage.](tests/pictures/perihelion-launcher-screens-stage-flash-warning.png) | ![A page asks whether to report what goes wrong, lists what a report holds, and offers a yes and a no of equal rank.](tests/pictures/perihelion-launcher-screens-reports-asked-beside-a-ready-stage.png) |
+
+| Before the Show                                                                                                                                                                                                                           | During its Opening                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![A page asks "Who is on stage?", with a field for the artist, one for how the name is said, and a switch for the Opening above the button that starts the Show.](tests/pictures/perihelion-launcher-screens-opening-before-the-show.png) | ![The Opening is playing with 11 seconds left. The name is filled with light as far as the Opening is, beside a button to pause and one to skip.](tests/pictures/perihelion-launcher-screens-opening-playing.png) |
 
 ## Usage
 
@@ -30,6 +34,8 @@ export PERIHELION_LAUNCHER_VERSIONS=https://example.com/launcher-versions.json
 export PERIHELION_VERSION_KEYS=<the public key in use>,<the spare public key>
 npm run package
 ```
+
+The first `dev` or `package` downloads the [voice](docs/opening.md), 65 MB, into `voice/`. It needs the network for that one time. `npx --no-install launcher fetch-voice` does only the download.
 
 [Publishing](docs/publishing.md) explains both lists, from the keys to the published Version. It also says how to replace a lost key and where to find the address in Sentry.
 
@@ -77,6 +83,10 @@ A new build writes no file in a form that the earlier build cannot read. Thus a 
 
 **"Move to Applications"** is built, but the Launcher does not offer it. It first needs a test with a copy that a browser downloaded, on another account ([the steps](../../docs/research/launcher-self-update.md#the-move-tried-by-hand)). `OFFERS_MOVE` in `src/app/lib/applications-folders.ts` turns it on.
 
+### The Opening
+
+A Show that starts from its beginning opens with the [Opening](../docs/content/docs/%28guides%29/lights/opening.mdx). In its 26 seconds, the LED wall shows the name of the artist and a voice announces it. [The Opening and the voice](docs/opening.md) explains the page "Who is on stage?", the voice, how the Stage gets the sound, and the licenses.
+
 ### Reports
 
 After the person agrees, the Launcher and the Stage report faults to Sentry. A build without the address does not ask. [What reports hold](../docs/content/docs/%28guides%29/reports.mdx) tells the person what is sent, what is removed and what is never sent. [ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md) gives the reasons.
@@ -99,8 +109,10 @@ All files are in `~/Library/Application Support/Perihelion`. To start again from
 - **`stage/history.json`** records which Stages worked and which were set aside. To try a Stage again that was set aside, quit the Launcher and delete this file.
 - **`stage/accepted-list.json`** contains the number of the newest Version list that the Launcher accepted. It refuses every older list.
 - **`launcher/`** contains the same for newer builds of the Launcher. During a change, `launcher/aside/` contains the old app and `launcher/hand-over/` the state of the change. Do not touch them. They are deleted when the new build works.
-- **`reports.json`** records whether the person agreed to [reports](#reports), and the id of the agreement.
-- **`launcher.log`** is the log of the last run. If something goes wrong, look here first. Each start begins a new log and keeps the last one as `launcher.previous.log`. Older logs are deleted.
+- **`announcements/`** contains what the [voice](docs/opening.md) has said, so it speaks a name only one time. It holds at most 32 MB, about 150 names. The Launcher deletes the ones that were not used for the longest time, and makes them again if necessary.
+- **`opening.json`** records whether the Opening plays before a Show. If the file is missing or cannot be read, the Opening plays.
+- **`reports.json`** records whether the person agreed to [reports](#reports), and the id of the agreement. If the file is missing or cannot be read, the Launcher asks.
+- **`launcher.log`** is the log of the last run. If something goes wrong, look here first. Each start begins a new log and keeps the last one as `launcher.previous.log`. Older logs are deleted. A line `kept_file_unreadable` names the file that could not be read, `opening.json` or `reports.json`, and the reason.
 
 ## Limits
 
@@ -117,7 +129,7 @@ All files are in `~/Library/Application Support/Perihelion`. To start again from
 - **It plays only the Show that is built into the Stage.** You cannot use your own tracks, and there is no editor.
 - **A report can still arrive after a no**, if the network already has it. A Stage that runs or starts at that moment keeps its settings, and reports until it is closed.
 - **Sentry sees the address that a report comes from**, as every server does. The Launcher tells Sentry not to keep it. Sentry can still derive a city from it. Only the settings of the project in Sentry prevent that.
-- **You cannot read the stacks of its page.** The build makes the scripts of the page small and writes no source maps, so a frame shows a short name in a file of the build. Frames of the main program keep the names of the functions, but give the line in the one file of the build. Both need source maps that are uploaded to Sentry with each release.
+- **You cannot read the stacks of its page.** The build makes the scripts of the page small and writes no source maps, so a frame shows a short name in a file of the build. Frames of the main program keep the names of the functions, but give the line in a file of the build. Both need source maps that are uploaded to Sentry with each release.
 - **A crash in the code of Electron is not reported** if it ends the main program.
 - **It runs only on Apple silicon.**
 
@@ -129,7 +141,7 @@ The parts and screens of the Launcher are in the repository's [Storybook](../../
 
 A packaged Launcher has the same identifier and folder as the Launcher that you play with. **If you open it without a change, it uses your Stage, your answer about reports and your updates.** Later, macOS can open it in place of yours. Give a trial its own identifier and folder:
 
-1. **Change two lines, and do not commit them.** In `src/features/launcher-update/model/launcher-product.ts`, set `identifier` to `com.microeinhundert.perihelion.trial`. In `src/app/main.ts`, set the folder to `Config.succeed('Perihelion trial')`. If one trial must update to another, both need the same two lines.
+1. **Change two lines, and do not commit them.** In `../../packages/launcher-cli/src/shared/model/launcher-product.ts`, set `identifier` to `com.microeinhundert.perihelion.trial`. In `src/app/main.ts`, set the folder to `Config.succeed('Perihelion trial')`. If one trial must update to another, both need the same two lines.
 2. **Run `npm run package`**, and open the app from `packaged/`.
 3. **Quit the trial, then clean up.** Run in this folder:
 

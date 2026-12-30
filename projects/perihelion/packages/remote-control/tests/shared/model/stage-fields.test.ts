@@ -5,7 +5,7 @@ import { Option, Schema } from 'effect';
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { WireColour } from '#src/shared/api/stage-wire.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
-import { between, upToLength } from '#src/shared/model/measure-range.ts';
+import { between, upToComposedLength, upToLength } from '#src/shared/model/measure-range.ts';
 import { StageColour } from '#src/shared/model/stage-colour.ts';
 import { StageFieldUnnamed } from '#src/shared/model/stage-field-failures.ts';
 import { StageValue } from '#src/shared/model/stage-field.ts';
@@ -107,6 +107,7 @@ describe('requireStageFields', () => {
           default: 'slow-fade',
         }),
       }),
+      name: Schema.String.check(upToComposedLength(6), Schema.isPattern(/\S/u)),
       note: Schema.String.check(upToLength(8)),
       title: Schema.String,
     });
@@ -126,6 +127,7 @@ describe('requireStageFields', () => {
       Look: Schema.Struct({
         Mode: Schema.Literals(['SlowFade', 'Cut']),
       }),
+      Name: Schema.String,
       Note: Schema.String,
       Title: Schema.String,
     });
@@ -204,6 +206,16 @@ describe('requireStageFields', () => {
             ],
           }),
           wireName: 'Look',
+        },
+        {
+          ...UNDESCRIBED,
+          name: 'name',
+          value: StageValue.Text({
+            least: Option.some(1),
+            most: Option.some(6),
+            pattern: Option.some(String.raw`\S`),
+          }),
+          wireName: 'Name',
         },
         {
           ...UNDESCRIBED,

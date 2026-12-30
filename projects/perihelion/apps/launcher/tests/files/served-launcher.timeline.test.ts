@@ -4,7 +4,7 @@ import { Duration, Effect } from 'effect';
 import type { Page } from 'playwright';
 
 import { momentInPage, nowInPage, stepInPage } from '#tests/helpers/in-served-page.ts';
-import { pressed, screenShown, timelineOf } from '#tests/helpers/opened-launcher.ts';
+import { pressed, screenShown, showPlayed, stageStarted, timelineOf } from '#tests/helpers/opened-launcher.ts';
 import { servedLauncher } from '#tests/helpers/served-launcher.ts';
 
 /**
@@ -23,14 +23,12 @@ const SILENCE = Duration.millis(800);
 const REPEAT = Duration.millis(60);
 
 /**
- * Starts the ready Stage, answers its warning, and pauses its Show, so that nothing but a hand moves the timeline.
+ * Starts the ready Stage, answers its warning, skips the Opening and
+ * pauses the Show, so that nothing but a hand moves the timeline.
  */
 const paused = Effect.fnUntraced(function* (page: Page) {
-  yield* screenShown(page, 'The Stage is ready');
-  yield* pressed(page, 'Start the Stage');
-  yield* screenShown(page, 'This Show has flashing lights');
-  yield* pressed(page, 'Play with softened flashes');
-  yield* screenShown(page, 'The Show is playing');
+  yield* stageStarted(page);
+  yield* showPlayed(page);
   yield* pressed(page, 'Pause');
   yield* screenShown(page, 'The Show is paused');
 });

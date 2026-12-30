@@ -3,6 +3,7 @@ import { Function, Schema, Struct } from 'effect';
 import { WireStoredDrawing } from '#src/shared/api/screen-drawings-wire.ts';
 import { reported } from '#src/shared/api/screens-echo.ts';
 import { WireScreenPreset, WireScreenUse } from '#src/shared/api/screens-wire.ts';
+import { WireShowPhase } from '#src/shared/api/show-start-wire.ts';
 import { WireColourPreset, WireControlSource, WireFlashForecast } from '#src/shared/api/stage-wire.ts';
 import { UnrealView } from '#src/shared/api/unreal-view.ts';
 import type { ScreenPreset } from '#src/shared/model/screen-preset.ts';
@@ -37,6 +38,8 @@ const STATE_NAMES = {
   lasersSource: 'LasersSource',
   mostFlashesASecond: 'MostFlashesASecond',
   mostFlashesInFiveSeconds: 'MostFlashesInFiveSeconds',
+  openingSecondsLeft: 'OpeningSecondsLeft',
+  phase: 'Phase',
   pitch: 'Pitch',
   pixelLinesSource: 'PixelLinesSource',
   rate: 'Rate',
@@ -63,6 +66,7 @@ const STATE_FIELDS = {
   fixturesSource: Function.constant(WireControlSource),
   flashForecast: Function.constant(WireFlashForecast),
   lasersSource: Function.constant(WireControlSource),
+  phase: Function.constant(WireShowPhase),
   pixelLinesSource: Function.constant(WireControlSource),
   screenDrawings: Function.constant(Schema.Array(WireStoredDrawing)),
   screensSource: Function.constant(WireControlSource),

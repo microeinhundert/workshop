@@ -2,11 +2,13 @@
 
 #include "CoreMinimal.h"
 
+#include "Score/Opening.h"
 #include "StagePart.h"
 
 #include "AirPart.generated.h"
 
 class UExponentialHeightFogComponent;
+class UMaterialInstanceDynamic;
 class UMaterialParameterCollection;
 class UStaticMeshComponent;
 
@@ -41,6 +43,11 @@ public:
 	 */
 	void BeginPlay() override;
 
+	/**
+	 * Has the haze beside the screens glow with their picture where the frame is the opening's.
+	 */
+	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+
 protected:
 	/**
 	 * Makes the height fog the volumetric fog needs and the haze's box.
@@ -73,6 +80,12 @@ private:
 	TObjectPtr<UStaticMeshComponent> Band;
 
 	/**
+	 * The haze's material as the box draws it.
+	 */
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> Drawn;
+
+	/**
 	 * The show's collection, whose haze and mist every material that
 	 * reads the air follows; null where the Generator has not written it.
 	 */
@@ -88,4 +101,9 @@ private:
 	 * The share of the design's mist the materials have.
 	 */
 	TOptional<float> AppliedMist;
+
+	/**
+	 * The glow the haze has, and the walls' level it was taken at.
+	 */
+	TOptional<TPair<Perihelion::Opening::FScreenGlow, double>> AppliedGlow;
 };

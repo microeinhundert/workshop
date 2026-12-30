@@ -1,0 +1,186 @@
+{
+  "amber-cue": {
+    "recipe": "3f6ae8ac78bedbbd82d7fc83c2088fc94090b3c1a135359d8ac6501786d8d16c",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "aurora": {
+    "recipe": "7d6f7bd192a8a4ac88a92fb3c05566e3c65b5e26e0884f9db82a34263f69d9b5",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "co2-jets": {
+    "recipe": "83b44b32a218bd33c2ee0d21a45923beaa8f8e7e35d179f7e40949f493cbb909",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "confetti": {
+    "recipe": "574ab07f6ba419df49740587b2047d8d02b94c19fb4c0580dc8e07be1c868e11",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "crane-crown": {
+    "recipe": "755443afad2ad6dfdb2cae61586e934c90c910e63bee3e27f79146d9ffb3caab",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "flames": {
+    "recipe": "c13782a61ba5d04ae5cd7b0a5b38e18ce555e68e728e335e73b01a3b3ebbddcc",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "flash-warning": {
+    "recipe": "62581de46212921054d811ca1726874de11f0371756957734f1e503e1f233ffe",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "floor-rise": {
+    "recipe": "596f904f64b28c89445654659780c2e7c294d70769f85024fc03c3f61f82d2ea",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "floor-tunnels": {
+    "recipe": "ed5b65d899dd5fbd9814d558a13d4d0e9052c5d2155b5974d84504a01aba8ff0",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "floor-wings": {
+    "recipe": "185a330e4e9cd67a92e7d09cb06b925e3944872838104e267bcd77b5a26fd9b5",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "head-animation": {
+    "recipe": "dc01f5bdbda5e6cfc55628e1c20d00ead4766438e912a8c5403aab1feda7c07b",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "head-blades": {
+    "recipe": "4ea5658f62d1018ace233227bf3efa459933a1958ca9a63910e7ea677d606305",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "head-colour-split": {
+    "recipe": "f734326cbdfc0939f13098425ab1f17831e6d1ca5a6d08467af913d8e0d0a3f5",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "head-iris": {
+    "recipe": "38ff1b6d6410fc3ca57082ef0f54c753924e47a7fb3c77f2ecf835a7b73cc28b",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "head-open": {
+    "recipe": "aa12baaba8e1ee4fc5e508485a6be339c62bd789b33a4d6eb56703f2eefd704a",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "head-prism-circular": {
+    "recipe": "a10cb1a6965bf08355d9b3866916de0f5983b052706cdf3e6623967616d64094",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "head-rotating-leaves": {
+    "recipe": "32f8f12da7f0f777d952ebebb334f70973e2f0b73a731ad13d8f8397fd112fc7",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "head-static-dots": {
+    "recipe": "c63b736e39fab4a1aebb7218b9715ef19c4133ed8c6316c1a871dcdcc6195d6f",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "lamp-cut-out": {
+    "recipe": "29b5e6e02bdcf909ba8f2b6f2b3f952878e19ebb660548b019b2003aa9007da2",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "lamp-drawing": {
+    "recipe": "15cd092f764cc042e9f1ea90a1c6707a39bc77dde0b73961f0ec3cb8855ed577",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "lamp-fill": {
+    "recipe": "938c932a083956cd2f0fdfc565a0d2657b034f36fbba6031d3d81d0103c72092",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "lamp-glowing": {
+    "recipe": "50a098d637e457aa5c3b4b995699a6ce9826725af8fb12e0c1b87e89135bc764",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "lamp-pool-lit": {
+    "recipe": "8f551e1215d701b64d2c92294d197f4ff8d240d99487b8fc2c79cc7ba98b4128",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "laser-fan": {
+    "recipe": "2dc40df17684de78d9dec91d8d7a2430fe1ca865bb2608bf9b50451dcb8e3c32",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "laser-sheet": {
+    "recipe": "997a88a848980591a27cb39e25d175279c8f29ab97c65d786f8197d1e282aa55",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "laser-tunnels": {
+    "recipe": "e314ffae312d2251ea3d631b51b2b816cf188764a3ea2438978ed41c393ff400",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "laser-waves": {
+    "recipe": "46c7e44711faefbf85f33c01d3abda2b9c6bb1836126e6951f2f3646f1eb0b0f",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "leaves-on-the-deck": {
+    "recipe": "035798d741203726982816b2a2b3956a064d7feff57104799a2e6041956bbb51",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "pixel-lines-runners": {
+    "recipe": "de528fdd49ad847deffb9200878f388fa6365faff97f8671006ff0d6fe71166c",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "rails-gradient": {
+    "recipe": "a54910fbb8fcd53b240553644d6383dbf36cdf023f39ed0de29082a56e76733d",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "red-rails": {
+    "recipe": "3c2bf7f90e12aba2895f1abcc6522ea150fd7e2cc5630fab706ef934cfdee715",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "rings-over-curtains": {
+    "recipe": "4bde8e79f5cebb870aec37c5729ce349f270c33c06168b4bd79bbbe7ffe26c65",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "smoke": {
+    "recipe": "086add4f22e9f0df970e9ce2e908ee2bd1e4bc52e9cbe2d33930bb3cedb06db1",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "social-card": {
+    "recipe": "d5f0f1053c4b4ffb6633fb46e1ab84e0d145405554f915814a157da7de850988",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "sparks": {
+    "recipe": "f61a0e62427ef5fa17925935cff45e21328bf24fe15cf2065f792afff73a7a13",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "strobes-hit": {
+    "recipe": "e01c708bda375b85a857178e59b57e8e0b4d507cda1f297f3b457754f9191e6f",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "torn-rings": {
+    "recipe": "c952571ac9f0e826ba39347c93a3d2b7415380192853be09390a348f1dccb504",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "twisted-stars": {
+    "recipe": "abd721489f749979b665b8e1534c346773b2d4fd3f5c2e3594a68d465a78b6c5",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "view-booth": {
+    "recipe": "7410b1aefaffa6ac60eb4695754b85725750266cd3b15874b38595faac8ed44f",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "view-crane": {
+    "recipe": "068a08f53f532dd875b8e51fedbe2e3e48e638a2838b7c6748906b4227cabdfe",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "view-floor": {
+    "recipe": "7f6492ceff6dc257a3a79996b6a43d3df8b3dad87544b6bb817921ff587daa0e",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "view-front-row": {
+    "recipe": "b9e3b022fa64bcd664cb7fcc6e665f7e6e36885d4823442b2adf6cbf4447f1e9",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "view-hall": {
+    "recipe": "db513b14dc8aa783f9ece00dfa80a29ecbc03a8f561e8a3a11b98beb9174714c",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "view-in-crowd": {
+    "recipe": "9f9ae32b14bf14869857e28135cc36b338309297cb19d4d4aa33c96ccf75a1b6",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "view-stage": {
+    "recipe": "262e182be74bf7c28160f253c64c487abbda94a1d11ccc47d5dc6cc883c8f33b",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  },
+  "wash": {
+    "recipe": "fde12b44770e794fa7d4466e9d83ef4da0c0f3b808db4681615c6c70eab9d158",
+    "stage": "61175d7b0010e611874aa93a990357e6dec62fc5faf30372d00220f68bab6039"
+  }
+}

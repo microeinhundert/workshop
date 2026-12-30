@@ -1,70 +1,75 @@
 - main:
   - heading "Type" [level=1]
-  - paragraph: One face in five steps. A smaller step is wider and more open.
+  - paragraph: One face in five steps. The largest is the narrowest, the smallest the widest.
   - separator
-  - heading "Faces" [level=2]
-  - paragraph: The Mac's own, which alone has the width and the weight of a poster. Asked for by the general name of a system's face, another system would give its wide one before its narrow one was tried.
+  - heading "Face" [level=2]
+  - paragraph: Roboto Flex, which has every width and weight from a poster's to a note's and comes with the app. The system's own face sets only what it has no letter for, as an artist's name in Arabic.
   - list:
     - listitem:
-      - code: "--face-display"
-      - code: BlinkMacSystemFont, 'Poster Impact', 'Poster Narrow', 'Poster Plain', 'Poster Wide', sans-serif
-      - text: Perihelion 1:20
-    - listitem:
-      - code: "--face-text"
-      - code: BlinkMacSystemFont, -apple-system, 'Liberation Sans', Arial, system-ui, sans-serif
+      - code: "--face"
+      - code: "'Roboto Flex', system-ui"
       - text: Perihelion 1:20
   - heading "Display" [level=2]
   - paragraph: The title of every screen, and at a part of its size the poster's one button.
-  - paragraph: The five steps of type, each as a font, its width and its spacing. The smaller a step, the wider and more open it is.
+  - paragraph: The five steps of type, each as a font, its width and its spacing. The largest is the narrowest, the smallest the widest, and none is narrower than a larger one. The letters of this one have the cut for the largest size at every size, so a title takes the same part of every window.
   - text: This Show has flashing lights
   - button "Start the Stage"
   - list:
     - listitem:
       - code: "--display-size"
-      - code: min(0.0955 * var(--measure), 14.4vh)
+      - code: min(0.0946 * var(--measure), 14.27vh)
     - listitem:
       - code: "--display-font"
-      - code: 700 var(--display-size) / 0.86 var(--face-display)
-      - paragraph: 103.7 px on 89.2 px in this window
+      - code: 595 var(--display-size) / 0.868 var(--face)
+      - paragraph: 102.7 px on 89.2 px in this window
     - listitem:
       - code: "--display-width"
-      - code: 30%
+      - code: 25%
+    - listitem:
+      - code: "--display-cut"
+      - code: "'opsz' 144"
     - listitem:
       - code: "--display-spacing"
-      - code: 0.012em
+      - code: 0.006em
     - listitem:
       - code: "--display-word-spacing"
-      - code: 0.02em
+      - code: "-0.03em"
     - listitem:
       - code: "--display-hang"
-      - code: "-0.01em"
+      - code: "-0.014em"
     - listitem:
       - code: "--display-cap"
-      - code: calc(0.7045 * var(--display-size))
+      - code: calc(0.7109 * var(--display-size))
     - listitem:
       - code: "--display-figure-gap"
-      - code: 0.17em
+      - code: 0.19em
     - listitem:
       - code: "--slab-font"
-      - code: 700 calc(0.46 * var(--display-size)) / 1 var(--face-display)
-      - paragraph: 47.7 px on 47.7 px in this window
+      - code: 620 calc(0.46 * var(--display-size)) / 1 var(--face)
+      - paragraph: 47.3 px on 47.3 px in this window
+    - listitem:
+      - code: "--slab-spacing"
+      - code: 0.04em
+    - listitem:
+      - code: "--slab-word-spacing"
+      - code: "-0.04em"
   - heading "Lead" [level=2]
   - paragraph: The one sentence to read by whoever reads no other.
   - paragraph: Flashing lights can set off seizures in people with photosensitive epilepsy.
   - list:
     - listitem:
       - code: "--lead-font"
-      - code: 500 calc(30 * var(--unit)) / calc(38 * var(--unit)) var(--face-text)
+      - code: 520 calc(30 * var(--unit)) / calc(38 * var(--unit)) var(--face)
       - paragraph: 30.0 px on 38.0 px in this window
     - listitem:
       - code: "--lead-width"
-      - code: 56%
+      - code: 34%
     - listitem:
       - code: "--lead-spacing"
-      - code: "0"
+      - code: "-0.006em"
     - listitem:
       - code: "--lead-weight-amount"
-      - code: "600"
+      - code: "580"
   - heading "Voice" [level=2]
   - paragraph: Facts, and what helps.
   - list:
@@ -73,48 +78,51 @@
   - list:
     - listitem:
       - code: "--voice-font"
-      - code: 600 calc(21 * var(--unit)) / calc(27 * var(--unit)) var(--face-text)
+      - code: 570 calc(21 * var(--unit)) / calc(27 * var(--unit)) var(--face)
       - paragraph: 21.0 px on 27.0 px in this window
     - listitem:
       - code: "--voice-width"
-      - code: 56%
+      - code: 34%
     - listitem:
       - code: "--voice-spacing"
-      - code: 0.004em
+      - code: "-0.029em"
   - heading "Control" [level=2]
   - paragraph: What is pressed, and at a smaller size the header.
-  - button "Play with softened flashes"
+  - button "Use softened flashes"
   - button "Start the Stage"
   - list:
     - listitem:
       - code: "--control-font"
-      - code: 600 calc(19 * var(--unit)) / 1 var(--face-text)
+      - code: 580 calc(19 * var(--unit)) / 1 var(--face)
       - paragraph: 19.0 px on 19.0 px in this window
     - listitem:
       - code: "--control-width"
-      - code: 64%
+      - code: 42%
     - listitem:
       - code: "--control-spacing"
-      - code: 0.006em
+      - code: "-0.009em"
     - listitem:
       - code: "--control-underline-offset"
       - code: 0.34em
     - listitem:
       - code: "--control-small-font"
-      - code: 500 1rem / 1 var(--face-text)
+      - code: 480 1rem / 1 var(--face)
       - paragraph: 16.0 px on 16.0 px in this window
     - listitem:
       - code: "--control-small-font-framed"
-      - code: 600 1rem / 1 var(--face-text)
+      - code: 560 1rem / 1 var(--face)
       - paragraph: 16.0 px on 16.0 px in this window
     - listitem:
       - code: "--control-small-spacing"
-      - code: 0.012em
+      - code: "-0.006em"
   - heading "Text" [level=2]
   - paragraph: What stands behind the facts, as the label over them and the note beside the buttons.
   - status: Nothing is sent before a yes. Change your answer at any time, at the top right.
   - list:
     - listitem:
       - code: "--text-font"
-      - code: 400 calc(16 * var(--unit)) / calc(24 * var(--unit)) var(--face-text)
+      - code: 410 calc(16 * var(--unit)) / calc(24 * var(--unit)) var(--face)
       - paragraph: 16.0 px on 24.0 px in this window
+    - listitem:
+      - code: "--text-spacing"
+      - code: 0.016em

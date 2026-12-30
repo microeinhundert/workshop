@@ -1,0 +1,189 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageLimb.ush"
+#include "/Project/Perihelion/StageScreenAtlasLayout.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * How the opening's edge catches fire and becomes the star's skin, and how the skin breaks into the sun
+ * (`projects/perihelion/docs/design-sheet/opening.md`): the two of the crossings that only the opening
+ * has (`StageCrossing.ush`), and the strips its glitch tears a face into. The C++ compiles this same text.
+ */
+
+/**
+ * The light of fire that has caught so far, 0 to 1: a deep red before it is light.
+ */
+float3 StageKindled(float3 Fire, float Caught)
+{
+	return float3(Caught * Fire.x, pow(Caught, 1.7) * Fire.y, pow(Caught, 2.6) * Fire.z);
+}
+
+/**
+ * The skin's light at a point of picture space over the edge's, once a share of the ignition has gone. It catches along
+ * the limb and spreads from there, up further than down; its hottest veins and a noise that rises let the front run
+ * ahead and lag behind, and what is about to catch glows. All of it has caught at the end.
+ */
+float3 StageIgnited(float3 Edge, float3 Skin, float2 Place, float Gone)
+{
+	const float2 Shot = (1.0 / StageShotUnit) * Place;
+	const float Over = StageOverLimb(StageLimbTurned(Shot, 1.0));
+	// The front spreads faster and faster, so this is near the share of the time that has gone.
+	const float Time = pow(Gone, 0.6667);
+	const float Risen = 0.67 * Time;
+	const float Broad = StageSmoothNoise(float2(3.3 * Shot.x, 2.2 * (Shot.y - Risen)), 91);
+	const float Fine = StageSmoothNoise(float2(8.9 * Shot.x, 5.8 * (Shot.y - 1.7 * Risen)), 92);
+	const float Way = abs(Over) / (Over > 0.0 ? 1.2 : 0.8) + 0.62 * (0.65 * Broad + 0.35 * Fine);
+	const float Hot = saturate(Skin.x);
+	const float Reached = 2.5 * Gone + 1.12 * smoothstep(0.7, 1.0, Gone) + 0.75 * sqrt(Hot) - 0.32 - Way;
+	const float Caught = smoothstep(0.0, 0.5, Reached);
+	const float Ahead = (Reached - 0.1) / 0.16;
+	const float Glow = 0.1 * saturate(5.0 * Hot) * exp(-Ahead * Ahead) * saturate(5.0 * Time) * smoothstep(1.0, 0.8, Time);
+	return (1.0 - Caught) * Edge + StageKindled(Skin, Caught) + float3(Glow, 0.2 * Glow, 0.03 * Glow);
+}
+
+/**
+ * Which piece of a line that is cut anew and anew a place lies on: stretches about so long, none of
+ * them alike, each cut into a few even pieces. Where a stretch is cut follows from a seed.
+ */
+int StagePieceAt(float Along, float Stretch, int Most, int Seed)
+{
+	const float Number = Along / Stretch;
+	const int Whole = int(floor(Number));
+	const int Row = Number - float(Whole) < 0.4 * StageChance(Whole, 0, Seed) ? Whole - 1 : Whole;
+	const float Start = float(Row) + 0.4 * StageChance(Row, 0, Seed);
+	const float End = float(Row) + 1.0 + 0.4 * StageChance(Row + 1, 0, Seed);
+	const float Pieces = 1.0 + floor(float(Most) * StageChance(Row, 1, Seed));
+	return 16 * Row + int(clamp(floor(Pieces * (Number - Start) / (End - Start)), 0.0, Pieces - 1.0));
+}
+
+/**
+ * Whether a face stands: a wing, which is torn along its height as every face but a bar is.
+ */
+bool StageStands(FStageFaceMap Map)
+{
+	return Map.TexelsDown > Map.TexelsAcross;
+}
+
+/**
+ * Whether a face is a bar: a rail or a flown batten, so low that it is cut across its length.
+ */
+bool StageIsBar(FStageFaceMap Map)
+{
+	return Map.TexelsAcross > 8 * Map.TexelsDown;
+}
+
+/**
+ * A number of its own for each face, which stays: where its picture lies in the atlas.
+ */
+int StageFaceSeed(FStageFaceMap Map)
+{
+	return 4096 * Map.CornerDown + Map.CornerAcross;
+}
+
+/**
+ * The strip of a face a place lies on, across and up from its centre, each -1 to
+ * 1: .3 to 2.4 m of the wall's height, .8 to 4 m of a wing's, or blocks of a bar.
+ */
+int StageStripAt(FStageFaceMap Map, float2 Within)
+{
+	const int Seed = StageFaceSeed(Map);
+
+	if (StageIsBar(Map))
+	{
+		return StagePieceAt((0.5 + 0.5 * Within.x) * float(Map.TexelsAcross) / ScreenAtlasTexelsPerMetre, 3.7, 1, Seed);
+	}
+
+	const float Down = (0.5 - 0.5 * Within.y) * float(Map.TexelsDown) / ScreenAtlasTexelsPerMetre;
+	return StageStands(Map) ? StagePieceAt(Down, 4.0, 4, Seed) : StagePieceAt(Down, 2.4, 7, Seed);
+}
+
+/**
+ * The share of the glitch at which a strip changes from the fire to the sun, once: over 0 and
+ * under 1, by chance, and on the wings sooner the further out one stands.
+ */
+float StageStripChanges(FStageFaceMap Map, float2 Within)
+{
+	const float Chance = StageChance(StageStripAt(Map, Within), 3, StageFaceSeed(Map));
+	const float Inner = 1.0 - saturate(abs(Map.Centre.x) / Map.Aspect);
+	return 0.02 + 0.95 * (StageStands(Map) ? 0.75 * Chance + 0.25 * Inner : Chance);
+}
+
+/**
+ * What a face that is torn shows at a place of its own.
+ */
+struct FStageTear
+{
+	/**
+	 * The place of the picture that is shown there, across and up from its centre, each -1 to 1.
+	 */
+	float2 Within;
+
+	/**
+	 * The place whose red is seen beside it, as an ember fringe.
+	 */
+	float2 Beside;
+
+	/**
+	 * Whether the place is torn at all, 0 or 1.
+	 */
+	int IsTorn;
+};
+
+/**
+ * A place along a face that comes in again at its other end.
+ */
+float StageComesRound(float Along)
+{
+	return 2.0 * frac(0.5 * Along + 0.5) - 1.0;
+}
+
+/**
+ * That of a face so much of whose strips are torn, 0 to 1, at a step of the glitch, each of which deals them anew. A
+ * torn strip has jumped along the wall, or up or down a wing; a bar's stay where they are.
+ */
+FStageTear StageTornAt(FStageFaceMap Map, float2 Within, float Torn, int Step)
+{
+	FStageTear Tear;
+	Tear.Within = Within;
+	Tear.Beside = Within;
+	Tear.IsTorn = 0;
+
+	if (Torn <= 0.0 || StageIsBar(Map))
+	{
+		return Tear;
+	}
+
+	const int Strip = StageStripAt(Map, Within);
+	const int Seed = StageFaceSeed(Map) + 7 * Step;
+
+	if (StageChance(Strip, 5, Seed) >= Torn)
+	{
+		return Tear;
+	}
+
+	const float Way = 2.0 * StageChance(Strip, 6, Seed) - 1.0;
+	Tear.IsTorn = 1;
+
+	if (StageStands(Map))
+	{
+		Tear.Within = float2(Within.x, StageComesRound(Within.y + 0.45 * Way));
+		Tear.Beside = Tear.Within;
+		return Tear;
+	}
+
+	const float Fringe = (0.25 + 0.45 * StageChance(Strip, 7, Seed)) * 2.0 * ScreenAtlasTexelsPerMetre / float(Map.TexelsAcross);
+	Tear.Within = float2(StageComesRound(Within.x + (0.23 + 0.91 * Torn) * Way), Within.y);
+	Tear.Beside = float2(StageComesRound(Tear.Within.x + Fringe), Within.y);
+	return Tear;
+}
+
+/**
+ * A torn strip's light with the red of the light beside it, where that is brighter: no more than it takes to be seen.
+ */
+float3 StageFringed(float3 Light, float3 Beside)
+{
+	return float3(max(Light.x, min(Beside.x, 5.0 * Light.x + 0.01)), Light.y, Light.z);
+}

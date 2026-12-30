@@ -141,7 +141,9 @@ void FRefusedCommandsSpec::Define()
 
 	It(TEXT("leave the stage's state as it was, whatever they list before what is refused, and change it without that"), [this]() {
 		const FCase Cases[] = {
-			{TEXT("SetTransport"), TEXT(""), TEXT("\"Seconds\": 40"), TEXT(", \"Rate\": 9"), TEXT("")},
+			{TEXT("SetTransport"), TEXT(""), TEXT("\"Seconds\": {\"Seconds\": 40}"), TEXT(", \"Rate\": {\"Rate\": 9}"), TEXT("")},
+			{TEXT("StartShow"), TEXT(""), TEXT("\"Artist\": {\"Artist\": \"Ada Lovelace\"}"), TEXT(", \"Track\": \"/Users/ada/track.wav\""), TEXT("")},
+			{TEXT("StartShow"), TEXT(""), TEXT("\"bHasOpening\": false"), TEXT(", \"Artist\": {\"Artist\": \"\"}"), TEXT("")},
 			{TEXT("SetView"), TEXT(""), TEXT("\"View\": \"Crane\""), TEXT(", \"Zoom\": 8"), TEXT("")},
 			{TEXT("SetFlashes"), TEXT(""), TEXT("\"bAreSoftened\": {\"bAreSoftened\": true}"), TEXT(", \"Softly\": true"), TEXT("")},
 			{TEXT("SetShow"), TEXT(""), TEXT("\"Clock\": {\"Tempo\": {\"Tempo\": 140}}"), TEXT(", \"Screens\": {\"WallLevel\": {\"WallLevel\": 2}}"), TEXT("")},

@@ -170,6 +170,13 @@ One performance of a **Score** on the **Stage**, from its first beat to its last
 _Avoid_: Run, session
 _In the docs_: with a capital
 
+**Opening**:
+What the **Stage** plays before the first beat of a **Show** that is started from its beginning: twenty-six seconds of a star that comes out of the dark, the Earth that covers it, the artist's name across the ring that is left, and one hit, which is that beat. A jump or a pause never brings it on. The transport holds it and plays it on where it stands, as it does the **Show**, and a jump to any second ends it.
+_Avoid_: Intro (a **Track**'s own first section), countdown, trailer
+_In the docs_: with a capital
+
+It has a clock of its own and belongs to no **Act**, and the **Director** may leave it out or skip it. It is heard from the PA in the **Hall**, and its light follows its sound.
+
 **Score**:
 The program a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The built-in **Score** has six **Acts** at 128 BPM.
 _Avoid_: Timeline, sequence, show file
@@ -244,6 +251,11 @@ It keeps the **Tracks** and their **Scores**, has a **Score** programmed, edits 
 **Track**:
 One piece of music a person has added to the **Launcher**, with the **Grid** and the **Onsets** measured from it.
 _Avoid_: Song, audio file, lane (which holds **Clips**)
+_In the docs_: left out
+
+**Announcement**:
+What the **Launcher**'s voice says during the **Opening**, by the artist's name or in generic words where none is known: a greeting and a welcome, each a sound of its own. Where the voice gets a name wrong, the person writes how to say it, which the LED wall never shows. The **Stage** asks for it by an ID.
+_Avoid_: Voice-over, jingle, intro
 _In the docs_: left out
 
 **Grid**:
@@ -359,7 +371,7 @@ How a **Picture** comes in over the one the **Screens** showed before: at once, 
 _Avoid_: Transition (a step's, in a **Phaser**), fade (one kind of it), cut (another)
 
 **Flicker limit**:
-How often everything that can light a large part of the picture may flash, taken together: three times in any second and five in any five, held behind the **Desk** whatever asks for more.
+How often everything that can light a large part of the picture may flash, taken together: three times in any second and eleven in any five, held behind the **Desk** whatever asks for more.
 _Avoid_: Safety mode, epilepsy filter
 
 **Flash forecast**:

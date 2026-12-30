@@ -2,7 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, Result, String } from 'effect';
 
-import { STAGE_FUNCTIONS, type StageFunctionReference } from '#src/shared/api/stage-functions.ts';
+import type { StageFunctionReference } from '#src/shared/api/stage-function-reference.ts';
+import { STAGE_FUNCTIONS } from '#src/shared/api/stage-functions.ts';
 import { placedFields, wordsOf } from '#src/shared/model/stage-field.ts';
 import { groupsOf } from '#tests/helpers/cpp-text.ts';
 import { requireFieldsOnce } from '#tests/helpers/struct-fields.ts';

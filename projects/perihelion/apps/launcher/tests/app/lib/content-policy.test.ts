@@ -8,6 +8,7 @@ describe('contentPolicy', () => {
 
     assert.include(policy, "default-src 'none'");
     assert.include(policy, "script-src 'self' 'nonce-a-nonce'");
+    assert.include(policy, "font-src 'self'");
     assert.notMatch(policy, /unsafe|\*|https?:/u);
   });
 });

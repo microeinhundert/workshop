@@ -1,6 +1,7 @@
 import { Array, Function, HashSet, Match, Option, Order, pipe, Predicate, Record, Result, type Schema, String, Struct, Tuple } from 'effect';
 
 import { STAGE_FUNCTIONS } from '#src/shared/api/stage-functions.ts';
+import { LONGEST_ARTIST_NAME } from '#src/shared/model/show-start.ts';
 import { COUNTS } from '#tests/helpers/client-counts.ts';
 import { requireDeclaredFields } from '#tests/helpers/command-ranges.ts';
 import { requireConstant, requireDefinitions, type StageSources } from '#tests/helpers/cpp-constants.ts';
@@ -143,6 +144,11 @@ const declaredAs = (declared: Declared) => {
   return Match.value(declared).pipe(
     Match.withReturnType<string>(),
     Match.discriminators('kind')({
+      // Its longest is the constant `client-counts.ts` compares.
+      'artist-name': () => {
+        return textOf(worded(1, LONGEST_ARTIST_NAME));
+      },
+      digest: Function.constant('a text'),
       'free-text': ({ longest }) => {
         return textOf(worded(1, longest));
       },

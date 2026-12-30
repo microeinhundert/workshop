@@ -11,12 +11,12 @@ import { consentedReportsLayer } from '#src/features/reports/lib/consented-repor
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { type FakeShell, fakeShell } from '#tests/helpers/fake-shell.ts';
+import { LAUNCHER_MACHINE } from '#tests/helpers/launcher-machine.ts';
 import { countIn, recordedSentry, SENTRY_ADDRESS, tracesIn } from '#tests/helpers/recorded-sentry.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce } from '#tests/helpers/running-launcher.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
 import { PRIVATE_LAUNCHER, stillUpdateLayer } from '#tests/helpers/this-launcher.ts';
-import { LAUNCHER_MACHINE } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
  * Runs a Launcher whose person agreed to the reports or not, lets something

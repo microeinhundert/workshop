@@ -25,12 +25,22 @@ const Members = Schema.Array(Schema.JsonObject).pipe(Schema.withDecodingDefaultK
 const NodeType = Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed('union')));
 
 /**
+ * What the document says of a text whose characters are counted once it is composed (`upToComposedLength`): Effect
+ * writes a check with a keyword of its own as a schema beside the text's.
+ */
+const ComposedLength = Schema.Struct({
+  maxComposedLength: Schema.Finite,
+  minLength: Schema.Finite,
+});
+
+/**
  * The keywords of a node of the client's schema, which are those its reference tells, beside the two every object has
  * (`additionalProperties`, which says of a record what its fields take, and is then not read, and `required`). A node
  * with any other is not read: an end of a range passed over would be printed as if it were not there.
  */
 const ClientNodeSchema = Schema.Struct({
   additionalProperties: Schema.optionalKey(Schema.Boolean),
+  allOf: Schema.optionalKey(Schema.Tuple([ComposedLength])),
   anyOf: Members,
   default: Schema.optionalKey(Schema.Json),
   description: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(''))),

@@ -6,8 +6,8 @@ import type { Page } from 'playwright';
 import manifest from '#package.json' with { type: 'json' };
 import { CLIPBOARD_IN_PAGE } from '#tests/helpers/clipboard-in-page.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { foldersInElectron, knobFromLight, reachInPage, seekInPage, sizesInElectron } from '#tests/helpers/in-electron.ts';
-import { openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
+import { foldersInElectron, knobFromLight, reachInPage, seekInPage, sizesInElectron, typefacesInPage } from '#tests/helpers/in-electron.ts';
+import { openedLauncher, pressed, quit, screenShown, showPlayed, soughtToEnd, stageStarted, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
 import { builtLauncher } from '#tests/helpers/served-builds.ts';
 
 /**
@@ -39,14 +39,11 @@ const soughtWhilePlaying = (page: Page) => {
 };
 
 /**
- * Starts the ready Stage, answers its warning, and waits until its Show plays.
+ * Starts the ready Stage, and waits until its Show plays.
  */
 const played = Effect.fnUntraced(function* (page: Page) {
-  yield* screenShown(page, 'The Stage is ready');
-  yield* pressed(page, 'Start the Stage');
-  yield* screenShown(page, 'This Show has flashing lights');
-  yield* pressed(page, 'Play with softened flashes');
-  yield* screenShown(page, 'The Show is playing');
+  yield* stageStarted(page);
+  yield* showPlayed(page);
 });
 
 /**
@@ -114,6 +111,12 @@ layer(NodeServices.layer, {
 
         assert.strictEqual(topOfReady, topOfDownload, 'the title moved from one screen to the next');
 
+        const typefaces = yield* Effect.promise(() => {
+          return page.evaluate(typefacesInPage);
+        });
+
+        assert.deepStrictEqual(typefaces, ['Roboto Flex: loaded']);
+
         const reach = yield* Effect.promise(() => {
           return page.evaluate(reachInPage);
         });
@@ -131,10 +134,7 @@ layer(NodeServices.layer, {
 
         assert.deepStrictEqual(clipboard, ['denied', 'granted']);
 
-        yield* pressed(page, 'Start the Stage');
-        yield* screenShown(page, 'This Show has flashing lights');
-        yield* pressed(page, 'Play with softened flashes');
-        yield* screenShown(page, 'The Show is playing');
+        yield* played(page);
 
         const moments = yield* soughtWhilePlaying(page);
 

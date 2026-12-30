@@ -2,6 +2,7 @@
 
 #include "LaserBeams.h"
 #include "Score/Envelope.h"
+#include "Score/LaserAim.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSteps.h"
 #include "VenueLayout.h"
@@ -56,34 +57,6 @@ namespace Perihelion::Score
 		double Swing(const double Beat, const double Beats, const double Offset = 0.0)
 		{
 			return FMath::Sin(UE_DOUBLE_TWO_PI * (Beat / Beats + Offset));
-		}
-
-		/**
-		 * The lowest elevation at which a projector's light still clears the audience everywhere, degrees: aimed at the
-		 * clearance over the back of the raked stalls, which every line from the stage crosses last.
-		 */
-		double GrazingElevation(const FLaserProjector& Projector)
-		{
-			const FVector Aperture = Projector.Aperture();
-			const double OverRake = (VenueLayout::BackWall - VenueLayout::RakeStart) * VenueLayout::RakeSlope;
-			const double Clear = OverRake + LaserBeams::Personality.AudienceClearanceMetres + Headroom;
-
-			return FMath::RadiansToDegrees(FMath::Atan((Clear - Aperture.Y) / (VenueLayout::BackWall - Aperture.Z)));
-		}
-
-		/**
-		 * A look with its figure's centre aimed into the hall: the bearing off the line toward the audience, degrees,
-		 * negative toward the centre line on either side of the stage, and the elevation.
-		 */
-		FLaserState Aimed(const FLaserProjector& Projector, const double Bearing, const double Elevation, FLaserState Look)
-		{
-			const double Across = FMath::DegreesToRadians(Projector.Side * Bearing);
-			const double Up = FMath::DegreesToRadians(Elevation);
-			const FVector2D Angles = LaserBeams::AnglesTo(Projector, FVector(FMath::Sin(Across) * FMath::Cos(Up), FMath::Sin(Up), FMath::Cos(Across) * FMath::Cos(Up)));
-			Look.Pan = Angles.X;
-			Look.Tilt = Angles.Y;
-
-			return Look;
 		}
 
 		/**
@@ -302,6 +275,26 @@ namespace Perihelion::Score
 					return ScoreColors::LaserOrange;
 			}
 		}
+	}
+
+	double GrazingElevation(const FLaserProjector& Projector)
+	{
+		const FVector Aperture = Projector.Aperture();
+		const double OverRake = (VenueLayout::BackWall - VenueLayout::RakeStart) * VenueLayout::RakeSlope;
+		const double Clear = OverRake + LaserBeams::Personality.AudienceClearanceMetres + Headroom;
+
+		return FMath::RadiansToDegrees(FMath::Atan((Clear - Aperture.Y) / (VenueLayout::BackWall - Aperture.Z)));
+	}
+
+	FLaserState Aimed(const FLaserProjector& Projector, const double Bearing, const double Elevation, FLaserState Look)
+	{
+		const double Across = FMath::DegreesToRadians(Projector.Side * Bearing);
+		const double Up = FMath::DegreesToRadians(Elevation);
+		const FVector2D Angles = LaserBeams::AnglesTo(Projector, FVector(FMath::Sin(Across) * FMath::Cos(Up), FMath::Sin(Up), FMath::Cos(Across) * FMath::Cos(Up)));
+		Look.Pan = Angles.X;
+		Look.Tilt = Angles.Y;
+
+		return Look;
 	}
 
 	FLaserState LaserAt(const FShowState& State, const FLaserProjector& Projector)

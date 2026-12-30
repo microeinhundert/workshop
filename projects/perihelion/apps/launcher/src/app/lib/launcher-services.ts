@@ -1,14 +1,17 @@
 import type { VersionSource } from '@microeinhundert/updates';
 import { FreeSpace } from '@microeinhundert/updates/installing';
-import { Effect, Layer, type Option, Struct } from 'effect';
+import { Layer, type Option } from 'effect';
 import { Socket } from 'effect/socket';
 
+import { stageWithServed } from '#src/app/lib/stage-with-served.ts';
+import { startedStageLayer } from '#src/app/lib/started-stage.ts';
+import { threadedVoiceLayer, type VoicePlace } from '#src/features/announcement/api/threaded-voice.ts';
+import { spokenAnnouncementsLayer } from '#src/features/announcement/lib/spoken-announcements.ts';
 import { stageInstallLayerNoDeps } from '#src/features/install/lib/stage-installer.ts';
 import { LauncherStageSource } from '#src/features/install/model/launcher-stage-source.ts';
 import { launcherUpdateLayerNoDeps } from '#src/features/launcher-update/lib/launcher-updater.ts';
+import { keptOpeningSettingLayer } from '#src/features/opening/api/kept-opening-setting.ts';
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
-import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
-import { Reports } from '#src/features/reports/model/reports.ts';
 
 /**
  * The control of the Stage over the WebSocket of Electron's own Node.
@@ -22,13 +25,14 @@ const launcherUpdateLayer = launcherUpdateLayerNoDeps.pipe(Layer.provide(FreeSpa
 
 /**
  * The services of the Launcher: an installation that downloads the Stage from the source,
- * the control of the Stage it installs, and what keeps the Launcher itself current.
+ * the control of the Stage it installs, the announcements that Stage plays, in the voice at
+ * its place, the kept setting of the Opening, and what keeps the Launcher itself current.
  */
-export const launcherServices = (source: Option.Option<VersionSource>) => {
-  // The Stage may only report where the person has agreed, which the reports know.
-  const stageEnvironmentLayer = Layer.effect(StageEnvironment, Effect.map(Reports, Struct.get('stageVariables')));
-
+export const launcherServices = (source: Option.Option<VersionSource>, voice: VoicePlace) => {
   const stageInstallLayer = stageInstallLayerNoDeps.pipe(Layer.provide([FreeSpace.layer, Layer.succeed(LauncherStageSource, source)]));
+  const announcementsLayer = spokenAnnouncementsLayer.pipe(Layer.provide(threadedVoiceLayer(voice)));
 
-  return Layer.mergeAll(stageInstallLayer, launcherUpdateLayer, Layer.provide(stageControlLayer, stageEnvironmentLayer));
+  const playbackLayer = stageWithServed(stageControlLayer.pipe(Layer.provide(startedStageLayer)), announcementsLayer);
+
+  return Layer.mergeAll(stageInstallLayer, launcherUpdateLayer, playbackLayer, keptOpeningSettingLayer);
 };

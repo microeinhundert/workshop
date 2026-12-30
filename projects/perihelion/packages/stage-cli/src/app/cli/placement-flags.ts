@@ -1,4 +1,4 @@
-import { between, ShowSeconds, StageView, UnrealView } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { between, OpeningSeconds, ShowSeconds, StageView, UnrealView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array, Effect, Option, pipe, Schema } from 'effect';
 import { Flag, Primitive } from 'effect/cli';
 
@@ -6,18 +6,19 @@ import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { type ConsoleSetting, ConsoleSettingText, requireDistinctSettings, screenPercentageSetting } from '#src/features/placement/model/console-setting.ts';
+import { LaunchArtistName, type OpeningFlags, requireOpeningPlacement } from '#src/features/placement/model/opening-placement.ts';
 import { PlanPointText } from '#src/features/placement/model/plan-point.ts';
 import { type CameraFlags, requireCameraPlacement, type StagePlacement } from '#src/features/placement/model/stage-placement.ts';
 
 /**
- * What the flags that place a run of the game give: those of a camera placed by hand, and the rest.
+ * What the flags that place a run of the game give: those of a camera
+ * placed by hand, those of the moment it starts at, and the rest.
  */
-export interface PlacementFlags extends CameraFlags {
+export interface PlacementFlags extends CameraFlags, OpeningFlags {
   readonly playing: boolean;
   readonly screenPercentage: Option.Option<number>;
   readonly set: readonly ConsoleSetting[];
   readonly softFlashes: boolean;
-  readonly time: Option.Option<number>;
   readonly view: Option.Option<StageView>;
 }
 
@@ -41,13 +42,23 @@ const unrealViewName = Schema.encodeEffect(UnrealView);
  * where it is watched from, when, and with which console variables.
  */
 export const placementFlags = {
+  artist: schemaFlag(Primitive.String, 'artist', LaunchArtistName).pipe(
+    Flag.optional,
+    Flag.withMetavar('name'),
+    Flag.withDescription('Whose name the Opening shows on the LED wall; needs --opening. The Stage’s own name where none is given. Join a name that starts with a minus with =, as --artist=-M-'),
+  ),
   camera: schemaFlag(Primitive.String, 'camera', PlanPointText).pipe(
     Flag.optional,
     Flag.withMetavar('X,Y,Z'),
     Flag.withDescription("Watch through a camera standing here, in the stage plan's metres (across, up, toward the audience), for a close-up no View frames; needs --target. Join a point that starts with a minus with =, as --camera=-7.6,2.1,2.8"),
   ),
   focalLength: schemaFlag(Primitive.Finite, 'focal-length', FocalLength).pipe(Flag.optional, Flag.withMetavar('millimetres'), Flag.withDescription('The focal length of the camera --camera places, 4 to 1000 mm; 50 where not given')),
-  playing: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Let the Score play on from --time instead of holding the moment')),
+  opening: schemaFlag(Primitive.Finite, 'opening', OpeningSeconds).pipe(
+    Flag.optional,
+    Flag.withMetavar('seconds'),
+    Flag.withDescription('Start at this moment of the Opening, 0 to 26.25 seconds since it began, held there unless --playing, which plays on into the Show; not beside --time'),
+  ),
+  playing: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Let the Score play on from --time or --opening instead of holding the moment')),
   resolution: resolutionFlag,
   screenPercentage: schemaFlag(Primitive.Int, 'screen-percentage', ScreenPercentage).pipe(Flag.optional, Flag.withDescription('Render at this percentage of the resolution, 1 to 400, as r.ScreenPercentage does')),
   set: schemaFlag(Primitive.String, 'set', ConsoleSettingText).pipe(
@@ -68,9 +79,10 @@ export const placementFlags = {
 };
 
 /**
- * Where the flags place a run of the game, from where, when and with which console variables (the screen percentage
- * first, then each `--set`): fails with `CameraUnplaced` where they place half a camera, and with
- * `CaptureSettingRepeated` where they set one variable twice.
+ * Where the flags place a run of the game, from where, when and with which console variables
+ * (the screen percentage first, then each `--set`): fails with `CameraUnplaced` where they
+ * place half a camera, with `OpeningUnplaced` where they ask for a moment of the Opening in a
+ * way it cannot be given, and with `CaptureSettingRepeated` where they set one variable twice.
  */
 export const stagePlacement = Effect.fn('stagePlacement')(function* (flags: PlacementFlags) {
   const settings = pipe(flags.screenPercentage, Option.map(screenPercentageSetting), Option.toArray, Array.appendAll(flags.set));
@@ -79,6 +91,7 @@ export const stagePlacement = Effect.fn('stagePlacement')(function* (flags: Plac
     areFlashesSoftened: flags.softFlashes,
     camera: yield* Effect.fromResult(requireCameraPlacement(flags)),
     isPlaying: flags.playing,
+    opening: yield* Effect.fromResult(requireOpeningPlacement(flags)),
     seconds: flags.time,
     settings: yield* Effect.fromResult(requireDistinctSettings(settings)),
     viewName: yield* Effect.transposeOption(Option.map(flags.view, unrealViewName)).pipe(Effect.orDie),

@@ -1,10 +1,10 @@
+import { packagedStage } from '@microeinhundert/perihelion-launcher-cli/testing';
 import { VersionSource } from '@microeinhundert/updates';
 import { Array, Effect, MutableRef, Schema } from 'effect';
 
 import { freshLauncher, offer, type TestLauncher } from '#tests/helpers/install-runs.ts';
 import type { LauncherSource } from '#tests/helpers/launcher-builds.ts';
 import { openedLauncher } from '#tests/helpers/opened-launcher.ts';
-import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 import { standInScript } from '#tests/helpers/playback/stage-fixtures.ts';
 import { builtLauncher } from '#tests/helpers/served-builds.ts';
 
@@ -50,7 +50,7 @@ const versionOfferer = (launcher: TestLauncher, program: string) => {
 export const readyToOpen = Effect.fnUntraced(function* (source: LauncherSource) {
   const build = yield* builtLauncher(source);
   const launcher = yield* freshLauncher;
-  const { endpoint, pid, reportVariables, script } = yield* standInScript();
+  const { announcementsVariables, endpoint, pid, reportVariables, script } = yield* standInScript();
 
   const crashing = yield* crashingAt(endpoint.webSocketPort);
   const offerVersion = versionOfferer(launcher, script);
@@ -61,6 +61,7 @@ export const readyToOpen = Effect.fnUntraced(function* (source: LauncherSource) 
   const { list, publicKeys } = yield* encodeSource(stageSource);
 
   return {
+    announcementsVariables,
     folder: launcher.folder,
     offerCrashing: versionOfferer(launcher, crashing.script),
     offerVersion,

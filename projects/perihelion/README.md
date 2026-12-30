@@ -7,8 +7,10 @@ Perihelion is a concert stage in Unreal Engine 5.9 that renders on a Mac with Ap
 - [`apps/stage/`](apps/stage/README.md): `@microeinhundert/perihelion-stage`, the Unreal project (`Perihelion.uproject`) and the scripts that run it. It is private.
 - [`apps/launcher/`](apps/launcher/README.md): `@microeinhundert/perihelion-launcher`, the desktop app that downloads and starts the stage and plays its show. It is private.
 - [`apps/docs/`](apps/docs/README.md): `@microeinhundert/perihelion-docs`, the documentation for people who program the stage. The docs site serves it at `/perihelion/`. It is private.
+- [`packages/launcher-cli/`](packages/launcher-cli/README.md): `@microeinhundert/perihelion-launcher-cli`, the command line that fetches the Launcher's voice, packages the Launcher and signs what it downloads. It is private.
 - [`packages/remote-control/`](packages/remote-control/README.md): `@microeinhundert/perihelion-remote-control`, the typed client of the stage's Remote Control. It is private.
 - [`packages/stage-cli/`](packages/stage-cli/README.md): `@microeinhundert/perihelion-stage-cli`, the command line that builds, runs and drives the stage. It is private.
+- [`packages/typeface/`](packages/typeface/README.md): `@microeinhundert/perihelion-typeface`, the typeface of the Launcher and the stage, in one font file. It is private.
 
 ## Usage
 
@@ -37,5 +39,6 @@ The gates of the workspaces run without the engine, in CI and on any machine. Th
 - [`GLOSSARY.md`](GLOSSARY.md): the terms.
 - [`docs/adr/`](docs/adr/): the decisions.
 - [`docs/design-sheet.md`](docs/design-sheet.md): the stage in numbers.
-- [`docs/remote-control.md`](docs/remote-control.md): what a change to the stage's API must keep, and a recorded session with a running stage.
+- [`docs/remote-control.md`](docs/remote-control.md): what a change to the stage's API must keep.
+- [`docs/remote-control-sessions.md`](docs/remote-control-sessions.md): recorded sessions with a running stage, which tests read.
 - [`docs/research/`](docs/research/): facts from outside sources and measurements.

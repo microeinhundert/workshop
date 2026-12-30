@@ -2,7 +2,7 @@ import { runProcess, ToolFailed, WRITE_GRACE } from '@microeinhundert/effect-kit
 import { Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import type { WarningRecipe } from '#src/features/recipes/model/recipe.ts';
+import type { OpeningRecipe, ShowRecipe, WarningRecipe } from '#src/features/recipes/model/recipe.ts';
 import type { ProjectFolders } from '#src/features/take/api/project-folders.ts';
 import { captureName, type Sitting } from '#src/features/take/model/sittings.ts';
 
@@ -57,8 +57,28 @@ export const runSitting = Effect.fn('runSitting')(function* ({ stage }: ProjectF
 }, Effect.scoped);
 
 /**
+ * The flag that lets a run of one picture settle until its indirect light
+ * stands: at the 30 frames of the default the crowd has about half of it.
+ */
+const SETTLED = '--frames=240';
+
+/**
+ * Takes the picture of a moment of the Show as it plays by itself.
+ */
+export const captureShow = Effect.fn('captureShow')(function* ({ stage }: ProjectFolders, name: string, { resolution, seconds, view }: ShowRecipe) {
+  yield* runScript(stage, 'unreal:capture', [`--view=${view}`, `--time=${seconds}`, `--resolution=${resolution}`, SETTLED, `--name=${captureName(name)}`]);
+});
+
+/**
  * Takes the picture of the flash warning, which stands before the Show and so in no sitting.
  */
 export const captureWarning = Effect.fn('captureWarning')(function* ({ stage }: ProjectFolders, name: string, { moment, resolution, seconds, view }: WarningRecipe) {
   yield* runScript(stage, 'unreal:capture', [`--warning=${moment}`, `--view=${view}`, `--time=${seconds}`, `--resolution=${resolution}`, `--name=${captureName(name)}`]);
+});
+
+/**
+ * Takes the picture of a moment of the Opening, which plays before the Show and so in no sitting.
+ */
+export const captureOpening = Effect.fn('captureOpening')(function* ({ stage }: ProjectFolders, name: string, { artist, resolution, seconds, view }: OpeningRecipe) {
+  yield* runScript(stage, 'unreal:capture', [`--opening=${seconds}`, `--artist=${artist}`, `--view=${view}`, `--resolution=${resolution}`, SETTLED, `--name=${captureName(name)}`]);
 });

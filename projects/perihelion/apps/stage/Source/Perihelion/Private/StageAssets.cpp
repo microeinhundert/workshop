@@ -33,6 +33,16 @@ namespace Perihelion::StageAssets
 		return GeneratedPath(TEXT("Textures"), Name);
 	}
 
+	FString TypefacePath(const FStringView Name)
+	{
+		return GeneratedPath(TEXT("Typefaces"), Name);
+	}
+
+	FString SoundPath(const FStringView Name)
+	{
+		return GeneratedPath(TEXT("Sounds"), Name);
+	}
+
 	FString ObjectPath(const FStringView PackagePath)
 	{
 		const FString Package(PackagePath);

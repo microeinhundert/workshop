@@ -1,5 +1,7 @@
 import { Array, Function, Match, Option, Order, pipe, Predicate, Result, Schema, type SchemaAST, SchemaRepresentation } from 'effect';
 
+import { upToComposedLengthReviver } from '#src/shared/model/measure-range.ts';
+
 /**
  * One end of the range a number is checked within, and whether the end itself is left out (`isGreaterThan`).
  */
@@ -105,6 +107,12 @@ const LENGTH_CHECKS = [
     return {
       highest: endAt(maximum, false),
       lowest: endAt(minimum, false),
+    };
+  }),
+  boundsBy(upToComposedLengthReviver, ({ maximum }) => {
+    return {
+      highest: endAt(maximum, false),
+      lowest: endAt(1, false),
     };
   }),
   boundsBy(SchemaRepresentation.isMinLengthReviver, ({ minLength }) => {

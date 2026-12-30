@@ -24,7 +24,7 @@ namespace Perihelion
 		 * The categories, as the logs of the stage's game runs hold them.
 		 */
 		constexpr FNoise Noises[] = {
-			{TEXT("LogAudioMixerAudioUnit"), TEXT("the sample rate of the Mac's output cannot be asked for, and the stage plays no sound")},
+			{TEXT("LogAudioMixerAudioUnit"), TEXT("the sample rate of the Mac's output cannot be asked for, so the engine renders at its own, which the output takes")},
 			{TEXT("LogConsoleManager"), TEXT("the engine looks one of its own settings up often")},
 			{TEXT("LogEditorDataStorageUI"), TEXT("the editor's columns, whose windows a game run of the editor does not open")},
 			{TEXT("LogGenericPlatformMisc"), TEXT("the Mac takes no exit code, said as a run ends")},

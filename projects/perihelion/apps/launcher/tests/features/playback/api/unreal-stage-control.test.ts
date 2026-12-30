@@ -96,6 +96,34 @@ describe(
         });
       });
 
+      it.effect('holds the Show where the Stage has it, and plays it on from there, where no moment is named', () => {
+        return Effect.gen(function* () {
+          const { stage, stageControl } = yield* startedStage();
+          const client = yield* clientOf(stage.endpoint);
+
+          yield* stageControl.setTransport({
+            isPlaying: true,
+            seconds: 40,
+          });
+          yield* runWhere(stageControl, isPlaying);
+          yield* stageControl.setTransport({
+            isPlaying: false,
+          });
+
+          const held = yield* client.state;
+
+          yield* stageControl.setTransport({
+            isPlaying: true,
+          });
+
+          const playing = yield* runWhere(stageControl, isPlaying);
+
+          assert.isFalse(held.isPlaying);
+          assert.isAtLeast(held.seconds, 40);
+          assert.isAtLeast(playing.seconds, held.seconds);
+        });
+      });
+
       it.effect('refuses a moment that is no number, and the Stage runs on', () => {
         return Effect.gen(function* () {
           const { stageControl } = yield* startedStage();

@@ -64,10 +64,14 @@ describe('functionPage', () => {
   it.effect('tells of a field left out as the command takes it: kept, at the value its row gives, or as the answer shows it', () => {
     return Effect.gen(function* () {
       const transport = yield* pageOf('SetTransport');
+      const view = yield* pageOf('SetView');
       const trusses = yield* pageOf('SetTrusses');
       const screens = yield* pageOf('SetScreens');
+      const start = yield* pageOf('StartShow');
 
-      assert.notInclude(transport, 'shows as `{}`');
+      assert.include(start, 'A field you leave out takes the value its row gives.');
+      assert.notInclude(view, 'shows as `{}`');
+      assert.include(transport, 'One you left out shows as `{}` where it repeats its name');
       assert.include(trusses, 'A field you leave out keeps the value it has.');
       assert.include(trusses, 'one you left out shows as `{}`, or as `[]`');
       assert.include(screens, 'A field you leave out takes the value its row gives.');

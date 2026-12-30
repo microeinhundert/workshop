@@ -118,6 +118,8 @@ export { ACT_COUNT, ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, P
 
 export { AnswerCue, CueFocus, CueState, EffectCue, EffectsState, LaserCue, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
 
+export { AnnouncementId, ArtistName, LONGEST_ARTIST_NAME, OPENING_LENGTH, OpeningSeconds, ShowPhase, ShowStart } from '#src/shared/model/show-start.ts';
+
 export { StageAnswer } from '#src/shared/model/stage-answer.ts';
 
 export { STAGE_API_VERSION, StageApi } from '#src/shared/model/stage-api.ts';

@@ -10,11 +10,11 @@ namespace Perihelion::VenueLayout
 }
 
 /**
- * The names and paths of everything the Generator writes, shared by the editor's steps that write an
- * asset and the runtime parts that load it, so the two cannot drift apart. An asset lives at
- * `/Game/Generated/<Kind>/<Name>` (its package) with an object of the same name inside; the map at
- * `/Game/Maps/Stage`. The names follow Unreal's prefixes: `SM_` a static mesh, `M_` a material, `MI_`
- * a material instance, `MPC_` a parameter collection, `T_` and `VT_` a texture and a volume texture.
+ * The names and paths of everything the Generator writes, shared by the editor's steps that write an asset and the
+ * runtime parts that load it, so the two cannot drift apart. An asset lives at `/Game/Generated/<Kind>/<Name>` (its
+ * package) with an object of the same name inside; the map at `/Game/Maps/Stage`. The names follow Unreal's prefixes:
+ * `SM_` a static mesh, `M_` a material, `MI_` a material instance, `MPC_` a parameter collection, `T_` and `VT_` a
+ * texture and a volume texture, `FF_` a typeface, `S_` a sound.
  */
 namespace Perihelion::StageAssets
 {
@@ -38,6 +38,36 @@ namespace Perihelion::StageAssets
 	 * The package of a generated texture, `/Game/Generated/Textures/<Name>`.
 	 */
 	PERIHELION_API FString TexturePath(FStringView Name);
+
+	/**
+	 * The package of a typeface brought in from its file, `/Game/Generated/Typefaces/<Name>`.
+	 */
+	PERIHELION_API FString TypefacePath(FStringView Name);
+
+	/**
+	 * The package of a generated sound, `/Game/Generated/Sounds/<Name>`.
+	 */
+	PERIHELION_API FString SoundPath(FStringView Name);
+
+	/**
+	 * One beat of the heart that is heard as the opening begins.
+	 */
+	inline constexpr const TCHAR* HeartSound = TEXT("S_Heart");
+
+	/**
+	 * The bed of sound under the opening, from its start to the hit.
+	 */
+	inline constexpr const TCHAR* OpeningBedSound = TEXT("S_OpeningBed");
+
+	/**
+	 * The brass that answers the name once the announcement has been spoken.
+	 */
+	inline constexpr const TCHAR* OpeningAnswerSound = TEXT("S_OpeningAnswer");
+
+	/**
+	 * The hit the opening ends in, which is the show's first beat.
+	 */
+	inline constexpr const TCHAR* OpeningHitSound = TEXT("S_OpeningHit");
 
 	/**
 	 * The object path of the asset in a package, `<Package>.<Name>`, which `LoadObject` and soft references take.

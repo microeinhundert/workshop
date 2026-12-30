@@ -1,0 +1,24 @@
+- main:
+  - button "Stage 10.20.30"
+  - status
+  - status
+  - button "Reports are on"
+  - heading "Who is on stage?" [level=1]
+  - paragraph: The Opening is off. The Show starts on its first beat.
+  - separator
+  - group "The Opening":
+    - text: Artist
+    - textbox "Artist" [disabled]
+    - status
+    - paragraph: Leave it empty for an Opening without a name.
+    - text: Say it as
+    - textbox "Say it as" [disabled]
+    - status
+    - paragraph: If the voice gets it wrong.
+    - text: Opening
+    - switch "Opening"
+    - paragraph: Plays before every Show.
+  - button "Start the Show"
+  - button "Close the Stage"
+  - status: Your choice holds, but could not be saved. Look whether this computer has room left.
+# read out by itself: Your choice holds, but could not be saved. Look whether this computer has room left.

@@ -1,0 +1,50 @@
+/**
+ * A label, a control, and what helps with it, close to each other as one thing.
+ */
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  row-gap: var(--space-field);
+}
+
+/**
+ * Over a control that takes nothing it steps back, and can still be read.
+ */
+.field-label {
+  color: var(--color-paper);
+  font: var(--voice-font);
+  font-stretch: var(--voice-width);
+  letter-spacing: var(--voice-spacing);
+  text-box: trim-both cap alphabetic;
+  transition: color var(--time-answer) var(--ease-soft);
+
+  .field[data-disabled='true'] > & {
+    color: var(--color-quiet);
+  }
+}
+
+.field-help {
+  color: var(--color-quiet);
+  font: var(--text-font);
+  letter-spacing: var(--text-spacing);
+  margin: 0;
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+
+  /**
+   * What is wrong looks like every message that something did not work: bright, behind a bar.
+   */
+  &[data-faulty='true'] {
+    border-inline-start: var(--stroke-line) solid var(--color-paper);
+    color: var(--color-paper);
+    padding-inline-start: var(--space-word);
+  }
+}
+
+@media (forced-colors: active) {
+  .field > .field-label,
+  .field > .field-help {
+    color: CanvasText;
+  }
+}

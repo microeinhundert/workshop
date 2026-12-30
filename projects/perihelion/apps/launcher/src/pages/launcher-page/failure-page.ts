@@ -32,6 +32,7 @@ export const failurePage = <const Key extends StageKey>({ actions, help, key, ti
       kind: 'outline',
     },
     note: Option.none(),
+    question: Option.none(),
     title,
     tone: 'plain',
   };

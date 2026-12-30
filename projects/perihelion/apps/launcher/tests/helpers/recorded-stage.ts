@@ -1,11 +1,12 @@
 import { InstallState, UpdateState } from '@microeinhundert/updates';
-import { Effect, Layer, Option, Ref, Stream } from 'effect';
+import { Effect, Function, Layer, Option, Ref, Stream } from 'effect';
 
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
-import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
+import { type StageCommandFailure, StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { starterOf } from '#tests/helpers/playback/program-starter.ts';
+import { recordedOpeningLayer } from '#tests/helpers/recorded-opening.ts';
 
 /**
  * What the recorded Stage is: how far its installation is, and whether it takes a command.
@@ -17,6 +18,10 @@ interface RecordedStage {
   readonly calls: Ref.Ref<readonly string[]>;
   readonly install: InstallState;
   readonly isRefusing?: boolean;
+  /**
+   * Whether the answer to every command is lost.
+   */
+  readonly isSilent?: boolean;
   /**
    * Whether a Stage is starting or runs already, so that no other one starts.
    */
@@ -63,6 +68,18 @@ const stageInstallLayer = ({ calls, install, update = UpdateState.cases.Idle.mak
 };
 
 /**
+ * Where a move of the transport ends, in words.
+ */
+const placeOf = (seconds: number | undefined): string => {
+  return Option.match(Option.fromUndefinedOr(seconds), {
+    onNone: Function.constant('where it stands'),
+    onSome: (sought) => {
+      return `at ${sought}`;
+    },
+  });
+};
+
+/**
  * A start that writes down the Stage it is given, and does nothing where one is underway already.
  */
 const recordedStart = ({ calls, isUnderway = false }: RecordedStage): StageControl['Service']['start'] => {
@@ -78,28 +95,40 @@ const recordedStart = ({ calls, isUnderway = false }: RecordedStage): StageContr
 };
 
 /**
- * A Stage that only writes down what it is told, or refuses it.
+ * Writes a command to the Stage down, refuses it, or does not answer it.
  */
-const stageControlLayer = (stage: RecordedStage) => {
-  const { calls, isRefusing = false } = stage;
-  const record = recordIn(calls);
-
+const commandIn = ({ calls, isRefusing = false, isSilent = false }: RecordedStage) => {
   const refused = Effect.failSync(() => {
     return StageCommandRefused.make({
       cause: new Error('a wire broke'),
     });
   });
 
-  /**
-   * Writes a command down, or refuses it.
-   */
-  const command = (call: string): Effect.Effect<void, StageCommandRefused> => {
+  const unanswered = Effect.failSync(() => {
+    return StageCommandUnanswered.make({
+      cause: new Error('a wire broke'),
+    });
+  });
+
+  return (call: string): Effect.Effect<void, StageCommandFailure> => {
     if (isRefusing) {
       return refused;
     }
 
-    return record(call);
+    if (isSilent) {
+      return unanswered;
+    }
+
+    return recordIn(calls)(call);
   };
+};
+
+/**
+ * A Stage that only writes down what it is told, or refuses it.
+ */
+const stageControlLayer = (stage: RecordedStage) => {
+  const command = commandIn(stage);
+  const record = recordIn(stage.calls);
 
   return Layer.succeed(
     StageControl,
@@ -109,19 +138,23 @@ const stageControlLayer = (stage: RecordedStage) => {
       },
       changes: Stream.succeed(StageRun.cases.Stopped.make({})),
       setTransport: ({ isPlaying, seconds }) => {
-        return command(`playing: ${isPlaying} at ${seconds}`);
+        return command(`playing: ${isPlaying} ${placeOf(seconds)}`);
       },
+      skipOpening: command('skip the Opening'),
       start: recordedStart(stage),
+      startShow: ({ announcement, artist, hasOpening }) => {
+        return command(`start the Show, Opening: ${hasOpening}, artist: ${artist}, announcement: ${announcement}`);
+      },
       stop: record('stop'),
     }),
   );
 };
 
 /**
- * The services of the routes, with a Stage that only writes down what it is told.
+ * The services of the routes, with a Stage and an Opening that only write down what they are told.
  */
 export const recordedStageLayer = (stage: RecordedStage) => {
-  return Layer.merge(stageInstallLayer(stage), stageControlLayer(stage));
+  return Layer.mergeAll(stageInstallLayer(stage), stageControlLayer(stage), recordedOpeningLayer(stage));
 };
 
 /**

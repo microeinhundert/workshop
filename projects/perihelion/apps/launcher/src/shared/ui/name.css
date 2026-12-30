@@ -42,21 +42,31 @@
 
 /**
  * The letters. `--wide` is how wide the word has to be from its first stem to its last, in its own size, and
- * `--stretch` the width of the face that makes it so, in percent, measured from the face from 30 to 150 %, whose slope
- * changes at 59.3 and 100 %. The browser takes that width in quarters of a percent, a few pixels of the word each, so
- * what the drawn word (`--drawn`) lacks goes between its letters. The face leaves room beside the first and the last
- * letter (`--bearing`), more the wider it is, which the margins take back, so the stems stand on the margin.
+ * `--weight` how heavy it is: less where it is narrow and high, or its letters would touch, and more where it is wide
+ * and low, or its strokes would look thin. `--stretch` is the width of the face that makes the word so wide, in percent
+ * from 25 to 151 %. It is measured from the face, in which the word grows evenly with the weight (`--least` at 25 %)
+ * and with the width, by one slope up to 100 % (`--slope`) and another beyond (`--slope-wide`). The browser takes that
+ * width in quarters of a percent, and it has an end, so what the drawn word (`--drawn`) lacks or has too much goes
+ * between its letters. The face leaves room beside the first and the last letter (`--bearing`), more the wider it is,
+ * which the margins take back, so the stems stand on the margin. The box has the same room on both sides, without the
+ * space after the last letter.
  */
 .name-letters {
   --cap: var(--name-cap);
-  --size: calc(var(--cap) / 0.7045);
+  --size: calc(var(--cap) / 0.7109);
   --wide: calc(var(--measure) / var(--size));
-  --stretch: round(down, 30 + clamp(0, (var(--wide) - 2.3165) / 0.06345, 29.3) + clamp(0, (var(--wide) - 4.1756) / 0.03394, 40.7) + clamp(0, (var(--wide) - 5.5567) / 0.04587, 50), 0.25);
-  --drawn: calc(2.3165 + 0.06345 * clamp(0, var(--stretch) - 30, 29.3) + 0.03394 * clamp(0, var(--stretch) - 59.3, 40.7) + 0.04587 * clamp(0, var(--stretch) - 100, 50));
-  --bearing: calc(0.0115 + 0.0013 * clamp(0, var(--stretch) - 30, 24) + 0.00042 * clamp(0, var(--stretch) - 62, 38));
+  --weight: calc(580 + 28 * clamp(0, var(--wide) - 2.36, 5.6));
+  --least: calc(2.3912 + 0.004262 * (var(--weight) - 600));
+  --slope: calc(0.03098 - 0.0000243 * (var(--weight) - 600));
+  --slope-wide: calc(0.04393 + 0.0000048 * (var(--weight) - 600));
+  --stretch: round(down, 25 + clamp(0, (var(--wide) - var(--least)) / var(--slope), 75) + clamp(0, (var(--wide) - var(--least) - 75 * var(--slope)) / var(--slope-wide), 51), 0.25);
+  --drawn: calc(var(--least) + var(--slope) * clamp(0, var(--stretch) - 25, 75) + var(--slope-wide) * clamp(0, var(--stretch) - 100, 51));
+  --bearing: calc(0.0155 + 0.00041 * clamp(0, var(--stretch) - 25, 75) + 0.0009 * clamp(0, var(--stretch) - 100, 51));
   color: var(--color-unlit);
-  font: 700 var(--size) / 1 var(--face-display);
+  font: var(--weight) var(--size) / 1 var(--face);
   font-stretch: calc(var(--stretch) * 1%);
+  font-variation-settings: var(--display-cut);
+  inline-size: calc((var(--wide) + 2 * var(--bearing)) * var(--size));
   inset-block-start: calc(-1 * var(--name-overhang));
   inset-inline-start: calc(-1 * var(--bearing) * var(--size));
   letter-spacing: calc((var(--wide) - var(--drawn)) / 9 * var(--size));
@@ -103,6 +113,7 @@
 }
 
 .name[data-light='fill'] > .name-letters::after,
+.name[data-light='fill-low'] > .name-letters::after,
 .name[data-light='absent'] > .name-letters::after {
   --lit: attr(data-part type(<number>), 1);
 }
@@ -148,6 +159,7 @@
 }
 
 .name[data-light='low'] > .name-shade::before,
+.name[data-light='fill-low'] > .name-shade::before,
 .name[data-light='line-low'] > .name-shade::before {
   opacity: var(--dim-rest);
 }
@@ -229,7 +241,8 @@
   position: absolute;
 }
 
-.name[data-light='fill'] > .name-edge {
+.name[data-light='fill'] > .name-edge,
+.name[data-light='fill-low'] > .name-edge {
   opacity: 1;
   transition: --lit var(--time-light) var(--ease-lights);
 }

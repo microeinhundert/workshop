@@ -5,6 +5,6 @@
   },
   {
     "functionName": "SetTransport",
-    "parameters": { "Command": { "Seconds": 47.4, "bIsPlaying": false } }
+    "parameters": { "Command": { "Seconds": { "Seconds": 47.4 }, "bIsPlaying": false } }
   }
 ]

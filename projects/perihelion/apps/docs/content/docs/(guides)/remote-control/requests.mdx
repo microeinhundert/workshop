@@ -63,11 +63,12 @@ So is a bare number for a channel:
 
 ### Which functions repeat names
 
-| Function                                                                                | How you write its fields                                                                                |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes`, `SetPixelLines`      | Repeated. The `Index` of `SetTrusses` and `SetLasers` is plain.                                         |
-| `SetScreens`, `SetScreenPresets`                                                        | Plain, but for the values of a layer and its effects that are no channels, such as `Blend` and `Beats`. |
-| `SetTransport`, `SetView`, `Release`, `SetScreenDrawings` and those that remove by name | Plain.                                                                                                  |
+| Function                                                                           | How you write its fields                                                                                |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes`, `SetPixelLines` | Repeated. The `Index` of `SetTrusses` and `SetLasers` is plain.                                         |
+| `SetScreens`, `SetScreenPresets`                                                   | Plain, but for the values of a layer and its effects that are no channels, such as `Blend` and `Beats`. |
+| `SetTransport`, `StartShow`                                                        | Repeated. `bIsPlaying` and `bHasOpening` are plain.                                                     |
+| `SetView`, `Release`, `SetScreenDrawings` and those that remove by name            | Plain.                                                                                                  |
 
 The [API reference](/docs/reference/set-fixtures) marks each field that differs from the others of its function.
 

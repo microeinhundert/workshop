@@ -1,13 +1,14 @@
 import { createServer } from 'node:http';
 
 import { NodeHttpServer, NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Console, Effect, Layer, Path, pipe, String } from 'effect';
+import { Console, Effect, FileSystem, Layer, Path, pipe, String } from 'effect';
 import { Etag, HttpEffect, HttpPlatform, HttpServer } from 'effect/http';
 import * as build from 'virtual:react-router/server-build';
 
 import { LAUNCHER_PAGE } from '#src/app/lib/launcher-address.ts';
 import { launcherAnswers } from '#src/app/lib/launcher-answers.ts';
 import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.ts';
+import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
 import { answeredReportsLayer } from '#tests/served/answered-reports.ts';
 import { standInServices } from '#tests/stand-in/stand-in-services.ts';
@@ -59,6 +60,18 @@ const serverLayer = NodeHttpServer.layer(createServer, {
 });
 
 /**
+ * The folder it keeps its own files in, such as the setting of the Opening: one of this run alone, which goes with it.
+ */
+const folderLayer = Layer.effect(
+  LauncherFolder,
+  Effect.flatMap(FileSystem.FileSystem, (fileSystem) => {
+    return fileSystem.makeTempDirectoryScoped({
+      prefix: 'perihelion-served-',
+    });
+  }),
+);
+
+/**
  * The Launcher it stands for, which stays open: here is no app to quit.
  */
 const launcherLayer = Layer.merge(thisLauncherLayer, Layer.succeed(LauncherQuit, Effect.void));
@@ -66,7 +79,12 @@ const launcherLayer = Layer.merge(thisLauncherLayer, Layer.succeed(LauncherQuit,
 /**
  * Everything it is served with.
  */
-const servicesLayer = Layer.mergeAll(standInServices, answeredReportsLayer, HttpPlatform.layer.pipe(Layer.provide(Etag.layer))).pipe(Layer.provideMerge(launcherLayer), Layer.provideMerge(serverLayer), Layer.provideMerge(NodeServices.layer));
+const servicesLayer = Layer.mergeAll(standInServices, answeredReportsLayer, HttpPlatform.layer.pipe(Layer.provide(Etag.layer))).pipe(
+  Layer.provide(folderLayer),
+  Layer.provideMerge(launcherLayer),
+  Layer.provideMerge(serverLayer),
+  Layer.provideMerge(NodeServices.layer),
+);
 
 /**
  * The Launcher in a browser, for as long as the process runs.

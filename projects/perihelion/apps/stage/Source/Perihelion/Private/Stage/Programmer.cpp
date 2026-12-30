@@ -6,6 +6,7 @@
 #include "RigLayout.h"
 #include "RigLights.h"
 #include "Score.h"
+#include "Score/Opening.h"
 #include "Score/ScoreSteps.h"
 #include "Score/Wheels.h"
 #include "Screens/ScreenUses.h"
@@ -335,9 +336,15 @@ namespace Perihelion
 		return false;
 	}
 
-	FShowState FProgrammer::StateAt(const double Seconds, const double Rate) const
+	FShowState FProgrammer::StateAt(const FShowMoment& Moment, const double Rate) const
 	{
-		FShowState State = Score::StateAt(Seconds);
+		FShowState State = Moment.OpeningSeconds ? Opening::StateAt(*Moment.OpeningSeconds) : Score::StateAt(Moment.Seconds);
+
+		if (Opening::IsPlaying(State))
+		{
+			return State;
+		}
+
 		State.Clock.Tempo = Score::Tempo * Rate;
 		Mirrors::LayOver(Show, Presets, State);
 
@@ -347,6 +354,16 @@ namespace Perihelion
 	FShowFrame FProgrammer::FrameUnderHeads(const FShowState& State, const double DeviceSeconds, const double StoodSeconds) const
 	{
 		FShowFrame Frame = Score::RigFrom(State);
+
+		if (Opening::IsPlaying(State))
+		{
+			for (FPixelTubeState& Tube : Frame.PixelTubes)
+			{
+				Tube.SinceStart += StoodSeconds;
+			}
+
+			return Frame;
+		}
 
 		for (int32 Rail = 0; Rail < RailCount; ++Rail)
 		{
@@ -374,6 +391,9 @@ namespace Perihelion
 			}
 		}
 
+		// Once every head stands on its carrier as held, so that one on a held truss strikes with the others.
+		Opening::RingOn(Frame);
+
 		const FDeskMoment Now{.Presets = Presets, .Palette = State.Palette, .Beat = State.Clock.Beat};
 
 		for (int32 Projector = 0; Projector < LaserProjectorCount; ++Projector)
@@ -398,16 +418,24 @@ namespace Perihelion
 		return Frame;
 	}
 
+	void FProgrammer::LayHeads(FShowFrame& Frame) const
+	{
+		if (!Opening::IsPlaying(Frame.Show))
+		{
+			const FDeskMoment Now{.Presets = Presets, .Palette = Frame.Show.Palette, .Beat = Frame.Show.Clock.Beat};
+
+			for (int32 Id = 0; Id < FixtureCount; ++Id)
+			{
+				Fixtures[Id].LayOver(Now, Frame.Fixtures[Id]);
+			}
+
+			Frame.ScreenUses = ScreensAt(Frame.Show, Now.Beat);
+		}
+	}
+
 	void FProgrammer::LayHeadsAndScreens(FShowFrame& Frame, FMeasuredPicture& Measured) const
 	{
-		const FDeskMoment Now{.Presets = Presets, .Palette = Frame.Show.Palette, .Beat = Frame.Show.Clock.Beat};
-
-		for (int32 Id = 0; Id < FixtureCount; ++Id)
-		{
-			Fixtures[Id].LayOver(Now, Frame.Fixtures[Id]);
-		}
-
-		Frame.ScreenUses = ScreensAt(Frame.Show, Now.Beat);
+		LayHeads(Frame);
 		Frame.Picture = Measured.Of(Frame);
 	}
 

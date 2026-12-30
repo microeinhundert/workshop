@@ -3,9 +3,8 @@
   "functionName": "SetTransport",
   "parameters": {
     "Command": {
-      "Seconds": 0,
-      "bIsPlaying": true,
-      "Rate": 1
+      "Seconds": { "Seconds": 0 },
+      "bIsPlaying": true
     }
   },
   "generateTransaction": false

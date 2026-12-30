@@ -31,6 +31,8 @@ The package lives in the repository, so a workspace of the repository depends on
 
 | Operation              | Sends                                                               |
 | ---------------------- | ------------------------------------------------------------------- |
+| `startShow`            | [StartShow](/docs/reference/start-show)                             |
+| `skipOpening`          | [SkipOpening](/docs/reference/skip-opening)                         |
 | `setTransport`         | [SetTransport](/docs/reference/set-transport)                       |
 | `nextAct`              | [NextAct](/docs/reference/next-act)                                 |
 | `setView`              | [SetView](/docs/reference/set-view)                                 |
@@ -54,7 +56,7 @@ The package lives in the repository, so a workspace of the repository depends on
 | `readProperty`         | [One value of the state](/docs/remote-control/state#read-one-value) |
 | `info`                 | The routes Unreal has                                               |
 
-`nextAct`, `state`, `api` and `info` take nothing, so you use them without calling them.
+`skipOpening`, `nextAct`, `state`, `api` and `info` take nothing, so you use them without calling them.
 
 `setShow`, `setFixtures`, `setStrobes`, `setPixelLines`, `setScreens`, `setColourPresets`, `setScreenPresets` and `setScreenDrawings` give back `{ flashForecast }`: whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash. The other commands give nothing back.
 
@@ -71,7 +73,7 @@ The client writes a request for you, so its commands are shorter:
 | `{"R": 1, "G": 0, "B": 0}`  | `{ red, green, blue }`                  |
 | `{"Preset": "Accent"}`      | `{ preset: PresetName.make('Accent') }` |
 
-`setTransport` and `setView` want every field, where a request may leave some out for the Stage to fill with its defaults. In the other commands you leave out what you do not set, as in a request.
+`setView` wants every field, and `setTransport` always wants `isPlaying`, where a request may leave them out for the Stage to fill with its defaults. Everything else you leave out when you do not set it, as in a request.
 
 A channel takes a value by itself, `{ values }` for [a spread](/docs/lights/selection-rules), or `{ phaser }` and `{ swing }` for [a movement](/docs/lights/phasers).
 

@@ -21,6 +21,27 @@ describe('doCommand', () => {
       command: 'close',
     },
     {
+      asked: 'begun',
+      command: 'begin',
+    },
+    {
+      asked: {
+        fields: {
+          isPlaying: 'false',
+          seconds: '0',
+        },
+        path: '/show/transport',
+      },
+      command: 'rewind',
+    },
+    {
+      asked: {
+        fields: {},
+        path: '/show/skip-opening',
+      },
+      command: 'skip',
+    },
+    {
       asked: 'turned',
       command: 'pause',
     },

@@ -2,6 +2,8 @@
   "Type": "StageStateChanged",
   "Extent": "Whole",
   "State": {
+    "Phase": "Show",
+    "OpeningSecondsLeft": 0,
     "Seconds": 31.25,
     "bIsPlaying": false,
     "Rate": 1,
@@ -21,8 +23,8 @@
     "PixelLinesSource": "Playback",
     "ScreensSource": "Playback",
     "MostFlashesASecond": 3,
-    "MostFlashesInFiveSeconds": 5,
-    "FlashesHeldBack": 10,
+    "MostFlashesInFiveSeconds": 11,
+    "FlashesHeldBack": 0,
     "FlashForecast": "NoneHeldBack",
     "bAreFlashesSoftened": false,
     "bIsFlashWarningGiven": true,
@@ -65,7 +67,7 @@
     ],
     "ScreenDrawings": [],
     "Screens": [],
-    "bAreScreensHeldBack": true,
+    "bAreScreensHeldBack": false,
     "HeadsWithoutImage": 0
   }
 }

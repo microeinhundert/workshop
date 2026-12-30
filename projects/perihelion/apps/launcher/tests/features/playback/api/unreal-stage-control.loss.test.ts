@@ -87,7 +87,10 @@ describe(
           });
 
           const { pid, spawner } = yield* namingSpawner(stage.executable);
-          const stageControl = yield* controlAt(stage.endpoint, Duration.seconds(4)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+
+          const stageControl = yield* controlAt(stage.endpoint, {
+            start: Duration.seconds(4),
+          }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
 
           yield* stageControl.start(stage);
 

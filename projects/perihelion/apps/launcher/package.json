@@ -3,9 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "description": "The Launcher, a desktop app that downloads the Perihelion Stage when it is first opened, keeps it current, starts and stops it, and plays its Show.",
-  "bin": {
-    "launcher": "src/app/cli.ts"
-  },
   "type": "module",
   "main": "./dist/server/index.js",
   "imports": {
@@ -16,11 +13,11 @@
   },
   "scripts": {
     "build": "react-router build",
-    "dev": "react-router build && electron .",
+    "dev": "react-router build && launcher fetch-voice && electron .",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
-    "package": "react-router build && node src/app/package-main.ts",
+    "package": "react-router build && launcher fetch-voice && launcher package",
     "storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-version-updates",
     "storybook:tools": "STORYBOOK_DISABLE_TELEMETRY=1 storybook tools",
     "test": "STORYBOOK_DISABLE_TELEMETRY=1 vp test",
@@ -31,10 +28,13 @@
     "@effect/platform-node": "4.2.2",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/effect-router": "*",
+    "@microeinhundert/perihelion-launcher-cli": "*",
     "@microeinhundert/perihelion-remote-control": "*",
+    "@microeinhundert/perihelion-typeface": "*",
     "@microeinhundert/sentry": "*",
     "@microeinhundert/updates": "*",
     "effect": "4.2.2",
+    "phonon-tts": "0.10.2",
     "react": "19.3.1",
     "react-aria": "3.54.0",
     "react-aria-components": "1.23.0",
@@ -45,8 +45,6 @@
   "devDependencies": {
     "@effect/tsgo": "0.80.0",
     "@effect/vitest": "4.2.2",
-    "@electron/fuses": "2.1.3",
-    "@electron/packager": "20.3.1",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/storybook": "*",
     "@microeinhundert/test-kit": "*",

@@ -1,6 +1,7 @@
 .note {
   color: var(--color-quiet);
   font: var(--text-font);
+  letter-spacing: var(--text-spacing);
   margin: 0;
   text-box: trim-both cap alphabetic;
 }

@@ -55,11 +55,12 @@
   block-size: var(--display-cap);
   font: var(--slab-font);
   font-stretch: var(--display-width);
-  letter-spacing: var(--display-spacing);
+  font-variation-settings: var(--display-cut);
+  letter-spacing: var(--slab-spacing);
   min-inline-size: var(--slab-width);
   padding-inline: var(--slab-padding);
   text-transform: uppercase;
-  word-spacing: var(--display-word-spacing);
+  word-spacing: var(--slab-word-spacing);
 
   & > .button-label {
     transition: scale var(--time-arrive) var(--ease-lights);

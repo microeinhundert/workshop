@@ -3,7 +3,30 @@ import { Array } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { OLDER_LAUNCHER_SCREENS, UPDATING_LAUNCHER_SCREENS } from '#tests/helpers/held-launcher-screens.ts';
-import { DOWNLOADING, DOWNLOADING_A_THIRD, failed, type HeldScreen, INSTALLED, installing, LOST, LOST_UNPACKING, NEWER_STAGE, PLAYING, PORT_TAKEN, READY, running, showing, updated, updating, updatingLauncher, WARNING } from '#tests/helpers/held-states.ts';
+import {
+  BEGINNING,
+  beginning,
+  DOWNLOADING,
+  DOWNLOADING_A_THIRD,
+  failed,
+  type HeldScreen,
+  INSTALLED,
+  installing,
+  LOST,
+  LOST_UNPACKING,
+  NEWER_STAGE,
+  OPENING,
+  opening,
+  PLAYING,
+  PORT_TAKEN,
+  READY,
+  running,
+  showing,
+  updated,
+  updating,
+  updatingLauncher,
+  WARNING,
+} from '#tests/helpers/held-states.ts';
 
 /**
  * What a failure of the disk or the network was caused by, which no screen shows.
@@ -142,6 +165,38 @@ export const HELD_SCREENS: readonly HeldScreen[] = Array.flatten([
     {
       name: 'the warning of flashing light',
       state: WARNING,
+    },
+    {
+      name: 'a Show to be started',
+      state: BEGINNING,
+    },
+    {
+      name: 'a Show without its Opening',
+      state: beginning(false),
+    },
+    {
+      name: 'a playing Opening',
+      state: OPENING,
+    },
+    {
+      name: 'an Opening whose voice gets ready',
+      state: opening(true, 'preparing'),
+    },
+    {
+      name: 'an Opening without its voice',
+      state: opening(true, 'silent'),
+    },
+    {
+      name: 'an Opening whose name is too long to say',
+      state: opening(true, 'tooLong'),
+    },
+    {
+      name: 'an Opening whose name the voice cannot say',
+      state: opening(true, 'unsayable'),
+    },
+    {
+      name: 'a paused Opening',
+      state: opening(false, 'ready'),
     },
     {
       name: 'a playing Show',

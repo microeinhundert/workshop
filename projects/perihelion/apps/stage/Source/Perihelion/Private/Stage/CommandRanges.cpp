@@ -1,5 +1,7 @@
 #include "Stage/CommandRanges.h"
 
+#include "Algo/AllOf.h"
+
 #include "Backdrop.h"
 #include "ConfettiFall.h"
 #include "FixturePersonality.h"
@@ -251,6 +253,22 @@ namespace Perihelion::CommandRanges
 		FDeclared FreeText(const FString& Pattern, const int32 Longest)
 		{
 			return {Pattern, FBound(TInPlaceType<FFreeText>(), FFreeText{Longest})};
+		}
+
+		/**
+		 * A field that holds an artist's name.
+		 */
+		FDeclared ArtistName(const FString& Pattern)
+		{
+			return {Pattern, FBound(TInPlaceType<FArtistName>())};
+		}
+
+		/**
+		 * A field that holds a SHA-256.
+		 */
+		FDeclared Digest(const FString& Pattern)
+		{
+			return {Pattern, FBound(TInPlaceType<FDigest>())};
 		}
 
 		/**
@@ -508,6 +526,9 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetShow.Command.Effects.JetMask"), 0.0, AllJets),
 				Ranged(TEXT("SetShow.Command.Effects.ConfettiPieces"), 0.0, MostConfetti),
 
+				ArtistName(TEXT("StartShow.Command.Artist")),
+				Digest(TEXT("StartShow.Command.Announcement")),
+
 				Ranged(TEXT("SetFixtures.Command.Fixtures[].Id"), 0.0, FixtureCount - 1.0),
 				GroupIndex(TEXT("SetFixtures.Command.Fixtures[].Index")),
 				Ranged(TEXT("SetLasers.Command.Lasers[].Index"), 0.0, LaserProjectorCount - 1.0),
@@ -591,6 +612,18 @@ namespace Perihelion::CommandRanges
 
 			return Declared;
 		}
+	}
+
+	bool FDigest::IsOne(const FStringView Text)
+	{
+		/**
+		 * Whether a character is one of its digits.
+		 */
+		const auto IsDigit = [](const TCHAR Character) {
+			return (Character >= TEXT('0') && Character <= TEXT('9')) || (Character >= TEXT('a') && Character <= TEXT('f'));
+		};
+
+		return Text.Len() == Digits && Algo::AllOf(Text, IsDigit);
 	}
 
 	const FDeclared* Find(const FStringView Pattern)

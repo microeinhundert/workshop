@@ -45,7 +45,7 @@ export const SHOW_CAPTURES = {
     source: VIEW_BOOTH,
   },
   'view-crane': {
-    alt: 'The hall from the crane: the Stage in amber, magenta laser sheets and thin beams over the crowd, two columns of haze before the LED wall and dashed lines of light under the roof.',
+    alt: 'The hall from the crane: the Stage in amber, magenta laser sheets and thin beams over the crowd, two columns of haze before the LED wall, and clouds of confetti among the dashed lines of light under the roof.',
     source: VIEW_CRANE,
   },
   'view-floor': {

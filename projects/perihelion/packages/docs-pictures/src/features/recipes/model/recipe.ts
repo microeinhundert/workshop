@@ -26,6 +26,18 @@ export interface RecipeCamera {
 }
 
 /**
+ * A picture of the Show as it plays by itself, in a run of its own that starts at its second. A sitting would jump
+ * there: the limit on flicker then holds back a strobe that strikes, and what was fired burns out in the held Show.
+ */
+export interface ShowRecipe {
+  readonly kind: 'show';
+  readonly resolution: string;
+  readonly seconds: number;
+  readonly view: StageView;
+  readonly width: number;
+}
+
+/**
  * A picture of the stage, held at a second of the Show once it was sent its requests.
  */
 export interface StageRecipe {
@@ -59,6 +71,21 @@ export interface WarningRecipe {
 }
 
 /**
+ * A picture of a moment of the Opening, held with an artist's name on the LED wall.
+ */
+export interface OpeningRecipe {
+  readonly artist: string;
+  readonly kind: 'opening';
+  readonly resolution: string;
+  /**
+   * The second of the Opening, as `--opening` of `unreal:capture` takes it.
+   */
+  readonly seconds: number;
+  readonly view: StageView;
+  readonly width: number;
+}
+
+/**
  * A picture cut out of another one's capture.
  */
 interface CutRecipe {
@@ -71,7 +98,7 @@ interface CutRecipe {
 /**
  * How a picture of the docs is made.
  */
-export type Recipe = CutRecipe | StageRecipe | WarningRecipe;
+export type Recipe = CutRecipe | OpeningRecipe | ShowRecipe | StageRecipe | WarningRecipe;
 
 /**
  * The recipes of some pictures, by the names of their files.

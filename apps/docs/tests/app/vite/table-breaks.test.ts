@@ -117,6 +117,11 @@ describe('rehypeTableBreaks', () => {
       offered: 'mcp__¦codegraph__¦codegraph_¦explore',
     },
     {
+      code: String.raw`[^\p{White_Space}\p{Cc}\p{Ll}]`,
+      name: "between the properties of a pattern's characters",
+      offered: String.raw`[^\p{White_Space}¦\p{Cc}¦\p{Ll}]`,
+    },
+    {
       code: 'https://example.org/docs',
       name: 'after the host of an address, never inside its protocol',
       offered: 'https://example.org/¦docs',

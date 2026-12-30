@@ -19,8 +19,9 @@ namespace Perihelion
 	{
 	public:
 		/**
-		 * Softens the flashes from the next step on, or lets them flash again: the strobes, the heads whose shutters
-		 * flash and what strikes swell and fade (`FSoftenedLight`), before the limit on flicker takes them.
+		 * Softens the flashes from the next step on, or lets them flash again: the
+		 * strobes, the heads whose shutters flash and what strikes, the screens among
+		 * it, swell and fade (`FSoftenedLight`), before the limit on flicker takes them.
 		 */
 		void Soften(bool bShouldSoften);
 
@@ -59,7 +60,7 @@ namespace Perihelion
 		int32 HeldBack() const;
 
 		/**
-		 * Whether the limit lets less of the light of any group of LED panels pass than the last step asked for.
+		 * Whether the frame shows any group of LED panels with less light than it would without the limit.
 		 */
 		bool AreScreensHeldBack() const;
 
@@ -127,9 +128,9 @@ namespace Perihelion
 		struct FSoftened
 		{
 			/**
-			 * Every light that can flash or strike: all but the screens.
+			 * Every light, each with its own glow.
 			 */
-			TStaticArray<FSoftenedLight, FirstGroup> Lights;
+			TStaticArray<FSoftenedLight, LightCount> Lights;
 
 			/**
 			 * What each strobe gave at the full of its flash when it was last lit, in the limit's shares.
@@ -174,8 +175,13 @@ namespace Perihelion
 		TStaticArray<double, LightCount> Most = TStaticArray<double, LightCount>(InPlace, 0.0);
 
 		/**
-		 * The same as a share of what the last step asked of it, which is what the frame shows it at: where a cue
-		 * brightened the light within the frame, what it gave before says nothing about what passes now.
+		 * The most each would have shown in the same steps without the limit, in its shares.
+		 */
+		TStaticArray<double, LightCount> MostUnheld = TStaticArray<double, LightCount>(InPlace, 0.0);
+
+		/**
+		 * What each showed as a share of what the last step asked of it, which is what the frame shows it at: where a
+		 * cue brightened the light within the frame, what it gave before says nothing about what passes now.
 		 */
 		TStaticArray<double, LightCount> Shown = TStaticArray<double, LightCount>(InPlace, 1.0);
 

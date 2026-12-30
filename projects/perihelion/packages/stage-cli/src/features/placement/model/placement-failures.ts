@@ -40,3 +40,23 @@ export class CaptureSettingRepeated extends Schema.TaggedError<
     return this.message;
   }
 }
+
+/**
+ * A run asks for a moment of the Opening in a way it cannot give:
+ * beside a second of the Show, or by the artist's name alone.
+ */
+export class OpeningUnplaced extends Schema.TaggedError<
+  OpeningUnplaced,
+  {
+    readonly brand: unique symbol;
+  }
+>()('OpeningUnplaced', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the flag to leave out or to add.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}

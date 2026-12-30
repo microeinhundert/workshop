@@ -13,9 +13,13 @@ import { recordedUpdateLayer, thisLauncherLayer } from '#tests/helpers/this-laun
 /**
  * How the Stage is that a request is sent to.
  */
-interface Receiver {
+export interface Receiver {
   readonly install: InstallState;
   readonly isRefusing?: boolean;
+  /**
+   * Whether the answer to every command to the Stage is lost.
+   */
+  readonly isSilent?: boolean;
   readonly isUnderway?: boolean;
 }
 

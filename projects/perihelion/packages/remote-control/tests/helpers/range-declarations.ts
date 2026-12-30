@@ -21,21 +21,22 @@ interface Bounded<Kind extends RangedKind> {
 }
 
 /**
- * A field of a command the stage's guard declares in `CommandRanges.cpp`, by its path from the function's name
- * (`SetFixtures.Command.Fixtures[].Parameters.Pan`): one ranged from its lowest to its highest value, alone or with 0
- * beside the range, one that takes any finite number (the stage wraps it), a head's index within the group its entry
- * names, a text of one character to its longest, a preset's or a layer's name, or one refused.
+ * A field of a command the stage's guard declares in `CommandRanges.cpp`, by its path from the
+ * function's name (`SetFixtures.Command.Fixtures[].Parameters.Pan`): one ranged from its lowest
+ * to its highest value, alone or with 0 beside the range, one that takes any finite number (the
+ * stage wraps it), a head's index within the group its entry names, a text of one character to
+ * its longest, an artist's name, a digest, a preset's or a layer's name, or one refused.
  */
 export type Declared =
   | Bounded<'ranged'>
   | Bounded<'ranged-or-off'>
   | {
-      readonly kind: 'free-text';
-      readonly longest: number;
+      readonly kind: 'artist-name' | 'digest' | 'group-index' | 'layer-name' | 'preset-name' | 'refused' | 'wrapped';
       readonly path: string;
     }
   | {
-      readonly kind: 'group-index' | 'layer-name' | 'preset-name' | 'refused' | 'wrapped';
+      readonly kind: 'free-text';
+      readonly longest: number;
       readonly path: string;
     };
 
@@ -55,6 +56,8 @@ const DECLARATIONS: readonly Declaration[] = [
   { kind: 'ranged-or-off', maker: 'RangedOrOff' },
   { kind: 'wrapped', maker: 'Wrapped' },
   { kind: 'free-text', maker: 'FreeText' },
+  { kind: 'artist-name', maker: 'ArtistName' },
+  { kind: 'digest', maker: 'Digest' },
   { kind: 'group-index', maker: 'GroupIndex' },
   { kind: 'layer-name', maker: 'LayerName' },
   { kind: 'preset-name', maker: 'PresetName' },
@@ -125,7 +128,8 @@ const requireRanged = (paths: readonly string[], call: readonly string[], resolv
 };
 
 /**
- * The declarations of one call of `Wrapped`, `GroupIndex`, `LayerName`, `PresetName` or `Refused`.
+ * The declarations of one call of `Wrapped`, `ArtistName`,
+ * `Digest`, `GroupIndex`, `LayerName`, `PresetName` or `Refused`.
  */
 const unrangedAt = (paths: readonly string[], kind: Exclude<Declared['kind'], 'free-text' | RangedKind>) => {
   return Array.map(paths, (path): Declared => {
@@ -144,7 +148,7 @@ const requireCall = ({ kind }: Declaration, call: readonly string[], scope: Scop
     return Match.value(kind).pipe(
       Match.when(Match.is('ranged', 'ranged-or-off'), requireRanged(paths, call, scope.resolve)),
       Match.when(Match.is('free-text'), requireFreeText(paths, call, scope.resolve)),
-      Match.when(Match.is('wrapped', 'group-index', 'layer-name', 'preset-name', 'refused'), (unranged) => {
+      Match.when(Match.is('wrapped', 'artist-name', 'digest', 'group-index', 'layer-name', 'preset-name', 'refused'), (unranged) => {
         return Result.succeed(unrangedAt(paths, unranged));
       }),
       Match.exhaustive,

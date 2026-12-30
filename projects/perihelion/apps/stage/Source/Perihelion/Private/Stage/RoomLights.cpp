@@ -171,7 +171,7 @@ namespace Perihelion
 
 	void FRoomLights::FSoftened::Play(FAsked& Asked, const double WorldSeconds)
 	{
-		for (int32 Light = 0; Light < FirstGroup; ++Light)
+		for (int32 Light = 0; Light < LightCount; ++Light)
 		{
 			const bool bIsStrobe = Light >= FixtureCount && Light < FirstLine;
 			const double Full = Asked.Fulls[Light];
@@ -187,7 +187,7 @@ namespace Perihelion
 			}
 
 			Asked.Flashes[Light] = Level > 0.0 ? FMath::Min(Given / (Level / Full), 1.0) : 1.0;
-			Source = {.Light = Level * Asked.Flashes[Light]};
+			Source = {.Light = Level * Asked.Flashes[Light], .Group = Source.Group};
 		}
 	}
 
@@ -228,7 +228,9 @@ namespace Perihelion
 		{
 			const double Share = Last.Flashes[Light] * Limit.Passed(Light);
 			const double Level = Last.Levels[Light];
+			const double Unheld = Last.Flashes[Light] * Level;
 			Most[Light] = bIsFrameNew ? Share * Level : FMath::Max(Most[Light], Share * Level);
+			MostUnheld[Light] = bIsFrameNew ? Unheld : FMath::Max(MostUnheld[Light], Unheld);
 			Shown[Light] = Level > 0.0 ? FMath::Min(Most[Light] / Level, 1.0) : Share;
 		}
 
@@ -310,9 +312,17 @@ namespace Perihelion
 
 	bool FRoomLights::AreScreensHeldBack() const
 	{
-		return Algo::AnyOf(MakeArrayView(Shown).Right(PanelGroupCount), [](const double Passed) {
-			return Passed < 1.0;
-		});
+		for (int32 Light = FirstGroup; Light < LightCount; ++Light)
+		{
+			// Both over the frame's steps, and neither more than the last of them
+			// asks for, which is all a frame shows. A swell keeps both back alike.
+			if (Most[Light] < FMath::Min(MostUnheld[Light], Last.Levels[Light]))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	int32 FRoomLights::StepsAhead(const double DeviceSpeed)
@@ -353,11 +363,6 @@ namespace Perihelion
 
 			Step.DeviceSeconds += DeviceStep;
 
-			if (RunOn)
-			{
-				RunOn((Played + 1) * DeviceStep, Asked);
-			}
-
 			for (FStrobeState& Strobe : Asked.Strobes)
 			{
 				Strobe.SinceStart += DeviceStep;
@@ -366,6 +371,12 @@ namespace Perihelion
 			for (FPixelTubeState& Tube : Asked.PixelTubes)
 			{
 				Tube.SinceStart += DeviceStep;
+			}
+
+			// Behind the clocks, so that a frame it plays anew has them as they are then.
+			if (RunOn)
+			{
+				RunOn((Played + 1) * DeviceStep, Asked);
 			}
 		}
 

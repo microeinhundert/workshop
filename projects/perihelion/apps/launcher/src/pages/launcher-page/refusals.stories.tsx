@@ -92,6 +92,50 @@ RefusedAnswer.test('fits the smallest window', SMALLEST_WINDOW, fits);
 RefusedAnswer.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
+ * Nobody knows whether the Stage skips its Opening, since its answer never came. The words hold either way, and go once
+ * the Stage tells that it does something else. Nothing on a poster is wider than its three buttons.
+ */
+export const SkipWithoutAnswer = meta.story({
+  args: {
+    screen: 'a skip without an answer',
+  },
+  name: 'Skip without an answer',
+});
+
+SkipWithoutAnswer.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+SkipWithoutAnswer.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The Stage does not start its Show. The longest names there may be stay in their fields for the next try.
+ */
+export const RefusedShow = meta.story({
+  args: {
+    screen: 'a refused start of the longest names',
+  },
+  name: 'Refused Show',
+});
+
+RefusedShow.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+RefusedShow.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The Opening is turned off, but that cannot be saved. It stays off until the Launcher is closed.
+ */
+export const UnkeptOpening = meta.story({
+  args: {
+    screen: 'an Opening whose choice could not be kept',
+  },
+  name: 'Unkept Opening',
+  tags: ['picture'],
+});
+
+UnkeptOpening.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+UnkeptOpening.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
  * The newer Launcher that was ready can no longer be opened, on a page that only such a one helps out of.
  */
 export const RefusedRestart = meta.story({

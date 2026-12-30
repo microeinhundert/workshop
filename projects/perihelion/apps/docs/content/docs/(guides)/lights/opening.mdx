@@ -1,0 +1,108 @@
+---
+title: Open the Show with an artist's name
+description: Start the Show from its beginning with the Opening before it, and skip it when you want to.
+---
+
+The **Opening** is what the Stage plays before the Show's first beat: 26 seconds across every screen. The edge of a star beats in the dark and catches fire, until its burning surface fills the hall. A glitch tears that apart and leaves the whole sun, and the Earth moves across it until only a ring is left. The artist's name strikes right across that ring, and fire climbs on the screens beside it. For one beat all goes dark. Then the hit rolls out through the hall, and it is the first beat of the Show.
+
+<Capture name="opening-name">The Opening 22 seconds in, seen from the floor.</Capture>
+
+You hear it, too, from the PA into the hall. The star beats like a heart. Low brass rises with the fire, the sound stutters with the glitch, and near the ring the hall is almost silent, so that you hear the voice. Once the voice has named the artist the brass answers, a pulse builds up and is cut for the dark beat, and the hit falls on the Show's first beat. The light follows the sound, so a pause, a skip and a jump keep the two together, and the Stage plays on in silence where the Mac has no output. The Show itself has no sound yet.
+
+In the Launcher you need none of the commands below. It asks who is on stage before it starts the Show, has a voice announce the name, and offers **Skip** while the Opening plays.
+
+The voice says "Ladies and gentlemen." as the sun narrows to a crescent, and welcomes the artist a bar before the name strikes. The Opening never waits for the voice: words that are not there in time, or that last longer than the Opening has room for, are left out. A name that the voice would take longer than 5 seconds to welcome, or that it cannot say, is welcomed with "Welcome to Perihelion." instead, and the Launcher's window says so. A Stage that the Launcher did not start has nobody to ask for the voice, and speaks nothing.
+
+## Start the Show with a name
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/start-show.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="open-the-show.ts"'>../../../../examples/client/open-the-show.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- start-show --artist "Nova Kestrel"
+```
+
+</Tab>
+</Tabs>
+
+The wall shows the name as you write it, in capitals only where you type them. A long name goes over several lines. Leave `Artist` out and the wall shows the Stage's own name, PERIHELION. The Stage refuses a name with nothing to see, such as spaces alone.
+
+<Callout title="A letter the Stage cannot set" type="warn">
+  The Stage has letters for Latin, Cyrillic, Greek, Arabic, Thai, Chinese, Japanese and Korean names. It leaves any other out, such as an emoji or a Hebrew letter, and its log says which. Where none is left, the wall shows PERIHELION.
+</Callout>
+
+## Start without it
+
+Set `bHasOpening` to `false`, and the Show starts on its first beat:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- start-show --no-opening
+```
+
+Only `StartShow` plays the Opening. A jump with `SetTransport`, a pause and the Show starting over by itself never do.
+
+## Pause it
+
+A `SetTransport` without `Seconds` holds the Opening where it is, and with `--playing` plays it on from there:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-transport
+npm run unreal:remote -- set-transport --playing
+```
+
+[Pause and play on](/docs/lights/transport-and-views#pause-and-play-on) works the same way in the Show. So you need not know which of the two plays.
+
+Give a second and you jump into the Show at that moment, which ends the Opening. That holds for second 0 too.
+
+## Skip it
+
+`SkipOpening` ends the Opening that plays. The Show's first beat comes within a second:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/skip-opening.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="skip-the-opening.ts"'>../../../../examples/client/skip-the-opening.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- skip-opening
+```
+
+</Tab>
+</Tabs>
+
+While the Show plays, it does nothing.
+
+## Know how long is left
+
+[The state](/docs/remote-control/state) says `Opening` as its `Phase` while the Opening plays, and `OpeningSecondsLeft` counts down to the Show's first beat. `Seconds` stays at 0 until then. Start your music when the Show does.
+
+The Opening always runs in real time. The `Rate` you set holds from the Show's first beat on.
+
+## What you programmed
+
+What the Programmer holds waits while the Opening plays, and holds again from the Show's first beat. You need not release anything.
+
+The Opening asks for no flash that [the limit on flicker](/docs/lights/flicker-limit) would leave out. With [softened flashes](/docs/lights/flash-warning) its hit swells instead of striking, on the screens as in the lights.
+
+## Related
+
+- [StartShow](/docs/reference/start-show) and [SkipOpening](/docs/reference/skip-opening) in the API reference
+- [Move the Show and choose a View](/docs/lights/transport-and-views)

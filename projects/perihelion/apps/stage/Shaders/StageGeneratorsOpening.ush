@@ -1,0 +1,362 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageLimb.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * The generators of the opening's shots (`projects/perihelion/docs/design-sheet/opening.md`), which the opening
+ * alone draws with. Their fire is noise of several octaves on every screen at once, so each
+ * draws no octave finer than a texel and takes two fields from one reading where it can. The
+ * C++, which reads this text too, knows no virtual folders and includes the layer itself.
+ */
+
+/**
+ * Two chances from three whole numbers, each in [0, 1): one mixing gives both.
+ */
+float2 StageChances(int Across, int Up, int Seed)
+{
+	uint Mixed = uint(Across) * 2654435761 ^ uint(Up) * 2246822519 ^ uint(Seed) * 3266489917;
+	Mixed = (Mixed ^ (Mixed >> 15)) * 739982445;
+	Mixed = (Mixed ^ (Mixed >> 12)) * 695872825;
+	Mixed = Mixed ^ (Mixed >> 15);
+	return float2(float(Mixed >> 20) / 4096.0, float((Mixed >> 8) & 4095) / 4096.0);
+}
+
+/**
+ * What a corner of a living noise's cell holds at a time, two fields of -1 to 1:
+ * each swells and sinks at a pace of its own, a turn to a unit of time on the mean.
+ */
+float2 StageLivingCorner(int Across, int Up, int Seed, float Time)
+{
+	const float2 Chances = StageChances(Across, Up, Seed);
+	const float Turn = StageFullTurn * (Chances.x + (0.6 + 0.8 * Chances.y) * Time);
+	return float2(sin(Turn), cos(Turn + StageFullTurn * Chances.y));
+}
+
+/**
+ * Noise at a point of a plane that lives: its forms change where they stand as the time runs, and none of them comes
+ * again. Two fields of -1 to 1, a unit to its cell, eased so that a ridge cut from it shows no cell.
+ */
+float2 StageLivingNoise(float2 Point, float Time, int Seed)
+{
+	const float Left = floor(Point.x);
+	const float Below = floor(Point.y);
+	const float Across = Point.x - Left;
+	const float Up = Point.y - Below;
+	const float EasedAcross = Across * Across * Across * (Across * (6.0 * Across - 15.0) + 10.0);
+	const float EasedUp = Up * Up * Up * (Up * (6.0 * Up - 15.0) + 10.0);
+	const int Column = int(Left);
+	const int Row = int(Below);
+	const float2 Lower = (1.0 - EasedAcross) * StageLivingCorner(Column, Row, Seed, Time) + EasedAcross * StageLivingCorner(Column + 1, Row, Seed, Time);
+	const float2 Upper = (1.0 - EasedAcross) * StageLivingCorner(Column, Row + 1, Seed, Time) + EasedAcross * StageLivingCorner(Column + 1, Row + 1, Seed, Time);
+	return (1.0 - EasedUp) * Lower + EasedUp * Upper;
+}
+
+/**
+ * Living noise of a number of octaves, two fields of -1 to 1, each octave half as strong, twice as fine and half
+ * again as fast. It leaves out the octaves finer than a texel, whose size is given in cells.
+ */
+float2 StageLivingFractal(float2 Point, float Time, int Octaves, int Seed, float Footprint)
+{
+	const int Resolved = int(clamp(1.0 + log(0.5 / max(Footprint, 1e-6)) / log(2.0), 1.0, float(Octaves)));
+	float2 Sum = float2(0.0, 0.0);
+	float Strength = 0.5;
+	float Whole = 0.0;
+	float Pace = 1.0;
+	float2 Read = Point;
+
+	for (int Octave = 0; Octave < Resolved; ++Octave)
+	{
+		Sum = Sum + Strength * StageLivingNoise(Read, Pace * Time, Seed + Octave);
+		Whole += Strength;
+		Strength *= 0.5;
+		Pace *= 1.5;
+		// Each octave is turned against the last, so their lattices never show as one.
+		Read = float2(1.6 * Read.x + 1.2 * Read.y + 1.7, 1.6 * Read.y - 1.2 * Read.x + 9.2);
+	}
+
+	return (1.0 / Whole) * Sum;
+}
+
+/**
+ * A vein of fire where such noise crosses its middle, 0 to 1: the higher the power, the finer it is drawn.
+ */
+float StageVein(float Noise, float Power)
+{
+	return pow(saturate(1.0 - 0.6 * abs(Noise)), Power);
+}
+
+/**
+ * Skin: the star's surface close by, veins of fire that fork and flow over deep ember, white where the ground under
+ * them is hot. `Density` is how far it lies back: at 0 it stands flat before the eye, at 1 it runs away from the eye
+ * to a horizon 1.22 over the centre, finer and dimmer with the way. `First` and `Second` are how fast it drifts across
+ * and up or away, units a cycle, `Distortion` how far its flow bends the veins, `Count` how many sizes of veins lie
+ * over each other, 1 to 3, `Detail` how finely the largest fork, and `Glow` how hot it burns, 1 at rest: more whitens
+ * its hottest and leaves the ember as it is. A stroke of the heart shows in what moves, which is no change of
+ * its light: `Width` is how far the strokes so far have carried it on along its drift, cycles of it, and `Softness`
+ * how far one has swollen the veins, 0 at rest. The tone runs from the ember to the white of the veins' crossings.
+ */
+FStageInk StageSkin(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+
+	// The plain as the eye sees it: `Below` is how far under the horizon a point lies, and `Away` how far off.
+	const float Below = 1.22 - Point.Place.y + 0.05 * sin(0.8 * Point.Place.x);
+	const float Away = lerp(1.0, 0.62 / max(Below, 0.02), Layer.Density);
+	const float2 Lying = (1.0 - Layer.Density) * Point.Place + Layer.Density * float2(1.5 * Away * Point.Place.x, 1.7 * Away);
+	const float2 Ground = Lying + (Time + Layer.Width) * float2(Layer.First, Layer.Second);
+	const float Far = Layer.Density * smoothstep(1.2, 9.0, Away);
+	const float Texel = Point.Footprint * lerp(1.0, Away * max(1.5, 2.74 * Away), Layer.Density);
+
+	// The flow that bends the veins, and how hot the ground is: both from one reading.
+	const float2 Flow = StageLivingFractal(1.1 * Ground, 0.1 * Time, 3, Layer.Seed, 1.1 * Texel);
+	const float2 Bent = float2(2.6 * Ground.x, 1.7 * Ground.y) + Layer.Distortion * Flow;
+	const float Warmth = StageLivingFractal(0.8 * Ground + 0.35 * Flow, 0.06 * Time, 3, Layer.Seed + 31, 0.8 * Texel).x;
+	const float Heat = smoothstep(-0.32, 0.44, Warmth);
+
+	// The veins, each size a reading of its own.
+	const float Large = StageVein(StageLivingFractal(Bent, 0.13 * Time, Layer.Detail, Layer.Seed + 7, 2.6 * Texel).x, 9.0 / (1.0 + Layer.Softness));
+	float Veins = 1.5 * (1.0 - 0.5 * Far) * Large;
+
+	if (Layer.Count > 1 && Far < 1.0)
+	{
+		Veins += 0.55 * (1.0 - Far) * StageVein(StageLivingFractal(2.3 * Bent + float2(4.0, 4.0), 0.13 * Time, Layer.Detail - 1, Layer.Seed + 13, 6.0 * Texel).y, 7.0);
+	}
+
+	if (Layer.Count > 2 && Far < 1.0)
+	{
+		Veins += 0.16 * (1.0 - Far) * StageVein(StageLivingFractal(5.1 * Bent + float2(9.0, 9.0), 0.13 * Time, Layer.Detail - 2, Layer.Seed + 19, 13.0 * Texel).x, 5.0);
+	}
+
+	// Mostly dark: the ground between the veins is a fortieth of a vein, and a cold stretch a fourteenth of a hot one.
+	const float Ember = 1.6 * (0.025 + Veins) * (0.1 + 1.3 * Heat * Heat);
+	// Before the eye's feet a vein is as wide as the wall is high, and only its crest is white, not the whole of it.
+	const float Near = Layer.Density * smoothstep(0.8, 1.7, Below);
+	const float White = lerp(3.2, 2.2, Near) * Layer.Glow * pow(Large * Heat, lerp(2.2, 5.0, Near));
+
+	// The plain dims toward the eye and ends at the horizon, where the star's haze stands over it.
+	const float Shade = lerp(1.0, 0.8 * lerp(1.0, 0.5, smoothstep(1.4, 2.3, Below)) * smoothstep(0.0, 0.1, Below), Layer.Density);
+	const float Haze = Layer.Density * 0.55 * exp(-max(0.02 - Below, 0.0) / 0.035) * smoothstep(0.035, 0.0, Below);
+	const float Light = Shade * (Ember + White) + Haze;
+	// Deep amber: only a crossing of hot veins leaves the ember's colour, and no light reaches the screen's white.
+	const float Tone = saturate(0.5 * Shade * White / max(Light, 1e-4) + 0.15 * smoothstep(1.0, 4.0, Light));
+	return StageInkOf(1.0 - exp(-0.6 * Light), Tone);
+}
+
+/**
+ * Edge: the star's limb from so near that it is a line across the whole hall, turned a little out of the level, with
+ * fire standing on it and a veil over that, and dark body under it. The picture space's unit is the shot's. `Density`
+ * is how far the shot has come, 0 to 1: the limb turns and sinks slowly, and the stretch that is lit, a third right of
+ * the middle at first, wanders left and widens. `Glow` is how high its light stands, which a stroke of the heart
+ * lifts. The tone runs from the ember to the white of the limb's own line.
+ */
+FStageInk StageEdge(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float Come = Layer.Density;
+	const float2 Turned = StageLimbTurned(Point.Place, Come);
+	const float Over = StageOverLimb(Turned);
+	const float Along = Turned.x - (0.62 - 0.25 * Come);
+	const float Lit = Layer.Glow * (exp(-Along * Along * (1.3 - 0.8 * Come)) + 0.42 / (1.0 + 0.35 * Along * Along));
+
+	if (Over <= 0.0)
+	{
+		// The body under the limb: grain that glows a hand's breadth deep.
+		const float Grain = 0.5 + 0.5 * StageLivingFractal(float2(9.0 * Turned.x, 60.0 * Over), 0.0, 3, Layer.Seed + 5, 60.0 * Point.Footprint).x;
+		return StageInkOf(1.0 - exp(-0.6 * 0.55 * Lit * exp(Over / 0.035) * Grain * Grain), 0.0);
+	}
+
+	// No line is drawn finer than a texel.
+	const float Fine = max(0.0045, 0.75 * Point.Footprint);
+	const float Finest = max(0.0016, 0.5 * Point.Footprint);
+	const float Fire = 0.5 + 0.5 * StageLivingFractal(float2(3.0 * Turned.x, 14.0 * Over - 0.1 * Time), 0.16 * Time, 3, Layer.Seed, 14.0 * Point.Footprint).x;
+	const float Veil = 0.5 + 0.5 * StageLivingFractal(1.4 * Turned + float2(0.03 * Time, 0.0), 0.09 * Time, 3, Layer.Seed + 31, 1.4 * Point.Footprint).x;
+	const float Ember = Lit * (5.0 * exp(-Over / Fine) + 0.55 * exp(-Over / (0.035 + 0.02 * Fire)) * (0.4 + 1.2 * Fire) + 0.16 * exp(-Over / 0.34) * (0.15 + 1.7 * Veil * Veil));
+	const float White = 7.0 * Lit * Lit * exp(-Over / Finest);
+	const float Light = Ember + White;
+	return StageInkOf(1.0 - exp(-0.6 * Light), saturate(White / max(Light, 1e-4)));
+}
+
+/**
+ * Sun: the whole star in haze, and the Earth, a black disc, that may stand before it. The place is the sun's middle
+ * and the unit the shots' own, in which its radius is .7. `First` and `Second` are where the Earth's middle lies from
+ * the sun's, `Width` is its radius, `Softness` how far its edge fades, 0 for as sharp as a texel, and `Distortion` how
+ * bright the hair of light on its edge toward the sun stands. `Density` is 1 for the picture with the sun in it, and 0
+ * for the haze alone: that of a height over the sun, whatever height the point lies at, for a screen that hangs before
+ * the hall and could only show a cut of the disc. `Glow` is how bright the sun's face burns, 1 at rest. The haze has
+ * its light from what still shows of the sun. The tone runs from the ember to the white of the sun's middle.
+ */
+FStageInk StageSun(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Radius = 0.7;
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float2 Seen = float2(Point.Place.x, lerp(max(abs(Point.Place.y), 1.6), Point.Place.y, Layer.Density));
+	const float2 Earth = float2(Layer.First, Layer.Second);
+	const float Away = length(Earth);
+	const float Shown = saturate((Away - (Layer.Width - Radius)) / (2.0 * Radius));
+	const float Beyond = length(Seen - Earth) - Layer.Width;
+	const float Edge = max(Layer.Softness, max(0.0022, 0.75 * Point.Footprint));
+	const float Open = smoothstep(-Edge, Edge, Beyond);
+
+	// The haze drifts to the right in streaks, bent by a slower one.
+	const float2 Bend = StageLivingFractal(0.8 * Point.Place, 0.08 * Time, 3, Layer.Seed + 11, 0.8 * Point.Footprint);
+	const float2 Streaked = float2(0.9 * Point.Place.x - 0.1 * Time, 1.7 * Point.Place.y) + 0.7 * Bend;
+	const float Haze = saturate(0.5 + 0.45 * StageLivingFractal(Streaked, 0.12 * Time, 5, Layer.Seed, 1.7 * Point.Footprint).x);
+	const float Lit = sqrt(Shown);
+	const float Over = length(Seen) / Radius;
+	const float Out = max(Over - 1.0, 0.0);
+	float Light = 1.5 * Lit * (2.2 * Layer.Density * exp(-Out / 0.06) + 0.4 * exp(-Out / 0.4) * (0.35 + 1.5 * Haze * Haze) + 0.3 * exp(-Out / 2.6) * (0.03 + 3.4 * Haze * Haze * Haze));
+
+	if (Layer.Density > 0.0 && Over < 1.05 && Beyond > -Edge)
+	{
+		// The sun's own face, whose edge the air bends a little, and which dims toward it.
+		const float2 Shiver = 0.002 * StageLivingFractal(7.0 * Point.Place, 0.8 * Time, 2, Layer.Seed + 17, 7.0 * Point.Footprint);
+		const float Shivered = length(Point.Place + Shiver) / Radius;
+		const float Soft = max(0.011, Point.Footprint / Radius);
+		const float Face = Layer.Density * smoothstep(1.0 + Soft, 1.0 - Soft, Shivered);
+		const float2 Stirred = StageLivingFractal(3.0 * Point.Place, 0.08 * Time, 3, Layer.Seed + 23, 3.0 * Point.Footprint);
+		const float Grain = 0.5 + 0.45 * StageLivingFractal(5.0 * Point.Place + 0.7 * Stirred, 0.1 * Time, 4, Layer.Seed + 29, 5.0 * Point.Footprint).x;
+		const float Risen = sqrt(max(1.0 - Shivered * Shivered, 0.0));
+		// Never dimmer than the glow at its edge, or a dark line would part the two.
+		Light = lerp(Light, max(Light, 3.9 * Layer.Glow * (0.6 + 1.25 * Risen) * (0.72 + 0.55 * Grain)), Face);
+	}
+
+	Light *= Open;
+	// Haze lies before the Earth too, so its black has a depth.
+	Light += 0.03 * Lit * exp(-1.1 * length(Seen - float2(0.5, 0.0))) * (0.4 + Haze);
+
+	if (Layer.Distortion > 0.0)
+	{
+		const float Toward = max(dot(Seen - Earth, float2(0.0, 0.0) - Earth) / max(length(Seen - Earth) * Away, 1e-4), 0.0);
+		Light += 1.6 * Layer.Distortion * exp(-abs(Beyond) / max(0.0035, 0.5 * Point.Footprint)) * Toward * Toward * Toward * sqrt(Lit);
+	}
+
+	// Full light would burn the disc out to a white hole, so the brightest of it keeps the ember's warmth.
+	return StageInkOf(0.58 * (1.0 - exp(-0.55 * Light)), 0.18 * smoothstep(0.8, 6.0, Light));
+}
+
+/**
+ * Threads: what is left of the covered sun, a thin ring of fire round a black disc of radius .735, spun of
+ * threads that run along it and turn, faster the nearer they lie. The unit is the shots' own. `Density` is
+ * how far it has grown out of the dark, 0 to 1, `Distortion` how wild it has become, 0 for a hair of light
+ * and 1 for fire far out from the rim, and `Glow` how bright a stroke of the heart has it, 1 at rest.
+ * `First` and `Second` are half the width and the height of the name that stands before it, and `Softness`
+ * how far it darkens behind the letters, 0 to 1. Threads are cut from noise that is even along the ring
+ * and fine across it: the way out from the rim takes the place of the time in it, so the ring has no seam.
+ */
+FStageInk StageThreads(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Radius = 0.735;
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float Away = length(Point.Place);
+	const float Out = (Away - Radius) / Radius;
+
+	if (Out < -0.12)
+	{
+		return StageInkOf(0.0, 0.0);
+	}
+
+	const float Beyond = max(Out, 0.0);
+	const float Texel = Point.Footprint / Radius;
+	const float2 Way = (1.0 / max(Away, 1e-4)) * Point.Place;
+	const float2 Turned = StageTurned(Way, -(0.16 * Time + 0.9 * exp(-4.0 * Beyond)));
+	const float Bend = 0.5 * StageLivingFractal(1.6 * Turned, 1.25 * Out + 0.025 * Time, 3, Layer.Seed, 1.6 * Texel).x;
+	const float Bent = Out + 0.12 * Bend * (0.25 + 5.0 * Out);
+
+	const float Broad = StageVein(StageLivingFractal(2.2 * Turned, 13.0 * Bent - 0.05 * Time, 4, Layer.Seed + 7, 13.0 * Texel).x, 7.0);
+	const float Fine = StageVein(StageLivingFractal(3.4 * Turned + float2(4.0, 4.0), 31.0 * Bent + 0.065 * Time, 3, Layer.Seed + 13, 31.0 * Texel).y, 6.0);
+	const float Grain = 0.5 + 0.5 * StageLivingFractal(1.9 * Turned, 60.0 * Bent, 2, Layer.Seed + 19, 60.0 * Texel).x;
+	const float Thick = smoothstep(0.22, 0.75, 0.5 + 0.5 * StageLivingFractal(1.7 * Turned + float2(2.0, 2.0), 2.5 * Bent - 0.06 * Time, 3, Layer.Seed + 29, 2.5 * Texel).x);
+
+	// One side of the ring burns brighter, and wanders round it.
+	const float Side = 0.5 + 0.5 * dot(Way, float2(cos(2.19 + 0.11 * Time), sin(2.19 + 0.11 * Time)));
+	const float Bright = 0.3 + 1.35 * pow(max(Side, 0.0), 2.2);
+	const float Rim = Out + 0.012 * Bend;
+	const float Within = smoothstep(-0.004 - Texel, 0.006, Rim);
+	const float Wide = lerp(0.05, 0.12, Layer.Density) + 0.34 * Layer.Distortion;
+	const float Body = 1.8 * exp(-max(Bent, 0.0) / Wide) * (0.06 + lerp(1.1, 0.8, Layer.Distortion) * Broad + lerp(0.8, 1.4, Layer.Distortion) * Fine * (0.3 + Grain)) * lerp(Thick, 1.0, 0.25 * Layer.Distortion);
+	const float Thread = 1.9 * exp(-abs(Rim - 0.006) / max(0.0042, 0.4 * Texel));
+	const float Line = Thread + 0.3 * exp(-Beyond / 0.028);
+	const float Grown = 0.25 + 0.75 * Layer.Density;
+	const float Veil = 0.05 * exp(-Beyond / 0.5) * (Layer.Density + 1.6 * Layer.Distortion) * (0.5 + 0.5 * Bend);
+	const float Light = Within * (Layer.Glow * Grown * (1.0 + 1.3 * Layer.Distortion) * Bright * (Body + 1.35 * Line) + Veil);
+	const float Tone = 0.12 * smoothstep(0.12, 0.0, Bent) + 0.4 * saturate(Thread);
+	const float2 Past = float2(max(abs(Point.Place.x) - Layer.First, 0.0), max(abs(Point.Place.y) - Layer.Second, 0.0));
+	const float Shade = 1.0 - Layer.Softness * smoothstep(0.16, 0.0, length(Past));
+	return StageInkOf(0.38 * Shade * (1.0 - exp(-0.55 * Light)), Tone);
+}
+
+/**
+ * Blade: one line of light through the middle of each panel, bright at its core and with a
+ * skirt five times as wide and a quarter as bright. `First` and `Second` say across which way
+ * it is measured, as shares of the panel's half width and half height, and `Width` how far from
+ * the middle its core has fallen to a third, in the same measure. The tone is the first.
+ */
+FStageInk StageBlade(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Beside = abs(Layer.First * Point.Within.x + Layer.Second * Point.Within.y);
+	return StageInkOf(exp(-Beside / Layer.Width) + 0.25 * exp(-Beside / (5.0 * Layer.Width)), 0.0);
+}
+
+/**
+ * Blaze: a blade of light down the middle of each panel, and fire that climbs in it. `First` and `Second` say across
+ * which way the blade is measured, as `StageBlade`'s do, and the fire climbs the other way, from the panel's foot or
+ * its left end. `Width` is how wide the blade stands, `Glow` how bright it burns and `Softness` how white its core.
+ * `Density` is how far the fire has climbed, 0 to 1, and `Distortion` how bright a stroke of the heart has it.
+ */
+FStageInk StageBlaze(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float Along = 0.5 + 0.5 * (Layer.Second * Point.Within.x + Layer.First * Point.Within.y);
+	const float Sway = 0.05 * (1.0 + 3.0 * Layer.Density) * StageLivingFractal(float2(2.5 * Along, 3.7), 0.25 * Time, 3, Layer.Seed, 2.5 * Point.Footprint).x;
+	const float Beside = Layer.First * Point.Within.x + Layer.Second * Point.Within.y + Sway;
+	const float Fine = 0.5 + 0.5 * StageLivingFractal(float2(2.2 * Beside + 6.0 * Sway, 7.0 * Along - 1.4 * Time), 0.3 * Time, 4, Layer.Seed + 5, 7.0 * Point.Footprint).x;
+	const float Far = abs(Beside);
+	const float Core = Layer.Softness * exp(-Far / (0.5 * Layer.Width));
+	float Light = Layer.Glow * (exp(-Far / Layer.Width) + 0.25 * exp(-Far / (5.0 * Layer.Width))) * (0.45 + 1.2 * Fine) + Core;
+
+	if (Layer.Density > 0.0)
+	{
+		const float Risen = smoothstep(0.0, 0.25, 1.25 * Layer.Density - Along + 0.18 * (Fine - 0.5));
+		const float Veins = StageVein(StageLivingFractal(float2(0.9 * Beside + 4.0 * Sway, 2.2 * Along - 0.45 * Time), 0.1 * Time, 5, Layer.Seed + 9, 2.2 * Point.Footprint).x, 5.0);
+		Light += Risen * Layer.Density * (1.9 * Veins + 0.15) * Layer.Distortion;
+	}
+
+	const float Full = Layer.Density * Layer.Density;
+	const float Tone = 0.75 * Core / max(Light, 1e-4) + (0.2 + 0.1 * Full) * smoothstep(1.0, 5.0, Light);
+	return StageInkOf((0.36 + 0.16 * Full + 0.1 * saturate(Core)) * (1.0 - exp(-0.45 * Light)), saturate(Tone));
+}
+
+/**
+ * Blast: a flash of white that dies within a beat, its front running out from the middle, and the fire it leaves, whose
+ * broad veins roll outward over the whole hall. `Density` is how many beats ago it struck, a cycle is a second, and
+ * `Glow` how much brighter than the middle it strikes here, 1 for as bright. The picture space's unit is the shot's.
+ */
+FStageInk StageBlast(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float Since = Layer.Density;
+	const float Away = length(Point.Place);
+	// Eased about the middle, where the ways part, so that the fire is not drawn to a point there.
+	const float2 Way = (1.0 / sqrt(Away * Away + 0.12)) * Point.Place;
+	const float Front = Away - (0.72 + 1.9 * (1.0 - exp(-1.2 * Since)));
+
+	// The fire rolls toward the eye and outward, fast at first.
+	const float2 Near = (0.75 - 0.1 * smoothstep(0.0, 4.0, Since)) * Point.Place;
+	const float2 Flow = StageLivingFractal(1.3 * Near, 0.35 * Time, 4, Layer.Seed, 1.0 * Point.Footprint);
+	const float2 Fire = Near + 0.45 * Flow - 0.22 * Since * exp(-0.4 * Since) * Way;
+	const float Broad = StageVein(StageLivingFractal(1.9 * Fire, 0.4 * Time, 5, Layer.Seed + 7, 1.5 * Point.Footprint).x, 6.0);
+	const float Fine = StageVein(StageLivingFractal(4.6 * Fire + float2(3.0, 3.0), 0.6 * Time, 4, Layer.Seed + 13, 3.5 * Point.Footprint).y, 5.0);
+	const float Heat = smoothstep(-0.4, 0.4, StageLivingFractal(0.9 * Fire + float2(4.0, 4.0), 0.2 * Time, 4, Layer.Seed + 29, 0.7 * Point.Footprint).x);
+
+	const float Blast = 6.0 * exp(-4.2 * Since) + 1.6 * exp(-1.1 * Since) * exp(-Front * Front / 0.05);
+	const float Embers = 1.5 * exp(-0.16 * Since) * (0.05 + 2.3 * Broad + 0.8 * Fine) * (0.18 + 1.5 * Heat * Heat);
+	const float Pale = 3.0 * exp(-0.3 * Since) * Broad * Broad * Heat * Heat;
+	const float Light = Layer.Glow * (Blast + Embers + Pale);
+	const float White = saturate(0.35 * Blast);
+	const float Tone = White + (1.0 - White) * (0.4 * Pale / max(Embers + Pale, 1e-4) + 0.2 * smoothstep(1.5, 6.0, Light));
+	return StageInkOf(lerp(0.5, 0.85, White) * (1.0 - exp(-0.5 * Light)), saturate(Tone));
+}

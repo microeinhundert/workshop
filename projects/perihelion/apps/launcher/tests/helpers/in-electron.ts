@@ -16,6 +16,15 @@ export const reachInPage = () => {
 };
 
 /**
+ * The typefaces the page brings, each with whether it was read. It runs in the page.
+ */
+export const typefacesInPage = (): readonly string[] => {
+  return Array.from(document.fonts, ({ family, status }) => {
+    return `${family}: ${status}`;
+  });
+};
+
+/**
  * Moves a timeline to a moment as a screen reader does, in one step: gives every moment
  * it then shows, in seconds, until it shows one past `end`. It runs in the page.
  */
@@ -146,7 +155,7 @@ interface FramesInPage extends PartsInPage {
  */
 export const textsInPage = ({ blocks, groups }: PartsInPage): readonly BoxInPage[] => {
   const all: readonly (Element | null)[] = [...document.querySelectorAll('.window *')];
-  const read = [...document.querySelectorAll('.window :not([inert] *, .hidden-progress, .name *, .notice-details *, .notice-news)')];
+  const read = [...document.querySelectorAll('.window :not([inert] *, .unseen, .unseen *, .name *, .notice-details *, .notice-news)')];
 
   return read.flatMap((element) => {
     const block = all.indexOf(element.closest(blocks) ?? element);
@@ -218,20 +227,23 @@ export const framesInPage = ({ blocks, frames, groups }: FramesInPage): readonly
  */
 export const nameInPage = (): readonly string[] => {
   const [letters] = document.querySelectorAll('.name[data-place="whole"] > .name-letters-high, .name[data-place="cropped"] > .name-letters-low');
-  const word = letters?.getBoundingClientRect();
   const column = letters?.parentElement?.getBoundingClientRect();
 
-  if (word === undefined || column === undefined) {
+  if (letters === undefined || column === undefined) {
     return ['there is no name'];
   }
 
-  const off = word.left + word.right - column.left - column.right;
+  const drawn = document.createRange();
 
-  if (Math.abs(off) <= 2) {
-    return [];
-  }
+  drawn.selectNodeContents(letters);
 
-  return [`the name ends ${off.toFixed(1)} off its column`];
+  const word = drawn.getBoundingClientRect();
+  // The browser spaces the last letter too, where the space is no part of the word.
+  const off = word.left + word.right - Number(getComputedStyle(letters).letterSpacing.replace('px', '')) - column.left - column.right;
+
+  return [`the name ends ${off.toFixed(1)} off its column`].filter(() => {
+    return Math.abs(off) > 2;
+  });
 };
 
 /**

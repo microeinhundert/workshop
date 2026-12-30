@@ -23,8 +23,8 @@ export interface ShowPosition {
   readonly release: (seconds: number) => void;
   readonly seconds: number;
   /**
-   * Plays the paused Show, or pauses the playing one, at the moment
-   * the timeline shows, also where it was not let go of yet.
+   * Plays the paused Show, or pauses the playing one: at the moment the person moved the
+   * timeline to, for as long as it is kept there, and otherwise where the Show stands.
    */
   readonly turn: () => void;
 }
@@ -34,7 +34,7 @@ export interface ShowPosition {
  */
 export const useShowPosition = (transport: Transport, mover: ShowMover): ShowPosition => {
   const counted = useCountedSeconds(transport);
-  const { follow, held, hold, send } = useHeldMoment(transport, mover);
+  const { follow, held, hold, move, turn } = useHeldMoment(transport, mover);
 
   // Whether the timeline was moved since the Stage was last asked: only then is there something to let go of.
   const isMoved = useMutableRef(false);
@@ -45,22 +45,23 @@ export const useShowPosition = (transport: Transport, mover: ShowMover): ShowPos
   });
 
   return {
-    follow,
+    follow: () => {
+      MutableRef.set(isMoved, false);
+      follow();
+    },
     hold: (moment) => {
       MutableRef.set(isMoved, true);
       hold(moment);
     },
     release: (moment) => {
       if (MutableRef.getAndSet(isMoved, false)) {
-        send(moment, ({ isPlaying }) => {
-          return isPlaying;
-        });
+        move(moment, Struct.get('isPlaying'));
       }
     },
     seconds,
     turn: () => {
       MutableRef.set(isMoved, false);
-      send(seconds, Function.constant(!transport.isPlaying));
+      turn(seconds, Function.constant(!transport.isPlaying));
     },
   };
 };

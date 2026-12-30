@@ -7,7 +7,7 @@ import { takeOnStage } from '#src/app/cli/take-on-stage.ts';
 import { type ConsoleSetting, requireDistinctSettings } from '#src/features/placement/model/console-setting.ts';
 import type { Resolution } from '#src/features/placement/model/resolution.ts';
 import { OPENING_SECOND } from '#src/features/placement/model/stage-opening.ts';
-import { type CameraFlags, requireCameraPlacement } from '#src/features/placement/model/stage-placement.ts';
+import { type CameraFlags, requireCameraPlacement, type StagePlacement } from '#src/features/placement/model/stage-placement.ts';
 import { plannedPictures, SittingPlan } from '#src/features/sitting/model/sitting-plan.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 
@@ -19,6 +19,21 @@ interface SittingFlags extends CameraFlags {
   readonly resolution: Resolution;
   readonly set: readonly ConsoleSetting[];
 }
+
+/**
+ * Where a sitting's run starts, before its first picture: held in the Show, with what holds for every picture.
+ */
+const sittingPlacement = (camera: StagePlacement['camera'], settings: StagePlacement['settings']): StagePlacement => {
+  return {
+    areFlashesSoftened: false,
+    camera,
+    isPlaying: false,
+    opening: Option.none(),
+    seconds: Option.some(OPENING_SECOND),
+    settings,
+    viewName: Option.none(),
+  };
+};
 
 /**
  * Takes the pictures of a plan in one run of the built stage, and prints the files written.
@@ -33,14 +48,7 @@ const sitting = Effect.fn('sitting')(function* (flags: SittingFlags) {
 
   yield* takeOnStage(engine, stage, {
     pictures,
-    placement: {
-      areFlashesSoftened: false,
-      camera,
-      isPlaying: false,
-      seconds: Option.some(OPENING_SECOND),
-      settings,
-      viewName: Option.none(),
-    },
+    placement: sittingPlacement(camera, settings),
     resolution,
   });
 

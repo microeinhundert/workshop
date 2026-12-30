@@ -3,7 +3,7 @@ import { DigitsNumberSchema, PROCESS_GRACE, type ProcessRun, runProcess, signalP
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
 import { type InstalledVersion, VersionNumber } from '@microeinhundert/updates';
-import { Array, Context, Deferred, Duration, Effect, Fiber, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
+import { Array, Context, Deferred, Duration, Effect, Fiber, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
@@ -14,10 +14,11 @@ import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { starterOf } from '#tests/helpers/playback/program-starter.ts';
 
 /**
- * How a stand-in for the Stage behaves. It ends by itself before it runs where it crashes
- * and where its window is closed. A late one serves only a while after its start.
+ * How a stand-in for the Stage behaves. It ends by itself before it runs where it
+ * crashes and where its window is closed. A late one serves only a while after
+ * its start, and a dropping one breaks its connections as a Show is started.
  */
-export type StandInHabit = 'closing' | 'crashing' | 'late' | 'serving' | 'silent' | 'stubborn';
+export type StandInHabit = 'closing' | 'crashing' | 'dropping' | 'late' | 'serving' | 'silent' | 'stubborn';
 
 /**
  * How a stand-in for the Stage differs from one that serves at once and speaks the Launcher's version.
@@ -113,8 +114,8 @@ const nodePath = runProcess(
 );
 
 /**
- * The lines of a file in their order, but for those that are empty:
- * what a stand-in was told of where it reports to, one variable a line.
+ * The lines of a file in their order, but for those that are empty: what a stand-in was
+ * told of where it reports to, or of where the announcements are, one variable a line.
  */
 const linesOf = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -122,6 +123,11 @@ const linesOf = Effect.fnUntraced(function* (file: string) {
 
   return pipe(String.split(text, '\n'), Array.filter(String.isNonEmpty), Array.sort(Order.String));
 });
+
+/**
+ * Reads the command a stand-in was last told to start the Show with, by its fields on the wire.
+ */
+const decodeStart = Schema.decodeEffect(Schema.fromJsonString(Schema.JsonObject));
 
 /**
  * What a stand-in does once it has noted its process. Node loads for seconds on a busy machine, so only one that serves
@@ -132,15 +138,15 @@ const behaviourOf = (habit: StandInHabit, serving: string) => {
     Match.when('crashing', Function.constant('exit 1')),
     Match.when('closing', Function.constant('exit 0')),
     Match.when('silent', Function.constant('exec sleep 3600')),
-    Match.whenOr('late', 'serving', 'stubborn', Function.constant(serving)),
+    Match.whenOr('dropping', 'late', 'serving', 'stubborn', Function.constant(serving)),
     Match.exhaustive,
   );
 };
 
 /**
- * What stands in for the packaged Stage: the text of its program, where it answers, and the id of its process once it
- * has started. The shell writes the id before Node takes its place under the same one, so a busy machine that loads
- * Node slowly holds no test up; the id does not say that Node runs.
+ * What stands in for the packaged Stage: the text of its program, where it answers, the id of its process once it has
+ * started, and how it was last told to start the Show. The shell writes the id before Node takes its place under the
+ * same one, so a busy machine that loads Node slowly holds no test up; the id does not say that Node runs.
  */
 export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', port, version = STAGE_API_VERSION }: StandInOptions = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -151,29 +157,24 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
   const pidFile = path.join(notes, 'pid');
   const program = path.join(import.meta.dirname, 'stand-in-program.ts');
 
-  /**
-   * Reads the id the process has written, and fails until it has.
-   */
-  const readPid = Effect.gen(function* () {
-    const text = yield* fileSystem.readFileString(pidFile);
-
-    return yield* decodePid(text);
-  });
-
   return {
+    announcementsVariables: linesOf(`${pidFile}.announcements`),
     endpoint: {
       ...STAGE_ENDPOINT,
       webSocketPort: port ?? free,
     },
     hasRun: fileSystem.exists(pidFile),
-    pid: readPid.pipe(Effect.retry(Schedule.spaced(Duration.millis(50))), inRealTime('the stand-in naming its process', STATE_WAIT)),
+    // Fails until the script has written the id.
+    pid: Effect.flatMap(fileSystem.readFileString(pidFile), decodePid).pipe(Effect.retry(Schedule.spaced(Duration.millis(50))), inRealTime('the stand-in naming its process', STATE_WAIT)),
     reportVariables: linesOf(`${pidFile}.environment`),
     script: unindent`
       #!/bin/sh
       env | grep '^SENTRY_' > '${pidFile}.environment'
+      env | grep '^PERIHELION_ANNOUNCEMENTS_' > '${pidFile}.announcements'
       printf '%s' $$ > '${pidFile}'
-      ${behaviourOf(habit, `STAGE_HABIT=${habit} STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"`)}
+      ${behaviourOf(habit, `STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"`)}
     `,
+    showStart: Effect.flatMap(fileSystem.readFileString(`${pidFile}.start`), decodeStart),
   };
 });
 
@@ -193,13 +194,14 @@ export const standIn = Effect.fnUntraced(function* (options: StandInOptions = {}
 });
 
 /**
- * The Launcher's control of the Stage at the endpoint of a stand-in, for the scope, with the time a start may take. A
- * test starts a program it has with `start`, and one that is asked for with `startGiven`.
+ * The Launcher's control of the Stage at the endpoint of a stand-in, for the scope, with other limits where a test
+ * names some. A test starts a program it has with `start`, and one that is asked for with `startGiven`.
  */
-export const controlAt = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, start: Duration.Duration = TEST_LIMITS.start) {
-  const limits = Struct.assign(TEST_LIMITS, {
-    start,
-  });
+export const controlAt = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, changed: Partial<typeof TEST_LIMITS> = {}) {
+  const limits = {
+    ...TEST_LIMITS,
+    ...changed,
+  };
 
   const services = yield* unrealStageControlLayer.pipe(Layer.provide([Socket.layerWebSocketConstructorGlobal, Layer.succeed(StageEndpoint, endpoint), Layer.succeed(StageLimits, limits)]), Layer.build);
 

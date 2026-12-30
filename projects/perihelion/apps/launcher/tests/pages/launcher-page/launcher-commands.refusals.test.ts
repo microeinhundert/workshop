@@ -2,7 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Function, Schema } from 'effect';
 
 import { LauncherNotMoved, LauncherNotReplaced, LauncherPlaceTaken } from '#src/features/launcher-update/model/launcher-update-failures.ts';
-import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
+import { OpeningNotKept } from '#src/features/opening/model/opening-failures.ts';
+import { StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 import { refusalWords } from '#src/pages/launcher-page/launcher-commands.ts';
 import { CommandFailure, StageNotInstalled } from '#src/pages/launcher-page/launcher-failures.ts';
@@ -22,6 +23,11 @@ describe('refusalWords', () => {
       way: 'or close the Stage and start it again.',
     },
     {
+      failure: Function.constant(StageCommandUnanswered.make({})),
+      name: 'a command nobody answered',
+      way: 'try again, or close the Stage and start it again.',
+    },
+    {
       failure: Function.constant(StageNotInstalled.make({})),
       name: 'a Stage that is gone',
       way: 'Close the Launcher and open it again to download it.',
@@ -34,6 +40,15 @@ describe('refusalWords', () => {
       },
       name: 'an answer that could not be kept',
       way: 'or look whether this computer has room left.',
+    },
+    {
+      failure: () => {
+        return OpeningNotKept.make({
+          cause: new Error('no room'),
+        });
+      },
+      name: 'a choice of the Opening that could not be kept',
+      way: 'Look whether this computer has room left.',
     },
     {
       failure: Function.constant(LauncherNotReplaced.make({})),

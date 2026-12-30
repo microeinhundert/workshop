@@ -12,6 +12,7 @@ import {
   type Prism,
   type ScreenLook,
   type ScreenMotif,
+  type ShowPhase,
   type ShutterMode,
   type StageView,
   type StrobeMode,
@@ -156,6 +157,14 @@ const PIXEL_LINE_SOURCES = LookupTable.make<typeof PixelLineSource.Type, string>
 });
 
 /**
+ * What the stage plays.
+ */
+const SHOW_PHASES = LookupTable.make<ShowPhase, string>({
+  opening: 'The Opening. The Show stands at its beginning until it ends.',
+  show: 'The Show.',
+});
+
+/**
  * What the stage expects of the limit on flicker.
  */
 const FLASH_FORECASTS = LookupTable.make<FlashForecast, string>({
@@ -185,6 +194,7 @@ const MEANINGS: readonly MeaningOf[] = [
   STROBE_MODES.lookup,
   PIXEL_LINE_SOURCES.lookup,
   FLASH_FORECASTS.lookup,
+  SHOW_PHASES.lookup,
   ...SCREEN_MEANINGS,
 ];
 

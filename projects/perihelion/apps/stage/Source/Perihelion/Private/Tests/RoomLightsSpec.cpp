@@ -348,7 +348,7 @@ void TestLimited(const TCHAR* const What, const TConstArrayView<double> Flashes)
 			InFiveSeconds += Flashes[Next] - Flashes[First] < 5.0 - 2.0 * Frame ? 1 : 0;
 		}
 
-		if (InOneSecond > 3 || InFiveSeconds > 5)
+		if (InOneSecond > Perihelion::FlashLimits::MostASecond || InFiveSeconds > Perihelion::FlashLimits::MostInFiveSeconds)
 		{
 			AddError(FString::Printf(TEXT("%s: %d flashes in a second and %d in five from %.2f s on"), What, InOneSecond, InFiveSeconds, Flashes[First]));
 			return;
@@ -363,7 +363,7 @@ void FRoomLightsSpec::Define()
 	using namespace Perihelion;
 
 	Describe(TEXT("The limit on flicker"), [this]() {
-		It(TEXT("plays three flashes at most in a second and five in five of 498 heads that are asked for 20 a second in step, and says so"), [this]() {
+		It(TEXT("plays three flashes at most in a second and eleven in five of 498 heads that are asked for 20 a second in step, and says so"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(At(QuietSeconds, false));
 
@@ -405,7 +405,7 @@ void FRoomLightsSpec::Define()
 			TestEqual(TEXT("Nothing left out"), Desk.State().FlashesHeldBack, 0);
 		});
 
-		It(TEXT("holds a strobe field asked for three a second to five in five seconds, and says so"), [this]() {
+		It(TEXT("holds a strobe field asked for three a second to eleven in five seconds, and says so"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(At(QuietSeconds, false));
 
@@ -498,7 +498,7 @@ void FRoomLightsSpec::Define()
 			TestLimited(TEXT("The lines"), Rises);
 		});
 
-		It(TEXT("says so of a wave on the pixel lines alone whose light rises and falls over the whole roof more than five times in five seconds"), [this]() {
+		It(TEXT("says so of a wave on the pixel lines alone whose light rises and falls over the whole roof more than eleven times in five seconds"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(At(QuietSeconds, false));
 			FPerihelionPixelLineParameters Parameters;
@@ -506,12 +506,13 @@ void FRoomLightsSpec::Define()
 			Parameters.Color = FPerihelionColor::Hard(FLinearColor::White);
 			Parameters.SecondColor = FPerihelionColor::Hard(FLinearColor::Black);
 			Parameters.Source = EPerihelionPixelLineSource::Wave;
-			Parameters.Length = 35.0;
+			// A length the roof does not hold a whole number of, so that the light of all of it rises and falls.
+			Parameters.Length = 24.0;
 			Parameters.Speed = 6.0;
-			TestTrue(TEXT("At a sixth of a crest a second"), Desk.SetPixelLines(Drawing(Parameters)) == EPerihelionFlashForecast::NoneHeldBack);
+			TestTrue(TEXT("At a quarter of a crest a second"), Desk.SetPixelLines(Drawing(Parameters)) == EPerihelionFlashForecast::NoneHeldBack);
 			Desk.Advance(1.0);
 			Parameters.Speed = 60.0;
-			TestTrue(TEXT("At 1.7 crests a second"), Desk.SetPixelLines(Drawing(Parameters)) == EPerihelionFlashForecast::SomeHeldBack);
+			TestTrue(TEXT("At 2.5 crests a second"), Desk.SetPixelLines(Drawing(Parameters)) == EPerihelionFlashForecast::SomeHeldBack);
 		});
 
 		for (const double FramesASecond : {24.0, 30.0, 60.0, 120.0})
@@ -605,6 +606,65 @@ void FRoomLightsSpec::Define()
 			}
 
 			TestTrue(FString::Printf(TEXT("%d frames hold the wall"), Held), Held > 40);
+		});
+
+		It(TEXT("says that the LED panels are held by what the whole frame shows of them, however its picture dims from step to step"), [this]() {
+			using enum EPerihelionScreenSurfaces;
+
+			FRoomLights Lights;
+			double Clock = 0.0;
+			/**
+			 * Plays a step of so many seconds that asks each group of
+			 * the panels for a light, the brightest picture's as 1.
+			 */
+			const auto Play = [&Lights, &Clock](const double Light, const double Seconds) {
+				FShowFrame Asked;
+
+				for (const EPerihelionScreenSurfaces Group : {Wall, Wings, Booth, Rails, Battens})
+				{
+					FLinearColor& Color = Asked.Picture.Groups[FPanelsLight::PlaceOf(Group)];
+					Color = FLinearColor::White;
+					Color *= static_cast<float>(Light / GroupsLightOf(Asked, {Group}));
+				}
+
+				Clock += Seconds;
+				Lights.Play(Asked, {.DeviceSeconds = Clock, .WorldSeconds = Seconds});
+			};
+
+			// All the flashes five seconds may have, as close as they may follow each other.
+			for (int32 Flash = 0; Flash < FlashLimits::MostInFiveSeconds; ++Flash)
+			{
+				Play(0.0, 0.17);
+				Play(1.0, 0.17);
+			}
+
+			// From a light that stands, softened, the groups swell, which together would be a flash more.
+			Lights.Soften(true);
+			Play(0.3, 0.1);
+
+			for (int32 Step = 0; Step < 8; ++Step)
+			{
+				Lights.StartFrame();
+				Play(1.0, 0.1);
+			}
+
+			TestTrue(TEXT("In its swell"), Lights.AreScreensHeldBack());
+
+			Lights.StartFrame();
+			Play(1.0, 0.1);
+			Play(0.45, 0.1);
+			TestTrue(TEXT("Dimmed by the last step, and held below that still"), Lights.AreScreensHeldBack());
+
+			Lights.StartFrame();
+			Play(1.0, 0.1);
+			Play(0.0, 0.02);
+			Play(1.0, 0.8);
+			TestTrue(TEXT("Dark for a step, after which it swells to less than the frame shows"), Lights.AreScreensHeldBack());
+
+			Lights.StartFrame();
+			Play(1.0, 0.02);
+			Play(0.0, 0.02);
+			TestFalse(TEXT("Dark in the last step, where there is nothing to hold"), Lights.AreScreensHeldBack());
 		});
 
 		It(TEXT("holds nothing back of what runs fast over a part of the room: chases, runners, sparkles and flashes that go round the wings"), [this]() {

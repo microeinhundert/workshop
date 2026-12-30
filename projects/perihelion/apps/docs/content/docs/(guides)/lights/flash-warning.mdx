@@ -17,7 +17,7 @@ Until someone answers, the Show waits on its opening moment and nothing flashes,
 
 ## Answer it in the Launcher
 
-If you started the Stage from the Launcher, its window asks too. Select **Play with softened flashes** or **Play with full flashes**, and the Show starts. You answer once, in either window.
+If you started the Stage from the Launcher, its window asks too. Select **Use softened flashes** or **Use full flashes**. The Launcher then asks **Who is on stage?**, and **Start the Show** begins the Show from there. You answer the warning once, in either window.
 
 <Story height={600} id="perihelion-launcher-screens-stage--flash-warning" title="The Launcher warns of flashing lights" width={960}>
   The warning in the window of the Launcher.
@@ -49,7 +49,7 @@ npm run unreal:remote -- set-flashes --soften
 
 - **A strobe** swells to a twentieth of its light and fades. A row that flashes in turn is one even glow.
 - **A head** whose Shutter strobes stands open at a twentieth.
-- **A light that strikes**, a head or a pixel line, swells to its level over up to five seconds.
+- **A light that strikes**, a head, a pixel line or a group of LED panels, swells to its level over up to five seconds. That holds after a jump to a brighter moment too, and at a `Rate` above 1, where the Show's ordinary fades run fast enough to be softened as well.
 
 The rest of the Show stays as it is.
 
@@ -102,7 +102,7 @@ npm run unreal:capture -- --warning start
 
 ## What it does not soften
 
-The LED wall's picture, the flames and the sparks can still brighten fast. Softened flashes lower a risk. They do not promise that nobody is affected.
+The flames and the sparks can still brighten fast, and so can a part of a picture on the LED wall. Softened flashes lower a risk. They do not promise that nobody is affected.
 
 ## Related
 

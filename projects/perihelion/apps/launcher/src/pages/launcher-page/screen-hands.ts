@@ -1,5 +1,7 @@
 import { Function, Option } from 'effect';
+import type { Ref } from 'react';
 
+import type { FieldName } from '#src/pages/launcher-page/opening-fields.ts';
 import type { ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
 
 /**
@@ -22,6 +24,10 @@ export interface ButtonHands {
  */
 export interface ScreenHands extends ButtonHands {
   /**
+   * What holds the fields, so that the keyboard can be taken to one.
+   */
+  readonly fieldRefs: { readonly [Name in FieldName]: Ref<HTMLInputElement> };
+  /**
    * What works the button beside the notice of the header, which stays while the screens change.
    */
   readonly notice: ButtonHands;
@@ -30,9 +36,17 @@ export interface ScreenHands extends ButtonHands {
    */
   readonly onCancel: () => void;
   /**
+   * Follows what the person types in a field.
+   */
+  readonly onField: (name: FieldName, value: string) => void;
+  /**
    * Follows the hand on the timeline, in seconds of the Show.
    */
   readonly onHold: (seconds: number) => void;
+  /**
+   * The person has turned the Opening on or off.
+   */
+  readonly onOpening: (isPlayed: boolean) => void;
   /**
    * The hand has let go of the timeline, at this second of the Show.
    */
@@ -53,8 +67,14 @@ const NO_BUTTON_HANDS: ButtonHands = {
  */
 export const NO_HANDS: ScreenHands = {
   ...NO_BUTTON_HANDS,
+  fieldRefs: {
+    artist: null,
+    sayAs: null,
+  },
   notice: NO_BUTTON_HANDS,
   onCancel: Function.constVoid,
+  onField: Function.constVoid,
   onHold: Function.constVoid,
+  onOpening: Function.constVoid,
   onRelease: Function.constVoid,
 };

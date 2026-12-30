@@ -7,7 +7,7 @@ import { Effect } from 'effect';
  * Launcher, that it starts a Stage until it answers, and each command the person gives. It is a
  * closed list, since only work that ends soon may be one: a trace is kept in memory until then.
  */
-export type TraceName = 'launcher.move' | 'launcher.open' | 'launcher.restart' | 'launcher.update' | 'show.flash_warning' | 'show.transport' | 'stage.install' | 'stage.start' | 'stage.stop' | 'stage.update';
+export type TraceName = 'launcher.move' | 'launcher.open' | 'launcher.restart' | 'launcher.update' | 'show.flash_warning' | 'show.skip_opening' | 'show.start' | 'show.transport' | 'stage.install' | 'stage.start' | 'stage.stop' | 'stage.update';
 
 /**
  * What kind of work each trace is, as Sentry groups them.
@@ -18,6 +18,8 @@ const OPERATIONS = LookupTable.make<TraceName, string>({
   'launcher.restart': 'ui.action',
   'launcher.update': 'task',
   'show.flash_warning': 'ui.action',
+  'show.skip_opening': 'ui.action',
+  'show.start': 'ui.action',
   'show.transport': 'ui.action',
   'stage.install': 'task',
   'stage.start': 'app.start',

@@ -1,14 +1,22 @@
 import { Effect, Function, MutableRef, Option, Semaphore } from 'effect';
 
-import type { Transport } from '#src/features/playback/model/stage-control.ts';
+import type { Transport, TransportMove } from '#src/features/playback/model/stage-control.ts';
 import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
 import { useLatest } from '#src/shared/lib/use-latest.ts';
 import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
 
 /**
+ * Where the Show is to be, and whether the person picked the moment. The Stage is told a moment only where they did:
+ * the page counts on by itself, so a moment of its own would move the Show a little, and any moment ends the Opening.
+ */
+interface ShowGoal extends Transport {
+  readonly isPicked: boolean;
+}
+
+/**
  * Where the Show is to go from where it is, or from where it was told to go before.
  */
-export type ShowMove = (from: Transport) => Transport;
+export type ShowMove = (from: ShowGoal) => ShowGoal;
 
 /**
  * What takes the moves of a Show to its Stage.
@@ -23,9 +31,9 @@ interface MoveQueue {
    */
   readonly isThere: boolean;
   /**
-   * Asks the Stage to go to a moment, and settles once it has answered.
+   * Asks the Stage to pause, to play or to go to a moment, and settles once it has answered.
    */
-  readonly move: (transport: Transport) => Promise<void>;
+  readonly move: (move: TransportMove) => Promise<void>;
   readonly transport: Transport;
 }
 
@@ -54,12 +62,13 @@ interface DoneMove {
  * A move that is known to be refused changed nothing. A refusal the page has not shown yet as the next move goes is not
  * known: that one plays the Show, or not, as the refused one was to.
  */
-const whereItIs = ({ isRefused, transport }: MoveQueue, done: Option.Option<DoneMove>): Transport => {
+const whereItIs = ({ isRefused, transport }: MoveQueue, done: Option.Option<DoneMove>): ShowGoal => {
   const untold = Option.filter(done, ({ said }) => {
     return said === transport && !isRefused;
   });
 
   return {
+    isPicked: false,
     isPlaying: Option.match(untold, {
       onNone: Function.constant(transport.isPlaying),
       onSome: ({ isPlaying }) => {
@@ -67,6 +76,22 @@ const whereItIs = ({ isRefused, transport }: MoveQueue, done: Option.Option<Done
       },
     }),
     seconds: transport.seconds,
+  };
+};
+
+/**
+ * What the Stage is asked for to reach a goal: the moment only where the person picked it.
+ */
+const moveTo = ({ isPicked, isPlaying, seconds }: ShowGoal): TransportMove => {
+  if (!isPicked) {
+    return {
+      isPlaying,
+    };
+  }
+
+  return {
+    isPlaying,
+    seconds,
   };
 };
 
@@ -79,7 +104,7 @@ const askedFor = (latest: MutableRef.MutableRef<MoveQueue>, done: MutableRef.Mut
 
   return Effect.andThen(
     crashOnRejection(() => {
-      return now.move(goal);
+      return now.move(moveTo(goal));
     }),
     Effect.sync(() => {
       MutableRef.set(

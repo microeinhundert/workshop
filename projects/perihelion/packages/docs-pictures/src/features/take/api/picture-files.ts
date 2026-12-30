@@ -74,17 +74,13 @@ const encoded = (capture: string, recipe: Recipe, quality: number) => {
   };
 
   return Match.value(recipe).pipe(
-    Match.discriminatorsExhaustive('kind')({
-      cut: ({ height, width }) => {
-        return sharp(capture).resize(width, height).jpeg(options).toBuffer();
-      },
-      stage: ({ width }) => {
-        return sharp(capture).resize(width).webp(options).toBuffer();
-      },
-      warning: ({ width }) => {
-        return sharp(capture).resize(width).webp(options).toBuffer();
-      },
+    Match.discriminator('kind')('cut', ({ height, width }) => {
+      return sharp(capture).resize(width, height).jpeg(options).toBuffer();
     }),
+    Match.discriminator('kind')('opening', 'show', 'stage', 'warning', ({ width }) => {
+      return sharp(capture).resize(width).webp(options).toBuffer();
+    }),
+    Match.exhaustive,
   );
 };
 

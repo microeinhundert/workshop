@@ -5,14 +5,16 @@ import { createContext, type ReactElement, useContext, useState } from 'react';
 import { type ActionFunctionArgs, createRoutesStub } from 'react-router';
 
 import { LauncherNotReplaced } from '#src/features/launcher-update/model/launcher-update-failures.ts';
-import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
+import { OpeningNotKept } from '#src/features/opening/model/opening-failures.ts';
+import { StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 import type { ReportsState } from '#src/features/reports/model/reports-state.ts';
 import { commandOutcome } from '#src/pages/launcher-page/launcher-commands.ts';
 import { type CommandFailure, StageNotInstalled } from '#src/pages/launcher-page/launcher-failures.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LiveLauncher } from '#src/pages/launcher-page/live-launcher.tsx';
-import { type KeptAnswer, MEASURED_SCREENS, type MeasuredScreen } from '#tests/helpers/measured-screens.ts';
+import type { KeptAnswer, MeasuredScreen } from '#tests/helpers/measured-screen.ts';
+import { MEASURED_SCREENS } from '#tests/helpers/measured-screens.ts';
 import { moveRefusalOf } from '#tests/helpers/stuck-launchers.ts';
 
 /**
@@ -76,8 +78,8 @@ const refusing = (failure: () => (typeof CommandFailure)['Type']) => {
 };
 
 /**
- * What answers the commands to a Stage that is held: it cannot be started, takes no
- * command, and never says that it has closed, so the screen that waits for that stays.
+ * What answers the commands to a Stage that is held: it cannot be started, takes no command, leaves a skip without an
+ * answer, and never says that it has closed, so the screen that waits for that stays.
  */
 const STAGE_ROUTES = [
   {
@@ -97,6 +99,18 @@ const STAGE_ROUTES = [
       return StageCommandRefused.make({});
     }),
     path: '/show/flash-warning',
+  },
+  {
+    action: refusing(() => {
+      return StageCommandRefused.make({});
+    }),
+    path: '/show/start',
+  },
+  {
+    action: refusing(() => {
+      return StageCommandUnanswered.make({});
+    }),
+    path: '/show/skip-opening',
   },
   {
     action: () => {
@@ -208,6 +222,26 @@ const reportsRoute = (isBlocked: boolean, onReports: (reports: ReportsState) => 
 };
 
 /**
+ * What answers whether the Opening plays: the choice holds, and cannot be saved, as in the app while it is held.
+ */
+const openingRoute = (onOpening: (isOpeningPlayed: boolean) => void) => {
+  const unkept = refusing(() => {
+    return OpeningNotKept.make({});
+  });
+
+  return {
+    action: async ({ request }: ActionFunctionArgs) => {
+      const form = await request.formData();
+
+      onOpening(form.get('isPlayed') === 'true');
+
+      return await unkept();
+    },
+    path: '/opening/choice',
+  };
+};
+
+/**
  * What the Launcher last said, for the page the router renders.
  */
 const Latest = createContext(snapshotOf(screenOf('a ready Stage')));
@@ -217,6 +251,38 @@ const Latest = createContext(snapshotOf(screenOf('a ready Stage')));
  */
 const HeldPage = (): ReactElement => {
   return <LiveLauncher isLive latest={useContext(Latest)} />;
+};
+
+/**
+ * What one of the person's choices changes of what the Launcher says.
+ */
+type ChosenPart = Pick<LauncherSnapshot, 'isOpeningPlayed'> | Pick<LauncherSnapshot, 'reports'>;
+
+/**
+ * The page with everything that answers it, for the life of a story. What a choice changes is told.
+ */
+const routerOf = (measured: MeasuredScreen, onChange: (changed: ChosenPart) => void) => {
+  const reportsAnswer = reportsRoute(measured.answer === 'blocked', (reports) => {
+    onChange({
+      reports,
+    });
+  });
+
+  const openingAnswer = openingRoute((isOpeningPlayed) => {
+    onChange({
+      isOpeningPlayed,
+    });
+  });
+
+  return createRoutesStub([
+    {
+      Component: HeldPage,
+      path: '/',
+    },
+    ...commandRoutes(measured),
+    openingAnswer,
+    reportsAnswer,
+  ]);
 };
 
 /**
@@ -233,22 +299,11 @@ export const HeldLauncher = ({ screen }: HeldLauncherProps): ReactElement => {
   });
 
   const [Router] = useState(() => {
-    const reports = reportsRoute(measured.answer === 'blocked', (next) => {
-      setLatest(
-        Struct.assign({
-          reports: next,
-        }),
-      );
+    return routerOf(measured, (changed) => {
+      setLatest((current) => {
+        return Struct.assign(current, changed);
+      });
     });
-
-    return createRoutesStub([
-      {
-        Component: HeldPage,
-        path: '/',
-      },
-      ...commandRoutes(measured),
-      reports,
-    ]);
   });
 
   return (

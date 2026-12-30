@@ -191,7 +191,7 @@ static const int StageGeneratorBeams = 35;
 static const int StageGeneratorHorizon = 36;
 
 /**
- * How many there are that draw by themselves.
+ * How many there are that draw by themselves and that anybody may use.
  */
 static const int StageGeneratorCount = 37;
 
@@ -199,3 +199,43 @@ static const int StageGeneratorCount = 37;
  * An SVG, which `StageDrawing.ush` draws from the arrays it is kept in.
  */
 static const int StageGeneratorDrawing = 37;
+
+/**
+ * The opening's shots (`StageGeneratorsOpening.ush`): the star's surface close by, veins of fire over ember.
+ */
+static const int StageGeneratorSkin = 38;
+
+/**
+ * The star's limb as a line across the hall, with fire standing on it.
+ */
+static const int StageGeneratorEdge = 39;
+
+/**
+ * One line of light through the middle of each panel.
+ */
+static const int StageGeneratorBlade = 40;
+
+/**
+ * The whole sun in haze, and the Earth before it.
+ */
+static const int StageGeneratorSun = 41;
+
+/**
+ * A thin ring of fire round a black disc.
+ */
+static const int StageGeneratorThreads = 42;
+
+/**
+ * A blade of light down each panel, and fire that climbs in it.
+ */
+static const int StageGeneratorBlaze = 43;
+
+/**
+ * A shock that runs out from the middle and leaves fire behind it.
+ */
+static const int StageGeneratorBlast = 44;
+
+/**
+ * One past the last of all.
+ */
+static const int StageGeneratorEnd = 45;

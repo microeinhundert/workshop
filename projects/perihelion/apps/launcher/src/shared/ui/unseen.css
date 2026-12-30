@@ -1,0 +1,7 @@
+.unseen {
+  block-size: var(--unseen);
+  clip-path: inset(50%);
+  inline-size: var(--unseen);
+  overflow: hidden;
+  position: absolute;
+}

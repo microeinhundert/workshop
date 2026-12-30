@@ -1,7 +1,7 @@
 import { AppUpdateState, UpdateState, VersionMissing } from '@microeinhundert/updates';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { DOWNLOADING_A_THIRD, failed, type HeldScreen, INSTALLED, LOST_WAITING, moved, NEWER_LAUNCHER, NEWER_STAGE, PLAYING, READY, running, updating, updatingLauncher } from '#tests/helpers/held-states.ts';
+import { BEGINNING, DOWNLOADING_A_THIRD, failed, type HeldScreen, INSTALLED, LOST_WAITING, moved, NEWER_LAUNCHER, NEWER_STAGE, PLAYING, READY, running, updating, updatingLauncher } from '#tests/helpers/held-states.ts';
 import { LAUNCHER_MOVABLE, LAUNCHER_MOVABLE_HOME, LAUNCHER_MOVING, launcherStuck } from '#tests/helpers/stuck-launchers.ts';
 
 /**
@@ -92,6 +92,10 @@ export const UPDATING_LAUNCHER_SCREENS: readonly HeldScreen[] = [
   {
     name: 'a playing Show in a Launcher that moves',
     state: updatingLauncher(PLAYING, LAUNCHER_MOVING),
+  },
+  {
+    name: 'a Show to be started in a Launcher that moves',
+    state: updatingLauncher(BEGINNING, LAUNCHER_MOVING),
   },
   {
     name: 'a ready Stage in a Launcher that has moved',

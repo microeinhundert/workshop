@@ -117,14 +117,29 @@ const sequenceStart = (settleFrames: number) => {
 };
 
 /**
+ * How long a playing sequence's run plays before the sequence's first frame, seconds.
+ */
+const secondsBefore = (settleFrames: number, { frameRate }: FrameSequence) => {
+  return (FRAMES_BEFORE + sequenceStart(settleFrames)) / frameRate;
+};
+
+/**
  * The moment of the Score a playing sequence's run starts at, so that the sequence's first frame shows the moment
  * asked: as long before it as the frames until then last, round the loop where the Score has not that much before it.
  */
-export const playedInFrom = (seconds: number, settleFrames: number, { frameRate }: FrameSequence) => {
+export const playedInFrom = (seconds: number, settleFrames: number, sequence: FrameSequence) => {
   const loop = Duration.toSeconds(SHOW_LENGTH);
-  const start = seconds - (FRAMES_BEFORE + sequenceStart(settleFrames)) / frameRate;
 
-  return Number.round((start + loop) % loop, 6);
+  return Number.round((seconds - secondsBefore(settleFrames, sequence) + loop) % loop, 6);
+};
+
+/**
+ * The moment of the Opening a playing sequence's run starts at, so that the sequence's first
+ * frame shows the moment asked. Nothing comes before the Opening, so a sequence of its first
+ * moments starts with it, and its first frame shows the moment the image has settled by.
+ */
+export const openedInFrom = (seconds: number, settleFrames: number, sequence: FrameSequence) => {
+  return Number.round(Number.max(seconds - secondsBefore(settleFrames, sequence), 0), 6);
 };
 
 /**

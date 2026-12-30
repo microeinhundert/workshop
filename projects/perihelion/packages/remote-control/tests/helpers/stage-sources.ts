@@ -164,6 +164,7 @@ const sourceTexts = Effect.all(
     flash: readModule('Public', 'Flash.h'),
     laserBeams: readModule('Public', 'LaserBeams.h'),
     laserPersonality: readModule('Public', 'LaserPersonality.h'),
+    opening: readModule('Private', 'Score', 'Opening.h'),
     personality: readModule('Public', 'FixturePersonality.h'),
     score: readModule('Public', 'Score.h'),
     screenContent: readModule('Public', 'ScreenContent.h'),
@@ -173,6 +174,7 @@ const sourceTexts = Effect.all(
     screenPanels: readModule('Private', 'Screens', 'ScreenPanels.h'),
     showFrame: readModule('Public', 'ShowFrame.h'),
     stageActor: readModule('Public', 'PerihelionStage.h'),
+    wallNames: readModule('Private', 'Screens', 'WallNames.h'),
   },
   {
     concurrency: 1,

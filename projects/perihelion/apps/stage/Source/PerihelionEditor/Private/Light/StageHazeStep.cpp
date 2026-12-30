@@ -7,6 +7,7 @@
 #include "ShowParameters.h"
 #include "StageAssets.h"
 #include "StageHaze.h"
+#include "VenueLayout.h"
 
 namespace Perihelion::StageHazeAssets
 {
@@ -21,6 +22,34 @@ namespace Perihelion::StageHazeAssets
 			const float3 Plan = StageHazePlanFromWorld(Point);
 			return StageHazeMean(Plan, Densities) * StageHazeFolds(Air, AirSampler, Plan, Time, 0.5, Mist) * Amount;
 		)hlsl");
+
+		/**
+		 * What the haze gives of its own at that point: the light
+		 * of the screens beside it, by how dense it hangs there.
+		 */
+		const TCHAR* Glow = TEXT(R"hlsl(
+			const float3 Plan = StageHazePlanFromWorld(Point);
+			const float3 OutThere = float3(abs(Plan.x), Plan.yz);
+			const float OnWall = StageHazeBeside(Plan, WallFrom, WallTo, WallHeight, WallReach);
+			const float OnWings = StageHazeBeside(OutThere, WingsFrom, WingsTo, WingHeight, WingReach) * (Plan.x < 0.0 ? LeftShare : 1.0);
+			return Density * (OnWall * WallGlow + OnWings * WingGlow);
+		)hlsl");
+
+		/**
+		 * The middle of a panel's foot in the stage plan.
+		 */
+		FVector FootOf(const VenueLayout::FPanel& Panel)
+		{
+			return Panel.Centre - FVector(0.0, Panel.Height / 2.0, 0.0);
+		}
+
+		/**
+		 * A place in the stage plan as a constant of the graph.
+		 */
+		FGraphValue Place(FMaterialGraph& Graph, const FVector& At)
+		{
+			return Graph.Constant(FLinearColor(At));
+		}
 
 		/**
 		 * The haze's material, as `StageHaze::HazeMaterial` describes it: white droplets
@@ -40,6 +69,27 @@ namespace Perihelion::StageHazeAssets
 
 			Graph.Connect(MP_BaseColor, Graph.Constant(FLinearColor::White));
 			Graph.Connect(MP_SubsurfaceColor, Density);
+
+			const VenueLayout::FPanel Wall = VenueLayout::LedWall();
+			const FVector HalfWall(Wall.Width / 2.0, 0.0, 0.0);
+			// The right wings, inside out, which the left ones mirror.
+			const TConstArrayView<VenueLayout::FPanel> Right = VenueLayout::Wings().Right(VenueLayout::Wings().Num() / 2);
+			const TArray<TPair<FName, FGraphValue>> GlowInputs = {
+				{TEXT("Point"), Graph.WorldPosition()},
+				{TEXT("Density"), Density},
+				{TEXT("WallFrom"), Place(Graph, FootOf(Wall) - HalfWall)},
+				{TEXT("WallTo"), Place(Graph, FootOf(Wall) + HalfWall)},
+				{TEXT("WallHeight"), Graph.Constant(Wall.Height)},
+				{TEXT("WallReach"), Graph.Constant(StageHaze::WallGlowReach)},
+				{TEXT("WallGlow"), Graph.Colour(StageHaze::WallGlowParameter, FLinearColor::Black)},
+				{TEXT("WingsFrom"), Place(Graph, FootOf(Right[0]))},
+				{TEXT("WingsTo"), Place(Graph, FootOf(Right.Last()))},
+				{TEXT("WingHeight"), Graph.Constant(Right.Last().Height)},
+				{TEXT("WingReach"), Graph.Constant(StageHaze::WingGlowReach)},
+				{TEXT("WingGlow"), Graph.Colour(StageHaze::WingGlowParameter, FLinearColor::Black)},
+				{TEXT("LeftShare"), Graph.Scalar(StageHaze::LeftGlowParameter, 1.0f)},
+			};
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Glow"), CMOT_Float3, Glow, GlowInputs, {TEXT("StageHaze.ush")}));
 
 			return MakeValue();
 		}

@@ -19,6 +19,14 @@ export const RECIPES: Recipes = {
     view: 'floor',
     width: 1024,
   },
+  'opening-name': {
+    artist: 'Nova Kestrel',
+    kind: 'opening',
+    resolution: '1920x1080',
+    seconds: 22,
+    view: 'floor',
+    width: 1280,
+  },
   'social-card': {
     from: 'floor-wings',
     height: 630,

@@ -1,2 +1,2 @@
 - main:
-  - button "Play with softened flashes"
+  - button "Use softened flashes"

@@ -920,6 +920,10 @@ void UPerihelionRigLightsPart::PrepareImages()
 		UE_LOGFMT(LogPerihelionLight, Error, "The heads' images stay black where they read {Textures}, still compiling as the rig draws them.", Ready.GetError());
 	}
 
+	// A run of the editor's binary makes a material's shaders as it is first drawn, for .4 s at a stretch: the picture
+	// would hang as the first head throws an image, and the pools have none until then.
+	LightFunctionParent->EnsureIsComplete();
+
 	// The atlas: half floats, so a filter's shares keep their steps, with mips the shaft and the pools read blurred.
 	UTextureRenderTarget2D* const Atlas = NewObject<UTextureRenderTarget2D>(this);
 	Atlas->RenderTargetFormat = RTF_RGBA16f;

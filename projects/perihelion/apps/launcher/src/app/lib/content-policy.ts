@@ -5,7 +5,7 @@ import { Array } from 'effect';
  * nonce. No other address, no inline style, no frame and no plugin.
  */
 export const contentPolicy = (nonce: string): string => {
-  const directives = ["default-src 'none'", `script-src 'self' 'nonce-${nonce}'`, "style-src 'self'", "img-src 'self'", "connect-src 'self'", "form-action 'self'", "base-uri 'none'", "frame-ancestors 'none'"];
+  const directives = ["default-src 'none'", `script-src 'self' 'nonce-${nonce}'`, "style-src 'self'", "img-src 'self'", "font-src 'self'", "connect-src 'self'", "form-action 'self'", "base-uri 'none'", "frame-ancestors 'none'"];
 
   return Array.join(directives, '; ');
 };

@@ -12,3 +12,4 @@ The game (`npm run unreal:game`) serves Remote Control on `127.0.0.1:30010` (HTT
 - **From code**, through `@microeinhundert/perihelion-remote-control` (`packages/remote-control/`).
 - **A stage of another version is refused**, naming both: build the stage again and restart it.
 - **A change to the guard's ranges** (`Source/Perihelion/Private/Stage/CommandRanges.cpp`) or the constants they name changes the client's schemas with it: the client's `packages/remote-control/tests/files/command-ranges.test.ts` reads the C++ and names each field where the two differ.
+- **Only a run that draws serves it.** The engine starts no Remote Control server where the program can never render (`FApp::CanEverRender()`), so `unreal:test`, `unreal:generate` and a `-game -nullrhi` command answer on neither port, and a session is recorded by a run that draws.

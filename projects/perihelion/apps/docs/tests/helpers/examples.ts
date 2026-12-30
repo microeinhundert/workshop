@@ -15,7 +15,7 @@ export const REFUSED_FOLDER = 'refused/';
  * The text of the document that records what a running stage was sent and answered.
  */
 export const sessionText = FileSystem.FileSystem.use((fileSystem) => {
-  return fileSystem.readFileString('../../docs/remote-control.md');
+  return fileSystem.readFileString('../../docs/remote-control-sessions.md');
 });
 
 /**

@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Score/Opening.h"
 #include "Stage/PicturesAhead.h"
 #include "Stage/RoomLights.h"
 #include "Stage/ShowSteps.h"
@@ -40,7 +41,7 @@ void FPicturesAheadSpec::Define()
 
 	It(TEXT("draws anew what an overtaken look left undrawn"), [this]() {
 		const FProgrammer Programmer = Holding();
-		const FShowState State = Programmer.StateAt(ShowSteps::MomentOf(First), 1.0);
+		const FShowState State = Programmer.StateAt({.Seconds = ShowSteps::MomentOf(First)}, 1.0);
 		FPicturesAhead Pictures(Programmer, State, First, 1.0);
 		constexpr int32 Last = First + 20;
 
@@ -52,7 +53,7 @@ void FPicturesAheadSpec::Define()
 		for (int32 Step = First + 1; Step <= Last; ++Step)
 		{
 			const TOptional<FPanelsLight> Light = Pictures.At(Step, Last, false);
-			Alike += Light && *Light == PictureAt(Programmer.StateAt(ShowSteps::MomentOf(Step), 1.0).Clock.Beat) ? 1 : 0;
+			Alike += Light && *Light == PictureAt(Programmer.StateAt({.Seconds = ShowSteps::MomentOf(Step)}, 1.0).Clock.Beat) ? 1 : 0;
 		}
 
 		TestEqual(TEXT("Steps the next look has right"), Alike, Last - First);
@@ -60,13 +61,27 @@ void FPicturesAheadSpec::Define()
 
 	It(TEXT("serves a look from its own step on, as far as one look reaches"), [this]() {
 		const FProgrammer Programmer = Holding();
-		const FPicturesAhead Pictures(Programmer, Programmer.StateAt(ShowSteps::MomentOf(First), 1.0), First, 1.0);
+		const FPicturesAhead Pictures(Programmer, Programmer.StateAt({.Seconds = ShowSteps::MomentOf(First)}, 1.0), First, 1.0);
 		const int32 Reach = FRoomLights::StepsAhead(1.0);
 
-		TestFalse(TEXT("The step before"), Pictures.Serves(First - 1));
-		TestTrue(TEXT("Its own"), Pictures.Serves(First));
-		TestTrue(TEXT("The last"), Pictures.Serves(First + Reach));
-		TestFalse(TEXT("The step after"), Pictures.Serves(First + Reach + 1));
+		TestFalse(TEXT("The step before"), Pictures.Serves(First - 1, false));
+		TestTrue(TEXT("Its own"), Pictures.Serves(First, false));
+		TestTrue(TEXT("The last"), Pictures.Serves(First + Reach, false));
+		TestFalse(TEXT("The step after"), Pictures.Serves(First + Reach + 1, false));
+	});
+
+	It(TEXT("serves the show's first steps only with the hit it was made with, and those after it either way"), [this]() {
+		const FProgrammer Programmer = Holding();
+		const FShowState RungOut = Programmer.StateAt({.Seconds = Opening::RingSeconds}, 1.0);
+		const int32 LastRinging = ShowSteps::Nearest(Opening::RingSeconds) - 1;
+
+		for (const bool bIsRinging : {false, true})
+		{
+			const FPicturesAhead Pictures(Programmer, RungOut, 0, 1.0, bIsRinging);
+			TestTrue(TEXT("With the same"), Pictures.Serves(LastRinging, bIsRinging));
+			TestFalse(TEXT("With the other"), Pictures.Serves(LastRinging, !bIsRinging));
+			TestTrue(TEXT("Rung out"), Pictures.Serves(LastRinging + 2, false));
+		}
 	});
 }
 

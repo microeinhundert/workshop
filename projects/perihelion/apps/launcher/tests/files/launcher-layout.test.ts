@@ -6,8 +6,9 @@ import type { ElectronApplication, Page } from 'playwright';
 import { crowdedOn } from '#tests/helpers/crowded.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { resizeInElectron } from '#tests/helpers/in-electron.ts';
-import { type KeptAnswer, MEASURED_SCREENS, type MeasuredScreen } from '#tests/helpers/measured-screens.ts';
-import { openedLauncher, pressed } from '#tests/helpers/opened-launcher.ts';
+import type { KeptAnswer, MeasuredScreen } from '#tests/helpers/measured-screen.ts';
+import { MEASURED_SCREENS } from '#tests/helpers/measured-screens.ts';
+import { openedLauncher, stepped } from '#tests/helpers/opened-launcher.ts';
 import { builtLauncher } from '#tests/helpers/served-builds.ts';
 import { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
@@ -118,12 +119,9 @@ const openedScreen = Effect.fnUntraced(function* ({ answer, presses, state }: Me
   });
   yield* Effect.forEach(
     presses,
-    Effect.fnUntraced(function* ({ button, shown }) {
-      yield* pressed(page, button);
-      yield* Effect.promise(() => {
-        return page.getByText(shown).waitFor();
-      });
-    }),
+    (step) => {
+      return stepped(page, step);
+    },
     {
       concurrency: 1,
       discard: true,

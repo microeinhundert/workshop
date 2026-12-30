@@ -23,10 +23,11 @@ namespace Perihelion
 	};
 
 	/**
-	 * What a run's command line fixes before the first frame, so a capture shows the same moment from the same place
-	 * every time: `-PerihelionTime=<seconds>`, `-PerihelionView=<view>` (the view's name, `InCrowd`, or in kebab case,
-	 * `in-crowd`), `-PerihelionPaused`, `-PerihelionSoftFlashes`, `-PerihelionWarned` and
-	 * `-PerihelionWarning=start|choice`. The workspace's capture and game commands pass them.
+	 * What a run's command line fixes before the first frame, so a capture shows the same moment
+	 * from the same place every time: `-PerihelionTime=<seconds>`, `-PerihelionOpening=<seconds>`
+	 * with `-PerihelionArtist="<name>"`, `-PerihelionView=<view>` (the view's name, `InCrowd`, or in
+	 * kebab case, `in-crowd`), `-PerihelionPaused`, `-PerihelionSoftFlashes`, `-PerihelionWarned`
+	 * and `-PerihelionWarning=start|choice`. The workspace's capture and game commands pass them.
 	 */
 	struct FLaunchSwitches
 	{
@@ -34,6 +35,17 @@ namespace Perihelion
 		 * The moment the transport starts at, seconds; none keeps the stage's opening moment.
 		 */
 		TOptional<double> Seconds;
+
+		/**
+		 * The moment of the opening the show starts from, seconds from
+		 * the opening's start; none starts it in the show itself.
+		 */
+		TOptional<double> OpeningSeconds;
+
+		/**
+		 * Whose name that opening shows, empty for the stage's own.
+		 */
+		FString Artist;
 
 		/**
 		 * The view the stage starts in; none keeps the Floor view.

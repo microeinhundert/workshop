@@ -1,59 +1,17 @@
 import { assert, describe, it } from '@effect/vitest';
-import { InstallState, VersionNumber } from '@microeinhundert/updates';
+import { InstallState } from '@microeinhundert/updates';
 import { Effect, String } from 'effect';
 
-import * as answerFlashWarning from '#src/app/http/answer-flash-warning.ts';
-import * as changes from '#src/app/http/changes.ts';
-import * as chooseReports from '#src/app/http/choose-reports.ts';
-import * as moveLauncher from '#src/app/http/move-launcher.ts';
-import * as restartLauncher from '#src/app/http/restart-launcher.ts';
-import * as retryInstall from '#src/app/http/retry-install.ts';
-import * as setTransport from '#src/app/http/set-transport.ts';
-import * as startStage from '#src/app/http/start-stage.ts';
-import * as stopStage from '#src/app/http/stop-stage.ts';
-import * as takePageFault from '#src/app/http/take-page-fault.ts';
-import { type CommandForm, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
+import { transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { formOf } from '#tests/helpers/asked-by.ts';
-import { formSender, requestSender } from '#tests/helpers/asked-routes.ts';
-import { buildOf } from '#tests/helpers/server-build.ts';
-
-/**
- * The routes without a page, by the paths the page asks them at.
- */
-const BUILD = buildOf({
-  changes,
-  'install/retry': retryInstall,
-  'launcher/move': moveLauncher,
-  'launcher/restart': restartLauncher,
-  'reports/choice': chooseReports,
-  'reports/page-fault': takePageFault,
-  'show/flash-warning': answerFlashWarning,
-  'show/transport': setTransport,
-  'stage/start': startStage,
-  'stage/stop': stopStage,
-});
-
-/**
- * Sends a request of the page to its route: gives the answer, and what the Stage was told.
- */
-const sent = requestSender(BUILD);
-
-/**
- * Sends a form of the page.
- */
-const sentForm = formSender(BUILD);
-
-/**
- * An installed Stage.
- */
-const INSTALLED = InstallState.cases.Installed.make({
-  version: VersionNumber.make('1.4.0'),
-});
+import { sent, sentForm } from '#tests/helpers/sent-forms.ts';
 
 /**
  * An installation that has only begun.
  */
-const CHECKING = InstallState.cases.Checking.make({});
+const CHECKING = {
+  install: InstallState.cases.Checking.make({}),
+};
 
 describe('the routes of the page', () => {
   it.effect.each([
@@ -74,25 +32,21 @@ describe('the routes of the page', () => {
       form: formOf('stop'),
     },
     {
-      call: 'flashes softened: true',
-      form: formOf('soften'),
-    },
-    {
-      call: 'flashes softened: false',
-      form: formOf('flash'),
-    },
-    {
       call: 'playing: false at 32.5',
       form: transportForm({
         isPlaying: false,
         seconds: 32.5,
       }),
     },
+    {
+      call: 'playing: true where it stands',
+      form: transportForm({
+        isPlaying: true,
+      }),
+    },
   ])('pass on "$call"', ({ call, form }) => {
     return Effect.gen(function* () {
-      const { status, told } = yield* sentForm(form, {
-        install: INSTALLED,
-      });
+      const { status, told } = yield* sentForm(form);
 
       assert.strictEqual(status, 200);
       assert.deepStrictEqual(told, [call]);
@@ -113,7 +67,6 @@ describe('the routes of the page', () => {
   ])('$what', ({ isUnderway, told }) => {
     return Effect.gen(function* () {
       const answer = yield* sentForm(formOf('start'), {
-        install: INSTALLED,
         isUnderway,
       });
 
@@ -125,7 +78,6 @@ describe('the routes of the page', () => {
   it.effect('answer a refusal as data, without its cause', () => {
     return Effect.gen(function* () {
       const { status, text } = yield* sentForm(formOf('soften'), {
-        install: INSTALLED,
         isRefusing: true,
       });
 
@@ -149,7 +101,6 @@ describe('the routes of the page', () => {
   ])('answer $what as data', ({ failure, form }) => {
     return Effect.gen(function* () {
       const { status, text } = yield* sentForm(form, {
-        install: INSTALLED,
         isRefusing: true,
       });
 
@@ -174,9 +125,7 @@ describe('the routes of the page', () => {
           },
           path: '/reports/choice',
         },
-        {
-          install: CHECKING,
-        },
+        CHECKING,
       );
 
       assert.strictEqual(status, 200);
@@ -194,7 +143,7 @@ describe('the routes of the page', () => {
           path: '/reports/choice',
         },
         {
-          install: CHECKING,
+          ...CHECKING,
           isRefusing: true,
         },
       );
@@ -228,9 +177,7 @@ describe('the routes of the page', () => {
           },
           path: '/reports/page-fault',
         },
-        {
-          install: CHECKING,
-        },
+        CHECKING,
       );
 
       assert.strictEqual(answer.status, status);
@@ -240,9 +187,7 @@ describe('the routes of the page', () => {
 
   it.effect('say that there is no Stage to start', () => {
     return Effect.gen(function* () {
-      const { text, told } = yield* sentForm(formOf('start'), {
-        install: CHECKING,
-      });
+      const { text, told } = yield* sentForm(formOf('start'), CHECKING);
 
       assert.include(text, 'StageNotInstalled');
       assert.deepStrictEqual(told, ['ask what starts']);
@@ -264,13 +209,9 @@ describe('the routes of the page', () => {
     },
   ])('refuse the form "$isPlaying" at "$seconds", which the page never writes', (fields) => {
     return Effect.gen(function* () {
-      const form: CommandForm = {
+      const { status, told } = yield* sentForm({
         fields,
         path: '/show/transport',
-      };
-
-      const { status, told } = yield* sentForm(form, {
-        install: INSTALLED,
       });
 
       assert.strictEqual(status, 400);
@@ -280,12 +221,12 @@ describe('the routes of the page', () => {
 
   it.effect('begin the changes the page follows with everything it shows, and know from then on that the page has answered', () => {
     return Effect.gen(function* () {
-      const { text, told } = yield* sent(new Request('http://launcher.test/changes'), {
-        install: CHECKING,
-      });
+      const { text, told } = yield* sent(new Request('http://launcher.test/changes'), CHECKING);
 
       assert.include(text, '"install":{"_tag":"Checking"}');
       assert.include(text, '"run":{"_tag":"Stopped"}');
+      assert.include(text, '"isOpeningPlayed":true');
+      assert.include(text, '"voice":"ready"');
       assert.deepStrictEqual(told, ['the page has answered']);
     });
   });

@@ -3,8 +3,10 @@
 #include "Backdrop.h"
 #include "RigLayout.h"
 #include "Score.h"
+#include "Score/Opening.h"
 #include "ScreenAtlas.h"
 #include "ScreenContent.h"
+#include "Screens/OpeningPictures.h"
 #include "Screens/ScreenMoment.h"
 #include "Screens/ScreenPanels.h"
 #include "Screens/ScreenUses.h"
@@ -151,6 +153,21 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
+		 * Some layers at a beat.
+		 */
+		TArray<FScreenLayerDrawing> StackOf(const TConstArrayView<FScreenLayer> Layers, const double Beat)
+		{
+			TArray<FScreenLayerDrawing> Stack;
+
+			for (const FScreenLayer& Layer : Layers)
+			{
+				Stack.Add(ScreenMoment::LayerAt(Layer, Beat));
+			}
+
+			return Stack;
+		}
+
+		/**
 		 * The window a face held by a carrier is onto the canvas, which hangs upright about the LED wall's middle. A
 		 * back face shows the same window the right way round for whoever looks at it from the stage.
 		 */
@@ -192,54 +209,83 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * Every LED face's window onto the canvas in a frame, numbered from the left.
+		 * The faces one of the show's own pictures is on in a frame, as they hang,
+		 * from the left and numbered so among all the LED faces.
 		 */
-		TArray<FStageFaceMap> WindowsIn(const FShowFrame& Frame)
+		TArray<FStageFaceMap> FacesOf(const FShowFrame& Frame, const FScreenUseDrawing& Picture)
 		{
 			TArray<FStageFaceMap> Windows;
 
-			for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
+			for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
 			{
-				Windows.Add(WindowOf(Face, CarrierIn(Frame, Face)));
+				Windows.Add(WindowIn(Frame, Face));
 			}
 
-			Windows.StableSort([](const FStageFaceMap& One, const FStageFaceMap& Other) {
-				return One.Centre.x < Other.Centre.x;
+			TArray<int32> FromLeft;
+
+			for (int32 Face = 0; Face < Windows.Num(); ++Face)
+			{
+				FromLeft.Add(Face);
+			}
+
+			FromLeft.StableSort([&Windows](const int32 One, const int32 Other) {
+				return Windows[One].Centre.x < Windows[Other].Centre.x;
 			});
 
-			for (int32 Panel = 0; Panel < Windows.Num(); ++Panel)
+			// A face a picture of the programmer's has come in on whole needs none of the show's beneath it.
+			const TArray<int32> Covered = ScreenUses::FacesCovered(Frame.ScreenUses);
+			TArray<FStageFaceMap> Faces;
+
+			for (int32 Place = 0; Place < FromLeft.Num(); ++Place)
 			{
-				Windows[Panel].Panel = Panel;
-				Windows[Panel].PanelCount = Windows.Num();
+				const int32 Face = FromLeft[Place];
+				Windows[Face].Panel = Place;
+				Windows[Face].PanelCount = Windows.Num();
+
+				if (const TOptional<FStageFaceMap> Map = Covered.Contains(Face) ? TOptional<FStageFaceMap>() : MapOf(Picture, Face, Windows[Face]))
+				{
+					Faces.Add(*Map);
+				}
 			}
 
-			return Windows;
+			return Faces;
+		}
+
+		/**
+		 * The opening's pictures at a beat of it or of the show it rings on in, on no face yet.
+		 */
+		TArray<FScreenUseDrawing> OpeningOf(const FScreenState& Screens, const double Beat)
+		{
+			TArray<FScreenUseDrawing> Drawings;
+
+			for (const OpeningPictures::FPicture& Picture : OpeningPictures::PicturesAt(Screens, Beat))
+			{
+				Drawings.Add({.Layers = StackOf(Picture.Layers, Picture.Beat.Get(Beat)),
+					.Crossing = Picture.Crossing,
+					.Crossed = static_cast<float>(Picture.Crossed),
+					.Tear = Picture.Tear,
+					.Panels = Picture.Panels,
+					.bIsFramedByPanel = Picture.bIsFramedByPanel,
+					.Apart = static_cast<float>(Picture.Apart)});
+			}
+
+			return Drawings;
 		}
 	}
 
 	FScreenDrawing DrawingOf(const FShowFrame& Frame)
 	{
-		TArray<FStageFaceMap> Windows = WindowsIn(Frame);
-
-		// A face a picture of the programmer's has come in on whole needs none of the show's beneath it.
-		for (const int32 Face : ScreenUses::FacesCovered(Frame.ScreenUses))
-		{
-			Windows.RemoveAll([&Corner = ScreenAtlas::Faces()[Face].Corner](const FStageFaceMap& Window) {
-				return Corner == FIntPoint(Window.CornerAcross, Window.CornerDown);
-			});
-		}
-
 		FScreenDrawing Drawing;
-
-		if (!Windows.IsEmpty())
-		{
-			Drawing.Uses = PicturesOf(Frame.Show.Screens, Frame.PictureClock());
-		}
+		Drawing.Uses = PicturesOf(Frame.Show.Screens, Frame.PictureClock());
 
 		for (FScreenUseDrawing& Picture : Drawing.Uses)
 		{
-			Picture.Faces = Windows;
+			Picture.Faces = FacesOf(Frame, Picture);
 		}
+
+		Drawing.Uses.RemoveAll([](const FScreenUseDrawing& Picture) {
+			return Picture.Faces.IsEmpty();
+		});
 
 		Drawing.Uses.Append(ScreenUses::DrawingsOf(Frame));
 
@@ -258,7 +304,24 @@ namespace Perihelion::ScreenPictures
 
 	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock)
 	{
+		const double Remaining = Screens.OpeningBeat ? OpeningPictures::RemainingAt(*Screens.OpeningBeat) : 0.0;
+
+		if (Remaining >= 1.0)
+		{
+			return OpeningOf(Screens, *Screens.OpeningBeat);
+		}
+
 		TArray<FScreenUseDrawing> Pictures = {{.Layers = StackOf(Screens, Screens.Look, Clock.Beat, Clock.PhraseBeat)}};
+
+		if (Remaining > 0.0)
+		{
+			for (FScreenUseDrawing& Ringing : OpeningOf(Screens, *Screens.OpeningBeat))
+			{
+				Ringing.Crossing = StageCrossingCross;
+				Ringing.Crossed = static_cast<float>(Remaining);
+				Pictures.Add(MoveTemp(Ringing));
+			}
+		}
 
 		if (Screens.ActCross > 0.0)
 		{
@@ -301,6 +364,48 @@ namespace Perihelion::ScreenPictures
 		Window.PanelCount = 1;
 
 		return Window;
+	}
+
+	FStageFaceMap FramedByPanel(const FStageFaceMap& Window, const EScreenFit Fit)
+	{
+		const double Canvas = Window.Aspect;
+		const double Panel = static_cast<double>(Window.TexelsAcross) / Window.TexelsDown;
+		FVector2D Half(Panel, 1.0);
+
+		if (Fit == EScreenFit::Stretch)
+		{
+			Half.X = Canvas;
+		}
+		else if (Fit != EScreenFit::Fill)
+		{
+			// A panel narrower than the picture shows all of its width, and more than its height.
+			Half *= FMath::Max(Canvas / Panel, 1.0);
+		}
+
+		FStageFaceMap Map = Window;
+		Map.Centre = float2(0.0, 0.0);
+		Map.Right = float2(Half.X, 0.0);
+		Map.Up = float2(0.0, Half.Y);
+		Map.Aspect = static_cast<float>(Fit == EScreenFit::Fill ? Panel : Canvas);
+		Map.Footprint = static_cast<float>(2.0 * FMath::Max(Half.X / Window.TexelsAcross, Half.Y / Window.TexelsDown));
+
+		return Map;
+	}
+
+	TOptional<FStageFaceMap> MapOf(const FScreenUseDrawing& Picture, const int32 Face, const FStageFaceMap& Window)
+	{
+		const int32 Panel = ScreenPanels::PanelOf(Face);
+		const int32 Place = Picture.Panels.IsEmpty() ? Panel : Picture.Panels.IndexOfByKey(Panel);
+
+		if (Place == INDEX_NONE)
+		{
+			return {};
+		}
+
+		FStageFaceMap Map = Picture.bIsFramedByPanel ? FramedByPanel(Window, EScreenFit::Fill) : Window;
+		Map.Phase = Picture.Apart * static_cast<float>(Place);
+
+		return Map;
 	}
 
 	double BrightnessOf(const FLinearColor& MeanColor, const double WallLevel)

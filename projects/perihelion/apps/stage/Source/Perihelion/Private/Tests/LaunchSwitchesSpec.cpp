@@ -37,6 +37,34 @@ void FLaunchSwitchesSpec::Define()
 		TestFalse(TEXT("Paused"), Switches.bIsPaused);
 	});
 
+	It(TEXT("reads the moment of the opening and whose name it shows, commas and spaces in it included"), [this]() {
+		const FLaunchSwitches Switches = FLaunchSwitches::Parse(TEXT("Perihelion.uproject -game -PerihelionOpening=0 -PerihelionArtist=\"Crosby, Stills & Nash (Live)\" -PerihelionPaused"));
+
+		TestEqual(TEXT("Opening"), Switches.OpeningSeconds.Get(-1.0), 0.0);
+		TestEqual(TEXT("Artist"), Switches.Artist, FString(TEXT("Crosby, Stills & Nash (Live)")));
+		TestFalse(TEXT("Seconds"), Switches.Seconds.IsSet());
+		TestTrue(TEXT("Paused"), Switches.bIsPaused);
+
+		const FLaunchSwitches Generic = FLaunchSwitches::Parse(TEXT("-PerihelionOpening=18.5"));
+		TestEqual(TEXT("Opening of no artist"), Generic.OpeningSeconds.Get(-1.0), 18.5);
+		TestTrue(TEXT("No artist"), Generic.Artist.IsEmpty());
+
+		// What a request may not start the show with is no artist's name here either.
+		for (const FString& Artist : {FString(TEXT("\u200d\u3164")), FString::ChrN(121, TEXT('a'))})
+		{
+			const FString Switch = FString::Printf(TEXT("-PerihelionArtist=%s"), *Artist);
+			const FLaunchSwitches Refused = FLaunchSwitches::Parse(*Switch);
+			TestTrue(FString::Printf(TEXT("No artist of %s"), *Switch), Refused.Artist.IsEmpty());
+			TestEqual(FString::Printf(TEXT("Unreadable of %s"), *Switch), Refused.Unreadable, TArray<FString>{Switch});
+		}
+
+		for (const TCHAR* const Unreadable : {TEXT("-PerihelionOpening=soon"), TEXT("-PerihelionOpening=-3")})
+		{
+			TestFalse(FString::Printf(TEXT("Opening of %s"), Unreadable), FLaunchSwitches::Parse(Unreadable).OpeningSeconds.IsSet());
+			TestEqual(FString::Printf(TEXT("Unreadable of %s"), Unreadable), FLaunchSwitches::Parse(Unreadable).Unreadable, TArray<FString>{Unreadable});
+		}
+	});
+
 	It(TEXT("reads softened flashes and the control the flash warning opens on"), [this]() {
 		const FLaunchSwitches Switches = FLaunchSwitches::Parse(TEXT("-PerihelionSoftFlashes -PerihelionWarning=choice"));
 

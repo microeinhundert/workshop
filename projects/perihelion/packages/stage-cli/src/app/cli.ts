@@ -4,8 +4,8 @@ import { exitingTeardown, exitProcess, LOGS_ON_STANDARD_ERROR, withFailureReport
 import { Effect, Layer, Runtime } from 'effect';
 
 import { REFUSALS_ON_STANDARD_ERROR } from '#src/app/cli/refusal-presenter.ts';
-import { runStageCommand } from '#src/app/cli/run-stage-command.ts';
 import { withRunTime } from '#src/app/cli/run-time.ts';
+import { stageProgram } from '#src/app/cli/stage-program.ts';
 import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
@@ -19,7 +19,7 @@ import { StageProject } from '#src/shared/api/stage-project.ts';
  * that could not be built (`withLayerFailureReport`), which `runMain`'s own report would log on standard output. The
  * process ends once both outputs have flushed (`exitingTeardown`), so a slow reader gets a long answer whole.
  */
-runStageCommand.pipe(
+stageProgram.pipe(
   withFailureReport,
   withRunTime,
   Effect.provide(Layer.mergeAll(StageProject.layerIn('.'), ClangTidy.layerNoDeps).pipe(withLayerFailureReport, Layer.provideMerge(Layer.mergeAll(NodeServices.layer, LOGS_ON_STANDARD_ERROR, REFUSALS_ON_STANDARD_ERROR)))),

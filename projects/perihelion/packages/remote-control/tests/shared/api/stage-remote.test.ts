@@ -152,6 +152,26 @@ describe('Stage remote commands', () => {
     });
   });
 
+  it.effect('holds the transport and plays it on where it stands, by a command that names no moment and no rate', () => {
+    return Effect.gen(function* () {
+      const { requests } = yield* againstRemote((stageRemote) => {
+        return Effect.andThen(
+          stageRemote.setTransport({
+            isPlaying: false,
+          }),
+          stageRemote.setTransport({
+            isPlaying: true,
+          }),
+        );
+      }, accepted);
+
+      const held = yield* readJson('{"Command": {"bIsPlaying": false}}');
+      const playing = yield* readJson('{"Command": {"bIsPlaying": true}}');
+
+      assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('SetTransport', held), stageCallOf('SetTransport', playing)]);
+    });
+  });
+
   it.effect('writes a field left out as no field at all, and a whole group without an index as the group alone', () => {
     return Effect.gen(function* () {
       const { requests } = yield* againstRemote((stageRemote) => {

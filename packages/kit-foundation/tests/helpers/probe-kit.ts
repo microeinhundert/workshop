@@ -1,7 +1,5 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { runProgram, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, Record, Struct } from 'effect';
-import { ChildProcess } from 'effect/process';
 
 /**
  * The stand-in of a probe kit, as a kit's `bin/<kit>.mjs` is:
@@ -74,16 +72,13 @@ export const runProbeOn = Effect.fnUntraced(function* (node: ProbeNode, files: T
 
   yield* fileSystem.copyFile(launcher, path.join(root, 'bin', 'kit-launcher.mjs'));
 
-  return yield* runProcess(
-    ChildProcess.make(node.executable, [...node.options, path.join(root, 'bin', 'probe.mjs'), 'check'], {
-      cwd: root,
-      // A run is told only what the case sets: the source variable of the shell that runs the suite is left out.
-      env: Struct.assign(Record.fromEntries([['MICROEINHUNDERT_SOURCE', undefined]]), env),
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
+  return yield* runProgram(path.join(root, 'bin', 'probe.mjs'), ['check'], {
+    cwd: root,
+    // A run is told only what the case sets: the source variable of the shell that runs the suite is left out.
+    env: Struct.assign(Record.fromEntries([['MICROEINHUNDERT_SOURCE', undefined]]), env),
+    node: node.executable,
+    nodeOptions: node.options,
+  });
 });
 
 /**

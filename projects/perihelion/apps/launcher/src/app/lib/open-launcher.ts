@@ -17,6 +17,8 @@ import { runningBundle } from '#src/app/lib/running-bundle.ts';
 import { sentryAddressOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
 import { sourceAccessLayer } from '#src/app/lib/source-access.ts';
 import { versionSourcesOfLauncher } from '#src/app/lib/version-sources-setting.ts';
+import { voicePlaceOf } from '#src/app/lib/voice-place.ts';
+import type { VoicePlace } from '#src/features/announcement/api/threaded-voice.ts';
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
@@ -26,14 +28,14 @@ import { wholeRemovalLayer } from '#src/shared/api/whole-removal.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
- * What one Launcher has of its own: the folder its files are kept in, as a name beside those
- * of other apps or as a whole path, and the services its routes run with, made of where this
- * build downloads the Stage from. The folder is held until everything of the Launcher's has
- * closed, and is told without a wait, since Electron takes it only before it is ready.
+ * What one Launcher has of its own: the folder its files are kept in, as a name beside those of other
+ * apps or as a whole path, and the services its routes run with, made of where this build downloads
+ * the Stage from and where it has its voice. The folder is held until everything of the Launcher's
+ * has closed, and is told without a wait, since Electron takes it only before it is ready.
  */
 interface LauncherOptions {
   readonly folder: Effect.Effect<string, Config.ConfigError, NodeServices.NodeServices | Scope.Scope>;
-  readonly services: (source: Option.Option<VersionSource>) => WorkLayer;
+  readonly services: (source: Option.Option<VersionSource>, voice: VoicePlace) => WorkLayer;
 }
 
 /**
@@ -49,7 +51,8 @@ const SHELL: LauncherShell = {
 };
 
 /**
- * The menu: what every app has of its own, and its window.
+ * The menu: what every app has of its own, what a field is edited
+ * with, whose keys work only where the menu has them, and its window.
  */
 const LAUNCHER_MENU = Menu.buildFromTemplate([
   {
@@ -77,6 +80,9 @@ const LAUNCHER_MENU = Menu.buildFromTemplate([
         role: 'quit',
       },
     ],
+  },
+  {
+    role: 'editMenu',
   },
   {
     role: 'windowMenu',
@@ -122,6 +128,7 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
   const path = yield* Path.Path;
   const sources = yield* versionSourcesOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
   const address = yield* sentryAddressOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
+  const voice = yield* voicePlaceOf(import.meta.dirname);
   const name = yield* folder;
   const launcherFolder = path.resolve(app.getPath('appData'), name);
 
@@ -139,7 +146,7 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
         version: manifest.version,
       }),
     ).pipe(Layer.provide([NodeHttpClient.layerUndici, SecureRandom.layerWebCrypto])),
-    services: services(Option.map(sources, Struct.get('stage'))),
+    services: services(Option.map(sources, Struct.get('stage')), voice),
   }).pipe(Effect.provideService(LauncherFolder, launcherFolder), Effect.provideServiceEffect(ThisLauncher, runningLauncher(Option.map(sources, Struct.get('launcher')))));
 }, Effect.scoped);
 

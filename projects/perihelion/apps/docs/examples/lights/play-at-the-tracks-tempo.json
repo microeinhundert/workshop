@@ -3,9 +3,9 @@
   "functionName": "SetTransport",
   "parameters": {
     "Command": {
-      "Seconds": 0,
+      "Seconds": { "Seconds": 0 },
       "bIsPlaying": true,
-      "Rate": 0.9375
+      "Rate": { "Rate": 0.9375 }
     }
   },
   "generateTransaction": false

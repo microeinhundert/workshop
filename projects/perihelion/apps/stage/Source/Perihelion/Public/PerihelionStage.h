@@ -20,6 +20,8 @@
 #include "PerihelionScreenPresets.h"
 #include "PerihelionScreens.h"
 #include "PerihelionShowParameters.h"
+#include "PerihelionShowStart.h"
+#include "PerihelionSkipOpening.h"
 #include "PerihelionStageState.h"
 #include "PerihelionStrobes.h"
 #include "PerihelionTransport.h"
@@ -34,6 +36,7 @@
 
 class ACineCameraActor;
 class UMaterialParameterCollection;
+class UPerihelionHallSoundComponent;
 class UPerihelionLightReach;
 class UPerihelionScreenCanvas;
 class UPerihelionStagePart;
@@ -44,20 +47,23 @@ namespace Perihelion
 	class FDrawingMessage;
 	class FDrawingQueue;
 	class FFlashWarningHost;
+	class FOpeningNames;
+	class FSoundConductor;
 	class FStateSubscriptions;
 	struct FLaunchSwitches;
 	struct FStoredPresets;
 }
 
 /**
- * The stage: the one actor of the map that owns every stage part, plays the show on them and is the Director's way in
- * over Remote Control (ADR 0037). The commands change the desk and nothing else; once a tick the desk advances, and
- * where its frame changed since the last tick the stage shows it: the frame's show state goes into the show's parameter
- * collection, the rails and flown battens move, and every part shows the frame. The stage's cine camera stands at the
- * View. Its root stands at the stage plan's origin, so each part places its pieces through `Perihelion::StageSpace`
- * alone. The command line's `-PerihelionTime=<seconds>`, `-PerihelionView=<view>` and `-PerihelionPaused` fix the first
- * frame, so a capture shows the same moment every time, with the tick still running: `-PerihelionPaused` freezes the
- * moment (`FDesk::Freeze`), the rig's devices with it, where a desk's hold over Remote Control lets them run on.
+ * The stage: the one actor of the map that owns every stage part, plays the show on them and is the Director's
+ * way in over Remote Control (ADR 0037). The commands change the desk and nothing else; once a tick the desk
+ * advances, and where its frame changed since the last tick the stage shows it: the frame's show state goes
+ * into the show's parameter collection, the rails and flown battens move, and every part shows the frame. The
+ * stage's cine camera stands at the View. Its root stands at the stage plan's origin, so each part places its
+ * pieces through `Perihelion::StageSpace` alone. The command line's `-PerihelionTime=<seconds>` or
+ * `-PerihelionOpening=<seconds>`, `-PerihelionView=<view>` and `-PerihelionPaused` fix the first frame, so a
+ * capture shows the same moment every time, with the tick still running: `-PerihelionPaused` freezes the moment
+ * (`FDesk::Freeze`), the rig's devices with it, where a desk's hold over Remote Control lets them run on.
  *
  * Remote Control calls its functions on the actor's object path with `PUT /remote/object/call`, each command as the
  * parameter `Command`; `projects/perihelion/docs/remote-control.md` says why they have their form.
@@ -77,7 +83,7 @@ public:
 	 * The version of the stage's Remote Control API, which `GetApi` answers:
 	 * raised by every change a client would see (`FPerihelionApi::Version`).
 	 */
-	static constexpr int32 ApiVersion = 11;
+	static constexpr int32 ApiVersion = 12;
 
 	/**
 	 * Creates the root, the rails' and flown battens' carriers at rest and one default
@@ -97,6 +103,14 @@ public:
 	Perihelion::FStageMoment Moment() const;
 
 	/**
+	 * The frame the stage showed last.
+	 */
+	const Perihelion::FShowFrame& ShownFrame() const
+	{
+		return Frame;
+	}
+
+	/**
 	 * The presets and the drawings the desk holds and the uses that show them, by which the guard knows the names a
 	 * command may use and what one stored anew would have the LED panels draw. It holds until the desk's next command.
 	 */
@@ -107,6 +121,11 @@ public:
 	 * the game, for the guard to put one in; null once play has ended.
 	 */
 	Perihelion::FDrawingQueue* DrawingQueue() const;
+
+	/**
+	 * The names of the openings while they are drawn beside the game; null but while the stage plays.
+	 */
+	Perihelion::FOpeningNames* OpeningNames() const;
 
 	/**
 	 * Lets every part build itself from the Generator's assets.
@@ -147,10 +166,23 @@ public:
 	void Freeze();
 
 	/**
-	 * Moves the transport to a moment and sets whether and how fast it plays.
+	 * Sets whether and how fast the show plays, and jumps to a moment where the command names one, which ends the
+	 * opening. Without a moment the show, or the opening before it, holds where it is or plays on from there.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetTransport(const FPerihelionTransport& Command);
+
+	/**
+	 * Starts the show from its beginning, with the opening before it or without.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void StartShow(const FPerihelionShowStart& Command);
+
+	/**
+	 * Ends the opening that plays, so the show's first beat comes within a second.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void SkipOpening(const FPerihelionSkipOpening& Command);
 
 	/**
 	 * Clears what the programmer holds on channels, so playback takes them over again.
@@ -284,10 +316,30 @@ protected:
 
 private:
 	/**
+	 * Starts the show from a moment of its opening, seconds from the opening's start, with an artist's name on the
+	 * wall, or the stage's own where that is empty, and the announcement of an ID, or none where that is. It waits for
+	 * no name: the opening shows none until the artist's is drawn (`LetNameLand`).
+	 */
+	void StartOpening(double From, FStringView Artist, const FString& Announcement = FString());
+
+	/**
+	 * Hands the desk the name of the last opening once it is drawn. One that is not drawn when the
+	 * opening has played up to where its pictures follow from the name (`Perihelion::FDesk::IsNameDue`)
+	 * is given up for the stage's own; after a skip it comes in when it is drawn.
+	 */
+	void LetNameLand();
+
+	/**
 	 * Takes up whether the viewer kept softened flashes, and has
 	 * the show wait for the flash warning in a run that gives it.
 	 */
 	void PrepareFlashes(const Perihelion::FLaunchSwitches& Switches);
+
+	/**
+	 * Opens the PA where someone may hear it: in a run that is watched, and where the world's sound is rendered into a
+	 * file or a check instead of an output. A capture and a bench stay silent, and their light keeps the world's time.
+	 */
+	void OpenSound();
 
 	/**
 	 * Stores the drawings on the desk that were built since the last tick, and answers whoever sent them.
@@ -346,6 +398,12 @@ private:
 	TObjectPtr<ACineCameraActor> Camera;
 
 	/**
+	 * The hall's sound, while the stage plays where it is heard; null elsewhere.
+	 */
+	UPROPERTY(Transient)
+	TObjectPtr<UPerihelionHallSoundComponent> Sound;
+
+	/**
 	 * The show's parameter collection, found at play; null where the Generator has not written it.
 	 */
 	UPROPERTY(Transient)
@@ -355,7 +413,7 @@ private:
 	 * The transport's moment, seconds, from 0 up to 90: read-only over Remote Control.
 	 */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))
-	double Seconds = FPerihelionTransport().Seconds;
+	double Seconds = FPerihelionTransport::LaunchSeconds;
 
 	/**
 	 * The view shown: read-only over Remote Control.
@@ -407,6 +465,16 @@ private:
 	 * The commands that store drawings while those are being built, from the stage's construction to the end of play.
 	 */
 	TSharedPtr<Perihelion::FDrawingQueue> Drawings;
+
+	/**
+	 * The names of the openings, while the stage plays.
+	 */
+	TSharedPtr<Perihelion::FOpeningNames> Names;
+
+	/**
+	 * What keeps the sound and the desk together, for as long as there is one.
+	 */
+	TSharedPtr<Perihelion::FSoundConductor> Conductor;
 
 	/**
 	 * What takes such a command from a WebSocket client, while the stage plays.

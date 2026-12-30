@@ -81,7 +81,7 @@ const useLastAnswer = (reports: ReportsState, { isBusy, refusal }: CommandSender
  * sends their answer. What that means for the window the view decides.
  */
 export const useReportsPlace = (reports: ReportsState): ReportsControl => {
-  const command = useCommand().from(REPORTS_KEY);
+  const command = useCommand([REPORTS_KEY]).from(REPORTS_KEY);
   const { answering, begin, isLatest, isUnsaved, refusal, setIsLatest, setIsRead } = useLastAnswer(reports, command);
   const [openedOn, setOpenedOn] = useState(Option.none<OpenedReports>);
 

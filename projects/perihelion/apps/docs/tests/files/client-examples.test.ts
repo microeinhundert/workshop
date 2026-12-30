@@ -41,7 +41,9 @@ import { leavesOnTheDeck } from '#examples/client/leaves-on-the-deck.ts';
 import { lightAStretch } from '#examples/client/light-a-stretch.ts';
 import { lightThePool } from '#examples/client/light-the-pool.ts';
 import { makeAWash } from '#examples/client/make-a-wash.ts';
+import { openTheShow } from '#examples/client/open-the-show.ts';
 import { openTwoWings } from '#examples/client/open-two-wings.ts';
+import { pauseWhatPlays } from '#examples/client/pause-what-plays.ts';
 import { playAtTheTracksTempo } from '#examples/client/play-at-the-tracks-tempo.ts';
 import { playFromTheStart } from '#examples/client/play-from-the-start.ts';
 import { playTheFifthAct } from '#examples/client/play-the-fifth-act.ts';
@@ -62,6 +64,7 @@ import { runAlongTheRoof } from '#examples/client/run-along-the-roof.ts';
 import { sendAWave } from '#examples/client/send-a-wave.ts';
 import { showADrawing } from '#examples/client/show-a-drawing.ts';
 import { showAPicture } from '#examples/client/show-a-picture.ts';
+import { skipTheOpening } from '#examples/client/skip-the-opening.ts';
 import { softenTheFlashes } from '#examples/client/soften-the-flashes.ts';
 import { sparkle } from '#examples/client/sparkle.ts';
 import { storeAColour } from '#examples/client/store-a-colour.ts';
@@ -123,7 +126,9 @@ const PROGRAMS = LookupTable.make({
   'client/light-a-stretch.ts': Effect.asVoid(lightAStretch),
   'client/light-the-pool.ts': Effect.asVoid(lightThePool),
   'client/make-a-wash.ts': Effect.asVoid(makeAWash),
+  'client/open-the-show.ts': Effect.asVoid(openTheShow),
   'client/open-two-wings.ts': Effect.asVoid(openTwoWings),
+  'client/pause-what-plays.ts': Effect.asVoid(pauseWhatPlays),
   'client/play-at-the-tracks-tempo.ts': Effect.asVoid(playAtTheTracksTempo),
   'client/play-from-the-start.ts': Effect.asVoid(playFromTheStart),
   'client/play-the-fifth-act.ts': Effect.asVoid(playTheFifthAct),
@@ -144,6 +149,7 @@ const PROGRAMS = LookupTable.make({
   'client/send-a-wave.ts': Effect.asVoid(sendAWave),
   'client/show-a-drawing.ts': Effect.asVoid(showADrawing),
   'client/show-a-picture.ts': Effect.asVoid(showAPicture),
+  'client/skip-the-opening.ts': Effect.asVoid(skipTheOpening),
   'client/soften-the-flashes.ts': Effect.asVoid(softenTheFlashes),
   'client/sparkle.ts': Effect.asVoid(sparkle),
   'client/store-a-colour.ts': Effect.asVoid(storeAColour),

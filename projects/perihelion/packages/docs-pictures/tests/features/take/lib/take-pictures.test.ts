@@ -14,7 +14,7 @@ import { duePictures } from '#src/features/take/lib/due-pictures.ts';
 import { takePictures } from '#src/features/take/lib/take-pictures.ts';
 
 /**
- * A picture of the stage, one cut from it and the flash warning.
+ * A picture of the stage, one cut from it, one of the Opening, one of the Show by itself and the flash warning.
  */
 const PICTURES: Recipes = {
   card: {
@@ -22,6 +22,14 @@ const PICTURES: Recipes = {
     height: 63,
     kind: 'cut',
     width: 120,
+  },
+  opening: {
+    artist: 'Nova Kestrel',
+    kind: 'opening',
+    resolution: '1920x1080',
+    seconds: 22,
+    view: 'floor',
+    width: 80,
   },
   'red-rails': stageRecipe({
     requests: [
@@ -33,6 +41,13 @@ const PICTURES: Recipes = {
     view: 'crane',
     width: 160,
   }),
+  show: {
+    kind: 'show',
+    resolution: '1920x1080',
+    seconds: 7.9,
+    view: 'floor',
+    width: 80,
+  },
   warning: {
     kind: 'warning',
     moment: 'start',
@@ -47,6 +62,16 @@ const PICTURES: Recipes = {
  * The script that takes the pictures of a sitting, up to the file of its plan, whose folder is a temporary one.
  */
 const SITTING = 'npm run --silent unreal:sitting -- --plan=';
+
+/**
+ * The script that takes the moment of the Opening.
+ */
+const OPENING = 'npm run --silent unreal:capture -- --opening=22 --artist=Nova Kestrel --view=floor --resolution=1920x1080 --frames=240 --name=docs_opening';
+
+/**
+ * The script that takes the moment of the Show.
+ */
+const SHOW = 'npm run --silent unreal:capture -- --view=floor --time=7.9 --resolution=1920x1080 --frames=240 --name=docs_show';
 
 /**
  * The script that takes the flash warning.
@@ -183,7 +208,7 @@ const standInStage = Effect.fnUntraced(function* (folders: ProjectFolders, start
 const takeOn = Effect.fnUntraced(function* (folders: ProjectFolders, broken: Option.Option<string>) {
   const started = yield* Ref.make<readonly StartedProcess[]>([]);
   const stage = yield* standInStage(folders, started, broken);
-  const result = yield* takePictures(folders, PICTURES, ['card', 'red-rails', 'warning']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, stage), Effect.result);
+  const result = yield* takePictures(folders, PICTURES, ['card', 'opening', 'red-rails', 'show', 'warning']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, stage), Effect.result);
   const processes = yield* Ref.get(started);
 
   return {
@@ -211,7 +236,7 @@ const brightness = Effect.fnUntraced(function* (file: string) {
 });
 
 layer(NodeServices.layer)('Taking the pictures of the docs', (it) => {
-  it.effect('runs the sitting and the warning, writes what they took in its size, and leaves none due', () => {
+  it.effect('runs the sitting, then the Opening, the Show and the warning each by itself, writes what they took in its size, and leaves none due', () => {
     return Effect.gen(function* () {
       const folders = yield* project;
       const { lines, result } = yield* takeOn(folders, Option.none());
@@ -219,7 +244,7 @@ layer(NodeServices.layer)('Taking the pictures of the docs', (it) => {
       yield* Effect.fromResult(result);
 
       const sizes = yield* Effect.forEach(
-        ['card.jpg', 'red-rails.webp', 'warning.webp'],
+        ['card.jpg', 'opening.webp', 'red-rails.webp', 'show.webp', 'warning.webp'],
         Effect.fnUntraced(function* (file) {
           const light = yield* brightness(`${folders.pictures}/${file}`);
 
@@ -236,10 +261,9 @@ layer(NodeServices.layer)('Taking the pictures of the docs', (it) => {
 
       const due = yield* dueNames(folders);
 
-      assert.deepStrictEqual(sizes, ['jpeg 120x63 255', 'webp 160x90 255', 'webp 80x45 255']);
-      assert.lengthOf(lines, 2);
+      assert.deepStrictEqual(sizes, ['jpeg 120x63 255', 'webp 80x45 255', 'webp 160x90 255', 'webp 80x45 255', 'webp 80x45 255']);
       assert.isTrue(String.startsWith(lines[0] ?? '', SITTING));
-      assert.strictEqual(lines[1], WARNING);
+      assert.deepStrictEqual(Array.drop(lines, 1), [OPENING, SHOW, WARNING]);
       assert.deepStrictEqual(due, []);
     }).pipe(provideBuilt(Digest.layerWebCrypto));
   });
@@ -273,7 +297,7 @@ layer(NodeServices.layer)('Taking the pictures of the docs', (it) => {
       const afterSetting = yield* dueNames(folders);
 
       assert.deepStrictEqual(afterInput, []);
-      assert.deepStrictEqual(afterSetting, ['card', 'red-rails', 'warning']);
+      assert.deepStrictEqual(afterSetting, ['card', 'opening', 'red-rails', 'show', 'warning']);
     }).pipe(provideBuilt(Digest.layerWebCrypto));
   });
 

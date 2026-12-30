@@ -1,15 +1,16 @@
 import { Array, ByteSize, type Option, Schema } from 'effect';
 
+import type { OpeningQuestion } from '#src/pages/launcher-page/opening-fields.ts';
 import type { NameLight } from '#src/shared/ui/name.tsx';
 import type { TitleTone } from '#src/shared/ui/title.tsx';
 
 /**
- * What a button of the page does: agrees to reports or declines them, closes the page about
- * them, answers the warning of flashing light, with the flashes as they are or softened,
- * moves the Launcher to where it can update itself, pauses the Show or plays it, restarts the
- * Launcher for a newer one, begins the installation again, or starts the Stage or closes it.
+ * What a button of the page does: agrees to reports or declines them, closes the page about them, answers the warning
+ * of flashing light, with the flashes as they are or softened, moves the Launcher to where it can update itself, begins
+ * the Show, takes it back to its beginning, skips its Opening, pauses it or plays it, restarts the Launcher for a newer
+ * one, begins the installation again, or starts the Stage or closes it.
  */
-export type ScreenCommand = 'agree' | 'close' | 'decline' | 'flash' | 'move' | 'pause' | 'play' | 'restart' | 'retry' | 'soften' | 'start' | 'stop';
+export type ScreenCommand = 'agree' | 'begin' | 'close' | 'decline' | 'flash' | 'move' | 'pause' | 'play' | 'restart' | 'retry' | 'rewind' | 'skip' | 'soften' | 'start' | 'stop';
 
 /**
  * How much a button asks to be pressed: the step most people take next, of which
@@ -31,6 +32,7 @@ export interface ScreenAction {
  */
 export type StageKey =
   | 'archive-damaged'
+  | 'beginning'
   | 'checking'
   | 'closing'
   | 'disk-full'
@@ -55,7 +57,8 @@ export type StageKey =
 export type ScreenKey = 'question' | 'reports' | StageKey;
 
 /**
- * What goes on while a screen is shown: nothing, work of unknown length, a download, or the Show's 90 seconds.
+ * What goes on while a screen is shown: nothing, work of unknown length, a
+ * download, the Opening, whose rest counts down, or the Show's 90 seconds.
  */
 export const ScreenProgress = Schema.TaggedUnion({
   Download: {
@@ -67,6 +70,9 @@ export const ScreenProgress = Schema.TaggedUnion({
     percent: Schema.String,
   },
   None: {},
+  Opening: {
+    secondsLeft: Schema.Finite,
+  },
   Show: {
     seconds: Schema.Finite,
   },
@@ -123,6 +129,10 @@ export interface PageScreen<Key extends ScreenKey = ScreenKey> extends ScreenBas
    * What follows from pressing a button, in its lines, where the facts do not say so.
    */
   readonly note: Option.Option<readonly string[]>;
+  /**
+   * What the person fills in, which stands in place of the facts, none on a page that asks for nothing.
+   */
+  readonly question: Option.Option<OpeningQuestion>;
   /**
    * The title in its two lines. Every page has two, so all of them are set in one size.
    */

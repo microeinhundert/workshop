@@ -2,6 +2,8 @@
 
 #include "Misc/Parse.h"
 
+#include "Screens/WallNames.h"
+
 namespace Perihelion
 {
 	namespace
@@ -10,6 +12,16 @@ namespace Perihelion
 		 * The switch that fixes the moment.
 		 */
 		constexpr const TCHAR* TimeSwitch = TEXT("PerihelionTime=");
+
+		/**
+		 * The switch that starts the show in its opening.
+		 */
+		constexpr const TCHAR* OpeningSwitch = TEXT("PerihelionOpening=");
+
+		/**
+		 * The switch that gives the opening its artist.
+		 */
+		constexpr const TCHAR* ArtistSwitch = TEXT("PerihelionArtist=");
 
 		/**
 		 * The switch that fixes the view.
@@ -60,6 +72,31 @@ namespace Perihelion
 			else
 			{
 				Switches.Unreadable.Add(FString::Printf(TEXT("-%s%s"), TimeSwitch, *Time));
+			}
+		}
+
+		if (FString Opening; FParse::Value(CommandLine, OpeningSwitch, Opening))
+		{
+			if (const double Moment = FCString::Atod(*Opening); Opening.IsNumeric() && FMath::IsFinite(Moment) && Moment >= 0.0)
+			{
+				Switches.OpeningSeconds = Moment;
+			}
+			else
+			{
+				Switches.Unreadable.Add(FString::Printf(TEXT("-%s%s"), OpeningSwitch, *Opening));
+			}
+		}
+
+		// A name may hold a comma, which ends a value unless it is told not to.
+		if (FString Artist; FParse::Value(CommandLine, ArtistSwitch, Artist, false))
+		{
+			if (!WallNames::WhyNoName(Artist))
+			{
+				Switches.Artist = Artist;
+			}
+			else
+			{
+				Switches.Unreadable.Add(FString::Printf(TEXT("-%s%s"), ArtistSwitch, *Artist));
 			}
 		}
 

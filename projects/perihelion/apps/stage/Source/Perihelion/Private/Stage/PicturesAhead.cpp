@@ -2,6 +2,7 @@
 
 #include "Async/ParallelFor.h"
 
+#include "Score/Opening.h"
 #include "Stage/RoomLights.h"
 #include "Stage/ShowSteps.h"
 
@@ -16,13 +17,30 @@ namespace Perihelion
 		constexpr int32 MostThreads = 4;
 	}
 
-	FPicturesAhead::FPicturesAhead(FProgrammer InProgrammer, const FShowState& InState, const int32 InFirst, const double InRate) : Programmer(MoveTemp(InProgrammer)), State(InState), First(InFirst), Rate(InRate)
+	FPicturesAhead::FPicturesAhead(FProgrammer InProgrammer, FShowState InState, const int32 InFirst, const double InRate, const bool bInIsRinging)
+		: Programmer(MoveTemp(InProgrammer)), State(MoveTemp(InState)), First(InFirst), Rate(InRate), bIsRinging(bInIsRinging)
 	{
 	}
 
-	bool FPicturesAhead::Serves(const int32 Step) const
+	bool FPicturesAhead::Serves(const int32 Step, const bool bDoesHitRing) const
 	{
-		return Step >= First && Step - First <= FRoomLights::StepsAhead(Rate);
+		const bool bHasSameHit = bDoesHitRing == bIsRinging || ShowSteps::MomentOf(Step) >= Opening::RingSeconds;
+
+		return bHasSameHit && Step >= First && Step - First <= FRoomLights::StepsAhead(Rate);
+	}
+
+	FPanelsLight FPicturesAhead::LightAt(const int32 Step) const
+	{
+		const double Seconds = ShowSteps::MomentOf(Step);
+
+		if (bIsRinging && Seconds < Opening::RingSeconds)
+		{
+			const FShowState Ringing = Programmer.StateAt({.Seconds = Seconds, .OpeningSeconds = Opening::LengthSeconds + Seconds}, Rate);
+
+			return Programmer.PicturesFrom(Ringing)(Ringing.Clock.Beat);
+		}
+
+		return PictureAt(Programmer.StateAt({.Seconds = ShowSteps::Wrapped(Seconds)}, Rate).Clock.Beat);
 	}
 
 	TOptional<FPanelsLight> FPicturesAhead::At(const int32 Step, const int32 Last, const std::atomic<bool>& bIsOvertaken)
@@ -49,8 +67,7 @@ namespace Perihelion
 
 				if (!Light && !bIsOvertaken)
 				{
-					const double Seconds = ShowSteps::Wrapped(ShowSteps::MomentOf(First + 1 + Place + Offset));
-					Light = PictureAt(Programmer.StateAt(Seconds, Rate).Clock.Beat);
+					Light = LightAt(First + 1 + Place + Offset);
 				}
 			}, EParallelForFlags::BackgroundPriority);
 		}

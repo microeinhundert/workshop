@@ -12,6 +12,15 @@
       - paragraph: 21.2 px in this window
       - figure "Right. The label is nearer to its facts than to the rule above it."
       - figure "Wrong. As far from its facts as from the rule, it belongs to neither."
+  - heading "Inside a field, one below the other" [level=2]
+  - paragraph: From its label to the line to type in, and from there to what helps with it. Less than inside a group, since the three are one thing.
+  - list:
+    - listitem:
+      - code: "--space-field"
+      - code: calc(10 * var(--unit))
+      - paragraph: 10.0 px in this window
+      - figure "Right. The label, the line to type in and its help are one thing."
+      - figure "Wrong. The label drifts off, and the help could be anything’s."
   - heading "Between two groups, one below the other" [level=2]
   - paragraph: From a title to its rule, from the rule to the facts, from the facts to the buttons, and on a poster from the words to the title. About twice the space inside a group, so that a glance tells the two apart.
   - list:

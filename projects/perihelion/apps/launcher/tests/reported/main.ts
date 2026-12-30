@@ -31,7 +31,7 @@ const dyingInstallLayer = Layer.effect(
  */
 openLauncher({
   folder: Config.String('WHOLE_FOLDER'),
-  services: (source) => {
-    return Layer.orDie(dyingInstallLayer).pipe(Layer.provideMerge(launcherServices(source)), Layer.provide(Layer.orDie(stageEndpointLayer)));
+  services: (source, voice) => {
+    return Layer.orDie(dyingInstallLayer).pipe(Layer.provideMerge(launcherServices(source, voice)), Layer.provide(Layer.orDie(stageEndpointLayer)));
   },
 });

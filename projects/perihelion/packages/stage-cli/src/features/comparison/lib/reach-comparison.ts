@@ -50,6 +50,7 @@ export const compareReaches = Effect.fn('compareReaches')(function* () {
       areFlashesSoftened: false,
       camera: Option.none(),
       isPlaying: false,
+      opening: Option.none(),
       seconds: Option.some(REACHES_START),
       settings: [WITHOUT_CONFETTI],
       viewName: Option.none(),

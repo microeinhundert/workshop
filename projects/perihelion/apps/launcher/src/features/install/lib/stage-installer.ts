@@ -1,4 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
+import { STAGE, type StageVersion } from '@microeinhundert/perihelion-launcher-cli';
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
 import type { InstallFailure, VersionNumber } from '@microeinhundert/updates';
 import { failureReason, type FetchPurpose, openVersionInstall } from '@microeinhundert/updates/installing';
@@ -7,7 +8,6 @@ import { Effect, Layer, Path } from 'effect';
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { LauncherStageSource } from '#src/features/install/model/launcher-stage-source.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
-import { STAGE, type StageVersion } from '#src/features/install/model/stage-version.ts';
 import { traced, type TraceName } from '#src/shared/lib/launcher-trace.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 

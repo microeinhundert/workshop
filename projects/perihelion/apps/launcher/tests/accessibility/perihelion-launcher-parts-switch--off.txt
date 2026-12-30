@@ -1,0 +1,4 @@
+- main:
+  - text: Opening
+  - switch "Opening"
+  - paragraph: Plays before every Show.

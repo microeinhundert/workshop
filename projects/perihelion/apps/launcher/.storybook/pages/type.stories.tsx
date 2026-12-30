@@ -26,7 +26,7 @@ interface TokenProps {
 const SPECIMENS = LookupTable.make({
   Control: (
     <Row>
-      <ButtonCommand buttonRef={null} isBusy={false} label="Play with softened flashes" look="other" onPress={Function.constVoid} size="normal" />
+      <ButtonCommand buttonRef={null} isBusy={false} label="Use softened flashes" look="other" onPress={Function.constVoid} size="normal" />
       <ButtonCommand buttonRef={null} isBusy={false} label="Start the Stage" look="other" onPress={Function.constVoid} size="small" />
     </Row>
   ),
@@ -141,7 +141,7 @@ export const Type = meta.story({
     return (
       <TokenSheet
         groups={groupsOn('type')}
-        lead={['One face in five steps.', 'A smaller step is wider and more open.']}
+        lead={['One face in five steps.', 'The largest is the narrowest, the smallest the widest.']}
         place="beside"
         show={({ name, tokens }) => {
           return (

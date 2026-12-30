@@ -1,10 +1,14 @@
-import { assert, layer } from '@effect/vitest';
+import { NodeHttpClient } from '@effect/platform-node';
+import { assert, inject, layer } from '@effect/vitest';
+import { inRealTime } from '@microeinhundert/test-kit';
 import { FIRST_PART, INSTALL_PLATFORM } from '@microeinhundert/updates/testing';
-import { Array, Duration, Effect, FileSystem, MutableRef, Option, Path } from 'effect';
+import { Array, Duration, Effect, FileSystem, Layer, MutableRef, Option, Path, Schedule, String } from 'effect';
 import type { ElectronApplication, Page } from 'playwright';
 
+import { answerFor } from '#tests/helpers/announcement-runs.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { pressed, quit, screenShown, soughtToEnd } from '#tests/helpers/opened-launcher.ts';
+import { VOICE_FOLDER } from '#tests/helpers/fetched-voice.ts';
+import { pressed, quit, screenShown, showPlayed, soughtToEnd, stageStarted, typed } from '#tests/helpers/opened-launcher.ts';
 import { freePort, isGroupLeft } from '#tests/helpers/playback/stage-fixtures.ts';
 import { readyToOpen } from '#tests/helpers/ready-launcher.ts';
 
@@ -24,13 +28,11 @@ const EMPTY_ARCHIVE = '\u0004\0\0\0\u0014\0\0\0\u0010\0\0\0\u000C\0\0\0{"files":
 const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 
 /**
- * Starts the Stage and answers its warning, which begins the Show.
+ * Starts the ready Stage, and waits until its Show plays.
  */
 const begun = Effect.fnUntraced(function* (page: Page) {
-  yield* pressed(page, 'Start the Stage');
-  yield* screenShown(page, 'This Show has flashing lights');
-  yield* pressed(page, 'Play with softened flashes');
-  yield* screenShown(page, 'The Show is playing');
+  yield* stageStarted(page);
+  yield* showPlayed(page);
 });
 
 /**
@@ -60,8 +62,26 @@ const quitWithStage = Effect.fnUntraced(function* (application: ElectronApplicat
   };
 });
 
+/**
+ * The ID of the one announcement a Launcher keeps in its folder, once it is there.
+ */
+const announcedIn = Effect.fnUntraced(
+  function* (folder: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const names = yield* fileSystem.readDirectory(`${folder}/announcements`);
+
+    return yield* Effect.fromOption(
+      Array.findFirst(names, (name) => {
+        return name.length === 64;
+      }),
+    );
+  },
+  Effect.retry(Schedule.spaced(Duration.millis(100))),
+  inRealTime('the announcement being kept', Duration.seconds(30)),
+);
+
 // The live clock, so that a build or a program that hangs is ended.
-layer(INSTALL_PLATFORM, {
+layer(Layer.merge(INSTALL_PLATFORM, NodeHttpClient.layerUndici), {
   excludeTestServices: true,
 })('the whole Launcher in Electron', (it) => {
   it.effect.skipIf(Option.isNone(electronPath()))(
@@ -71,7 +91,6 @@ layer(INSTALL_PLATFORM, {
         const { open, pid, server } = yield* readyToOpen(WHOLE);
         const { application, page } = yield* open();
 
-        yield* screenShown(page, 'The Stage is ready');
         yield* begun(page);
 
         const firstPid = yield* pid;
@@ -113,6 +132,41 @@ layer(INSTALL_PLATFORM, {
 
         assert.strictEqual(lastExitCode, 0);
         assert.lengthOf(MutableRef.get(server.asked), 1);
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()) || !inject('isVoiceFetched'))(
+    'speaks the artist typed on the page, and serves the announcement to the Stage it starts, on the port it hands it',
+    () => {
+      return Effect.gen(function* () {
+        const { announcementsVariables, folder, open, pid } = yield* readyToOpen(WHOLE);
+
+        const { application, page } = yield* open({
+          WHOLE_VOICE: VOICE_FOLDER,
+        });
+
+        yield* stageStarted(page);
+        yield* typed(page, {
+          label: 'Artist',
+          text: 'Daft Punk',
+        });
+        yield* showPlayed(page);
+        yield* pid;
+
+        const variables = yield* announcementsVariables;
+        const port = String.replace(Array.join(variables, ' '), 'PERIHELION_ANNOUNCEMENTS_PORT=', '');
+        const id = yield* announcedIn(folder);
+        const welcome = yield* answerFor(port, `/${id}/welcome.wav`);
+        const unknown = yield* answerFor(port, `/${String.repeat('0', 64)}/welcome.wav`);
+        const exitCode = yield* quit(application);
+
+        assert.match(port, /^\d+$/u);
+        assert.strictEqual(welcome.type, 'audio/wav');
+        assert.isTrue(String.startsWith(welcome.text, 'RIFF'));
+        assert.strictEqual(unknown.status, 404);
+        assert.strictEqual(exitCode, 0);
       });
     },
     RUN_TIMEOUT,

@@ -1,22 +1,22 @@
 import { crashReporterFor } from '@microeinhundert/effect-kit';
-import { StageEndpoint, type StageRemote, TransportSeconds } from '@microeinhundert/perihelion-remote-control';
+import { type ShowStart, StageEndpoint, type StageRemote, StageTransport } from '@microeinhundert/perihelion-remote-control';
 import type { VersionStarter, VersionTrial } from '@microeinhundert/updates';
-import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Ref, Schema, SubscriptionRef, Tuple } from 'effect';
+import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Predicate, Ref, Schema, Struct, SubscriptionRef, Tuple } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
 import { isRunFailure, runStage, type StageBoard } from '#src/features/playback/api/stage-session.ts';
-import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
-import { type FlashAnswer, StageControl, type Transport } from '#src/features/playback/model/stage-control.ts';
+import { type StageCommandFailure, StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
+import { type FlashAnswer, StageControl, type TransportMove } from '#src/features/playback/model/stage-control.ts';
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { traced } from '#src/shared/lib/launcher-trace.ts';
 
 /**
- * Reads a moment as one the transport takes, which refuses a number that is none.
+ * Reads a move as one the transport takes, which refuses a moment that is no number.
  */
-const decodeSeconds = Schema.decodeEffect(TransportSeconds);
+const decodeTransport = Schema.decodeEffect(StageTransport);
 
 /**
  * Whether the Stage starts or runs.
@@ -24,7 +24,14 @@ const decodeSeconds = Schema.decodeEffect(TransportSeconds);
 const isUnderway = StageRun.isAnyOf(['Running', 'Starting']);
 
 /**
- * Sends a command to the connected Stage; whatever keeps it from being taken is the cause of its refusal.
+ * Whether a failure leaves open what the Stage did with a command
+ * that was sent to it: no answer came, or none that can be read.
+ */
+const isLeftOpen = Predicate.or(Predicate.isTagged('RemoteControlUnreachable'), Predicate.isTagged('RemoteAnswerUnreadable'));
+
+/**
+ * Sends a command to the connected Stage. Whatever keeps it from being
+ * taken, or its answer from coming, is the cause of the failure.
  */
 const commanded = Effect.fnUntraced(
   function* <Failure>({ remote }: StageBoard, send: (stageRemote: StageRemote['Service']) => Effect.Effect<void, Failure>) {
@@ -33,7 +40,13 @@ const commanded = Effect.fnUntraced(
 
     yield* send(stageRemote);
   },
-  Effect.mapError((cause) => {
+  Effect.mapError((cause): StageCommandFailure => {
+    if (isLeftOpen(cause)) {
+      return StageCommandUnanswered.make({
+        cause,
+      });
+    }
+
     return StageCommandRefused.make({
       cause,
     });
@@ -55,23 +68,36 @@ const answerFlashWarningOn = (board: StageBoard) => {
 };
 
 /**
- * Moves the transport, at the rate the Stage plays at.
+ * Moves the transport. Its rate is left out, so it stays as it is.
  */
 const setTransportOn = (board: StageBoard) => {
-  return Effect.fnUntraced(function* ({ isPlaying, seconds }: Transport) {
+  return Effect.fnUntraced(function* (move: TransportMove) {
     yield* commanded(board, (stageRemote) => {
       return Effect.gen(function* () {
-        const moment = yield* decodeSeconds(seconds);
-        const { rate } = yield* stageRemote.state;
+        const command = yield* decodeTransport(move);
 
-        yield* stageRemote.setTransport({
-          isPlaying,
-          rate,
-          seconds: moment,
-        });
+        yield* stageRemote.setTransport(command);
       });
     });
   }, traced('show.transport'));
+};
+
+/**
+ * Starts the Show from its beginning.
+ */
+const startShowOn = (board: StageBoard) => {
+  return Effect.fnUntraced(function* (start: ShowStart) {
+    yield* commanded(board, ({ startShow }) => {
+      return startShow(start);
+    });
+  }, traced('show.start'));
+};
+
+/**
+ * Ends the Opening that plays.
+ */
+const skipOpeningOn = (board: StageBoard) => {
+  return commanded(board, Struct.get('skipOpening')).pipe(traced('show.skip_opening'));
 };
 
 /**
@@ -189,7 +215,9 @@ const make = Effect.gen(function* () {
     answerFlashWarning: answerFlashWarningOn(board),
     changes: SubscriptionRef.changes(board.run),
     setTransport: setTransportOn(board),
+    skipOpening: skipOpeningOn(board),
     start,
+    startShow: startShowOn(board),
     stop: FiberHandle.clear(fibers).pipe(traced('stage.stop')),
   });
 });

@@ -1,5 +1,6 @@
 #include "PerihelionStage.h"
 
+#include "AudioDevice.h"
 #include "Camera/PlayerCameraManager.h"
 #include "CineCameraActor.h"
 #include "CineCameraComponent.h"
@@ -19,6 +20,10 @@
 
 #include "Capture/RenderedSize.h"
 #include "Hall/WorkingLightPart.h"
+#include "HallSound/AnnouncementFetch.h"
+#include "HallSound/HallSoundComponent.h"
+#include "HallSound/OpeningCues.h"
+#include "HallSound/SoundConductor.h"
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
 #include "Light/RigLightsPart.h"
@@ -32,6 +37,7 @@
 #include "Stage/KeptSettings.h"
 #include "Stage/LaunchSwitches.h"
 #include "Stage/MaterialFallbacks.h"
+#include "Stage/OpeningNames.h"
 #include "Stage/RemoteControlGuard.h"
 #include "Stage/StageLog.h"
 #include "Stage/StagePartClasses.h"
@@ -184,10 +190,18 @@ void APerihelionStage::BeginPlay()
 
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
 
-	FPerihelionTransport Transport;
-	Transport.Seconds = Switches.Seconds.Get(Transport.Seconds);
-	Transport.bIsPlaying = !Switches.bIsPaused;
-	Desk->SetTransport(Transport);
+	Desk->SetTransport({.Seconds = Switches.Seconds, .bIsPlaying = !Switches.bIsPaused});
+
+	Names = MakeShared<FOpeningNames>();
+	OpenSound();
+
+	if (Switches.OpeningSeconds)
+	{
+		StartOpening(*Switches.OpeningSeconds, Switches.Artist);
+		// The map is loading still, and the moment may be one that shows the name.
+		Names->Wait();
+		LetNameLand();
+	}
 
 	// The command line's hold is a capture's: the moment frozen, every device with it,
 	// however long the engine takes to load and compile before the frame is written.
@@ -250,6 +264,15 @@ void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 
 	// Answers whoever still waits, and ends once no drawing is being built.
 	Drawings.Reset();
+	Names.Reset();
+	Conductor.Reset();
+
+	if (Sound)
+	{
+		Sound->Close();
+		Sound->DestroyComponent();
+		Sound = nullptr;
+	}
 
 	if (Camera)
 	{
@@ -266,7 +289,8 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 
 	LetDrawingsLand();
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
-	Desk->Advance(DeltaSeconds);
+	Desk->Advance(Conductor ? Conductor->Follow(*Desk, DeltaSeconds) : DeltaSeconds);
+	LetNameLand();
 	ShowFrame();
 	PlaceCamera();
 	ReportMaterialFallbacks();
@@ -340,6 +364,85 @@ void APerihelionStage::ReportMaterialFallbacks()
 void APerihelionStage::SetTransport(const FPerihelionTransport& Command)
 {
 	Desk->SetTransport(Command);
+}
+
+void APerihelionStage::StartShow(const FPerihelionShowStart& Command)
+{
+	if (Command.bHasOpening)
+	{
+		StartOpening(0.0, Command.Artist.Get(FString()), Command.Announcement.Get(FString()));
+	}
+	else
+	{
+		Desk->StartShow({});
+
+		if (Names)
+		{
+			Names->GiveUp();
+		}
+	}
+}
+
+void APerihelionStage::StartOpening(const double From, const FStringView Artist, const FString& Announcement)
+{
+	TSharedPtr<const FWallName> Name;
+
+	if (Names && Artist.IsEmpty())
+	{
+		Names->GiveUp();
+		Name = Names->Own();
+	}
+	else if (Names)
+	{
+		Names->Draw(FString(Artist));
+	}
+
+	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), MoveTemp(Name), Announcement);
+
+	if (Conductor && !Announcement.IsEmpty())
+	{
+		Conductor->Announce(Announcement);
+	}
+}
+
+void APerihelionStage::OpenSound()
+{
+	const FAudioDevice* const Device = GetWorld()->GetAudioDeviceRaw();
+
+	if (!Device || (!IsWatched(*GetWorld()) && !Device->IsNonRealtime()))
+	{
+		return;
+	}
+
+	Sound = NewObject<UPerihelionHallSoundComponent>(this, TEXT("HallSound"), RF_Transient);
+	Sound->SetupAttachment(GetRootComponent());
+	Sound->RegisterComponent();
+	Sound->Open();
+	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load(), AnnouncementFetch::Port(), OpeningCues::Answer());
+}
+
+void APerihelionStage::LetNameLand()
+{
+	if (!Names || !Names->IsAwaited())
+	{
+		return;
+	}
+
+	if (TSharedPtr<const FWallName> Name = Names->Take())
+	{
+		Desk->NameOpening(MoveTemp(Name));
+	}
+	else if (Names->IsAwaited() && Desk->IsNameDue())
+	{
+		Names->GiveUp();
+		Desk->NameOpening(Names->Own());
+		UE_LOGFMT(LogPerihelionStage, Warning, "The artist's name was not drawn in time, so the opening shows the stage's own.");
+	}
+}
+
+void APerihelionStage::SkipOpening(const FPerihelionSkipOpening& /*Command*/)
+{
+	Desk->SkipOpening();
 }
 
 void APerihelionStage::Release(const FPerihelionRelease& Command)
@@ -457,9 +560,9 @@ void APerihelionStage::LetDrawingsLand()
 {
 	if (Drawings)
 	{
-		Drawings->LetLand([this](const TConstArrayView<FString> Names) {
+		Drawings->LetLand([this](const TConstArrayView<FString> Removed) {
 			FPerihelionScreenDrawingRemoval Removal;
-			Removal.Names = Names;
+			Removal.Names = Removed;
 			Desk->RemoveScreenDrawings(Removal);
 		});
 	}
@@ -537,6 +640,11 @@ FDrawingQueue* APerihelionStage::DrawingQueue() const
 	return Drawings.Get();
 }
 
+FOpeningNames* APerihelionStage::OpeningNames() const
+{
+	return Names.Get();
+}
+
 void APerihelionStage::ShowAgain()
 {
 	FrameRevision.Reset();
@@ -556,7 +664,7 @@ void APerihelionStage::ShowFrame()
 	const TStaticArray<FTrussState, FlownBattenCount> FlownShown = Frame.Flown;
 	Frame = Desk->Frame();
 	// By the transport, not the show's clock, which a console may program to another moment.
-	Frame.Cameras = Views::Places(Frame.Show.Clock.Act, Desk->Seconds());
+	Frame.Cameras = Views::Places(Frame.Show.Clock.Act, Desk->AmbientSeconds());
 	FrameRevision = Revision;
 
 	if (UMaterialParameterCollectionInstance* const Written = GetWorld()->GetParameterCollectionInstance(Collection))
@@ -606,7 +714,7 @@ void APerihelionStage::PlaceCamera()
 	}
 
 	const FPerihelionViewCommand& ViewCommand = Desk->View();
-	FViewPose Pose = Views::At(ViewCommand.View, Frame.Show.Clock.Act, Desk->Seconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
+	FViewPose Pose = Views::At(ViewCommand.View, Frame.Show.Clock.Act, Desk->AmbientSeconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
 	Pose.Position = Frame.Cameras[static_cast<int32>(ViewCommand.View)];
 	const FCameraExposure Exposure = ViewExposure::Opened(ViewCommand.View, Frame.OpenStops[static_cast<int32>(ViewCommand.View)]);
 	CameraLens::Expose(*Camera->GetCineCameraComponent(), Exposure);

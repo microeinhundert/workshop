@@ -145,3 +145,16 @@ float StageHazePhase(float CosAngle)
 {
 	return lerp(StageHazeLobe(HazeForward, CosAngle), StageHazeLobe(HazeBackward, CosAngle), HazeBackwardShare);
 }
+
+/**
+ * How near a point of the stage plan lies to upright screens that stand side by side along a line, 1 on
+ * them and falling off by a reach, metres. `From` and `To` are the line's ends at the screens' foot and
+ * `Height` is theirs: the screens' light, as the haze about them gives it back many times over.
+ */
+float StageHazeBeside(float3 Point, float3 From, float3 To, float Height, float Reach)
+{
+	const float3 Along = To - From;
+	const float3 Foot = From + saturate(dot(Point - From, Along) / dot(Along, Along)) * Along;
+	const float3 Nearest = float3(Foot.x, clamp(Point.y, Foot.y, Foot.y + Height), Foot.z);
+	return exp(-distance(Point, Nearest) / Reach);
+}
