@@ -1,9 +1,9 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Number, Schema, String } from 'effect';
 
-import { WireFixtures } from '#src/shared/api/programmer-wire.ts';
+import { WireColourPresetRemoval, WireColourPresets } from '#src/shared/api/colour-wire.ts';
+import { WireFixtures } from '#src/shared/api/fixtures-wire.ts';
 import { WireScreenPresets, WireScreens } from '#src/shared/api/screens-wire.ts';
-import { WireColourPresetRemoval, WireColourPresets } from '#src/shared/api/stage-wire.ts';
 import { ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
 import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { ScreenPresetsCommand } from '#src/shared/model/screen-preset.ts';

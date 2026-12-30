@@ -2,8 +2,8 @@ import { describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { Option, Schema } from 'effect';
 
+import { WireColour } from '#src/shared/api/colour-wire.ts';
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { WireColour } from '#src/shared/api/stage-wire.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { between, upToComposedLength, upToLength } from '#src/shared/model/measure-range.ts';
 import { StageFieldUnnamed } from '#src/shared/model/reference/stage-field-failures.ts';

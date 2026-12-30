@@ -2,10 +2,11 @@
 
 import { Option } from 'effect';
 
+import { WireColourPresetRemoval, WireColourPresets } from '#src/shared/api/colour-wire.ts';
+import { WireFixtures } from '#src/shared/api/fixtures-wire.ts';
 import { WireFlashes, WireStageAnswer } from '#src/shared/api/flashes-wire.ts';
 import { WireLasers } from '#src/shared/api/lasers-wire.ts';
 import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
-import { WireFixtures } from '#src/shared/api/programmer-wire.ts';
 import { WireRelease } from '#src/shared/api/release-wire.ts';
 import { WireScreenDrawingRemoval, WireScreenDrawings } from '#src/shared/api/screen-drawings-wire.ts';
 import { WireScreenPresetRemoval, WireScreenPresets, WireScreens } from '#src/shared/api/screens-wire.ts';
@@ -13,7 +14,6 @@ import { WireShow } from '#src/shared/api/show-wire.ts';
 import { WireStageApi } from '#src/shared/api/stage-api-wire.ts';
 import type { StageFunctionReference } from '#src/shared/api/stage-function-reference.ts';
 import { WireStageState } from '#src/shared/api/stage-state-wire.ts';
-import { WireColourPresetRemoval, WireColourPresets } from '#src/shared/api/stage-wire.ts';
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
 import { TRANSPORT_FUNCTIONS } from '#src/shared/api/transport-functions.ts';
 import { WireTrusses } from '#src/shared/api/trusses-wire.ts';

@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, Option, Schema } from 'effect';
 
-import { WireFixtures } from '#src/shared/api/programmer-wire.ts';
+import { WireFixtures } from '#src/shared/api/fixtures-wire.ts';
 import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { LasersCommand } from '#src/shared/model/lasers-command.ts';
 import { accepted, againstRemote, programmed } from '#tests/helpers/scripted-stage.ts';
