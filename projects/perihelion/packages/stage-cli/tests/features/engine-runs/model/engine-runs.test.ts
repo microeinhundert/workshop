@@ -167,13 +167,14 @@ describe('Engine runs', () => {
     assert.include(run.args, '-AgentCaptureFrames=240');
   });
 
-  it('captureRun also measures frame times for the seconds asked', () => {
+  it('captureRun also measures frame times for the seconds asked, in a profile it marks once the frame is written and closes after them', () => {
     const run = captureRun(STAND_IN_ENGINE, STAGE, {
       ...FRONT,
       perfSeconds: Option.some(20),
     });
 
-    assert.include(run.args, '-AgentPerf=20');
+    assert.includeMembers([...run.args], ['-ExecCmds=csvprofile STARTFILE=front.perf.csv,csvprofile start', '-csvExecCmds=1:Agent.Capture front 30,74:Perihelion.Alternate 21 1 Agent.PerfCapture 20 front']);
+    assert.include(run.clears, `${STAGE.profiles}/front.perf.csv`);
   });
 
   it('captureRun places the stage at a View and a moment held still, with its console variables in their order, before the capture', () => {

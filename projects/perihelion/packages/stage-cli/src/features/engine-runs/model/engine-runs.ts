@@ -1,5 +1,6 @@
 import { Array, Duration, Function, Option } from 'effect';
 
+import { measuredProfile } from '#src/features/captures/model/capture-measurement.ts';
 import { captureFiles, capturePlacement, type CaptureRequest, captureSwitches } from '#src/features/captures/model/capture-request.ts';
 import { sequenceFolder } from '#src/features/captures/model/capture-sequence.ts';
 import type { AttendedRun, ToolRun, UnattendedRun } from '#src/features/engine-runs/model/engine-run.ts';
@@ -305,19 +306,20 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, { isWarned, re
 };
 
 /**
- * The game in agent mode, capturing one frame settled for the frames asked
- * (`-AgentCaptureFrames=`) as `Saved/Agent/<name>.png` (with its `.json`) and, where asked,
- * frame times as `Saved/Agent/<name>.perf.json`, then quitting: exit 0 once the frame is
- * written, 1 where it is not. A sequence's frames go into `Saved/Agent/<name>.frames`.
+ * The game in agent mode, capturing one settled frame as `Saved/Agent/<name>.png` (with its
+ * `.json`) and, where asked, frame times as `Saved/Agent/<name>.perf.json`, whose profile goes into
+ * the profiles folder, then quitting. A sequence's frames go into `Saved/Agent/<name>.frames`.
  */
 export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): UnattendedRun => {
-  const written = [...captureFiles(request), sequenceFolder(request.name)];
+  const captured = Array.map([...captureFiles(request), sequenceFolder(request.name)], (file) => {
+    return `${stage.captures}/${file}`;
+  });
+
+  const profiled = Option.as(request.perfSeconds, `${stage.profiles}/${measuredProfile(request.name)}`);
 
   return unattendedRun(stage, {
     args: ['-game', '-windowed', ...resolutionSwitches(request.resolution), ...placementSwitches(capturePlacement(request)), '-AgentMode', ...captureSwitches(request, stage.captures)],
-    clears: Array.map(written, (file) => {
-      return `${stage.captures}/${file}`;
-    }),
+    clears: Array.appendAll(captured, Option.toArray(profiled)),
     command: engine.editor,
     title: 'The capture',
   });

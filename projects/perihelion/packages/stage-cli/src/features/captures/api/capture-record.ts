@@ -1,8 +1,9 @@
-import { Array, Effect, FileSystem, Record, Schema, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Record, Schema, Struct, Tuple } from 'effect';
 
 import { CaptureRecordUnreadable } from '#src/features/captures/model/capture-failures.ts';
 import { requireInternalResolution } from '#src/features/captures/model/internal-resolution.ts';
 import type { ConsoleSetting } from '#src/features/placement/model/console-setting.ts';
+import type { LongFrame } from '#src/features/profile/model/longest-frames.ts';
 
 /**
  * The record the engine's agent capture writes beside a frame (`<name>.json`): a JSON object of the frame's size, the
@@ -58,12 +59,68 @@ interface CaptureCircumstances {
 }
 
 /**
+ * What is added to a record: its fields, and in words what they tell.
+ */
+interface RecordAddition {
+  readonly fields: Schema.JsonObject;
+  readonly told: string;
+}
+
+/**
+ * Adds fields to a record the engine wrote, over those of their names. Fails with `CaptureRecordUnreadable`,
+ * naming the record and what the fields tell, where it cannot be read as a JSON object or written back.
+ */
+const extendRecord = Effect.fnUntraced(
+  function* (record: string, { fields }: RecordAddition) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const text = yield* fileSystem.readFileString(record);
+    const written = yield* decodeRecord(text);
+    const extended = yield* encodeRecord(Struct.assign(written, fields));
+
+    yield* fileSystem.writeFileString(record, extended);
+  },
+  (effect, record, { told }) => {
+    return Effect.mapError(effect, (cause) => {
+      return CaptureRecordUnreadable.make({
+        message: `The capture's record ${record} could not be extended with ${told}: ${cause.message}`,
+      });
+    });
+  },
+);
+
+/**
+ * The key of the record of a capture's frame times that holds the longest of them,
+ * longest first, each as `at_seconds`, when it began in the measurement, and
+ * `frame_ms`; beside the engine's own totals, which do not say when a frame was long.
+ */
+const LONGEST_FRAMES = 'longest_frames';
+
+/**
+ * Adds to the record of a capture's frame times the longest frames. Fails with
+ * `CaptureRecordUnreadable`, naming the record, where it cannot be read as a JSON object or written back.
+ */
+export const recordLongestFrames = (record: string, frames: readonly LongFrame[]) => {
+  const longest = Array.map(frames, ({ atSeconds, frameMs }) => {
+    return {
+      at_seconds: atSeconds,
+      frame_ms: frameMs,
+    };
+  });
+
+  return extendRecord(record, {
+    fields: {
+      [LONGEST_FRAMES]: longest,
+    },
+    told: 'its longest frames',
+  });
+};
+
+/**
  * Adds to the record of a capture where and when it was taken, the requests sent before it, the console variables its
  * command line set and the internal resolution its run's log names. Fails with `CaptureRecordUnreadable`, naming the
  * record, where it cannot be read as a JSON object or written back, or where the log names no internal resolution.
  */
 export const completeRecord = Effect.fn('completeRecord')(function* (record: string, { requests, settings, taken }: CaptureCircumstances, logged: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const internalResolution = yield* Effect.fromResult(requireInternalResolution(logged, record));
 
   const set = Record.fromEntries(
@@ -72,24 +129,13 @@ export const completeRecord = Effect.fn('completeRecord')(function* (record: str
     }),
   );
 
-  yield* Effect.gen(function* () {
-    const text = yield* fileSystem.readFileString(record);
-    const fields = yield* decodeRecord(text);
-
-    const recorded = yield* encodeRecord({
-      ...fields,
+  yield* extendRecord(record, {
+    fields: {
       [INTERNAL_RESOLUTION]: internalResolution,
       [REQUESTS]: requests,
       [SET_CVARS]: set,
       [TAKEN]: taken,
-    });
-
-    yield* fileSystem.writeFileString(record, recorded);
-  }).pipe(
-    Effect.mapError((cause) => {
-      return CaptureRecordUnreadable.make({
-        message: `The capture's record ${record} could not be extended with where, when and with which console variables it was taken: ${cause.message}`,
-      });
-    }),
-  );
+    },
+    told: 'where, when and with which console variables it was taken',
+  });
 });

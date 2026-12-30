@@ -105,14 +105,14 @@ const FREEZING_FRAMES = FIRST_FRAME + 3;
 const STILL_AFTER = 7;
 
 /**
- * How many frames after its sequence a run lasts: enough for the settled frame and its record to be written.
+ * How many frames after it is asked for a settled frame and its record are written by.
  */
-const FRAMES_AFTER = 40;
+export const FRAMES_AFTER = 40;
 
 /**
- * The frame of the profile that the first of a sequence's frames is, once the image settled for the given frames.
+ * The frame of the profile the image has settled by for the given frames, which the first of a sequence's frames is.
  */
-const sequenceStart = (settleFrames: number) => {
+export const settledFrame = (settleFrames: number) => {
   return settleFrames + FREEZING_FRAMES;
 };
 
@@ -120,7 +120,7 @@ const sequenceStart = (settleFrames: number) => {
  * How long a playing sequence's run plays before the sequence's first frame, seconds.
  */
 const secondsBefore = (settleFrames: number, { frameRate }: FrameSequence) => {
-  return (FRAMES_BEFORE + sequenceStart(settleFrames)) / frameRate;
+  return (FRAMES_BEFORE + settledFrame(settleFrames)) / frameRate;
 };
 
 /**
@@ -143,6 +143,35 @@ export const openedInFrom = (seconds: number, settleFrames: number, sequence: Fr
 };
 
 /**
+ * A film of the Opening that cannot start at the second asked: the second its first frame shows, and the most
+ * frames the image could settle for to start at the one asked, none where even a single one is too many.
+ */
+interface LateSequence {
+  readonly fittingFrames: Option.Option<number>;
+  readonly seconds: number;
+}
+
+/**
+ * How late a playing sequence of the Opening starts, none where
+ * its first frame shows the moment asked ({@link openedInFrom}).
+ */
+export const lateSequence = (seconds: number, settleFrames: number, sequence: FrameSequence): Option.Option<LateSequence> => {
+  const earliest = Number.round(secondsBefore(settleFrames, sequence), 3);
+
+  if (earliest <= seconds) {
+    return Option.none();
+  }
+
+  // Rounded first, since a second times the rate can come out just below the whole frame it is.
+  const framesBefore = Math.floor(Number.round(seconds * sequence.frameRate, 6));
+
+  return Option.some({
+    fittingFrames: Option.liftPredicate(framesBefore - FRAMES_BEFORE - settledFrame(0), Number.isGreaterThan(0)),
+    seconds: earliest,
+  });
+};
+
+/**
  * What a sequence's run is made from: the name of its capture and the captures
  * folder, whether the Score plays on, and how many frames the image settles for.
  */
@@ -160,7 +189,7 @@ interface SequenceRun {
  * shaders at the first frame, lets the world run through its frames and freezes it for the settled frame alone.
  */
 const commandsOf = ({ isPlaying, name, settleFrames }: SequenceRun, { frames }: FrameSequence) => {
-  const start = sequenceStart(settleFrames);
+  const start = settledFrame(settleFrames);
   const end = start + frames;
   const dump = `${start}:r.DumpingMovie ${frames}`;
 
@@ -185,7 +214,7 @@ export const sequenceSwitches = (run: SequenceRun, sequence: FrameSequence): rea
     '-Deterministic',
     `-FPS=${sequence.frameRate}`,
     `-ini:Engine:[/Script/Engine.Engine]:GameScreenshotSaveDirectory=(Path="${run.captures}/${sequenceFolder(run.name)}")`,
-    `-ExecCmds=csvprofile frames=${sequenceStart(run.settleFrames) + sequence.frames + FRAMES_AFTER}`,
+    `-ExecCmds=csvprofile frames=${settledFrame(run.settleFrames) + sequence.frames + FRAMES_AFTER}`,
     '-ExitAfterCsvProfiling',
     `-csvExecCmds=${commandsOf(run, sequence)}`,
   ];

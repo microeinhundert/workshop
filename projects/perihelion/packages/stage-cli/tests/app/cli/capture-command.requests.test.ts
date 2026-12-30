@@ -125,6 +125,18 @@ layer(NodeServices.layer)('Capture command with requests', (it) => {
     });
   });
 
+  it.effect('refuses, before the engine starts, what programs the stage in a picture of the Opening, which plays without it', () => {
+    return Effect.gen(function* () {
+      const folder = yield* requestFiles;
+      const { lines, result } = yield* runStage(['capture', '--opening', '12', '--request', `${folder}/two.json`]);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.instanceOf(failure, CaptureRequestsRefused);
+      assert.include(failure.message, 'SetLasers and SetStrobes would not show in the picture');
+      assert.deepStrictEqual(lines, []);
+    });
+  });
+
   it.effect('refuses the name of the picture every run with requests throws away', () => {
     return Effect.gen(function* () {
       const folder = yield* requestFiles;

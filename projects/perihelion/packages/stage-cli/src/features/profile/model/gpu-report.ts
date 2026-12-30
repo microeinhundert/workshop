@@ -63,7 +63,7 @@ const VARIANT_MARK = /PerihelionBench\/Variant (\d+)/u;
 /**
  * The variant a frame switches to, none where it switches to none.
  */
-const variantAt = ({ events }: ProfiledFrame) => {
+export const variantAt = ({ events }: Pick<ProfiledFrame, 'events'>) => {
   return pipe(
     String.match(events, VARIANT_MARK),
     Option.flatMap(([, variant]) => {

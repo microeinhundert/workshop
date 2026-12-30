@@ -21,19 +21,6 @@ const CAPTURE = ['stage', 'capture'];
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Capture command', (it) => {
-  it.effect('capture captures a frame and its frame times, and prints where they are', () => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
-      const { lines, project } = yield* runStage(['capture', '--name', 'crane', '--perf', '20'], withCapture());
-
-      assert.include(lastLine(lines), '-AgentCapture=crane -AgentCaptureFrames=30 -AgentPerf=20 -AgentCaptureExit');
-
-      const printed = yield* TestConsole.logLines;
-
-      assert.deepStrictEqual(printed, [`captured ${path.join(project, 'Saved/Agent/crane.png')}`, `measured ${path.join(project, 'Saved/Agent/crane.perf.json')}`]);
-    });
-  });
-
   it.effect('capture prints only the frame where no frame times are asked', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;

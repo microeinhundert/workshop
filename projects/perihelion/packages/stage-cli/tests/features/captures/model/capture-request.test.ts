@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertFailure, assertSome, assertSuccess } from '@effect/vitest/utils';
+import { assertFailure, assertNone, assertSome, assertSuccess } from '@effect/vitest/utils';
 import { Option, Result } from 'effect';
 
 import { CaptureSequenceRefused } from '#src/features/captures/model/capture-failures.ts';
-import { capturePlacement, type CaptureRequest, captureSwitches } from '#src/features/captures/model/capture-request.ts';
+import { capturePlacement, type CaptureRequest, captureSwitches, lateStart } from '#src/features/captures/model/capture-request.ts';
 import { requireSequence } from '#src/features/captures/model/capture-sequence.ts';
 import type { FlashWarningControl } from '#src/features/captures/model/flash-warning.ts';
 import { CameraUnplaced } from '#src/features/placement/model/placement-failures.ts';
@@ -49,18 +49,26 @@ const SEQUENCE: CaptureRequest = {
 };
 
 /**
- * Where the run of a playing sequence starts that is asked for from a second of the Opening on.
+ * A playing sequence from a second of the Opening on, once the image settled for the frames.
  */
-const openedAt = (seconds: number) => {
-  const { opening } = capturePlacement({
+const openingFilm = (seconds: number, frames: number): CaptureRequest => {
+  return {
     ...SEQUENCE,
+    frames,
     isPlaying: true,
     opening: Option.some({
       artist: Option.some('Björk'),
       seconds,
     }),
     seconds: Option.none(),
-  });
+  };
+};
+
+/**
+ * Where the run of a playing sequence starts that is asked for from a second of the Opening on.
+ */
+const openedAt = (seconds: number) => {
+  const { opening } = capturePlacement(openingFilm(seconds, SEQUENCE.frames));
 
   return opening;
 };
@@ -127,6 +135,35 @@ describe('Capture request', () => {
       artist: Option.some('Björk'),
       seconds: 0,
     });
+  });
+
+  it('lateStart tells which second a film of the Opening starts at where the image settles for longer than the second asked, and for how many frames it may', () => {
+    assertSome(
+      lateStart(openingFilm(5.4, 240)),
+      'The first frame will show the Opening at 8.167 s, not at 5.4 s: the Opening plays while the image settles for 240 frames, and nothing comes before it. To start at 5.4 s, let it settle for 157 --frames at most.',
+    );
+    assertSome(lateStart(openingFilm(0, 30)), 'The first frame will show the Opening at 1.167 s, not at 0 s: the Opening plays while the image settles for 30 frames, and nothing comes before it. No --frames is few enough to start at 0 s.');
+  });
+
+  it('lateStart names a number of frames that starts the film at the second asked', () => {
+    assertNone(lateStart(openingFilm(5.4, 157)));
+    assert.isTrue(Option.isSome(lateStart(openingFilm(5.4, 158))));
+  });
+
+  it('lateStart says nothing of a held film of the Opening or of one of the Show, which start at the moment asked', () => {
+    assertNone(
+      lateStart({
+        ...openingFilm(0, 240),
+        isPlaying: false,
+      }),
+    );
+    assertNone(
+      lateStart({
+        ...SEQUENCE,
+        isPlaying: true,
+        seconds: Option.some(0),
+      }),
+    );
   });
 
   it('requireSequence refuses frame times beside a sequence, and a frame rate without one', () => {

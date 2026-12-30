@@ -1,6 +1,7 @@
 import { Array, Option, Result, type Schema } from 'effect';
 
 import { type CaptureRequest, takenAt } from '#src/features/captures/model/capture-request.ts';
+import { requireHeardInOpening } from '#src/features/sitting/model/programming-requests.ts';
 import { CaptureRequestsRefused } from '#src/features/sitting/model/sitting-failures.ts';
 import { FIRST_PICTURE, isFirstPicture, type Sitting } from '#src/features/sitting/model/sitting.ts';
 
@@ -12,9 +13,29 @@ const unfitFlags = ({ isPlaying, perfSeconds, sequence, warning }: CaptureReques
 };
 
 /**
- * The sitting of one picture that takes a capture of a stage that was sent the requests. Fails with
- * `CaptureRequestsRefused` where the capture also asks for what only a run started for it alone gives: the Show playing
- * on from its start, frame times, a sequence or the flash warning.
+ * The sitting of the one picture a capture is, with the requests sent before it.
+ */
+const sittingOf = (request: CaptureRequest, requests: readonly Schema.JsonObject[]): Sitting => {
+  return {
+    pictures: [
+      {
+        frames: request.frames,
+        name: request.name,
+        requests,
+        scene: Option.none(),
+        taken: takenAt(request),
+      },
+    ],
+    placement: request,
+    resolution: request.resolution,
+  };
+};
+
+/**
+ * The sitting of one picture that takes a capture of a stage that was sent the requests.
+ * Fails with `CaptureRequestsRefused` where the capture also asks for what only a run
+ * started for it alone gives (the Show playing on from its start, frame times, a sequence
+ * or the flash warning), and where it is of the Opening and a request programs the stage.
  */
 export const requireRequestable = (request: CaptureRequest, requests: readonly Schema.JsonObject[]): Result.Result<Sitting, CaptureRequestsRefused> => {
   const unfit = unfitFlags(request);
@@ -35,17 +56,9 @@ export const requireRequestable = (request: CaptureRequest, requests: readonly S
     );
   }
 
-  return Result.succeed({
-    pictures: [
-      {
-        frames: request.frames,
-        name: request.name,
-        requests,
-        scene: Option.none(),
-        taken: takenAt(request),
-      },
-    ],
-    placement: request,
-    resolution: request.resolution,
+  const heard = Option.isSome(request.opening) ? requireHeardInOpening(requests) : Result.void;
+
+  return Result.map(heard, () => {
+    return sittingOf(request, requests);
   });
 };
