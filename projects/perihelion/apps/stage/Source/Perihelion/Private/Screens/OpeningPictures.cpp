@@ -229,22 +229,28 @@ namespace Perihelion::OpeningPictures
 				{
 					Pictures.Add(SkinPlain(Beat, Panel, Group == EPerihelionScreenSurfaces::Booth ? BoothLevel : 1.0));
 					Ranks.Add(Rank);
+					continue;
 				}
-				else if (Beat >= Opening::SkinBeat + Opening::PanelDelays::SkinCutBeats * Rank)
+
+				// The wings' ranks are whole numbers and the strips' are not, so no wing shares one with a strip.
+				int32 Place = Ranks.IndexOfByKey(Rank);
+
+				// A rank has its place before it cuts in, since its part of the skin follows from it.
+				if (Place == INDEX_NONE)
 				{
-					const bool bIsWing = Group == EPerihelionScreenSurfaces::Wings;
-					// The wings' ranks are whole numbers and the strips' are not, so no wing shares one with a strip.
-					int32 Place = Ranks.IndexOfByKey(Rank);
+					Place = Ranks.Add(Rank);
+					Pictures.Add(SkinClose(Rank, Place, Group == EPerihelionScreenSurfaces::Wings, Beat));
+				}
 
-					if (Place == INDEX_NONE)
-					{
-						Place = Ranks.Add(Rank);
-						Pictures.Add(SkinClose(Rank, Place, bIsWing, Beat));
-					}
-
+				if (Beat >= Opening::SkinBeat + Opening::PanelDelays::SkinCutBeats * Rank)
+				{
 					Pictures[Place].Panels.Add(Panel);
 				}
 			}
+
+			Pictures.RemoveAll([](const FPicture& Picture) {
+				return Picture.Panels.IsEmpty();
+			});
 
 			return Pictures;
 		}

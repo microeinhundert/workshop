@@ -165,6 +165,25 @@ void FOpeningSkinSpec::Define()
 			TestEqual(TEXT("Every screen by beat 14.5"), PanelsLitAt(14.5).Num(), Panels.Num());
 		});
 
+		It(TEXT("leaves a screen the part it cut to until the shot ends, however many cut in after it"), [this]() {
+			TMap<int32, FScreenLayer> CutTo;
+
+			for (double Beat = Opening::SkinBeat; Beat < Opening::CrossingBeat; Beat += 0.1)
+			{
+				for (const OpeningPictures::FPicture& Picture : OpeningPictures::PicturesAt({}, Beat))
+				{
+					for (const int32 Panel : Picture.Panels)
+					{
+						const FScreenLayer& Now = Picture.Layers[0];
+						const FScreenLayer& First = CutTo.FindOrAdd(Panel, Now);
+						TestTrue(FString::Printf(TEXT("Beat %.1f: panel %d shows part %d and cut to %d"), Beat, Panel, Now.Seed, First.Seed), Now.Seed == First.Seed && Now.First == First.First && Now.Second == First.Second);
+					}
+				}
+			}
+
+			TestEqual(TEXT("Every screen"), CutTo.Num(), ScreenPanels::All().Num());
+		});
+
 		It(TEXT("shows each screen a part of its own: the wall and the booth one plain, every other rank a close-up framed by its panel"), [this]() {
 			TSet<int32> Seeds;
 
