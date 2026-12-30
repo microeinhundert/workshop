@@ -2,8 +2,8 @@ import { Schema, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * clang-tidy cannot analyse the C++: Homebrew's LLVM, which carries it,
- * is not installed, or its version is not the LLVM the workspace pins.
+ * clang-tidy cannot analyse the C++: it is not installed,
+ * or its version is not the LLVM the workspace pins.
  */
 export class ClangTidyUnusable extends Schema.TaggedError<
   ClangTidyUnusable,
@@ -113,7 +113,7 @@ const withPrinted = (message: string, output: string) => {
 };
 
 /**
- * A Homebrew root cannot be searched for clang-tidy: a folder on the way to a
+ * A folder cannot be searched for clang-tidy: a folder on the way to a
  * place it may be installed in cannot be read, as the platform's reason says.
  */
 export class ClangTidyUnsearchable extends Schema.TaggedError<

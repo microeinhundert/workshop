@@ -21,6 +21,26 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // Which system this is, the one fact Effect offers no API for.
+    files: ['src/shared/api/host-platform.ts'],
+    rules: {
+      'eslint/no-restricted-properties': 'off',
+    },
+  },
+  {
+    // How many threads and how much memory the machine has, which Effect offers no API for either.
+    files: ['src/shared/api/host-capacity.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:os'],
+        },
+      ],
+    },
+  },
+  {
     // The package is the command line that runs a stage in Unreal Engine.
     files: ['src/**'],
     rules: {

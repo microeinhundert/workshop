@@ -83,7 +83,7 @@ The client works only with one version, `STAGE_API_VERSION`. It refuses every ot
 
 - The functions of the stage actor answer only after the actor `PerihelionStage` is in the map. These are all operations except `info`. `readProperty` also needs the actor, because it asks for the version first.
 - `stateChanges` needs the WebSocket connection. HTTP cannot send changes.
-- Remote Control listens only on the loopback address. The client can reach only a stage on the same Mac.
+- Remote Control listens only on the loopback address. The client can reach only a stage on the same computer.
 
 ## Development
 

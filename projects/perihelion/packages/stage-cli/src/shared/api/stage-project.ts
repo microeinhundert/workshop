@@ -1,13 +1,8 @@
 import { Config, Context, Effect, FileSystem, Layer, Path } from 'effect';
 
+import { HostPlatform } from '#src/shared/api/host-platform.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import { StageProjectMissing } from '#src/shared/model/stage-project-failures.ts';
-
-/**
- * Where the engine runs of every checkout of the host take their turn on the Mac, under the home folder: among the
- * caches, since a line left there by a reset host holds nothing a later run needs.
- */
-const MAC_ENGINE_LINE = 'Library/Caches/Perihelion/EngineLine-3';
 
 /**
  * The layout of the stage's Unreal project in a folder, its runs
@@ -15,6 +10,7 @@ const MAC_ENGINE_LINE = 'Library/Caches/Perihelion/EngineLine-3';
  */
 const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: string) {
   const path = yield* Path.Path;
+  const { name } = yield* HostPlatform;
 
   const layout: StageLayout = {
     automationReport: path.join(root, 'Saved/Automation/Report'),
@@ -22,7 +18,7 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: str
     captures: path.join(root, 'Saved/Agent'),
     content: path.join(root, 'Content'),
     cookedShaders: path.join(root, 'Saved/CookGlobalShaders'),
-    editorModules: path.join(root, 'Binaries/Mac/UnrealEditor.modules'),
+    editorModules: path.join(root, 'Binaries', name, 'UnrealEditor.modules'),
     engineLine,
     firstRunContent: path.join(root, 'Saved/Generator/FirstRun'),
     lintDatabase: path.join(root, 'Intermediate/Lint'),
@@ -46,8 +42,9 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: str
 const hostLayoutIn = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
   const home = yield* Config.String('HOME');
+  const { engineLine } = yield* HostPlatform;
 
-  return yield* stageLayoutAt(path.resolve(folder), path.join(home, MAC_ENGINE_LINE));
+  return yield* stageLayoutAt(path.resolve(folder), path.join(home, engineLine));
 });
 
 /**

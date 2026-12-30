@@ -45,6 +45,27 @@ export const BAD_ACCESS_CRASH_LOG = unindent`
 `;
 
 /**
+ * The end of the log of a test run on Linux whose Spec wrote past the end of the stack (Unreal 5.9.0,
+ * 30 December 2026), with the arguments of the template's frame and most frames of the engine's taken
+ * out: the stack stands below a heading of its own, and each frame names its file after a single space.
+ */
+export const LINUX_CRASH_LOG = unindent`
+  [2026.12.30-19.36.58:361][330]LogAutomationController: Display: Test Started. Name={lies over the show from its first beat on and never over the opening} Path={Perihelion.DeskOpening.programmer.lies over the show from its first beat on and never over the opening}
+  [2026.12.30-19.36.58:367][331]LogAutomationWorker: Received RunTests lies over the show from its first beat on and never over the opening from 01A2C870486670FF8C7E64CA279C6B02
+  CommonUnixCrashHandler: Signal=11
+  [2026.12.30-19.36.58:493][332]LogCore: === Critical error: ===
+  Unhandled Exception: SIGSEGV: invalid attempt to write memory at address 0x00007fff469e6268
+
+  [2026.12.30-19.36.58:493][332]LogCore: Fatal error!
+
+  0x00007483d2b3ebbf libUnrealEditor-Perihelion.so!Perihelion::FDesk::LookAhead() [/engine/Engine/Source/Runtime/Core/Public/Templates/SharedPointerInternals.h:479]
+  0x00007483d2b3dc26 libUnrealEditor-Perihelion.so!Perihelion::FDesk::StartShow(Perihelion::FShowMoment const&, TSharedPtr<Perihelion::FWallName const, (ESPMode)1>, FString) [/stage/Source/Perihelion/Private/Stage/Desk.cpp:328]
+  0x000074850eac9b54 libUnrealEditor-Core.so!FAutomationTestFramework::ExecuteLatentCommands() [/mnt/horde/++UE5/Sync/Engine/Source/Runtime/Core/Public/Misc/AutomationTest.h:641]
+
+  [2026.12.30-19.36.58:493][332]LogExit: Executing StaticShutdownAfterError
+`;
+
+/**
  * The end of the log of a test run whose engine crashed as it loaded the
  * stage's map, before any Spec started (Unreal 5.9.0, 22 December 2026).
  */

@@ -4,20 +4,24 @@ import { provideBuilt } from '@microeinhundert/effect-kit';
 import { failingFileSystem, temporaryDirectory } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, FileSystem, Layer } from 'effect';
 
+import { HostPlatform } from '#src/shared/api/host-platform.ts';
 import { checkStageProject, StageProject } from '#src/shared/api/stage-project.ts';
+import { type EnginePlatform, LINUX, MAC } from '#src/shared/model/engine-platform.ts';
 import { StageProjectMissing } from '#src/shared/model/stage-project-failures.ts';
 import { stageWorkspace } from '#tests/helpers/stage-workspace.ts';
 
 /**
- * The stage project in a folder, as on a Mac whose home folder is a stand-in's.
+ * The stage project in a folder, on a system on which the home
+ * folder is a stand-in's, a Mac where no other one is named.
  */
-const macStageIn = (folder: string) => {
+const stageIn = (folder: string, platform: EnginePlatform = MAC) => {
   return StageProject.layerIn(folder).pipe(
+    Layer.provide(Layer.succeed(HostPlatform, platform)),
     Layer.provide(
       ConfigProvider.layer(
         ConfigProvider.fromEnv({
           env: {
-            HOME: '/Users/stand-in',
+            HOME: '/home/stand-in',
           },
         }),
       ),
@@ -28,7 +32,11 @@ const macStageIn = (folder: string) => {
 /**
  * The project of the stage itself.
  */
-const MAC_STAGE = Layer.unwrap(Effect.map(stageWorkspace, macStageIn)).pipe(Layer.provideMerge(NodeServices.layer));
+const MAC_STAGE = Layer.unwrap(
+  Effect.map(stageWorkspace, (folder) => {
+    return stageIn(folder);
+  }),
+).pipe(Layer.provideMerge(NodeServices.layer));
 
 layer(MAC_STAGE)('The stage project', (it) => {
   it.effect('keeps the own log and result file of each run the commands read in the project’s Saved/Logs/Runs, apart from the home folder’s log folders every checkout’s runs share', () => {
@@ -45,8 +53,17 @@ layer(MAC_STAGE)('The stage project', (it) => {
     return Effect.gen(function* () {
       const { engineLine } = yield* StageProject;
 
-      assert.strictEqual(engineLine, '/Users/stand-in/Library/Caches/Perihelion/EngineLine-3');
+      assert.strictEqual(engineLine, '/home/stand-in/Library/Caches/Perihelion/EngineLine-3');
     });
+  });
+
+  it.effect('keeps the engine line in the caches of Linux there, and the editor modules where a build for Linux puts them', () => {
+    return Effect.gen(function* () {
+      const { editorModules, engineLine } = yield* StageProject;
+
+      assert.strictEqual(engineLine, '/home/stand-in/.cache/Perihelion/EngineLine-3');
+      assert.strictEqual(editorModules, '/stage/Binaries/Linux/UnrealEditor.modules');
+    }).pipe(provideBuilt(stageIn('/stage', LINUX)));
   });
 
   it.effect('is found in the folder that holds the Unreal project', () => {
@@ -60,7 +77,7 @@ layer(MAC_STAGE)('The stage project', (it) => {
         'Source/Beats.h': '',
       });
 
-      const failure = yield* checkStageProject.pipe(provideBuilt(macStageIn(`${folder}/Source`)), Effect.flip);
+      const failure = yield* checkStageProject.pipe(provideBuilt(stageIn(`${folder}/Source`)), Effect.flip);
 
       assert.instanceOf(failure, StageProjectMissing);
       assert.include(failure.message, `${folder}/Source holds no Perihelion.uproject`);

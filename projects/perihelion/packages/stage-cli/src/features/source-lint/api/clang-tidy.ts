@@ -1,11 +1,13 @@
-import { PROCESS_GRACE, type ProcessUnfinished, runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { existsWhenReadable, PROCESS_GRACE, type ProcessUnfinished, runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
-import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Match, Option, Path, Schema, SchemaTransformation, String, Tuple } from 'effect';
+import { Array, Config, Context, Duration, Effect, FileSystem, Function, Layer, Match, Option, Path, Schema, SchemaTransformation, String, Tuple } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { ClangTidyPort, FoundClangTidy, TidyRequest, TidyRun } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { ClangTidyFailed, ClangTidyNotRunnable, ClangTidyTimedOut, ClangTidyUnsearchable, ClangTidyUnusable } from '#src/features/source-lint/model/lint-failures.ts';
 import { outputTail } from '#src/features/source-lint/model/lint-finding.ts';
+import { HostPlatform } from '#src/shared/api/host-platform.ts';
+import type { EnginePlatform } from '#src/shared/model/engine-platform.ts';
 
 /**
  * The major version of the LLVM the workspace pins: the pinned clang-format's (`@wasm-fmt/clang-format`, whose version
@@ -14,10 +16,15 @@ import { outputTail } from '#src/features/source-lint/model/lint-finding.ts';
 const PINNED_MAJOR = Array.headNonEmpty(String.split(formatter.version, '.'));
 
 /**
- * The Homebrew roots of the Mac, for Apple silicon and for Intel,
- * where clang-tidy is looked for when `brew` itself does not answer.
+ * The Homebrew roots of a Mac, for Apple silicon and for Intel, and of
+ * Linux, where clang-tidy is looked for when `brew` itself does not answer.
  */
-const KNOWN_HOMEBREW_ROOTS = ['/opt/homebrew', '/usr/local'];
+const KNOWN_HOMEBREW_ROOTS = ['/opt/homebrew', '/usr/local', '/home/linuxbrew/.linuxbrew'];
+
+/**
+ * The names a clang-tidy goes by in a folder of the path, the one a package of the pinned major installs first.
+ */
+const PATH_NAMES = [`clang-tidy-${PINNED_MAJOR}`, 'clang-tidy'];
 
 /**
  * The formulas of Homebrew that hold clang-tidy, the pinned major's own first: `llvm`
@@ -63,7 +70,11 @@ const QUERY_DEADLINE = Duration.seconds(30);
 /**
  * What to run where clang-tidy is missing or of another LLVM.
  */
-const INSTALL_STEP = `install it with \`brew install llvm\` (\`brew install llvm@${PINNED_MAJOR}\` once Homebrew's llvm has moved past LLVM ${PINNED_MAJOR})`;
+const installStep = Match.type<EnginePlatform['name']>().pipe(
+  Match.when('Linux', Function.constant(`install it with \`uv tool install clang-tidy==${formatter.version}\`, or the package clang-tidy-${PINNED_MAJOR} of apt.llvm.org`)),
+  Match.when('Mac', Function.constant(`install it with \`brew install llvm\` (\`brew install llvm@${PINNED_MAJOR}\` once Homebrew's llvm has moved past LLVM ${PINNED_MAJOR})`)),
+  Match.exhaustive,
+);
 
 /**
  * What a process printed, standard output first.
@@ -89,10 +100,22 @@ const brewRoot = runBoundedProcess(
 );
 
 /**
- * Every clang-tidy of Homebrew that is on the machine, in the order looked for: the root `brew` names first, then the
- * given roots, each with the formulas of {@link LLVM_FORMULAS}.
+ * The folders of the path, none where it is not set.
  */
-const installedClangTidies = Effect.fnUntraced(function* (knownRoots: readonly string[]) {
+const pathFolders = Config.String('PATH').pipe(
+  Config.withDefault(''),
+  Config.map((folders) => {
+    return Array.filter(String.split(folders, ':'), String.isNonEmpty);
+  }),
+  // Any text is a path, so the read of one that is set cannot fail.
+  Effect.orDie,
+);
+
+/**
+ * The first clang-tidy of Homebrew, in the root `brew` names and then in the given
+ * roots, each with the formulas of {@link LLVM_FORMULAS}; none where there is none.
+ */
+const homebrewClangTidy = Effect.fnUntraced(function* (knownRoots: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const named = yield* brewRoot;
@@ -102,19 +125,44 @@ const installedClangTidies = Effect.fnUntraced(function* (knownRoots: readonly s
     return path.join(root, 'opt', formula, 'bin', 'clang-tidy');
   });
 
-  return yield* Effect.filter(
-    candidates,
-    (candidate) => {
-      return Effect.mapError(fileSystem.exists(candidate), (cause) => {
-        return ClangTidyUnsearchable.make({
-          message: `The lint cannot look for clang-tidy at ${candidate}: ${cause.message}`,
-        });
+  return yield* Effect.findFirst(candidates, (candidate) => {
+    return Effect.mapError(fileSystem.exists(candidate), (cause) => {
+      return ClangTidyUnsearchable.make({
+        message: `The lint cannot look for clang-tidy at ${candidate}: ${cause.message}`,
       });
-    },
-    {
-      concurrency: 1,
-    },
-  );
+    });
+  });
+});
+
+/**
+ * The first clang-tidy in the folders of the path, the pinned major's own name
+ * looked for in all of them first. A folder that cannot be read is passed over, as a shell does.
+ */
+const pathClangTidy = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folders = yield* pathFolders;
+
+  const candidates = Array.cartesianWith(PATH_NAMES, folders, (name, folder) => {
+    return path.join(folder, name);
+  });
+
+  return yield* Effect.findFirst(candidates, (candidate) => {
+    return existsWhenReadable(fileSystem.exists(candidate));
+  });
+});
+
+/**
+ * The clang-tidy the lint runs: Homebrew's, or else the path's; none where neither has one.
+ */
+const installedClangTidy = Effect.fnUntraced(function* (knownRoots: readonly string[]) {
+  const ofHomebrew = yield* homebrewClangTidy(knownRoots);
+
+  if (Option.isSome(ofHomebrew)) {
+    return ofHomebrew;
+  }
+
+  return yield* pathClangTidy;
 });
 
 /**
@@ -272,6 +320,7 @@ const runWith = (binary: string, services: Context.Context<ChildProcessSpawner.C
  * install step, where it is not of the major the workspace pins or names no version.
  */
 const pinnedVersionOf = Effect.fnUntraced(function* (binary: string) {
+  const { name } = yield* HostPlatform;
   const version = yield* versionOf(binary);
 
   if (Option.isSome(version) && isPinnedMajor(version.value)) {
@@ -286,26 +335,27 @@ const pinnedVersionOf = Effect.fnUntraced(function* (binary: string) {
   });
 
   return yield* ClangTidyUnusable.make({
-    message: `${binary} is ${found}, and the lint needs LLVM ${PINNED_MAJOR}, the LLVM of the pinned clang-format: ${INSTALL_STEP}.`,
+    message: `${binary} is ${found}, and the lint needs LLVM ${PINNED_MAJOR}, the LLVM of the pinned clang-format: ${installStep(name)}.`,
   });
 });
 
 /**
- * The clang-tidy of the pinned LLVM in a Homebrew root on the machine. Fails with
+ * The clang-tidy of the pinned LLVM on the machine. Fails with
  * `ClangTidyUnusable`, naming the install step, where none is installed or the one found is of
  * another LLVM, with `ClangTidyUnsearchable` where a place it may be installed in cannot be
  * searched, and with `ClangTidyNotRunnable` where the one found does not answer for its version.
  */
 const locate = Effect.fnUntraced(function* (knownRoots: readonly string[]) {
-  const installed = yield* installedClangTidies(knownRoots);
+  const { name } = yield* HostPlatform;
+  const installed = yield* installedClangTidy(knownRoots);
 
-  if (!Array.isReadonlyArrayNonEmpty(installed)) {
+  if (Option.isNone(installed)) {
     return yield* ClangTidyUnusable.make({
-      message: `clang-tidy of LLVM ${PINNED_MAJOR}, the LLVM of the pinned clang-format, is not installed: ${INSTALL_STEP}.`,
+      message: `clang-tidy of LLVM ${PINNED_MAJOR}, the LLVM of the pinned clang-format, is not installed: ${installStep(name)}.`,
     });
   }
 
-  const binary = Array.headNonEmpty(installed);
+  const binary = installed.value;
   const version = yield* pinnedVersionOf(binary);
   const services = yield* Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, Path.Path));
 
@@ -318,18 +368,18 @@ const locate = Effect.fnUntraced(function* (knownRoots: readonly string[]) {
 });
 
 /**
- * clang-tidy of the LLVM the workspace pins, from Homebrew ({@link ClangTidy.layerNoDeps}), or as a test fakes it.
+ * clang-tidy of the LLVM the workspace pins, as installed ({@link ClangTidy.layerNoDeps}), or as a test fakes it.
  */
 export class ClangTidy extends Context.Service<ClangTidy, ClangTidyPort>()('@microeinhundert/perihelion-stage-cli/features/source-lint/api/clang-tidy/ClangTidy') {
   /**
-   * clang-tidy as it is found, when a command looks for it, in the
-   * Homebrew root `brew --prefix` names, or else in the given roots.
+   * clang-tidy as it is found, when a command looks for it, in the Homebrew
+   * root `brew --prefix` names, in the given roots, or else on the path.
    */
   static readonly layerFrom = (knownRoots: readonly string[]) => {
     return Layer.effect(
       this,
       Effect.gen(function* () {
-        const services = yield* Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path));
+        const services = yield* Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | HostPlatform | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, HostPlatform, Path.Path));
 
         return ClangTidy.of({
           find: Effect.provideContext(locate(knownRoots), services),

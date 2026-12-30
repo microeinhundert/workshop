@@ -19,7 +19,7 @@ const DEADLINE = Duration.minutes(5);
 layer(NodeServices.layer)('The programs that set a plugin up', (it) => {
   it.effect.each([
     {
-      program: '/usr/bin/tar',
+      program: '/usr/bin/unzip',
       step: unpackEntries(LANTERN, 'plugin.zip', 'Lantern'),
     },
     {

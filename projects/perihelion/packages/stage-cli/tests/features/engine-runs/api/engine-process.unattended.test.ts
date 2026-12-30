@@ -18,7 +18,10 @@ import { builtStageRoot, inStage, passingTools, STAND_IN_ENGINE, withScriptedPro
  * The run of the Automation tests in the stage project, which clears its report folder.
  */
 const testsOfStage = Effect.map(StageProject, (stageProject) => {
-  return testRun(STAND_IN_ENGINE, stageProject, Option.none());
+  return testRun(STAND_IN_ENGINE, stageProject, {
+    prefix: Option.none(),
+    testPart: Option.none(),
+  });
 });
 
 /**

@@ -12,7 +12,7 @@ export interface Film {
 }
 
 /**
- * The ending of a film's file, whose container (MPEG-4) the Mac's players and every browser open.
+ * The ending of a film's file, whose container (MPEG-4) every player and browser opens.
  */
 const FILM_ENDING = '.mp4';
 

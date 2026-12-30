@@ -1,11 +1,12 @@
 import { commandRuns, type ProcessAnswer, withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, type FileSystem, Function, Option, type Path, pipe, type PlatformError } from 'effect';
+import { Array, ByteSize, Effect, type FileSystem, Function, Option, type Path, pipe, type PlatformError } from 'effect';
 import { CliError } from 'effect/cli';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { stageCommand } from '#src/app/cli/stage-command.ts';
 import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
 import type { ClangTidyPort } from '#src/features/source-lint/model/clang-tidy-port.ts';
+import { HostCapacity } from '#src/shared/api/host-capacity.ts';
 import type { StageProject } from '#src/shared/api/stage-project.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withAutomationReport, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
@@ -22,10 +23,18 @@ const NO_CLANG_TIDY = ClangTidy.of({
 });
 
 /**
+ * A machine that holds one run of the engine.
+ */
+const SMALL_HOST = HostCapacity.of({
+  memory: ByteSize.gibibytes(16),
+  threads: 8,
+});
+
+/**
  * The `stage` command line, run on the given arguments, with the given clang-tidy, or none to look for.
  */
 export const stage = (args: readonly string[], clangTidy: ClangTidyPort = NO_CLANG_TIDY) => {
-  return runStageCommand(args).pipe(Effect.provideService(ClangTidy, clangTidy));
+  return runStageCommand(args).pipe(Effect.provideService(ClangTidy, clangTidy), Effect.provideService(HostCapacity, SMALL_HOST));
 };
 
 /**

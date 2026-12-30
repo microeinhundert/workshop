@@ -148,7 +148,7 @@ layer(NodeServices.layer, {
 
       assert.instanceOf(failure, FilmUnwritten);
       assert.include(failure.message, 'Could not run its writer');
-      assert.include(failure.message, 'it needs a Mac with Xcode');
+      assert.include(failure.message, 'it needs Xcode');
     });
   });
 

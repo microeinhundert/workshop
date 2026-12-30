@@ -7,7 +7,7 @@ import { Effect, pipe, Runtime, String } from 'effect';
 
 import { AutomationReportUnreadable, AutomationTestsCrashed } from '#src/features/automation-tests/model/automation-failures.ts';
 import { runFilesStem, withRunLog } from '#tests/helpers/agent-runs.ts';
-import { ASSERTION_CRASH_LOG, BAD_ACCESS_CRASH_LOG, LOADING_CRASH_LOG, SHADER_CRASH_LOG } from '#tests/helpers/crash-logs.ts';
+import { ASSERTION_CRASH_LOG, BAD_ACCESS_CRASH_LOG, LINUX_CRASH_LOG, LOADING_CRASH_LOG, SHADER_CRASH_LOG } from '#tests/helpers/crash-logs.ts';
 import { CRASHED } from '#tests/helpers/crash-results.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';
 import { lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
@@ -75,6 +75,24 @@ layer(NodeServices.layer)('Test command, where the engine crashes', (it) => {
             The Automation tests crashed in Perihelion.PlanModel.Texture coordinates.mirror no layout of any piece, seen from outside in Unreal's world:
             SIGSEGV: invalid attempt to access memory at address 0xb1a70d9a1f8
             at FPlanModelSpec::MirroredTriangles(UE::Geometry::FDynamicMesh3 const&, int)
+            No report was written; the run’s log: ${file}
+          `,
+        }),
+      );
+    });
+  });
+
+  it.effect('test names the signal and the stage’s first frame of a crash on Linux', () => {
+    return Effect.gen(function* () {
+      const { failure, file } = yield* failureOf(LINUX_CRASH_LOG, signalled('SIGSEGV'));
+
+      deepStrictEqual(
+        failure,
+        AutomationTestsCrashed.make({
+          message: unindent`
+            The Automation tests crashed in Perihelion.DeskOpening.programmer.lies over the show from its first beat on and never over the opening:
+            Unhandled Exception: SIGSEGV: invalid attempt to write memory at address 0x00007fff469e6268
+            at Perihelion::FDesk::LookAhead()
             No report was written; the run’s log: ${file}
           `,
         }),

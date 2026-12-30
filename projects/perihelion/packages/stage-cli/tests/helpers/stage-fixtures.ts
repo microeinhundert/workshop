@@ -1,9 +1,11 @@
 import { provideBuilt, unindent } from '@microeinhundert/effect-kit';
 import { failing, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Ref, String, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Function, Layer, Option, Path, pipe, Predicate, Ref, String, Tuple } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { HostPlatform } from '#src/shared/api/host-platform.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
+import { type EnginePlatform, LINUX, MAC } from '#src/shared/model/engine-platform.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -25,6 +27,7 @@ export const STAND_IN_ENGINE: UnrealEngine = {
   editor: '/engine/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor',
   editorCommandLine: '/engine/Engine/Binaries/Mac/UnrealEditor-Cmd',
   mcpClient: '/engine/Engine/Extras/AgentTools/mcp/mcp_smoke.py',
+  platform: MAC,
   python: '/engine/Engine/Binaries/ThirdParty/Python3/3.13/Mac/bin/python3',
 };
 
@@ -61,10 +64,29 @@ export const builtStageRoot = temporaryDirectory({
 });
 
 /**
- * Runs an effect with the stage project at a folder.
+ * The programs of the same engine on Linux.
  */
-export const inStage = (root: string) => {
-  return provideBuilt(StageProject.layerAt(root));
+export const LINUX_ENGINE: UnrealEngine = {
+  buildScript: '/engine/Engine/Build/BatchFiles/Linux/Build.sh',
+  editor: '/engine/Engine/Binaries/Linux/UnrealEditor',
+  editorCommandLine: '/engine/Engine/Binaries/Linux/UnrealEditor-Cmd',
+  mcpClient: '/engine/Engine/Extras/AgentTools/mcp/mcp_smoke.py',
+  platform: LINUX,
+  python: '/engine/Engine/Binaries/ThirdParty/Python3/3.13/Linux/bin/python3',
+};
+
+/**
+ * Runs an effect on a system, whichever the test itself runs on.
+ */
+export const onPlatform = (platform: EnginePlatform) => {
+  return provideBuilt(Layer.succeed(HostPlatform, platform));
+};
+
+/**
+ * Runs an effect with the stage project at a folder, on a Mac where no other system is named.
+ */
+export const inStage = (root: string, platform: EnginePlatform = MAC) => {
+  return provideBuilt(StageProject.layerAt(root).pipe(Layer.provideMerge(Layer.succeed(HostPlatform, platform))));
 };
 
 /**
@@ -253,6 +275,21 @@ export const withWrittenFiles = Effect.fnUntraced(function* <Value, Failure, Req
 export const withAutomationReport = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, report: string) => {
   return withWrittenFiles(effect, {
     filesOf: fileInFolder(reportFolderOf, 'index.json'),
+    text: report,
+  });
+};
+
+/**
+ * Runs an effect as {@link withAutomationReport} does, but of the parts of a run shared out
+ * (`--parts`) only the first writes the report, and the others end without one.
+ */
+export const withFirstPartReport = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, report: string) => {
+  return withWrittenFiles(effect, {
+    filesOf: (command) => {
+      return Array.filter(fileInFolder(reportFolderOf, 'index.json')(command), ([folder]) => {
+        return String.endsWith(folder, 'part-1');
+      });
+    },
     text: report,
   });
 };
