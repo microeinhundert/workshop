@@ -3,8 +3,9 @@
 import { Schema } from 'effect';
 
 import { ColourPreset } from '#src/shared/model/colour-preset.ts';
-import { Degrees, FlashCount, HeadCount, PitchDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+import { Degrees } from '#src/shared/model/desk-measures.ts';
 import { FlashForecast } from '#src/shared/model/flash-forecast.ts';
+import { atLeast } from '#src/shared/model/measure-range.ts';
 import { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { StoredDrawing } from '#src/shared/model/screen-drawing.ts';
 import { ScreenPreset } from '#src/shared/model/screen-preset.ts';
@@ -12,6 +13,17 @@ import { ScreenUseState } from '#src/shared/model/screen-use-state.ts';
 import { ActIndex, Beat, Rate, ShowSeconds, Tempo } from '#src/shared/model/show-measures.ts';
 import { OpeningSeconds, ShowPhase } from '#src/shared/model/show-start.ts';
 import { StageView } from '#src/shared/model/stage-view.ts';
+import { PitchDegrees, ViewZoom } from '#src/shared/model/view-command.ts';
+
+/**
+ * A number of flashes of the room, 0 or more.
+ */
+export const FlashCount = Schema.Int.check(atLeast(0)).pipe(Schema.brand('FlashCount'));
+
+/**
+ * A number of the rig's moving heads, 0 or more.
+ */
+export const HeadCount = Schema.Int.check(atLeast(0)).pipe(Schema.brand('HeadCount'));
 
 /**
  * What the stage reports of itself (`state`, and each push of `stateChanges`): whether the Show plays or

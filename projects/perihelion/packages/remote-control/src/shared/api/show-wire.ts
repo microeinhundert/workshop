@@ -1,15 +1,20 @@
 import { Function, Schema, Struct } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { WireColour, WireLaserCue } from '#src/shared/api/stage-wire.ts';
-import { ConfettiPieces, JetMask, Level } from '#src/shared/model/desk-measures.ts';
+import { WireColour } from '#src/shared/api/stage-wire.ts';
+import { Level } from '#src/shared/model/desk-measures.ts';
 import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
-import { AnswerCue, CueFocus, CueState, EffectCue, EffectsState, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
+import { AnswerCue, ConfettiPieces, CueFocus, CueState, EffectCue, EffectsState, JetMask, LaserCue, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
 
 /**
  * `EPerihelionCueFocus` by the names Remote Control reads and writes.
  */
 const WireCueFocus = Schema.Literals(['Open', 'Cross', 'Halo', 'Relay', 'Blade', 'Iris']).transform(CueFocus.literals);
+
+/**
+ * `EPerihelionLaserCue` by the names Remote Control reads and writes, the lasers' look under an answer Cue.
+ */
+const WireLaserCue = Schema.Literals(['Sheet', 'Split', 'Off', 'Orbit']).transform(LaserCue.literals);
 
 /**
  * `EPerihelionScreenLook` by the names Remote Control reads and writes.

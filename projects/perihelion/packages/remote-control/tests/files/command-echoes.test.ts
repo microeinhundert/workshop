@@ -4,12 +4,12 @@ import { mistypedAt } from '@microeinhundert/test-kit';
 import { Effect, Result, Schema, SchemaAST } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { WireTrusses } from '#src/shared/api/programmer-wire.ts';
+import { WireRelease } from '#src/shared/api/release-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
-import { WireRelease, WireTransport } from '#src/shared/api/stage-wire.ts';
-import { TrussHeight, TrussTiltDegrees } from '#src/shared/model/desk-measures.ts';
+import { WireTransport } from '#src/shared/api/transport-wire.ts';
+import { WireTrusses } from '#src/shared/api/trusses-wire.ts';
 import { ActIndex, Rate, TransportSeconds } from '#src/shared/model/show-measures.ts';
-import { RailIndex } from '#src/shared/model/trusses-command.ts';
+import { RailIndex, TrussHeight, TrussTiltDegrees } from '#src/shared/model/trusses-command.ts';
 import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
 
 /**
@@ -49,7 +49,7 @@ const releaseEcho = echoOf(WireRelease);
  */
 const showEcho = echoOf(WireShow);
 
-describe('The stage’s wire', () => {
+describe('The wire of a command’s echo', () => {
   it.effect('reads the echoes the stage answered in the documented session, an optional echoed empty as one left out', () => {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;

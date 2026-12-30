@@ -1,8 +1,8 @@
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { Array, Effect, Layer, Option, Predicate, Schema } from 'effect';
 
+import type { WireFlashForecast } from '#src/shared/api/flashes-wire.ts';
 import { StageRemote } from '#src/shared/api/stage-remote.ts';
-import type { WireFlashForecast } from '#src/shared/api/stage-wire.ts';
 import type { RemoteRequest, RemoteResponse } from '#src/shared/model/remote-control.ts';
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
 import { answered, scriptedRemoteControl } from '#tests/helpers/scripted-remote-control.ts';

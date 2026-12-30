@@ -2,8 +2,18 @@
 
 import { Schema } from 'effect';
 
-import { Level, TrussHeight, TrussTiltDegrees } from '#src/shared/model/desk-measures.ts';
+import { Level } from '#src/shared/model/desk-measures.ts';
 import { between } from '#src/shared/model/measure-range.ts';
+
+/**
+ * A truss's height, metres from the hall floor to its centre, 0 to 30.
+ */
+export const TrussHeight = Schema.Finite.check(between(0, 30)).pipe(Schema.brand('TrussHeight'));
+
+/**
+ * A truss's tilt, degrees about the stage plan's z axis, -45 to 45: positive raises its end on the audience's right.
+ */
+export const TrussTiltDegrees = Schema.Finite.check(between(-45, 45)).pipe(Schema.brand('TrussTiltDegrees'));
 
 /**
  * How many motorised Rails hang over the stage, 0 to 6 from the audience's left.

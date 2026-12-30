@@ -1,10 +1,12 @@
 import { Function, Schema, Struct } from 'effect';
 
+import { WireFlashForecast } from '#src/shared/api/flashes-wire.ts';
+import { WireControlSource } from '#src/shared/api/release-wire.ts';
 import { reported } from '#src/shared/api/reported-screens.ts';
 import { WireStoredDrawing } from '#src/shared/api/screen-drawings-wire.ts';
 import { WireScreenPreset, WireScreenUse } from '#src/shared/api/screens-wire.ts';
 import { WireShowPhase } from '#src/shared/api/show-start-wire.ts';
-import { WireColourPreset, WireControlSource, WireFlashForecast } from '#src/shared/api/stage-wire.ts';
+import { WireColourPreset } from '#src/shared/api/stage-wire.ts';
 import { UnrealView } from '#src/shared/api/view-wire.ts';
 import type { ScreenPreset } from '#src/shared/model/screen-preset.ts';
 import { ScreenUseState } from '#src/shared/model/screen-use-state.ts';
