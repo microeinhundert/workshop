@@ -2,12 +2,12 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, unspawnableSpawner } from '@microeinhundert/test-kit';
 import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
 import { fileSha256 } from '@microeinhundert/updates/signing';
 import { BROKEN_SEAL, CODE_HASH, statedManifest } from '@microeinhundert/updates/testing';
 import { Array, ByteSize, Effect, FileSystem, Layer, Option, Path, String } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { packedLauncher } from '#src/features/packaging/lib/packed-launcher.ts';
 import { LAUNCHER_FACTS, WHOLE_LAUNCHER_APP } from '#tests/helpers/whole-launcher-app.ts';
@@ -108,6 +108,18 @@ layer(Layer.merge(NodeServices.layer, WHOLE_LAUNCHER_APP))('packedLauncher', (it
       const left = yield* fileSystem.readDirectory(parent);
 
       assert.strictEqual(message, `The Perihelion.app in ${folder} was not packed: a sealed resource is missing or invalid`);
+      deepStrictEqual(left, ['Perihelion-darwin-arm64']);
+    });
+  });
+
+  it.effect('says which program is missing where the machine has no tar of its own', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { folder, parent } = yield* packagedFolder;
+      const { message } = yield* Effect.flip(Effect.provideService(packedLauncher(folder), ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner));
+      const left = yield* fileSystem.readDirectory(parent);
+
+      assert.include(message, 'was not packed: /usr/bin/tar ');
       deepStrictEqual(left, ['Perihelion-darwin-arm64']);
     });
   });
