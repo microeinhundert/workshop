@@ -7,9 +7,9 @@ Only the Opening sounds (decision 27). `HallAcoustics.h` holds these numbers.
 - **From where:** the PA of section 1(c), as one stereo sound at the middle of its cabinets, whose two channels stand as far apart as the inner arrays, 26.7 m.
 - **To where:** the camera of the View that is on; nothing else listens.
 - **On the way:** full level within 20 m of the PA, then falling, to −6 dB at 100 m, and no softer beyond. An array throws its sound far and the walls hold it.
-- **What the hall adds, in one setting** (`HallShare`): .3 of a sound's level goes to the hall's reverberation. It answers after 60 ms, falls by 60 dB in 3.4 s, a full arena's with a roof and walls of steel, and its heights fall in .6 of that.
+- **What the hall adds, in one setting** (`HallShare`): .24 of a sound's level goes to the hall's reverberation. It answers after 60 ms, falls by 60 dB in 3.4 s, a full arena's with a roof and walls of steel, and its heights fall in .6 of that.
 - **The heart:** a skin struck once, .7 s long, peaking at .7 of full scale, played at .368 of that in the mix. It beats with the star's light, in pairs half a beat apart whose second stroke is at .7 of the first (`Opening::Strokes`), at .45 of its level at beats 20.5 and 21, where the sun's brass swells, and again under the name, at .78. The stroke at beat 18.5 lies in the bed, which stutters.
-- **One mix and one gain.** The heart, the bed, the brass that answers the name, the hit and the voice are computed at the levels they have beside each other; `OpeningSound::Level` plays all of them.
+- **One mix and one gain.** The heart, the bed, the brass that answers the name, the hit and the voice are computed at the levels they have beside each other; `OpeningSound::Level` plays all of them. The levels are set by what is heard at the Floor View, from where the two channels stand close together: what sounds wide loses its sides on the way, up to 1.5 dB, and is computed louder by that.
 - **The bed:** one sound from the Opening's start to the hit, computed of tones, chords and noise under steep slopes, in two channels. It follows the picture's own beats (`OpeningSound::Marks`); `OpeningBedSynth` holds its numbers.
   - **The edge** (beats 0 to 12) has air and a drone, barely there.
   - **The skin:** a bed and brass rise from one second before beat 12, and a roar tears apart as the ranks catch, up to the glitch.
@@ -26,18 +26,18 @@ Only the Opening sounds (decision 27). `HallAcoustics.h` holds these numbers.
 
   | What                                              | Mean level |
   | ------------------------------------------------- | ---------- |
-  | The bed after a stroke of the heart, beats 7 to 8 | −32.4      |
-  | The sun's first beat                              | −23.6      |
-  | The ring, before the welcome                      | −46.2      |
-  | The name's first beat                             | −19.8      |
-  | The bed while the longest welcome is spoken       | −27.2      |
-  | The same between 300 and 3,400 Hz                 | −56.7      |
-  | The voice                                         | −25.5      |
-  | The last beat before the dark                     | −23.5      |
-  | The dark's second half                            | −43.5      |
-  | The hit's first half second                       | −16.2      |
+  | The bed after a stroke of the heart, beats 7 to 8 | −31.9      |
+  | The sun's first beat                              | −22.6      |
+  | The ring, before the welcome                      | −45.2      |
+  | The name's first beat                             | −18.8      |
+  | The bed while the longest welcome is spoken       | −26.2      |
+  | The same between 300 and 3,400 Hz                 | −55.7      |
+  | The voice                                         | −24.6      |
+  | The last beat before the dark                     | −22.4      |
+  | The dark's second half                            | −44.0      |
+  | The hit's first half second                       | −16.6      |
 
-  The loudest sample is the hit's, 5.0 dB under full scale at the Floor View and 3.1 dB at the Hall View, the loudest. While the voice speaks the Floor View has 7.6 dB of room. `OpeningSound::Level` is the most that leaves 3 dB at every View, which a Spec holds.
+  The loudest sample is the hit's, 5.0 dB under full scale at the Floor View and 3.1 dB at the Hall View, the loudest. While the voice speaks the Floor View has 6.7 dB of room. `OpeningSound::Level` is the most that leaves 3 dB at every View, which a Spec holds.
 
 ## Decision 27
 

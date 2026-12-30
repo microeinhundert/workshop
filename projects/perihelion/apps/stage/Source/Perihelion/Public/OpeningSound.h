@@ -12,7 +12,7 @@ namespace Perihelion::OpeningSound
 	 * brass that answers the name, the hit and the voice alike. So what each is beside the others is the
 	 * mix's, and this the level: the most that leaves the hit 3 dB under full scale at the loudest View.
 	 */
-	inline constexpr double Level = 1.41;
+	inline constexpr double Level = 1.6;
 
 	/**
 	 * One stroke of the heart, as it is heard.

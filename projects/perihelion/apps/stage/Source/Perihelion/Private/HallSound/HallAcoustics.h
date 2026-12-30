@@ -12,7 +12,7 @@ namespace Perihelion::HallAcoustics
 	 * How much of every sound is sent to the hall's reverberation, a share of its
 	 * level: what the hall adds to a sound, and the one setting to change it by.
 	 */
-	inline constexpr double HallShare = 0.3;
+	inline constexpr double HallShare = 0.24;
 
 	/**
 	 * How long the hall takes to fall by 60 dB, seconds: a full arena's, whose roof and walls are steel.

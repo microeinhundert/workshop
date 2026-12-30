@@ -175,7 +175,7 @@ namespace Perihelion::OpeningBedSynth
 			const double From = Marks.Skin - RisesBefore;
 			// As long as it needs to have gone where the sun is whole, and no hole before that.
 			const double Seconds = Marks.Crossing + 0.02 - From;
-			LayBrass(Track, From, {.Seconds = 4.8, .Gain = 0.14, .Opens = 480.0, .Swells = 1.6});
+			LayBrass(Track, From, {.Seconds = 4.8, .Gain = 0.165, .Opens = 480.0, .Swells = 1.6});
 			LayBlow(Track, Marks.Skin - 0.25, 2.9, 0.15, 58.0, 34.0, 0.3);
 
 			FNoise Roar(51);
@@ -198,7 +198,7 @@ namespace Perihelion::OpeningBedSynth
 					const double Passed = Edges.Below(Chord.Next(), 230.0 + 420.0 * At / Seconds + 90.0 * FMath::Sin(UE_DOUBLE_TWO_PI * 0.37 * At + Channel));
 					const double Breath = 0.75 + 0.25 * FMath::Sin(UE_DOUBLE_TWO_PI * 1.3 * At + Channel);
 
-					return 0.045 * Breath * Way(At, 0.0, 2.2) * Way(Seconds - At, 0.0, 0.02) * Under.Above(Passed, 45.0);
+					return 0.05 * Breath * Way(At, 0.0, 2.2) * Way(Seconds - At, 0.0, 0.02) * Under.Above(Passed, 45.0);
 				});
 			}
 
@@ -227,7 +227,7 @@ namespace Perihelion::OpeningBedSynth
 		 */
 		void AddCrossing(FTrack& Track, const OpeningSound::FMarks& Marks)
 		{
-			LayBrass(Track, Marks.Crossing, {.Seconds = 5.1, .Gain = 0.18, .Opens = 800.0, .Swells = 0.55});
+			LayBrass(Track, Marks.Crossing, {.Seconds = 5.1, .Gain = 0.2, .Opens = 800.0, .Swells = 0.55});
 			LayBlow(Track, Marks.Crossing, 3.2, 0.17, 88.0, 31.0, 0.03);
 
 			constexpr double Seconds = 4.6;
@@ -239,13 +239,13 @@ namespace Perihelion::OpeningBedSynth
 				const double Near = FMath::Exp(-FMath::Square((At - 1.35) / (At < 1.35 ? 0.7 : 1.5)));
 				const double Passed = 1.7 * Slopes.Below(Wind.Next(), 110.0 + 170.0 * Near);
 
-				return Near * Way(At, 0.0, 0.3) * Way(Seconds - At, 0.0, 1.0) * (0.55 * Floor.Above(Passed, 60.0) + 1.6 * Weight.Below(Wind.Next(), 90.0));
+				return Near * Way(At, 0.0, 0.3) * Way(Seconds - At, 0.0, 1.0) * (0.63 * Floor.Above(Passed, 60.0) + 1.84 * Weight.Below(Wind.Next(), 90.0));
 			}, [](const double At) {
 				return 0.04 + 0.46 * Way(At, 0.2, 2.6);
 			});
 
 			LayPull(Track, Marks.Covered, 1.55, 0.035);
-			LayBlow(Track, Marks.Covered, 2.2, 0.13, 70.0, 31.0);
+			LayBlow(Track, Marks.Covered, 2.2, 0.1, 70.0, 31.0);
 		}
 
 		/**
@@ -341,7 +341,7 @@ namespace Perihelion::OpeningBedSynth
 					// Up by a twelfth.
 					const double Passed = Edges.Below(Chord.Next(FMath::Pow(3.0, Through)), 160.0 + 2600.0 * Through * Through);
 
-					return 0.085 * FMath::Pow(Through, 1.8) * Under.Above(Passed, 60.0);
+					return 0.095 * FMath::Pow(Through, 1.8) * Under.Above(Passed, 60.0);
 				});
 			}
 		}
@@ -496,7 +496,7 @@ namespace Perihelion::OpeningBedSynth
 	TArray<float> Answer()
 	{
 		FTrack Track(OpeningSound::AnswerSeconds, OpeningSound::AnswerSeconds);
-		LayBrass(Track, 0.0, {.Seconds = OpeningSound::AnswerSeconds, .Gain = 0.13, .Opens = 560.0, .Swells = 1.3});
+		LayBrass(Track, 0.0, {.Seconds = OpeningSound::AnswerSeconds, .Gain = 0.17, .Opens = 560.0, .Swells = 1.3});
 
 		return Track.Cut();
 	}
@@ -520,7 +520,7 @@ namespace Perihelion::OpeningBedSynth
 			return HitGain * (1.0 - FMath::Exp(-At / 0.002)) * Way(Seconds - At, 0.0, 0.3) * (Struck + Under + Thrown);
 		});
 
-		LayBlow(Track, 0.0, FMath::Min(2.2, Seconds), 0.2, 150.0, 33.0);
+		LayBlow(Track, 0.0, FMath::Min(2.2, Seconds), 0.08, 150.0, 33.0);
 
 		// What carries it over into the show: the drone's chord, driven, which opens with it and closes.
 		constexpr FVoice HitChord[] = {{46.0, 1.0}, {46.3, 1.0}, {69.1, 0.8}, {92.2, 0.8}, {138.3, 0.6}, {184.4, 0.4}};
