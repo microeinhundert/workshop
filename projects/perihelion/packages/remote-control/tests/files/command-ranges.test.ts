@@ -15,7 +15,7 @@ layer(StageCpp.layer)('The client against the ranges of the stage’s guard', (i
       const { count, differences } = yield* Effect.fromResult(requireRangeDifferences(sources));
 
       // A reading of the C++ that misses some reads fewer.
-      assert.strictEqual(count, 2166);
+      assert.strictEqual(count, 2167);
       assert.deepStrictEqual(differences, []);
     });
   });

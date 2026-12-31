@@ -1,9 +1,9 @@
-import { atLeast } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Array, Cause, Console, Effect, Function, Option, Path, Schema } from 'effect';
+import { atLeast, between, LONGEST_SHOW } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { Array, Cause, Console, Effect, Function, Option, Path, Schema, Struct } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { type PlacementFlags, placementFlags, stagePlacement } from '#src/app/cli/placement-flags.ts';
-import { fileFlag, schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { fileFlag, folderFlag, schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { verifyCaptureFiles, verifySequence } from '#src/features/captures/api/capture-files.ts';
 import { completeRecord, recordLongestFrames } from '#src/features/captures/api/capture-record.ts';
@@ -14,11 +14,15 @@ import { FrameRate, requireSequence } from '#src/features/captures/model/capture
 import { FlashWarningControl } from '#src/features/captures/model/flash-warning.ts';
 import { type RunEnd, runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
 import { cleanGame } from '#src/features/engine-runs/api/game-run.ts';
+import type { UnattendedRun } from '#src/features/engine-runs/model/engine-run.ts';
 import { captureRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import type { Resolution } from '#src/features/placement/model/resolution.ts';
 import { LAUNCH_VIEW } from '#src/features/placement/model/stage-launch.ts';
 import { readFrameTimes } from '#src/features/profile/lib/read-profile.ts';
 import { type LongFrame, longFrameText, requireLongestFrames } from '#src/features/profile/model/longest-frames.ts';
+import { placeScore } from '#src/features/served-folder/lib/place-score.ts';
+import { serveFolderAsItStands } from '#src/features/served-folder/lib/served-folder.ts';
+import { requireNamedScore } from '#src/features/served-folder/model/score-placement.ts';
 import { requireRequestable } from '#src/features/sitting/model/requested-capture.ts';
 import { RequestBodies } from '#src/features/sitting/model/sitting.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
@@ -28,12 +32,14 @@ import type { ProjectLayout } from '#src/shared/model/project-layout.ts';
  * The flags of `capture`: those that place the run, and those of what it records.
  */
 interface CaptureFlags extends PlacementFlags {
+  readonly folder: Option.Option<string>;
   readonly frameRate: Option.Option<number>;
   readonly frames: number;
   readonly name: string;
   readonly perf: Option.Option<number>;
   readonly request: readonly (readonly Schema.JsonObject[])[];
   readonly resolution: Resolution;
+  readonly score: Option.Option<string>;
   readonly sequence: Option.Option<number>;
   readonly warning: Option.Option<FlashWarningControl>;
 }
@@ -46,16 +52,28 @@ const DEFAULT_CAPTURE_FRAMES = 30;
 
 /**
  * What the flags ask a capture to record, and where they place the stage for it: fails as {@link stagePlacement} does,
- * and with `CaptureSequenceRefused` where they ask for a sequence in a way it cannot be given.
+ * with `CaptureSequenceRefused` where they ask for a sequence in a way it cannot be given, and with `ScoreUnplaced`
+ * where they ask for a Score in such a way or its folder holds not all it needs.
  */
 const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlags) {
+  const placement = yield* stagePlacement(flags);
+  const sequence = yield* Effect.fromResult(requireSequence(flags));
+  const named = yield* Effect.fromResult(requireNamedScore(flags));
+
+  const score = yield* Effect.transposeOption(
+    Option.map(named, ({ folder, name }) => {
+      return placeScore(folder, name);
+    }),
+  );
+
   const request: CaptureRequest = {
-    ...(yield* stagePlacement(flags)),
+    ...placement,
     frames: flags.frames,
     name: flags.name,
     perfSeconds: flags.perf,
     resolution: flags.resolution,
-    sequence: yield* Effect.fromResult(requireSequence(flags)),
+    score,
+    sequence,
     view: Option.getOrElse(flags.view, Function.constant(LAUNCH_VIEW)),
     warning: flags.warning,
   };
@@ -167,9 +185,40 @@ const captureRequested = Effect.fnUntraced(function* (request: CaptureRequest, r
 });
 
 /**
+ * Says where a sequence will not start at the second asked ({@link lateStart}).
+ */
+const sayLateStart = Effect.fnUntraced(function* (request: CaptureRequest) {
+  const late = lateStart(request);
+
+  if (Option.isSome(late)) {
+    yield* Console.error(late.value);
+  }
+});
+
+/**
+ * A capture's run that is told where the folder of the Score it shows is served, for
+ * the scope; the run as it is where it shows the built-in Show, which needs no folder.
+ */
+const servedRun = Effect.fnUntraced(function* (run: UnattendedRun, folder: Option.Option<string>) {
+  if (Option.isNone(folder)) {
+    return run;
+  }
+
+  const variables = yield* serveFolderAsItStands(folder.value);
+
+  const served: UnattendedRun = {
+    ...run,
+    environment: Struct.assign(run.environment, variables),
+  };
+
+  return served;
+});
+
+/**
  * Captures one settled frame of the built stage and, where asked, its frame times
  * or a sequence of frames, and prints the files written. Says before the run
  * where a sequence will not start at the second asked, so that it can be stopped.
+ * The folder of a Score it shows is served to the stage until the run ends.
  */
 const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const request = yield* captureRequest(flags);
@@ -180,16 +229,14 @@ const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   }
 
   const { engine, stage } = yield* builtStage;
-  const late = lateStart(request);
 
-  if (Option.isSome(late)) {
-    yield* Console.error(late.value);
-  }
+  yield* sayLateStart(request);
 
-  const longest = yield* runUnattended(captureRun(engine, stage, request), provenCapture(stage, request));
+  const run = yield* servedRun(captureRun(engine, stage, request), flags.folder);
+  const longest = yield* runUnattended(run, provenCapture(stage, request));
 
   yield* printCaptured(stage.captures, request, longest);
-});
+}, Effect.scoped);
 
 /**
  * `capture`: captures one settled frame of the game and, where asked, its frame times or a sequence of frames.
@@ -198,6 +245,10 @@ export const captureCommand = Command.make(
   'capture',
   {
     ...placementFlags,
+    folder: folderFlag('serve').pipe(
+      Flag.optional,
+      Flag.withDescription('The folder the --score lies in, with its Track, laid out as unreal:game takes it: tracks/<name>/sound.wav with its music.json, and scores/<name>.json. A relative path starts at the folder of the stage'),
+    ),
     frameRate: schemaFlag(Primitive.Int, 'frame-rate', FrameRate).pipe(
       Flag.optional,
       Flag.withMetavar('frames a second'),
@@ -215,12 +266,22 @@ export const captureCommand = Command.make(
         'Send the stage the request in this JSON file, or each of the list it holds, before the frame: the body of a call to /remote/object/call, as the docs show it. Repeat it for more; they are sent in order, and the capture fails where the stage refuses one. The moment is held; not with --playing, --perf, --sequence or --warning, and in the --opening none that programs the stage, which the Opening plays without',
       ),
     ),
+    score: schemaFlag(Primitive.String, 'score', Schema.NonEmptyString).pipe(
+      Flag.optional,
+      Flag.withMetavar('name'),
+      Flag.withDescription('Show this Score of the --serve folder instead of the built-in Show, by its name there: the file scores/<name>.json without its ending'),
+    ),
     sequence: schemaFlag(Primitive.Int, 'sequence', Schema.Int.check(atLeast(2))).pipe(
       Flag.optional,
       Flag.withMetavar('frames'),
       Flag.withDescription(
         'Also write this many frames one after the other into Saved/Agent/<name>.frames/, once the image settled: of the held moment, where only the renderer changes, or with --playing of the show from --time on. Measure them with `npm run compare:sequence -- <folder>`',
       ),
+    ),
+    time: schemaFlag(Primitive.Finite, 'time', Schema.Finite.check(between(0, LONGEST_SHOW))).pipe(
+      Flag.optional,
+      Flag.withMetavar('seconds'),
+      Flag.withDescription('Start the Score at this moment, held there unless --playing: 0 to 90 seconds in the built-in Show, and up to 900 in a --score'),
     ),
     warning: wordFlag('warning', FlashWarningControl.literals).pipe(Flag.optional, Flag.withDescription('Show the flash warning over the stage, opened on the button that starts the show or on the choice to soften the flashes; not in a --sequence')),
   },

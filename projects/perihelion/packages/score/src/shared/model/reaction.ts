@@ -14,7 +14,7 @@ const RingBeats = Schema.Finite.check(between(SHORTEST_CLIP, 16)).pipe(Schema.br
  */
 const Strike = Schema.Struct({
   kind: Schema.Literal('Strike').transform('strike').annotate({
-    description: 'Every Onset strikes the Clip’s light, the harder the stronger it is, and the light dies away after it. A Clip without an Onset of the kind plays as if it had no reaction.',
+    description: 'Every Onset strikes the Clip’s light, the harder the stronger it is, and the light dies away after it. A Clip that none strikes stays dark, and where the whole music has no Onset of the kind, it plays as if it had no reaction.',
   }),
   onset: OnsetKind.annotate({
     description: 'The Onsets it answers.',

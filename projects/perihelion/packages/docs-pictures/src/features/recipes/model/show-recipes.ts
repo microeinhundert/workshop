@@ -45,6 +45,12 @@ export const SHOW_RECIPES = {
     view: 'floor',
     width: 2560,
   }),
+  // The moment the page on Scores captures.
+  'loaded-score': showRecipe({
+    score: 'tempo-change',
+    seconds: 24,
+    view: 'floor',
+  }),
   // The strobes are still white-hot, and the flames that fire with them have risen.
   'strobes-hit': showRecipe({
     seconds: 45.13,

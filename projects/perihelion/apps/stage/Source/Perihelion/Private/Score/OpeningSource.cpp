@@ -20,6 +20,11 @@ namespace Perihelion
 		return Into->Music();
 	}
 
+	void FOpeningSource::FollowBeat(FShowState& State) const
+	{
+		Into->FollowBeat(State);
+	}
+
 	FShowState FOpeningSource::MakeState(const double Seconds) const
 	{
 		FShowState State = Opening::StateInto(*Into, Seconds);

@@ -1,5 +1,5 @@
 import { runProcess, ToolFailed, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Effect, FileSystem, Path, Schema } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Schema } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { OpeningRecipe, ShowRecipe, WarningRecipe } from '#src/features/recipes/model/recipe.ts';
@@ -63,11 +63,33 @@ export const runSitting = Effect.fn('runSitting')(function* ({ stage }: ProjectF
 const SETTLED = '--frames=240';
 
 /**
- * Takes the picture of a moment of the Show as it plays by itself.
+ * Writes the example Shows into a folder of the picture's own.
+ * Answers with the flags of a capture that plays the given one.
  */
-export const captureShow = Effect.fn('captureShow')(function* ({ stage }: ProjectFolders, name: string, { resolution, seconds, view }: ShowRecipe) {
-  yield* runScript(stage, 'unreal:capture', [`--view=${view}`, `--time=${seconds}`, `--resolution=${resolution}`, SETTLED, `--name=${captureName(name)}`]);
+const exampleFlags = Effect.fnUntraced(function* (stage: string, score: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const folder = yield* fileSystem.makeTempDirectoryScoped();
+
+  yield* runScript(stage, 'unreal:examples', [folder]);
+
+  return [`--serve=${folder}`, `--score=${score}`];
 });
+
+/**
+ * Takes the picture of a moment of the Show as it plays by itself, the built-in one or that of an example's Score.
+ */
+export const captureShow = Effect.fn('captureShow')(function* ({ stage }: ProjectFolders, name: string, { resolution, score, seconds, view }: ShowRecipe) {
+  const played = yield* pipe(
+    Option.fromUndefinedOr(score),
+    Option.map((example) => {
+      return exampleFlags(stage, example);
+    }),
+    Effect.transposeOption,
+    Effect.map(Option.getOrElse(Array.empty<string>)),
+  );
+
+  yield* runScript(stage, 'unreal:capture', [...played, `--view=${view}`, `--time=${seconds}`, `--resolution=${resolution}`, SETTLED, `--name=${captureName(name)}`]);
+}, Effect.scoped);
 
 /**
  * Takes the picture of the flash warning, which stands before the Show and so in no sitting.

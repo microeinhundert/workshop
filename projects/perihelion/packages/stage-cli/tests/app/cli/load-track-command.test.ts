@@ -17,6 +17,11 @@ const TRACK = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
  */
 const MUSIC = 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210';
 
+/**
+ * The ID of a Score for it.
+ */
+const SCORE = '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
+
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
@@ -36,6 +41,18 @@ layer(NodeServices.layer, {
       const { bodies } = yield* againstStage(['load-track', '--track', TRACK, '--music', MUSIC], 200, {});
 
       const expected = yield* readJson('{"Command": {"Track": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "Music": {"Music": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"}}}');
+
+      assert.deepStrictEqual(bodies, [stageCallOf('LoadTrack', expected)]);
+    });
+  });
+
+  it.effect('names the Score to play over it', () => {
+    return Effect.gen(function* () {
+      const { bodies } = yield* againstStage(['load-track', '--track', TRACK, '--music', MUSIC, '--score', SCORE], 200, {});
+
+      const expected = yield* readJson(
+        '{"Command": {"Track": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "Music": {"Music": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"}, "Score": {"Score": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"}}}',
+      );
 
       assert.deepStrictEqual(bodies, [stageCallOf('LoadTrack', expected)]);
     });

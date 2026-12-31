@@ -51,7 +51,7 @@ namespace Perihelion
 
 		if (const FRunning* const Running = Base.TryGet<FRunning>())
 		{
-			const FBetween Between = Phasers::At(*Running->Phaser, Moment.Beat, Running->Delay);
+			const FBetween Between = Phasers::At(*Running->Phaser, Moment.Clock, Running->Delay);
 			const TArray<FPerihelionColorStep>& Steps = Running->Phaser->Steps;
 
 			return Blended(Steps[Between.From].Value, Steps[Between.To].Value, Between.Share, Moment);

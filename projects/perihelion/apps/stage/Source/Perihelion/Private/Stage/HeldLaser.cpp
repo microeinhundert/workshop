@@ -105,7 +105,7 @@ namespace Perihelion
 		// or removed stops the build here until the table follows.
 		[[maybe_unused]] const auto& [PatternField, BeamsField, Pan, Tilt, Width, Height, Roll, Fill, Phase, ColorField, Level] = State;
 		State.Color = Color.At(Moment).Get(State.Color);
-		State.Beams = Beams.Over(State.Beams, Moment.Beat);
+		State.Beams = Beams.Over(State.Beams, Moment.Clock);
 		State.Pattern = Pattern ? static_cast<ELaserPattern>(*Pattern) : State.Pattern;
 
 		for (int32 Place = 0; Place < NumberCount; ++Place)
@@ -113,7 +113,7 @@ namespace Perihelion
 			if (Numbers[Place].IsHeld())
 			{
 				double& Field = Channels[Place].FieldIn(State);
-				Field = Numbers[Place].Over(Field, Moment.Beat, Ranges()[Place]);
+				Field = Numbers[Place].Over(Field, Moment.Clock, Ranges()[Place]);
 			}
 		}
 	}

@@ -822,6 +822,12 @@ namespace Perihelion
 		bool bIsActHeld = false;
 
 		/**
+		 * Whether its acts are a loaded Score's own, whose numbers say nothing of the built-in score's:
+		 * no act tints the hall's canopy then, and the Views are framed as in the first (`Views::ActFraming`).
+		 */
+		bool bHasOwnActs = false;
+
+		/**
 		 * Whether the show has ended with its track: its act is still the last one, and lights nothing.
 		 */
 		bool bIsOver = false;

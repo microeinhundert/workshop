@@ -61,6 +61,7 @@ export const FRONT: CaptureRequest = {
   opening: Option.none(),
   perfSeconds: Option.none(),
   resolution: QHD,
+  score: Option.none(),
   seconds: Option.none(),
   sequence: Option.none(),
   settings: [],

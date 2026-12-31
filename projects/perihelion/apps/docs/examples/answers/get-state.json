@@ -2,13 +2,22 @@
   "ReturnValue": {
     "Phase": "Show",
     "OpeningSecondsLeft": 0,
-    "Seconds": 4.8551794767379759,
+    "Seconds": 13.700587495416404,
     "LengthSeconds": 90,
-    "Track": { "Loaded": "", "Music": "", "Fetching": "", "Failed": "", "Failure": "" },
+    "Track": {
+      "Loaded": "",
+      "Music": "",
+      "Score": "",
+      "Fetching": "",
+      "FetchingScore": "",
+      "Failed": "",
+      "FailedScore": "",
+      "Failure": ""
+    },
     "bIsPlaying": true,
     "Rate": 1,
     "Tempo": 128,
-    "Beat": 10.357716217041014,
+    "Beat": 29.227919990221661,
     "Act": 0,
     "View": "Floor",
     "Yaw": 0,
@@ -29,8 +38,8 @@
     "bAreFlashesSoftened": false,
     "bIsFlashWarningGiven": true,
     "ColorPresets": [
-      { "Name": "Key", "Color": { "R": 0.068478167057037354, "G": 0.49102085828781128, "B": 1 } },
-      { "Name": "Accent", "Color": { "R": 0.1441284716129303, "G": 0.015996292233467102, "B": 1 } }
+      { "Name": "Key", "Color": { "R": 0.059712152928113937, "G": 0.55378282070159912, "B": 0.93399250507354736 } },
+      { "Name": "Accent", "Color": { "R": 0.12031851708889008, "G": 0.027787480503320694, "B": 0.93283522129058838 } }
     ],
     "ScreenPresets": [],
     "ScreenDrawings": [],

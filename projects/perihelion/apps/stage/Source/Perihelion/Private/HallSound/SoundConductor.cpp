@@ -47,9 +47,9 @@ namespace Perihelion
 		}
 	}
 
-	void FSoundConductor::PlayTrack(TSharedPtr<const FSoundClip> Clip)
+	void FSoundConductor::PlayTrack(FTrackSound InTrack)
 	{
-		Track = MoveTemp(Clip);
+		Track = MoveTemp(InTrack);
 	}
 
 	double FSoundConductor::Follow(const FDesk& Desk, const double WorldSeconds)
@@ -89,7 +89,7 @@ namespace Perihelion
 			return WorldSeconds;
 		}
 
-		if (const TSharedPtr<const FSoundClip> Wanted = Desk.Rate() == 1.0 ? Track : nullptr; Wanted != Sounding)
+		if (const FTrackSound Wanted = Desk.Rate() == 1.0 ? Track : FTrackSound(); Wanted != Sounding)
 		{
 			Sounding = Wanted;
 			ChangeTrack(Moment);
@@ -113,7 +113,7 @@ namespace Perihelion
 
 		const bool bIsFollowed = State.IsType<FWaiting>() || State.IsType<FHeard>();
 
-		return bIsFollowed && (Moment.IsOpening() || Sounding) ? StepWithSound(OnSoundClock(Moment), WorldSeconds) : WorldSeconds;
+		return bIsFollowed && (Moment.IsOpening() || Sounding.Clip) ? StepWithSound(OnSoundClock(Moment), WorldSeconds) : WorldSeconds;
 	}
 
 	void FSoundConductor::EndRun()
@@ -132,7 +132,7 @@ namespace Perihelion
 			LayAllOver();
 			Sound->Play(OnSoundClock(Moment));
 		}
-		else if (Sounding)
+		else if (Sounding.Clip)
 		{
 			Sound->PlayAlone(TrackCue(), OnSoundClock(Moment));
 		}
@@ -160,7 +160,7 @@ namespace Perihelion
 
 	TArray<FSoundCue> FSoundConductor::TrackCue() const
 	{
-		return Sounding ? TArray<FSoundCue>{{.Clip = Sounding.ToSharedRef(), .Seconds = Opening::LengthSeconds, .Gain = TrackGain}} : TArray<FSoundCue>();
+		return Sounding.Clip ? TArray<FSoundCue>{{.Clip = Sounding.Clip.ToSharedRef(), .Seconds = Opening::LengthSeconds + Sounding.StartsAt, .Gain = TrackGain}} : TArray<FSoundCue>();
 	}
 
 	void FSoundConductor::LayOver(const TConstArrayView<FSoundCue> Cues)

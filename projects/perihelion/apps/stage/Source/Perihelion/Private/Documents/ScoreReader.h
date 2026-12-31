@@ -1,0 +1,70 @@
+#pragma once
+
+#include "Containers/Array.h"
+#include "Containers/ArrayView.h"
+#include "Templates/SharedPointer.h"
+#include "Templates/ValueOrError.h"
+
+#include "Clips/HeadLanes.h"
+#include "Score/Music.h"
+#include "Stage/ColorPresets.h"
+#include "Stage/Refusal.h"
+
+namespace Perihelion
+{
+	/**
+	 * What the stage plays of a Score, made ready as it was read.
+	 */
+	struct FScoreDocument
+	{
+		/**
+		 * Its Acts, as those who follow the music on their own hear them.
+		 */
+		TArray<FMusicAct> Acts;
+
+		/**
+		 * The palette of each Act, from its first beat on.
+		 */
+		TArray<FPaletteChange> Palettes;
+
+		/**
+		 * The colours it brings.
+		 */
+		FColorPresets Colors;
+
+		/**
+		 * Its Lanes that play heads, the lowest first: those of a group and those of Looks.
+		 */
+		TArray<FHeadLane> HeadLanes;
+	};
+}
+
+/**
+ * The document of a Score, as `projects/perihelion/packages/score/READING.md` has it read.
+ */
+namespace Perihelion::ScoreReader
+{
+	/**
+	 * The most bytes it has.
+	 */
+	inline constexpr int32 MostBytes = 16 * 1024 * 1024;
+
+	struct FKeptScore;
+
+	/**
+	 * What was made ready of the last Score that was taken; null before one was.
+	 */
+	using FKept = TSharedPtr<const FKeptScore>;
+
+	/**
+	 * The Score a document holds for a Track, by the Track's ID, or why it is refused: it is taken whole or not at all.
+	 */
+	TValueOrError<FScoreDocument, FRefusal> Read(TConstArrayView<uint8> Bytes, const FString& Track);
+
+	/**
+	 * The same, as the next version of the last Score that was taken, whose place it takes where it is
+	 * taken itself. A Clip that is written as it was, in a Lane that plays what its did, is taken over as
+	 * it is, unless the presets, the drawings, the stored positions or the Looks beside it have changed.
+	 */
+	TValueOrError<FScoreDocument, FRefusal> Read(TConstArrayView<uint8> Bytes, const FString& Track, FKept& Kept);
+}

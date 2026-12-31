@@ -181,10 +181,31 @@ void APerihelionStage::BeginPlay()
 
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
 
-	Desk->SetTransport({.Seconds = Switches.Seconds, .bIsPlaying = !Switches.bIsPaused});
-
 	Names = MakeShared<FOpeningNames>();
 	OpenSound();
+
+	if (Switches.Track)
+	{
+		LoadTrack(*Switches.Track);
+
+		// The moment below is one of this track's show, which may be longer than the built-in one.
+		if (const TOptional<FTrack> Track = Tracks->Wait())
+		{
+			PlayTrack(*Track);
+		}
+		else
+		{
+			// Nobody reads the state of a capture, whose picture would be of another Show than the one it is asked for.
+			UE_LOGFMT(LogPerihelionStage, Error, "The Track of the command line is not played: {Reason}", Tracks->State().Failure);
+		}
+	}
+
+	Desk->SetTransport({.Seconds = Switches.Seconds, .bIsPlaying = !Switches.bIsPaused});
+
+	if (const FPerihelionStageState State = Desk->State(); Switches.Seconds && State.Phase == EPerihelionPhase::Over)
+	{
+		UE_LOGFMT(LogPerihelionStage, Error, "The command line asks for the moment {Moment} s of a Show that is over at {Seconds} s.", *Switches.Seconds, State.LengthSeconds);
+	}
 
 	if (Switches.OpeningSeconds)
 	{
@@ -460,24 +481,26 @@ void APerihelionStage::UnloadTrack(const FPerihelionTrackUnload& /*Command*/)
 
 	if (Conductor)
 	{
-		Conductor->PlayTrack(nullptr);
+		Conductor->PlayTrack({});
 	}
 }
 
 void APerihelionStage::LetTrackLand()
 {
-	TOptional<FTrack> Track = Tracks->Take();
-
-	if (!Track)
+	if (const TOptional<FTrack> Track = Tracks->Take())
 	{
-		return;
+		PlayTrack(*Track);
 	}
+}
 
-	Desk->PlayScore(Score::BuiltIn(), Track->Seconds);
+void APerihelionStage::PlayTrack(const FTrack& Track)
+{
+	const TSharedPtr<const IScoreSource> Score = Track.Score;
+	Desk->PlayScore(Score ? Score.ToSharedRef() : Score::BuiltIn(), Track.Seconds);
 
 	if (Conductor)
 	{
-		Conductor->PlayTrack(MoveTemp(Track->Clip));
+		Conductor->PlayTrack(Track.Sound);
 	}
 }
 
@@ -710,7 +733,7 @@ void APerihelionStage::ShowFrame()
 
 	Frame = MoveTemp(Next);
 	// By the transport, not the show's clock, which a console may program to another moment.
-	Frame.Cameras = Views::Places(Frame.Show.Clock.Act, Desk->AmbientSeconds());
+	Frame.Cameras = Views::Places(Views::ActFraming(Frame.Show), Desk->AmbientSeconds());
 	FrameRevision = Revision;
 
 	if (UMaterialParameterCollectionInstance* const Written = GetWorld()->GetParameterCollectionInstance(Collection))
@@ -763,7 +786,7 @@ void APerihelionStage::PlaceCamera()
 	}
 
 	const FPerihelionViewCommand& ViewCommand = Desk->View();
-	FViewPose Pose = Views::At(ViewCommand.View, Frame.Show.Clock.Act, Desk->AmbientSeconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
+	FViewPose Pose = Views::At(ViewCommand.View, Views::ActFraming(Frame.Show), Desk->AmbientSeconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
 	Pose.Position = Frame.Cameras[static_cast<int32>(ViewCommand.View)];
 	const FCameraExposure Exposure = ViewExposure::Opened(ViewCommand.View, Frame.OpenStops[static_cast<int32>(ViewCommand.View)]);
 	CameraLens::Expose(*Camera->GetCineCameraComponent(), Exposure);

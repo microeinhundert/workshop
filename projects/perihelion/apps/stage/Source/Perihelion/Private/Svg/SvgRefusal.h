@@ -2,26 +2,10 @@
 
 #include "CoreMinimal.h"
 
+#include "Stage/QuotedText.h"
+
 namespace Perihelion
 {
-	/**
-	 * A name or a value out of a drawing's text as an answer quotes it: of a long one its beginning alone.
-	 */
-	inline FString QuotedOf(const FStringView Text)
-	{
-		constexpr int32 Most = 64;
-
-		if (Text.Len() <= Most)
-		{
-			return FString(Text);
-		}
-
-		// The first half of a character is none by itself.
-		const bool bIsParted = Text[Most - 1] >= 0xD800 && Text[Most - 1] < 0xDC00;
-
-		return FString(Text.Left(Most - (bIsParted ? 1 : 0))) + TEXT("...");
-	}
-
 	/**
 	 * What is wrong with a drawing's text and what to do about it, a sentence. It is put together of the stage's own
 	 * words, which it takes whole, and of what the text says, which it quotes: no way leads a long text into an answer.

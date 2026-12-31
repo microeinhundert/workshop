@@ -7,6 +7,7 @@
 #include "RigLayout.h"
 #include "RigLights.h"
 #include "Score.h"
+#include "Tests/ScoreExamples.h"
 #include "VenueLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -97,13 +98,12 @@ namespace
 	}
 
 	/**
-	 * The heads of the front flown bank that light the performer's face at a beat, brightest first.
+	 * The heads of the front flown bank that light the performer's face in a frame, brightest first.
 	 */
-	TArray<FThrownLight> KeysOnTheFace(const double Beat)
+	TArray<FThrownLight> KeysIn(const Perihelion::FShowFrame& Frame)
 	{
 		using namespace Perihelion;
 
-		const FShowFrame Frame = FrameAtBeat(Beat);
 		TArray<FThrownLight> Keys;
 
 		for (int32 Head = 0; Head < FixtureCount; ++Head)
@@ -122,6 +122,14 @@ namespace
 		});
 
 		return Keys;
+	}
+
+	/**
+	 * Those that light it at a beat of the show.
+	 */
+	TArray<FThrownLight> KeysOnTheFace(const double Beat)
+	{
+		return KeysIn(FrameAtBeat(Beat));
 	}
 
 	/**
@@ -316,6 +324,18 @@ void FKeyLightSpec::Define()
 				TestTrue(FString::Printf(TEXT("%.0f lx at beat %.1f"), KeyLux(Beat), Beat), KeyLux(Beat) >= FaceLux[2] * (1.0 - LuxTolerance));
 			}
 		});
+	});
+
+	It(TEXT("has a loaded Score light his face from both sides as the built-in show's first act does"), [this]() {
+		const TSharedRef<const FLoadedScore> Loaded = ScoreExamples::LoadPair(TEXT("short"));
+		const TArray<FThrownLight> Keys = KeysIn(Loaded->RigFrom(Loaded->StateAt(0.0)));
+
+		if (TestEqual(TEXT("Heads on the face"), Keys.Num(), 2))
+		{
+			const double Lux = Keys[0].Lux + Keys[1].Lux;
+			TestTrue(FString::Printf(TEXT("%.0f lx for %.0f"), Lux, FaceLux[0]), FMath::IsNearlyEqual(Lux, FaceLux[0], FaceLux[0] * LuxTolerance));
+			TestTrue(FString::Printf(TEXT("A key %.1f times its fill, from the other side"), Keys[0].Lux / Keys[1].Lux), Keys[0].Lux >= 1.8 * Keys[1].Lux && SideOf(Keys[0]) * SideOf(Keys[1]) < 0.0);
+		}
 	});
 
 	Describe(TEXT("The performer's back"), [this]() {

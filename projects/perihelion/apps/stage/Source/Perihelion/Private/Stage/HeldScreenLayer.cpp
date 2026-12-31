@@ -321,7 +321,7 @@ namespace Perihelion
 	bool FHeldScreenLayer::DoesCycleShow() const
 	{
 		// A length that moves counts as moving beside this.
-		const bool bIsWhole = Plain.Generator == EScreenGenerator::Drawing && Numbers[TracePlace].Over(Plain.DrawingLook.Trace, 0.0, Ranges()[TracePlace]) >= 1.0;
+		const bool bIsWhole = Plain.Generator == EScreenGenerator::Drawing && Numbers[TracePlace].Over(Plain.DrawingLook.Trace, {}, Ranges()[TracePlace]) >= 1.0;
 
 		return Plain.Cycle.Beats > 0.0 && !bIsWhole;
 	}
@@ -347,7 +347,7 @@ namespace Perihelion
 		for (const int32 Place : EarlierPlaces)
 		{
 			double& Field = Channels[Place].FieldIn(Layer);
-			Field = Numbers[Place].Over(Field, Moment.Beat, Ranges()[Place]);
+			Field = Numbers[Place].Over(Field, Moment.Clock, Ranges()[Place]);
 		}
 
 		Layer.DrawingLook.Elements = ElementsAt(Moment, Layer.DrawingLook.Draw);
@@ -370,7 +370,7 @@ namespace Perihelion
 		for (int32 Before = 1; bDoesMove && Echo != INDEX_NONE && Before < EffectsNow[Echo].Count; ++Before)
 		{
 			// The colours are today's: what a preset is recoloured to holds for every picture at once.
-			Moments.Add(DrawingAt({.Presets = Moment.Presets, .Palette = Moment.Palette, .Beat = Moment.Beat - Before * EffectsNow[Echo].Size * Plain.Cycle.Beats}));
+			Moments.Add(DrawingAt({.Presets = Moment.Presets, .Palette = Moment.Palette, .Clock = {.Beat = Moment.Clock.Beat - Before * EffectsNow[Echo].Size * Plain.Cycle.Beats}}));
 		}
 
 		return Moments;
@@ -389,20 +389,20 @@ namespace Perihelion
 		for (int32 Place = 0; Place < NumberCount; ++Place)
 		{
 			double& Field = Channels[Place].FieldIn(Layer);
-			Field = Numbers[Place].Over(Field, Moment.Beat, Ranges()[Place]);
+			Field = Numbers[Place].Over(Field, Moment.Clock, Ranges()[Place]);
 		}
 
 		for (int32 Place = 0; Place < CountCount; ++Place)
 		{
 			int32& Field = Layer.*CountChannels[Place].Field;
-			Field = Counts[Place].Over(Field, Moment.Beat);
+			Field = Counts[Place].Over(Field, Moment.Clock);
 		}
 
 		Layer.Cycle.Phase += 360.0 * Ahead;
 
 		for (const FHeldScreenEffect& Effect : Effects)
 		{
-			Layer.Effects.Add(Effect.At(Moment.Beat));
+			Layer.Effects.Add(Effect.At(Moment.Clock));
 		}
 
 		if (Layer.Generator == EScreenGenerator::Drawing)

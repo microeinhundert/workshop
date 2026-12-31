@@ -47,6 +47,11 @@ namespace Perihelion::Score
 		};
 
 		/**
+		 * The look of a loaded Score, the first act's: warm skin before whatever its Clips show.
+		 */
+		constexpr FKeyLook SteadyLook = Looks[0];
+
+		/**
 		 * A head's place on the flown battens.
 		 */
 		struct FPlace
@@ -122,6 +127,41 @@ namespace Perihelion::Score
 		{
 			return (1.0 - Left / GateRadius) / 2.0;
 		}
+
+		/**
+		 * The share of a look's light on his face that a head of the two gives, lux.
+		 */
+		double LuxOf(const FKeyLook& Look, const FRigFixture& Fixture)
+		{
+			return Look.Lux * (KeyPlace.Holds(Fixture) ? 1.0 - Look.Fill : Look.Fill);
+		}
+
+		/**
+		 * The channels of a head that gives his face so much light, lux, of a colour temperature, kelvin.
+		 */
+		FFixtureState Lit(const double Lux, const double Kelvin, const FRigFixture& Fixture, const FVector& PlanPosition, const double CarrierTilt)
+		{
+			const FVector ToPerformer = PropsLayout::PerformerHead() - FVector(0.0, AimDrop, 0.0) - PlanPosition;
+			const double Distance = ToPerformer.Size() - RigLights::LensDistance;
+			const FixtureAim::FPanTilt Aim = FixtureAim::PanTiltFor(Fixture.Mounting, CarrierTilt, ToPerformer);
+
+			FFixtureState Channels;
+			Channels.Pan = Aim.Pan;
+			Channels.Tilt = Aim.Tilt;
+			Channels.Cto = CorrectionFor(Kelvin);
+			Channels.Zoom = FMath::RadiansToDegrees(2.0 * FMath::Atan(GateRadius / Distance));
+			Channels.FocusDistance = Distance;
+			Channels.Framing[0].Insertion = Channels.Framing[2].Insertion = InsertionFor(HalfHeight);
+			Channels.Framing[1].Insertion = Channels.Framing[3].Insertion = InsertionFor(HalfWidth);
+
+			// What his face takes in falls with the square of the distance and by the slant it falls at.
+			const double Slant = -ToPerformer.Z / ToPerformer.Size();
+			const double Candelas = Lux * FMath::Square(Distance) / Slant;
+			const double Full = RigLights::FullCandelas(Channels.Zoom) * FixtureColor::OutputOf({.Cto = Channels.Cto}, Personalities::Profile);
+			Channels.Dimmer = RigLights::DimmerFor(Candelas / Full);
+
+			return Channels;
+		}
 	}
 
 	bool LightsThePerformer(const FRigFixture& Fixture)
@@ -135,32 +175,11 @@ namespace Perihelion::Score
 		const FKeyLook& Leaving = Looks[Change.Leaving];
 		const FKeyLook& Entering = Looks[Change.Entering];
 
-		/**
-		 * The share of an act's light on his face that this head of the two gives, lux.
-		 */
-		const auto LuxOf = [bIsKey = KeyPlace.Holds(Fixture)](const FKeyLook& Look) {
-			return Look.Lux * (bIsKey ? 1.0 - Look.Fill : Look.Fill);
-		};
+		return Lit(FMath::Lerp(LuxOf(Leaving, Fixture), LuxOf(Entering, Fixture), Change.Light), FMath::Lerp(Leaving.Kelvin, Entering.Kelvin, Change.Light), Fixture, PlanPosition, CarrierTilt);
+	}
 
-		const FVector ToPerformer = PropsLayout::PerformerHead() - FVector(0.0, AimDrop, 0.0) - PlanPosition;
-		const double Distance = ToPerformer.Size() - RigLights::LensDistance;
-		const FixtureAim::FPanTilt Aim = FixtureAim::PanTiltFor(Fixture.Mounting, CarrierTilt, ToPerformer);
-
-		FFixtureState Channels;
-		Channels.Pan = Aim.Pan;
-		Channels.Tilt = Aim.Tilt;
-		Channels.Cto = CorrectionFor(FMath::Lerp(Leaving.Kelvin, Entering.Kelvin, Change.Light));
-		Channels.Zoom = FMath::RadiansToDegrees(2.0 * FMath::Atan(GateRadius / Distance));
-		Channels.FocusDistance = Distance;
-		Channels.Framing[0].Insertion = Channels.Framing[2].Insertion = InsertionFor(HalfHeight);
-		Channels.Framing[1].Insertion = Channels.Framing[3].Insertion = InsertionFor(HalfWidth);
-
-		// What his face takes in falls with the square of the distance and by the slant it falls at.
-		const double Slant = -ToPerformer.Z / ToPerformer.Size();
-		const double Candelas = FMath::Lerp(LuxOf(Leaving), LuxOf(Entering), Change.Light) * FMath::Square(Distance) / Slant;
-		const double Full = RigLights::FullCandelas(Channels.Zoom) * FixtureColor::OutputOf({.Cto = Channels.Cto}, Personalities::Profile);
-		Channels.Dimmer = RigLights::DimmerFor(Candelas / Full);
-
-		return Channels;
+	FFixtureState SteadyKeyLightAt(const FRigFixture& Fixture, const FVector& PlanPosition, const double CarrierTilt)
+	{
+		return Lit(LuxOf(SteadyLook, Fixture), SteadyLook.Kelvin, Fixture, PlanPosition, CarrierTilt);
 	}
 }

@@ -12,6 +12,7 @@
     "lights/transport-and-views",
     "lights/opening",
     "lights/tracks",
+    "lights/scores",
     "---Program the lights---",
     "lights/heads",
     "lights/beams",

@@ -128,17 +128,17 @@ export const playedInFrom = (seconds: number, settleFrames: number, sequence: Fr
 };
 
 /**
- * The moment of the Opening a playing sequence's run starts at, so that the sequence's first
- * frame shows the moment asked. Nothing comes before the Opening, so a sequence of its first
- * moments starts with it, and its first frame shows the moment the image has settled by.
+ * The moment of the Opening, or of a Score that is loaded, a playing sequence's run starts at, so that the sequence's
+ * first frame shows the moment asked. Nothing comes before either, so a sequence of its first moments starts with it,
+ * and its first frame shows the moment the image has settled by.
  */
-export const openedInFrom = (seconds: number, settleFrames: number, sequence: FrameSequence) => {
+export const startedInFrom = (seconds: number, settleFrames: number, sequence: FrameSequence) => {
   return Number.round(Number.max(seconds - secondsBefore(settleFrames, sequence), 0), 6);
 };
 
 /**
- * A film of the Opening that cannot start at the second asked: the second its first frame shows, and the most
- * frames the image could settle for to start at the one asked, none where even a single one is too many.
+ * A film of the Opening, or of a Score, that cannot start at the second asked: the second its first frame shows, and
+ * the most frames the image could settle for to start at the one asked, none where even a single one is too many.
  */
 interface LateSequence {
   readonly fittingFrames: Option.Option<number>;
@@ -146,8 +146,8 @@ interface LateSequence {
 }
 
 /**
- * How late a playing sequence of the Opening starts, none where
- * its first frame shows the moment asked ({@link openedInFrom}).
+ * How late a playing sequence of the Opening or of a Score starts, none where
+ * its first frame shows the moment asked ({@link startedInFrom}).
  */
 export const lateSequence = (seconds: number, settleFrames: number, sequence: FrameSequence): Option.Option<LateSequence> => {
   const earliest = Number.round(secondsBefore(settleFrames, sequence), 3);

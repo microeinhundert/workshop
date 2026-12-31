@@ -1,0 +1,252 @@
+#include "ScoreExamples.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+
+#include "Documents/MusicReader.h"
+#include "Documents/ScoreReader.h"
+
+namespace Perihelion::ScoreExamples
+{
+	namespace
+	{
+		/**
+		 * What a text of JSON holds, whatever its kind; null where it is empty.
+		 */
+		TSharedPtr<FJsonValue> ValueOf(const FString& Text)
+		{
+			return Text.IsEmpty() ? nullptr : Parsed(TEXT("{\"Value\":") + Text + TEXT("}"))->TryGetField(TEXT("Value"));
+		}
+
+		/**
+		 * One step of a path: a field, or a place in the list that the steps before it lead to.
+		 */
+		struct FStep
+		{
+			/**
+			 * The field; empty for a place.
+			 */
+			FString Field;
+
+			/**
+			 * The place.
+			 */
+			int32 Place = INDEX_NONE;
+		};
+
+		/**
+		 * The steps of a path.
+		 */
+		TArray<FStep> StepsOf(const FString& Path)
+		{
+			TArray<FString> Parts;
+			Path.Replace(TEXT("["), TEXT(".[")).ParseIntoArray(Parts, TEXT("."));
+			TArray<FStep> Steps;
+
+			for (const FString& Part : Parts)
+			{
+				Steps.Add(Part.StartsWith(TEXT("[")) ? FStep{.Place = FCString::Atoi(*Part + 1)} : FStep{.Field = Part});
+			}
+
+			return Steps;
+		}
+
+		/**
+		 * A value with another at the end of some steps.
+		 */
+		TSharedPtr<FJsonValue> With(const TSharedPtr<FJsonValue>& Held, const TConstArrayView<FStep> Steps, const TSharedPtr<FJsonValue>& Value)
+		{
+			if (Steps.IsEmpty())
+			{
+				return Value;
+			}
+
+			const FStep& Step = Steps[0];
+			const TConstArrayView<FStep> Rest = Steps.RightChop(1);
+
+			if (Step.Field.IsEmpty())
+			{
+				TArray<TSharedPtr<FJsonValue>> List = Held->AsArray();
+
+				if (!List.IsValidIndex(Step.Place))
+				{
+					List.Add(Value);
+				}
+				else if (const TSharedPtr<FJsonValue> Changed = With(List[Step.Place], Rest, Value))
+				{
+					List[Step.Place] = Changed;
+				}
+				else
+				{
+					List.RemoveAt(Step.Place);
+				}
+
+				return MakeShared<FJsonValueArray>(List);
+			}
+
+			const TSharedRef<FJsonObject> Object = Held ? Held->AsObject().ToSharedRef() : MakeShared<FJsonObject>();
+			const TSharedPtr<FJsonValue> Changed = With(Object->TryGetField(Step.Field), Rest, Value);
+
+			if (Changed)
+			{
+				Object->SetField(Step.Field, Changed);
+			}
+			else
+			{
+				Object->RemoveField(Step.Field);
+			}
+
+			return MakeShared<FJsonValueObject>(Object);
+			// NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): the check loses the count of the engine's shared pointers, which let go of what they hold here.
+		}
+
+		/**
+		 * The sounds of one beat after the other, two to a beat.
+		 */
+		constexpr const TCHAR* Beaten[] = {TEXT("Kick"), TEXT("Hat"), TEXT("Snare"), TEXT("Hat")};
+
+		/**
+		 * The groups of heads and how many each has, as the format names them.
+		 */
+		constexpr TPair<const TCHAR*, int32> Groups[] = {
+			{TEXT("Apron"), 55}, {TEXT("RearTruss"), 65}, {TEXT("Rails"), 49}, {TEXT("Ladders"), 26}, {TEXT("BackRow"), 29}, {TEXT("FlownFront"), 48}, {TEXT("FlownSecond"), 32}, {TEXT("FlownThird"), 48}, {TEXT("FlownRear"), 32}, {TEXT("GapColumns"), 114}};
+
+		/**
+		 * How many beats the longest Score has: 7 minutes at 120 beats a minute and 8 at 150.
+		 */
+		constexpr int32 LongestBeats = 840 + 1200;
+	}
+
+	TArray<uint8> Bytes(const FString& File)
+	{
+		TArray<uint8> Read;
+		FFileHelper::LoadFileToArray(Read, *FPaths::Combine(FPaths::ProjectDir(), TEXT("../../packages/score/examples"), File));
+
+		return Read;
+	}
+
+	TSharedRef<FJsonObject> Json(const FString& File)
+	{
+		const TArray<uint8> Read = Bytes(File);
+
+		return Parsed(FString(FUTF8ToTCHAR(reinterpret_cast<const ANSICHAR*>(Read.GetData()), Read.Num())));
+	}
+
+	TArray<uint8> BytesOf(const TSharedRef<FJsonObject>& Json)
+	{
+		FString Text;
+		FJsonSerializer::Serialize(Json, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Text));
+		const FTCHARToUTF8 Written(*Text);
+
+		return TArray<uint8>(reinterpret_cast<const uint8*>(Written.Get()), Written.Length());
+	}
+
+	TSharedRef<FJsonObject> Parsed(const FString& Text)
+	{
+		TSharedPtr<FJsonObject> Object;
+		FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Object);
+
+		return ensureMsgf(Object, TEXT("no JSON object: %s"), *Text.Left(200)) ? Object.ToSharedRef() : MakeShared<FJsonObject>();
+		// NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): the check loses the count of the engine's shared pointers, which let go of what they hold here.
+	}
+
+	void Set(const TSharedRef<FJsonObject>& Json, const FString& Path, const FString& Text)
+	{
+		With(MakeShared<FJsonValueObject>(Json), StepsOf(Path), ValueOf(Text));
+	}
+
+	TSharedRef<const FLoadedScore> Load(const TSharedRef<FJsonObject>& Music, const TSharedRef<FJsonObject>& Score)
+	{
+		TValueOrError<FMeasuredMusic, FRefusal> Measured = MusicReader::Read(BytesOf(Music));
+		checkf(Measured.HasValue(), TEXT("%s"), *Measured.GetError().Message);
+		TValueOrError<FScoreDocument, FRefusal> Document = ScoreReader::Read(BytesOf(Score), Measured.GetValue().Track());
+		checkf(Document.HasValue(), TEXT("%s"), *Document.GetError().Message);
+
+		return MakeShared<const FLoadedScore>(MakeShared<const FMeasuredMusic>(Measured.StealValue()), Document.StealValue());
+	}
+
+	TSharedRef<const FLoadedScore> LoadPair(const FString& Name)
+	{
+		return Load(Json(Name + TEXT(".music.json")), Json(Name + TEXT(".score.json")));
+	}
+
+	TPair<TSharedRef<FJsonObject>, TSharedRef<FJsonObject>> Longest()
+	{
+		const TSharedRef<FJsonObject> Music = Json(TEXT("moments.music.json"));
+		Set(Music, TEXT("LengthSeconds"), TEXT("900"));
+		Set(Music, TEXT("Grid"), TEXT(R"({"Anchors":[{"Beat":0,"Seconds":0},{"Beat":840,"Seconds":420}],"Tempo":150})"));
+		TArray<TSharedPtr<FJsonValue>> Onsets;
+
+		for (int32 Index = 0; Index < 7200; ++Index)
+		{
+			Onsets.Add(ValueOf(FString::Printf(TEXT(R"({"Kind":"%s","Seconds":%f,"Strength":%f})"), Beaten[Index % UE_ARRAY_COUNT(Beaten)], Index / 8.0, 0.5 + (Index % 5) / 10.0)));
+		}
+
+		Music->SetArrayField(TEXT("Onsets"), Onsets);
+		TArray<TSharedPtr<FJsonValue>> Energy;
+
+		for (int32 Index = 0; Index <= 3600; ++Index)
+		{
+			Energy.Add(MakeShared<FJsonValueNumber>(0.5 + 0.5 * FMath::Sin(Index / 60.0)));
+		}
+
+		Music->SetArrayField(TEXT("Energy"), Energy);
+
+		const TSharedRef<FJsonObject> Score = Json(TEXT("moments.score.json"));
+		Set(Score, TEXT("Acts"), TEXT("[]"));
+		Set(Score, TEXT("ByHand"), FString());
+		Set(Score, TEXT("Lanes"), TEXT("[]"));
+
+		constexpr int32 ActBeats = 32;
+		constexpr int32 ActCount = LongestBeats / ActBeats;
+
+		for (int32 Act = 0; Act < ActCount; ++Act)
+		{
+			// The last takes up the rest.
+			const int32 Beats = Act == ActCount - 1 ? LongestBeats - Act * ActBeats : ActBeats;
+			Set(Score, FString::Printf(TEXT("Acts[%d]"), Act),
+				FString::Printf(
+					TEXT(
+						R"({"Id":"act-%d","bIsChangedByHand":false,"Beats":%d,"PhraseBeats":16,"Drop":{"Beat":8,"Lift":0.2},"Energy":0.5,"bIsCheered":true,"WallRide":1,"AudienceRide":1,"Palette":{"Primary":{"R":%f,"G":0.5,"B":1},"Secondary":{"R":1,"G":%f,"B":0}}})"),
+					Act, Beats, static_cast<double>(Act) / ActCount, static_cast<double>(Act) / ActCount));
+		}
+
+		constexpr int32 LaneCount = 2 * UE_ARRAY_COUNT(Groups);
+		constexpr int32 ClipsALane = 2000 / LaneCount;
+		constexpr double ClipBeats = static_cast<double>(LongestBeats) / ClipsALane;
+
+		for (int32 Lane = 0; Lane < LaneCount; ++Lane)
+		{
+			const auto& [Group, Heads] = Groups[Lane % UE_ARRAY_COUNT(Groups)];
+			const bool bIsWash = Lane < LaneCount / 2;
+			TArray<FString> Clips;
+
+			for (int32 Clip = 0; Clip < ClipsALane; ++Clip)
+			{
+				const TCHAR* const Reactions[] = {TEXT(""), TEXT(R"("Reaction":{"Kind":"Strike","Onset":"Kick","RingBeats":1},)"), TEXT(R"("Reaction":{"Kind":"Step","Onset":"Snare"},)"), TEXT(R"("Reaction":{"Kind":"Energy","QuietLevel":0.2,"LoudLevel":1},)")};
+				const FString Entry =
+					bIsWash
+						? FString::Printf(
+							  TEXT(R"({"Group":{"Group":"%s"},"Parameters":{"Color":{"Values":[{"Preset":"Key"},{"Preset":"Accent"}]},"Dimmer":{"Values":[0.3,0.8]},"Pan":{"Values":[-60,60]},"Tilt":{"Values":[20,40]},"Zoom":{"Values":[25]}}})"), Group)
+						: FString::Printf(
+							  TEXT(
+								  R"({"Group":{"Group":"%s"},"Selection":{"Every":2},"Parameters":{"Dimmer":{"Phaser":{"Beats":4,"Phases":[0,360],"Steps":[{"Value":0},{"Value":1}]}},"Pan":{"Swing":{"Beats":8,"Phases":[0,180],"Steps":[{"Value":-20},{"Value":20}]}},"Color":{"Phaser":{"Beats":8,"Phases":[0,360],"Steps":[{"Value":{"Preset":"Key"}},{"Value":{"Preset":"Accent"}}]}}}},{"Group":{"Group":"%s"},"Index":{"Index":%d},"Parameters":{"Dimmer":{"Values":[1]}}})"),
+							  Group, Group, Clip % Heads);
+				Clips.Add(FString::Printf(TEXT(R"({"Id":"clip-%d-%d","bIsChangedByHand":false,"StartBeat":%f,"LengthBeats":%f,"FadeInBeats":4,"FadeOutBeats":%d,%s"Entries":[%s]})"), Lane, Clip, Clip * ClipBeats, ClipBeats, bIsWash ? 0 : 4,
+					Reactions[bIsWash ? Clip % 2 : Clip % 4], *Entry));
+			}
+
+			Set(Score, FString::Printf(TEXT("Lanes[%d]"), Lane), FString::Printf(TEXT(R"({"Kind":"Fixtures","Id":"lane-%d","Group":"%s","Clips":[%s]})"), Lane, Group, *FString::Join(Clips, TEXT(","))));
+		}
+
+		return {Music, Score};
+	}
+}
+
+#endif

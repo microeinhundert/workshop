@@ -1,11 +1,12 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { STAGE_PORT_VARIABLE } from '@microeinhundert/perihelion-stage-files';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Layer } from 'effect';
 
-import { serveFolder } from '#src/features/served-folder/lib/served-folder.ts';
-import { idOf } from '#tests/helpers/served-files.ts';
-import { printedIds, SERVED_FILES, serving } from '#tests/helpers/served-folders.ts';
+import { serveFolder, serveFolderAsItStands } from '#src/features/served-folder/lib/served-folder.ts';
+import { fetchedFrom, idOf } from '#tests/helpers/served-files.ts';
+import { printedIds, scoredFolder, scoreFor, SERVED_FILES, serving } from '#tests/helpers/served-folders.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
@@ -45,6 +46,20 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const printed = yield* printedIds;
 
       assert.deepStrictEqual(printed, [`Music ${music} tracks/late/music.json`]);
+    });
+  });
+
+  it.effect('has every file under its ID from the start where it is served as it stands', () => {
+    return Effect.gen(function* () {
+      const { folder, music, score, track } = yield* scoredFolder;
+      const variables = yield* serveFolderAsItStands(folder);
+      const port = variables[STAGE_PORT_VARIABLE];
+      const sound = yield* fetchedFrom(port, `/tracks/${track}/sound.wav`);
+      const heard = yield* fetchedFrom(port, `/music/${music}.json`);
+      const lights = yield* fetchedFrom(port, `/scores/${score}.json`);
+      const text = yield* scoreFor(track);
+
+      assert.deepStrictEqual([sound, heard, lights], ['the sound', 'the music', text]);
     });
   });
 

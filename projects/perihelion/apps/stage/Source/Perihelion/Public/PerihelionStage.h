@@ -54,6 +54,7 @@ namespace Perihelion
 	class FSoundConductor;
 	class FStateSubscriptions;
 	class FTrackLoader;
+	struct FTrack;
 	struct FLaunchSwitches;
 	struct FStoredPresets;
 }
@@ -87,7 +88,7 @@ public:
 	 * The version of the stage's Remote Control API, which `GetApi` answers:
 	 * raised by every change a client would see (`FPerihelionApi::Version`).
 	 */
-	static constexpr int32 ApiVersion = 14;
+	static constexpr int32 ApiVersion = 15;
 
 	/**
 	 * Creates the root, the rails' and flown battens' carriers at rest and one default
@@ -195,7 +196,8 @@ public:
 	void SkipOpening(const FPerihelionSkipOpening& Command);
 
 	/**
-	 * Fetches a track by its ID and plays the show to it once it is there, whatever the transport does then.
+	 * Fetches a track by its ID, and the score over it where one is named, and plays
+	 * the show to them once they are there, whatever the transport does then.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void LoadTrack(const FPerihelionTrackLoad& Command);
@@ -369,10 +371,14 @@ private:
 	void LetDrawingsLand();
 
 	/**
-	 * Has the desk play the show to the track that has become ready since
-	 * the last tick, for as long as that lasts, and the hall sound with it.
+	 * Has the show play to the track that has become ready since the last tick, if one has.
 	 */
 	void LetTrackLand();
+
+	/**
+	 * Has the desk play the score of a track, for as long as that lasts, and the hall sound with it.
+	 */
+	void PlayTrack(const Perihelion::FTrack& Track);
 
 	/**
 	 * The desk's state with what it does not know: the track, and what the parts say of the frame they last showed.

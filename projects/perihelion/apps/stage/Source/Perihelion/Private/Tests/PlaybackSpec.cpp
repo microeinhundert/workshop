@@ -38,7 +38,7 @@ namespace
 	 */
 	FMusic ShortMusic()
 	{
-		return FMusic({{.Beat = 0.0, .Tempo = 120.0}}, {{.Beats = 8}, {.Beats = 6}, {.Beats = 8}}, 8);
+		return FMusic({{.Beat = 0.0, .Tempo = 120.0}}, {{.Beats = 8, .PhraseBeats = 8}, {.Beats = 6, .PhraseBeats = 8}, {.Beats = 8, .PhraseBeats = 8}});
 	}
 
 	/**
@@ -48,13 +48,11 @@ namespace
 	 */
 	FMusic ChangingMusic()
 	{
-		return FMusic({{.Beat = 0.0, .Tempo = 120.0}, {.Beat = 28.0, .Tempo = 160.0}, {.Beat = 60.0, .Tempo = 96.0}},
-			{
-				{.Beats = 24, .Energy = 0.6, .DropLift = 0.2, .bOpensWithFlames = true, .bIsCheered = true},
-				{.Beats = 20, .Energy = 0.3, .DropLift = 0.1, .WallRide = 1.0, .AudienceRide = 0.5},
-				{.Beats = 32, .Energy = 0.75, .DropLift = 0.2, .bIsCheered = true},
-			},
-			8);
+		return FMusic({{.Beat = 0.0, .Tempo = 120.0}, {.Beat = 28.0, .Tempo = 160.0}, {.Beat = 60.0, .Tempo = 96.0}}, {
+																														  {.Beats = 24, .PhraseBeats = 8, .Energy = 0.6, .DropBeat = 4.0, .DropLift = 0.2, .FlamePhrases = {0, 1, 2}, .bIsCheered = true},
+																														  {.Beats = 20, .PhraseBeats = 8, .Energy = 0.3, .DropBeat = 4.0, .DropLift = 0.1, .WallRide = 1.0, .AudienceRide = 0.5},
+																														  {.Beats = 32, .PhraseBeats = 8, .Energy = 0.75, .DropBeat = 4.0, .DropLift = 0.2, .bIsCheered = true},
+																													  });
 	}
 
 	/**
@@ -62,7 +60,7 @@ namespace
 	 */
 	FMusic FastMusic()
 	{
-		return FMusic({{.Beat = 0.0, .Tempo = 240.0}}, {{.Beats = 160}}, 32);
+		return FMusic({{.Beat = 0.0, .Tempo = 240.0}}, {{.Beats = 160, .PhraseBeats = 32}});
 	}
 
 	/**
@@ -464,7 +462,7 @@ void FPlaybackSpec::Define()
 			for (const auto& [Seconds, Steps] : {TPair<double, int32>(211.37, 9301), TPair<double, int32>(900.0, 39600)})
 			{
 				// Acts that end long before the music does.
-				const TSharedRef<const FSmallScore> Long = MakeShared<FSmallScore>(FMusic({{.Beat = 0.0, .Tempo = 128.0}}, {{.Beats = 64}, {.Beats = 32}}, 16, Seconds));
+				const TSharedRef<const FSmallScore> Long = MakeShared<FSmallScore>(FMusic({{.Beat = 0.0, .Tempo = 128.0}}, {{.Beats = 64, .PhraseBeats = 16}, {.Beats = 32, .PhraseBeats = 16}}, Seconds));
 				TestEqual(FString::Printf(TEXT("The length of %.2f s, on a step"), Seconds), Long->LengthSeconds(), Steps / 44.0);
 
 				int32 OffStep = 0;
@@ -821,8 +819,10 @@ void FPlaybackSpec::Define()
 			FPerihelionFlashes Flashes;
 			Flashes.bAreSoftened = true;
 			Desk->SetFlashes(Flashes);
+			const uint32 Jumps = Desk->Jumps();
 			Desk->PlayScore(MakeShared<FSmallScore>());
 
+			TestTrue(TEXT("What plays along plays on"), Desk->Jumps() == Jumps);
 			TestEqual(TEXT("The held light wins"), Desk->Targets().Fixtures[0].Dimmer, 0.9, 1e-9);
 			TestEqual(TEXT("Another head's is the next score's"), Desk->Targets().Fixtures[1].Dimmer, 5.0 / 11.0, 1e-9);
 			TestTrue(TEXT("The View"), Desk->View().View == EPerihelionView::Crane);

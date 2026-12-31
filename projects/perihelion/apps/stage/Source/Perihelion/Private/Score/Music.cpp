@@ -1,5 +1,7 @@
 #include "Score/Music.h"
 
+#include <limits>
+
 #include "Algo/BinarySearch.h"
 
 #include "Score.h"
@@ -20,9 +22,9 @@ namespace Perihelion
 		constexpr double SameSecond = 1e-9;
 	}
 
-	FMusic::FMusic(TArray<FTempoChange> InTempos, TArray<FMusicAct> InActs, const int32 InPhraseBeats, const TOptional<double> InLengthSeconds) : Acts(MoveTemp(InActs)), BeatsPerPhrase(InPhraseBeats)
+	FMusic::FMusic(TArray<FTempoChange> InTempos, TArray<FMusicAct> InActs, const TOptional<double> InLengthSeconds) : Acts(MoveTemp(InActs))
 	{
-		check(!InTempos.IsEmpty() && InTempos[0].Beat == 0.0 && !Acts.IsEmpty() && BeatsPerPhrase > 0);
+		check(!InTempos.IsEmpty() && InTempos[0].Beat == 0.0 && !Acts.IsEmpty());
 
 		for (const FTempoChange& Change : InTempos)
 		{
@@ -32,13 +34,16 @@ namespace Perihelion
 		}
 
 		int32 Beat = 0;
+		int32 Phrase = 0;
 
 		for (const FMusicAct& Each : Acts)
 		{
-			check(Each.Beats > 0);
+			check(Each.Beats > 0 && Each.PhraseBeats > 0);
 			ActBeats.Add(Beat);
+			ActPhrases.Add(Phrase);
 			ActSeconds.Add(SecondsAt(Beat));
 			Beat += Each.Beats;
+			Phrase += FMath::DivideAndRoundUp(Each.Beats, Each.PhraseBeats);
 		}
 
 		Length = ShowSteps::MomentOf(ShowSteps::From(InLengthSeconds.Get(SecondsAt(Beat))));
@@ -49,6 +54,7 @@ namespace Perihelion
 		const int32 Begun = Algo::UpperBound(ActSeconds, LastSeconds() + SameSecond);
 		Acts.SetNum(Begun);
 		ActBeats.SetNum(Begun);
+		ActPhrases.SetNum(Begun);
 		ActSeconds.SetNum(Begun);
 	}
 
@@ -89,21 +95,9 @@ namespace Perihelion
 
 	int32 FMusic::LastPhrase() const
 	{
-		int32 Before = 0;
-
-		for (int32 Index = 0; Index < LastAct(); ++Index)
-		{
-			Before += FMath::DivideAndRoundUp(ActBeats[Index + 1] - ActBeats[Index], BeatsPerPhrase);
-		}
-
 		const double SinceAct = BeatAt(LastSeconds()) - ActBeats[LastAct()];
 
-		return Before + FMath::Max(FMath::FloorToInt32((SinceAct + SameBeat) / BeatsPerPhrase), 0);
-	}
-
-	int32 FMusic::PhraseBeats() const
-	{
-		return BeatsPerPhrase;
+		return ActPhrases[LastAct()] + FMath::Max(FMath::FloorToInt32((SinceAct + SameBeat) / Acts[LastAct()].PhraseBeats), 0);
 	}
 
 	TConstArrayView<double> FMusic::ActStarts() const
@@ -148,13 +142,18 @@ namespace Perihelion
 		const int32 Index = ActIn(Beat);
 		const FMusicAct& Here = Acts[Index];
 		const double ActBeat = Beat - ActBeats[Index];
-		const double PhraseBeat = FMath::Fmod(ActBeat, static_cast<double>(BeatsPerPhrase));
-		const double SinceDrop = PhraseBeat - BeatsPerPhrase / 2.0;
+		const int32 ActPhrase = FMath::FloorToInt32(ActBeat / Here.PhraseBeats);
+		const double PhraseBeat = FMath::Fmod(ActBeat, static_cast<double>(Here.PhraseBeats));
+		// One the act cuts short before its drop has none, so nobody makes ready for it.
+		const bool bHasDrop = Here.DropBeat && Beat - PhraseBeat + *Here.DropBeat < ActEnd(Index);
+		const double SinceDrop = bHasDrop ? PhraseBeat - *Here.DropBeat : -std::numeric_limits<double>::infinity();
 
 		return {
 			.Act = Index,
 			.ActBeat = ActBeat,
+			.Phrase = ActPhrases[Index] + ActPhrase,
 			.PhraseBeat = PhraseBeat,
+			.bOpensWithFlames = Here.FlamePhrases.Contains(ActPhrase),
 			.SinceDrop = SinceDrop,
 			.Energy = Here.Energy + (SinceDrop >= 0.0 ? Here.DropLift : 0.0),
 		};
@@ -163,9 +162,9 @@ namespace Perihelion
 	double FMusic::PhraseFrom(const double Beat) const
 	{
 		const int32 Index = ActIn(Beat);
-		const double Phrases = FMath::CeilToDouble((Beat - ActBeats[Index]) / BeatsPerPhrase);
+		const double Phrases = FMath::CeilToDouble((Beat - ActBeats[Index]) / Acts[Index].PhraseBeats);
 
-		return FMath::Min(ActBeats[Index] + Phrases * BeatsPerPhrase, ActEnd(Index));
+		return FMath::Min(ActBeats[Index] + Phrases * Acts[Index].PhraseBeats, ActEnd(Index));
 	}
 
 	double FMusic::ActEnd(const int32 Index) const

@@ -69,12 +69,14 @@ namespace Perihelion::CrowdSweeps
 				Take(CrowdMotion::PoseAt(Track, Music, Index * Moment, FCrowdState()));
 			}
 
+			const int32 PhraseMoments = Music.Act(0).PhraseBeats * MomentsPerBeat;
+
 			for (const double Energy : HeldEnergies)
 			{
-				for (int32 Index = 0; Index < Music.PhraseBeats() * MomentsPerBeat; ++Index)
+				for (int32 Index = 0; Index < PhraseMoments; ++Index)
 				{
 					// A phrase from the middle of the show, clear of the loop's seam.
-					Take(CrowdMotion::PoseAt(Track, Music, (Music.PhraseBeats() * MomentsPerBeat + Index) * Moment, {.bIsEnergyHeld = true, .Energy = Energy}));
+					Take(CrowdMotion::PoseAt(Track, Music, (PhraseMoments + Index) * Moment, {.bIsEnergyHeld = true, .Energy = Energy}));
 				}
 			}
 

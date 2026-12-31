@@ -37,6 +37,7 @@ const SEQUENCE: CaptureRequest = {
     height: 1080,
     width: 1920,
   },
+  score: Option.none(),
   seconds: Option.some(16.25),
   sequence: Option.some({
     frameRate: 30,
@@ -148,6 +149,22 @@ describe('Capture request', () => {
   it('lateStart names a number of frames that starts the film at the second asked', () => {
     assertNone(lateStart(openingFilm(5.4, 157)));
     assert.isTrue(Option.isSome(lateStart(openingFilm(5.4, 158))));
+  });
+
+  it('a film of a Score that is loaded starts with it at the earliest, and lateStart says so', () => {
+    const film: CaptureRequest = {
+      ...SEQUENCE,
+      isPlaying: true,
+      score: Option.some({
+        music: 'the music',
+        score: 'the Score',
+        track: 'the Track',
+      }),
+      seconds: Option.some(0.5),
+    };
+
+    assertSome(capturePlacement(film).seconds, 0);
+    assertSome(lateStart(film), 'The first frame will show the Score at 1.167 s, not at 0.5 s: the Score plays while the image settles for 30 frames, and nothing comes before it. To start at 0.5 s, let it settle for 10 --frames at most.');
   });
 
   it('lateStart says nothing of a held film of the Opening or of one of the Show, which start at the moment asked', () => {

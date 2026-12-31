@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Containers/StaticArray.h"
+#include "Containers/Array.h"
 
 #include "PerihelionFixtureParameters.h"
 #include "PerihelionSelection.h"
@@ -13,9 +13,10 @@
 namespace Perihelion
 {
 	/**
-	 * What the programmer holds of one moving head: each channel its own value, spread, phaser or swing.
+	 * What the programmer holds of one moving head, or a Clip of a Score sets on
+	 * it: each channel its own value, spread, phaser or swing.
 	 *
-	 * While it holds the head's light, the rotating gobo wheel waits. The show turns that wheel under
+	 * While the programmer holds the head's light, the rotating gobo wheel waits. The show turns that wheel under
 	 * its own dark cues, and under a held light the turn would show: the slots between pass through the
 	 * beam. It waits at the slot the show had in as the light was first held, until the head is released
 	 * or the wheel is held itself. The colour wheel and the static gobos would show their slots too, but
@@ -47,9 +48,24 @@ namespace Perihelion
 		void Harden(FHardenedPhasers& Phasers);
 
 		/**
+		 * Has it point as another does: the pan and the tilt that one holds take the place of its own.
+		 */
+		void PointLike(const FHeldHead& Other);
+
+		/**
 		 * Whether any channel is held.
 		 */
 		bool IsHeld() const;
+
+		/**
+		 * Whether its dimmer is held, at whatever level.
+		 */
+		bool HoldsDimmer() const;
+
+		/**
+		 * Whether it gives light of its own: its dimmer is held, and at more than a still 0.
+		 */
+		bool IsLighting() const;
 
 		/**
 		 * Whether its light moves with the show's beat: its dimmer, its shutter or its strobe rate does.
@@ -68,14 +84,30 @@ namespace Perihelion
 
 	private:
 		/**
-		 * How many channels of numbers it has.
+		 * A channel of numbers that is held.
 		 */
-		static constexpr int32 NumberCount = 33;
+		struct FPlacedNumber
+		{
+			/**
+			 * Its place in the table in the source file.
+			 */
+			int32 Place = 0;
+
+			/**
+			 * What is held of it.
+			 */
+			FHeldNumber Number;
+		};
 
 		/**
-		 * The channels of numbers, in the order of the table in the source file.
+		 * What is held of the channel at a place of the table; null where nothing is.
 		 */
-		TStaticArray<FHeldNumber, NumberCount> Numbers;
+		const FHeldNumber* NumberAt(int32 Place) const;
+
+		/**
+		 * The channels of numbers that are held, and only those: a Score holds a few each on heads by the thousand.
+		 */
+		TArray<FPlacedNumber> Numbers;
 
 		/**
 		 * The rotating gobo wheel's slot.

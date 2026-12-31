@@ -31,19 +31,30 @@ namespace Perihelion
 		int32 Beats = 0;
 
 		/**
+		 * How many beats each of its phrases has. The first
+		 * starts with the act, and its end cuts the last one short.
+		 */
+		int32 PhraseBeats = 1;
+
+		/**
 		 * The energy it gives the crowd before a drop, 0 to 1.
 		 */
 		double Energy = 0.0;
 
 		/**
-		 * The energy a drop adds to that.
+		 * The beat of each phrase its drop lands on; none where it has no drop.
+		 */
+		TOptional<double> DropBeat;
+
+		/**
+		 * The energy a drop adds to that of the act, from there to the end of the phrase.
 		 */
 		double DropLift = 0.0;
 
 		/**
-		 * Whether its phrases open with the flames, which the crowd cheers.
+		 * Which of its phrases open with the flames, which the crowd cheers, counted from 0.
 		 */
-		bool bOpensWithFlames = false;
+		TArray<int32> FlamePhrases;
 
 		/**
 		 * Whether the performer throws a hand up in it, where the crowd has the energy.
@@ -78,12 +89,23 @@ namespace Perihelion
 		double ActBeat = 0.0;
 
 		/**
+		 * The phrase, counted from 0 over all the acts.
+		 */
+		int32 Phrase = 0;
+
+		/**
 		 * How far into the phrase, beats.
 		 */
 		double PhraseBeat = 0.0;
 
 		/**
-		 * How long ago the phrase's drop landed, beats; under 0 before it does.
+		 * Whether the phrase opens with the flames.
+		 */
+		bool bOpensWithFlames = false;
+
+		/**
+		 * How long ago the phrase's drop landed, beats: under 0
+		 * before it does, and without end where the phrase has none.
 		 */
 		double SinceDrop = 0.0;
 
@@ -94,21 +116,20 @@ namespace Perihelion
 	};
 
 	/**
-	 * The music of a score: its length, its tempo, which may change, its acts, each as long
-	 * as it likes, and their phrases, each with its drop halfway. It begins again at its end,
-	 * which need not fall on a beat. A phrase begins with each act, and the last of an act
-	 * ends with it. It never changes once it is made, so several threads may ask it at once.
+	 * The music of a score: its length, its tempo, which may change, and its acts, each as long
+	 * as it likes and cut into phrases of its own. It begins again at its end, which need not
+	 * fall on a beat. It never changes once it is made, so several threads may ask it at once.
 	 */
 	class FMusic
 	{
 	public:
 		/**
-		 * The music with these tempos, the first from beat 0 and each after the one before it, these
-		 * acts, one at least, and phrases of so many beats. It ends on the first of the desk's steps
-		 * (`ShowSteps`) from its length on, seconds, or from the end of its acts where it is given
-		 * none; its last act goes on to there, and what of its acts lies past it is left out.
+		 * The music with these tempos, the first from beat 0 and each after the one before it,
+		 * and these acts, one at least. It ends on the first of the desk's steps (`ShowSteps`)
+		 * from its length on, seconds, or from the end of its acts where it is given none; its
+		 * last act goes on to there, and what of its acts lies past it is left out.
 		 */
-		FMusic(TArray<FTempoChange> InTempos, TArray<FMusicAct> InActs, int32 InPhraseBeats, TOptional<double> InLengthSeconds = {});
+		FMusic(TArray<FTempoChange> InTempos, TArray<FMusicAct> InActs, TOptional<double> InLengthSeconds = {});
 
 		/**
 		 * How many whole beats it has before it begins again, one at least: the last takes up what is left to its end.
@@ -149,11 +170,6 @@ namespace Perihelion
 		 * Its last phrase, counted from 0 over all its acts.
 		 */
 		int32 LastPhrase() const;
-
-		/**
-		 * How many beats a phrase has that its act does not cut short.
-		 */
-		int32 PhraseBeats() const;
 
 		/**
 		 * When each of its acts starts, seconds, the first at 0 and each after the one before it.
@@ -243,14 +259,14 @@ namespace Perihelion
 		TArray<int32> ActBeats;
 
 		/**
+		 * The first phrase of each, counted from 0 over all of them.
+		 */
+		TArray<int32> ActPhrases;
+
+		/**
 		 * When each starts, seconds.
 		 */
 		TArray<double> ActSeconds;
-
-		/**
-		 * The beats of a phrase.
-		 */
-		int32 BeatsPerPhrase;
 
 		/**
 		 * What `LengthSeconds` says.

@@ -15,16 +15,6 @@ namespace Perihelion::Score
 	namespace
 	{
 		/**
-		 * How fast the kick falls from its crest, the exponent of its decay a beat.
-		 */
-		constexpr double PulseDecay = 5.0;
-
-		/**
-		 * The part of a beat the kick takes to rise to its crest: 75 ms, the swell of a lamp and not a flash.
-		 */
-		constexpr double PulseRiseBeats = 0.16;
-
-		/**
 		 * The time the fireballs take from the burst to their height, seconds.
 		 */
 		constexpr double FlameRiseSeconds = 0.19;
@@ -109,16 +99,6 @@ namespace Perihelion::Score
 		bool IsFinaleAct(const int32 Act)
 		{
 			return Act >= 4;
-		}
-
-		/**
-		 * The kick's envelope at a beat: a short rise to 1 and a fall toward 0 until the next.
-		 */
-		double PulseAt(const double Beat)
-		{
-			const double SinceBeat = FMath::Frac(Beat);
-
-			return SinceBeat < PulseRiseBeats ? Envelope::Fade(SinceBeat, 0.0, PulseRiseBeats) : FMath::Exp(-PulseDecay * (SinceBeat - PulseRiseBeats));
 		}
 
 		/**
@@ -229,16 +209,23 @@ namespace Perihelion::Score
 			constexpr double Drop = 0.2;
 			constexpr double QuietDrop = 0.1;
 			TArray<FMusicAct> Acts = {
-				{.Beats = BeatsPerAct, .Energy = 0.6, .DropLift = Drop, .bOpensWithFlames = true, .bIsCheered = true},
-				{.Beats = BeatsPerAct, .Energy = 0.3, .DropLift = QuietDrop, .WallRide = 1.0, .AudienceRide = 1.0},
-				{.Beats = BeatsPerAct, .Energy = 0.62, .DropLift = Drop, .bIsCheered = true},
-				{.Beats = BeatsPerAct, .Energy = 0.66, .DropLift = Drop, .bOpensWithFlames = true, .bIsCheered = true},
-				{.Beats = BeatsPerAct, .Energy = 0.32, .DropLift = QuietDrop, .bIsCheered = true, .WallRide = 0.5, .AudienceRide = 1.0},
-				{.Beats = BeatsPerAct, .Energy = 0.75, .DropLift = Drop, .bIsCheered = true, .WallRide = 1.0, .AudienceRide = 1.0},
+				{.Energy = 0.6, .DropLift = Drop, .FlamePhrases = {0, 1}, .bIsCheered = true},
+				{.Energy = 0.3, .DropLift = QuietDrop, .WallRide = 1.0, .AudienceRide = 1.0},
+				{.Energy = 0.62, .DropLift = Drop, .bIsCheered = true},
+				{.Energy = 0.66, .DropLift = Drop, .FlamePhrases = {0, 1}, .bIsCheered = true},
+				{.Energy = 0.32, .DropLift = QuietDrop, .bIsCheered = true, .WallRide = 0.5, .AudienceRide = 1.0},
+				{.Energy = 0.75, .DropLift = Drop, .bIsCheered = true, .WallRide = 1.0, .AudienceRide = 1.0},
 			};
 			check(Acts.Num() == ActCount);
 
-			return FMusic({{.Beat = 0.0, .Tempo = Tempo}}, MoveTemp(Acts), BeatsPerPhrase);
+			for (FMusicAct& Act : Acts)
+			{
+				Act.Beats = BeatsPerAct;
+				Act.PhraseBeats = BeatsPerPhrase;
+				Act.DropBeat = BeatsPerPhrase / 2.0;
+			}
+
+			return FMusic({{.Beat = 0.0, .Tempo = Tempo}}, MoveTemp(Acts));
 		}
 
 		/**
@@ -353,7 +340,7 @@ namespace Perihelion::Score
 		Clock.Seconds = Time;
 		Clock.Tempo = Tempo;
 		Clock.Beat = Beat;
-		Clock.Pulse = PulseAt(Beat);
+		Clock.Pulse = Envelope::PulseAt(Beat);
 		Clock.Bar = FMath::FloorToInt32(Beat / BeatsPerBar);
 		Clock.Phrase = FMath::Min(FMath::FloorToInt32(Beat / BeatsPerPhrase), AnswerCues().Num() - 1);
 		Clock.PhraseBeat = Beat - Clock.Phrase * BeatsPerPhrase;

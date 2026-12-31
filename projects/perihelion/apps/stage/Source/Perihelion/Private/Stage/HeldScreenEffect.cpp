@@ -29,15 +29,15 @@ namespace Perihelion
 		return Plain.Beats > 0.0 || Wet.IsRunning() || Amount.IsRunning() || Angle.IsRunning() || Size.IsRunning() || Count.IsRunning();
 	}
 
-	FScreenEffect FHeldScreenEffect::At(const double Beat) const
+	FScreenEffect FHeldScreenEffect::At(const FPhaserClock& Clock) const
 	{
 		const FScreenEffectFields& Fields = FScreenEffectKind::Of(Plain.Kind).Fields;
 		FScreenEffect Effect = Plain;
-		Effect.Wet = Wet.Over(Plain.Wet, Beat, CommandRanges::FRange{0.0, 1.0});
-		Effect.Amount = Amount.Over(Plain.Amount, Beat, Fields.Amount);
-		Effect.Angle = Angle.Over(Plain.Angle, Beat, Fields.Angle);
-		Effect.Size = Size.Over(Plain.Size, Beat, Fields.Size);
-		Effect.Count = Count.Over(Plain.Count, Beat);
+		Effect.Wet = Wet.Over(Plain.Wet, Clock, CommandRanges::FRange{0.0, 1.0});
+		Effect.Amount = Amount.Over(Plain.Amount, Clock, Fields.Amount);
+		Effect.Angle = Angle.Over(Plain.Angle, Clock, Fields.Angle);
+		Effect.Size = Size.Over(Plain.Size, Clock, Fields.Size);
+		Effect.Count = Count.Over(Plain.Count, Clock);
 		Effect.Phase = 360.0 * Ahead;
 
 		return Effect;

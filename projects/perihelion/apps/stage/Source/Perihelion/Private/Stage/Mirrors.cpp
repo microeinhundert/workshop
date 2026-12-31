@@ -340,8 +340,8 @@ namespace Perihelion::Mirrors
 			Clock.Beat = Clock.Beat < Music.EndBeat() ? Clock.Beat : Music.BeatAt(Music.LastSeconds());
 			Clock.Bar = FMath::Min(Clock.Bar, Music.LastBar());
 			Clock.Phrase = FMath::Min(Clock.Phrase, Music.LastPhrase());
-			Clock.PhraseBeat = FMath::Min(Clock.PhraseBeat, static_cast<double>(Music.PhraseBeats()));
 			Clock.Act = FMath::Min(Clock.Act, Music.LastAct());
+			Clock.PhraseBeat = FMath::Min(Clock.PhraseBeat, static_cast<double>(Music.Act(Clock.Act).PhraseBeats));
 		}
 
 		/**
@@ -426,12 +426,12 @@ namespace Perihelion::Mirrors
 		return IsAnyHeld(Held);
 	}
 
-	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, FShowState& State)
+	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, const double Rate, FShowState& State)
 	{
 		// Each mirror is written to the model's field of its own name. The bindings only
 		// count the model's fields, so one added or removed stops the build here; whether the
 		// act and the cue are held follows from what the programmer holds of them, below.
-		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, ActHeldField, OverField, RoofBeatField, OpeningField, SourceField, ProgrammableField] = State;
+		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, ActHeldField, OwnActsField, OverField, RoofBeatField, OpeningField, SourceField, ProgrammableField] = State;
 		[[maybe_unused]] const auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = State.Clock;
 		[[maybe_unused]] const auto& [Primary, Secondary] = State.Palette;
 		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat, CueMarked] = State.Cue;
@@ -439,15 +439,25 @@ namespace Perihelion::Mirrors
 		[[maybe_unused]] const auto& [Look, NextLook, ActCross, Motif, MotifLevel, BackdropLevel, WallLevel, ScreenPrimary, ScreenSecondary, OpeningBeat, OpeningName] = State.Screens;
 		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask, SmokeColumns, SmokeBed, Confetti, ConfettiPieces, Devices] = State.Effects;
 
+		const IPlaybackSource& Source = IPlaybackSource::Of(State);
+
+		if (Held.Clock.Beat.IsSet())
+		{
+			Lay(Held.Clock.Beat, State.Clock.Beat);
+			KeepWithin(Source.Music(), State.Clock);
+			Source.FollowBeat(State);
+		}
+
+		State.Clock.Tempo *= Rate;
+
 		Lay(Held.Clock.Seconds, State.Clock.Seconds);
 		Lay(Held.Clock.Tempo, State.Clock.Tempo);
-		Lay(Held.Clock.Beat, State.Clock.Beat);
 		Lay(Held.Clock.Pulse, State.Clock.Pulse);
 		Lay(Held.Clock.Bar, State.Clock.Bar);
 		Lay(Held.Clock.Phrase, State.Clock.Phrase);
 		Lay(Held.Clock.PhraseBeat, State.Clock.PhraseBeat);
 		Lay(Held.Clock.Act, State.Clock.Act);
-		KeepWithin(IPlaybackSource::Of(State).Music(), State.Clock);
+		KeepWithin(Source.Music(), State.Clock);
 		// An act held without its beat has no last bar to cross into the next over.
 		State.bIsActHeld = Held.Clock.Act.IsSet() && !Held.Clock.Beat.IsSet();
 

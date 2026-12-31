@@ -110,7 +110,7 @@ bool UPerihelionMotesPart::Prepare()
 
 void UPerihelionMotesPart::ShowFrame(const FShowFrame& Frame)
 {
-	Act = Frame.Show.Clock.Act;
+	Act = Views::ActFraming(Frame.Show);
 	Seconds = Frame.Show.Clock.Seconds;
 }
 

@@ -38,8 +38,8 @@ namespace Perihelion::ShowParameters
 	inline constexpr const TCHAR* Act = TEXT("Act");
 
 	/**
-	 * What stands for the act once the show is over (`FShowState::bIsOver`):
-	 * none, so nothing shines in an act's own tint.
+	 * What stands for the act once the show is over (`FShowState::bIsOver`) and in a loaded
+	 * Score (`FShowState::bHasOwnActs`): none, so nothing shines in an act's own tint.
 	 */
 	inline constexpr double NoAct = -1.0;
 

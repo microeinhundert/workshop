@@ -6,6 +6,7 @@
 
 #include "HallSound/OpeningVoice.h"
 #include "HallSound/SoundCue.h"
+#include "HallSound/TrackSound.h"
 
 class UPerihelionHallSoundComponent;
 
@@ -68,10 +69,10 @@ namespace Perihelion
 		void Announce(FStringView Id);
 
 		/**
-		 * Has the show the desk plays be heard with a track from its first beat on, at the rate of the
-		 * output, or with none: from the next frame on, whatever plays then.
+		 * Has the show the desk plays be heard with a track, at the rate of the output, or with none:
+		 * from the next frame on, whatever plays then. The track that is heard already goes on.
 		 */
-		void PlayTrack(TSharedPtr<const FSoundClip> Clip);
+		void PlayTrack(FTrackSound InTrack);
 
 		/**
 		 * Has the sound follow what the desk does, and answers how far the desk
@@ -145,14 +146,14 @@ namespace Perihelion
 		uint32 Jumps = 0;
 
 		/**
-		 * The track the show is played to; null without one.
+		 * The track the show is played to; one of no sound without any.
 		 */
-		TSharedPtr<const FSoundClip> Track;
+		FTrackSound Track;
 
 		/**
 		 * The track that is to be heard, or is in the run that plays: that one, at the show's own speed.
 		 */
-		TSharedPtr<const FSoundClip> Sounding;
+		FTrackSound Sounding;
 
 		/**
 		 * What the voice said and what answered it, as it was laid over the opening's cues in this run.

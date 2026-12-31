@@ -32,7 +32,7 @@ namespace Perihelion
 	FScreenDrawingElement FHeldDrawingElement::At(const FDeskMoment& Moment, const double Drawn) const
 	{
 		FScreenDrawingElement Element{.Id = Id};
-		Element.Level = Level.Over(Element.Level, Moment.Beat, Share);
+		Element.Level = Level.Over(Element.Level, Moment.Clock, Share);
 
 		if (Color)
 		{
@@ -41,7 +41,7 @@ namespace Perihelion
 
 		if (Draw.IsHeld())
 		{
-			Element.Draw = Draw.Over(Drawn, Moment.Beat, Share);
+			Element.Draw = Draw.Over(Drawn, Moment.Clock, Share);
 		}
 
 		return Element;

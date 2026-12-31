@@ -24,4 +24,10 @@ namespace Perihelion::Score
 	 * with its zoom and its dimmer as its batten flies, so the light on him stays as it is.
 	 */
 	FFixtureState KeyLightAt(const FShowState& State, const FRigFixture& Fixture, const FVector& PlanPosition, double CarrierTilt);
+
+	/**
+	 * Its channels in a loaded Score, which has acts of its own and so none
+	 * of the built-in score's light for them: the same through the whole show.
+	 */
+	FFixtureState SteadyKeyLightAt(const FRigFixture& Fixture, const FVector& PlanPosition, double CarrierTilt);
 }

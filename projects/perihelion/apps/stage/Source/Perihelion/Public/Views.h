@@ -48,6 +48,8 @@ enum class EPerihelionView : uint8
 
 namespace Perihelion
 {
+	struct FShowState;
+
 	/**
 	 * The views, `EPerihelionView`'s values.
 	 */
@@ -170,6 +172,12 @@ namespace Perihelion
 	 */
 	namespace Views
 	{
+		/**
+		 * The act whose framing the views have in a show's state: its own in the built-in score, and that
+		 * score's first in a loaded one, whose acts have no framing of theirs (`FShowState::bHasOwnActs`).
+		 */
+		PERIHELION_API int32 ActFraming(const FShowState& State);
+
 		/**
 		 * A view's camera at a moment of the show, in an act, with the
 		 * watcher's zoom and the turn and tilt they added, degrees.

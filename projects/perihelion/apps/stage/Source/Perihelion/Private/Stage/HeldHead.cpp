@@ -1,6 +1,8 @@
 #include "Stage/HeldHead.h"
 
 #include "Algo/AnyOf.h"
+#include "Algo/Find.h"
+#include "Algo/IndexOf.h"
 
 #include "FixtureColor.h"
 #include "FixturePersonality.h"
@@ -29,6 +31,16 @@ namespace Perihelion
 			 * One that makes its light.
 			 */
 			Light,
+
+			/**
+			 * The dimmer, which makes its light too.
+			 */
+			Dimmer,
+
+			/**
+			 * One that points it.
+			 */
+			Pointing,
 		};
 
 		/**
@@ -74,10 +86,10 @@ namespace Perihelion
 		 * The channels of numbers.
 		 */
 		constexpr FChannel Channels[] = {
-			ChannelOf<&FPerihelionFixtureParameters::Pan, &FFixtureState::Pan>(TEXT("Pan"), EMirrored::Pan),
-			ChannelOf<&FPerihelionFixtureParameters::Tilt, &FFixtureState::Tilt>(TEXT("Tilt"), EMirrored::TiltSwing),
+			ChannelOf<&FPerihelionFixtureParameters::Pan, &FFixtureState::Pan, ERole::Pointing>(TEXT("Pan"), EMirrored::Pan),
+			ChannelOf<&FPerihelionFixtureParameters::Tilt, &FFixtureState::Tilt, ERole::Pointing>(TEXT("Tilt"), EMirrored::TiltSwing),
 			ChannelOf<&FPerihelionFixtureParameters::MoveSpeed, &FFixtureState::MoveSpeed>(TEXT("MoveSpeed")),
-			ChannelOf<&FPerihelionFixtureParameters::Dimmer, &FFixtureState::Dimmer, ERole::Light>(TEXT("Dimmer")),
+			ChannelOf<&FPerihelionFixtureParameters::Dimmer, &FFixtureState::Dimmer, ERole::Dimmer>(TEXT("Dimmer")),
 			ChannelOf<&FPerihelionFixtureParameters::Shutter, &FFixtureState::Shutter, ERole::Light>(TEXT("Shutter")),
 			ChannelOf<&FPerihelionFixtureParameters::StrobeRate, &FFixtureState::StrobeRate, ERole::Light>(TEXT("StrobeRate")),
 			ChannelOf<&FPerihelionFixtureParameters::Cyan, &FFixtureState::Cyan, ERole::Flag>(TEXT("Cyan")),
@@ -110,14 +122,14 @@ namespace Perihelion
 		};
 
 		/**
-		 * The places of the colour flags among them.
-		 */
-		constexpr auto FlagPlaces = PlacesOf<Channels, ERole::Flag>();
-
-		/**
 		 * The places of those among them that make its light.
 		 */
-		constexpr auto LightPlaces = PlacesOf<Channels, ERole::Light>();
+		constexpr auto LightPlaces = PlacesOf<Channels, ERole::Light, ERole::Dimmer>();
+
+		/**
+		 * The dimmer's place among them.
+		 */
+		constexpr int32 DimmerPlace = PlaceOf<Channels, ERole::Dimmer>();
 
 		/**
 		 * The range each is kept in, in the same order.
@@ -141,7 +153,6 @@ namespace Perihelion
 
 	void FHeldHead::Hold(const TArrayView<FHeldHead> Held, const FPerihelionFixtureParameters& Command, const FPerihelionSelection& Selection, const TConstArrayView<FSelectedPlace> Picked)
 	{
-		static_assert(UE_ARRAY_COUNT(Channels) == NumberCount, "Every channel of numbers has a place.");
 		const TSharedPtr<const FPerihelionColorPhaser> ColorPhaser = MakeShared<const FPerihelionColorPhaser>(Command.Color.Phaser);
 		const TSharedPtr<const FPerihelionCountPhaser> GoboPhaser = MakeShared<const FPerihelionCountPhaser>(Command.RotatingGobo.Phaser);
 
@@ -152,10 +163,9 @@ namespace Perihelion
 			// The colour sets all three flags, so none programmed before it stands over it.
 			if (Head.Color.Hold(Command.Color, ColorPhaser, Pick.Place))
 			{
-				for (const int32 Flag : FlagPlaces)
-				{
-					Head.Numbers[Flag].Reset();
-				}
+				Head.Numbers.RemoveAll([](const FPlacedNumber& Placed) {
+					return Channels[Placed.Place].Role == ERole::Flag;
+				});
 			}
 
 			Head.RotatingGobo.Hold(Command.RotatingGobo, GoboPhaser, Pick.Place);
@@ -163,20 +173,22 @@ namespace Perihelion
 			Head.Prism = Command.Prism ? Command.Prism : Head.Prism;
 		}
 
-		for (int32 Place = 0; Place < NumberCount; ++Place)
+		for (int32 Place = 0; Place < static_cast<int32>(UE_ARRAY_COUNT(Channels)); ++Place)
 		{
 			const FPerihelionNumbers* const Asked = Channels[Place].AskedIn(Command);
+			const FNumberCommand Set = Asked ? FNumberCommand(*Asked) : FNumberCommand(FPerihelionNumbers());
 
-			if (!Asked)
+			if (!Set.IsSet())
 			{
 				continue;
 			}
 
-			const FNumberCommand Numbers(*Asked);
-
 			for (const FSelectedPlace& Pick : Picked)
 			{
-				Held[Pick.Id].Numbers[Place].Hold(Numbers, Pick.Place, TurnsOf(Channels[Place].Mirrored, Selection, Pick.Place.bIsMirrored));
+				TArray<FPlacedNumber>& Numbers = Held[Pick.Id].Numbers;
+				const int32 Before = Algo::IndexOfBy(Numbers, Place, &FPlacedNumber::Place);
+				FPlacedNumber& Placed = Before == INDEX_NONE ? Numbers.Add_GetRef({.Place = Place}) : Numbers[Before];
+				Placed.Number.Hold(Set, Pick.Place, TurnsOf(Channels[Place].Mirrored, Selection, Pick.Place.bIsMirrored));
 			}
 		}
 	}
@@ -184,7 +196,7 @@ namespace Perihelion
 	void FHeldHead::KeepGobo(const int32 Shown)
 	{
 		const bool bIsLightHeld = ShutterMode || Algo::AnyOf(LightPlaces, [this](const int32 Place) {
-			return Numbers[Place].IsHeld();
+			return NumberAt(Place) != nullptr;
 		});
 
 		if (bIsLightHeld && !KeptGobo)
@@ -203,15 +215,43 @@ namespace Perihelion
 		Color.Harden(Phasers);
 	}
 
+	void FHeldHead::PointLike(const FHeldHead& Other)
+	{
+		for (const FPlacedNumber& Theirs : Other.Numbers)
+		{
+			if (Channels[Theirs.Place].Role == ERole::Pointing)
+			{
+				Numbers.RemoveAll([&Theirs](const FPlacedNumber& Own) {
+					return Own.Place == Theirs.Place;
+				});
+				Numbers.Add(Theirs);
+			}
+		}
+	}
+
 	bool FHeldHead::IsHeld() const
 	{
-		return Color.IsHeld() || RotatingGobo.IsHeld() || ShutterMode || Prism || Algo::AnyOf(Numbers, &FHeldNumber::IsHeld);
+		return Color.IsHeld() || RotatingGobo.IsHeld() || ShutterMode || Prism || !Numbers.IsEmpty();
+	}
+
+	bool FHeldHead::HoldsDimmer() const
+	{
+		return NumberAt(DimmerPlace) != nullptr;
+	}
+
+	bool FHeldHead::IsLighting() const
+	{
+		const FHeldNumber* const Dimmer = NumberAt(DimmerPlace);
+
+		return Dimmer != nullptr && !Dimmer->StandsAt(0.0);
 	}
 
 	bool FHeldHead::DoesLightRun() const
 	{
 		return Algo::AnyOf(LightPlaces, [this](const int32 Place) {
-			return Numbers[Place].IsRunning();
+			const FHeldNumber* const Number = NumberAt(Place);
+
+			return Number && Number->IsRunning();
 		});
 	}
 
@@ -222,9 +262,11 @@ namespace Perihelion
 
 		for (const int32 Place : LightPlaces)
 		{
-			if (Numbers[Place].IsRunning())
+			const FHeldNumber* const Number = NumberAt(Place);
+
+			if (Number && Number->IsRunning())
 			{
-				Channels[Place].FieldIn(State) = Numbers[Place].Over(Channels[Place].FieldIn(Playback), Beat, Ranges()[Place]);
+				Channels[Place].FieldIn(State) = Number->Over(Channels[Place].FieldIn(Playback), {.Beat = Beat}, Ranges()[Place]);
 			}
 		}
 	}
@@ -244,17 +286,21 @@ namespace Perihelion
 			State.Yellow = Flags.Yellow;
 		}
 
-		State.RotatingGobo = RotatingGobo.Over(State.RotatingGobo, Moment.Beat);
+		State.RotatingGobo = RotatingGobo.Over(State.RotatingGobo, Moment.Clock);
 		State.ShutterMode = ShutterMode ? static_cast<EShutterMode>(*ShutterMode) : State.ShutterMode;
 		State.Prism = Prism ? static_cast<EPrism>(*Prism) : State.Prism;
 
-		for (int32 Place = 0; Place < NumberCount; ++Place)
+		for (const FPlacedNumber& Placed : Numbers)
 		{
-			if (Numbers[Place].IsHeld())
-			{
-				double& Field = Channels[Place].FieldIn(State);
-				Field = Numbers[Place].Over(Field, Moment.Beat, Ranges()[Place]);
-			}
+			double& Field = Channels[Placed.Place].FieldIn(State);
+			Field = Placed.Number.Over(Field, Moment.Clock, Ranges()[Placed.Place]);
 		}
+	}
+
+	const FHeldNumber* FHeldHead::NumberAt(const int32 Place) const
+	{
+		const FPlacedNumber* const Placed = Algo::FindBy(Numbers, Place, &FPlacedNumber::Place);
+
+		return Placed ? &Placed->Number : nullptr;
 	}
 }

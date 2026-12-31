@@ -1,6 +1,5 @@
 #include "Stage/RemoteControlGuard.h"
 
-#include "Backends/JsonStructDeserializerBackend.h"
 #include "Dom/JsonObject.h"
 #include "HttpRequestHandler.h"
 #include "HttpServerRequest.h"
@@ -17,26 +16,25 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
-#include "Serialization/MemoryReader.h"
-#include "StructDeserializer.h"
-#include "UObject/EnumProperty.h"
 #include "UObject/StructOnScope.h"
 #include "UObject/UnrealType.h"
 
-#include "PerihelionColor.h"
-#include "PerihelionFixtureGroup.h"
-#include "PerihelionLaserBank.h"
 #include "PerihelionStage.h"
-#include "Stage/CommandRanges.h"
+#include "Stage/CommandFields.h"
 #include "Stage/CommandRules.h"
 #include "Stage/DrawingMessage.h"
 #include "Stage/DrawingQueue.h"
-#include "Stage/ScreenStackRules.h"
 #include "Stage/StageLog.h"
 #include "Stage/StoredPresets.h"
 
 namespace Perihelion::RemoteControlGuard
 {
+	using CommandFields::FieldOf;
+	using CommandFields::FJsonEntry;
+	using CommandFields::NumberOf;
+	using CommandFields::Read;
+	using CommandFields::RefusalOfValue;
+
 	namespace
 	{
 		/**
@@ -83,64 +81,6 @@ namespace Perihelion::RemoteControlGuard
 		 */
 		FDelegateHandle PreprocessorHandle;
 
-		/**
-		 * One field of a JSON object as the engine keeps it: its key in the engine's shared string, and its value.
-		 */
-		using FJsonEntry = TPair<FJsonObject::FStringType, TSharedPtr<FJsonValue>>;
-
-		/**
-		 * A JSON value's kind, as an answer names it.
-		 */
-		const TCHAR* KindOf(const FJsonValue& Value)
-		{
-			switch (Value.Type)
-			{
-				case EJson::String:
-					return TEXT("a string");
-				case EJson::Number:
-					return TEXT("a number");
-				case EJson::Boolean:
-					return TEXT("a boolean");
-				case EJson::Array:
-					return TEXT("an array");
-				case EJson::Object:
-					return TEXT("an object");
-				default:
-					return TEXT("null");
-			}
-		}
-
-		/**
-		 * The field of a struct a JSON key names, compared as Remote Control does, without regard to case.
-		 */
-		const FProperty* FieldOf(const UStruct& Struct, const FString& Key)
-		{
-			for (TFieldIterator<FProperty> Field(&Struct); Field; ++Field)
-			{
-				if (Field->GetName().Equals(Key, ESearchCase::IgnoreCase))
-				{
-					return *Field;
-				}
-			}
-
-			return nullptr;
-		}
-
-		/**
-		 * The enum a field holds one enumerator of, none where it holds something else.
-		 */
-		const UEnum* EnumOf(const FProperty& Field)
-		{
-			if (const FEnumProperty* const Enum = CastField<FEnumProperty>(&Field))
-			{
-				return Enum->GetEnum();
-			}
-
-			const FByteProperty* const Byte = CastField<FByteProperty>(&Field);
-
-			return Byte ? Byte->Enum.Get() : nullptr;
-		}
-
 		TSharedRef<FJsonObject> WithoutDefaults(const UStruct& Struct, const FJsonObject& Object);
 
 		/**
@@ -170,16 +110,6 @@ namespace Perihelion::RemoteControlGuard
 			}
 
 			return Value;
-		}
-
-		/**
-		 * The number a numeric field of a struct holds.
-		 */
-		double NumberOf(const FNumericProperty& Field, const void* const Struct)
-		{
-			const void* const Number = Field.ContainerPtrToValuePtr<void>(Struct);
-
-			return Field.IsInteger() ? static_cast<double>(Field.GetSignedIntPropertyValue(Number)) : Field.GetFloatingPointPropertyValue(Number);
 		}
 
 		/**
@@ -241,382 +171,6 @@ namespace Perihelion::RemoteControlGuard
 			}
 
 			return Kept;
-		}
-
-		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets);
-
-		/**
-		 * Why the numbers of a struct an object leaves out may not stand as the struct starts them:
-		 * outside their range, as the value of a phaser's step is where its channel does not reach 0.
-		 */
-		TOptional<FRefusal> RefusalOfLeftOut(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern)
-		{
-			const FStructOnScope Defaults(&Struct);
-
-			for (TFieldIterator<FNumericProperty> Field(&Struct); Field; ++Field)
-			{
-				if (Object.HasField(Field->GetName()))
-				{
-					continue;
-				}
-
-				if (TOptional<FRefusal> Refusal = CommandRules::RefusalOfNumber(NumberOf(**Field, Defaults.GetStructMemory()), Path + TEXT(".") + Field->GetName(), Pattern + TEXT(".") + Field->GetName()))
-				{
-					return Refusal;
-				}
-			}
-
-			return {};
-		}
-
-		/**
-		 * Why an object may not stand for a struct: a key that names no field,
-		 * or a field, given or left out, whose value may not stand for it.
-		 */
-		TOptional<FRefusal> RefusalOfObject(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern, const FStoredPresets& Presets)
-		{
-			for (const FJsonEntry& Entry : Object.Values)
-			{
-				const FString Key(*Entry.Key);
-				const FProperty* const Field = FieldOf(Struct, Key);
-
-				if (!Field)
-				{
-					return Refused(Path + TEXT(".") + Key, FString::Printf(TEXT(" is no field of %s."), *Struct.GetName()));
-				}
-
-				if (TOptional<FRefusal> Refusal = RefusalOfValue(*Field, *Entry.Value, Path + TEXT(".") + Field->GetName(), Pattern + TEXT(".") + Field->GetName(), Presets))
-				{
-					return Refusal;
-				}
-			}
-
-			return RefusalOfLeftOut(Struct, Object, Path, Pattern);
-		}
-
-		/**
-		 * How many entries a list of an object has, none where the object
-		 * leaves it out; the field checks took it, so it is a list.
-		 */
-		int32 LengthOf(const FJsonObject& Object, const TCHAR* const Field)
-		{
-			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
-
-			return Object.TryGetArrayField(Field, Entries) ? Entries->Num() : 0;
-		}
-
-		/**
-		 * What a phaser or a swing of a channel lists; none where the channel leaves it out.
-		 */
-		TOptional<CommandRules::FGivenPhaser> GivenIn(const FJsonObject& Channel, const TCHAR* const Name)
-		{
-			const TSharedPtr<FJsonObject>* Phaser = nullptr;
-
-			if (!Channel.TryGetObjectField(Name, Phaser))
-			{
-				return {};
-			}
-
-			return CommandRules::FGivenPhaser{.Steps = LengthOf(**Phaser, TEXT("Steps")), .Phases = LengthOf(**Phaser, TEXT("Phases"))};
-		}
-
-		/**
-		 * What a channel gives: an empty list or object that is written out counts as given.
-		 */
-		CommandRules::FGivenChannel GivenBy(const FJsonObject& Channel)
-		{
-			return {
-				.Values = Channel.HasField(TEXT("Values")) ? TOptional<int32>(LengthOf(Channel, TEXT("Values"))) : TOptional<int32>(),
-				.Phaser = GivenIn(Channel, TEXT("Phaser")),
-				.Swing = GivenIn(Channel, TEXT("Swing")),
-			};
-		}
-
-		/**
-		 * Whether the text a field of a pattern takes is a name,
-		 * as an answer calls it; an undeclared one counts as one.
-		 */
-		bool IsName(const FString& Pattern)
-		{
-			const CommandRanges::FDeclared* const Declared = CommandRanges::Find(Pattern);
-
-			return Declared == nullptr || !(Declared->Bound.IsType<CommandRanges::FFreeText>() || Declared->Bound.IsType<CommandRanges::FDigest>() || Declared->Bound.IsType<CommandRanges::FArtistName>());
-		}
-
-		/**
-		 * Why a value may not stand for a text or a name: it is none, or not one its field takes.
-		 */
-		TOptional<FRefusal> RefusalOfText(const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets)
-		{
-			FString Text;
-
-			if (Value.Type != EJson::String || !Value.TryGetString(Text))
-			{
-				return Refused(Path, FString::Printf(TEXT(" is %s, not a %s."), KindOf(Value), IsName(Pattern) ? TEXT("name") : TEXT("string")));
-			}
-
-			return CommandRules::RefusalOfText(Text, Path, Pattern, Presets);
-		}
-
-		/**
-		 * Why a number may not stand for a numeric field: it is a fraction for an
-		 * integer, outside the integer's type, or not one the field takes.
-		 */
-		TOptional<FRefusal> RefusalOfNumber(const FNumericProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
-		{
-			double Number = 0.0;
-
-			if (Value.Type != EJson::Number || !Value.TryGetNumber(Number))
-			{
-				return Refused(Path, FString::Printf(TEXT(" is %s, not a number."), KindOf(Value)));
-			}
-
-			// One that is not finite is no fraction either, and is refused as what it is below.
-			if (Field.IsInteger() && FMath::IsFinite(Number))
-			{
-				const bool bIsByte = Field.IsA<FByteProperty>();
-				const double Lowest = bIsByte ? 0.0 : static_cast<double>(TNumericLimits<int32>::Min());
-				const double Highest = bIsByte ? 255.0 : static_cast<double>(TNumericLimits<int32>::Max());
-
-				if (FMath::Frac(Number) != 0.0 || Number < Lowest || Number > Highest)
-				{
-					return Refused(Path, FString::Printf(TEXT(" is %.10g, not a whole number from %.10g to %.10g."), Number, Lowest, Highest));
-				}
-			}
-
-			return CommandRules::RefusalOfNumber(Number, Path, Pattern);
-		}
-
-		/**
-		 * Why a value may not stand for an optional field: it is neither empty nor the field's value under its name.
-		 *
-		 * The engine opens an optional only for an object (`FStructDeserializer::Deserialize`,
-		 * `StructDeserializer.cpp`), and reads its one value whatever that is named. It hands a bare value to the
-		 * backend's `ReadProperty`, which knows no optional, and then drops it with no more than a `Verbose` line. A
-		 * request preprocessor is given the request as `const`, so it cannot rewrite one either, only refuse it.
-		 */
-		TOptional<FRefusal> RefusalOfOptional(const FOptionalProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets)
-		{
-			const TSharedPtr<FJsonObject>* Wrapper = nullptr;
-
-			if (Value.Type != EJson::Object || !Value.TryGetObject(Wrapper) || (*Wrapper)->Values.Num() > 1)
-			{
-				return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}; a bare value is not read."), *Field.GetName()));
-			}
-
-			if ((*Wrapper)->Values.IsEmpty())
-			{
-				return {};
-			}
-
-			const FJsonEntry& Held = *(*Wrapper)->Values.CreateConstIterator();
-			const FString Key(*Held.Key);
-
-			if (!Key.Equals(Field.GetName(), ESearchCase::IgnoreCase))
-			{
-				return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}, not {\"%s\": ...}."), *Field.GetName(), *Key));
-			}
-
-			return RefusalOfValue(*Field.GetValueProperty(), *Held.Value, Path, Pattern, Presets);
-		}
-
-		/**
-		 * Why a value may not stand for an array: it is none, or one of its entries may not stand for the array's kind.
-		 */
-		TOptional<FRefusal> RefusalOfArray(const FArrayProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets)
-		{
-			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
-
-			if (Value.Type != EJson::Array || !Value.TryGetArray(Entries))
-			{
-				return Refused(Path, FString::Printf(TEXT(" is %s, not an array."), KindOf(Value)));
-			}
-
-			for (int32 Index = 0; Index < Entries->Num(); ++Index)
-			{
-				if (TOptional<FRefusal> Refusal = RefusalOfValue(*Field.Inner, *(*Entries)[Index], FString::Printf(TEXT("%s[%d]"), *Path, Index), Pattern + TEXT("[]"), Presets))
-				{
-					return Refusal;
-				}
-			}
-
-			return {};
-		}
-
-		/**
-		 * An optional field's value in a command's JSON, none where the field is left out or `{}`; the command has
-		 * passed the field checks, so the field is `{"<name>": <value>}` where it is set.
-		 */
-		TSharedPtr<FJsonValue> HeldValueOf(const FJsonObject& Object, const TCHAR* const Field)
-		{
-			const TSharedPtr<FJsonObject>* Wrapper = nullptr;
-
-			if (!Object.TryGetObjectField(Field, Wrapper))
-			{
-				return nullptr;
-			}
-
-			const TSharedPtr<FJsonValue>* const Held = (*Wrapper)->Values.Find(Field);
-
-			return Held ? *Held : nullptr;
-		}
-
-		/**
-		 * A command or a part of one as the desk gets it, by the engine's own reader
-		 * of what Remote Control is sent. The field checks took what it reads.
-		 */
-		template <typename StructType> StructType Read(const FJsonObject& Fields)
-		{
-			FString Json;
-			FJsonSerializer::Serialize(MakeShared<FJsonObject>(Fields), TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json));
-			const TArray<uint8> Bytes(reinterpret_cast<const uint8*>(*Json), Json.Len() * static_cast<int32>(sizeof(TCHAR)));
-			FMemoryReader Reader(Bytes);
-			FJsonStructDeserializerBackend Backend(Reader);
-			StructType Given;
-			ensure(FStructDeserializer::Deserialize(Given, Backend));
-
-			return Given;
-		}
-
-		/**
-		 * Why the channels of a part of a picture may not be taken, though each is
-		 * well formed: one is spread, in the order the request gives them.
-		 */
-		TOptional<FRefusal> RefusalOfSpreads(const UStruct& Struct, const FJsonObject& Fields, const FString& Path)
-		{
-			for (const FJsonEntry& Entry : Fields.Values)
-			{
-				const FStructProperty* const Field = CastField<FStructProperty>(FieldOf(Struct, FString(*Entry.Key)));
-
-				if (!Field || !CommandRules::IsChannel(Field->Struct))
-				{
-					continue;
-				}
-
-				if (TOptional<FRefusal> Refusal = CommandRules::RefusalOfSpread(GivenBy(*Entry.Value->AsObject()), Path + TEXT(".") + Field->GetName()))
-				{
-					return Refusal;
-				}
-			}
-
-			return {};
-		}
-
-		/**
-		 * Why a part of a picture (`CommandRules::IsPicturePart`)
-		 * may not be taken, though its fields are each well formed.
-		 */
-		TOptional<FRefusal> RefusalOfPicturePart(const UStruct& Struct, const FJsonObject& Fields, const FString& Path)
-		{
-			TOptional<FRefusal> Refusal;
-
-			if (&Struct == FPerihelionScreenEffect::StaticStruct())
-			{
-				Refusal = ScreenStackRules::RefusalOf(Read<FPerihelionScreenEffect>(Fields), Fields.HasField(TEXT("Kind")), Path);
-			}
-			else if (&Struct == FPerihelionScreenDrawingElement::StaticStruct())
-			{
-				Refusal = ScreenStackRules::RefusalOf(Read<FPerihelionScreenDrawingElement>(Fields), Path);
-			}
-			else if (&Struct == FPerihelionScreenMask::StaticStruct())
-			{
-				Refusal = ScreenStackRules::RefusalOf(Read<FPerihelionScreenMask>(Fields), Path);
-			}
-			else if (&Struct == FPerihelionScreenOverride::StaticStruct())
-			{
-				Refusal = ScreenStackRules::RefusalOf(Read<FPerihelionScreenOverride>(Fields), Path);
-			}
-			else
-			{
-				FString Generator;
-				Fields.TryGetStringField(TEXT("Generator"), Generator);
-				Refusal = ScreenStackRules::RefusalOf(Read<FPerihelionScreenLayer>(Fields), Generator, Path);
-			}
-
-			return Refusal ? Refusal : RefusalOfSpreads(Struct, Fields, Path);
-		}
-
-		/**
-		 * Why a value may not stand for a struct: it is no object, or not one of the struct's.
-		 */
-		TOptional<FRefusal> RefusalOfStruct(const FStructProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets)
-		{
-			const TSharedPtr<FJsonObject>* Object = nullptr;
-
-			if (Value.Type != EJson::Object || !Value.TryGetObject(Object))
-			{
-				return Refused(Path, FString::Printf(TEXT(" is %s, not an object."), KindOf(Value)));
-			}
-
-			if (TOptional<FRefusal> Refusal = RefusalOfObject(*Field.Struct, **Object, Path, Pattern, Presets))
-			{
-				return Refusal;
-			}
-
-			if (CommandRules::IsChannel(Field.Struct))
-			{
-				return CommandRules::RefusalOfChannel(GivenBy(**Object), Path);
-			}
-
-			if (Field.Struct == FPerihelionColor::StaticStruct())
-			{
-				return CommandRules::RefusalOfColor((*Object)->HasField(TEXT("Preset")), (*Object)->Values.Num() > 1, Path);
-			}
-
-			return CommandRules::IsPicturePart(Field.Struct) ? RefusalOfPicturePart(*Field.Struct, **Object, Path) : TOptional<FRefusal>();
-		}
-
-		/**
-		 * Why a value may not stand for an enumerator: it names none of the enum's, or the one that only counts them.
-		 */
-		TOptional<FRefusal> RefusalOfEnumerator(const UEnum& Enum, const FJsonValue& Value, const FString& Path)
-		{
-			FString Name;
-
-			return CommandRules::RefusalOfEnumerator(Enum, Value.Type == EJson::String && Value.TryGetString(Name) ? Enum.GetIndexByNameString(Name) : INDEX_NONE, Path);
-		}
-
-		/**
-		 * Why a JSON value may not stand for a field, naming the field by its path.
-		 */
-		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets)
-		{
-			if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
-			{
-				return RefusalOfOptional(*Optional, Value, Path, Pattern, Presets);
-			}
-
-			if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Field))
-			{
-				return RefusalOfArray(*Array, Value, Path, Pattern, Presets);
-			}
-
-			if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field))
-			{
-				return RefusalOfStruct(*Struct, Value, Path, Pattern, Presets);
-			}
-
-			if (const UEnum* const Enum = EnumOf(Field))
-			{
-				return RefusalOfEnumerator(*Enum, Value, Path);
-			}
-
-			if (Field.IsA<FBoolProperty>())
-			{
-				return Value.Type == EJson::Boolean ? TOptional<FRefusal>() : Refused(Path, FString::Printf(TEXT(" is %s, not a boolean."), KindOf(Value)));
-			}
-
-			if (const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field))
-			{
-				return RefusalOfNumber(*Numeric, Value, Path, Pattern);
-			}
-
-			if (Field.IsA<FStrProperty>())
-			{
-				return RefusalOfText(Value, Path, Pattern, Presets);
-			}
-
-			return Refused(Path, TEXT(" is a field the stage takes no value for."));
 		}
 
 		/**
@@ -719,152 +273,24 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * The selection of an entry, as far as it decides whether it picks anything: what it counts, and from where.
-		 */
-		FPerihelionSelection SelectionOf(const FJsonObject& Entry)
-		{
-			const TSharedPtr<FJsonObject>* Fields = nullptr;
-			FPerihelionSelection Selection;
-			FString Order;
-
-			if (!Entry.TryGetObjectField(TEXT("Selection"), Fields))
-			{
-				return Selection;
-			}
-
-			(*Fields)->TryGetNumberField(TEXT("Offset"), Selection.Offset);
-
-			if ((*Fields)->TryGetStringField(TEXT("Order"), Order))
-			{
-				Selection.Order = static_cast<EPerihelionSelectionOrder>(StaticEnum<EPerihelionSelectionOrder>()->GetValueByNameString(Order));
-			}
-
-			return Selection;
-		}
-
-		/**
-		 * The enumerator an entry's optional field holds; none where it holds none.
-		 */
-		template <typename EnumType> TOptional<EnumType> EnumeratorOf(const FJsonObject& Entry, const TCHAR* const Field)
-		{
-			const TSharedPtr<FJsonValue> Held = HeldValueOf(Entry, Field);
-			FString Name;
-
-			return Held && Held->TryGetString(Name) ? TOptional<EnumType>(static_cast<EnumType>(StaticEnum<EnumType>()->GetValueByNameString(Name))) : TOptional<EnumType>();
-		}
-
-		/**
-		 * The whole number an entry's optional field holds; none where it holds none.
-		 */
-		TOptional<int32> CountOf(const FJsonObject& Entry, const TCHAR* const Field)
-		{
-			const TSharedPtr<FJsonValue> Held = HeldValueOf(Entry, Field);
-			int32 Number = 0;
-
-			return Held && Held->TryGetNumber(Number) ? TOptional<int32>(Number) : TOptional<int32>();
-		}
-
-		/**
-		 * The number an entry's optional field holds; none where it holds none.
-		 */
-		TOptional<double> NumberIn(const FJsonObject& Entry, const TCHAR* const Field)
-		{
-			const TSharedPtr<FJsonValue> Held = HeldValueOf(Entry, Field);
-			double Number = 0.0;
-
-			return Held && Held->TryGetNumber(Number) ? TOptional<double>(Number) : TOptional<double>();
-		}
-
-		/**
-		 * An entry of a `SetFixtures` command without what it programs: the heads it names and its selection.
-		 */
-		FPerihelionFixture FixtureOf(const FJsonObject& Fields)
-		{
-			FPerihelionFixture Entry;
-			Entry.Id = CountOf(Fields, TEXT("Id"));
-			Entry.Group = EnumeratorOf<EPerihelionFixtureGroup>(Fields, TEXT("Group"));
-			Entry.Index = CountOf(Fields, TEXT("Index"));
-			Entry.Selection = SelectionOf(Fields);
-
-			return Entry;
-		}
-
-		/**
-		 * An entry of a `SetLasers` command without what it programs: the projectors it names and its selection.
-		 */
-		FPerihelionLaser LaserOf(const FJsonObject& Fields)
-		{
-			FPerihelionLaser Entry;
-			Fields.TryGetNumberField(TEXT("Index"), Entry.Index);
-			Entry.Bank = EnumeratorOf<EPerihelionLaserBank>(Fields, TEXT("Bank"));
-			Entry.Gap = CountOf(Fields, TEXT("Gap"));
-			Entry.Selection = SelectionOf(Fields);
-
-			return Entry;
-		}
-
-		/**
 		 * Why the entries of a `SetFixtures` command may not reach the desk, checked
 		 * after the field checks: what they name first, and then their selections.
 		 */
 		TOptional<FRefusal> RefusalOfFixtures(const FJsonObject& Parameters)
 		{
-			const TOptional<FRefusal> Refusal = RefusalAmong(Parameters, TEXT("Fixtures"), [](const FJsonObject& Fields, const FString& Path) {
-				const TSharedPtr<FJsonObject>* Channels = nullptr;
-				const int32 Blades = Fields.TryGetObjectField(TEXT("Parameters"), Channels) ? LengthOf(**Channels, TEXT("Framing")) : 0;
-				const TOptional<FRefusal> OfFraming = CommandRules::RefusalOfFraming(Blades, Path);
+			const TOptional<FRefusal> Refusal = RefusalAmong(Parameters, TEXT("Fixtures"), &CommandFields::RefusalOfFixturePlace);
 
-				return OfFraming ? OfFraming : CommandRules::RefusalOfPlace(FixtureOf(Fields), Path);
-			});
-
-			return Refusal ? Refusal : RefusalAmong(Parameters, TEXT("Fixtures"), [](const FJsonObject& Fields, const FString& Path) {
-				return CommandRules::RefusalOfSelection(FixtureOf(Fields), Path);
-			});
+			return Refusal ? Refusal : RefusalAmong(Parameters, TEXT("Fixtures"), &CommandFields::RefusalOfFixtureSelection);
 		}
 
 		/**
-		 * Why the entries of a `SetLasers` command may not, checked the same way. An entry without an
-		 * `Index` would reach the desk as projector 0, the field's default, so the rule is told of it.
+		 * Why the entries of a `SetLasers` command may not, checked the same way.
 		 */
 		TOptional<FRefusal> RefusalOfLasers(const FJsonObject& Parameters)
 		{
-			const TOptional<FRefusal> Refusal = RefusalAmong(Parameters, TEXT("Lasers"), [](const FJsonObject& Fields, const FString& Path) {
-				return CommandRules::RefusalOfPlace(LaserOf(Fields), Fields.HasField(TEXT("Index")), Path);
-			});
+			const TOptional<FRefusal> Refusal = RefusalAmong(Parameters, TEXT("Lasers"), &CommandFields::RefusalOfLaserPlace);
 
-			return Refusal ? Refusal : RefusalAmong(Parameters, TEXT("Lasers"), [](const FJsonObject& Fields, const FString& Path) {
-				return CommandRules::RefusalOfSelection(LaserOf(Fields), Path);
-			});
-		}
-
-		/**
-		 * Why the entries of a `SetStrobes` command may not, checked after the field checks.
-		 */
-		TOptional<FRefusal> RefusalOfStrobes(const FJsonObject& Parameters)
-		{
-			return RefusalAmong(Parameters, TEXT("Strobes"), [](const FJsonObject& Fields, const FString& Path) {
-				FPerihelionStrobe Entry;
-				Entry.Index = CountOf(Fields, TEXT("Index"));
-				Entry.Row = CountOf(Fields, TEXT("Row"));
-				Entry.Column = CountOf(Fields, TEXT("Column"));
-
-				return CommandRules::RefusalOfPlace(Entry, Path);
-			});
-		}
-
-		/**
-		 * Why the entries of a `SetPixelLines` command may not, checked after the field checks.
-		 */
-		TOptional<FRefusal> RefusalOfPixelLines(const FJsonObject& Parameters)
-		{
-			return RefusalAmong(Parameters, TEXT("Lines"), [](const FJsonObject& Fields, const FString& Path) {
-				FPerihelionPixelLine Entry;
-				Entry.Line = CountOf(Fields, TEXT("Line"));
-				Entry.From = NumberIn(Fields, TEXT("From"));
-				Entry.To = NumberIn(Fields, TEXT("To"));
-
-				return CommandRules::RefusalOfPlace(Entry, Path);
-			});
+			return Refusal ? Refusal : RefusalAmong(Parameters, TEXT("Lasers"), &CommandFields::RefusalOfLaserSelection);
 		}
 
 		/**
@@ -1260,7 +686,7 @@ namespace Perihelion::RemoteControlGuard
 				return Refused(Key, FString::Printf(TEXT(" is no parameter of %s."), *Function.GetName()));
 			}
 
-			if (TOptional<FRefusal> Refusal = RefusalOfValue(*Parameter, *Entry.Value, Parameter->GetName(), Function.GetName() + TEXT(".") + Parameter->GetName(), Presets))
+			if (TOptional<FRefusal> Refusal = RefusalOfValue(*Parameter, *Entry.Value, Parameter->GetName(), Function.GetName() + TEXT(".") + Parameter->GetName(), {.Presets = Presets}))
 			{
 				return Refusal;
 			}
@@ -1278,12 +704,12 @@ namespace Perihelion::RemoteControlGuard
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetStrobes))
 		{
-			return RefusalOfStrobes(Parameters);
+			return RefusalAmong(Parameters, TEXT("Strobes"), &CommandFields::RefusalOfStrobePlace);
 		}
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetPixelLines))
 		{
-			return RefusalOfPixelLines(Parameters);
+			return RefusalAmong(Parameters, TEXT("Lines"), &CommandFields::RefusalOfPixelLinePlace);
 		}
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetColorPresets))
@@ -1308,8 +734,15 @@ namespace Perihelion::RemoteControlGuard
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, LoadTrack))
 		{
+			const FPerihelionTrackLoad Command = CommandOf<FPerihelionTrackLoad>(Parameters);
+
+			if (Command.Score && !Command.Music)
+			{
+				return FRefusal{.Message = TEXT("Command.Music is missing: a Score lies over the music of its Track, so it comes with the music."), .Field = FString(TEXT("Command.Music"))};
+			}
+
 			// A track that is given was checked as a field; one that is left out names none.
-			return CommandRules::RefusalOfText(CommandOf<FPerihelionTrackLoad>(Parameters).Track, TEXT("Command.Track"), TEXT("LoadTrack.Command.Track"), Presets);
+			return CommandRules::RefusalOfText(Command.Track, TEXT("Command.Track"), TEXT("LoadTrack.Command.Track"), Presets);
 		}
 
 		return {};

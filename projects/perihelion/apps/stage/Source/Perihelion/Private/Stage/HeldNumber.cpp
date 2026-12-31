@@ -24,11 +24,6 @@ namespace Perihelion
 		Swing = Command.Swing ? FRunning{.Phaser = Command.Swing, .Delay = Place.DelayOver(Command.Swing->Phases), .Turn = Turns.Swing} : FRunning();
 	}
 
-	void FHeldNumber::Reset()
-	{
-		*this = {};
-	}
-
 	bool FHeldNumber::IsHeld() const
 	{
 		return !Base.IsType<FEmptyVariantState>() || Swing.Phaser;
@@ -39,7 +34,14 @@ namespace Perihelion
 		return Base.IsType<FRunning>() || Swing.Phaser;
 	}
 
-	double FHeldNumber::Over(const double Shown, const double Beat, const TOptional<CommandRanges::FRange>& Range) const
+	bool FHeldNumber::StandsAt(const double Value) const
+	{
+		const double* const Still = Base.TryGet<double>();
+
+		return Still != nullptr && *Still == Value && !Swing.Phaser;
+	}
+
+	double FHeldNumber::Over(const double Shown, const FPhaserClock& Clock, const TOptional<CommandRanges::FRange>& Range) const
 	{
 		const double* const Value = Base.TryGet<double>();
 		const FRunning* const Running = Base.TryGet<FRunning>();
@@ -51,7 +53,7 @@ namespace Perihelion
 		}
 		else if (Running)
 		{
-			Now = At(*Running, Beat);
+			Now = At(*Running, Clock);
 		}
 
 		if (!Swing.Phaser)
@@ -59,14 +61,14 @@ namespace Perihelion
 			return Now;
 		}
 
-		Now += At(Swing, Beat);
+		Now += At(Swing, Clock);
 
 		return Range ? FMath::Clamp(Now, Range->Lowest, Range->Highest) : Now;
 	}
 
-	double FHeldNumber::At(const FRunning& Running, const double Beat)
+	double FHeldNumber::At(const FRunning& Running, const FPhaserClock& Clock)
 	{
-		const FBetween Between = Phasers::At(*Running.Phaser, Beat, Running.Delay);
+		const FBetween Between = Phasers::At(*Running.Phaser, Clock, Running.Delay);
 		const TArray<FPerihelionNumberStep>& Steps = Running.Phaser->Steps;
 
 		return FMath::Lerp(Steps[Between.From].Value, Steps[Between.To].Value, Between.Share) * Running.Turn;

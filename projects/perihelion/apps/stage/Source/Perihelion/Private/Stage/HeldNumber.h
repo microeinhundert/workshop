@@ -5,6 +5,7 @@
 #include "PerihelionNumberPhaser.h"
 #include "Stage/CommandRanges.h"
 #include "Stage/NumberCommand.h"
+#include "Stage/PhaserClock.h"
 #include "Stage/RunningPhaser.h"
 
 namespace Perihelion
@@ -38,11 +39,6 @@ namespace Perihelion
 		void Hold(const FNumberCommand& Command, const FSpreadPlace& Place, const FTurns& Turns);
 
 		/**
-		 * Lets go of all of it.
-		 */
-		void Reset();
-
-		/**
 		 * Whether anything is held.
 		 */
 		bool IsHeld() const;
@@ -53,10 +49,15 @@ namespace Perihelion
 		bool IsRunning() const;
 
 		/**
-		 * What the channel shows at a beat, over what it shows without the
-		 * programmer. A swing's sum is kept within a range; none leaves it as it is.
+		 * Whether it stands at one value, which nothing moves.
 		 */
-		double Over(double Shown, double Beat, const TOptional<CommandRanges::FRange>& Range) const;
+		bool StandsAt(double Value) const;
+
+		/**
+		 * What the channel shows at a moment of its phasers, over what it shows without
+		 * this. A swing's sum is kept within a range; none leaves it as it is.
+		 */
+		double Over(double Shown, const FPhaserClock& Clock, const TOptional<CommandRanges::FRange>& Range) const;
 
 	private:
 		/**
@@ -65,9 +66,9 @@ namespace Perihelion
 		using FRunning = TRunningPhaser<FPerihelionNumberPhaser>;
 
 		/**
-		 * What a phaser gives at a beat.
+		 * What a phaser gives at a moment.
 		 */
-		static double At(const FRunning& Running, double Beat);
+		static double At(const FRunning& Running, const FPhaserClock& Clock);
 
 		/**
 		 * The value or the phaser; empty where the channel shows what it would without the programmer.

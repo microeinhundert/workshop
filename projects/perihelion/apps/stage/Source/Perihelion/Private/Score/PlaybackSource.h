@@ -50,6 +50,14 @@ namespace Perihelion
 		virtual const FMusic& Music() const = 0;
 
 		/**
+		 * Has all else that hangs on the beat follow the beat of a state's clock, which somebody
+		 * else than playback set there. A source whose state has more than one time in it does nothing.
+		 */
+		virtual void FollowBeat(FShowState& /*State*/) const
+		{
+		}
+
+		/**
 		 * Gives the heads, the lasers, the strobes, the pixel lines and the audience of a frame
 		 * what they play in its state, each on its truss as that hangs in the frame, which need
 		 * not be where the source hung it. A head whose gobo wheel waits has the slot it waits

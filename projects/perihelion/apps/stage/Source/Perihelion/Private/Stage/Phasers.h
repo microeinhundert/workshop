@@ -3,9 +3,10 @@
 #include "CoreMinimal.h"
 
 #include "Stage/Between.h"
+#include "Stage/PhaserClock.h"
 
 /**
- * Where a phaser stands at a moment: a pure function of the show's beat,
+ * Where a phaser stands at a moment: a pure function of its clock,
  * so a jump of the transport lands it where playing there would have.
  */
 namespace Perihelion::Phasers
@@ -24,12 +25,21 @@ namespace Perihelion::Phasers
 	}
 
 	/**
-	 * Which two steps a phaser stands between at a beat of the show, for a place
-	 * that runs behind the clock by a delay, passes. The phaser has a step.
+	 * Which two steps a phaser stands between at a moment, for a place that runs behind the clock by a delay,
+	 * passes. The phaser has a step. One that sounds step on stands on one step, with no way over to it.
 	 */
-	template <typename TPhaser> FBetween At(const TPhaser& Phaser, const double Beat, const double Delay)
+	template <typename TPhaser> FBetween At(const TPhaser& Phaser, const FPhaserClock& Clock, const double Delay)
 	{
-		const double Turns = Beat / Phaser.Beats - Delay;
+		if (Clock.Steps)
+		{
+			const int32 Count = Phaser.Steps.Num();
+			const int32 Stepped = (*Clock.Steps - FMath::FloorToInt32(Delay * Count + 0.5)) % Count;
+			const int32 On = Stepped < 0 ? Stepped + Count : Stepped;
+
+			return {.From = On, .To = On, .Share = 1.0};
+		}
+
+		const double Turns = Clock.Beat / Phaser.Beats - Delay;
 		double Whole = 0.0;
 
 		for (const auto& Step : Phaser.Steps)
