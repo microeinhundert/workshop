@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Record, String } from 'effect';
+import { Array, Option } from 'effect';
 
 import { type CommentFinding, isOfLayout } from '#src/features/comments/model/comment-finding.ts';
 import { counted } from '#src/shared/model/counted.ts';
@@ -79,23 +79,9 @@ export const failureMessage = (files: readonly CheckedFile[], fixArguments: stri
 };
 
 /**
- * What a check that only counts says of the whole source: how much is wrong,
- * with the command that lists it, and a line for each rule, by its name.
+ * What a check of the layout alone says of the whole source where it holds, with the command for the other rules: how
+ * much these find is not said, since a passing run that lists problems reads as if they were its own.
  */
-export const summaryLines = (files: readonly CheckedFile[]): readonly string[] => {
-  const findings = allFindings(files);
-
-  const rules = pipe(
-    findings,
-    Array.groupBy(({ rule }): string => {
-      return rule;
-    }),
-    Record.toEntries,
-    Array.map(([rule, ofRule]) => {
-      return `  ${rule}: ${Array.length(ofRule)}`;
-    }),
-    Array.sort(String.Order),
-  );
-
-  return [`comments: ${counted(Array.length(findings), 'problem')} in ${carelessAmong(files)} of the ${counted(Array.length(files), 'file')} of Source/ and Shaders/, counted and not failed on; \`npm run -s comments -- Source Shaders\` lists them:`, ...rules];
+export const layoutHolds = (files: readonly CheckedFile[]) => {
+  return `comments: every comment of the ${counted(Array.length(files), 'file')} of Source/ and Shaders/ is laid out as it should be. What the other rules find is not part of this check: \`npm run -s comments -- Source Shaders\` lists it.`;
 };

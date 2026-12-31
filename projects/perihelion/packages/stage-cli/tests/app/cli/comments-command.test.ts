@@ -35,7 +35,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('counts what else it finds in Source/ and Shaders/ by rule, without failing on it', () => {
+  it.effect('passes where the layout in Source/ and Shaders/ holds, and names the command for the other rules without a word of a problem', () => {
     return Effect.gen(function* () {
       const root = yield* carelessStage;
 
@@ -44,7 +44,29 @@ layer(NodeServices.layer, {
       const { logLines, value } = yield* printedBy(runComments(root, []));
 
       assertSuccess(value, undefined);
-      assert.deepStrictEqual(logLines, ['comments: 2 problems in 2 of the 4 files of Source/ and Shaders/, counted and not failed on; `npm run -s comments -- Source Shaders` lists them:', '  missing-doc: 2']);
+      assert.deepStrictEqual(logLines, ['comments: every comment of the 4 files of Source/ and Shaders/ is laid out as it should be. What the other rules find is not part of this check: `npm run -s comments -- Source Shaders` lists it.']);
+    });
+  });
+
+  it.effect('fails on a file it cannot read on, whose comments it cannot say are laid out right, though the layout of the others holds', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* carelessStage;
+
+      yield* Effect.result(runComments(root, ['--fix', 'Source', 'Shaders']));
+      yield* fileSystem.writeFileString(path.join(root, 'Shaders', 'Open.ush'), 'float Level()\n{\n');
+
+      const { logLines, value } = yield* printedBy(runComments(root, []));
+
+      assertFailure(
+        value,
+        CommentFindingsReported.make({
+          count: 1,
+          message: 'comments: 1 problem in 1 of 5 files, listed above.',
+        }),
+      );
+      assert.deepStrictEqual(logLines, ['Shaders/Open.ush:2 unreadable: this bracket has no pair, so what lies below it is not checked: let both branches of an `#if` open and close what they open.']);
     });
   });
 
