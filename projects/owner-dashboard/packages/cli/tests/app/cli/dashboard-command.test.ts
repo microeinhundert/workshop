@@ -140,18 +140,21 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('dashboard', (it) 
     });
   });
 
-  it.effect('compare takes a merged pull request from the page and says so in the log', () => {
+  it.effect('compare marks the last merge once GitHub has it merged, and says so in the log', () => {
     return Effect.gen(function* () {
       const { errorText, logText } = yield* run(COMPARE, SAVED, printing('{"data":{"repository":{"open":{"nodes":[]},"n12":{"__typename":"PullRequest","state":"MERGED","mergedAt":"2026-04-15T12:00:00Z"}}}}'));
       const call = yield* decodeCall(logText);
 
-      assert.strictEqual(errorText, 'Pull request 12 is merged, and the page still asks for it.');
+      assert.strictEqual(errorText, 'Pull request 12 is merged, and the page still has it.');
 
       assert.deepStrictEqual(call, {
         ops: [
           {
+            data: {
+              state: 'merged',
+            },
             ifVersion: 3,
-            op: 'delete',
+            op: 'update',
             path: 'merges/oven',
           },
           {

@@ -1,9 +1,11 @@
-import { Array, Effect, Match, Option, Schema, String } from 'effect';
+import type { CollectionName } from '@microeinhundert/owner-dashboard-documents';
+import { Array, Effect, Function, Match, Option, Schema, String } from 'effect';
 
-import { keepUnstored, takeUnstored } from '#src/features/keeping/api/unstored-events.ts';
+import { forgetUnstored, keepUnstored, takeUnstored } from '#src/features/keeping/api/unstored-events.ts';
 import { Allow, BlockStop, Context, type HookCall, type SessionId, type ToolCall } from '#src/features/keeping/model/hook-call.ts';
-import { visibleEvents } from '#src/features/keeping/model/visible-events.ts';
+import { isToldIn, visibleEvents } from '#src/features/keeping/model/visible-events.ts';
 import { followsPage, pageIdOf } from '#src/shared/api/page-id.ts';
+import { DocumentPathSchema } from '#src/shared/model/document-path.ts';
 import type { PageId } from '#src/shared/model/page-id.ts';
 
 /**
@@ -19,6 +21,50 @@ const shellCommand = Schema.decodeUnknownOption(
     command: Schema.String,
   }),
 );
+
+/**
+ * The documents that a call wrote, by the name each tool that writes has for them.
+ */
+const WrittenSchema = Schema.Array(
+  Schema.Struct({
+    path: Schema.String,
+  }),
+);
+
+/**
+ * Reads what a call wrote.
+ */
+const readWritten = Schema.decodeUnknownOption(
+  Schema.Struct({
+    files: Schema.optionalKey(WrittenSchema),
+    ops: Schema.optionalKey(WrittenSchema),
+  }),
+);
+
+/**
+ * Reads where a document is stored.
+ */
+const readPath = Schema.decodeOption(DocumentPathSchema);
+
+/**
+ * The collections that a call wrote to.
+ */
+const writtenCollections = ({ tool_input: input }: ToolCall): readonly CollectionName[] => {
+  const written = Option.match(readWritten(input), {
+    onNone: Function.constant([]),
+    onSome: ({ files = [], ops = [] }) => {
+      return [...files, ...ops];
+    },
+  });
+
+  const paths = Array.map(written, ({ path }) => {
+    return readPath(path);
+  });
+
+  return Array.map(Array.getSomes(paths), ([collection]) => {
+    return collection;
+  });
+};
 
 /**
  * Whether a call has stored something on the page.
@@ -41,7 +87,11 @@ const afterCall = Effect.fnUntraced(function* (call: ToolCall, page: PageId) {
   const session = call.session_id;
 
   if (isStoring(call, page)) {
-    yield* takeUnstored(session);
+    const written = writtenCollections(call);
+
+    yield* forgetUnstored(session, (event) => {
+      return isToldIn(event, written);
+    });
 
     return Allow.make({});
   }

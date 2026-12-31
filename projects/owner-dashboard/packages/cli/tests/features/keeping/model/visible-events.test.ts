@@ -21,6 +21,38 @@ describe('What the owner sees of a shell command', () => {
       happened: ['a pull request was opened'],
     },
     {
+      command: "gh api repos/bakery/shop/pulls -f title='feat(page): show the map' -f head=map -f base=main",
+      happened: ['a pull request was opened'],
+    },
+    {
+      command: 'gh api repos/bakery/shop/pulls -f body="$(cat body.md)" -f title="Bread; rolls" -f head=map',
+      happened: ['a pull request was opened'],
+    },
+    {
+      command: 'url="$(gh pr create --title "fix(oven): heat" --body "It is hot")"',
+      happened: ['a pull request was opened'],
+    },
+    {
+      command: "cat > body.md <<'END' && echo ok\nIt doesn't burn\nEND\ngh pr create --body-file body.md --title 'Bake'",
+      happened: ['a pull request was opened'],
+    },
+    {
+      command: "echo one # it's fine\ngh pr merge 12",
+      happened: ['a pull request was merged'],
+    },
+    {
+      command: 'gh pr comment 12 --body "$(cat note.md)" && gh pr merge 12 --subject "Bake"',
+      happened: ['a pull request was merged'],
+    },
+    {
+      command: 'gh api -X PATCH repos/bakery/shop/issues/7 \\\n  -f state=closed',
+      happened: ['an issue was closed or opened again'],
+    },
+    {
+      command: 'gh api -X DELETE repos/bakery/shop/issues/7/labels/in-progress',
+      happened: ['a session took a ticket or gave it back'],
+    },
+    {
       command: 'gh pr close 12',
       happened: ['a pull request was closed or opened again'],
     },
@@ -68,6 +100,24 @@ describe('What the owner sees of a shell command', () => {
     },
     {
       command: 'gh api repos/bakery/shop/issues/7/comments -F body=@note.md',
+    },
+    {
+      command: "gh api 'repos/bakery/shop/issues?state=open&labels=in-progress'",
+    },
+    {
+      command: 'gh api repos/bakery/shop/issues/7/labels --jq \'.[] | select(.name == "in-progress")\'',
+    },
+    {
+      command: 'echo "then; gh pr merge 12"',
+    },
+    {
+      command: 'cat > steps.md <<END\ngh pr merge 12\nEND',
+    },
+    {
+      command: "gh api 'repos/bakery/shop/issues?labels=in-progress'",
+    },
+    {
+      command: 'gh api -X GET repos/bakery/shop/issues -f labels=in-progress',
     },
     {
       command: 'npm test',

@@ -5,7 +5,7 @@ import { gatesOf } from '#src/app/gates.ts';
 import { isWorking } from '#src/features/map/model/session.ts';
 import { type WorkMap, workMap } from '#src/features/map/model/work-map.ts';
 import { mergeGroups } from '#src/features/merges/model/merge-groups.ts';
-import { isReady, isTicked, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
+import { isOver, isReady, isTicked, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import { type Appointment, nextAppointment } from '#src/features/overview/model/appointment.ts';
 import { Headline } from '#src/features/overview/model/headline.ts';
 import type { Status } from '#src/features/overview/model/status.ts';
@@ -64,7 +64,7 @@ const taskAppointment = (task: Task): Option.Option<Appointment> => {
  * When a merge that is not ready yet will need the owner.
  */
 const mergeAppointment = (merge: Merge): Option.Option<Appointment> => {
-  if (isReady(merge)) {
+  if (isReady(merge) || isOver(merge)) {
     return Option.none();
   }
 

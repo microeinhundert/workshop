@@ -18,7 +18,11 @@ export const MergeFieldsSchema = Schema.Struct({
   links: readableItems(GithubReferenceSchema),
   order: readableKey(Schema.Finite),
   pullRequest: readableKey(PullRequestSchema),
-  state: readableKey(oneOf(['ready', 'waiting'])),
+  /**
+   * A `merged` one is shown nowhere. It stays until another merge
+   * is there, since a list with nothing in it reads as lost.
+   */
+  state: readableKey(oneOf(['merged', 'ready', 'waiting'])),
   ticked: readableKey(Schema.Boolean),
   title: readableKey(Schema.NonEmptyString),
   untested: readableItems(Schema.NonEmptyString),

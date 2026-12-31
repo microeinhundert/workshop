@@ -1,6 +1,6 @@
-import { Array, Filter } from 'effect';
+import { Array, Filter, Predicate } from 'effect';
 
-import { isReady, isRelease, type Merge } from '#src/features/merges/model/merge.ts';
+import { isMerged, isReady, isRelease, type Merge } from '#src/features/merges/model/merge.ts';
 import { inOrder } from '#src/shared/model/in-order.ts';
 
 /**
@@ -16,7 +16,8 @@ interface MergeGroups {
  * Sorts the merges into what can be merged now, what comes later, and the releases, which can be merged at any time.
  */
 export const mergeGroups = (merges: readonly Merge[]): MergeGroups => {
-  const [releases, changes] = Array.partition(inOrder(merges), Filter.fromPredicate(isRelease));
+  const open = Array.filter(inOrder(merges), Predicate.not(isMerged));
+  const [releases, changes] = Array.partition(open, Filter.fromPredicate(isRelease));
   const [ready, later] = Array.partition(changes, Filter.fromPredicate(isReady));
 
   return {

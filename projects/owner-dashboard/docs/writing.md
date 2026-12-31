@@ -9,7 +9,7 @@ Read this before you store anything on the Dashboard. The owner reads it to know
 | You start, wait or finish                                            | `sessions/<id>`: your own document. Set `state`, `doing`, `then`, `activeAt` and `reportedAt` |
 | You took or finished a ticket                                        | the `tickets` of its `streams/<id>`                                                           |
 | A pull request into `main` waits for the owner                       | `merges/<id>`; from `waiting` to `ready` once its checks are green                            |
-| A pull request the page asks for has merged                          | delete `merges/<id>`, and add `log/merged-<number>`: [`compare`](#the-whole-page) prints both |
+| A pull request the page asks for has merged                          | what [`compare`](#the-whole-page) prints: it takes the merge off and adds `log/merged-<number>` |
 | You decided something without the owner that they would want to know | `decisions/<id>`                                                                              |
 | Only the owner can do something                                      | `tasks/<id>`, with the steps                                                                  |
 
@@ -25,6 +25,8 @@ The fields of each are in [`packages/documents`](../packages/documents/README.md
 4. **Store.** Hand the printed `slug` and `ops` to `db_write` as they are. Changes that belong together go into one call, with the `ops` of each: it stores all of them or none.
 
 Where `db_write` refuses the version, somebody was faster: start again at the first step. Never write without the version to get past it.
+
+Never delete the last document of `merges`, `sessions` or `tasks`: the page takes an empty list for lost, and warns the owner. A session or a task that is over stays as `done`, and the last merge as `merged`, which the page does not show.
 
 `ticked` and `objected` are the owner's word. Read them, act on them, and never set them.
 

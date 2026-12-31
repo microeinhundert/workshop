@@ -36,12 +36,17 @@ const shell = (command: string, id: string, session = 'baker') => {
 /**
  * A write to the database of an artifact that has succeeded.
  */
-const storing = (slug: string) => {
+const storing = (slug: string, ...paths: readonly string[]) => {
   return {
     hook_event_name: 'PostToolUse',
     session_id: 'baker',
     tool_input: {
-      ops: [],
+      ops: Array.map(paths, (path) => {
+        return {
+          op: 'update',
+          path,
+        };
+      }),
       slug,
     },
     tool_name: 'mcp__artifacts__db_write',
@@ -91,19 +96,24 @@ layer(NodeServices.layer)('Keeping the Dashboard up to date', (it) => {
       says: ['Context', 'BlockStop', 'Allow'],
     },
     {
-      calls: [shell('gh pr merge 12 --squash', 'one'), storing(PAGE_ID), turnEnd()],
-      name: 'lets a turn end that has stored something',
+      calls: [shell('gh pr merge 12 --squash', 'one'), storing(PAGE_ID, 'merges/oven'), turnEnd()],
+      name: 'lets a turn end that has stored what happened',
       says: ['Context', 'Allow', 'Allow'],
     },
     {
-      calls: [shell('gh pr merge 12 --squash', 'one'), storing('00000000-0000-4000-8000-000000000002'), turnEnd()],
+      calls: [shell('gh pr merge 12 --squash', 'one'), storing('00000000-0000-4000-8000-000000000002', 'merges/oven'), turnEnd()],
       name: 'does not take a write to another page for one',
       says: ['Context', 'Allow', 'BlockStop'],
     },
     {
-      calls: [storing(PAGE_ID), shell('gh issue close 7', 'one'), turnEnd()],
+      calls: [storing(PAGE_ID, 'streams/bread'), shell('gh issue close 7', 'one'), turnEnd()],
       name: 'holds what happened after the last write',
       says: ['Allow', 'Context', 'BlockStop'],
+    },
+    {
+      calls: [shell('gh pr merge 12 --squash', 'one'), storing(PAGE_ID, 'sessions/baker'), turnEnd()],
+      name: 'holds a merge though something else was stored',
+      says: ['Context', 'Allow', 'BlockStop'],
     },
     {
       calls: [shell('gh issue close 7', 'one', 'miller'), turnEnd(), turnEnd('miller')],
@@ -120,6 +130,48 @@ layer(NodeServices.layer)('Keeping the Dashboard up to date', (it) => {
       const tags = yield* told(FOLLOWED, calls);
 
       assert.deepStrictEqual(tags, says);
+    });
+  });
+
+  it.effect('forgets of one call only what was stored', () => {
+    return Effect.gen(function* () {
+      const home = yield* temporaryDirectory(FOLLOWED);
+
+      const last = yield* Effect.forEach([shell('gh pr create --fill && gh issue close 7', 'one'), storing(PAGE_ID, 'streams/bread')], answered, {
+        concurrency: 1,
+        discard: true,
+      }).pipe(
+        Effect.andThen(answered(turnEnd())),
+        withEnvironment({
+          HOME: home,
+        }),
+      );
+
+      const { reason } = yield* decodeHold(last);
+
+      assert.include(reason, 'a pull request was opened');
+      assert.notInclude(reason, 'an issue was closed');
+    });
+  });
+
+  it.effect('knows a write from files too', () => {
+    return Effect.gen(function* () {
+      const written = {
+        ...storing(PAGE_ID),
+        tool_input: {
+          files: [
+            {
+              path: 'log/merged-12',
+            },
+          ],
+          slug: PAGE_ID,
+        },
+        tool_name: 'mcp__artifacts__db_write_files',
+      };
+
+      const tags = yield* told(FOLLOWED, [shell('gh pr merge 12', 'one'), written, turnEnd()]);
+
+      assert.deepStrictEqual(tags, ['Context', 'Allow', 'Allow']);
     });
   });
 

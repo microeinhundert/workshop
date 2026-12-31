@@ -90,6 +90,52 @@ layer(NodeServices.layer)('Processes of one session that meet', (it) => {
     );
   });
 
+  it.effect('never bring back what the end of a turn has told, where a write reads it at the same time', () => {
+    return onMachine(
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+
+        const services = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
+
+        const overtaken = Struct.assign(fileSystem, {
+          readFileString: Effect.fnUntraced(function* (file: string) {
+            const text = yield* fileSystem.readFileString(file);
+
+            if (!String.endsWith(file, '/page')) {
+              yield* answered(TURN_END).pipe(Effect.orDie);
+            }
+
+            return text;
+          }, Effect.provideContext(services)),
+        });
+
+        yield* answered({
+          ...CLOSED,
+          tool_input: {
+            command: 'gh pr create --fill && gh issue close 7',
+          },
+        });
+        yield* answered({
+          ...CLOSED,
+          tool_input: {
+            ops: [
+              {
+                op: 'update',
+                path: 'streams/bread',
+              },
+            ],
+            slug: '00000000-0000-4000-8000-000000000001',
+          },
+          tool_name: 'mcp__artifacts__db_write',
+        }).pipe(Effect.provideService(FileSystem.FileSystem, overtaken));
+
+        const decision = yield* answered(TURN_END);
+
+        assert.deepStrictEqual(decision, Allow.make({}));
+      }),
+    );
+  });
+
   it.effect('go on where another has taken a call first', () => {
     return onMachine(
       Effect.gen(function* () {

@@ -60,7 +60,7 @@ describe('What a session wants to store', () => {
         state: 'almost',
       },
       name: 'a word that the page does not know',
-      says: 'one of these words: ready, waiting',
+      says: 'one of these words: merged, ready, waiting',
     },
     {
       fields: {
@@ -162,7 +162,7 @@ describe('What a session wants to store', () => {
       const text = Array.join(problems, '\n');
 
       assert.include(text, 'colour');
-      assert.include(text, 'Use one of these words: ready, waiting');
+      assert.include(text, 'Use one of these words: merged, ready, waiting');
       assert.include(text, 'Only the owner writes: ticked');
     });
   });

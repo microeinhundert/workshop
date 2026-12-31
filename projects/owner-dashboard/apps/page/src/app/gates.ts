@@ -2,7 +2,7 @@ import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option, Struct } from 'effect';
 
 import type { Gate } from '#src/features/map/model/gate.ts';
-import { isTicked, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
+import { isOver, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import { isDone, type Task, taskName } from '#src/features/tasks/model/task.ts';
 import { inOrder } from '#src/shared/model/in-order.ts';
 
@@ -21,7 +21,7 @@ interface OwnerWork {
  */
 const mergeGate = (merge: Merge, dueIds: readonly DocumentId[]): Option.Option<Gate> => {
   const after = Option.filter(merge.after, () => {
-    return !isTicked(merge);
+    return !isOver(merge);
   });
 
   return Option.map(after, (session) => {

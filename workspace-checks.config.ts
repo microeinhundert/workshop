@@ -330,6 +330,10 @@ export default defineConfig({
           reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
         },
         {
+          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page-same-names--main.txt',
+          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
+        },
+        {
           file: 'projects/harness-kit/packages/harness-kit/docs/agents/releasing.md',
           reason: "The kit's release steps name the repository npm's trusted publisher must name.",
         },

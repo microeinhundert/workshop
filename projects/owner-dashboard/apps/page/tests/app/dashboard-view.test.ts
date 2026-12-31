@@ -135,6 +135,39 @@ describe('The top of the page', () => {
     );
   });
 
+  it.each([
+    {
+      merge: {
+        ...READY,
+        state: 'merged',
+      },
+      name: 'a merge that is merged',
+    },
+    {
+      merge: {
+        kind: 'release',
+        ticked: true,
+      },
+      name: 'a release that they ticked',
+    },
+  ])('does not need the owner for $name', ({ merge }) => {
+    const { appointment, headline, map, next } = dashboardView(
+      dashboardOf({
+        merges: {
+          basket: {
+            ...merge,
+            after: 'one',
+            expected: middayOf(2),
+          },
+        },
+        tasks: LATER,
+      }),
+    );
+
+    assert.deepStrictEqual([next, appointment, Array.head(map.gates)], [Option.none(), Option.none(), Option.none()]);
+    assert.strictEqual(headlineWords(headline), 'Nothing for you right now');
+  });
+
   it('never has a release, which can wait', () => {
     const dashboard = dashboardOf({
       merges: {

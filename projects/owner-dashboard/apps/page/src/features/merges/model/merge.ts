@@ -30,6 +30,20 @@ export const isTicked = ({ ticked }: Merge): boolean => {
 };
 
 /**
+ * Whether GitHub says that it is merged. Only a list that would be bare without it still holds it.
+ */
+export const isMerged = ({ state }: Merge): boolean => {
+  return Option.contains(state, 'merged');
+};
+
+/**
+ * Whether the owner has nothing to do with it any more.
+ */
+export const isOver = (merge: Merge): boolean => {
+  return isTicked(merge) || isMerged(merge);
+};
+
+/**
  * What a merge is called.
  */
 export const mergeName = ({ title }: Merge): string => {

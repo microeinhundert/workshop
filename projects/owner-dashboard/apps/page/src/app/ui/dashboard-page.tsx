@@ -143,23 +143,31 @@ const PageTop = ({ dashboard, now, onChange }: PartProps) => {
  */
 const OwnerWork = ({ dashboard, now, onChange }: PartProps) => {
   const { map, next } = dashboardView(dashboard);
+  const nextMerge = Option.filter(next, NextThing.$is('MergeNext'));
+  const nextTask = Option.filter(next, NextThing.$is('TaskNext'));
 
-  const elsewhere = Option.map(
-    next,
-    NextThing.$match({
-      MergeNext: ({ merge }) => {
-        return merge.id;
-      },
-      TaskNext: ({ task }) => {
-        return task.id;
-      },
-    }),
-  );
+  const tasksOnMap = Array.filter(map.gates, ({ kind }) => {
+    return kind === 'task';
+  });
 
   return (
     <Band columns={2} isTinted={false}>
-      <MergeSection elsewhere={elsewhere} merges={dashboard.merges} now={now} onChange={onChange} />
-      <TaskSection elsewhere={elsewhere} onChange={onChange} onMap={Array.map(map.gates, Struct.get('id'))} tasks={dashboard.tasks} />
+      <MergeSection
+        elsewhere={Option.map(nextMerge, ({ merge }) => {
+          return merge.id;
+        })}
+        merges={dashboard.merges}
+        now={now}
+        onChange={onChange}
+      />
+      <TaskSection
+        elsewhere={Option.map(nextTask, ({ task }) => {
+          return task.id;
+        })}
+        onChange={onChange}
+        onMap={Array.map(tasksOnMap, Struct.get('id'))}
+        tasks={dashboard.tasks}
+      />
     </Band>
   );
 };

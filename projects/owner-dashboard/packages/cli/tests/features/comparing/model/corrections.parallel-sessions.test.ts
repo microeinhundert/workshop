@@ -24,6 +24,15 @@ const readStream = Schema.decodeUnknownOption(
 );
 
 /**
+ * Reads a merge that the page holds and does not show.
+ */
+const readMerged = Schema.decodeUnknownOption(
+  Schema.Struct({
+    state: Schema.Literal('merged'),
+  }),
+);
+
+/**
  * What the owner sees on the page: how far the ticket is, whether the
  * pull request still waits for them, and how the stream is called.
  */
@@ -32,10 +41,14 @@ const seen = ({ page }: World) => {
     return readStream(data);
   });
 
+  const merged = Option.flatMap(HashMap.get(page, 'merges/oven'), ({ data }) => {
+    return readMerged(data);
+  });
+
   const { tickets, title } = Option.getOrThrow(stream);
 
   return {
-    isAsked: HashMap.has(page, 'merges/oven'),
+    isAsked: Option.isNone(merged),
     isLogged: HashMap.has(page, 'log/merged-12'),
     life: Array.findFirstIndex(LIFE, (state) => {
       return Array.some(tickets, (ticket) => {

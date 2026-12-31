@@ -15,6 +15,7 @@ const readMerge = Schema.decodeOption(MergeFieldsSchema);
  * A stored merge with the pull request it names.
  */
 interface NamedMerge {
+  readonly isMerged: boolean;
   readonly isTicked: boolean;
   readonly number: number;
   readonly saved: SavedDocument;
@@ -22,14 +23,26 @@ interface NamedMerge {
 }
 
 /**
+ * What else the page holds.
+ */
+interface Surroundings {
+  /**
+   * Whether a merge stays that is not merged.
+   */
+  readonly isOtherLeft: boolean;
+  readonly log: readonly SavedDocument[];
+}
+
+/**
  * A stored merge with the pull request it names; none where that cannot be read.
  */
 const namedMerge = (saved: SavedDocument): Option.Option<NamedMerge> => {
   return Option.gen(function* () {
-    const { pullRequest, ticked, title } = yield* readMerge(saved.data);
+    const { pullRequest, state, ticked, title } = yield* readMerge(saved.data);
     const { number } = yield* pullRequest;
 
     return {
+      isMerged: Option.contains(state, 'merged'),
       isTicked: Option.getOrElse(ticked, Function.constFalse),
       number,
       saved,
@@ -78,24 +91,47 @@ const logEntry = ({ number, title }: NamedMerge, mergedAt: string, log: readonly
 };
 
 /**
- * Takes a merge that is done from the page, and says so in the log.
+ * Takes a merge from the page. Where no other stays it is marked and not deleted, since the page takes a list with
+ * nothing in it for lost. As every session does so, two that write at the same time never leave the list bare either.
  */
-const merged = (merge: NamedMerge, mergedAt: Option.Option<string>, log: readonly SavedDocument[]): Correction => {
+const removal = ({ saved }: NamedMerge, isOtherLeft: boolean): DatabaseWrite => {
+  const target = {
+    ifVersion: saved.version,
+    path: `merges/${saved.id}`,
+  };
+
+  if (isOtherLeft) {
+    return {
+      ...target,
+      op: 'delete',
+    };
+  }
+
+  return {
+    ...target,
+    data: {
+      state: 'merged',
+    },
+    op: 'update',
+  };
+};
+
+/**
+ * Takes a merge that is done from the page, and says so in the log; none where it is marked and has to stay.
+ */
+const merged = (merge: NamedMerge, mergedAt: Option.Option<string>, { isOtherLeft, log }: Surroundings): Option.Option<Correction> => {
+  if (merge.isMerged && !isOtherLeft) {
+    return Option.none();
+  }
+
   const entry = Option.flatMap(mergedAt, (at) => {
     return logEntry(merge, at, log);
   });
 
-  return {
-    found: `Pull request ${merge.number} is merged, and the page still asks for it.`,
-    writes: [
-      {
-        ifVersion: merge.saved.version,
-        op: 'delete',
-        path: `merges/${merge.saved.id}`,
-      },
-      ...Option.toArray(entry),
-    ],
-  };
+  return Option.some({
+    found: `Pull request ${merge.number} is merged, and the page still has it.`,
+    writes: [removal(merge, isOtherLeft), ...Option.toArray(entry)],
+  });
 };
 
 /**
@@ -129,13 +165,13 @@ const closedMerge = ({ number }: NamedMerge) => {
 /**
  * What is wrong with a merge by its pull request; none where the page is right.
  */
-const pullRequestCorrection = (merge: NamedMerge, record: PullRequestRecord, log: readonly SavedDocument[]): Option.Option<Correction> => {
+const pullRequestCorrection = (merge: NamedMerge, record: PullRequestRecord, surroundings: Surroundings): Option.Option<Correction> => {
   return Match.value(record.state).pipe(
     Match.when('CLOSED', () => {
       return closedMerge(merge);
     }),
     Match.when('MERGED', () => {
-      return Option.some(merged(merge, record.mergedAt, log));
+      return merged(merge, record.mergedAt, surroundings);
     }),
     Match.when('OPEN', () => {
       return openMerge(merge);
@@ -147,14 +183,14 @@ const pullRequestCorrection = (merge: NamedMerge, record: PullRequestRecord, log
 /**
  * What is wrong with a merge by the record of its number; none where the page is right.
  */
-const correctionOf = (merge: NamedMerge, record: GithubRecord, log: readonly SavedDocument[]) => {
+const correctionOf = (merge: NamedMerge, record: GithubRecord, surroundings: Surroundings) => {
   return Match.value(record).pipe(
     Match.discriminatorsExhaustive('__typename')({
       Issue: () => {
         return toLookAt(`${merge.number} is an issue, and the page names it as a pull request.`);
       },
       PullRequest: (pullRequest) => {
-        return pullRequestCorrection(merge, pullRequest, log);
+        return pullRequestCorrection(merge, pullRequest, surroundings);
       },
     }),
   );
@@ -197,10 +233,28 @@ const unnamed = (named: readonly NamedMerge[], open: GithubState['open']): reado
 };
 
 /**
+ * Whether GitHub says that a merge is done.
+ */
+const isDone = ({ number }: NamedMerge, records: GithubState['records']) => {
+  return Option.exists(HashMap.get(records, number), (record) => {
+    return record.__typename === 'PullRequest' && record.state === 'MERGED';
+  });
+};
+
+/**
  * What the merges of the page say otherwise than GitHub, and what they do not say.
  */
 export const mergeCorrections = ({ log, merges }: SavedDashboard, { open, records }: GithubState): readonly Correction[] => {
   const named = namedMerges(merges);
+
+  const done = Array.filter(named, (merge) => {
+    return isDone(merge, records);
+  });
+
+  const surroundings = {
+    isOtherLeft: done.length < merges.length,
+    log,
+  };
 
   const wrong = Array.map(named, (merge) => {
     return Option.match(HashMap.get(records, merge.number), {
@@ -208,7 +262,7 @@ export const mergeCorrections = ({ log, merges }: SavedDashboard, { open, record
         return toLookAt(`There is no pull request ${merge.number}, which the page names.`);
       },
       onSome: (record) => {
-        return correctionOf(merge, record, log);
+        return correctionOf(merge, record, surroundings);
       },
     });
   });
