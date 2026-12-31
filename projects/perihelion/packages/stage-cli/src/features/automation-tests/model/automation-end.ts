@@ -23,17 +23,10 @@ const resultLines = (crashResult: Option.Option<string>) => {
  * crashed as it exited, where the run's result file says so, with that file, or else
  * that it did not exit as it should; and how it ended.
  */
-const endAfter = (after: string, end: BadEnd, crashResult: Option.Option<string>) => {
+export const lateEnd = (after: string, end: BadEnd, crashResult: Option.Option<string>) => {
   const how = Option.isSome(crashResult) ? 'crashed as it exited' : 'did not exit as it should';
 
   return Array.join([`The engine ${how}, after ${after}: ${end.message}`, ...resultLines(crashResult)], '\n');
-};
-
-/**
- * What a run says of its bad end where the report of its tests was already written, which stays the verdict.
- */
-export const lateEnd = (end: BadEnd, crashResult: Option.Option<string>) => {
-  return endAfter('the tests had written their report', end, crashResult);
 };
 
 /**
@@ -43,20 +36,10 @@ export const lateEnd = (end: BadEnd, crashResult: Option.Option<string>) => {
 const WATCHDOG_CODES = [124, 125, 126];
 
 /**
- * Whether the engine ended by itself with a code that is not its watchdog's.
+ * Whether the engine exited by itself, if not with 0, and was not ended by its watchdog.
  */
-const isOwnExit = (end: BadEnd) => {
+export const isOwnExit = (end: BadEnd) => {
   return Predicate.isTagged(end, 'EngineRunFailed') && !Array.contains(WATCHDOG_CODES, end.exitCode);
-};
-
-/**
- * What a run that found no test says of its bad end, none where that is
- * the code the engine always exits with then: one of its own and no crash.
- */
-export const idleEnd = (end: BadEnd, crashResult: Option.Option<string>) => {
-  return Option.liftPredicate(endAfter('it had found no test to run', end, crashResult), () => {
-    return Option.isSome(crashResult) || !isOwnExit(end);
-  });
 };
 
 /**
