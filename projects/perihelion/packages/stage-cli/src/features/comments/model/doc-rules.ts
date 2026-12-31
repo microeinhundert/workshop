@@ -187,10 +187,12 @@ const fixedUnless = (block: CommentBlock, message: string, obstacle: Option.Opti
  */
 export const docForms = (commented: CommentedSource): readonly CommentFinding[] => {
   return Array.map(misformedDocs(commented), ({ block, message }) => {
+    const { first, last } = linesOf(block);
+
     return {
       ...fixedUnless(block, message, docObstacle(block)),
-      line: block.line,
-      lines: [block.line],
+      line: first,
+      lines: Array.range(first, last),
       rule: 'doc-form',
     };
   });

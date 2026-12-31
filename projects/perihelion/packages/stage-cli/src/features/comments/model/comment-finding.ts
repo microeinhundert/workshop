@@ -1,4 +1,4 @@
-import { Array, Option, Tuple } from 'effect';
+import { Array, Function, Option, Tuple } from 'effect';
 
 import { haveChanged, type LineRange } from '#src/features/comments/model/changed-lines.ts';
 
@@ -46,9 +46,27 @@ export interface CommentFinding {
 }
 
 /**
- * A finding as it concerns some changes of its file, at the first line of it that has changed: none where none has. A
- * file that cannot be read on concerns every change, and the balance of a comment none but one of the whole comment,
- * since a change of one line is not to blame for how the others are broken.
+ * Whether some changes on the lines of a finding made it. The balance of a comment that `--fix` lays out is made
+ * by none but one of the whole comment, since a change of one line is not to blame for how the others are broken.
+ */
+const isMadeBy = (changes: readonly LineRange[]) => {
+  return ({ fixable, rule }: CommentFinding) => {
+    if (rule !== 'comment-balance') {
+      return true;
+    }
+
+    return Option.match(fixable, {
+      onNone: Function.constTrue,
+      onSome: (comment) => {
+        return haveChanged(changes, comment);
+      },
+    });
+  };
+};
+
+/**
+ * A finding as it concerns some changes of its file, at the first line of it that has changed: none
+ * where none has, or where they did not make it. A file that cannot be read on concerns every change.
  */
 export const findingAmong = (changes: readonly LineRange[]) => {
   return (finding: CommentFinding): Option.Option<CommentFinding> => {
@@ -66,17 +84,7 @@ export const findingAmong = (changes: readonly LineRange[]) => {
       };
     });
 
-    const blamed = Option.filter(among, ({ fixable, rule }) => {
-      if (rule !== 'comment-balance') {
-        return true;
-      }
-
-      return Option.exists(fixable, (comment) => {
-        return haveChanged(changes, comment);
-      });
-    });
-
-    return Option.orElse(blamed, () => {
+    return Option.orElse(Option.filter(among, isMadeBy(changes)), () => {
       return Option.liftPredicate(finding, ({ rule }) => {
         return rule === 'unreadable';
       });
