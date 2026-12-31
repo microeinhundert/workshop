@@ -6,7 +6,8 @@
 
 /**
  * How much a score may hold, whichever one plays: what a command sets of the show's clock and its effects
- * reaches as far. The one that plays may be shorter; a held value past its end counts as its last.
+ * reaches as far. The one that plays may be shorter; a clock held past its end counts as its last, and
+ * an effect held to start there waits for a score that gets so far.
  */
 namespace Perihelion::ScoreLimits
 {

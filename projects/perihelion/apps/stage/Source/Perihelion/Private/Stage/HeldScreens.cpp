@@ -87,8 +87,8 @@ namespace Perihelion
 			Picture.CrossedBefore = Picture.CrossedAt(Source->Music(), Before);
 			Picture.Wait = bIsWaiting ? WaitFrom(Music, Now, Picture.Asked.Crossing.Start) : 0.0;
 			Picture.CountedFrom = Now;
-			// Of a music hardly longer than the run-up, half is before the beat and half after it.
-			Picture.Lead = FMath::Min(RunUp + CommandSlack, Music.EndBeat() / 2.0);
+			// Of a music hardly longer than the run-up, or shorter, half is before the beat and half after it.
+			Picture.Lead = RunUpSeconds < Music.LengthSeconds() ? FMath::Min(RunUp + CommandSlack, Music.EndBeat() / 2.0) : Music.EndBeat() / 2.0;
 		}
 
 		Source = MoveTemp(Score);
@@ -115,7 +115,8 @@ namespace Perihelion
 		const double Gone = GoneAt(Music, Beat);
 		const double Ending = Wait + (1.0 - CrossedBefore) * FMath::Max(Asked.Crossing.Beats, 0.0);
 
-		if (bHasComeIn || Ending < LoopBeats - Lead || Gone + Wait < LoopBeats / 4.0)
+		// The quarter it is to end before leaves the show room for a long frame, which would else step over that.
+		if (bHasComeIn || Ending < 0.75 * LoopBeats - Lead || Gone + Wait < LoopBeats / 4.0)
 		{
 			return;
 		}

@@ -179,7 +179,7 @@ export const EffectCue = Schema.Struct({
     description: 'Whether it runs now. Left out, it follows the show time.',
   }).pipe(Schema.optionalKey),
   startSeconds: ShowSeconds.annotate({
-    description: 'The show time it fires at, seconds. This one field is enough to fire it.',
+    description: 'The show time it fires at, seconds. This one field is enough to fire it. At a time past the end of the Score that plays it does not fire.',
   }).pipe(Schema.optionalKey),
 });
 

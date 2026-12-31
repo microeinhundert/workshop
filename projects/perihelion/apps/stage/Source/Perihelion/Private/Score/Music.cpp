@@ -78,20 +78,21 @@ namespace Perihelion
 
 	int32 FMusic::LastBar() const
 	{
-		return FMath::Max(FMath::FloorToInt32((End - SameBeat) / Score::BeatsPerBar), 0);
+		return FMath::FloorToInt32((BeatAt(LastSeconds()) + SameBeat) / Score::BeatsPerBar);
 	}
 
 	int32 FMusic::LastPhrase() const
 	{
-		int32 Phrases = 0;
+		int32 Before = 0;
 
-		for (int32 Index = 0; Index < Acts.Num(); ++Index)
+		for (int32 Index = 0; Index < LastAct(); ++Index)
 		{
-			const double Beats = ActEnd(Index) - ActBeats[Index];
-			Phrases += FMath::Max(FMath::CeilToInt32((Beats - SameBeat) / BeatsPerPhrase), 1);
+			Before += FMath::DivideAndRoundUp(ActBeats[Index + 1] - ActBeats[Index], BeatsPerPhrase);
 		}
 
-		return Phrases - 1;
+		const double SinceAct = BeatAt(LastSeconds()) - ActBeats[LastAct()];
+
+		return Before + FMath::Max(FMath::FloorToInt32((SinceAct + SameBeat) / BeatsPerPhrase), 0);
 	}
 
 	int32 FMusic::PhraseBeats() const

@@ -112,6 +112,15 @@ void FMusicSpec::Define()
 		TestEqual(TEXT("The one at 3.9"), Short.WholeBeatAt(3.9), 3);
 	});
 
+	It(TEXT("counts no bar and no phrase that would begin after its last step"), [this]() {
+		// At 100 beats a minute 64 beats last 1689.6 steps, and the 1690th comes a hundredth of a beat after them.
+		const FMusic Rounded({{.Beat = 0.0, .Tempo = 100.0}}, {{.Beats = 64}}, 16);
+
+		TestTrue(TEXT("It ends after its beats"), Rounded.EndBeat() > 64.0);
+		TestEqual(TEXT("Its last bar"), Rounded.LastBar(), 15);
+		TestEqual(TEXT("Its last phrase"), Rounded.LastPhrase(), 3);
+	});
+
 	It(TEXT("leaves out the acts that would start past its end"), [this]() {
 		const FMusic Cut({{.Beat = 0.0, .Tempo = 120.0}}, {{.Beats = 8}, {.Beats = 8}, {.Beats = 8}}, 8, 6.0);
 

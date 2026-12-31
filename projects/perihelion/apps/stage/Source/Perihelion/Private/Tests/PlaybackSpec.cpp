@@ -601,6 +601,33 @@ void FPlaybackSpec::Define()
 			}
 		});
 
+		It(TEXT("has a crossing stand through half of it where it is no longer than the run-up"), [this]() {
+			FHeldScreens Screens(MakeShared<FSmallScore>(ChangingMusic()));
+			Screens.Hold(CrossingIn(EPerihelionScreenCrossingStart::Now), FScreenPresets(), 10.0);
+			// Six seconds of 24 beats, so six seconds before beat 4 is beat 4.
+			Screens.PlayOver(MakeShared<FSmallScore>(FMusic({{.Beat = 0.0, .Tempo = 240.0}}, {{.Beats = 24}}, 8)), 12.0, 4.0, 6.0);
+
+			for (const double Beat : {17.0, 0.0, 4.0})
+			{
+				TestEqual(FString::Printf(TEXT("How far it is in on beat %.0f"), Beat), Screens.StatesAt(Beat)[0].Crossed, 0.25, 1e-9);
+			}
+		});
+
+		It(TEXT("leaves a crossing in that a long frame ends in the middle of a short music"), [this]() {
+			FPerihelionScreens Crossing = CrossingIn(EPerihelionScreenCrossingStart::Now);
+			Crossing.Uses[0].Crossing.Beats = 12.0;
+			FHeldScreens Screens(MakeShared<FSmallScore>(ChangingMusic()));
+			Screens.Hold(Crossing, FScreenPresets(), 0.0);
+			// A tenth in, it has 10.8 beats to go, and half of the music's 22 is the run-up's.
+			Screens.PlayOver(MakeShared<FSmallScore>(), 1.2, 5.0, 6.0);
+
+			for (const TPair<double, double>& Frame : {TPair<double, double>(11.0, 0.6), TPair<double, double>(15.7, 11.9 / 12.0), TPair<double, double>(16.7, 1.0), TPair<double, double>(4.0, 1.0)})
+			{
+				Screens.Settle(Frame.Key);
+				TestEqual(FString::Printf(TEXT("How far it is in on beat %.1f"), Frame.Key), Screens.StatesAt(Frame.Key)[0].Crossed, Frame.Value, 1e-9);
+			}
+		});
+
 		It(TEXT("brings in a crossing that is longer than it, over the rounds that takes"), [this]() {
 			FPerihelionScreens Long = CrossingIn(EPerihelionScreenCrossingStart::Now);
 			Long.Uses[0].Crossing.Beats = 64.0;
