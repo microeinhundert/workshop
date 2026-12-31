@@ -26,15 +26,15 @@ The server runs until the scope closes.
 
 ## Reference
 
-| Address                   | File                                             |
-| ------------------------- | ------------------------------------------------ |
-| `/<ID>/greeting.wav`      | The first part of an Announcement                |
-| `/<ID>/welcome.wav`       | The second part of an Announcement               |
-| `/tracks/<ID>/sound.wav`  | The sound of a Track                             |
-| `/tracks/<ID>/music.json` | The music of a Track: its Grid, Onsets and so on |
-| `/scores/<ID>.json`       | A Score                                          |
+| Address                  | File                                             |
+| ------------------------ | ------------------------------------------------ |
+| `/<ID>/greeting.wav`     | The first part of an Announcement                |
+| `/<ID>/welcome.wav`      | The second part of an Announcement               |
+| `/tracks/<ID>/sound.wav` | The sound of a Track                             |
+| `/music/<ID>.json`       | The music of a Track: its Grid, Onsets and so on |
+| `/scores/<ID>.json`      | A Score                                          |
 
-- **The ID** of a Track is the SHA-256 of its sound, and the ID of a Score is the SHA-256 of its document.
+- **The ID** of a sound of a Track, of its music and of a Score is the SHA-256 of that file's own bytes.
 - **A file is streamed.** The server reads the next piece from the disk when the Stage takes it.
 - **Every refusal is the same empty 404.** The server refuses a request with an `Origin` or a `Sec-Fetch-Site`, a request for another host than `127.0.0.1`, every method but GET, and every other address.
 - **The finder gets no path.** It gets the kind of the file and the ID, and nothing else of the request.

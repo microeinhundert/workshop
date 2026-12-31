@@ -58,8 +58,8 @@ const askedBy = (httpServerRequest: HttpServerRequest.HttpServerRequest) => {
  */
 const contentType = AskedFile.match({
   AnnouncementSound: Function.constant('audio/wav'),
+  Music: Function.constant('application/json'),
   Score: Function.constant('application/json'),
-  TrackMusic: Function.constant('application/json'),
   TrackSound: Function.constant('audio/wav'),
 });
 

@@ -21,8 +21,8 @@ export const serveAnnouncements = (find: FindPart) => {
       AnnouncementSound: ({ id, part }) => {
         return Effect.map(find(id, part), Option.map(servedBytes));
       },
+      Music: nothing,
       Score: nothing,
-      TrackMusic: nothing,
       TrackSound: nothing,
     }),
   );

@@ -1,6 +1,6 @@
 import { absentWhenMissing, folderEntries } from '@microeinhundert/effect-kit';
 import { hashOf, type OpenedFile, openFile } from '@microeinhundert/perihelion-stage-files';
-import { Array, Effect, FileSystem, Option, Order, Path, type Predicate, Result, String, Struct } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Order, Path, type Predicate, Result, String, Struct } from 'effect';
 
 import { type FolderItem, isUnchanged, type ItemPlace, printOf, seenBefore, type SeenFile } from '#src/features/served-folder/model/folder-item.ts';
 import { type FolderLook, foundItem, foundUnreadable, foundUnsettled, NOTHING_FOUND, together } from '#src/features/served-folder/model/folder-look.ts';
@@ -190,7 +190,7 @@ const lookInPart = Effect.fnUntraced(function* (folder: string, part: PartOfFold
 });
 
 /**
- * Looks for the Tracks and the Scores of a folder, named by its real path, without
+ * Looks for the Tracks, their music and the Scores of a folder, named by its real path, without
  * a link on the way. A file gets its ID once it is the same as at the look before.
  * What cannot be read is told of, and keeps nothing else from being found.
  */
@@ -227,36 +227,16 @@ const openItem = Effect.fn('openItem')(
 );
 
 /**
- * An item with its file, open for the scope.
- */
-interface OpenedItem {
-  readonly item: FolderItem;
-  readonly opened: OpenedFile;
-}
-
-/**
  * The first of the items whose file can be opened: several may be the same
  * content, and one that is gone or cannot be read by now hides no other.
  */
 export const openFirst = Effect.fn('openFirst')((items: readonly FolderItem[], onUnreadable: (message: string) => Effect.Effect<void>) => {
-  return Effect.findFirstFilter(
-    items,
-    Effect.fnUntraced(
-      function* (item) {
-        const found = yield* openItem(item);
-
-        if (Option.isNone(found)) {
-          return Result.failVoid;
-        }
-
-        return Result.succeed<OpenedItem>({
-          item,
-          opened: found.value,
-        });
-      },
+  return Effect.findFirstFilter(items, (item) => {
+    return openItem(item).pipe(
+      Effect.map(Result.fromOption(Function.constVoid)),
       Effect.catchTag('PlatformError', ({ message }) => {
         return Effect.as(onUnreadable(message), Result.failVoid);
       }),
-    ),
-  );
+    );
+  });
 });

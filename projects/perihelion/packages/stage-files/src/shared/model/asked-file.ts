@@ -21,14 +21,25 @@ const contentHash = Schema.String.check(
 );
 
 /**
- * What a Track is asked for by: the hash of its sound. Its music may be corrected and it stays the same Track.
+ * What the sound of a Track is asked for by: its hash. The music
+ * of a Track may be corrected and it stays the same Track.
  */
 export const TrackId = contentHash.pipe(Schema.brand('TrackId'));
 
 /**
- * What a Track is asked for by.
+ * What the sound of a Track is asked for by.
  */
 export type TrackId = typeof TrackId.Type;
+
+/**
+ * What the music of a Track is asked for by: the hash of its document.
+ */
+export const MusicId = contentHash.pipe(Schema.brand('MusicId'));
+
+/**
+ * What the music of a Track is asked for by.
+ */
+export type MusicId = typeof MusicId.Type;
 
 /**
  * What a Score is asked for by: the hash of its document.
@@ -48,11 +59,11 @@ export const AskedFile = Schema.TaggedUnion({
     id: AnnouncementId,
     part: AnnouncementPart,
   },
+  Music: {
+    id: MusicId,
+  },
   Score: {
     id: ScoreId,
-  },
-  TrackMusic: {
-    id: TrackId,
   },
   TrackSound: {
     id: TrackId,
@@ -70,14 +81,14 @@ export type AskedFile = typeof AskedFile.Type;
 const readAnnouncementSound = Schema.decodeUnknownOption(Schema.TemplateLiteralParser(['/', AnnouncementId, '/', AnnouncementPart, '.wav']));
 
 /**
+ * The address of the music of a Track.
+ */
+const readMusic = Schema.decodeUnknownOption(Schema.TemplateLiteralParser(['/music/', MusicId, '.json']));
+
+/**
  * The address of a Score.
  */
 const readScore = Schema.decodeUnknownOption(Schema.TemplateLiteralParser(['/scores/', ScoreId, '.json']));
-
-/**
- * The address of the music of a Track.
- */
-const readTrackMusic = Schema.decodeUnknownOption(Schema.TemplateLiteralParser(['/tracks/', TrackId, '/music.json']));
 
 /**
  * The address of the sound of a Track.
@@ -95,8 +106,8 @@ export const askedFile = (address: string): Option.Option<AskedFile> => {
         id,
       });
     }),
-    Option.map(readTrackMusic(address), ([, id]) => {
-      return AskedFile.cases.TrackMusic.make({
+    Option.map(readMusic(address), ([, id]) => {
+      return AskedFile.cases.Music.make({
         id,
       });
     }),

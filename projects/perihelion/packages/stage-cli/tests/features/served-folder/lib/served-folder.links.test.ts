@@ -22,10 +22,11 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
 
       const folder = yield* temporaryDirectory({
         ...SERVED_FILES,
-        'tracks/linked/music.json': 'music',
+        'tracks/linked/notes.txt': 'notes',
       });
 
       yield* fileSystem.symlink(`${outside}/secret.json`, `${folder}/scores/secret.json`);
+      yield* fileSystem.symlink(`${outside}/secret.json`, `${folder}/tracks/linked/music.json`);
       yield* fileSystem.symlink(`${outside}/track`, `${folder}/tracks/secret`);
       yield* fileSystem.symlink(`${outside}/track/sound.wav`, `${folder}/tracks/linked/sound.wav`);
 
@@ -33,11 +34,12 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const secret = yield* idOf('a secret');
       const sound = yield* idOf('a secret sound');
       const score = yield* fetched(`/scores/${secret}.json`);
+      const music = yield* fetched(`/music/${secret}.json`);
       const track = yield* fetched(`/tracks/${sound}/sound.wav`);
       const printed = yield* printedIds;
 
-      assert.deepStrictEqual([score, track], ['404', '404']);
-      assert.lengthOf(printed, 2);
+      assert.deepStrictEqual([score, music, track], ['404', '404', '404']);
+      assert.lengthOf(printed, 3);
     });
   });
 
@@ -73,12 +75,13 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const folder = yield* temporaryDirectory(SERVED_FILES);
       const { fetched } = yield* serving(folder);
       const track = yield* idOf('the sound');
+      const grid = yield* idOf('the music');
 
       yield* fileSystem.rename(`${folder}/${moved}`, `${outside}/moved`);
       yield* fileSystem.symlink(`${outside}/moved`, `${folder}/${moved}`);
 
       const sound = yield* fetched(`/tracks/${track}/sound.wav`);
-      const music = yield* fetched(`/tracks/${track}/music.json`);
+      const music = yield* fetched(`/music/${grid}.json`);
 
       assert.deepStrictEqual([sound, music], ['404', '404']);
     });

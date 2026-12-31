@@ -4,7 +4,7 @@ import { Array, Console, Context, Duration, Effect, FileSystem, Function, Option
 
 import { lookInFolder, openFirst } from '#src/features/served-folder/api/folder-items.ts';
 import type { FolderItem } from '#src/features/served-folder/model/folder-item.ts';
-import { type FolderLook, holdsAny, musicOf, newLines, newlyUnreadable, NOTHING_FOUND } from '#src/features/served-folder/model/folder-look.ts';
+import { type FolderLook, newLines, newlyUnreadable, NOTHING_FOUND } from '#src/features/served-folder/model/folder-look.ts';
 import { FolderNotServed, ServedFolderEmpty } from '#src/features/served-folder/model/served-folder-failures.ts';
 
 /**
@@ -32,30 +32,17 @@ const openNamed = (items: readonly FolderItem[], kind: FolderItem['kind'], { id 
 };
 
 /**
- * Opens the music of the Track an ID names, none where the Track has none or is no longer there itself.
- */
-const openMusic = Effect.fnUntraced(function* (items: readonly FolderItem[], asked: Pick<AskedFile, 'id'>) {
-  const track = yield* openNamed(items, 'Track', asked);
-
-  if (Option.isNone(track)) {
-    return track;
-  }
-
-  return yield* openFirst(musicOf(items, track.value.item), logUnreadable);
-});
-
-/**
  * Opens what a Stage asks for where the folder holds it.
  */
 const openAsked = (items: readonly FolderItem[]) => {
   return AskedFile.match({
     // Nobody is announced without the Launcher.
     AnnouncementSound: Function.constant(Effect.succeedNone),
+    Music: (asked) => {
+      return openNamed(items, 'Music', asked);
+    },
     Score: (asked) => {
       return openNamed(items, 'Score', asked);
-    },
-    TrackMusic: (asked) => {
-      return openMusic(items, asked);
     },
     TrackSound: (asked) => {
       return openNamed(items, 'Track', asked);
@@ -71,7 +58,7 @@ const findIn = Effect.fnUntraced(function* (look: Ref.Ref<FolderLook>, asked: As
   const { items } = yield* Ref.get(look);
   const found = yield* openAsked(items)(asked);
 
-  return Option.map(found, ({ opened: { bytes, size } }): ServedFile => {
+  return Option.map(found, ({ bytes, size }): ServedFile => {
     return {
       bytes: Stream.tapError(bytes, ({ message }) => {
         return logUnreadable(message);
@@ -135,7 +122,7 @@ const firstLook = Effect.fnUntraced(function* (folder: string) {
     return yield* notServed(folder, Array.join(look.unreadable, '\n'));
   }
 
-  if (!holdsAny(look)) {
+  if (Array.isReadonlyArrayEmpty(look.unsettled)) {
     return yield* ServedFolderEmpty.make({
       message: `${folder} holds no Track and no Score. A Track is a folder tracks/<name>/ with its sound.wav, and beside it its music.json; a Score is a file scores/<name>.json.`,
     });
@@ -148,10 +135,10 @@ const firstLook = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * Serves the Tracks and the Scores of a folder to the Stage for the scope and prints their
- * address, and the ID of each once its file is whole, of one that comes or changes later too: gives
- * the variables that tell the Stage of it. An ID is the hash of a file's content, for a Track that
- * of its sound, so what changes gets another ID and is no longer found by the one before.
+ * Serves the Tracks, their music and the Scores of a folder to the Stage for the scope and prints their
+ * address, and the ID of each file once it is whole, of one that comes or changes later too: gives the
+ * variables that tell the Stage of it. An ID is the hash of a file's content, so what changes gets
+ * another ID and is no longer found by the one before.
  */
 export const serveFolder = Effect.fn('serveFolder')(function* (folder: string) {
   const services = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));

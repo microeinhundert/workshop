@@ -64,8 +64,8 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici))('Server of th
       type: 'audio/wav',
     },
     {
-      path: `/tracks/${ID}/music.json`,
-      text: 'TrackMusic',
+      path: `/music/${ID}.json`,
+      text: 'Music',
       type: 'application/json',
     },
     {
@@ -137,7 +137,7 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici))('Server of th
       const { address, lookedFor } = yield* served;
 
       const answers = yield* Effect.forEach(
-        [`/${ID}/welcome.wav`, `/tracks/${ID}/sound.wav`, `/tracks/${ID}/music.json`, `/scores/${ID}.json`],
+        [`/${ID}/welcome.wav`, `/tracks/${ID}/sound.wav`, `/music/${ID}.json`, `/scores/${ID}.json`],
         (path) => {
           return answerTo(HttpClientRequest.setHeaders(HttpClientRequest.get(String.concat(address, path)), headers));
         },

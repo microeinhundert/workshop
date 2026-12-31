@@ -12,7 +12,7 @@ import { fetchedFrom } from '#tests/helpers/served-files.ts';
 const LOOK = Duration.seconds(1);
 
 /**
- * A folder with a Track and a Score, among files that are neither.
+ * A folder with a Track, its music and a Score, among files that are none of these.
  */
 export const SERVED_FILES = {
   'notes.txt': 'notes',
@@ -21,7 +21,7 @@ export const SERVED_FILES = {
   'tracks/nightdrive/music.json': 'the music',
   'tracks/nightdrive/sound.wav': 'the sound',
   'tracks/stray.wav': 'a stray',
-  'tracks/unfinished/music.json': 'no sound yet',
+  'tracks/unfinished/notes.txt': 'no sound yet',
 };
 
 /**
@@ -63,6 +63,6 @@ export const serving = Effect.fnUntraced(function* (folder: string) {
  */
 export const printedIds = Effect.map(TestConsole.logLines, (lines) => {
   return Array.filter(String.split(printedText(lines), '\n'), (line) => {
-    return /^(?:Score|Track) /u.test(line);
+    return /^(?:Music|Score|Track) /u.test(line);
   });
 });

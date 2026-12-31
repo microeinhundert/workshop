@@ -91,11 +91,12 @@ perihelion/
   scores/nightdrive.json
 ```
 
-A Track needs its `sound.wav`; `music.json` may be missing. The command prints the address, and then the ID of each, 64 digits long:
+Each file is served on its own, so any of them may be missing. The command prints the address, and then the ID of each file, 64 digits long:
 
 ```text title="Printed"
 Serving /Users/robin/Music/perihelion at http://127.0.0.1:52117
 Track 5f0c…9a3e tracks/nightdrive
+Music 27d4…e16b tracks/nightdrive/music.json
 Score b81d…07c4 scores/nightdrive.json
 ```
 
@@ -103,15 +104,16 @@ The IDs come after about a second, and later for a large folder: every new file 
 
 The port is another one at every start. Below that address, with the whole ID in place of `<ID>`, are:
 
-- `/tracks/<ID>/sound.wav` and `/tracks/<ID>/music.json`
-- `/scores/<ID>.json`
+- `/tracks/<ID>/sound.wav`, with the ID of the Track
+- `/music/<ID>.json`, with the ID of the music
+- `/scores/<ID>.json`, with the ID of the Score
 
 What to know about the files:
 
-- **A changed sound or Score gets a new ID**, and the old ID stops working. A changed `music.json` keeps the ID of its Track.
+- **A changed file gets a new ID**, and the old ID stops working. The ID of a Track is that of its sound, so it stays when you correct `music.json`.
 - **A changed file is served again once it has stayed the same for a second**, so you never get one that is still being written. That is also when a new ID is printed.
 - **A change that keeps both the length and the date of a file is not noticed.** If your editor keeps the date, start the command again.
-- **Two Tracks with the same sound have the same ID.** Only the first is served, and the command says so.
+- **Two files with the same content have the same ID**, for example the sounds of two Tracks.
 - **A relative path starts at the Stage's folder**, not at the folder you are in.
 - **Links are not followed.** Put the files themselves into the folder.
 - **Only programs on this computer reach the files**, and no web page does.

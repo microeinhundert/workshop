@@ -1,8 +1,8 @@
 import { Array, Equal, type FileSystem, type Option, Struct } from 'effect';
 
 /**
- * Where a folder holds something a Stage may ask for: what it is, its file, for a Track that of its sound, and
- * what it is called in a message, its path from the folder. The music of a Track is asked for by the ID of the Track.
+ * Where a folder holds something a Stage may ask for: what it is, its file, for a Track
+ * that of its sound, and what it is called in a message, its path from the folder.
  */
 export interface ItemPlace {
   readonly file: string;
@@ -24,7 +24,7 @@ export interface SeenFile extends ItemPlace {
 }
 
 /**
- * A Track or a Score of a folder: its file as it was when the hash of its
+ * A Track, its music or a Score of a folder: its file as it was when the hash of its
  * content was taken, and that hash, which is the ID a Stage asks for it by.
  */
 export interface FolderItem extends SeenFile {

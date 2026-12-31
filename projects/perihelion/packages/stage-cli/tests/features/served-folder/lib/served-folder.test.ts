@@ -11,19 +11,20 @@ import { printedIds, SERVED_FILES, serving } from '#tests/helpers/served-folders
 layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
   buildPerTest: true,
 })('A folder that is served to a Stage', (it) => {
-  it.effect('gives each Track and each Score by its ID, and prints the IDs', () => {
+  it.effect('gives each Track, each music and each Score by its ID, and prints the IDs', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory(SERVED_FILES);
       const { fetched } = yield* serving(folder);
       const track = yield* idOf('the sound');
+      const music = yield* idOf('the music');
       const score = yield* idOf('the score');
       const sound = yield* fetched(`/tracks/${track}/sound.wav`);
-      const music = yield* fetched(`/tracks/${track}/music.json`);
+      const grid = yield* fetched(`/music/${music}.json`);
       const cues = yield* fetched(`/scores/${score}.json`);
       const printed = yield* printedIds;
 
-      assert.deepStrictEqual([sound, music, cues], ['the sound', 'the music', 'the score']);
-      assert.deepStrictEqual(printed, [`Track ${track} tracks/nightdrive`, `Score ${score} scores/nightdrive.json`]);
+      assert.deepStrictEqual([sound, grid, cues], ['the sound', 'the music', 'the score']);
+      assert.deepStrictEqual(printed, [`Track ${track} tracks/nightdrive`, `Music ${music} tracks/nightdrive/music.json`, `Score ${score} scores/nightdrive.json`]);
     });
   });
 
@@ -37,7 +38,19 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const stray = yield* idOf('a stray');
 
       const answers = yield* Effect.forEach(
-        [`/scores/${track}.json`, `/tracks/${score}/sound.wav`, `/scores/${notes}.json`, `/tracks/${stray}/sound.wav`, `/${track}/welcome.wav`, '/notes.txt', '/tracks/nightdrive/sound.wav', '/scores/..%2Fnotes.txt'],
+        [
+          `/scores/${track}.json`,
+          `/music/${track}.json`,
+          `/music/${score}.json`,
+          `/tracks/${track}/music.json`,
+          `/tracks/${score}/sound.wav`,
+          `/scores/${notes}.json`,
+          `/tracks/${stray}/sound.wav`,
+          `/${track}/welcome.wav`,
+          '/notes.txt',
+          '/tracks/nightdrive/sound.wav',
+          '/scores/..%2Fnotes.txt',
+        ],
         fetched,
         {
           concurrency: 1,
@@ -68,36 +81,30 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const printed = yield* printedIds;
 
       assert.deepStrictEqual([atOnce, old, now], ['404', '404', 'a longer score']);
-      assert.deepStrictEqual(Array.drop(printed, 2), [`Score ${after} scores/nightdrive.json`]);
+      assert.deepStrictEqual(Array.drop(printed, 3), [`Score ${after} scores/nightdrive.json`]);
     });
   });
 
-  it.effect('gives corrected music by the same ID once it is whole, and none once the sound is another', () => {
+  it.effect('gives corrected music by another ID, and leaves the Track its own', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory(SERVED_FILES);
       const { fetched, settled } = yield* serving(folder);
       const track = yield* idOf('the sound');
-
-      yield* writeFiles(folder, {
-        'tracks/nightdrive/music.json': 'the corr',
-      });
-
-      const written = yield* fetched(`/tracks/${track}/music.json`);
+      const before = yield* idOf('the music');
+      const after = yield* idOf('the corrected music');
 
       yield* writeFiles(folder, {
         'tracks/nightdrive/music.json': 'the corrected music',
       });
       yield* settled;
 
-      const corrected = yield* fetched(`/tracks/${track}/music.json`);
+      const old = yield* fetched(`/music/${before}.json`);
+      const corrected = yield* fetched(`/music/${after}.json`);
+      const sound = yield* fetched(`/tracks/${track}/sound.wav`);
+      const printed = yield* printedIds;
 
-      yield* writeFiles(folder, {
-        'tracks/nightdrive/sound.wav': 'another sound',
-      });
-
-      const orphaned = yield* fetched(`/tracks/${track}/music.json`);
-
-      assert.deepStrictEqual([written, corrected, orphaned], ['404', 'the corrected music', '404']);
+      assert.deepStrictEqual([old, corrected, sound], ['404', 'the corrected music', 'the sound']);
+      assert.deepStrictEqual(Array.drop(printed, 3), [`Music ${after} tracks/nightdrive/music.json`]);
     });
   });
 
@@ -158,9 +165,9 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const come = yield* fetched(`/tracks/${late}/sound.wav`);
       const printed = yield* printedIds;
 
-      assert.lengthOf(unchanged, 2);
+      assert.lengthOf(unchanged, 3);
       assert.deepStrictEqual([gone, come], ['404', 'a late sound']);
-      assert.deepStrictEqual(Array.drop(printed, 2), [`Track ${late} tracks/unfinished`]);
+      assert.deepStrictEqual(Array.drop(printed, 3), [`Track ${late} tracks/unfinished`]);
     });
   });
 
@@ -189,36 +196,29 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
 
       const printed = yield* printedIds;
 
-      assert.lengthOf(written, 2);
-      assert.deepStrictEqual(Array.drop(printed, 2), [`Track ${whole} tracks/late`]);
+      assert.lengthOf(written, 3);
+      assert.deepStrictEqual(Array.drop(printed, 3), [`Track ${whole} tracks/late`]);
     });
   });
 
-  it.effect('says which of the Tracks with the same sound is served, whenever it is another', () => {
+  it.effect('gives two Tracks with the same sound one ID, and the music of both', () => {
     return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const folder = yield* temporaryDirectory(SERVED_FILES);
-      const { fetched, settled } = yield* serving(folder);
-      const track = yield* idOf('the sound');
-
-      yield* writeFiles(folder, {
+      const folder = yield* temporaryDirectory({
+        ...SERVED_FILES,
         'tracks/fixed/music.json': 'the corrected music',
         'tracks/fixed/sound.wav': 'the sound',
       });
-      yield* settled;
 
-      const corrected = yield* fetched(`/tracks/${track}/music.json`);
-
-      yield* fileSystem.remove(`${folder}/tracks/fixed`, {
-        recursive: true,
-      });
-      yield* settled;
-
-      const music = yield* fetched(`/tracks/${track}/music.json`);
+      const { fetched } = yield* serving(folder);
+      const track = yield* idOf('the sound');
+      const first = yield* idOf('the music');
+      const second = yield* idOf('the corrected music');
+      const music = yield* fetched(`/music/${first}.json`);
+      const corrected = yield* fetched(`/music/${second}.json`);
       const printed = yield* printedIds;
 
-      assert.deepStrictEqual([corrected, music], ['the corrected music', 'the music']);
-      assert.deepStrictEqual(Array.drop(printed, 2), [`Track ${track} tracks/fixed`, `Track ${track} tracks/nightdrive (not served: its sound is the same as that of tracks/fixed, which is served with its own music.json)`, `Track ${track} tracks/nightdrive`]);
+      assert.deepStrictEqual([music, corrected], ['the music', 'the corrected music']);
+      assert.includeMembers(printed, [`Track ${track} tracks/fixed`, `Track ${track} tracks/nightdrive`]);
     });
   });
 

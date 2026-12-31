@@ -3,7 +3,7 @@ import { assertNone, assertSome } from '@effect/vitest/utils';
 import { AnnouncementId } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { String } from 'effect';
 
-import { AskedFile, askedFile, ScoreId, TrackId } from '#src/shared/model/asked-file.ts';
+import { AskedFile, askedFile, MusicId, ScoreId, TrackId } from '#src/shared/model/asked-file.ts';
 
 /**
  * A text that is an ID.
@@ -33,9 +33,9 @@ describe('Addresses of the files of a Stage', () => {
       }),
     );
     assertSome(
-      askedFile(`/tracks/${ID}/music.json`),
-      AskedFile.cases.TrackMusic.make({
-        id: TrackId.make(ID),
+      askedFile(`/music/${ID}.json`),
+      AskedFile.cases.Music.make({
+        id: MusicId.make(ID),
       }),
     );
     assertSome(
@@ -76,6 +76,23 @@ describe('Addresses of the files of a Stage', () => {
     {
       address: `/tracks/${ID}/music.wav`,
     },
+    {
+      address: `/tracks/${ID}/music.json`,
+    },
+    {
+      address: `/music/${ID}`,
+    },
+    {
+      address: `/music/${ID}/music.json`,
+    },
+    {
+      address: `/music/${ID}0.json`,
+    },
+    {
+      address: `/music/${ID}.json?name=other`,
+    },
+    { address: '/music/nightdrive.json' },
+    { address: '/music/..%2Freports.json' },
     {
       address: `/tracks/${ID}/sound.wav/`,
     },
