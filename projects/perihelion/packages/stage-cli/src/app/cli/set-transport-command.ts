@@ -60,7 +60,7 @@ export const setTransportCommand = Command.make(
     seconds: schemaFlag(Primitive.Finite, 'time', TransportSeconds).pipe(
       Flag.optional,
       Flag.withMetavar('seconds'),
-      Flag.withDescription('The moment of the Score to jump to, in seconds; the stage wraps a moment outside 0 to 90 into the loop. A jump ends an Opening that plays. The transport stays where it is where none is given, in the Opening or in the Show'),
+      Flag.withDescription('The moment of the Score to jump to, in seconds; the stage wraps a moment outside the Score into its loop. A jump ends an Opening that plays. The transport stays where it is where none is given, in the Opening or in the Show'),
     ),
     webSocket: webSocketFlag,
   },

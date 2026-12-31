@@ -53,11 +53,12 @@ namespace Perihelion
 		}
 
 		/**
-		 * How long after a beat of the music a crossing begins, beats: none where it may begin there.
+		 * How long after a beat of the music a crossing begins, beats: none where it may begin there, and at the
+		 * latest until the music's end, which begins a beat, a bar and a phrase wherever it falls.
 		 */
 		double WaitFrom(const FMusic& Music, const double Beat, const EPerihelionScreenCrossingStart Start)
 		{
-			return FMath::Max(StartFrom(Music, Beat - SameBeat, Start) - Beat, 0.0);
+			return FMath::Max(FMath::Min(StartFrom(Music, Beat - SameBeat, Start), Music.EndBeat()) - Beat, 0.0);
 		}
 
 		/**
@@ -73,9 +74,34 @@ namespace Perihelion
 	{
 	}
 
+	void FHeldScreens::PlayOver(TSharedRef<const IScoreSource> Score, const double Before, const double Now)
+	{
+		Settle(Before);
+
+		for (FPicture& Picture : Pictures)
+		{
+			const double Gone = Picture.GoneAt(Source->Music(), Before);
+			Picture.GoneBefore = FMath::Max(Gone, 0.0);
+			Picture.Wait = Gone < -SameBeat ? WaitFrom(Score->Music(), Now, Picture.Asked.Crossing.Start) : 0.0;
+			Picture.CountedFrom = Now;
+		}
+
+		Source = MoveTemp(Score);
+	}
+
 	void FHeldScreens::LetGo()
 	{
 		Pictures.Reset();
+	}
+
+	double FHeldScreens::FPicture::GoneAt(const FMusic& Music, const double Beat) const
+	{
+		// The show begins again after its last beat, so a moment before the
+		// command is one a whole show later, by when the use has come in.
+		const double LoopBeats = Music.EndBeat();
+		const double Since = FMath::Fmod(Beat - CountedFrom + LoopBeats, LoopBeats);
+
+		return GoneBefore + (Since > LoopBeats - CommandSlack ? 0.0 : Since) - Wait;
 	}
 
 	double FHeldScreens::FPicture::CrossedAt(const FMusic& Music, const double Beat) const
@@ -85,12 +111,7 @@ namespace Perihelion
 			return 1.0;
 		}
 
-		// The show begins again after its last beat, so a moment before the
-		// command is one a whole show later, by when the use has come in.
-		const double LoopBeats = Music.BeatCount();
-		double Since = FMath::Fmod(Beat - AskedAt + LoopBeats, LoopBeats);
-		Since = Since > LoopBeats - CommandSlack ? 0.0 : Since;
-		const double Gone = Since - WaitFrom(Music, AskedAt, Asked.Crossing.Start);
+		const double Gone = GoneAt(Music, Beat);
 
 		if (Asked.Crossing.Kind == EPerihelionScreenCrossingKind::Cut || Asked.Crossing.Beats <= 0.0)
 		{
@@ -126,7 +147,7 @@ namespace Perihelion
 			return;
 		}
 
-		FPicture Picture{.Asked = Use, .Layers = LayersOf(Presets.StackOf(Use), Use), .AskedAt = Beat};
+		FPicture Picture{.Asked = Use, .Layers = LayersOf(Presets.StackOf(Use), Use), .CountedFrom = Beat, .Wait = WaitFrom(Source->Music(), Beat, Use.Crossing.Start)};
 
 		for (const FSelectedPlace& Pick : Selections::Of(RigOrder::PanelsOf(Use.Surfaces), Use.Selection))
 		{

@@ -1,8 +1,8 @@
-import { between } from '@microeinhundert/perihelion-remote-control';
+import { BEATS_PER_BAR, between, FASTEST_TEMPO, LONGEST_SHOW, MOST_BEATS } from '@microeinhundert/perihelion-remote-control';
 import { Array, Function, Number, Option, Schema } from 'effect';
 
 import { refusalsOf, refusedBy, refusedUnless } from '#src/shared/model/refusal.ts';
-import { BEATS_PER_BAR, FASTEST_TEMPO, LONGEST_SHOW, MOST_BEATS, SHORTEST_CLIP, ShowBeat, SLOWEST_TEMPO } from '#src/shared/model/show-time.ts';
+import { SHORTEST_CLIP, ShowBeat, SLOWEST_TEMPO } from '#src/shared/model/show-time.ts';
 
 /**
  * A tempo of a Grid, beats a minute.

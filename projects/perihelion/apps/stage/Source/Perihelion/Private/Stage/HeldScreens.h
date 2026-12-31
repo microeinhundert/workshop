@@ -25,6 +25,12 @@ namespace Perihelion
 		explicit FHeldScreens(TSharedRef<const IScoreSource> InScore = Score::BuiltIn());
 
 		/**
+		 * Goes on over another score, from a beat of the one that played to a beat of that one: a crossing that has
+		 * begun carries on from as far as it has come, and one that waits begins where the new music lets it.
+		 */
+		void PlayOver(TSharedRef<const IScoreSource> Score, double Before, double Now);
+
+		/**
 		 * Lets go of all it holds.
 		 */
 		void LetGo();
@@ -110,14 +116,30 @@ namespace Perihelion
 			TArray<int32> LaidOn;
 
 			/**
-			 * The beat of the show its command came at.
+			 * The beat of the show its crossing is counted from: the one its command came at,
+			 * or, once another score has taken over since, the one that score came in at.
 			 */
-			double AskedAt = 0.0;
+			double CountedFrom = 0.0;
+
+			/**
+			 * How many beats after that it begins to come in.
+			 */
+			double Wait = 0.0;
+
+			/**
+			 * How many beats it had come in for by then.
+			 */
+			double GoneBefore = 0.0;
 
 			/**
 			 * Whether it has come in whole.
 			 */
 			bool bHasComeIn = false;
+
+			/**
+			 * How many beats it has come in for at a beat of the music that plays; under 0 while it waits.
+			 */
+			double GoneAt(const FMusic& Music, double Beat) const;
 
 			/**
 			 * How far it has come in at a beat of the music that plays, 0 to 1.

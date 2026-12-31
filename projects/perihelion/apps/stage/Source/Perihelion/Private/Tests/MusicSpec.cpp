@@ -86,6 +86,28 @@ void FMusicSpec::Define()
 		TestEqual(TEXT("In the next phrase"), Changing.MomentAt(32.0).Energy, 0.3, Same);
 	});
 
+	It(TEXT("ends on the first of the desk's steps from its length on, its last act and its last beat going on to there"), [this]() {
+		// At 128 beats a minute 211.37 s hold 450.92 beats, and the step after them, the 9301st, comes at 450.96.
+		const FMusic Long({{.Beat = 0.0, .Tempo = 128.0}}, {{.Beats = 100}, {.Beats = 300}}, 16, 211.37);
+
+		TestEqual(TEXT("Its length, s"), Long.LengthSeconds(), 9301.0 / 44.0);
+		TestEqual(TEXT("The beat it ends at"), Long.EndBeat(), 450.957576, 1e-6);
+		TestEqual(TEXT("Its whole beats"), Long.BeatCount(), 450);
+		TestEqual(TEXT("The act of its last"), Long.MomentAt(450.9).Act, 1);
+		TestEqual(TEXT("Its last bar"), Long.LastBar(), 112);
+		TestEqual(TEXT("Its last phrase, of 7 and 22"), Long.LastPhrase(), 28);
+		TestEqual(TEXT("The phrase after its last is its end"), Long.PhraseFrom(437.0), Long.EndBeat());
+		TestEqual(TEXT("Past its end it begins again"), Long.BeatAt(9301.0 / 44.0 + 15.0), 32.0, Same);
+	});
+
+	It(TEXT("leaves out the acts that would start past its end"), [this]() {
+		const FMusic Cut({{.Beat = 0.0, .Tempo = 120.0}}, {{.Beats = 8}, {.Beats = 8}, {.Beats = 8}}, 8, 6.0);
+
+		TestEqual(TEXT("Its last act"), Cut.LastAct(), 1);
+		TestEqual(TEXT("When its acts start"), Cut.ActStarts().Num(), 2);
+		TestEqual(TEXT("Its whole beats"), Cut.BeatCount(), 12);
+	});
+
 	It(TEXT("gives its last act for one it does not have"), [this]() {
 		TestEqual(TEXT("Act 5's beats"), Changing.Act(5).Beats, 32);
 	});

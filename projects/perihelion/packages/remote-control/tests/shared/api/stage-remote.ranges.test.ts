@@ -13,15 +13,19 @@ describe('Stage remote ranges of the show and the transport', () => {
     return Effect.gen(function* () {
       const show = yield* Schema.decodeEffect(ShowParameters)({
         clock: {
-          beat: 192,
-          seconds: 90,
+          act: 63,
+          bar: 1124,
+          beat: 4500,
+          phrase: 4499,
+          phraseBeat: 4500,
+          seconds: 900,
           tempo: 300,
         },
         effects: {
           jets: {
-            durationSeconds: 90,
-            elapsed: 90,
-            startSeconds: 90,
+            durationSeconds: 900,
+            elapsed: 900,
+            startSeconds: 900,
           },
         },
         screens: {
@@ -40,8 +44,16 @@ describe('Stage remote ranges of the show and the transport', () => {
       }, programmed('NoneHeldBack'));
 
       const expectedShow = yield* readJson(`{"Command": {
-        "Clock": {"Beat": {"Beat": 192}, "Seconds": {"Seconds": 90}, "Tempo": {"Tempo": 300}},
-        "Effects": {"Jets": {"DurationSeconds": {"DurationSeconds": 90}, "Elapsed": {"Elapsed": 90}, "StartSeconds": {"StartSeconds": 90}}},
+        "Clock": {
+          "Act": {"Act": 63},
+          "Bar": {"Bar": 1124},
+          "Beat": {"Beat": 4500},
+          "Phrase": {"Phrase": 4499},
+          "PhraseBeat": {"PhraseBeat": 4500},
+          "Seconds": {"Seconds": 900},
+          "Tempo": {"Tempo": 300}
+        },
+        "Effects": {"Jets": {"DurationSeconds": {"DurationSeconds": 900}, "Elapsed": {"Elapsed": 900}, "StartSeconds": {"StartSeconds": 900}}},
         "Screens": {"WallLevel": {"WallLevel": 0.035}}
       }}`);
 
@@ -51,7 +63,7 @@ describe('Stage remote ranges of the show and the transport', () => {
     });
   });
 
-  it.effect('refuses a clock tempo past 300, a transport rate past 8 and an effect that runs past the Score’s 90 seconds', () => {
+  it.effect('refuses a clock tempo past 300, a transport rate past 8 and an effect that runs past the 900 seconds of the longest Score', () => {
     return Effect.gen(function* () {
       const tempo = yield* Effect.flip(
         Schema.decodeEffect(ShowParameters)({
@@ -73,7 +85,7 @@ describe('Stage remote ranges of the show and the transport', () => {
         Schema.decodeEffect(ShowParameters)({
           effects: {
             flames: {
-              durationSeconds: 91,
+              durationSeconds: 901,
             },
           },
         }),
@@ -83,7 +95,7 @@ describe('Stage remote ranges of the show and the transport', () => {
         Array.map([tempo, rate, duration], (failure) => {
           return failure.message;
         }),
-        [unexpectedAt(['clock', 'tempo'], '0 to 300'), unexpectedAt(['rate'], '0 to 8'), unexpectedAt(['effects', 'flames', 'durationSeconds'], '0 to 90')],
+        [unexpectedAt(['clock', 'tempo'], '0 to 300'), unexpectedAt(['rate'], '0 to 8'), unexpectedAt(['effects', 'flames', 'durationSeconds'], '0 to 900')],
       );
     });
   });

@@ -1,4 +1,4 @@
-import { between, OpeningSeconds, ShowSeconds, StageView, UnrealView } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { between, LONGEST_SHOW, OpeningSeconds, ShowSeconds, StageView, UnrealView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array, Effect, Option, pipe, Schema } from 'effect';
 import { Flag, Primitive } from 'effect/cli';
 
@@ -74,7 +74,7 @@ export const placementFlags = {
     Flag.withMetavar('X,Y,Z'),
     Flag.withDescription("The point the camera --camera places looks at and focuses on, in the stage plan's metres. Join a point that starts with a minus with =, as --target=-1,1.5,0.25"),
   ),
-  time: schemaFlag(Primitive.Finite, 'time', ShowSeconds).pipe(Flag.optional, Flag.withMetavar('seconds'), Flag.withDescription('Start the Score at this moment, 0 to 90 seconds, held there unless --playing')),
+  time: schemaFlag(Primitive.Finite, 'time', ShowSeconds).pipe(Flag.optional, Flag.withMetavar('seconds'), Flag.withDescription(`Start the Score at this moment, 0 to ${LONGEST_SHOW} seconds and wrapped into its length, held there unless --playing`)),
   view: wordFlag('view', StageView.literals).pipe(Flag.optional, Flag.withDescription('The View the stage’s camera, PerihelionCamera, watches from (floor where none is given)')),
 };
 

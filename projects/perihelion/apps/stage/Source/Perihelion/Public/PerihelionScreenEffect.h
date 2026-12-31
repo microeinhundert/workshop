@@ -61,7 +61,7 @@ struct PERIHELION_API FPerihelionScreenEffect
 	TOptional<int32> Seed;
 
 	/**
-	 * How many beats its own cycle takes, 0.25 to 192, or 0 for one that stands still, for a kind that has one.
+	 * How many beats its own cycle takes, 0.25 to 4500, or 0 for one that stands still, for a kind that has one.
 	 */
 	UPROPERTY()
 	TOptional<double> Beats;

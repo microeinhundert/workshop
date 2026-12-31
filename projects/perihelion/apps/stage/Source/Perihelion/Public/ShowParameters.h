@@ -16,13 +16,13 @@ class UPrimitiveComponent;
 namespace Perihelion::ShowParameters
 {
 	/**
-	 * The show time, seconds, 0 to 90 (`FShowClock::Seconds`): the
+	 * The show time, seconds (`FShowClock::Seconds`): the
 	 * clock of every animated material, the dust's drift included.
 	 */
 	inline constexpr const TCHAR* Time = TEXT("Time");
 
 	/**
-	 * The beat with its fraction, 0 to 192 (`FShowClock::Beat`).
+	 * The beat with its fraction (`FShowClock::Beat`).
 	 */
 	inline constexpr const TCHAR* Beat = TEXT("Beat");
 
@@ -33,7 +33,7 @@ namespace Perihelion::ShowParameters
 	inline constexpr const TCHAR* Pulse = TEXT("Pulse");
 
 	/**
-	 * The act, 0 to 5, a whole number (`FShowClock::Act`).
+	 * The act, counted from 0, a whole number (`FShowClock::Act`).
 	 */
 	inline constexpr const TCHAR* Act = TEXT("Act");
 

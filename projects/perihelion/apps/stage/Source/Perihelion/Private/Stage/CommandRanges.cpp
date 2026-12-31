@@ -8,6 +8,7 @@
 #include "Flash.h"
 #include "LaserBeams.h"
 #include "Score.h"
+#include "Score/ScoreLimits.h"
 #include "Screens/ScreenPanels.h"
 #include "ShowFrame.h"
 #include "Stage/ScreenLimits.h"
@@ -22,11 +23,6 @@ namespace Perihelion::CommandRanges
 		 * document this bound and the others here beside the fields they hold for.
 		 */
 		constexpr double FastestRate = 8.0;
-
-		/**
-		 * The fastest tempo the clock is programmed to, beats per minute.
-		 */
-		constexpr double FastestTempo = 300.0;
 
 		/**
 		 * The furthest down a watcher tilts a View, degrees.
@@ -110,7 +106,7 @@ namespace Perihelion::CommandRanges
 		constexpr double ShortestPass = 0.0625;
 
 		/**
-		 * The longest, beats: more than any act of the show.
+		 * The longest, beats: more than any act of the built-in show.
 		 */
 		constexpr double LongestPass = 512.0;
 
@@ -144,9 +140,9 @@ namespace Perihelion::CommandRanges
 		constexpr double ShortestCycle = 0.25;
 
 		/**
-		 * The longest, beats: the show's loop.
+		 * The longest, beats: the loop of the longest show.
 		 */
-		constexpr double LongestCycle = Score::LastBeat;
+		constexpr double LongestCycle = ScoreLimits::MostBeats;
 
 		/**
 		 * The longest the screens cross from one picture into another, beats.
@@ -264,9 +260,9 @@ namespace Perihelion::CommandRanges
 		 */
 		void AddEffect(TArray<FDeclared>& Table, const FString& Path)
 		{
-			Table.Add(Ranged(Path + TEXT(".StartSeconds"), 0.0, Score::LoopSeconds));
-			Table.Add(Ranged(Path + TEXT(".DurationSeconds"), 0.0, Score::LoopSeconds));
-			Table.Add(Ranged(Path + TEXT(".Elapsed"), 0.0, Score::LoopSeconds));
+			Table.Add(Ranged(Path + TEXT(".StartSeconds"), 0.0, ScoreLimits::LongestSeconds));
+			Table.Add(Ranged(Path + TEXT(".DurationSeconds"), 0.0, ScoreLimits::LongestSeconds));
+			Table.Add(Ranged(Path + TEXT(".Elapsed"), 0.0, ScoreLimits::LongestSeconds));
 		}
 
 		/**
@@ -488,14 +484,14 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetView.Command.Pitch"), LowestPitch, HighestPitch),
 				Ranged(TEXT("SetView.Command.Zoom"), 1.0, ClosestZoom),
 
-				Ranged(TEXT("SetShow.Command.Clock.Seconds"), 0.0, Score::LoopSeconds),
-				Ranged(TEXT("SetShow.Command.Clock.Tempo"), 0.0, FastestTempo),
-				Ranged(TEXT("SetShow.Command.Clock.Beat"), 0.0, Score::LastBeat),
+				Ranged(TEXT("SetShow.Command.Clock.Seconds"), 0.0, ScoreLimits::LongestSeconds),
+				Ranged(TEXT("SetShow.Command.Clock.Tempo"), 0.0, ScoreLimits::FastestTempo),
+				Ranged(TEXT("SetShow.Command.Clock.Beat"), 0.0, ScoreLimits::MostBeats),
 				Ranged(TEXT("SetShow.Command.Clock.Pulse"), 0.0, 1.0),
-				Ranged(TEXT("SetShow.Command.Clock.Bar"), 0.0, Score::LastBar),
-				Ranged(TEXT("SetShow.Command.Clock.Phrase"), 0.0, Score::LastPhrase),
-				Ranged(TEXT("SetShow.Command.Clock.PhraseBeat"), 0.0, Score::LastPhraseBeat),
-				Ranged(TEXT("SetShow.Command.Clock.Act"), 0.0, Score::LastAct),
+				Ranged(TEXT("SetShow.Command.Clock.Bar"), 0.0, ScoreLimits::LastBar),
+				Ranged(TEXT("SetShow.Command.Clock.Phrase"), 0.0, ScoreLimits::LastPhrase),
+				Ranged(TEXT("SetShow.Command.Clock.PhraseBeat"), 0.0, ScoreLimits::MostBeats),
+				Ranged(TEXT("SetShow.Command.Clock.Act"), 0.0, ScoreLimits::LastAct),
 				Ranged(TEXT("SetShow.Command.Cue.Cue.BackdropLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Cue.Level"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Cue.Beat"), -Score::CueBeats, Score::CueBeats),

@@ -30,6 +30,20 @@ namespace Perihelion
 		}
 
 		/**
+		 * Has a clock that is held past the end of the music that plays read as the music's last act, bar, phrase and
+		 * so on: it was held over a longer one, or by the limits, which are wider than any music.
+		 */
+		void KeepWithin(const FMusic& Music, FShowClock& Clock)
+		{
+			Clock.Seconds = FMath::Min(Clock.Seconds, Music.LengthSeconds());
+			Clock.Beat = FMath::Min(Clock.Beat, Music.EndBeat());
+			Clock.Bar = FMath::Min(Clock.Bar, Music.LastBar());
+			Clock.Phrase = FMath::Min(Clock.Phrase, Music.LastPhrase());
+			Clock.PhraseBeat = FMath::Min(Clock.PhraseBeat, static_cast<double>(Music.PhraseBeats()));
+			Clock.Act = FMath::Min(Clock.Act, Music.LastAct());
+		}
+
+		/**
 		 * Gives what follows a removed preset, in every entry of a held array, the colour it had last.
 		 */
 		template <typename HeldType, uint32 Count> void HardenAll(TStaticArray<HeldType, Count>& Held, const FPerihelionColorPreset& Removed)
@@ -69,6 +83,12 @@ namespace Perihelion
 
 	FProgrammer::FProgrammer(TSharedRef<const IScoreSource> InScore) : Screens(MoveTemp(InScore))
 	{
+	}
+
+	void FProgrammer::PlayOver(TSharedRef<const IScoreSource> Score, const double Before, const double Now)
+	{
+		Screens.PlayOver(MoveTemp(Score), Before, Now);
+		LetGoOfDrawings();
 	}
 
 	void FProgrammer::Program(const FPerihelionShowParameters& Command)
@@ -335,6 +355,7 @@ namespace Perihelion
 		{
 			State.Clock.Tempo *= Rate;
 			Mirrors::LayOver(Show, Presets, State);
+			KeepWithin(IPlaybackSource::Of(State).Music(), State.Clock);
 		}
 
 		return State;

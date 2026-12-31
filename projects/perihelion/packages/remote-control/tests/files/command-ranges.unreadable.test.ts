@@ -23,7 +23,7 @@ const GUARD = 'CommandRanges.cpp';
  * The files the check reads constants from, as a failure lists them where it finds a name in none.
  */
 const CONSTANT_FILES =
-  'Opening.h, WallNames.h, SvgLimits.h, ScreenDrawings.h, Score.h, Backdrop.h, ShowFrame.h, Flash.h, PerihelionStage.h, LaserBeams.h, ScreenLimits.h, ScreenPanels.h, Names.h, SpreadLimits.h, ColorPresets.h, ScreenPresets.h, LaserPersonality.h, CommandRanges.cpp, FixturePersonality.h';
+  'Opening.h, WallNames.h, SvgLimits.h, ScreenDrawings.h, Score.h, ScoreLimits.h, Backdrop.h, ShowFrame.h, Flash.h, PerihelionStage.h, LaserBeams.h, ScreenLimits.h, ScreenPanels.h, Names.h, SpreadLimits.h, ColorPresets.h, ScreenPresets.h, LaserPersonality.h, CommandRanges.cpp, FixturePersonality.h';
 
 /**
  * Changes of the guard's ranges and the constants they name that the check cannot
@@ -106,49 +106,49 @@ const UNREADABLE_RANGES: readonly Unreadable[] = [
   {
     change: {
       file: 'commandRanges',
-      from: 'FastestTempo = 300.0',
-      to: 'FastestTempo = SlowestTempo',
+      from: 'FastestRate = 8.0',
+      to: 'FastestRate = SlowestRate',
     },
     failure: cppUnreadable({
       file: GUARD,
       found: `no definition of it in ${CONSTANT_FILES}`,
-      sought: 'the value of SlowestTempo',
+      sought: 'the value of SlowestRate',
     }),
   },
   {
     change: {
       file: 'commandRanges',
-      from: 'FastestTempo = 300.0',
-      to: 'FastestTempo = (300.0',
+      from: 'FastestRate = 8.0',
+      to: 'FastestRate = (8.0',
     },
     failure: cppUnreadable({
       file: GUARD,
       found: 'its end',
-      sought: 'the closing bracket of (300.0',
+      sought: 'the closing bracket of (8.0',
     }),
   },
   {
     change: {
       file: 'commandRanges',
-      from: 'FastestTempo = 300.0',
-      to: 'FastestTempo = 300.0 *',
+      from: 'FastestRate = 8.0',
+      to: 'FastestRate = 8.0 *',
     },
     failure: cppUnreadable({
       file: GUARD,
       found: 'its end',
-      sought: 'an operand in 300.0 *',
+      sought: 'an operand in 8.0 *',
     }),
   },
   {
     change: {
       file: 'commandRanges',
-      from: 'FastestTempo = 300.0',
-      to: 'FastestTempo = 300.0 2.0',
+      from: 'FastestRate = 8.0',
+      to: 'FastestRate = 8.0 2.0',
     },
     failure: cppUnreadable({
       file: GUARD,
       found: '2.0 after its value',
-      sought: '300.0 2.0 as one arithmetic expression',
+      sought: '8.0 2.0 as one arithmetic expression',
     }),
   },
 ];

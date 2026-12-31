@@ -41,6 +41,11 @@ namespace Perihelion
 		explicit FProgrammer(TSharedRef<const IScoreSource> InScore = Score::BuiltIn());
 
 		/**
+		 * Goes on over another score with all it holds, from a beat of the one that played to a beat of that one.
+		 */
+		void PlayOver(TSharedRef<const IScoreSource> Score, double Before, double Now);
+
+		/**
 		 * Holds the fields of the show's state a command sets.
 		 */
 		void Program(const FPerihelionShowParameters& Command);
@@ -157,8 +162,9 @@ namespace Perihelion
 		bool Holds(EPerihelionChannel Channel) const;
 
 		/**
-		 * A state of playback's, its tempo times a rate, with the held fields over it. One that is
-		 * not programmable (`FShowState::bIsProgrammable`) stays as it is, at its own tempo at every rate.
+		 * A state of playback's, its tempo times a rate, with the held fields over it. A clock held past the end of the
+		 * score that plays stands at its last act, bar, phrase, beat and second. A state that is not
+		 * programmable (`FShowState::bIsProgrammable`) stays as it is, at its own tempo at every rate.
 		 */
 		FShowState StateOver(FShowState State, double Rate) const;
 

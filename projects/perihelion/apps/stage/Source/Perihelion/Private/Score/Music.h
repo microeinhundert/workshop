@@ -94,28 +94,51 @@ namespace Perihelion
 	};
 
 	/**
-	 * The music of a score: its tempo, which may change, its acts, each as long as it likes, and their phrases,
-	 * each with its drop halfway. It begins again after its last beat. A phrase begins with each act, and the
-	 * last of an act ends with it. It never changes once it is made, so several threads may ask it at once.
+	 * The music of a score: its length, its tempo, which may change, its acts, each as long
+	 * as it likes, and their phrases, each with its drop halfway. It begins again at its end,
+	 * which need not fall on a beat. A phrase begins with each act, and the last of an act
+	 * ends with it. It never changes once it is made, so several threads may ask it at once.
 	 */
 	class FMusic
 	{
 	public:
 		/**
-		 * The music with these tempos, the first from beat 0 and each after the one
-		 * before it, these acts, one at least, and phrases of so many beats.
+		 * The music with these tempos, the first from beat 0 and each after the one before it, these
+		 * acts, one at least, and phrases of so many beats. It ends on the first of the desk's steps
+		 * (`ShowSteps`) from its length on, seconds, or from the end of its acts where it is given
+		 * none; its last act goes on to there, and what of its acts lies past it is left out.
 		 */
-		FMusic(TArray<FTempoChange> InTempos, TArray<FMusicAct> InActs, int32 InPhraseBeats);
+		FMusic(TArray<FTempoChange> InTempos, TArray<FMusicAct> InActs, int32 InPhraseBeats, TOptional<double> InLengthSeconds = {});
 
 		/**
-		 * How many beats it has before it begins again.
+		 * How many whole beats it has before it begins again, one at least: the last takes up what is left to its end.
 		 */
 		int32 BeatCount() const;
 
 		/**
-		 * How long it plays before it begins again, seconds.
+		 * The beat it ends at, with its fraction.
+		 */
+		double EndBeat() const;
+
+		/**
+		 * How long it plays before it begins again, seconds: a whole number of the desk's steps.
 		 */
 		double LengthSeconds() const;
+
+		/**
+		 * Its last act, counted from 0.
+		 */
+		int32 LastAct() const;
+
+		/**
+		 * Its last bar, counted from 0.
+		 */
+		int32 LastBar() const;
+
+		/**
+		 * Its last phrase, counted from 0 over all its acts.
+		 */
+		int32 LastPhrase() const;
 
 		/**
 		 * How many beats a phrase has that its act does not cut short.
@@ -175,9 +198,19 @@ namespace Perihelion
 		};
 
 		/**
+		 * The beat at a time from its start on, seconds, past its end too.
+		 */
+		double BeatFromStart(double Seconds) const;
+
+		/**
 		 * The tempo a beat is played at.
 		 */
 		const FTempoSpan& SpanAt(double Beat) const;
+
+		/**
+		 * The beat an act ends on.
+		 */
+		double ActEnd(int32 Index) const;
 
 		/**
 		 * The number of the act a beat is in.
@@ -195,7 +228,7 @@ namespace Perihelion
 		TArray<FMusicAct> Acts;
 
 		/**
-		 * The beat each act starts on, and after them the one the last ends on.
+		 * The beat each act starts on.
 		 */
 		TArray<int32> ActBeats;
 
@@ -208,5 +241,15 @@ namespace Perihelion
 		 * The beats of a phrase.
 		 */
 		int32 BeatsPerPhrase;
+
+		/**
+		 * What `LengthSeconds` says.
+		 */
+		double Length = 0.0;
+
+		/**
+		 * What `EndBeat` says.
+		 */
+		double End = 0.0;
 	};
 }

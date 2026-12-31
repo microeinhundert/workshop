@@ -65,25 +65,25 @@ export type ScreenMotif = typeof ScreenMotif.Type;
  */
 export const ShowClock = Schema.Struct({
   act: ActIndex.annotate({
-    description: 'The Act whose Looks play, counted from 0. Programmed without a beat it plays on and never crosses into the next.',
+    description: 'The Act whose Looks play, counted from 0. One the Score does not have is its last. Programmed without a beat it plays on and never crosses into the next.',
   }).pipe(Schema.optionalKey),
   bar: BarIndex.annotate({
-    description: 'The bar of the Score, counted from 0.',
+    description: 'The bar of the Score, counted from 0. One past its end is its last.',
   }).pipe(Schema.optionalKey),
   beat: Beat.annotate({
-    description: 'The beat with its fraction. Every chase and every truss moves on it, so a program that follows a track sets its beat here.',
+    description: 'The beat with its fraction. Every chase and every truss moves on it, so a program that follows a track sets its beat here. One past the end of the Score is its end.',
   }).pipe(Schema.optionalKey),
   phrase: PhraseIndex.annotate({
-    description: 'The Phrase of the Score, counted from 0.',
+    description: 'The Phrase of the Score, counted from 0. One past its end is its last.',
   }).pipe(Schema.optionalKey),
   phraseBeat: PhraseBeat.annotate({
-    description: 'The beats into the Phrase. Its Cue runs from beat 8.',
+    description: 'The beats into the Phrase. The Cue of the built-in Score runs from beat 8.',
   }).pipe(Schema.optionalKey),
   pulse: Level.annotate({
     description: 'The kick: 1 on each beat, falling toward 0 until the next.',
   }).pipe(Schema.optionalKey),
   seconds: ShowSeconds.annotate({
-    description: 'The show time the Looks animate on, seconds.',
+    description: 'The show time the Looks animate on, seconds. A time past the end of the Score is its end.',
   }).pipe(Schema.optionalKey),
   tempo: ClockTempo.annotate({
     description: 'The tempo, beats per minute.',

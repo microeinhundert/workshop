@@ -21,7 +21,7 @@ import { StageColour } from '#src/shared/model/stage-colour.ts';
 export const ScreenLayerParameters = Schema.Struct({
   ...DRAWN_FIELDS,
   beats: CycleBeats.annotate({
-    description: 'How many beats one cycle takes. 0 stands still. A number that divides 192, such as 1, 2, 4, 8, 16 or 32, runs through the show without a jump.',
+    description: 'How many beats one cycle takes. 0 stands still. A number that divides the beats of the Score, 192 in the built-in one, such as 1, 2, 4, 8, 16 or 32, runs through the show without a jump.',
   }).pipe(Schema.optionalKey),
   blend: ScreenBlend.annotate({
     description: 'How its light goes over the layers beneath it.',

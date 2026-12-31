@@ -1,6 +1,6 @@
 // @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
 
-import { ActIndex, Beat, ClockTempo, ConfettiPieces, JetMask, Level, ScreenLook, ScreenMotif, type ShowParameters, ShowSeconds } from '@microeinhundert/perihelion-remote-control';
+import { ActIndex, Beat, ClockTempo, ConfettiPieces, FASTEST_TEMPO, JetMask, Level, LONGEST_SHOW, MOST_ACTS, MOST_BEATS, ScreenLook, ScreenMotif, type ShowParameters, ShowSeconds } from '@microeinhundert/perihelion-remote-control';
 import { Array, Effect, Option } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
@@ -73,7 +73,7 @@ const firedAtFlag = (name: string, effect: string) => {
       };
     }),
     Flag.optional,
-    Flag.withDescription(`Fire the ${effect} at this show time, 0 to 90 seconds, for playback’s length`),
+    Flag.withDescription(`Fire the ${effect} at this show time, 0 to ${LONGEST_SHOW} seconds, for playback’s length`),
   );
 };
 
@@ -82,10 +82,10 @@ const firedAtFlag = (name: string, effect: string) => {
  * list and no object nested as the state is, since the help would then list them by their groups.
  */
 const SHOW_FLAGS = [
-  schemaFlag(Primitive.Int, 'act', ActIndex).pipe(Flag.optional, Flag.withDescription('The Act whose Looks play, 0 to 5'), inGroup('clock', 'act')),
+  schemaFlag(Primitive.Int, 'act', ActIndex).pipe(Flag.optional, Flag.withDescription(`The Act whose Looks play, 0 to ${MOST_ACTS - 1}; one the Score does not have is its last`), inGroup('clock', 'act')),
   schemaFlag(Primitive.Finite, 'backdrop-level', Level).pipe(Flag.optional, Flag.withDescription('The level the screens’ look falls to under the Cue’s graphic, 0 to 1'), inGroup('screens', 'backdropLevel')),
   Flag.Boolean('baffles').pipe(Flag.optional, Flag.withDescription('Fly the baffles in over the stage, closing the space above the Rig (--no-baffles: out)'), Flag.map(Option.map(flyBaffles))),
-  schemaFlag(Primitive.Finite, 'beat', Beat).pipe(Flag.optional, Flag.withDescription('The beat every chase and truss moves on, 0 to 192'), inGroup('clock', 'beat')),
+  schemaFlag(Primitive.Finite, 'beat', Beat).pipe(Flag.optional, Flag.withDescription(`The beat every chase and truss moves on, 0 to ${MOST_BEATS}; one past the end of the Score is its end`), inGroup('clock', 'beat')),
   firedAtFlag('confetti-at', 'confetti cannons').pipe(inGroup('effects', 'confetti')),
   schemaFlag(Primitive.Int, 'confetti-pieces', ConfettiPieces).pipe(Flag.optional, Flag.withDescription('How many pieces of confetti the cannons throw together, 0 to 1000000; the show throws 500000'), inGroup('effects', 'confettiPieces')),
   schemaFlag(Primitive.Finite, 'flame-level', Level).pipe(Flag.optional, Flag.withDescription('The fireballs’ brightness, 0 to 1, which lights the stage and dims the heads'), inGroup('effects', 'flameLevel')),
@@ -102,7 +102,7 @@ const SHOW_FLAGS = [
   firedAtFlag('smoke-bed-at', 'smoke machines upstage and in the wings').pipe(inGroup('effects', 'smokeBed')),
   firedAtFlag('smoke-columns-at', 'smoke machines along the stage lip').pipe(inGroup('effects', 'smokeColumns')),
   firedAtFlag('sparks-at', 'sparks').pipe(inGroup('effects', 'sparks')),
-  schemaFlag(Primitive.Finite, 'tempo', ClockTempo).pipe(Flag.optional, Flag.withDescription('The tempo the Looks read, 0 to 300 beats per minute'), inGroup('clock', 'tempo')),
+  schemaFlag(Primitive.Finite, 'tempo', ClockTempo).pipe(Flag.optional, Flag.withDescription(`The tempo the Looks read, 0 to ${FASTEST_TEMPO} beats per minute`), inGroup('clock', 'tempo')),
   schemaFlag(Primitive.Finite, 'wall-level', Level).pipe(Flag.optional, Flag.withDescription('The LED walls’ master level, 0 to 1 of their full white; the show runs at 0.12'), inGroup('screens', 'wallLevel')),
 ];
 

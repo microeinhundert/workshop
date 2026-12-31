@@ -1,7 +1,7 @@
-import { MOST_PRESETS, MOST_STORED_DRAWINGS } from '@microeinhundert/perihelion-remote-control';
+import { MOST_ACTS, MOST_PRESETS, MOST_STORED_DRAWINGS } from '@microeinhundert/perihelion-remote-control';
 import { Schema, Tuple } from 'effect';
 
-import { actOf, MOST_ACTS } from '#src/shared/model/act.ts';
+import { actOf } from '#src/shared/model/act.ts';
 import { ByHand, byHandRefusals, type Marked } from '#src/shared/model/by-hand.ts';
 import { formatVersion } from '#src/shared/model/format-version.ts';
 import { laneWith } from '#src/shared/model/lane.ts';

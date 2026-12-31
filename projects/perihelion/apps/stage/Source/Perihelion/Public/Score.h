@@ -49,26 +49,6 @@ namespace Perihelion::Score
 	inline constexpr double LastBeat = ActCount * BeatsPerAct;
 
 	/**
-	 * Its last act, counted from 0.
-	 */
-	inline constexpr int32 LastAct = ActCount - 1;
-
-	/**
-	 * Its last phrase, counted from 0.
-	 */
-	inline constexpr int32 LastPhrase = ActCount * BeatsPerAct / BeatsPerPhrase - 1;
-
-	/**
-	 * Its last bar, counted from 0.
-	 */
-	inline constexpr int32 LastBar = ActCount * BeatsPerAct / BeatsPerBar - 1;
-
-	/**
-	 * The end of a phrase, beats from its start.
-	 */
-	inline constexpr double LastPhraseBeat = BeatsPerPhrase;
-
-	/**
 	 * The beats an answer cue lasts, by the end of which it has faded
 	 * out, and as many before it that its beat counts back over.
 	 */

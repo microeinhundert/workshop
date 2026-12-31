@@ -60,6 +60,13 @@ namespace Perihelion
 		void SetTransport(const FPerihelionTransport& Command);
 
 		/**
+		 * Plays another score from now on, as a desk made with it plays it at this moment: standing,
+		 * playing, frozen or in the opening as before, at the same moment, or at the score's end
+		 * where it is over by then. The View, the flashes and all the programmer holds stay.
+		 */
+		void PlayScore(TSharedRef<const IScoreSource> Score);
+
+		/**
 		 * Plays the show from a moment on, at the rate the transport has: from its first beat,
 		 * or from a moment of the opening before it, which shows a name on the LED wall and has
 		 * an announcement go with it, by its ID, where it is given them. It is the only way
@@ -234,7 +241,9 @@ namespace Perihelion
 		bool IsShowMoving() const;
 
 		/**
-		 * How often the moment was set rather than played up to, which whatever plays along has to follow at once.
+		 * How often the moment was set rather than played up to, or became another score's,
+		 * which whatever plays along has to follow at once. A score that comes in under the
+		 * opening, or the hit that rings on after it, counts for none: the opening plays on.
 		 */
 		uint32 Jumps() const;
 

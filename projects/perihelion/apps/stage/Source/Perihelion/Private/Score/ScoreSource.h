@@ -18,7 +18,8 @@ namespace Perihelion
 		double LengthSeconds() const;
 
 		/**
-		 * A time taken into its length, seconds: past its end it begins again, and before its start it ends.
+		 * A time taken into its length, seconds: past its end it begins again, and before its start it ends. A time on
+		 * one of the desk's steps comes out on one, so that a cue there starts in every round.
 		 */
 		double Wrapped(double Seconds) const;
 	};

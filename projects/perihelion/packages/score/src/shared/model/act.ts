@@ -7,11 +7,6 @@ import { ShowBeat, WholeBeats } from '#src/shared/model/show-time.ts';
 import { WrittenId } from '#src/shared/model/written-id.ts';
 
 /**
- * The most Acts of a Score.
- */
-export const MOST_ACTS = 64;
-
-/**
  * What an Act is known by in its Score.
  */
 export const ActId = WrittenId.pipe(Schema.brand('ActId'));

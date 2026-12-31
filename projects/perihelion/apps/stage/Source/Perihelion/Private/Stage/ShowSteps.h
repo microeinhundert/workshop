@@ -30,4 +30,14 @@ namespace Perihelion::ShowSteps
 	{
 		return FMath::RoundToInt32(Seconds * ASecond);
 	}
+
+	/**
+	 * The first step from a moment on, seconds: the one before it where the moment is past that by a rounding alone.
+	 */
+	inline int32 From(const double Seconds)
+	{
+		constexpr double Rounding = 1e-6;
+
+		return FMath::CeilToInt32(Seconds * ASecond - Rounding);
+	}
 }

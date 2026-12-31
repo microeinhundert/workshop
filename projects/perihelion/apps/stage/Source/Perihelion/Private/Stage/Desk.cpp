@@ -72,6 +72,27 @@ namespace Perihelion
 		++Changes;
 	}
 
+	void FDesk::PlayScore(TSharedRef<const IScoreSource> Score)
+	{
+		const double Before = BeatNow();
+		Playback.Play(Score);
+		const FShowMoment Moment = Playback.Within(Now());
+		Transport.Seconds = Moment.Seconds;
+		OpeningSeconds = Moment.OpeningSeconds;
+		Programmer.PlayOver(MoveTemp(Score), Before, BeatNow());
+		Confetti.Clear();
+
+		// The opening's sound is the same under every score, and a jump would silence it.
+		if (!OpeningSeconds)
+		{
+			++JumpCount;
+		}
+
+		PreRoll();
+		LookAheadAnew();
+		++Changes;
+	}
+
 	void FDesk::StartShow(const FShowMoment& From, TSharedPtr<const FWallName> Name, FString Announcement)
 	{
 		Playback.NameOpening(MoveTemp(Name));

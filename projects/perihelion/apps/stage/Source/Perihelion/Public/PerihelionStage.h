@@ -84,7 +84,7 @@ public:
 	 * The version of the stage's Remote Control API, which `GetApi` answers:
 	 * raised by every change a client would see (`FPerihelionApi::Version`).
 	 */
-	static constexpr int32 ApiVersion = 12;
+	static constexpr int32 ApiVersion = 13;
 
 	/**
 	 * Creates the root, the rails' and flown battens' carriers at rest and one default
@@ -422,7 +422,7 @@ private:
 	TObjectPtr<UMaterialParameterCollection> Collection;
 
 	/**
-	 * The transport's moment, seconds, from 0 up to 90: read-only over Remote Control.
+	 * The transport's moment, seconds, from 0 up to the score's length: read-only over Remote Control.
 	 */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))
 	double Seconds = FPerihelionTransport::LaunchSeconds;

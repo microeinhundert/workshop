@@ -120,7 +120,9 @@ export { PanelSelection, ScreensCommand, ScreenUse } from '#src/shared/model/scr
 
 export { Selection, SelectionCount, SelectionGroups, SelectionOffset, SelectionOrder } from '#src/shared/model/selection.ts';
 
-export { ACT_COUNT, ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Rate, Seconds, SHOW_LENGTH, ShowSeconds, Tempo, TransportSeconds } from '#src/shared/model/show-measures.ts';
+export { BEATS_PER_BAR, FASTEST_TEMPO, LONGEST_SHOW, MOST_ACTS, MOST_BEATS } from '#src/shared/model/show-limits.ts';
+
+export { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Rate, Seconds, SHOW_LENGTH, ShowSeconds, Tempo, TransportSeconds } from '#src/shared/model/show-measures.ts';
 
 export { AnswerCue, ConfettiPieces, CueFocus, CueState, EffectCue, EffectsState, JetMask, LaserCue, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
 
