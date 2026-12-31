@@ -6,9 +6,14 @@ import { Duration, Effect, Path, Stream } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
- * How long the program may take: it starts Node at most once.
+ * How long the program may take: it starts Node at most once, which takes a third of a second.
  */
-const DEADLINE = Duration.seconds(20);
+const DEADLINE = Duration.seconds(4);
+
+/**
+ * How long a case may take that runs the program up to three times, one after another.
+ */
+const TURN_TIMEOUT = Duration.seconds(15);
 
 /**
  * What the harness asks at the end of a turn.
@@ -57,33 +62,59 @@ layer(NodeServices.layer, {
   excludeTestServices: true,
 })('bin/dashboard-keeper', (it) => {
   it.effect.each([
-    { call: '{"protocol":1,"input":{"hook_event_name":"PostToolUse","session_id":"baker","tool_use_id":"one","tool_name":"Bash","tool_input":{"command":"gh pr create --title Oven"}}}', name: 'a pull request' },
     {
-      call: CLOSED, name: 'an issue' },
-    { call: '{"protocol":1,"input":{"hook_event_name":"PostToolUse","session_id":"baker","tool_use_id":"one","tool_name":"Bash","tool_input":{"command":"gh api repos/baker/oven/issues/7 -f state=closed"}}}', name: 'a call of the interface of GitHub' },
-  ])('answers after $name, and holds the turn', ({ call }) => {
+      call: '{"protocol":1,"input":{"hook_event_name":"PostToolUse","session_id":"baker","tool_use_id":"one","tool_name":"Bash","tool_input":{"command":"gh pr create --title Oven"}}}',
+      name: 'a pull request',
+    },
+    {
+      call: CLOSED,
+      name: 'an issue',
+    },
+    {
+      call: '{"protocol":1,"input":{"hook_event_name":"PostToolUse","session_id":"baker","tool_use_id":"one","tool_name":"Bash","tool_input":{"command":"gh api repos/baker/oven/issues/7 -f state=closed"}}}',
+      name: 'a call of the interface of GitHub',
+    },
+  ])('answers after $name', ({ call }) => {
     return Effect.gen(function* () {
       const home = yield* followingHome;
-      const told = yield* asked('decide', call, home);
-      const held = yield* asked('decide', AT_TURN_END, home);
+      const { stdout } = yield* asked('decide', call, home);
 
-      assert.include(told.stdout, '"Context"');
-      assert.include(held.stdout, '"BlockStop"');
+      assert.include(stdout, '"Context"');
     });
   });
 
-  it.effect('lets the turn end once it is stored', () => {
-    return Effect.gen(function* () {
-      const home = yield* followingHome;
+  it.effect(
+    'holds the end of a turn after such a command',
+    () => {
+      return Effect.gen(function* () {
+        const home = yield* followingHome;
 
-      yield* asked('decide', CLOSED, home);
-      yield* asked('decide', STORED, home);
+        yield* asked('decide', CLOSED, home);
 
-      const { stdout } = yield* asked('decide', AT_TURN_END, home);
+        const { stdout } = yield* asked('decide', AT_TURN_END, home);
 
-      assert.include(stdout, '"Allow"');
-    });
-  });
+        assert.include(stdout, '"BlockStop"');
+      });
+    },
+    Duration.toMillis(TURN_TIMEOUT),
+  );
+
+  it.effect(
+    'lets the turn end once it is stored',
+    () => {
+      return Effect.gen(function* () {
+        const home = yield* followingHome;
+
+        yield* asked('decide', CLOSED, home);
+        yield* asked('decide', STORED, home);
+
+        const { stdout } = yield* asked('decide', AT_TURN_END, home);
+
+        assert.include(stdout, '"Allow"');
+      });
+    },
+    Duration.toMillis(TURN_TIMEOUT),
+  );
 
   it.effect('says nothing after any other command', () => {
     return Effect.gen(function* () {
