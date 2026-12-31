@@ -87,10 +87,10 @@ namespace Perihelion
 		double LengthSeconds() const;
 
 		/**
-		 * When the act after the one at a moment starts, seconds: the show's
-		 * first after its last, and after any moment of the opening.
+		 * The moment some seconds into the act after the one at a moment, seconds: the show's first
+		 * after its last, after any moment of the opening, and where the show ends before that moment.
 		 */
-		double NextActAfter(const FShowMoment& Moment) const;
+		double IntoActAfter(const FShowMoment& Moment, double EntrySeconds) const;
 
 	private:
 		/**

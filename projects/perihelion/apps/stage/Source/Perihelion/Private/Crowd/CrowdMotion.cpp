@@ -635,8 +635,10 @@ namespace Perihelion::CrowdMotion
 
 	FTrackPose PoseAt(const FTrackCharacter& Track, const FMusic& Music, const double ShowSeconds, const FCrowdState& Desk)
 	{
-		const double Beats = BeatAt(Music, ShowSeconds - HearingDelay(Track.Band), Desk);
-		const TOptional<double> RestsFrom = RestBeat(Music, Desk);
+		const double Heard = ShowSeconds - HearingDelay(Track.Band);
+		const double Beats = BeatAt(Music, Heard, Desk);
+		// Whoever still hears the round before this one has not come to its end.
+		const TOptional<double> RestsFrom = Heard >= 0.0 ? RestBeat(Music, Desk) : TOptional<double>();
 		const int32 LastBeat = RestsFrom ? Music.WholeBeatAt(*RestsFrom - 1.0) : Music.BeatCount() - 1;
 		const bool bIsResting = RestsFrom && Beats >= *RestsFrom;
 		const int32 Beat = bIsResting ? FMath::FloorToInt32(Beats) : Music.WholeBeatAt(Beats);

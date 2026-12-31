@@ -79,12 +79,17 @@ namespace Perihelion
 		inline constexpr int32 HighestRate = 96000;
 
 		/**
-		 * The largest WAV file of a clip of whole seconds, bytes: its
-		 * header, and as long a clip in two channels at the highest rate.
+		 * How much a file may hold beside its samples, bytes: its header, its title and a cover picture.
+		 */
+		inline constexpr int32 MostBesideSamples = 4 * 1024 * 1024;
+
+		/**
+		 * The largest WAV file of a clip of whole seconds, bytes: as long a clip in
+		 * two channels at the highest rate, and what a file may hold beside it.
 		 */
 		constexpr int32 MostWavBytes(const double Seconds)
 		{
-			return 44 + static_cast<int32>(Seconds) * HighestRate * 2 * static_cast<int32>(sizeof(int16));
+			return MostBesideSamples + static_cast<int32>(Seconds) * HighestRate * 2 * static_cast<int32>(sizeof(int16));
 		}
 
 		/**

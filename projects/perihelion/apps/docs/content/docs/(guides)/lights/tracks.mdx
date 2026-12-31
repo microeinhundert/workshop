@@ -93,6 +93,8 @@ npm run unreal:remote -- unload-track
 - **`Nobody serves files to this stage`:** the Stage was started without a folder. **Fix:** end it and [start it with the folder](#serve-the-file).
 - **`answers with 404`:** no file has that ID. **Fix:** use the ID that was printed last for the file. A changed file gets a new one.
 - **`is no WAV file`, `not 16-bit PCM`, `cut off` or `not between one and 900 seconds' worth`:** the file is one the Stage cannot play. **Fix:** export the sound again as a 16-bit WAV of at most 15 minutes.
+- **`sends more than the … bytes of the longest file`:** the file is far too long. **Fix:** cut it to at most 15 minutes.
+- **`does not answer, or not to the end`:** the program that serves the folder has ended, or took more than a minute. **Fix:** end the Stage and [start it with the folder](#serve-the-file) again.
 
 `is no ID` is an answer to the request itself, for a `Track` or `Music` that is not 64 digits from 0 to 9 and a to f.
 

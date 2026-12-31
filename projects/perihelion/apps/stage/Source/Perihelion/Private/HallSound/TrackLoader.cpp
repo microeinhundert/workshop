@@ -51,7 +51,7 @@ namespace Perihelion
 			return MakeShareable(MakeUnique<FSoundClip>(MoveTemp(Clip)).Release(), [](FSoundClip* const Old) {
 				UE::Tasks::Launch(UE_SOURCE_LOCATION, [Old = TUniquePtr<FSoundClip>(Old)]() mutable {
 					Old.Reset();
-				});
+				}, UE::Tasks::ETaskPriority::BackgroundNormal);
 			});
 		}
 	}

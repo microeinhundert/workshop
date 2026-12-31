@@ -44,7 +44,7 @@ namespace Perihelion
 		static constexpr double LongestSeconds = 900.0;
 
 		/**
-		 * How long a track's file may take to come, seconds. It lies on this machine, up to 346 MB of it.
+		 * How long a track's file may take to come, seconds. It lies on this machine, up to 350 MB of it.
 		 */
 		static constexpr float TimeoutSeconds = 60.0f;
 

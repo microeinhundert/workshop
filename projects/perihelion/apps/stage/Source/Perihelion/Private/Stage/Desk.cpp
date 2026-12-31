@@ -89,7 +89,7 @@ namespace Perihelion
 
 	bool FDesk::StartsOver(const FPerihelionTransport& Command) const
 	{
-		return Stands.IsOver() && Command.bIsPlaying && Command.Seconds.Get(Playback.LengthSeconds()) >= Playback.LengthSeconds();
+		return Stands.IsOver() && Command.bIsPlaying && !Command.Seconds;
 	}
 
 	void FDesk::StandAt(const FShowMoment& Moment)
@@ -374,7 +374,7 @@ namespace Perihelion
 			bWaitsToPlay = !bIsWarningGiven;
 		}
 
-		JumpTo({.Seconds = Playback.Wrapped(Playback.NextActAfter(Now()) + NextActEntrySeconds)});
+		JumpTo({.Seconds = Playback.Wrapped(Playback.IntoActAfter(Now(), NextActEntrySeconds))});
 	}
 
 	void FDesk::JumpTo(const FShowMoment& Moment)

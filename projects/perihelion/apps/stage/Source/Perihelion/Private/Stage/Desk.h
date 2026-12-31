@@ -62,7 +62,7 @@ namespace Perihelion
 
 		/**
 		 * Whether a command for the transport plays a show that is
-		 * over again: one that has it play from where it stands.
+		 * over again: one that has it play and names no moment.
 		 */
 		bool StartsOver(const FPerihelionTransport& Command) const;
 

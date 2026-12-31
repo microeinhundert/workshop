@@ -536,6 +536,12 @@ void FPlaybackSpec::Define()
 				Desk.NextAct();
 				TestEqual(TEXT("A little into the next act, s"), Desk.Seconds(), Start + 1.25, 1e-9);
 			}
+
+			// The act at 22 s has only a second of this track left, less than its entry.
+			Desk.PlayScore(Short, 23.0);
+			Desk.SetTransport({.Seconds = 19.0});
+			Desk.NextAct();
+			TestEqual(TEXT("From the last act that is long enough to the first, s"), Desk.Seconds(), 1.25, 1e-9);
 		});
 
 		It(TEXT("is over with a shorter track where it has played further, and goes on in its score's round without one"), [this]() {
@@ -685,6 +691,9 @@ void FPlaybackSpec::Define()
 			TestTrue(TEXT("Played where it stands, it starts over"), Again->StartsOver({.bIsPlaying = true}));
 			TestFalse(TEXT("Held there, it does not"), Again->StartsOver({.bIsPlaying = false}));
 			TestFalse(TEXT("Nor where it is sent back"), Again->StartsOver({.Seconds = 12.0}));
+			Again->SetTransport({.Seconds = 22.0, .bIsPlaying = true});
+			TestTrue(TEXT("Sent to its end once more, it stays over"), Again->State().Phase == EPerihelionPhase::Over);
+			TestFalse(TEXT("It starts over only where no moment is named"), Again->StartsOver({.Seconds = 22.0, .bIsPlaying = true}));
 			Again->SetTransport({.bIsPlaying = false});
 			TestTrue(TEXT("Held there, it stays over"), Again->State().Phase == EPerihelionPhase::Over);
 			Again->SetTransport({.bIsPlaying = true});

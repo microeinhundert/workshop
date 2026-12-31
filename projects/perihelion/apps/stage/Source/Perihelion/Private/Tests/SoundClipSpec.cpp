@@ -205,6 +205,15 @@ void FSoundClipSpec::Define()
 			TestTrue(TEXT("DATA"), Read(Renamed(36, ANSITEXTVIEW("DATA"))).HasError());
 		});
 
+		It(TEXT("reads the longest sound of the highest rate with a cover picture in its file"), [this]() {
+			TArray<int16> Samples;
+			Samples.AddZeroed(static_cast<int32>(LongestSeconds) * SoundClips::HighestRate * 2);
+			TArray<uint8> File = Wav(Samples, 2, SoundClips::HighestRate);
+			File.AddZeroed(1024 * 1024);
+
+			TestTrue(TEXT("It is read"), Read(File).HasValue());
+		});
+
 		It(TEXT("refuses a file larger than the longest sound's"), [this]() {
 			TArray<uint8> File = Wav(Tone(0.1, VoiceRate), 1, VoiceRate);
 			File.AddZeroed(SoundClips::MostWavBytes(LongestSeconds) + 1 - File.Num());

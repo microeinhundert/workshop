@@ -444,6 +444,24 @@ void FCrowdMotionSpec::Define()
 				}
 			}
 		});
+
+		It(TEXT("lets those at the back finish the round before, where the show ends right after it began again"), [this]() {
+			FCrowdState Over;
+			Over.EndSeconds = 0.05;
+
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				const FTrackCharacter& Person = Character(Track);
+
+				// What has not reached them yet is the end of the round before.
+				if (const double Heard = *Over.EndSeconds - HearingDelay(Person.Band); Heard < 0.0)
+				{
+					const FTrackPose Before = PoseAt(Person, BuiltInMusic(), *Over.EndSeconds, FollowsMusic);
+					const FTrackPose Still = PoseAt(Person, BuiltInMusic(), *Over.EndSeconds, Over);
+					TestTrue(FString::Printf(TEXT("Track %d still hears the round before"), Track), Before.Layers == Still.Layers);
+				}
+			}
+		});
 	});
 
 	Describe(TEXT("A held moment"), [this]() {

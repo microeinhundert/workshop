@@ -122,11 +122,11 @@ namespace Perihelion
 		return Length;
 	}
 
-	double FPlayback::NextActAfter(const FShowMoment& Moment) const
+	double FPlayback::IntoActAfter(const FShowMoment& Moment, const double EntrySeconds) const
 	{
 		if (Moment.IsOpening() || Moment.IsOver())
 		{
-			return 0.0;
+			return EntrySeconds;
 		}
 
 		// Whole rounds are whole steps, which taking the rest off leaves a rounding beside them.
@@ -134,8 +134,8 @@ namespace Perihelion
 		const double* const Next = Algo::FindByPredicate(ScoreSource->Music().ActStarts(), [&Moment, Round](const double Start) {
 			return Round + Start > Moment.Seconds;
 		});
-		const double Start = Round + (Next ? *Next : ScoreSource->LengthSeconds());
+		const double Entry = Round + (Next ? *Next : ScoreSource->LengthSeconds()) + EntrySeconds;
 
-		return Start < Length ? Start : 0.0;
+		return Entry < Length ? Entry : EntrySeconds;
 	}
 }
