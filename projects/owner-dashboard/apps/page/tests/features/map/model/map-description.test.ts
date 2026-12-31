@@ -57,7 +57,7 @@ describe('What the map says', () => {
       {
         ...WORKING_SESSION,
         note: Option.some('Whenever the oven is free.'),
-        state: Option.some('waiting'),
+        state: Option.some('queued'),
       },
     ]);
 
