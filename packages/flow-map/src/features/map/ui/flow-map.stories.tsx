@@ -15,6 +15,9 @@ const meta = preview.meta({
     description: EXAMPLE_MAP,
   },
   component: FlowMap,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Map/Map',
 });
 

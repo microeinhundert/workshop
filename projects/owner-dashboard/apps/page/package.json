@@ -36,6 +36,7 @@
     "@effect/tsgo": "0.80.0",
     "@effect/vitest": "4.2.2",
     "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/site-look": "*",
     "@microeinhundert/storybook": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",

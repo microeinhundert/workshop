@@ -24,6 +24,11 @@
   --color-card: light-dark(#ffffff, #2a2a2f);
 
   /**
+   * A control: the edge that alone shows where to press, at least 3 : 1 against every ground it stands on.
+   */
+  --color-control: light-dark(#82827a, #8a8a92);
+
+  /**
    * The menu: the ground, through which what lies under it is guessed.
    */
   --color-menu: light-dark(#ffffffe0, #141416e0);

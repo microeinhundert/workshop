@@ -23,10 +23,18 @@
   }
 
   /**
-   * Room for the focus ring of the label. The folded part keeps its own padding while it is shut, so its first line brings it.
+   * Further apart than the lines of one sentence, which may take several.
    */
-  .folded-content > :first-child {
+  .detail {
     margin-block-start: var(--space-word);
+  }
+
+  /**
+   * The folded part keeps its own padding while it is shut, so its first line brings the distance to the title.
+   */
+  .attachment-links,
+  .folded-content > :first-child {
+    margin-block-start: var(--space-part);
   }
 }
 

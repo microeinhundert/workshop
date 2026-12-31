@@ -5,6 +5,7 @@ import { pipe, Schema, String } from 'effect';
  * them; `system` leaves a feature as the reader's machine has it.
  */
 const MediaFeaturesSchema = Schema.Struct({
+  colorScheme: Schema.Literals(['system', 'dark']),
   contrast: Schema.Literals(['system', 'more']),
   forcedColors: Schema.Literals(['system', 'active']),
   motion: Schema.Literals(['system', 'reduce']),
@@ -29,6 +30,7 @@ export const featuresOf = Schema.decodeUnknownOption(MediaFeaturesSchema);
  * Every feature as the reader's machine has it.
  */
 export const SYSTEM_FEATURES: MediaFeatures = {
+  colorScheme: 'system',
   contrast: 'system',
   forcedColors: 'system',
   motion: 'system',
@@ -80,9 +82,10 @@ const withFeature = (condition: string, isPresent: boolean, { absent, present }:
 };
 
 /**
- * A stylesheet's media condition as it reads where the features hold: what asks for a feature the
- * story is seen under always holds, and what asks for its absence never does. Forced colours are left
- * alone, since a stylesheet's rules are only half of them: the browser's own palette is the other.
+ * A stylesheet's media condition as it reads where the features hold: what asks for a feature
+ * the story is seen under always holds, and what asks for its absence never does. Forced
+ * colours are left alone, since a stylesheet's rules are only half of them: the browser's own
+ * palette is the other. The colour scheme is too, since `light-dark()` asks no media condition.
  */
 export const emulatedCondition = (condition: string, { contrast, motion }: MediaFeatures): string => {
   return withFeature(withFeature(condition, contrast === 'more', CONTRAST_QUERIES), motion === 'reduce', MOTION_QUERIES);

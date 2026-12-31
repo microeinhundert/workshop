@@ -54,7 +54,6 @@ export const drawnMarks = (frame: Frame, links: readonly MapLink[], { ground, in
     Option.map(
       inRows({
         gap,
-        isSpread: false,
         rowGap: gap,
         width: frame.width,
       }),
@@ -96,32 +95,24 @@ export const drawnStatus = (frame: Frame, text: string, color: string): Piece =>
     weight: 500,
   });
 
-  const row = inRows([mark, words], {
+  return inRows([mark, words], {
     gap,
-    isSpread: false,
     rowGap: 0,
     width: frame.width,
-  });
-
-  return withRoom(row, {
-    below: gap,
   });
 };
 
 /**
  * What needs a look.
  */
-export const drawnWarning = (frame: Frame, text: string): Piece => {
-  const { color, size } = frame.look;
-  const beside = size('space-word');
+export const drawnWarning = (frame: Frame, text: string, { ground, ink }: ChipColors): Piece => {
+  const beside = frame.look.size('space-word');
 
   const words = drawnText(narrower(frame, 2 * beside), text, {
-    color: color('color-on-alarm'),
+    color: ink,
     step: 'caption',
     weight: 600,
   });
 
-  return withRoom(chip(frame, words, color('color-alarm')), {
-    above: beside,
-  });
+  return chip(frame, words, ground);
 };

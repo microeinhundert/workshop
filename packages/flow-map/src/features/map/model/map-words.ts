@@ -44,7 +44,7 @@ const blockWords = ({ attachments, details, lead, next, status, title, warning }
     title,
     ...Array.getSomes([status, lead]),
     ...details,
-    ...Array.getSomes([warning, next]),
+    ...Array.getSomes([next, warning]),
     ...Array.flatMap(attachments, (attachment) => {
       return attachmentWords(attachment, isOpen);
     }),

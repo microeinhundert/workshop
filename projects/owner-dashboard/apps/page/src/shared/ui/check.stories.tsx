@@ -15,6 +15,9 @@ const meta = preview.meta({
     onPress: fn<() => void>(),
   },
   component: Check,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Check',
 });
 

@@ -11,27 +11,51 @@ const BREAKS = /(?<= )|(?<=[–—])|(?<=\p{L}-)(?=\p{L})/u;
 const LAST_OF_MANY = /^(?<rest>.+ .+) (?<word>[^ ]+)$/u;
 
 /**
- * Adds a word to the last line, or begins a line with it where it does not fit there.
+ * What fits on a line, and the lines a part takes that begins one.
  */
-const withWord = (lines: readonly string[], word: string, fits: Predicate.Predicate<string>): readonly string[] => {
+interface LineRules {
+  readonly begin: (part: string) => readonly string[];
+  readonly fits: Predicate.Predicate<string>;
+}
+
+/**
+ * Adds a part of a text to the last line, or begins a line with it where it does not fit there.
+ */
+const withPart = (lines: readonly string[], part: string, { begin, fits }: LineRules): readonly string[] => {
   return Array.matchRight(lines, {
     onEmpty: () => {
-      return [word];
+      return begin(part);
     },
     onNonEmpty: (before, last) => {
-      const line = String.concat(last, word);
+      const line = String.concat(last, part);
 
       if (fits(String.trimEnd(line))) {
         return [...before, line];
       }
 
-      return [...lines, word];
+      return [...lines, ...begin(part)];
     },
   });
 };
 
 /**
- * Breaks a text into lines as a browser does. A word that is too long for a line has one of its own.
+ * A word that begins a line, broken between two letters where it is too long for one.
+ */
+const wordLines = (word: string, fits: Predicate.Predicate<string>): readonly string[] => {
+  if (fits(String.trimEnd(word))) {
+    return [word];
+  }
+
+  return Array.reduce(Array.fromIterable(word), Array.empty<string>(), (lines: readonly string[], letter) => {
+    return withPart(lines, letter, {
+      begin: Array.of,
+      fits,
+    });
+  });
+};
+
+/**
+ * Breaks a text into lines as a browser does, inside a word only where that is too long for a line of its own.
  */
 export const brokenLines = (text: string, fits: Predicate.Predicate<string>): readonly string[] => {
   return pipe(
@@ -40,7 +64,12 @@ export const brokenLines = (text: string, fits: Predicate.Predicate<string>): re
     String.replaceAll(/\s+/gu, ' '),
     String.split(BREAKS),
     Array.reduce(Array.empty<string>(), (lines: readonly string[], word) => {
-      return withWord(lines, word, fits);
+      return withPart(lines, word, {
+        begin: (start) => {
+          return wordLines(start, fits);
+        },
+        fits,
+      });
     }),
     Array.map(String.trimEnd),
   );

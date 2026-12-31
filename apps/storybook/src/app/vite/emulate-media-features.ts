@@ -19,8 +19,9 @@ const playwrightFeature = <Value extends string>(value: Value): Exclude<Value, '
 /**
  * Makes the tests' browser report the media features of a story, through Playwright.
  */
-export const emulateMediaFeatures = defineBrowserCommand(({ page }, { contrast, forcedColors, motion }: MediaFeatures) => {
+export const emulateMediaFeatures = defineBrowserCommand(({ page }, { colorScheme, contrast, forcedColors, motion }: MediaFeatures) => {
   return page.emulateMedia({
+    colorScheme: playwrightFeature(colorScheme),
     contrast: playwrightFeature(contrast),
     forcedColors: playwrightFeature(forcedColors),
     reducedMotion: playwrightFeature(motion),

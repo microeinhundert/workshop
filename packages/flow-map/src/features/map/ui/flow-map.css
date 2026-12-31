@@ -1,4 +1,8 @@
 .flow-map {
+  /**
+   * A word that is longer than its line would run over what stands beside it.
+   */
+  overflow-wrap: break-word;
   position: relative;
 }
 

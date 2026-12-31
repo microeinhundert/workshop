@@ -16,6 +16,9 @@ const meta = preview.meta({
     isDrawn: true,
   },
   component: Block,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Map/Block',
 });
 
@@ -24,6 +27,25 @@ const meta = preview.meta({
  */
 export const Main = meta.story({
   tags: ['picture'],
+});
+
+/**
+ * The empty room between two parts of a block, one above the other.
+ */
+const roomBetween = (upper: HTMLElement, lower: HTMLElement) => {
+  return Math.round(lower.getBoundingClientRect().top - upper.getBoundingClientRect().bottom);
+};
+
+Main.test('keeps its groups further apart than the lines of one', async ({ canvas }) => {
+  const status = canvas.getByText('In the kitchen since 05:10');
+  const title = canvas.getByRole('heading');
+  const lead = canvas.getByText('Kneading the dough for a hundred loaves.');
+  const next = canvas.getByText('Then: the rolls');
+  const time = canvas.getByText('25 min so far, usual is 40 min.');
+  const mark = canvas.getByRole('link');
+
+  await expect([roomBetween(title, lead), roomBetween(next, time)]).toEqual([4, 4]);
+  await expect([roomBetween(status, title), roomBetween(lead, next), roomBetween(time, mark)]).toEqual([12, 12, 12]);
 });
 
 /**
@@ -37,6 +59,16 @@ export const Open = meta.story({
     },
   },
   tags: ['picture'],
+});
+
+Open.test('has its note under its title, and its mark beside it', async ({ canvas }) => {
+  const title = canvas.getByRole('heading').getBoundingClientRect();
+  const note = canvas.getByText('As soon as the wood is there.').getBoundingClientRect();
+  const mark = canvas.getByRole('link').getBoundingClientRect();
+
+  await expect([note.left, Math.round(note.top - title.bottom)]).toEqual([title.left, 4]);
+  await expect(mark.top + mark.height / 2).toBeCloseTo(title.top + title.height / 2, 0);
+  await expect(mark.left).toBeGreaterThan(title.right);
 });
 
 /**

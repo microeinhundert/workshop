@@ -136,6 +136,15 @@ export const Faded = meta.story({
 });
 
 /**
+ * Its words follow the reader's scheme, and the ground of its contributor does not.
+ */
+export const Unlit = meta.story({
+  render: () => {
+    return <p className="follows">Follows</p>;
+  },
+});
+
+/**
  * Two buttons no finger tells apart.
  */
 export const Small = meta.story({

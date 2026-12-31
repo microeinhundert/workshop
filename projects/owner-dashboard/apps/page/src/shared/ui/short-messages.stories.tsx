@@ -31,6 +31,14 @@ const meta = preview.meta({
     text: 'Done: Choose the colour of the awning',
   },
   component: Said,
+  parameters: {
+    docs: {
+      story: {
+        // A message stands over the lower edge of the window, and gives its page no height.
+        height: '160px',
+      },
+    },
+  },
   title: 'Parts/Short messages',
 });
 

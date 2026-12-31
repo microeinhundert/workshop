@@ -1,12 +1,12 @@
-import { Array, Option } from 'effect';
+import { Array, Number, Option, pipe, Struct } from 'effect';
 
 import { drawnCard } from '#src/features/map/lib/drawn-card.ts';
 import { drawnMarks, drawnStatus, drawnWarning } from '#src/features/map/lib/drawn-chips.ts';
 import { drawnDetail, drawnName } from '#src/features/map/lib/drawn-text.ts';
-import type { Frame } from '#src/features/map/lib/frame.ts';
-import type { MapBlock } from '#src/features/map/model/flow-map-description.ts';
+import { type Frame, narrower } from '#src/features/map/lib/frame.ts';
+import type { MapBlock, MapLink } from '#src/features/map/model/flow-map-description.ts';
 import type { Look } from '#src/features/map/model/look.ts';
-import { inRows, type Piece, piled, withRoom } from '#src/features/map/model/piece.ts';
+import { type Piece, piled, withAside, withRoom } from '#src/features/map/model/piece.ts';
 import type { Ground } from '#src/features/map/model/shapes.ts';
 
 /**
@@ -15,6 +15,10 @@ import type { Ground } from '#src/features/map/model/shapes.ts';
 const colorsOn = ({ color }: Look, isActive: boolean) => {
   if (isActive) {
     return {
+      alarm: {
+        ground: color('color-alarm'),
+        ink: color('color-on-alarm'),
+      },
       chip: color('color-chip-on-working'),
       ink: color('color-on-working'),
       mark: color('color-on-working'),
@@ -23,6 +27,10 @@ const colorsOn = ({ color }: Look, isActive: boolean) => {
   }
 
   return {
+    alarm: {
+      ground: color('color-on-alarm'),
+      ink: color('color-alarm'),
+    },
     chip: color('color-chip'),
     ink: color('color-ink'),
     mark: color('color-ink-quiet'),
@@ -54,63 +62,149 @@ const groundOf = ({ color, shadows, size }: Look, isActive: boolean): Ground => 
 };
 
 /**
- * What a block says, and its marks.
+ * The title of a block, and under it what belongs to it: what is done now, or the note of what waits.
  */
-const partsOf = (frame: Frame, { details, isActive, lead, links, next, status, title, warning }: MapBlock) => {
-  const { chip, ink, mark, quiet } = colorsOn(frame.look, isActive);
+const headingOf = (frame: Frame, { details, isActive, lead, next, title }: MapBlock): Piece => {
+  const { ink, quiet } = colorsOn(frame.look, isActive);
 
   const name = drawnName(frame, title, {
     color: ink,
     step: isActive ? 'name' : 'body',
   });
 
-  return {
-    details: Array.map([...details, ...Option.toArray(next)], (text) => {
-      return drawnDetail(frame, text, quiet);
-    }),
-    marks: drawnMarks(frame, links, {
-      ground: chip,
-      ink: mark,
-    }),
-    name,
-    over: Option.map(status, (text) => {
-      return drawnStatus(frame, text, ink);
-    }),
-    under: Option.map(lead, (text) => {
-      return drawnDetail(frame, text, ink);
-    }),
-    warning: Option.map(warning, (text) => {
-      return drawnWarning(frame, text);
-    }),
-  };
+  const under = Array.map(Option.toArray(lead), (text) => {
+    return drawnDetail(frame, text, ink);
+  });
+
+  const notes = Array.map(isActive ? [] : [...details, ...Option.toArray(next)], (text) => {
+    return drawnDetail(frame, text, quiet);
+  });
+
+  return piled([name, ...under, ...notes]);
 };
 
 /**
- * All that stands on a block. A name alone leaves the rest of its line to the marks.
+ * What a block that goes on says of itself beside its title, one line each. The first one brings
+ * the distance of a line, which its group does not have.
  */
-const contentOf = (frame: Frame, block: MapBlock): Piece => {
-  const { size } = frame.look;
-  const { details, marks, name, over, under, warning } = partsOf(frame, block);
+const factsOf = (frame: Frame, { details, next }: MapBlock): Option.Option<Piece> => {
+  const { quiet } = colorsOn(frame.look, true);
 
-  if (block.isActive) {
-    const below = Option.map(
-      marks,
+  return pipe(
+    [...details, ...Option.toArray(next)],
+    Array.map((text) => {
+      return drawnDetail(frame, text, quiet);
+    }),
+    Option.liftPredicate(Array.isReadonlyArrayNonEmpty),
+    Option.map(piled),
+    Option.map(
       withRoom({
-        above: size('space-part'),
+        above: -frame.look.size('space-line'),
+      }),
+    ),
+  );
+};
+
+/**
+ * All that stands on a block that goes on: its groups, all the same distance apart, and its marks last.
+ */
+const activeContent = (frame: Frame, block: MapBlock): Piece => {
+  const { links, status, warning } = block;
+  const { size } = frame.look;
+  const { alarm, chip, ink, mark } = colorsOn(frame.look, true);
+
+  const groups = Array.getSomes([
+    Option.map(status, (text) => {
+      return drawnStatus(frame, text, ink);
+    }),
+    Option.some(headingOf(frame, block)),
+    factsOf(frame, block),
+    Option.map(warning, (text) => {
+      return drawnWarning(frame, text, alarm);
+    }),
+    drawnMarks(frame, links, {
+      ground: chip,
+      ink: mark,
+    }),
+  ]);
+
+  return piled(groups, size('space-part'));
+};
+
+/**
+ * The marks of a block that waits. They are as wide as all of them in one row, and at most half the block with the
+ * distance to its title: once they take a second row, they keep that half.
+ */
+const marksAside = (frame: Frame, links: readonly MapLink[]): Option.Option<Piece> => {
+  const { chip, mark } = colorsOn(frame.look, false);
+  const most = frame.width / 2 - frame.look.size('space-entry');
+
+  /**
+   * The marks in rows of a width.
+   */
+  const marksIn = (width: number) => {
+    const room = {
+      ...frame,
+      width,
+    };
+
+    return drawnMarks(room, links, {
+      ground: chip,
+      ink: mark,
+    });
+  };
+
+  return Option.flatMap(marksIn(Number.Number.POSITIVE_INFINITY), (row) => {
+    if (row.width <= most) {
+      return Option.some(row);
+    }
+
+    return Option.map(
+      marksIn(most),
+      Struct.assign({
+        width: most,
       }),
     );
-
-    return piled([...Option.toArray(over), name, ...Option.toArray(under), ...details, ...Array.getSomes([warning, below])]);
-  }
-
-  const first = inRows([...Option.toArray(over), name, ...Array.getSomes([under, warning, marks])], {
-    gap: size('space-entry'),
-    isSpread: true,
-    rowGap: 0,
-    width: frame.width,
   });
+};
 
-  return piled([first, ...details]);
+/**
+ * The title of a block that waits, with the marks beside the first line of it.
+ */
+const waitingHeading = (frame: Frame, block: MapBlock): Piece => {
+  const { size } = frame.look;
+
+  return Option.match(marksAside(frame, block.links), {
+    onNone: () => {
+      return headingOf(frame, block);
+    },
+    onSome: (marks) => {
+      return withAside(headingOf(narrower(frame, marks.width + size('space-entry')), block), marks, {
+        above: (size('line-body') - size('line-caption') - 2 * size('space-line')) / 2,
+        width: frame.width,
+      });
+    },
+  });
+};
+
+/**
+ * All that stands on a block that waits: as on one that goes on, but its marks stand beside its title.
+ */
+const waitingContent = (frame: Frame, block: MapBlock): Piece => {
+  const { size } = frame.look;
+  const { alarm, ink } = colorsOn(frame.look, false);
+
+  const groups = Array.getSomes([
+    Option.map(block.status, (text) => {
+      return drawnStatus(frame, text, ink);
+    }),
+    Option.some(waitingHeading(frame, block)),
+    Option.map(block.warning, (text) => {
+      return drawnWarning(frame, text, alarm);
+    }),
+  ]);
+
+  return piled(groups, size('space-part'));
 };
 
 /**
@@ -118,6 +212,10 @@ const contentOf = (frame: Frame, block: MapBlock): Piece => {
  */
 export const drawnBlock = (frame: Frame, block: MapBlock): Piece => {
   return drawnCard(frame, groundOf(frame.look, block.isActive), (inner) => {
-    return contentOf(inner, block);
+    if (block.isActive) {
+      return activeContent(inner, block);
+    }
+
+    return waitingContent(inner, block);
   });
 };

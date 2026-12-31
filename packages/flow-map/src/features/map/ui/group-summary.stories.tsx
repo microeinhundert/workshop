@@ -15,6 +15,9 @@ const meta = preview.meta({
     group: EXAMPLE_GROUP,
   },
   component: GroupSummary,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Map/Group',
 });
 

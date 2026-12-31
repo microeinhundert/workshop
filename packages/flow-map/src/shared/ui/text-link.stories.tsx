@@ -12,6 +12,9 @@ const meta = preview.meta({
     url: 'https://example.com/pages/12',
   },
   component: TextLink,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Text link',
 });
 

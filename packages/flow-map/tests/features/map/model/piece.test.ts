@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { inRows, type Piece, piled } from '#src/features/map/model/piece.ts';
+import { inRows, type Piece, piled, withAside } from '#src/features/map/model/piece.ts';
 
 /**
  * A piece that writes its name and where it stands.
@@ -32,7 +32,6 @@ describe('The pieces of an image', () => {
   it('stand side by side, each in the middle of its row, and begin a new row where one is full', () => {
     const rows = inRows([named('a', 40, 10), named('b', 40, 20), named('c', 40, 10)], {
       gap: 5,
-      isSpread: false,
       rowGap: 3,
       width: 100,
     });
@@ -41,21 +40,19 @@ describe('The pieces of an image', () => {
     assert.strictEqual(rows.height, 33);
   });
 
-  it('leave the rest of a spread row between them', () => {
-    const row = inRows([named('a', 20, 10), named('b', 30, 10)], {
-      gap: 5,
-      isSpread: true,
-      rowGap: 0,
+  it('have what stands beside them at the right edge, in the middle of their first line', () => {
+    const both = withAside(named('a', 60, 48), named('b', 20, 28), {
+      above: -2,
       width: 100,
     });
 
-    assert.strictEqual(row.draw(0, 0), 'a at 0, 0; b at 70, 0; ');
+    assert.strictEqual(both.draw(0, 0), 'a at 0, 0; b at 80, -2; ');
+    assert.deepStrictEqual([both.width, both.height], [100, 48]);
   });
 
   it('have a row of their own where they are wider than it', () => {
     const rows = inRows([named('a', 200, 10), named('b', 20, 10)], {
       gap: 5,
-      isSpread: false,
       rowGap: 0,
       width: 100,
     });

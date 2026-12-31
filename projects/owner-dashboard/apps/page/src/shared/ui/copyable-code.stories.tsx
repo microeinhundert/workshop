@@ -19,6 +19,9 @@ const meta = preview.meta({
     code: 'bakery labels --print bread',
   },
   component: CopyableCode,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Copyable code',
 });
 

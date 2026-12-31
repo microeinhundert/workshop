@@ -23,6 +23,9 @@ const meta = preview.meta({
     entries: entriesOf(7),
   },
   component: ShortenedList,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Shortened list',
 });
 

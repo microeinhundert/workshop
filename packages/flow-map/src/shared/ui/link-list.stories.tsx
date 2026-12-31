@@ -22,6 +22,9 @@ const meta = preview.meta({
     ],
   },
   component: LinkList,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Link list',
 });
 

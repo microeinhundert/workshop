@@ -1,4 +1,4 @@
-import { Array, Function, Number, pipe, Predicate, Struct } from 'effect';
+import { Array, Function, Number, pipe, String, Struct } from 'effect';
 
 /**
  * A part of an image: how large it is, and what it draws once it knows its upper left corner, as SVG.
@@ -23,17 +23,9 @@ interface Room {
  */
 interface Rows {
   readonly gap: number;
-  readonly isSpread: boolean;
   readonly rowGap: number;
   readonly width: number;
 }
-
-/**
- * The widths of pieces side by side, without the gaps.
- */
-const widthsOf = (pieces: readonly Piece[]) => {
-  return Number.sumAll(Array.map(pieces, Struct.get('width')));
-};
 
 /**
  * The largest of some lengths.
@@ -88,15 +80,14 @@ export const piled = (pieces: readonly Piece[], gap = 0): Piece => {
 };
 
 /**
- * One row, every piece in its middle. A spread one leaves the rest of its width between the pieces.
+ * One row, every piece in its middle.
  */
-const row = (pieces: readonly Piece[], { gap, isSpread, width }: Rows): Piece => {
+const row = (pieces: readonly Piece[], gap: number): Piece => {
   const height = largestOf(Array.map(pieces, Struct.get('height')));
-  const between = isSpread && Predicate.isTupleOfAtLeast(pieces, 2) ? (width - widthsOf(pieces)) / (pieces.length - 1) : gap;
 
   const [end, placed] = Array.mapAccum(pieces, 0, (start, piece) => {
     return [
-      start + piece.width + between,
+      start + piece.width + gap,
       {
         piece,
         start,
@@ -115,7 +106,7 @@ const row = (pieces: readonly Piece[], { gap, isSpread, width }: Rows): Piece =>
       );
     },
     height,
-    width: Number.max(0, end - between),
+    width: Number.max(0, end - gap),
   };
 };
 
@@ -148,8 +139,21 @@ export const inRows: {
   const broken = Array.chop(pieces, (rest) => {
     const [first, others] = firstRow(rest, rows);
 
-    return [row(first, rows), others];
+    return [row(first, rows.gap), others];
   });
 
   return piled(broken, rows.rowGap);
 });
+
+/**
+ * A piece with another at the right edge of the width, whose upper edge stands this far below that of the first.
+ */
+export const withAside = (piece: Piece, aside: Piece, { above, width }: { readonly above: number; readonly width: number }): Piece => {
+  return {
+    draw: (left, top) => {
+      return String.concat(piece.draw(left, top), aside.draw(left + width - aside.width, top + above));
+    },
+    height: Number.max(piece.height, aside.height + 2 * above),
+    width,
+  };
+};

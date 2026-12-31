@@ -11,6 +11,9 @@ const meta = preview.meta({
     children: 'Two loaves of one name can differ by half, so the price of a loaf alone would mislead whoever compares them. The scales in the shop give the weight, and the page shows the price of a hundred grams beside it.',
   },
   component: Detail,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Detail',
 });
 

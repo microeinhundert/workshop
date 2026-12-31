@@ -1,4 +1,4 @@
-import { Option } from 'effect';
+import { Array, Option } from 'effect';
 
 import type { FlowMapDescription, MapAttachment, MapBlock, MapGroup } from '#src/features/map/model/flow-map-description.ts';
 import { placeId } from '#src/features/map/model/place-id.ts';
@@ -63,6 +63,26 @@ const SIDE_BLOCK: MapBlock = {
   id: placeId('wood'),
   next: Option.some('Leads to: Heat the ovens'),
   title: 'Fetch the wood',
+};
+
+/**
+ * A block that has not begun and has all a block can have, with
+ * a word longer than its line and more marks than fit beside it.
+ */
+const FULL_BLOCK: MapBlock = {
+  ...OPEN_BLOCK,
+  details: ['As soon as the shop is swept.'],
+  id: placeId('baskets'),
+  links: Array.map(['1204', '1205', '1206', '1207', '1208'], (mark) => {
+    return {
+      ...EXAMPLE_LINK,
+      label: `Page ${mark}: the baskets`,
+      mark,
+    };
+  }),
+  status: Option.some('Waits for the shop'),
+  title: 'Set out the Sonnenblumenkernbrotverkaufskörbe',
+  warning: Option.some('A basket is missing.'),
 };
 
 /**
@@ -140,6 +160,7 @@ export const STILL_MAP: FlowMapDescription = {
           warning: Option.some('The flour runs out.'),
         },
         OPEN_BLOCK,
+        FULL_BLOCK,
       ],
       progress: Option.none(),
     },
