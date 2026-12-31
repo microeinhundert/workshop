@@ -97,6 +97,15 @@ export const SHADER_CRASH_LOG = unindent`
 `;
 
 /**
+ * The log of a test run whose prefix no test starts with, which the engine ends without a
+ * report (`HandleRefreshTestCallback`, `AutomationCommandline.cpp`), whatever it exits with.
+ */
+export const UNMATCHED_TEST_LOG = unindent`
+  [2026.12.23-17.02.34:102][  0]LogAutomationCommandLine: Error: No automation tests matched '^Perihelion.Nothing'
+  [2026.12.23-17.02.34:104][  0]LogAutomationCommandLine: Display: ...Automation Test Queue Empty 0 tests performed.
+`;
+
+/**
  * The log of a test run in which a Spec passed and nothing crashed, a check the
  * engine carried on after among its lines, with a frame of the stage's in its stack.
  */

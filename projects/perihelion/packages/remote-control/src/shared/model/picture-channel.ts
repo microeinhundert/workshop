@@ -3,7 +3,7 @@
 import { Schema } from 'effect';
 
 import type { SwungMeasure } from '#src/shared/model/channel-measures.ts';
-import { PHASER, programmedRefusal } from '#src/shared/model/channel-value.ts';
+import { PHASER, PROGRAMMED_COUNTS, PROGRAMMED_NUMBERS } from '#src/shared/model/channel-value.ts';
 import { blendingStep, phaserThrough, PICTURE_PHASE, snappingStep, swingStep } from '#src/shared/model/phaser.ts';
 
 /**
@@ -34,7 +34,7 @@ const programmedNumbers = <Measure extends Schema.Top>({ measure, swing }: Swung
       })
       .pipe(Schema.optionalKey),
     values: aloneOf(measure),
-  }).check(Schema.makeFilter(programmedRefusal));
+  }).check(PROGRAMMED_NUMBERS);
 };
 
 /**
@@ -48,7 +48,7 @@ const programmedCounts = <Measure extends Schema.Top>(measure: Measure) => {
       })
       .pipe(Schema.optionalKey),
     values: aloneOf(measure),
-  }).check(Schema.makeFilter(programmedRefusal));
+  }).check(PROGRAMMED_COUNTS);
 };
 
 /**
