@@ -26,7 +26,9 @@ export const lintCommand = Command.make(
     ),
     since: Flag.String('since').pipe(
       Flag.optional,
-      Flag.withDescription('Check only the translation units that changed since this commit, committed or not, and those that include a file that did, which the dependency files of the last unreal:build tell: what to run before a commit'),
+      Flag.withDescription(
+        'Check only the translation units that changed since this commit, committed or not, and those that include a file that did, which the dependency files of the last unreal:build tell: what to run before a commit. A changed Build.cs reaches the units of its module, or every unit where another module is built on it, as Perihelion.Build.cs does, since it sets their compiler arguments; a changed .clang-tidy, Target.cs, .uproject or .uplugin always reaches every unit',
+      ),
     ),
   },
   lintSources,
