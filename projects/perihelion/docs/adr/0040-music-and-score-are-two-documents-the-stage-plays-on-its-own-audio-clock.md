@@ -1,4 +1,4 @@
-# A Score is one document, which the Stage plays on its own audio clock
+# A Track's music and its Score are two documents, which the Stage plays on its own audio clock
 
 - Status: accepted
 - Date: 2026-12-25
@@ -10,7 +10,7 @@ Today the Stage plays a built-in Score of 90 seconds at 128 BPM, and a program t
 
 ## Decision
 
-- **One document.** A Track's Score is one versioned document. The model and the editor write the same one, and nothing else describes the Show.
+- **Two documents.** The music of a Track (its Grid, its Onsets, its energy) is one versioned document, and the Score laid over it another, which names its Track by ID. The music is measured and the Score is written, so a corrected Grid keeps the Score (#3644). The model and the editor write the same Score, and nothing else describes the Show.
 - **Musical time over a Grid.** Clips lie at bars and beats. The Grid says when each beat falls and allows the tempo to change, so a DJ's mix fits the format later.
 - **Clips on Lanes.** A Lane belongs to a group of the Rig or to an effect; a Clip is a preset or a phaser with a length and fades. A single Fixture's values are an exception inside a Clip and never get a Lane.
 - **Onsets are measured beforehand.** A Clip may answer every kick or snare, or follow the energy. Those are found once and stored with the Track, so a person can move or delete one and every Show is the same. The Stage does not listen while it plays.

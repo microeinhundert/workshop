@@ -38,31 +38,33 @@ const WirePixelLineParameters = PixelLineParameters.mapFields(
 );
 
 /**
- * `FPerihelionPixelLines`, the command of `SetPixelLines`, whose entries
- * (`FPerihelionPixelLine`) name their stretch by three `TOptional` fields. Each entry
+ * `FPerihelionPixelLine`, the stretch an entry programs, named by three `TOptional` fields. It
  * keeps the domain's check of its stretch, which reads the same type on both sides.
  */
+export const WirePixelLineEntry = PixelLineEntry.mapFields(
+  Struct.evolve({
+    from: Function.constant(deskOptional('From', LineMetres)),
+    line: Function.constant(deskOptional('Line', PixelLineIndex)),
+    parameters: Function.constant(WirePixelLineParameters),
+    to: Function.constant(deskOptional('To', LineMetres)),
+  }),
+  {
+    unsafePreserveChecks: true,
+  },
+).pipe(
+  Schema.encodeKeys({
+    from: 'From',
+    line: 'Line',
+    parameters: 'Parameters',
+    to: 'To',
+  }),
+);
+
+/**
+ * `FPerihelionPixelLines`, the command of `SetPixelLines`.
+ */
 export const WirePixelLines = Schema.Struct({
-  lines: Schema.Array(
-    PixelLineEntry.mapFields(
-      Struct.evolve({
-        from: Function.constant(deskOptional('From', LineMetres)),
-        line: Function.constant(deskOptional('Line', PixelLineIndex)),
-        parameters: Function.constant(WirePixelLineParameters),
-        to: Function.constant(deskOptional('To', LineMetres)),
-      }),
-      {
-        unsafePreserveChecks: true,
-      },
-    ).pipe(
-      Schema.encodeKeys({
-        from: 'From',
-        line: 'Line',
-        parameters: 'Parameters',
-        to: 'To',
-      }),
-    ),
-  ),
+  lines: Schema.Array(WirePixelLineEntry),
 }).pipe(
   Schema.encodeKeys({
     lines: 'Lines',

@@ -2,6 +2,7 @@
 
 import { Duration, Schema } from 'effect';
 
+import { ContentHash } from '#src/shared/model/content-hash.ts';
 import { between, upToComposedLength } from '#src/shared/model/measure-range.ts';
 
 /**
@@ -34,11 +35,7 @@ export type ArtistName = typeof ArtistName.Type;
  * What an announcement is asked for by: a SHA-256 in 64 small hexadecimal
  * digits. The stage takes the ID and never a path or an address.
  */
-export const AnnouncementId = Schema.String.check(
-  Schema.isPattern(/^[\da-f]{64}$/u, {
-    expected: '64 digits, 0 to 9 and a to f',
-  }),
-).pipe(Schema.brand('AnnouncementId'));
+export const AnnouncementId = ContentHash.pipe(Schema.brand('AnnouncementId'));
 
 /**
  * What an announcement is asked for by.

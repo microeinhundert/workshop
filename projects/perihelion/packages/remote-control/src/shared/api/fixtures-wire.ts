@@ -13,7 +13,7 @@ import { Selection } from '#src/shared/model/selection.ts';
 /**
  * `EPerihelionFixtureGroup` by the names Remote Control reads and writes.
  */
-const WireFixtureGroup = Schema.Literals(['Apron', 'RearTruss', 'Rails', 'Ladders', 'BackRow', 'FlownFront', 'FlownSecond', 'FlownThird', 'FlownRear', 'GapColumns']).transform(FixtureGroup.literals);
+export const WireFixtureGroup = Schema.Literals(['Apron', 'RearTruss', 'Rails', 'Ladders', 'BackRow', 'FlownFront', 'FlownSecond', 'FlownThird', 'FlownRear', 'GapColumns']).transform(FixtureGroup.literals);
 
 /**
  * `EPerihelionShutterMode` by the names Remote Control reads and writes.
@@ -113,32 +113,35 @@ const WireFixtureParameters = FixtureParameters.mapFields(
 );
 
 /**
- * `FPerihelionFixtures`, the command of `SetFixtures`, whose entries (`FPerihelionFixture`) name their Fixtures by
- * optional fields. Each entry keeps the domain's check of its index, which reads the same type on both sides.
+ * `FPerihelionFixture`, the Fixtures an entry programs, named by optional fields. It
+ * keeps the domain's check of its index, which reads the same type on both sides.
+ */
+export const WireFixtureEntry = FixtureEntry.mapFields(
+  Struct.evolve({
+    group: Function.constant(deskOptional('Group', WireFixtureGroup)),
+    id: Function.constant(deskOptional('Id', FixtureId)),
+    index: Function.constant(deskOptional('Index', FixtureIndex)),
+    parameters: Function.constant(WireFixtureParameters),
+    selection: Function.constant(Schema.optionalKey(wireSelection(Selection))),
+  }),
+  {
+    unsafePreserveChecks: true,
+  },
+).pipe(
+  Schema.encodeKeys({
+    group: 'Group',
+    id: 'Id',
+    index: 'Index',
+    parameters: 'Parameters',
+    selection: 'Selection',
+  }),
+);
+
+/**
+ * `FPerihelionFixtures`, the command of `SetFixtures`.
  */
 export const WireFixtures = Schema.Struct({
-  fixtures: Schema.Array(
-    FixtureEntry.mapFields(
-      Struct.evolve({
-        group: Function.constant(deskOptional('Group', WireFixtureGroup)),
-        id: Function.constant(deskOptional('Id', FixtureId)),
-        index: Function.constant(deskOptional('Index', FixtureIndex)),
-        parameters: Function.constant(WireFixtureParameters),
-        selection: Function.constant(Schema.optionalKey(wireSelection(Selection))),
-      }),
-      {
-        unsafePreserveChecks: true,
-      },
-    ).pipe(
-      Schema.encodeKeys({
-        group: 'Group',
-        id: 'Id',
-        index: 'Index',
-        parameters: 'Parameters',
-        selection: 'Selection',
-      }),
-    ),
-  ),
+  fixtures: Schema.Array(WireFixtureEntry),
 }).pipe(
   Schema.encodeKeys({
     fixtures: 'Fixtures',

@@ -15,7 +15,7 @@ const WireLaserPattern = Schema.Literals(['Line', 'Circle']).transform(LaserPatt
 /**
  * `EPerihelionLaserBank` by the names Remote Control reads and writes.
  */
-const WireLaserBank = Schema.Literals(['Low', 'Wing', 'Upper', 'Gaps']).transform(LaserBank.literals);
+export const WireLaserBank = Schema.Literals(['Low', 'Wing', 'Upper', 'Gaps']).transform(LaserBank.literals);
 
 /**
  * `FPerihelionLaserParameters`, a laser projector's look.
@@ -51,32 +51,35 @@ const WireLaserParameters = LaserParameters.mapFields(
 );
 
 /**
- * `FPerihelionLasers`, the command of `SetLasers`, whose entries (`FPerihelionLaser`) carry a plain index, written
- * only where it names the projector, beside the optional bank and gap. Each entry keeps the domain's check of how it
- * names its projectors, which reads the same type on both sides.
+ * `FPerihelionLaser`, the projectors an entry programs: it carries a plain index, written
+ * only where it names the projector, beside the optional bank and gap. It keeps the
+ * domain's check of how it names its projectors, which reads the same type on both sides.
+ */
+export const WireLaserEntry = LaserEntry.mapFields(
+  Struct.evolve({
+    bank: Function.constant(deskOptional('Bank', WireLaserBank)),
+    gap: Function.constant(deskOptional('Gap', GapColumn)),
+    parameters: Function.constant(WireLaserParameters),
+    selection: Function.constant(Schema.optionalKey(wireSelection(LaserSelection))),
+  }),
+  {
+    unsafePreserveChecks: true,
+  },
+).pipe(
+  Schema.encodeKeys({
+    bank: 'Bank',
+    gap: 'Gap',
+    index: 'Index',
+    parameters: 'Parameters',
+    selection: 'Selection',
+  }),
+);
+
+/**
+ * `FPerihelionLasers`, the command of `SetLasers`.
  */
 export const WireLasers = Schema.Struct({
-  lasers: Schema.Array(
-    LaserEntry.mapFields(
-      Struct.evolve({
-        bank: Function.constant(deskOptional('Bank', WireLaserBank)),
-        gap: Function.constant(deskOptional('Gap', GapColumn)),
-        parameters: Function.constant(WireLaserParameters),
-        selection: Function.constant(Schema.optionalKey(wireSelection(LaserSelection))),
-      }),
-      {
-        unsafePreserveChecks: true,
-      },
-    ).pipe(
-      Schema.encodeKeys({
-        bank: 'Bank',
-        gap: 'Gap',
-        index: 'Index',
-        parameters: 'Parameters',
-        selection: 'Selection',
-      }),
-    ),
-  ),
+  lasers: Schema.Array(WireLaserEntry),
 }).pipe(
   Schema.encodeKeys({
     lasers: 'Lasers',

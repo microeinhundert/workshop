@@ -1,6 +1,6 @@
 // @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
 
-import { Schema } from 'effect';
+import { Array, Schema, String } from 'effect';
 
 import { DESK_NAME_FORM, DeskName } from '#src/shared/model/desk-name.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
@@ -17,6 +17,18 @@ export const PresetName = DeskName.pipe(Schema.brand('PresetName'));
  * The name of a colour preset.
  */
 export type PresetName = typeof PresetName.Type;
+
+/**
+ * The names of the palette's two colours, without capitals.
+ */
+const PALETTE_NAMES = ['key', 'accent'];
+
+/**
+ * Whether a name is one of the palette's two colours, which are always there and never stored.
+ */
+export const isPaletteName = (name: string) => {
+  return Array.contains(PALETTE_NAMES, String.toLowerCase(name));
+};
 
 /**
  * A colour under a name, which every colour that names it follows.

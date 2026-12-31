@@ -7,7 +7,7 @@ import { ChannelsColour, PresetColour } from '#src/shared/model/stage-colour.ts'
 /**
  * `FPerihelionColorValue`, a colour by its own channels.
  */
-const WireLightColour = LightColour.pipe(
+export const WireLightColour = LightColour.pipe(
   Schema.encodeKeys({
     blue: 'B',
     green: 'G',

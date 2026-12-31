@@ -181,7 +181,7 @@ It has a clock of its own and belongs to no **Act**, and the **Director** may le
 The program a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The built-in **Score** has six **Acts** at 128 BPM.
 _Avoid_: Timeline, sequence, show file
 
-A **Track**'s is written over its **Grid**, by a model, by hand or by both.
+A **Track**'s is written over its **Grid**, by a model, by hand or by both. It is a document of its own beside the **Music**, and brings the presets and drawings its **Clips** name.
 
 **Act**:
 A section of a **Score** with its own palette and effects (the pyrotechnics fire in some **Acts** only): 32 beats long in the built-in **Score**.
@@ -249,8 +249,18 @@ _Avoid_: Web app, client, studio
 It keeps the **Tracks** and their **Scores**, has a **Score** programmed, edits it and holds the **Director**.
 
 **Track**:
-One piece of music a person has added to the **Launcher**, with the **Grid** and the **Onsets** measured from it.
+One piece of music a person has added to the **Launcher**, with the **Music** measured from it. The **Stage** asks for it by an ID.
 _Avoid_: Song, audio file, lane (which holds **Clips**)
+_In the docs_: left out
+
+**Music**:
+The document of what is measured from a **Track**'s sound: its **Grid**, its **Onsets** and its **Energy**.
+_Avoid_: Analysis, metadata, beat data
+_In the docs_: left out
+
+**Energy**:
+How much is going on in a **Track** from one moment to the next, from 0 to 1, which a **Clip** may follow. An **Act** gives the crowd an energy of its own.
+_Avoid_: Loudness, intensity, volume
 _In the docs_: left out
 
 **Announcement**:
@@ -274,9 +284,11 @@ _Avoid_: Track (which is the music), channel (which is the **Desk**'s), layer
 _In the docs_: left out
 
 **Clip**:
-What a **Lane** plays from one beat to another: a stored setting or a movement with its fades, which may answer the **Onsets** or follow the **Track**'s energy.
+What a **Lane** plays from one beat to another: a stored setting or a movement with its fades, which may answer the **Onsets** or follow the **Energy**.
 _Avoid_: Block, event, region
 _In the docs_: left out
+
+Two of one **Lane** may touch and never overlap. One that a person changed is marked, and the model leaves it alone.
 
 ### The desk
 
@@ -436,7 +448,7 @@ _In the docs_: left out
 - The **Desk** plays what is on, the **Opening** and then the **Score**, as **Playback**; what the **Director** sets goes into the **Programmer**, which wins channel by channel until a **Release**.
 - A **Director** drives a **Stage** only where both hold one **API version**.
 - A **Fixture** has one **Mounting** and one **Carrier**; its **Pan** and **Tilt** turn in the frame they set.
-- A **Track** has one **Grid** and its **Onsets**; a **Track**'s **Score** lays **Clips** on **Lanes** at the **Grid**'s beats.
+- A **Track** has one **Music**, which holds its **Grid**, its **Onsets** and its **Energy**; a **Track**'s **Score** lays **Clips** on **Lanes** at the **Grid**'s beats.
 - A **Score** is made of **Acts**; in the built-in one an **Act** is made of **Phrases**, and each **Phrase** opens with a main **Look** and carries one **Cue**.
 - A **Look** changes what the **Stage** shows, never where a person watches it from: a **View** is the watcher's choice, and its **Image** is the camera's.
 - The **Generator** builds the **Stage**; a **Show** only plays on what it built.

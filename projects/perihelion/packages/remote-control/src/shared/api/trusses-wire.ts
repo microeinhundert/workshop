@@ -38,33 +38,39 @@ const WireRailParameters = RailParameters.mapFields(
 );
 
 /**
- * `FPerihelionTrusses`, the command of `SetTrusses`, whose entries (`FPerihelionTruss`) carry a plain index.
+ * `FPerihelionTruss` of a Flown batten, which carries a plain index.
+ */
+export const WireFlownEntry = FlownEntry.mapFields(
+  Struct.evolve({
+    parameters: Function.constant(WireFlownParameters),
+  }),
+).pipe(
+  Schema.encodeKeys({
+    index: 'Index',
+    parameters: 'Parameters',
+  }),
+);
+
+/**
+ * `FPerihelionTruss` of a Rail, which carries a plain index.
+ */
+export const WireRailEntry = RailEntry.mapFields(
+  Struct.evolve({
+    parameters: Function.constant(WireRailParameters),
+  }),
+).pipe(
+  Schema.encodeKeys({
+    index: 'Index',
+    parameters: 'Parameters',
+  }),
+);
+
+/**
+ * `FPerihelionTrusses`, the command of `SetTrusses`.
  */
 export const WireTrusses = Schema.Struct({
-  flown: Schema.Array(
-    FlownEntry.mapFields(
-      Struct.evolve({
-        parameters: Function.constant(WireFlownParameters),
-      }),
-    ).pipe(
-      Schema.encodeKeys({
-        index: 'Index',
-        parameters: 'Parameters',
-      }),
-    ),
-  ),
-  rails: Schema.Array(
-    RailEntry.mapFields(
-      Struct.evolve({
-        parameters: Function.constant(WireRailParameters),
-      }),
-    ).pipe(
-      Schema.encodeKeys({
-        index: 'Index',
-        parameters: 'Parameters',
-      }),
-    ),
-  ),
+  flown: Schema.Array(WireFlownEntry),
+  rails: Schema.Array(WireRailEntry),
 }).pipe(
   Schema.encodeKeys({
     flown: 'Flown',
