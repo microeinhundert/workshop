@@ -67,7 +67,7 @@ const CHECKS = packageConfig({
     },
     {
       // The database calls back outside of any fiber, one change after another, and waits for no answer.
-      files: ['src/shared/api/claude-document-store.ts', 'tests/shared/api/claude-document-store.test.ts'],
+      files: ['src/shared/api/claude-document-store.ts', 'tests/helpers/claude-database.ts'],
       rules: {
         'house/no-unsafe-effect-apis': [
           'error',

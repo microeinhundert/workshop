@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { CheckboxButton, CheckboxField } from 'react-aria-components/Checkbox';
 
 import { useKeptFocus } from '#src/shared/ui/use-kept-focus.ts';
 
@@ -17,15 +18,16 @@ interface CheckProps {
 }
 
 /**
- * A box to tick, with room for a finger. It is the browser's own: the one of React Aria has its focus on a hidden
- * element of one pixel, where a screen reader's touch does not find it.
+ * A box to tick, with room for a finger.
  */
 export const Check = ({ isChecked, name, onPress }: CheckProps): ReactElement => {
-  const box = useKeptFocus<HTMLInputElement>();
+  const input = useKeptFocus<HTMLInputElement>();
 
   return (
-    <label className="check">
-      <input aria-label={name} checked={isChecked} className="check-box" onChange={onPress} ref={box} type="checkbox" />
-    </label>
+    <CheckboxField aria-label={name} className="check-field" inputRef={input} isSelected={isChecked} onChange={onPress}>
+      <CheckboxButton className="check">
+        <span className="check-box" />
+      </CheckboxButton>
+    </CheckboxField>
   );
 };

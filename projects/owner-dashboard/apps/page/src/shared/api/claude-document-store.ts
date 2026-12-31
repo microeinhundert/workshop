@@ -18,6 +18,12 @@ interface ClaudeDocument {
  */
 interface ClaudeSnapshot {
   readonly docs: readonly ClaudeDocument[];
+  readonly metadata: {
+    /**
+     * Whether the database has not confirmed it, such as a copy that the browser kept from an earlier visit.
+     */
+    readonly fromCache: boolean;
+  };
 }
 
 /**
@@ -74,6 +80,14 @@ const storedDocuments = ({ docs }: ClaudeSnapshot): readonly StoredDocument[] =>
 };
 
 /**
+ * Whether a snapshot says anything. That nothing is stored only the database
+ * knows: a copy from an earlier visit may be empty while something waits.
+ */
+const isAnswer = ({ docs, metadata }: ClaudeSnapshot) => {
+  return Array.isReadonlyArrayNonEmpty(docs) || !metadata.fromCache;
+};
+
+/**
  * Follows a collection, and gives what ends that.
  */
 const subscribe = (database: ClaudeDatabase, collection: string, queue: Queue.Enqueue<ClaudeSnapshot, CollectionLost>) => {
@@ -124,7 +138,7 @@ const unsubscribe = (stop: () => void) => {
 const snapshotsOf = (database: ClaudeDatabase, collection: string) => {
   return Stream.callback<ClaudeSnapshot, CollectionLost>((queue) => {
     return Effect.acquireRelease(subscribe(database, collection, queue), unsubscribe);
-  }).pipe(Stream.map(storedDocuments));
+  }).pipe(Stream.filter(isAnswer), Stream.map(storedDocuments));
 };
 
 /**

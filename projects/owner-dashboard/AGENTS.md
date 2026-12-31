@@ -9,3 +9,7 @@ The Dashboard is the owner's private page about the work in this repository ([`R
 - **A document may be wrong in any way.** Its fields go through `readableKey` and `readableItems` of [`readable.ts`](apps/page/src/shared/model/readable.ts), which take what cannot be read for absent, so one bad field never costs more than itself.
 - **The page reaches no other host.** The frame it runs in refuses every request to one, so a typeface, a picture or a script comes with the build.
 - **The look is the owner's choice**: blue is what is at work, yellow is what waits for the owner, and nothing else takes either colour.
+
+## Read before you act
+
+- **Uploading the page, or a change to how it is uploaded**: [Uploading the page](docs/uploading.md).

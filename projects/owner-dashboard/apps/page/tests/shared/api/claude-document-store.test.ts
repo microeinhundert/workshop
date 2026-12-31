@@ -1,67 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Fiber, Function, Layer, Option, Predicate, Queue, Result, type Schema, Stream } from 'effect';
+import { Array, Effect, Fiber, Function, Layer, Option, Predicate, Queue, Result, Stream } from 'effect';
 
 import { layerClaude } from '#src/shared/api/claude-document-store.ts';
-import { type DocumentChange, type DocumentId, DocumentIdSchema, DocumentStore } from '#src/shared/model/document-store.ts';
-
-/**
- * What the page handed to the database to follow a collection.
- */
-interface Followed {
-  readonly onError: (error: { readonly code: string; readonly message: string }) => void;
-  readonly onNext: (snapshot: {
-    readonly docs: readonly {
-      readonly data: () => Schema.Json;
-      readonly id: string;
-    }[];
-  }) => void;
-}
-
-/**
- * A database that tells the test who follows it, and who stops.
- */
-const makeDatabase = Effect.gen(function* () {
-  const follows = yield* Queue.unbounded<Followed>();
-  const changes = yield* Queue.unbounded<DocumentChange>();
-  const ends = yield* Queue.unbounded<string>();
-
-  const database = {
-    collection: (name: string) => {
-      return {
-        doc: (id: DocumentId) => {
-          return {
-            update: (fields: Schema.JsonObject) => {
-              Queue.offerUnsafe(changes, {
-                collection: name,
-                fields,
-                id,
-              });
-
-              return Promise.resolve();
-            },
-          };
-        },
-        onSnapshot: (onNext: Followed['onNext'], onError: Followed['onError']) => {
-          Queue.offerUnsafe(follows, {
-            onError,
-            onNext,
-          });
-
-          return () => {
-            Queue.offerUnsafe(ends, name);
-          };
-        },
-      };
-    },
-  };
-
-  return {
-    changes,
-    database,
-    ends,
-    follows,
-  };
-});
+import { type DocumentChange, DocumentIdSchema, DocumentStore } from '#src/shared/model/document-store.ts';
+import { CONFIRMED, type Followed, makeDatabase } from '#tests/helpers/claude-database.ts';
 
 /**
  * Follows the log of the store.
@@ -99,6 +41,7 @@ describe('The database of an artifact as a store', () => {
 
       onNext({
         docs: [],
+        metadata: CONFIRMED,
       });
       onNext({
         docs: [
@@ -109,6 +52,7 @@ describe('The database of an artifact as a store', () => {
             id: 'a',
           },
         ],
+        metadata: CONFIRMED,
       });
 
       const given = yield* Fiber.join(running);
@@ -129,6 +73,48 @@ describe('The database of an artifact as a store', () => {
     });
   });
 
+  it.effect('takes an empty copy of an earlier visit for no answer, and a filled one for what there is', () => {
+    return Effect.gen(function* () {
+      const { database, follows } = yield* makeDatabase;
+      const running = yield* followedLog.pipe(Stream.take(2), Stream.provide(layerClaude(Function.constant(Promise.resolve(database)))), Stream.runCollect, Effect.forkChild);
+      const { onNext } = yield* Queue.take(follows);
+
+      const kept = {
+        fromCache: true,
+      };
+
+      onNext({
+        docs: [],
+        metadata: kept,
+      });
+      onNext({
+        docs: [
+          {
+            data: Function.constant({}),
+            id: 'a',
+          },
+        ],
+        metadata: kept,
+      });
+      onNext({
+        docs: [],
+        metadata: CONFIRMED,
+      });
+
+      const given = yield* Fiber.join(running);
+
+      assert.deepStrictEqual(given, [
+        [
+          {
+            fields: {},
+            id: DocumentIdSchema.make('a'),
+          },
+        ],
+        [],
+      ]);
+    });
+  });
+
   it.effect('says that the collection is lost, after what it had given', () => {
     return Effect.gen(function* () {
       const { database, follows } = yield* makeDatabase;
@@ -137,6 +123,7 @@ describe('The database of an artifact as a store', () => {
 
       onNext({
         docs: [],
+        metadata: CONFIRMED,
       });
       onError({
         code: 'unavailable',
@@ -230,6 +217,7 @@ describe('The database of an artifact as a store', () => {
             id: 'whole',
           },
         ],
+        metadata: CONFIRMED,
       });
 
       const given = yield* Fiber.join(running);

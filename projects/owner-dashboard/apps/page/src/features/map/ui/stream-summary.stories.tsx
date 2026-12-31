@@ -34,7 +34,7 @@ export const Opened = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
       canvas.getByRole('button', {
-        name: 'Show 3 tickets',
+        name: 'Show 3\u00A0tickets',
       }),
     );
   },
