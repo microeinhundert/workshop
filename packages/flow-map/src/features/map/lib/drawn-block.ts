@@ -1,12 +1,13 @@
 import { Array, Option } from 'effect';
 
+import { drawnCard } from '#src/features/map/lib/drawn-card.ts';
 import { drawnMarks, drawnStatus, drawnWarning } from '#src/features/map/lib/drawn-chips.ts';
-import { drawnDetail, drawnText } from '#src/features/map/lib/drawn-text.ts';
-import { type Frame, narrower } from '#src/features/map/lib/frame.ts';
+import { drawnDetail, drawnName } from '#src/features/map/lib/drawn-text.ts';
+import type { Frame } from '#src/features/map/lib/frame.ts';
 import type { MapBlock } from '#src/features/map/model/flow-map-description.ts';
 import type { Look } from '#src/features/map/model/look.ts';
 import { inRows, type Piece, piled, withRoom } from '#src/features/map/model/piece.ts';
-import { type Ground, onGround } from '#src/features/map/model/shapes.ts';
+import type { Ground } from '#src/features/map/model/shapes.ts';
 
 /**
  * The colours on a block that goes on now, and on any other.
@@ -58,11 +59,9 @@ const groundOf = ({ color, shadows, size }: Look, isActive: boolean): Ground => 
 const partsOf = (frame: Frame, { details, isActive, lead, links, next, status, title, warning }: MapBlock) => {
   const { chip, ink, mark, quiet } = colorsOn(frame.look, isActive);
 
-  const name = drawnText(frame, title, {
+  const name = drawnName(frame, title, {
     color: ink,
-    spacing: 'spacing-name',
     step: isActive ? 'name' : 'body',
-    weight: 600,
   });
 
   return {
@@ -118,21 +117,7 @@ const contentOf = (frame: Frame, block: MapBlock): Piece => {
  * One piece of work.
  */
 export const drawnBlock = (frame: Frame, block: MapBlock): Piece => {
-  const { size } = frame.look;
-  const above = size('space-part');
-  const beside = size('space-entry');
-
-  const content = withRoom(contentOf(narrower(frame, 2 * beside), block), {
-    above,
-    below: above,
-    beside,
+  return drawnCard(frame, groundOf(frame.look, block.isActive), (inner) => {
+    return contentOf(inner, block);
   });
-
-  return onGround(
-    {
-      ...content,
-      width: frame.width,
-    },
-    groundOf(frame.look, block.isActive),
-  );
 };

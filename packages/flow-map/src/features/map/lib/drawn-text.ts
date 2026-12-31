@@ -84,6 +84,18 @@ export const drawnText = (frame: Frame, text: string, look: TextLook): Piece => 
 };
 
 /**
+ * The name of a block or of what hangs on one.
+ */
+export const drawnName = (frame: Frame, name: string, { color, step }: Pick<TextLook, 'color' | 'step'>): Piece => {
+  return drawnText(frame, name, {
+    color,
+    spacing: 'spacing-name',
+    step,
+    weight: 600,
+  });
+};
+
+/**
  * A sentence that explains, a bit below what is over it. It is no wider
  * than a reader can follow, and leaves no word alone on its last line.
  */
