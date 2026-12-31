@@ -40,7 +40,7 @@ namespace
 		 */
 		static int32 ActAt(const double Seconds)
 		{
-			return Seconds < 4.0 ? 0 : Seconds < 7.0 ? 1 : 2;
+			return (Seconds >= 4.0 ? 1 : 0) + (Seconds >= 7.0 ? 1 : 0);
 		}
 
 		/**
