@@ -1,6 +1,4 @@
-import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Duration, Effect, FileSystem, Function, Path } from 'effect';
-import { ChildProcess } from 'effect/process';
 
 import { runSystem } from '#src/features/app-update/api/system-run.ts';
 import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts';
@@ -30,12 +28,7 @@ export const copyApp = Effect.fn('copyApp')(function* (bundle: string, name: str
     recursive: true,
   });
 
-  const copying = ChildProcess.make(copier.program, [...copier.options, bundle, copy], {
-    forceKillAfter: PROCESS_GRACE,
-    stdin: 'ignore',
-  });
-
-  yield* runSystem(copying, COPYING_DEADLINE);
+  yield* runSystem(copier(bundle, copy), COPYING_DEADLINE);
 
   return copy;
 }, orUnusable);
