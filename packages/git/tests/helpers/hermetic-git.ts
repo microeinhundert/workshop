@@ -25,6 +25,14 @@ const HERMETIC_GIT = {
 } as const satisfies GitEnvironment;
 
 /**
+ * The committer of a commit GitHub makes, such as a pull request it merged.
+ */
+export const BY_GITHUB = {
+  GIT_COMMITTER_EMAIL: 'noreply@github.com',
+  GIT_COMMITTER_NAME: 'GitHub',
+} as const satisfies GitEnvironment;
+
+/**
  * How long a test's own git call may take: far above what a commit or a clone
  * of a fixture takes on a loaded machine, so only a git that hangs meets it.
  */

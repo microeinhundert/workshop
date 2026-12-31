@@ -6,8 +6,10 @@ export { gitFind, type GitLimits, gitRead, gitRun, type GitRunSettings, gitRunWi
 
 export { type GhCall, ghRun } from '#src/shared/lib/github-cli.ts';
 
+export { locallyCommittedPaths, ownCommitMessages } from '#src/shared/lib/github-commits.ts';
+
 export { ghText } from '#src/shared/lib/github-text.ts';
 
 export { parseRepositoryField, parseRepositorySlug, RepositoryShorthand, RepositorySlug, repositorySlugText } from '#src/shared/lib/repository-slug.ts';
 
-export { type ChangedPaths, changedPaths, commitCount, headCommit, ignoredPaths, isIgnored, mergeBase, originUrl, ownCommitMessages, untrackedPaths, verifyCommit } from '#src/shared/lib/working-copy.ts';
+export { type ChangedPaths, changedPaths, commitCount, headCommit, ignoredPaths, isIgnored, mergeBase, originUrl, untrackedPaths, verifyCommit } from '#src/shared/lib/working-copy.ts';
