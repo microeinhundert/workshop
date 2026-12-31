@@ -9,14 +9,29 @@
       "args": ["-c", "exec \"$(git rev-parse --show-toplevel)/node_modules/.bin/codegraph\" serve --mcp --no-telemetry"],
       "command": "sh"
     },
-    "effect-docs": { "args": ["-y", "effect-mcp@0.1.16"], "command": "npx" },
-    "openai-docs": { "type": "http", "url": "https://developers.openai.com/mcp" },
-    "react-aria-docs": { "args": ["-y", "@react-aria/mcp@1.2.1"], "command": "npx" },
+    "effect-docs": {
+      "args": ["-y", "effect-mcp@0.1.16"],
+      "command": "npx"
+    },
+    "openai-docs": {
+      "type": "http",
+      "url": "https://developers.openai.com/mcp"
+    },
+    "react-aria-docs": {
+      "args": ["-y", "@react-aria/mcp@1.2.1"],
+      "command": "npx"
+    },
     "sentry": {
       "args": ["SENTRY_CLI_NO_TELEMETRY=1", "npx", "-y", "@sentry/mcp-server@4.9.0", "--skills=inspect", "microeinhundert/perihelion"],
       "command": "env"
     },
-    "storybook-main-checkout": { "type": "http", "url": "http://127.0.0.1:8112/mcp" },
-    "unreal-editor": { "type": "http", "url": "http://127.0.0.1:8111/mcp" }
+    "storybook-main-checkout": {
+      "type": "http",
+      "url": "http://127.0.0.1:8112/mcp"
+    },
+    "unreal-editor": {
+      "type": "http",
+      "url": "http://127.0.0.1:8111/mcp"
+    }
   }
 }
