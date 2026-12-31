@@ -347,7 +347,7 @@ namespace Perihelion::RemoteControlGuard
 		{
 			const CommandRanges::FDeclared* const Declared = CommandRanges::Find(Pattern);
 
-			return !Declared || !(Declared->Bound.IsType<CommandRanges::FFreeText>() || Declared->Bound.IsType<CommandRanges::FDigest>() || Declared->Bound.IsType<CommandRanges::FArtistName>());
+			return Declared == nullptr || !(Declared->Bound.IsType<CommandRanges::FFreeText>() || Declared->Bound.IsType<CommandRanges::FDigest>() || Declared->Bound.IsType<CommandRanges::FArtistName>());
 		}
 
 		/**

@@ -359,13 +359,13 @@ void FCommandRulesSpec::Define()
 		});
 
 		It(TEXT("is one of the enumerators its enum names"), [this]() {
-			const UEnum& Banks = *StaticEnum<EPerihelionLaserBank>();
+			// The one the engine adds behind the last, which counts them.
+			const int64 Added = StaticEnum<EPerihelionLaserBank>()->GetMaxEnumValue();
 			FPerihelionLaser Entry;
-			Entry.Bank = static_cast<EPerihelionLaserBank>(200);
+			Entry.Bank = static_cast<EPerihelionLaserBank>(Added);
 			TestRefused(Projectors(Entry), TEXT("Command.Lasers[0].Bank"), TEXT(" is no enumerator of EPerihelionLaserBank."));
 
-			// The one the engine adds behind the last, which counts them.
-			Entry.Bank = static_cast<EPerihelionLaserBank>(Banks.GetMaxEnumValue());
+			Entry.Bank = static_cast<EPerihelionLaserBank>(Added + 1);
 			TestRefused(Projectors(Entry), TEXT("Command.Lasers[0].Bank"), TEXT(" is no enumerator of EPerihelionLaserBank."));
 		});
 

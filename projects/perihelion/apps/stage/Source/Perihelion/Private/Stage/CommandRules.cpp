@@ -172,9 +172,8 @@ namespace Perihelion::CommandRules
 			for (TFieldIterator<FProperty> Field(&Struct); Field; ++Field)
 			{
 				const void* const Value = Field->ContainerPtrToValuePtr<void>(Held);
-				const FStrProperty* const Text = CastField<FStrProperty>(*Field);
 
-				if (Text && Text->GetPropertyValue(Value).IsEmpty())
+				if (Field->IsA<FStrProperty>() && FStrProperty::GetPropertyValue(Value).IsEmpty())
 				{
 					continue;
 				}
@@ -240,9 +239,7 @@ namespace Perihelion::CommandRules
 				return RefusalOfNumber(Number->IsInteger() ? static_cast<double>(Number->GetSignedIntPropertyValue(Value)) : Number->GetFloatingPointPropertyValue(Value), Path, Pattern);
 			}
 
-			const FStrProperty* const Text = CastField<FStrProperty>(&Field);
-
-			return Text ? RefusalOfText(Text->GetPropertyValue(Value), Path, Pattern, Presets) : TOptional<FRefusal>();
+			return Field.IsA<FStrProperty>() ? RefusalOfText(FStrProperty::GetPropertyValue(Value), Path, Pattern, Presets) : TOptional<FRefusal>();
 		}
 
 		/**
