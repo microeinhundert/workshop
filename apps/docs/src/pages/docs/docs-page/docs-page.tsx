@@ -11,6 +11,7 @@ import { pageMeta, type PageSummary } from '#src/shared/model/page-meta.ts';
 import { markdownUrl } from '#src/shared/model/site-paths.ts';
 import { LAYOUT_OPTIONS } from '#src/shared/ui/layout-options.ts';
 import { MDX_COMPONENTS } from '#src/shared/ui/mdx-components.ts';
+import { SentenceText } from '#src/shared/ui/sentence-text.tsx';
 import { UnreleasedNotice } from '#src/shared/ui/unreleased-notice.tsx';
 
 /**
@@ -64,7 +65,9 @@ const DocsPageContent = ({ markdownHref, path, summary }: DocsPageContentProps):
   return (
     <DocsPage toc={toc}>
       <DocsTitle className="tracking-[-0.02em] text-balance">{summary.title}</DocsTitle>
-      <DocsDescription className="mb-0 text-base text-pretty">{summary.description}</DocsDescription>
+      <DocsDescription className="mb-0 text-base text-pretty">
+        <SentenceText text={summary.description} />
+      </DocsDescription>
       <div className="mt-2 mb-2 flex flex-row flex-wrap items-center gap-2 border-b pb-6">
         <MarkdownCopyButton markdownUrl={markdownHref} />
       </div>
