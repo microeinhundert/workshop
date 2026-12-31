@@ -9,10 +9,12 @@ import { leaveFocusOutside } from '#src/shared/lib/inert-frame.ts';
 import { emulateInStylesheets } from '#src/shared/lib/media-emulation.ts';
 import { mountedStyles } from '#src/shared/lib/mounted-styles.ts';
 import { namedStep } from '#src/shared/lib/named-step.ts';
+import { noteShownStory } from '#src/shared/lib/shown-story.ts';
 import { emulateInBrowser, isInTestBrowser } from '#src/shared/lib/test-browser.ts';
 import { AXE_OPTIONS } from '#src/shared/model/accessibility-rules.ts';
 import type { LookedInto } from '#src/shared/model/axe-findings.ts';
 import { decodeFeatures, featuresOf, SYSTEM_FEATURES } from '#src/shared/model/media-features.ts';
+import type { TestedStory } from '#src/shared/model/tested-story.ts';
 import { DocsFrame } from '#src/shared/ui/docs-frame.tsx';
 import { DocsPage } from '#src/shared/ui/docs-page.tsx';
 
@@ -159,25 +161,20 @@ const parametersOf = ({ windows }: ContributorPreview) => {
 };
 
 /**
- * The part of a story's context that says how it is to be seen.
- */
-interface StoryGlobals {
-  readonly globals: unknown;
-}
-
-/**
- * What happens before a contributor's story is drawn, and gives back what ends it: the
- * focus stays with a page that shows the story as a picture, the tests' browser takes
- * on the story's media features, and the contributor's stylesheet is put into the page.
+ * What happens before a contributor's story is drawn, and gives back what ends it: the focus stays with a
+ * page that shows the story as a picture, a test's story is noted for what looks into it, the tests' browser
+ * takes on the story's media features, and the contributor's stylesheet is put into the page.
  */
 const beforeStory = ({ ground, styles }: ContributorPreview) => {
-  return ({ globals }: StoryGlobals) => {
+  return (story: TestedStory) => {
     leaveFocusOutside();
 
     return Effect.gen(function* () {
       if (isInTestBrowser()) {
+        noteShownStory(story);
+
         // A global misspelt in a story fails its test; one in a reader's address counts for nothing.
-        const features = yield* decodeFeatures(globals);
+        const features = yield* decodeFeatures(story.globals);
 
         yield* emulateInBrowser(features);
       }

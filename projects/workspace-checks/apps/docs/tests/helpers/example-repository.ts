@@ -1,7 +1,7 @@
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { inRealTime } from '@microeinhundert/test-kit';
 import { temporaryRepository } from '@microeinhundert/workspace-checks/testing';
-import { Array, Effect, FileSystem, Path, pipe, Record, String, Struct, Tuple } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, pipe, Record, String, Struct, Tuple } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { referenceGeneration } from '#src/shared/lib/generated-pages.ts';
@@ -38,6 +38,17 @@ const SHOWN_ROOT = '/work/acme';
  * The milliseconds `explain` measured, which no two runs share.
  */
 const MEASURED = /(?<=in )[\d.]+(?= ms)|(?<="millis": )[\d.]+/gu;
+
+/**
+ * How long a command may take before the test says so: half a second of work, on a machine under load.
+ */
+const COMMAND_LIMIT = Duration.seconds(30);
+
+/**
+ * How long a case may take that makes a git repository and starts one command: longer than
+ * the command alone, so that the failure of one that hangs names it.
+ */
+export const COMMAND_TIMEOUT = Duration.toMillis(Duration.seconds(40));
 
 /**
  * The manifest of the installed vite-plus the pins of the examples are read from.
@@ -180,7 +191,7 @@ const runInRepository = Effect.fnUntraced(function* (root: string, args: readonl
       forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
-  ).pipe(inRealTime(`node ${Array.join(args, ' ')}`));
+  ).pipe(inRealTime(`node ${Array.join(args, ' ')}`, COMMAND_LIMIT));
 
   const answered: ExampleRun = {
     exitCode: run.exitCode,

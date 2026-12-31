@@ -15,7 +15,7 @@
   "scripts": {
     "build": "vp run -r build",
     "changeset:empty": "changeset add --empty && vp fmt .changeset",
-    "check": "rm -f node_modules/.vite/task-cache/*/last-summary.json; EVERY='fmt:check fmt:root:check lint typecheck test test:every-page test:model-checks settings:check workspace:check' VITEST_MAX_WORKERS=${VITEST_MAX_WORKERS:-$((($(getconf _NPROCESSORS_ONLN) + 2) / 3))} VP_RUN_CONCURRENCY_LIMIT=${VP_RUN_CONCURRENCY_LIMIT:-$((($(getconf _NPROCESSORS_ONLN) + 2) / 3))} vp run --no-bail --log grouped every || (vp run --last-details | grep -F '✗ (exit code'; exit 1)",
+    "check": "EVERY='fmt:check fmt:root:check lint typecheck test test:every-page test:model-checks settings:check workspace:check' sh scripts/check.sh vp run --no-bail --log grouped every",
     "check:agent": "sh scripts/check-agent.sh",
     "fmt": "vp run -r --no-cache fmt && npm run -s fmt:root",
     "fmt:check": "vp run -r fmt:check && vp run fmt:root:check",

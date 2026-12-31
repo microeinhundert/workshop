@@ -155,6 +155,7 @@ export default defineConfig(
           'src/shared/lib/mounted-styles.ts',
           'src/shared/lib/named-step.ts',
           'src/shared/lib/refuse-pages.ts',
+          'src/shared/lib/shown-story.ts',
           'src/shared/lib/story-axe.ts',
           'src/shared/lib/test-browser.ts',
           'src/shared/lib/walked-focus.ts',

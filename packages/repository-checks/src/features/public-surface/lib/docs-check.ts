@@ -1,7 +1,7 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
-import { changedPaths, mergeBase, ownCommitMessages, untrackedPaths } from '@microeinhundert/git';
+import { changedPaths, committedPaths, mergeBase, ownCommits, untrackedPaths } from '@microeinhundert/git';
 import { carriesMarker } from '@microeinhundert/workspaces';
-import { Array, Config, Duration, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Config, Duration, Effect, FileSystem, Option, Path, Struct } from 'effect';
 
 import { DocsBehind, NoCommonCommit } from '#src/features/public-surface/lib/docs-check-failures.ts';
 import { statesDocsReason } from '#src/features/public-surface/model/docs-reason.ts';
@@ -110,30 +110,48 @@ const branchChanges = Effect.fn('branchChanges')(function* (root: string, forkPo
 });
 
 /**
- * The texts that may say why no doc changes: in CI the description of the pull request alone, where the
- * owner reads the reason before the merge, and elsewhere the messages of the commits the branch made.
+ * What a session answers for since a commit: the files it changed, committed or not, and the messages of its commits,
+ * which may say why no doc changes. A pull request GitHub merged since, into the base or into the branch of a spec, was
+ * judged by its own run of CI: a session that merely took it in has nothing to say about it.
  */
-const reasonTexts = Effect.fnUntraced(function* (root: string, forkPoint: string) {
+const sessionWork = Effect.fn('sessionWork')(function* (root: string, forkPoint: string) {
+  const changed = yield* branchChanges(root, forkPoint);
+  const commits = yield* ownCommits(root, forkPoint, GIT_DEADLINE);
+  const committed = yield* committedPaths(root, Array.map(commits, Struct.get('hash')), GIT_DEADLINE);
+  const uncommitted = yield* branchChanges(root, 'HEAD');
+
+  return {
+    // A change the session took back is among its commits, and changed nothing.
+    changed: Array.intersection(changed, Array.appendAll(committed, uncommitted)),
+    reasons: Effect.succeed(Array.map(commits, Struct.get('message'))),
+  };
+});
+
+/**
+ * What a pull request answers for in CI: all it changes, and its description
+ * alone as the reason, where the owner reads it before the merge.
+ */
+const pullRequestWork = Effect.fn('pullRequestWork')(function* (root: string, forkPoint: string, descriptionFile: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const descriptionFile = yield* Config.String(DESCRIPTION_FILE_VARIABLE).pipe(Config.option);
+  const changed = yield* branchChanges(root, forkPoint);
 
-  if (Option.isSome(descriptionFile)) {
-    const description = yield* fileSystem.readFileString(descriptionFile.value);
-
-    return [description];
-  }
-
-  return yield* ownCommitMessages(root, forkPoint, GIT_DEADLINE);
+  return {
+    changed,
+    reasons: Effect.map(fileSystem.readFileString(descriptionFile), Array.of),
+  };
 });
 
 /**
  * Checks that the docs of every project moved with its public surface since the branch left a base: fails with
  * `DocsBehind` where a module of a project's surface changed, no page of its docs did and nothing says why. The
- * generated reference, which git ignores, is no such page.
+ * generated reference, which git ignores, is no such page. In CI it judges all that the pull
+ * request brings, and elsewhere only what the session changed itself.
  */
 export const checkDocs = Effect.fn('checkDocs')(function* (root: string, base: string) {
   const forkPoint = yield* forkPointOf(root, base);
-  const changed = yield* branchChanges(root, forkPoint);
+  const descriptionFile = yield* Config.String(DESCRIPTION_FILE_VARIABLE).pipe(Config.option);
+
+  const { changed, reasons } = yield* Option.isSome(descriptionFile) ? pullRequestWork(root, forkPoint, descriptionFile.value) : sessionWork(root, forkPoint);
 
   const changes = yield* Effect.forEach(
     undocumentedChanges(changed),
@@ -151,7 +169,7 @@ export const checkDocs = Effect.fn('checkDocs')(function* (root: string, base: s
     return;
   }
 
-  const texts = yield* reasonTexts(root, forkPoint);
+  const texts = yield* reasons;
 
   if (!Array.some(texts, statesDocsReason)) {
     return yield* DocsBehind.make({
