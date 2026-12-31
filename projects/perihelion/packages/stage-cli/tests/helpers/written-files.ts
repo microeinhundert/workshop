@@ -23,13 +23,34 @@ export const AUTOMATION_REPORT_TEXT = unindent`
         "testDisplayName": "keeps the audience’s right at +Y",
         "fullTestPath": "Perihelion.StageSpace.Position.keeps the audience’s right at +Y",
         "state": "Success",
+        "entries": [],
         "errors": 0
       },
       {
         "testDisplayName": "places the stage upstage of the audience, along +X",
         "fullTestPath": "Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X",
         "state": "Fail",
-        "errors": 1
+        "entries": [
+          {
+            "event": {"type": "Info", "message": "The stage stands upstage of the row A", "context": "", "artifact": "00000000000000000000000000000000"},
+            "filename": "",
+            "lineNumber": -1,
+            "timestamp": "2026.12.20-13.17.42"
+          },
+          {
+            "event": {"type": "Error", "message": "Expected 'How far upstage' to be 4.000000, but it was 3.000000.", "context": "", "artifact": "00000000000000000000000000000000"},
+            "filename": "",
+            "lineNumber": -1,
+            "timestamp": "2026.12.20-13.17.42"
+          },
+          {
+            "event": {"type": "Error", "message": "Expected 'It is upstage' to be true.", "context": "", "artifact": "00000000000000000000000000000000"},
+            "filename": "/stage/Source/Perihelion/Private/Tests/StageSpaceSpec.cpp",
+            "lineNumber": 31,
+            "timestamp": "2026.12.20-13.17.42"
+          }
+        ],
+        "errors": 2
       }
     ]
   }
