@@ -23,9 +23,9 @@ namespace Perihelion
  * each as a default subobject named after its class, in the order of the class names, so a new part needs no shared
  * list: a subclass is enough. Every part is attached to the stage's root, which stands at the stage plan's origin.
  *
- * A part has two jobs. `Build` makes its pieces from the Generator's assets, through the helpers below, so
- * every part makes, names and replaces its pieces the same way; a piece a carrier holds hangs from that
- * carrier's root (`Carrier`), which the stage moves. `ShowFrame` shows a frame of the show on what it built.
+ * A part has two jobs: it makes its pieces from the Generator's assets, and it shows each frame of
+ * the show on them. The helpers below let every part make, name and replace its pieces the same
+ * way; a piece that a carrier holds hangs from that carrier's root, which the stage moves.
  */
 UCLASS(Abstract)
 class PERIHELION_API UPerihelionStagePart : public USceneComponent
