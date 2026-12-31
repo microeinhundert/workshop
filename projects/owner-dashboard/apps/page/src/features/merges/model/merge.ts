@@ -1,4 +1,4 @@
-import type { MergeFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
+import { isMerged, isTicked, type MergeFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Boolean, Function, Option } from 'effect';
 
 import type { ReadDocument } from '#src/shared/model/document-store.ts';
@@ -20,20 +20,6 @@ export const isRelease = ({ kind }: Merge): boolean => {
  */
 export const isReady = ({ state }: Merge): boolean => {
   return Option.contains(state, 'ready');
-};
-
-/**
- * Whether the owner says that they merged it. A session checks that and takes it from the list.
- */
-export const isTicked = ({ ticked }: Merge): boolean => {
-  return Option.getOrElse(ticked, Function.constFalse);
-};
-
-/**
- * Whether GitHub says that it is merged. Only a list that would be bare without it still holds it.
- */
-export const isMerged = ({ state }: Merge): boolean => {
-  return Option.contains(state, 'merged');
 };
 
 /**

@@ -1,7 +1,8 @@
+import { isDone } from '@microeinhundert/owner-dashboard-documents';
 import type { ReactElement } from 'react';
 
 import { taskTick } from '#src/features/tasks/model/task-tick.ts';
-import { isDone, type Task, taskName } from '#src/features/tasks/model/task.ts';
+import { type Task, taskName } from '#src/features/tasks/model/task.ts';
 import { DueTaskDetails, TaskDetails, TaskSummary } from '#src/features/tasks/ui/task-details.tsx';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
 import { Check } from '#src/shared/ui/check.tsx';

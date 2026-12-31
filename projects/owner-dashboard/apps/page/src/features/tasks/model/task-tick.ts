@@ -1,4 +1,6 @@
-import { isDone, type Task, taskName } from '#src/features/tasks/model/task.ts';
+import { isDone } from '@microeinhundert/owner-dashboard-documents';
+
+import { type Task, taskName } from '#src/features/tasks/model/task.ts';
 import type { OwnerChange } from '#src/shared/model/owner-change.ts';
 import { tickChange } from '#src/shared/model/tick-change.ts';
 

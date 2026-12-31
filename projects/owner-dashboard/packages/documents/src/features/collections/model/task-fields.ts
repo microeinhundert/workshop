@@ -1,4 +1,4 @@
-import { Predicate, Schema } from 'effect';
+import { Option, Predicate, Schema } from 'effect';
 
 import { OWNER_WORK_FIELDS } from '#src/features/collections/model/owner-work-fields.ts';
 import { oneOf } from '#src/shared/model/one-of.ts';
@@ -30,4 +30,11 @@ export const TaskFieldsSchema = Schema.Struct({
  */
 export const isUntouchedTask = (fields: Schema.JsonObject): boolean => {
   return fields.status === 'open' && !Predicate.hasProperty(fields, 'changedAt');
+};
+
+/**
+ * Whether the owner has done it.
+ */
+export const isDone = ({ status }: Pick<typeof TaskFieldsSchema.Type, 'status'>): boolean => {
+  return Option.contains(status, 'done');
 };

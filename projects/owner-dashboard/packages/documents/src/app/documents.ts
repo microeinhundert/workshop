@@ -6,7 +6,7 @@ export { givenFields } from '#src/features/collections/model/given-fields.ts';
 
 export { LogFieldsSchema } from '#src/features/collections/model/log-fields.ts';
 
-export { MergeFieldsSchema } from '#src/features/collections/model/merge-fields.ts';
+export { isMerged, isTicked, MergeFieldsSchema } from '#src/features/collections/model/merge-fields.ts';
 
 export { SessionFieldsSchema } from '#src/features/collections/model/session-fields.ts';
 
@@ -14,7 +14,7 @@ export { StatusFieldsSchema } from '#src/features/collections/model/status-field
 
 export { StreamFieldsSchema, TicketSchema, type TicketState } from '#src/features/collections/model/stream-fields.ts';
 
-export { TaskFieldsSchema } from '#src/features/collections/model/task-fields.ts';
+export { isDone, TaskFieldsSchema } from '#src/features/collections/model/task-fields.ts';
 
 export { problemsOf, type Written } from '#src/features/collections/model/written-fields.ts';
 

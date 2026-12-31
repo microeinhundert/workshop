@@ -1,4 +1,4 @@
-import { DocumentIdSchema, MergeFieldsSchema, pullRequestLink } from '@microeinhundert/owner-dashboard-documents';
+import { DocumentIdSchema, isMerged, isTicked, MergeFieldsSchema, pullRequestLink } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Function, HashMap, Match, Option, Schema } from 'effect';
 
 import { type Correction, toLookAt } from '#src/features/comparing/model/correction.ts';
@@ -39,15 +39,15 @@ interface Surroundings {
  */
 const namedMerge = (saved: SavedDocument): Option.Option<NamedMerge> => {
   return Option.gen(function* () {
-    const { pullRequest, state, ticked, title } = yield* readMerge(saved.data);
-    const { label, number } = yield* pullRequest;
+    const merge = yield* readMerge(saved.data);
+    const { label, number } = yield* merge.pullRequest;
 
     return {
-      isMerged: Option.contains(state, 'merged'),
-      isTicked: Option.getOrElse(ticked, Function.constFalse),
+      isMerged: isMerged(merge),
+      isTicked: isTicked(merge),
       number,
       saved,
-      title: Option.getOrElse(title, Function.constant(label)),
+      title: Option.getOrElse(merge.title, Function.constant(label)),
     };
   });
 };
@@ -128,12 +128,12 @@ const merged = (merge: NamedMerge, mergedAt: Option.Option<string>, { isOtherLef
 /**
  * What is wrong with a merge that is still open; the tick of the owner says that it is not.
  */
-const openMerge = ({ isTicked, number }: NamedMerge): Option.Option<Correction> => {
-  if (!isTicked) {
+const openMerge = (merge: NamedMerge): Option.Option<Correction> => {
+  if (!merge.isTicked) {
     return Option.none();
   }
 
-  return Option.some(toLookAt(`The owner ticked pull request ${number}, but it is still open. Tell them.`));
+  return Option.some(toLookAt(`The owner ticked pull request ${merge.number}, but it is still open. Tell them.`));
 };
 
 /**

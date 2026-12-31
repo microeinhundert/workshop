@@ -1,9 +1,10 @@
 import { Detail, Folded } from '@microeinhundert/flow-map/parts';
+import { isTicked } from '@microeinhundert/owner-dashboard-documents';
 import { Array, type DateTime, Function, Match, Option } from 'effect';
 import type { ReactElement, ReactNode } from 'react';
 
 import { mergeTick } from '#src/features/merges/model/merge-tick.ts';
-import { isReady, isTicked, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
+import { isReady, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
 import { expectedWords } from '#src/shared/model/time-span.ts';
 import { waitsWords } from '#src/shared/model/wording.ts';

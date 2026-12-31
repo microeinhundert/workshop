@@ -1,6 +1,7 @@
+import { isMerged } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Filter, Predicate } from 'effect';
 
-import { isMerged, isReady, isRelease, type Merge } from '#src/features/merges/model/merge.ts';
+import { isReady, isRelease, type Merge } from '#src/features/merges/model/merge.ts';
 import { inOrder } from '#src/shared/model/in-order.ts';
 
 /**

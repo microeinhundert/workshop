@@ -1,8 +1,9 @@
+import { isDone } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option } from 'effect';
 
 import type { Gate } from '#src/features/map/model/gate.ts';
 import { isMergeDue, isOver, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
-import { isDone, isTaskDue, type Task, taskName } from '#src/features/tasks/model/task.ts';
+import { isTaskDue, type Task, taskName } from '#src/features/tasks/model/task.ts';
 import { inOrder } from '#src/shared/model/in-order.ts';
 
 /**

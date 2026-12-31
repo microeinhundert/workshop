@@ -1,3 +1,4 @@
+import { isDone } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Data, Option, pipe } from 'effect';
 
 import { type Dashboard, isLoading, isLost } from '#src/app/dashboard.ts';
@@ -8,7 +9,7 @@ import { isMergeDue, isOver, isReady, type Merge, mergeName } from '#src/feature
 import { type Appointment, nextAppointment } from '#src/features/overview/model/appointment.ts';
 import { Headline } from '#src/features/overview/model/headline.ts';
 import { currentStatus, type Status } from '#src/features/overview/model/status.ts';
-import { isDone, isTaskDue, type Task, taskName } from '#src/features/tasks/model/task.ts';
+import { isTaskDue, type Task, taskName } from '#src/features/tasks/model/task.ts';
 import { documentsOf, hasDocuments } from '#src/shared/model/collection.ts';
 import { inOrder } from '#src/shared/model/in-order.ts';
 

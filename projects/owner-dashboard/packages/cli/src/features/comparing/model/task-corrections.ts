@@ -1,4 +1,4 @@
-import { type DocumentId, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
+import { type DocumentId, isDone, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, HashMap, Option, Predicate, Schema } from 'effect';
 
 import { type Correction, toLookAt } from '#src/features/comparing/model/correction.ts';
@@ -23,22 +23,22 @@ interface OpenTask {
  * The tasks that the owner has not done, where they link to anything.
  */
 const openTasks = (tasks: readonly SavedDocument[]): readonly OpenTask[] => {
-  const read = Array.map(tasks, ({ data, id }) => {
-    return Option.flatMap(readTask(data), ({ links, status }) => {
+  const open = Array.map(tasks, ({ data, id }) => {
+    return Option.flatMap(readTask(data), (read) => {
       const task: OpenTask = {
         id,
-        numbers: Array.map(links, ({ number }) => {
+        numbers: Array.map(read.links, ({ number }) => {
           return number;
         }),
       };
 
       return Option.liftPredicate(task, ({ numbers }) => {
-        return !Option.contains(status, 'done') && Array.isReadonlyArrayNonEmpty(numbers);
+        return !isDone(read) && Array.isReadonlyArrayNonEmpty(numbers);
       });
     });
   });
 
-  return Array.getSomes(read);
+  return Array.getSomes(open);
 };
 
 /**
