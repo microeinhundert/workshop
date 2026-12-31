@@ -57,6 +57,11 @@ const Removed = Schema.Struct({
 );
 
 /**
+ * What a person removed from the Score.
+ */
+type Removed = typeof Removed.Type;
+
+/**
  * What a person changed and removed, by name.
  */
 export const ByHand = Schema.Struct({
@@ -102,11 +107,12 @@ interface NameList {
 }
 
 /**
- * The lists of the names that a person changed or removed.
+ * The lists of the names that a person changed or removed. Each
+ * kind that has a list of changed names has one of removed.
  */
 const listsOf = (score: Marked, field: 'changed' | 'removed'): readonly NameList[] => {
   const brought = Struct.pick(score, ['colourPresets', 'drawings', 'looks', 'positions', 'screenPresets']);
-  const lists: { readonly [Kind in keyof typeof brought]?: readonly string[] } = score.byHand?.[field] ?? {};
+  const lists: Removed = score.byHand?.[field] ?? {};
 
   return Array.map(Record.toEntries(brought), ([kind, held]) => {
     return {
