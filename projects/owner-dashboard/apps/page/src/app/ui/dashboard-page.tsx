@@ -3,7 +3,6 @@ import type { ReactElement } from 'react';
 
 import { type DashboardView, dashboardView, NextThing } from '#src/app/dashboard-view.ts';
 import { type Dashboard, isLoading } from '#src/app/dashboard.ts';
-import { trustOf } from '#src/app/trust.ts';
 import { type MenuPart, PageMenu } from '#src/app/ui/page-menu.tsx';
 import { useDashboard } from '#src/app/use-dashboard.ts';
 import { useMoment } from '#src/app/use-moment.ts';
@@ -85,7 +84,7 @@ const menuParts = ({ decisions }: Dashboard, { dueMerges, dueTasks }: DashboardV
  * What the page says first: the one thing that the owner does next, the way to each part, and what they plan with.
  */
 const PageTop = ({ dashboard, now, onChange, view }: PartProps) => {
-  const { appointment, headline, next, status } = view;
+  const { appointment, headline, next, status, trust } = view;
 
   const entry = Option.map(
     next,
@@ -101,7 +100,7 @@ const PageTop = ({ dashboard, now, onChange, view }: PartProps) => {
 
   return (
     <>
-      <OverviewHeader headline={headline} isCalm={Option.isNone(next)} trust={trustOf(dashboard, status, now)}>
+      <OverviewHeader headline={headline} isCalm={Option.isNone(next)} trust={trust}>
         {Option.isSome(entry) && <NextCard entry={entry.value} />}
       </OverviewHeader>
       <PageMenu parts={menuParts(dashboard, view)} />
@@ -147,7 +146,7 @@ export const DashboardPage = ({ documentStore, moments, now: first }: DashboardP
   const now = useMoment(first, moments);
   const { messages, onChange } = useOwnerChanges(documentStore);
   const decisions = documentsOf(dashboard.decisions);
-  const view = dashboardView(dashboard);
+  const view = dashboardView(dashboard, now);
 
   return (
     <>

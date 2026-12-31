@@ -1,12 +1,14 @@
 import { isDone } from '@microeinhundert/owner-dashboard-documents';
-import { Array, Data, Option, pipe } from 'effect';
+import { Array, Data, type DateTime, Option, pipe } from 'effect';
 
 import { type Dashboard, isLoading, isLost } from '#src/app/dashboard.ts';
 import { gatesOf } from '#src/app/gates.ts';
+import { trustOf } from '#src/app/trust.ts';
 import { isWorking } from '#src/features/map/model/session.ts';
 import { type WorkMap, workMap } from '#src/features/map/model/work-map.ts';
 import { isMergeDue, isOver, isReady, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import { type Appointment, nextAppointment } from '#src/features/overview/model/appointment.ts';
+import type { Freshness } from '#src/features/overview/model/freshness.ts';
 import { Headline } from '#src/features/overview/model/headline.ts';
 import { currentStatus, type Status } from '#src/features/overview/model/status.ts';
 import { isTaskDue, type Task, taskName } from '#src/features/tasks/model/task.ts';
@@ -47,6 +49,10 @@ export interface DashboardView extends DueThings {
   readonly map: WorkMap;
   readonly next: Option.Option<NextThing>;
   readonly status: Option.Option<Status>;
+  /**
+   * How far all of this can be trusted, as soon as there is anything to say about it.
+   */
+  readonly trust: Option.Option<Freshness>;
 }
 
 /**
@@ -142,7 +148,8 @@ const nextOf = ({ dueMerges, dueTasks }: DueThings) => {
 /**
  * What the parts of the page show of the stored documents.
  */
-export const dashboardView = (dashboard: Dashboard): DashboardView => {
+export const dashboardView = (dashboard: Dashboard, now: DateTime.Zoned): DashboardView => {
+  const status = currentStatus(documentsOf(dashboard.status));
   const due = dueThings(dashboard);
   const merges = documentsOf(dashboard.merges);
   const tasks = documentsOf(dashboard.tasks);
@@ -162,6 +169,7 @@ export const dashboardView = (dashboard: Dashboard): DashboardView => {
       streams: documentsOf(dashboard.streams),
     }),
     next: nextOf(due),
-    status: currentStatus(documentsOf(dashboard.status)),
+    status,
+    trust: trustOf(dashboard, status, now),
   };
 };
