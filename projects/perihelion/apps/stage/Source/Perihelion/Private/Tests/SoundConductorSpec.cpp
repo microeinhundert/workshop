@@ -178,7 +178,7 @@ static TSharedRef<const Perihelion::FSoundClip> HummingTrack(const double Second
 void PlayTo(const TSharedRef<const Perihelion::FSoundClip>& Track) const
 {
 	Desk->PlayScore(Perihelion::Score::BuiltIn(), Track->Seconds());
-	Conductor->PlayTrack(Track);
+	Conductor->PlayTrack({.Clip = Track});
 }
 
 /**
@@ -557,7 +557,7 @@ void FSoundConductorSpec::Define()
 
 			const TArray<float> There = Played(false);
 			Desk->PlayScore(Score::BuiltIn());
-			Conductor->PlayTrack(nullptr);
+			Conductor->PlayTrack({});
 			Run(0.1);
 			const TArray<float> Late = Played(true);
 			TestEqual(TEXT("The largest step in the opening as the track comes in, as without that"), SoundSamples::LargestStep(Late, 0, Late.Num() / 2), SoundSamples::LargestStep(There, 0, There.Num() / 2), 0.02f);
@@ -578,7 +578,7 @@ void FSoundConductorSpec::Define()
 			TestEqual(TEXT("And nothing of the first: the light at the first tick, seconds of the show"), LightAt(Heard.Get(0)) - Opening::LengthSeconds, 26.0, FRenderedSound::FrameSeconds);
 			const int32 Gone = Rendered->Rendered();
 			Desk->PlayScore(Score::BuiltIn());
-			Conductor->PlayTrack(nullptr);
+			Conductor->PlayTrack({});
 			const double Stood = Desk->Seconds();
 			Run(2.0);
 			TestTrue(TEXT("Nothing is heard once there is none"), IsSilentFrom(Gone));
@@ -634,7 +634,7 @@ void FSoundConductorSpec::Define()
 			// Half a swing off, where a cut would be the largest.
 			GoTo(40.005);
 			Run(0.5);
-			Conductor->PlayTrack(nullptr);
+			Conductor->PlayTrack({});
 			Run(0.5);
 			AddInfo(FString::Printf(TEXT("The largest step from sample to sample is %.5f in the tone, and %.5f in all that was heard"), Own, Rendered->LargestStep(0, Rendered->Rendered())));
 			TestTrue(TEXT("The tone is heard"), Own > 0.0f);

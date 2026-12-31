@@ -250,9 +250,8 @@ namespace Perihelion
 		bool IsShowMoving() const;
 
 		/**
-		 * How often the moment was set rather than played up to, or became another score's,
-		 * which whatever plays along has to follow at once. A score that comes in under the
-		 * opening, or the hit that rings on after it, counts for none: the opening plays on.
+		 * How often the moment was set rather than played up to, which whatever plays along has to follow at
+		 * once. Another score counts for none unless it is over by the moment that plays, and moves it.
 		 */
 		uint32 Jumps() const;
 

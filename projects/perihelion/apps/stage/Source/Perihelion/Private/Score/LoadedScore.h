@@ -23,6 +23,11 @@ namespace Perihelion
 		FLoadedScore(TSharedRef<const FMeasuredMusic> Measured, FScoreDocument Document);
 
 		/**
+		 * When the sound of its Track starts, seconds from its first beat, which an upbeat puts before the sound.
+		 */
+		double SoundStartsAt() const;
+
+		/**
 		 * Its Acts at the tempos of the music, as long as the sound.
 		 */
 		const FMusic& Music() const override;
@@ -53,6 +58,11 @@ namespace Perihelion
 		 * Its music.
 		 */
 		FMusic Played;
+
+		/**
+		 * When the sound starts, seconds.
+		 */
+		double SoundStart;
 
 		/**
 		 * Its Lanes of heads.

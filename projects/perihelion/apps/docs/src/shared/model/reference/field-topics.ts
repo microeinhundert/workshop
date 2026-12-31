@@ -3,7 +3,7 @@ import type { FixtureParameters, ScreenLayer } from '@microeinhundert/perihelion
 import type { StageField } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Option, pipe, Record } from 'effect';
 
-import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
+import { inReadingOrder } from '#src/shared/model/reference/fields-in-order.ts';
 
 /**
  * What each channel of a moving head is about, as the pages of a desk's encoders

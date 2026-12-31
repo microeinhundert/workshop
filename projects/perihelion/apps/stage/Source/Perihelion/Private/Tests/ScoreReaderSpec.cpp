@@ -127,6 +127,86 @@ void FScoreReaderSpec::Define()
 		TestTrue(TEXT("Refused for its Track"), Read.HasError() && Read.GetError().Field == FString(TEXT("Track")) && Read.GetError().Message.Contains(TEXT("(same-track)")));
 	});
 
+	Describe(TEXT("The next version of a Score"), [this]() {
+		/**
+		 * What the first Clips of the apron, the back row and the Looks have made ready.
+		 */
+		const auto HeadsIn = [](const FScoreDocument& Score) {
+			TArray<const FPreparedHeads*> Heads;
+
+			for (const FHeadLane& Lane : Score.HeadLanes)
+			{
+				for (const FHeadClip& Clip : Lane)
+				{
+					Heads.Add(Clip.Heads.Get());
+				}
+			}
+
+			return Heads;
+		};
+
+		/**
+		 * How many Clips of the short example are taken over as they are once a value of it is changed.
+		 */
+		const auto TakenOver = [this, HeadsIn](const TCHAR* const Path, const TCHAR* const Text) {
+			const TSharedRef<FJsonObject> Json = ScoreExamples::Json(TEXT("short.score.json"));
+			const FString Track = Json->GetStringField(TEXT("Track"));
+			ScoreReader::FKept Kept;
+			const auto Before = ScoreReader::Read(ScoreExamples::BytesOf(Json), Track, Kept);
+			ScoreExamples::Set(Json, Path, Text);
+			const auto After = ScoreReader::Read(ScoreExamples::BytesOf(Json), Track, Kept);
+
+			if (!TestTrue(FString::Printf(TEXT("%s of %s is taken"), Path, Text), Before.HasValue() && After.HasValue()))
+			{
+				return 0;
+			}
+
+			const TArray<const FPreparedHeads*> Old = HeadsIn(Before.GetValue());
+			int32 Same = 0;
+
+			for (const FPreparedHeads* const Heads : HeadsIn(After.GetValue()))
+			{
+				Same += Old.Contains(Heads) ? 1 : 0;
+			}
+
+			return Same;
+		};
+
+		It(TEXT("takes over every Clip that is written as it was, and makes the changed one ready"), [this, TakenOver]() {
+			TestEqual(TEXT("With nothing changed"), TakenOver(TEXT("Lanes[0].Clips[0].StartBeat"), TEXT("0")), 5);
+			TestEqual(TEXT("With one Clip changed"), TakenOver(TEXT("Lanes[0].Clips[0].Entries[0].Parameters.Dimmer.Values[0]"), TEXT("0.7")), 4);
+			TestEqual(TEXT("With one Clip taken away"), TakenOver(TEXT("Lanes[0].Clips[1]"), TEXT("")), 4);
+			TestEqual(TEXT("With an Act changed"), TakenOver(TEXT("Acts[0].Energy"), TEXT("0.3")), 5);
+		});
+
+		It(TEXT("makes every Clip ready again where a colour preset or a stored position has changed"), [this, TakenOver]() {
+			TestEqual(TEXT("A colour"), TakenOver(TEXT("ColourPresets[0].Color.R"), TEXT("0.123")), 0);
+			TestEqual(TEXT("A position"), TakenOver(TEXT("Positions[0].Entries[0].Parameters.Pan"), TEXT("{\"Values\":[12]}")), 0);
+		});
+
+		It(TEXT("is refused for a Clip that is right in itself and wrong where it stands now"), [this]() {
+			const TSharedRef<FJsonObject> Json = ScoreExamples::Json(TEXT("short.score.json"));
+			const FString Track = Json->GetStringField(TEXT("Track"));
+			ScoreReader::FKept Kept;
+			TestTrue(TEXT("The first is taken"), ScoreReader::Read(ScoreExamples::BytesOf(Json), Track, Kept).HasValue());
+
+			const TSharedRef<FJsonObject> Moved = ScoreExamples::Json(TEXT("short.score.json"));
+			ScoreExamples::Set(Moved, TEXT("Lanes[1].Group"), TEXT("\"Apron\""));
+			ScoreExamples::Set(Moved, TEXT("Lanes[0].Group"), TEXT("\"BackRow\""));
+			const auto InAnother = ScoreReader::Read(ScoreExamples::BytesOf(Moved), Track, Kept);
+			TestTrue(TEXT("Its Lane plays another group"), InAnother.HasError() && InAnother.GetError().Message.Contains(TEXT("(lane-group)")));
+
+			const TSharedRef<FJsonObject> Twice = ScoreExamples::Json(TEXT("short.score.json"));
+			const TArray<TSharedPtr<FJsonValue>>& Lanes = Twice->GetArrayField(TEXT("Lanes"));
+			const TSharedPtr<FJsonObject> Apron = Lanes[0]->AsObject();
+			TArray<TSharedPtr<FJsonValue>> Clips = Apron->GetArrayField(TEXT("Clips"));
+			Clips[1] = Clips[0];
+			Apron->SetArrayField(TEXT("Clips"), Clips);
+			const auto Doubled = ScoreReader::Read(ScoreExamples::BytesOf(Twice), Track, Kept);
+			TestTrue(TEXT("It stands there twice"), Doubled.HasError() && Doubled.GetError().Message == Reading(Twice).GetError().Message);
+		});
+	});
+
 	It(TEXT("survives every example cut off anywhere, and every field of the short one taken away or made another type"), [this]() {
 		const TArray<uint8> Whole = ScoreExamples::Bytes(TEXT("short.score.json"));
 
@@ -162,6 +242,8 @@ void FScoreReaderSpec::Define()
 		TArray<FString> Paths;
 		Walk(FJsonValueObject(ScoreExamples::Json(TEXT("short.score.json"))), FString(), Paths);
 		const FString Track = ScoreExamples::Json(TEXT("short.score.json"))->GetStringField(TEXT("Track"));
+		ScoreReader::FKept Unbroken;
+		TestTrue(TEXT("Unbroken it is taken"), ScoreReader::Read(Whole, Track, Unbroken).HasValue());
 		int32 Refused = 0;
 
 		for (const FString& Path : Paths)
@@ -176,6 +258,19 @@ void FScoreReaderSpec::Define()
 				if (Read.HasError() && Read.GetError().Message.IsEmpty())
 				{
 					AddError(FString::Printf(TEXT("%s of %s is refused without a word"), *Path, Text));
+				}
+
+				ScoreReader::FKept Kept = Unbroken;
+				const auto Changed = ScoreReader::Read(ScoreExamples::BytesOf(Json), Track, Kept);
+
+				if (Changed.HasError() != Read.HasError() || (Read.HasError() && Changed.GetError().Message != Read.GetError().Message))
+				{
+					AddError(FString::Printf(TEXT("%s of %s ends otherwise as a change of the example than by itself: %s"), *Path, Text, Changed.HasError() ? *Changed.GetError().Message : TEXT("taken")));
+				}
+
+				if (Read.HasError() && Kept != Unbroken)
+				{
+					AddError(FString::Printf(TEXT("%s of %s is refused and yet takes the place of what was taken"), *Path, Text));
 				}
 			}
 		}

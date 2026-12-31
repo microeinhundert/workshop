@@ -1,6 +1,3 @@
-import type { StageField } from '@microeinhundert/perihelion-remote-control/stage-reference';
-import { Array, Option, Order } from 'effect';
-
 /**
  * The fields of the commands and answers in the order a reader meets them, by their names in a request: what a command
  * is about first, then what it changes. The client keeps its fields by the alphabet.
@@ -8,7 +5,7 @@ import { Array, Option, Order } from 'effect';
  * Each name has one place, whichever object holds it: only the fields of one object are put in order together, and its
  * names are its own. A new field of a name that stands here already is therefore read at that name's place.
  */
-const READING_ORDER: readonly string[] = [
+export const READING_ORDER: readonly string[] = [
   // The presets and the drawings.
   'Presets',
   'Drawings',
@@ -52,12 +49,15 @@ const READING_ORDER: readonly string[] = [
   'View',
   'Yaw',
   'Pitch',
-  // The Track, and how it stands with it.
+  // The Track and the Score over it, and how it stands with them.
   'Track',
   'Loaded',
   'Music',
+  'Score',
   'Fetching',
+  'FetchingScore',
   'Failed',
+  'FailedScore',
   'Failure',
   // How the Show starts.
   'Artist',
@@ -267,30 +267,3 @@ const READING_ORDER: readonly string[] = [
   'Version',
   'WebSocketMessages',
 ];
-
-/**
- * The place of a field in {@link READING_ORDER}, after the last for one it lacks.
- */
-const placeOf = (wireName: string) => {
-  return Option.getOrElse(
-    Array.findFirstIndex(READING_ORDER, (name) => {
-      return name === wireName;
-    }),
-    () => {
-      return READING_ORDER.length;
-    },
-  );
-};
-
-/**
- * Fields in the order a reader meets them.
- */
-export const inReadingOrder = (fields: readonly StageField[]) => {
-  return Array.sortWith(
-    fields,
-    ({ wireName }) => {
-      return placeOf(wireName);
-    },
-    Order.Number,
-  );
-};

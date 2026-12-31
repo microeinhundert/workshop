@@ -819,8 +819,10 @@ void FPlaybackSpec::Define()
 			FPerihelionFlashes Flashes;
 			Flashes.bAreSoftened = true;
 			Desk->SetFlashes(Flashes);
+			const uint32 Jumps = Desk->Jumps();
 			Desk->PlayScore(MakeShared<FSmallScore>());
 
+			TestTrue(TEXT("What plays along plays on"), Desk->Jumps() == Jumps);
 			TestEqual(TEXT("The held light wins"), Desk->Targets().Fixtures[0].Dimmer, 0.9, 1e-9);
 			TestEqual(TEXT("Another head's is the next score's"), Desk->Targets().Fixtures[1].Dimmer, 5.0 / 11.0, 1e-9);
 			TestTrue(TEXT("The View"), Desk->View().View == EPerihelionView::Crane);

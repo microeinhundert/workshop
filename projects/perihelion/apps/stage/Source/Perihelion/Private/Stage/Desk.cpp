@@ -125,8 +125,8 @@ namespace Perihelion
 		Programmer.PlayOver(MoveTemp(Score), Before, BeatNow());
 		Confetti.Clear();
 
-		// The opening's sound is the same under every score, and a jump would silence it.
-		if (!Stands.OpeningSeconds)
+		// The sound knows no score: where the moment stays it plays on, under a changed one as in the opening.
+		if (!Stands.OpeningSeconds && (Stands.IsOver() || Stands.Seconds != Stood.Seconds))
 		{
 			++JumpCount;
 		}

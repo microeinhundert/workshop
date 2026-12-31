@@ -665,7 +665,11 @@ void FRemoteControlGuardSpec::Define()
 			{
 				TestRefusedField(TEXT("LoadTrack"), With(Other, Id), TEXT("Command.Track"));
 				TestRefusedField(TEXT("LoadTrack"), With(Id, Other), TEXT("Command.Music"));
+				TestRefusedField(TEXT("LoadTrack"), FString::Printf(TEXT("{\"Command\": {\"Track\": \"%s\", \"Music\": {\"Music\": \"%s\"}, \"Score\": {\"Score\": \"%s\"}}}"), *Id, *Id, *Other), TEXT("Command.Score"));
 			}
+
+			TestTaken(TEXT("LoadTrack"), FString::Printf(TEXT("{\"Command\": {\"Track\": \"%s\", \"Music\": {\"Music\": \"%s\"}, \"Score\": {\"Score\": \"%s\"}}}"), *Id, *Id, *Id));
+			TestRefused(TEXT("LoadTrack"), FString::Printf(TEXT("{\"Command\": {\"Track\": \"%s\", \"Score\": {\"Score\": \"%s\"}}}"), *Id, *Id), TEXT("Command.Music is missing: a Score lies over the music of its Track"));
 
 			for (const TCHAR* const Nothing : {TEXT("{}"), TEXT("{\"Command\": {}}"), TEXT("{\"Command\": {\"Music\": {}}}")})
 			{

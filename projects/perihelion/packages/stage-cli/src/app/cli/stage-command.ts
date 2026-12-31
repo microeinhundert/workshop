@@ -7,6 +7,7 @@ import { captureCommand } from '#src/app/cli/capture-command.ts';
 import { commentsCommand } from '#src/app/cli/comments-command.ts';
 import { compareCommand } from '#src/app/cli/compare-command.ts';
 import { editorCommand } from '#src/app/cli/editor-command.ts';
+import { examplesCommand } from '#src/app/cli/examples-command.ts';
 import { filmCommand } from '#src/app/cli/film-command.ts';
 import { formatCommand } from '#src/app/cli/format-command.ts';
 import { gameCommand } from '#src/app/cli/game-command.ts';
@@ -25,9 +26,9 @@ import { testCommand } from '#src/app/cli/test-command.ts';
 const root = Command.make('stage').pipe(Command.withDescription('Build, generate, test, open, run, capture and drive the Perihelion stage with Unreal Engine 5.9, compare and film its captures, and lay out and lint its C++, its shaders and its comments'));
 
 /**
- * The subcommands that drive no running stage, the fetching of Sentry's plugin, one per engine task, the
- * bench, the profiles, the comparisons, the films, the formatter, the checks of comments and shaders and
- * the C++ lint: every one but `sitting` and `remote`. None loads the Remote Control client, only its terms
+ * The subcommands that drive no running stage, the fetching of Sentry's plugin, one per engine task, the example
+ * Scores, the bench, the profiles, the comparisons, the films, the formatter, the checks of comments and shaders
+ * and the C++ lint: every one but `sitting` and `remote`. None loads the Remote Control client, only its terms
  * (`./stage-terms`), so a client that does not load, as in the middle of an edit, stops none of them.
  */
 const LOCAL_COMMANDS = Tuple.make(
@@ -38,6 +39,7 @@ const LOCAL_COMMANDS = Tuple.make(
   testCommand,
   editorCommand,
   mcpCommand,
+  examplesCommand,
   gameCommand,
   captureCommand,
   benchCommand,

@@ -16,6 +16,16 @@ namespace Perihelion::StrictJson
 		constexpr FStringView Blades = TEXTVIEW("Framing");
 
 		/**
+		 * The list of a Lane whose objects are remembered.
+		 */
+		constexpr FStringView Clips = TEXTVIEW("Clips");
+
+		/**
+		 * How many arrays and objects a Clip lies in: `Lanes[0].Clips[0]`.
+		 */
+		constexpr int32 ClipDepth = 4;
+
+		/**
 		 * Whether a byte is one of the four that may stand between two tokens.
 		 */
 		bool IsSpace(const uint8 Byte)
@@ -105,9 +115,9 @@ namespace Perihelion::StrictJson
 		{
 		public:
 			/**
-			 * A reader of a text.
+			 * A reader of a text, with what is known of the one before.
 			 */
-			explicit FReader(const TConstArrayView<uint8> InText) : Text(InText)
+			FReader(const TConstArrayView<uint8> InText, const FMemory& InMemory) : Text(InText), Memory(InMemory)
 			{
 			}
 
@@ -202,7 +212,7 @@ namespace Perihelion::StrictJson
 			 */
 			bool TakesWord(const FAnsiStringView Word)
 			{
-				if (Text.Num() - At < Word.Len() || FMemory::Memcmp(&Text[At], Word.GetData(), Word.Len()) != 0)
+				if (Text.Num() - At < Word.Len() || ::FMemory::Memcmp(&Text[At], Word.GetData(), Word.Len()) != 0)
 				{
 					return false;
 				}
@@ -227,7 +237,7 @@ namespace Perihelion::StrictJson
 				switch (Text[At])
 				{
 					case '{':
-						return Nested(&FReader::ObjectFrom);
+						return Memory.This && Depth == ClipDepth && IsAtElementOf(Clips) ? ClipFrom() : Nested(&FReader::ObjectFrom);
 					case '[':
 						return Nested(&FReader::ArrayFrom);
 					case '"':
@@ -245,6 +255,31 @@ namespace Perihelion::StrictJson
 					default:
 						return NumberFrom();
 				}
+			}
+
+			/**
+			 * The Clip that comes next: that of the Score before where it is written the same.
+			 */
+			TSharedPtr<FJsonValue> ClipFrom()
+			{
+				const int32 Start = At;
+				TSharedPtr<FJsonValue> Clip;
+
+				if (Memory.Last)
+				{
+					const int32 Length = FKnownClips::EndOf(Text.RightChop(Start));
+					Clip = Memory.Last->Find(Text.Slice(Start, Length));
+					At += Clip ? Length : 0;
+				}
+
+				Clip = Clip ? Clip : Nested(&FReader::ObjectFrom);
+
+				if (Clip)
+				{
+					Memory.This->Add(Start, At, Clip);
+				}
+
+				return Clip;
 			}
 
 			/**
@@ -298,14 +333,14 @@ namespace Perihelion::StrictJson
 			}
 
 			/**
-			 * Whether the reader is at an element of the list of the framing blades.
+			 * Whether the reader is at an element of a list of this name.
 			 */
-			bool IsAtBlade() const
+			bool IsAtElementOf(const FStringView List) const
 			{
 				int32 Bracket = INDEX_NONE;
 				const FStringView Here = Path.ToView();
 
-				return Here.EndsWith(TEXT(']')) && Here.FindLastChar(TEXT('['), Bracket) && Here.Left(Bracket).EndsWith(Blades, ESearchCase::CaseSensitive) && (Bracket == Blades.Len() || Here[Bracket - Blades.Len() - 1] == TEXT('.'));
+				return Here.EndsWith(TEXT(']')) && Here.FindLastChar(TEXT('['), Bracket) && Here.Left(Bracket).EndsWith(List, ESearchCase::CaseSensitive) && (Bracket == List.Len() || Here[Bracket - List.Len() - 1] == TEXT('.'));
 			}
 
 			/**
@@ -317,7 +352,7 @@ namespace Perihelion::StrictJson
 
 				if (Takes('}'))
 				{
-					return IsAtBlade() ? MakeShared<FJsonValueObject>(Object) : RefuseValue(TEXT(" is an empty object, which says nothing: leave the field out (no-empty-object)."));
+					return IsAtElementOf(Blades) ? MakeShared<FJsonValueObject>(Object) : RefuseValue(TEXT(" is an empty object, which says nothing: leave the field out (no-empty-object)."));
 				}
 
 				do
@@ -345,11 +380,18 @@ namespace Perihelion::StrictJson
 						return RefuseText(TEXT("has a key with no colon after it"));
 					}
 
+					SkipSpace();
+					const int32 Start = At;
 					const TSharedPtr<FJsonValue> Value = ValueFrom();
 
 					if (!Value)
 					{
 						return nullptr;
+					}
+
+					if (Memory.This && Depth == 1)
+					{
+						Memory.This->AddField(*Key, Start, At);
 					}
 
 					Path.RemoveSuffix(Path.Len() - Outer);
@@ -576,6 +618,11 @@ namespace Perihelion::StrictJson
 			TConstArrayView<uint8> Text;
 
 			/**
+			 * What is known already, and what is to be.
+			 */
+			FMemory Memory;
+
+			/**
 			 * The byte the reader is at.
 			 */
 			int32 At = 0;
@@ -597,13 +644,13 @@ namespace Perihelion::StrictJson
 		};
 	}
 
-	TValueOrError<TSharedRef<FJsonObject>, FRefusal> Read(const TConstArrayView<uint8> Bytes, const int32 MostBytes)
+	TValueOrError<TSharedRef<FJsonObject>, FRefusal> Read(const TConstArrayView<uint8> Bytes, const int32 MostBytes, const FMemory& Memory)
 	{
 		if (Bytes.Num() > MostBytes)
 		{
 			return MakeError(Refused(FString::Printf(TEXT("The document has %d bytes, and may have %d (file-size)."), Bytes.Num(), MostBytes)));
 		}
 
-		return FReader(Bytes).Document();
+		return FReader(Bytes, Memory).Document();
 	}
 }

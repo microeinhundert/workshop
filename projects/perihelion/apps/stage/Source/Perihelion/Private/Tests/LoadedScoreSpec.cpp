@@ -325,6 +325,28 @@ void FLoadedScoreSpec::Define()
 		}
 	});
 
+	It(TEXT("lies under what the Programmer holds, and so does the next version of it"), [this]() {
+		const TSharedRef<FJsonObject> Music = ScoreExamples::Json(TEXT("short.music.json"));
+		const TSharedRef<FJsonObject> Json = ScoreExamples::Json(TEXT("short.score.json"));
+		FDesk Desk(ScoreExamples::Load(Music, Json));
+		Desk.SetTransport({.Seconds = 5.0, .bIsPlaying = false});
+
+		// Two of the apron, whose heads are the first of the rig.
+		constexpr int32 Held = 3;
+		constexpr int32 Free = 4;
+		FPerihelionFixture Lit;
+		Lit.Id = Held;
+		Lit.Parameters.Dimmer = FPerihelionNumbers::Hard(0.25);
+		Desk.SetFixtures({{Lit}});
+		TestEqual(TEXT("The held head"), Desk.Targets().Fixtures[Held].Dimmer, 0.25, 1e-9);
+		TestEqual(TEXT("The one beside it"), Desk.Targets().Fixtures[Free].Dimmer, 0.6, 1e-6);
+
+		ScoreExamples::Set(Json, TEXT("Lanes[0].Clips[0].Entries[0].Parameters.Dimmer.Values[0]"), TEXT("0.9"));
+		Desk.PlayScore(ScoreExamples::Load(Music, Json));
+		TestEqual(TEXT("The held head after the change"), Desk.Targets().Fixtures[Held].Dimmer, 0.25, 1e-9);
+		TestEqual(TEXT("The one beside it after the change"), Desk.Targets().Fixtures[Free].Dimmer, 0.9, 1e-6);
+	});
+
 	It(TEXT("gives one frame for one moment, however many threads ask at once"), [this]() {
 		constexpr int32 Moments = 200;
 		const TSharedRef<const FLoadedScore> Asked = ScoreExamples::LoadPair(TEXT("moments"));

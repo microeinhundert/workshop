@@ -20,6 +20,7 @@
     "unreal:build": "stage build",
     "unreal:capture": "stage capture",
     "unreal:editor": "stage editor",
+    "unreal:examples": "stage examples",
     "unreal:game": "stage game",
     "unreal:generate": "stage generate",
     "unreal:global-shaders": "stage global-shaders",

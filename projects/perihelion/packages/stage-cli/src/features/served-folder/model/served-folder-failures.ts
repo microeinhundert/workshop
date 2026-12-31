@@ -21,6 +21,26 @@ export class ServedFolderEmpty extends Schema.TaggedError<
 }
 
 /**
+ * A run asks for a Score in a way it cannot give: by half of what names it, or
+ * by a second only a Score has; or its folder holds not all that the Score needs.
+ */
+export class ScoreUnplaced extends Schema.TaggedError<
+  ScoreUnplaced,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ScoreUnplaced', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the flag or the file that is missing.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A folder could not be served: it cannot be read, or no port of this machine could be opened.
  */
 export class FolderNotServed extends Schema.TaggedError<

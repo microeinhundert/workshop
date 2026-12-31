@@ -8,8 +8,8 @@ import { FIRST_PICTURE, isFirstPicture, type Sitting } from '#src/features/sitti
 /**
  * The flags of a capture that a picture of a sitting cannot have, where the request gives them.
  */
-const unfitFlags = ({ isPlaying, perfSeconds, sequence, warning }: CaptureRequest): readonly string[] => {
-  return Array.getSomes([isPlaying ? Option.some('--playing') : Option.none(), Option.as(perfSeconds, '--perf'), Option.as(sequence, '--sequence'), Option.as(warning, '--warning')]);
+const unfitFlags = ({ isPlaying, perfSeconds, score, sequence, warning }: CaptureRequest): readonly string[] => {
+  return Array.getSomes([isPlaying ? Option.some('--playing') : Option.none(), Option.as(perfSeconds, '--perf'), Option.as(score, '--score'), Option.as(sequence, '--sequence'), Option.as(warning, '--warning')]);
 };
 
 /**

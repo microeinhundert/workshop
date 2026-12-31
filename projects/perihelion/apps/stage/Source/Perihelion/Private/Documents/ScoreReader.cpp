@@ -2,6 +2,8 @@
 
 #include <atomic>
 
+#include "Algo/AllOf.h"
+
 #include "PerihelionColorPreset.h"
 #include "PerihelionFixture.h"
 #include "PerihelionScreenDrawings.h"
@@ -10,6 +12,7 @@
 
 #include "Documents/DocumentShapes.h"
 #include "Documents/JsonLists.h"
+#include "Documents/KnownClips.h"
 #include "Documents/OnsetNames.h"
 #include "Documents/OpenedDocument.h"
 #include "Documents/ScoreRules.h"
@@ -68,6 +71,32 @@ namespace Perihelion::ScoreReader
 			 */
 			TMap<FString, TSharedRef<const FPreparedHeads>> Looks;
 		};
+
+		/**
+		 * A Clip that was found right.
+		 */
+		struct FKeptClip
+		{
+			/**
+			 * What its Lane plays (`ScoreRules::PlayedBy`).
+			 */
+			FString Lane;
+
+			/**
+			 * Its heads, made ready; null for one that plays none.
+			 */
+			TSharedPtr<const FPreparedHeads> Heads;
+		};
+
+		/**
+		 * The Clips that were found right.
+		 */
+		using FKeptClips = TMap<const FJsonObject*, FKeptClip>;
+
+		/**
+		 * The lists of a Score that its Clips name something of.
+		 */
+		constexpr const TCHAR* NamedLists[] = {TEXT("ColourPresets"), TEXT("ScreenPresets"), TEXT("Drawings"), TEXT("Positions"), TEXT("Looks")};
 
 		/**
 		 * A refusal that the rules of commands gave a part of one, at the path the part has in the document.
@@ -282,9 +311,10 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
-		 * Why the rig cannot do what a Score of the right shape asks of it.
+		 * Why the rig cannot do what a Score of the right shape
+		 * asks of it, but for the Clips that are known to be right.
 		 */
-		TOptional<FRefusal> RefusalOfRig(const FJsonObject& Score, const FStoredPresets& Presets)
+		TOptional<FRefusal> RefusalOfRig(const FJsonObject& Score, const FStoredPresets& Presets, const TSet<const FJsonObject*>& KnownRight)
 		{
 			TOptional<FRefusal> Refusal = RefusalAmong(Score, FString(), TEXT("Positions"), [](const FJsonObject& Position, const FString& Path) {
 				return RefusalAmong(Position, Path, TEXT("Entries"), RefusalOfHeads);
@@ -304,9 +334,9 @@ namespace Perihelion::ScoreReader
 				return TOptional<FRefusal>();
 			});
 
-			return Refusal ? Refusal : RefusalAmong(Score, FString(), TEXT("Lanes"), [&Presets](const FJsonObject& Lane, const FString& Path) {
-				return RefusalAmong(Lane, Path, TEXT("Clips"), [&Presets, Part = Lane.GetStringField(TEXT("Kind"))](const FJsonObject& Clip, const FString& ClipPath) {
-					return RefusalAmong(Clip, ClipPath, TEXT("Entries"), [&Presets, &Part](const FJsonObject& Entry, const FString& EntryPath) {
+			return Refusal ? Refusal : RefusalAmong(Score, FString(), TEXT("Lanes"), [&Presets, &KnownRight](const FJsonObject& Lane, const FString& Path) {
+				return RefusalAmong(Lane, Path, TEXT("Clips"), [&Presets, &KnownRight, Part = Lane.GetStringField(TEXT("Kind"))](const FJsonObject& Clip, const FString& ClipPath) {
+					return KnownRight.Contains(&Clip) ? TOptional<FRefusal>() : RefusalAmong(Clip, ClipPath, TEXT("Entries"), [&Presets, &Part](const FJsonObject& Entry, const FString& EntryPath) {
 						return RefusalOfEntry(Part, Entry, EntryPath, Presets);
 					});
 				});
@@ -383,20 +413,88 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
-		 * The Lanes of a Score that play heads.
+		 * The Clips of a Score that were found right in the one before, in a Lane that plays the same.
 		 */
-		TArray<FHeadLane> HeadLanesIn(const FJsonObject& Score)
+		TSet<const FJsonObject*> KnownIn(const FJsonObject& Score, const FKeptClips& Kept)
 		{
-			const FReadyHeads Ready = ReadyIn(Score);
+			TSet<const FJsonObject*> Known;
+
+			for (const TSharedPtr<FJsonValue>& Lane : JsonLists::In(Score, TEXT("Lanes")))
+			{
+				if (Lane->Type != EJson::Object)
+				{
+					continue;
+				}
+
+				const FString Played = ScoreRules::PlayedBy(*Lane->AsObject());
+
+				for (const TSharedPtr<FJsonValue>& Clip : JsonLists::In(*Lane->AsObject(), TEXT("Clips")))
+				{
+					const FJsonObject* const Object = Clip->Type == EJson::Object ? Clip->AsObject().Get() : nullptr;
+					const FKeptClip* const Before = Kept.Find(Object);
+
+					if (Before && Before->Lane.Equals(Played, ESearchCase::CaseSensitive))
+					{
+						Known.Add(Object);
+					}
+				}
+			}
+
+			return Known;
+		}
+
+		/**
+		 * The Clips of a Score that nothing is wrong with, those that play heads made ready.
+		 */
+		FKeptClips ClipsIn(const FJsonObject& Score, const FReadyHeads& Ready, const TSet<const FJsonObject*>& KnownRight, const FKeptClips& Kept)
+		{
+			FKeptClips Clips;
+
+			for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(Score, TEXT("Lanes")))
+			{
+				const FJsonObject& Lane = *Each->AsObject();
+				const FString Kind = Lane.GetStringField(TEXT("Kind"));
+				const FString Played = ScoreRules::PlayedBy(Lane);
+
+				for (const TSharedPtr<FJsonValue>& Clip : JsonLists::In(Lane, TEXT("Clips")))
+				{
+					const FJsonObject* const Object = Clip->AsObject().Get();
+
+					if (KnownRight.Contains(Object))
+					{
+						Clips.Add(Object, Kept[Object]);
+						continue;
+					}
+
+					FKeptClip& Fresh = Clips.Add(Object, {.Lane = Played});
+
+					if (Kind == TEXT("Looks"))
+					{
+						Fresh.Heads = Ready.Looks[Object->GetStringField(TEXT("Look"))];
+					}
+					else if (Kind == TEXT("Fixtures"))
+					{
+						Fresh.Heads = PreparedOf(JsonLists::In(*Object, TEXT("Entries")), Ready.Positions);
+					}
+				}
+			}
+
+			return Clips;
+		}
+
+		/**
+		 * The Lanes of a Score that play heads, whose Clips are made ready.
+		 */
+		TArray<FHeadLane> HeadLanesIn(const FJsonObject& Score, const FKeptClips& Ready)
+		{
 			TArray<FHeadLane> Lanes;
 
 			for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(Score, TEXT("Lanes")))
 			{
 				const FJsonObject& Lane = *Each->AsObject();
 				const FString Kind = Lane.GetStringField(TEXT("Kind"));
-				const bool bPlaysLooks = Kind == TEXT("Looks");
 
-				if (!bPlaysLooks && Kind != TEXT("Fixtures"))
+				if (Kind != TEXT("Looks") && Kind != TEXT("Fixtures"))
 				{
 					continue;
 				}
@@ -416,7 +514,7 @@ namespace Perihelion::ScoreReader
 						.FadeOutBeats = Clip.GetNumberField(TEXT("FadeOutBeats")),
 						.OffsetBeats = OffsetBeats,
 						.Reaction = ReactionOf(Clip),
-						.Heads = bPlaysLooks ? Ready.Looks[Clip.GetStringField(TEXT("Look"))] : PreparedOf(JsonLists::In(Clip, TEXT("Entries")), Ready.Positions),
+						.Heads = Ready[&Clip].Heads,
 					});
 				}
 			}
@@ -493,11 +591,11 @@ namespace Perihelion::ScoreReader
 		/**
 		 * What the stage plays of a Score that nothing is wrong with.
 		 */
-		FScoreDocument PlayedIn(const FJsonObject& Score, FColorPresets Colors)
+		FScoreDocument PlayedIn(const FJsonObject& Score, const FColorPresets& Colors, const FKeptClips& Clips)
 		{
 			FScoreDocument Played;
-			Played.Colors = MoveTemp(Colors);
-			Played.HeadLanes = HeadLanesIn(Score);
+			Played.Colors = Colors;
+			Played.HeadLanes = HeadLanesIn(Score, Clips);
 			const TArray<double> Flames = FlameBeats(Score);
 			int32 Beat = 0;
 
@@ -514,9 +612,63 @@ namespace Perihelion::ScoreReader
 		}
 	}
 
+	/**
+	 * What was made ready of a Score.
+	 */
+	struct FKeptScore
+	{
+		/**
+		 * Nothing yet of a Score with this text.
+		 */
+		explicit FKeptScore(const TConstArrayView<uint8> Bytes) : Text(Bytes)
+		{
+		}
+
+		/**
+		 * Whether all that a Clip may name is written as in another Score.
+		 */
+		bool NamesTheSame(const FKeptScore& Other) const
+		{
+			return Algo::AllOf(NamedLists, [this, &Other](const TCHAR* const List) {
+				const TConstArrayView<uint8> Mine = Text.TextOf(List);
+				const TConstArrayView<uint8> Theirs = Other.Text.TextOf(List);
+
+				return Mine.Num() == Theirs.Num() && FMemory::Memcmp(Mine.GetData(), Theirs.GetData(), Mine.Num()) == 0;
+			});
+		}
+
+		/**
+		 * Its text, with what its Clips hold.
+		 */
+		FKnownClips Text;
+
+		/**
+		 * The presets and drawings it brings.
+		 */
+		FBrought Brought;
+
+		/**
+		 * Its stored positions and Looks.
+		 */
+		FReadyHeads Ready;
+
+		/**
+		 * Its Clips.
+		 */
+		FKeptClips Clips;
+	};
+
 	TValueOrError<FScoreDocument, FRefusal> Read(const TConstArrayView<uint8> Bytes, const FString& Track)
 	{
-		const TValueOrError<TSharedRef<FJsonObject>, FRefusal> Document = OpenedDocument::Of(Bytes, MostBytes, DocumentShapes::ScoreVersion);
+		FKept Kept;
+
+		return Read(Bytes, Track, Kept);
+	}
+
+	TValueOrError<FScoreDocument, FRefusal> Read(const TConstArrayView<uint8> Bytes, const FString& Track, FKept& Kept)
+	{
+		const TSharedRef<FKeptScore> Next = MakeShared<FKeptScore>(Bytes);
+		const TValueOrError<TSharedRef<FJsonObject>, FRefusal> Document = OpenedDocument::Of(Bytes, MostBytes, DocumentShapes::ScoreVersion, {.Last = Kept ? &Kept->Text : nullptr, .This = &Next->Text});
 
 		if (Document.HasError())
 		{
@@ -524,10 +676,21 @@ namespace Perihelion::ScoreReader
 		}
 
 		const FJsonObject& Score = *Document.GetValue();
-		FBrought Brought;
-		TOptional<FRefusal> Refusal = TakeColors(Score, Brought);
-		Refusal = Refusal ? Refusal : TakeDrawings(Score, Brought);
-		Refusal = Refusal ? Refusal : TakeScreens(Score, Brought);
+		const bool bNamesTheSame = Kept && Next->NamesTheSame(*Kept);
+		const TSet<const FJsonObject*> KnownRight = bNamesTheSame ? KnownIn(Score, Kept->Clips) : TSet<const FJsonObject*>();
+		FBrought& Brought = Next->Brought;
+		TOptional<FRefusal> Refusal;
+
+		if (bNamesTheSame)
+		{
+			Brought = Kept->Brought;
+		}
+		else
+		{
+			Refusal = TakeColors(Score, Brought);
+			Refusal = Refusal ? Refusal : TakeDrawings(Score, Brought);
+			Refusal = Refusal ? Refusal : TakeScreens(Score, Brought);
+		}
 
 		if (Refusal)
 		{
@@ -535,9 +698,9 @@ namespace Perihelion::ScoreReader
 		}
 
 		const FStoredPresets Presets = Brought.Stored();
-		Refusal = DocumentShape::RefusalOf(DocumentShapes::Score(), FJsonValueObject(Document.GetValue()), FString(), {.Presets = Presets, .Capitals = ESearchCase::CaseSensitive, .bNamesRules = true});
-		Refusal = Refusal ? Refusal : ScoreRules::RefusalOf(Score);
-		Refusal = Refusal ? Refusal : RefusalOfRig(Score, Presets);
+		Refusal = DocumentShape::RefusalOf(DocumentShapes::Score(), FJsonValueObject(Document.GetValue()), FString(), {.Presets = Presets, .Capitals = ESearchCase::CaseSensitive, .bNamesRules = true, .KnownRight = &KnownRight});
+		Refusal = Refusal ? Refusal : ScoreRules::RefusalOf(Score, KnownRight);
+		Refusal = Refusal ? Refusal : RefusalOfRig(Score, Presets, KnownRight);
 
 		if (const FString Written = Refusal ? FString() : Score.GetStringField(TEXT("Track")); !Refusal && Written != Track)
 		{
@@ -549,6 +712,10 @@ namespace Perihelion::ScoreReader
 			return MakeError(MoveTemp(*Refusal));
 		}
 
-		return MakeValue(PlayedIn(Score, MoveTemp(Brought.Colors)));
+		Next->Ready = bNamesTheSame ? Kept->Ready : ReadyIn(Score);
+		Next->Clips = ClipsIn(Score, Next->Ready, KnownRight, Kept ? Kept->Clips : FKeptClips());
+		Kept = Next;
+
+		return MakeValue(PlayedIn(Score, Brought.Colors, Next->Clips));
 	}
 }

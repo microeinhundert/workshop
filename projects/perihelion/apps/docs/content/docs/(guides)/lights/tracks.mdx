@@ -49,7 +49,7 @@ The answer comes at once, before the Track is there. Wait until [the state](/doc
 
 A Track of a few minutes is ready in about a second. One that is recorded at another rate than your sound output takes a few seconds longer.
 
-`Music` names the document of the Track's beats by its ID. The Stage repeats it in the state and does not read it.
+With a `Score` and its `Music` beside the Track, the Stage plays lights you wrote. [Play a Score of your own](/docs/lights/scores) shows how. `Music` without a `Score` is only repeated in the state.
 
 ## Start the Show with it
 
@@ -57,7 +57,7 @@ Loading starts nothing. Send [`StartShow`](/docs/lights/opening#start-the-show-w
 
 If a Show plays already, the Track comes in at the moment the Show has reached. To hear it from its first beat, load it first and start the Show once it is `Loaded`.
 
-- **The lights are still the built-in Show's.** They go round every 90 seconds until the Track ends, at 128 BPM whatever the Track's tempo.
+- **The lights are the built-in Show's** unless you load a Score. They go round every 90 seconds until the Track ends, at 128 BPM whatever the Track's tempo.
 - **The Show ends with the Track.** The Stage goes dark and stays dark [until you play it again](/docs/lights/transport-and-views#when-the-show-is-over).
 - **At another rate the Track is silent.** With a `Rate` other than 1 the light plays on alone, and at 1 the sound comes back in where the Show stands.
 - **Without a sound output** the Show plays on in silence.
@@ -96,9 +96,10 @@ npm run unreal:remote -- unload-track
 - **`sends more than the … bytes of the longest file`:** the file is far too long. **Fix:** cut it to at most 15 minutes.
 - **`does not answer, or not to the end`:** the program that serves the folder has ended, or took more than a minute. **Fix:** end the Stage and [start it with the folder](#serve-the-file) again.
 
-`is no ID` is an answer to the request itself, for a `Track` or `Music` that is not 64 digits from 0 to 9 and a to f.
+`is no ID` is an answer to the request itself, for a `Track`, `Music` or `Score` that is not 64 digits from 0 to 9 and a to f.
 
 ## Related
 
+- [Play a Score of your own](/docs/lights/scores)
 - [LoadTrack](/docs/reference/load-track) and [UnloadTrack](/docs/reference/unload-track) in the API reference
 - [Follow a track that another program plays](/docs/lights/show#follow-a-track)

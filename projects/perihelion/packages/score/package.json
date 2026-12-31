@@ -4,11 +4,13 @@
   "description": "The two documents that the Perihelion stage plays, each as one versioned Schema with its JSON: the music of a Track (its Grid, its Onsets, its energy) and the Score laid over it (its Acts, presets, Lanes and Clips), which refuse what the stage could not play, with the specification of what they mean and examples of each.",
   "type": "module",
   "imports": {
+    "#examples/*": "./examples/*",
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
   },
   "exports": {
     ".": "./src/app/score.ts",
+    "./examples": "./src/app/examples.ts",
     "./score-reference": "./src/app/score-reference.ts"
   },
   "scripts": {

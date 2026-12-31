@@ -40,7 +40,7 @@ namespace Perihelion::ScoreExamples
 
 	/**
 	 * Sets the value at a path of a document (`Lanes[0].Clips[2].StartBeat`) to what a text of JSON holds. One
-	 * past the end of a list is added to it, and an empty text takes a field away.
+	 * past the end of a list is added to it, and an empty text takes away what is there.
 	 */
 	void Set(const TSharedRef<FJsonObject>& Json, const FString& Path, const FString& Text);
 

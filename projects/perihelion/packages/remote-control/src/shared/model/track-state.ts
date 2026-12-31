@@ -2,21 +2,27 @@
 
 import { Schema } from 'effect';
 
-import { MusicId, TrackId } from '#src/shared/model/track-ids.ts';
+import { MusicId, ScoreId, TrackId } from '#src/shared/model/track-ids.ts';
 
 /**
- * Which Track the stage has loaded, which one it is fetching and why the last one failed. Each field is left out
- * where there is none: a stage that plays its built-in Show and was never asked for a Track reports none of them.
+ * Which Track the stage has loaded with which Score, what it is fetching and why the last load failed. Each field is
+ * left out where there is none: a stage that plays its built-in Show and was never asked for a Track reports none.
  */
 export const TrackState = Schema.Struct({
   failed: TrackId.annotate({
-    description: 'The Track that was asked for last and could not be loaded. What played before it plays on.',
+    description: 'The Track that was asked for last and could not be loaded, or whose Score could not. What played before it plays on.',
+  }).pipe(Schema.optionalKey),
+  failedScore: ScoreId.annotate({
+    description: 'The Score that was asked for with it.',
   }).pipe(Schema.optionalKey),
   failure: Schema.String.annotate({
-    description: 'Why it could not be loaded, in a sentence.',
+    description: 'Why it could not be loaded, in a sentence. For a Score or its music it names the field that is wrong.',
   }).pipe(Schema.optionalKey),
   fetching: TrackId.annotate({
-    description: 'The Track that is being fetched and made ready. What played before it plays until then.',
+    description: 'The Track that is being fetched and made ready, or whose Score is. What played before it plays until then.',
+  }).pipe(Schema.optionalKey),
+  fetchingScore: ScoreId.annotate({
+    description: 'The Score that is being fetched and made ready with it.',
   }).pipe(Schema.optionalKey),
   loaded: TrackId.annotate({
     description: 'The Track the Show plays to.',
@@ -24,9 +30,12 @@ export const TrackState = Schema.Struct({
   music: MusicId.annotate({
     description: 'The music that was named with the loaded Track.',
   }).pipe(Schema.optionalKey),
+  score: ScoreId.annotate({
+    description: 'The Score that plays over the loaded Track. Left out while the built-in Show does.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
- * Which Track the stage has loaded, is fetching or could not load.
+ * Which Track and Score the stage has loaded, is fetching or could not load.
  */
 export type TrackState = typeof TrackState.Type;

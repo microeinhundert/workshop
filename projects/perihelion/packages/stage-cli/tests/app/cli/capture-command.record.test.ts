@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { deepStrictEqual } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 
 import { withCapture } from '#tests/helpers/agent-runs.ts';
 import { recordOf } from '#tests/helpers/capture-records.ts';
-import { flagRefused, runStage } from '#tests/helpers/stage-runs.ts';
+import { scoredFolder } from '#tests/helpers/served-folders.ts';
+import { runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
  * What the record of a capture taken with the given flags says of where and when it was taken.
@@ -33,20 +33,19 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('never names a second the built-in Score does not reach, which the capture refuses before anything runs', () => {
+  it.effect('names the Score the capture shows, with its Track and music', () => {
     return Effect.gen(function* () {
-      const { lines, result } = yield* runStage(['capture', '--time', '200']);
-      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const { folder, music, score, track } = yield* scoredFolder;
+      const taken = yield* takenWith(['--serve', folder, '--score', 'nightdrive', '--time', '240']);
 
-      deepStrictEqual(
-        failure,
-        flagRefused(['stage', 'capture'], {
-          expected: 'Expected 0 to 90',
-          option: 'time',
-          value: '200',
-        }),
-      );
-      assert.deepStrictEqual(lines, []);
+      assert.deepStrictEqual(taken, {
+        music,
+        playing: false,
+        score,
+        seconds: 240,
+        track,
+        view: 'floor',
+      });
     });
   });
 

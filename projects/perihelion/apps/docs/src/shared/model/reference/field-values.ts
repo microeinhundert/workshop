@@ -2,7 +2,7 @@ import { inlineCode } from '@microeinhundert/docs/generators';
 import { heldFields, type RangeEnd, type StageField, StageValue, type StageWord, wordsOf } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Function, Option, pipe, String } from 'effect';
 
-import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
+import { inReadingOrder } from '#src/shared/model/reference/fields-in-order.ts';
 import { valuesTable, valuesTitle } from '#src/shared/model/reference/value-meanings.ts';
 
 /**

@@ -135,12 +135,10 @@ const firstLook = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * Serves the Tracks, their music and the Scores of a folder to the Stage for the scope and prints their
- * address, and the ID of each file once it is whole, of one that comes or changes later too: gives the
- * variables that tell the Stage of it. An ID is the hash of a file's content, so what changes gets
- * another ID and is no longer found by the one before.
+ * Serves a folder for the scope and prints its address: gives the variables that tell the Stage of it,
+ * and what looks at the folder again, before which nothing is found in it.
  */
-export const serveFolder = Effect.fn('serveFolder')(function* (folder: string) {
+const openFolder = Effect.fnUntraced(function* (folder: string) {
   const services = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
   const { look: first, root } = yield* firstLook(folder);
   const look = yield* Ref.make(first);
@@ -154,7 +152,36 @@ export const serveFolder = Effect.fn('serveFolder')(function* (folder: string) {
   );
 
   yield* Console.log(`Serving ${folder} at http://127.0.0.1:${port}`);
-  yield* lookAgain(root, look).pipe(Effect.schedule(LOOK_AGAIN), Effect.forkScoped);
 
-  return Record.singleton(STAGE_PORT_VARIABLE, `${port}`);
+  return {
+    again: lookAgain(root, look),
+    variables: Record.singleton(STAGE_PORT_VARIABLE, `${port}`),
+  };
+});
+
+/**
+ * Serves the Tracks, their music and the Scores of a folder to the Stage for the scope and prints their
+ * address, and the ID of each file once it is whole, of one that comes or changes later too: gives the
+ * variables that tell the Stage of it. An ID is the hash of a file's content, so what changes gets
+ * another ID and is no longer found by the one before.
+ */
+export const serveFolder = Effect.fn('serveFolder')(function* (folder: string) {
+  const { again, variables } = yield* openFolder(folder);
+
+  yield* again.pipe(Effect.schedule(LOOK_AGAIN), Effect.forkScoped);
+
+  return variables;
+});
+
+/**
+ * Serves a folder as it stands for the scope, each of its files under its ID
+ * from the start: for a Stage that is started with the IDs, which asks for them
+ * once and by itself, however long the sounds of the folder take to be hashed.
+ */
+export const serveFolderAsItStands = Effect.fn('serveFolderAsItStands')(function* (folder: string) {
+  const { again, variables } = yield* openFolder(folder);
+
+  yield* again;
+
+  return variables;
 });

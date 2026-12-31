@@ -1,0 +1,106 @@
+---
+title: Play a Score of your own
+description: Have the Stage play a light show you wrote over a Track, change it while it plays, and see what a refused Score says.
+---
+
+A **Score** is a file that says what the lights do over [a Track](/docs/lights/tracks), beat by beat. With one loaded, the Stage plays your Show in place of the built-in one, from [the Opening](/docs/lights/opening), from the start or from any moment you jump to.
+
+A Score needs three files that belong together:
+
+- **The sound** of the Track, a WAV file.
+- **The music** of the Track, `music.json`: when each beat falls, and where the kicks, snares and hats are.
+- **The Score**, a JSON file that names the Track by its ID.
+
+The Stage plays the Clips of a Score on the heads. It reads and checks the Lanes of the trusses, lasers, strobes, pixel lines, screens and effects too, and leaves those parts of the Stage dark and at rest.
+
+## Start with an example
+
+Write three finished Shows into a folder, each with a sound to hear its beats by:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:examples -- ~/Music/perihelion
+```
+
+Then start the Stage with the folder:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:game -- --serve ~/Music/perihelion
+```
+
+It prints the ID of every file. You need the three IDs of one Show: its Track, its music and its Score. `packages/score` in the repository explains the format, for when you write a Score yourself.
+
+## Load it
+
+Send the three IDs:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/load-a-score.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="load-a-score.ts"'>../../../../examples/client/load-a-score.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- load-track --track 9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c --music e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3 --score c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3
+```
+
+</Tab>
+</Tabs>
+
+What plays goes on until all three are ready. Then [the state](/docs/remote-control/state) names the Track as `Loaded` and the Score as `Score`.
+
+Loading starts nothing. [Start the Show](/docs/lights/opening#start-the-show-with-a-name) for its beginning, or [move it](/docs/lights/transport-and-views) to any moment.
+
+- **The Show ends with the sound.** If your Acts end earlier, the last one goes on.
+- **The beat may come before the sound.** If the music begins with an upbeat, the Show starts with the bar that the upbeat belongs to, a moment before you hear anything.
+- **What the Programmer holds stays on top.** [What you set yourself](/docs/lights/playback-and-programmer) wins over the Score, and over every change to it, until you release it.
+- **The flicker limit holds** [for a Score as well](/docs/lights/flicker-limit).
+
+## Change it while it plays
+
+Save the changed Score in the folder. It gets a new ID, which is printed after about a second. Send that ID with the same Track and the same music:
+
+- The sound goes on without a gap, and the Show stays at its moment, whether it plays or stands still.
+- The lights change within a tenth of a second of your request, even with 2,000 Clips.
+- If you send another change before the last one is ready, the Stage shows the newest it has whole.
+
+A corrected `music.json` works the same way: send its new ID with the Track and the Score.
+
+A program that serves the files itself, as an editor does, needs no folder and does not wait that second. The Stage asks for each file [by its address](/docs/command-line#serve-tracks-and-scores-from-a-folder) the moment you name it.
+
+## Go back to the built-in Show
+
+Send [`LoadTrack`](/docs/lights/tracks#load-it) with the Track alone, and the built-in Show plays to it. [`UnloadTrack`](/docs/lights/tracks#go-back-to-the-built-in-show) takes the sound away too.
+
+## Capture a moment of it
+
+To get a picture without opening a window, name the folder, the Score and the second:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:capture -- --serve ~/Music/perihelion --score tempo-change --time 24 --name my_show
+```
+
+<Capture name="loaded-score">The example `tempo-change`, 24 seconds into the Show, seen from the floor.</Capture>
+
+## If it does not work
+
+A Score is taken whole or not at all. What played before plays on, and `Failure` in the state says what is wrong:
+
+- **`The Score is refused: Lanes[0].Clips[2].StartBeat …`:** the Score has a mistake at that place, counted from 0. The end of the message names the rule in brackets, such as `(clips-in-order)` for two Clips that overlap. **Fix:** correct the field, save the file and send its new ID.
+- **`The music is refused: …`:** the mistake is in `music.json`.
+- **`(same-track)`:** the Score or the music was made for another sound. **Fix:** put the ID of your Track into the `Track` field of both files.
+- **`(version-first)`:** the file is of a version of the format that this Stage does not play.
+- **`answers with 404`:** no file has that ID. **Fix:** use the ID that was printed last for the file.
+
+An answer that says a Score comes with the music is to the request itself: send `Music` with every `Score`.
+
+## Related
+
+- [Play the Show to your own track](/docs/lights/tracks)
+- [LoadTrack](/docs/reference/load-track) in the API reference

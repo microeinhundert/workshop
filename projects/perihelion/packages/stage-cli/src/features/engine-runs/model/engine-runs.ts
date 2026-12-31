@@ -2,7 +2,7 @@ import { Array, Duration, Function, Option, Struct } from 'effect';
 
 import { partReportOf, type TestPart } from '#src/features/automation-tests/model/test-parts.ts';
 import { measuredProfile, sequenceFolder } from '#src/features/captures/model/capture-file-names.ts';
-import { captureFiles, capturePlacement, type CaptureRequest, captureSwitches } from '#src/features/captures/model/capture-request.ts';
+import { captureFiles, capturePlacement, type CaptureRequest, captureSwitches, loadedSwitches } from '#src/features/captures/model/capture-request.ts';
 import type { AttendedRun, EngineRun, ToolRun, UnattendedRun } from '#src/features/engine-runs/model/engine-run.ts';
 import { EDITOR_MCP_PORT, EDITOR_MCP_SWITCHES, EDITOR_MCP_WAIT } from '#src/features/mcp/model/editor-mcp.ts';
 import type { McpCall } from '#src/features/mcp/model/mcp-call.ts';
@@ -378,7 +378,7 @@ export const captureRun = (engine: UnrealEngine, stage: ProjectLayout, request: 
   const profiled = Option.as(request.perfSeconds, `${stage.profiles}/${measuredProfile(request.name)}`);
 
   return unattendedRun(stage, {
-    args: ['-game', '-windowed', ...resolutionSwitches(request.resolution), ...placementSwitches(capturePlacement(request)), '-AgentMode', ...captureSwitches(request, stage.captures)],
+    args: ['-game', '-windowed', ...resolutionSwitches(request.resolution), ...loadedSwitches(request), ...placementSwitches(capturePlacement(request)), '-AgentMode', ...captureSwitches(request, stage.captures)],
     clears: Array.appendAll(captured, Option.toArray(profiled)),
     command: engine.editor,
     title: 'The capture',

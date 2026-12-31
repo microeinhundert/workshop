@@ -30,6 +30,15 @@ npm run unreal:game       # play the stage in a window
 
 `package.json` lists the other scripts. `npm run <script> -- --help` describes a script and its flags. `unreal:remote -- --help` lists the commands that drive a running stage. The [docs](../docs/README.md) explain them.
 
+To see a Score that is not the built-in one, write the examples into a folder and capture a moment of one:
+
+```sh
+npm run unreal:examples -- /tmp/example-shows
+npm run unreal:capture -- --serve /tmp/example-shows --score tempo-change --time 24 --name tempo_change
+```
+
+To play one in the window, start `unreal:game` with the same `--serve`. It prints the ID of each file, and `unreal:remote -- load-track` takes three of them. The page "Play a Score of your own" of the docs explains it.
+
 ## Reference
 
 ### The engine line

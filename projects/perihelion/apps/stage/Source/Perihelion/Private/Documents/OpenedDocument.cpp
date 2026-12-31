@@ -1,13 +1,12 @@
 #include "Documents/OpenedDocument.h"
 
-#include "Documents/StrictJson.h"
 #include "Stage/CommandFields.h"
 
 namespace Perihelion::OpenedDocument
 {
-	TValueOrError<TSharedRef<FJsonObject>, FRefusal> Of(const TConstArrayView<uint8> Bytes, const int32 MostBytes, const int32 Version)
+	TValueOrError<TSharedRef<FJsonObject>, FRefusal> Of(const TConstArrayView<uint8> Bytes, const int32 MostBytes, const int32 Version, const StrictJson::FMemory& Memory)
 	{
-		TValueOrError<TSharedRef<FJsonObject>, FRefusal> Read = StrictJson::Read(Bytes, MostBytes);
+		TValueOrError<TSharedRef<FJsonObject>, FRefusal> Read = StrictJson::Read(Bytes, MostBytes, Memory);
 
 		if (Read.HasError())
 		{

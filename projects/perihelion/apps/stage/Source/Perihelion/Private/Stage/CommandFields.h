@@ -56,6 +56,11 @@ namespace Perihelion::CommandFields
 		 * it breaks (`projects/perihelion/packages/score/READING.md`), as all that a reader of a Score refuses does.
 		 */
 		bool bNamesRules = false;
+
+		/**
+		 * The objects that are known to be right, which are not looked into again; null where none is.
+		 */
+		const TSet<const FJsonObject*>* KnownRight = nullptr;
 	};
 
 	/**

@@ -65,6 +65,27 @@ void FLaunchSwitchesSpec::Define()
 		}
 	});
 
+	It(TEXT("reads the files of a show, all three or none"), [this]() {
+		const FString Track = FString::ChrN(64, TEXT('1'));
+		const FString Music = FString::ChrN(64, TEXT('2'));
+		const FString Score = FString::ChrN(64, TEXT('3'));
+		const TArray<FString> Given = {TEXT("-PerihelionTrack=") + Track, TEXT("-PerihelionMusic=") + Music, TEXT("-PerihelionScore=") + Score};
+		const FLaunchSwitches Switches = FLaunchSwitches::Parse(*FString::Join(Given, TEXT(" ")));
+
+		TestTrue(TEXT("The three"), Switches.Track && Switches.Track->Track == Track && Switches.Track->Music == Music && Switches.Track->Score == Score);
+		TestEqual(TEXT("Unreadable"), Switches.Unreadable.Num(), 0);
+		TestFalse(TEXT("None without the switches"), FLaunchSwitches::Parse(TEXT("-game")).Track.IsSet());
+
+		const FLaunchSwitches Alone = FLaunchSwitches::Parse(*Given[2]);
+		TestFalse(TEXT("A Score alone is none"), Alone.Track.IsSet());
+		TestEqual(TEXT("It is reported"), Alone.Unreadable, TArray<FString>{Given[2]});
+
+		const TArray<FString> Path = {Given[0], Given[1], TEXT("-PerihelionScore=../show.json")};
+		const FLaunchSwitches Named = FLaunchSwitches::Parse(*FString::Join(Path, TEXT(" ")));
+		TestFalse(TEXT("A path is no ID"), Named.Track.IsSet());
+		TestEqual(TEXT("They are reported"), Named.Unreadable, Path);
+	});
+
 	It(TEXT("reads softened flashes and the control the flash warning opens on"), [this]() {
 		const FLaunchSwitches Switches = FLaunchSwitches::Parse(TEXT("-PerihelionSoftFlashes -PerihelionWarning=choice"));
 

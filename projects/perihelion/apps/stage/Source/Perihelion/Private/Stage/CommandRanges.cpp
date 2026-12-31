@@ -506,6 +506,7 @@ namespace Perihelion::CommandRanges
 				Digest(TEXT("StartShow.Command.Announcement")),
 				Digest(TEXT("LoadTrack.Command.Track")),
 				Digest(TEXT("LoadTrack.Command.Music")),
+				Digest(TEXT("LoadTrack.Command.Score")),
 
 				Ranged(TEXT("SetFixtures.Command.Fixtures[].Id"), 0.0, FixtureCount - 1.0),
 				GroupIndex(TEXT("SetFixtures.Command.Fixtures[].Index")),

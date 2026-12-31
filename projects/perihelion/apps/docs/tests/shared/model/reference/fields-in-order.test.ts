@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { placedFields, requireStageFields, STAGE_FUNCTIONS, type StageField, StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Effect, Option, pipe, Result, String } from 'effect';
 
-import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
+import { inReadingOrder } from '#src/shared/model/reference/fields-in-order.ts';
 
 /**
  * The fields of every command and answer of the stage at their paths, those below a group included.

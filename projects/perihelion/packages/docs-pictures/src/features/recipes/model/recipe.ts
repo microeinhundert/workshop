@@ -32,6 +32,10 @@ export interface RecipeCamera {
 export interface ShowRecipe {
   readonly kind: 'show';
   readonly resolution: string;
+  /**
+   * The example of `unreal:examples` whose Score plays, by its name, the built-in Show where it is absent.
+   */
+  readonly score?: string;
   readonly seconds: number;
   readonly view: StageView;
   readonly width: number;

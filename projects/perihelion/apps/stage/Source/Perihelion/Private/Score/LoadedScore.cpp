@@ -8,8 +8,13 @@
 namespace Perihelion
 {
 	FLoadedScore::FLoadedScore(TSharedRef<const FMeasuredMusic> Measured, FScoreDocument Document)
-		: Played(Measured->Tempos(), MoveTemp(Document.Acts), Measured->ShowSeconds()), Heads(MoveTemp(Measured), MoveTemp(Document.Colors), MoveTemp(Document.Palettes), MoveTemp(Document.HeadLanes))
+		: Played(Measured->Tempos(), MoveTemp(Document.Acts), Measured->ShowSeconds()), SoundStart(-Measured->TrackSecondsAt(0.0)), Heads(MoveTemp(Measured), MoveTemp(Document.Colors), MoveTemp(Document.Palettes), MoveTemp(Document.HeadLanes))
 	{
+	}
+
+	double FLoadedScore::SoundStartsAt() const
+	{
+		return SoundStart;
 	}
 
 	const FMusic& FLoadedScore::Music() const

@@ -5,7 +5,7 @@ import { Array, Equal, Function, Option, pipe, Predicate, String } from 'effect'
 import { type FieldKind, kindsOf } from '#src/shared/model/reference/field-kinds.ts';
 import { byTopic } from '#src/shared/model/reference/field-topics.ts';
 import { groupFields, listed, takesText } from '#src/shared/model/reference/field-values.ts';
-import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
+import { inReadingOrder } from '#src/shared/model/reference/fields-in-order.ts';
 import { SCREEN_GENERATOR_OWNED } from '#src/shared/model/reference/screen-generator-meanings.ts';
 
 /**

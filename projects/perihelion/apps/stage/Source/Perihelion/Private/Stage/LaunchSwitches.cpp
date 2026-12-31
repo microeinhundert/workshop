@@ -3,6 +3,7 @@
 #include "Misc/Parse.h"
 
 #include "Screens/WallNames.h"
+#include "Stage/CommandRanges.h"
 
 namespace Perihelion
 {
@@ -29,6 +30,11 @@ namespace Perihelion
 		constexpr const TCHAR* ViewSwitch = TEXT("PerihelionView=");
 
 		/**
+		 * The switches that name the files of a show: its track, the music of that and the score.
+		 */
+		constexpr const TCHAR* ShowSwitches[] = {TEXT("PerihelionTrack="), TEXT("PerihelionMusic="), TEXT("PerihelionScore=")};
+
+		/**
 		 * The switch that holds the transport.
 		 */
 		constexpr const TCHAR* PausedSwitch = TEXT("PerihelionPaused");
@@ -52,6 +58,38 @@ namespace Perihelion
 		 * The engine's own switch that names a frame to write (`AgentCapture.cpp`).
 		 */
 		constexpr const TCHAR* CaptureSwitch = TEXT("AgentCapture=");
+
+		/**
+		 * The files of a show that a command line names, all of them or none; one
+		 * that is no ID, or comes without the others, is reported as unreadable.
+		 */
+		TOptional<FPerihelionTrackLoad> TrackOf(const TCHAR* const CommandLine, TArray<FString>& Unreadable)
+		{
+			TArray<FString> Ids;
+			TArray<FString> Given;
+
+			for (const TCHAR* const Switch : ShowSwitches)
+			{
+				if (FString Id; FParse::Value(CommandLine, Switch, Id))
+				{
+					Given.Add(FString::Printf(TEXT("-%s%s"), Switch, *Id));
+
+					if (CommandRanges::FDigest::IsOne(Id))
+					{
+						Ids.Add(MoveTemp(Id));
+					}
+				}
+			}
+
+			if (Ids.Num() == UE_ARRAY_COUNT(ShowSwitches))
+			{
+				return FPerihelionTrackLoad{.Track = Ids[0], .Music = Ids[1], .Score = Ids[2]};
+			}
+
+			Unreadable.Append(Given);
+
+			return {};
+		}
 	}
 
 	FLaunchSwitches FLaunchSwitches::Parse(const TCHAR* const CommandLine)
@@ -122,6 +160,7 @@ namespace Perihelion
 			}
 		}
 
+		Switches.Track = TrackOf(CommandLine, Switches.Unreadable);
 		Switches.bIsPaused = FParse::Param(CommandLine, PausedSwitch);
 		Switches.bAreFlashesSoftened = FParse::Param(CommandLine, SoftFlashesSwitch);
 		Switches.bIsWarned = FParse::Param(CommandLine, WarnedSwitch);

@@ -2,6 +2,7 @@
 
 #include "Containers/Array.h"
 #include "Containers/ArrayView.h"
+#include "Templates/SharedPointer.h"
 #include "Templates/ValueOrError.h"
 
 #include "Clips/HeadLanes.h"
@@ -48,8 +49,22 @@ namespace Perihelion::ScoreReader
 	 */
 	inline constexpr int32 MostBytes = 16 * 1024 * 1024;
 
+	struct FKeptScore;
+
+	/**
+	 * What was made ready of the last Score that was taken; null before one was.
+	 */
+	using FKept = TSharedPtr<const FKeptScore>;
+
 	/**
 	 * The Score a document holds for a Track, by the Track's ID, or why it is refused: it is taken whole or not at all.
 	 */
 	TValueOrError<FScoreDocument, FRefusal> Read(TConstArrayView<uint8> Bytes, const FString& Track);
+
+	/**
+	 * The same, as the next version of the last Score that was taken, whose place it takes where it is
+	 * taken itself. A Clip that is written as it was, in a Lane that plays what its did, is taken over as
+	 * it is, unless the presets, the drawings, the stored positions or the Looks beside it have changed.
+	 */
+	TValueOrError<FScoreDocument, FRefusal> Read(TConstArrayView<uint8> Bytes, const FString& Track, FKept& Kept);
 }

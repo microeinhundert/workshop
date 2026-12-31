@@ -3,6 +3,7 @@ import FLAMES from '#src/shared/assets/captures/flames.webp';
 import FLOOR_RISE from '#src/shared/assets/captures/floor-rise.webp';
 import FLOOR_TUNNELS from '#src/shared/assets/captures/floor-tunnels.webp';
 import FLOOR_WINGS from '#src/shared/assets/captures/floor-wings.webp';
+import LOADED_SCORE from '#src/shared/assets/captures/loaded-score.webp';
 import STROBES_HIT from '#src/shared/assets/captures/strobes-hit.webp';
 import VIEW_BOOTH from '#src/shared/assets/captures/view-booth.webp';
 import VIEW_CRANE from '#src/shared/assets/captures/view-crane.webp';
@@ -35,6 +36,10 @@ export const SHOW_CAPTURES = {
   'floor-wings': {
     alt: 'The whole Stage from the floor in magenta: rows of beams spread like wings from a white-hot centre before glowing frames on the LED wall, between two sheets of laser light and under dashed lines that run along the roof.',
     source: FLOOR_WINGS,
+  },
+  'loaded-score': {
+    alt: 'The dark Stage from the floor: one row of blue beams falls through the haze from the truss behind the booth, green lines mark the steps of the deck, and a few phones glow in the crowd.',
+    source: LOADED_SCORE,
   },
   'strobes-hit': {
     alt: 'The hall from the crane as the field strikes: white-hot lamps in rows under the roof, columns of fire along the front of the red Stage, arrows of fire on the LED wall, and the crowd lit from side to side.',

@@ -74,13 +74,17 @@ namespace Perihelion::ScoreExamples
 			{
 				TArray<TSharedPtr<FJsonValue>> List = Held->AsArray();
 
-				if (List.IsValidIndex(Step.Place))
+				if (!List.IsValidIndex(Step.Place))
 				{
-					List[Step.Place] = With(List[Step.Place], Rest, Value);
+					List.Add(Value);
+				}
+				else if (const TSharedPtr<FJsonValue> Changed = With(List[Step.Place], Rest, Value))
+				{
+					List[Step.Place] = Changed;
 				}
 				else
 				{
-					List.Add(Value);
+					List.RemoveAt(Step.Place);
 				}
 
 				return MakeShared<FJsonValueArray>(List);

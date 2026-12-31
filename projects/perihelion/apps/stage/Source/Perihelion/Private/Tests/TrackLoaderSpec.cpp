@@ -130,12 +130,12 @@ void FTrackLoaderSpec::Define()
 		const TOptional<FTrack> Track = Awaited(Loader);
 		TestTrue(TEXT("It is loaded"), Loader.State() == FPerihelionTrackState{.Loaded = Id, .Music = Second});
 
-		if (TestTrue(TEXT("It is handed over with its sound"), Track && Track->Clip))
+		if (TestTrue(TEXT("It is handed over with its sound"), Track && Track->Sound.Clip))
 		{
 			TestEqual(TEXT("How long it lasts, seconds"), Track->Seconds, 0.5, 1e-9);
-			TestEqual(TEXT("The rate of its sound"), Track->Clip->SampleRate, Rate);
-			TestEqual(TEXT("How long its sound lasts, seconds"), Track->Clip->Seconds(), 0.5, 0.001);
-			TestEqual(TEXT("Its last sample, which does not click"), static_cast<double>(Track->Clip->Samples.Last()), 0.0, 40.0);
+			TestEqual(TEXT("The rate of its sound"), Track->Sound.Clip->SampleRate, Rate);
+			TestEqual(TEXT("How long its sound lasts, seconds"), Track->Sound.Clip->Seconds(), 0.5, 0.001);
+			TestEqual(TEXT("Its last sample, which does not click"), static_cast<double>(Track->Sound.Clip->Samples.Last()), 0.0, 40.0);
 		}
 
 		TestFalse(TEXT("It is handed over once"), Loader.Take().IsSet());
@@ -147,7 +147,7 @@ void FTrackLoaderSpec::Define()
 		Loader.Load({.Track = Id}, {});
 		const TOptional<FTrack> Track = Awaited(Loader);
 
-		TestTrue(TEXT("It has its length and no sound"), Track && Track->Seconds == 0.5 && !Track->Clip);
+		TestTrue(TEXT("It has its length and no sound"), Track && Track->Seconds == 0.5 && !Track->Sound.Clip);
 	});
 
 	It(TEXT("keeps the track that is loaded where another does not come, is cut off or is no sound, and says why"), [this]() {
@@ -300,13 +300,13 @@ void FTrackLoaderSpec::Define()
 
 		const double Took = FPlatformTime::Seconds() - Asked;
 
-		if (!TestTrue(TEXT("It is loaded"), Track && Track->Clip))
+		if (!TestTrue(TEXT("It is loaded"), Track && Track->Sound.Clip))
 		{
 			return;
 		}
 
 		TestEqual(TEXT("How long it lasts, seconds"), Track->Seconds, FTrackLoader::LongestSeconds, 1e-6);
-		TestEqual(TEXT("How long its sound lasts, seconds"), Track->Clip->Seconds(), FTrackLoader::LongestSeconds, 0.001);
+		TestEqual(TEXT("How long its sound lasts, seconds"), Track->Sound.Clip->Seconds(), FTrackLoader::LongestSeconds, 0.001);
 		Timed([&Loader, &Track]() {
 			Track.Reset();
 			Loader.Unload();

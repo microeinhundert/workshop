@@ -279,7 +279,14 @@ namespace Perihelion::DocumentShape
 			 */
 			TOptional<FRefusal> operator()(const FObject& Object) const
 			{
-				return Value.Type == EJson::Object ? OfFields(*Value.AsObject(), Object.Fields) : WrongType(Path, Value, TEXT("an object"));
+				if (Value.Type != EJson::Object)
+				{
+					return WrongType(Path, Value, TEXT("an object"));
+				}
+
+				const FJsonObject& Given = *Value.AsObject();
+
+				return Terms.KnownRight && Terms.KnownRight->Contains(&Given) ? TOptional<FRefusal>() : OfFields(Given, Object.Fields);
 			}
 
 			/**

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Containers/Set.h"
 #include "Dom/JsonObject.h"
 #include "Misc/Optional.h"
 
@@ -24,7 +25,14 @@ namespace Perihelion::ScoreRules
 	TOptional<FRefusal> RefusalOfNames(const FJsonObject& Score, const TCHAR* List);
 
 	/**
-	 * Why the parts of a Score of the right shape do not fit together.
+	 * What a Lane plays, in a text: its kind and the group, the panels or the projectors it names. The rules
+	 * for a Clip by itself ask no more of its Lane, so they find the same in two Lanes with one text.
 	 */
-	TOptional<FRefusal> RefusalOf(const FJsonObject& Score);
+	FString PlayedBy(const FJsonObject& Lane);
+
+	/**
+	 * Why the parts of a Score of the right shape do not fit together. Of the Clips that
+	 * are known to be right by themselves, only how they lie among the others is asked.
+	 */
+	TOptional<FRefusal> RefusalOf(const FJsonObject& Score, const TSet<const FJsonObject*>& KnownRight = {});
 }

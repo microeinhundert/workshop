@@ -686,7 +686,7 @@ namespace Perihelion::ScoreRules
 		/**
 		 * Why the Lanes and their Clips do not fit together.
 		 */
-		TOptional<FRefusal> RefusalOfLanes(const FJsonObject& Score, const FStoredParts& Stored)
+		TOptional<FRefusal> RefusalOfLanes(const FJsonObject& Score, const FStoredParts& Stored, const TSet<const FJsonObject*>& KnownRight)
 		{
 			const double ShowBeats = ActBeats(Score);
 			TSet<FString> LaneIds;
@@ -726,7 +726,7 @@ namespace Perihelion::ScoreRules
 				}
 
 				if (TOptional<FRefusal> Refusal = RefusalAmong(Lane, Path, TEXT("Clips"), [&](const FJsonObject& Clip, const FString& ClipPath) {
-					TOptional<FRefusal> Found = RefusalOfClip(Lane, Kind, Clip, ClipPath, Stored);
+					TOptional<FRefusal> Found = KnownRight.Contains(&Clip) ? TOptional<FRefusal>() : RefusalOfClip(Lane, Kind, Clip, ClipPath, Stored);
 					Found = Found ? Found : RefusalOfId(Clip, ClipPath, TEXT("one-clip-id"), ClipIds);
 
 					if (!Found && EndOf(Clip) > ShowBeats + BeatTolerance)
@@ -914,7 +914,14 @@ namespace Perihelion::ScoreRules
 		});
 	}
 
-	TOptional<FRefusal> RefusalOf(const FJsonObject& Score)
+	FString PlayedBy(const FJsonObject& Lane)
+	{
+		return FString::JoinBy(TArray<const TCHAR*>{TEXT("Kind"), TEXT("Group"), TEXT("Surfaces"), TEXT("Bank"), TEXT("Gap")}, TEXT(" "), [&Lane](const TCHAR* const Field) {
+			return WordIn(Lane, Field);
+		});
+	}
+
+	TOptional<FRefusal> RefusalOf(const FJsonObject& Score, const TSet<const FJsonObject*>& KnownRight)
 	{
 		TOptional<FRefusal> Refusal = RefusalOfClipCount(Score);
 		Refusal = Refusal ? Refusal : RefusalOfActs(Score);
@@ -929,7 +936,7 @@ namespace Perihelion::ScoreRules
 		const FStoredParts Stored{.Positions = NamedIn(Score, TEXT("Positions")), .Looks = NamedIn(Score, TEXT("Looks"))};
 		Refusal = RefusalOfPositions(Score);
 		Refusal = Refusal ? Refusal : RefusalOfLooks(Score, Stored.Positions);
-		Refusal = Refusal ? Refusal : RefusalOfLanes(Score, Stored);
+		Refusal = Refusal ? Refusal : RefusalOfLanes(Score, Stored, KnownRight);
 
 		return Refusal ? Refusal : RefusalOfByHand(Score);
 	}

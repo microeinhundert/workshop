@@ -31,7 +31,7 @@ To read a file, use [`@microeinhundert/perihelion-score-reader`](../score-reader
 - `tempo-change` has music that changes its tempo.
 - `moments` belongs to `moments.json`, which says what a player must show at certain beats, and by which rules. The tests of every player read it.
 
-The Track IDs of the examples are made up. No sound exists for them.
+The Track IDs of the examples are made up. No sound exists for them. `npm run unreal:examples -- <folder>` in [`apps/stage`](../../apps/stage/README.md) makes a sound for each and writes all of them into a folder, with the ID of that sound. A program takes them from `@microeinhundert/perihelion-score/examples`, which loads neither the Schemas nor the client of the Stage.
 
 ## Reference
 

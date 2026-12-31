@@ -26,16 +26,34 @@ struct PERIHELION_API FPerihelionTrackState
 	FString Music;
 
 	/**
-	 * The ID of the track that is being fetched and made ready.
+	 * The ID of the score that plays over it; empty while the built-in show does.
+	 */
+	UPROPERTY()
+	FString Score;
+
+	/**
+	 * The ID of the track that is being fetched and made ready, or whose score is.
 	 */
 	UPROPERTY()
 	FString Fetching;
 
 	/**
-	 * The ID of the track that was asked for last and could not be loaded.
+	 * The ID of the score that is being fetched and made ready with it.
+	 */
+	UPROPERTY()
+	FString FetchingScore;
+
+	/**
+	 * The ID of the track that was asked for last and could not be loaded, or whose score could not.
 	 */
 	UPROPERTY()
 	FString Failed;
+
+	/**
+	 * The ID of the score that was asked for with it.
+	 */
+	UPROPERTY()
+	FString FailedScore;
 
 	/**
 	 * Why it could not, in a sentence.

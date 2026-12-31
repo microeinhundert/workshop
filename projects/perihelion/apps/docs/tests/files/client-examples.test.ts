@@ -40,6 +40,7 @@ import { layAGradient } from '#examples/client/lay-a-gradient.ts';
 import { leavesOnTheDeck } from '#examples/client/leaves-on-the-deck.ts';
 import { lightAStretch } from '#examples/client/light-a-stretch.ts';
 import { lightThePool } from '#examples/client/light-the-pool.ts';
+import { loadAScore } from '#examples/client/load-a-score.ts';
 import { loadATrack } from '#examples/client/load-a-track.ts';
 import { makeAWash } from '#examples/client/make-a-wash.ts';
 import { openTheShow } from '#examples/client/open-the-show.ts';
@@ -127,6 +128,7 @@ const PROGRAMS = LookupTable.make({
   'client/leaves-on-the-deck.ts': Effect.asVoid(leavesOnTheDeck),
   'client/light-a-stretch.ts': Effect.asVoid(lightAStretch),
   'client/light-the-pool.ts': Effect.asVoid(lightThePool),
+  'client/load-a-score.ts': Effect.asVoid(loadAScore),
   'client/load-a-track.ts': Effect.asVoid(loadATrack),
   'client/make-a-wash.ts': Effect.asVoid(makeAWash),
   'client/open-the-show.ts': Effect.asVoid(openTheShow),

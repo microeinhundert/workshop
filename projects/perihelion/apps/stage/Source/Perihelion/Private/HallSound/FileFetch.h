@@ -21,6 +21,11 @@ namespace Perihelion::FileFetch
 	inline constexpr const TCHAR* PortVariable = TEXT("PERIHELION_FILES_PORT");
 
 	/**
+	 * Why there is no file where the stage was told no port.
+	 */
+	inline constexpr const TCHAR* NobodyServes = TEXT("Nobody serves files to this stage: it is started by the Launcher, or with a folder to serve.");
+
+	/**
 	 * The port a text names, as who serves the files writes it; none where it names no port.
 	 */
 	TOptional<int32> PortOf(const FString& Text);

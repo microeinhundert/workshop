@@ -181,10 +181,21 @@ void APerihelionStage::BeginPlay()
 
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
 
-	Desk->SetTransport({.Seconds = Switches.Seconds, .bIsPlaying = !Switches.bIsPaused});
-
 	Names = MakeShared<FOpeningNames>();
 	OpenSound();
+
+	if (Switches.Track)
+	{
+		LoadTrack(*Switches.Track);
+
+		// The moment below is one of this track's show, which may be longer than the built-in one.
+		if (const TOptional<FTrack> Track = Tracks->Wait())
+		{
+			PlayTrack(*Track);
+		}
+	}
+
+	Desk->SetTransport({.Seconds = Switches.Seconds, .bIsPlaying = !Switches.bIsPaused});
 
 	if (Switches.OpeningSeconds)
 	{
@@ -460,24 +471,26 @@ void APerihelionStage::UnloadTrack(const FPerihelionTrackUnload& /*Command*/)
 
 	if (Conductor)
 	{
-		Conductor->PlayTrack(nullptr);
+		Conductor->PlayTrack({});
 	}
 }
 
 void APerihelionStage::LetTrackLand()
 {
-	TOptional<FTrack> Track = Tracks->Take();
-
-	if (!Track)
+	if (const TOptional<FTrack> Track = Tracks->Take())
 	{
-		return;
+		PlayTrack(*Track);
 	}
+}
 
-	Desk->PlayScore(Score::BuiltIn(), Track->Seconds);
+void APerihelionStage::PlayTrack(const FTrack& Track)
+{
+	const TSharedPtr<const IScoreSource> Score = Track.Score;
+	Desk->PlayScore(Score ? Score.ToSharedRef() : Score::BuiltIn(), Track.Seconds);
 
 	if (Conductor)
 	{
-		Conductor->PlayTrack(MoveTemp(Track->Clip));
+		Conductor->PlayTrack(Track.Sound);
 	}
 }
 

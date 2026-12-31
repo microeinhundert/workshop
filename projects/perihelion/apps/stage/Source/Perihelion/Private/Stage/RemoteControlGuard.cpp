@@ -734,8 +734,15 @@ namespace Perihelion::RemoteControlGuard
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, LoadTrack))
 		{
+			const FPerihelionTrackLoad Command = CommandOf<FPerihelionTrackLoad>(Parameters);
+
+			if (Command.Score && !Command.Music)
+			{
+				return FRefusal{.Message = TEXT("Command.Music is missing: a Score lies over the music of its Track, so it comes with the music."), .Field = FString(TEXT("Command.Music"))};
+			}
+
 			// A track that is given was checked as a field; one that is left out names none.
-			return CommandRules::RefusalOfText(CommandOf<FPerihelionTrackLoad>(Parameters).Track, TEXT("Command.Track"), TEXT("LoadTrack.Command.Track"), Presets);
+			return CommandRules::RefusalOfText(Command.Track, TEXT("Command.Track"), TEXT("LoadTrack.Command.Track"), Presets);
 		}
 
 		return {};

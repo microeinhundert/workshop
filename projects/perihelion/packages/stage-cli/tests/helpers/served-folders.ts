@@ -1,15 +1,26 @@
 import { STAGE_PORT_VARIABLE } from '@microeinhundert/perihelion-stage-files';
-import { forkUntilSleeping, printedText, untilSleeping } from '@microeinhundert/test-kit';
-import { Array, Deferred, Duration, Effect, String } from 'effect';
+import { forkUntilSleeping, printedText, temporaryDirectory, untilSleeping } from '@microeinhundert/test-kit';
+import { Array, Deferred, Duration, Effect, Schema, String } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { serveFolder } from '#src/features/served-folder/lib/served-folder.ts';
-import { fetchedFrom } from '#tests/helpers/served-files.ts';
+import { fetchedFrom, idOf } from '#tests/helpers/served-files.ts';
 
 /**
  * How often the folder is looked at.
  */
 const LOOK = Duration.seconds(1);
+
+/**
+ * Writes the text of a Score.
+ */
+const encodeScore = Schema.encodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      Track: Schema.String,
+    }),
+  ),
+);
 
 /**
  * A folder with a Track, its music and a Score, among files that are none of these.
@@ -23,6 +34,36 @@ export const SERVED_FILES = {
   'tracks/stray.wav': 'a stray',
   'tracks/unfinished/notes.txt': 'no sound yet',
 };
+
+/**
+ * The text of a Score as far as the command line reads it: the Track it is for.
+ */
+export const scoreFor = (track: string) => {
+  return encodeScore({
+    Track: track,
+  });
+};
+
+/**
+ * A folder with a Track, its music and a Score for it that is called `nightdrive`, and the IDs of the three.
+ */
+export const scoredFolder = Effect.gen(function* () {
+  const track = yield* idOf('the sound');
+  const score = yield* scoreFor(track);
+
+  const folder = yield* temporaryDirectory({
+    'scores/nightdrive.json': score,
+    'tracks/nightdrive/music.json': 'the music',
+    'tracks/nightdrive/sound.wav': 'the sound',
+  });
+
+  return {
+    folder,
+    music: yield* idOf('the music'),
+    score: yield* idOf(score),
+    track,
+  };
+});
 
 /**
  * Serves a folder until the test ends: what fetches a path of it, what lets the time pass until the

@@ -1,0 +1,314 @@
+#include "Misc/AutomationTest.h"
+
+#include <atomic>
+
+#include "Engine/World.h"
+#include "HAL/PlatformMisc.h"
+#include "HAL/PlatformProcess.h"
+#include "HAL/PlatformTime.h"
+#include "HttpServerModule.h"
+#include "Misc/CommandLine.h"
+#include "Tasks/Task.h"
+
+#include "HallSound/FileFetch.h"
+#include "PerihelionStage.h"
+#include "RenderedSound.h"
+#include "Score/Opening.h"
+#include "StandInLauncher.h"
+#include "Tests/ScoreExamples.h"
+
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
+
+/**
+ * A Score on the stage, from what a client sends to what the hall hears, the state says and the show plays.
+ */
+BEGIN_DEFINE_SPEC(FStageScoreSpec, "Perihelion.StageScore", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+private:
+/**
+ * The longest a change may take to be seen, milliseconds.
+ */
+static constexpr double MostToSeen = 100.0;
+
+/**
+ * The port a test serves files on: each its own, since the system holds one back for a while after its use.
+ */
+int32 Port = 47980;
+
+/**
+ * The ID of the music.
+ */
+const FString Music = FString::ChrN(64, TEXT('a'));
+
+/**
+ * The ID of the track the examples name.
+ */
+FString Track;
+
+/**
+ * What answers in the Launcher's place, while a test runs.
+ */
+TUniquePtr<Perihelion::FStandInLauncher> Launcher;
+
+/**
+ * The world and its sound, while a test runs.
+ */
+TUniquePtr<Perihelion::FRenderedSound> Rendered;
+
+/**
+ * The stage in it.
+ */
+APerihelionStage* Stage = nullptr;
+
+/**
+ * The ID of a version of the Score, by its number, 0 to 9.
+ */
+static FString IdOf(const int32 Version)
+{
+	return FString::ChrN(64, static_cast<TCHAR>(TEXT('0') + Version));
+}
+
+/**
+ * Serves a version of a Score.
+ */
+void Serve(const int32 Version, const TSharedRef<FJsonObject>& Score) const
+{
+	Launcher->Serve(FString::Printf(TEXT("/scores/%s.json"), *IdOf(Version)), Perihelion::ScoreExamples::BytesOf(Score));
+}
+
+/**
+ * Serves a music and the first version of a Score over it, with a tone for the sound of their track.
+ */
+void ServeShow(const TSharedRef<FJsonObject>& Measured, const TSharedRef<FJsonObject>& Score, const double SoundSeconds)
+{
+	using namespace Perihelion;
+
+	Track = Score->GetStringField(TEXT("Track"));
+	Launcher->Serve(FString::Printf(TEXT("/tracks/%s/sound.wav"), *Track), FStandInLauncher::Tone(440.0, SoundSeconds));
+	Launcher->Serve(FString::Printf(TEXT("/music/%s.json"), *Music), ScoreExamples::BytesOf(Measured));
+	Serve(0, Score);
+}
+
+/**
+ * Spawns the stage and has it begin.
+ */
+void Begin()
+{
+	Stage = Rendered->World().SpawnActor<APerihelionStage>();
+	Stage->DispatchBeginPlay();
+	Stage->SetFlashes({.bIsWarningGiven = true});
+}
+
+/**
+ * Plays the stage on.
+ */
+void Run(const double Seconds) const
+{
+	Rendered->Run(Seconds, [this](const double Frame) {
+		Perihelion::FStandInLauncher::Turn();
+		Stage->Tick(static_cast<float>(Frame));
+	});
+}
+
+/**
+ * Asks for a version of the Score and plays the stage on until it has come or failed.
+ */
+void Load(const int32 Version) const
+{
+	Stage->LoadTrack({.Track = Track, .Music = Music, .Score = IdOf(Version)});
+	Perihelion::FStandInLauncher::Work([this]() {
+		Run(Perihelion::FRenderedSound::FrameSeconds);
+
+		return Stage->GetState().Track.Fetching.IsEmpty();
+	});
+}
+
+/**
+ * How long a version takes from the command to the frame that shows it, milliseconds, where a frame of the
+ * stage starts every few milliseconds, as on a screen.
+ */
+double SeenAfter(const int32 Version) const
+{
+	const double Asked = FPlatformTime::Seconds();
+	Stage->LoadTrack({.Track = Track, .Music = Music, .Score = IdOf(Version)});
+
+	while (Stage->GetState().Track.Score != IdOf(Version) && Stage->GetState().Track.Failure.IsEmpty() && FPlatformTime::Seconds() - Asked < 10.0)
+	{
+		Perihelion::FStandInLauncher::Turn();
+		Stage->Tick(1.0f / 60.0f);
+		FPlatformProcess::Sleep(0.002f);
+	}
+
+	return (FPlatformTime::Seconds() - Asked) * 1000.0;
+}
+
+END_DEFINE_SPEC(FStageScoreSpec)
+
+void FStageScoreSpec::Define()
+{
+	using namespace Perihelion;
+
+	BeforeEach([this]() {
+		Launcher = MakeUnique<FStandInLauncher>(++Port);
+		TestTrue(TEXT("It listens"), Launcher->Listens());
+		// A loader that no longer wants a file hangs up on it, and the engine's server then may say so.
+		AddExpectedMessagePlain(TEXT("socket_send_failure"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, -1);
+		FPlatformMisc::SetEnvironmentVar(FileFetch::PortVariable, *FString::FromInt(Port));
+		Rendered = MakeUnique<FRenderedSound>();
+		Rendered->AddPlayer();
+	});
+
+	AfterEach([this]() {
+		if (Stage)
+		{
+			Stage->Destroy();
+			Stage = nullptr;
+		}
+
+		Rendered.Reset();
+		FPlatformMisc::SetEnvironmentVar(FileFetch::PortVariable, TEXT(""));
+		Launcher.Reset();
+	});
+
+	It(TEXT("plays with its track from the opening, from the start and from a jump, and the built-in Show without it"), [this]() {
+		ServeShow(ScoreExamples::Json(TEXT("moments.music.json")), ScoreExamples::Json(TEXT("moments.score.json")), 19.5);
+		const double Length = ScoreExamples::LoadPair(TEXT("moments"))->LengthSeconds();
+		Begin();
+		Load(0);
+		TestEqual(TEXT("The Score that plays"), Stage->GetState().Track.Score, IdOf(0));
+		TestEqual(TEXT("The show lasts as long as it, seconds"), Stage->GetState().LengthSeconds, Length, 1e-9);
+
+		/**
+		 * Expects the tone of the track to be heard over the last half second.
+		 */
+		const auto TestHeard = [this](const TCHAR* const When) {
+			TestEqual(FString::Printf(TEXT("The pitch heard %s, Hz"), When), SoundSamples::Pitch(Rendered->Samples(), Rendered->Rendered() - 24000, Rendered->Rendered()), 440.0, 10.0);
+		};
+
+		Stage->StartShow({.bHasOpening = true});
+		Stage->SkipOpening({});
+		Run(Opening::RingSeconds + 3.0);
+		TestTrue(TEXT("The opening led into the show"), Stage->GetState().Phase == EPerihelionPhase::Show);
+		TestHeard(TEXT("after the opening"));
+
+		// Until the hall is silent again.
+		Stage->SetTransport({.bIsPlaying = false});
+		Run(8.0);
+		Stage->StartShow({.bHasOpening = false});
+		const int32 Started = Rendered->Rendered();
+		Run(1.4);
+		const TOptional<int32> Heard = Rendered->FirstLouder(0.01f, Started);
+		TestTrue(TEXT("The track is heard from the start"), Heard.IsSet());
+		TestEqual(TEXT("The show's first beat comes before the sound by the upbeat, seconds"), static_cast<double>(Heard.Get(Started) - Started) / FRenderedSound::SampleRate, 0.5, 0.05);
+		TestHeard(TEXT("from the start"));
+
+		Stage->SetTransport({.Seconds = 12.0});
+		Run(1.0);
+		TestHeard(TEXT("after a jump"));
+		TestEqual(TEXT("Where the show stands, seconds"), Stage->GetState().Seconds, 13.0, 0.1);
+
+		Stage->LoadTrack({.Track = Track});
+		Run(0.2);
+		TestTrue(TEXT("The built-in Show plays to the same track"), Stage->GetState().Track.Score.IsEmpty() && Stage->GetState().Track.Loaded == Track);
+		TestEqual(TEXT("For as long as that, seconds"), Stage->GetState().LengthSeconds, 19.5, 1e-9);
+	});
+
+	It(TEXT("is changed while it plays without a gap in the sound"), [this]() {
+		const TSharedRef<FJsonObject> Changed = ScoreExamples::Json(TEXT("moments.score.json"));
+		ServeShow(ScoreExamples::Json(TEXT("moments.music.json")), ScoreExamples::Json(TEXT("moments.score.json")), 19.5);
+		ScoreExamples::Set(Changed, TEXT("Lanes[0].Clips[0].FadeInBeats"), TEXT("0.25"));
+		Serve(1, Changed);
+		Begin();
+		Load(0);
+		Stage->StartShow({.bHasOpening = false});
+		Run(3.0);
+		const int32 Before = Rendered->Rendered();
+		const float Own = Rendered->LargestStep(Before - 24000, Before);
+		const double Stood = Stage->GetState().Seconds;
+		Load(1);
+		Run(1.5);
+		TestEqual(TEXT("The changed Score plays"), Stage->GetState().Track.Score, IdOf(1));
+		TestTrue(TEXT("The tone is heard"), Own > 0.0f);
+		TestTrue(TEXT("No step from sample to sample is larger than the tone's own"), Rendered->LargestStep(Before, Rendered->Rendered()) < 1.1f * Own);
+
+		// A swing of the tone is 109 samples long, so each of these stretches holds nine of its peaks.
+		constexpr int32 Stretch = 1000;
+		// The hall has the tone swell and fade once a second, the same each time.
+		constexpr int32 Round = FRenderedSound::SampleRate;
+		float Off = 0.0f;
+
+		for (int32 From = Before; From + Stretch <= Rendered->Rendered(); From += Stretch)
+		{
+			Off = FMath::Max(Off, FMath::Abs(Rendered->Peak(From, From + Stretch) / Rendered->Peak(From - Round, From - Round + Stretch) - 1.0f));
+		}
+
+		AddInfo(FString::Printf(TEXT("The tone's loudness strays by %.4f of it over the change"), Off));
+		TestTrue(TEXT("It is as loud all the while, as a sound that is started anew is not"), Off < 0.02f);
+		TestEqual(TEXT("The show went on with it, seconds"), Stage->GetState().Seconds - Stood, static_cast<double>(Rendered->Rendered() - Before) / FRenderedSound::SampleRate, 0.05);
+	});
+
+	It(TEXT("shows a changed Clip within 100 ms of the command with 15 minutes and 2,000 Clips, playing and standing"), [this]() {
+		const auto [Measured, Score] = ScoreExamples::Longest();
+		ServeShow(Measured, Score, 2.0);
+
+		for (int32 Version = 1; Version < 10; ++Version)
+		{
+			ScoreExamples::Set(Score, TEXT("Lanes[3].Clips[40].Entries[0].Parameters.Zoom.Values[0]"), FString::Printf(TEXT("%d"), 25 + Version));
+			Serve(Version, Score);
+		}
+
+		Begin();
+		const double First = SeenAfter(0);
+
+		if (!TestEqual(TEXT("The Score is loaded"), Stage->GetState().Track.Failure, FString()))
+		{
+			return;
+		}
+
+		int32 Version = 1;
+
+		for (const bool bIsPlaying : {true, false})
+		{
+			Stage->SetTransport({.Seconds = 430.0, .bIsPlaying = bIsPlaying});
+			double Soonest = MAX_dbl;
+			double Longest = 0.0;
+
+			// A machine that is busy with other parts of the tests can only make a change look slower for a while.
+			for (int32 Try = 0; Try < 4; ++Try)
+			{
+				const double Took = SeenAfter(Version++);
+				Soonest = FMath::Min(Soonest, Took);
+				Longest = FMath::Max(Longest, Took);
+			}
+
+			const TCHAR* const When = bIsPlaying ? TEXT("plays") : TEXT("stands");
+			AddInfo(FString::Printf(TEXT("While the show %s, a changed Clip is seen %.0f to %.0f ms after the command; the first Score took %.0f ms"), When, Soonest, Longest, First));
+			TestTrue(FString::Printf(TEXT("While the show %s, seen after %.0f ms"), When, Soonest), Soonest < MostToSeen);
+		}
+	});
+
+	It(TEXT("is there before the first frame of a run whose command line names it, at the moment that names"), [this]() {
+		ServeShow(ScoreExamples::Json(TEXT("moments.music.json")), ScoreExamples::Json(TEXT("moments.score.json")), 19.5);
+		const FString CommandLine = FCommandLine::Get();
+		// The stage waits for its files as it begins, so the server takes its turns beside it, as another program does.
+		std::atomic<bool> bHasBegun = false;
+		const UE::Tasks::TTask<void> Serving = UE::Tasks::Launch(UE_SOURCE_LOCATION, [&bHasBegun]() {
+			while (!bHasBegun)
+			{
+				FHttpServerModule::Get().Tick(0.01f);
+				FPlatformProcess::Sleep(0.002f);
+			}
+		});
+		FCommandLine::Set(*(CommandLine + FString::Printf(TEXT(" -PerihelionTrack=%s -PerihelionMusic=%s -PerihelionScore=%s -PerihelionTime=9.5 -PerihelionPaused"), *Track, *Music, *IdOf(0))));
+		Begin();
+		bHasBegun = true;
+		Serving.Wait();
+		FCommandLine::Set(*CommandLine);
+
+		TestEqual(TEXT("The Score that plays"), Stage->GetState().Track.Score, IdOf(0));
+		TestEqual(TEXT("Where the show stands, seconds"), Stage->GetState().Seconds, 9.5, 1e-9);
+		TestFalse(TEXT("It stands still"), Stage->GetState().bIsPlaying);
+	});
+}
+
+#endif
