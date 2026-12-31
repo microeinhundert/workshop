@@ -1,6 +1,6 @@
-import { isJsonObject, LookupTable } from '@microeinhundert/effect-kit';
-import { ConfettiPieces, CrossingBeats, GapColumn, JetMask, Level } from '@microeinhundert/perihelion-remote-control';
-import { Arbitrary, Array, Number, Record, Schema, Struct } from 'effect';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { ConfettiPieces, CrossingBeats, GapColumn, JetMask, Level, SelectionCount } from '@microeinhundert/perihelion-remote-control';
+import { Arbitrary, Array, Number, Schema, Struct } from 'effect';
 
 import { ClipId } from '#src/shared/model/clip.ts';
 import { Lane } from '#src/shared/model/lane.ts';
@@ -8,8 +8,10 @@ import { valuesNamed } from '#src/shared/model/named-values.ts';
 import { Reaction } from '#src/shared/model/reaction.ts';
 import { ClipBeats, FadeBeats, OffsetBeats, ShowBeat } from '#src/shared/model/show-time.ts';
 import { STAGE_PARTS } from '#src/shared/model/stage-parts.ts';
+import { LookName, PositionName } from '#src/shared/model/stored-names.ts';
 import { anyEntry } from '#tests/helpers/any-entries.ts';
 import { anyOf, fewOf } from '#tests/helpers/any-of.ts';
+import { naming } from '#tests/helpers/named-entries.ts';
 
 /**
  * The beats a Clip has to itself in its Lane.
@@ -146,41 +148,33 @@ const effectLane = <Fields extends object>(kind: Lane['kind'], fields: Schema.Co
 };
 
 /**
- * Clips whose entries name the group of their Lane, in place of what each named.
+ * A Lane of a group of heads, whose entries name the group. The last of each Clip sends some to a stored position.
  */
-const naming = <Clip extends Answering>(clips: readonly Clip[], group: Schema.JsonObject, dropped: readonly string[]) => {
-  return Array.map(clips, (clip) => {
-    const named = Array.map(clip.entries, (entry) => {
-      if (!isJsonObject(entry)) {
-        return entry;
-      }
+const fixturesLane = Arbitrary.map(Arbitrary.all([anyOf(STAGE_PARTS.fixtureGroup), anyOf(SelectionCount), reacting(fadingClips('fixtures', STAGE_PARTS.fixtureEntry))]), ([group, every, clips]) => {
+  const named = naming(
+    clips,
+    {
+      group,
+    },
+    ['id'],
+  );
 
-      const kept = Record.filter(entry, (_, field) => {
-        return !Array.contains(dropped, field);
-      });
-
-      return Struct.assign(kept, group);
-    });
-
-    return {
-      ...clip,
-      entries: named,
-    };
-  });
-};
-
-/**
- * A Lane of a group of heads, whose entries name the group.
- */
-const fixturesLane = Arbitrary.map(Arbitrary.all([anyOf(STAGE_PARTS.fixtureGroup), reacting(fadingClips('fixtures', STAGE_PARTS.fixtureEntry))]), ([group, clips]) => {
   return {
-    clips: naming(
-      clips,
-      {
-        group,
-      },
-      ['id'],
-    ),
+    clips: Array.map(named, (clip) => {
+      return {
+        ...clip,
+        entries: [
+          ...clip.entries,
+          {
+            group,
+            position: PositionName.make('Centre'),
+            selection: {
+              every,
+            },
+          },
+        ],
+      };
+    }),
     group,
     kind: 'fixtures',
   };
@@ -246,6 +240,43 @@ const screensLane = Arbitrary.map(Arbitrary.all([anyOf(STAGE_PARTS.surfaces), an
 });
 
 /**
+ * What a Clip of a Look says beside its place and its fades.
+ */
+const LookPlayed = Schema.Struct({
+  crossing: Schema.optionalKey(STAGE_PARTS.crossingKind),
+  offsetBeats: Schema.optionalKey(OffsetBeats),
+  reaction: Schema.optionalKey(Reaction),
+});
+
+/**
+ * A Lane of Looks, whose Clips all play one.
+ */
+const looksLane = Arbitrary.map(
+  fewOf(
+    Arbitrary.all({
+      said: anyOf(LookPlayed),
+      shares: anyOf(Shares),
+    }),
+  ),
+  (laid) => {
+    return {
+      clips: Array.map(laid, ({ said, shares }, slot) => {
+        const place = placeOf('looks', slot, shares);
+
+        return {
+          ...place,
+          ...said,
+          fadeInBeats: crossingBeatsOf(said.crossing ?? 'cross', Number.min(64, (place.lengthBeats / 2) * shares.fadeIn)),
+          fadeOutBeats: FadeBeats.make((place.lengthBeats / 2) * shares.fadeOut),
+          look: LookName.make('Low'),
+        };
+      }),
+      kind: 'looks',
+    };
+  },
+);
+
+/**
  * The Lane of the confetti, with the one shot a Show may have.
  */
 const confettiLane = Arbitrary.map(
@@ -285,6 +316,7 @@ const LANES = LookupTable.make({
     }),
   ),
   lasers: lasersLane,
+  looks: looksLane,
   'pixel-lines': laneOf('pixel-lines', reacting(fadingClips('pixel-lines', STAGE_PARTS.pixelLineEntry))),
   rails: laneOf('rails', fadingClips('rails', STAGE_PARTS.railEntry)),
   screens: screensLane,
@@ -295,11 +327,29 @@ const LANES = LookupTable.make({
 });
 
 /**
+ * Beats after the last Clip of a Lane that a person emptied.
+ */
+const KEPT_EMPTY = [
+  {
+    lengthBeats: ClipBeats.make(SLOT_BEATS / 2),
+    startBeat: ShowBeat.make(SLOT_BEATS * 2),
+  },
+];
+
+/**
  * Any Lane of a kind that the format takes. An entry whose group
  * was changed may name a head that the group does not have.
  */
 export const anyLane = (kind: Lane['kind']) => {
-  const lane: Arbitrary.Arbitrary<unknown> = LANES.get(kind);
+  const lane: Arbitrary.Arbitrary<object> = LANES.get(kind);
 
-  return Arbitrary.filter(lane, Schema.is(Lane));
+  const known = Arbitrary.map(lane, (held) => {
+    return {
+      ...held,
+      id: kind,
+      keptEmpty: KEPT_EMPTY,
+    };
+  });
+
+  return Arbitrary.filter(known, Schema.is(Lane));
 };

@@ -2,7 +2,11 @@
 
 This package contains the format of what the Stage plays over a Track. There are two JSON documents: the music of the Track, and the Score. One Effect Schema for each document gives its types, its JSON, its limits and the reference of its fields. The package is private.
 
-[`SPECIFICATION.md`](SPECIFICATION.md) says what the documents mean: how a player works out what the Stage shows at a beat. Read it before you write a player, or a program that writes Scores.
+Three documents have the rules:
+
+- [`SPECIFICATION.md`](SPECIFICATION.md) says how a player works out what the Stage shows at a beat. Read it before you write a player.
+- [`READING.md`](READING.md) says which files a reader refuses. Read it before you write a reader.
+- [`WRITING.md`](WRITING.md) says how to change a Score and keep what a person changed or deleted. Read it, and the specification, before you write a program that writes Scores.
 
 ## Usage
 
@@ -23,7 +27,7 @@ To read a file, use [`@microeinhundert/perihelion-score-reader`](../score-reader
 
 `examples/` contains three pairs of documents:
 
-- `short` has one Clip of every kind, and every way to answer the music.
+- `short` has one Clip of every kind, and every way to answer the music. It also has a stored position that several Clips use, a Look, and things a person changed and deleted.
 - `tempo-change` has music that changes its tempo.
 - `moments` belongs to `moments.json`, which says what a player must show at certain beats, and by which rules. The tests of every player read it.
 
@@ -31,13 +35,13 @@ The Track IDs of the examples are made up. No sound exists for them.
 
 ## Reference
 
-- **A refusal ends with the name of its rule**, such as `(fades-in-clip)`. The specification has each rule under that name. A wrong type or a value out of range has no rule.
+- **A refusal ends with the name of its rule**, such as `(fades-in-clip)`. The three documents have each rule under that name. A wrong type or a value out of range has no rule.
 - **The Schema names a field in two ways.** If one field is wrong, the path has the names of the JSON. If two fields do not fit together, the path has the names of the code. The reader's failures always have the names of the file.
 - **`Version` is the version of one document.** A document of another version is refused.
 
 ## Limits
 
-The Schema does not know everything that the Stage knows. The rule `stage-refuses` of the specification lists what the Stage may still refuse.
+The Schema does not know everything that the Stage knows. The rule `stage-refuses` of `READING.md` lists what the Stage may still refuse.
 
 The Schema does not compare a Score with its music. Acts that are longer or shorter than the Track are allowed.
 

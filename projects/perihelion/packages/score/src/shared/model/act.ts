@@ -56,6 +56,9 @@ const LENGTHS = {
   id: ActId.annotate({
     description: 'What the Act is known by. No other Act of the Score has it.',
   }),
+  isChangedByHand: Schema.Boolean.annotate({
+    description: 'Whether a person changed it. A program that writes Scores leaves such an Act as it is, but not the Clips in it.',
+  }),
   phraseBeats: WholeBeats.annotate({
     description: 'How long each of its phrases is, beats. The first starts with the Act, and the last ends with it.',
   }),
@@ -88,6 +91,7 @@ const ACT_NAMES = {
   drop: 'Drop',
   energy: 'Energy',
   id: 'Id',
+  isChangedByHand: 'bIsChangedByHand',
   isCheered: 'bIsCheered',
   palette: 'Palette',
   phraseBeats: 'PhraseBeats',

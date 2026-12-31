@@ -1,14 +1,17 @@
-import { ColourPreset, DrawingName, isPaletteName, LayerName, Level, LightColour, PresetName, ScreenDrawing, ScreenPreset, ScreenPresetName, SvgText } from '@microeinhundert/perihelion-remote-control';
-import { Arbitrary, Array, Equivalence, Predicate, Schema, String, Struct } from 'effect';
+import { ColourPreset, DrawingName, FixtureGroup, isPaletteName, LayerName, Level, LightColour, PresetName, ScreenDrawing, ScreenPreset, ScreenPresetName, SvgText } from '@microeinhundert/perihelion-remote-control';
+import { Arbitrary, Array, Equivalence, Option, Predicate, Schema, String, Struct } from 'effect';
 
 import { ActId, actOf } from '#src/shared/model/act.ts';
 import type { Lane } from '#src/shared/model/lane.ts';
+import type { Look } from '#src/shared/model/look.ts';
 import { valuesNamed } from '#src/shared/model/named-values.ts';
 import { Score, SCORE_VERSION } from '#src/shared/model/score.ts';
 import { MOST_BEATS, WholeBeats } from '#src/shared/model/show-time.ts';
+import { Song } from '#src/shared/model/song.ts';
 import { STAGE_PARTS } from '#src/shared/model/stage-parts.ts';
 import { anyLane } from '#tests/helpers/any-lanes.ts';
 import { anyOf } from '#tests/helpers/any-of.ts';
+import { anyLook, anyPosition } from '#tests/helpers/any-stored.ts';
 import { TRACK } from '#tests/helpers/score-json.ts';
 
 /**
@@ -127,19 +130,70 @@ const smokeBeside = (kind: Lane['kind']) => {
 };
 
 /**
- * Any Score of the longest Show with a Lane of one kind and one of the smoke: two Acts, and what
- * its Clips name. Each preset is brought as a colour and as a picture, which do not meet.
+ * What a person changed and removed: a colour that the Score brings, if there is one, and a Look that it does not.
+ */
+const byHandOf = (colours: readonly ColourPreset[]) => {
+  const removed = {
+    looks: ['Gone'],
+  };
+
+  return Option.match(Array.head(colours), {
+    onNone: () => {
+      return {
+        removed,
+      };
+    },
+    onSome: ({ name }) => {
+      return {
+        changed: {
+          colourPresets: [name],
+        },
+        removed,
+      };
+    },
+  });
+};
+
+/**
+ * The Look that a Score brings where a Lane of its kind plays it. One takes long to draw, so no other Score has one.
+ */
+const looksFor = (kind: Lane['kind']): Arbitrary.Arbitrary<readonly Look[]> => {
+  if (kind !== 'looks') {
+    return Arbitrary.Constant([]);
+  }
+
+  return Arbitrary.map(anyLook('Low'), Array.of);
+};
+
+/**
+ * Any Score of the longest Show with a Lane of one kind and one of the smoke: two Acts, and what its
+ * Clips and its Looks name. Each preset is brought as a colour and as a picture, which do not meet.
  */
 export const anyScoreWith = (kind: Lane['kind']) => {
-  return Arbitrary.map(Arbitrary.all([twoActs, anyLane(kind), anyLane(smokeBeside(kind))]), ([acts, ...lanes]) => {
-    const presets = namesIn(lanes, 'preset');
+  const parts = Arbitrary.all({
+    acts: twoActs,
+    lane: anyLane(kind),
+    looks: looksFor(kind),
+    position: anyPosition('Centre', FixtureGroup.literals),
+    smoke: anyLane(smokeBeside(kind)),
+    song: anyOf(Song),
+  });
+
+  return Arbitrary.map(parts, ({ acts, lane, looks, position, smoke, song }) => {
+    const naming = [lane, ...looks];
+    const presets = namesIn(naming, 'preset');
+    const colourPresets = coloursOf(presets);
 
     return {
       acts,
-      colourPresets: coloursOf(presets),
-      drawings: drawingsOf(namesIn(lanes, 'drawing')),
-      lanes,
+      byHand: byHandOf(colourPresets),
+      colourPresets,
+      drawings: drawingsOf(namesIn(naming, 'drawing')),
+      lanes: [lane, smoke],
+      looks,
+      positions: [position],
       screenPresets: picturesOf(presets),
+      song,
       track: TRACK,
       version: SCORE_VERSION,
     };

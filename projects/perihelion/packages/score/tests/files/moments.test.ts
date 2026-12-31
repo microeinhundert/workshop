@@ -73,9 +73,9 @@ layer(NodeServices.layer)('The worked moments', (it) => {
               music,
               score,
             },
-            Group,
             {
               count: FIXTURE_GROUP_SIZES.get(group),
+              group: Group,
               index: Index,
             },
           )(Beat);

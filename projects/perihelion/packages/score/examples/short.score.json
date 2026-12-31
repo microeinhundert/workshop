@@ -1,9 +1,12 @@
 {
   "Version": 1,
   "Track": "ef7f372ade801a86f09a4dcf653ed8930113656e3d4a64cb0f6682c3eb9cd830",
+  "Song": { "Title": "Short Song", "Artist": "Example Artist" },
+  "ByHand": { "Changed": { "ColourPresets": ["Ice"] }, "Removed": { "Drawings": ["Moon"], "Looks": ["Blackout"] } },
   "Acts": [
     {
       "Id": "verse",
+      "bIsChangedByHand": false,
       "Beats": 16,
       "PhraseBeats": 16,
       "Drop": { "Beat": 8, "Lift": 0.2 },
@@ -15,6 +18,7 @@
     },
     {
       "Id": "chorus",
+      "bIsChangedByHand": true,
       "Beats": 16,
       "PhraseBeats": 16,
       "Drop": { "Beat": 8, "Lift": 0.3 },
@@ -33,9 +37,33 @@
       "Svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><path id=\"star\" fill=\"#fff\" d=\"M5 0 6 4 10 5 6 6 5 10 4 6 0 5 4 4Z\"/></svg>"
     }
   ],
+  "Positions": [
+    {
+      "Name": "Crowd",
+      "bIsChangedByHand": true,
+      "Entries": [
+        { "Group": { "Group": "Apron" }, "Parameters": { "Pan": { "Values": [-30, 30] }, "Tilt": { "Values": [20] } } },
+        { "Group": { "Group": "RearTruss" }, "Selection": { "bIsPanMirrored": true, "Wings": 2 }, "Parameters": { "Pan": { "Values": [-15, 0] }, "Tilt": { "Values": [35] } } }
+      ]
+    }
+  ],
+  "Looks": [
+    {
+      "Name": "Answer",
+      "bIsChangedByHand": false,
+      "Fixtures": [
+        { "Group": "RearTruss", "Position": "Crowd" },
+        { "Group": { "Group": "RearTruss" }, "Parameters": { "Color": { "Values": [{ "Preset": "Accent" }] }, "Dimmer": { "Values": [0.8] }, "Zoom": { "Values": [15] } } },
+        { "Group": { "Group": "Ladders" }, "Parameters": { "Color": { "Values": [{ "Preset": "Ice" }] }, "Dimmer": { "Values": [0.4] } } }
+      ],
+      "Rails": [{ "Index": 3, "Parameters": { "Height": { "Height": 8 } } }],
+      "Screens": [{ "Surfaces": "Wings", "Preset": "Rings" }]
+    }
+  ],
   "Lanes": [
     {
       "Kind": "Fixtures",
+      "Id": "apron",
       "Group": "Apron",
       "Clips": [
         {
@@ -48,8 +76,9 @@
           "Entries": [
             {
               "Group": { "Group": "Apron" },
-              "Parameters": { "Color": { "Values": [{ "Preset": "Key" }] }, "Dimmer": { "Values": [0.6] }, "Tilt": { "Values": [20] }, "Zoom": { "Values": [30] } }
+              "Parameters": { "Color": { "Values": [{ "Preset": "Key" }] }, "Dimmer": { "Values": [0.6] }, "Zoom": { "Values": [30] } }
             },
+            { "Group": "Apron", "Position": "Crowd" },
             { "Group": { "Group": "Apron" }, "Index": { "Index": 27 }, "Parameters": { "Color": { "Values": [{ "Preset": "Ice" }] }, "Dimmer": { "Values": [1] } } }
           ]
         },
@@ -65,15 +94,18 @@
             {
               "Group": { "Group": "Apron" },
               "Selection": { "Every": 2, "Wings": 2 },
-              "Parameters": { "Color": { "Values": [{ "Preset": "Key" }, { "R": 1, "G": 1, "B": 1 }] }, "Dimmer": { "Values": [1] }, "Pan": { "Values": [-30, 30] } }
-            }
+              "Parameters": { "Color": { "Values": [{ "Preset": "Key" }, { "R": 1, "G": 1, "B": 1 }] }, "Dimmer": { "Values": [1] } }
+            },
+            { "Group": "Apron", "Position": "Crowd" }
           ]
         }
       ]
     },
     {
       "Kind": "Fixtures",
+      "Id": "back-row",
       "Group": "BackRow",
+      "KeptEmpty": [{ "StartBeat": 0, "LengthBeats": 8 }],
       "Clips": [
         {
           "Id": "back-row-chase",
@@ -98,6 +130,7 @@
     },
     {
       "Kind": "Rails",
+      "Id": "rails",
       "Clips": [
         {
           "Id": "rails-down",
@@ -115,6 +148,7 @@
     },
     {
       "Kind": "Flown",
+      "Id": "flown",
       "Clips": [
         {
           "Id": "flown-low",
@@ -132,6 +166,7 @@
     },
     {
       "Kind": "Lasers",
+      "Id": "low-lasers",
       "Bank": "Low",
       "Clips": [
         {
@@ -152,6 +187,7 @@
     },
     {
       "Kind": "Lasers",
+      "Id": "gap-lasers",
       "Gap": 4,
       "Clips": [
         {
@@ -178,6 +214,7 @@
     },
     {
       "Kind": "Strobes",
+      "Id": "strobes",
       "Clips": [
         {
           "Id": "strobe-hit",
@@ -192,6 +229,7 @@
     },
     {
       "Kind": "PixelLines",
+      "Id": "pixel-lines",
       "Clips": [
         {
           "Id": "runners",
@@ -211,6 +249,7 @@
     },
     {
       "Kind": "Screens",
+      "Id": "wall",
       "Surfaces": "Wall",
       "Clips": [
         {
@@ -243,11 +282,29 @@
         }
       ]
     },
-    { "Kind": "Flames", "Clips": [{ "Id": "flames-drop", "StartBeat": 16, "LengthBeats": 2, "bIsChangedByHand": false, "FlameLevel": 0.9 }] },
-    { "Kind": "Sparks", "Clips": [{ "Id": "sparks-end", "StartBeat": 28, "LengthBeats": 2, "bIsChangedByHand": false }] },
-    { "Kind": "Jets", "Clips": [{ "Id": "jets-drop", "StartBeat": 16, "LengthBeats": 1, "bIsChangedByHand": false, "JetMask": 63 }] },
-    { "Kind": "SmokeBed", "Clips": [{ "Id": "smoke-bed-start", "StartBeat": 0, "LengthBeats": 16, "bIsChangedByHand": false }] },
-    { "Kind": "SmokeColumns", "Clips": [{ "Id": "smoke-columns-build", "StartBeat": 12, "LengthBeats": 4, "bIsChangedByHand": false }] },
-    { "Kind": "Confetti", "Clips": [{ "Id": "confetti-drop", "StartBeat": 16, "LengthBeats": 2, "bIsChangedByHand": false, "ConfettiPieces": 300000 }] }
+    {
+      "Kind": "Looks",
+      "Id": "looks",
+      "Clips": [
+        { "Id": "verse-answer", "StartBeat": 8, "LengthBeats": 8, "FadeInBeats": 2, "FadeOutBeats": 2, "bIsChangedByHand": false, "Look": "Answer" },
+        {
+          "Id": "chorus-answer",
+          "StartBeat": 24,
+          "LengthBeats": 8,
+          "FadeInBeats": 1,
+          "FadeOutBeats": 4,
+          "Crossing": "Wipe",
+          "bIsChangedByHand": false,
+          "Reaction": { "Kind": "Energy", "LoudLevel": 1, "QuietLevel": 0.4 },
+          "Look": "Answer"
+        }
+      ]
+    },
+    { "Kind": "Flames", "Id": "flames", "Clips": [{ "Id": "flames-drop", "StartBeat": 16, "LengthBeats": 2, "bIsChangedByHand": false, "FlameLevel": 0.9 }] },
+    { "Kind": "Sparks", "Id": "sparks", "Clips": [{ "Id": "sparks-end", "StartBeat": 28, "LengthBeats": 2, "bIsChangedByHand": false }] },
+    { "Kind": "Jets", "Id": "jets", "Clips": [{ "Id": "jets-drop", "StartBeat": 16, "LengthBeats": 1, "bIsChangedByHand": false, "JetMask": 63 }] },
+    { "Kind": "SmokeBed", "Id": "smoke-bed", "Clips": [{ "Id": "smoke-bed-start", "StartBeat": 0, "LengthBeats": 16, "bIsChangedByHand": false }] },
+    { "Kind": "SmokeColumns", "Id": "smoke-columns", "Clips": [{ "Id": "smoke-columns-build", "StartBeat": 12, "LengthBeats": 4, "bIsChangedByHand": false }] },
+    { "Kind": "Confetti", "Id": "confetti", "Clips": [{ "Id": "confetti-drop", "StartBeat": 16, "LengthBeats": 2, "bIsChangedByHand": false, "ConfettiPieces": 300000 }] }
   ]
 }

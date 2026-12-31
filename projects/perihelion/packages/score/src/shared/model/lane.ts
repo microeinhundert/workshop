@@ -1,42 +1,66 @@
 import { GapColumn, type LaserBank } from '@microeinhundert/perihelion-remote-control';
 import { Predicate, Schema, Tuple } from 'effect';
 
-import { orderRefusals } from '#src/shared/model/clip-order.ts';
-import { ConfettiClip, EffectClip, FlamesClip, JetsClip, lightClipOf, type Placed, screensClipOf, trussClipOf } from '#src/shared/model/clip.ts';
+import { orderRefusals, type Span } from '#src/shared/model/clip-order.ts';
+import { ConfettiClip, EffectClip, FlamesClip, JetsClip, lightClipOf, lookClipOf, type Placed, screensClipOf, trussClipOf } from '#src/shared/model/clip.ts';
+import { headEntryOf } from '#src/shared/model/head-entry.ts';
+import { KeptEmpty, keptRefusals } from '#src/shared/model/kept-empty.ts';
 import { fixtureRefusals, laserRefusals, screensRefusals } from '#src/shared/model/lane-group.ts';
 import { refusedBy } from '#src/shared/model/refusal.ts';
 import type { ScoreParts } from '#src/shared/model/score-parts.ts';
 import { STAGE_PARTS } from '#src/shared/model/stage-parts.ts';
+import { WrittenId } from '#src/shared/model/written-id.ts';
+
+/**
+ * What a Lane is known by in its Score.
+ */
+const LaneId = WrittenId.pipe(Schema.brand('LaneId'));
+
+/**
+ * What a Lane is known by in its Score.
+ */
+export type LaneId = typeof LaneId.Type;
 
 /**
  * The names of the fields every Lane has.
  */
 const LANE_NAMES = {
   clips: 'Clips',
+  id: 'Id',
+  keptEmpty: 'KeptEmpty',
   kind: 'Kind',
-} as const satisfies { readonly [Key in 'clips' | 'kind']: string };
+} as const satisfies { readonly [Key in 'clips' | 'id' | 'keptEmpty' | 'kind']: string };
 
 /**
- * The Clips of a Lane.
+ * What every Lane has beside its kind: its ID, its Clips and the beats that stay without one.
  */
-const clipsOf = <Held extends Schema.Top>(clip: Held) => {
-  return Schema.Array(clip).annotate({
-    description: 'Its Clips, in the order of their beats. They may touch and never overlap.',
-  });
+const heldFields = <Held extends Schema.Top>(clip: Held) => {
+  return {
+    clips: Schema.Array(clip).annotate({
+      description: 'Its Clips, in the order of their beats. They may touch and never overlap.',
+    }),
+    id: LaneId.annotate({
+      description: 'What the Lane is known by. No other Lane of the Score has it.',
+    }),
+    keptEmpty: KeptEmpty.annotate({
+      description: 'The beats that a person took a Clip from, in order. A program that writes Scores lays none there, and the Stage does not read them.',
+    }).pipe(Schema.optionalKey),
+  };
 };
 
 /**
- * A Lane, as far as its Clips go.
+ * A Lane, as far as what lies on it goes.
  */
 interface Holding {
   readonly clips: readonly Placed[];
+  readonly keptEmpty?: readonly Span[];
 }
 
 /**
- * The check that the Clips of a Lane stand one after another.
+ * The check that the Clips of a Lane stand one after another, and what is kept empty beside them.
  */
-const IN_ORDER = Schema.makeFilter(({ clips }: Holding) => {
-  return orderRefusals(clips);
+const IN_ORDER = Schema.makeFilter((lane: Holding) => {
+  return [...orderRefusals(lane.clips), ...keptRefusals(lane)];
 });
 
 /**
@@ -58,7 +82,7 @@ interface PlainLane<Kind, Held> {
  */
 const plainLane = <const Kind extends string, Held extends Schema.Codec<Placed, unknown>>({ clip, description, kind, written }: PlainLane<Kind, Held>) => {
   return Schema.Struct({
-    clips: clipsOf(clip),
+    ...heldFields(clip),
     kind: Schema.Literal(written).transform(kind).annotate({
       description,
     }),
@@ -70,10 +94,10 @@ const plainLane = <const Kind extends string, Held extends Schema.Codec<Placed, 
 /**
  * A Lane of a group of heads.
  */
-const fixturesLane = ({ fixtureEntry, fixtureGroup }: ScoreParts) => {
+const fixturesLane = (parts: ScoreParts) => {
   return Schema.Struct({
-    clips: clipsOf(lightClipOf(fixtureEntry)),
-    group: fixtureGroup.annotate({
+    ...heldFields(lightClipOf(headEntryOf(parts))),
+    group: parts.fixtureGroup.annotate({
       description: 'The group it plays. Every entry of its Clips names the same one.',
     }),
     kind: Schema.Literal('Fixtures').transform('fixtures').annotate({
@@ -125,12 +149,12 @@ const PLAYS_ONE = Schema.makeFilter(
  */
 const lasersFields = ({ laserBank, laserEntry }: ScoreParts) => {
   return {
+    ...heldFields(lightClipOf(laserEntry)),
     bank: laserBank
       .annotate({
         description: 'The bank it plays, in place of a gap column.',
       })
       .pipe(Schema.optionalKey),
-    clips: clipsOf(lightClipOf(laserEntry)),
     gap: GapColumn.annotate({
       description: 'The gap column it plays, counted from the audience’s left, in place of a bank.',
     }).pipe(Schema.optionalKey),
@@ -166,7 +190,7 @@ const lasersLane = (parts: ScoreParts) => {
  */
 const screensLane = (parts: ScoreParts) => {
   return Schema.Struct({
-    clips: clipsOf(screensClipOf(parts)),
+    ...heldFields(screensClipOf(parts)),
     kind: Schema.Literal('Screens').transform('screens').annotate({
       description: 'A group of LED panels.',
     }),
@@ -271,21 +295,34 @@ const roofLanes = ({ pixelLineEntry, strobeEntry }: ScoreParts) => {
 };
 
 /**
- * A Lane, its entries in one form of the parts of a Score: the Clips of one group of the Rig or of one effect.
+ * A Lane of Looks.
+ */
+const looksLane = (parts: ScoreParts) => {
+  return plainLane({
+    clip: lookClipOf(parts),
+    description: 'Looks that the Score brings, each for as much of the Stage as it sets.',
+    kind: 'looks',
+    written: 'Looks',
+  });
+};
+
+/**
+ * A Lane, its entries in one form of the parts of a Score: the
+ * Clips of one group of the Rig, of Looks or of one effect.
  */
 export const laneWith = (parts: ScoreParts) => {
-  return Schema.Union([fixturesLane(parts), ...trussLanes(parts), lasersLane(parts), ...roofLanes(parts), screensLane(parts), ...EFFECT_LANES], {
+  return Schema.Union([fixturesLane(parts), ...trussLanes(parts), lasersLane(parts), ...roofLanes(parts), screensLane(parts), looksLane(parts), ...EFFECT_LANES], {
     mode: 'oneOf',
   });
 };
 
 /**
- * The Clips of one group of the Rig or of one effect.
+ * The Clips of one group of the Rig, of Looks or of one effect.
  */
 export const Lane = laneWith(STAGE_PARTS);
 
 /**
- * The Clips of one group of the Rig or of one effect.
+ * The Clips of one group of the Rig, of Looks or of one effect.
  */
 export type Lane = typeof Lane.Type;
 

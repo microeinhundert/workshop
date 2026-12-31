@@ -13,6 +13,7 @@ import type {
   ScreenPreset,
   ScreenSurfaces,
   ScreenUse,
+  SelectionOrder,
   StrobeEntry,
 } from '@microeinhundert/perihelion-remote-control';
 import type { Schema } from 'effect';
@@ -36,6 +37,7 @@ export interface ScoreParts {
   readonly railEntry: Schema.Codec<typeof RailEntry.Type, unknown>;
   readonly screenPreset: Schema.Codec<ScreenPreset, unknown>;
   readonly screenUse: Schema.Codec<ScreenUse, unknown>;
+  readonly selectionOrder: Schema.Codec<SelectionOrder, unknown>;
   readonly strobeEntry: Schema.Codec<StrobeEntry, unknown>;
   readonly surfaces: Schema.Codec<ScreenSurfaces, unknown>;
 }

@@ -1,24 +1,10 @@
 # The format of the music and the Score
 
-A Show over a Track is two JSON documents: the music of the Track, which is measured, and the Score, which is written. This specification says what they mean and how a player works out what the Stage shows. The fields, types and limits are in the Schemas `Music` and `Score` alone.
+A Show over a Track is two JSON documents: the music of the Track, which is measured, and the Score, which is written. This specification says what they mean and how a player works out what the Stage shows. The fields, types and limits are in the Schemas `Music` and `Score` alone. See [`READING.md`](READING.md) to read a file, and [`WRITING.md`](WRITING.md) to write a Score.
 
-Each rule has a name in bold. If a rule refuses a document, the message ends with its name. A wrong type or range has no rule. `examples/moments.json` has worked moments of the Grid, the Acts and single heads: a beat, the values there and the rules that give them. A player gives those values to within 0.000001.
+Each rule has a name in bold. If a rule refuses a document, the message ends with its name. `examples/moments.json` has worked moments of the Grid, the Acts and single heads: a beat, the values there and the rules that give them. A player gives those values to within 0.000001.
 
-`b` is a beat of the Show, `S` the first beat of a Clip, `L` its length and `E = S + L`. "Below" is what the Lanes before a Clip's Lane give.
-
-## Reading a file
-
-- **strict-json**: A file is one JSON value (RFC 8259) in UTF-8 without a byte-order mark. `null` is refused, and so is a number that is not finite as a double. A number is never a string, a whole number has no fraction, and a word has the capitals of the Schema.
-- **known-fields**: A field that the format does not have is refused.
-- **one-key-once**: An object that has a key twice is refused.
-- **file-size**: A Score has 16 MiB at most, and the music 4 MiB. Check this before you parse.
-- **nesting**: Arrays and objects are nested 32 deep at most. Check this before you parse.
-- **small-numbers**: No number in an entry or a preset is above 65,535 or below -65,535.
-- **no-empty-object**: No object is empty. The one exception is a framing blade, whose place in its list counts.
-- **version-first**: Read `Version` before all else. If you do not know it, refuse the document for that alone.
-- **whole-or-refused**: A document is taken whole or refused whole. A refusal names the field by its path in the file, such as `Lanes[0].Clips[2].StartBeat`. Fields that do not fit together are told only once each field is right by itself.
-
-The order of keys has no meaning, so look up `Kind` before you read the rest of a Lane or a `Reaction`. The format's own fields are plain (`"Gap": 4`). `Entries`, presets and drawings are the JSON of the Stage's commands, so what works on a running Stage can be copied into a Score. There an optional field may repeat its name (`"Gap": { "Gap": 4 }`), which Unreal's `FJsonObjectConverter` reads as 0: use the reader of the commands.
+`b` is a beat of the Show, `S` the first beat of a Clip, `L` its length and `E = S + L`. "Below" is what the Lanes before a Clip's Lane give. A lamp is a head, a laser, a Strobe or a Pixel line.
 
 ## Time
 
@@ -43,7 +29,7 @@ All arithmetic is in doubles. Work out each moment from the start of the Show, a
 - **clip-span**: A Clip plays while `S <= b < E`.
 - **one-beat**: Two beats of a Lane less than 0.002 apart are one. If a Clip ends that close to the start of the next, it ends exactly there.
 - **clip-clock**: A Clip has its own clock, `c = b - S + OffsetBeats`. Each phaser, swing and cycle in it counts from `c = 0`. What has a speed in seconds runs on `seconds(b) - seconds(S - OffsetBeats)`. So a Clip that is moved plays the same. If one is cut at `b` outside its fades, nothing changes: the second half gets the offset `b - S + OffsetBeats`, the first keeps the fade in and the second the fade out. Two halves cannot share a fade, so a cut inside one changes it.
-- **clips-in-order**, **clip-in-show**, **fades-in-clip**, **one-clip-id**, **clip-count**: What the Schema refuses in the place of Clips.
+- **clips-in-order**, **clip-in-show**, **fades-in-clip**, **one-clip-id**, **one-lane-id**, **clip-count**: What the Schema refuses in the place of Clips.
 
 ## What the Stage shows at a beat
 
@@ -70,8 +56,27 @@ All arithmetic is in doubles. Work out each moment from the start of the Show, a
 - **swing**: A swing adds to the base of the Clip, or to what is below if the Clip has none. The sum is held within the range of the channel.
 - **mirrored**: On a mirrored head, `bIsPanMirrored` negates `Pan`, base and swing. `bIsTiltMirrored` negates a projector's `Tilt`, but only the swing of a head's.
 - **colour**: A head's `Color` sets its three flags, and a flag beside it in the entry wins. With `h` the brightest channel, a flag is `min((1 - channel / h) / 0.98, 1)`: `Cyan` from red, `Magenta` from green, `Yellow` from blue. Black gives 0 for all. Phasers and spreads blend colours in linear RGB, before this.
-- **names**: A preset or a drawing is the one that the Score brings, never one stored on the Desk. `Key` and `Accent` are the palette of the Act at `b`. Capitals do not matter.
-- **known-names**, **palette-names**, **one-name-once**, **lane-group**, **one-lane-per-effect**, **one-confetti-shot**, **laser-lane**, **picture-budget**, **clip-crossing**, **cut-has-no-fade**, **clip-resync**: What the Schema refuses in Lanes, entries and presets.
+- **names**: A preset or a drawing is the one that the Score brings, never one stored on the Desk. `Key` and `Accent` are the palette of the Act at `b`. A Clip that plays on past its end keeps the palette from just before its end. Capitals do not matter.
+- **known-names**, **palette-names**, **one-name-once**, **lane-group**, **head-in-group**, **one-lane-per-effect**, **one-confetti-shot**, **laser-lane**, **picture-budget**, **clip-crossing**, **cut-has-no-fade**, **clip-resync**: What the Schema refuses in Lanes, entries and presets.
+
+### Stored positions
+
+A stored position says where heads point, under a name. An entry of a Clip or a Look that has a `Position` in place of `Parameters` sends its heads there.
+
+- **position**: Work out the `Pan` and `Tilt` of each head from the entries of the stored position for its group, by **entries**, **places**, **spread** and **mirrored**. These are the base of the head, as if an entry for this one head gave them as `Values`. A head or a channel that the stored position does not set stays as it was.
+- **position-in-order**: A `Pan` in a later entry wins over the position, and a later `Swing` alone moves about it.
+- **position-picks**: The `Selection` beside a `Position` picks heads by `Order`, `Offset` and `Every` alone. It changes neither their places nor their mirroring in the stored position.
+- **position-is-still**, **position-has-group**: What the Schema refuses: a stored position that sets more than the `Values` of `Pan` and `Tilt`, stepped or not, and an entry whose group the position does not have.
+
+### Looks
+
+A Look stores what some or all of the Stage shows, under a name. Each of its lists is the entries for one part of the Rig. A Clip in a Lane of `Looks` plays one Look.
+
+- **look**: The Clip plays all lists of its Look at once, on its own beats, fades, clock and reaction. For each lamp, truss and panel it is a Clip with these entries, at this place in the order.
+- **look-leaves-free**: What the Look does not set comes from the other Lanes.
+- **look-crossing**: The pictures of a Look come in by the `Crossing` of the Clip, or by `Cross` if it has none.
+- **look-reaction**: The reaction scales all light of the Look. Its trusses do not answer.
+- **look-is-set**: What the Schema refuses: a Look that sets nothing.
 
 ### Reaction
 
@@ -87,34 +92,22 @@ A reaction scales the light of a Clip by `r`: `Dimmer` for heads, `Level` for la
 ### Fade
 
 - **fade**: `w = min((b - S) / FadeInBeats, (E - b) / FadeOutBeats, 1)`, where a fade of 0 beats counts as 1. A channel shows `from + (value - from) * w`, and `from` is what is below. A head's colours fade as flags, others in linear RGB.
-- **fade-from-clip-before**: If the Clip before ends on `S` (**one-beat**) and has no fade out, it plays on past its end, on its own clock, until the fade in is over. Until then `from` is that Clip over what is below. A channel that only it sets goes to what is below.
-- **steps-in-a-fade**: These do not blend and are the Clip's from `S` to `E`: `ShutterMode`, `StrobeRate`, `Prism`, all wheels and speeds, `Beams`, `Pattern`, and each field of a Strobe or a Pixel line but its light and colours.
-- **dark-below**: If `from` has no light at `S`, only the light fades in, and all else is the Clip's at once. If what is below has none at `E`, only the light fades out. A head has no light if `Dimmer` or `Shutter` is 0.
-- **mark**: While no playing Clip sets the `Dimmer` of a head, its `Pan` and `Tilt` are those at the start of the next Clip that does. After the last such Clip they are what the Lanes give.
+- **fade-from-clip-before**: If the Clip before ends on `S` (**one-beat**) and has no fade out, it plays on past its end, on its own clock, until the fade in is over. Until then `from` is that Clip over what is below. A channel that only it sets goes to what is below. Only such a Clip is "the Clip before" in the rules here.
+- **light**: The light of a head is `Dimmer` and `Shutter`, and it has none if one of them is 0. The light of another lamp is its channels under "Reaction", and it has none if all are 0. A Clip lights a lamp if it sets its light, for a head its `Dimmer`. It does not if it only sets `Values` that are 0 for this lamp.
+- **steps-in-a-fade**: These do not blend and are the Clip's from `S` to `E`: `ShutterMode`, `StrobeRate`, `Prism`, all wheels and speeds, `Beams`, `Pattern`, and each field of a Strobe or a Pixel line but its light and colours. One that only the Clip before sets goes to what is below at `S`.
+- **light-left-behind**: If the Clip before lights a lamp and the Clip does not, and the lamp has no light at the end of the fade in, only the light fades. Until then all else is as `from`. So a lamp that the next Look does not have goes out as it was playing. This rule goes before **steps-in-a-fade** and **dark-below**.
+- **dark-below**: If `from` has no light at `S`, only the light fades in. All else is at once what the Clip gives over what is below. If what is below has no light at `E`, only the light fades out.
+- **mark**: While no Clip lights a head, its `Pan` and `Tilt` are those at the start of the next Clip that does. A Clip that plays on past its end still counts. After the last such Clip they are what the Lanes give.
 - **truss-target**: The pose of a truss is where its hoists go to, in their own time.
 
 ## Screens and effects
 
 - **picture-order**: On a panel, a later entry covers an earlier one, and a Clip covers what is below. `r` scales a picture over black.
-- **picture-crossing**: A picture comes in by its `Crossing`, whose progress is `(b - S) / FadeInBeats`, over `from`. It goes out as a fade, in linear light.
+- **picture-crossing**: A picture comes in by its `Crossing`, whose progress is `(b - S) / FadeInBeats`, or 1 without a fade in, over `from`. It goes out as a fade, in linear light. On a panel that only the Clip before covers, that Clip's picture goes out as a fade over `FadeInBeats`.
 - **effect-span**: The devices of an effect run from `S` to `E`.
 - **key-light**: Two of the Flown heads carry the performer's Key light. A Clip counts them in its places but does not change them.
 
-## What only the Stage can refuse
+## What a player keeps and leaves
 
-- **stage-refuses**: A drawing whose SVG it cannot read or that needs more than one picture; pictures of several Lanes that are too many together; an effect that lasts longer than its device; and a selection that picks no head.
-
-A Score may have more or fewer beats than its Track, on purpose: a corrected Grid keeps the Score.
-
-## Identity and changes
-
-- **document-id**: The ID of a document is the SHA-256 of its bytes as they are served, in small hexadecimal digits. `Track` in both documents is the ID of the sound.
-- **same-track**: A Score is refused over the music of another Track.
-- **clip-identity**: A Clip keeps its ID if it is moved, trimmed or changed. If it is cut, the first half keeps the ID. A copy gets a new one. So a player that keeps prepared Clips compares their content, never the ID alone.
-- **hand-mark**: A program that writes Scores leaves a Clip with `bIsChangedByHand` as it is, and the presets and drawings that it names.
-- **renumbered-beats**: To halve or double the tempo, or to move beat 0, changes what each number of beats means. It is one change to both documents.
-
-## Versions
-
-- **version**: The version of a document goes up if a reader of the old one could refuse or misread the new one. That is each change to a field, a limit, a formula or a resting value, here or in the commands, and to how the Rig numbers its lights. [A test](tests/files/format-fingerprint.test.ts) fails if the fields change without it. Until version 1 is released, it changes in place.
-- **version-conversion**: A player knows one version. The program that keeps the documents converts old ones, and refuses newer ones.
+- **prepared-clips**: A Clip keeps its ID if it changes. So a player that keeps prepared Clips compares their content and all that they name, never the ID alone.
+- **not-played**: `Song`, `ByHand`, `KeptEmpty`, each `bIsChangedByHand` and the ID of a Lane are for those who write Scores. A player checks them and shows nothing of them.

@@ -14,6 +14,8 @@ export { WireScreenCrossingKind, WireScreenSurfaces } from '#src/shared/api/scre
 
 export { WireScreenPreset, WireScreenUse } from '#src/shared/api/screens-wire.ts';
 
+export { WireSelectionOrder } from '#src/shared/api/selection-wire.ts';
+
 export { WireStrobeEntry } from '#src/shared/api/strobes-wire.ts';
 
 export { WireFlownEntry, WireRailEntry } from '#src/shared/api/trusses-wire.ts';

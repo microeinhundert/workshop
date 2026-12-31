@@ -19,12 +19,12 @@ const READING_RULES = LookupTable.make<Parameters<typeof foundBy>[0], true>({
 });
 
 layer(NodeServices.layer)('The rules that the reader refuses a file by', (it) => {
-  it.effect('stand in the specification of the format', () => {
+  it.effect('stand in the reading rules of the format', () => {
     return Effect.gen(function* () {
-      const specification = yield* formatText('SPECIFICATION.md');
+      const reading = yield* formatText('READING.md');
 
       const unstated = Array.filter(Record.keys(READING_RULES.entries), (rule) => {
-        return !String.includes(specification, `- **${rule}**: `);
+        return !String.includes(reading, `- **${rule}**: `);
       });
 
       assert.deepStrictEqual(unstated, []);

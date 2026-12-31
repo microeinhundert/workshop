@@ -1,5 +1,5 @@
 /**
- * A rule of the format's `SPECIFICATION.md` that the reader refuses a file by, beside those of the Schemas.
+ * A rule of the format's `READING.md` that the reader refuses a file by, beside those of the Schemas.
  */
 type ReadingRule = 'file-size' | 'nesting' | 'no-empty-object' | 'one-key-once' | 'strict-json' | 'version-first';
 

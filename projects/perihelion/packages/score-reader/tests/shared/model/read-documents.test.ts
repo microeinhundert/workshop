@@ -50,16 +50,27 @@ const REFUSED = [
     what: 'a fade longer than its Clip, by the names of the file',
   },
   {
-    from: '"Preset": "Ice" }] }, "Dimmer"',
+    from: '"Index": { "Index": 27 }, "Parameters": { "Color": { "Values": [{ "Preset": "Ice" }] }',
     refusals: [
       {
         clip: 'apron-wash',
         message: 'the Score brings no colour preset Snow, but Ice (known-names)',
-        path: 'Lanes[0].Clips[0].Entries[1].Parameters.Color.Values[0].Preset',
+        path: 'Lanes[0].Clips[0].Entries[2].Parameters.Color.Values[0].Preset',
       },
     ],
-    to: '"Preset": "Snow" }] }, "Dimmer"',
+    to: '"Index": { "Index": 27 }, "Parameters": { "Color": { "Values": [{ "Preset": "Snow" }] }',
     what: 'an unknown name deep in an entry',
+  },
+  {
+    from: '"Screens": [{ "Surfaces": "Wings", "Preset": "Rings" }]',
+    refusals: [
+      {
+        message: 'the Score brings no screen preset Stars, but Rings (known-names)',
+        path: 'Looks[0].Screens[0].Preset',
+      },
+    ],
+    to: '"Screens": [{ "Surfaces": "Wings", "Preset": "Stars" }]',
+    what: 'an unknown name in a Look, which is in no Clip',
   },
   {
     from: '"LengthBeats": 16,',

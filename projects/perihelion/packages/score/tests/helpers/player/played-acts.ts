@@ -42,11 +42,24 @@ export const crowdAt = (score: PlayedScore, beat: number) => {
 };
 
 /**
- * `names`: the colour of a name at a beat.
+ * The palette of the Act that plays at a beat.
  */
-export const colourAt = (score: PlayedScore, name: string, beat: number): PlayedColour => {
-  const { Palette } = actAt(score, beat).act;
+export const paletteAt = (score: PlayedScore, beat: number) => {
+  return actAt(score, beat).act.Palette;
+};
 
+/**
+ * The palette of the Act that plays just before a beat after the first. An Act has whole beats, and a
+ * Clip a sixteenth of one at least, so the middle of the last thirty-second lies in no other Act.
+ */
+export const paletteBefore = (score: PlayedScore, end: number) => {
+  return paletteAt(score, Math.ceil(end) - 1);
+};
+
+/**
+ * `names`: the colour of a name under a palette.
+ */
+export const colourOf = (score: PlayedScore, name: string, Palette: PlayedAct['Palette']): PlayedColour => {
   return Match.value(String.toLowerCase(name)).pipe(
     Match.when('key', Function.constant(Palette.Primary)),
     Match.when('accent', Function.constant(Palette.Secondary)),

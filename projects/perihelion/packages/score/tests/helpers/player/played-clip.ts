@@ -1,10 +1,10 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Function, Number, Option, Predicate, Record, Schema, Struct } from 'effect';
+import { Function, Number, Option, Predicate, Record } from 'effect';
 
 import type { Music } from '#src/shared/model/music.ts';
-import { colourAt } from '#tests/helpers/player/played-acts.ts';
-import { placeOf, type Reading, type Setting, settingOf } from '#tests/helpers/player/played-channel.ts';
-import { PlayedChannel, type PlayedClip, type PlayedColour, type PlayedEntry, type PlayedScore } from '#tests/helpers/player/played-documents.ts';
+import { colourOf, paletteAt, paletteBefore } from '#tests/helpers/player/played-acts.ts';
+import type { PlayedClip, PlayedScore } from '#tests/helpers/player/played-documents.ts';
+import { type Head, settingsOf } from '#tests/helpers/player/played-entries.ts';
 import { gainAt, stepsAt } from '#tests/helpers/player/played-music.ts';
 
 /**
@@ -23,11 +23,11 @@ export interface Played {
 }
 
 /**
- * A head: its index in its group, and how many the group has.
+ * A Clip and the beat it ends on.
  */
-export interface Head {
-  readonly count: number;
-  readonly index: number;
+export interface Ending {
+  readonly clip: PlayedClip;
+  readonly end: number;
 }
 
 /**
@@ -45,112 +45,6 @@ const RANGES = LookupTable.make({
 });
 
 /**
- * What a Clip has set the channels of a head to so far.
- */
-type Settings = {
-  readonly [Channel in string]: Setting;
-};
-
-/**
- * A head that no entry of a Clip has set yet.
- */
-const UNSET: Settings = {};
-
-/**
- * A channel that no entry of a Clip has set yet.
- */
-const UNSET_CHANNEL: Setting = {
-  base: Option.none(),
-  swing: 0,
-};
-
-/**
- * `colour`: the flag that takes a channel of a colour out of the light, by the brightest channel of the colour.
- */
-const flagOf = (channel: number, brightest: number): Setting => {
-  const share = Option.getOrElse(Number.divide(channel, brightest), Function.constant(1));
-
-  return {
-    base: Option.some(Number.min((1 - share) / 0.98, 1)),
-    swing: 0,
-  };
-};
-
-/**
- * `colour`: the flags that make a colour.
- */
-const flagsOf = ({ blue, green, red }: PlayedColour): Settings => {
-  const brightest = Array.max([red, green, blue], Number.Order);
-
-  return {
-    Cyan: flagOf(red, brightest),
-    Magenta: flagOf(green, brightest),
-    Yellow: flagOf(blue, brightest),
-  };
-};
-
-/**
- * `mirrored`: a setting as a mirrored head takes it.
- */
-const mirrored = (channel: string, { base, swing }: Setting, { Selection = {} }: PlayedEntry): Setting => {
-  if (channel === 'Pan' && Selection.bIsPanMirrored === true) {
-    return {
-      base: Option.map(base, Number.multiply(-1)),
-      swing: -swing,
-    };
-  }
-
-  if (channel === 'Tilt' && Selection.bIsTiltMirrored === true) {
-    return {
-      base,
-      swing: -swing,
-    };
-  }
-
-  return {
-    base,
-    swing,
-  };
-};
-
-/**
- * Reads what an entry sets the channels of numbers to.
- */
-const readChannels = Schema.decodeUnknownOption(Schema.Record(Schema.String, PlayedChannel));
-
-/**
- * The channels of a head with the flags of the colour that an entry names, if it names one.
- */
-const colouredBy = (before: Settings, { Parameters }: PlayedEntry, colourOf: (name: string) => PlayedColour): Settings => {
-  if (Predicate.isUndefined(Parameters.Color)) {
-    return before;
-  }
-
-  const { Preset } = Array.headNonEmpty(Parameters.Color.Values);
-
-  return Struct.assign(before, flagsOf(colourOf(Preset)));
-};
-
-/**
- * What an entry sets the channels of a head to, over what those before it set.
- */
-const settingsOf = (coloured: Settings, entry: PlayedEntry, reading: Reading): Settings => {
-  const channels = Option.getOrThrow(readChannels(Struct.omit(entry.Parameters, ['Color'])));
-
-  const set = Record.map(channels, (channel, name) => {
-    const setting = settingOf(channel, coloured[name] ?? UNSET_CHANNEL, reading);
-
-    if (!reading.place.isMirrored) {
-      return setting;
-    }
-
-    return mirrored(name, setting, entry);
-  });
-
-  return Struct.assign(coloured, set);
-};
-
-/**
  * What a Clip is asked for: a head at a beat, and what is below it there.
  */
 interface Asked {
@@ -160,36 +54,30 @@ interface Asked {
 }
 
 /**
- * What the entries of a Clip set the channels of a head to, one after the other (`entries`).
+ * What the entries of a Clip set the channels of a head to at a beat. One that
+ * plays on past its end keeps the palette from just before that (`names`).
  */
-const clipSettingsAt = ({ music, score }: Played, clip: PlayedClip, { beat, head }: Asked) => {
-  const clock = beat - clip.StartBeat + (clip.OffsetBeats ?? 0);
-  const stepped = stepsAt(music, clip, beat);
+const clipSettingsAt = ({ music, score }: Played, { clip, end }: Ending, { beat, head }: Omit<Asked, 'below'>) => {
+  const palette = beat < end ? paletteAt(score, beat) : paletteBefore(score, end);
 
-  return Array.reduce(clip.Entries, UNSET, (before, entry) => {
-    return Option.match(placeOf(head.index, head.count, entry.Selection ?? {}), {
-      onNone: Function.constant(before),
-      onSome: (place) => {
-        const coloured = colouredBy(before, entry, (name) => {
-          return colourAt(score, name, beat);
-        });
-
-        return settingsOf(coloured, entry, {
-          clock,
-          place,
-          stepped,
-        });
-      },
-    });
+  return settingsOf(score, clip, {
+    clock: beat - clip.StartBeat + (clip.OffsetBeats ?? 0),
+    colourOf: (name) => {
+      return colourOf(score, name, palette);
+    },
+    head,
+    stepped: stepsAt(music, clip, beat),
   });
 };
 
 /**
  * What a Clip gives a head at a beat, channel by channel, over what is below it (`entries`, `swing`, `reaction`).
  */
-export const clipValuesAt = (played: Played, clip: PlayedClip, asked: Asked): HeadValues => {
-  const values: HeadValues = Record.map(clipSettingsAt(played, clip, asked), ({ base, swing }, name) => {
-    const value = Option.getOrElse(base, Function.constant(asked.below[name] ?? 0)) + swing;
+export const clipValuesAt = (played: Played, ending: Ending, asked: Asked): HeadValues => {
+  const { beat, below } = asked;
+
+  const values: HeadValues = Record.map(clipSettingsAt(played, ending, asked), ({ base, swing }, name) => {
+    const value = Option.getOrElse(base, Function.constant(below[name] ?? 0)) + swing;
 
     return Option.match(RANGES.lookup(name), {
       onNone: Function.constant(value),
@@ -205,6 +93,22 @@ export const clipValuesAt = (played: Played, clip: PlayedClip, asked: Asked): He
 
   return {
     ...values,
-    Dimmer: values.Dimmer * gainAt(played.music, clip, asked.beat),
+    Dimmer: values.Dimmer * gainAt(played.music, ending.clip, beat),
   };
+};
+
+/**
+ * `light`: whether a Clip lights a head. It sets its `Dimmer` then, and not only to values that are 0 for this head.
+ */
+export const lights = (played: Played, ending: Ending, head: Head) => {
+  const { Dimmer } = clipSettingsAt(played, ending, {
+    beat: ending.clip.StartBeat,
+    head,
+  });
+
+  if (Predicate.isUndefined(Dimmer)) {
+    return false;
+  }
+
+  return !Dimmer.isStill || !Option.contains(Dimmer.base, 0);
 };

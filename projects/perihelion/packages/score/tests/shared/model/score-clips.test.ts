@@ -3,16 +3,17 @@ import { Array, Effect, Schema } from 'effect';
 
 import { Score } from '#src/shared/model/score.ts';
 import { ruledAt, scoreRefusal, STRICT } from '#tests/helpers/refusals.ts';
-import { actJson, apronClip, apronScore, effectClipJson, scoreJson } from '#tests/helpers/score-json.ts';
+import { actJson, apronClip, apronLane, apronScore, effectClipJson, scoreJson, WHITE } from '#tests/helpers/score-json.ts';
 
 /**
- * A Lane of an effect with a Clip on each of some beats.
+ * A Lane of an effect with a Clip on each of some beats, the first of which gives it its ID.
  */
-const effectLane = (kind: string, ...beats: readonly number[]) => {
+const effectLane = (kind: string, ...beats: readonly [number, ...number[]]) => {
   return {
     Clips: Array.map(beats, (beat) => {
       return effectClipJson([`shot-${beat}`, beat, 2]);
     }),
+    Id: `from-${beats[0]}`,
     Kind: kind,
   };
 };
@@ -72,12 +73,20 @@ const REFUSED = [
     what: 'two Clips with one ID',
   },
   {
-    json: crowdedScore(),
+    json: {
+      ...crowdedScore(),
+      ColourPresets: [
+        {
+          Color: WHITE,
+          Name: 'Key',
+        },
+      ],
+    },
     refusal: ruledAt('clip-count', {
       issue: 'a Score has 4096 Clips at most, and this one 4097',
       path: ['lanes'],
     }),
-    what: 'more Clips than the Stage takes',
+    what: 'more Clips than the Stage takes, and for that alone',
   },
   {
     json: scoreJson({
@@ -98,6 +107,16 @@ const REFUSED = [
       path: ['lanes', 1, 'kind'],
     }),
     what: 'a second Lane of the flames',
+  },
+  {
+    json: scoreJson({
+      Lanes: [apronLane(), apronLane()],
+    }),
+    refusal: ruledAt('one-lane-id', {
+      issue: 'the ID apron is given twice: each of a Score has one of its own',
+      path: ['lanes', 1, 'id'],
+    }),
+    what: 'two Lanes with one ID',
   },
 ];
 

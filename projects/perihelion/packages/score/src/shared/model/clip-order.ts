@@ -5,9 +5,14 @@ import { type Refusal, refusalsOf, refusedBy, refusedUnless } from '#src/shared/
 import { BEAT_TOLERANCE } from '#src/shared/model/show-time.ts';
 
 /**
- * The beat a Clip ends on.
+ * Something that takes up beats of a Lane.
  */
-export const endOf = ({ lengthBeats, startBeat }: Placed) => {
+export type Span = Pick<Placed, 'lengthBeats' | 'startBeat'>;
+
+/**
+ * The beat a Clip or a span ends on.
+ */
+export const endOf = ({ lengthBeats, startBeat }: Span) => {
   return startBeat + lengthBeats;
 };
 

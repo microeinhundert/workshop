@@ -59,9 +59,27 @@ export const PlayedSelection = Schema.Struct({
 export type PlayedSelection = typeof PlayedSelection.Type;
 
 /**
- * An entry for some heads. The colour is a name alone: `Key`, `Accent` or a preset of the Score.
+ * An entry that sends heads to a stored position.
  */
-const PlayedEntry = Schema.Struct({
+const PlayedPositionEntry = Schema.Struct({
+  Group: Schema.String,
+  Index: Schema.optionalKey(Schema.Finite),
+  Position: Schema.String,
+  Selection: Schema.optionalKey(PlayedSelection),
+});
+
+/**
+ * An entry that sets channels of heads. The colour is a name alone: `Key`, `Accent` or a preset of the Score.
+ */
+const PlayedCommandEntry = Schema.Struct({
+  Group: Schema.Struct({
+    Group: Schema.String,
+  }),
+  Index: Schema.optionalKey(
+    Schema.Struct({
+      Index: Schema.Finite,
+    }),
+  ),
   Parameters: Schema.StructWithRest(
     Schema.Struct({
       Color: Schema.optionalKey(
@@ -78,6 +96,16 @@ const PlayedEntry = Schema.Struct({
   ),
   Selection: Schema.optionalKey(PlayedSelection),
 });
+
+/**
+ * An entry that sets channels of heads.
+ */
+export type PlayedCommandEntry = typeof PlayedCommandEntry.Type;
+
+/**
+ * `command-fields`: an entry for some heads, told apart by its `Position`.
+ */
+const PlayedEntry = Schema.Union([PlayedPositionEntry, PlayedCommandEntry]);
 
 /**
  * An entry for some heads.
@@ -110,33 +138,45 @@ const PlayedReaction = Schema.Union([
 export type PlayedReaction = typeof PlayedReaction.Type;
 
 /**
- * A Clip of heads.
+ * What every Clip has here.
  */
-export const PlayedClip = Schema.Struct({
-  Entries: Schema.Array(PlayedEntry),
+const PLAYED = {
   FadeInBeats: Schema.Finite,
   FadeOutBeats: Schema.Finite,
   LengthBeats: Schema.Finite,
   OffsetBeats: Schema.optionalKey(Schema.Finite),
   Reaction: Schema.optionalKey(PlayedReaction),
   StartBeat: Schema.Finite,
-});
+};
 
 /**
- * A Clip of heads.
+ * A Clip: one of a Look, or one of heads with entries of its own.
+ */
+const PlayedClip = Schema.Union([
+  Schema.Struct({
+    ...PLAYED,
+    Look: Schema.String,
+  }),
+  Schema.Struct({
+    ...PLAYED,
+    Entries: Schema.Array(PlayedEntry),
+  }),
+]);
+
+/**
+ * A Clip.
  */
 export type PlayedClip = typeof PlayedClip.Type;
 
 /**
- * A Lane of heads.
+ * A Lane of heads or of Looks.
  */
 const PlayedLane = Schema.Struct({
   Clips: Schema.Array(PlayedClip),
-  Group: Schema.String,
 });
 
 /**
- * A Lane of heads.
+ * A Lane of heads or of Looks.
  */
 export type PlayedLane = typeof PlayedLane.Type;
 
@@ -186,7 +226,7 @@ const PlayedAct = Schema.Struct({
 export type PlayedAct = typeof PlayedAct.Type;
 
 /**
- * A Score whose Lanes are all of heads.
+ * A Score whose Lanes are all of heads and of Looks.
  */
 export const PlayedScore = Schema.Struct({
   Acts: Schema.NonEmptyArray(PlayedAct),
@@ -197,9 +237,21 @@ export const PlayedScore = Schema.Struct({
     }),
   ),
   Lanes: Schema.Array(PlayedLane),
+  Looks: Schema.Array(
+    Schema.Struct({
+      Fixtures: Schema.Array(PlayedEntry),
+      Name: Schema.String,
+    }),
+  ),
+  Positions: Schema.Array(
+    Schema.Struct({
+      Entries: Schema.Array(PlayedCommandEntry),
+      Name: Schema.String,
+    }),
+  ),
 });
 
 /**
- * A Score whose Lanes are all of heads.
+ * A Score whose Lanes are all of heads and of Looks.
  */
 export type PlayedScore = typeof PlayedScore.Type;

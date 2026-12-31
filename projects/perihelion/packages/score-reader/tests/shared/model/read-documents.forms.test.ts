@@ -43,6 +43,26 @@ layer(NodeServices.layer)('A value that may take one of two forms', (it) => {
       to: '"Color": { "Values": [] }',
       what: 'the empty list of a channel’s colours',
     },
+    {
+      from: '{ "Group": "Apron", "Position": "Crowd" }',
+      refusal: {
+        clip: 'apron-wash',
+        message: 'Expected no excess property',
+        path: 'Lanes[0].Clips[0].Entries[1].Speed',
+      },
+      to: '{ "Group": "Apron", "Position": "Crowd", "Speed": 1 }',
+      what: 'the unknown field of an entry that sends heads to a stored position',
+    },
+    {
+      from: '"Dimmer": { "Values": [0.6] }',
+      refusal: {
+        clip: 'apron-wash',
+        message: 'Expected 0 to 1',
+        path: 'Lanes[0].Clips[0].Entries[0].Parameters.Dimmer.Values[0]',
+      },
+      to: '"Dimmer": { "Values": [6] }',
+      what: 'the wrong light of an entry that sets channels',
+    },
   ])('is refused for $what alone, and not for the fields of its own form', ({ from, refusal, to }) => {
     return Effect.gen(function* () {
       const text = yield* exampleText('short.score.json');

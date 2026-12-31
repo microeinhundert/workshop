@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { unexpectedAt } from '@microeinhundert/test-kit';
-import { Effect, Schema } from 'effect';
+import { Effect, pipe, Schema, String } from 'effect';
 
-import { scoreFor } from '#src/shared/model/score.ts';
+import { Score, scoreFor } from '#src/shared/model/score.ts';
 import { TrackId } from '#src/shared/model/track-id.ts';
 import { ruledAt, scoreRefusal, STRICT } from '#tests/helpers/refusals.ts';
-import { apronClip, apronEntry, apronScore, scoreJson, TRACK } from '#tests/helpers/score-json.ts';
+import { actJson, apronClip, apronScore, scoreJson, TRACK } from '#tests/helpers/score-json.ts';
 
 /**
  * Scores with a field that the format does not take, each with what its refusal says.
@@ -19,20 +19,14 @@ const REFUSED = [
     what: 'another version of the format',
   },
   {
-    json: apronScore(
-      apronClip(['one', 0, 8], {
-        Entries: [
-          apronEntry({
-            Parameters: {
-              Dimmer: {
-                Values: [2],
-              },
-            },
-          }),
-        ],
-      }),
-    ),
-    refusal: unexpectedAt(['Lanes', 0, 'Clips', 0, 'Entries', 0, 'Parameters', 'Dimmer', 'Values', 0], '0 to 1'),
+    json: scoreJson({
+      Acts: [
+        actJson({
+          Energy: 2,
+        }),
+      ],
+    }),
+    refusal: unexpectedAt(['Acts', 0, 'Energy'], '0 to 1'),
     what: 'a value out of its range',
   },
   {
@@ -49,6 +43,15 @@ const REFUSED = [
     refusal: unexpectedAt(['Lanes', 0, 'Clips', 0, 'Id'], '1 to 64 small letters, digits and -'),
     what: 'an ID with capitals',
   },
+  {
+    json: scoreJson({
+      Song: {
+        Title: '',
+      },
+    }),
+    refusal: unexpectedAt(['Song', 'Title'], '1 to 255 characters'),
+    what: 'a song without a title',
+  },
 ];
 
 describe('A Score', () => {
@@ -57,6 +60,25 @@ describe('A Score', () => {
       const message = yield* scoreRefusal(json);
 
       assert.strictEqual(message, refusal);
+    });
+  });
+
+  it.effect('takes the longest name of a file as its title, whose accents the Mac writes as characters of their own', () => {
+    return Effect.gen(function* () {
+      const title = pipe('é', String.repeat(255), String.normalize('NFD'));
+
+      const { song } = yield* Schema.decodeUnknownEffect(
+        Score,
+        STRICT,
+      )(
+        scoreJson({
+          Song: {
+            Title: title,
+          },
+        }),
+      );
+
+      assert.strictEqual(song.title, title);
     });
   });
 

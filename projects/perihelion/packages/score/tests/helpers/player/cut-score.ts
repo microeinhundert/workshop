@@ -1,6 +1,7 @@
 import { Array } from 'effect';
 
 import type { PlayedClip, PlayedScore } from '#tests/helpers/player/played-documents.ts';
+import { entriesOf, namedHeads } from '#tests/helpers/player/played-entries.ts';
 
 /**
  * A Clip and where it stands in its Score.
@@ -8,20 +9,28 @@ import type { PlayedClip, PlayedScore } from '#tests/helpers/player/played-docum
 export interface StandingClip {
   readonly clip: PlayedClip;
   readonly clipIndex: number;
-  readonly group: string;
+
+  /**
+   * The groups whose heads its entries name.
+   */
+  readonly groups: readonly string[];
   readonly laneIndex: number;
 }
 
 /**
  * Every Clip of a Score.
  */
-export const standingClips = ({ Lanes }: PlayedScore): readonly StandingClip[] => {
-  return Array.flatMap(Lanes, ({ Clips, Group }, laneIndex) => {
+export const standingClips = (score: PlayedScore): readonly StandingClip[] => {
+  return Array.flatMap(score.Lanes, ({ Clips }, laneIndex) => {
     return Array.map(Clips, (clip, clipIndex) => {
+      const named = Array.map(entriesOf(score, clip), (entry) => {
+        return namedHeads(entry).group;
+      });
+
       return {
         clip,
         clipIndex,
-        group: Group,
+        groups: Array.dedupe(named),
         laneIndex,
       };
     });

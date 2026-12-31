@@ -13,7 +13,7 @@ describe('The reference of a document', () => {
     },
     {
       document: 'a Score',
-      names: ['Acts', 'ColourPresets', 'Drawings', 'Lanes', 'ScreenPresets', 'Track', 'Version'],
+      names: ['Acts', 'ByHand', 'ColourPresets', 'Drawings', 'Lanes', 'Looks', 'Positions', 'ScreenPresets', 'Song', 'Track', 'Version'],
       struct: SCORE_STRUCT,
     },
   ])('has the fields of $document from its Schema', ({ names, struct }) => {

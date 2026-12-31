@@ -30,6 +30,7 @@ export const actJson = (fields: JsonFields = {}): JsonFields => {
   return {
     AudienceRide: 0,
     Beats: 32,
+    bIsChangedByHand: false,
     bIsCheered: false,
     Energy: 0.5,
     Id: 'act',
@@ -52,7 +53,12 @@ export const scoreJson = (fields: JsonFields = {}): JsonFields => {
     ColourPresets: [],
     Drawings: [],
     Lanes: [],
+    Looks: [],
+    Positions: [],
     ScreenPresets: [],
+    Song: {
+      Title: 'Perihelion',
+    },
     Track: TRACK,
     Version: 1,
     ...fields,
@@ -116,18 +122,82 @@ export const apronClip = (place: Place, fields: JsonFields = {}): JsonFields => 
 };
 
 /**
+ * A Lane of the apron.
+ */
+export const apronLane = (...clips: readonly JsonFields[]): JsonFields => {
+  return {
+    Clips: clips,
+    Group: 'Apron',
+    Id: 'apron',
+    Kind: 'Fixtures',
+  };
+};
+
+/**
  * A Score with one Lane of the apron.
  */
 export const apronScore = (...clips: readonly JsonFields[]) => {
   return scoreJson({
-    Lanes: [
-      {
-        Clips: clips,
-        Group: 'Apron',
-        Kind: 'Fixtures',
-      },
-    ],
+    Lanes: [apronLane(...clips)],
   });
+};
+
+/**
+ * A stored position of the apron, with some fields in place of its own.
+ */
+export const positionJson = (name: string, fields: JsonFields = {}): JsonFields => {
+  return {
+    bIsChangedByHand: false,
+    Entries: [
+      apronEntry({
+        Parameters: {
+          Pan: {
+            Values: [-20, 20],
+          },
+        },
+      }),
+    ],
+    Name: name,
+    ...fields,
+  };
+};
+
+/**
+ * An entry that sends the apron to a stored position, with some fields in place of its own.
+ */
+export const positionEntry = (name: string, fields: JsonFields = {}): JsonFields => {
+  return {
+    Group: 'Apron',
+    Position: name,
+    ...fields,
+  };
+};
+
+/**
+ * A Look, with what it sets.
+ */
+export const lookJson = (name: string, fields: JsonFields): JsonFields => {
+  return {
+    bIsChangedByHand: false,
+    Name: name,
+    ...fields,
+  };
+};
+
+/**
+ * A Lane of Looks with one Clip, which plays one, with some fields in place of its own.
+ */
+export const looksLane = (look: string, fields: JsonFields = {}): JsonFields => {
+  return {
+    Clips: [
+      clipJson(['look', 0, 8], {
+        Look: look,
+        ...fields,
+      }),
+    ],
+    Id: 'looks',
+    Kind: 'Looks',
+  };
 };
 
 /**
@@ -152,6 +222,7 @@ export const wallClip = (use: JsonFields, fields: JsonFields = {}) => {
 export const wallLane = (...clips: readonly JsonFields[]) => {
   return {
     Clips: clips,
+    Id: 'wall',
     Kind: 'Screens',
     Surfaces: 'Wall',
   };
