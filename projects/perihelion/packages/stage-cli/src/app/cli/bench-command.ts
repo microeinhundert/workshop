@@ -88,6 +88,6 @@ export const benchCommand = Command.make(
   bench,
 ).pipe(
   Command.withDescription(
-    "Compare the frame times of variants of the stage's settings in one run of the game, which alternates them round after round, since times of separate runs swing by up to two times: prints as JSON, for each, the median frame time, GPU total and every GPU pass with what its rounds' medians lie between",
+    "Compare the frame times of variants of the stage's settings in one run of the game, which alternates them round after round, since times of separate runs swing by up to two times: prints as JSON, for each, the median frame time, GPU total and every GPU pass, each with what its rounds' medians lie between, and the passes that read 0 in every frame",
   ),
 );
