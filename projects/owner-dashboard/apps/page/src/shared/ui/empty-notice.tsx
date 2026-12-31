@@ -1,7 +1,7 @@
 import { Detail } from '@microeinhundert/flow-map/parts';
 import type { ReactElement } from 'react';
 
-import { Collection, documentsOf } from '#src/shared/model/collection.ts';
+import { Collection, hasDocuments } from '#src/shared/model/collection.ts';
 
 import '#src/shared/ui/empty-notice.css';
 
@@ -62,7 +62,7 @@ export const EmptyNotice = ({ collection, text, title }: EmptyNoticeProps): null
     return null;
   }
 
-  if (documentsOf(collection).length === 0) {
+  if (!hasDocuments(collection)) {
     return <Notice isMissing text="So there may be something for you. Reload the page, or tell me if it stays like this." title="This list is missing" />;
   }
 
