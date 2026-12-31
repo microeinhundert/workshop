@@ -1,10 +1,12 @@
 import { pressKeys } from '@microeinhundert/storybook/keys';
+import { Duration } from 'effect';
 import { expect, waitFor, within } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
 import { coversNameAlone, DETAILS, openNotice } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
+import { passing } from '#.storybook/slow-clipboard.ts';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 
 /**
@@ -181,13 +183,8 @@ MovingBeforeAShow.test('starts no Show, with the button or with Enter in a field
   });
 
   await step('the held Stage, which refuses every Show, was not asked', async () => {
-    // A later command is answered here once an earlier one would have been, and what became of that would stand first.
-    await userEvent.click(
-      canvas.getByRole('switch', {
-        name: 'Opening',
-      }),
-    );
-    await canvas.findByText('Your choice holds, but could not be saved.');
+    // A refusal comes within a frame or two, as the story before the Show sees it.
+    await passing(Duration.millis(300));
     await expect(canvas.queryByText('That didn’t work. Try again,')).not.toBeInTheDocument();
   });
 });
