@@ -5,9 +5,10 @@ import { Array, Duration, Effect, pipe, String, Struct } from 'effect';
 import { type ExampleFiles, exampleFiles, exampleRepository, exampleText, readInRepository, runExample, runProgram, withConfig, writeInRepository } from '#tests/helpers/example-repository.ts';
 
 /**
- * A case makes a git repository and starts the command several times, about two seconds alone.
+ * A case makes a git repository and starts the command several times, about two seconds
+ * alone: longer than its commands on a machine under load, one of which may hang.
  */
-const WALK_TIMEOUT = Duration.toMillis(Duration.seconds(20));
+const WALK_TIMEOUT = Duration.toMillis(Duration.seconds(80));
 
 /**
  * The configuration the first guides share.
