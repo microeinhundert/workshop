@@ -50,6 +50,39 @@ describe('checksMissingFromCi', () => {
     assert.deepStrictEqual(checksMissingFromCi(`${named} vp run every`, CI), ['knip']);
   });
 
+  it.each([
+    {
+      line: "EVERY='lint knip' npx vp run test:every-page",
+      title: 'a task whose name holds `every`',
+    },
+    {
+      line: "EVERY='lint knip' npx vp run build && echo every",
+      title: 'another task, before a command that says `every`',
+    },
+    {
+      line: "# EVERY='lint knip' npx vp run every",
+      title: 'nothing, as a comment',
+    },
+  ])('counts no script of `EVERY` for a step that runs $title', ({ line }) => {
+    const ci: Workflow = {
+      jobs: {
+        tasks: {
+          steps: [
+            {
+              run: line,
+            },
+          ],
+        },
+      },
+    };
+
+    assert.deepStrictEqual(checksMissingFromCi("EVERY='lint  knip ' vp run every", ci), ['lint', 'knip']);
+  });
+
+  it('reads the script after a short flag that takes a value', () => {
+    assert.deepStrictEqual(checksMissingFromCi('vp run -F @house/kit knip', CI), ['knip']);
+  });
+
   it('counts a run of `every` that names no script as covered by no step', () => {
     const ci: Workflow = {
       jobs: {

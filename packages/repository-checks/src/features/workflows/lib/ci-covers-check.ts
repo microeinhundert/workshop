@@ -10,21 +10,31 @@ import type { Workflow } from '#src/features/workflows/model/workflow.ts';
 const EVERY_TASK = 'every';
 
 /**
+ * A line of a step that is a comment of the shell, which runs nothing.
+ */
+const COMMENT = /^\s*#/u;
+
+/**
  * The scripts a line runs: those its `EVERY='…'` names for the root task {@link EVERY_TASK}, which `vp run every` waits
  * for, else the one script of its `vp run`, after the flags. A flag that takes a value has it as the next word.
  */
 const lineChecks = (line: string): readonly string[] => {
+  if (COMMENT.test(line)) {
+    return [];
+  }
+
   return pipe(
     line,
-    String.match(/\bEVERY=(?<quote>["']?)(?<scripts>[\w: -]+?)\k<quote>;? .*?\bvp run .*\bevery\b/u),
+    String.match(/\bEVERY=(?<quote>["']?)(?<scripts>[\w: -]+?)\k<quote>;? .*?\bvp run [^;&|]*(?<=\s)every(?![\w:-])/u),
     Option.orElse(() => {
-      return pipe(line, String.match(/\bvp run(?: --(?:concurrency-limit|filter|log) \S+| -\S+)* (?<scripts>\w[\w:-]*)/u));
+      return pipe(line, String.match(/\bvp run(?: (?:--(?:concurrency-limit|filter|log)|-F) \S+| -\S+)* (?<scripts>\w[\w:-]*)/u));
     }),
     Option.flatMapNullishOr((match) => {
       return match.groups?.scripts;
     }),
     Option.map(String.split(' ')),
     Option.getOrElse(Array.empty<string>),
+    Array.filter(String.isNonEmpty),
   );
 };
 
