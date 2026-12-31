@@ -92,7 +92,7 @@ describe('Resolution', () => {
   it("leaves a refusal in encoding the side's own range, naming the side", () => {
     assertFailure(
       Result.mapError(
-        Schema.encodeUnknownResult(ResolutionText)({
+        Schema.encodeResult(ResolutionText)({
           height: 1440,
           width: 0,
         }),

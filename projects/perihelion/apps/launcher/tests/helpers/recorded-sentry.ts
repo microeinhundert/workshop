@@ -75,7 +75,7 @@ const Contexts = Schema.Struct({
 /**
  * Reads the name and the trace of a transaction from a line of an envelope that holds one.
  */
-const decodeTransaction = Schema.decodeUnknownOption(
+const decodeTransaction = Schema.decodeOption(
   Schema.fromJsonString(
     Schema.Struct({
       contexts: Contexts,
@@ -88,7 +88,7 @@ const decodeTransaction = Schema.decodeUnknownOption(
 /**
  * Reads an error and its trace from a line of an envelope that holds one.
  */
-const decodeFailure = Schema.decodeUnknownOption(
+const decodeFailure = Schema.decodeOption(
   Schema.fromJsonString(
     Schema.Struct({
       contexts: Contexts,

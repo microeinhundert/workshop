@@ -66,7 +66,7 @@ export type LookedInto = typeof LookedIntoSchema.Type;
 /**
  * What the parameters of a story say it has looked into. An entry without one of its three parts fails.
  */
-export const decodeLookedInto = Schema.decodeUnknownEffect(Schema.Array(LookedIntoSchema));
+export const decodeLookedInto = Schema.decodeEffect(Schema.Array(LookedIntoSchema));
 
 /**
  * Every place of every rule.

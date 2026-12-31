@@ -24,7 +24,7 @@ const LOGO = DrawingName.make('Logo');
 /**
  * Reads the state in an answer of `GetState` by its fields.
  */
-const readStateFields = Schema.decodeUnknownEffect(
+const readStateFields = Schema.decodeEffect(
   Schema.Struct({
     ReturnValue: Schema.JsonObject,
   }),

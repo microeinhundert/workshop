@@ -9,7 +9,7 @@ import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
 /**
  * Reads the state in an answer of `GetState` by its fields.
  */
-const readStateFields = Schema.decodeUnknownEffect(
+const readStateFields = Schema.decodeEffect(
   Schema.Struct({
     ReturnValue: Schema.JsonObject,
   }),

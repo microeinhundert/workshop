@@ -20,7 +20,7 @@ const invalid = (part: RouteInputInvalid['part']) => {
  * Makes the reader of the params of an address, such as `:id`, by their schema. Make it once, in a module constant.
  */
 export const paramsOf = <Params extends RouteSchema>(params: Params) => {
-  const decode = Schema.decodeUnknownEffect(params);
+  const decode = Schema.decodeEffect(params);
 
   return (args: RouteArgs): Effect.Effect<Params['Type'], RouteInputInvalid> => {
     return Effect.mapError(decode(args.params), invalid('params'));
