@@ -1,0 +1,17 @@
+import { ServerOnlyCause } from '@microeinhundert/effect-kit';
+import { Schema } from 'effect';
+
+/**
+ * Tells the failure from any other of the same fields.
+ */
+interface CollectionLostBrand {
+  readonly brand: unique symbol;
+}
+
+/**
+ * A collection that the store gives no longer, or never gave.
+ */
+export class CollectionLost extends Schema.TaggedError<CollectionLost, CollectionLostBrand>()('CollectionLost', {
+  cause: ServerOnlyCause,
+  collection: Schema.String,
+}) {}

@@ -1,0 +1,16 @@
+.section {
+  padding: var(--space-section) var(--space-page);
+}
+
+.section-content {
+  margin-inline: auto;
+  max-inline-size: var(--page-width);
+}
+
+.section-title {
+  font-size: var(--text-heading);
+  font-weight: 700;
+  letter-spacing: var(--spacing-heading);
+  line-height: 1.15;
+  margin-block: 0 var(--space-word);
+}

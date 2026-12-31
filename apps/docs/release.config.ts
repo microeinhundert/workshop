@@ -21,7 +21,7 @@ const release = {
   targets: [
     {
       buildScript: 'site',
-      bundles: ['@microeinhundert/perihelion-launcher', '@microeinhundert/storybook'],
+      bundles: ['@microeinhundert/owner-dashboard-page', '@microeinhundert/perihelion-launcher', '@microeinhundert/storybook'],
       follows: ['@microeinhundert/harness-kit', '@microeinhundert/release-kit', '@microeinhundert/workspace-checks'],
       ignore: ['tests/**'],
       includeDependents: true,

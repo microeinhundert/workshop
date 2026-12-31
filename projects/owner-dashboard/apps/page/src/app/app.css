@@ -1,0 +1,33 @@
+@import '@fontsource-variable/hanken-grotesk/index.css';
+@import '../shared/ui/tokens.css';
+
+:root {
+  color-scheme: light dark;
+
+  /**
+   * The frame of the page sets this where the reader chose a theme there.
+   */
+  &[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  &[data-theme='dark'] {
+    color-scheme: dark;
+  }
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  min-inline-size: 0;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font: var(--text-body) / 1.5 var(--font-face);
+  margin: 0;
+  overflow-x: clip;
+}

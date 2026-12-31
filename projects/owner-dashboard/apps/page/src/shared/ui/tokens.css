@@ -1,0 +1,135 @@
+/**
+ * The tokens of the dashboard's design system, each named for its job. The parts beside this file take every colour,
+ * type step, space, radius and duration from here. A comment names what stands below it and, after a colon, says what
+ * it is for: the Storybook's pages about the design system are made of both.
+ */
+:root {
+  /**
+   * The ground: what everything stands on.
+   */
+  --color-ground: light-dark(#ffffff, #141416);
+
+  /**
+   * What is read: first, and what only explains it.
+   */
+  --color-ink: light-dark(#17171a, #f2f2ee);
+  --color-ink-quiet: light-dark(#62625c, #a9a9a2);
+
+  /**
+   * Lines: between two entries of a list, and a line that marks something to press.
+   */
+  --color-line: light-dark(#e3e3dd, #333338);
+  --color-line-strong: light-dark(#a9a9a1, #66666d);
+
+  /**
+   * The focus: blue, as everything that is at work.
+   */
+  --color-working: light-dark(#2447e8, #3355f0);
+  --color-focus: light-dark(#2447e8, #8ea2ff);
+
+  /**
+   * Face: Hanken Grotesk, which comes with the page.
+   */
+  --font-face: 'Hanken Grotesk Variable', system-ui, sans-serif;
+
+  /**
+   * Heading: the name of a part of the page.
+   */
+  --text-heading: 28px;
+  --spacing-heading: -0.02em;
+
+  /**
+   * Body: what is read.
+   */
+  --text-body: 16px;
+
+  /**
+   * Detail: what explains it, and what is pressed.
+   */
+  --text-detail: 15px;
+
+  /**
+   * Under a link: how far its line stands below the words.
+   */
+  --offset-underline: 0.2em;
+
+  /**
+   * Between lines: of one text.
+   */
+  --space-line: 4px;
+
+  /**
+   * Between words: a word and what belongs to it.
+   */
+  --space-word: 8px;
+
+  /**
+   * Inside an entry: over and under the text of a list's entry.
+   */
+  --space-part: 12px;
+
+  /**
+   * Between columns: a time and what happened then.
+   */
+  --space-block: 24px;
+
+  /**
+   * Between parts of the page: over and under each of them.
+   */
+  --space-section: clamp(36px, 5vw, 64px);
+
+  /**
+   * Beside the page: what always stays free at its edges.
+   */
+  --space-page: max(5vw, 20px);
+
+  /**
+   * The width of the page: more would make its lines too long to read.
+   */
+  --page-width: 1160px;
+
+  /**
+   * The width of a time: the longest one with its day.
+   */
+  --moment-width: 96px;
+
+  /**
+   * What takes a press: as high as a finger needs.
+   */
+  --target: 44px;
+
+  /**
+   * An arrow: its size, and the strength of its line.
+   */
+  --arrow-size: 9px;
+  --stroke-arrow: 1.8px;
+
+  /**
+   * A line: between two entries.
+   */
+  --stroke-line: 1px;
+
+  /**
+   * The focus: its line, and how far it stands away.
+   */
+  --stroke-focus: 3px;
+
+  /**
+   * A mark: the corners of what is as small as a word.
+   */
+  --radius-mark: 7px;
+
+  /**
+   * An answer: how something changes when it is pressed.
+   */
+  --time-answer: 0.12s;
+}
+
+/**
+ * Nothing moves: what changes is simply there.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --time-answer: 0s;
+  }
+}
