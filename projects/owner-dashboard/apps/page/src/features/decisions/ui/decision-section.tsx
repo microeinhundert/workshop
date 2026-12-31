@@ -1,8 +1,8 @@
 import { Detail } from '@microeinhundert/flow-map/parts';
-import { Array, type DateTime, Function, Option, Struct } from 'effect';
+import { Array, type DateTime, Option, Struct } from 'effect';
 import type { ReactElement } from 'react';
 
-import type { Decision } from '#src/features/decisions/model/decision.ts';
+import { type Decision, decisionName } from '#src/features/decisions/model/decision.ts';
 import { isObjected, objectionTo } from '#src/features/decisions/model/objection.ts';
 import { momentWords } from '#src/shared/model/moment-words.ts';
 import { newestFirst } from '#src/shared/model/newest-first.ts';
@@ -28,13 +28,6 @@ interface DecisionEntryProps {
 interface DecisionSectionProps extends Omit<DecisionEntryProps, 'decision'> {
   readonly decisions: readonly [Decision, ...Decision[]];
 }
-
-/**
- * What a decision is called.
- */
-const decisionName = ({ text }: Decision) => {
-  return Option.getOrElse(text, Function.constant('A decision without a text'));
-};
 
 /**
  * The button to object, or to take that back.
