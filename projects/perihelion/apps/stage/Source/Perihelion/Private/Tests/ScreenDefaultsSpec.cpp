@@ -168,7 +168,7 @@ void FScreenDefaultsSpec::Define()
 		const UEnum* const Kinds = StaticEnum<EPerihelionScreenEffectKind>();
 		const FString Effects = TEXT("SetScreens.Command.Uses[].Layers[].Effects[].");
 
-		for (int32 Place = 0; Place <= static_cast<int32>(EScreenEffect::Split); ++Place)
+		for (int32 Place = 0; Place < static_cast<int32>(EScreenEffect::Count); ++Place)
 		{
 			const FString Name = Kinds->GetNameStringByValue(Place);
 			const EScreenEffect Kind = static_cast<EScreenEffect>(Place);

@@ -209,7 +209,7 @@ void FScreenMaskSpec::Define()
 	});
 
 	It(TEXT("cuts a layer after every effect of its own, which leave the mask where it is"), [this]() {
-		for (int32 Kind = 0; Kind <= static_cast<int32>(EScreenEffect::Split); ++Kind)
+		for (int32 Kind = 0; Kind < static_cast<int32>(EScreenEffect::Count); ++Kind)
 		{
 			FScreenLayer Layer = With(Drawn(EScreenGenerator::Plasma), ScreenDefaults::EffectOf(static_cast<EScreenEffect>(Kind)));
 			// A strobe is dark at one moment.

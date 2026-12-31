@@ -22,7 +22,7 @@ const profileGpuCommand = Command.make(
   profileGpu,
 ).pipe(
   Command.withDescription(
-    "Print what the frames of a CSV profile took, as JSON in milliseconds: the median frame time, the median GPU total (GPUTime) and the median of every GPU pass, the costliest first, for each variant of a run that alternated its settings (Perihelion.Alternate) with what its rounds' medians lie between, or for the whole profile",
+    "Print what the frames of a CSV profile took, as JSON in milliseconds: the median frame time, the median GPU total (GPUTime) and the median of every GPU pass, the costliest first, and the passes that read 0 in every frame, for each variant of a run that alternated its settings (Perihelion.Alternate) with what its rounds' medians lie between, or for the whole profile",
   ),
 );
 

@@ -171,6 +171,8 @@ namespace Perihelion::ScreenMoment
 					return StageEffectEcho;
 				case EScreenEffect::Split:
 					return StageEffectSplit;
+				case EScreenEffect::Count:
+					break;
 			}
 
 			checkNoEntry();
@@ -270,6 +272,8 @@ namespace Perihelion::ScreenMoment
 				case EScreenEffect::Echo:
 				case EScreenEffect::Split:
 					return Effect.Amount;
+				case EScreenEffect::Count:
+					break;
 			}
 
 			checkNoEntry();

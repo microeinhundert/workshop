@@ -460,7 +460,7 @@ void FScreenLightSpec::Define()
 		FScreenLayer Layer = LayerOf(EScreenGenerator::Plasma);
 		const TArray<FLinearColor> Plain = Picture({Layer}, 1.0);
 
-		for (int32 Kind = static_cast<int32>(EScreenEffect::Pixelate); Kind <= static_cast<int32>(EScreenEffect::Split); ++Kind)
+		for (int32 Kind = static_cast<int32>(EScreenEffect::Pixelate); Kind < static_cast<int32>(EScreenEffect::Count); ++Kind)
 		{
 			Layer.Effects = {{.Kind = static_cast<EScreenEffect>(Kind), .Wet = 1.0, .Amount = 0.2, .Size = 0.6}};
 			TestTrue(FString::Printf(TEXT("effect %d is sound"), Kind), AreColorsSound(Picture({Layer}, 1.0)));

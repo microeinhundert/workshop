@@ -69,7 +69,7 @@ namespace Perihelion::ScreenDefaults
 			{.Kind = EScreenEffect::Split, .Angle = 0.0, .Size = 0.05},
 		};
 
-		static_assert(UE_ARRAY_COUNT(Effects) == static_cast<int32>(EScreenEffect::Split) + 1, "Every effect has its defaults.");
+		static_assert(UE_ARRAY_COUNT(Effects) == static_cast<int32>(EScreenEffect::Count), "Every effect has its defaults.");
 	}
 
 	const FScreenLayer& LayerOf(const EScreenGenerator Generator)
