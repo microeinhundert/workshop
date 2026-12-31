@@ -73,7 +73,9 @@ namespace Perihelion
 			{
 				const FDeviceShot Before = Show.ShotAt(Shot, Start - ShotGapSeconds);
 
-				if (!Before.bHasFired)
+				// The desk can hold a shot's age (`FEffectCue::Elapsed`): as old
+				// at any moment, it is one shot, with none before it.
+				if (!Before.bHasFired || Before.SinceFiredSeconds == Latest.SinceFiredSeconds)
 				{
 					break;
 				}

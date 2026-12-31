@@ -153,6 +153,33 @@ void FDeviceHistorySpec::Define()
 		TestNearlyEqual(TEXT("just before the new burst"), Asked.IsEmpty() ? 0.0 : Asked[0], 6.0, 1e-5);
 	});
 
+	It(TEXT("takes a shot whose age the desk holds for one shot, not for one at every moment"), [this]() {
+		for (const double Age : {0.0, 0.3})
+		{
+			int32 Asked = 0;
+
+			/**
+			 * The devices of a show in which the flame's shot is as old at every moment.
+			 */
+			const auto Holding = [Age, &Asked](const double Seconds) {
+				// A search that does not end by itself ends here, so that the test fails and does not hang.
+				++Asked;
+				FEffectDevicesState Devices = DevicesAt(Seconds);
+				Devices.FlameUnits[0].Shot = {.bHasFired = Asked < 1000, .SinceFiredSeconds = Age, .DurationSeconds = 0.5};
+
+				return Devices;
+			};
+
+			FDeviceHistory History;
+			History.Rebuild(Holding(60.0), {.Seconds = 60.0}, FDeviceSeconds(60.0), Holding);
+			History.Follow(Holding(60.5), {.Seconds = 60.5}, FDeviceSeconds(60.5), Holding);
+			const FString What = FString::Printf(TEXT("held at %.1f s: "), Age);
+			TestTrue(What + FString::Printf(TEXT("%d moments asked for"), Asked), Asked < 10);
+			TestNearlyEqual(What + TEXT("the latest firing"), History.FiringsOf(Flame).LatestFiredAt.Value, 60.5 - Age, 1e-6);
+			TestEqual(What + TEXT("the earlier shots' time, s"), History.FiringsOf(Flame).EarlierOnSeconds, 0.0);
+		}
+	});
+
 	It(TEXT("lets a shot burn on through a hold beside one fired in it, and is the show's own again once it runs"), [this]() {
 		FDeviceHistory History = JumpedTo(2.5, 2.5);
 
