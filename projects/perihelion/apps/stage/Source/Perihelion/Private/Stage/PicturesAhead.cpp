@@ -17,8 +17,8 @@ namespace Perihelion
 		constexpr int32 MostThreads = 4;
 	}
 
-	FPicturesAhead::FPicturesAhead(FProgrammer InProgrammer, FPlayback InPlayback, const FShowMoment& InFrom, const double InRate)
-		: Programmer(MoveTemp(InProgrammer)), Playback(MoveTemp(InPlayback)), From(InFrom), First(ShowSteps::Nearest(From.Seconds)), Rate(InRate),
+	FPicturesAhead::FPicturesAhead(FProgrammer InProgrammer, FPlayback InPlayback, FShowMoment InFrom, const double InRate)
+		: Programmer(MoveTemp(InProgrammer)), Playback(MoveTemp(InPlayback)), From(MoveTemp(InFrom)), First(ShowSteps::Nearest(From.Seconds)), Rate(InRate),
 		  State(Programmer.StateOver(Playback.StateAt(From.OpeningSeconds ? Playback.MomentInShow(From, Opening::RingSeconds) : From), Rate))
 	{
 	}

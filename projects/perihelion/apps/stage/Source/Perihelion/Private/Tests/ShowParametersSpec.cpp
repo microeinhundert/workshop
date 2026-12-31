@@ -80,7 +80,7 @@ void FShowParametersSpec::Define()
 
 	Describe(TEXT("Push"), [this]() {
 		It(TEXT("names no act once the show is over, so the canopy leaves the last act's tint"), [this]() {
-			UMaterialParameterCollection* const Collection = ShowParameters::FindCollection();
+			const UMaterialParameterCollection* const Collection = ShowParameters::FindCollection();
 
 			if (!TestNotNull(TEXT("The collection (run `npm run unreal:generate`)"), Collection))
 			{

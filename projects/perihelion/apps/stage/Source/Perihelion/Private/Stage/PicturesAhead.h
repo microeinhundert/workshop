@@ -20,7 +20,7 @@ namespace Perihelion
 		 * Takes the pictures a programmer holds over what plays, and the moment and the rate the show runs on from and
 		 * at. Where the opening's hit rings on there, the show's own pictures stand as they are once it has rung out.
 		 */
-		FPicturesAhead(FProgrammer InProgrammer, FPlayback InPlayback, const FShowMoment& InFrom, double InRate);
+		FPicturesAhead(FProgrammer InProgrammer, FPlayback InPlayback, FShowMoment InFrom, double InRate);
 
 		/**
 		 * Whether it serves a look ahead from a step: one that lies no further on than one look reaches, since
