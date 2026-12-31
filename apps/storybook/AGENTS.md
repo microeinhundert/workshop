@@ -44,7 +44,7 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 
 - **One port, for the main checkout.** `dev` asks for port 8112, which `.mcp.json` and `.codex/config.toml` name, only where `.git` is a folder. In a worktree, where it is a file, Storybook takes any free port, so the address never answers for another checkout.
 - **`refusePages`** turns away what a web page sends. `@storybook/addon-mcp` lets in the pages of every server on this machine, and Vite tells the browser that they may read the answer.
-- **Looked at in 11.1.0:** it listens where Storybook does. It reports its use only with telemetry on, and it fetches only from other Storybooks that `refs` names: there are none.
+- **Looked at in 11.1.1:** it listens where Storybook does. It reports its use only with telemetry on, and it fetches only from other Storybooks that `refs` names: there are none.
 
 ## Traps
 
