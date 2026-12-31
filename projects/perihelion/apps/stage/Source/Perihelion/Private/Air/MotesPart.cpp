@@ -13,8 +13,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 
 #include "FixtureOptics.h"
-#include "Light/LasersPart.h"
-#include "Light/RigLightsPart.h"
+#include "Light/FrameLight.h"
 #include "LightReach.h"
 #include "Motes.h"
 #include "ShowFrame.h"
@@ -44,6 +43,23 @@ namespace
 		});
 
 		return View == INDEX_NONE ? FVector::ZeroVector : (Views::Places(Act, Seconds + Step)[View] - Places[View]) / Step;
+	}
+
+	/**
+	 * Holds the heads' beams and the lasers' stretches of a light
+	 * against a block of air, which takes those that cross it.
+	 */
+	void Cross(const UPerihelionFrameLight& Light, Motes::FMoteLights& Block)
+	{
+		for (int32 Head = 0; Head < Light.Heads().Num(); ++Head)
+		{
+			Block.Take(Light.Heads()[Head].Beam, Light.BeamData().Slice(Head * RigLights::BeamDataFloats, RigLights::BeamDataFloats));
+		}
+
+		for (int32 Line = 0; Line < Light.LaserLines().Num(); ++Line)
+		{
+			Block.Take(Light.LaserLines()[Line], Light.LaserData().Slice(Line * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats));
+		}
 	}
 }
 
@@ -98,8 +114,10 @@ void UPerihelionMotesPart::ShowFrame(const FShowFrame& Frame)
 	Seconds = Frame.Show.Clock.Seconds;
 }
 
-void UPerihelionMotesPart::ShowLight(const FShowFrame& /*Frame*/, UPerihelionLightReach& Reach)
+void UPerihelionMotesPart::ShowLight(const FShowFrame& /*Frame*/, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach)
 {
+	Shown = &Light;
+
 	if (Prepare())
 	{
 		Material->SetTextureParameterValue(RigLights::ReachesParameter, &Reach.Texture());
@@ -110,26 +128,16 @@ void UPerihelionMotesPart::ShowBefore(const FVector& Camera, const FVector& Look
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, Motes);
 
-	if (!Prepare())
+	if (!Shown || !Prepare())
 	{
 		return;
 	}
 
 	Motes::FMoteLights Crossing(Motes::MiddleBefore(Camera, Looking));
-	const UPerihelionRigLightsPart* const Rig = GetOwner()->FindComponentByClass<UPerihelionRigLightsPart>();
-	const UPerihelionLasersPart* const Lasers = GetOwner()->FindComponentByClass<UPerihelionLasersPart>();
 
 	if (MotesShown.GetValueOnGameThread() != 0)
 	{
-		if (Rig)
-		{
-			Rig->LightMotes(Crossing);
-		}
-
-		if (Lasers)
-		{
-			Lasers->LightMotes(Crossing);
-		}
+		Cross(*Shown, Crossing);
 	}
 
 	const bool bIsLit = Crossing.Num() > 0;
@@ -148,7 +156,7 @@ void UPerihelionMotesPart::ShowBefore(const FVector& Camera, const FVector& Look
 	Material->SetVectorParameterValue(Motes::MiddleParameter, FLinearColor(Crossing.Middle()));
 	Material->SetVectorParameterValue(Motes::CameraSpeedParameter, FLinearColor(SpeedOf(Camera, Act, Seconds)));
 
-	if (UTextureRenderTarget2D* const Images = Rig ? Rig->ShownImages() : nullptr)
+	if (UTextureRenderTarget2D* const Images = Shown->Images())
 	{
 		Material->SetTextureParameterValue(FixtureOptics::ImagesParameter, Images);
 	}

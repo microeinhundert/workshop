@@ -10,7 +10,6 @@
 #include "PlumeBlock.h"
 #include "PropsLayout.h"
 #include "Score.h"
-#include "StagePart.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -82,11 +81,7 @@ void Show(const Perihelion::FEffectDevicesState& Devices) const
 {
 	Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(20.0);
 	Frame.Show.Effects.Devices = Devices;
-
-	for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
-	{
-		Part->ShowFrame(Frame);
-	}
+	Stage->ShowParts(Frame);
 }
 
 END_DEFINE_SPEC(FPlumeBlockSpec)
@@ -230,7 +225,7 @@ void FPlumeBlockSpec::Define()
 
 			FLinearColor Base;
 			Plumes->GetVectorParameterValue(FName(PlumeBlock::VectorName(0, 0)), Base);
-			const FVector Outlet = PropsLayout::Co2Nozzles()[4] + FVector(0.0, 0.341, 0.0);
+			const FVector Outlet = PropsLayout::Co2Outlets()[4];
 			TestTrue(TEXT("the column's foot, on the fifth jet's outlet"), FVector(Base.R, Base.G, Base.B).Equals(Outlet, 0.01));
 
 			Devices.Co2Jets[1] = FCo2JetState{.bIsArmed = true, .Shot = ShotAt(2.6)};

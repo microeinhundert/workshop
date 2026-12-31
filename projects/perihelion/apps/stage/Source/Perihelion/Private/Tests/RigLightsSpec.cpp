@@ -16,6 +16,7 @@
 #include "LaserBeams.h"
 #include "LensLight.h"
 #include "Light/CustomData.h"
+#include "Light/FrameLight.h"
 #include "Light/RigLightsPart.h"
 #include "LightReach.h"
 #include "PerihelionStage.h"
@@ -24,7 +25,6 @@
 #include "Score.h"
 #include "Stage/Desk.h"
 #include "StageHaze.h"
-#include "StagePart.h"
 #include "StageSpace.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -65,10 +65,7 @@ template <typename TComponent> TComponent* Find(const FString& Name) const
  */
 void Show(const Perihelion::FShowFrame& Frame) const
 {
-	for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
-	{
-		Part->ShowFrame(Frame);
-	}
+	Stage->ShowParts(Frame);
 }
 
 /**
@@ -889,17 +886,17 @@ void FRigLightsSpec::DescribeRig()
 
 		It(TEXT("say of each head which tile its beam shows and which way its image's right is, and of an open one that it is a disc"), [this]() {
 			Show(ApronGoboFrame());
-			const UPerihelionRigLightsPart* const Rig = Stage->FindComponentByClass<UPerihelionRigLightsPart>();
+			const UPerihelionFrameLight& Light = *Stage->FindComponentByClass<UPerihelionFrameLight>();
 			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
 
-			if (!TestNotNull(TEXT("The rig"), Rig) || !TestNotNull(TEXT("The beams"), Beams))
+			if (!TestNotNull(TEXT("The beams"), Beams))
 			{
 				return;
 			}
 
 			for (const int32 Index : {0, FixtureGroupSizes[0] - 1, FixtureGroupSizes[0]})
 			{
-				const RigLights::FShownImage Shown = Rig->ShownImage(Index);
+				const RigLights::FShownImage& Shown = Light.Heads()[Index].Image;
 				const TConstArrayView<float> Data = TConstArrayView<float>(Beams->PerInstanceSMCustomData).Slice(Index * RigLights::BeamDataFloats, RigLights::BeamDataFloats);
 				const FVector Right = Beams->GetComponentTransform().TransformVectorNoScale(StageSpace::Direction(Shown.Right));
 
@@ -907,8 +904,6 @@ void FRigLightsSpec::DescribeRig()
 				TestEqual(FString::Printf(TEXT("Head %d's image's right, as its shaft reads it"), Index), Right, FVector(CustomData::Read(Data, RigLights::BeamImageRightData)), 1e-5);
 				TestEqual(FString::Printf(TEXT("Head %d has a tile"), Index), Shown.Tile >= 0, Index < FixtureGroupSizes[0]);
 			}
-
-			TestEqual(TEXT("A head the rig does not have"), Rig->ShownImage(FixtureCount).Tile, -1);
 		});
 
 		It(TEXT("write all of a lit head's beam into its instance: its cone from the lens on, its light, its image and which head it is"), [this]() {
@@ -917,10 +912,9 @@ void FRigLightsSpec::DescribeRig()
 			Frame.Fixtures[Index].HeavyFrost = 1.0;
 			Frame.Fixtures[Index].FocusDistance = 12.0;
 			Show(Frame);
-			const UPerihelionRigLightsPart* const Rig = Stage->FindComponentByClass<UPerihelionRigLightsPart>();
 			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
 
-			if (!TestNotNull(TEXT("The rig"), Rig) || !TestNotNull(TEXT("The beams"), Beams))
+			if (!TestNotNull(TEXT("The beams"), Beams))
 			{
 				return;
 			}
@@ -943,7 +937,7 @@ void FRigLightsSpec::DescribeRig()
 			TestTrue(TEXT("It is bright"), Intensity.GetMax() > 1000.0f);
 			TestTrue(TEXT("Its intensity"), CustomData::Read(Data, RigLights::BeamIntensityData).Equals(Intensity, Intensity.GetMax() * 1e-5f));
 
-			const RigLights::FShownImage Shown = Rig->ShownImage(Index);
+			const RigLights::FShownImage& Shown = Stage->FindComponentByClass<UPerihelionFrameLight>()->Heads()[Index].Image;
 			TestEqual(TEXT("Its image's right"), FVector(CustomData::Read(Data, RigLights::BeamImageRightData)), Component.TransformVectorNoScale(StageSpace::Direction(Shown.Right)), 1e-5);
 			TestTrue(TEXT("It has a tile"), Shown.Tile >= 0);
 			TestEqual(TEXT("Its tile"), FMath::RoundToInt32(Data[RigLights::BeamTileData]), Shown.Tile);
@@ -1052,7 +1046,7 @@ void FRigLightsSpec::DescribeRig()
 				return;
 			}
 
-			Rig->ShowLight(Frame, *Reach);
+			Rig->ShowLight(Frame, *Stage->FindComponentByClass<UPerihelionFrameLight>(), *Reach);
 			int32 Lit = 0;
 
 			for (int32 Index = 0; Index < FixtureCount; ++Index)

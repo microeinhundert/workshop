@@ -2,10 +2,7 @@
 
 #include "Algo/Sort.h"
 
-#include "FixtureOptics.h"
-#include "FixturePersonality.h"
 #include "PixelLines.h"
-#include "RigLayout.h"
 #include "StageHaze.h"
 #include "StrobeField.h"
 #include "VenueLayout.h"
@@ -68,39 +65,6 @@ namespace Perihelion::JetLights
 		}
 	}
 
-	TArray<FJetLight> LitHeads(const FShowFrame& Frame)
-	{
-		const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
-		TArray<FJetLight> Lit;
-
-		for (int32 Index = 0; Index < Fixtures.Num() && Index < Frame.Fixtures.Num(); ++Index)
-		{
-			const FFixtureState& State = Frame.Fixtures[Index];
-
-			if (RigLights::Output(State) < RigLights::DarkOutput)
-			{
-				continue;
-			}
-
-			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixtures[Index], State, RigLayout::CarrierState(Frame, Fixtures[Index].Carrier));
-			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
-			const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, State.FocusDistance);
-
-			if (Light.bIsLit && Light.Candelas > 0.0)
-			{
-				Lit.Add({
-					.Beam = RigLights::BeamFor(Pose, Light, RigLights::Reach),
-					.FlatShare = Light.FlatShare,
-					.Candelas = Light.Color * static_cast<float>(Light.Candelas),
-					.Passes = Image.bIsShaped ? RigLights::PassedShare(Image) : 1.0,
-					.Head = Index,
-				});
-			}
-		}
-
-		return Lit;
-	}
-
 	TArray<FJetLight> LightsOn(const PlumeBlock::FPlume& Plume, const TConstArrayView<FJetLight> Lit)
 	{
 		TArray<TPair<double, int32>> Landing;
@@ -135,8 +99,7 @@ namespace Perihelion::JetLights
 
 		for (const FJetLight& Light : Lit)
 		{
-			const double Field = UE_DOUBLE_PI * FMath::Square(Light.Beam.TanHalfAngle);
-			Scattered += Light.Candelas * static_cast<float>(Light.Passes * Field * HallNitsPerLumen);
+			Scattered += Light.Lumens * static_cast<float>(Light.Passes * HallNitsPerLumen);
 		}
 
 		return Scattered;

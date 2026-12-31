@@ -40,9 +40,9 @@ public:
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 	/**
-	 * Takes the texture of the lights' reaches, so a mote is dark where a beam has ended.
+	 * Takes the frame's light and the texture of the lights' reaches, so a mote is dark where a beam has ended.
 	 */
-	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
+	void ShowLight(const Perihelion::FShowFrame& Frame, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach) override;
 
 	/**
 	 * Follows the camera: the block it looks into, its lens and the lights that cross the block.
@@ -88,6 +88,12 @@ private:
 	 */
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture2D> Lights;
+
+	/**
+	 * The stage's light, which holds the last frame shown; none before the first.
+	 */
+	UPROPERTY(Transient)
+	TObjectPtr<const UPerihelionFrameLight> Shown;
 
 	/**
 	 * The lights the texture holds.

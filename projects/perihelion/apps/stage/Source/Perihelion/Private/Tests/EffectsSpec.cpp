@@ -17,7 +17,6 @@
 #include "Score.h"
 #include "Stage/Desk.h"
 #include "Stage/Mirrors.h"
-#include "StagePart.h"
 #include "StageSpace.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -40,10 +39,7 @@ APerihelionStage* Stage = nullptr;
  */
 void Show(const Perihelion::FShowFrame& Frame) const
 {
-	for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
-	{
-		Part->ShowFrame(Frame);
-	}
+	Stage->ShowParts(Frame);
 }
 
 /**

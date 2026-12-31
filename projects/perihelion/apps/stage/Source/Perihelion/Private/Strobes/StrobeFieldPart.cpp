@@ -262,7 +262,7 @@ void UPerihelionStrobeFieldPart::ShowZones(const TConstArrayView<FStrobeState> S
 	}
 }
 
-void UPerihelionStrobeFieldPart::ShowLight(const FShowFrame& Frame, UPerihelionLightReach& Reaches)
+void UPerihelionStrobeFieldPart::ShowLight(const FShowFrame& Frame, const UPerihelionFrameLight& /*Light*/, UPerihelionLightReach& Reaches)
 {
 	for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
 	{

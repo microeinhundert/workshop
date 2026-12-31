@@ -8,6 +8,7 @@
 #include "StagePart.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UPerihelionFrameLight;
 class UPerihelionLightReach;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -51,18 +52,18 @@ public:
 	/**
 	 * Shows a frame of the show: moves, aims, colours and dims what the part built. The stage calls it
 	 * at most once a tick, and only with a frame that differs from the last it handed over, so a part
-	 * sets a component only where a field it reads changed. A part that never changes ignores it. What
-	 * another part shows of the frame is read in `ShowLight`: here that part may not have shown it yet.
+	 * sets a component only where a field it reads changed. A part that never changes ignores it.
 	 */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame);
 
 	/**
-	 * Asks for the rays of the part's lights, which end at the first solid thing in their way, and shows what another
-	 * part's light falls on. The stage calls it once every part has shown the frame, so everything stands and shines
-	 * as the frame has it, with the rays of the last frame forgotten: a part asks for all of its own each time. A part
-	 * that neither throws such light nor is lit by another's ignores it.
+	 * Shows the heads' and the lasers' light of the frame, worked out once for every part (`UPerihelionFrameLight`):
+	 * the part that throws it and those it falls on read it there and never from each other, so their order does not
+	 * matter. A part also asks here for the rays of the light it throws, which end at the first solid thing in their
+	 * way. The stage calls it once every part has shown the frame, so everything stands as the frame has it, with the
+	 * rays of the last frame forgotten: a part asks for all of its own each time. A part without such light ignores it.
 	 */
-	virtual void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach);
+	virtual void ShowLight(const Perihelion::FShowFrame& Frame, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach);
 
 protected:
 	/**

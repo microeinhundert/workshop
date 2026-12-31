@@ -33,7 +33,7 @@ public:
 	/**
 	 * Asks where the light of each strobe that shines ends, which the reach check holds against the stage's triangles.
 	 */
-	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
+	void ShowLight(const Perihelion::FShowFrame& Frame, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach) override;
 
 protected:
 	/**

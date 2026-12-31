@@ -1,6 +1,5 @@
 #include "Effects/JetFogPart.h"
 
-#include "Algo/AnyOf.h"
 #include "Bench/PartTiming.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -11,11 +10,10 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/UObjectIterator.h"
 
-#include "EffectDevices.h"
 #include "Effects/EffectSettings.h"
 #include "FixtureOptics.h"
 #include "JetFog.h"
-#include "Light/RigLightsPart.h"
+#include "Light/FrameLight.h"
 #include "PlumeBlock.h"
 #include "PropsLayout.h"
 #include "StageAssets.h"
@@ -86,7 +84,6 @@ void UPerihelionJetFogPart::Build()
 {
 	Boxes.Reset();
 	Fogs.Reset();
-	Outlets.Reset();
 	UStaticMesh* const Cube = LoadObject<UStaticMesh>(nullptr, UnitCube);
 	UMaterialInterface* const Material = LoadFogMaterial();
 
@@ -97,9 +94,8 @@ void UPerihelionJetFogPart::Build()
 
 	const FVector Middle(0.0, JetFog::BoxSize.Y / 2.0 - BoxUnderOutlet, 0.0);
 
-	for (const FVector& Nozzle : PropsLayout::Co2Nozzles())
+	for (const FVector& Outlet : PropsLayout::Co2Outlets())
 	{
-		const FVector& Outlet = Outlets.Add_GetRef(Nozzle + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0));
 		const FString Name = FString::Printf(TEXT("JetFog%d"), Boxes.Num());
 		UStaticMeshComponent& Box = NewPiece<UStaticMeshComponent>(*Name, *this);
 		Box.SetStaticMesh(Cube);
@@ -126,14 +122,9 @@ void UPerihelionJetFogPart::BeginPlay()
 	}
 }
 
-void UPerihelionJetFogPart::ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& /*Reach*/)
+void UPerihelionJetFogPart::ShowLight(const Perihelion::FShowFrame& /*Frame*/, const UPerihelionFrameLight& Light, UPerihelionLightReach& /*Reach*/)
 {
-	const bool bHasFog = Algo::AnyOf(Frame.Show.Effects.Devices.Co2Jets, [](const FCo2JetState& Jet) {
-		return EffectDevices::IsShowing(Jet.Shot, EffectDevices::Co2VisibleSeconds(Jet.Shot));
-	});
-	ShownJets = Frame.Show.Effects.Devices.Co2Jets;
-	ShownHeads = bHasFog ? JetLights::LitHeads(Frame) : TArray<JetLights::FJetLight>();
-	ShownHall = JetLights::HallLight(ShownHeads) + JetLights::RoofLight(Frame);
+	Shown = &Light;
 	ShowFogs();
 }
 
@@ -151,19 +142,14 @@ void UPerihelionJetFogPart::ShowSettings()
 void UPerihelionJetFogPart::ShowFogs()
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, JetFog);
-	const bool bIsMarched = EffectSettings::AreShown() && EffectSettings::AreJetsMarched();
-	TArray<JetLights::FJetLight> Heads = ShownHeads;
-	const UPerihelionRigLightsPart* const Rig = GetOwner()->FindComponentByClass<UPerihelionRigLightsPart>();
-	UTextureRenderTarget2D* const Images = Rig ? Rig->ShownImages() : nullptr;
 
-	if (Rig)
+	if (!Shown)
 	{
-		for (JetLights::FJetLight& Head : Heads)
-		{
-			Head.Image = Rig->ShownImage(Head.Head);
-		}
+		return;
 	}
 
+	const bool bIsMarched = EffectSettings::AreShown() && EffectSettings::AreJetsMarched();
+	TArray<JetLights::FJetLight> Heads(Shown->LitHeads());
 	Heads.Append(EffectSettings::JudgingHeads());
 
 	// The block holds the plumes that stand, from the first jet's on.
@@ -171,7 +157,7 @@ void UPerihelionJetFogPart::ShowFogs()
 
 	for (int32 Jet = 0; Jet < Boxes.Num(); ++Jet)
 	{
-		const TOptional<PlumeBlock::FPlume> Shape = PlumeBlock::JetPlumeAt(ShownJets[Jet].Shot, Outlets[Jet]);
+		const TOptional<PlumeBlock::FPlume>& Shape = Shown->Plumes()[Jet];
 		const bool bIsDrawn = bIsMarched && Shape.IsSet();
 
 		if (Boxes[Jet]->IsVisible() != bIsDrawn)
@@ -182,10 +168,10 @@ void UPerihelionJetFogPart::ShowFogs()
 		if (bIsDrawn)
 		{
 			Fogs[Jet]->SetScalarParameterValue(JetFog::PlumeParameter, static_cast<float>(Plume));
-			Fogs[Jet]->SetVectorParameterValue(JetFog::HallParameter, ShownHall);
+			Fogs[Jet]->SetVectorParameterValue(JetFog::HallParameter, Shown->HallNits());
 			JetFog::Light(*Fogs[Jet], JetLights::LightsOn(*Shape, Heads));
 
-			if (Images)
+			if (UTextureRenderTarget2D* const Images = Shown->Images())
 			{
 				Fogs[Jet]->SetTextureParameterValue(FixtureOptics::ImagesParameter, Images);
 			}

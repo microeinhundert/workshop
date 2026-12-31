@@ -26,7 +26,7 @@
 #include "HallSound/SoundConductor.h"
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
-#include "Light/RigLightsPart.h"
+#include "Light/FrameLight.h"
 #include "LightReach.h"
 #include "Screens/ScreenCanvas.h"
 #include "Screens/ScreenPictures.h"
@@ -145,6 +145,7 @@ APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 		Flown.Add(NewCarrier(FCarrier{ECarrierKind::FlownBatten, Batten}, TEXT("Flown")));
 	}
 
+	FrameLight = CreateDefaultSubobject<UPerihelionFrameLight>(TEXT("FrameLight"));
 	LightReach = CreateDefaultSubobject<UPerihelionLightReach>(TEXT("LightReach"));
 	ScreenCanvas = CreateDefaultSubobject<UPerihelionScreenCanvas>(TEXT("ScreenCanvas"));
 
@@ -597,8 +598,7 @@ FPerihelionStageState APerihelionStage::GetState() const
 
 FPerihelionStageState APerihelionStage::Reported(FPerihelionStageState State) const
 {
-	const UPerihelionRigLightsPart* const Rig = FindComponentByClass<UPerihelionRigLightsPart>();
-	State.HeadsWithoutImage = Rig ? Rig->HeadsWithoutImage() : 0;
+	State.HeadsWithoutImage = FrameLight->HeadsWithoutImage();
 
 	return State;
 }
@@ -667,18 +667,7 @@ void APerihelionStage::ShowFrame()
 		ShowParameters::SetWallLevel(*Written, static_cast<float>(Frame.Show.Screens.WallLevel));
 	}
 
-	for (UPerihelionStagePart* const Part : Parts)
-	{
-		Part->ShowFrame(Frame);
-	}
-
-	LightReach->Forget();
-
-	for (UPerihelionStagePart* const Part : Parts)
-	{
-		Part->ShowLight(Frame, *LightReach);
-	}
-
+	ShowParts(Frame);
 	LightReach->Trace();
 	ScreenCanvas->Show(ScreenPictures::DrawingOf(Frame));
 
@@ -686,6 +675,23 @@ void APerihelionStage::ShowFrame()
 	Seconds = State.Seconds;
 	View = State.View;
 	ControlSource = State.ControlSource;
+}
+
+void APerihelionStage::ShowParts(const FShowFrame& Shown)
+{
+	FrameLight->WorkOut(Shown, GetActorTransform());
+
+	for (UPerihelionStagePart* const Part : Parts)
+	{
+		Part->ShowFrame(Shown);
+	}
+
+	LightReach->Forget();
+
+	for (UPerihelionStagePart* const Part : Parts)
+	{
+		Part->ShowLight(Shown, *FrameLight, *LightReach);
+	}
 }
 
 void APerihelionStage::PlaceCamera()
