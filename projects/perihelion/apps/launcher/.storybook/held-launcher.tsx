@@ -18,9 +18,11 @@ import { MEASURED_SCREENS } from '#tests/helpers/measured-screens.ts';
 import { moveRefusalOf } from '#tests/helpers/stuck-launchers.ts';
 
 /**
- * Props of {@link HeldLauncher}: the screen, by its name in the list the test of the layout measures.
+ * Props of {@link HeldLauncher}: the screen, by its name in the list the test of the layout measures,
+ * and whether the held Stage takes the start of a Show, of which it then tells nothing.
  */
 interface HeldLauncherProps {
+  readonly isStartTaken?: boolean;
   readonly screen: string;
 }
 
@@ -102,12 +104,6 @@ const STAGE_ROUTES = [
   },
   {
     action: refusing(() => {
-      return StageCommandRefused.make({});
-    }),
-    path: '/show/start',
-  },
-  {
-    action: refusing(() => {
       return StageCommandUnanswered.make({});
     }),
     path: '/show/skip-opening',
@@ -141,11 +137,30 @@ const quittingAction = ({ presses }: MeasuredScreen, failure: () => (typeof Comm
 };
 
 /**
+ * What answers the start of a Show: the held Stage refuses it, or takes it and begins none.
+ */
+const startAction = (isTaken: boolean) => {
+  if (isTaken) {
+    return () => {
+      return Effect.runPromise(commandOutcome(Effect.void));
+    };
+  }
+
+  return refusing(() => {
+    return StageCommandRefused.make({});
+  });
+};
+
+/**
  * What answers every command but that about the reports.
  */
-const commandRoutes = (measured: MeasuredScreen) => {
+const commandRoutes = (measured: MeasuredScreen, isStartTaken: boolean) => {
   return [
     ...STAGE_ROUTES,
+    {
+      action: startAction(isStartTaken),
+      path: '/show/start',
+    },
     {
       action: quittingAction(measured, () => {
         return moveRefusalOf(measured.state().launcherUpdate);
@@ -261,7 +276,7 @@ type ChosenPart = Pick<LauncherSnapshot, 'isOpeningPlayed'> | Pick<LauncherSnaps
 /**
  * The page with everything that answers it, for the life of a story. What a choice changes is told.
  */
-const routerOf = (measured: MeasuredScreen, onChange: (changed: ChosenPart) => void) => {
+const routerOf = (measured: MeasuredScreen, isStartTaken: boolean, onChange: (changed: ChosenPart) => void) => {
   const reportsAnswer = reportsRoute(measured.answer === 'blocked', (reports) => {
     onChange({
       reports,
@@ -279,7 +294,7 @@ const routerOf = (measured: MeasuredScreen, onChange: (changed: ChosenPart) => v
       Component: HeldPage,
       path: '/',
     },
-    ...commandRoutes(measured),
+    ...commandRoutes(measured, isStartTaken),
     openingAnswer,
     reportsAnswer,
   ]);
@@ -289,7 +304,7 @@ const routerOf = (measured: MeasuredScreen, onChange: (changed: ChosenPart) => v
  * The Launcher held on one screen, made of the views and the logic of the app:
  * its buttons can be pressed, and are answered as a held Stage answers them.
  */
-export const HeldLauncher = ({ screen }: HeldLauncherProps): ReactElement => {
+export const HeldLauncher = ({ isStartTaken = false, screen }: HeldLauncherProps): ReactElement => {
   const [measured] = useState(() => {
     return screenOf(screen);
   });
@@ -299,7 +314,7 @@ export const HeldLauncher = ({ screen }: HeldLauncherProps): ReactElement => {
   });
 
   const [Router] = useState(() => {
-    return routerOf(measured, (changed) => {
+    return routerOf(measured, isStartTaken, (changed) => {
       setLatest((current) => {
         return Struct.assign(current, changed);
       });
