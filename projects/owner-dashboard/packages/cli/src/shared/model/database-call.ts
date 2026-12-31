@@ -3,14 +3,27 @@ import { Schema } from 'effect';
 import { PageIdSchema } from '#src/shared/model/page-id.ts';
 
 /**
- * One change of a document, as the tool `db_write` takes it.
+ * One change of a document, as the tool `db_write` takes it. A document that
+ * is there is changed or deleted only on the version that somebody read.
  */
-const DatabaseWriteSchema = Schema.Struct({
-  data: Schema.optionalKey(Schema.JsonObject),
-  ifVersion: Schema.optionalKey(Schema.Int),
-  op: Schema.Literals(['delete', 'set', 'update']),
-  path: Schema.String,
-});
+const DatabaseWriteSchema = Schema.Union([
+  Schema.Struct({
+    ifVersion: Schema.Int,
+    op: Schema.Literal('delete'),
+    path: Schema.String,
+  }),
+  Schema.Struct({
+    data: Schema.JsonObject,
+    op: Schema.Literal('set'),
+    path: Schema.String,
+  }),
+  Schema.Struct({
+    data: Schema.JsonObject,
+    ifVersion: Schema.Int,
+    op: Schema.Literal('update'),
+    path: Schema.String,
+  }),
+]);
 
 /**
  * One change of a document, as the tool `db_write` takes it.

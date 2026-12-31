@@ -24,18 +24,33 @@ const savedDocument = Schema.decodeOption(SavedDocumentSchema);
 /**
  * Whether the database takes a write: a new document where none is, any other change on the version it was made on.
  */
-const isTaken = (page: SharedPage, { ifVersion, path }: DatabaseWrite) => {
-  const version = Option.map(HashMap.get(page, path), (document) => {
-    return document.version;
-  });
+const isTaken = (page: SharedPage, write: DatabaseWrite) => {
+  const document = HashMap.get(page, write.path);
 
-  return Option.getOrUndefined(version) === ifVersion;
+  if (write.op !== 'set') {
+    return Option.exists(document, ({ version }) => {
+      return version === write.ifVersion;
+    });
+  }
+
+  return Option.isNone(document);
 };
 
 /**
  * The page after a write of fields that it takes.
  */
-const withFields = (page: SharedPage, { data = {}, path }: DatabaseWrite): SharedPage => {
+const withFields = (
+  page: SharedPage,
+  {
+    data,
+    path,
+  }: Exclude<
+    DatabaseWrite,
+    {
+      readonly op: 'delete';
+    }
+  >,
+): SharedPage => {
   const before = Option.getOrElse(HashMap.get(page, path), (): StoredDocument => {
     return {
       data: {},
