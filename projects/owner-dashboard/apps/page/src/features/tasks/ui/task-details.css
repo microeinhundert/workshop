@@ -1,0 +1,10 @@
+.task-steps {
+  font-size: var(--text-detail);
+  line-height: var(--line-detail);
+  margin-block: var(--space-word);
+  padding-inline-start: var(--space-block);
+
+  > li {
+    margin-block: var(--space-part);
+  }
+}

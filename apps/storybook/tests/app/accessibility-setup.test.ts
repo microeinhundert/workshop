@@ -123,6 +123,8 @@ layer(NodeServices.layer, {
           None: [],
           Repeated: ['"Saved" is read out more than once, with nothing done in between'],
           Shadowed: ['in forced colours, "Shadowed" does not show that it has the focus (0 pixels change)'],
+          Told: [],
+          'Told Again': [],
           Turned: ['"Second" has the focus after "First" and stands before it in the window'],
           Undecided: [
             'color-contrast is undecided at .over-light: Elements must meet minimum color contrast ratio thresholds',

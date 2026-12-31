@@ -1,0 +1,14 @@
+.folded-entry {
+  padding-block: calc((var(--entry-height) - var(--mark-size)) / 2);
+}
+
+.folded-entry-label {
+  font: inherit;
+  letter-spacing: inherit;
+  margin-block: 0;
+  text-decoration: inherit;
+}
+
+.folded-entry-content {
+  padding-block-start: var(--space-line);
+}

@@ -1,0 +1,12 @@
+- region "Log":
+  - heading "Log" [level=2]
+  - list:
+    - listitem:
+      - text: 10:42
+      - paragraph: The basket keeps its bread overnight.
+      - paragraph:
+        - link "Pull request 34":
+          - /url: https://github.com/example/bakery/pull/34
+    - listitem:
+      - text: 14 Apr, 18:10
+      - paragraph: Opening hours can differ on a holiday.

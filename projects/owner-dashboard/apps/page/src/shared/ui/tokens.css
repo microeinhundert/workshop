@@ -1,0 +1,157 @@
+@import '@microeinhundert/flow-map/tokens.css';
+
+/**
+ * The tokens of the Dashboard's own parts, beside those it shares with the map. A comment names what stands below it
+ * and, after a colon, says what it is for: the Storybook's pages about the design system are made of both.
+ */
+:root {
+  /**
+   * A warning: what the owner found wrong.
+   */
+  --color-warning: light-dark(#b3190f, #ff8a80);
+
+  /**
+   * The top of the page: while something waits for the owner. In the dark only its words are yellow.
+   */
+  --color-header: light-dark(#ffde2e, #1e1e21);
+  --color-headline: light-dark(#17171a, #ffde2e);
+  --color-on-header: light-dark(#17171a, #f2f2ee);
+  --color-on-header-quiet: light-dark(#4d430a, #a9a9a2);
+
+  /**
+   * A card: what lies on the top of the page.
+   */
+  --color-card: light-dark(#ffffff, #2a2a2f);
+
+  /**
+   * The menu: the ground, through which what lies under it is guessed.
+   */
+  --color-menu: light-dark(#ffffffe0, #141416e0);
+
+  /**
+   * Code: the face of a command, which is the one of the system.
+   */
+  --font-face-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /**
+   * Display: the first words of the page.
+   */
+  --text-display: clamp(36px, 5vw, 56px);
+  --line-display: round(1.02em, 1px);
+  --spacing-display: -0.035em;
+
+  /**
+   * Figure: a time or a number that answers a question.
+   */
+  --text-figure: 24px;
+  --line-figure: 29px;
+
+  /**
+   * Heading: the name of a part of the page.
+   */
+  --text-heading: 28px;
+  --line-heading: 32px;
+  --spacing-heading: -0.02em;
+
+  /**
+   * Between blocks of the map: the room of a line with its arrow.
+   */
+  --space-connection: 44px;
+
+  /**
+   * Between columns: a time and what happened then.
+   */
+  --space-block: 24px;
+
+  /**
+   * Between groups: over the title of a list inside a part.
+   */
+  --space-group: 32px;
+
+  /**
+   * Between the names in the menu: so that all of them fit on a phone.
+   */
+  --space-menu: clamp(8px, 11vw - 27px, 28px);
+
+  /**
+   * Around the figures: over and under them.
+   */
+  --space-glance: clamp(24px, 3vw, 36px);
+
+  /**
+   * Between two parts side by side: where the window is wide.
+   */
+  --space-column: clamp(32px, 6vw, 88px);
+
+  /**
+   * Between parts of the page: over and under each of them.
+   */
+  --space-section: clamp(36px, 5vw, 64px);
+
+  /**
+   * Beside the page: what always stays free at its edges.
+   */
+  --space-page: max(5vw, 20px);
+
+  /**
+   * The width of the page: more would make its lines too long to read.
+   */
+  --page-width: 1160px;
+
+  /**
+   * The width of a time: the longest one with its day.
+   */
+  --moment-width: 96px;
+
+  /**
+   * A button: as high as it shows. It takes the press of a finger on more than that.
+   */
+  --control-height: 36px;
+
+  /**
+   * A folded entry: as high as its name alone.
+   */
+  --entry-height: 52px;
+
+  /**
+   * Beside a command: the room of the button that copies it, with its longest word.
+   */
+  --copy-width: 90px;
+
+  /**
+   * The menu: as high as it always is, so that no part is hidden beneath it.
+   */
+  --menu-height: 54px;
+
+  /**
+   * A count beside a name in the menu.
+   */
+  --count-height: 20px;
+
+  /**
+   * A message: its least height, and its greatest width.
+   */
+  --message-height: 50px;
+  --message-width: 560px;
+
+  /**
+   * A box to tick: the strength of its tick.
+   */
+  --stroke-tick: 2.2px;
+
+  /**
+   * A button: its corners.
+   */
+  --radius-control: 9px;
+
+  /**
+   * A card: its corners, and its shadow on the top of the page.
+   */
+  --radius-card: 18px;
+  --shadow-card: 0 1px 2px #0000001a, 0 18px 40px -20px #00000059;
+
+  /**
+   * A message: its shadow, as it lies over the page.
+   */
+  --shadow-message: 0 16px 40px -12px #00000073;
+}

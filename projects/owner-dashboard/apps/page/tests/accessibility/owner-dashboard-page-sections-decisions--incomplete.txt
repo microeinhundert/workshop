@@ -1,0 +1,7 @@
+- region "Decided without you":
+  - heading "Decided without you" [level=2]
+  - paragraph: If one is wrong, object. I read it at my next check.
+  - list:
+    - listitem:
+      - heading "A decision without a text" [level=3]
+      - 'button "Object: A decision without a text"': Object

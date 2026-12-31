@@ -1,0 +1,6 @@
+.reference-list {
+  color: var(--color-ink-quiet);
+  font-size: var(--text-detail);
+  line-height: var(--line-detail);
+  margin: 0;
+}

@@ -1,0 +1,10 @@
+- region "At a glance":
+  - term: You are needed next
+  - definition: Today, 14:00 to 16:00
+  - definition: "Taste the new cakes. Until you do it, this stands still: the pictures of the shop."
+  - term: The whole line is done
+  - definition: Tomorrow afternoon to tomorrow evening
+  - definition: Four sessions are left.
+  - term: Weekly budget
+  - definition: 41% used
+  - definition: It lasts until Sunday.

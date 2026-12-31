@@ -1,0 +1,6 @@
+- region "Messages":
+  - list:
+    - listitem:
+      - alertdialog "I look at it at my next check. A comment here helps me see why.":
+        - alert: I look at it at my next check. A comment here helps me see why.
+# read out by itself: I look at it at my next check. A comment here helps me see why.

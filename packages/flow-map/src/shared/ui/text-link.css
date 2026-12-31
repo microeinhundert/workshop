@@ -1,0 +1,15 @@
+.text-link {
+  color: inherit;
+  text-decoration: underline var(--color-line-strong);
+  text-underline-offset: var(--offset-underline);
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    border-radius: var(--radius-mark);
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: var(--space-focus);
+  }
+}

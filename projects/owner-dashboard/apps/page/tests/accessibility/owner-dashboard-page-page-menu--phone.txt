@@ -1,0 +1,9 @@
+- navigation "Parts of the dashboard":
+  - link "Merge 2":
+    - /url: "#merges"
+  - link "Do":
+    - /url: "#tasks"
+  - link "Decisions":
+    - /url: "#decisions"
+  - link "Log":
+    - /url: "#log"

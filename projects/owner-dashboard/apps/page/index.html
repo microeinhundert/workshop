@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Dashboard</title>
+    <meta
+      name="claude:search"
+      content="A dashboard of the work running in a code repository: which pull requests the owner can merge and in which order, what else they have to do, when they are needed next, how long the queue and the weekly budget last, what was decided without them, and a map of the work with a block for each session, lines for what waits for what, and yellow blocks where the owner comes in. A yellow field at the top holds the next step; blue means at work, yellow means the owner. Also: mission control, owner to-do list, merge queue."
+    />
+  </head>
+  <body>
+    <div id="page">
+      <header class="overview-header" data-calm="true">
+        <div class="overview-header-content">
+          <div>
+            <h1 id="start-headline" class="overview-headline">Loading…</h1>
+            <p id="start-advice" class="overview-sentence" role="status"></p>
+          </div>
+        </div>
+      </header>
+    </div>
+    <script>
+      // The app cannot tell that it did not arrive itself, so this stands in the page. A failed file tells only the
+      // window, and only on the way down to it. Once the app has drawn the page, these two are gone.
+      addEventListener(
+        'error',
+        ({ target }) => {
+          const headline = document.querySelector('#start-headline');
+
+          if (target instanceof HTMLScriptElement && headline !== null) {
+            headline.textContent = 'The dashboard did not load';
+            document.querySelector('#start-advice').textContent = 'A part of the page did not arrive. Reload the page.';
+          }
+        },
+        true,
+      );
+    </script>
+    <script type="module" src="/src/app/main.tsx"></script>
+  </body>
+</html>

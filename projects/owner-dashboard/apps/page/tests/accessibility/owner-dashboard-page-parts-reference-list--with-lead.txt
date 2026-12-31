@@ -1,0 +1,7 @@
+- paragraph:
+  - text: 10:42,
+  - link "Issue 12":
+    - /url: https://github.com/example/bakery/issues/12
+  - text: ","
+  - link "Pull request 34":
+    - /url: https://github.com/example/bakery/pull/34
