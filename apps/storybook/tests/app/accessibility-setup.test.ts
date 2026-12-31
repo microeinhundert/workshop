@@ -34,6 +34,17 @@ const decodeReport = Schema.decodeEffect(ReportSchema);
 const DEADLINE = Duration.minutes(3);
 
 /**
+ * The name of this system: only a Mac compares pictures.
+ */
+const systemName = runBoundedProcess(
+  ChildProcess.make('uname', [], {
+    forceKillAfter: WRITE_GRACE,
+    stdin: 'ignore',
+  }),
+  Duration.seconds(10),
+);
+
+/**
  * Runs the stories of the fixture as its contributor does, and gives what each fails with.
  */
 const failures = Effect.gen(function* () {
@@ -42,8 +53,11 @@ const failures = Effect.gen(function* () {
   const folder = yield* temporaryDirectory();
   const report = path.join(folder, 'report.json');
 
+  // Where git ignores it, and the browser of the tests may write the picture that differs.
+  const attachments = path.resolve(import.meta.dirname, '../../.vitest/faulty');
+
   const { stderr, stdout } = yield* runBoundedProcess(
-    ChildProcess.make('npx', ['--no-install', 'vp', 'test', 'run', '--reporter=json', `--outputFile=${report}`], {
+    ChildProcess.make('npx', ['--no-install', 'vp', 'test', 'run', '--reporter=json', `--outputFile=${report}`, `--attachmentsDir=${attachments}`], {
       cwd: path.resolve(import.meta.dirname, '../fixtures/faulty'),
       env: {
         NODE_V8_COVERAGE: undefined,
@@ -96,7 +110,8 @@ layer(NodeServices.layer, {
     'is looked into for all of them, without a line of the workspace’s own',
     () => {
       return Effect.gen(function* () {
-        const { Refused: refused = '', Renamed: renamed = '', Small: small = '', Stopped: stopped = '', 'Turned And Renamed': both = '', ...others } = yield* failures;
+        const { 'Redrawn And Renamed': redrawn = '', Refused: refused = '', Renamed: renamed = '', Small: small = '', Stopped: stopped = '', 'Turned And Renamed': both = '', ...others } = yield* failures;
+        const { stdout: system } = yield* systemName;
 
         assert.deepStrictEqual(Record.map(others, faultsIn), {
           Answered: [],
@@ -119,6 +134,9 @@ layer(NodeServices.layer, {
         assert.include(stopped, 'In the step "the next one says it, too": ');
         assert.include(refused, 'In the step "a button is looked for by a name CSS cannot read": ');
         assert.include(renamed, 'mismatched');
+        // So does one whose picture has changed, where pictures are compared.
+        assert.include(redrawn, 'mismatched');
+        assert.strictEqual(pipe(redrawn, String.includes('Screenshot')), String.startsWith(system, 'Darwin'));
         // One run tells both: what is wrong with the story, and that what is kept of it has changed.
         assert.include(both, '"Second" has the focus after "First" and stands before it in the window');
         assert.include(both, 'what a screen reader is given of the story differs from what is kept in tests/accessibility/faulty-fault--turned-and-renamed.txt');
