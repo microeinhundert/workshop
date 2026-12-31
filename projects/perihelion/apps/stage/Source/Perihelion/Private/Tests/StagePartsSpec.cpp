@@ -244,7 +244,7 @@ void FStagePartsSpec::Define()
 			/**
 			 * Tests that a carrier's screen holds the offset of its own rectangle.
 			 */
-			const auto TestOffset = [this](const TCHAR* const Name, const ECarrier Carrier, const int32 Index) {
+			const auto TestOffset = [this](const TCHAR* const Name, const FCarrier& Carrier) {
 				const UStaticMeshComponent* const Screen = Find<UStaticMeshComponent>(Name);
 
 				if (!TestNotNull(FString::Printf(TEXT("%s (the Generator wrote its mesh)"), Name), Screen))
@@ -253,7 +253,7 @@ void FStagePartsSpec::Define()
 				}
 
 				const TConstArrayView<float> Data = Screen->GetCustomPrimitiveData().Data;
-				const FVector2D Expected = ScreenAtlas::CarrierOffset(Carrier, Index);
+				const FVector2D Expected = ScreenAtlas::CarrierOffset(Carrier);
 
 				if (TestTrue(FString::Printf(TEXT("%s holds an offset"), Name), Data.Num() >= ScreenAtlas::CarrierOffsetData + 2))
 				{
@@ -262,9 +262,9 @@ void FStagePartsSpec::Define()
 				}
 			};
 
-			TestOffset(TEXT("Rail1Screen"), ECarrier::Rail, 1);
-			TestOffset(TEXT("Rail6Screen"), ECarrier::Rail, 6);
-			TestOffset(TEXT("Flown13Screen"), ECarrier::FlownBatten, 13);
+			TestOffset(TEXT("Rail1Screen"), FCarrier{ECarrierKind::Rail, 1});
+			TestOffset(TEXT("Rail6Screen"), FCarrier{ECarrierKind::Rail, 6});
+			TestOffset(TEXT("Flown13Screen"), FCarrier{ECarrierKind::FlownBatten, 13});
 		});
 	});
 

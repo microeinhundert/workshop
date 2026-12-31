@@ -51,14 +51,9 @@ static double WholeLight(const double Beat)
 
 	FShowFrame Frame = Score::FrameAt(Beat * 60.0 / Score::Tempo);
 
-	for (int32 Rail = 0; Rail < RailCount; ++Rail)
+	for (const FCarrier& Carrier : RigLayout::MovingCarriers())
 	{
-		Frame.Rails[Rail] = RigLayout::RestState(ECarrier::Rail, Rail);
-	}
-
-	for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
-	{
-		Frame.Flown[Batten] = RigLayout::RestState(ECarrier::FlownBatten, Batten);
+		*RigLayout::EntryFor(Carrier, Frame.Rails, Frame.Flown) = RigLayout::RestState(Carrier);
 	}
 
 	const FScreenDrawing Drawing = ScreenPictures::DrawingOf(Frame);
@@ -173,7 +168,7 @@ void FScreenPicturesSpec::Define()
 
 			for (const FScreenHeldFace& Held : Drawing.Held)
 			{
-				TestTrue(TEXT("On a batten"), ScreenAtlas::Faces()[Held.Face].Carrier == ECarrier::FlownBatten);
+				TestTrue(TEXT("On a batten"), ScreenAtlas::Faces()[Held.Face].Carrier.Kind == ECarrierKind::FlownBatten);
 				TestEqual(TEXT("Its share"), Held.Held, 0.25f);
 			}
 		});

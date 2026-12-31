@@ -12,20 +12,20 @@ namespace Perihelion::ScreenPanels
 		 */
 		FScreenPanel PanelAt(const ScreenAtlas::FFace& Face, const int32 Front)
 		{
-			switch (Face.Carrier)
+			switch (Face.Carrier.Kind)
 			{
-				case ECarrier::Fixed:
+				case ECarrierKind::Fixed:
 				{
 					constexpr int32 Booth = 1 + 2 * Backdrop::WingsPerSide;
 					const EPerihelionScreenSurfaces Beside = Front == Booth ? EPerihelionScreenSurfaces::Booth : EPerihelionScreenSurfaces::Wings;
 
 					return {.Group = Front == 0 ? EPerihelionScreenSurfaces::Wall : Beside, .Across = Face.Panel.Centre.X, .Front = Front};
 				}
-				case ECarrier::Rail:
-					return {.Group = EPerihelionScreenSurfaces::Rails, .Across = RigLayout::Rails()[Face.CarrierIndex].Position.X, .Front = Front};
-				case ECarrier::FlownBatten:
+				case ECarrierKind::Rail:
+					return {.Group = EPerihelionScreenSurfaces::Rails, .Across = RigLayout::Rails()[Face.Carrier.Index].Position.X, .Front = Front};
+				case ECarrierKind::FlownBatten:
 				{
-					const FFlownBatten& Batten = RigLayout::FlownBattens()[Face.CarrierIndex];
+					const FFlownBatten& Batten = RigLayout::FlownBattens()[Face.Carrier.Index];
 
 					return {.Group = EPerihelionScreenSurfaces::Battens, .Across = Batten.Position.X, .Bank = Batten.Bank, .Front = Front, .Back = Front + 1};
 				}

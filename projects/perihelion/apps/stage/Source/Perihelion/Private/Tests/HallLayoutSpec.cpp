@@ -300,10 +300,10 @@ void FHallLayoutSpec::Define()
 
 			for (const VenueLayout::FTruss& Truss : VenueLayout::Trusses())
 			{
-				const bool bIsRail = Truss.Carrier == ECarrier::Rail;
-				const double Across = bIsRail ? RigLayout::Rails()[Truss.CarrierIndex].Position.X : Truss.Centre.X;
+				const bool bIsRail = Truss.Carrier.Kind == ECarrierKind::Rail;
+				const double Across = bIsRail ? RigLayout::Rails()[Truss.Carrier.Index].Position.X : Truss.Centre.X;
 
-				if (bIsRail || (Truss.Carrier == ECarrier::Fixed && Truss.Centre.Y < DrapeTop && Truss.RollDegrees == 0.0))
+				if (bIsRail || (Truss.Carrier.Kind == ECarrierKind::Fixed && Truss.Centre.Y < DrapeTop && Truss.RollDegrees == 0.0))
 				{
 					TestTrue(FString::Printf(TEXT("The truss of %.0f m at x %.1f"), Truss.Type.Length, Across), FMath::Abs(Across) + Truss.Type.Length / 2.0 < Inside);
 				}

@@ -99,9 +99,9 @@ protected:
 
 	/**
 	 * The root of what a carrier holds, which the stage moves with the carrier:
-	 * a rail's or flown batten's, or the stage's own root for `ECarrier::Fixed`.
+	 * a rail's or flown batten's, or the stage's own root for a fixed one.
 	 */
-	USceneComponent& Carrier(Perihelion::ECarrier Carrier, int32 Index) const;
+	USceneComponent& CarrierRoot(const Perihelion::FCarrier& Carrier) const;
 
 private:
 	/**

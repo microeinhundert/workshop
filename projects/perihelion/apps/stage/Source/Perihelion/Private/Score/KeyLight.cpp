@@ -65,7 +65,7 @@ namespace Perihelion::Score
 			 */
 			bool Holds(const FRigFixture& Fixture) const
 			{
-				return Fixture.Carrier == ECarrier::FlownBatten && Fixture.CarrierIndex == Batten && Fixture.Cell == Cell;
+				return Fixture.Carrier == FCarrier{ECarrierKind::FlownBatten, Batten} && Fixture.Cell == Cell;
 			}
 		};
 

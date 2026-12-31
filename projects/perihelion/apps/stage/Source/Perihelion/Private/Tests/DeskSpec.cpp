@@ -191,12 +191,12 @@ namespace
 	/**
 	 * The id of the first head a rail or flown batten carries.
 	 */
-	int32 FirstHeadOn(const Perihelion::ECarrier Carrier, const int32 CarrierIndex)
+	int32 FirstHeadOn(const Perihelion::FCarrier& Carrier)
 	{
 		const TConstArrayView<Perihelion::FRigFixture> Fixtures = Perihelion::RigLayout::Fixtures();
 
-		return Fixtures.IndexOfByPredicate([Carrier, CarrierIndex](const Perihelion::FRigFixture& Fixture) {
-			return Fixture.Carrier == Carrier && Fixture.CarrierIndex == CarrierIndex;
+		return Fixtures.IndexOfByPredicate([&Carrier](const Perihelion::FRigFixture& Fixture) {
+			return Fixture.Carrier == Carrier;
 		});
 	}
 
@@ -1538,12 +1538,12 @@ void FDeskSpec::DefineRigAndView()
 
 			const FShowFrame Frame = Desk.Targets();
 			const FShowFrame Playback = Score::FrameAt(Moment);
-			const int32 Head = FirstHeadOn(ECarrier::Rail, 3);
+			const int32 Head = FirstHeadOn(FCarrier{ECarrierKind::Rail, 3});
 
 			TestEqual(TEXT("Height"), Frame.Rails[3].Height, 12.0, Millisecond);
 			TestEqual(TEXT("Tilt"), Frame.Rails[3].Tilt, 10.0, Millisecond);
 			TestEqual(TEXT("Neighbour"), Frame.Rails[2].Height, Playback.Rails[2].Height, Millisecond);
-			TestTrue(TEXT("Head hangs from the rail as held"), IsSame(Frame.Fixtures[Head], Score::FixtureAt(Frame.Show, RigLayout::Fixtures()[Head], &Frame.Rails[3])));
+			TestTrue(TEXT("Head hangs from the rail as held"), IsSame(Frame.Fixtures[Head], Score::FixtureAt(Frame.Show, RigLayout::Fixtures()[Head], Frame.Rails[3])));
 			TestFalse(TEXT("Head moved"), IsSame(Frame.Fixtures[Head], Playback.Fixtures[Head]));
 			TestTrue(TEXT("Trusses source"), Desk.State().TrussesSource == EPerihelionControlSource::Programmer);
 		});

@@ -90,14 +90,9 @@ namespace Perihelion::ScreenUses
 		{
 			TUniquePtr<FShowFrame> Rest = MakeUnique<FShowFrame>();
 
-			for (int32 Rail = 0; Rail < RailCount; ++Rail)
+			for (const FCarrier& Carrier : RigLayout::MovingCarriers())
 			{
-				Rest->Rails[Rail] = RigLayout::RestState(ECarrier::Rail, Rail);
-			}
-
-			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
-			{
-				Rest->Flown[Batten] = RigLayout::RestState(ECarrier::FlownBatten, Batten);
+				*RigLayout::EntryFor(Carrier, Rest->Rails, Rest->Flown) = RigLayout::RestState(Carrier);
 			}
 
 			return Rest;

@@ -212,7 +212,7 @@ void FGapColumnsSpec::Define()
 
 			for (const FRigFixture* Head : ColumnHeads())
 			{
-				const FFixtureState Channels = Score::FixtureAt(State, *Head, nullptr);
+				const FFixtureState Channels = Score::FixtureAt(State, *Head, RigLayout::RestState(Head->Carrier));
 				const FVector Aim = FixtureAim::Direction(Head->Mounting, 0.0, {Channels.Pan, Channels.Tilt});
 				const FVector ToPerformer = PropsLayout::PerformerHead() - Head->PlanPosition;
 				const FVector Miss = Aim * FVector::DotProduct(ToPerformer, Aim) - ToPerformer;
@@ -229,7 +229,7 @@ void FGapColumnsSpec::Define()
 
 				for (const FRigFixture* Head : ColumnHeads())
 				{
-					const FFixtureState Channels = Score::FixtureAt(State, *Head, nullptr);
+					const FFixtureState Channels = Score::FixtureAt(State, *Head, RigLayout::RestState(Head->Carrier));
 					const FVector Aim = FixtureAim::Direction(Head->Mounting, 0.0, {Channels.Pan, Channels.Tilt});
 					const double OffAxis = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Aim.Z, -1.0, 1.0)));
 					// The fan is level between a column's third and fourth place.

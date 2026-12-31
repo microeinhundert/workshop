@@ -140,9 +140,9 @@ public:
 
 	/**
 	 * The root of what a carrier holds: a rail's or flown batten's, which the stage
-	 * moves as the show poses it, or the stage's own root for `ECarrier::Fixed`.
+	 * moves as the show poses it, or the stage's own root for a fixed one.
 	 */
-	USceneComponent& Carrier(Perihelion::ECarrier Carrier, int32 Index) const;
+	USceneComponent& CarrierRoot(const Perihelion::FCarrier& Carrier) const;
 
 	/**
 	 * How far the stage's lights reach before something solid stops them.

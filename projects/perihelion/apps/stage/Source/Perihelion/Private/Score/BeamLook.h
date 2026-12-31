@@ -82,12 +82,6 @@ namespace Perihelion::Score
 	inline constexpr double LensRadius = 0.133;
 
 	/**
-	 * Where a head hangs now, in the stage plan, metres: its
-	 * carrier's height and tilt applied to its mounting position.
-	 */
-	FVector PlanPositionOf(const FRigFixture& Fixture, const FTrussState* Carrier);
-
-	/**
 	 * A gap column head's direction in the column's fan over the audience: the lowest head into the front
 	 * of it, each one above higher, the top one well over it, all a touch in toward the hall's centre and
 	 * leaning to the other side than their neighbours. A hundred heads aimed into the watcher's eyes melt

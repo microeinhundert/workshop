@@ -411,13 +411,7 @@ namespace Perihelion::RigLights
 	PERIHELION_API double PoolCandelas(const FHeadLight& Light, const FHeadBeam& Beam);
 
 	/**
-	 * The state of the rail or flown batten that carries a head in a frame, null for a fixed head.
+	 * Where a head and its beam stand for its channels, on its carrier as the carrier hangs now.
 	 */
-	PERIHELION_API const FTrussState* CarrierState(const FShowFrame& Frame, const FRigFixture& Fixture);
-
-	/**
-	 * Where a head and its beam stand for its channels, on its
-	 * carrier as the carrier stands now (null for a fixed head).
-	 */
-	PERIHELION_API FHeadPose PoseFor(const FRigFixture& Fixture, const FFixtureState& State, const FTrussState* Carrier);
+	PERIHELION_API FHeadPose PoseFor(const FRigFixture& Fixture, const FFixtureState& State, const FTrussState& Carrier);
 }

@@ -51,12 +51,7 @@ namespace Perihelion::ScreenAtlas
 		/**
 		 * What carries it.
 		 */
-		ECarrier Carrier = ECarrier::Fixed;
-
-		/**
-		 * Which of the carriers of its kind.
-		 */
-		int32 CarrierIndex = 0;
+		FCarrier Carrier;
 
 		/**
 		 * Whether it faces the stage, as a flown batten's second face does.
@@ -94,5 +89,5 @@ namespace Perihelion::ScreenAtlas
 	 * How far a carrier's faces lie from those of the first of its kind, texture
 	 * coordinates: the carriers of a kind share one mesh, which holds the first's.
 	 */
-	PERIHELION_API FVector2D CarrierOffset(ECarrier Carrier, int32 CarrierIndex);
+	PERIHELION_API FVector2D CarrierOffset(const FCarrier& Carrier);
 }

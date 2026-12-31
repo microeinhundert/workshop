@@ -24,14 +24,9 @@ namespace Perihelion
 		constexpr double RestingOffset = 1e-9;
 
 		/**
-		 * The trusses on hoists, the rails first and then the flown battens.
-		 */
-		constexpr int32 TrussCount = RailCount + FlownBattenCount;
-
-		/**
 		 * The index of the baffles' line among the hoists: the one after the trusses' two each.
 		 */
-		constexpr int32 BafflesLine = 2 * TrussCount;
+		constexpr int32 BafflesLine = 2 * MovingCarrierCount;
 
 		/**
 		 * The height of the baffles, metres: how much of each hangs down when they are in.
@@ -77,9 +72,9 @@ namespace Perihelion
 	{
 		FHeights Heights;
 
-		for (int32 Index = 0; Index < TrussCount; ++Index)
+		for (int32 Index = 0; Index < MovingCarrierCount; ++Index)
 		{
-			const FTrussState& Truss = Index < RailCount ? Frame.Rails[Index] : Frame.Flown[Index - RailCount];
+			const FTrussState Truss = RigLayout::CarrierState(Frame, RigLayout::MovingCarriers()[Index]);
 			const double Rise = HoistReach * FMath::Sin(FMath::DegreesToRadians(Truss.Tilt));
 			Heights[2 * Index] = Truss.Height - Rise;
 			Heights[2 * Index + 1] = Truss.Height + Rise;
@@ -123,11 +118,11 @@ namespace Perihelion
 			return Lines[Index].Motion.Position + Lines[Index].Motion.Velocity * Seconds;
 		};
 
-		for (int32 Index = 0; Index < TrussCount; ++Index)
+		for (int32 Index = 0; Index < MovingCarrierCount; ++Index)
 		{
 			const double Left = HeightAt(2 * Index);
 			const double Right = HeightAt(2 * Index + 1);
-			FTrussState& Truss = Index < RailCount ? Frame.Rails[Index] : Frame.Flown[Index - RailCount];
+			FTrussState& Truss = *RigLayout::EntryFor(RigLayout::MovingCarriers()[Index], Frame.Rails, Frame.Flown);
 			Truss.Height = (Left + Right) / 2.0;
 			Truss.Tilt = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp((Right - Left) / (2.0 * HoistReach), -1.0, 1.0)));
 		}

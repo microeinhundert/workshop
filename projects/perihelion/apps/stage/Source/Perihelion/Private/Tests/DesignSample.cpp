@@ -171,8 +171,8 @@ namespace Perihelion::DesignSample
 					Row.Position = Cells.Vector();
 					Row.PlanX = Cells.Number();
 					Row.Mounting = Cells.Integer();
-					Row.Carrier = Cells.Integer();
-					Row.CarrierIndex = Cells.Integer();
+					Row.Carrier.Kind = static_cast<ECarrierKind>(Cells.Integer());
+					Row.Carrier.Index = Cells.Integer();
 					Sample.Rig.Add(Row);
 				}
 				else if (Record == TEXT("time"))

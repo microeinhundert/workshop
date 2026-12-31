@@ -44,7 +44,7 @@ namespace Perihelion::RigOrder
 				case EFixtureGroup::FlownSecond:
 				case EFixtureGroup::FlownThird:
 				case EFixtureGroup::FlownRear:
-					return Before.CarrierIndex == Fixture.CarrierIndex;
+					return Before.Carrier == Fixture.Carrier;
 			}
 
 			checkNoEntry();

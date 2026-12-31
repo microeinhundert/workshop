@@ -97,8 +97,7 @@ void FConfettiLightSpec::Define()
 		for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
 		{
 			const FBox2D Picture = ScreenAtlas::Coordinates(Face);
-			const TConstArrayView<FTrussState> Trusses = Face.Carrier == ECarrier::Rail ? TConstArrayView<FTrussState>(Frame.Rails) : TConstArrayView<FTrussState>(Frame.Flown);
-			const FTransform Carrier = Face.Carrier == ECarrier::Fixed ? FTransform::Identity : RigLayout::CarrierTransform(Face.Carrier, Face.CarrierIndex, Trusses[Face.CarrierIndex]);
+			const FTransform Carrier = RigLayout::CarrierTransform(Frame, Face.Carrier);
 			double Area = 0.0;
 
 			for (const ConfettiLight::FRegion& Region : Regions)

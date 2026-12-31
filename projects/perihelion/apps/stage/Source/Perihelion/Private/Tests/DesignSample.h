@@ -3,6 +3,8 @@
 #include "Misc/AutomationTest.h"
 #include "Templates/ValueOrError.h"
 
+#include "RigLayout.h"
+
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
@@ -49,14 +51,9 @@ namespace Perihelion::DesignSample
 		int32 Mounting = 0;
 
 		/**
-		 * What carries it, as an `ECarrier`.
+		 * What carries it.
 		 */
-		int32 Carrier = 0;
-
-		/**
-		 * Which rail or flown batten carries it; 0 for a fixed head.
-		 */
-		int32 CarrierIndex = 0;
+		FCarrier Carrier;
 	};
 
 	/**

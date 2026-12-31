@@ -89,16 +89,6 @@ namespace Perihelion::Score
 		}
 	}
 
-	FVector PlanPositionOf(const FRigFixture& Fixture, const FTrussState* const Carrier)
-	{
-		if (Fixture.Carrier == ECarrier::Fixed || Carrier == nullptr)
-		{
-			return Fixture.PlanPosition;
-		}
-
-		return RigLayout::CarrierTransform(Fixture.Carrier, Fixture.CarrierIndex, *Carrier).TransformPosition(Fixture.Position);
-	}
-
 	double DimmerFor(const double Level, const FLinearColor& Color)
 	{
 		const double Brightness = FMath::Min(static_cast<double>(FMath::Max3(Color.R, Color.G, Color.B)), 1.0);
@@ -107,30 +97,26 @@ namespace Perihelion::Score
 		return RigLights::DimmerFor(Level * Brightness);
 	}
 
-	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* const Carrier, const TOptional<int32> WaitingGobo)
+	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState& Carrier, const TOptional<int32> WaitingGobo)
 	{
-		checkf(Fixture.Carrier == ECarrier::Fixed || Carrier != nullptr, TEXT("A head on a rail or flown batten needs its carrier's state."));
-
 		const FCueState& Cue = State.Cue;
 		const FCueTiming Timing = CueTimingOf(State);
 		const FActChange Change = ActChangeOf(State);
-		const double CarrierTilt = Carrier != nullptr ? Carrier->Tilt : 0.0;
-		const double Travel = Carrier != nullptr ? Carrier->Travel : 0.0;
-		const FVector PlanPosition = PlanPositionOf(Fixture, Carrier);
+		const FVector PlanPosition = RigLayout::PlanPositionOf(Fixture, Carrier);
 
 		if (LightsThePerformer(Fixture))
 		{
-			return KeyLightAt(State, Fixture, PlanPosition, CarrierTilt);
+			return KeyLightAt(State, Fixture, PlanPosition, Carrier.Tilt);
 		}
 
 		// The act's look, on its way from the act before where the score crosses between two.
-		const FBeamLook Entering = ActLook(State, Change.Entering, Fixture, Travel);
+		const FBeamLook Entering = ActLook(State, Change.Entering, Fixture, Carrier.Travel);
 
 		/**
 		 * The pan and tilt that point the head along a focus. A head keeps one home
 		 * through every act and cue, so its positions blend on the pan it is asked for.
 		 */
-		const auto PositionOf = [&Fixture, CarrierTilt, PanHome = Entering.PanHome](const FVector& Focus) {
+		const auto PositionOf = [&Fixture, CarrierTilt = Carrier.Tilt, PanHome = Entering.PanHome](const FVector& Focus) {
 			return FixtureAim::PanTiltFor(Fixture.Mounting, CarrierTilt, Focus, PanHome);
 		};
 		FBeamLook Look = Entering;
@@ -138,7 +124,7 @@ namespace Perihelion::Score
 
 		if (Change.Leaving != Change.Entering)
 		{
-			const FBeamLook Leaving = ActLook(State, Change.Leaving, Fixture, Travel);
+			const FBeamLook Leaving = ActLook(State, Change.Leaving, Fixture, Carrier.Travel);
 			Look = Crossed(Leaving, Entering, Change.Light);
 
 			// Into the finale the columns turn from the audience to the booth, across the
