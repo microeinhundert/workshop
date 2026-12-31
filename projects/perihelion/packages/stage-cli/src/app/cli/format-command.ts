@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
+import { pathArgument } from '#src/app/cli/schema-flag.ts';
 import { checkSources, writeSources } from '#src/features/source-format/lib/source-format.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
@@ -33,7 +34,7 @@ const format = Effect.fn('format')(function* ({ names, shouldOnlyCheck }: Format
 export const formatCommand = Command.make(
   'format',
   {
-    names: Argument.String('file').pipe(
+    names: pathArgument('file').pipe(
       Argument.withDescription("A file or folder to lay out, from the stage's folder or the repository's, and no other; one that is not there or no source of Source/ or Shaders/ is passed over. Without one, both folders are laid out"),
       Argument.variadic(),
     ),
