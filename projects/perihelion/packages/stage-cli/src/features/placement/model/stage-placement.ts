@@ -1,4 +1,5 @@
-import { Array, Function, Option, Result } from 'effect';
+import { between, SHOW_LENGTH } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { Array, Duration, Function, Option, Result, Schema } from 'effect';
 
 import { type ConsoleSetting, settingSwitch } from '#src/features/placement/model/console-setting.ts';
 import { type OpeningPlacement, openingSwitches } from '#src/features/placement/model/opening-placement.ts';
@@ -54,6 +55,12 @@ export const requireCameraPlacement = ({ camera, focalLength, target }: CameraFl
     target: target.value,
   });
 };
+
+/**
+ * A moment a run of the game can start at, seconds: a stage starts with the built-in
+ * Score and wraps a later one, so that a picture's record would name another than it shows.
+ */
+export const PlacedSeconds = Schema.Finite.check(between(0, Duration.toSeconds(SHOW_LENGTH)));
 
 /**
  * Where a run of the game holds the stage: the place it is watched from (the View of the stage's

@@ -41,15 +41,15 @@ namespace Perihelion
 		explicit FProgrammer(TSharedRef<const IScoreSource> InScore = Score::BuiltIn());
 
 		/**
-		 * Goes on over another score with all it holds, from a beat of the one that
-		 * played to a beat of that one. Until `EndRunUp` its crossings stand as they do at that beat.
+		 * Goes on over another score with all it holds, from a beat of the one that played to a beat of that one.
 		 */
 		void PlayOver(TSharedRef<const IScoreSource> Score, double Before, double Now);
 
 		/**
-		 * Lets the crossings go on once the desk has run up to the beat another score came in at.
+		 * Takes the beats asked about from now on for those that lead up to one,
+		 * until told none, so that no picture has come in before it was asked for.
 		 */
-		void EndRunUp();
+		void RunUpTo(TOptional<double> Beat);
 
 		/**
 		 * Holds the fields of the show's state a command sets.

@@ -89,7 +89,6 @@ namespace Perihelion
 		}
 
 		PreRoll();
-		Programmer.EndRunUp();
 		LookAheadAnew();
 		++Changes;
 	}
@@ -784,10 +783,12 @@ namespace Perihelion
 		TArray<FShowFrame> Run;
 		Run.SetNum(Last - First + 1);
 		RunUpPictures.SetNum(Run.Num());
+		Programmer.RunUpTo(BeatNow());
 		ParallelFor(Run.Num(), [this, &Run, &Moment, First](const int32 Step) {
 			const double Clock = MomentOf(First + Step);
 			Run[Step] = AskedAt(Playback.MomentAt(Moment, Clock), FDeviceSeconds(Clock), RunUpPictures[Step]);
 		});
+		Programmer.RunUpTo({});
 
 		Target(MoveTemp(Run[0]));
 		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.

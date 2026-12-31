@@ -84,17 +84,16 @@ namespace Perihelion
 			Picture.CrossedBefore = Picture.CrossedAt(Source->Music(), Before);
 			Picture.Wait = bIsWaiting ? WaitFrom(Score->Music(), Now, Picture.Asked.Crossing.Start) : 0.0;
 			Picture.CountedFrom = Now;
-			Picture.bStands = true;
 		}
 
 		Source = MoveTemp(Score);
 	}
 
-	void FHeldScreens::EndRunUp()
+	void FHeldScreens::RunUpTo(const TOptional<double> Beat)
 	{
 		for (FPicture& Picture : Pictures)
 		{
-			Picture.bStands = false;
+			Picture.RunUpTo = Beat;
 		}
 	}
 
@@ -103,14 +102,23 @@ namespace Perihelion
 		Pictures.Reset();
 	}
 
-	double FHeldScreens::FPicture::GoneAt(const FMusic& Music, const double Beat) const
+	double FHeldScreens::FPicture::SinceAt(const FMusic& Music, const double Beat) const
 	{
 		// The show begins again after its last beat, so a moment before the
 		// command is one a whole show later, by when the use has come in.
 		const double LoopBeats = Music.EndBeat();
 		const double Since = FMath::Fmod(Beat - CountedFrom + LoopBeats, LoopBeats);
 
-		return (bStands || Since > LoopBeats - CommandSlack ? 0.0 : Since) - Wait;
+		return Since > LoopBeats - CommandSlack ? 0.0 : Since;
+	}
+
+	double FHeldScreens::FPicture::GoneAt(const FMusic& Music, const double Beat) const
+	{
+		const double Since = SinceAt(Music, Beat);
+		// What a run-up passes comes before its end, so a beat that seems to come after that is one before the command.
+		const bool bIsBefore = RunUpTo && Since > SinceAt(Music, *RunUpTo) + SameBeat;
+
+		return (bIsBefore ? 0.0 : Since) - Wait;
 	}
 
 	void FHeldScreens::FPicture::CountOn(const FMusic& Music, const double Beat)

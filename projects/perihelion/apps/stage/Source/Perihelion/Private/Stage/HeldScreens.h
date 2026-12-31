@@ -26,15 +26,15 @@ namespace Perihelion
 
 		/**
 		 * Goes on over another score, from a beat of the one that played to a beat of that one: a crossing that has
-		 * begun carries on from as far as it has come, and one that waits begins where the new music lets it. Until
-		 * `EndRunUp` each stands as it does at that beat, whichever beat is asked about.
+		 * begun carries on from as far as it has come, and one that waits begins where the new music lets it.
 		 */
 		void PlayOver(TSharedRef<const IScoreSource> Score, double Before, double Now);
 
 		/**
-		 * Lets the crossings go on once the desk has run up to the beat another score came in at.
+		 * Takes the beats asked about from now on for those that lead up to one, until told none: a crossing that is
+		 * counted from one of them stands before it as it does there, where it would else have come in a show ago.
 		 */
-		void EndRunUp();
+		void RunUpTo(TOptional<double> Beat);
 
 		/**
 		 * Lets go of all it holds.
@@ -138,14 +138,20 @@ namespace Perihelion
 			double CrossedBefore = 0.0;
 
 			/**
-			 * Whether it stands as it is at that beat, whichever beat is asked about: another score is run up to.
+			 * The beat that the beats asked about lead up to, while the desk runs up to one.
 			 */
-			bool bStands = false;
+			TOptional<double> RunUpTo;
 
 			/**
 			 * Whether it has come in whole.
 			 */
 			bool bHasComeIn = false;
+
+			/**
+			 * How many beats after the one it is counted from a beat
+			 * of the music that plays is, 0 up to the music's end.
+			 */
+			double SinceAt(const FMusic& Music, double Beat) const;
 
 			/**
 			 * How many beats after its wait a beat of the music that plays is; under 0 while it waits.

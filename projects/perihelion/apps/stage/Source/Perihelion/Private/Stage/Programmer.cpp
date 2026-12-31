@@ -77,9 +77,9 @@ namespace Perihelion
 		LetGoOfDrawings();
 	}
 
-	void FProgrammer::EndRunUp()
+	void FProgrammer::RunUpTo(const TOptional<double> Beat)
 	{
-		Screens.EndRunUp();
+		Screens.RunUpTo(Beat);
 	}
 
 	void FProgrammer::Program(const FPerihelionShowParameters& Command)

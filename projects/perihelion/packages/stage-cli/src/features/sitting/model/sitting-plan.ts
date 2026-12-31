@@ -1,10 +1,10 @@
 import { ViewZoom } from '@microeinhundert/perihelion-remote-control';
-import { atLeast, ShowSeconds, StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { atLeast, StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array, Duration, Effect, Function, Option, Predicate, Schema, String } from 'effect';
 
 import { CaptureName } from '#src/features/captures/model/capture-name.ts';
 import { takenThrough } from '#src/features/captures/model/capture-request.ts';
-import type { StagePlacement } from '#src/features/placement/model/stage-placement.ts';
+import { PlacedSeconds, type StagePlacement } from '#src/features/placement/model/stage-placement.ts';
 import { FIRST_PICTURE, isFirstPicture, PICTURE_TIME, type Scene, type SittingPicture } from '#src/features/sitting/model/sitting.ts';
 
 /**
@@ -32,9 +32,9 @@ const PlannedPicture = Schema.Struct({
       expected: `a name other than ${FIRST_PICTURE}, which every sitting takes first`,
     }),
   ),
-  playedFrom: Schema.OptionFromOptionalKey(ShowSeconds),
+  playedFrom: Schema.OptionFromOptionalKey(PlacedSeconds),
   requests: Schema.Array(Schema.JsonObject).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  seconds: ShowSeconds,
+  seconds: PlacedSeconds,
   view: StageView,
   zoom: ViewZoom.pipe(Schema.withDecodingDefaultKey(Effect.succeed(1))),
 }).check(

@@ -592,6 +592,7 @@ void FPlaybackSpec::Define()
 				FHeldScreens Screens(MakeShared<FSmallScore>(ChangingMusic()));
 				Screens.Hold(CrossingIn(Case.Key), FScreenPresets(), 10.0);
 				Screens.PlayOver(Next, 12.0, 20.0);
+				Screens.RunUpTo(20.0);
 
 				// The run-up to beat 20 begins before the music's start.
 				for (const double Beat : {156.0, 0.0, 12.0, 20.0})
@@ -599,7 +600,11 @@ void FPlaybackSpec::Define()
 					TestEqual(FString::Printf(TEXT("How far it is in on beat %.0f"), Beat), Screens.StatesAt(Beat)[0].Crossed, Case.Value, 1e-9);
 				}
 
-				Screens.EndRunUp();
+				Screens.RunUpTo(22.0);
+				TestEqual(TEXT("On beat 19 on the way to beat 22"), Screens.StatesAt(19.0)[0].Crossed, Case.Value, 1e-9);
+				TestEqual(TEXT("On beat 21"), Screens.StatesAt(21.0)[0].Crossed, Case.Value > 0.0 ? Case.Value + 0.125 : 0.0, 1e-9);
+
+				Screens.RunUpTo({});
 				TestEqual(TEXT("On beat 20, once the run-up has ended"), Screens.StatesAt(20.0)[0].Crossed, Case.Value, 1e-9);
 				TestEqual(TEXT("On beat 12 a round later"), Screens.StatesAt(12.0)[0].Crossed, 1.0, 1e-9);
 			}
@@ -614,6 +619,15 @@ void FPlaybackSpec::Define()
 			Desk->PlayScore(Next);
 			TestTrue(TEXT("Every View is as far open as without it"), Desk->Frame().OpenStops == Bare->Frame().OpenStops);
 
+			// Frozen, the desk runs up to its moment again with each command.
+			for (FDesk* const Each : {Desk.Get(), Bare.Get()})
+			{
+				Each->Freeze();
+				Each->SetFlashes({});
+			}
+
+			TestTrue(TEXT("And so once it is frozen and takes a command"), Desk->Frame().OpenStops == Bare->Frame().OpenStops);
+
 			Desk->SetTransport({.Seconds = 15.0, .bIsPlaying = false});
 			Bare->SetTransport({.Seconds = 15.0, .bIsPlaying = false});
 			TestFalse(TEXT("And as far once it has been in for long"), Desk->Frame().OpenStops == Bare->Frame().OpenStops);
@@ -626,7 +640,6 @@ void FPlaybackSpec::Define()
 			Screens.Hold(Crossing, FScreenPresets(), 0.0);
 			// A tenth in, it has 21.6 of the music's 22 beats to go.
 			Screens.PlayOver(MakeShared<FSmallScore>(), 2.4, 5.0);
-			Screens.EndRunUp();
 
 			for (const TPair<double, double>& Frame : {TPair<double, double>(11.0, 0.35), TPair<double, double>(4.5, 0.1 + 21.5 / 24.0), TPair<double, double>(5.5, 1.0), TPair<double, double>(10.0, 1.0)})
 			{
