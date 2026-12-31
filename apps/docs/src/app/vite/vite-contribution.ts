@@ -75,6 +75,9 @@ const CONTRIBUTION_TEST: TestSettings = {
   fsModuleCache: false,
   // The suites read the generated pages of `content/docs/` as the build does, so the setup writes them first.
   globalSetup: [`${import.meta.dirname}/generated-pages-setup.ts`],
+  // A suite of the built site first hashes every file the site is built from, in a hook: under 2 s
+  // alone, but under the root check's load longer than the 10 s Vitest gives a hook.
+  hookTimeout: 30_000,
   // The tests of `examples/` are shown on the pages as a reader writes them, without a timeout of their own, and one
   // that runs a hook loads its configuration first: under the root check's load that took longer than Vitest's 5 s.
   testTimeout: 30_000,
