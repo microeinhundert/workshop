@@ -5,6 +5,11 @@ import { CommandRefused } from '#src/shared/model/command-failures.ts';
 import { PageIdSchema } from '#src/shared/model/page-id.ts';
 
 /**
+ * The file that holds the ID of the owner's page.
+ */
+const OWNER_PAGE_FILE = 'page';
+
+/**
  * Reads the ID of a page.
  */
 const decodePageId = Schema.decodeEffect(PageIdSchema);
@@ -17,7 +22,7 @@ export const followsPage = Effect.gen(function* () {
   const path = yield* Path.Path;
   const folder = yield* dashboardFolder;
 
-  return yield* fileSystem.exists(path.join(folder, 'page'));
+  return yield* fileSystem.exists(path.join(folder, OWNER_PAGE_FILE));
 });
 
 /**
@@ -29,7 +34,7 @@ export const pageIdOf = Effect.fn('pageIdOf')(function* (isTrial: boolean) {
   const path = yield* Path.Path;
 
   const folder = yield* dashboardFolder;
-  const file = path.join(folder, isTrial ? 'trial-page' : 'page');
+  const file = path.join(folder, isTrial ? 'trial-page' : OWNER_PAGE_FILE);
 
   const text = yield* fileSystem.readFileString(file).pipe(
     Effect.mapError((cause) => {

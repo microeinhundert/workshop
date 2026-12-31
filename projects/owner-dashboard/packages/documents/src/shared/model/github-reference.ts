@@ -60,6 +60,11 @@ const shownReference = (kind: ReferenceKind, number: number, label: string) => {
 export type GithubReference = typeof ShownReferenceSchema.Type;
 
 /**
+ * Why a reference is never written back.
+ */
+const ONLY_READ = Function.constant('The page only reads references');
+
+/**
  * Reads a stored reference. One without a label is called by its number.
  */
 export const GithubReferenceSchema = StoredReferenceSchema.pipe(
@@ -71,7 +76,7 @@ export const GithubReferenceSchema = StoredReferenceSchema.pipe(
 
       return shownReference(kind, number, shownLabel);
     }),
-    encode: SchemaGetter.forbidden(Function.constant('The page only reads references')),
+    encode: SchemaGetter.forbidden(ONLY_READ),
   }),
 );
 
@@ -85,7 +90,7 @@ const numberedReference = (kind: ReferenceKind, name: string) => {
       decode: SchemaGetter.transform((number) => {
         return shownReference(kind, number, `${name} ${number}`);
       }),
-      encode: SchemaGetter.forbidden(Function.constant('The page only reads references')),
+      encode: SchemaGetter.forbidden(ONLY_READ),
     }),
   );
 };
