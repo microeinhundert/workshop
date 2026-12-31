@@ -1,11 +1,12 @@
 #pragma once
 
 #include "Stage/ColorPresets.h"
+#include "Stage/PhaserClock.h"
 
 namespace Perihelion
 {
 	/**
-	 * What the programmer's values are read at: the colours their names stand for, and the show's beat.
+	 * What programmed values are read at: the colours their names stand for, and where their phasers stand.
 	 */
 	struct FDeskMoment
 	{
@@ -20,8 +21,8 @@ namespace Perihelion
 		const FShowPalette& Palette;
 
 		/**
-		 * The show's beat.
+		 * What the phasers stand by.
 		 */
-		double Beat = 0.0;
+		FPhaserClock Clock;
 	};
 }

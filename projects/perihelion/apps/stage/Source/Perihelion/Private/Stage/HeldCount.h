@@ -3,6 +3,7 @@
 #include "Misc/TVariant.h"
 
 #include "PerihelionCounts.h"
+#include "Stage/PhaserClock.h"
 #include "Stage/RunningPhaser.h"
 #include "Stage/SelectedPlace.h"
 
@@ -30,9 +31,9 @@ namespace Perihelion
 		bool IsRunning() const;
 
 		/**
-		 * What the channel shows at a beat, over what it shows without the programmer.
+		 * What the channel shows at a moment of its phaser, over what it shows without this.
 		 */
-		int32 Over(int32 Shown, double Beat) const;
+		int32 Over(int32 Shown, const FPhaserClock& Clock) const;
 
 	private:
 		/**

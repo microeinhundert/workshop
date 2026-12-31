@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 #include "UObject/Class.h"
 
+#include "ShowFrame.h"
 #include "StageSpace.h"
 #include "Views.h"
 
@@ -198,6 +199,14 @@ void FViewsSpec::Define()
 			TestEqual(TEXT("Open yaw"), Open.Yaw, 43.2, TenthOfDegree);
 			TestEqual(TEXT("Closed field of view"), Closed.VerticalFieldOfView, 54.0, TenthOfDegree);
 			TestEqual(TEXT("Open field of view"), Open.VerticalFieldOfView, 65.0, TenthOfDegree);
+		});
+
+		It(TEXT("frames a loaded Score, whatever act of its own plays, as the closed acts"), [this]() {
+			FShowState State;
+			State.Clock.Act = 4;
+			TestEqual(TEXT("The built-in show's fifth act"), Views::ActFraming(State), 4);
+			State.bHasOwnActs = true;
+			TestEqual(TEXT("A loaded Score's fifth"), Views::ActFraming(State), 0);
 		});
 
 		It(TEXT("drops the Booth view toward the performer as it zooms in"), [this]() {

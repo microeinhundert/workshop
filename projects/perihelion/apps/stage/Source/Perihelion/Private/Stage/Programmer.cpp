@@ -384,7 +384,7 @@ namespace Perihelion
 		Source.Light(Frame, WaitingGobos);
 		RunOn(StoodSeconds, Frame);
 
-		const FDeskMoment Now{.Presets = Presets, .Palette = State.Palette, .Beat = State.Clock.Beat};
+		const FDeskMoment Now{.Presets = Presets, .Palette = State.Palette, .Clock = {.Beat = State.Clock.Beat}};
 
 		for (int32 Projector = 0; Projector < LaserProjectorCount; ++Projector)
 		{
@@ -415,14 +415,14 @@ namespace Perihelion
 	{
 		if (Frame.Show.bIsProgrammable)
 		{
-			const FDeskMoment Now{.Presets = Presets, .Palette = Frame.Show.Palette, .Beat = Frame.Show.Clock.Beat};
+			const FDeskMoment Now{.Presets = Presets, .Palette = Frame.Show.Palette, .Clock = {.Beat = Frame.Show.Clock.Beat}};
 
 			for (int32 Id = 0; Id < FixtureCount; ++Id)
 			{
 				Fixtures[Id].LayOver(Now, Frame.Fixtures[Id]);
 			}
 
-			Frame.ScreenUses = ScreensAt(Frame.Show, Now.Beat);
+			Frame.ScreenUses = ScreensAt(Frame.Show, Now.Clock.Beat);
 		}
 	}
 
@@ -461,6 +461,6 @@ namespace Perihelion
 
 	TArray<FScreenUse> FProgrammer::ScreensAt(const FShowState& State, const double Beat) const
 	{
-		return Screens.At({.Presets = Presets, .Palette = State.Palette, .Beat = Beat}, {State.Screens.Secondary, State.Screens.Primary}, Drawings);
+		return Screens.At({.Presets = Presets, .Palette = State.Palette, .Clock = {.Beat = Beat}}, {State.Screens.Secondary, State.Screens.Primary}, Drawings);
 	}
 }

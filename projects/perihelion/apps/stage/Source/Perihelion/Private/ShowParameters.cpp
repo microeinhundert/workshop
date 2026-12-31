@@ -75,7 +75,7 @@ namespace Perihelion::ShowParameters
 				case EShowScalar::Pulse:
 					return State.Clock.Pulse;
 				case EShowScalar::Act:
-					return State.bIsOver ? NoAct : static_cast<double>(State.Clock.Act);
+					return State.bIsOver || State.bHasOwnActs ? NoAct : static_cast<double>(State.Clock.Act);
 				case EShowScalar::ActCross:
 					return State.Screens.ActCross;
 				case EShowScalar::FlameLevel:

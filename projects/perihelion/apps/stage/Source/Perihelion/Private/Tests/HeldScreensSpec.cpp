@@ -80,7 +80,7 @@ static FPerihelionScreenUse UseOf(const EPerihelionScreenSurfaces Surfaces, cons
  */
 TArray<Perihelion::FScreenUse> At(const double Beat) const
 {
-	return Screens.At({.Presets = Colors, .Palette = {}, .Beat = Beat}, {FLinearColor::Blue, FLinearColor::Red}, Drawings);
+	return Screens.At({.Presets = Colors, .Palette = {}, .Clock = {.Beat = Beat}}, {FLinearColor::Blue, FLinearColor::Red}, Drawings);
 }
 
 /**

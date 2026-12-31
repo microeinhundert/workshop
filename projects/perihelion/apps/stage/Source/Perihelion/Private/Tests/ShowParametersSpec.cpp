@@ -79,7 +79,7 @@ void FShowParametersSpec::Define()
 	using namespace Perihelion;
 
 	Describe(TEXT("Push"), [this]() {
-		It(TEXT("names no act once the show is over, so the canopy leaves the last act's tint"), [this]() {
+		It(TEXT("names no act once the show is over or where the acts are a loaded Score's own, so the canopy has no act's tint"), [this]() {
 			const UMaterialParameterCollection* const Collection = ShowParameters::FindCollection();
 
 			if (!TestNotNull(TEXT("The collection (run `npm run unreal:generate`)"), Collection))
@@ -90,16 +90,26 @@ void FShowParametersSpec::Define()
 			UWorld* const World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("ShowParametersSpec"));
 			UMaterialParameterCollectionInstance* const Written = World->GetParameterCollectionInstance(Collection);
 
-			for (const bool bIsOver : {false, true})
-			{
-				FShowState State;
-				State.Clock.Act = 4;
-				State.bIsOver = bIsOver;
+			/**
+			 * The act that is written for a state.
+			 */
+			const auto ActOf = [this, Written](const FShowState& State) {
 				ShowParameters::Push(*Written, State);
 				float Act = 0.0f;
 				TestTrue(TEXT("The act is there"), Written->GetScalarParameterValue(ShowParameters::Act, Act));
-				TestEqual(bIsOver ? TEXT("Act, over") : TEXT("Act, in the show"), Act, bIsOver ? static_cast<float>(ShowParameters::NoAct) : 4.0f);
-			}
+
+				return Act;
+			};
+
+			FShowState Playing;
+			Playing.Clock.Act = 4;
+			FShowState Over = Playing;
+			Over.bIsOver = true;
+			FShowState Loaded = Playing;
+			Loaded.bHasOwnActs = true;
+			TestEqual(TEXT("Act, in the show"), ActOf(Playing), 4.0f);
+			TestEqual(TEXT("Act, over"), ActOf(Over), static_cast<float>(ShowParameters::NoAct));
+			TestEqual(TEXT("Act, of a loaded Score"), ActOf(Loaded), static_cast<float>(ShowParameters::NoAct));
 
 			World->DestroyWorld(false);
 		});

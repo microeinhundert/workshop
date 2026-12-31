@@ -271,7 +271,7 @@ namespace Perihelion::CrowdMotion
 			const FMusicMoment Moment = Music.MomentAt(Beat);
 			const bool bIsWaiting = IsWaitingBeat(Music, Beat, Desk);
 			const bool bIsDrop = !bIsWaiting && Moment.SinceDrop >= 0.0;
-			const bool bIsFlames = !bIsWaiting && Music.Act(Moment.Act).bOpensWithFlames && Moment.PhraseBeat < CheerBeats;
+			const bool bIsFlames = !bIsWaiting && Moment.bOpensWithFlames && Moment.PhraseBeat < CheerBeats;
 			FDecision Decision;
 			Decision.Body = EPerihelionCrowdMotion::IdleSway;
 

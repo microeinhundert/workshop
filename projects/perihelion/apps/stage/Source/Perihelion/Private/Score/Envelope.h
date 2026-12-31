@@ -74,6 +74,19 @@ namespace Perihelion::Envelope
 	}
 
 	/**
+	 * The kick's envelope at a beat (`FShowClock::Pulse`): a short rise to 1 and a fall toward 0 until the next.
+	 */
+	inline double PulseAt(const double Beat)
+	{
+		// The rise takes 75 ms at the built-in score's tempo, the swell of a lamp and not a flash.
+		constexpr double RiseBeats = 0.16;
+		constexpr double Decay = 5.0;
+		const double SinceBeat = FMath::Frac(Beat);
+
+		return SinceBeat < RiseBeats ? Fade(SinceBeat, 0.0, RiseBeats) : FMath::Exp(-Decay * (SinceBeat - RiseBeats));
+	}
+
+	/**
 	 * The angle, radians, of a movement that turns once in a number of beats. A movement
 	 * whose period divides the score's 192 beats meets itself where the score loops.
 	 */

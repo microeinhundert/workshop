@@ -30,9 +30,9 @@ namespace Perihelion
 		bool IsRunning() const;
 
 		/**
-		 * The effect at a beat of the show.
+		 * The effect at a moment of its phasers.
 		 */
-		FScreenEffect At(double Beat) const;
+		FScreenEffect At(const FPhaserClock& Clock) const;
 
 	private:
 		/**

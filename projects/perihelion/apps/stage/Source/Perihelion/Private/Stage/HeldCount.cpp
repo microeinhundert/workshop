@@ -26,11 +26,11 @@ namespace Perihelion
 		return Base.IsType<FRunning>();
 	}
 
-	int32 FHeldCount::Over(const int32 Shown, const double Beat) const
+	int32 FHeldCount::Over(const int32 Shown, const FPhaserClock& Clock) const
 	{
 		if (const FRunning* const Running = Base.TryGet<FRunning>())
 		{
-			return Running->Phaser->Steps[Phasers::At(*Running->Phaser, Beat, Running->Delay).To].Value;
+			return Running->Phaser->Steps[Phasers::At(*Running->Phaser, Clock, Running->Delay).To].Value;
 		}
 
 		const int32* const Value = Base.TryGet<int32>();

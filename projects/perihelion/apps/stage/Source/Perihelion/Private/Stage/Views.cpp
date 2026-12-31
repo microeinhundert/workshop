@@ -140,6 +140,11 @@ namespace Perihelion::Views
 		}
 	}
 
+	int32 ActFraming(const FShowState& State)
+	{
+		return State.bHasOwnActs ? 0 : State.Clock.Act;
+	}
+
 	FViewPose At(const EPerihelionView View, const int32 Act, const double Seconds, const double Zoom, const double Yaw, const double Pitch)
 	{
 		const bool bIsOpenAct = Act >= FirstOpenAct;

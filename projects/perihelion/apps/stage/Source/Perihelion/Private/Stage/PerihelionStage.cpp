@@ -710,7 +710,7 @@ void APerihelionStage::ShowFrame()
 
 	Frame = MoveTemp(Next);
 	// By the transport, not the show's clock, which a console may program to another moment.
-	Frame.Cameras = Views::Places(Frame.Show.Clock.Act, Desk->AmbientSeconds());
+	Frame.Cameras = Views::Places(Views::ActFraming(Frame.Show), Desk->AmbientSeconds());
 	FrameRevision = Revision;
 
 	if (UMaterialParameterCollectionInstance* const Written = GetWorld()->GetParameterCollectionInstance(Collection))
@@ -763,7 +763,7 @@ void APerihelionStage::PlaceCamera()
 	}
 
 	const FPerihelionViewCommand& ViewCommand = Desk->View();
-	FViewPose Pose = Views::At(ViewCommand.View, Frame.Show.Clock.Act, Desk->AmbientSeconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
+	FViewPose Pose = Views::At(ViewCommand.View, Views::ActFraming(Frame.Show), Desk->AmbientSeconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
 	Pose.Position = Frame.Cameras[static_cast<int32>(ViewCommand.View)];
 	const FCameraExposure Exposure = ViewExposure::Opened(ViewCommand.View, Frame.OpenStops[static_cast<int32>(ViewCommand.View)]);
 	CameraLens::Expose(*Camera->GetCineCameraComponent(), Exposure);

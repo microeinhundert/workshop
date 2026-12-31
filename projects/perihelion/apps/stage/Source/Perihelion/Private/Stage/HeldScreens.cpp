@@ -347,7 +347,7 @@ namespace Perihelion
 	{
 		TArray<FScreenUse> Uses;
 
-		for (FShowing& Showing : ShowingAt(Moment.Beat))
+		for (FShowing& Showing : ShowingAt(Moment.Clock.Beat))
 		{
 			if (Showing.Crossed <= 0.0)
 			{

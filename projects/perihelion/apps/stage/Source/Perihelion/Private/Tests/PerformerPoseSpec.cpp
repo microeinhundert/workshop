@@ -153,7 +153,7 @@ void FPerformerPoseSpec::Define()
 
 		It(TEXT("keep the hand up through what is left after the last whole beat of a music that ends in a cheer"), [this]() {
 			// At 120 beats a minute it ends on beat 16.6.
-			const FMusic Short({{.Beat = 0.0, .Tempo = 120.0}}, {{.Beats = 32, .Energy = 0.7, .bIsCheered = true}}, 16, 8.3);
+			const FMusic Short({{.Beat = 0.0, .Tempo = 120.0}}, {{.Beats = 32, .PhraseBeats = 16, .Energy = 0.7, .DropBeat = 8.0, .bIsCheered = true}}, 8.3);
 
 			for (const double Late : {15.9, 16.3})
 			{

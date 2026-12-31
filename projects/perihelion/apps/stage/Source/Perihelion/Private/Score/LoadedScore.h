@@ -1,0 +1,62 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "Clips/HeadLanes.h"
+#include "Documents/ScoreReader.h"
+#include "Score/MeasuredMusic.h"
+#include "Score/Music.h"
+#include "Score/ScoreSource.h"
+
+namespace Perihelion
+{
+	/**
+	 * A Score that was read, over the music of its Track, as the desk plays it. It lies over darkness: what no
+	 * Clip sets is at rest, but for the Key light, which stands on the performer the whole show through.
+	 */
+	class FLoadedScore final : public IScoreSource
+	{
+	public:
+		/**
+		 * The Score over the music it was read for.
+		 */
+		FLoadedScore(TSharedRef<const FMeasuredMusic> Measured, FScoreDocument Document);
+
+		/**
+		 * Its Acts at the tempos of the music, as long as the sound.
+		 */
+		const FMusic& Music() const override;
+
+		/**
+		 * What its Clips show on the heads at the beat of the frame's clock.
+		 */
+		void Light(FShowFrame& Frame, TConstArrayView<TOptional<int32>> WaitingGobos) const override;
+
+		/**
+		 * No pictures: the screens are black.
+		 */
+		TArray<FScreenUseDrawing> PicturesFrom(const FScreenState& Screens, const FShowClock& Clock) const override;
+
+		/**
+		 * The trusses at rest.
+		 */
+		void Hang(FShowFrame& Frame) const override;
+
+	protected:
+		/**
+		 * Its clock, and the colours of the Act it stands in.
+		 */
+		FShowState MakeState(double Seconds) const override;
+
+	private:
+		/**
+		 * Its music.
+		 */
+		FMusic Played;
+
+		/**
+		 * Its Lanes of heads.
+		 */
+		FHeadLanes Heads;
+	};
+}

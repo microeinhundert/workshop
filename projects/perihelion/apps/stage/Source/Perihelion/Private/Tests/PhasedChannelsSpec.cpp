@@ -587,7 +587,7 @@ void FPhasedChannelsSpec::Define()
 			Asked.Elements.AddDefaulted_GetRef().Id = TEXT("mark");
 			Asked.Mask.Drawing = TEXT("Logo");
 			TestScreens<FScreenLayer, FPerihelionScreenLayer>(Asked, [&Presets, &Drawings](const FPerihelionScreenLayer& Layer, const double Beat) {
-				return FHeldScreenLayer(Layer, {}).At({.Presets = Presets, .Palette = {}, .Beat = Beat}, {FLinearColor::White}, Drawings);
+				return FHeldScreenLayer(Layer, {}).At({.Presets = Presets, .Palette = {}, .Clock = {.Beat = Beat}}, {FLinearColor::White}, Drawings);
 			});
 		});
 
@@ -597,7 +597,7 @@ void FPhasedChannelsSpec::Define()
 				FPerihelionScreenEffect Asked;
 				Asked.Kind = static_cast<EPerihelionScreenEffectKind>(Kind);
 				TestScreens<FScreenEffect, FPerihelionScreenEffect>(Asked, [](const FPerihelionScreenEffect& Effect, const double Beat) {
-					return FHeldScreenEffect(Effect).At(Beat);
+					return FHeldScreenEffect(Effect).At({.Beat = Beat});
 				});
 			}
 		});
