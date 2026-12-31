@@ -49,7 +49,7 @@ namespace Perihelion::ScreenDefaults
 			{.Generator = EScreenGenerator::Drawing, .Cycle = {.Beats = 4.0}, .Softness = 0.0, .Glow = 0.0},
 		};
 
-		static_assert(UE_ARRAY_COUNT(Layers) == static_cast<int32>(EScreenGenerator::Drawing) + 1, "Every generator has its defaults.");
+		static_assert(UE_ARRAY_COUNT(Layers) == static_cast<int32>(EScreenGenerator::ProgrammedCount), "Every generator has its defaults.");
 	}
 
 	const FScreenLayer& LayerOf(const EScreenGenerator Generator)

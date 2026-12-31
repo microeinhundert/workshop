@@ -155,9 +155,16 @@ void FScreenGeneratorCostSpec::Define()
 {
 	using namespace Perihelion;
 
-	for (int32 Number = 0; Number < static_cast<int32>(EScreenGenerator::Drawing); ++Number)
+	for (int32 Number = 0; Number < static_cast<int32>(EScreenGenerator::ProgrammedCount); ++Number)
 	{
 		const EScreenGenerator Generator = static_cast<EScreenGenerator>(Number);
+
+		// What a drawing costs hangs on its SVG (`SvgCostSpec.cpp`).
+		if (Generator == EScreenGenerator::Drawing)
+		{
+			continue;
+		}
+
 		const FString Name = StaticEnum<EPerihelionScreenGenerator>()->GetNameStringByValue(Number);
 
 		It(FString::Printf(TEXT("keeps a full stack of %s within a step of the desk"), *Name), [this, Generator] {

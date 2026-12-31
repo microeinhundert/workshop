@@ -23,6 +23,15 @@ namespace Perihelion::Mirrors
 			return static_cast<uint8>(Mirror) == static_cast<uint8>(Model);
 		}
 
+		/**
+		 * Whether an enumerator of a mirror enum is the last of the model's
+		 * enum, whose enumerators end at a count: the mirror then lacks none.
+		 */
+		template <typename TMirror, typename TModel> constexpr bool IsLast(const TMirror Mirror, const TModel Count)
+		{
+			return static_cast<uint8>(Mirror) + 1 == static_cast<uint8>(Count);
+		}
+
 		static_assert(IsSame(EPerihelionCueFocus::Open, ECueFocus::Open) && IsSame(EPerihelionCueFocus::Cross, ECueFocus::Cross) && IsSame(EPerihelionCueFocus::Halo, ECueFocus::Halo) && IsSame(EPerihelionCueFocus::Relay, ECueFocus::Relay) &&
 						  IsSame(EPerihelionCueFocus::Blade, ECueFocus::Blade) && IsSame(EPerihelionCueFocus::Iris, ECueFocus::Iris),
 			"EPerihelionCueFocus mirrors ECueFocus.");
@@ -38,10 +47,10 @@ namespace Perihelion::Mirrors
 		static_assert(IsSame(EPerihelionFixtureGroup::Apron, EFixtureGroup::Apron) && IsSame(EPerihelionFixtureGroup::RearTruss, EFixtureGroup::RearTruss) && IsSame(EPerihelionFixtureGroup::Rails, EFixtureGroup::Rails) &&
 						  IsSame(EPerihelionFixtureGroup::Ladders, EFixtureGroup::Ladders) && IsSame(EPerihelionFixtureGroup::BackRow, EFixtureGroup::BackRow) && IsSame(EPerihelionFixtureGroup::FlownFront, EFixtureGroup::FlownFront) &&
 						  IsSame(EPerihelionFixtureGroup::FlownSecond, EFixtureGroup::FlownSecond) && IsSame(EPerihelionFixtureGroup::FlownThird, EFixtureGroup::FlownThird) && IsSame(EPerihelionFixtureGroup::FlownRear, EFixtureGroup::FlownRear) &&
-						  IsSame(EPerihelionFixtureGroup::GapColumns, EFixtureGroup::GapColumns) && static_cast<int32>(EFixtureGroup::GapColumns) + 1 == FixtureGroupCount,
+						  IsSame(EPerihelionFixtureGroup::GapColumns, EFixtureGroup::GapColumns) && IsLast(EPerihelionFixtureGroup::GapColumns, EFixtureGroup::Count),
 			"EPerihelionFixtureGroup mirrors EFixtureGroup.");
 		static_assert(IsSame(EPerihelionLaserBank::Low, ELaserBank::Low) && IsSame(EPerihelionLaserBank::Wing, ELaserBank::Wing) && IsSame(EPerihelionLaserBank::Upper, ELaserBank::Upper) && IsSame(EPerihelionLaserBank::Gaps, ELaserBank::Gaps) &&
-						  static_cast<int32>(ELaserBank::Gaps) + 1 == LaserBankCount,
+						  IsLast(EPerihelionLaserBank::Gaps, ELaserBank::Count),
 			"EPerihelionLaserBank mirrors ELaserBank.");
 		static_assert(IsSame(EPerihelionShutterMode::Steady, EShutterMode::Steady) && IsSame(EPerihelionShutterMode::Strobe, EShutterMode::Strobe) && IsSame(EPerihelionShutterMode::RandomStrobe, EShutterMode::RandomStrobe) &&
 						  IsSame(EPerihelionShutterMode::PulseClose, EShutterMode::PulseClose) && IsSame(EPerihelionShutterMode::PulseOpen, EShutterMode::PulseOpen),
@@ -62,7 +71,7 @@ namespace Perihelion::Mirrors
 						  IsSame(EPerihelionScreenGenerator::Vortex, EScreenGenerator::Vortex) && IsSame(EPerihelionScreenGenerator::Scanner, EScreenGenerator::Scanner) && IsSame(EPerihelionScreenGenerator::Barcode, EScreenGenerator::Barcode) &&
 						  IsSame(EPerihelionScreenGenerator::Static, EScreenGenerator::Static) && IsSame(EPerihelionScreenGenerator::Flash, EScreenGenerator::Flash) && IsSame(EPerihelionScreenGenerator::PanelChase, EScreenGenerator::PanelChase) &&
 						  IsSame(EPerihelionScreenGenerator::Blinders, EScreenGenerator::Blinders) && IsSame(EPerihelionScreenGenerator::Waveform, EScreenGenerator::Waveform) && IsSame(EPerihelionScreenGenerator::Beams, EScreenGenerator::Beams) &&
-						  IsSame(EPerihelionScreenGenerator::Horizon, EScreenGenerator::Horizon) && IsSame(EPerihelionScreenGenerator::Drawing, EScreenGenerator::Drawing),
+						  IsSame(EPerihelionScreenGenerator::Horizon, EScreenGenerator::Horizon) && IsSame(EPerihelionScreenGenerator::Drawing, EScreenGenerator::Drawing) && IsLast(EPerihelionScreenGenerator::Drawing, EScreenGenerator::ProgrammedCount),
 			"EPerihelionScreenGenerator mirrors EScreenGenerator.");
 		static_assert(IsSame(EPerihelionScreenDrawingPaint::Own, EScreenDrawingPaint::Own) && IsSame(EPerihelionScreenDrawingPaint::Palette, EScreenDrawingPaint::Palette) && IsSame(EPerihelionScreenDrawingPaint::Luminance, EScreenDrawingPaint::Luminance),
 			"EPerihelionScreenDrawingPaint mirrors EScreenDrawingPaint.");
@@ -70,7 +79,7 @@ namespace Perihelion::Mirrors
 		static_assert(IsSame(EPerihelionScreenReveal::Across, EScreenReveal::Across) && IsSame(EPerihelionScreenReveal::FromCentre, EScreenReveal::FromCentre), "EPerihelionScreenReveal mirrors EScreenReveal.");
 		static_assert(IsSame(EPerihelionScreenBlend::Add, EScreenBlend::Add) && IsSame(EPerihelionScreenBlend::Normal, EScreenBlend::Normal) && IsSame(EPerihelionScreenBlend::Max, EScreenBlend::Max) &&
 						  IsSame(EPerihelionScreenBlend::Subtract, EScreenBlend::Subtract) && IsSame(EPerihelionScreenBlend::Multiply, EScreenBlend::Multiply) && IsSame(EPerihelionScreenBlend::Screen, EScreenBlend::Screen) &&
-						  IsSame(EPerihelionScreenBlend::Mask, EScreenBlend::Mask),
+						  IsSame(EPerihelionScreenBlend::Mask, EScreenBlend::Mask) && IsLast(EPerihelionScreenBlend::Mask, EScreenBlend::Count),
 			"EPerihelionScreenBlend mirrors EScreenBlend.");
 		static_assert(IsSame(EPerihelionScreenDirection::Forward, EScreenDirection::Forward) && IsSame(EPerihelionScreenDirection::Backward, EScreenDirection::Backward) && IsSame(EPerihelionScreenDirection::Alternate, EScreenDirection::Alternate),
 			"EPerihelionScreenDirection mirrors EScreenDirection.");
@@ -80,7 +89,8 @@ namespace Perihelion::Mirrors
 		static_assert(IsSame(EPerihelionScreenEffectKind::Pixelate, EScreenEffect::Pixelate) && IsSame(EPerihelionScreenEffectKind::Twirl, EScreenEffect::Twirl) && IsSame(EPerihelionScreenEffectKind::Warp, EScreenEffect::Warp) &&
 						  IsSame(EPerihelionScreenEffectKind::Glitch, EScreenEffect::Glitch) && IsSame(EPerihelionScreenEffectKind::ZoomPulse, EScreenEffect::ZoomPulse) && IsSame(EPerihelionScreenEffectKind::HueShift, EScreenEffect::HueShift) &&
 						  IsSame(EPerihelionScreenEffectKind::Threshold, EScreenEffect::Threshold) && IsSame(EPerihelionScreenEffectKind::Posterise, EScreenEffect::Posterise) && IsSame(EPerihelionScreenEffectKind::Invert, EScreenEffect::Invert) &&
-						  IsSame(EPerihelionScreenEffectKind::Strobe, EScreenEffect::Strobe) && IsSame(EPerihelionScreenEffectKind::Echo, EScreenEffect::Echo) && IsSame(EPerihelionScreenEffectKind::Split, EScreenEffect::Split),
+						  IsSame(EPerihelionScreenEffectKind::Strobe, EScreenEffect::Strobe) && IsSame(EPerihelionScreenEffectKind::Echo, EScreenEffect::Echo) && IsSame(EPerihelionScreenEffectKind::Split, EScreenEffect::Split) &&
+						  IsLast(EPerihelionScreenEffectKind::Split, EScreenEffect::Count),
 			"EPerihelionScreenEffectKind mirrors EScreenEffect.");
 		static_assert(IsSame(EPerihelionScreenFrame::Canvas, EScreenFrame::Canvas) && IsSame(EPerihelionScreenFrame::Panel, EScreenFrame::Panel), "EPerihelionScreenFrame mirrors EScreenFrame.");
 		static_assert(IsSame(EPerihelionScreenFit::Fill, EScreenFit::Fill) && IsSame(EPerihelionScreenFit::Fit, EScreenFit::Fit) && IsSame(EPerihelionScreenFit::Stretch, EScreenFit::Stretch) && IsSame(EPerihelionScreenFit::Repeat, EScreenFit::Repeat) &&

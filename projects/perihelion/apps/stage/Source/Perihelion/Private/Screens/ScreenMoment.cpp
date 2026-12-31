@@ -133,6 +133,8 @@ namespace Perihelion::ScreenMoment
 					return StageBlendScreen;
 				case EScreenBlend::Mask:
 					return StageBlendMask;
+				case EScreenBlend::Count:
+					break;
 			}
 
 			checkNoEntry();

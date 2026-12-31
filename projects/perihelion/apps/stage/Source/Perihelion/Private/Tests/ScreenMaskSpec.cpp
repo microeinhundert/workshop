@@ -188,7 +188,7 @@ void FScreenMaskSpec::Define()
 	It(TEXT("cuts every generator, and leaves what lies beneath as it was where the drawing is not"), [this]() {
 		const UEnum* const Names = StaticEnum<EPerihelionScreenGenerator>();
 
-		for (int32 Generator = 0; Generator <= static_cast<int32>(EScreenGenerator::Drawing); ++Generator)
+		for (int32 Generator = 0; Generator < static_cast<int32>(EScreenGenerator::ProgrammedCount); ++Generator)
 		{
 			FScreenLayer Layer = Drawn(static_cast<EScreenGenerator>(Generator));
 			// Some of them are dark at one moment.
@@ -201,7 +201,7 @@ void FScreenMaskSpec::Define()
 	});
 
 	It(TEXT("cuts a layer in every blend"), [this]() {
-		for (int32 Blend = 0; Blend <= static_cast<int32>(EScreenBlend::Mask); ++Blend)
+		for (int32 Blend = 0; Blend < static_cast<int32>(EScreenBlend::Count); ++Blend)
 		{
 			FScreenLayer Layer = Drawn(EScreenGenerator::Plasma);
 			Layer.Blend = static_cast<EScreenBlend>(Blend);

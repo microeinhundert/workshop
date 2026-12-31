@@ -117,7 +117,7 @@ void FScreenDefaultsSpec::Define()
 	It(TEXT("give each generator a layer of its own that a command could give too"), [this]() {
 		const UEnum* const Generators = StaticEnum<EPerihelionScreenGenerator>();
 
-		for (int32 Place = 0; Place <= static_cast<int32>(EScreenGenerator::Drawing); ++Place)
+		for (int32 Place = 0; Place < static_cast<int32>(EScreenGenerator::ProgrammedCount); ++Place)
 		{
 			const FString Name = Generators->GetNameStringByValue(Place);
 			const FScreenLayer& Layer = ScreenDefaults::LayerOf(static_cast<EScreenGenerator>(Place));
@@ -146,20 +146,25 @@ void FScreenDefaultsSpec::Define()
 	});
 
 	It(TEXT("give each generator a picture that plays through the show under the limit on flicker"), [this]() {
-		TArray<TFuture<int32>> HeldBack;
+		TMap<EPerihelionScreenGenerator, TFuture<int32>> HeldBack;
 
-		// `Drawing` comes after them and is left out: with no drawing named it shows nothing.
-		for (int32 Place = 0; Place <= static_cast<int32>(EScreenGenerator::Horizon); ++Place)
+		for (int32 Place = 0; Place < static_cast<int32>(EScreenGenerator::ProgrammedCount); ++Place)
 		{
-			HeldBack.Add(AsyncThread([Place]() {
-				return FlashesHeldBack(static_cast<EPerihelionScreenGenerator>(Place), PlayedSeconds);
-			}, PlayingStackBytes));
+			const EPerihelionScreenGenerator Generator = static_cast<EPerihelionScreenGenerator>(Place);
+
+			// With no drawing named, `Drawing` shows nothing.
+			if (Generator != EPerihelionScreenGenerator::Drawing)
+			{
+				HeldBack.Add(Generator, AsyncThread([Generator]() {
+					return FlashesHeldBack(Generator, PlayedSeconds);
+				}, PlayingStackBytes));
+			}
 		}
 
-		for (int32 Place = 0; Place < HeldBack.Num(); ++Place)
+		for (const TPair<EPerihelionScreenGenerator, TFuture<int32>>& Played : HeldBack)
 		{
-			const FString Name = StaticEnum<EPerihelionScreenGenerator>()->GetNameStringByValue(Place);
-			const int32 Flashes = HeldBack[Place].Get();
+			const FString Name = StaticEnum<EPerihelionScreenGenerator>()->GetNameStringByValue(static_cast<int64>(Played.Key));
+			const int32 Flashes = Played.Value.Get();
 			TestTrue(FString::Printf(TEXT("%s loses %d flashes"), *Name, Flashes), Flashes <= MostFlashesHeldBack);
 		}
 	});

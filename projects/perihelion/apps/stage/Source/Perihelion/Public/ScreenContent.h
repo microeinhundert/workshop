@@ -204,14 +204,19 @@ namespace Perihelion
 		Horizon,
 
 		/**
-		 * An SVG: the last that a programmer may use.
+		 * An SVG.
 		 */
 		Drawing,
 
 		/**
-		 * The opening's own, as all below: the star's surface close by, veins of fire over ember.
+		 * How many a programmer may use, all above. The opening's own go on from here.
 		 */
-		Skin,
+		ProgrammedCount,
+
+		/**
+		 * The star's surface close by, veins of fire over ember.
+		 */
+		Skin = ProgrammedCount,
 
 		/**
 		 * The star's limb as a line across the hall, with fire standing on it.
@@ -283,6 +288,11 @@ namespace Perihelion
 		 * What lies beneath shows where the layer is light.
 		 */
 		Mask,
+
+		/**
+		 * How many there are.
+		 */
+		Count,
 	};
 
 	/**
