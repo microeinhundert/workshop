@@ -1,4 +1,4 @@
-import { Array, Function, Number, Option, pipe, Result, Schema } from 'effect';
+import { Array, Function, Number, Option, pipe, Result, Schema, String } from 'effect';
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
 import { counted } from '#src/shared/model/counted.ts';
@@ -9,10 +9,24 @@ import { counted } from '#src/shared/model/counted.ts';
 const PASSED_STATES = ['Success', 'SuccessWithWarnings'];
 
 /**
- * One test of a report: its full name (`Perihelion.StageSpace.Position.…`)
+ * What a test wrote as it ran (`FAutomationExecutionEntry`): an error, a warning or a note,
+ * with the file and the line it comes from, which are empty and -1 where the engine has none.
+ */
+const TestEntry = Schema.Struct({
+  event: Schema.Struct({
+    message: Schema.String,
+    type: Schema.String,
+  }),
+  filename: Schema.String,
+  lineNumber: Schema.Int,
+});
+
+/**
+ * One test of a report: what it wrote, its full name (`Perihelion.StageSpace.Position.…`)
  * and how it ended (`Success`, `Fail`, `NotRun`, `InProcess`).
  */
 const AutomationTest = Schema.Struct({
+  entries: Schema.Array(TestEntry),
   fullTestPath: Schema.String,
   state: Schema.String,
 });
@@ -71,7 +85,27 @@ export const mergedReport = (reports: readonly AutomationReport[]): AutomationRe
 };
 
 /**
- * The tests of a report that did not pass, each with how it ended.
+ * An error of a test in words, indented below the test's name, with its file and line where the engine has them.
+ */
+const errorInWords = ({ event, filename, lineNumber }: typeof TestEntry.Type) => {
+  const place = String.isEmpty(filename) ? '' : ` [${filename}(${lineNumber})]`;
+
+  return `\n  ${String.replaceAll(event.message, '\n', '\n  ')}${place}`;
+};
+
+/**
+ * The errors of a test, in words.
+ */
+const errorsInWords = (entries: AutomationReport['tests'][number]['entries']) => {
+  const errors = Array.filter(entries, ({ event }) => {
+    return event.type === 'Error';
+  });
+
+  return Array.join(Array.map(errors, errorInWords), '');
+};
+
+/**
+ * The tests of a report that did not pass, each with how it ended and its errors below it.
  */
 const unpassedTests = (report: AutomationReport) => {
   return Array.filterMap(report.tests, (test) => {
@@ -79,7 +113,7 @@ const unpassedTests = (report: AutomationReport) => {
       return Result.failVoid;
     }
 
-    return Result.succeed(`${test.fullTestPath} (${test.state})`);
+    return Result.succeed(`\n- ${test.fullTestPath} (${test.state})${errorsInWords(test.entries)}`);
   });
 };
 
@@ -97,7 +131,7 @@ const testsLookedFor = (prefix: Option.Option<string>) => {
 
 /**
  * How many tests passed: fails with `AutomationTestsFailed`, naming each test that did
- * not pass, where one failed, did not run or did not end, and where none ran, as a
+ * not pass with its errors, where one failed, did not run or did not end, and where none ran, as a
  * test filter that matches no test leaves a run, naming the prefix the run was given.
  */
 export const requireTestsPassed = (report: AutomationReport, prefix: Option.Option<string>): Result.Result<number, AutomationTestsFailed> => {
@@ -107,7 +141,7 @@ export const requireTestsPassed = (report: AutomationReport, prefix: Option.Opti
   if (unpassed > 0) {
     return Result.fail(
       AutomationTestsFailed.make({
-        message: `${unpassed} of ${counted(passed + unpassed, 'Automation test')} did not pass: ${Array.join(unpassedTests(report), ', ')}.`,
+        message: `${unpassed} of ${counted(passed + unpassed, 'Automation test')} did not pass:${Array.join(unpassedTests(report), '')}`,
       }),
     );
   }
