@@ -48,6 +48,28 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('fails on a file it cannot read on, whose comments it cannot say are laid out right, though the layout of the others holds', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* carelessStage;
+
+      yield* Effect.result(runComments(root, ['--fix', 'Source', 'Shaders']));
+      yield* fileSystem.writeFileString(path.join(root, 'Shaders', 'Open.ush'), 'float Level()\n{\n');
+
+      const { logLines, value } = yield* printedBy(runComments(root, []));
+
+      assertFailure(
+        value,
+        CommentFindingsReported.make({
+          count: 1,
+          message: 'comments: 1 problem in 1 of 5 files, listed above.',
+        }),
+      );
+      assert.deepStrictEqual(logLines, ['Shaders/Open.ush:2 unreadable: this bracket has no pair, so what lies below it is not checked: let both branches of an `#if` open and close what they open.']);
+    });
+  });
+
   it.effect('fails on the same source, listing every problem, where the whole source is held to the rules', () => {
     return Effect.gen(function* () {
       const root = yield* carelessStage;

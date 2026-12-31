@@ -15,11 +15,13 @@ export type CommentRule = (typeof COMMENT_RULES)[number];
 
 /**
  * The rules on how a comment is laid out, which the whole source keeps: `--fix` settles them in every language but C#.
+ * A file that cannot be read on is among them, since nobody can say how the comments below that place are laid out.
  */
-const LAYOUT_RULES: readonly CommentRule[] = ['doc-form', 'comment-width', 'comment-balance'];
+const LAYOUT_RULES: readonly CommentRule[] = ['unreadable', 'doc-form', 'comment-width', 'comment-balance'];
 
 /**
- * Whether a finding is of a comment's layout, and not of what it says or that there is none.
+ * Whether a finding is of a comment's layout, or keeps it from
+ * being checked, and not of what it says or that there is none.
  */
 export const isOfLayout = ({ rule }: CommentFinding) => {
   return Array.contains(LAYOUT_RULES, rule);
