@@ -4,7 +4,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { reportIn } from '#src/features/automation-tests/lib/test-report.ts';
-import { type AutomationReport, mergedReport, requireTestsPassed } from '#src/features/automation-tests/model/automation-report.ts';
+import { type AutomationReport, mergedReport, requireEveryPart, requireTestsPassed } from '#src/features/automation-tests/model/automation-report.ts';
 import { partReportOf, partsFor, partsOf, type TestPart } from '#src/features/automation-tests/model/test-parts.ts';
 import { besideOthers, inEngineTurn } from '#src/features/engine-line/api/engine-line.ts';
 import { runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
@@ -41,11 +41,13 @@ const printFailure = ({ message }: { readonly message: string }) => {
 };
 
 /**
- * Prints which tests failed in the parts that left a report, on standard error, where another part left none.
+ * Prints which tests failed in the parts that ran some, on standard error, where another part failed as a whole.
  */
 const printFailedTests = Effect.fnUntraced(function* (reports: readonly AutomationReport[], prefix: Option.Option<string>) {
-  if (Array.isReadonlyArrayNonEmpty(reports)) {
-    yield* Effect.fromResult(requireTestsPassed(mergedReport(reports), prefix)).pipe(Effect.catch(printFailure));
+  const report = mergedReport(reports);
+
+  if (Array.isReadonlyArrayNonEmpty(report.tests)) {
+    yield* Effect.fromResult(requireTestsPassed(report, prefix)).pipe(Effect.catch(printFailure));
   }
 });
 
@@ -73,7 +75,7 @@ const runPart = (engine: UnrealEngine, stage: ProjectLayout, { part, prefix }: P
  * Runs the parts of the tests side by side in one turn on the engine line, each to its
  * end whatever becomes of the others, and gives their reports as one. Fails as the first
  * part that left no report does, with the failures of the others on standard error, the
- * tests that failed in those with a report among them.
+ * tests that failed in those with a report among them, and where a part ran no test but another did.
  */
 const runParts = Effect.fnUntraced(function* (prefix: Option.Option<string>, parts: number) {
   const { engine, stage } = yield* builtStage;
@@ -104,7 +106,11 @@ const runParts = Effect.fnUntraced(function* (prefix: Option.Option<string>, par
     return yield* Array.headNonEmpty(failures);
   }
 
-  return mergedReport(reports);
+  return yield* Effect.fromResult(requireEveryPart(reports)).pipe(
+    Effect.tapError(() => {
+      return printFailedTests(reports, prefix);
+    }),
+  );
 });
 
 /**

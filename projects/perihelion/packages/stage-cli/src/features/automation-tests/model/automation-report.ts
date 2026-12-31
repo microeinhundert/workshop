@@ -2,6 +2,7 @@ import { Array, Function, Number, Option, pipe, Result, Schema, String } from 'e
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
 import { counted } from '#src/shared/model/counted.ts';
+import { spokenList } from '#src/shared/model/spoken-list.ts';
 
 /**
  * The states of a test that passed: without warnings or with them (`EAutomationState` of the engine).
@@ -82,6 +83,33 @@ export const mergedReport = (reports: readonly AutomationReport[]): AutomationRe
     succeededWithWarnings: countIn(tests, 'SuccessWithWarnings'),
     tests,
   };
+};
+
+/**
+ * The reports of every part of a run, in the parts' order, as the report of the whole. Fails with
+ * `AutomationTestsFailed`, naming each part that ran no test where another ran some: the stage gives
+ * a part no tests only where there are none at all, so the engine left out those it was given.
+ */
+export const requireEveryPart = (reports: readonly AutomationReport[]): Result.Result<AutomationReport, AutomationTestsFailed> => {
+  const report = mergedReport(reports);
+
+  const idle = Array.filterMap(reports, ({ tests }, index) => {
+    if (Array.isReadonlyArrayNonEmpty(tests)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(`part ${index + 1}`);
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(idle) && Array.isReadonlyArrayNonEmpty(report.tests)) {
+    return Result.fail(
+      AutomationTestsFailed.make({
+        message: `No Automation test ran in ${spokenList(idle)} of the ${reports.length} parts, though the stage shares out its tests to every part: the engine found none of those it was given there. Run them again with --parts 1.`,
+      }),
+    );
+  }
+
+  return Result.succeed(report);
 };
 
 /**

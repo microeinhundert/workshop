@@ -138,13 +138,34 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('test --parts passes on the reports there are where a part found no test for itself', () => {
+  it.effect('test --parts fails with AutomationTestsFailed, naming the part, where the engine found no test in one part though another ran its own', () => {
     return Effect.gen(function* () {
       const { result } = yield* runStage(['test', '--parts', '2'], (effect) => {
         return withRunLog(UNMATCHED_TEST_LOG)(withFirstPartReport(effect, LOOPS_PASSED));
       });
 
-      assertSuccess(result, undefined);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        AutomationTestsFailed.make({
+          message: 'No Automation test ran in part 2 of the 2 parts, though the stage shares out its tests to every part: the engine found none of those it was given there. Run them again with --parts 1.',
+        }),
+      );
+    });
+  });
+
+  it.effect('test --parts says nothing of missing tests where one part ran none and another left no report', () => {
+    return Effect.gen(function* () {
+      const { project, result } = yield* runStage(['test', '--parts', '2'], (effect) => {
+        return withFirstPartReport(effect, '{"succeeded":0,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[]}');
+      });
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const told = yield* TestConsole.errorLines;
+
+      assert.include(causeProblem(failure), `${project}/Saved/Automation/Report/part-2`);
+      assert.notInclude(Array.join(Array.map(told, String.String), ' '), 'No Automation test ran');
     });
   });
 
