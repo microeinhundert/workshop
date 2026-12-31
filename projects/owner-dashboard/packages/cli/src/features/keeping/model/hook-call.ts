@@ -95,15 +95,32 @@ export const Context = Schema.TaggedStruct('Context', {
 });
 
 /**
- * The answer that the harness reads.
+ * What the harness is to do.
  */
-export const answerText = Schema.encodeEffect(
+const DecisionSchema = Schema.Union([Allow, BlockStop, Context]);
+
+/**
+ * Writes the answer that the harness reads.
+ */
+const encodeAnswer = Schema.encodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       output: Schema.Struct({
-        decision: Schema.Union([Allow, BlockStop, Context]),
+        decision: DecisionSchema,
       }),
       protocol: Schema.Literal(PROTOCOL),
     }),
   ),
 );
+
+/**
+ * The answer that the harness reads.
+ */
+export const answerText = (decision: typeof DecisionSchema.Type) => {
+  return encodeAnswer({
+    output: {
+      decision,
+    },
+    protocol: PROTOCOL,
+  });
+};
