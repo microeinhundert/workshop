@@ -60,6 +60,27 @@ layer(docsCheckServices, {
     });
   });
 
+  it.effect('takes the reason of a branch merged in here with its changes', () => {
+    return Effect.gen(function* () {
+      const root = yield* changedRepository({});
+      yield* git(root, ['branch', 'start']);
+      yield* git(root, ['switch', '--quiet', '--create', 'agent']);
+
+      yield* commitChanges(
+        root,
+        {
+          'projects/widgets/packages/widgets/src/app/widgets.ts': surface('changed'),
+        },
+        `Change the widgets\n\n${REASON}`,
+      );
+
+      yield* git(root, ['switch', '--quiet', 'main']);
+      yield* git(root, ['merge', '--quiet', '--no-ff', '--no-edit', 'agent']);
+
+      yield* checkDocs(root, 'start');
+    });
+  });
+
   it.effect('takes no reason from a pull request of another that GitHub merged', () => {
     return Effect.gen(function* () {
       const root = yield* changedRepository({});

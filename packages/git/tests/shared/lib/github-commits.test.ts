@@ -79,7 +79,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('ownCommits leaves out a pull request GitHub merged with its commits, and the merge', () => {
+  it.effect('ownCommits leaves out the commits a merge by GitHub brought in, and no other', () => {
     return Effect.gen(function* () {
       const root = yield* repository();
       yield* git(root, ['branch', 'start']);
@@ -92,7 +92,7 @@ layer(NodeServices.layer, {
 
       const messages = yield* ownMessages(root, 'start');
 
-      assert.deepStrictEqual(messages, ['Own, beside it\n', 'Own, below the other\n']);
+      assert.deepStrictEqual(messages, ['Merge pull request #12\n', 'Own, beside it\n', 'Own, below the other\n']);
     });
   });
 
@@ -130,6 +130,25 @@ layer(NodeServices.layer, {
       const paths = yield* committedPaths(root, ['HEAD'], DEADLINE);
 
       assert.sameMembers([...paths], ['README.md', 'edited.md']);
+    });
+  });
+
+  it.effect('committedPaths lists nothing of a merge of more than two branches, and all of the commits beside it', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository();
+      yield* git(root, ['branch', 'one']);
+      yield* git(root, ['switch', '--quiet', '--create', 'two']);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Two']);
+      yield* git(root, ['switch', '--quiet', 'one']);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'One']);
+      yield* git(root, ['switch', '--quiet', 'main']);
+      yield* stage(root, ['own.md'], 'own\n');
+      yield* git(root, ['commit', '--quiet', '--message', 'Own']);
+      yield* git(root, ['merge', '--quiet', '--message', 'Take both in', 'one', 'two']);
+
+      const paths = yield* committedPaths(root, ['HEAD', 'HEAD^1'], DEADLINE);
+
+      assert.deepStrictEqual(paths, ['own.md']);
     });
   });
 });

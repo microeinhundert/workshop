@@ -46,8 +46,8 @@ const listCommits = Effect.fnUntraced(function* (root: string, args: readonly st
 });
 
 /**
- * The merges GitHub made in a range with the commits each brought in: those of a pull request
- * it merged without squashing it, and of a base it merged into a branch.
+ * The commits the merges GitHub made in a range brought in: those of a pull
+ * request it did not squash, and of a base it merged into a branch.
  */
 const mergedByGitHub = Effect.fnUntraced(function* (root: string, range: string, deadline: Duration.Duration) {
   const listed = yield* listCommits(root, ['--merges', '--format=%ce %H', '--end-of-options', range], deadline);
@@ -71,14 +71,14 @@ const mergedByGitHub = Effect.fnUntraced(function* (root: string, range: string,
     },
   );
 
-  return HashSet.fromIterable(Array.appendAll(merges, Array.flatten(brought)));
+  return HashSet.fromIterable(Array.flatten(brought));
 });
 
 /**
- * The commits since another one that belong to the work in this working copy, newest first: all but the
- * pull requests GitHub merged, squashed or with their commits. An edit made on GitHub's site belongs to it,
- * and so does what was merged in here. A pull request that was rebased or cherry-picked here counts too, since git
- * then writes who did that as its committer. A commit to count from that starts with a dash is one, never an option.
+ * The commits since another one that belong to the work in this working copy, newest first: all but the pull
+ * requests GitHub merged, squashed or with a merge commit. An edit made on GitHub's site belongs to it, and so
+ * does what was merged in here. A pull request that was rebased or cherry-picked counts too, since nothing in
+ * its commits tells of it any more. A commit to count from that starts with a dash is one, never an option.
  */
 export const ownCommits = Effect.fn('ownCommits')(function* (root: string, since: string, deadline: Duration.Duration) {
   const range = `${since}..HEAD`;
@@ -111,7 +111,10 @@ export const committedPaths = Effect.fn('committedPaths')(function* (root: strin
     return [];
   }
 
-  const paths = yield* listCommits(root, ['--no-walk=unsorted', '--diff-merges=remerge', '--name-only', '--no-renames', '--format=', '--end-of-options', ...commits], deadline);
+  // Of a merge of more than two branches git cannot tell what it has otherwise,
+  // and prints a warning among the paths. It makes none that has a conflict.
+  const comparable = ['--max-parents=2', '--diff-merges=remerge'];
+  const paths = yield* listCommits(root, ['--no-walk=unsorted', ...comparable, '--name-only', '--no-renames', '--format=', '--end-of-options', ...commits], deadline);
 
   return Array.dedupe(paths);
 });

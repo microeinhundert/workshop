@@ -35,7 +35,7 @@ This command lists each branch that a pull request merged into `main`. With `--d
 
 This command checks that the docs of each project moved with its public surface. The public surface is every module in a `src/` folder of the project with a line that starts `// @public-surface`. The command fails if such a module changed but no page in `projects/<project>/apps/docs/content/docs` did, and nothing says why. It counts the changes since the branch left `--base`, and those that are not committed.
 
-At the end of a session, the command counts only what the session changed itself. It leaves out each pull request that GitHub merged, because CI already checked it. If you rebased or cherry-picked such a pull request, the command counts it as a change of the session. If you edit a file on GitHub's site, do not end the title of the commit with a number such as `(#12)`: the command then takes the commit for a merged pull request. In CI, where `PULL_REQUEST_DESCRIPTION_FILE` is set, it counts every change of the pull request.
+At the end of a session, the command counts only what the session changed itself. It leaves out each pull request that GitHub squashed or merged with a merge commit, because CI already checked it. If such a pull request was rebased or cherry-picked, the command counts it as a change of the session. It also counts a branch that you merged in yourself. If you edit a file on GitHub's site, do not end the title of the commit with a number such as `(#12)`: the command then takes the commit for a merged pull request. In CI, where `PULL_REQUEST_DESCRIPTION_FILE` is set, it counts every change of the pull request.
 
 ```sh
 npx --no-install repository-checks public-surface --base origin/main
