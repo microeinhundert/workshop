@@ -3,21 +3,13 @@ import { DateTime, Effect, Option } from 'effect';
 
 import type { ChangeRefused } from '#src/shared/model/document-store-failures.ts';
 import { DocumentStore } from '#src/shared/model/document-store.ts';
-import type { OwnerChange } from '#src/shared/model/owner-change.ts';
-
-/**
- * What the page says to a change, where it says anything, and the change that takes it back.
- */
-interface ChangeAnswer {
-  readonly text: Option.Option<string>;
-  readonly undo: Option.Option<OwnerChange>;
-}
+import type { ChangeAnswer, OwnerChange } from '#src/shared/model/owner-change.ts';
 
 /**
  * What the page says to a change that is not saved.
  */
 const NOT_SAVED: ChangeAnswer = {
-  text: Option.some('That was not saved. Try again.'),
+  answer: Option.some('That was not saved. Try again.'),
   undo: Option.none(),
 };
 
@@ -49,7 +41,7 @@ export const savedChange = Effect.fn('savedChange')(function* ({ answer, collect
     })
     .pipe(
       Effect.as<ChangeAnswer>({
-        text: answer,
+        answer,
         undo,
       }),
       Effect.catchTag('ChangeRefused', refusedChange),

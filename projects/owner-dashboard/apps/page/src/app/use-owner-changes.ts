@@ -21,9 +21,9 @@ export const useOwnerChanges = (documentStore: DocumentStore['Service']) => {
      * Saves it, and says what the page answers.
      */
     const saving = Effect.gen(function* () {
-      const { text, undo } = yield* savedChange(change);
+      const { answer, undo } = yield* savedChange(change);
 
-      if (Option.isNone(text)) {
+      if (Option.isNone(answer)) {
         return;
       }
 
@@ -33,7 +33,7 @@ export const useOwnerChanges = (documentStore: DocumentStore['Service']) => {
             onChange(takenBack);
           };
         }),
-        text: text.value,
+        text: answer.value,
       });
     });
 

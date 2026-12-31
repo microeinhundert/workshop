@@ -1,6 +1,6 @@
 import { Option, type Schema, Struct } from 'effect';
 
-import type { OwnerChange } from '#src/shared/model/owner-change.ts';
+import type { ChangeAnswer, OwnerChange } from '#src/shared/model/owner-change.ts';
 
 /**
  * What the owner ticks, or takes the tick from.
@@ -27,7 +27,7 @@ export const tickChange = ({ answer, collection, fieldOf, id, isTicked }: Tickab
   /**
    * Stores one of the two.
    */
-  const stored = (ticked: boolean, answers: Pick<OwnerChange, 'answer' | 'undo'>): OwnerChange => {
+  const stored = (ticked: boolean, answers: ChangeAnswer): OwnerChange => {
     return {
       ...answers,
       collection,
