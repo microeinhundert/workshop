@@ -86,6 +86,22 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('checks the units of a module whose Build.cs changed, where no other module is built on it, and no unit of another module', () => {
+    return Effect.gen(function* () {
+      const root = yield* lintedStage();
+
+      yield* writeFiles(root, {
+        'Source/Perihelion/Private/Layout/Layout.Build.cs': 'public class Layout {}\n',
+      });
+
+      const { analysed, printed, result } = yield* lintChanged(root, ['--since', 'HEAD'], findingNothing);
+
+      assertSuccess(result, undefined);
+      assert.deepStrictEqual(analysed, [LAYOUT]);
+      assert.include(printed, 'checking 1 of the 3 translation units of Source/ for what has changed since HEAD: 1 of a module whose Build.cs changed');
+    });
+  });
+
   it.effect.each([
     {
       file: '.clang-tidy',
@@ -96,6 +112,12 @@ layer(NodeServices.layer, {
   ])('checks every unit where $file changed, which decides how each is analysed', ({ file }) => {
     return Effect.gen(function* () {
       const root = yield* lintedStage();
+
+      yield* writeFiles(root, {
+        'Source/PerihelionEditor/PerihelionEditor.Build.cs': 'public class PerihelionEditor { string[] Names = { "Core", "Perihelion" }; }\n',
+      });
+      yield* git(root, ['add', '--all']);
+      yield* git(root, ['commit', '--quiet', '--message', 'The editor module, built on the other']);
 
       yield* writeFiles(root, {
         [file]: 'changed\n',

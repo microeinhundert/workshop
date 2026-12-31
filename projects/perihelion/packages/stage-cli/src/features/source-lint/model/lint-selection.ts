@@ -27,11 +27,13 @@ export interface NotedUnit extends ProjectUnit {
 }
 
 /**
- * The project's files as they stand: those changed since the commit the lint looks back to, and when each file a note
- * names was last written, in milliseconds, without those that are not there.
+ * The project's files as they stand: those changed since the commit the lint looks back
+ * to, the folders of the modules whose build file is among them, and when each file a
+ * note names was last written, in milliseconds, without those that are not there.
  */
 interface ProjectFiles {
   readonly changed: HashSet.HashSet<string>;
+  readonly changedModules: readonly string[];
   readonly writtenAt: HashMap.HashMap<string, number>;
 }
 
@@ -61,22 +63,29 @@ interface ReachedUnits extends UnitSelection {
 }
 
 /**
- * How the names of the files end that decide how every translation unit is
- * analysed: the checks, and what the build tool makes the units' arguments of.
+ * How the names of the files end that decide how every translation unit is analysed:
+ * the checks, and what the build tool makes the arguments of all the units of.
  */
-const DECIDING_ENDS = ['.clang-tidy', '.Build.cs', '.Target.cs', '.uproject', '.uplugin'];
+const DECIDING_ENDS = ['.clang-tidy', '.Target.cs', '.uproject', '.uplugin'];
 
 /**
- * Why a translation unit is checked for what has changed: it changed itself, it includes a file that did, or it may,
- * since the build's note of its includes is not there or does not hold.
+ * How the name of the build file of a module ends, after the module's own name. The build
+ * tool makes the arguments of the module's units of it, and of those of the modules built on it.
  */
-type Reason = 'including' | 'own' | 'untold';
+export const BUILD_FILE_END = '.Build.cs';
+
+/**
+ * Why a translation unit is checked for what has changed: it changed itself, the build file of its module did, it
+ * includes a file that did, or it may, since the build's note of its includes is not there or does not hold.
+ */
+type Reason = 'including' | 'module' | 'own' | 'untold';
 
 /**
  * The reasons, in the order they are told, with the words that follow the count of their units.
  */
 const REASONS: readonly (readonly [reason: Reason, words: string])[] = [
   ['own', 'changed'],
+  ['module', 'of a module whose Build.cs changed'],
   ['including', 'including a changed file'],
   ['untold', 'whose includes no up-to-date dependency file of the build tells (`npm run unreal:build` writes them)'],
 ];
@@ -88,6 +97,13 @@ export const decidesEveryUnit = (file: string) => {
   return Array.some(DECIDING_ENDS, (end) => {
     return String.endsWith(file, end);
   });
+};
+
+/**
+ * Whether a file is the build file of a module.
+ */
+export const isBuildFile = (file: string) => {
+  return String.endsWith(file, BUILD_FILE_END);
 };
 
 /**
@@ -106,13 +122,19 @@ const isCurrentNote = (source: string, { files, writtenAt }: IncludesNote, proje
 };
 
 /**
- * Why a unit is to be checked, none where nothing it is made of has changed.
+ * Whether a unit is of a module whose build file changed.
  */
-const reasonFor = ({ file, note }: NotedUnit, project: ProjectFiles): Option.Option<Reason> => {
-  if (HashSet.has(project.changed, file)) {
-    return Option.some('own');
-  }
+const isOfChangedModule = ({ file }: ProjectUnit, { changedModules }: ProjectFiles) => {
+  return Array.some(changedModules, (folder) => {
+    return String.startsWith(file, `${folder}/`);
+  });
+};
 
+/**
+ * Why the files a unit includes are a reason to check it, none where
+ * the build's note of them holds and none of them has changed.
+ */
+const reasonInIncludes = ({ file, note }: NotedUnit, project: ProjectFiles): Option.Option<Reason> => {
   if (Option.isNone(note)) {
     return Option.some('untold');
   }
@@ -133,8 +155,23 @@ const reasonFor = ({ file, note }: NotedUnit, project: ProjectFiles): Option.Opt
 };
 
 /**
- * The translation units to check for what has changed: those that changed, those that include a file that did as the
- * build noted it, and those whose includes no note of the build tells.
+ * Why a unit is to be checked, none where nothing it is made of has changed.
+ */
+const reasonFor = (unit: NotedUnit, project: ProjectFiles): Option.Option<Reason> => {
+  if (HashSet.has(project.changed, unit.file)) {
+    return Option.some('own');
+  }
+
+  if (isOfChangedModule(unit, project)) {
+    return Option.some('module');
+  }
+
+  return reasonInIncludes(unit, project);
+};
+
+/**
+ * The translation units to check for what has changed: those that changed, those of a module whose build file did,
+ * those that include a file that did as the build noted it, and those whose includes no note of the build tells.
  */
 export const unitsToCheck = (units: readonly NotedUnit[], project: ProjectFiles): UnitSelection => {
   const reasons = Array.map(units, (unit) => {
