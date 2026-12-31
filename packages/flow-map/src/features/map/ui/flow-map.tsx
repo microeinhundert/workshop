@@ -1,7 +1,7 @@
-import { Array, Function, Option, Record, Result, Struct } from 'effect';
+import { Array, Option, Record } from 'effect';
 import { type PropsWithChildren, type ReactElement, useId } from 'react';
 
-import { drawnConnections, isAside } from '#src/features/map/model/drawn-connections.ts';
+import { undrawnIn } from '#src/features/map/model/drawn-connections.ts';
 import type { FlowMapDescription, MapBlock } from '#src/features/map/model/flow-map-description.ts';
 import type { FlowMapLayout, PlacedConnection } from '#src/features/map/model/flow-map-layout.ts';
 import type { PlaceId } from '#src/features/map/model/place-id.ts';
@@ -99,15 +99,6 @@ const PlacedBlock = ({ block, layout, undrawn }: PlacedBlockProps) => {
       })}
     </>
   );
-};
-
-/**
- * The blocks from which a line leaves that one column does not show.
- */
-const undrawnIn = ({ connections, groups }: FlowMapDescription) => {
-  return Array.filterMap(drawnConnections(groups, connections), (connection) => {
-    return Result.map(Result.liftPredicate(connection, isAside, Function.constVoid), Struct.get('from'));
-  });
 };
 
 /**

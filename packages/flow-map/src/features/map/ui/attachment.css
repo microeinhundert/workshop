@@ -12,6 +12,7 @@
     color: var(--color-on-due);
   }
 
+  .attachment-title,
   .folded-label {
     font-size: var(--text-body);
     font-weight: 600;

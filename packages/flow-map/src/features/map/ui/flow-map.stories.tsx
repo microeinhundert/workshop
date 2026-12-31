@@ -1,7 +1,7 @@
 import { Array } from 'effect';
 import { expect, waitFor } from 'storybook/test';
 
-import { EXAMPLE_MAP } from '#.storybook/example-map.ts';
+import { EXAMPLE_MAP, STILL_MAP } from '#.storybook/example-map.ts';
 import preview from '#.storybook/preview.ts';
 import { FlowMap } from '#src/features/map/ui/flow-map.tsx';
 
@@ -114,4 +114,35 @@ export const Phone = meta.story({
 
 Phone.test('says in words what no line shows there', async ({ canvas }) => {
   await expect(canvas.getAllByText('Leads to: Heat the ovens')).toHaveLength(2);
+});
+
+/**
+ * Nothing on this map folds away, so an image of it looks the same.
+ */
+export const Still = meta.story({
+  args: {
+    description: STILL_MAP,
+  },
+  tags: ['picture'],
+});
+
+Still.test('offers no press where nothing is behind it', async ({ canvas }) => {
+  await expect(canvas.queryAllByRole('button')).toEqual([]);
+  await expect(canvas.getByText('Taste the first loaf')).toBeVisible();
+});
+
+/**
+ * The same on a phone.
+ */
+export const StillPhone = meta.story({
+  args: {
+    description: STILL_MAP,
+  },
+  globals: {
+    viewport: {
+      value: 'small',
+    },
+  },
+  name: 'Still, phone',
+  tags: ['picture'],
 });

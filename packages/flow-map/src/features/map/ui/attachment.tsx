@@ -18,29 +18,47 @@ interface AttachmentProps {
 }
 
 /**
- * What hangs on a block.
+ * What an attachment says at a press.
  */
-export const Attachment = ({ attachment: { caption, details, isDue, links, title } }: AttachmentProps): ReactElement => {
+const Behind = ({ attachment: { details, links } }: AttachmentProps) => {
+  return (
+    <>
+      {Array.map(keyed(details, String), ({ item, key }) => {
+        return <Detail key={key}>{item}</Detail>;
+      })}
+      {Array.isReadonlyArrayNonEmpty(links) && (
+        <p className="attachment-links">
+          {Array.map(keyed(links, Struct.get('url')), ({ item: { label, url }, key }, index) => {
+            return (
+              <Fragment key={key}>
+                {index === 0 ? '' : ', '}
+                <TextLink url={url}>{label}</TextLink>
+              </Fragment>
+            );
+          })}
+        </p>
+      )}
+    </>
+  );
+};
+
+/**
+ * What hangs on a block. One that has no more to say than its title offers no press.
+ */
+export const Attachment = ({ attachment }: AttachmentProps): ReactElement => {
+  const { caption, details, isDue, links, title } = attachment;
+  const hasMore = Array.isReadonlyArrayNonEmpty(details) || Array.isReadonlyArrayNonEmpty(links);
+
   return (
     <div className="map-block attachment" data-due={isDue}>
       <p className="attachment-caption">{caption}</p>
-      <Folded label={title}>
-        {Array.map(keyed(details, String), ({ item, key }) => {
-          return <Detail key={key}>{item}</Detail>;
-        })}
-        {Array.isReadonlyArrayNonEmpty(links) && (
-          <p className="attachment-links">
-            {Array.map(keyed(links, Struct.get('url')), ({ item: { label, url }, key }, index) => {
-              return (
-                <Fragment key={key}>
-                  {index === 0 ? '' : ', '}
-                  <TextLink url={url}>{label}</TextLink>
-                </Fragment>
-              );
-            })}
-          </p>
-        )}
-      </Folded>
+      {hasMore ? (
+        <Folded label={title}>
+          <Behind attachment={attachment} />
+        </Folded>
+      ) : (
+        <p className="attachment-title">{title}</p>
+      )}
     </div>
   );
 };

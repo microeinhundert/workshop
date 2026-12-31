@@ -1,6 +1,7 @@
-import { Array } from 'effect';
+import { Array, Function, Result, Struct } from 'effect';
 
-import type { MapConnection, MapGroup } from '#src/features/map/model/flow-map-description.ts';
+import type { FlowMapDescription, MapConnection, MapGroup } from '#src/features/map/model/flow-map-description.ts';
+import type { PlaceId } from '#src/features/map/model/place-id.ts';
 
 /**
  * How a line runs: along a sequence of blocks, aside from any, or to what hangs on a block.
@@ -18,7 +19,7 @@ interface DrawnConnection extends Pick<MapConnection, 'from' | 'to'> {
  * Whether a line has an end beside the line of blocks. One column
  * shows none of these, since they would run through others.
  */
-export const isAside = ({ kind }: DrawnConnection): boolean => {
+const isAside = ({ kind }: DrawnConnection): boolean => {
   return kind === 'aside';
 };
 
@@ -47,4 +48,13 @@ export const drawnConnections = (groups: readonly MapGroup[], connections: reado
   });
 
   return [...betweenBlocks, ...toAttachments];
+};
+
+/**
+ * The blocks from which a line leaves that one column does not show.
+ */
+export const undrawnIn = ({ connections, groups }: FlowMapDescription): readonly PlaceId[] => {
+  return Array.filterMap(drawnConnections(groups, connections), (connection) => {
+    return Result.map(Result.liftPredicate(connection, isAside, Function.constVoid), Struct.get('from'));
+  });
 };
