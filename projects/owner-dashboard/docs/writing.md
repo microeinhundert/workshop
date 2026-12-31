@@ -4,14 +4,14 @@ Read this before you store anything on the Dashboard. The owner reads it to know
 
 ## What goes where
 
-| What happened                                                        | What to store                                                                                 |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| You start, wait or finish                                            | `sessions/<id>`: your own document. Set `state`, `doing`, `then`, `activeAt` and `reportedAt` |
-| You took or finished a ticket                                        | the `tickets` of its `streams/<id>`                                                           |
-| A pull request into `main` waits for the owner                       | `merges/<id>`; from `waiting` to `ready` once its checks are green                            |
+| What happened                                                        | What to store                                                                                   |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| You start, wait or finish                                            | `sessions/<id>`: your own document. Set `state`, `doing`, `then`, `activeAt` and `reportedAt`   |
+| You took or finished a ticket                                        | the `tickets` of its `streams/<id>`                                                             |
+| A pull request into `main` waits for the owner                       | `merges/<id>`; from `waiting` to `ready` once its checks are green                              |
 | A pull request the page asks for has merged                          | what [`compare`](#the-whole-page) prints: it takes the merge off and adds `log/merged-<number>` |
-| You decided something without the owner that they would want to know | `decisions/<id>`                                                                              |
-| Only the owner can do something                                      | `tasks/<id>`, with the steps                                                                  |
+| You decided something without the owner that they would want to know | `decisions/<id>`                                                                                |
+| Only the owner can do something                                      | `tasks/<id>`, with the steps                                                                    |
 
 One session looks after the others. It creates the `sessions/<id>` of one that has not started, and it alone changes what speaks for the whole line: `status/now`, the `order` of a document that exists, and a session's `after`, `waits` and `health`. It may correct any field of a session that ended without a last report. Every write of it goes by the version too. Tell it what should change there.
 
