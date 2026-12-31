@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, Function, pipe, String, Struct } from 'effect';
+import { Array, Effect, Function, pipe, String, Struct } from 'effect';
 
-import { type ExampleFiles, exampleFiles, exampleRepository, exampleText, runExample, withConfig } from '#tests/helpers/example-repository.ts';
+import { COMMAND_TIMEOUT, type ExampleFiles, exampleFiles, exampleRepository, exampleText, runExample, withConfig } from '#tests/helpers/example-repository.ts';
 
 /**
  * The folder of the examples of the built-in Checks, one folder per page.
@@ -50,11 +50,6 @@ const CHECKS = Array.flatMap(PAGES, ({ checks, page }) => {
     };
   });
 });
-
-/**
- * A case makes a git repository and starts the command, up to eight tenths of a second alone.
- */
-const COMMAND_TIMEOUT = Duration.toMillis(Duration.seconds(8));
 
 /**
  * The files every example of a page starts from, its configuration included.

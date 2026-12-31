@@ -39,6 +39,9 @@ export const StaticSearchDialog = (props: SharedProps): ReactElement => {
           <SearchDialogClose />
         </SearchDialogHeader>
         <SearchDialogList
+          // The box grows to the height of its results. With fumadocs' `overflow-hidden` it can be scrolled
+          // while it does, and springs back at its full height, which moves a result away under a press.
+          className="overflow-clip"
           Empty={() => {
             return <NothingFound />;
           }}
