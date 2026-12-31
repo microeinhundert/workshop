@@ -188,7 +188,7 @@ void FGapColumnsSpec::Define()
 		});
 
 		It(TEXT("lights the columns in every act"), [this]() {
-			double Brightest[ActCount] = {};
+			double Brightest[Score::ActCount] = {};
 
 			for (int32 Sample = 0; Sample < SampleCount; ++Sample)
 			{
@@ -200,7 +200,7 @@ void FGapColumnsSpec::Define()
 				}
 			}
 
-			for (int32 Act = 0; Act < ActCount; ++Act)
+			for (int32 Act = 0; Act < Score::ActCount; ++Act)
 			{
 				TestTrue(FString::Printf(TEXT("Act %d lights a column head (brightest %.3f)"), Act, Brightest[Act]), Brightest[Act] > 0.015);
 			}

@@ -4,7 +4,7 @@
 #include "Algo/AnyOf.h"
 #include "Algo/Transform.h"
 
-#include "Score.h"
+#include "Score/Music.h"
 #include "Stage/RigOrder.h"
 #include "Stage/Selections.h"
 
@@ -12,11 +12,6 @@ namespace Perihelion
 {
 	namespace
 	{
-		/**
-		 * The beats of the whole show, after which it begins again.
-		 */
-		constexpr double LoopBeats = ActCount * Score::BeatsPerAct;
-
 		/**
 		 * How far before its command a moment still counts as the command's, beats: the desk
 		 * samples the show in steps, and the one a command falls in may start before it.
@@ -34,35 +29,35 @@ namespace Perihelion
 		constexpr int32 MostOnTheirWay = 4;
 
 		/**
-		 * The beats from one place a crossing may begin at to the next, 0 for any.
+		 * The first place from a beat of the music on that a crossing may begin at, a beat.
 		 */
-		double SpacingOf(const EPerihelionScreenCrossingStart Start)
+		double StartFrom(const FMusic& Music, const double Beat, const EPerihelionScreenCrossingStart Start)
 		{
+			constexpr double BeatsPerBar = 4.0;
+
 			switch (Start)
 			{
 				case EPerihelionScreenCrossingStart::Now:
-					return 0.0;
+					return Beat;
 				case EPerihelionScreenCrossingStart::Beat:
-					return 1.0;
+					return FMath::CeilToDouble(Beat);
 				case EPerihelionScreenCrossingStart::Bar:
-					return 4.0;
+					return FMath::CeilToDouble(Beat / BeatsPerBar) * BeatsPerBar;
 				case EPerihelionScreenCrossingStart::Phrase:
-					return 16.0;
+					return Music.PhraseFrom(Beat);
 			}
 
 			checkNoEntry();
 
-			return 0.0;
+			return Beat;
 		}
 
 		/**
-		 * How long after a beat of the show a crossing begins, beats: none where it may begin there.
+		 * How long after a beat of the music a crossing begins, beats: none where it may begin there.
 		 */
-		double WaitFrom(const double Beat, const EPerihelionScreenCrossingStart Start)
+		double WaitFrom(const FMusic& Music, const double Beat, const EPerihelionScreenCrossingStart Start)
 		{
-			const double Spacing = SpacingOf(Start);
-
-			return Spacing > 0.0 ? FMath::Max(FMath::CeilToDouble((Beat - SameBeat) / Spacing) * Spacing - Beat, 0.0) : 0.0;
+			return FMath::Max(StartFrom(Music, Beat - SameBeat, Start) - Beat, 0.0);
 		}
 
 		/**
@@ -74,7 +69,16 @@ namespace Perihelion
 		}
 	}
 
-	double FHeldScreens::FPicture::CrossedAt(const double Beat) const
+	FHeldScreens::FHeldScreens(TSharedRef<const IScoreSource> InScore) : Source(MoveTemp(InScore))
+	{
+	}
+
+	void FHeldScreens::LetGo()
+	{
+		Pictures.Reset();
+	}
+
+	double FHeldScreens::FPicture::CrossedAt(const FMusic& Music, const double Beat) const
 	{
 		if (bHasComeIn)
 		{
@@ -83,9 +87,10 @@ namespace Perihelion
 
 		// The show begins again after its last beat, so a moment before the
 		// command is one a whole show later, by when the use has come in.
+		const double LoopBeats = Music.BeatCount();
 		double Since = FMath::Fmod(Beat - AskedAt + LoopBeats, LoopBeats);
 		Since = Since > LoopBeats - CommandSlack ? 0.0 : Since;
-		const double Gone = Since - WaitFrom(AskedAt, Asked.Crossing.Start);
+		const double Gone = Since - WaitFrom(Music, AskedAt, Asked.Crossing.Start);
 
 		if (Asked.Crossing.Kind == EPerihelionScreenCrossingKind::Cut || Asked.Crossing.Beats <= 0.0)
 		{
@@ -151,7 +156,7 @@ namespace Perihelion
 		for (FPicture& Beneath : Pictures)
 		{
 			// One that has not begun gives way at once.
-			if (Beneath.CrossedAt(Beat) <= 0.0)
+			if (Beneath.CrossedAt(Source->Music(), Beat) <= 0.0)
 			{
 				Beneath.Panels.RemoveAll([&Picture](const FScreenUsePanel& Own) {
 					return Picture.Covers(Own.Panel);
@@ -333,7 +338,7 @@ namespace Perihelion
 
 		for (int32 Place = Pictures.Num() - 1; Place >= 0; --Place)
 		{
-			FShowing Showing{.Picture = &Pictures[Place], .Panels = Pictures[Place].Panels, .Crossed = Pictures[Place].CrossedAt(Beat)};
+			FShowing Showing{.Picture = &Pictures[Place], .Panels = Pictures[Place].Panels, .Crossed = Pictures[Place].CrossedAt(Source->Music(), Beat)};
 			Showing.Panels.RemoveAll([&Covered](const FScreenUsePanel& Own) {
 				return Covered.Contains(Own.Panel);
 			});

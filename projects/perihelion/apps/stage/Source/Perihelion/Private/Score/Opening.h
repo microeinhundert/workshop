@@ -14,9 +14,9 @@ namespace Perihelion
 /**
  * The opening: what the stage plays before a show that is started from its beginning, a star that comes
  * out of the dark, the Earth that covers it, the artist's name on the ring it leaves, and one hit, which
- * is the show's first beat. It is counted on a clock of its own from 0, in the score's beats, and it always
- * plays in real time. A pure function of that clock, as the score is of the show's. Whatever else keys to
- * it, a voice or a bed of sound, keys to the beats below.
+ * is the show's first beat. It is counted on a clock of its own from 0, in beats of a tempo of its own
+ * whatever score it leads into, and it always plays in real time. A pure function of that clock, as the score
+ * is of the show's. Whatever else keys to it, a voice or a bed of sound, keys to the beats below.
  */
 namespace Perihelion::Opening
 {
@@ -26,9 +26,14 @@ namespace Perihelion::Opening
 	inline constexpr int32 Beats = 56;
 
 	/**
+	 * Its tempo, beats per minute.
+	 */
+	inline constexpr double Tempo = 128.0;
+
+	/**
 	 * How long it lasts, seconds: a whole number of the desk's steps.
 	 */
-	inline constexpr double LengthSeconds = Beats * 60.0 / Score::Tempo;
+	inline constexpr double LengthSeconds = Beats * 60.0 / Tempo;
 
 	/**
 	 * The unit the shots that run across the hall were drawn in, a share of the picture
@@ -93,7 +98,7 @@ namespace Perihelion::Opening
 	/**
 	 * The same, seconds.
 	 */
-	inline constexpr double RingSeconds = RingBeats * 60.0 / Score::Tempo;
+	inline constexpr double RingSeconds = RingBeats * 60.0 / Tempo;
 
 	/**
 	 * The show's state at a moment of an opening that leads into a score, seconds

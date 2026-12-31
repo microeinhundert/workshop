@@ -405,8 +405,9 @@ namespace Perihelion::Mirrors
 
 	void LayOver(const FPerihelionStrobeParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FStrobeState& Strobe)
 	{
-		// The last two are the desk's: how long the flashes have run, and what the limit on flicker lets pass.
-		[[maybe_unused]] const auto& [Intensity, Plates, Color, Segments, Mode, Rate, FlashSeconds, TailSeconds, SpreadAlong, SpreadAcross, Density, SinceStart, Flashed] = Strobe;
+		// Three are the desk's: how long a beat lasts, how long the
+		// flashes have run, and what the limit on flicker lets pass.
+		[[maybe_unused]] const auto& [Intensity, Plates, Color, Segments, Mode, Rate, FlashSeconds, TailSeconds, SpreadAlong, SpreadAcross, BeatSeconds, Density, SinceStart, Flashed] = Strobe;
 
 		Lay(Held.Intensity, Strobe.Intensity);
 		Lay(Held.Plates, Strobe.Plates);

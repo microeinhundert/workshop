@@ -41,7 +41,7 @@ namespace Perihelion::OpeningPictures
 		/**
 		 * How many beats a second has: a layer whose cycle is this long counts its time in seconds.
 		 */
-		constexpr double BeatsASecond = Score::Tempo / 60.0;
+		constexpr double BeatsASecond = Opening::Tempo / 60.0;
 
 		/**
 		 * The colours of the opening's fire, linear: the ember, the hot of a vein and the pale of its core.

@@ -46,7 +46,7 @@ namespace Perihelion
 		}
 	}
 
-	FDesk::FDesk(TSharedRef<const IScoreSource> InScore) : Playback(MoveTemp(InScore))
+	FDesk::FDesk(TSharedRef<const IScoreSource> InScore) : Playback(InScore), Programmer(MoveTemp(InScore))
 	{
 		const FDeviceSeconds Start(Transport.Seconds);
 		HeadTargets.SetNum(FixtureCount);
@@ -410,7 +410,7 @@ namespace Perihelion
 		const FShowMoment After = Playback.MomentAt(Before, Before.Position() + Moved);
 		Transport.Seconds = After.Seconds;
 		OpeningSeconds = After.OpeningSeconds;
-		constexpr double NameSeconds = Opening::NameBeat * 60.0 / Score::Tempo;
+		constexpr double NameSeconds = Opening::NameBeat * 60.0 / Opening::Tempo;
 		bIsNameDue |= Before.IsOpening() && Before.Position() < NameSeconds && After.Position() >= NameSeconds;
 		++Changes;
 

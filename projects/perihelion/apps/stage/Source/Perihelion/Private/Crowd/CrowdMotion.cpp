@@ -3,42 +3,16 @@
 #include "Containers/StaticArray.h"
 #include "Math/RandomStream.h"
 
-#include "Score.h"
+#include "Score/Music.h"
 
 namespace Perihelion::CrowdMotion
 {
 	namespace
 	{
 		/**
-		 * The beats of the whole show, which loops.
-		 */
-		// NOLINTNEXTLINE(bugprone-incorrect-roundings): the beats are positive, where adding a half rounds to the nearest, and the engine's rounding is not constexpr.
-		constexpr int32 ShowBeats = static_cast<int32>(Score::LoopSeconds * Score::Tempo / 60.0 + 0.5);
-
-		/**
-		 * The energy each act gives the crowd before its drop, 0 to 1: the quiet acts 1 and 4 give little.
-		 */
-		constexpr double ActEnergy[] = {0.6, 0.3, 0.62, 0.66, 0.32, 0.75};
-
-		/**
-		 * The energy a drop adds.
-		 */
-		constexpr double DropEnergy = 0.2;
-
-		/**
-		 * The energy a drop of a quiet act adds, one whose own energy moves nobody to bounce.
-		 */
-		constexpr double QuietDropEnergy = 0.1;
-
-		/**
 		 * The energy of an audience that waits in the dark for the show to begin: nobody bounces, however eager.
 		 */
 		constexpr double WaitingEnergy = 0.2;
-
-		/**
-		 * The acts whose phrases open with the flames, which the crowd cheers.
-		 */
-		constexpr bool bActOpensWithFlames[] = {true, false, false, true, false, false};
 
 		/**
 		 * How much a track's eagerness moves the energy its people feel, either way.
@@ -289,16 +263,15 @@ namespace Perihelion::CrowdMotion
 		}
 
 		/**
-		 * What the music, or the desk, moves a track to do on a beat of the show, 0 to `ShowBeats - 1`.
+		 * What the music, or the desk, moves a track to do on a beat of it, from its first to its last.
 		 */
-		FDecision Feel(const FTrackCharacter& Track, const int32 Beat, const FCrowdState& Desk)
+		FDecision Feel(const FTrackCharacter& Track, const FMusic& Music, const int32 Beat, const FCrowdState& Desk)
 		{
-			const double Energy = FMath::Clamp(EnergyAt(Beat, Desk) + EagernessReach * (2.0 * Track.Eagerness - 1.0), 0.0, 1.0);
-			const int32 Act = Beat / Score::BeatsPerAct;
-			const int32 PhraseBeat = Beat % Score::BeatsPerPhrase;
-			const bool bIsWaiting = IsWaitingBeat(Beat, Desk);
-			const bool bIsDrop = !bIsWaiting && PhraseBeat >= Score::BeatsPerPhrase / 2;
-			const bool bIsFlames = !bIsWaiting && bActOpensWithFlames[Act] && PhraseBeat < CheerBeats;
+			const double Energy = FMath::Clamp(EnergyAt(Music, Beat, Desk) + EagernessReach * (2.0 * Track.Eagerness - 1.0), 0.0, 1.0);
+			const FMusicMoment Moment = Music.MomentAt(Beat);
+			const bool bIsWaiting = IsWaitingBeat(Music, Beat, Desk);
+			const bool bIsDrop = !bIsWaiting && Moment.SinceDrop >= 0.0;
+			const bool bIsFlames = !bIsWaiting && Music.Act(Moment.Act).bOpensWithFlames && Moment.PhraseBeat < CheerBeats;
 			FDecision Decision;
 			Decision.Body = EPerihelionCrowdMotion::IdleSway;
 
@@ -338,20 +311,20 @@ namespace Perihelion::CrowdMotion
 		}
 
 		/**
-		 * What a track decides on a beat of the show: what it feels, but that nobody throws
+		 * What a track decides on a beat of the music: what it feels, but that nobody throws
 		 * an arm down. Who comes from a drop into the quiet keeps bouncing until their arms
 		 * are down too, and who films has their arms down two beats before, and stands still
 		 * for the beat before and the one after, to take the phone up and to put it away.
 		 */
-		FDecision Decide(const FTrackCharacter& Track, const int32 Beat, const FCrowdState& Desk)
+		FDecision Decide(const FTrackCharacter& Track, const FMusic& Music, const int32 Beat, const FCrowdState& Desk)
 		{
-			FDecision Decision = Feel(Track, Beat, Desk);
+			FDecision Decision = Feel(Track, Music, Beat, Desk);
 
 			/**
 			 * What the track feels some beats from now.
 			 */
 			const auto FeelsIn = [&](const int32 Beats) {
-				return Feel(Track, (Beat + Beats + ShowBeats) % ShowBeats, Desk);
+				return Feel(Track, Music, (Beat + Beats + Music.BeatCount()) % Music.BeatCount(), Desk);
 			};
 
 			/**
@@ -384,16 +357,6 @@ namespace Perihelion::CrowdMotion
 			}
 
 			return Decision;
-		}
-
-		/**
-		 * The beat a track's band hears at a show time, from the show's start, within the loop.
-		 */
-		double HeardBeats(const FTrackCharacter& Track, const double ShowSeconds)
-		{
-			const double Heard = FMath::Fmod(ShowSeconds - HearingDelay(Track.Band) + Score::LoopSeconds, Score::LoopSeconds);
-
-			return Heard * Score::Tempo / 60.0;
 		}
 
 		/**
@@ -622,36 +585,28 @@ namespace Perihelion::CrowdMotion
 		return (Beat / LoopBeats - FMath::FloorToDouble(Beat / LoopBeats)) * PlayLength;
 	}
 
-	double MusicEnergy(const int32 Beat)
+	bool IsWaitingBeat(const FMusic& Music, const int32 Beat, const FCrowdState& Desk)
 	{
-		const int32 Act = FMath::Clamp(Beat / Score::BeatsPerAct, 0, static_cast<int32>(UE_ARRAY_COUNT(ActEnergy)) - 1);
-		const double Drop = ActEnergy[Act] < BounceEnergy ? QuietDropEnergy : DropEnergy;
-		const bool bIsDrop = Beat % Score::BeatsPerPhrase >= Score::BeatsPerPhrase / 2;
-
-		return ActEnergy[Act] + (bIsDrop ? Drop : 0.0);
+		return Beat >= Music.BeatCount() - Desk.StoodBeats;
 	}
 
-	bool IsWaitingBeat(const int32 Beat, const FCrowdState& Desk)
-	{
-		return Beat >= ShowBeats - Desk.StoodBeats;
-	}
-
-	double EnergyAt(const int32 Beat, const FCrowdState& Desk)
+	double EnergyAt(const FMusic& Music, const int32 Beat, const FCrowdState& Desk)
 	{
 		if (Desk.bIsEnergyHeld)
 		{
 			return Desk.Energy;
 		}
 
-		return IsWaitingBeat(Beat, Desk) ? WaitingEnergy : MusicEnergy(Beat);
+		return IsWaitingBeat(Music, Beat, Desk) ? WaitingEnergy : Music.MomentAt(Beat).Energy;
 	}
 
-	FTrackPose PoseAt(const FTrackCharacter& Track, const double ShowSeconds, const FCrowdState& Desk)
+	FTrackPose PoseAt(const FTrackCharacter& Track, const FMusic& Music, const double ShowSeconds, const FCrowdState& Desk)
 	{
-		const double Beats = HeardBeats(Track, ShowSeconds);
-		const int32 Beat = FMath::Clamp(FMath::FloorToInt32(Beats), 0, ShowBeats - 1);
-		const FDecision Now = Decide(Track, Beat, Desk);
-		const FDecision Before = Decide(Track, (Beat + ShowBeats - 1) % ShowBeats, Desk);
+		const double Beats = Music.BeatAt(ShowSeconds - HearingDelay(Track.Band));
+		const int32 LastBeat = Music.BeatCount() - 1;
+		const int32 Beat = FMath::Clamp(FMath::FloorToInt32(Beats), 0, LastBeat);
+		const FDecision Now = Decide(Track, Music, Beat, Desk);
+		const FDecision Before = Decide(Track, Music, Beat > 0 ? Beat - 1 : LastBeat, Desk);
 		const double Eased = Ease((Beats - Beat) / ChangeBeats);
 		const double Moves = Beats + Track.PhaseBeats;
 		const bool bIsBodyChanging = Now.Body != Before.Body && Eased < 1.0;

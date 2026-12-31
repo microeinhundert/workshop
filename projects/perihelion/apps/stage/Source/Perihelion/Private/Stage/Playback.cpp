@@ -2,6 +2,7 @@
 
 #include "Algo/Find.h"
 
+#include "Score/Music.h"
 #include "Score/Opening.h"
 #include "Stage/ShowSteps.h"
 
@@ -63,7 +64,7 @@ namespace Perihelion
 
 	double FPlayback::NextActAfter(const FShowMoment& Moment) const
 	{
-		const double* const Next = Moment.IsOpening() ? nullptr : Algo::FindByPredicate(ScoreSource->ActStarts(), [&Moment](const double Start) {
+		const double* const Next = Moment.IsOpening() ? nullptr : Algo::FindByPredicate(ScoreSource->Music().ActStarts(), [&Moment](const double Start) {
 			return Start > Moment.Seconds;
 		});
 

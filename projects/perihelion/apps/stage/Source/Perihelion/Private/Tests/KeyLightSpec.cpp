@@ -18,7 +18,7 @@ namespace
 	 * (`projects/perihelion/docs/design-sheet/crowd-and-performer.md#decision-20`):
 	 * none in the finale, which leaves him to his backlight.
 	 */
-	constexpr double FaceLux[Perihelion::ActCount] = {300.0, 130.0, 300.0, 430.0, 0.0, 0.0};
+	constexpr double FaceLux[Perihelion::Score::ActCount] = {300.0, 130.0, 300.0, 430.0, 0.0, 0.0};
 
 	/**
 	 * How far the light may stand from it, a share: a tenth, which neither a watcher nor a camera sees.
@@ -272,7 +272,7 @@ void FKeyLightSpec::Define()
 
 	Describe(TEXT("The performer's face"), [this]() {
 		It(TEXT("has the design's light in every act, held through its looks, its cues and its hits while the batten flies"), [this]() {
-			for (int32 Act = 0; Act < ActCount; ++Act)
+			for (int32 Act = 0; Act < Score::ActCount; ++Act)
 			{
 				double Least = TNumericLimits<double>::Max();
 				double Most = 0.0;

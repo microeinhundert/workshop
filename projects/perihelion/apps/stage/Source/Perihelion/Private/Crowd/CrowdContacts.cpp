@@ -10,7 +10,8 @@
 #include "Crowd/CrowdMotion.h"
 #include "Crowd/CrowdPose.h"
 #include "PerihelionCrowd.h"
-#include "Score.h"
+#include "Score/Music.h"
+#include "Score/ScoreSource.h"
 #include "StageSpace.h"
 #include "Views.h"
 
@@ -157,10 +158,10 @@ namespace Perihelion::CrowdContacts
 		/**
 		 * The Views' cameras at a moment.
 		 */
-		TArray<FEye> EyesAt(const double Seconds)
+		TArray<FEye> EyesAt(const FMusic& Music, const double Seconds)
 		{
 			TArray<FEye> Eyes;
-			const int32 Act = FMath::Clamp(static_cast<int32>(Seconds * Score::Tempo / 60.0) / Score::BeatsPerAct, 0, 5);
+			const int32 Act = Music.MomentAt(Music.BeatAt(Seconds)).Act;
 
 			for (int32 View = 0; View < ViewCount; ++View)
 			{
@@ -286,6 +287,11 @@ namespace Perihelion::CrowdContacts
 			const FQuestion& Question;
 
 			/**
+			 * The music they move to.
+			 */
+			const FMusic& Music;
+
+			/**
 			 * What poses the tracks for this thread.
 			 */
 			TUniquePtr<FCrowdPose> Poser;
@@ -371,10 +377,10 @@ namespace Perihelion::CrowdContacts
 		ToMesh(Bones);
 	}
 
-	void FBodies::PoseAlive(FCrowdPose& Poser, const FStanding& Person, const double ShowSeconds, const FCrowdState& Desk, const TArrayView<FTransform> Bones) const
+	void FBodies::PoseAlive(FCrowdPose& Poser, const FStanding& Person, const FMusic& Music, const double ShowSeconds, const FCrowdState& Desk, const TArrayView<FTransform> Bones) const
 	{
 		const CrowdMotion::FTrackCharacter& Character = CrowdMotion::Character(Person.Track);
-		const CrowdMotion::FTrackPose Pose = CrowdMotion::PoseAt(Character, ShowSeconds, Desk);
+		const CrowdMotion::FTrackPose Pose = CrowdMotion::PoseAt(Character, Music, ShowSeconds, Desk);
 		Poser.Evaluate(Pose, Character.bIsMirrored, Bones);
 		Life.Apply(PersonLife::At(Person.Person, ShowSeconds, Person.StageYaw, CrowdMotion::Excitement(Pose)), Bones);
 		ToMesh(Bones);
@@ -388,18 +394,18 @@ namespace Perihelion::CrowdContacts
 		}
 	}
 
-	void FBodies::PosesAt(FCrowdPose& Poser, const double ShowSeconds, TArray<FTransform>& Poses, const FCrowdState& Desk) const
+	void FBodies::PosesAt(FCrowdPose& Poser, const FMusic& Music, const double ShowSeconds, TArray<FTransform>& Poses, const FCrowdState& Desk) const
 	{
 		Poses.SetNumUninitialized(CrowdMotion::TrackCount * Parents.Num());
 
 		for (int32 Track = 0; Track < CrowdMotion::TrackCount; ++Track)
 		{
 			const CrowdMotion::FTrackCharacter& Character = CrowdMotion::Character(Track);
-			Pose(Poser, CrowdMotion::PoseAt(Character, ShowSeconds, Desk), Character.bIsMirrored, TArrayView<FTransform>(&Poses[Track * Parents.Num()], Parents.Num()));
+			Pose(Poser, CrowdMotion::PoseAt(Character, Music, ShowSeconds, Desk), Character.bIsMirrored, TArrayView<FTransform>(&Poses[Track * Parents.Num()], Parents.Num()));
 		}
 	}
 
-	FSearch::FSearch(const FBodies& InBodies, const TConstArrayView<FStanding> InPeople, const FQuestion& InQuestion) : Bodies(InBodies), People(InPeople), Question(InQuestion), Poser(InBodies.Poser())
+	FSearch::FSearch(const FBodies& InBodies, const TConstArrayView<FStanding> InPeople, const FQuestion& InQuestion) : Bodies(InBodies), People(InPeople), Question(InQuestion), Music(Score::BuiltIn()->Music()), Poser(InBodies.Poser())
 	{
 		Alive.SetNum(Bodies.BoneCount());
 		Posed.SetNumUninitialized(People.Num() * Bodies.MostVolumes());
@@ -409,7 +415,7 @@ namespace Perihelion::CrowdContacts
 	void FSearch::LookAt(const double Seconds, const TConstArrayView<FIntPoint> Pairs)
 	{
 		Pose(Seconds);
-		const TArray<FEye> Eyes = EyesAt(Seconds);
+		const TArray<FEye> Eyes = EyesAt(Music, Seconds);
 
 		for (const FIntPoint& Pair : Pairs)
 		{
@@ -422,7 +428,7 @@ namespace Perihelion::CrowdContacts
 
 	void FSearch::Pose(const double Seconds)
 	{
-		Bodies.PosesAt(*Poser, Seconds, Poses, Question.Desk);
+		Bodies.PosesAt(*Poser, Music, Seconds, Poses, Question.Desk);
 
 		for (int32 Index = 0; Index < People.Num(); ++Index)
 		{
@@ -433,7 +439,7 @@ namespace Perihelion::CrowdContacts
 
 			if (Person.Person != INDEX_NONE)
 			{
-				Bodies.PoseAlive(*Poser, Person, Seconds, Question.Desk, Alive);
+				Bodies.PoseAlive(*Poser, Person, Music, Seconds, Question.Desk, Alive);
 				Bones = Alive;
 			}
 
@@ -572,6 +578,7 @@ namespace Perihelion::CrowdContacts
 
 	TArray<FSelfMeeting> FindWithin(const FBodies& Bodies, const int32 BodyCount, const double Allowed)
 	{
+		const FMusic& Music = Score::BuiltIn()->Music();
 		TArray<FSelfMeeting> Deepest;
 		Deepest.SetNum(CrowdMotion::TrackCount * BodyCount);
 
@@ -583,10 +590,10 @@ namespace Perihelion::CrowdContacts
 			Bones.SetNum(Bodies.BoneCount());
 			Posed.SetNum(Bodies.MostVolumes());
 
-			for (int32 Moment = 0; Moment < FMath::RoundToInt32(Score::LoopSeconds * MomentsPerSecond); ++Moment)
+			for (int32 Moment = 0; Moment < FMath::RoundToInt32(Music.LengthSeconds() * MomentsPerSecond); ++Moment)
 			{
 				const double Seconds = static_cast<double>(Moment) / MomentsPerSecond;
-				Bodies.Pose(*Poser, CrowdMotion::PoseAt(Character, Seconds, FCrowdState()), Character.bIsMirrored, Bones);
+				Bodies.Pose(*Poser, CrowdMotion::PoseAt(Character, Music, Seconds, FCrowdState()), Character.bIsMirrored, Bones);
 
 				for (int32 Body = 0; Body < BodyCount; ++Body)
 				{

@@ -8,11 +8,6 @@ namespace Perihelion::Score
 	namespace
 	{
 		/**
-		 * The beats a cue plays, over which its movement turns once.
-		 */
-		constexpr double CueBeats = BeatsPerPhrase / 2.0;
-
-		/**
 		 * The point the Iris cue closes on, metres: 9 m over the pit, circling 4 m toward the audience and back, never
 		 * straight under a rail, where a hung head would have to spin about its axis.
 		 */

@@ -26,6 +26,10 @@ namespace Perihelion
 		const TSharedPtr<const FWallName>& Name() const;
 
 		/**
+		 * The music of the score, whose last beats its own state's clock runs up through.
+		 */
+		const FMusic& Music() const override;
+		/**
 		 * Its own rise to the first pose of the score while it plays, and the score's trusses after it.
 		 */
 		void Hang(FShowFrame& Frame) const override;

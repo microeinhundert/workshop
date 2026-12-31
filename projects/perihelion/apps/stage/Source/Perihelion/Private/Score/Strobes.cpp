@@ -24,6 +24,11 @@ namespace Perihelion::Score
 		TAutoConsoleVariable<float> HitLight(TEXT("Perihelion.Strobes.HitLight"), 1.0f, TEXT("The light of the strobe field's hits, a share of its full light, 0 to 1; the accents after the drop keep their share of a hit."), ShowsAgain());
 
 		/**
+		 * How long a beat of the score lasts, seconds.
+		 */
+		constexpr double SecondsPerBeat = 60.0 / Tempo;
+
+		/**
 		 * The tail of a chase's flashes, seconds: long enough that a row still
 		 * glows as the next one strikes, so a band of light runs over the crowd.
 		 */
@@ -62,7 +67,7 @@ namespace Perihelion::Score
 
 			for (const FFieldCue& Cue : FieldCues)
 			{
-				if (Beat >= Cue.Beat && Beat < EndOf(Cue))
+				if (Beat >= Cue.Beat && Beat < EndOf(Cue, SecondsPerBeat))
 				{
 					Latest = &Cue;
 				}
@@ -72,7 +77,7 @@ namespace Perihelion::Score
 		}
 	}
 
-	FStrobeState StrobeIn(const FFieldCue& Cue, const double Beat, const int32 Strobe)
+	FStrobeState StrobeIn(const FFieldCue& Cue, const double BeatSeconds, const double Beat, const int32 Strobe)
 	{
 		const int32 Column = StrobeField::ColumnOf(Strobe);
 		const bool bIsOuter = Column == 0 || Column == StrobeColumnCount - 1;
@@ -82,7 +87,8 @@ namespace Perihelion::Score
 		Look.Plates = bIsOuter ? FMath::Sqrt(Light) : 0.0;
 		Look.Mode = Cue.Kind == EFieldCue::Sparkle ? EStrobeMode::Sparkle : EStrobeMode::Flash;
 		Look.TailSeconds = Cue.TailSeconds;
-		Look.SinceStart = (Beat - Cue.Beat) * 60.0 / Tempo;
+		Look.BeatSeconds = BeatSeconds;
+		Look.SinceStart = (Beat - Cue.Beat) * BeatSeconds;
 
 		if (Cue.Kind == EFieldCue::AlongTheHall || Cue.Kind == EFieldCue::Hit)
 		{
@@ -101,6 +107,6 @@ namespace Perihelion::Score
 	{
 		const FFieldCue* const Cue = CueOn(State.RoofBeat);
 
-		return Cue ? StrobeIn(*Cue, State.RoofBeat, Strobe) : FStrobeState();
+		return Cue ? StrobeIn(*Cue, SecondsPerBeat, State.RoofBeat, Strobe) : FStrobeState();
 	}
 }

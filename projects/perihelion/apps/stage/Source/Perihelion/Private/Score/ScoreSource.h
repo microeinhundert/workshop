@@ -7,7 +7,7 @@
 namespace Perihelion
 {
 	/**
-	 * A score the desk can play: a show with a length, after which it begins again, and acts to jump between.
+	 * A score the desk can play: a show as long as its music (`IPlaybackSource::Music`), after which it begins again.
 	 */
 	class IScoreSource : public IPlaybackSource
 	{
@@ -15,12 +15,7 @@ namespace Perihelion
 		/**
 		 * How long it plays before it begins again, seconds: a whole number of the desk's steps (`ShowSteps`).
 		 */
-		virtual double LengthSeconds() const = 0;
-
-		/**
-		 * When each of its acts starts, seconds, the first at 0 and each after the one before it.
-		 */
-		virtual TConstArrayView<double> ActStarts() const = 0;
+		double LengthSeconds() const;
 
 		/**
 		 * A time taken into its length, seconds: past its end it begins again, and before its start it ends.

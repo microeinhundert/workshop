@@ -23,6 +23,7 @@
 #include "SmoothedMotion.h"
 #include "Stage/OpeningNames.h"
 #include "Svg/SvgDrawing.h"
+#include "Tests/BuiltInMusic.h"
 #include "Tests/HeardLog.h"
 #include "Tests/HeldWorkers.h"
 #include "VenueLayout.h"
@@ -288,7 +289,7 @@ void FOpeningSpec::Define()
 
 			for (int32 Track = 0; Track < CrowdMotion::TrackCount; ++Track)
 			{
-				Brightest = FMath::Max(Brightest, CrowdMotion::PoseAt(CrowdMotion::Character(Track), Score::LoopSeconds + (At - Opening::Beats) * Beat, RigAt(At).Crowd).ScreenLevel);
+				Brightest = FMath::Max(Brightest, CrowdMotion::PoseAt(CrowdMotion::Character(Track), BuiltInMusic(), Score::LoopSeconds + (At - Opening::Beats) * Beat, RigAt(At).Crowd).ScreenLevel);
 			}
 
 			return Brightest;
@@ -427,15 +428,15 @@ void FOpeningSpec::Define()
 		FCrowdState Waits;
 		Waits.StoodBeats = Opening::Beats;
 
-		TestTrue(TEXT("Waits for its last beat"), CrowdMotion::EnergyAt(191, Waits) < 0.3);
-		TestEqual(TEXT("Hears the show from its first"), CrowdMotion::EnergyAt(0, Waits), CrowdMotion::MusicEnergy(0));
-		TestEqual(TEXT("The show's end is itself for who saw no opening"), CrowdMotion::EnergyAt(191, FCrowdState()), CrowdMotion::MusicEnergy(191));
+		TestTrue(TEXT("Waits for its last beat"), CrowdMotion::EnergyAt(BuiltInMusic(), 191, Waits) < 0.3);
+		TestEqual(TEXT("Hears the show from its first"), CrowdMotion::EnergyAt(BuiltInMusic(), 0, Waits), BuiltInMusic().MomentAt(0).Energy);
+		TestEqual(TEXT("The show's end is itself for who saw no opening"), CrowdMotion::EnergyAt(BuiltInMusic(), 191, FCrowdState()), BuiltInMusic().MomentAt(191).Energy);
 
 		int32 Jumping = 0;
 
 		for (int32 Track = 0; Track < CrowdMotion::TrackCount; ++Track)
 		{
-			const CrowdMotion::FLayerPose Body = CrowdMotion::PoseAt(CrowdMotion::Character(Track), Score::LoopSeconds - 4.0 * Beat, Waits).Layer(CrowdAssets::ELayer::Body);
+			const CrowdMotion::FLayerPose Body = CrowdMotion::PoseAt(CrowdMotion::Character(Track), BuiltInMusic(), Score::LoopSeconds - 4.0 * Beat, Waits).Layer(CrowdAssets::ELayer::Body);
 			Jumping += Body.Motion == EPerihelionCrowdMotion::Jump ? 1 : 0;
 		}
 

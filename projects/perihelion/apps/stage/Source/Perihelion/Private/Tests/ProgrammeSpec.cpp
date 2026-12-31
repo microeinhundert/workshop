@@ -263,7 +263,7 @@ namespace
 	 */
 	double MeanOfAct(const FPlayedLoop& Loop, const int32 Act)
 	{
-		constexpr int32 ActSteps = LoopSteps / Perihelion::ActCount;
+		constexpr int32 ActSteps = LoopSteps / Perihelion::Score::ActCount;
 		double Sum = 0.0;
 
 		for (int32 Step = Act * ActSteps; Step < (Act + 1) * ActSteps; ++Step)

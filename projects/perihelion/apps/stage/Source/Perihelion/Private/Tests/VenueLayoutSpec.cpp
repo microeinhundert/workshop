@@ -160,7 +160,7 @@ void FVenueLayoutSpec::Define()
 			const FPanel Face = BattenScreen();
 			double Lowest = TNumericLimits<double>::Max();
 
-			for (int32 HalfBeat = 0; HalfBeat < 2 * ActCount * Score::BeatsPerAct; ++HalfBeat)
+			for (int32 HalfBeat = 0; HalfBeat < 2 * Score::ActCount * Score::BeatsPerAct; ++HalfBeat)
 			{
 				const FShowFrame Frame = Score::FrameAt(HalfBeat * 30.0 / Score::Tempo);
 
