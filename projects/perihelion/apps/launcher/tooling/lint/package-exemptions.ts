@@ -85,18 +85,6 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Only Node says which timers wait, and a component's wait runs on no clock a test could hold.
-    files: ['tests/shared/ui/use-copy.test.ts'],
-    rules: {
-      'import/no-nodejs-modules': [
-        'error',
-        {
-          allow: ['node:process'],
-        },
-      ],
-    },
-  },
-  {
     // The package names its layer `layer`, as the test's own runner does.
     files: ['tests/features/playback/api/unreal-stage-control.reports.test.ts', 'tests/helpers/recorded-sentry.ts'],
     rules: {
