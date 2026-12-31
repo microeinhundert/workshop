@@ -1,10 +1,21 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Path } from 'effect';
+import { Array, Effect, FileSystem, Path } from 'effect';
 
-import { locallyCommittedPaths } from '#src/shared/lib/github-commits.ts';
+import { committedPaths, ownCommits } from '#src/shared/lib/github-commits.ts';
 import { BY_GITHUB, git } from '#tests/helpers/hermetic-git.ts';
 import { DEADLINE, repository } from '#tests/helpers/working-copy-repository.ts';
+
+/**
+ * The messages of the commits `ownCommits` gives, in its order.
+ */
+const ownMessages = Effect.fnUntraced(function* (root: string, since: string) {
+  const commits = yield* ownCommits(root, since, DEADLINE);
+
+  return Array.map(commits, ({ message }) => {
+    return message;
+  });
+});
 
 /**
  * Writes a text to files of a repository and stages them.
@@ -31,55 +42,94 @@ const stage = Effect.fnUntraced(function* (root: string, files: readonly string[
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('GitHub commits', (it) => {
-  it.effect('locallyCommittedPaths lists each path a commit made outside GitHub changed once, whatever its name', () => {
+  it.effect('ownCommits gives the commits since another with their whole messages, newest first, those merged in here included', () => {
     return Effect.gen(function* () {
       const root = yield* repository();
-      yield* git(root, ['branch', 'start']);
-      yield* stage(root, ['größe.md', 'README.md'], 'first\n');
-      yield* git(root, ['commit', '--quiet', '--message', 'First']);
-      yield* stage(root, ['merged.md'], 'merged\n');
-      yield* git(root, ['commit', '--quiet', '--message', 'Merged'], BY_GITHUB);
-      yield* stage(root, ['README.md'], 'second\n');
-      yield* git(root, ['commit', '--quiet', '--message', 'Second']);
+      yield* git(root, ['switch', '--quiet', '--create', 'side']);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Beside'], {
+        GIT_COMMITTER_DATE: '2026-01-01T10:00:00Z',
+      });
+      yield* git(root, ['switch', '--quiet', '--create', 'topic', 'main']);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'First\n\nIts body.\n\nIts end.'], {
+        GIT_COMMITTER_DATE: '2026-01-01T11:00:00Z',
+      });
+      yield* git(root, ['merge', '--quiet', '--message', 'Take the side in', 'side']);
 
-      const paths = yield* locallyCommittedPaths(root, 'start', DEADLINE);
-      const failure = yield* Effect.flip(locallyCommittedPaths(root, '--all', DEADLINE));
+      const messages = yield* ownMessages(root, 'main');
+      const none = yield* ownMessages(root, 'topic');
+      const failure = yield* Effect.flip(ownCommits(root, '--all', DEADLINE));
 
-      assert.sameMembers([...paths], ['größe.md', 'README.md']);
+      assert.deepStrictEqual(messages, ['Take the side in\n', 'First\n\nIts body.\n\nIts end.\n', 'Beside\n']);
+      assert.deepStrictEqual(none, []);
       assert.strictEqual(failure.reason._tag, 'GitRefused');
     });
   });
 
-  it.effect('locallyCommittedPaths lists nothing where GitHub made every commit, or there is none', () => {
+  it.effect('ownCommits leaves out a pull request GitHub squashed, and no other commit GitHub made', () => {
     return Effect.gen(function* () {
       const root = yield* repository();
       yield* git(root, ['branch', 'start']);
-      yield* stage(root, ['merged.md'], 'merged\n');
-      yield* git(root, ['commit', '--quiet', '--message', 'Merged'], BY_GITHUB);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Squashed (#12)\n\nIts body.'], BY_GITHUB);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Merge the two guides'], BY_GITHUB);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Close the issue (#13)']);
 
-      const byGitHub = yield* locallyCommittedPaths(root, 'start', DEADLINE);
-      const none = yield* locallyCommittedPaths(root, 'main', DEADLINE);
+      const messages = yield* ownMessages(root, 'start');
 
-      assert.deepStrictEqual(byGitHub, []);
-      assert.deepStrictEqual(none, []);
+      assert.deepStrictEqual(messages, ['Close the issue (#13)\n', 'Merge the two guides\n']);
     });
   });
 
-  it.effect('locallyCommittedPaths lists of a merge only what it settled itself', () => {
+  it.effect('ownCommits leaves out a pull request GitHub merged with its commits, and the merge', () => {
     return Effect.gen(function* () {
       const root = yield* repository();
-      yield* git(root, ['switch', '--quiet', '--create', 'topic']);
+      yield* git(root, ['branch', 'start']);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Own, below the other']);
+      yield* git(root, ['switch', '--quiet', '--create', 'another']);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Another’s']);
       yield* git(root, ['switch', '--quiet', 'main']);
-      yield* stage(root, ['README.md', 'merged.md'], 'theirs\n');
-      yield* git(root, ['commit', '--quiet', '--message', 'Merged'], BY_GITHUB);
-      yield* git(root, ['switch', '--quiet', 'topic']);
-      yield* git(root, ['merge', '--quiet', '--no-ff', '--no-commit', 'main']);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Own, beside it']);
+      yield* git(root, ['merge', '--quiet', '--no-ff', '--message', 'Merge pull request #12', 'another'], BY_GITHUB);
+
+      const messages = yield* ownMessages(root, 'start');
+
+      assert.deepStrictEqual(messages, ['Own, beside it\n', 'Own, below the other\n']);
+    });
+  });
+
+  it.effect('committedPaths lists each path the commits changed once, whatever its name, and none for no commit', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository();
+      yield* stage(root, ['größe.md', 'README.md'], 'first\n');
+      yield* git(root, ['commit', '--quiet', '--message', 'First']);
+      yield* stage(root, ['between.md'], 'between\n');
+      yield* git(root, ['commit', '--quiet', '--message', 'Between']);
+      yield* stage(root, ['README.md'], 'second\n');
+      yield* git(root, ['commit', '--quiet', '--message', 'Second']);
+
+      const paths = yield* committedPaths(root, ['HEAD', 'HEAD~2'], DEADLINE);
+      const none = yield* committedPaths(root, [], DEADLINE);
+      const failure = yield* Effect.flip(committedPaths(root, ['--all'], DEADLINE));
+
+      assert.sameMembers([...paths], ['größe.md', 'README.md']);
+      assert.deepStrictEqual(none, []);
+      assert.strictEqual(failure.reason._tag, 'GitRefused');
+    });
+  });
+
+  it.effect('committedPaths lists nothing of a merge, even where it settled a conflict', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository();
+      yield* git(root, ['switch', '--quiet', '--create', 'side']);
+      yield* stage(root, ['README.md', 'side.md'], 'theirs\n');
+      yield* git(root, ['commit', '--quiet', '--message', 'Beside']);
+      yield* git(root, ['switch', '--quiet', 'main']);
+      yield* git(root, ['merge', '--quiet', '--no-ff', '--no-commit', 'side']);
       yield* stage(root, ['README.md'], 'settled\n');
-      yield* git(root, ['commit', '--quiet', '--message', 'Take main in']);
+      yield* git(root, ['commit', '--quiet', '--message', 'Take the side in']);
 
-      const paths = yield* locallyCommittedPaths(root, 'topic~1', DEADLINE);
+      const paths = yield* committedPaths(root, ['HEAD'], DEADLINE);
 
-      assert.deepStrictEqual(paths, ['README.md']);
+      assert.deepStrictEqual(paths, []);
     });
   });
 });

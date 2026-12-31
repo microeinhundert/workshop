@@ -63,9 +63,10 @@ export const commitChanges = Effect.fnUntraced(function* (root: string, changes:
 });
 
 /**
- * Writes files and commits all that changed as GitHub commits a pull request it merges.
+ * Writes files and commits all that changed as GitHub commits: a suggestion
+ * it applies, or a pull request it squashes, whose subject ends with its number.
  */
-export const mergePullRequest = Effect.fnUntraced(function* (root: string, changes: FileTree, message: string = 'Merged pull request') {
+export const commitOnGitHub = Effect.fnUntraced(function* (root: string, changes: FileTree, message: string) {
   yield* commitChanges(root, changes, message);
   yield* git(root, ['commit', '--quiet', '--amend', '--no-edit'], BY_GITHUB);
 });

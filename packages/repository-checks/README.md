@@ -35,7 +35,7 @@ This command lists each branch that a pull request merged into `main`. With `--d
 
 This command checks that the docs of each project moved with its public surface. The public surface is every module in a `src/` folder of the project with a line that starts `// @public-surface`. The command fails if such a module changed but no page in `projects/<project>/apps/docs/content/docs` did, and nothing says why. It counts the changes since the branch left `--base`, and those that are not committed.
 
-At the end of a session, the command counts only what the session changed itself. It leaves out each commit that GitHub made, such as a merged pull request, because CI already checked that pull request. In CI, where `PULL_REQUEST_DESCRIPTION_FILE` is set, it counts every change of the pull request.
+At the end of a session, the command counts only what the session changed itself. It leaves out each pull request that GitHub merged, because CI already checked it. If you rebased or cherry-picked such a pull request, the command counts it as a change of the session. In CI, where `PULL_REQUEST_DESCRIPTION_FILE` is set, it counts every change of the pull request.
 
 ```sh
 npx --no-install repository-checks public-surface --base origin/main
@@ -48,7 +48,7 @@ No docs change: every help text stays the same.
 ```
 
 - If the variable `PULL_REQUEST_DESCRIPTION_FILE` names a file, the command looks for the line in that file only. CI writes the description of the pull request into it.
-- Without the variable, the command looks in the messages of the commits that the branch made itself since `--base`, but not in those of GitHub's commits. The check at the end of a session uses this.
+- Without the variable, the command looks in the messages of the commits of the session since `--base`, but not in those of a merged pull request. The check at the end of a session uses this.
 - One line counts for all projects that the branch changes.
 - Exit code 1: the docs of a project did not move, and no line gives a reason. The command names the docs and each changed module.
 - Exit code 2: the command could not check, for example because git does not know the commit.

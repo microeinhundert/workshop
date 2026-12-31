@@ -1,4 +1,4 @@
-import { Array, type Duration, Effect, pipe, Result, String } from 'effect';
+import { Array, type Duration, Effect, HashSet, pipe, Result, String } from 'effect';
 
 import { gitStdout } from '#src/shared/lib/git-run.ts';
 
@@ -8,98 +8,108 @@ import { gitStdout } from '#src/shared/lib/git-run.ts';
 const NUL = '\u0000';
 
 /**
- * How a commit that GitHub made starts where its committer stands on the first line: with the
- * address GitHub commits with where it merges a pull request or a file is edited on its site.
+ * How a commit that GitHub made starts where its committer comes first: with the address GitHub commits with.
  */
-const BY_GITHUB = 'noreply@github.com\n';
+const BY_GITHUB = 'noreply@github.com ';
 
 /**
- * The line of a listed commit that names its committer.
+ * How a pull request that GitHub squashed starts in `COMMIT_FORMAT`: its subject ends with its number. A commit without
+ * one is an edit made or a suggestion applied on GitHub's site, which has the same committer.
  */
-const COMMITTER_LINE = /^.*\n/u;
+const SQUASHED_BY_GITHUB = /^.*\nnoreply@github\.com\n.* \(#\d+\)\n/u;
 
 /**
- * Which commits are read, and what of each.
+ * How `ownCommits` has git print a commit: its hash, its committer and its subject on a line each, then its message.
  */
-interface CommitListing {
+const COMMIT_FORMAT = '%H%n%ce%n%s%n%B';
+
+/**
+ * A commit of a working copy.
+ */
+interface OwnCommit {
+  readonly hash: string;
   /**
-   * The options of `git log` that choose among the commits.
+   * The whole message.
    */
-  readonly options: readonly string[];
-  /**
-   * The placeholder of `git log --format` for what is read of a commit.
-   */
-  readonly placeholder: string;
-  /**
-   * The commit to count from.
-   */
-  readonly since: string;
+  readonly message: string;
 }
 
 /**
- * Reads the commits since another one that GitHub did not make, newest first.
+ * Lists commits in a format of `git log`, an entry each.
  */
-const readLocalCommits = Effect.fnUntraced(function* (root: string, { options, placeholder, since }: CommitListing, deadline: Duration.Duration) {
+const listCommits = Effect.fnUntraced(function* (root: string, args: readonly string[], deadline: Duration.Duration) {
   // A setting of the user, `log.showSignature`, prints what the signature says before each commit.
-  const listed = yield* gitStdout(root, ['log', ...options, '--no-show-signature', '-z', `--format=%ce%n${placeholder}`, '--end-of-options', `${since}..HEAD`], deadline);
+  const listed = yield* gitStdout(root, ['log', '--no-show-signature', '-z', ...args], deadline);
 
-  return pipe(
-    String.split(listed, NUL),
-    Array.filter(String.isNonEmpty),
-    Array.filterMap((commit) => {
-      if (String.startsWith(commit, BY_GITHUB)) {
-        return Result.failVoid;
-      }
-
-      return pipe(commit, String.replace(COMMITTER_LINE, ''), Result.succeed);
-    }),
-  );
+  return pipe(String.split(listed, NUL), Array.filter(String.isNonEmpty));
 });
 
 /**
- * The whole messages of the commits a branch made itself since a commit, newest first: of a branch that was merged in,
- * the message of the merge alone, and none of a commit GitHub made, such as another's pull request that reached the
- * branch. A commit that starts with a dash is one, never an option.
+ * The merges GitHub made in a range with the commits each brought in: those of a pull request
+ * it merged without squashing it, and of a base it merged into a branch.
  */
-export const ownCommitMessages = Effect.fn('ownCommitMessages')((root: string, since: string, deadline: Duration.Duration) => {
-  return readLocalCommits(
-    root,
-    {
-      options: ['--first-parent'],
-      placeholder: '%B',
-      since,
+const mergedByGitHub = Effect.fnUntraced(function* (root: string, range: string, deadline: Duration.Duration) {
+  const listed = yield* listCommits(root, ['--merges', '--format=%ce %H', '--end-of-options', range], deadline);
+
+  const merges = Array.flatMap(listed, (merge) => {
+    if (!String.startsWith(merge, BY_GITHUB)) {
+      return [];
+    }
+
+    return [String.replace(merge, BY_GITHUB, '')];
+  });
+
+  const brought = yield* Effect.forEach(
+    merges,
+    (merge) => {
+      // Without the first parent's, which the merged branch has too where it was cut from them.
+      return listCommits(root, ['--format=%H', '--end-of-options', `${merge}^1..${merge}^2`], deadline);
     },
-    deadline,
+    {
+      concurrency: 1,
+    },
   );
+
+  return HashSet.fromIterable(Array.appendAll(merges, Array.flatten(brought)));
 });
 
 /**
- * The paths that the commits since another one changed, but for the commits GitHub made, each once and relative to the
- * repository's root: what was committed in a working copy, without the pull requests that reached its branch. A merge
- * counts with the files it settled itself, which are as neither side had them. A path stays listed where a later commit
- * took its change back. A commit that starts with a dash is one, never an option.
+ * The commits since another one that belong to the work in this working copy, newest first: all but the
+ * pull requests GitHub merged, squashed or with their commits. An edit made on GitHub's site belongs to it,
+ * and so does what was merged in here. A pull request that was rebased or cherry-picked here counts too, since git
+ * then writes who did that as its committer. A commit to count from that starts with a dash is one, never an option.
  */
-export const locallyCommittedPaths = Effect.fn('locallyCommittedPaths')(function* (root: string, since: string, deadline: Duration.Duration) {
-  const commits = yield* readLocalCommits(
-    root,
-    {
-      options: [],
-      placeholder: '%H',
-      since,
-    },
-    deadline,
-  );
+export const ownCommits = Effect.fn('ownCommits')(function* (root: string, since: string, deadline: Duration.Duration) {
+  const range = `${since}..HEAD`;
+  const merged = yield* mergedByGitHub(root, range, deadline);
+  const commits = yield* listCommits(root, [`--format=${COMMIT_FORMAT}`, '--end-of-options', range], deadline);
 
+  return Array.filterMap(commits, (commit): Result.Result<OwnCommit, void> => {
+    const lines = String.split(commit, '\n');
+    const hash = Array.headNonEmpty(lines);
+
+    if (HashSet.has(merged, hash) || SQUASHED_BY_GITHUB.test(commit)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed({
+      hash,
+      message: pipe(lines, Array.drop(3), Array.join('\n')),
+    });
+  });
+});
+
+/**
+ * The paths some commits changed, each once and relative to the repository's root. A merge counts with none, since
+ * each of its sides has its own commits. A path stays listed where a later commit took its change back.
+ */
+export const committedPaths = Effect.fn('committedPaths')(function* (root: string, commits: readonly string[], deadline: Duration.Duration) {
   // Given no commit, `git log` would list the one `HEAD` names.
   if (Array.isReadonlyArrayEmpty(commits)) {
     return [];
   }
 
-  const changed = yield* gitStdout(
-    root,
-    ['log', '--no-walk=unsorted', '--no-show-signature', '-c', '--name-only', '--no-renames', '-z', '--format=', '--end-of-options', ...commits],
-    deadline,
-  );
+  const paths = yield* listCommits(root, ['--no-walk=unsorted', '--no-diff-merges', '--name-only', '--no-renames', '--format=', '--end-of-options', ...commits], deadline);
 
-  return pipe(String.split(changed, NUL), Array.filter(String.isNonEmpty), Array.dedupe);
+  return Array.dedupe(paths);
 });

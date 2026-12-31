@@ -1,7 +1,7 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
-import { changedPaths, locallyCommittedPaths, mergeBase, ownCommitMessages, untrackedPaths } from '@microeinhundert/git';
+import { changedPaths, committedPaths, mergeBase, ownCommits, untrackedPaths } from '@microeinhundert/git';
 import { carriesMarker } from '@microeinhundert/workspaces';
-import { Array, Config, Duration, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Config, Duration, Effect, FileSystem, Option, Path, Struct } from 'effect';
 
 import { DocsBehind, NoCommonCommit } from '#src/features/public-surface/lib/docs-check-failures.ts';
 import { statesDocsReason } from '#src/features/public-surface/model/docs-reason.ts';
@@ -110,32 +110,35 @@ const branchChanges = Effect.fn('branchChanges')(function* (root: string, forkPo
 });
 
 /**
- * The changed files a session answers for: those it committed or has not committed yet. A pull request GitHub merged
- * since the commit, into the base or into the branch of a spec, was judged by its own run of CI, and its files are left
- * out: a session that merely took it in has nothing to say about them.
+ * What a session answers for since a commit: the files it changed, committed or not, and the messages of its commits,
+ * which may say why no doc changes. A pull request GitHub merged since, into the base or into the branch of a spec, was
+ * judged by its own run of CI: a session that merely took it in has nothing to say about it.
  */
-const ownChanges = Effect.fn('ownChanges')(function* (root: string, forkPoint: string) {
+const sessionWork = Effect.fn('sessionWork')(function* (root: string, forkPoint: string) {
   const changed = yield* branchChanges(root, forkPoint);
-  const committed = yield* locallyCommittedPaths(root, forkPoint, GIT_DEADLINE);
+  const commits = yield* ownCommits(root, forkPoint, GIT_DEADLINE);
+  const committed = yield* committedPaths(root, Array.map(commits, Struct.get('hash')), GIT_DEADLINE);
   const uncommitted = yield* branchChanges(root, 'HEAD');
 
-  return Array.intersection(changed, Array.appendAll(committed, uncommitted));
+  return {
+    // A change the session took back is among its commits, and changed nothing.
+    changed: Array.intersection(changed, Array.appendAll(committed, uncommitted)),
+    reasons: Effect.succeed(Array.map(commits, Struct.get('message'))),
+  };
 });
 
 /**
- * The texts that may say why no doc changes: in CI the description of the pull request alone, where the owner reads
- * the reason before the merge, and elsewhere the messages of the commits the branch made, without those GitHub did.
+ * What a pull request answers for in CI: all it changes, and its description
+ * alone as the reason, where the owner reads it before the merge.
  */
-const reasonTexts = Effect.fnUntraced(function* (root: string, forkPoint: string, descriptionFile: Option.Option<string>) {
+const pullRequestWork = Effect.fn('pullRequestWork')(function* (root: string, forkPoint: string, descriptionFile: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const changed = yield* branchChanges(root, forkPoint);
 
-  if (Option.isSome(descriptionFile)) {
-    const description = yield* fileSystem.readFileString(descriptionFile.value);
-
-    return [description];
-  }
-
-  return yield* ownCommitMessages(root, forkPoint, GIT_DEADLINE);
+  return {
+    changed,
+    reasons: Effect.map(fileSystem.readFileString(descriptionFile), Array.of),
+  };
 });
 
 /**
@@ -147,7 +150,8 @@ const reasonTexts = Effect.fnUntraced(function* (root: string, forkPoint: string
 export const checkDocs = Effect.fn('checkDocs')(function* (root: string, base: string) {
   const forkPoint = yield* forkPointOf(root, base);
   const descriptionFile = yield* Config.String(DESCRIPTION_FILE_VARIABLE).pipe(Config.option);
-  const changed = yield* Option.isSome(descriptionFile) ? branchChanges(root, forkPoint) : ownChanges(root, forkPoint);
+
+  const { changed, reasons } = yield* Option.isSome(descriptionFile) ? pullRequestWork(root, forkPoint, descriptionFile.value) : sessionWork(root, forkPoint);
 
   const changes = yield* Effect.forEach(
     undocumentedChanges(changed),
@@ -165,7 +169,7 @@ export const checkDocs = Effect.fn('checkDocs')(function* (root: string, base: s
     return;
   }
 
-  const texts = yield* reasonTexts(root, forkPoint, descriptionFile);
+  const texts = yield* reasons;
 
   if (!Array.some(texts, statesDocsReason)) {
     return yield* DocsBehind.make({

@@ -6,7 +6,7 @@ export { gitFind, type GitLimits, gitRead, gitRun, type GitRunSettings, gitRunWi
 
 export { type GhCall, ghRun } from '#src/shared/lib/github-cli.ts';
 
-export { locallyCommittedPaths, ownCommitMessages } from '#src/shared/lib/github-commits.ts';
+export { committedPaths, ownCommits } from '#src/shared/lib/github-commits.ts';
 
 export { ghText } from '#src/shared/lib/github-text.ts';
 

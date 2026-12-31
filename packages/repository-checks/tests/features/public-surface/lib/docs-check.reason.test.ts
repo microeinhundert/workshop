@@ -1,9 +1,9 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/git/testing';
+import { BY_GITHUB, git } from '@microeinhundert/git/testing';
 import { Effect } from 'effect';
 
 import { checkDocs } from '#src/features/public-surface/lib/docs-check.ts';
-import { changedRepository, checkPullRequest, commitChanges, docsCheckServices, mergePullRequest, surface } from '#tests/helpers/surface-repositories.ts';
+import { changedRepository, checkPullRequest, commitChanges, commitOnGitHub, docsCheckServices, surface } from '#tests/helpers/surface-repositories.ts';
 
 /**
  * The line that says why no doc changes.
@@ -34,7 +34,7 @@ layer(docsCheckServices, {
     });
   });
 
-  it.effect('takes no reason from a commit the branch did not make: one before the base, or one merged in', () => {
+  it.effect('takes no reason from a commit the branch did not make: one before the base, or one of main merged in', () => {
     return Effect.gen(function* () {
       const root = yield* changedRepository({});
       yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', `Before\n\n${REASON}`]);
@@ -50,7 +50,7 @@ layer(docsCheckServices, {
       );
 
       yield* git(root, ['switch', '--quiet', 'main']);
-      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', `Beside\n\n${REASON}`]);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', `Beside (#12)\n\n${REASON}`], BY_GITHUB);
       yield* git(root, ['switch', '--quiet', 'topic']);
       yield* git(root, ['merge', '--quiet', '--no-edit', 'main']);
 
@@ -65,12 +65,12 @@ layer(docsCheckServices, {
       const root = yield* changedRepository({});
       yield* git(root, ['branch', 'start']);
 
-      yield* mergePullRequest(
+      yield* commitOnGitHub(
         root,
         {
           'projects/gears/packages/gears/src/app/gears.ts': surface('merged'),
         },
-        `Change the gears\n\n${REASON}`,
+        `Change the gears (#12)\n\n${REASON}`,
       );
 
       yield* commitChanges(
