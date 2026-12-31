@@ -34,7 +34,7 @@ const logItem = ({ at, id, links, text }: LogEntry, now: DateTime.Zoned) => {
       </span>
       <div className="log-entry-content">
         <p className="log-entry-text">{Option.getOrElse(text, Function.constant(''))}</p>
-        {Array.isReadonlyArrayNonEmpty(links) && <ReferenceList references={links} />}
+        <ReferenceList lead={Option.none()} references={links} />
       </div>
     </li>
   );

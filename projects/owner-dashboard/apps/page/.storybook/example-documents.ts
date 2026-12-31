@@ -4,6 +4,25 @@ import type { StoredCollections } from '#.storybook/stored-documents.ts';
  * An invented dashboard, as it is stored: somebody builds a bakery's ordering page.
  */
 export const EXAMPLE_DOCUMENTS: StoredCollections = {
+  decisions: {
+    'order-deadline': {
+      at: '2026-04-14T15:00:00Z',
+      objected: true,
+      text: 'Orders close at six in the evening.',
+      why: 'The dough for the next day is made then.',
+    },
+    'shown-by-weight': {
+      at: '2026-04-15T06:20:00Z',
+      links: [
+        {
+          label: 'Issue 12',
+          to: 'issues/12',
+        },
+      ],
+      text: 'Bread is shown by weight.',
+      why: 'Two loaves of one name can differ by half. The price of a loaf alone would mislead.',
+    },
+  },
   log: {
     'basket-merged': {
       at: '2026-04-15T08:42:00Z',

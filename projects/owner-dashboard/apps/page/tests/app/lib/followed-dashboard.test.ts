@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Layer, Option, Stream, Struct } from 'effect';
+import { Array, Effect, Function, Layer, Option, Stream, Struct } from 'effect';
 
 import { followedDashboard } from '#src/app/lib/followed-dashboard.ts';
 import { Collection, documentsOf } from '#src/shared/model/collection.ts';
@@ -7,13 +7,18 @@ import { CollectionLost } from '#src/shared/model/document-store-failures.ts';
 import { DocumentIdSchema, DocumentStore, type StoredDocument } from '#src/shared/model/document-store.ts';
 
 /**
- * A store whose every collection gives these documents, one list after another, and is lost then.
+ * A store whose log gives these documents, one list after another, and is lost then. It has nothing else.
  */
 const storeOf = (...lists: readonly (readonly StoredDocument[])[]) => {
   return Layer.succeed(
     DocumentStore,
     DocumentStore.of({
+      change: Function.constant(Effect.void),
       follow: (collection) => {
+        if (collection !== 'log') {
+          return Stream.empty;
+        }
+
         const lost = CollectionLost.make({
           cause: new Error('The database is gone.'),
           collection,
@@ -54,6 +59,7 @@ describe('The followed dashboard', () => {
           return log;
         }),
         [
+          Collection.Loading(),
           Collection.Loaded({
             documents: [],
           }),
@@ -83,13 +89,43 @@ describe('The followed dashboard', () => {
         }),
       ]);
 
-      const first = yield* followedDashboard.pipe(Stream.provide(store), Stream.runHead);
+      const first = yield* followedDashboard.pipe(Stream.provide(store), Stream.drop(1), Stream.runHead);
 
       const ids = Option.map(first, ({ log }) => {
         return Array.map(documentsOf(log), Struct.get('id'));
       });
 
       assert.deepStrictEqual(ids, Option.some([DocumentIdSchema.make('whole')]));
+    });
+  });
+
+  it.effect('goes on with the others where one collection breaks', () => {
+    return Effect.gen(function* () {
+      const store = Layer.succeed(
+        DocumentStore,
+        DocumentStore.of({
+          change: Function.constant(Effect.void),
+          follow: (collection) => {
+            if (collection !== 'log') {
+              return Stream.succeed([]);
+            }
+
+            return Stream.die(new Error('No list of documents.'));
+          },
+        }),
+      );
+
+      const last = yield* followedDashboard.pipe(Stream.provide(store), Stream.runLast);
+
+      assert.deepStrictEqual(
+        last,
+        Option.some({
+          decisions: Collection.Loaded({
+            documents: [],
+          }),
+          log: Collection.Failed(),
+        }),
+      );
     });
   });
 });

@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Fiber, Function, Option, Predicate, Queue, Result, type Schema, Stream } from 'effect';
+import { Array, Effect, Fiber, Function, Layer, Option, Predicate, Queue, Result, type Schema, Stream } from 'effect';
 
 import { layerClaude } from '#src/shared/api/claude-document-store.ts';
-import { DocumentIdSchema, DocumentStore } from '#src/shared/model/document-store.ts';
+import { type DocumentChange, type DocumentId, DocumentIdSchema, DocumentStore } from '#src/shared/model/document-store.ts';
 
 /**
  * What the page handed to the database to follow a collection.
@@ -22,11 +22,25 @@ interface Followed {
  */
 const makeDatabase = Effect.gen(function* () {
   const follows = yield* Queue.unbounded<Followed>();
+  const changes = yield* Queue.unbounded<DocumentChange>();
   const ends = yield* Queue.unbounded<string>();
 
   const database = {
     collection: (name: string) => {
       return {
+        doc: (id: DocumentId) => {
+          return {
+            update: (fields: Schema.JsonObject) => {
+              Queue.offerUnsafe(changes, {
+                collection: name,
+                fields,
+                id,
+              });
+
+              return Promise.resolve();
+            },
+          };
+        },
         onSnapshot: (onNext: Followed['onNext'], onError: Followed['onError']) => {
           Queue.offerUnsafe(follows, {
             onError,
@@ -42,6 +56,7 @@ const makeDatabase = Effect.gen(function* () {
   };
 
   return {
+    changes,
     database,
     ends,
     follows,
@@ -56,6 +71,24 @@ const followedLog = Stream.unwrap(
     return documentStore.follow('log');
   }),
 );
+
+/**
+ * An objection to a decision.
+ */
+const CHANGE: DocumentChange = {
+  collection: 'decisions',
+  fields: {
+    objected: true,
+  },
+  id: DocumentIdSchema.make('weight'),
+};
+
+/**
+ * Saves the objection.
+ */
+const CHANGING = DocumentStore.use((documentStore) => {
+  return documentStore.change(CHANGE);
+});
 
 describe('The database of an artifact as a store', () => {
   it.effect('hands out every snapshot, and stops following once nobody listens', () => {
@@ -152,6 +185,32 @@ describe('The database of an artifact as a store', () => {
     });
   });
 
+  it.effect('says that the collection is lost where the database refuses to stop following it, too', () => {
+    return Effect.gen(function* () {
+      const database = {
+        collection: Function.constant({
+          doc: Function.constant({
+            update: Function.constant(Promise.resolve()),
+          }),
+          onSnapshot: (_onNext: Followed['onNext'], onError: Followed['onError']) => {
+            onError({
+              code: 'unavailable',
+              message: 'The database is gone.',
+            });
+
+            return () => {
+              throw new Error('Nothing to stop.');
+            };
+          },
+        }),
+      };
+
+      const lost = yield* followedLog.pipe(Stream.provide(layerClaude(Function.constant(Promise.resolve(database)))), Stream.runDrain, Effect.flip);
+
+      assert.strictEqual(lost.collection, 'log');
+    });
+  });
+
   it.effect('leaves out only the document that cannot be handed out', () => {
     return Effect.gen(function* () {
       const { database, follows } = yield* makeDatabase;
@@ -184,6 +243,58 @@ describe('The database of an artifact as a store', () => {
           },
         ]),
       );
+    });
+  });
+
+  it.effect('saves the fields of a change, and no others', () => {
+    return Effect.gen(function* () {
+      const { changes, database } = yield* makeDatabase;
+      const services = yield* Layer.build(layerClaude(Function.constant(Promise.resolve(database))));
+
+      yield* Effect.provideContext(CHANGING, services);
+
+      const saved = yield* Queue.take(changes);
+
+      assert.deepStrictEqual(saved, CHANGE);
+    });
+  });
+
+  it.effect.each([
+    {
+      ask: Function.constant(Promise.resolve(null)),
+      what: 'there is no database',
+    },
+    {
+      ask: Function.constant(
+        Promise.resolve({
+          collection: () => {
+            throw new Error('Not allowed.');
+          },
+        }),
+      ),
+      what: 'the database refuses it',
+    },
+    {
+      ask: Function.constant(
+        Promise.resolve({
+          collection: Function.constant({
+            doc: Function.constant({
+              update: () => {
+                return Promise.reject(new Error('Offline.'));
+              },
+            }),
+            onSnapshot: Function.constant(Function.constVoid),
+          }),
+        }),
+      ),
+      what: 'the database cannot save it',
+    },
+  ])('says that a change is not saved where $what', ({ ask }) => {
+    return Effect.gen(function* () {
+      const services = yield* Layer.build(layerClaude(ask));
+      const refused = yield* CHANGING.pipe(Effect.provideContext(services), Effect.flip);
+
+      assert.strictEqual(refused.collection, 'decisions');
     });
   });
 });

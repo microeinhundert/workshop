@@ -2,9 +2,10 @@ import { causeProblem } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option, Schema, Stream } from 'effect';
 
 import type { Dashboard } from '#src/app/dashboard.ts';
+import { DecisionFieldsSchema } from '#src/features/decisions/model/decision.ts';
 import { LogFieldsSchema } from '#src/features/log/model/log-entry.ts';
 import { Collection } from '#src/shared/model/collection.ts';
-import type { CollectionLost } from '#src/shared/model/document-store-failures.ts';
+import { CollectionLost } from '#src/shared/model/document-store-failures.ts';
 import { DocumentStore, type ReadDocument, type StoredDocument } from '#src/shared/model/document-store.ts';
 
 /**
@@ -47,21 +48,37 @@ const lostCollection = ({ cause, collection }: CollectionLost) => {
 };
 
 /**
- * Follows a collection for as long as the store gives it.
+ * Follows a collection, which is loading at first, for as long as the store gives it.
  */
 const followedCollection = <Fields extends object, Encoded>(name: string, schema: Schema.Codec<Fields, Encoded>) => {
   return Stream.unwrap(
     DocumentStore.useSync((documentStore) => {
-      return documentStore.follow(name).pipe(Stream.map(documentReader(schema)), Stream.catchTag('CollectionLost', lostCollection));
+      return documentStore.follow(name).pipe(
+        Stream.map(documentReader(schema)),
+        Stream.catchTag('CollectionLost', lostCollection),
+        // A defect in one collection would end the others with it.
+        Stream.catchDefect((defect) => {
+          return lostCollection(
+            CollectionLost.make({
+              cause: defect,
+              collection: name,
+            }),
+          );
+        }),
+        Stream.prepend([Collection.Loading()]),
+      );
     }),
   );
 };
 
 /**
- * The dashboard, again after each change of what is stored.
+ * The dashboard, at once and again after each change of what is stored. No collection waits for another one.
  */
-export const followedDashboard: Stream.Stream<Dashboard, never, DocumentStore> = Stream.map(followedCollection('log', LogFieldsSchema), (log) => {
-  return {
-    log,
-  };
-});
+export const followedDashboard: Stream.Stream<Dashboard, never, DocumentStore> = Stream.zipLatestAll(followedCollection('decisions', DecisionFieldsSchema), followedCollection('log', LogFieldsSchema)).pipe(
+  Stream.map(([decisions, log]) => {
+    return {
+      decisions,
+      log,
+    };
+  }),
+);

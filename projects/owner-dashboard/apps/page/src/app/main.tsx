@@ -1,10 +1,10 @@
-import { DateTime, Effect, Stream } from 'effect';
+import { DateTime, Effect, Layer } from 'effect';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { followedDashboard } from '#src/app/lib/followed-dashboard.ts';
 import { DashboardPage } from '#src/app/ui/dashboard-page.tsx';
 import { type ClaudeDatabase, layerClaude } from '#src/shared/api/claude-document-store.ts';
+import { DocumentStore } from '#src/shared/model/document-store.ts';
 
 import '#src/app/app.css';
 
@@ -16,27 +16,31 @@ declare const claude: {
 };
 
 /**
- * The dashboard as the database of the artifact has it.
- */
-const changes = Stream.provide(
-  followedDashboard,
-  layerClaude(() => {
-    return claude.use('db');
-  }),
-);
-
-/**
  * Brings the page to life.
  */
 const program = Effect.gen(function* () {
+  const documentStore = yield* DocumentStore;
   const now = yield* DateTime.nowInCurrentZone;
   const root = yield* Effect.fromNullishOr(document.querySelector('#page'));
 
   createRoot(root).render(
     <StrictMode>
-      <DashboardPage changes={changes} now={now} />
+      <DashboardPage documentStore={documentStore} now={now} />
     </StrictMode>,
   );
+
+  // The page uses the store for as long as it is open.
+  return yield* Effect.never;
 });
 
-await Effect.runPromise(Effect.provide(program, DateTime.layerCurrentZoneLocal));
+/**
+ * What the page takes from the browser and from the frame around it.
+ */
+const layerPage = Layer.merge(
+  DateTime.layerCurrentZoneLocal,
+  layerClaude(() => {
+    return claude.use('db');
+  }),
+);
+
+await Effect.runPromise(Effect.provide(program, layerPage));

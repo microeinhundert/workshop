@@ -22,6 +22,16 @@
   --color-line-strong: light-dark(#a9a9a1, #66666d);
 
   /**
+   * A surface: what lies on the ground and can be pressed.
+   */
+  --color-surface: light-dark(#ffffff, #1f1f23);
+
+  /**
+   * A warning: what the owner found wrong.
+   */
+  --color-warning: light-dark(#b3190f, #ff8a80);
+
+  /**
    * The focus: blue, as everything that is at work.
    */
   --color-working: light-dark(#2447e8, #3355f0);
@@ -37,6 +47,12 @@
    */
   --text-heading: 28px;
   --spacing-heading: -0.02em;
+
+  /**
+   * Name: what an entry of a list is called.
+   */
+  --text-name: 17px;
+  --spacing-name: -0.005em;
 
   /**
    * Body: what is read.
@@ -69,6 +85,11 @@
   --space-part: 12px;
 
   /**
+   * Around an entry: over and under one with a name and a button, and between the two.
+   */
+  --space-entry: 16px;
+
+  /**
    * Between columns: a time and what happened then.
    */
   --space-block: 24px;
@@ -99,6 +120,17 @@
   --target: 44px;
 
   /**
+   * A button: as high as it shows. It takes the press of a finger on more than that.
+   */
+  --control-height: 36px;
+
+  /**
+   * A message: its least height, and its greatest width.
+   */
+  --message-height: 50px;
+  --message-width: 560px;
+
+  /**
    * An arrow: its size, and the strength of its line.
    */
   --arrow-size: 9px;
@@ -118,6 +150,21 @@
    * A mark: the corners of what is as small as a word.
    */
   --radius-mark: 7px;
+
+  /**
+   * A button: its corners.
+   */
+  --radius-control: 9px;
+
+  /**
+   * A block: the corners of what stands on its own.
+   */
+  --radius-block: 14px;
+
+  /**
+   * A message: its shadow, as it lies over the page.
+   */
+  --shadow-message: 0 16px 40px -12px #00000073;
 
   /**
    * An answer: how something changes when it is pressed.

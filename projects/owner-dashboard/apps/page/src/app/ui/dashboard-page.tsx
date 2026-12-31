@@ -1,28 +1,38 @@
-import type { DateTime, Stream } from 'effect';
+import { Array, type DateTime } from 'effect';
 import type { ReactElement } from 'react';
 
-import type { Dashboard } from '#src/app/dashboard.ts';
+import { isLoading } from '#src/app/dashboard.ts';
 import { useDashboard } from '#src/app/use-dashboard.ts';
+import { useOwnerChanges } from '#src/app/use-owner-changes.ts';
+import { DecisionSection } from '#src/features/decisions/ui/decision-section.tsx';
 import { LogSection } from '#src/features/log/ui/log-section.tsx';
 import { documentsOf } from '#src/shared/model/collection.ts';
+import type { DocumentStore } from '#src/shared/model/document-store.ts';
+import { ShortMessages } from '#src/shared/ui/short-messages.tsx';
 
 /**
- * Props of {@link DashboardPage}: what is stored, again after each change, and the time where the reader is.
+ * Props of {@link DashboardPage}: where its documents are kept, and the time where the reader is.
  */
 interface DashboardPageProps {
-  readonly changes: Stream.Stream<Dashboard>;
+  readonly documentStore: DocumentStore['Service'];
   readonly now: DateTime.Zoned;
 }
 
 /**
  * The whole page.
  */
-export const DashboardPage = ({ changes, now }: DashboardPageProps): ReactElement => {
-  const { log } = useDashboard(changes);
+export const DashboardPage = ({ documentStore, now }: DashboardPageProps): ReactElement => {
+  const dashboard = useDashboard(documentStore);
+  const { messages, onChange } = useOwnerChanges(documentStore);
+  const decisions = documentsOf(dashboard.decisions);
 
   return (
-    <main>
-      <LogSection entries={documentsOf(log)} now={now} />
-    </main>
+    <>
+      <main aria-busy={isLoading(dashboard)}>
+        {Array.isReadonlyArrayNonEmpty(decisions) && <DecisionSection decisions={decisions} now={now} onChange={onChange} />}
+        <LogSection entries={documentsOf(dashboard.log)} now={now} />
+      </main>
+      <ShortMessages messages={messages} />
+    </>
   );
 };

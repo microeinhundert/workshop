@@ -17,5 +17,16 @@ export default definePreview({
       name: 'Phone',
       width: 390,
     },
+    // A picture shows nothing below its window, so the page is taken in one that holds all of it.
+    wholeLarge: {
+      height: 1000,
+      name: 'Desktop, whole page',
+      width: 1280,
+    },
+    wholeSmall: {
+      height: 1200,
+      name: 'Phone, whole page',
+      width: 390,
+    },
   },
 });

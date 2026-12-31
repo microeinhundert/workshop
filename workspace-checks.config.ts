@@ -297,6 +297,14 @@ export default defineConfig({
           reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
         },
         {
+          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--not-saved.txt',
+          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
+        },
+        {
+          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--nothing-decided.txt',
+          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
+        },
+        {
           file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--phone.txt',
           reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
         },
