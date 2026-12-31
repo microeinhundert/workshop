@@ -14,8 +14,9 @@ export const COMMENT_RULES = Tuple.make('unreadable', 'missing-doc', 'stray-doc'
 export type CommentRule = (typeof COMMENT_RULES)[number];
 
 /**
- * The rules on how a comment is laid out, which the whole source keeps: `--fix` settles them in every language but C#.
- * A file that cannot be read on is among them, since nobody can say how the comments below that place are laid out.
+ * The rules on how a comment is laid out, which the whole source keeps: `--fix` settles
+ * them in every language but C#, all but the first. A file that cannot be read on is
+ * among them, since nobody can say how the comments below that place are laid out.
  */
 const LAYOUT_RULES: readonly CommentRule[] = ['unreadable', 'doc-form', 'comment-width', 'comment-balance'];
 
@@ -48,8 +49,10 @@ export interface CommentFinding {
 }
 
 /**
- * Whether some changes on the lines of a finding made it. The balance of a comment that `--fix` lays out is made
- * by none but one of the whole comment, since a change of one line is not to blame for how the others are broken.
+ * Whether some changes on the lines of a finding made it. The balance of a comment that `--fix`
+ * lays out is made by none but one of the whole comment, since a change of one line is not to blame
+ * for how the others are broken. That of one laid out by hand is made by a change of its stray line
+ * alone, so one that another line of the paragraph made is told only without the changes.
  */
 const isMadeBy = (changes: readonly LineRange[]) => {
   return ({ fixable, rule }: CommentFinding) => {

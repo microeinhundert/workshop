@@ -9,8 +9,9 @@ import { foundAt, opensBlock, rangeOf } from '#src/features/comments/model/state
 import { type SourceText, tokenAt } from '#src/features/sources/model/source-text.ts';
 
 /**
- * The words that keep a function of a named namespace to its file, or give it its body in every file that includes it:
- * such a definition is no definition of what a header declares, nor is one for another language (`extern "C"`).
+ * The words that keep a function of a named namespace to its file, or give it its body in every file that includes
+ * it: such a definition is no definition of what a header declares. One for another language (`extern "C"`) is
+ * taken for none either, though a header may declare it: most stand in no header, and one file cannot tell.
  */
 const OWN_FUNCTION_WORDS = ['consteval', 'constexpr', 'extern', 'inline', 'static', 'template'];
 

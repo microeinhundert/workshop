@@ -16,12 +16,13 @@ import { type SourceText, tokenAt, tokenBefore } from '#src/features/sources/mod
  * declares there: code in another language asks for the functions of a linkage.
  */
 const namespaceScope = (head: Head, outer: Scope): Scope => {
-  const name = pipe(namesOf(head), Array.difference(['extern', 'inline', 'namespace']), Array.join('::'));
+  const names = namesOf(head);
+  const name = pipe(names, Array.difference(['extern', 'inline', 'namespace']), Array.join('::'));
 
   return {
     isOwn: outer.isOwn || String.isEmpty(name),
     owner: Option.none(),
-    path: `${outer.path}::${name}`,
+    path: Array.contains(names, 'namespace') ? `${outer.path}::${name}` : outer.path,
   };
 };
 
