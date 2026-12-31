@@ -1,7 +1,13 @@
-import { Array, Option, Predicate } from 'effect';
+import { Array, Option, Predicate, String } from 'effect';
 
 import { type AutomationReportUnreadable, AutomationTestsUnreported } from '#src/features/automation-tests/model/automation-failures.ts';
 import { type BadEnd, logLine } from '#src/features/engine-runs/model/bad-end.ts';
+
+/**
+ * Whether a run's log says that no test matched what the run was
+ * to test, after which the engine ends without a report of any.
+ */
+export const saysNoneMatched = String.includes("LogAutomationCommandLine: Error: No automation tests matched '");
 
 /**
  * What names the result file of a run that crashed, where it says so.

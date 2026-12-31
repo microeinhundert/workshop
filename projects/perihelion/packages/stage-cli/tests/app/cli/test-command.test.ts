@@ -2,11 +2,15 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { causeProblem } from '@microeinhundert/effect-kit';
+import { failing, printedBy } from '@microeinhundert/test-kit';
 import { Array, Effect, Latch, Number, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
+import { withRunLog } from '#tests/helpers/agent-runs.ts';
+import { UNMATCHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
+import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { flagRefused, lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
 import { argumentsOf, withAutomationReport, withFirstPartReport } from '#tests/helpers/written-files.ts';
 
@@ -110,18 +114,37 @@ layer(NodeServices.layer, {
 
   it.effect('test --filter fails with AutomationTestsFailed, naming the prefix, where no test starts with it', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(['test', '--filter', 'Perihelion.Nothing'], (effect) => {
-        return withAutomationReport(effect, '{"succeeded":0,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[]}');
-      });
+      const { errorText, value } = yield* printedBy(
+        runStage(['test', '--filter', 'Perihelion.Nothing'], withRunLog(UNMATCHED_TEST_LOG), (line) => {
+          if (String.includes(line, '-AgentMode')) {
+            return failing('');
+          }
 
-      const failure = yield* Effect.flip(Effect.fromResult(result));
+          return passingTools();
+        }),
+      );
+
+      const failure = yield* Effect.flip(Effect.fromResult(value.result));
+
+      const message = 'No Automation test ran: the engine found no test whose name starts with Perihelion.Nothing.';
 
       deepStrictEqual(
         failure,
         AutomationTestsFailed.make({
-          message: 'No Automation test ran: the engine found no test whose name starts with Perihelion.Nothing.',
+          message,
         }),
       );
+      assert.strictEqual(errorText, `\nERROR\n  ${message}`);
+    });
+  });
+
+  it.effect('test --parts passes on the reports there are where a part found no test for itself', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* runStage(['test', '--parts', '2'], (effect) => {
+        return withRunLog(UNMATCHED_TEST_LOG)(withFirstPartReport(effect, LOOPS_PASSED));
+      });
+
+      assertSuccess(result, undefined);
     });
   });
 
