@@ -81,8 +81,8 @@ const textBoxOf = (element: Locator) => {
 };
 
 /**
- * Presses a key and says what the demo shows once its tab is selected: whether the tab has the focus, how many panels
- * are to be seen, and whether the one that is names the tab as its label.
+ * Presses a key and says what the demo shows once its tab is selected and that tab's panel, which names the tab as its
+ * label, is to be seen, a moment after the tab: which tab has the focus, and how many panels are to be seen.
  */
 const demoAfter = Effect.fnUntraced(function* (page: Page, { key, tab }: Press) {
   yield* Effect.promise(() => {
@@ -93,6 +93,14 @@ const demoAfter = Effect.fnUntraced(function* (page: Page, { key, tab }: Press) 
     return selectedTab(page, tab).waitFor();
   });
 
+  yield* Effect.promise(() => {
+    return page
+      .getByRole('tabpanel', {
+        name: tab,
+      })
+      .waitFor();
+  });
+
   const focused = yield* Effect.promise(() => {
     return page.locator(':focus').textContent();
   });
@@ -101,17 +109,8 @@ const demoAfter = Effect.fnUntraced(function* (page: Page, { key, tab }: Press) 
     return page.getByRole('tabpanel').count();
   });
 
-  const labelled = yield* Effect.promise(() => {
-    return page
-      .getByRole('tabpanel', {
-        name: tab,
-      })
-      .count();
-  });
-
   return {
     focused,
-    labelled,
     panels,
   };
 });
@@ -145,7 +144,6 @@ layer(builtSiteLayer, {
           Array.map(PRESSES, ({ tab }) => {
             return {
               focused: tab,
-              labelled: 1,
               panels: 1,
             };
           }),
