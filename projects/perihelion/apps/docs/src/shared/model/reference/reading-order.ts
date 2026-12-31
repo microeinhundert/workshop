@@ -4,6 +4,9 @@ import { Array, Option, Order } from 'effect';
 /**
  * The fields of the commands and answers in the order a reader meets them, by their names in a request: what a command
  * is about first, then what it changes. The client keeps its fields by the alphabet.
+ *
+ * Each name has one place, whichever object holds it: only the fields of one object are put in order together, and its
+ * names are its own. A new field of a name that stands here already is therefore read at that name's place.
  */
 const READING_ORDER: readonly string[] = [
   // The presets and the drawings.
@@ -29,6 +32,8 @@ const READING_ORDER: readonly string[] = [
   'Kind',
   'Wet',
   'Amount',
+  // A framing blade's, before its angle, whose name an effect's has too.
+  'Insertion',
   'Angle',
   'Size',
   'Generator',
@@ -215,8 +220,6 @@ const READING_ORDER: readonly string[] = [
   'PrismAngle',
   'PrismSpeed',
   'Framing',
-  'Insertion',
-  'Angle',
   'FramingRotation',
   // Where the values come from, and the presets and drawings the Desk holds.
   'Channels',

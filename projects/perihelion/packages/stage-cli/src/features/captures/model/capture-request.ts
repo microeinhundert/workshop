@@ -7,7 +7,7 @@ import { type FrameSequence, lateSequence, openedInFrom, playedInFrom, sequenceS
 import type { FlashWarningControl } from '#src/features/captures/model/flash-warning.ts';
 import { planPointText } from '#src/features/placement/model/plan-point.ts';
 import type { Resolution } from '#src/features/placement/model/resolution.ts';
-import { OPENING_SECOND } from '#src/features/placement/model/stage-opening.ts';
+import { LAUNCH_SECOND } from '#src/features/placement/model/stage-launch.ts';
 import type { StagePlacement } from '#src/features/placement/model/stage-placement.ts';
 
 /**
@@ -48,10 +48,10 @@ export const takenThrough = ({ camera, view }: Pick<CaptureRequest, 'camera' | '
 };
 
 /**
- * The second of the Show a capture is taken from: the one asked, or else the stage's opening.
+ * The second of the Show a capture is taken from: the one asked, or else the one the stage launches at.
  */
 const secondOf = ({ seconds }: CaptureRequest) => {
-  return Option.getOrElse(seconds, Function.constant(OPENING_SECOND));
+  return Option.getOrElse(seconds, Function.constant(LAUNCH_SECOND));
 };
 
 /**
