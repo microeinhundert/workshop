@@ -110,7 +110,7 @@ namespace
 APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 {
 	Drawings = MakeShared<FDrawingQueue>([this](const TConstArrayView<FScreenDrawings::FBuilt> Built) -> FDrawingQueue::FOutcome {
-		if (TOptional<RemoteControlGuard::FRefusal> Refusal = RemoteControlGuard::RefusalOf(Built, StoredPresets()))
+		if (TOptional<FRefusal> Refusal = RemoteControlGuard::RefusalOf(Built, StoredPresets()))
 		{
 			return MakeError(MoveTemp(*Refusal));
 		}
@@ -496,7 +496,7 @@ FPerihelionAnswer APerihelionStage::SetScreenDrawings(const FPerihelionScreenDra
 	/**
 	 * Says why the drawings were not stored, which the answer has no field for.
 	 */
-	const auto Refuse = [](const RemoteControlGuard::FRefusal& Refusal) {
+	const auto Refuse = [](const FRefusal& Refusal) {
 		UE_LOGFMT(LogPerihelionStage, Warning, "The stage stored no drawing: {Refusal}", Refusal.Message);
 	};
 
@@ -506,7 +506,7 @@ FPerihelionAnswer APerihelionStage::SetScreenDrawings(const FPerihelionScreenDra
 	}
 
 	// It waits its turn behind what Remote Control sent before.
-	const TOptional<RemoteControlGuard::FRefusal> Refusal = Drawings->Take(Command, [&Answer, &Refuse](const FDrawingQueue::FOutcome& Outcome) {
+	const TOptional<FRefusal> Refusal = Drawings->Take(Command, [&Answer, &Refuse](const FDrawingQueue::FOutcome& Outcome) {
 		if (Outcome.HasError())
 		{
 			Refuse(Outcome.GetError());

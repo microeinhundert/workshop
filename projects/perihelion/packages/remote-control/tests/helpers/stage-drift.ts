@@ -195,12 +195,12 @@ const hangsOnKind = (path: string) => {
  * the stage takes any number, and a node of the client the check cannot read. A colour's channels are
  * declared fields like any other (`R`, `G` and `B` 0 to 1), and so is the preset it follows, a text.
  *
- * Not compared: the strength, size and count of an effect on the screens, which the table declares as wide
- * as the widest kind takes them (`screen-tables.test.ts` compares each kind's own), and what the guard
- * bounds outside its table, in `RemoteControlGuard.cpp` itself: an integer field's type limits (a byte's 0
- * to 255, an `int32`'s), how many framing blades a command lists (`FramingBladeCount`), and a head's
- * `Index` within its group's size (the check reads the index from 0 on, the group's size checked on the
- * whole entry). That such a field takes no fraction is compared by {@link requireWholeDifferences}.
+ * Not compared: the strength, size and count of an effect on the screens, which the table declares as wide as
+ * the widest kind takes them (`screen-tables.test.ts` compares each kind's own), and what the guard and the
+ * desk's rules bound outside the table: an integer field's type limits (a byte's 0 to 255, an `int32`'s) in
+ * `RemoteControlGuard.cpp`, how many framing blades a command lists (`FramingBladeCount`) and a head's `Index`
+ * within its group's size in `CommandRules.cpp` (the check reads the index from 0 on, the group's size checked
+ * on the whole entry). That such a field takes no fraction is compared by {@link requireWholeDifferences}.
  */
 export const requireRangeDifferences = (sources: StageSources) => {
   return Result.map(requireDeclaredFields(sources), (declared) => {

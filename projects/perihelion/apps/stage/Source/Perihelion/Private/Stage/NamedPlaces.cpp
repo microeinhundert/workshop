@@ -1,7 +1,10 @@
 #include "Stage/NamedPlaces.h"
 
+#include "PixelLines.h"
 #include "RigLayout.h"
+#include "ShowFrame.h"
 #include "Stage/RigOrder.h"
+#include "StrobeField.h"
 
 namespace Perihelion::NamedPlaces
 {
@@ -51,5 +54,37 @@ namespace Perihelion::NamedPlaces
 		return TArray<FRigPlace>(Bank).FilterByPredicate([&Entry](const FRigPlace& Projector) {
 			return !Entry.Gap || RigLayout::LaserProjectors()[Projector.Id].Gap == Entry.Gap;
 		});
+	}
+
+	TArray<int32> StrobesOf(const FPerihelionStrobe& Entry)
+	{
+		TArray<int32> Strobes;
+
+		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
+		{
+			if ((!Entry.Index || *Entry.Index == Strobe) && (!Entry.Row || *Entry.Row == StrobeField::RowOf(Strobe)) && (!Entry.Column || *Entry.Column == StrobeField::ColumnOf(Strobe)))
+			{
+				Strobes.Add(Strobe);
+			}
+		}
+
+		return Strobes;
+	}
+
+	TArray<int32> TubesOf(const FPerihelionPixelLine& Entry)
+	{
+		TArray<int32> Tubes;
+
+		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
+		{
+			const double Middle = Place % PixelTubesPerLine + 0.5;
+
+			if ((!Entry.Line || *Entry.Line == Place / PixelTubesPerLine) && Middle >= Entry.From.Get(0.0) && Middle <= Entry.To.Get(PixelLines::LineLength))
+			{
+				Tubes.Add(Place);
+			}
+		}
+
+		return Tubes;
 	}
 }

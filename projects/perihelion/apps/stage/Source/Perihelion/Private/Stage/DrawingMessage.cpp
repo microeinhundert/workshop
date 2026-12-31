@@ -77,7 +77,7 @@ namespace Perihelion
 
 			if (Judgement.HasValue() && !Judgement.GetValue())
 			{
-				return MakeError(RemoteControlGuard::FRefusal{FString::Printf(TEXT("%s takes calls of SetScreenDrawings alone: send every other request as an http message."), FDrawingMessage::Name), {}});
+				return MakeError(FRefusal{FString::Printf(TEXT("%s takes calls of SetScreenDrawings alone: send every other request as an http message."), FDrawingMessage::Name), {}});
 			}
 
 			return Judgement;
@@ -122,7 +122,7 @@ namespace Perihelion
 	void FDrawingMessage::Receive(const FGuid& Client, const FStringView Parameters, const FSend& Send)
 	{
 		int32 RequestId = Unnumbered;
-		TOptional<RemoteControlGuard::FRefusal> Refusal = RemoteControlGuard::RefusalOfLength(Parameters.Len());
+		TOptional<FRefusal> Refusal = RemoteControlGuard::RefusalOfLength(Parameters.Len());
 
 		if (Refusal)
 		{
@@ -132,7 +132,7 @@ namespace Perihelion
 		{
 			TSharedPtr<FJsonObject> Fields;
 			FJsonSerializer::Deserialize(TJsonReaderFactory<TCHAR>::CreateFromView(Parameters), Fields);
-			RemoteControlGuard::FJudgement Judgement = Fields ? JudgementOf(*Fields) : RemoteControlGuard::FJudgement(MakeError(RemoteControlGuard::FRefusal{TEXT("The Parameters are not a JSON object."), {}}));
+			RemoteControlGuard::FJudgement Judgement = Fields ? JudgementOf(*Fields) : RemoteControlGuard::FJudgement(MakeError(FRefusal{TEXT("The Parameters are not a JSON object."), {}}));
 
 			if (Fields)
 			{

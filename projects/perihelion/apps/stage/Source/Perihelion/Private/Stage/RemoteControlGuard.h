@@ -12,7 +12,7 @@
 #include "PerihelionAnswer.h"
 #include "PerihelionScreenDrawings.h"
 #include "Stage/DrawingQueue.h"
-#include "Stage/GuardRefusal.h"
+#include "Stage/Refusal.h"
 #include "Stage/ScreenDrawings.h"
 #include "Stage/ScreenLimits.h"
 #include "Svg/SvgLimits.h"
@@ -39,12 +39,10 @@ namespace Perihelion
  *   resets to the default), and a read of anything but the stage actor's own state (a property it declares read-only:
  *   `Seconds`, `View`, `ControlSource`), named one at a time;
  * - a call of anything but one of the stage actor's own functions on the stage actor;
- * - a call whose parameters hold a field the function does not take, an optional field as a bare
- *   value, a value of the wrong kind, an enumerator the enum does not name, a fraction for an integer,
- *   a number that is not finite, or a number outside the range `CommandRanges` declares for its field,
- *   a preset the desk does not hold, a `SetFixtures` entry whose index lies past its group's last
- *   head, and a stack of the screens with no layer, too many, two of one name or more to draw than the
- *   stage has time for. The answer names the field by its path: `Command.Fixtures[3].Parameters.Pan`;
+ * - a call whose parameters hold a field the function does not take, an optional field as a bare value, a
+ *   value of the wrong kind, a fraction for an integer or anything the desk takes of no command
+ *   (`CommandRules`), and a stack of the screens with no layer, too many, two of one name or more to draw than
+ *   the stage has time for. The answer names the field by its path: `Command.Fixtures[3].Parameters.Pan`;
  * - a body of more than `MostCharacters` characters, before it is read.
  *
  * It keeps one call from the engine, `SetScreenDrawings`: it has the drawings built beside the game (`FDrawingQueue`)
@@ -59,6 +57,8 @@ namespace Perihelion
  */
 namespace Perihelion::RemoteControlGuard
 {
+	using Perihelion::FRefusal;
+
 	/**
 	 * The most characters of a request's body that are read: what a command's drawings
 	 * can have, and three times as much again for what JSON writes round them.
