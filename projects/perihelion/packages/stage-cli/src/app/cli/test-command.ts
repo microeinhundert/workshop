@@ -4,7 +4,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { reportIn } from '#src/features/automation-tests/lib/test-report.ts';
-import { type AutomationReport, mergedReport, requireTestsPassed } from '#src/features/automation-tests/model/automation-report.ts';
+import { type AutomationReport, idleParts, mergedReport, type PartReport, requireTestsPassed } from '#src/features/automation-tests/model/automation-report.ts';
 import { partReportOf, partsFor, partsOf, type TestPart } from '#src/features/automation-tests/model/test-parts.ts';
 import { besideOthers, inEngineTurn } from '#src/features/engine-line/api/engine-line.ts';
 import { runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
@@ -41,11 +41,23 @@ const printFailure = ({ message }: { readonly message: string }) => {
 };
 
 /**
- * Prints which tests failed in the parts that left a report, on standard error, where another part left none.
+ * Prints on standard error what else failed where a part failed as a whole:
+ * the other parts that did, and the tests in those that ran some.
  */
-const printFailedTests = Effect.fnUntraced(function* (reports: readonly AutomationReport[], prefix: Option.Option<string>) {
-  if (Array.isReadonlyArrayNonEmpty(reports)) {
-    yield* Effect.fromResult(requireTestsPassed(mergedReport(reports), prefix)).pipe(Effect.catch(printFailure));
+const printOthers = Effect.fnUntraced(function* (
+  failures: readonly {
+    readonly message: string;
+  }[],
+  report: AutomationReport,
+  prefix: Option.Option<string>,
+) {
+  yield* Effect.forEach(failures, printFailure, {
+    concurrency: 1,
+    discard: true,
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(report.tests)) {
+    yield* Effect.fromResult(requireTestsPassed(report, prefix)).pipe(Effect.catch(printFailure));
   }
 });
 
@@ -60,20 +72,25 @@ interface PartChoice {
 /**
  * Runs one part of the tests in an engine beside the others of the turn, and gives their report.
  */
-const runPart = (engine: UnrealEngine, stage: ProjectLayout, { part, prefix }: PartChoice) => {
+const runPart = Effect.fnUntraced(function* (engine: UnrealEngine, stage: ProjectLayout, { part, prefix }: PartChoice) {
   const run = testRun(engine, stage, {
     prefix,
     testPart: Option.some(part),
   });
 
-  return besideOthers(runUnattended(run, reportIn(partReportOf(stage, part))));
-};
+  const reported: PartReport = {
+    report: yield* besideOthers(runUnattended(run, reportIn(partReportOf(stage, part)))),
+    testPart: part,
+  };
+
+  return reported;
+});
 
 /**
  * Runs the parts of the tests side by side in one turn on the engine line, each to its
  * end whatever becomes of the others, and gives their reports as one. Fails as the first
- * part that left no report does, with the failures of the others on standard error, the
- * tests that failed in those with a report among them.
+ * part that left no report does, or else as {@link idleParts} says where one ran no test but another
+ * did, with the other failures on standard error, the tests that failed in the parts among them.
  */
 const runParts = Effect.fnUntraced(function* (prefix: Option.Option<string>, parts: number) {
   const { engine, stage } = yield* builtStage;
@@ -92,19 +109,22 @@ const runParts = Effect.fnUntraced(function* (prefix: Option.Option<string>, par
     },
   );
 
-  const [reports, failures] = yield* inEngineTurn(`The Automation tests in ${parts} parts`, runs);
+  const [reported, unreported] = yield* inEngineTurn(`The Automation tests in ${parts} parts`, runs);
+  const failures = [...unreported, ...Option.toArray(idleParts(reported))];
+
+  const report = mergedReport(
+    Array.map(reported, (part) => {
+      return part.report;
+    }),
+  );
 
   if (Array.isReadonlyArrayNonEmpty(failures)) {
-    yield* Effect.forEach(Array.tailNonEmpty(failures), printFailure, {
-      concurrency: 1,
-      discard: true,
-    });
-    yield* printFailedTests(reports, prefix);
+    yield* printOthers(Array.tailNonEmpty(failures), report, prefix);
 
     return yield* Array.headNonEmpty(failures);
   }
 
-  return mergedReport(reports);
+  return report;
 });
 
 /**

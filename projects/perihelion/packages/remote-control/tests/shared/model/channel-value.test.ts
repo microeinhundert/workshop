@@ -45,6 +45,20 @@ const REFUSED: readonly (readonly [parameters: Schema.Json, field: string, probl
   ],
   [
     {
+      rotatingGobo: {},
+    },
+    '["rotatingGobo"]',
+    'a channel of whole numbers takes values or a phaser',
+  ],
+  [
+    {
+      color: {},
+    },
+    '["color"]',
+    'a channel of colour takes values or a phaser',
+  ],
+  [
+    {
       dimmer: {
         values: [],
       },
