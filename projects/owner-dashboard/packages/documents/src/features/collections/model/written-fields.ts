@@ -8,7 +8,7 @@ import { IsExact } from '#src/shared/model/is-exact.ts';
 /**
  * What a session wants to store.
  */
-interface Written {
+export interface Written {
   readonly collection: CollectionName;
   readonly fields: Schema.JsonObject;
   /**

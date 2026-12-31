@@ -16,7 +16,7 @@ export { StreamFieldsSchema, TicketSchema, type TicketState } from '#src/feature
 
 export { TaskFieldsSchema } from '#src/features/collections/model/task-fields.ts';
 
-export { problemsOf } from '#src/features/collections/model/written-fields.ts';
+export { problemsOf, type Written } from '#src/features/collections/model/written-fields.ts';
 
 export { type DocumentId, DocumentIdSchema } from '#src/shared/model/document-id.ts';
 
