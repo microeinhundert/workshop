@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, MutableRef, Option } from 'effect';
+import { Array, Effect, MutableRef, Option } from 'effect';
 import { createElement, useLayoutEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -101,9 +101,11 @@ export const moved = ({ hold, release }: ShowPosition, moment: number) => {
 };
 
 /**
- * Lets everything that waits for no more than its turn happen.
+ * Lets everything that waits for no more than its turn happen, and what comes of that, a few times over.
  */
-export const settled = Effect.sleep(Duration.millis(20));
+export const settled = Effect.repeat(Effect.yieldNow, {
+  times: 5,
+});
 
 /**
  * A page that goes with the scope it was mounted in.
