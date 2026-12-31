@@ -13,6 +13,11 @@ namespace Perihelion
 		 * What a beat may be short of by the rounding of its seconds alone, beats.
 		 */
 		constexpr double SameBeat = 1e-6;
+
+		/**
+		 * What two times that are the same differ by at most, once they are worked out in two ways, seconds.
+		 */
+		constexpr double SameSecond = 1e-9;
 	}
 
 	FMusic::FMusic(TArray<FTempoChange> InTempos, TArray<FMusicAct> InActs, const int32 InPhraseBeats, const TOptional<double> InLengthSeconds) : Acts(MoveTemp(InActs)), BeatsPerPhrase(InPhraseBeats)
@@ -40,7 +45,8 @@ namespace Perihelion
 		check(Length > 0.0);
 		End = BeatFromStart(Length);
 
-		const int32 Begun = Algo::LowerBound(ActSeconds, Length);
+		// One that starts between the last step and the end is never played.
+		const int32 Begun = Algo::UpperBound(ActSeconds, LastSeconds() + SameSecond);
 		Acts.SetNum(Begun);
 		ActBeats.SetNum(Begun);
 		ActSeconds.SetNum(Begun);

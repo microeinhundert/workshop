@@ -71,10 +71,15 @@ namespace Perihelion
 	{
 	}
 
-	void FProgrammer::PlayOver(TSharedRef<const IScoreSource> Score, const double Before, const double Now, const double RunUpSeconds)
+	void FProgrammer::PlayOver(TSharedRef<const IScoreSource> Score, const double Before, const double Now)
 	{
-		Screens.PlayOver(MoveTemp(Score), Before, Now, RunUpSeconds);
+		Screens.PlayOver(MoveTemp(Score), Before, Now);
 		LetGoOfDrawings();
+	}
+
+	void FProgrammer::EndRunUp()
+	{
+		Screens.EndRunUp();
 	}
 
 	void FProgrammer::Program(const FPerihelionShowParameters& Command)

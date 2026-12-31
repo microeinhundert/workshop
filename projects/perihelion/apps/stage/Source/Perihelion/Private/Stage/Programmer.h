@@ -42,9 +42,14 @@ namespace Perihelion
 
 		/**
 		 * Goes on over another score with all it holds, from a beat of the one that
-		 * played to a beat of that one, which the desk runs up to over some seconds.
+		 * played to a beat of that one. Until `EndRunUp` its crossings stand as they do at that beat.
 		 */
-		void PlayOver(TSharedRef<const IScoreSource> Score, double Before, double Now, double RunUpSeconds);
+		void PlayOver(TSharedRef<const IScoreSource> Score, double Before, double Now);
+
+		/**
+		 * Lets the crossings go on once the desk has run up to the beat another score came in at.
+		 */
+		void EndRunUp();
 
 		/**
 		 * Holds the fields of the show's state a command sets.

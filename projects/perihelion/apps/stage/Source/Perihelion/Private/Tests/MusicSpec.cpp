@@ -127,6 +127,11 @@ void FMusicSpec::Define()
 		TestEqual(TEXT("Its last act"), Cut.LastAct(), 1);
 		TestEqual(TEXT("When its acts start"), Cut.ActStarts().Num(), 2);
 		TestEqual(TEXT("Its whole beats"), Cut.BeatCount(), 12);
+
+		// At 130 beats a minute the second act would start at 44.308 s, after the last step and before the end.
+		const FMusic Rounded({{.Beat = 0.0, .Tempo = 130.0}}, {{.Beats = 96}, {.Beats = 32}}, 16, 96.0 * 60.0 / 130.0);
+		TestEqual(TEXT("The last act where the second falls after the last step"), Rounded.LastAct(), 0);
+		TestEqual(TEXT("Its last phrase"), Rounded.LastPhrase(), 5);
 	});
 
 	It(TEXT("gives its last act for one it does not have"), [this]() {
