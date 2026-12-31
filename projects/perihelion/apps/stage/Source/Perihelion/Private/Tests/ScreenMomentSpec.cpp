@@ -34,7 +34,7 @@ void FScreenMomentSpec::Define()
 
 	It(TEXT("runs ahead by its phase, back over the start too"), [this]() {
 		FScreenLayer Behind = Layer();
-		Behind.Phase = -90.0;
+		Behind.Cycle.Phase = -90.0;
 		const ScreenText::FStageScreenLayer Drawn = ScreenMoment::LayerAt(Behind, 0.0);
 		TestEqual(TEXT("cycle"), Drawn.Layer.Cycle, 0.75f);
 		TestEqual(TEXT("turn"), Drawn.Layer.Turn, -1);
@@ -42,8 +42,7 @@ void FScreenMomentSpec::Define()
 
 	It(TEXT("stands still at no beats a cycle, where its phase puts it"), [this]() {
 		FScreenLayer Held = Layer();
-		Held.Beats = 0.0;
-		Held.Phase = 180.0;
+		Held.Cycle = {.Beats = 0.0, .Phase = 180.0};
 		TestEqual(TEXT("early"), ScreenMoment::LayerAt(Held, 1.0).Layer.Cycle, 0.5f);
 		TestEqual(TEXT("late"), ScreenMoment::LayerAt(Held, 77.0).Layer.Cycle, 0.5f);
 	});

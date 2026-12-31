@@ -35,7 +35,15 @@ namespace Perihelion::OpeningPictures
 		 */
 		FScreenLayer Name(const FScreenState& Screens, const FVector2D& Place, const FLinearColor& Color, const double Level, FScreenDrawingLook Look)
 		{
-			return {.Generator = EScreenGenerator::Drawing, .Palette = {Color}, .Beats = 0.0, .Glow = 0.0, .Position = Place, .Drawing = Screens.OpeningName->Drawing, .DrawingLook = MoveTemp(Look), .Blend = EScreenBlend::Normal, .Level = Level};
+			return {.Generator = EScreenGenerator::Drawing,
+				.Palette = {Color},
+				.Cycle = {.Beats = 0.0},
+				.Glow = 0.0,
+				.Place = {.Position = Place},
+				.Drawing = Screens.OpeningName->Drawing,
+				.DrawingLook = MoveTemp(Look),
+				.Blend = EScreenBlend::Normal,
+				.Level = Level};
 		}
 
 		/**
@@ -99,7 +107,7 @@ namespace Perihelion::OpeningPictures
 
 			return {.Generator = EScreenGenerator::Skin,
 				.Palette = Embers,
-				.Beats = BeatsASecond,
+				.Cycle = {.Beats = BeatsASecond},
 				.Detail = 5,
 				.Width = StrokeCarries * (Opening::CarriedAt(Felt) - Opening::CarriedAt(Opening::SkinBeat)),
 				.Softness = StrokeSwells * Opening::HeartAt(Felt),
@@ -120,8 +128,7 @@ namespace Perihelion::OpeningPictures
 			Layer.Seed = 7;
 			Layer.Density = 1.0;
 			Layer.Second = 0.16;
-			Layer.Scale = Opening::ShotUnit;
-			Layer.Rotation = FMath::RadiansToDegrees(0.018 * Seconds - 0.1);
+			Layer.Place = {.Scale = Opening::ShotUnit, .Rotation = FMath::RadiansToDegrees(0.018 * Seconds - 0.1)};
 			Layer.Level *= Level;
 
 			return {.Layers = {Layer}, .Panels = {Panel}};
@@ -140,8 +147,7 @@ namespace Perihelion::OpeningPictures
 			Layer.Seed = 40 + 3 * Place;
 			Layer.Density = 0.0;
 			(bIsWing ? Layer.Second : Layer.First) = Pace;
-			Layer.Scale = bIsWing ? 1.2 : 9.8;
-			Layer.Stretch = bIsWing ? 0.575 : 0.486;
+			Layer.Place = {.Scale = bIsWing ? 1.2 : 9.8, .Stretch = bIsWing ? 0.575 : 0.486};
 			Layer.Level *= bIsWing ? 1.0 : StripLevel;
 
 			return {.Layers = {Layer}, .bIsFramedByPanel = true, .Apart = 37.0};
@@ -164,11 +170,11 @@ namespace Perihelion::OpeningPictures
 
 			return {.Generator = EScreenGenerator::Edge,
 				.Palette = Embers,
-				.Beats = BeatsASecond,
+				.Cycle = {.Beats = BeatsASecond},
 				.Seed = 3,
 				.Density = Come,
 				.Glow = 0.05 + 0.9 * Opening::HeartAt(Beat - Opening::PanelDelays::HeartOnEdgeBeats * Rank) + 0.55 * Come * Come,
-				.Scale = Opening::ShotUnit,
+				.Place = {.Scale = Opening::ShotUnit},
 				.Level = FMath::SmoothStep(-0.3, 0.3, Beat)};
 		}
 
@@ -304,7 +310,7 @@ namespace Perihelion::OpeningPictures
 
 			return {.Generator = EScreenGenerator::Sun,
 				.Palette = Embers,
-				.Beats = BeatsASecond,
+				.Cycle = {.Beats = BeatsASecond},
 				.Seed = 11,
 				.Density = 1.0,
 				.Width = Earth.Radius,
@@ -313,8 +319,7 @@ namespace Perihelion::OpeningPictures
 				.Distortion = 1.0 - FMath::SmoothStep(Opening::CoveredBeat - 0.8, Opening::CoveredBeat, Beat),
 				.First = Earth.Centre.X,
 				.Second = Earth.Centre.Y,
-				.Position = Nearer * (Opening::SunPlace - Drift),
-				.Scale = Nearer};
+				.Place = {.Position = Nearer * (Opening::SunPlace - Drift), .Scale = Nearer}};
 		}
 
 		/**
@@ -396,12 +401,12 @@ namespace Perihelion::OpeningPictures
 
 			return {.Generator = EScreenGenerator::Threads,
 				.Palette = Embers,
-				.Beats = BeatsASecond,
+				.Cycle = {.Beats = BeatsASecond},
 				.Seed = 21,
 				.Density = FMath::SmoothStep(29.6, 34.0, Beat),
 				.Glow = (1.0 + 0.3 * Opening::HeartAt(Beat)) * (1.0 - 0.35 * FMath::SmoothStep(39.6, 41.0, Beat) * (1.0 - WildAt(Beat))),
 				.Distortion = WildAt(Beat),
-				.Scale = Nearer,
+				.Place = {.Scale = Nearer},
 				.Level = FMath::SmoothStep(Opening::CoveredBeat, Opening::CoveredBeat + 1.3, Beat)};
 		}
 
@@ -441,7 +446,7 @@ namespace Perihelion::OpeningPictures
 			const double Since = (Beat - Opening::NameBeat) / BeatsASecond;
 			const double Come = 1.0 - FMath::Exp(-9.0 * Since);
 			FScreenLayer Struck = Name(Screens, FVector2D::ZeroVector, NameWhite, NameLevel * Come * (1.0 + FMath::Exp(-4.0 * Since)), {.Paint = EScreenDrawingPaint::Palette, .Outline = 0.0, .Fill = 1.0});
-			Struck.Scale = 1.0 + NameGrows * (1.0 - FMath::Exp(-0.22 * Since));
+			Struck.Place.Scale = 1.0 + NameGrows * (1.0 - FMath::Exp(-0.22 * Since));
 
 			return Struck;
 		}
@@ -465,7 +470,7 @@ namespace Perihelion::OpeningPictures
 
 			return {.Generator = EScreenGenerator::Blaze,
 				.Palette = Embers,
-				.Beats = BeatsASecond,
+				.Cycle = {.Beats = BeatsASecond},
 				.Seed = 60 + FMath::RoundToInt32(20.0 * Rank),
 				.Density = Wild,
 				.Width = 0.035 + 0.1 * Struck + 0.05 * Heart + 0.55 * Wild * Wild,
@@ -513,7 +518,7 @@ namespace Perihelion::OpeningPictures
 			{
 				const FScreenLayer Struck = StrikingName(Screens, Beat);
 				FScreenLayer& Behind = Pictures[0].Layers[0];
-				const FVector2D Half = Struck.Scale / Behind.Scale * Screens.OpeningName->Half;
+				const FVector2D Half = Struck.Place.Scale / Behind.Place.Scale * Screens.OpeningName->Half;
 				Behind.First = Half.X;
 				Behind.Second = Half.Y;
 				Behind.Softness = 0.72 * FMath::SmoothStep(0.0, 0.6 * BeatsASecond, Beat - Opening::NameBeat);
@@ -542,11 +547,11 @@ namespace Perihelion::OpeningPictures
 
 			return {.Generator = EScreenGenerator::Blast,
 				.Palette = Embers,
-				.Beats = BeatsASecond,
+				.Cycle = {.Beats = BeatsASecond},
 				.Seed = 83,
 				.Density = Since,
 				.Glow = Rank > 0.0 ? 1.0 + HitBeside * FMath::Exp(-3.0 * FMath::Max(Here, 0.0)) : 1.0,
-				.Scale = Opening::ShotUnit,
+				.Place = {.Scale = Opening::ShotUnit},
 				.Level = FMath::SmoothStep(-0.02, 0.05, Here)};
 		}
 

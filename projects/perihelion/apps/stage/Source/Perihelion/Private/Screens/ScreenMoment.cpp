@@ -133,6 +133,8 @@ namespace Perihelion::ScreenMoment
 					return StageBlendScreen;
 				case EScreenBlend::Mask:
 					return StageBlendMask;
+				case EScreenBlend::Count:
+					break;
 			}
 
 			checkNoEntry();
@@ -304,7 +306,7 @@ namespace Perihelion::ScreenMoment
 	FScreenLayerDrawing LayerAt(const FScreenLayer& Layer, const double Beat)
 	{
 		check(Layer.Palette.Num() >= 1 && Layer.Palette.Num() <= StagePaletteStops && Layer.Effects.Num() <= StageLayerEffects);
-		const FRun Run(Beat, Layer.Beats, Layer.Phase / 360.0);
+		const FRun Run(Beat, Layer.Cycle.Beats, Layer.Cycle.Phase / 360.0);
 		FScreenLayerDrawing Drawn{};
 		Drawn.Layer = {.Cycle = Run.Cycle,
 			.Turn = Run.Turn,
@@ -320,15 +322,15 @@ namespace Perihelion::ScreenMoment
 			.Second = static_cast<float>(Layer.Second)};
 		Drawn.Generator = NumberOf(Layer.Generator);
 		Drawn.Blend = NumberOf(Layer.Blend);
-		Drawn.Direction = NumberOf(Layer.Direction);
-		Drawn.Curve = NumberOf(Layer.Curve);
+		Drawn.Direction = NumberOf(Layer.Cycle.Direction);
+		Drawn.Curve = NumberOf(Layer.Cycle.Curve);
 		Drawn.Level = static_cast<float>(Layer.Level);
 		Drawn.Contrast = static_cast<float>(Layer.Contrast);
 		Drawn.PaletteShift = static_cast<float>(Layer.PaletteShift);
 		Drawn.StopCount = Layer.Palette.Num();
-		Drawn.Position = float2(Layer.Position.X, Layer.Position.Y);
-		Drawn.Size = float2(Layer.Scale * Layer.Stretch, Layer.Scale);
-		Drawn.Rotation = static_cast<float>(FMath::DegreesToRadians(Layer.Rotation));
+		Drawn.Position = float2(Layer.Place.Position.X, Layer.Place.Position.Y);
+		Drawn.Size = float2(Layer.Place.Scale * Layer.Place.Stretch, Layer.Place.Scale);
+		Drawn.Rotation = static_cast<float>(FMath::DegreesToRadians(Layer.Place.Rotation));
 		Drawn.Segments = Layer.Segments;
 		Drawn.IsMirroredAcross = Layer.bIsMirroredAcross ? 1 : 0;
 		Drawn.IsMirroredUp = Layer.bIsMirroredUp ? 1 : 0;

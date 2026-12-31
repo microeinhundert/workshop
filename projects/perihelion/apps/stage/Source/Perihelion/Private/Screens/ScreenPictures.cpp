@@ -62,7 +62,7 @@ namespace Perihelion::ScreenPictures
 		 */
 		FScreenLayer Corona(const FScreenState& Screens, const double Level, const double Streams)
 		{
-			return {.Generator = EScreenGenerator::Corona, .Palette = HeatOf(Screens, Level), .Beats = 8.0, .Detail = 5, .Seed = 13, .Width = 0.6, .Glow = 1.0, .Distortion = 0.5, .First = Streams, .Scale = 1.2};
+			return {.Generator = EScreenGenerator::Corona, .Palette = HeatOf(Screens, Level), .Cycle = {.Beats = 8.0}, .Detail = 5, .Seed = 13, .Width = 0.6, .Glow = 1.0, .Distortion = 0.5, .First = Streams, .Place = {.Scale = 1.2}};
 		}
 
 		/**
@@ -70,7 +70,7 @@ namespace Perihelion::ScreenPictures
 		 */
 		FScreenLayer Stripes(const FLinearColor& Color)
 		{
-			return {.Generator = EScreenGenerator::Stripes, .Palette = {Color}, .Beats = 4.0, .Count = 40, .Density = 0.9, .Width = 0.75, .Softness = 0.5, .Glow = 0.8, .Distortion = 0.15};
+			return {.Generator = EScreenGenerator::Stripes, .Palette = {Color}, .Cycle = {.Beats = 4.0}, .Count = 40, .Density = 0.9, .Width = 0.75, .Softness = 0.5, .Glow = 0.8, .Distortion = 0.15};
 		}
 
 		/**
@@ -83,15 +83,13 @@ namespace Perihelion::ScreenPictures
 			switch (Screens.Motif)
 			{
 				case EScreenMotif::Wipe:
-					return {.Generator = EScreenGenerator::Lines, .Palette = Palette, .Beats = 4.0, .Count = 2, .Density = 1.0, .Width = 0.11, .Softness = 0.4, .Glow = 1.0, .First = 1.0, .Second = 0.15, .Level = Screens.MotifLevel};
+					return {.Generator = EScreenGenerator::Lines, .Palette = Palette, .Cycle = {.Beats = 4.0}, .Count = 2, .Density = 1.0, .Width = 0.11, .Softness = 0.4, .Glow = 1.0, .First = 1.0, .Second = 0.15, .Level = Screens.MotifLevel};
 				case EScreenMotif::Diamond:
-					return {.Generator = EScreenGenerator::Polygon, .Palette = Palette, .Beats = 4.0, .Count = 1, .Width = 0.65, .Softness = 0.4, .Glow = 1.0, .First = 0.2, .Second = 0.0, .Stretch = 2.0, .Level = Screens.MotifLevel};
+					return {.Generator = EScreenGenerator::Polygon, .Palette = Palette, .Cycle = {.Beats = 4.0}, .Count = 1, .Width = 0.65, .Softness = 0.4, .Glow = 1.0, .First = 0.2, .Second = 0.0, .Place = {.Stretch = 2.0}, .Level = Screens.MotifLevel};
 				case EScreenMotif::Ripple:
 					return {.Generator = EScreenGenerator::Rings,
 						.Palette = Palette,
-						.Beats = 4.0,
-						.Direction = EScreenDirection::Alternate,
-						.Curve = EScreenCurve::Sine,
+						.Cycle = {.Beats = 4.0, .Direction = EScreenDirection::Alternate, .Curve = EScreenCurve::Sine},
 						.Count = 3,
 						.Width = 0.3,
 						.Softness = 0.4,
@@ -99,11 +97,11 @@ namespace Perihelion::ScreenPictures
 						.First = 0.1,
 						.Level = Screens.MotifLevel};
 				case EScreenMotif::Wave:
-					return {.Generator = EScreenGenerator::Waveform, .Palette = Palette, .Beats = 4.0, .Count = 3, .Width = 1.0, .Softness = 0.4, .Glow = 1.0, .First = 1.0, .Second = 0.0, .Level = Screens.MotifLevel};
+					return {.Generator = EScreenGenerator::Waveform, .Palette = Palette, .Cycle = {.Beats = 4.0}, .Count = 3, .Width = 1.0, .Softness = 0.4, .Glow = 1.0, .First = 1.0, .Second = 0.0, .Level = Screens.MotifLevel};
 				case EScreenMotif::Diagonals:
 					return {.Generator = EScreenGenerator::Lines,
 						.Palette = Palette,
-						.Beats = 4.0,
+						.Cycle = {.Beats = 4.0},
 						.Count = 4,
 						.Density = 1.0,
 						.Width = 0.16,
@@ -111,11 +109,11 @@ namespace Perihelion::ScreenPictures
 						.Glow = 1.0,
 						.First = 0.0,
 						.Second = 0.0,
-						.Rotation = 22.0,
+						.Place = {.Rotation = 22.0},
 						.bIsMirroredAcross = true,
 						.Level = Screens.MotifLevel};
 				case EScreenMotif::Box:
-					return {.Generator = EScreenGenerator::Frames, .Palette = Palette, .Beats = 4.0, .Count = 7, .Density = 1.0, .Width = 0.27, .Softness = 0.4, .Glow = 1.0, .First = 0.3, .Second = 0.0, .Level = Screens.MotifLevel};
+					return {.Generator = EScreenGenerator::Frames, .Palette = Palette, .Cycle = {.Beats = 4.0}, .Count = 7, .Density = 1.0, .Width = 0.27, .Softness = 0.4, .Glow = 1.0, .First = 0.3, .Second = 0.0, .Level = Screens.MotifLevel};
 			}
 
 			checkNoEntry();
@@ -292,12 +290,12 @@ namespace Perihelion::ScreenPictures
 			case EScreenLook::Corona:
 				return {Corona(Screens, Level, 0.6)};
 			case EScreenLook::Horizon:
-				return {{.Generator = EScreenGenerator::Horizon, .Palette = {Screens.Secondary, Screens.Primary}, .Beats = 16.0, .Detail = 4, .Distortion = 0.5, .First = 0.5}};
+				return {{.Generator = EScreenGenerator::Horizon, .Palette = {Screens.Secondary, Screens.Primary}, .Cycle = {.Beats = 16.0}, .Detail = 4, .Distortion = 0.5, .First = 0.5}};
 			case EScreenLook::Rings:
-				return {Corona(Screens, Level, 0.8), {.Generator = EScreenGenerator::Rings, .Palette = HeatOf(Screens, Level), .Beats = 1.0, .Count = 16, .Detail = 3, .Width = 0.45, .Softness = 0.5, .Glow = 1.0, .Distortion = 0.6, .First = 0.15}};
+				return {Corona(Screens, Level, 0.8), {.Generator = EScreenGenerator::Rings, .Palette = HeatOf(Screens, Level), .Cycle = {.Beats = 1.0}, .Count = 16, .Detail = 3, .Width = 0.45, .Softness = 0.5, .Glow = 1.0, .Distortion = 0.6, .First = 0.15}};
 			case EScreenLook::Chevron:
-				return {{.Generator = EScreenGenerator::Smoke, .Palette = HeatOf(Screens, Level), .Beats = 8.0, .Detail = 5, .Density = 1.0, .Softness = 0.6, .Distortion = 0.8, .First = 0.0},
-					{.Generator = EScreenGenerator::Chevrons, .Palette = HeatOf(Screens, Level), .Beats = 2.0, .Count = 3, .Density = 1.0, .Width = 1.0, .Softness = 0.8, .Glow = 1.0, .First = 0.4, .Level = 0.9}};
+				return {{.Generator = EScreenGenerator::Smoke, .Palette = HeatOf(Screens, Level), .Cycle = {.Beats = 8.0}, .Detail = 5, .Density = 1.0, .Softness = 0.6, .Distortion = 0.8, .First = 0.0},
+					{.Generator = EScreenGenerator::Chevrons, .Palette = HeatOf(Screens, Level), .Cycle = {.Beats = 2.0}, .Count = 3, .Density = 1.0, .Width = 1.0, .Softness = 0.8, .Glow = 1.0, .First = 0.4, .Level = 0.9}};
 			case EScreenLook::AmberStripes:
 				return {Stripes(AmberStripes)};
 			case EScreenLook::MagentaStripes:

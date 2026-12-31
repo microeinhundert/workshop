@@ -1,7 +1,9 @@
 #pragma once
 
 #include "PerihelionScreenUse.h"
+#include "ScreenContent.h"
 #include "Stage/ScreenDrawings.h"
+#include "Svg/SvgCost.h"
 
 /**
  * What a stack of the screens costs to draw.
@@ -9,9 +11,14 @@
 namespace Perihelion::ScreenStackCost
 {
 	/**
-	 * How many pictures a texel of each layer of a stack draws at most in a use, whose overrides are
-	 * laid over it: one, or for a drawing what it costs (`SvgCost::PicturesAt`), times its echoes,
-	 * times three where a split, a glitch or both part its colours, times three where it is posterised.
+	 * How the effects of a layer bend its drawing, each by its kind's row (`FScreenEffectCost`).
+	 */
+	SvgCost::FBend BendOf(TConstArrayView<FScreenEffect> Effects);
+
+	/**
+	 * How many pictures a texel of each layer of a stack draws at most in a use, whose overrides are laid over
+	 * it: one, or for a drawing what it costs (`SvgCost::PicturesAt`), times what its effects cost it by their
+	 * kinds' rows (`FScreenEffectCost`): its echoes, the parts of its colours and the places of its steps.
 	 * An effect counts whatever its `Size` and `Amount` and at a `Wet` of 0 too, since a channel can
 	 * bring it in at any moment. What a phaser or a swing moves counts where it costs the most.
 	 *

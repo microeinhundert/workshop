@@ -32,7 +32,7 @@ namespace Perihelion
 	struct FLaunchSwitches
 	{
 		/**
-		 * The moment the transport starts at, seconds; none keeps the stage's opening moment.
+		 * The moment the transport starts at, seconds; none keeps the moment the stage launches at.
 		 */
 		TOptional<double> Seconds;
 
