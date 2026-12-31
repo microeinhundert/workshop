@@ -1,0 +1,21 @@
+{
+  "Version": 1,
+  "Track": "9b0a6c1f3f5a1d2f0c3f6c7f4e1c9b7d2a8e5f60718293a4b5c6d7e8f9012345",
+  "LengthSeconds": 40,
+  "Grid": {
+    "Anchors": [
+      { "Beat": 0, "Seconds": -0.5 },
+      { "Beat": 16, "Seconds": 7.5 }
+    ],
+    "Tempo": 60
+  },
+  "Energy": [0, 0.5, 1, 0, 1],
+  "Onsets": [
+    { "Kind": "Kick", "Seconds": 3, "Strength": 1 },
+    { "Kind": "Kick", "Seconds": 4, "Strength": 0.5 },
+    { "Kind": "Kick", "Seconds": 5.495, "Strength": 1 },
+    { "Kind": "Hat", "Seconds": 7.5, "Strength": 1 },
+    { "Kind": "Hat", "Seconds": 8.5, "Strength": 1 },
+    { "Kind": "Hat", "Seconds": 10, "Strength": 1 }
+  ]
+}

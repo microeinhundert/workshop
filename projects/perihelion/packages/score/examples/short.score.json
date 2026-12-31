@@ -1,0 +1,253 @@
+{
+  "Version": 1,
+  "Track": "ef7f372ade801a86f09a4dcf653ed8930113656e3d4a64cb0f6682c3eb9cd830",
+  "Acts": [
+    {
+      "Id": "verse",
+      "Beats": 16,
+      "PhraseBeats": 16,
+      "Drop": { "Beat": 8, "Lift": 0.2 },
+      "AudienceRide": 0.5,
+      "bIsCheered": false,
+      "Energy": 0.4,
+      "Palette": { "Primary": { "R": 0.1, "G": 0.4, "B": 1 }, "Secondary": { "R": 0.6, "G": 0.1, "B": 0.9 } },
+      "WallRide": 0
+    },
+    {
+      "Id": "chorus",
+      "Beats": 16,
+      "PhraseBeats": 16,
+      "Drop": { "Beat": 8, "Lift": 0.3 },
+      "AudienceRide": 0,
+      "bIsCheered": true,
+      "Energy": 0.7,
+      "Palette": { "Primary": { "R": 1, "G": 0.3, "B": 0.05 }, "Secondary": { "R": 1, "G": 0.8, "B": 0.5 } },
+      "WallRide": 0.5
+    }
+  ],
+  "ColourPresets": [{ "Name": "Ice", "Color": { "R": 0.7, "G": 0.9, "B": 1 } }],
+  "ScreenPresets": [{ "Name": "Rings", "Layers": [{ "Name": "Base", "Generator": "Rings", "Palette": [{ "Preset": "Accent" }, { "Preset": "Ice" }] }] }],
+  "Drawings": [
+    {
+      "Name": "Star",
+      "Svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><path id=\"star\" fill=\"#fff\" d=\"M5 0 6 4 10 5 6 6 5 10 4 6 0 5 4 4Z\"/></svg>"
+    }
+  ],
+  "Lanes": [
+    {
+      "Kind": "Fixtures",
+      "Group": "Apron",
+      "Clips": [
+        {
+          "Id": "apron-wash",
+          "StartBeat": 0,
+          "LengthBeats": 16,
+          "FadeInBeats": 4,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": { "Group": "Apron" },
+              "Parameters": { "Color": { "Values": [{ "Preset": "Key" }] }, "Dimmer": { "Values": [0.6] }, "Tilt": { "Values": [20] }, "Zoom": { "Values": [30] } }
+            },
+            { "Group": { "Group": "Apron" }, "Index": { "Index": 27 }, "Parameters": { "Color": { "Values": [{ "Preset": "Ice" }] }, "Dimmer": { "Values": [1] } } }
+          ]
+        },
+        {
+          "Id": "apron-kick",
+          "StartBeat": 16,
+          "LengthBeats": 16,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 4,
+          "bIsChangedByHand": true,
+          "Reaction": { "Kind": "Strike", "Onset": "Kick", "RingBeats": 1 },
+          "Entries": [
+            {
+              "Group": { "Group": "Apron" },
+              "Selection": { "Every": 2, "Wings": 2 },
+              "Parameters": { "Color": { "Values": [{ "Preset": "Key" }, { "R": 1, "G": 1, "B": 1 }] }, "Dimmer": { "Values": [1] }, "Pan": { "Values": [-30, 30] } }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Group": "BackRow",
+      "Clips": [
+        {
+          "Id": "back-row-chase",
+          "StartBeat": 8,
+          "LengthBeats": 24,
+          "FadeInBeats": 2,
+          "FadeOutBeats": 2,
+          "bIsChangedByHand": false,
+          "Reaction": { "Kind": "Step", "Onset": "Snare" },
+          "Entries": [
+            {
+              "Group": { "Group": "BackRow" },
+              "Parameters": {
+                "Color": { "Values": [{ "Preset": "Accent" }] },
+                "Dimmer": { "Phaser": { "Beats": 4, "Phases": [0, 360], "Steps": [{ "Value": 0 }, { "Transition": 0, "Value": 1 }] } },
+                "Tilt": { "Swing": { "Steps": [{ "Value": -10 }, { "Value": 10 }] }, "Values": [10] }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Rails",
+      "Clips": [
+        {
+          "Id": "rails-down",
+          "StartBeat": 0,
+          "LengthBeats": 32,
+          "FadeInBeats": 8,
+          "FadeOutBeats": 8,
+          "bIsChangedByHand": false,
+          "Entries": [
+            { "Index": 0, "Parameters": { "Height": { "Height": 9 }, "Tilt": { "Tilt": 5 } } },
+            { "Index": 6, "Parameters": { "Height": { "Height": 9 }, "Tilt": { "Tilt": -5 } } }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Flown",
+      "Clips": [
+        {
+          "Id": "flown-low",
+          "StartBeat": 16,
+          "LengthBeats": 16,
+          "FadeInBeats": 8,
+          "FadeOutBeats": 4,
+          "bIsChangedByHand": false,
+          "Entries": [
+            { "Index": 0, "Parameters": { "Travel": { "Travel": 0.5 } } },
+            { "Index": 1, "Parameters": { "Travel": { "Travel": 0.5 } } }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Lasers",
+      "Bank": "Low",
+      "Clips": [
+        {
+          "Id": "low-fan",
+          "StartBeat": 16,
+          "LengthBeats": 8,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 1,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Bank": { "Bank": "Low" },
+              "Parameters": { "Beams": { "Values": [8] }, "Color": { "Values": [{ "Preset": "Key" }] }, "Level": { "Values": [1] }, "Pattern": { "Pattern": "Line" }, "Width": { "Values": [40] } }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Lasers",
+      "Gap": 4,
+      "Clips": [
+        {
+          "Id": "gap-tunnel",
+          "StartBeat": 24,
+          "LengthBeats": 8,
+          "FadeInBeats": 1,
+          "FadeOutBeats": 1,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Gap": { "Gap": 4 },
+              "Parameters": {
+                "Color": { "Values": [{ "Preset": "Ice" }] },
+                "Height": { "Values": [20] },
+                "Level": { "Values": [0.8] },
+                "Pattern": { "Pattern": "Circle" },
+                "Width": { "Values": [20] }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Strobes",
+      "Clips": [
+        {
+          "Id": "strobe-hit",
+          "StartBeat": 16,
+          "LengthBeats": 1,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [{ "Parameters": { "FlashSeconds": { "FlashSeconds": 0.05 }, "Intensity": { "Intensity": 1 }, "Mode": { "Mode": "Flash" }, "Rate": { "Rate": 0 } } }]
+        }
+      ]
+    },
+    {
+      "Kind": "PixelLines",
+      "Clips": [
+        {
+          "Id": "runners",
+          "StartBeat": 0,
+          "LengthBeats": 32,
+          "FadeInBeats": 4,
+          "FadeOutBeats": 4,
+          "bIsChangedByHand": false,
+          "Reaction": { "Kind": "Energy", "LoudLevel": 1, "QuietLevel": 0.2 },
+          "Entries": [
+            {
+              "Parameters": { "Color": { "Color": { "Preset": "Accent" } }, "Level": { "Level": 1 }, "Source": { "Source": "Runner" }, "Spacing": { "Spacing": 12 }, "Speed": { "Speed": 10 } }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Screens",
+      "Surfaces": "Wall",
+      "Clips": [
+        {
+          "Id": "wall-rings",
+          "StartBeat": 0,
+          "LengthBeats": 16,
+          "FadeInBeats": 4,
+          "FadeOutBeats": 0,
+          "Crossing": "Cross",
+          "bIsChangedByHand": false,
+          "Entries": [{ "Surfaces": "Wall", "Preset": "Rings", "Overrides": [{ "Name": "Base", "Level": { "Values": [0.8] } }] }]
+        },
+        {
+          "Id": "wall-star",
+          "StartBeat": 16,
+          "LengthBeats": 16,
+          "FadeInBeats": 1,
+          "FadeOutBeats": 4,
+          "Crossing": "Iris",
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Surfaces": "Wall",
+              "Layers": [
+                { "Name": "Logo", "Generator": "Drawing", "Drawing": "Star" },
+                { "Name": "Dust", "Generator": "Embers", "Blend": { "Blend": "Add" }, "Mask": { "bIsInverted": { "bIsInverted": true }, "Drawing": "Star" } }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    { "Kind": "Flames", "Clips": [{ "Id": "flames-drop", "StartBeat": 16, "LengthBeats": 2, "bIsChangedByHand": false, "FlameLevel": 0.9 }] },
+    { "Kind": "Sparks", "Clips": [{ "Id": "sparks-end", "StartBeat": 28, "LengthBeats": 2, "bIsChangedByHand": false }] },
+    { "Kind": "Jets", "Clips": [{ "Id": "jets-drop", "StartBeat": 16, "LengthBeats": 1, "bIsChangedByHand": false, "JetMask": 63 }] },
+    { "Kind": "SmokeBed", "Clips": [{ "Id": "smoke-bed-start", "StartBeat": 0, "LengthBeats": 16, "bIsChangedByHand": false }] },
+    { "Kind": "SmokeColumns", "Clips": [{ "Id": "smoke-columns-build", "StartBeat": 12, "LengthBeats": 4, "bIsChangedByHand": false }] },
+    { "Kind": "Confetti", "Clips": [{ "Id": "confetti-drop", "StartBeat": 16, "LengthBeats": 2, "bIsChangedByHand": false, "ConfettiPieces": 300000 }] }
+  ]
+}

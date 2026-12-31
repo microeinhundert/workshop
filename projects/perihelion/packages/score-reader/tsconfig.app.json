@@ -1,0 +1,4 @@
+{
+  "extends": "@microeinhundert/typescript-config/portable.json",
+  "include": ["src/**/*.ts"]
+}

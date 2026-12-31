@@ -1,0 +1,111 @@
+{
+  "Version": 1,
+  "Track": "2307c96b271749ccf91e127558c004b00d0b7a340c4f294eb0fd3e92effc43ad",
+  "Acts": [
+    {
+      "Id": "slow",
+      "Beats": 32,
+      "PhraseBeats": 16,
+      "Drop": { "Beat": 8, "Lift": 0.1 },
+      "AudienceRide": 0,
+      "bIsCheered": false,
+      "Energy": 0.3,
+      "Palette": { "Primary": { "R": 0.9, "G": 0.6, "B": 0.3 }, "Secondary": { "R": 0.3, "G": 0.1, "B": 0.5 } },
+      "WallRide": 0
+    },
+    {
+      "Id": "fast",
+      "Beats": 32,
+      "PhraseBeats": 16,
+      "Drop": { "Beat": 8, "Lift": 0.2 },
+      "AudienceRide": 0.3,
+      "bIsCheered": true,
+      "Energy": 0.7,
+      "Palette": { "Primary": { "R": 0.1, "G": 1, "B": 0.6 }, "Secondary": { "R": 0.1, "G": 0.2, "B": 1 } },
+      "WallRide": 0.3
+    }
+  ],
+  "ColourPresets": [],
+  "ScreenPresets": [],
+  "Drawings": [],
+  "Lanes": [
+    {
+      "Kind": "Fixtures",
+      "Group": "RearTruss",
+      "Clips": [
+        {
+          "Id": "truss-slow",
+          "StartBeat": 4,
+          "LengthBeats": 24,
+          "FadeInBeats": 8,
+          "FadeOutBeats": 4,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": { "Group": "RearTruss" },
+              "Parameters": {
+                "Color": { "Values": [{ "Preset": "Key" }] },
+                "Dimmer": { "Values": [0.7] },
+                "Tilt": { "Swing": { "Beats": 16, "Phases": [0, 180], "Steps": [{ "Value": -15 }, { "Value": 15 }] }, "Values": [25] }
+              }
+            }
+          ]
+        },
+        {
+          "Id": "truss-over-the-change",
+          "StartBeat": 28,
+          "LengthBeats": 16,
+          "FadeInBeats": 2,
+          "FadeOutBeats": 2,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": { "Group": "RearTruss" },
+              "Parameters": {
+                "Color": { "Values": [{ "Preset": "Accent" }] },
+                "Dimmer": { "Phaser": { "Beats": 2, "Phases": [0, 360], "Steps": [{ "Value": 0.2 }, { "Value": 1 }] } },
+                "Tilt": { "Values": [40] }
+              }
+            }
+          ]
+        },
+        {
+          "Id": "truss-fast",
+          "StartBeat": 48,
+          "LengthBeats": 16,
+          "FadeInBeats": 1,
+          "FadeOutBeats": 4,
+          "bIsChangedByHand": false,
+          "Reaction": { "Kind": "Strike", "Onset": "Kick", "RingBeats": 0.5 },
+          "Entries": [{ "Group": { "Group": "RearTruss" }, "Parameters": { "Color": { "Values": [{ "Preset": "Key" }] }, "Dimmer": { "Values": [1] }, "Tilt": { "Values": [10] } } }]
+        }
+      ]
+    },
+    {
+      "Kind": "Screens",
+      "Surfaces": "All",
+      "Clips": [
+        {
+          "Id": "panels-calm",
+          "StartBeat": 0,
+          "LengthBeats": 32,
+          "FadeInBeats": 8,
+          "FadeOutBeats": 0,
+          "Crossing": "Cross",
+          "bIsChangedByHand": false,
+          "Entries": [{ "Layers": [{ "Name": "Base", "Generator": "Gradient", "Beats": { "Beats": 16 } }] }]
+        },
+        {
+          "Id": "panels-fast",
+          "StartBeat": 32,
+          "LengthBeats": 32,
+          "FadeInBeats": 1,
+          "FadeOutBeats": 8,
+          "Crossing": "Wipe",
+          "bIsChangedByHand": false,
+          "Entries": [{ "Layers": [{ "Name": "Base", "Generator": "Tunnel", "Beats": { "Beats": 4 } }] }]
+        }
+      ]
+    }
+  ]
+}
