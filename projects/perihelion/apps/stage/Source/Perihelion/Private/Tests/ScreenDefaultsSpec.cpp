@@ -9,7 +9,7 @@
 #include "Stage/CommandRanges.h"
 #include "Stage/Desk.h"
 #include "Stage/ScreenDefaults.h"
-#include "Stage/ScreenEffectFields.h"
+#include "Stage/ScreenEffects.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -117,14 +117,14 @@ void FScreenDefaultsSpec::Define()
 	It(TEXT("give each generator a layer of its own that a command could give too"), [this]() {
 		const UEnum* const Generators = StaticEnum<EPerihelionScreenGenerator>();
 
-		for (int32 Place = 0; Place <= static_cast<int32>(EScreenGenerator::Drawing); ++Place)
+		for (int32 Place = 0; Place < ProgrammedGeneratorCount; ++Place)
 		{
 			const FString Name = Generators->GetNameStringByValue(Place);
 			const FScreenLayer& Layer = ScreenDefaults::LayerOf(static_cast<EScreenGenerator>(Place));
 			TestEqual(Name + TEXT("'s generator"), static_cast<int32>(Layer.Generator), Place);
 
 			const TPair<const TCHAR*, double> Fields[] = {
-				{TEXT("Beats"), Layer.Beats},
+				{TEXT("Beats"), Layer.Cycle.Beats},
 				{TEXT("Count.Values[]"), Layer.Count},
 				{TEXT("Detail.Values[]"), Layer.Detail},
 				{TEXT("Density.Values[]"), Layer.Density},
@@ -146,20 +146,25 @@ void FScreenDefaultsSpec::Define()
 	});
 
 	It(TEXT("give each generator a picture that plays through the show under the limit on flicker"), [this]() {
-		TArray<TFuture<int32>> HeldBack;
+		TMap<EPerihelionScreenGenerator, TFuture<int32>> HeldBack;
 
-		// `Drawing` comes after them and is left out: with no drawing named it shows nothing.
-		for (int32 Place = 0; Place <= static_cast<int32>(EScreenGenerator::Horizon); ++Place)
+		for (int32 Place = 0; Place < ProgrammedGeneratorCount; ++Place)
 		{
-			HeldBack.Add(AsyncThread([Place]() {
-				return FlashesHeldBack(static_cast<EPerihelionScreenGenerator>(Place), PlayedSeconds);
-			}, PlayingStackBytes));
+			const EPerihelionScreenGenerator Generator = static_cast<EPerihelionScreenGenerator>(Place);
+
+			// With no drawing named, `Drawing` shows nothing.
+			if (Generator != EPerihelionScreenGenerator::Drawing)
+			{
+				HeldBack.Add(Generator, AsyncThread([Generator]() {
+					return FlashesHeldBack(Generator, PlayedSeconds);
+				}, PlayingStackBytes));
+			}
 		}
 
-		for (int32 Place = 0; Place < HeldBack.Num(); ++Place)
+		for (const TPair<EPerihelionScreenGenerator, TFuture<int32>>& Played : HeldBack)
 		{
-			const FString Name = StaticEnum<EPerihelionScreenGenerator>()->GetNameStringByValue(Place);
-			const int32 Flashes = HeldBack[Place].Get();
+			const FString Name = StaticEnum<EPerihelionScreenGenerator>()->GetNameStringByValue(static_cast<int64>(Played.Key));
+			const int32 Flashes = Played.Value.Get();
 			TestTrue(FString::Printf(TEXT("%s loses %d flashes"), *Name, Flashes), Flashes <= MostFlashesHeldBack);
 		}
 	});
@@ -172,9 +177,9 @@ void FScreenDefaultsSpec::Define()
 		{
 			const FString Name = Kinds->GetNameStringByValue(Place);
 			const EScreenEffect Kind = static_cast<EScreenEffect>(Place);
-			const FScreenEffect& Effect = ScreenDefaults::EffectOf(Kind);
-			const FScreenEffectFields& Fields = FScreenEffectFields::Of(Kind);
-			TestTrue(Name + TEXT("'s kind"), Effect.Kind == Kind && Fields.Kind == Kind);
+			const FScreenEffect& Effect = FScreenEffectKind::Of(Kind).Plain;
+			const FScreenEffectFields& Fields = FScreenEffectKind::Of(Kind).Fields;
+			TestTrue(Name + TEXT("'s kind"), Effect.Kind == Kind);
 			TestRead(Name + TEXT("'s Amount"), Effect.Amount, Fields.Amount);
 			TestRead(Name + TEXT("'s Angle"), Effect.Angle, Fields.Angle);
 			TestRead(Name + TEXT("'s Size"), Effect.Size, Fields.Size);

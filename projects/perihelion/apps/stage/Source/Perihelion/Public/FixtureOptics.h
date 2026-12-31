@@ -20,14 +20,14 @@
  *   draws one image, and a tile is drawn only in a frame its image changed (`ImageVectors` is the image as the
  *   material's parameters, rounded, and two heads with the same vectors share).
  * - On surfaces: the head's spot light carries a light function (`LightFunctionMaterial`, one dynamic instance per
- *   tile) that reads its tile. The engine bakes each light function material into its light function atlas once a frame
- *   and MegaLights, Lumen and the deferred lights sample it (`r.MegaLights.LightFunctions`); its slots are per light
- *   function material, not per light, 16 by default and 256 at most, so an instance per head (498) cannot fit and one
- *   per tile (at most `ImageCount`) does, in an atlas of colour slots as fine as a tile
- *   (`LightFunctionSlots`, set in `Config/DefaultEngine.ini`). The engine drops a light's function unsaid
- *   where its slots run out, so the rig says it (`RigLightsPart`). An IES profile cannot carry a gobo: the engine reads
- *   it by the angle off the axis alone, over ±90° in a few hundred texels (`ComputeLightProfileMultiplier`), a handful
- *   across a narrow beam; a rect light's source texture shapes its emitter, not its projection.
+ *   tile) that reads its tile. The engine bakes each light function material into its light function atlas once a
+ *   frame and MegaLights, Lumen and the deferred lights sample it (`r.MegaLights.LightFunctions`); its slots are
+ *   per light function material, not per light, 16 by default and 256 at most, so an instance per head (498)
+ *   cannot fit and one per tile (at most `ImageCount`) does, in an atlas of colour slots as fine as a tile
+ *   (`LightFunctionSlots`, set in `Config/DefaultEngine.ini`). The engine drops a light's function unsaid where
+ *   its slots run out, so what draws them says it (`HeadImages`). An IES profile cannot carry a gobo: the engine
+ *   reads it by the angle off the axis alone, over ±90° in a few hundred texels (`ComputeLightProfileMultiplier`),
+ *   a handful across a narrow beam; a rect light's source texture shapes its emitter, not its projection.
  * - In the shaft: the beams' material (`Shaders/StageBeam.ush`) reads the same tile at each
  *   point it integrates, at the mip the lens's defocus at that point's throw asks for.
  * - On the lens: the same material draws the light leaving the front lens where a view ray meets

@@ -1,1 +1,1 @@
-export { git, hermeticGit } from '#tests/helpers/hermetic-git.ts';
+export { BY_GITHUB, git, hermeticGit } from '#tests/helpers/hermetic-git.ts';

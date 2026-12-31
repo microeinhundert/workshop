@@ -26,9 +26,9 @@ class UPerihelionConfettiPart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Hands the pass the frame's shots, and the heads' beams once the rig has shown them.
+	 * Hands the pass the frame's shots and what lights them.
 	 */
-	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
+	void ShowLight(const Perihelion::FShowFrame& Frame, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach) override;
 
 	/**
 	 * Makes the pass, tells it where the people stand and has the engine compile the material before the first shot.
@@ -64,6 +64,12 @@ private:
 	 */
 	UPROPERTY(Transient)
 	TObjectPtr<UTextureRenderTarget2D> Screens;
+
+	/**
+	 * What the smoke machines' smoke lets through of every light's rays.
+	 */
+	UPROPERTY(Transient)
+	TObjectPtr<UTextureRenderTarget2D> SmokeOnLights;
 
 	/**
 	 * The pass, which the renderer holds weakly; none outside a game that renders.

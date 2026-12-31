@@ -45,17 +45,13 @@ namespace Perihelion
 		FTransform Stage;
 
 		/**
-		 * The lit heads' beams, as `UPerihelionRigLightsPart::LitBeams` has them.
+		 * What lights the pieces.
 		 */
-		TArray<FVector4f> Beams;
+		ConfettiLight::FLight Light;
 
 		/**
-		 * How fast they thin in the haze, a metre.
-		 */
-		float BeamExtinction = 0.0f;
-
-		/**
-		 * The atlas of the images they carry; null where none was drawn, and no beam lights the pieces then.
+		 * The atlas of the images the heads' beams carry; null where
+		 * none was drawn, and no beam lights the pieces then.
 		 */
 		FTextureRenderTargetResource* Images = nullptr;
 
@@ -70,35 +66,10 @@ namespace Perihelion
 		FTextureRenderTargetResource* SmokeOnLights = nullptr;
 
 		/**
-		 * The stretches of the lasers' figures (`ConfettiLight::LasersOf`).
-		 */
-		TArray<FVector4f> Lasers;
-
-		/**
-		 * Every screen region by region.
-		 */
-		TArray<ConfettiLight::FRegion> Regions;
-
-		/**
-		 * What burns, two rows to a light.
-		 */
-		TArray<FVector4f> Fires;
-
-		/**
-		 * What the hall throws back of the rig's light from every way, nits.
-		 */
-		FLinearColor HallNits = FLinearColor::Black;
-
-		/**
 		 * What the screens show (`ScreenAtlas`); null where the
 		 * Generator has not written it, and they light no piece then.
 		 */
 		FTextureRenderTargetResource* ScreenAtlas = nullptr;
-
-		/**
-		 * A full white of the screens at their master level, nits.
-		 */
-		float WhiteNits = 0.0f;
 
 		/**
 		 * Whether the engine lights every piece, however small it is

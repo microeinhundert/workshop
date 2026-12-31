@@ -6,6 +6,7 @@
 #include "Backdrop.h"
 #include "DeviceSeconds.h"
 #include "PanelsLight.h"
+#include "RigGroups.h"
 #include "ScreenUse.h"
 #include "Views.h"
 
@@ -22,14 +23,16 @@ namespace Perihelion
 	/**
 	 * The fixture groups (`EFixtureGroup`).
 	 */
-	inline constexpr int32 FixtureGroupCount = 10;
+	inline constexpr int32 FixtureGroupCount = static_cast<int32>(EFixtureGroup::Count);
 
 	/**
 	 * The heads of each group: the apron (65 positions less the 10 on pyro jets),
 	 * the rear truss, 7 rails of 7, 2 ladders of 13, the back row, 8 per flown
 	 * batten on 6, 4, 6 and 4 battens, and the gap columns' heads (`Backdrop.h`).
 	 */
-	inline constexpr int32 FixtureGroupSizes[FixtureGroupCount] = {55, 65, 49, 26, 29, 48, 32, 48, 32, Backdrop::ColumnHeadCount};
+	inline constexpr int32 FixtureGroupSizes[] = {55, 65, 49, 26, 29, 48, 32, 48, 32, Backdrop::ColumnHeadCount};
+
+	static_assert(UE_ARRAY_COUNT(FixtureGroupSizes) == FixtureGroupCount, "Every group has its heads.");
 
 	/**
 	 * The moving heads of the rig, all groups together.
@@ -68,13 +71,15 @@ namespace Perihelion
 	/**
 	 * The banks of laser projectors (`ELaserBank`).
 	 */
-	inline constexpr int32 LaserBankCount = 4;
+	inline constexpr int32 LaserBankCount = static_cast<int32>(ELaserBank::Count);
 
 	/**
 	 * The projectors of each bank: a mirrored pair low, on the wings'
 	 * masts and high over the stage, and two in each gap column.
 	 */
-	inline constexpr int32 LaserBankProjectors[LaserBankCount] = {2, 2, 2, Backdrop::ColumnProjectorCount};
+	inline constexpr int32 LaserBankProjectors[] = {2, 2, 2, Backdrop::ColumnProjectorCount};
+
+	static_assert(UE_ARRAY_COUNT(LaserBankProjectors) == LaserBankCount, "Every bank has its projectors.");
 
 	/**
 	 * The laser projectors of every bank.

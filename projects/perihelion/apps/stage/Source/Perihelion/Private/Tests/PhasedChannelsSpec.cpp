@@ -7,7 +7,7 @@
 #include "Stage/Desk.h"
 #include "Stage/HeldScreenEffect.h"
 #include "Stage/HeldScreenLayer.h"
-#include "Stage/ScreenEffectFields.h"
+#include "Stage/ScreenEffects.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -356,6 +356,16 @@ template <typename ValueType> static TFunction<double(const Perihelion::FScreenL
 }
 
 /**
+ * The state's field of where a layer is.
+ */
+static TFunction<double(const Perihelion::FScreenLayer&)> Read(double Perihelion::FScreenLayerPlace::* const Field)
+{
+	return [Field](const Perihelion::FScreenLayer& Layer) {
+		return Layer.Place.*Field;
+	};
+}
+
+/**
  * The state's field of what a layer does with its drawing.
  */
 static TFunction<double(const Perihelion::FScreenLayer&)> Read(double Perihelion::FScreenDrawingLook::* const Field)
@@ -388,7 +398,10 @@ static TArray<TChannel<Perihelion::FScreenLayer>> ChannelsOf(FPerihelionScreenLa
 		});
 	const TMap<FString, TFunction<double(const FScreenLayer&)>> Shown = {
 		{TEXT("PaletteShift"), Read(&FScreenLayer::PaletteShift)},
-		{TEXT("Phase"), Read(&FScreenLayer::Phase)},
+		{TEXT("Phase"),
+			[](const FScreenLayer& Layer) {
+		return Layer.Cycle.Phase;
+	}},
 		{TEXT("Count"), Read(&FScreenLayer::Count)},
 		{TEXT("Detail"), Read(&FScreenLayer::Detail)},
 		{TEXT("Density"), Read(&FScreenLayer::Density)},
@@ -401,15 +414,15 @@ static TArray<TChannel<Perihelion::FScreenLayer>> ChannelsOf(FPerihelionScreenLa
 		{TEXT("Contrast"), Read(&FScreenLayer::Contrast)},
 		{TEXT("PositionAcross"),
 			[](const FScreenLayer& Layer) {
-		return Layer.Position.X;
+		return Layer.Place.Position.X;
 	}},
 		{TEXT("PositionUp"),
 			[](const FScreenLayer& Layer) {
-		return Layer.Position.Y;
+		return Layer.Place.Position.Y;
 	}},
-		{TEXT("Scale"), Read(&FScreenLayer::Scale)},
-		{TEXT("Stretch"), Read(&FScreenLayer::Stretch)},
-		{TEXT("Rotation"), Read(&FScreenLayer::Rotation)},
+		{TEXT("Scale"), Read(&FScreenLayerPlace::Scale)},
+		{TEXT("Stretch"), Read(&FScreenLayerPlace::Stretch)},
+		{TEXT("Rotation"), Read(&FScreenLayerPlace::Rotation)},
 		{TEXT("RepeatAcross"), Read(&FScreenLayer::RepeatAcross)},
 		{TEXT("RepeatUp"), Read(&FScreenLayer::RepeatUp)},
 		{TEXT("Segments"), Read(&FScreenLayer::Segments)},
@@ -444,7 +457,7 @@ static TArray<TChannel<Perihelion::FScreenEffect>> ChannelsOf(FPerihelionScreenE
 {
 	using namespace Perihelion;
 
-	const FScreenEffectFields& Fields = FScreenEffectFields::Of(static_cast<EScreenEffect>(Asked.Kind));
+	const FScreenEffectFields& Fields = FScreenEffectKind::Of(static_cast<EScreenEffect>(Asked.Kind)).Fields;
 	const FString Kind = StaticEnum<EPerihelionScreenEffectKind>()->GetNameStringByValue(static_cast<int64>(Asked.Kind));
 	TArray<TChannel<FScreenEffect>> Channels;
 

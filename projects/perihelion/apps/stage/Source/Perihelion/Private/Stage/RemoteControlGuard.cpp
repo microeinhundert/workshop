@@ -1,8 +1,5 @@
 #include "Stage/RemoteControlGuard.h"
 
-#include "Algo/Accumulate.h"
-#include "Algo/AnyOf.h"
-#include "Algo/Transform.h"
 #include "Backends/JsonStructDeserializerBackend.h"
 #include "Dom/JsonObject.h"
 #include "HttpRequestHandler.h"
@@ -34,11 +31,7 @@
 #include "Stage/CommandRules.h"
 #include "Stage/DrawingMessage.h"
 #include "Stage/DrawingQueue.h"
-#include "Stage/ScreenEffectFields.h"
-#include "Stage/ScreenLimits.h"
-#include "Stage/ScreenMasks.h"
-#include "Stage/ScreenStackAdvice.h"
-#include "Stage/ScreenStackCost.h"
+#include "Stage/ScreenStackRules.h"
 #include "Stage/StageLog.h"
 #include "Stage/StoredPresets.h"
 
@@ -469,313 +462,78 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why the channels of a layer or an effect of the screens may not be taken, though each is well formed: one
-		 * gives several values or phases, which nothing of one picture stands in.
+		 * A command or a part of one as the desk gets it, by the engine's own reader
+		 * of what Remote Control is sent. The field checks took what it reads.
 		 */
-		TOptional<FRefusal> RefusalOfScreenSpreads(const UStruct& Struct, const FJsonObject& Fields, const FString& Path)
+		template <typename StructType> StructType Read(const FJsonObject& Fields)
+		{
+			FString Json;
+			FJsonSerializer::Serialize(MakeShared<FJsonObject>(Fields), TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json));
+			const TArray<uint8> Bytes(reinterpret_cast<const uint8*>(*Json), Json.Len() * static_cast<int32>(sizeof(TCHAR)));
+			FMemoryReader Reader(Bytes);
+			FJsonStructDeserializerBackend Backend(Reader);
+			StructType Given;
+			ensure(FStructDeserializer::Deserialize(Given, Backend));
+
+			return Given;
+		}
+
+		/**
+		 * Why the channels of a part of a picture may not be taken, though each is
+		 * well formed: one is spread, in the order the request gives them.
+		 */
+		TOptional<FRefusal> RefusalOfSpreads(const UStruct& Struct, const FJsonObject& Fields, const FString& Path)
 		{
 			for (const FJsonEntry& Entry : Fields.Values)
 			{
-				const FProperty* const Property = FieldOf(Struct, FString(*Entry.Key));
-				const FStructProperty* const Field = CastField<FStructProperty>(Property);
+				const FStructProperty* const Field = CastField<FStructProperty>(FieldOf(Struct, FString(*Entry.Key)));
 
 				if (!Field || !CommandRules::IsChannel(Field->Struct))
 				{
 					continue;
 				}
 
-				const FJsonObject& Channel = *Entry.Value->AsObject();
-				const FString ChannelPath = Path + TEXT(".") + Field->GetName();
-
-				if (const int32 Values = LengthOf(Channel, TEXT("Values")); Values > 1)
-				{
-					return Refused(ChannelPath + TEXT(".Values"), FString::Printf(TEXT(" lists %d values; a picture has one for all its panels."), Values));
-				}
-
-				for (const TCHAR* const Name : {TEXT("Phaser"), TEXT("Swing")})
-				{
-					const TSharedPtr<FJsonObject>* Phaser = nullptr;
-
-					if (Channel.TryGetObjectField(Name, Phaser) && LengthOf(**Phaser, TEXT("Phases")) > 1)
-					{
-						return Refused(FString::Printf(TEXT("%s.%s.Phases"), *ChannelPath, Name), TEXT(" lists two phases; a picture has one for all its panels, and a use's PhaseAcross spreads them."));
-					}
-				}
-			}
-
-			return {};
-		}
-
-		/**
-		 * Why what a layer or an override does with a drawing may not be taken, though its fields are
-		 * each well formed: a layer of the generator `Drawing` names none, one of another generator
-		 * names one, a layer's mask names none, or too many elements are changed or one of them twice.
-		 */
-		TOptional<FRefusal> RefusalOfDrawingUse(const FJsonObject& Layer, const FString& Path)
-		{
-			const TArray<TSharedPtr<FJsonValue>>* Elements = nullptr;
-			const TSharedPtr<FJsonObject>* Mask = nullptr;
-			FString Generator;
-
-			// An override gives no generator, and works on the layer of its name whatever that has.
-			if (Layer.TryGetStringField(TEXT("Generator"), Generator))
-			{
-				const UEnum* const Generators = StaticEnum<EPerihelionScreenGenerator>();
-				const bool bIsDrawing = Generators->GetValueByNameString(Generator) == static_cast<int64>(EPerihelionScreenGenerator::Drawing);
-
-				if (bIsDrawing && !Layer.HasField(TEXT("Drawing")))
-				{
-					return Refused(Path, TEXT(" gives no Drawing to show: it names one that SetScreenDrawings stored."));
-				}
-
-				if (!bIsDrawing && Layer.HasField(TEXT("Drawing")))
-				{
-					return Refused(Path + TEXT(".Drawing"), FString::Printf(TEXT(" is not read by the generator %s; a layer shows a drawing with the generator Drawing."), *Generator));
-				}
-
-				if (Layer.TryGetObjectField(TEXT("Mask"), Mask) && !(*Mask)->HasField(TEXT("Drawing")))
-				{
-					return Refused(Path + TEXT(".Mask"), TEXT(" gives no Drawing to mask with: it names one that SetScreenDrawings stored."));
-				}
-			}
-
-			if (!Layer.TryGetArrayField(TEXT("Elements"), Elements))
-			{
-				return {};
-			}
-
-			if (Elements->Num() > ScreenLimits::MostElements)
-			{
-				return Refused(Path + TEXT(".Elements"), FString::Printf(TEXT(" lists %d elements; a layer changes %d at most."), Elements->Num(), ScreenLimits::MostElements));
-			}
-
-			TArray<FString> Known;
-
-			for (int32 Element = 0; Element < Elements->Num(); ++Element)
-			{
-				const FString Id = (*Elements)[Element]->AsObject()->GetStringField(TEXT("Id"));
-
-				// An SVG's ids differ in their capitals too.
-				if (Known.ContainsByPredicate([&Id](const FString& Other) {
-					return Other.Equals(Id, ESearchCase::CaseSensitive);
-				}))
-				{
-					return Refused(FString::Printf(TEXT("%s.Elements[%d].Id"), *Path, Element), FString::Printf(TEXT(" is %s, which an entry before it has."), *Id));
-				}
-
-				Known.Add(Id);
-			}
-
-			return {};
-		}
-
-		/**
-		 * Why what a layer changes on an element of its drawing may not be taken, though its fields are each well
-		 * formed: it names no element, or a channel is spread.
-		 */
-		TOptional<FRefusal> RefusalOfElement(const FJsonObject& Element, const FString& Path)
-		{
-			if (!Element.HasField(TEXT("Id")))
-			{
-				return Refused(Path, TEXT(" gives no Id of an element."));
-			}
-
-			return RefusalOfScreenSpreads(*FPerihelionScreenDrawingElement::StaticStruct(), Element, Path);
-		}
-
-		/**
-		 * Why a layer of the screens' content or an override may not be taken, though its fields
-		 * are each well formed: it has no name, a layer has no generator, it has too many
-		 * colours or effects, what it does with a drawing is refused, or a channel is spread.
-		 */
-		TOptional<FRefusal> RefusalOfScreenLayer(const UScriptStruct& Struct, const FJsonObject& Layer, const FString& Path)
-		{
-			if (!Layer.HasField(TEXT("Name")))
-			{
-				return Refused(Path, TEXT(" gives no Name."));
-			}
-
-			if (&Struct == FPerihelionScreenLayer::StaticStruct() && !Layer.HasField(TEXT("Generator")))
-			{
-				return Refused(Path, TEXT(" gives no Generator to draw it."));
-			}
-
-			if (const int32 Stops = LengthOf(Layer, TEXT("Palette")); Stops > ScreenLimits::MostStops)
-			{
-				return Refused(Path + TEXT(".Palette"), FString::Printf(TEXT(" lists %d colours; a palette has %d at most."), Stops, ScreenLimits::MostStops));
-			}
-
-			if (const int32 Effects = LengthOf(Layer, TEXT("Effects")); Effects > ScreenLimits::MostEffects)
-			{
-				return Refused(Path + TEXT(".Effects"), FString::Printf(TEXT(" lists %d effects; a layer has %d at most."), Effects, ScreenLimits::MostEffects));
-			}
-
-			const TOptional<FRefusal> Refusal = RefusalOfDrawingUse(Layer, Path);
-
-			return Refusal ? Refusal : RefusalOfScreenSpreads(Struct, Layer, Path);
-		}
-
-		/**
-		 * Why a number of an effect of the screens lies outside what the
-		 * effect's kind takes, by the list or the phaser it stands in.
-		 */
-		TOptional<FRefusal> RefusalOfReach(const double Number, const FString& Path, const CommandRanges::FRange& Range, const FString& Kind)
-		{
-			if (Number >= Range.Lowest && Number <= Range.Highest)
-			{
-				return {};
-			}
-
-			return Refused(Path, FString::Printf(TEXT(" is %.10g, outside %.10g to %.10g of the effect %s."), Number, Range.Lowest, Range.Highest, *Kind));
-		}
-
-		/**
-		 * Why a channel of an effect of the screens may not be taken: the effect's kind
-		 * does not read it, or a value or a step of it lies outside the kind's range.
-		 */
-		TOptional<FRefusal> RefusalOfEffectChannel(const FJsonObject& Effect, const TCHAR* const Name, const TOptional<CommandRanges::FRange>& Range, const FString& Path, const FString& Kind)
-		{
-			const TSharedPtr<FJsonObject>* Channel = nullptr;
-			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
-			const FString ChannelPath = Path + TEXT(".") + Name;
-
-			if (!Effect.TryGetObjectField(Name, Channel) || (*Channel)->Values.IsEmpty())
-			{
-				return {};
-			}
-
-			if (!Range)
-			{
-				return Refused(ChannelPath, FString::Printf(TEXT(" is not read by the effect %s."), *Kind));
-			}
-
-			if ((*Channel)->TryGetArrayField(TEXT("Values"), Entries))
-			{
-				for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
-				{
-					if (TOptional<FRefusal> Refusal = RefusalOfReach((*Entries)[Entry]->AsNumber(), FString::Printf(TEXT("%s.Values[%d]"), *ChannelPath, Entry), *Range, Kind))
-					{
-						return Refusal;
-					}
-				}
-			}
-
-			// A swing moves the value by the whole range at most either way.
-			const double Span = Range->Highest - Range->Lowest;
-			const TPair<const TCHAR*, CommandRanges::FRange> Phasers[] = {{TEXT("Phaser"), *Range}, {TEXT("Swing"), CommandRanges::FRange{-Span, Span}}};
-
-			for (const TPair<const TCHAR*, CommandRanges::FRange>& Moving : Phasers)
-			{
-				const TSharedPtr<FJsonObject>* Phaser = nullptr;
-
-				if (!(*Channel)->TryGetObjectField(Moving.Key, Phaser) || !(*Phaser)->TryGetArrayField(TEXT("Steps"), Entries))
-				{
-					continue;
-				}
-
-				for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
-				{
-					double Number = 0.0;
-					(*Entries)[Entry]->AsObject()->TryGetNumberField(TEXT("Value"), Number);
-
-					if (TOptional<FRefusal> Refusal = RefusalOfReach(Number, FString::Printf(TEXT("%s.%s.Steps[%d].Value"), *ChannelPath, Moving.Key, Entry), Moving.Value, Kind))
-					{
-						return Refusal;
-					}
-				}
-			}
-
-			return {};
-		}
-
-		/**
-		 * Why an effect of the screens may not be taken, though its fields are each well formed: it names no kind,
-		 * gives a field its kind does not read, leaves the kind's range or spreads a channel.
-		 */
-		TOptional<FRefusal> RefusalOfScreenEffect(const FJsonObject& Effect, const FString& Path)
-		{
-			FString Name;
-
-			if (!Effect.TryGetStringField(TEXT("Kind"), Name))
-			{
-				return Refused(Path, TEXT(" gives no Kind."));
-			}
-
-			const UEnum* const Kinds = StaticEnum<EPerihelionScreenEffectKind>();
-			const int64 Value = Kinds->GetValueByNameString(Name);
-			const FString Kind = Kinds->GetNameStringByValue(Value);
-			const FScreenEffectFields& Read = FScreenEffectFields::Of(static_cast<EScreenEffect>(Value));
-
-			const TPair<const TCHAR*, TOptional<CommandRanges::FRange>> Channels[] = {{TEXT("Amount"), Read.Amount}, {TEXT("Angle"), Read.Angle}, {TEXT("Size"), Read.Size}, {TEXT("Count"), Read.Count}};
-
-			for (const TPair<const TCHAR*, TOptional<CommandRanges::FRange>>& Channel : Channels)
-			{
-				if (TOptional<FRefusal> Refusal = RefusalOfEffectChannel(Effect, Channel.Key, Channel.Value, Path, Kind))
+				if (TOptional<FRefusal> Refusal = CommandRules::RefusalOfSpread(GivenBy(*Entry.Value->AsObject()), Path + TEXT(".") + Field->GetName()))
 				{
 					return Refusal;
 				}
 			}
 
-			const TPair<const TCHAR*, bool> Plain[] = {{TEXT("Seed"), Read.bHasSeed}, {TEXT("Beats"), Read.bHasBeats}};
-
-			for (const TPair<const TCHAR*, bool>& Field : Plain)
-			{
-				if (!Field.Value && HeldValueOf(Effect, Field.Key))
-				{
-					return Refused(FString::Printf(TEXT("%s.%s"), *Path, Field.Key), FString::Printf(TEXT(" is not read by the effect %s."), *Kind));
-				}
-			}
-
-			return RefusalOfScreenSpreads(*FPerihelionScreenEffect::StaticStruct(), Effect, Path);
+			return {};
 		}
 
 		/**
-		 * The effects a mask takes, as a sentence lists them.
+		 * Why a part of a picture (`CommandRules::IsPicturePart`)
+		 * may not be taken, though its fields are each well formed.
 		 */
-		FString EffectsOfMasks()
+		TOptional<FRefusal> RefusalOfPicturePart(const UStruct& Struct, const FJsonObject& Fields, const FString& Path)
 		{
-			const UEnum* const Kinds = StaticEnum<EPerihelionScreenEffectKind>();
-			TArray<FString> Names;
-			Algo::Transform(ScreenMasks::Effects, Names, [Kinds](const EPerihelionScreenEffectKind Kind) {
-				return Kinds->GetNameStringByValue(static_cast<int64>(Kind));
-			});
-			const FString Last = Names.Pop();
+			TOptional<FRefusal> Refusal;
 
-			return FString::Join(Names, TEXT(", ")) + TEXT(" and ") + Last;
-		}
-
-		/**
-		 * Why the mask of a layer of the screens' content may not be taken, though its fields and effects are each well
-		 * formed: it has too many effects, one of them works on colours or light, or a channel is spread. Whether it
-		 * has to name a drawing hangs on what it masks (`RefusalOfDrawingUse`).
-		 */
-		TOptional<FRefusal> RefusalOfMask(const FJsonObject& Mask, const FString& Path)
-		{
-			const TArray<TSharedPtr<FJsonValue>>* Effects = nullptr;
-
-			if (!Mask.TryGetArrayField(TEXT("Effects"), Effects))
+			if (&Struct == FPerihelionScreenEffect::StaticStruct())
 			{
-				return RefusalOfScreenSpreads(*FPerihelionScreenMask::StaticStruct(), Mask, Path);
+				Refusal = ScreenStackRules::RefusalOf(Read<FPerihelionScreenEffect>(Fields), Fields.HasField(TEXT("Kind")), Path);
+			}
+			else if (&Struct == FPerihelionScreenDrawingElement::StaticStruct())
+			{
+				Refusal = ScreenStackRules::RefusalOf(Read<FPerihelionScreenDrawingElement>(Fields), Path);
+			}
+			else if (&Struct == FPerihelionScreenMask::StaticStruct())
+			{
+				Refusal = ScreenStackRules::RefusalOf(Read<FPerihelionScreenMask>(Fields), Path);
+			}
+			else if (&Struct == FPerihelionScreenOverride::StaticStruct())
+			{
+				Refusal = ScreenStackRules::RefusalOf(Read<FPerihelionScreenOverride>(Fields), Path);
+			}
+			else
+			{
+				FString Generator;
+				Fields.TryGetStringField(TEXT("Generator"), Generator);
+				Refusal = ScreenStackRules::RefusalOf(Read<FPerihelionScreenLayer>(Fields), Generator, Path);
 			}
 
-			if (Effects->Num() > ScreenLimits::MostEffects)
-			{
-				return Refused(Path + TEXT(".Effects"), FString::Printf(TEXT(" lists %d effects; a mask has %d at most."), Effects->Num(), ScreenLimits::MostEffects));
-			}
-
-			const UEnum* const Kinds = StaticEnum<EPerihelionScreenEffectKind>();
-
-			for (int32 Effect = 0; Effect < Effects->Num(); ++Effect)
-			{
-				const int64 Kind = Kinds->GetValueByNameString((*Effects)[Effect]->AsObject()->GetStringField(TEXT("Kind")));
-
-				if (!MakeConstArrayView(ScreenMasks::Effects).Contains(static_cast<EPerihelionScreenEffectKind>(Kind)))
-				{
-					return Refused(FString::Printf(TEXT("%s.Effects[%d].Kind"), *Path, Effect), FString::Printf(TEXT(" is %s, which works on colours or light, and a mask has neither. It takes %s."), *Kinds->GetNameStringByValue(Kind), *EffectsOfMasks()));
-				}
-			}
-
-			return RefusalOfScreenSpreads(*FPerihelionScreenMask::StaticStruct(), Mask, Path);
+			return Refusal ? Refusal : RefusalOfSpreads(Struct, Fields, Path);
 		}
 
 		/**
@@ -805,22 +563,7 @@ namespace Perihelion::RemoteControlGuard
 				return CommandRules::RefusalOfColor((*Object)->HasField(TEXT("Preset")), (*Object)->Values.Num() > 1, Path);
 			}
 
-			if (Field.Struct == FPerihelionScreenEffect::StaticStruct())
-			{
-				return RefusalOfScreenEffect(**Object, Path);
-			}
-
-			if (Field.Struct == FPerihelionScreenDrawingElement::StaticStruct())
-			{
-				return RefusalOfElement(**Object, Path);
-			}
-
-			if (Field.Struct == FPerihelionScreenMask::StaticStruct())
-			{
-				return RefusalOfMask(**Object, Path);
-			}
-
-			return Field.Struct->IsChildOf(FPerihelionScreenLayerParameters::StaticStruct()) ? RefusalOfScreenLayer(*Field.Struct, **Object, Path) : TOptional<FRefusal>();
+			return CommandRules::IsPicturePart(Field.Struct) ? RefusalOfPicturePart(*Field.Struct, **Object, Path) : TOptional<FRefusal>();
 		}
 
 		/**
@@ -1125,437 +868,31 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a command that stores presets may not reach the desk, checked after the field checks: an entry lacks its
-		 * name or what it stores, by the field that holds it, or the desk would hold more presets than it can.
+		 * What the entries of a command that stores presets or drawings give, by the field of what they store.
 		 */
-		template <typename PresetsType> TOptional<FRefusal> RefusalOfStoring(const FJsonObject& Parameters, const PresetsType& Presets, const TCHAR* const Content)
+		TArray<CommandRules::FGivenEntry> GivenEntries(const FJsonObject& Parameters, const TCHAR* const List, const TCHAR* const Content)
 		{
-			const TSharedPtr<FJsonObject>* Command = nullptr;
-			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+			TArray<CommandRules::FGivenEntry> Given;
 
-			if (!Parameters.TryGetObjectField(TEXT("Command"), Command) || !(*Command)->TryGetArrayField(TEXT("Presets"), Entries))
+			for (const TSharedPtr<FJsonValue>& Entry : EntriesOf(Parameters, List))
 			{
-				return {};
+				const FJsonObject& Fields = *Entry->AsObject();
+				CommandRules::FGivenEntry& Each = Given.AddDefaulted_GetRef();
+				Fields.TryGetStringField(TEXT("Name"), Each.Name);
+				Each.bHasContent = Fields.HasField(Content);
 			}
-
-			TSet<FString> Added;
-
-			for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
-			{
-				const TSharedPtr<FJsonObject>& Fields = (*Entries)[Entry]->AsObject();
-				const FString EntryPath = FString::Printf(TEXT("Command.Presets[%d]"), Entry);
-				FString Name;
-
-				if (!Fields->TryGetStringField(TEXT("Name"), Name))
-				{
-					return Refused(EntryPath, TEXT(" gives no Name to store it under."));
-				}
-
-				if (!Fields->HasField(Content))
-				{
-					return Refused(EntryPath, FString::Printf(TEXT(" gives no %s to store under %s."), Content, *Name));
-				}
-
-				if (!Presets.IsStored(Name))
-				{
-					Added.Add(Name);
-				}
-
-				if (Presets.Num() + Added.Num() > PresetsType::MostStored)
-				{
-					return Refused(EntryPath, FString::Printf(TEXT(" is one preset more than the desk holds, %d."), PresetsType::MostStored));
-				}
-			}
-
-			return {};
-		}
-
-		/**
-		 * Why a list of layers or overrides may not be taken, checked after the field checks: two of it have one name.
-		 */
-		TOptional<FRefusal> RefusalOfTwins(const FJsonObject& Entry, const TCHAR* const List, const FString& EntryPath)
-		{
-			const TArray<TSharedPtr<FJsonValue>>* Layers = nullptr;
-			TSet<FString> Known;
-
-			if (!Entry.TryGetArrayField(List, Layers))
-			{
-				return {};
-			}
-
-			for (int32 Layer = 0; Layer < Layers->Num(); ++Layer)
-			{
-				const FString Name = (*Layers)[Layer]->AsObject()->GetStringField(TEXT("Name"));
-				bool bIsKnown = false;
-				// A set of strings compares them without regard to case, as the desk compares names.
-				Known.Add(Name, &bIsKnown);
-
-				if (bIsKnown)
-				{
-					return Refused(FString::Printf(TEXT("%s.%s[%d].Name"), *EntryPath, List, Layer), FString::Printf(TEXT(" is %s, which an entry before it has."), *Name));
-				}
-			}
-
-			return {};
-		}
-
-		/**
-		 * Why the layers an entry lists may not reach the desk, checked after the
-		 * field checks: there are too few or too many of them, or two have one name.
-		 */
-		TOptional<FRefusal> RefusalOfStack(const FJsonObject& Entry, const FString& EntryPath)
-		{
-			const int32 Layers = LengthOf(Entry, TEXT("Layers"));
-
-			if (Layers < 1 || Layers > ScreenLimits::MostLayers)
-			{
-				return Refused(EntryPath + TEXT(".Layers"), FString::Printf(TEXT(" lists %d layers; a stack has 1 to %d."), Layers, ScreenLimits::MostLayers));
-			}
-
-			return RefusalOfTwins(Entry, TEXT("Layers"), EntryPath);
-		}
-
-		/**
-		 * An entry as the desk gets it, by the engine's own reader of
-		 * what Remote Control is sent. The field checks took the entry.
-		 */
-		template <typename EntryType> EntryType Read(const FJsonObject& Entry)
-		{
-			FString Json;
-			FJsonSerializer::Serialize(MakeShared<FJsonObject>(Entry), TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json));
-			const TArray<uint8> Bytes(reinterpret_cast<const uint8*>(*Json), Json.Len() * static_cast<int32>(sizeof(TCHAR)));
-			FMemoryReader Reader(Bytes);
-			FJsonStructDeserializerBackend Backend(Reader);
-			EntryType Given;
-			ensure(FStructDeserializer::Deserialize(Given, Backend));
 
 			return Given;
 		}
 
 		/**
-		 * Why a stack may not be drawn as a use shows it and as a command's field has it: it
-		 * draws more pictures than the stage has time for. `Where` says what draws it so,
-		 * after the count. The use has the overrides and the panels, and not always the stack.
+		 * The command among a function's parameters as the desk gets it. The field checks took it.
 		 */
-		TOptional<FRefusal> RefusalOfPictures(const TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use, const FScreenDrawings& Drawings, const FString& Path, const FString& Where)
+		template <typename CommandType> CommandType CommandOf(const FJsonObject& Parameters)
 		{
-			const TArray<int32> Each = ScreenStackCost::PicturesOf(Stack, Use, Drawings);
-			const int32 Pictures = Algo::Accumulate(Each, 0);
+			const TSharedPtr<FJsonObject>* Command = nullptr;
 
-			if (Pictures <= ScreenLimits::MostPictures)
-			{
-				return {};
-			}
-
-			/**
-			 * Whether a drawing masks a layer in the use.
-			 */
-			const auto IsMasked = [&Use](const FPerihelionScreenLayer& Layer) {
-				return !Layer.Mask.Drawing.IsEmpty() || Algo::AnyOf(Use.Overrides, [&Layer](const FPerihelionScreenOverride& Override) {
-					return Override.Name.Equals(Layer.Name, ESearchCase::IgnoreCase) && !Override.Mask.Drawing.IsEmpty();
-				});
-			};
-
-			/**
-			 * What a layer does with drawings, which cost more than the picture any other layer counts for, as the
-			 * answer goes on after its name. Empty where it has none.
-			 */
-			const auto DrawingsOf = [&IsMasked](const FPerihelionScreenLayer& Layer) {
-				TArray<FString> Ways;
-
-				if (Layer.Generator == EPerihelionScreenGenerator::Drawing)
-				{
-					Ways.Add(TEXT("which shows a drawing"));
-				}
-
-				if (IsMasked(Layer))
-				{
-					Ways.Add(TEXT("which a drawing masks"));
-				}
-
-				return Ways.IsEmpty() ? FString() : TEXT(", ") + FString::Join(Ways, TEXT(" and "));
-			};
-
-			if (Algo::AnyOf(Stack, [&DrawingsOf](const FPerihelionScreenLayer& Layer) {
-				return !DrawingsOf(Layer).IsEmpty();
-			}))
-			{
-				const int32 Dearest = Each.IndexOfByKey(FMath::Max(Each));
-
-				return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s, %d of them in the layer %s%s; a stack draws %d at most. %s"), Pictures, *Where, Each[Dearest], *Stack[Dearest].Name, *DrawingsOf(Stack[Dearest]),
-										 ScreenLimits::MostPictures, *ScreenStackAdvice::WaysToLess(Stack, Use, Drawings)));
-			}
-
-			return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s; a stack draws %d at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours, and times three where a Posterise cuts its light "
-													  "into steps. Take out a layer, an Echo, a Split, a Glitch or a Posterise, or lower the Count of an Echo."),
-									 Pictures, *Where, ScreenLimits::MostPictures));
-		}
-
-		/**
-		 * The name of the surfaces a use is on.
-		 */
-		FString SurfacesOf(const FPerihelionScreenUse& Use)
-		{
-			return StaticEnum<EPerihelionScreenSurfaces>()->GetNameStringByValue(static_cast<int64>(Use.Surfaces));
-		}
-
-		/**
-		 * Why the stack of a preset may not be drawn, by itself or in a held use that shows the preset.
-		 */
-		TOptional<FRefusal> RefusalOfPresetPictures(const FPerihelionScreenPreset& Preset, const FString& Path, const TConstArrayView<FPerihelionScreenUse> Uses, const FScreenDrawings& Drawings)
-		{
-			if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, {}, Drawings, Path, FString::Printf(TEXT(" as %s"), *Preset.Name)))
-			{
-				return Refusal;
-			}
-
-			for (const FPerihelionScreenUse& Use : Uses)
-			{
-				if (!Use.Preset.Equals(Preset.Name, ESearchCase::IgnoreCase))
-				{
-					continue;
-				}
-
-				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, Use, Drawings, Path, FString::Printf(TEXT(" as the held use of %s on %s overrides it"), *Preset.Name, *SurfacesOf(Use))))
-				{
-					return Refusal;
-				}
-			}
-
-			return {};
-		}
-
-		/**
-		 * Why a `SetScreenPresets` command may not reach the desk, checked after the field checks.
-		 */
-		TOptional<FRefusal> RefusalOfScreenPresets(const FJsonObject& Parameters, const FStoredPresets& Presets)
-		{
-			if (TOptional<FRefusal> Refusal = RefusalOfStoring(Parameters, Presets.Screens, TEXT("Layers")))
-			{
-				return Refusal;
-			}
-
-			const TConstArrayView<TSharedPtr<FJsonValue>> Entries = EntriesOf(Parameters, TEXT("Presets"));
-
-			for (int32 Entry = 0; Entry < Entries.Num(); ++Entry)
-			{
-				const FJsonObject& Preset = *Entries[Entry]->AsObject();
-				const FString EntryPath = FString::Printf(TEXT("Command.Presets[%d]"), Entry);
-
-				if (TOptional<FRefusal> Refusal = RefusalOfStack(Preset, EntryPath))
-				{
-					return Refusal;
-				}
-
-				if (TOptional<FRefusal> Refusal = RefusalOfPresetPictures(Read<FPerihelionScreenPreset>(Preset), EntryPath + TEXT(".Layers"), Presets.ScreenUses, Presets.Drawings))
-				{
-					return Refusal;
-				}
-			}
-
-			return {};
-		}
-
-		/**
-		 * Which stored preset or, where none does, which held use still shows a drawing.
-		 */
-		FString HolderOf(const FString& Drawing, const FStoredPresets& Presets)
-		{
-			const FPerihelionScreenPreset* const Preset = Presets.Screens.All().FindByPredicate([&Drawing](const FPerihelionScreenPreset& Each) {
-				return FScreenDrawings::IsNamedIn(Each.Layers, {}, Drawing);
-			});
-
-			if (Preset)
-			{
-				return FString::Printf(TEXT("%s in the preset %s"), *Drawing, *Preset->Name);
-			}
-
-			const FPerihelionScreenUse* const Use = Presets.ScreenUses.FindByPredicate([&Drawing](const FPerihelionScreenUse& Each) {
-				return FScreenDrawings::IsNamedIn(Each.Layers, Each.Overrides, Drawing);
-			});
-
-			return Use ? FString::Printf(TEXT("%s in the held use on %s"), *Drawing, *SurfacesOf(*Use)) : Drawing;
-		}
-
-		/**
-		 * Why the desk has no room for drawings, by their names in the order a command
-		 * lists them. A removed one that is still shown takes as much room as a stored one.
-		 */
-		TOptional<FRefusal> RefusalOfRoom(const TConstArrayView<FString> Names, const FStoredPresets& Presets)
-		{
-			const TArray<FString> Kept = Presets.Drawings.Kept();
-			int32 Held = Presets.Drawings.Num() + Kept.Num();
-
-			for (int32 Entry = 0; Entry < Names.Num(); ++Entry)
-			{
-				Held += Presets.Drawings.Find(Names[Entry]).IsValid() ? 0 : 1;
-
-				if (Held <= FScreenDrawings::MostStored)
-				{
-					continue;
-				}
-
-				FString Reason = FString::Printf(TEXT(" is one drawing more than the desk holds, %d: remove one first."), FScreenDrawings::MostStored);
-
-				if (!Kept.IsEmpty())
-				{
-					Reason += TEXT(" A removed one counts for as long as something shows it: ");
-					Reason += FString::JoinBy(Kept, TEXT(", "), [&Presets](const FString& Drawing) {
-						return HolderOf(Drawing, Presets);
-					});
-					Reason += TEXT(".");
-				}
-
-				return Refused(FString::Printf(TEXT("Command.Drawings[%d]"), Entry), Reason);
-			}
-
-			return {};
-		}
-
-		/**
-		 * Why a `SetScreenDrawings` command may not be built, checked after the field checks: it lists no drawing or
-		 * too many, an entry lacks its name or its text, two have one name, or the desk has no room for them.
-		 */
-		TOptional<FRefusal> RefusalOfScreenDrawings(const FJsonObject& Parameters, const FStoredPresets& Presets)
-		{
-			const TConstArrayView<TSharedPtr<FJsonValue>> Entries = EntriesOf(Parameters, TEXT("Drawings"));
-			TArray<FString> Names;
-
-			if (Entries.IsEmpty() || Entries.Num() > ScreenLimits::MostDrawings)
-			{
-				return Refused(TEXT("Command.Drawings"), FString::Printf(TEXT(" lists %d drawings; a command stores 1 to %d."), Entries.Num(), ScreenLimits::MostDrawings));
-			}
-
-			for (int32 Entry = 0; Entry < Entries.Num(); ++Entry)
-			{
-				const FJsonObject& Drawing = *Entries[Entry]->AsObject();
-				const FString EntryPath = FString::Printf(TEXT("Command.Drawings[%d]"), Entry);
-				FString Name;
-
-				if (!Drawing.TryGetStringField(TEXT("Name"), Name))
-				{
-					return Refused(EntryPath, TEXT(" gives no Name to store it under."));
-				}
-
-				if (!Drawing.HasField(TEXT("Svg")))
-				{
-					return Refused(EntryPath, FString::Printf(TEXT(" gives no Svg to store under %s."), *Name));
-				}
-
-				// An array of strings compares them without regard to case, as the desk compares names.
-				if (Names.Contains(Name))
-				{
-					return Refused(EntryPath + TEXT(".Name"), FString::Printf(TEXT(" is %s, which an entry before it has."), *Name));
-				}
-
-				Names.Add(Name);
-			}
-
-			return RefusalOfRoom(Names, Presets);
-		}
-
-		/**
-		 * Why a drawing may not be stored, though it can be drawn: a stored preset or a held use that shows it would
-		 * draw more with it than the stage has time for. The drawings hold it already.
-		 */
-		TOptional<FRefusal> RefusalOfDrawingPictures(const FString& Name, const FString& Path, const FScreenDrawings& Drawings, const FStoredPresets& Presets)
-		{
-			for (const FPerihelionScreenPreset& Preset : Presets.Screens.All())
-			{
-				if (!FScreenDrawings::IsNamedIn(Preset.Layers, {}, Name))
-				{
-					continue;
-				}
-
-				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, {}, Drawings, Path, FString::Printf(TEXT(" with the preset %s"), *Preset.Name)))
-				{
-					return Refusal;
-				}
-			}
-
-			for (const FPerihelionScreenUse& Use : Presets.ScreenUses)
-			{
-				const FPerihelionScreenPreset* const Preset = Use.Preset.IsEmpty() ? nullptr : Presets.Screens.Find(Use.Preset);
-				const TArray<FPerihelionScreenLayer>& Stack = Preset ? Preset->Layers : Use.Layers;
-
-				if (!FScreenDrawings::IsNamedIn(Stack, Use.Overrides, Name))
-				{
-					continue;
-				}
-
-				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Stack, Use, Drawings, Path, FString::Printf(TEXT(" with the held use on %s"), *SurfacesOf(Use))))
-				{
-					return Refusal;
-				}
-			}
-
-			return {};
-		}
-
-		/**
-		 * Why a use of the screens may not reach the desk, checked after the field checks: it
-		 * shows a preset and layers of its own or neither, its layers make no stack, it overrides
-		 * one layer twice or too many, its stack draws too much, or its selection picks no panel.
-		 */
-		TOptional<FRefusal> RefusalOfScreenUse(const FJsonObject& Use, const FString& UsePath, const FStoredPresets& Presets)
-		{
-			const bool bHasPreset = Use.HasField(TEXT("Preset"));
-			const bool bHasLayers = Use.HasField(TEXT("Layers"));
-
-			if (bHasPreset && bHasLayers)
-			{
-				return Refused(UsePath + TEXT(".Preset"), TEXT(" is not read beside Layers: a use shows a preset or layers of its own."));
-			}
-
-			if (!bHasPreset && !bHasLayers)
-			{
-				return Refused(UsePath, TEXT(" shows nothing: it gives a Preset or Layers."));
-			}
-
-			if (TOptional<FRefusal> Refusal = bHasLayers ? RefusalOfStack(Use, UsePath) : TOptional<FRefusal>())
-			{
-				return Refusal;
-			}
-
-			if (const int32 Overrides = LengthOf(Use, TEXT("Overrides")); Overrides > ScreenLimits::MostOverrides)
-			{
-				return Refused(UsePath + TEXT(".Overrides"), FString::Printf(TEXT(" lists %d overrides; a use has %d at most."), Overrides, ScreenLimits::MostOverrides));
-			}
-
-			if (TOptional<FRefusal> Refusal = RefusalOfTwins(Use, TEXT("Overrides"), UsePath))
-			{
-				return Refusal;
-			}
-
-			const FPerihelionScreenUse Given = Read<FPerihelionScreenUse>(Use);
-			// The field checks took the name, so the desk holds the preset.
-			const TOptional<FRefusal> Refusal = bHasLayers ? RefusalOfPictures(Given.Layers, Given, Presets.Drawings, UsePath + TEXT(".Layers"), TEXT(" with its overrides"))
-														   : RefusalOfPictures(Presets.Screens.Find(Given.Preset)->Layers, Given, Presets.Drawings, UsePath + TEXT(".Preset"), FString::Printf(TEXT(" as this use overrides %s"), *Given.Preset));
-
-			return Refusal ? Refusal : CommandRules::RefusalOfSelection(Given, UsePath);
-		}
-
-		/**
-		 * Why a `SetScreens` command may not reach the desk, checked after the field checks.
-		 */
-		TOptional<FRefusal> RefusalOfScreenUses(const FJsonObject& Parameters, const FStoredPresets& Presets)
-		{
-			const TConstArrayView<TSharedPtr<FJsonValue>> Uses = EntriesOf(Parameters, TEXT("Uses"));
-
-			if (Uses.Num() > ScreenLimits::MostUses)
-			{
-				return Refused(TEXT("Command.Uses"), FString::Printf(TEXT(" lists %d uses; there are %d panels to cover."), Uses.Num(), ScreenLimits::MostUses));
-			}
-
-			for (int32 Use = 0; Use < Uses.Num(); ++Use)
-			{
-				if (TOptional<FRefusal> Refusal = RefusalOfScreenUse(*Uses[Use]->AsObject(), FString::Printf(TEXT("Command.Uses[%d]"), Use), Presets))
-				{
-					return Refusal;
-				}
-			}
-
-			return {};
+			return Parameters.TryGetObjectField(TEXT("Command"), Command) ? Read<CommandType>(**Command) : CommandType();
 		}
 
 		/**
@@ -1906,33 +1243,6 @@ namespace Perihelion::RemoteControlGuard
 		return Judgement.HasError() ? TOptional<FRefusal>(Judgement.StealError()) : TOptional<FRefusal>();
 	}
 
-	TOptional<FRefusal> RefusalOf(const TConstArrayView<FScreenDrawings::FBuilt> Built, const FStoredPresets& Presets)
-	{
-		TArray<FString> Names;
-		FScreenDrawings Stored = Presets.Drawings;
-
-		for (const FScreenDrawings::FBuilt& Each : Built)
-		{
-			Names.Add(Each.Name);
-			Stored.Store(Each);
-		}
-
-		if (TOptional<FRefusal> Refusal = RefusalOfRoom(Names, Presets))
-		{
-			return Refusal;
-		}
-
-		for (int32 Entry = 0; Entry < Names.Num(); ++Entry)
-		{
-			if (TOptional<FRefusal> Refusal = RefusalOfDrawingPictures(Names[Entry], FString::Printf(TEXT("Command.Drawings[%d].Svg"), Entry), Stored, Presets))
-			{
-				return Refusal;
-			}
-		}
-
-		return {};
-	}
-
 	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Given, const FStoredPresets& Presets)
 	{
 		const bool bIsOfScreens = Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreens) || Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreenPresets);
@@ -1976,22 +1286,22 @@ namespace Perihelion::RemoteControlGuard
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetColorPresets))
 		{
-			return RefusalOfStoring(Parameters, Presets.Colors, TEXT("Color"));
+			return CommandRules::RefusalOfColorPresets(GivenEntries(Parameters, TEXT("Presets"), TEXT("Color")), Presets);
 		}
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreenPresets))
 		{
-			return RefusalOfScreenPresets(Parameters, Presets);
+			return CommandRules::RefusalOfScreenPresets(CommandOf<FPerihelionScreenPresets>(Parameters).Presets, Presets);
 		}
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreens))
 		{
-			return RefusalOfScreenUses(Parameters, Presets);
+			return CommandRules::RefusalOfScreenUses(CommandOf<FPerihelionScreens>(Parameters).Uses, Presets);
 		}
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreenDrawings))
 		{
-			return RefusalOfScreenDrawings(Parameters, Presets);
+			return CommandRules::RefusalOfScreenDrawings(GivenEntries(Parameters, TEXT("Drawings"), TEXT("Svg")), Presets);
 		}
 
 		return {};

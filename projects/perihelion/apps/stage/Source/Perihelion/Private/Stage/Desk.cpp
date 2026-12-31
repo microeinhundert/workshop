@@ -28,16 +28,6 @@ namespace Perihelion
 		constexpr EPerihelionChannel Channels[] = {EPerihelionChannel::Show, EPerihelionChannel::Fixtures, EPerihelionChannel::Trusses, EPerihelionChannel::Lasers, EPerihelionChannel::Strobes, EPerihelionChannel::PixelLines, EPerihelionChannel::Screens};
 
 		/**
-		 * How far before a shot's start the record looks for the shot before it, seconds.
-		 */
-		constexpr double ShotGapSeconds = 1e-6;
-
-		/**
-		 * The most shots before the latest the record looks back over: more than any device fires in the score's loop.
-		 */
-		constexpr int32 MostEarlierShots = 64;
-
-		/**
 		 * The source a channel's values come from, by whether the programmer holds any of them.
 		 */
 		EPerihelionControlSource SourceOf(const bool bIsAnyHeld)
@@ -350,7 +340,7 @@ namespace Perihelion
 		const double World = FMath::Clamp(WorldSeconds, 0.0, LongestStepSeconds);
 		const bool bIsShowMoving = IsShowMoving();
 		const bool bWasRigMoving = bIsRigMoving;
-		const bool bWereDevicesShowing = !bIsShowMoving && EffectDevices::IsAnyShowing(AgedDevices(MomentDevices, Heads.ClockAt(SinceStep)));
+		const bool bWereDevicesShowing = !bIsShowMoving && EffectDevices::IsAnyShowing(AgedDevices(Firings.Latest(), Heads.ClockAt(SinceStep)));
 		const double Moved = bIsShowMoving ? MoveOn(World) : World;
 
 		// The mechanics run in whole steps, each to the targets sampled at its start, so a moment's
@@ -380,7 +370,8 @@ namespace Perihelion
 
 		if (bIsShowMoving)
 		{
-			FollowConfetti();
+			TakeDevices(false);
+			bHasShowRun |= Moved > 0.0;
 
 			// A picture that comes in as the opening plays waits for the show's first beat too.
 			if (Programmer.Holds(EPerihelionChannel::Screens) && !Now().IsOpening())
@@ -696,132 +687,49 @@ namespace Perihelion
 		// The heads and the hoists take their new targets with the desk's next frame, as real ones do: where one is and
 		// how fast it moves carries on through a command. Until that step runs, it counts as moving.
 		bIsRigMoving = true;
-		TakeShots(!TakenSeconds.IsSet() || *TakenSeconds != Now().Position());
+		TakeDevices(bHasShowRun);
 	}
 
-	void FDesk::TakeShots(const bool bIsJump)
+	void FDesk::TakeDevices(const bool bIsAnew)
 	{
-		using EffectDevices::FDeviceFirings;
-		using EffectDevices::ShotCount;
-
 		const FShowMoment Moment = Now();
-		const FEffectDevicesState Taken = ShowStateAt(Moment).Effects.Devices;
 		const FDeviceSeconds Clock = Heads.ClockAt(SinceStep);
-		const TStaticArray<const FDeviceShot*, ShotCount> Shots = EffectDevices::ShotsOf(Taken);
-		const TStaticArray<const FDeviceShot*, ShotCount> Held = EffectDevices::ShotsOf(AsConst(MomentDevices));
-
-		TArray<TPair<double, FEffectDevicesState>> Sampled;
+		const FEffectDevicesState Devices = ShowStateAt(Moment).Effects.Devices;
 
 		/**
-		 * The devices as the show has them at a moment, sampled once:
-		 * the devices that fire together ask for the same moments.
+		 * The devices as the show has them at a moment of it.
 		 */
-		const auto DevicesAt = [this, &Sampled](const double Seconds) -> const FEffectDevicesState& {
-			const TPair<double, FEffectDevicesState>* const Known = Sampled.FindByPredicate([Seconds](const TPair<double, FEffectDevicesState>& Sample) {
-				return Sample.Key == Seconds;
-			});
-
-			return Known ? Known->Value : Sampled.Emplace_GetRef(Seconds, ShowStateAt({.Seconds = Seconds}).Effects.Devices).Value;
+		const auto DevicesAt = [this](const double Seconds) {
+			return ShowStateAt({.Seconds = Seconds}).Effects.Devices;
 		};
 
-		for (int32 Shot = 0; Shot < ShotCount; ++Shot)
+		if (bIsAnew)
 		{
-			const FDeviceShot& Latest = *Shots[Shot];
-			FDeviceFirings& Record = Firings[Shot];
+			Firings.Rebuild(Devices, Moment, Clock, DevicesAt);
+			bHasShowRun = false;
 
-			if (bIsJump)
+			if (Confetti.IsJump(Moment.Seconds, Playback.LengthSeconds()))
 			{
-				Record = FiringsUpTo(Latest, Shot, Clock, DevicesAt);
-			}
-			else if (Latest.bHasFired && !EffectDevices::IsSameShot(Latest, *Held[Shot]))
-			{
-				// Carried on, a new shot ends the one before it: its valve stood open until then, or for its time.
-				const FDeviceSeconds FiredAt = Clock - Latest.SinceFiredSeconds;
-				Record.BeforeFiredAt = Record.LatestFiredAt;
-				Record.BeforeOnSeconds = Held[Shot]->bHasFired ? FMath::Clamp(FiredAt - Record.LatestFiredAt, 0.0, Held[Shot]->DurationSeconds) : 0.0;
-				Record.EarlierOnSeconds += Record.BeforeOnSeconds;
-				Record.LatestFiredAt = FiredAt;
+				Confetti.Clear();
 			}
 		}
-
-		MomentDevices = Taken;
-		TakenSeconds = Moment.Position();
-
-		if (Confetti.IsJump(Transport.Seconds, Playback.LengthSeconds()))
+		else
 		{
-			Confetti.Clear();
+			Firings.Follow(Devices, Moment, Clock, DevicesAt);
 		}
 
-		FollowConfetti();
-	}
-
-	EffectDevices::FDeviceFirings FDesk::FiringsUpTo(const FDeviceShot& Latest, const int32 Shot, const FDeviceSeconds Clock, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const
-	{
-		if (!Latest.bHasFired)
-		{
-			return {};
-		}
-
-		EffectDevices::FDeviceFirings Record{.LatestFiredAt = Clock - Latest.SinceFiredSeconds};
-		double Start = Transport.Seconds - Latest.SinceFiredSeconds;
-
-		for (int32 Earlier = 0; Earlier < MostEarlierShots && Start - ShotGapSeconds >= 0.0; ++Earlier)
-		{
-			const FDeviceShot Before = *EffectDevices::ShotsOf(DevicesAt(Start - ShotGapSeconds))[Shot];
-
-			if (!Before.bHasFired)
-			{
-				break;
-			}
-
-			const double BeforeStart = Start - ShotGapSeconds - Before.SinceFiredSeconds;
-			const double OnSeconds = FMath::Min(Before.DurationSeconds, Start - BeforeStart);
-
-			if (Earlier == 0)
-			{
-				Record.BeforeFiredAt = Clock - (Transport.Seconds - BeforeStart);
-				Record.BeforeOnSeconds = OnSeconds;
-			}
-
-			Record.EarlierOnSeconds += OnSeconds;
-			Start = BeforeStart;
-		}
-
-		return Record;
-	}
-
-	void FDesk::FollowConfetti()
-	{
-		Confetti.Follow(ShowStateAt(Now()).Effects.Devices.Confetti, Transport.Seconds, Heads.ClockAt(SinceStep));
+		Confetti.Follow(Devices.Confetti, Moment.Seconds, Clock);
 	}
 
 	FEffectDevicesState FDesk::AgedDevices(FEffectDevicesState Devices, const FDeviceSeconds DeviceSeconds) const
 	{
-		const TStaticArray<FDeviceShot*, EffectDevices::ShotCount> Shots = EffectDevices::ShotsOf(Devices);
-		const TStaticArray<const FDeviceShot*, EffectDevices::ShotCount> Held = EffectDevices::ShotsOf(MomentDevices);
+		FEffectDevicesState Aged = Firings.Shown(MoveTemp(Devices), DeviceSeconds);
+		Aged.Confetti = Confetti.Shown(Aged.Confetti, DeviceSeconds);
 
-		// A shot the moment still holds runs on the devices' clock from when it
-		// fired; one the show or a later command changed waits for `TakeShots`.
-		for (int32 Shot = 0; Shot < EffectDevices::ShotCount; ++Shot)
-		{
-			if (Shots[Shot]->bHasFired && EffectDevices::IsSameShot(*Shots[Shot], *Held[Shot]))
-			{
-				Shots[Shot]->SinceFiredSeconds = DeviceSeconds - Firings[Shot].LatestFiredAt;
-			}
-		}
-
-		// The smoke of a machine's burst before hangs on where the desk fired it again.
-		for (int32 Machine = 0; Machine < SmokeMachineCount; ++Machine)
-		{
-			Devices.SmokeMachines[Machine].Earlier = EffectDevices::ShotBefore(Firings[EffectDevices::FirstSmokeShot + Machine], DeviceSeconds);
-		}
-
-		Devices.Confetti = Confetti.Shown(Devices.Confetti, DeviceSeconds);
-
-		return Devices;
+		return Aged;
 	}
 
-	const TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount>& FDesk::DeviceFirings() const
+	const FDeviceHistory& FDesk::DeviceFirings() const
 	{
 		return Firings;
 	}
@@ -901,6 +809,6 @@ namespace Perihelion
 
 		SinceStep = Position - MomentOf(Last);
 		bIsRigMoving = true;
-		TakeShots(true);
+		TakeDevices(true);
 	}
 }

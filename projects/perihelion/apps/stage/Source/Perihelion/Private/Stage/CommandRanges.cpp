@@ -336,7 +336,7 @@ namespace Perihelion::CommandRanges
 		/**
 		 * What a layer of the screens' content and the mask of one both have under a path: the drawing and how it
 		 * shows, the place, the level and the effects. An effect's strength, size and count are declared as wide as the
-		 * widest kind takes them; the guard holds each to its own kind's (`FScreenEffectFields`).
+		 * widest kind takes them; `ScreenStackRules` holds each to its own kind's.
 		 */
 		void AddDrawing(TArray<FDeclared>& Table, const FString& Path)
 		{

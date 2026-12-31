@@ -5,6 +5,8 @@
 #include "ShowFrame.h"
 #include "SmokePlume.h"
 
+class UPerihelionFrameLight;
+
 /**
  * How the smoke's air is laid out: the shaders' own file, so C++ and HLSL read the same numbers.
  */
@@ -228,6 +230,68 @@ namespace Perihelion::SmokeAir
 		 */
 		FBox Bounds = FBox(ForceInit);
 	};
+
+	/**
+	 * A frame of the smoke as the pass takes it from the game thread.
+	 */
+	struct FSmokeFrame
+	{
+		/**
+		 * The puffs in the air. The pass has nothing to do where there are none.
+		 */
+		FSmokeLists Lists;
+
+		/**
+		 * The rays of every light, in the stage plan.
+		 */
+		TArray<FSmokeRays> Rays;
+
+		/**
+		 * What each group of the pass follows: which light, and from which of its rays on.
+		 */
+		TArray<FUintVector2> Groups;
+
+		/**
+		 * The lights that shine on the smoke.
+		 */
+		TArray<FSmokeLight> Lights;
+
+		/**
+		 * A full white of the screens at their master level, nits.
+		 */
+		float WhiteNits = 0.0f;
+
+		/**
+		 * The light the hall scatters round the smoke, nits.
+		 */
+		FLinearColor HallNits = FLinearColor::Black;
+
+		/**
+		 * The haze's densities in the air (`StageHaze::Densities`, times its share).
+		 */
+		FLinearColor HazeDensities = FLinearColor::Black;
+
+		/**
+		 * What a beam loses to the haze, per metre.
+		 */
+		float BeamExtinction = 0.0f;
+
+		/**
+		 * The show's time, seconds.
+		 */
+		float Seconds = 0.0f;
+
+		/**
+		 * Where the stage stands in the world.
+		 */
+		FTransform Stage = FTransform::Identity;
+	};
+
+	/**
+	 * A frame's smoke with what lights it: the rays of the lasers' stretches and of the lit heads, which the smoke
+	 * follows as well, and the heads, the flames, the fountains and the strobes' flashes that shine on it.
+	 */
+	FSmokeFrame FrameOf(const FShowFrame& Frame, const UPerihelionFrameLight& Light, const FTransform& Stage);
 
 	/**
 	 * Lists a frame's puffs.

@@ -9,7 +9,6 @@
 #include "PlumeBlock.h"
 #include "Score.h"
 #include "StageAssets.h"
-#include "StagePart.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -54,12 +53,7 @@ static void CollectAsAGameDoes()
  */
 void ShowAt(const double Seconds) const
 {
-	const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Seconds);
-
-	for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
-	{
-		Part->ShowFrame(Frame);
-	}
+	Stage->ShowParts(Perihelion::Score::FrameAt(Seconds));
 }
 
 END_DEFINE_SPEC(FStageCollectionsSpec)

@@ -1,12 +1,11 @@
 #include "Stage/HeldScreenEffect.h"
 
 #include "Stage/CarriedCycle.h"
-#include "Stage/ScreenDefaults.h"
-#include "Stage/ScreenEffectFields.h"
+#include "Stage/ScreenEffects.h"
 
 namespace Perihelion
 {
-	FHeldScreenEffect::FHeldScreenEffect(const FPerihelionScreenEffect& Asked) : Plain(ScreenDefaults::EffectOf(static_cast<EScreenEffect>(Asked.Kind)))
+	FHeldScreenEffect::FHeldScreenEffect(const FPerihelionScreenEffect& Asked) : Plain(FScreenEffectKind::Of(static_cast<EScreenEffect>(Asked.Kind)).Plain)
 	{
 		Plain.Seed = Asked.Seed.Get(Plain.Seed);
 		Plain.Beats = Asked.Beats.Get(Plain.Beats);
@@ -32,7 +31,7 @@ namespace Perihelion
 
 	FScreenEffect FHeldScreenEffect::At(const double Beat) const
 	{
-		const FScreenEffectFields& Fields = FScreenEffectFields::Of(Plain.Kind);
+		const FScreenEffectFields& Fields = FScreenEffectKind::Of(Plain.Kind).Fields;
 		FScreenEffect Effect = Plain;
 		Effect.Wet = Wet.Over(Plain.Wet, Beat, CommandRanges::FRange{0.0, 1.0});
 		Effect.Amount = Amount.Over(Plain.Amount, Beat, Fields.Amount);

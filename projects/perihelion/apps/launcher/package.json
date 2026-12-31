@@ -60,7 +60,7 @@
     "eslint-plugin-perfectionist": "5.14.0",
     "happy-dom": "21.0.4",
     "playwright": "1.66.1",
-    "storybook": "11.1.0",
+    "storybook": "11.1.1",
     "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",

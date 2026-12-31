@@ -52,7 +52,7 @@ void UPerihelionStagePart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 }
 
-void UPerihelionStagePart::ShowLight(const Perihelion::FShowFrame& /*Frame*/, UPerihelionLightReach& /*Reach*/)
+void UPerihelionStagePart::ShowLight(const Perihelion::FShowFrame& /*Frame*/, const UPerihelionFrameLight& /*Light*/, UPerihelionLightReach& /*Reach*/)
 {
 }
 

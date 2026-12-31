@@ -1,4 +1,4 @@
-#include "Stage/ConfettiMemory.h"
+#include "Effects/ConfettiMemory.h"
 
 namespace Perihelion
 {

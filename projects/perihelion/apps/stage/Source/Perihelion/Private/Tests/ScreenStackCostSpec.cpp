@@ -1,6 +1,5 @@
 #include "Misc/AutomationTest.h"
 
-#include "Stage/ScreenDefaults.h"
 #include "Stage/ScreenDrawings.h"
 #include "Stage/ScreenStackCost.h"
 #include "Svg/SvgBuild.h"
@@ -195,8 +194,7 @@ void FScreenStackCostSpec::Define()
 		TestEqual(TEXT("Its own echo, which the layer does not repeat"), Count(Layer), 3 + 2 * Cost());
 
 		Layer.Mask.Effects = {Of(EPerihelionScreenEffectKind::Glitch, FPerihelionNumbers::Hard(0.1))};
-		const FScreenEffect Glitch[] = {{.Kind = EScreenEffect::Glitch, .Wet = 1.0, .Amount = 0.1, .Size = ScreenDefaults::EffectOf(EScreenEffect::Glitch).Size}};
-		TestEqual(TEXT("A glitch, which parts no colours of a mask"), Count(Layer), 3 + Cost({.Effects = Glitch}));
+		TestEqual(TEXT("A glitch, which parts no colours of a mask"), Count(Layer), 3 + Cost());
 
 		FPerihelionScreenLayer Drawing = Showing(TEXT("Few"));
 		Drawing.Mask.Drawing = TEXT("Many");
@@ -339,9 +337,7 @@ void FScreenStackCostSpec::Define()
 		 * What the drawing costs in a warp of a strength, whole, of a size.
 		 */
 		const auto Warped = [this](const double Amount, const double Size) {
-			const FScreenEffect Effects[] = {{.Kind = EScreenEffect::Warp, .Wet = 1.0, .Amount = Amount, .Size = Size}};
-
-			return Cost({.Effects = Effects});
+			return Cost({.Bend = ScreenStackCost::BendOf({{.Kind = EScreenEffect::Warp, .Wet = 1.0, .Amount = Amount, .Size = Size}})});
 		};
 
 		FPerihelionNumbers Amount;
@@ -370,9 +366,8 @@ void FScreenStackCostSpec::Define()
 		const int32 InBlocks = Count(Layer);
 		Layer.Effects[0].Wet.Phaser = Between(0.0, 1.0);
 		Layer.Effects[0].Wet.Values.Reset();
-		const FScreenEffect Twirl[] = {{.Kind = EScreenEffect::Twirl, .Wet = 1.0, .Amount = 720.0}};
 
-		TestEqual(TEXT("The twirl alone"), Count(Layer), Cost({.Effects = Twirl}));
+		TestEqual(TEXT("The twirl alone"), Count(Layer), Cost({.Bend = ScreenStackCost::BendOf({{.Kind = EScreenEffect::Twirl, .Wet = 1.0, .Amount = 720.0}})}));
 		TestTrue(TEXT("Which costs more"), Count(Layer) > InBlocks);
 	});
 

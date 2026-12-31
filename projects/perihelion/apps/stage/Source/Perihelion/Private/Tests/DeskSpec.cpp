@@ -386,10 +386,10 @@ namespace
 		}
 
 		Asked.PaletteShift = FPerihelionNumbers::Hard(Layer.PaletteShift);
-		Asked.Beats = Layer.Beats;
-		Asked.Phase = FPerihelionNumbers::Hard(Layer.Phase);
-		Asked.Direction = static_cast<EPerihelionScreenDirection>(Layer.Direction);
-		Asked.Curve = static_cast<EPerihelionScreenCurve>(Layer.Curve);
+		Asked.Beats = Layer.Cycle.Beats;
+		Asked.Phase = FPerihelionNumbers::Hard(Layer.Cycle.Phase);
+		Asked.Direction = static_cast<EPerihelionScreenDirection>(Layer.Cycle.Direction);
+		Asked.Curve = static_cast<EPerihelionScreenCurve>(Layer.Cycle.Curve);
 		Asked.Count = FPerihelionCounts::Hard(Layer.Count);
 		Asked.Detail = FPerihelionCounts::Hard(Layer.Detail);
 		Asked.Seed = Layer.Seed;
@@ -401,11 +401,11 @@ namespace
 		Asked.First = FPerihelionNumbers::Hard(Layer.First);
 		Asked.Second = FPerihelionNumbers::Hard(Layer.Second);
 		Asked.Contrast = FPerihelionNumbers::Hard(Layer.Contrast);
-		Asked.PositionAcross = FPerihelionNumbers::Hard(Layer.Position.X);
-		Asked.PositionUp = FPerihelionNumbers::Hard(Layer.Position.Y);
-		Asked.Scale = FPerihelionNumbers::Hard(Layer.Scale);
-		Asked.Stretch = FPerihelionNumbers::Hard(Layer.Stretch);
-		Asked.Rotation = FPerihelionNumbers::Hard(Layer.Rotation);
+		Asked.PositionAcross = FPerihelionNumbers::Hard(Layer.Place.Position.X);
+		Asked.PositionUp = FPerihelionNumbers::Hard(Layer.Place.Position.Y);
+		Asked.Scale = FPerihelionNumbers::Hard(Layer.Place.Scale);
+		Asked.Stretch = FPerihelionNumbers::Hard(Layer.Place.Stretch);
+		Asked.Rotation = FPerihelionNumbers::Hard(Layer.Place.Rotation);
 		Asked.bIsMirroredAcross = Layer.bIsMirroredAcross;
 		Asked.bIsMirroredUp = Layer.bIsMirroredUp;
 		Asked.RepeatAcross = FPerihelionCounts::Hard(Layer.RepeatAcross);

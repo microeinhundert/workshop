@@ -11,14 +11,35 @@ namespace Perihelion
 	namespace
 	{
 		/**
+		 * What a channel is to its head.
+		 */
+		enum class ERole : uint8
+		{
+			/**
+			 * One that is held and laid over alone.
+			 */
+			Other,
+
+			/**
+			 * A colour flag, which a colour sets.
+			 */
+			Flag,
+
+			/**
+			 * One that makes its light.
+			 */
+			Light,
+		};
+
+		/**
 		 * A channel of numbers of a head.
 		 */
-		using FChannel = TNumberChannel<FPerihelionFixtureParameters, FFixtureState>;
+		using FChannel = TNumberChannel<FPerihelionFixtureParameters, FFixtureState, ERole>;
 
 		/**
 		 * The channel of a field of the parameters and the state's of the same name.
 		 */
-		template <FPerihelionNumbers FPerihelionFixtureParameters::* Asked, double FFixtureState::* Field> constexpr FChannel ChannelOf(const TCHAR* const Path, const EMirrored Mirrored = EMirrored::Never)
+		template <FPerihelionNumbers FPerihelionFixtureParameters::* Asked, double FFixtureState::* Field, ERole Role = ERole::Other> constexpr FChannel ChannelOf(const TCHAR* const Path, const EMirrored Mirrored = EMirrored::Never)
 		{
 			return {
 				.Path = Path,
@@ -29,6 +50,7 @@ namespace Perihelion
 				return State.*Field;
 			},
 				.Mirrored = Mirrored,
+				.Role = Role,
 			};
 		}
 
@@ -55,12 +77,12 @@ namespace Perihelion
 			ChannelOf<&FPerihelionFixtureParameters::Pan, &FFixtureState::Pan>(TEXT("Pan"), EMirrored::Pan),
 			ChannelOf<&FPerihelionFixtureParameters::Tilt, &FFixtureState::Tilt>(TEXT("Tilt"), EMirrored::TiltSwing),
 			ChannelOf<&FPerihelionFixtureParameters::MoveSpeed, &FFixtureState::MoveSpeed>(TEXT("MoveSpeed")),
-			ChannelOf<&FPerihelionFixtureParameters::Dimmer, &FFixtureState::Dimmer>(TEXT("Dimmer")),
-			ChannelOf<&FPerihelionFixtureParameters::Shutter, &FFixtureState::Shutter>(TEXT("Shutter")),
-			ChannelOf<&FPerihelionFixtureParameters::StrobeRate, &FFixtureState::StrobeRate>(TEXT("StrobeRate")),
-			ChannelOf<&FPerihelionFixtureParameters::Cyan, &FFixtureState::Cyan>(TEXT("Cyan")),
-			ChannelOf<&FPerihelionFixtureParameters::Magenta, &FFixtureState::Magenta>(TEXT("Magenta")),
-			ChannelOf<&FPerihelionFixtureParameters::Yellow, &FFixtureState::Yellow>(TEXT("Yellow")),
+			ChannelOf<&FPerihelionFixtureParameters::Dimmer, &FFixtureState::Dimmer, ERole::Light>(TEXT("Dimmer")),
+			ChannelOf<&FPerihelionFixtureParameters::Shutter, &FFixtureState::Shutter, ERole::Light>(TEXT("Shutter")),
+			ChannelOf<&FPerihelionFixtureParameters::StrobeRate, &FFixtureState::StrobeRate, ERole::Light>(TEXT("StrobeRate")),
+			ChannelOf<&FPerihelionFixtureParameters::Cyan, &FFixtureState::Cyan, ERole::Flag>(TEXT("Cyan")),
+			ChannelOf<&FPerihelionFixtureParameters::Magenta, &FFixtureState::Magenta, ERole::Flag>(TEXT("Magenta")),
+			ChannelOf<&FPerihelionFixtureParameters::Yellow, &FFixtureState::Yellow, ERole::Flag>(TEXT("Yellow")),
 			ChannelOf<&FPerihelionFixtureParameters::Cto, &FFixtureState::Cto>(TEXT("Cto")),
 			ChannelOf<&FPerihelionFixtureParameters::ColorWheel, &FFixtureState::ColorWheel>(TEXT("ColorWheel")),
 			ChannelOf<&FPerihelionFixtureParameters::Zoom, &FFixtureState::Zoom>(TEXT("Zoom")),
@@ -88,14 +110,14 @@ namespace Perihelion
 		};
 
 		/**
-		 * The places of the colour flags among them, which a colour sets.
+		 * The places of the colour flags among them.
 		 */
-		constexpr int32 FlagPlaces[] = {6, 7, 8};
+		constexpr auto FlagPlaces = PlacesOf<Channels, ERole::Flag>();
 
 		/**
-		 * The places of those among them that make its light: the dimmer, the shutter and the strobe rate.
+		 * The places of those among them that make its light.
 		 */
-		constexpr int32 LightPlaces[] = {3, 4, 5};
+		constexpr auto LightPlaces = PlacesOf<Channels, ERole::Light>();
 
 		/**
 		 * The range each is kept in, in the same order.

@@ -7,6 +7,7 @@
 #include "Screens/ScreenPanels.h"
 #include "Screens/ScreenUses.h"
 #include "Stage/ScreenDefaults.h"
+#include "Stage/ScreenEffects.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -62,8 +63,9 @@ static double SecondsOf(const TFunctionRef<void()>& Work)
 static Perihelion::FScreenLayer Laden(Perihelion::FScreenLayer Layer)
 {
 	using Perihelion::EScreenEffect;
+	using Perihelion::FScreenEffectKind;
 
-	Layer.Effects = {Perihelion::ScreenDefaults::EffectOf(EScreenEffect::Twirl), Perihelion::ScreenDefaults::EffectOf(EScreenEffect::Warp), Perihelion::ScreenDefaults::EffectOf(EScreenEffect::Echo), Perihelion::ScreenDefaults::EffectOf(EScreenEffect::Split)};
+	Layer.Effects = {FScreenEffectKind::Of(EScreenEffect::Twirl).Plain, FScreenEffectKind::Of(EScreenEffect::Warp).Plain, FScreenEffectKind::Of(EScreenEffect::Echo).Plain, FScreenEffectKind::Of(EScreenEffect::Split).Plain};
 	Layer.Effects[2].Count = 2;
 	Layer.Palette = {FLinearColor::Red, FLinearColor::Blue};
 
@@ -88,7 +90,7 @@ static TArray<Perihelion::FScreenLayer> LayersOf(const Perihelion::EScreenGenera
 		Layer.Segments = 24;
 		Layer.First = (Way & 1) != 0 ? 1.0 : 0.0;
 		Layer.Second = (Way & 2) != 0 ? 1.0 : 0.0;
-		Layer.Scale = (Way & 4) != 0 ? 0.3 : 1.0;
+		Layer.Place.Scale = (Way & 4) != 0 ? 0.3 : 1.0;
 		Layers.Add(Layer);
 	}
 
@@ -153,9 +155,16 @@ void FScreenGeneratorCostSpec::Define()
 {
 	using namespace Perihelion;
 
-	for (int32 Number = 0; Number < static_cast<int32>(EScreenGenerator::Drawing); ++Number)
+	for (int32 Number = 0; Number < ProgrammedGeneratorCount; ++Number)
 	{
 		const EScreenGenerator Generator = static_cast<EScreenGenerator>(Number);
+
+		// What a drawing costs hangs on its SVG (`SvgCostSpec.cpp`).
+		if (Generator == EScreenGenerator::Drawing)
+		{
+			continue;
+		}
+
 		const FString Name = StaticEnum<EPerihelionScreenGenerator>()->GetNameStringByValue(Number);
 
 		It(FString::Printf(TEXT("keeps a full stack of %s within a step of the desk"), *Name), [this, Generator] {

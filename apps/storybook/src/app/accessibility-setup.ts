@@ -5,6 +5,7 @@ import { commands, server } from 'vitest/browser';
 
 import { listen, type Listener } from '#src/shared/lib/announcements.ts';
 import { axeFaults } from '#src/shared/lib/axe-faults.ts';
+import { forgetShownStory, shownStory } from '#src/shared/lib/shown-story.ts';
 import { axeInModes } from '#src/shared/lib/story-axe.ts';
 import { hasPassed } from '#src/shared/lib/story-outcome.ts';
 import { emulateInBrowser } from '#src/shared/lib/test-browser.ts';
@@ -81,20 +82,25 @@ const faultsOf = Effect.fn('faultsOf')(function* ({ heard, note, story }: StoryR
 const listener = MutableRef.make(Option.none<Listener>());
 
 beforeEach(() => {
+  forgetShownStory();
   MutableRef.set(listener, Option.some(listen()));
 });
 
 /**
- * Whether there is a story to look into: one that was handed over and has passed.
+ * The story to look into: one that was shown and has passed.
  */
-const isShown = (story: TestedStory | undefined, task: TestContext['task']): story is TestedStory => {
-  // Storybook hands the story over before it notes the id. An id alone means that
-  // a new version hands it over elsewhere, and then no story would be looked into.
-  if (Predicate.hasProperty(task.meta, 'storyId')) {
-    expect(story, 'the story Storybook hands to its test').toBeDefined();
+const passedStory = (task: TestContext['task']): Option.Option<TestedStory> => {
+  if (!hasPassed(task)) {
+    return Option.none();
   }
 
-  return Predicate.isNotUndefined(story) && hasPassed(task);
+  const story = shownStory();
+
+  // A story has both: the shell's preview is asked before it, and Storybook notes its id. With one
+  // alone, a new version does it in another way, and stories would be passed over without a word.
+  expect(Option.isSome(story), 'the preview of the shell is asked before each story, and only then').toBe(Predicate.hasProperty(task.meta, 'storyId'));
+
+  return story;
 };
 
 /**
@@ -127,21 +133,27 @@ const keptOf = async (id: StoryContext['id']) => {
 };
 
 /**
- * Compares what a screen reader is given of a story with what is kept. A story with nothing wrong
- * keeps it for the first time and takes an `--update`. One with something wrong is only read
- * against what is kept: nothing is written for it, since that would keep what its repair changes.
+ * Compares what a screen reader is given of a story with what is kept; a `.test()` of one keeps nothing. A
+ * story with nothing wrong keeps it for the first time and takes an `--update`. One with something wrong is only
+ * read against what is kept: nothing is written for it, since that would keep what its repair changes.
  */
-const expectKept = async (id: StoryContext['id'], given: string, faults: readonly string[]) => {
+const expectKept = async (note: StoryNote, given: string, faults: readonly string[]) => {
+  const own = ownStoryId(note);
+
+  if (Option.isNone(own)) {
+    return;
+  }
+
   if (!Array.isReadonlyArrayNonEmpty(faults)) {
-    await expect(given).toMatchFileSnapshot(keptFile(id));
+    await expect(given).toMatchFileSnapshot(keptFile(own.value));
 
     return;
   }
 
-  const kept = await keptOf(id);
+  const kept = await keptOf(own.value);
 
   if (Option.isSome(kept)) {
-    expect(given, `what a screen reader is given of the story differs from what is kept in tests/accessibility/${id}.txt`).toBe(kept.value);
+    expect(given, `what a screen reader is given of the story differs from what is kept in tests/accessibility/${own.value}.txt`).toBe(kept.value);
   }
 };
 
@@ -149,7 +161,7 @@ const expectKept = async (id: StoryContext['id'], given: string, faults: readonl
  * Looks into the accessibility of each story once it has passed, and compares what a screen reader is given of it with
  * what is kept. One run tells both, what is wrong and what has changed.
  */
-afterEach(async ({ signal, story, task }) => {
+afterEach(async ({ signal, task }) => {
   const heard = Option.match(MutableRef.get(listener), {
     onNone: Array.empty<Spoken>,
     onSome: ({ stop }) => {
@@ -157,7 +169,9 @@ afterEach(async ({ signal, story, task }) => {
     },
   });
 
-  if (!isShown(story, task)) {
+  const story = passedStory(task);
+
+  if (Option.isNone(story)) {
     return;
   }
 
@@ -167,7 +181,7 @@ afterEach(async ({ signal, story, task }) => {
   const look = faultsOf({
     heard,
     note: task.meta,
-    story,
+    story: story.value,
   });
 
   // A look that takes too long ends with its story, and does not go on pressing keys in the next one.
@@ -179,9 +193,5 @@ afterEach(async ({ signal, story, task }) => {
   // a second run of every story for a changed text costs minutes.
   expect.soft(faults, `the accessibility of the story:\n${Array.join(faults, '\n')}\n`).toHaveLength(0);
 
-  const own = ownStoryId(task.meta);
-
-  if (Option.isSome(own)) {
-    await expectKept(own.value, givenText(tree, heard), faults);
-  }
+  await expectKept(task.meta, givenText(tree, heard), faults);
 });

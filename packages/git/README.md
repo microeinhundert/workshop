@@ -37,7 +37,7 @@ Every read runs with these settings:
 
 ### Git in tests
 
-`git` of `@microeinhundert/git/testing` runs the git commands of the test itself. It uses no configuration of the machine, a fixed identity, and `main` as the first branch.
+`git` of `@microeinhundert/git/testing` runs the git commands of the test itself. It uses no configuration of the machine, a fixed identity, and `main` as the first branch. Give it `BY_GITHUB` as the environment for a commit that GitHub made, such as a merged pull request.
 
 `hermeticGit(effect)` gives the code under test the same environment. Every git that this code starts has an empty global configuration, no system configuration, and none of the variables that point git to another place. Use it when a test reads what git reports through the code under test, such as the URL of a remote. Without it, a global `url.<base>.insteadOf` of a developer changes the result on that machine.
 

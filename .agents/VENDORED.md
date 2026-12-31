@@ -44,12 +44,12 @@ Third-party skills are installed from [skills.sh](https://skills.sh) with the sk
 | `formal-verification`           | [mattzcarey/everystate](https://github.com/mattzcarey/everystate) `skills/formal-verification`                   | `v0.4.2`  | MIT        |
 | `writing-user-docs`             | [callstackincubator/agent-skills](https://github.com/callstackincubator/agent-skills) `skills/writing-user-docs` | latest    | MIT        |
 | `better-microcopy`              | [rileycx/better-microcopy](https://github.com/rileycx/better-microcopy) `skills/better-microcopy`                | latest    | 0BSD       |
-| `component-docs`                | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/component-docs`                              | `v11.1.0` | MIT        |
-| `storybook-setup`               | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/storybook-setup`                             | `v11.1.0` | MIT        |
-| `storybook-upgrade`             | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/storybook-upgrade`                           | `v11.1.0` | MIT        |
-| `test-stories`                  | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/test-stories`                                | `v11.1.0` | MIT        |
-| `ui-review`                     | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/ui-review`                                   | `v11.1.0` | MIT        |
-| `write-stories`                 | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/write-stories`                               | `v11.1.0` | MIT        |
+| `component-docs`                | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/component-docs`                              | `v11.1.1` | MIT        |
+| `storybook-setup`               | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/storybook-setup`                             | `v11.1.1` | MIT        |
+| `storybook-upgrade`             | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/storybook-upgrade`                           | `v11.1.1` | MIT        |
+| `test-stories`                  | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/test-stories`                                | `v11.1.1` | MIT        |
+| `ui-review`                     | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/ui-review`                                   | `v11.1.1` | MIT        |
+| `write-stories`                 | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/write-stories`                               | `v11.1.1` | MIT        |
 
 The license of each skill is its source repository's license, linked above. `effect` is the repository's own playbook, not a third-party skill. `formal-verification` is pinned to the tag of the `everystate` version in the root `package.json`; bump both together. The skills of `storybookjs/skills` are pinned to the tag of the Storybook version in `apps/storybook/package.json`, and are raised together with every `storybook` and `@storybook/*` package; that repository has no license file, and its plugin manifest at the tag says MIT.
 

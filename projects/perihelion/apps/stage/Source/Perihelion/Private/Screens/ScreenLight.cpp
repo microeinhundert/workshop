@@ -27,6 +27,7 @@ namespace Perihelion::ScreenText
 #include "StageGeneratorsPatterns.ush"
 #include "StageGeneratorsTunnels.ush"
 #include "StageGeneratorsWaves.ush"
+#include "StageScreenEffects.ush"
 #include "StageScreenGenerators.ush"
 #include "StageScreenLayer.ush"
 

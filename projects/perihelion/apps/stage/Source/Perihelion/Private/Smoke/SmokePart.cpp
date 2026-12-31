@@ -7,7 +7,6 @@
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/VolumeTexture.h"
 #include "Engine/World.h"
-#include "HAL/IConsoleManager.h"
 #include "Logging/StructuredLog.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
@@ -15,15 +14,11 @@
 #include "Misc/App.h"
 #include "TextureResource.h"
 
-#include "EffectDevices.h"
-#include "JetLights.h"
+#include "Light/FrameLight.h"
 #include "LightReach.h"
-#include "PropsLayout.h"
 #include "ScreenAtlas.h"
-#include "ScreenLuminance.h"
 #include "ShowParameters.h"
 #include "Smoke/SmokePass.h"
-#include "Stage/ShowAgain.h"
 #include "StageAssets.h"
 #include "StageHaze.h"
 #include "StageSmoke.h"
@@ -39,24 +34,9 @@ namespace
 	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionSmoke, Log, All);
 
 	/**
-	 * Whether the machines' smoke is shown: a switch to see and to measure the stage without it.
-	 */
-	int32 bIsSmokeShown = 1;
-
-	/**
-	 * The switch of `bIsSmokeShown`.
-	 */
-	FAutoConsoleVariableRef SmokeShownVariable(TEXT("Perihelion.Smoke.Show"), bIsSmokeShown, TEXT("1 shows the smoke machines' smoke and what it does to the light, 0 leaves it out."), ShowsAgain());
-
-	/**
 	 * Drawn before the heads' shafts and the lasers, which dim themselves by what of the smoke stands before them.
 	 */
 	constexpr int32 BeforeTheBeams = -1;
-
-	/**
-	 * How many rays a group of the pass follows.
-	 */
-	constexpr int32 RaysPerGroup = 64;
 
 	/**
 	 * An asset the Generator wrote; null, without a word in the log, where it has not.
@@ -79,70 +59,6 @@ namespace
 		Target.InitAutoFormat(Size.X, Size.Y);
 		Target.UpdateResourceImmediate(true);
 		return true;
-	}
-
-	/**
-	 * Two counts of texels in one number, as the shaders read them.
-	 */
-	uint32 Packed(const FIntPoint& Texels)
-	{
-		return static_cast<uint32>(Texels.X) | static_cast<uint32>(Texels.Y) << 16U;
-	}
-
-	/**
-	 * A colour's channels as the shaders take them.
-	 */
-	FVector3f Channels(const FLinearColor& Color)
-	{
-		return FVector3f(Color.R, Color.G, Color.B);
-	}
-
-	/**
-	 * The lights that shine on the smoke in a frame: every lit head by its beam, whose rays as they were asked for say
-	 * how its image lies, and the flames and fountains, which shine every way.
-	 */
-	TArray<SmokeAir::FSmokeLight> LightsOf(const FShowFrame& Frame, const TConstArrayView<JetLights::FJetLight> Heads, const TConstArrayView<FLightRays> Asked)
-	{
-		TMap<uint32, FVector> Rights;
-
-		for (const FLightRays& Rays : Asked)
-		{
-			Rights.Add(Packed(Rays.Texel), Rays.Across.GetSafeNormal());
-		}
-
-		TArray<SmokeAir::FSmokeLight> Lights;
-		Lights.Reserve(Heads.Num() + FlameUnitCount + SparkMachineCount);
-
-		for (const JetLights::FJetLight& Head : Heads)
-		{
-			const uint32 Texel = Packed(RigLights::RaysOf(Head.Beam, FVector::XAxisVector, Head.Head).Texel);
-			const FVector* const Right = Rights.Find(Texel);
-
-			if (!Right)
-			{
-				continue;
-			}
-
-			Lights.Add({.Apex = FVector3f(Head.Beam.Apex),
-				.TanField = static_cast<float>(Head.Beam.TanHalfAngle),
-				.Axis = FVector3f(Head.Beam.Axis),
-				.Start = static_cast<float>(Head.Beam.Start),
-				.Candelas = Channels(Head.Candelas) * static_cast<float>(Head.Passes),
-				.FlatShare = static_cast<float>(Head.FlatShare),
-				.Right = FVector3f(*Right),
-				.Texel = Texel});
-		}
-
-		Lights.Append(SmokeAir::FiresOf(Frame));
-		return Lights;
-	}
-
-	/**
-	 * Whether two machines have thrown the same.
-	 */
-	bool IsSame(const FSmokeMachineState& First, const FSmokeMachineState& Second)
-	{
-		return EffectDevices::IsSameShot(First.Shot, Second.Shot) && EffectDevices::IsSameShot(First.Earlier, Second.Earlier);
 	}
 }
 
@@ -206,61 +122,37 @@ bool UPerihelionSmokePart::CanDraw() const
 	return OnLights && InView && Seen && FApp::CanEverRender() && World != nullptr && World->IsGameWorld();
 }
 
-TConstArrayView<SmokePlume::FPuff> UPerihelionSmokePart::SmokeOf(const FShowFrame& Frame)
+void UPerihelionSmokePart::Switch(const bool bHasSmoke)
 {
-	const TStaticArray<FSmokeMachineState, SmokeMachineCount>& Machines = Frame.Show.Effects.Devices.SmokeMachines;
-	bool bIsShown = true;
-
-	for (int32 Place = 0; Place < SmokeMachineCount; ++Place)
+	if (HadSmoke == bHasSmoke)
 	{
-		bIsShown &= IsSame(Machines[Place], Shown[Place]);
+		return;
 	}
 
-	if (!bIsShown)
+	HadSmoke = bHasSmoke;
+
+	if (UMaterialParameterCollectionInstance* const Shining = Collection ? GetWorld()->GetParameterCollectionInstance(Collection) : nullptr)
 	{
-		Shown = Machines;
-		Puffs = SmokePlume::SmokeIn(Frame.Show.Effects.Devices);
+		ShowParameters::SetSmoke(*Shining, bHasSmoke);
 	}
 
-	return bIsSmokeShown != 0 ? TConstArrayView<SmokePlume::FPuff>(Puffs) : TConstArrayView<SmokePlume::FPuff>();
-}
-
-UTextureRenderTarget2D* UPerihelionSmokePart::LetThrough(const FShowFrame& Frame)
-{
-	return SmokeOf(Frame).IsEmpty() ? nullptr : OnLights.Get();
-}
-
-void UPerihelionSmokePart::ShowFrame(const FShowFrame& Frame)
-{
-	const bool bHasSmoke = !SmokeOf(Frame).IsEmpty();
-
-	if (HadSmoke != bHasSmoke)
+	if (Box)
 	{
-		HadSmoke = bHasSmoke;
+		Box->SetVisibility(bHasSmoke);
+	}
 
-		if (UMaterialParameterCollectionInstance* const Shining = Collection ? GetWorld()->GetParameterCollectionInstance(Collection) : nullptr)
-		{
-			ShowParameters::SetSmoke(*Shining, bHasSmoke);
-		}
-
-		if (Box)
-		{
-			Box->SetVisibility(bHasSmoke);
-		}
-
-		if (!bHasSmoke && Pass)
-		{
-			StaticCastSharedPtr<SmokeAir::FSmokePass>(Pass)->Take(SmokeAir::FSmokeFrame());
-		}
+	if (!bHasSmoke && Pass)
+	{
+		StaticCastSharedPtr<SmokeAir::FSmokePass>(Pass)->Take(SmokeAir::FSmokeFrame());
 	}
 }
 
-void UPerihelionSmokePart::ShowLight(const FShowFrame& Frame, UPerihelionLightReach& Reach)
+void UPerihelionSmokePart::ShowLight(const FShowFrame& Frame, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach)
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, Smoke);
-	const TConstArrayView<SmokePlume::FPuff> Smoke = SmokeOf(Frame);
+	Switch(!Light.Smoke().IsEmpty());
 
-	if (Smoke.IsEmpty() || !CanDraw())
+	if (Light.Smoke().IsEmpty() || !CanDraw())
 	{
 		return;
 	}
@@ -270,36 +162,13 @@ void UPerihelionSmokePart::ShowLight(const FShowFrame& Frame, UPerihelionLightRe
 		HandOver(Reach);
 	}
 
-	SmokeAir::FSmokeFrame Hung;
-	Hung.Lists = SmokeAir::ListsOf(Smoke);
+	SmokeAir::FSmokeFrame Hung = SmokeAir::FrameOf(Frame, Light, GetOwner()->GetActorTransform());
 
 	if (Box)
 	{
 		Box->SetRelativeTransform(StageSpace::Transform(FTransform(FQuat::Identity, Hung.Lists.Bounds.GetCenter(), Hung.Lists.Bounds.GetSize())));
 	}
 
-	// Every part whose light ends somewhere has asked for its rays by now: the stage asks its parts in the order of
-	// their names, and the heads' and the lasers' come before the smoke's.
-	for (const FLightRays& Light : Reach.Asked())
-	{
-		for (int32 From = 0; From < Light.Size.X * Light.Size.Y; From += RaysPerGroup)
-		{
-			Hung.Groups.Emplace(Hung.Rays.Num(), From);
-		}
-
-		Hung.Rays.Add({.Start = FVector3f(Light.Start), .Texel = Packed(Light.Texel), .First = FVector3f(Light.First), .Size = Packed(Light.Size), .Across = FVector3f(Light.Across), .Begins = static_cast<float>(Light.Begins), .Up = FVector3f(Light.Up)});
-	}
-
-	const TArray<JetLights::FJetLight> Heads = JetLights::LitHeads(Frame);
-	const float Haze = static_cast<float>(StageHaze::Share());
-	Hung.Lights = LightsOf(Frame, Heads, Reach.Asked());
-	Hung.Lights.Append(SmokeAir::FlashesOf(Frame, Hung.Lists.Bounds.GetCenter()));
-	Hung.HallNits = JetLights::HallLight(Heads) + JetLights::RoofLight(Frame);
-	Hung.WhiteNits = ScreenLuminance::LedWall * static_cast<float>(Frame.Show.Screens.WallLevel);
-	Hung.HazeDensities = StageHaze::Densities * Haze;
-	Hung.BeamExtinction = static_cast<float>(StageHaze::BeamExtinction) * Haze;
-	Hung.Seconds = static_cast<float>(Frame.Show.Clock.Seconds);
-	Hung.Stage = GetOwner()->GetActorTransform();
 	StaticCastSharedPtr<SmokeAir::FSmokePass>(Pass)->Take(MoveTemp(Hung));
 }
 

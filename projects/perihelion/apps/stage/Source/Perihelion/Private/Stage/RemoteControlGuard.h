@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Containers/ArrayView.h"
 #include "Containers/StringView.h"
 #include "Containers/UnrealString.h"
 #include "HttpResultCallback.h"
@@ -13,7 +12,6 @@
 #include "PerihelionScreenDrawings.h"
 #include "Stage/DrawingQueue.h"
 #include "Stage/Refusal.h"
-#include "Stage/ScreenDrawings.h"
 #include "Stage/ScreenLimits.h"
 #include "Svg/SvgLimits.h"
 
@@ -41,8 +39,7 @@ namespace Perihelion
  * - a call of anything but one of the stage actor's own functions on the stage actor;
  * - a call whose parameters hold a field the function does not take, an optional field as a bare value, a
  *   value of the wrong kind, a fraction for an integer or anything the desk takes of no command
- *   (`CommandRules`), and a stack of the screens with no layer, too many, two of one name or more to draw than
- *   the stage has time for. The answer names the field by its path: `Command.Fixtures[3].Parameters.Pan`;
+ *   (`CommandRules`). The answer names the field by its path: `Command.Fixtures[3].Parameters.Pan`;
  * - a body of more than `MostCharacters` characters, before it is read.
  *
  * It keeps one call from the engine, `SetScreenDrawings`: it has the drawings built beside the game (`FDrawingQueue`)
@@ -120,12 +117,6 @@ namespace Perihelion::RemoteControlGuard
 	 * reports of the screens, which writes every field, is taken as it is.
 	 */
 	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Given, const FStoredPresets& Presets);
-
-	/**
-	 * Why drawings that were built may not be stored, as the desk is now: it has no room for them, or a stored preset
-	 * or a held use that shows one would draw more with it than the stage has time for.
-	 */
-	TOptional<FRefusal> RefusalOf(TConstArrayView<FScreenDrawings::FBuilt> Built, const FStoredPresets& Presets);
 
 	/**
 	 * The body of the 200 that answers a command that stored drawings: the function's answer alone. The engine's own

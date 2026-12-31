@@ -71,17 +71,6 @@ export const mergeBase = (root: string, revision: string, deadline: Duration.Dur
 };
 
 /**
- * The whole messages of the commits a branch made itself since a commit, newest first: of a branch that was
- * merged in, the message of the merge alone. A commit that starts with a dash is one, never an option.
- */
-export const ownCommitMessages = Effect.fn('ownCommitMessages')(function* (root: string, since: string, deadline: Duration.Duration) {
-  // A setting of the user, `log.showSignature`, prints what the signature says before each message.
-  const listed = yield* gitStdout(root, ['log', '--first-parent', '--no-show-signature', '-z', '--format=%B', '--end-of-options', `${since}..HEAD`], deadline);
-
-  return pipe(String.split(listed, NUL), Array.filter(String.isNonEmpty));
-});
-
-/**
  * What `changedPaths` compares and how it lists the difference.
  */
 export interface ChangedPaths {

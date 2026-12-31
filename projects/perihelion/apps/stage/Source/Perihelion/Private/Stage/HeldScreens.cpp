@@ -120,15 +120,13 @@ namespace Perihelion
 
 	void FHeldScreens::Hold(const FPerihelionScreenUse& Use, const FScreenPresets& Presets, const double Beat)
 	{
-		const FPerihelionScreenPreset* const Preset = Use.Preset.IsEmpty() ? nullptr : Presets.Find(Use.Preset);
-
-		// The guard takes no name the desk does not hold.
-		if (!Use.Preset.IsEmpty() && !ensure(Preset))
+		// The rules take no name the desk does not hold.
+		if (!Use.Preset.IsEmpty() && !ensure(Presets.IsStored(Use.Preset)))
 		{
 			return;
 		}
 
-		FPicture Picture{.Asked = Use, .Layers = LayersOf(Preset ? Preset->Layers : Use.Layers, Use), .AskedAt = Beat};
+		FPicture Picture{.Asked = Use, .Layers = LayersOf(Presets.StackOf(Use), Use), .AskedAt = Beat};
 
 		for (const FSelectedPlace& Pick : Selections::Of(RigOrder::PanelsOf(Use.Surfaces), Use.Selection))
 		{
@@ -250,19 +248,14 @@ namespace Perihelion
 		return !Pictures.IsEmpty();
 	}
 
-	TArray<FPerihelionScreenUse> FHeldScreens::Uses() const
+	TArray<const FPerihelionScreenUse*> FHeldScreens::Uses() const
 	{
-		TArray<FPerihelionScreenUse> Uses;
-		Algo::Transform(Pictures, Uses, &FPicture::Asked);
+		TArray<const FPerihelionScreenUse*> Uses;
+		Algo::Transform(Pictures, Uses, [](const FPicture& Picture) {
+			return &Picture.Asked;
+		});
 
 		return Uses;
-	}
-
-	bool FHeldScreens::Shows(const FString& Drawing) const
-	{
-		return Algo::AnyOf(Pictures, [&Drawing](const FPicture& Picture) {
-			return FScreenDrawings::IsNamedIn(Picture.Asked.Layers, Picture.Asked.Overrides, Drawing);
-		});
 	}
 
 	TSet<int32> FHeldScreens::PanelsChangingFrom(const double Beat) const
@@ -320,7 +313,7 @@ namespace Perihelion
 			{
 				FScreenLayer Shown = Layer.At(Moment, ScreenColors, Drawings);
 
-				// The guard takes no layer without a drawing the desk holds, and the desk keeps one while it is named.
+				// The rules take no layer without a drawing the desk holds, and the desk keeps one while it is named.
 				if (ensure(HasDrawings(Shown)))
 				{
 					Use.Layers.Add(MoveTemp(Shown));

@@ -56,12 +56,14 @@ namespace Perihelion::RigLayout
 		 * from the stage's front and still reaches level, the wing pair looks in across the audience, the upper pair
 		 * down over it, and the gap columns' look straight out from the backdrop.
 		 */
-		constexpr FLaserAim LaserAims[LaserBankCount] = {
+		constexpr FLaserAim LaserAims[] = {
 			{.Bearing = -6.0, .Elevation = 10.0},
 			{.Bearing = -14.0, .Elevation = 2.0},
 			{.Bearing = -8.0, .Elevation = -8.0},
 			{.Bearing = -6.0, .Elevation = 4.0},
 		};
+
+		static_assert(UE_ARRAY_COUNT(LaserAims) == LaserBankCount, "Every bank has its aim.");
 
 		/**
 		 * A carrier's centre at rest: a rail's or flown batten's in the plot, the plan's origin for a fixed one.
