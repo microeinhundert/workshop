@@ -302,9 +302,12 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 
 USceneComponent& APerihelionStage::CarrierRoot(const FCarrier& Carrier) const
 {
-	const TObjectPtr<USceneComponent>* const Moving = RigLayout::EntryFor(Carrier, Rails, Flown);
+	if (const TObjectPtr<USceneComponent>* const Moving = RigLayout::EntryFor(Carrier, Rails, Flown))
+	{
+		return **Moving;
+	}
 
-	return Moving ? **Moving : *GetRootComponent();
+	return *GetRootComponent();
 }
 
 FString APerihelionStage::ObjectPath()

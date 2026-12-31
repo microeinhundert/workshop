@@ -380,7 +380,7 @@ namespace Perihelion
 		{
 			const FRigFixture& Fixture = RigFixtures[Id];
 			const FPerihelionTrussParameters* const Held = RigLayout::EntryFor(Fixture.Carrier, Rails, Flown);
-			const bool bIsOnHeldCarrier = Held && Mirrors::IsHeld(*Held);
+			const bool bIsOnHeldCarrier = Held != nullptr && Mirrors::IsHeld(*Held);
 			const TOptional<int32> WaitingGobo = Fixtures[Id].WaitingGobo();
 			const bool bIsWaiting = WaitingGobo && *WaitingGobo != Frame.Fixtures[Id].RotatingGobo;
 
