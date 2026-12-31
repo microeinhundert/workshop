@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { TimeSpanSchema } from '@microeinhundert/owner-dashboard-documents';
 import { DateTime, Option, Schema } from 'effect';
 
-import { spanWords } from '#src/shared/model/time-span.ts';
+import { expectedWords, spanWords } from '#src/shared/model/time-span.ts';
 
 /**
  * Noon on 28 March, where the reader is. The clocks change in the night that follows.
@@ -67,5 +67,24 @@ describe('The words for a span', () => {
     );
 
     assert.deepStrictEqual(said, Option.some('tonight'));
+  });
+
+  describe('The sentence that says when something is expected', () => {
+    it.each([
+      { from: '2026-03-28T13:00:00Z', to: '2026-03-28T16:00:00Z', words: 'Expected today, 14:00 to 17:00.' },
+      { from: '2026-03-28T09:00:00Z', to: '2026-03-28T10:59:00Z', words: 'Later than expected.' },
+    ])('says $words', ({ from, to, words }) => {
+      const said = Option.map(
+        readSpan({
+          from,
+          to,
+        }),
+        (span) => {
+          return expectedWords(span, NOW);
+        },
+      );
+
+      assert.deepStrictEqual(said, Option.some(words));
+    });
   });
 });

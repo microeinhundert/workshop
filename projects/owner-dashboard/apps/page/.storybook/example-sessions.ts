@@ -25,7 +25,7 @@ export const WAITING_SESSION: Session = {
   reportedAt: Option.none(),
   sidebar: Option.none(),
   startedAt: Option.none(),
-  state: Option.some('waiting'),
+  state: Option.some('queued'),
   stream: Option.some(DocumentIdSchema.make('ordering')),
   // oxlint-disable-next-line unicorn/no-thenable -- The stored name, and nobody awaits a session.
   then: Option.none(),

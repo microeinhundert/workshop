@@ -1,6 +1,7 @@
-import { Option } from 'effect';
+import { Function, Option } from 'effect';
 import type { PropsWithChildren, ReactElement } from 'react';
 
+import type { Freshness } from '#src/features/overview/model/freshness.ts';
 import { Headline, headlineWords } from '#src/features/overview/model/headline.ts';
 import { countOf } from '#src/shared/model/wording.ts';
 
@@ -18,22 +19,22 @@ interface OverviewHeaderProps extends PropsWithChildren {
   /**
    * How far the page can be trusted, once that is known.
    */
-  readonly trust: Option.Option<{
-    readonly isDoubtful: boolean;
-    readonly text: string;
-  }>;
+  readonly trust: Option.Option<Freshness>;
 }
+
+/**
+ * Before anything is known there is nothing to say.
+ */
+const UNKNOWN: Freshness = {
+  isDoubtful: false,
+  text: '',
+};
 
 /**
  * The top of the page: how much waits for the owner, how old that is, and the next thing.
  */
 export const OverviewHeader = ({ children, headline, isCalm, trust }: OverviewHeaderProps): ReactElement => {
-  const { isDoubtful, text } = Option.getOrElse(trust, () => {
-    return {
-      isDoubtful: false,
-      text: '',
-    };
-  });
+  const { isDoubtful, text } = Option.getOrElse(trust, Function.constant(UNKNOWN));
 
   return (
     <header className="overview-header" data-calm={isCalm}>

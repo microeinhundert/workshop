@@ -17,11 +17,21 @@ export const REPOSITORY = {
 const REPOSITORY_URL = `https://github.com/${REPOSITORY.owner}/${REPOSITORY.name}`;
 
 /**
+ * What a reference leads to, as the paths of GitHub name it.
+ */
+const ReferenceKindSchema = Schema.Literals(['issues', 'pull']);
+
+/**
+ * What a reference leads to, as the paths of GitHub name it.
+ */
+type ReferenceKind = typeof ReferenceKindSchema.Type;
+
+/**
  * A reference as it is stored: a path into the repository. One that leads anywhere else is none.
  */
 const StoredReferenceSchema = Schema.Struct({
   label: readableKey(Schema.NonEmptyString),
-  to: Schema.TemplateLiteralParser([Schema.Literals(['issues', 'pull']), '/', DigitsNumberSchema]),
+  to: Schema.TemplateLiteralParser([ReferenceKindSchema, '/', DigitsNumberSchema]),
 });
 
 /**
@@ -36,7 +46,7 @@ const ShownReferenceSchema = Schema.Struct({
 /**
  * What a link to an issue or a pull request needs.
  */
-const shownReference = (kind: 'issues' | 'pull', number: number, label: string) => {
+const shownReference = (kind: ReferenceKind, number: number, label: string) => {
   return {
     label,
     number,
@@ -50,6 +60,11 @@ const shownReference = (kind: 'issues' | 'pull', number: number, label: string) 
 export type GithubReference = typeof ShownReferenceSchema.Type;
 
 /**
+ * Why a reference is never written back.
+ */
+const ONLY_READ = Function.constant('The page only reads references');
+
+/**
  * Reads a stored reference. One without a label is called by its number.
  */
 export const GithubReferenceSchema = StoredReferenceSchema.pipe(
@@ -61,21 +76,21 @@ export const GithubReferenceSchema = StoredReferenceSchema.pipe(
 
       return shownReference(kind, number, shownLabel);
     }),
-    encode: SchemaGetter.forbidden(Function.constant('The page only reads references')),
+    encode: SchemaGetter.forbidden(ONLY_READ),
   }),
 );
 
 /**
  * Reads what is stored as its number alone.
  */
-const numberedReference = (kind: 'issues' | 'pull', name: string) => {
+const numberedReference = (kind: ReferenceKind, name: string) => {
   return Schema.Union([Schema.Int, DigitsNumberSchema]).pipe(
     Schema.check(Schema.isGreaterThan(0)),
     Schema.decodeTo(ShownReferenceSchema, {
       decode: SchemaGetter.transform((number) => {
         return shownReference(kind, number, `${name} ${number}`);
       }),
-      encode: SchemaGetter.forbidden(Function.constant('The page only reads references')),
+      encode: SchemaGetter.forbidden(ONLY_READ),
     }),
   );
 };
@@ -89,3 +104,13 @@ export const IssueSchema = numberedReference('issues', 'Issue');
  * Reads a pull request that is stored as its number alone.
  */
 export const PullRequestSchema = numberedReference('pull', 'Pull request');
+
+/**
+ * A link to a pull request, as a session stores it.
+ */
+export const pullRequestLink = (number: number) => {
+  return {
+    label: `Pull request ${number}`,
+    to: `pull/${number}`,
+  };
+};

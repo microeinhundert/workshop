@@ -1,4 +1,4 @@
-import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
+import type { CollectionName, DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import { Context, type Effect, type Schema, type Stream } from 'effect';
 
 import type { ChangeRefused, CollectionLost } from '#src/shared/model/document-store-failures.ts';
@@ -22,7 +22,7 @@ export type ReadDocument<Fields> = Fields & {
  * Fields of a document that change. The others stay as they are.
  */
 export interface DocumentChange {
-  readonly collection: string;
+  readonly collection: CollectionName;
   readonly fields: Schema.JsonObject;
   readonly id: DocumentId;
 }
@@ -38,7 +38,7 @@ interface Documents {
   /**
    * All documents of a collection, now and again after each change.
    */
-  readonly follow: (collection: string) => Stream.Stream<readonly StoredDocument[], CollectionLost>;
+  readonly follow: (collection: CollectionName) => Stream.Stream<readonly StoredDocument[], CollectionLost>;
 }
 
 /**

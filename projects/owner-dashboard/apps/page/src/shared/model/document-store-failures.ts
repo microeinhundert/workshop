@@ -1,4 +1,5 @@
 import { ServerOnlyCause } from '@microeinhundert/effect-kit';
+import { CollectionNameSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Schema } from 'effect';
 
 /**
@@ -20,7 +21,7 @@ interface CollectionLostBrand {
  */
 export class CollectionLost extends Schema.TaggedError<CollectionLost, CollectionLostBrand>()('CollectionLost', {
   cause: ServerOnlyCause,
-  collection: Schema.String,
+  collection: CollectionNameSchema,
 }) {}
 
 /**
@@ -28,5 +29,5 @@ export class CollectionLost extends Schema.TaggedError<CollectionLost, Collectio
  */
 export class ChangeRefused extends Schema.TaggedError<ChangeRefused, ChangeRefusedBrand>()('ChangeRefused', {
   cause: ServerOnlyCause,
-  collection: Schema.String,
+  collection: CollectionNameSchema,
 }) {}

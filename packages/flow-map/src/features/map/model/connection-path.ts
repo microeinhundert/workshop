@@ -4,6 +4,16 @@ import type { ConnectionKind } from '#src/features/map/model/drawn-connections.t
 import type { Box } from '#src/features/map/model/stacked.ts';
 
 /**
+ * The tip of the arrow at the end of a line: its shape on a square, and the point of it that stands on the line's end.
+ */
+export const TIP = {
+  path: 'M1 0.8L7 4L1 7.2Z',
+  pointX: 6,
+  pointY: 4,
+  size: 8,
+};
+
+/**
  * Leaves room for the tip of the arrow.
  */
 const TIP_GAP = 1;

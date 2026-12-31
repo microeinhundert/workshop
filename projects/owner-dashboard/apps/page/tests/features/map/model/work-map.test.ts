@@ -1,35 +1,30 @@
 import { assert, describe, it } from '@effect/vitest';
-import { DocumentIdSchema, SessionFieldsSchema, StreamFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
-import { Array, Option, Schema, Struct } from 'effect';
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
+import { Array, Option, Struct } from 'effect';
 
 import type { Gate } from '#src/features/map/model/gate.ts';
 import { type StreamOnMap, workMap } from '#src/features/map/model/work-map.ts';
 import { streamName } from '#src/features/map/model/work-stream.ts';
+import { documentsIn } from '#tests/helpers/read-document.ts';
 
 /**
  * A session as the page reads it.
  */
-const session = (id: string, fields: Schema.JsonObject) => {
-  return Struct.assign(Option.getOrThrow(Schema.decodeOption(SessionFieldsSchema)(fields)), {
-    id: DocumentIdSchema.make(id),
-  });
-};
+const session = documentsIn('sessions');
+
+/**
+ * Reads a stream.
+ */
+const readStream = documentsIn('streams');
 
 /**
  * A stream as the page reads it.
  */
 const stream = (id: string, order: number) => {
-  return Struct.assign(
-    Option.getOrThrow(
-      Schema.decodeOption(StreamFieldsSchema)({
-        order,
-        title: id,
-      }),
-    ),
-    {
-      id: DocumentIdSchema.make(id),
-    },
-  );
+  return readStream(id, {
+    order,
+    title: id,
+  });
 };
 
 /**
@@ -134,7 +129,7 @@ describe('The map of the work', () => {
   });
 
   it('has what waits for the owner behind each session, and nothing behind one that is done', () => {
-    const { connections, gates, streams } = workMap({
+    const { gates, streams } = workMap({
       gates: [gateBehind('basket'), gateBehind('done')],
       sessions: [
         session('basket', {}),
@@ -151,31 +146,6 @@ describe('The map of the work', () => {
         return Array.flatMap(main, Struct.get('gates'));
       }),
       gates,
-    );
-    assert.deepStrictEqual(connections, []);
-  });
-
-  it('joins what follows on what once, and nothing with itself', () => {
-    const { connections } = workMap({
-      gates: [],
-      sessions: [
-        session('basket', {
-          lane: 'engine',
-        }),
-        session('photographs', {}),
-        session('oven', {
-          after: ['basket', 'basket', 'photographs', 'oven', 'unknown'],
-          lane: 'engine',
-        }),
-      ],
-      streams: [],
-    });
-
-    assert.deepStrictEqual(
-      Array.map(connections, ({ from, isInSequence, to }) => {
-        return `${from}, ${to}, in sequence: ${isInSequence}`;
-      }),
-      ['session basket, session oven, in sequence: true', 'session photographs, session oven, in sequence: false'],
     );
   });
 });

@@ -2,6 +2,8 @@ import { Array } from 'effect';
 import type { ReactElement } from 'react';
 import { Link } from 'react-aria-components/Link';
 
+import type { Anchor } from '#src/shared/model/anchor.ts';
+
 import '#src/app/ui/page-menu.css';
 
 /**
@@ -11,7 +13,7 @@ export interface MenuPart {
   /**
    * The name a link leads to.
    */
-  readonly anchor: string;
+  readonly anchor: Anchor;
   /**
    * How much waits for the owner there.
    */

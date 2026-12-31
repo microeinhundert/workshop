@@ -1,20 +1,15 @@
 import { assert, describe, it } from '@effect/vitest';
-import { DocumentIdSchema, MergeFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
-import { Array, Option, Schema, String, Struct } from 'effect';
+import { Array, Option, String, Struct } from 'effect';
 
 import { mergeGroups } from '#src/features/merges/model/merge-groups.ts';
 import { mergeTick } from '#src/features/merges/model/merge-tick.ts';
 import type { Merge } from '#src/features/merges/model/merge.ts';
+import { documentsIn } from '#tests/helpers/read-document.ts';
 
 /**
  * Reads a stored merge.
  */
-const readMerge = (id: string, stored: Schema.JsonObject): Merge => {
-  return {
-    ...Option.getOrThrow(Schema.decodeOption(MergeFieldsSchema)(stored)),
-    id: DocumentIdSchema.make(id),
-  };
-};
+const readMerge = documentsIn('merges');
 
 /**
  * The IDs of merges, as they are stored.

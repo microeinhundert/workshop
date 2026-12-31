@@ -36,13 +36,7 @@ export const decideCommand = Command.make(
       const asked = yield* stdin.pipe(Stream.decodeText(), Stream.mkString);
       const { input } = yield* decodeRequest(asked);
       const decision = yield* keeping(input);
-
-      const answer = yield* answerText({
-        output: {
-          decision,
-        },
-        protocol: 1,
-      });
+      const answer = yield* answerText(decision);
 
       yield* Console.log(answer);
     },

@@ -15,7 +15,7 @@ import '#src/features/map/ui/block.css';
 interface BlockProps {
   readonly block: MapBlock;
   /**
-   * Whether every line that leaves it is drawn in one column too, so that nobody who sees the map needs them in words.
+   * Whether a line shows everything it leads to, so that nobody who sees the map needs that in words.
    */
   readonly isDrawn: boolean;
 }

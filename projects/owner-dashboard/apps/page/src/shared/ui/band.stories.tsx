@@ -14,10 +14,10 @@ const meta = preview.meta({
   args: {
     children: (
       <>
-        <Section anchor="first" lead={Option.none()} title="Merge">
+        <Section anchor="merges" lead={Option.none()} title="Merge">
           <Detail>What only the owner merges.</Detail>
         </Section>
-        <Section anchor="second" lead={Option.none()} title="Do">
+        <Section anchor="tasks" lead={Option.none()} title="Do">
           <Detail>What only the owner can do.</Detail>
         </Section>
       </>

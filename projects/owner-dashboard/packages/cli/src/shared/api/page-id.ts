@@ -1,24 +1,18 @@
-import { Effect, FileSystem, Path, Schema, String } from 'effect';
+import { Effect, FileSystem, Option, Path, Schema, String } from 'effect';
 
 import { dashboardFolder } from '#src/shared/api/dashboard-folder.ts';
 import { CommandRefused } from '#src/shared/model/command-failures.ts';
 import { PageIdSchema } from '#src/shared/model/page-id.ts';
 
 /**
+ * The file that holds the ID of the owner's page.
+ */
+const OWNER_PAGE_FILE = 'page';
+
+/**
  * Reads the ID of a page.
  */
 const decodePageId = Schema.decodeEffect(PageIdSchema);
-
-/**
- * Whether this machine knows the page of the owner at all; one that does not, such as one of CI, follows no Dashboard.
- */
-export const followsPage = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const folder = yield* dashboardFolder;
-
-  return yield* fileSystem.exists(path.join(folder, 'page'));
-});
 
 /**
  * The ID of the owner's page or of the trial page, from its file on this machine. The message of a
@@ -29,7 +23,7 @@ export const pageIdOf = Effect.fn('pageIdOf')(function* (isTrial: boolean) {
   const path = yield* Path.Path;
 
   const folder = yield* dashboardFolder;
-  const file = path.join(folder, isTrial ? 'trial-page' : 'page');
+  const file = path.join(folder, isTrial ? 'trial-page' : OWNER_PAGE_FILE);
 
   const text = yield* fileSystem.readFileString(file).pipe(
     Effect.mapError((cause) => {
@@ -48,4 +42,19 @@ export const pageIdOf = Effect.fn('pageIdOf')(function* (isTrial: boolean) {
       });
     }),
   );
+});
+
+/**
+ * The ID of the owner's page; none on a machine that does not know it, such as one of CI, which follows no Dashboard.
+ */
+export const followedPage = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = yield* dashboardFolder;
+
+  if (!(yield* fileSystem.exists(path.join(folder, OWNER_PAGE_FILE)))) {
+    return Option.none();
+  }
+
+  return yield* Effect.asSome(pageIdOf(false));
 });

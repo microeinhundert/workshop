@@ -16,7 +16,7 @@ const CHECKS = packageConfig({
         'import/no-unassigned-import': [
           'error',
           {
-            allow: ['#src/**/*.css', '@microeinhundert/flow-map/folded.css'],
+            allow: ['#src/**/*.css'],
           },
         ],
       },

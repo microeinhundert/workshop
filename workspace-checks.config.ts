@@ -1,5 +1,16 @@
 import { REPOSITORY_CHECKS } from '@microeinhundert/repository-checks';
 import { defineConfig } from '@microeinhundert/workspace-checks';
+import { Array } from 'effect';
+
+/**
+ * What a screen reader is told of the Dashboard's whole page, story by story.
+ */
+const WHOLE_PAGE_PLACES = Array.map(['page--calm', 'page--dark', 'page--hours-later', 'page--incomplete', 'page--main', 'page--not-saved', 'page--nothing-decided', 'page--phone', 'page-long-texts--main', 'page-same-names--main'], (story) => {
+  return {
+    file: `projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-${story}.txt`,
+    reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
+  };
+});
 
 /**
  * The repository's workspace-checks configuration: the layout of its monorepo of projects, the naming rule,
@@ -293,46 +304,7 @@ export default defineConfig({
           file: 'projects/owner-dashboard/packages/documents/src/shared/model/github-reference.ts',
           reason: "The address every link of the Dashboard leads into: its documents hold only an issue's or a pull request's path.",
         },
-        {
-          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--calm.txt',
-          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
-        },
-        {
-          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--dark.txt',
-          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
-        },
-        {
-          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--hours-later.txt',
-          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
-        },
-        {
-          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--incomplete.txt',
-          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
-        },
-        {
-          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--main.txt',
-          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
-        },
-        {
-          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--not-saved.txt',
-          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
-        },
-        {
-          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--nothing-decided.txt',
-          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
-        },
-        {
-          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--phone.txt',
-          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
-        },
-        {
-          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page-long-texts--main.txt',
-          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
-        },
-        {
-          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page-same-names--main.txt',
-          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
-        },
+        ...WHOLE_PAGE_PLACES,
         {
           file: 'projects/harness-kit/packages/harness-kit/docs/agents/releasing.md',
           reason: "The kit's release steps name the repository npm's trusted publisher must name.",

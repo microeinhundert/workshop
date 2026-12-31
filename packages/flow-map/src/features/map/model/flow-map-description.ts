@@ -120,3 +120,10 @@ export interface FlowMapDescription {
   readonly connections: readonly MapConnection[];
   readonly groups: readonly MapGroup[];
 }
+
+/**
+ * All blocks of a group, in the order they are read.
+ */
+export const blocksOf = ({ beside, line }: MapGroup): readonly MapBlock[] => {
+  return [...beside, ...line];
+};

@@ -1,31 +1,24 @@
 import { assert, describe, it } from '@effect/vitest';
-import { DocumentIdSchema, MergeFieldsSchema, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
-import { Array, Option, Schema, Struct } from 'effect';
+import { Array, Struct } from 'effect';
 
 import { gatesOf } from '#src/app/gates.ts';
+import { documentsIn } from '#tests/helpers/read-document.ts';
 
 /**
  * A merge as the page reads it.
  */
-const merge = (id: string, fields: Schema.JsonObject) => {
-  return Struct.assign(Option.getOrThrow(Schema.decodeOption(MergeFieldsSchema)(fields)), {
-    id: DocumentIdSchema.make(id),
-  });
-};
+const merge = documentsIn('merges');
 
 /**
  * A task as the page reads it.
  */
-const task = (id: string, fields: Schema.JsonObject) => {
-  return Struct.assign(Option.getOrThrow(Schema.decodeOption(TaskFieldsSchema)(fields)), {
-    id: DocumentIdSchema.make(id),
-  });
-};
+const task = documentsIn('tasks');
 
 describe('What stands behind a session', () => {
   it('is what the owner still has to do there, and says what is due', () => {
     const basket = merge('basket', {
       after: 'one',
+      state: 'ready',
       title: 'The basket',
     });
 
@@ -35,8 +28,6 @@ describe('What stands behind a session', () => {
     });
 
     const gates = gatesOf({
-      dueMerges: [basket],
-      dueTasks: [],
       merges: [
         basket,
         merge('ticked', {

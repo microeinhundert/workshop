@@ -102,10 +102,17 @@ const roughSpan = (from: DateTime.Zoned, to: DateTime.Zoned, now: DateTime.Zoned
 };
 
 /**
+ * Whether the span has ended.
+ */
+const isOver = ({ to }: TimeSpan, now: DateTime.Zoned) => {
+  return DateTime.isLessThan(to, now);
+};
+
+/**
  * Tells a span where the reader is, as exactly as it is short.
  */
 export const spanWords = (span: TimeSpan, now: DateTime.Zoned): string => {
-  if (DateTime.isLessThan(span.to, now)) {
+  if (isOver(span, now)) {
     return 'later than expected';
   }
 
@@ -118,4 +125,15 @@ export const spanWords = (span: TimeSpan, now: DateTime.Zoned): string => {
   }
 
   return roughSpan(from, to, now);
+};
+
+/**
+ * Says when something is likely to come.
+ */
+export const expectedWords = (span: TimeSpan, now: DateTime.Zoned): string => {
+  if (isOver(span, now)) {
+    return 'Later than expected.';
+  }
+
+  return `Expected ${spanWords(span, now)}.`;
 };

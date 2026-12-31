@@ -1,11 +1,11 @@
-import { Array, Struct } from 'effect';
-import { Fragment, type ReactElement } from 'react';
+import { Array } from 'effect';
+import type { ReactElement } from 'react';
 
 import type { MapAttachment } from '#src/features/map/model/flow-map-description.ts';
 import { keyed } from '#src/shared/model/keyed.ts';
 import { Detail } from '#src/shared/ui/detail.tsx';
 import { Folded } from '#src/shared/ui/folded.tsx';
-import { TextLink } from '#src/shared/ui/text-link.tsx';
+import { LinkList } from '#src/shared/ui/link-list.tsx';
 
 import '#src/features/map/ui/map-block.css';
 import '#src/features/map/ui/attachment.css';
@@ -28,14 +28,7 @@ const Behind = ({ attachment: { details, links } }: AttachmentProps) => {
       })}
       {Array.isReadonlyArrayNonEmpty(links) && (
         <p className="attachment-links">
-          {Array.map(keyed(links, Struct.get('url')), ({ item: { label, url }, key }, index) => {
-            return (
-              <Fragment key={key}>
-                {index === 0 ? '' : ', '}
-                <TextLink url={url}>{label}</TextLink>
-              </Fragment>
-            );
-          })}
+          <LinkList links={links} />
         </p>
       )}
     </>

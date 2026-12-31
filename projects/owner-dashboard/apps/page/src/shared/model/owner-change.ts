@@ -1,24 +1,30 @@
-import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
+import type { CollectionName, DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import type { Option, Schema } from 'effect';
 
 /**
- * Something the owner changes about a document.
+ * What the page says to a change of the owner.
  */
-export interface OwnerChange {
+export interface ChangeAnswer {
   /**
-   * What the page says once it is saved.
+   * What it says, where it says anything.
    */
   readonly answer: Option.Option<string>;
-  readonly collection: string;
+  /**
+   * The change that takes it back, where the answer offers one.
+   */
+  readonly undo: Option.Option<OwnerChange>;
+}
+
+/**
+ * Something the owner changes about a document, and what the page says once it is saved.
+ */
+export interface OwnerChange extends ChangeAnswer {
+  readonly collection: CollectionName;
   /**
    * The fields that change, with the time they are saved at.
    */
   readonly fieldsAt: (savedAt: string) => Schema.JsonObject;
   readonly id: DocumentId;
-  /**
-   * The change that takes it back, where the answer offers one.
-   */
-  readonly undo: Option.Option<OwnerChange>;
 }
 
 /**

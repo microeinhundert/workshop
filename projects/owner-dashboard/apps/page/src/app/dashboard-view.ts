@@ -1,16 +1,19 @@
-import { Array, Data, Option, pipe, Predicate } from 'effect';
+import { isDone } from '@microeinhundert/owner-dashboard-documents';
+import { Array, Data, type DateTime, Option, pipe } from 'effect';
 
 import { type Dashboard, isLoading, isLost } from '#src/app/dashboard.ts';
 import { gatesOf } from '#src/app/gates.ts';
+import { trustOf } from '#src/app/trust.ts';
 import { isWorking } from '#src/features/map/model/session.ts';
 import { type WorkMap, workMap } from '#src/features/map/model/work-map.ts';
 import { mergeGroups } from '#src/features/merges/model/merge-groups.ts';
-import { isOver, isReady, isTicked, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
+import { isMergeDue, isOver, isReady, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import { type Appointment, nextAppointment } from '#src/features/overview/model/appointment.ts';
+import type { Freshness } from '#src/features/overview/model/freshness.ts';
 import { Headline } from '#src/features/overview/model/headline.ts';
-import type { Status } from '#src/features/overview/model/status.ts';
+import { currentStatus, type Status } from '#src/features/overview/model/status.ts';
 import { taskGroups } from '#src/features/tasks/model/task-groups.ts';
-import { isDone, type Task, taskName } from '#src/features/tasks/model/task.ts';
+import { isTaskDue, type Task, taskName } from '#src/features/tasks/model/task.ts';
 import { documentsOf, hasDocuments } from '#src/shared/model/collection.ts';
 
 /**
@@ -31,23 +34,33 @@ export type NextThing = Data.TaggedEnum<{
 export const NextThing = Data.taggedEnum<NextThing>();
 
 /**
- * What the parts of the page show together.
+ * What waits for the owner now, each kind in its order.
  */
-interface DashboardView {
-  readonly appointment: Option.Option<Appointment>;
+interface DueThings {
   readonly dueMerges: readonly Merge[];
   readonly dueTasks: readonly Task[];
+}
+
+/**
+ * What the parts of the page show together.
+ */
+export interface DashboardView extends DueThings {
+  readonly appointment: Option.Option<Appointment>;
   readonly headline: Headline;
   readonly map: WorkMap;
   readonly next: Option.Option<NextThing>;
   readonly status: Option.Option<Status>;
+  /**
+   * How far all of this can be trusted, as soon as there is anything to say about it.
+   */
+  readonly trust: Option.Option<Freshness>;
 }
 
 /**
  * When a task that is not due yet will need the owner.
  */
 const taskAppointment = (task: Task): Option.Option<Appointment> => {
-  if (isDone(task) || Option.contains(task.group, 'now')) {
+  if (isDone(task) || isTaskDue(task)) {
     return Option.none();
   }
 
@@ -78,11 +91,11 @@ const mergeAppointment = (merge: Merge): Option.Option<Appointment> => {
 };
 
 /**
- * What waits for the owner now, each kind in its order.
+ * What waits for the owner now, as the lists of the page have it: the next thing at the top is the first of its list.
  */
-const dueThings = ({ merges, tasks }: Dashboard): Pick<DashboardView, 'dueMerges' | 'dueTasks'> => {
+const dueThings = ({ merges, tasks }: Dashboard): DueThings => {
   return {
-    dueMerges: Array.filter(mergeGroups(documentsOf(merges)).ready, Predicate.not(isTicked)),
+    dueMerges: Array.filter(mergeGroups(documentsOf(merges)).ready, isMergeDue),
     dueTasks: taskGroups(documentsOf(tasks)).due,
   };
 };
@@ -115,7 +128,7 @@ const headlineOf = (dashboard: Dashboard): Headline => {
 /**
  * One thing stands at the top of the page: a merge first, since sessions wait for it.
  */
-const nextOf = ({ dueMerges, dueTasks }: Pick<DashboardView, 'dueMerges' | 'dueTasks'>) => {
+const nextOf = ({ dueMerges, dueTasks }: DueThings) => {
   return pipe(
     Array.head(dueMerges),
     Option.map((merge): NextThing => {
@@ -136,7 +149,8 @@ const nextOf = ({ dueMerges, dueTasks }: Pick<DashboardView, 'dueMerges' | 'dueT
 /**
  * What the parts of the page show of the stored documents.
  */
-export const dashboardView = (dashboard: Dashboard): DashboardView => {
+export const dashboardView = (dashboard: Dashboard, now: DateTime.Zoned): DashboardView => {
+  const status = currentStatus(documentsOf(dashboard.status));
   const due = dueThings(dashboard);
   const merges = documentsOf(dashboard.merges);
   const tasks = documentsOf(dashboard.tasks);
@@ -149,7 +163,6 @@ export const dashboardView = (dashboard: Dashboard): DashboardView => {
     headline: headlineOf(dashboard),
     map: workMap({
       gates: gatesOf({
-        ...due,
         merges,
         tasks,
       }),
@@ -157,8 +170,7 @@ export const dashboardView = (dashboard: Dashboard): DashboardView => {
       streams: documentsOf(dashboard.streams),
     }),
     next: nextOf(due),
-    status: Array.findFirst(documentsOf(dashboard.status), ({ id }) => {
-      return id === 'now';
-    }),
+    status,
+    trust: trustOf(dashboard, status, now),
   };
 };

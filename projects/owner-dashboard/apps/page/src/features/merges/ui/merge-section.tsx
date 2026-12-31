@@ -1,4 +1,3 @@
-import { Detail } from '@microeinhundert/flow-map/parts';
 import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import { Array, type DateTime, Function, Option } from 'effect';
 import type { ReactElement } from 'react';
@@ -9,8 +8,9 @@ import { LaterMerge, TickableMerge } from '#src/features/merges/ui/merge-entry.t
 import { type Collection, documentsOf } from '#src/shared/model/collection.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
 import { EmptyNotice } from '#src/shared/ui/empty-notice.tsx';
-import { EntryList, TitledEntryList } from '#src/shared/ui/entry-list.tsx';
+import { TitledEntryList } from '#src/shared/ui/entry-list.tsx';
 import { Section } from '#src/shared/ui/section.tsx';
+import { WaitingEntries } from '#src/shared/ui/waiting-entries.tsx';
 
 /**
  * Props of {@link MergeSection}: what only the owner merges, and the time where the reader is.
@@ -47,20 +47,14 @@ const ReadyMerges = ({ elsewhere, merges, now, onChange }: MergeSectionProps) =>
     return <EmptyNotice collection={merges} text={nothingReady(later)} title="All merged" />;
   }
 
-  const others = Array.filter(ready, ({ id }) => {
-    return !Option.contains(elsewhere, id);
-  });
-
-  if (Array.isReadonlyArrayEmpty(others)) {
-    return <Detail>The next one stands at the top of the page.</Detail>;
-  }
-
   return (
-    <EntryList
-      entries={Array.map(others, (merge) => {
+    <WaitingEntries
+      elsewhere={elsewhere}
+      entryFor={(merge) => {
         return <TickableMerge key={merge.id} level={3} merge={merge} now={now} onChange={onChange} />;
-      })}
+      }}
       isOrdered
+      items={ready}
     />
   );
 };

@@ -1,4 +1,6 @@
-import { isTicked, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
+import { isTicked } from '@microeinhundert/owner-dashboard-documents';
+
+import { type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import type { OwnerChange } from '#src/shared/model/owner-change.ts';
 import { tickChange } from '#src/shared/model/tick-change.ts';
 

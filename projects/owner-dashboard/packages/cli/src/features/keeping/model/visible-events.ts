@@ -16,7 +16,8 @@ interface VisibleCommand {
 }
 
 /**
- * The commands after which the Dashboard is behind.
+ * The commands after which the Dashboard is behind. The program bin/dashboard-keeper
+ * passes on what begins as one of them, so another beginning has to go into both.
  */
 const VISIBLE_COMMANDS: readonly VisibleCommand[] = [
   {

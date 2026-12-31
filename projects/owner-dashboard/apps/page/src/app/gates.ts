@@ -1,17 +1,15 @@
-import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
-import { Array, Option, Struct } from 'effect';
+import { isDone } from '@microeinhundert/owner-dashboard-documents';
+import { Array, Option } from 'effect';
 
 import type { Gate } from '#src/features/map/model/gate.ts';
-import { isOver, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
-import { isDone, type Task, taskName } from '#src/features/tasks/model/task.ts';
+import { isMergeDue, isOver, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
+import { isTaskDue, type Task, taskName } from '#src/features/tasks/model/task.ts';
 import { inOrder } from '#src/shared/model/in-order.ts';
 
 /**
- * What only the owner does, and what of it waits for them now.
+ * What only the owner does.
  */
 interface OwnerWork {
-  readonly dueMerges: readonly Merge[];
-  readonly dueTasks: readonly Task[];
   readonly merges: readonly Merge[];
   readonly tasks: readonly Task[];
 }
@@ -19,7 +17,7 @@ interface OwnerWork {
 /**
  * The merge as it stands on the map, where it comes after a session.
  */
-const mergeGate = (merge: Merge, dueIds: readonly DocumentId[]): Option.Option<Gate> => {
+const mergeGate = (merge: Merge): Option.Option<Gate> => {
   const after = Option.filter(merge.after, () => {
     return !isOver(merge);
   });
@@ -30,7 +28,7 @@ const mergeGate = (merge: Merge, dueIds: readonly DocumentId[]): Option.Option<G
       expected: merge.expected,
       holds: Option.none(),
       id: merge.id,
-      isDue: Array.contains(dueIds, merge.id),
+      isDue: isMergeDue(merge),
       kind: 'merge',
       references: Option.toArray(merge.pullRequest),
       title: `Merge: ${mergeName(merge)}`,
@@ -43,7 +41,7 @@ const mergeGate = (merge: Merge, dueIds: readonly DocumentId[]): Option.Option<G
 /**
  * The task as it stands on the map, where it comes after a session.
  */
-const taskGate = (task: Task, dueIds: readonly DocumentId[]): Option.Option<Gate> => {
+const taskGate = (task: Task): Option.Option<Gate> => {
   const after = Option.filter(task.after, () => {
     return !isDone(task);
   });
@@ -54,7 +52,7 @@ const taskGate = (task: Task, dueIds: readonly DocumentId[]): Option.Option<Gate
       expected: task.expected,
       holds: task.holds,
       id: task.id,
-      isDue: Array.contains(dueIds, task.id),
+      isDue: isTaskDue(task),
       kind: 'task',
       references: task.links,
       title: taskName(task),
@@ -67,17 +65,6 @@ const taskGate = (task: Task, dueIds: readonly DocumentId[]): Option.Option<Gate
 /**
  * What the owner still has to do behind a session, the tasks first.
  */
-export const gatesOf = ({ dueMerges, dueTasks, merges, tasks }: OwnerWork): readonly Gate[] => {
-  const dueMergeIds = Array.map(dueMerges, Struct.get('id'));
-  const dueTaskIds = Array.map(dueTasks, Struct.get('id'));
-
-  const taskGates = Array.map(inOrder(tasks), (task) => {
-    return taskGate(task, dueTaskIds);
-  });
-
-  const mergeGates = Array.map(inOrder(merges), (merge) => {
-    return mergeGate(merge, dueMergeIds);
-  });
-
-  return Array.getSomes([...taskGates, ...mergeGates]);
+export const gatesOf = ({ merges, tasks }: OwnerWork): readonly Gate[] => {
+  return Array.getSomes([...Array.map(inOrder(tasks), taskGate), ...Array.map(inOrder(merges), mergeGate)]);
 };

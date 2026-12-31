@@ -1,5 +1,5 @@
-import type { MergeFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
-import { Function, Option } from 'effect';
+import { isMerged, isTicked, type MergeFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
+import { Boolean, Function, Option } from 'effect';
 
 import type { ReadDocument } from '#src/shared/model/document-store.ts';
 
@@ -23,20 +23,6 @@ export const isReady = ({ state }: Merge): boolean => {
 };
 
 /**
- * Whether the owner says that they merged it. A session checks that and takes it from the list.
- */
-export const isTicked = ({ ticked }: Merge): boolean => {
-  return Option.getOrElse(ticked, Function.constFalse);
-};
-
-/**
- * Whether GitHub says that it is merged. Only a list that would be bare without it still holds it.
- */
-export const isMerged = ({ state }: Merge): boolean => {
-  return Option.contains(state, 'merged');
-};
-
-/**
  * Whether the owner has nothing to do with it any more.
  */
 export const isOver = (merge: Merge): boolean => {
@@ -48,4 +34,11 @@ export const isOver = (merge: Merge): boolean => {
  */
 export const mergeName = ({ title }: Merge): string => {
   return Option.getOrElse(title, Function.constant('A pull request without a title'));
+};
+
+/**
+ * Whether it waits for the owner now. A release can always wait.
+ */
+export const isMergeDue = (merge: Merge): boolean => {
+  return Boolean.every([isReady(merge), !isRelease(merge), !isTicked(merge)]);
 };

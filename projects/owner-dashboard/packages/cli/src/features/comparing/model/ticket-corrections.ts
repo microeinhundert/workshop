@@ -1,14 +1,23 @@
-import { StreamFieldsSchema, TicketSchema } from '@microeinhundert/owner-dashboard-documents';
+import { TicketSchema, type TicketState } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Function, HashMap, Option, Schema, Struct } from 'effect';
 
 import type { Correction } from '#src/features/comparing/model/correction.ts';
-import { type GithubRecord, GithubRecordSchema, type GithubState, type IssueRecord } from '#src/features/comparing/model/github-record.ts';
-import type { SavedDocument } from '#src/features/comparing/model/saved-documents.ts';
+import { type GithubRecord, type GithubRecords, type GithubState, isOpen, isTaken } from '#src/features/comparing/model/github-record.ts';
+import { type SavedDocument, targetOf } from '#src/features/comparing/model/saved-documents.ts';
 
 /**
- * Reads a stream as the page does.
+ * Reads the tickets of a stream as they are stored.
  */
-const readStream = Schema.decodeOption(StreamFieldsSchema);
+const readStoredTickets = Schema.decodeUnknownOption(
+  Schema.Struct({
+    tickets: Schema.Array(Schema.Json),
+  }),
+);
+
+/**
+ * Reads what else a writer put into a ticket, too.
+ */
+const readStoredTicket = Schema.decodeUnknownOption(Schema.JsonObject);
 
 /**
  * Reads a ticket as the page does.
@@ -16,39 +25,56 @@ const readStream = Schema.decodeOption(StreamFieldsSchema);
 const readTicket = Schema.decodeOption(TicketSchema);
 
 /**
- * The tickets of a stream as they are stored, each with whatever else its writer put there.
+ * A stored ticket with the issue it names.
  */
-const StoredTicketsSchema = Schema.Struct({
-  tickets: Schema.Array(Schema.JsonObject),
-});
+interface NamedTicket {
+  readonly number: number;
+  readonly state: Option.Option<string>;
+  readonly stored: Schema.JsonObject;
+}
 
 /**
- * Reads the tickets of a stream as they are stored.
+ * A ticket of which GitHub says something else than the page, as it is to be stored.
  */
-const readStoredTickets = Schema.decodeUnknownOption(StoredTicketsSchema);
+interface OutdatedTicket {
+  readonly found: string;
+  readonly ticket: Schema.JsonObject;
+}
 
 /**
- * The label of a ticket that a session has taken.
+ * What a stream holds in its list of tickets, whether it can be read or not.
  */
-const TAKEN = 'in-progress';
+const storedTickets = ({ data }: SavedDocument): readonly Schema.Json[] => {
+  return Option.match(readStoredTickets(data), {
+    onNone: Array.empty,
+    onSome: ({ tickets }) => {
+      return tickets;
+    },
+  });
+};
 
 /**
- * Whether a record is an issue that a session has taken.
+ * A stored ticket with the issue it names; none where that cannot be read.
  */
-const isTaken = (record: GithubRecord): record is IssueRecord => {
-  return (
-    GithubRecordSchema.guards.Issue(record) &&
-    Array.some(record.labels.nodes, ({ name }) => {
-      return name === TAKEN;
-    })
-  );
+const namedTicket = (ticket: Schema.Json): Option.Option<NamedTicket> => {
+  return Option.gen(function* () {
+    const stored = yield* readStoredTicket(ticket);
+    const { issue, state } = yield* readTicket(stored);
+    const { number } = yield* issue;
+
+    return {
+      number,
+      state,
+      stored,
+    };
+  });
 };
 
 /**
  * How far an issue is, in the words of the page.
  */
-const progressOf = (record: GithubRecord): 'done' | 'waiting' | 'working' => {
-  if (record.state !== 'OPEN') {
+const progressOf = (record: GithubRecord): TicketState => {
+  if (!isOpen(record)) {
     return 'done';
   }
 
@@ -60,87 +86,60 @@ const progressOf = (record: GithubRecord): 'done' | 'waiting' | 'working' => {
 };
 
 /**
- * A ticket as it is stored, with how far it is by GitHub where the page says something else.
+ * What is wrong with a ticket by GitHub; none where the page says the same, or one of both cannot be read.
  */
-interface JudgedTicket {
-  readonly progress: Option.Option<string>;
-  readonly ticket: Schema.JsonObject;
-}
-
-/**
- * How far a ticket is by GitHub; none where the page says the same, or one of both cannot be read.
- */
-const otherProgress = (ticket: Schema.JsonObject, records: GithubState['records']) => {
+const outdatedTicket = (ticket: Schema.Json, records: GithubRecords): Option.Option<OutdatedTicket> => {
   return Option.gen(function* () {
-    const { issue, state } = yield* readTicket(ticket);
-    const { number } = yield* issue;
-    const record = yield* HashMap.get(records, number);
+    const { number, state, stored } = yield* namedTicket(ticket);
+    const progress = progressOf(yield* HashMap.get(records, number));
 
-    return yield* Option.liftPredicate(progressOf(record), (now) => {
-      return !Option.contains(state, now);
-    });
-  });
-};
+    if (Option.contains(state, progress)) {
+      return yield* Option.none();
+    }
 
-/**
- * The ticket as it is to be stored.
- */
-const corrected = ({ progress, ticket }: JudgedTicket): Schema.JsonObject => {
-  return Option.match(progress, {
-    onNone: Function.constant(ticket),
-    onSome: (state) => {
-      return Struct.assign(ticket, {
-        state,
-      });
-    },
-  });
-};
-
-/**
- * What is wrong with a ticket, in words; none where it is right.
- */
-const wordsOf = ({ progress, ticket }: JudgedTicket): Option.Option<string> => {
-  return Option.gen(function* () {
-    const { issue } = yield* readTicket(ticket);
-    const { number } = yield* issue;
-    const state = yield* progress;
-
-    return `issue ${number} is ${state}`;
+    return {
+      found: `issue ${number} is ${progress}`,
+      ticket: Struct.assign(stored, {
+        state: progress,
+      }),
+    };
   });
 };
 
 /**
  * Puts the tickets of one stream right with one write; none where they are.
  */
-const streamCorrection = ({ data, id, version }: SavedDocument, records: GithubState['records']): Option.Option<Correction> => {
-  const tickets = Option.match(readStoredTickets(data), {
-    onNone: Array.empty,
-    onSome: (stored): readonly JudgedTicket[] => {
-      return Array.map(stored.tickets, (ticket) => {
-        return {
-          progress: otherProgress(ticket, records),
-          ticket,
-        };
-      });
-    },
+const streamCorrection = (stream: SavedDocument, records: GithubRecords): Option.Option<Correction> => {
+  const tickets = storedTickets(stream);
+
+  const outdated = Array.map(tickets, (ticket) => {
+    return outdatedTicket(ticket, records);
   });
 
-  const wrong = Array.getSomes(Array.map(tickets, wordsOf));
+  const found = Array.map(Array.getSomes(outdated), Struct.get('found'));
 
-  if (Array.isReadonlyArrayEmpty(wrong)) {
+  if (Array.isReadonlyArrayEmpty(found)) {
     return Option.none();
   }
 
+  const target = targetOf('streams', stream);
+
   return Option.some({
-    found: `streams/${id} is out of date: ${Array.join(wrong, ', ')}.`,
+    found: `${target.path} is out of date: ${Array.join(found, ', ')}.`,
     writes: [
       {
+        ...target,
         data: {
-          tickets: Array.map(tickets, corrected),
+          tickets: Array.zipWith(tickets, outdated, (stored, corrected) => {
+            return Option.match(corrected, {
+              onNone: Function.constant(stored),
+              onSome: ({ ticket }): Schema.Json => {
+                return ticket;
+              },
+            });
+          }),
         },
-        ifVersion: version,
         op: 'update',
-        path: `streams/${id}`,
       },
     ],
   });
@@ -161,20 +160,7 @@ export const ticketCorrections = (streams: readonly SavedDocument[], { records }
  * The numbers GitHub is asked about for the tickets.
  */
 export const ticketNumbers = (streams: readonly SavedDocument[]): readonly number[] => {
-  return Array.flatMap(streams, ({ data }) => {
-    const tickets = Option.match(readStream(data), {
-      onNone: Array.empty,
-      onSome: ({ tickets: read }) => {
-        return read;
-      },
-    });
+  const tickets = Array.map(Array.flatMap(streams, storedTickets), namedTicket);
 
-    return Array.getSomes(
-      Array.map(tickets, ({ issue }) => {
-        return Option.map(issue, ({ number }) => {
-          return number;
-        });
-      }),
-    );
-  });
+  return Array.map(Array.getSomes(tickets), Struct.get('number'));
 };

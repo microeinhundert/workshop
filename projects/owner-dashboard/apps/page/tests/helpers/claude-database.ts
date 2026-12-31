@@ -1,4 +1,4 @@
-import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
+import type { CollectionName, DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import { Effect, Queue, type Schema } from 'effect';
 
 import type { DocumentChange } from '#src/shared/model/document-store.ts';
@@ -38,7 +38,7 @@ interface Heard {
 /**
  * A collection of the stand-in database.
  */
-const collectionTelling = ({ changes, ends, follows }: Heard, collection: string) => {
+const collectionTelling = ({ changes, ends, follows }: Heard, collection: CollectionName) => {
   return {
     doc: (id: DocumentId) => {
       return {
@@ -79,7 +79,7 @@ export const makeDatabase = Effect.gen(function* () {
   return {
     ...heard,
     database: {
-      collection: (name: string) => {
+      collection: (name: CollectionName) => {
         return collectionTelling(heard, name);
       },
     },

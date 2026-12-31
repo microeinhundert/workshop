@@ -1,7 +1,27 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Struct } from 'effect';
 
-import { problemsOf } from '#src/features/collections/model/written-fields.ts';
+import { problemsOf, type Written } from '#src/features/collections/model/written-fields.ts';
+
+/**
+ * What the owner says on the page alone, by its collection.
+ */
+const SAID_ON_THE_PAGE: readonly Pick<Written, 'collection' | 'fields'>[] = [
+  {
+    collection: 'decisions',
+    fields: {
+      objected: true,
+      objectedAt: '2026-04-15T12:00:00Z',
+    },
+  },
+  {
+    collection: 'merges',
+    fields: {
+      changedAt: '2026-04-15T12:00:00Z',
+      ticked: true,
+    },
+  },
+];
 
 describe('The word of the owner', () => {
   it.effect.each([
@@ -74,28 +94,16 @@ describe('The word of the owner', () => {
     });
   });
 
-  it.effect('is never taken for a tick or an objection, whoever is said to have said so', () => {
+  it.effect.each(SAID_ON_THE_PAGE)('is never taken for what they say on the page alone in $collection, whoever is said to have said so', ({ collection, fields }) => {
     return Effect.gen(function* () {
-      const ticked = yield* problemsOf({
-        collection: 'merges',
-        fields: {
-          ticked: true,
-        },
+      const problems = yield* problemsOf({
+        collection,
+        fields,
         isNew: false,
         isOwnerSaid: true,
       });
 
-      const objected = yield* problemsOf({
-        collection: 'decisions',
-        fields: {
-          objected: true,
-        },
-        isNew: false,
-        isOwnerSaid: true,
-      });
-
-      assert.deepStrictEqual(ticked, ['Only the owner writes: ticked']);
-      assert.deepStrictEqual(objected, ['Only the owner writes: objected']);
+      assert.deepStrictEqual(problems, [`Only the owner writes: ${Array.join(Struct.keys(fields), ', ')}`]);
     });
   });
 });

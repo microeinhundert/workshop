@@ -78,3 +78,38 @@ export const LongLabel = meta.story({
 LongLabel.test('stays in its place', async ({ canvas }) => {
   await expect(canvas.getByRole('button').getBoundingClientRect().width).toBeLessThanOrEqual(240);
 });
+
+/**
+ * The name of something, which looks as its heading does.
+ */
+export const InHeading = meta.story({
+  args: {
+    inHeading: (label) => {
+      return (
+        <h3
+          style={{
+            fontSize: 'var(--text-name)',
+            lineHeight: 'var(--line-name)',
+            marginBlock: 16,
+          }}
+        >
+          {label}
+        </h3>
+      );
+    },
+    label: 'Taste the new cakes',
+  },
+  name: 'In a heading',
+  tags: ['picture'],
+});
+
+InHeading.test('is a heading that opens at a press', async ({ canvas, userEvent }) => {
+  await expect(
+    canvas.getByRole('heading', {
+      name: 'Taste the new cakes',
+    }),
+  ).toBeVisible();
+
+  await userEvent.click(canvas.getByRole('button'));
+  await expect(canvas.getByText('What was folded away.')).toBeVisible();
+});

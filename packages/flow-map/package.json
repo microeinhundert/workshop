@@ -10,7 +10,6 @@
   },
   "exports": {
     ".": "./src/app/flow-map.ts",
-    "./folded.css": "./src/shared/ui/folded.css",
     "./image": "./src/app/image.ts",
     "./parts": "./src/app/parts.ts",
     "./tokens.css": "./src/shared/ui/tokens.css"

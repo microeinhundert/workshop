@@ -1,8 +1,8 @@
-import { Array, Option, Record } from 'effect';
+import { Array, Option, Record, Result } from 'effect';
 
 import { connectionPath } from '#src/features/map/model/connection-path.ts';
 import { drawnConnections } from '#src/features/map/model/drawn-connections.ts';
-import type { FlowMapDescription, MapAttachment, MapBlock, MapGroup } from '#src/features/map/model/flow-map-description.ts';
+import { blocksOf, type FlowMapDescription, type MapAttachment, type MapBlock, type MapGroup } from '#src/features/map/model/flow-map-description.ts';
 import { ATTACHMENT_GAP, BLOCK_GAP, CONNECTION_GAP, GROUP_GAP, LINE_COLUMN_SHARE, WIDE_FROM } from '#src/features/map/model/map-sizes.ts';
 import type { PlaceId } from '#src/features/map/model/place-id.ts';
 import { below, besideCentred, besideFromTop, type Box, type Column, type Part, single } from '#src/features/map/model/stacked.ts';
@@ -37,9 +37,9 @@ export interface FlowMapLayout {
   readonly connections: readonly PlacedConnection[];
   readonly height: number;
   /**
-   * Whether the columns stand side by side.
+   * The blocks from which a connection leaves that no line shows, so that each has to say it in words.
    */
-  readonly isWide: boolean;
+  readonly undrawn: readonly PlaceId[];
 }
 
 /**
@@ -136,13 +136,13 @@ const wideGroup = ({ beside, id, line }: MapGroup, space: FlowMapSpace): Part =>
 /**
  * A group in one column.
  */
-const narrowGroup = ({ beside, id, line }: MapGroup, space: FlowMapSpace): Part => {
+const narrowGroup = (group: MapGroup, space: FlowMapSpace): Part => {
   const column = {
     left: 0,
     width: space.width,
   };
 
-  return below([single(id, column, space.heightOf(id)), ...stackedBlocks([...beside, ...line], column, space)], BLOCK_GAP);
+  return below([single(group.id, column, space.heightOf(group.id)), ...stackedBlocks(blocksOf(group), column, space)], BLOCK_GAP);
 };
 
 /**
@@ -157,36 +157,42 @@ const groupIn = (group: MapGroup, space: FlowMapSpace): Part => {
 };
 
 /**
- * The lines between the blocks where they stand.
+ * The lines between the blocks where they stand, and the blocks from which one leaves that is not drawn.
  */
-const connectionsIn = ({ connections, groups }: FlowMapDescription, boxes: FlowMapLayout['boxes'], isWide: boolean): readonly PlacedConnection[] => {
-  return Array.getSomes(
-    Array.map(drawnConnections(groups, connections), ({ from, kind, to }) => {
-      return Option.all({
-        from: Record.get(boxes, from),
-        to: Record.get(boxes, to),
-      }).pipe(
-        Option.flatMap((ends) => {
-          return connectionPath(kind, ends, isWide);
-        }),
-        Option.map((path) => {
-          return {
+const connectionsIn = ({ connections, groups }: FlowMapDescription, boxes: FlowMapLayout['boxes'], isWide: boolean): Pick<FlowMapLayout, 'connections' | 'undrawn'> => {
+  const [placed, undrawn] = Array.partition(drawnConnections(groups, connections), ({ from, kind, to }) => {
+    return Option.all({
+      from: Record.get(boxes, from),
+      to: Record.get(boxes, to),
+    }).pipe(
+      Option.flatMap((ends) => {
+        return connectionPath(kind, ends, isWide);
+      }),
+      Option.match({
+        onNone: () => {
+          return Result.fail(from);
+        },
+        onSome: (path): Result.Result<PlacedConnection, PlaceId> => {
+          return Result.succeed({
             from,
             path,
             to,
-          };
-        }),
-      );
-    }),
-  );
+          });
+        },
+      }),
+    );
+  });
+
+  return {
+    connections: placed,
+    undrawn,
+  };
 };
 
 /**
  * Says where everything on a map stands. It asks no page for anything, so a map without one has the same layout.
  */
 export const flowMapLayout = (description: FlowMapDescription, space: FlowMapSpace): FlowMapLayout => {
-  const isWide = isWideMap(space.width);
-
   const groups = Array.map(description.groups, (group) => {
     return groupIn(group, space);
   });
@@ -200,9 +206,8 @@ export const flowMapLayout = (description: FlowMapDescription, space: FlowMapSpa
   );
 
   return {
+    ...connectionsIn(description, boxes, isWideMap(space.width)),
     boxes,
-    connections: connectionsIn(description, boxes, isWide),
     height: bottom,
-    isWide,
   };
 };

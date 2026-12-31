@@ -1,4 +1,4 @@
-import { type DocumentId, DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
+import { type CollectionName, type DocumentId, DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Cause, Effect, Layer, Option, Predicate, Queue, type Schema, Stream } from 'effect';
 
 import { DatabaseRefused } from '#src/shared/api/claude-document-store-failures.ts';
@@ -55,7 +55,7 @@ interface ClaudeCollection {
  * What the page uses of the database that the frame of an artifact gives it (the capability `db`).
  */
 export interface ClaudeDatabase {
-  readonly collection: (name: string) => ClaudeCollection;
+  readonly collection: (name: CollectionName) => ClaudeCollection;
 }
 
 /**
@@ -91,7 +91,7 @@ const isAnswer = ({ docs, metadata }: ClaudeSnapshot) => {
 /**
  * Follows a collection, and gives what ends that.
  */
-const subscribe = (database: ClaudeDatabase, collection: string, queue: Queue.Enqueue<ClaudeSnapshot, CollectionLost>) => {
+const subscribe = (database: ClaudeDatabase, collection: CollectionName, queue: Queue.Enqueue<ClaudeSnapshot, CollectionLost>) => {
   /**
    * That the collection is lost, and what to.
    */
@@ -136,7 +136,7 @@ const unsubscribe = (stop: () => void) => {
 /**
  * Every state of a collection.
  */
-const snapshotsOf = (database: ClaudeDatabase, collection: string) => {
+const snapshotsOf = (database: ClaudeDatabase, collection: CollectionName) => {
   return Stream.callback<ClaudeSnapshot, CollectionLost>((queue) => {
     return Effect.acquireRelease(subscribe(database, collection, queue), unsubscribe);
   }).pipe(Stream.filter(isAnswer), Stream.map(storedDocuments));
@@ -189,7 +189,7 @@ const saveChange = Effect.fn('saveChange')(function* (asked: Effect.Effect<Claud
 /**
  * Follows a collection of the database, once that has answered.
  */
-const followCollection = (asked: Effect.Effect<ClaudeDatabase, DatabaseRefused>, collection: string) => {
+const followCollection = (asked: Effect.Effect<ClaudeDatabase, DatabaseRefused>, collection: CollectionName) => {
   return asked.pipe(
     Effect.mapBoth({
       onFailure: (cause) => {

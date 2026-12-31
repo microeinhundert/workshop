@@ -1,19 +1,14 @@
-import { givenFields } from '@microeinhundert/owner-dashboard-documents';
-import { Option, type Schema } from 'effect';
+import { givenFields, type Written } from '@microeinhundert/owner-dashboard-documents';
+import { Option } from 'effect';
 
 import { changedFields } from '#src/features/writing/model/changed-fields.ts';
 import type { DatabaseWrite } from '#src/shared/model/database-call.ts';
-import type { DocumentPath } from '#src/shared/model/document-path.ts';
+import { type DocumentPath, documentPath } from '#src/shared/model/document-path.ts';
 
 /**
- * What a session wants to store.
+ * What a session wants to store, and where.
  */
-export interface WantedWrite {
-  readonly fields: Schema.JsonObject;
-  /**
-   * Whether the owner said so in their own words, though not on the page.
-   */
-  readonly isOwnerSaid: boolean;
+export interface WantedWrite extends Pick<Written, 'fields' | 'isOwnerSaid'> {
   readonly path: DocumentPath;
   /**
    * The version the session last read or wrote; none for a document that does not exist yet.
@@ -26,7 +21,7 @@ export interface WantedWrite {
  * version it was made on, so the database refuses it where somebody else was faster.
  */
 export const writeOf = ({ fields, path: [collection, , id], version }: Omit<WantedWrite, 'isOwnerSaid'>): DatabaseWrite => {
-  const target = `${collection}/${id}`;
+  const target = documentPath(collection, id);
 
   return Option.match(version, {
     onNone: () => {

@@ -1,77 +1,16 @@
-import type { CollectionName } from '@microeinhundert/owner-dashboard-documents';
-import { Array, Effect, Function, Match, Option, Schema, String } from 'effect';
+import { Array, Effect, Match, Option } from 'effect';
 
 import { forgetUnstored, keepUnstored, takeUnstored } from '#src/features/keeping/api/unstored-events.ts';
 import { Allow, BlockStop, Context, type HookCall, type SessionId, type ToolCall } from '#src/features/keeping/model/hook-call.ts';
-import { isToldIn, visibleEvents } from '#src/features/keeping/model/visible-events.ts';
-import { followsPage, pageIdOf } from '#src/shared/api/page-id.ts';
-import { DocumentPathSchema } from '#src/shared/model/document-path.ts';
+import { eventsOf, isStoring, writtenCollections } from '#src/features/keeping/model/tool-call.ts';
+import { isToldIn } from '#src/features/keeping/model/visible-events.ts';
+import { followedPage } from '#src/shared/api/page-id.ts';
 import type { PageId } from '#src/shared/model/page-id.ts';
 
 /**
  * How a session stores something.
  */
 const HOW_TO_STORE = 'Check each change with `npx --no-install dashboard write`, and store what it prints with the tool db_write. Without that tool, say in your report what is to be stored. projects/owner-dashboard/docs/writing.md says what goes where.';
-
-/**
- * Reads the command of a call of the shell.
- */
-const shellCommand = Schema.decodeUnknownOption(
-  Schema.Struct({
-    command: Schema.String,
-  }),
-);
-
-/**
- * The documents that a call wrote, by the name each tool that writes has for them.
- */
-const WrittenSchema = Schema.Array(
-  Schema.Struct({
-    path: Schema.String,
-  }),
-);
-
-/**
- * Reads what a call wrote.
- */
-const readWritten = Schema.decodeUnknownOption(
-  Schema.Struct({
-    files: Schema.optionalKey(WrittenSchema),
-    ops: Schema.optionalKey(WrittenSchema),
-  }),
-);
-
-/**
- * Reads where a document is stored.
- */
-const readPath = Schema.decodeOption(DocumentPathSchema);
-
-/**
- * The collections that a call wrote to.
- */
-const writtenCollections = ({ tool_input: input }: ToolCall): readonly CollectionName[] => {
-  const written = Option.match(readWritten(input), {
-    onNone: Function.constant([]),
-    onSome: ({ files = [], ops = [] }) => {
-      return [...files, ...ops];
-    },
-  });
-
-  const paths = Array.map(written, ({ path }) => {
-    return readPath(path);
-  });
-
-  return Array.map(Array.getSomes(paths), ([collection]) => {
-    return collection;
-  });
-};
-
-/**
- * Whether a call has stored something on the page.
- */
-const isStoring = ({ tool_input: input, tool_name: tool }: ToolCall, page: PageId) => {
-  return String.includes(tool, 'db_write') && input.slug === page;
-};
 
 /**
  * What happened, in one line.
@@ -96,12 +35,7 @@ const afterCall = Effect.fnUntraced(function* (call: ToolCall, page: PageId) {
     return Allow.make({});
   }
 
-  const events = Option.match(shellCommand(call.tool_input), {
-    onNone: Array.empty<string>,
-    onSome: ({ command }) => {
-      return visibleEvents(command);
-    },
-  });
+  const events = eventsOf(call);
 
   if (Array.isReadonlyArrayEmpty(events)) {
     return Allow.make({});
@@ -140,11 +74,11 @@ const atTurnEnd = Effect.fnUntraced(function* (session: SessionId) {
  * without the address of the page, such as one of CI, follows no Dashboard.
  */
 export const keeping = Effect.fn('keeping')(function* (call: HookCall) {
-  if (!(yield* followsPage)) {
+  const page = yield* followedPage;
+
+  if (Option.isNone(page)) {
     return Allow.make({});
   }
-
-  const page = yield* pageIdOf(false);
 
   return yield* Match.value(call).pipe(
     Match.when(
@@ -152,7 +86,7 @@ export const keeping = Effect.fn('keeping')(function* (call: HookCall) {
         hook_event_name: 'PostToolUse',
       },
       (toolCall) => {
-        return afterCall(toolCall, page);
+        return afterCall(toolCall, page.value);
       },
     ),
     Match.when(

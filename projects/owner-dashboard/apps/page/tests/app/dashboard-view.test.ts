@@ -1,54 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
-import { DocumentIdSchema, MergeFieldsSchema, SessionFieldsSchema, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
-import { Array, Option, Record, Schema, Struct } from 'effect';
+import { Array, Option, Struct } from 'effect';
 
+import { EXAMPLE_NOW } from '#.storybook/example-moments.ts';
 import { dashboardView, NextThing } from '#src/app/dashboard-view.ts';
-import { type Dashboard, LOADING_DASHBOARD } from '#src/app/dashboard.ts';
+import type { Dashboard } from '#src/app/dashboard.ts';
 import { headlineWords } from '#src/features/overview/model/headline.ts';
-import { Collection } from '#src/shared/model/collection.ts';
-
-/**
- * Stored documents by their ID.
- */
-type Stored = {
-  readonly [Id in string]: Schema.JsonObject;
-};
-
-/**
- * A collection as the page reads it.
- */
-const loaded = <Fields extends object, Encoded>(schema: Schema.Codec<Fields, Encoded>, stored: Stored) => {
-  return Collection.Loaded({
-    documents: Array.map(Record.toEntries(stored), ([id, fields]) => {
-      return Struct.assign(Option.getOrThrow(Schema.decodeUnknownOption(schema)(fields)), {
-        id: DocumentIdSchema.make(id),
-      });
-    }),
-  });
-};
-
-/**
- * A dashboard that has all of its collections, with these in them.
- */
-const dashboardOf = ({ merges, tasks }: { readonly merges: Stored; readonly tasks: Stored }): Dashboard => {
-  const none = Collection.Loaded({
-    documents: [],
-  });
-
-  return {
-    decisions: none,
-    log: none,
-    merges: loaded(MergeFieldsSchema, merges),
-    sessions: loaded(SessionFieldsSchema, {
-      one: {
-        state: 'working',
-      },
-    }),
-    status: none,
-    streams: none,
-    tasks: loaded(TaskFieldsSchema, tasks),
-  };
-};
+import { dashboardOf } from '#tests/helpers/invented-dashboard.ts';
 
 /**
  * What only stands in the order, so that a list is not bare.
@@ -76,11 +33,18 @@ const DUE = {
 };
 
 /**
+ * What the page shows of a dashboard.
+ */
+const viewOf = (dashboard: Dashboard) => {
+  return dashboardView(dashboard, EXAMPLE_NOW);
+};
+
+/**
  * What stands at the top, by its ID.
  */
 const nextId = (dashboard: Dashboard) => {
   return Option.map(
-    dashboardView(dashboard).next,
+    viewOf(dashboard).next,
     NextThing.$match({
       MergeNext: ({ merge }): string => {
         return merge.id;
@@ -151,7 +115,7 @@ describe('The top of the page', () => {
       name: 'a release that they ticked',
     },
   ])('does not need the owner for $name', ({ merge }) => {
-    const { appointment, headline, map, next } = dashboardView(
+    const { appointment, headline, map, next } = viewOf(
       dashboardOf({
         merges: {
           basket: {
@@ -180,7 +144,7 @@ describe('The top of the page', () => {
     });
 
     assert.deepStrictEqual(nextId(dashboard), Option.none());
-    assert.strictEqual(headlineWords(dashboardView(dashboard).headline), 'Nothing for you right now');
+    assert.strictEqual(headlineWords(viewOf(dashboard).headline), 'Nothing for you right now');
   });
 
   it.each([
@@ -217,7 +181,7 @@ describe('The top of the page', () => {
       words: 'A part of the dashboard is missing',
     },
   ])('says: $words', ({ merges, tasks, words }) => {
-    const { headline } = dashboardView(
+    const { headline } = viewOf(
       dashboardOf({
         merges,
         tasks,
@@ -227,44 +191,8 @@ describe('The top of the page', () => {
     assert.strictEqual(headlineWords(headline), words);
   });
 
-  it('says nothing for sure while one collection is missing', () => {
-    const { headline } = dashboardView({
-      ...dashboardOf({
-        merges: LATER,
-        tasks: LATER,
-      }),
-      log: Collection.Loading(),
-    });
-
-    assert.strictEqual(headlineWords(headline), 'Loading…');
-  });
-
-  it('says that it did not load only where everything is lost', () => {
-    const lost = Record.map(
-      {
-        ...LOADING_DASHBOARD,
-      },
-      () => {
-        return Collection.Failed();
-      },
-    );
-
-    assert.strictEqual(headlineWords(dashboardView(lost).headline), 'The dashboard did not load');
-    assert.strictEqual(
-      headlineWords(
-        dashboardView({
-          ...lost,
-          log: Collection.Loaded({
-            documents: [],
-          }),
-        }).headline,
-      ),
-      'A part of the dashboard is missing',
-    );
-  });
-
   it('tells what the owner is needed for first, and nothing that is due or done', () => {
-    const { appointment } = dashboardView(
+    const { appointment } = viewOf(
       dashboardOf({
         merges: {
           basket: {

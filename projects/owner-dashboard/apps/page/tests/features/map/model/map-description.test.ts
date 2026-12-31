@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option } from 'effect';
 
 import { EXAMPLE_NOW, exampleMoment } from '#.storybook/example-moments.ts';
@@ -57,7 +58,7 @@ describe('What the map says', () => {
       {
         ...WORKING_SESSION,
         note: Option.some('Whenever the oven is free.'),
-        state: Option.some('waiting'),
+        state: Option.some('queued'),
       },
     ]);
 
@@ -86,16 +87,42 @@ describe('What the map says', () => {
     });
   });
 
-  it('says what a session is needed for', () => {
-    const [block] = blocksOf([
-      WORKING_SESSION,
-      {
-        ...WAITING_SESSION,
-        after: [WORKING_SESSION.id],
-      },
-    ]);
+  it('joins what follows on what once and nothing with itself, and says the same in words', () => {
+    const beside = {
+      ...WAITING_SESSION,
+      id: DocumentIdSchema.make('photographs'),
+      lane: Option.none(),
+    };
 
-    assert.deepStrictEqual(block?.next, Option.some('Needed for: Orders for the same day'));
+    const { connections, groups } = mapDescription(
+      workMap({
+        gates: [],
+        sessions: [
+          WORKING_SESSION,
+          beside,
+          {
+            ...WAITING_SESSION,
+            after: [WORKING_SESSION.id, WORKING_SESSION.id, beside.id, WAITING_SESSION.id, DocumentIdSchema.make('unknown')],
+          },
+        ],
+        streams: [ORDERING],
+      }),
+      EXAMPLE_NOW,
+    );
+
+    const needed = Array.flatMap(groups, ({ beside: apart, line }) => {
+      return Array.map([...line, ...apart], ({ next }) => {
+        return next;
+      });
+    });
+
+    assert.deepStrictEqual(
+      Array.map(connections, ({ from, isInSequence, to }) => {
+        return `${from}, ${to}, in sequence: ${isInSequence}`;
+      }),
+      ['session basket, session ovens, in sequence: true', 'session photographs, session ovens, in sequence: false'],
+    );
+    assert.deepStrictEqual(needed, [Option.some('Needed for: Orders for the same day'), Option.none(), Option.some('Needed for: Orders for the same day')]);
   });
 
   it('says what the owner has to do behind a session, and what stands still until then', () => {

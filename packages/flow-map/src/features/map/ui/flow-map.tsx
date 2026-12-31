@@ -1,8 +1,8 @@
 import { Array, Option, Record } from 'effect';
 import { type PropsWithChildren, type ReactElement, useId } from 'react';
 
-import { undrawnIn } from '#src/features/map/model/drawn-connections.ts';
-import type { FlowMapDescription, MapBlock } from '#src/features/map/model/flow-map-description.ts';
+import { TIP } from '#src/features/map/model/connection-path.ts';
+import { blocksOf, type FlowMapDescription, type MapBlock } from '#src/features/map/model/flow-map-description.ts';
 import type { FlowMapLayout, PlacedConnection } from '#src/features/map/model/flow-map-layout.ts';
 import type { PlaceId } from '#src/features/map/model/place-id.ts';
 import { Attachment } from '#src/features/map/ui/attachment.tsx';
@@ -61,8 +61,8 @@ const Connections = ({ connections }: { readonly connections: readonly PlacedCon
   return (
     <svg aria-hidden="true" className="flow-map-connections">
       <defs>
-        <marker id={tip} markerHeight="8" markerUnits="userSpaceOnUse" markerWidth="8" orient="auto" refX="6" refY="4" viewBox="0 0 8 8">
-          <path d="M1 0.8L7 4L1 7.2Z" />
+        <marker id={tip} markerHeight={TIP.size} markerUnits="userSpaceOnUse" markerWidth={TIP.size} orient="auto" refX={TIP.pointX} refY={TIP.pointY} viewBox={`0 0 ${TIP.size} ${TIP.size}`}>
+          <path d={TIP.path} />
         </marker>
       </defs>
       {Array.map(connections, ({ from, path, to }) => {
@@ -73,22 +73,24 @@ const Connections = ({ connections }: { readonly connections: readonly PlacedCon
 };
 
 /**
- * Props of {@link PlacedBlock}: the block, where everything stands, and
- * the blocks from which a line leaves that one column does not show.
+ * Props of {@link PlacedBlock}: the block, and where everything stands.
  */
 interface PlacedBlockProps extends Pick<PlaceProps, 'layout'> {
   readonly block: MapBlock;
-  readonly undrawn: readonly PlaceId[];
 }
 
 /**
  * A block, and what hangs on it.
  */
-const PlacedBlock = ({ block, layout, undrawn }: PlacedBlockProps) => {
+const PlacedBlock = ({ block, layout }: PlacedBlockProps) => {
+  const isUndrawn = Option.exists(layout, ({ undrawn }) => {
+    return Array.contains(undrawn, block.id);
+  });
+
   return (
     <>
       <Place id={block.id} layout={layout}>
-        <Block block={block} isDrawn={!Array.contains(undrawn, block.id)} />
+        <Block block={block} isDrawn={!isUndrawn} />
       </Place>
       {Array.map(block.attachments, (attachment) => {
         return (
@@ -106,13 +108,11 @@ const PlacedBlock = ({ block, layout, undrawn }: PlacedBlockProps) => {
  */
 export const FlowMap = ({ description }: FlowMapProps): ReactElement => {
   const { chart, layout, ruler } = useMapLayout(description);
-  const undrawn = undrawnIn(description);
   const placed = Option.getOrUndefined(layout);
 
   return (
     <div
       className="flow-map"
-      data-wide={placed?.isWide ?? false}
       ref={chart}
       style={{
         blockSize: placed?.height,
@@ -126,8 +126,8 @@ export const FlowMap = ({ description }: FlowMapProps): ReactElement => {
             <Place id={group.id} layout={layout}>
               <GroupSummary group={group} />
             </Place>
-            {Array.map([...group.beside, ...group.line], (block) => {
-              return <PlacedBlock block={block} key={block.id} layout={layout} undrawn={undrawn} />;
+            {Array.map(blocksOf(group), (block) => {
+              return <PlacedBlock block={block} key={block.id} layout={layout} />;
             })}
           </div>
         );

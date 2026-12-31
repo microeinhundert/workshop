@@ -54,11 +54,6 @@
   --spacing-heading: -0.02em;
 
   /**
-   * Between blocks of the map: the room of a line with its arrow.
-   */
-  --space-connection: 44px;
-
-  /**
    * Between columns: a time and what happened then.
    */
   --space-block: 24px;

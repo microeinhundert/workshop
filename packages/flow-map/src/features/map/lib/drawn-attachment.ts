@@ -1,12 +1,13 @@
 import { Array, Option } from 'effect';
 
-import { drawnDetail, drawnText } from '#src/features/map/lib/drawn-text.ts';
-import { type Frame, narrower } from '#src/features/map/lib/frame.ts';
+import { drawnCard } from '#src/features/map/lib/drawn-card.ts';
+import { drawnDetail, drawnName, drawnText } from '#src/features/map/lib/drawn-text.ts';
+import type { Frame } from '#src/features/map/lib/frame.ts';
 import type { MapAttachment } from '#src/features/map/model/flow-map-description.ts';
 import type { Look } from '#src/features/map/model/look.ts';
 import { linksInWords } from '#src/features/map/model/map-words.ts';
 import { type Piece, piled, withRoom } from '#src/features/map/model/piece.ts';
-import { type Ground, onGround } from '#src/features/map/model/shapes.ts';
+import type { Ground } from '#src/features/map/model/shapes.ts';
 
 /**
  * The colours of the words on an attachment.
@@ -82,11 +83,9 @@ const contentOf = (frame: Frame, attachment: MapAttachment): Piece => {
     weight: 400,
   });
 
-  const title = drawnText(frame, attachment.title, {
+  const title = drawnName(frame, attachment.title, {
     color: ink,
-    spacing: 'spacing-name',
     step: 'body',
-    weight: 600,
   });
 
   return piled([
@@ -102,21 +101,7 @@ const contentOf = (frame: Frame, attachment: MapAttachment): Piece => {
  * What hangs on a block.
  */
 export const drawnAttachment = (frame: Frame, attachment: MapAttachment): Piece => {
-  const { size } = frame.look;
-  const above = size('space-part');
-  const beside = size('space-entry');
-
-  const content = withRoom(contentOf(narrower(frame, 2 * beside), attachment), {
-    above,
-    below: above,
-    beside,
+  return drawnCard(frame, groundOf(frame.look, attachment.isDue), (inner) => {
+    return contentOf(inner, attachment);
   });
-
-  return onGround(
-    {
-      ...content,
-      width: frame.width,
-    },
-    groundOf(frame.look, attachment.isDue),
-  );
 };

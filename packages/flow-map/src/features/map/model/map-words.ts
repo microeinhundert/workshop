@@ -1,6 +1,6 @@
 import { Array, Option, pipe, String, Struct } from 'effect';
 
-import type { FlowMapDescription, MapAttachment, MapBlock, MapGroup, MapLink, MapStep } from '#src/features/map/model/flow-map-description.ts';
+import { blocksOf, type FlowMapDescription, type MapAttachment, type MapBlock, type MapGroup, type MapLink, type MapStep } from '#src/features/map/model/flow-map-description.ts';
 
 /**
  * Texts as sentences, one after another. A text that ends in no mark of its own gets a full stop.
@@ -54,7 +54,9 @@ const blockWords = ({ attachments, details, lead, next, status, title, warning }
 /**
  * What a group says, and every block of it.
  */
-const groupWords = ({ beside, line, progress, text, title }: MapGroup, isOpen: boolean): readonly string[] => {
+const groupWords = (group: MapGroup, isOpen: boolean): readonly string[] => {
+  const { progress, text, title } = group;
+
   const summary = Option.map(progress, (shown) => {
     return shown.summary;
   });
@@ -67,7 +69,7 @@ const groupWords = ({ beside, line, progress, text, title }: MapGroup, isOpen: b
     title,
     ...Array.getSomes([summary, text]),
     ...steps,
-    ...Array.flatMap([...beside, ...line], (block) => {
+    ...Array.flatMap(blocksOf(group), (block) => {
       return blockWords(block, isOpen);
     }),
   ];

@@ -1,24 +1,25 @@
-import { Array, type DateTime, Option, type Stream, Struct } from 'effect';
+import { Array, type DateTime, Option, type Stream } from 'effect';
 import type { ReactElement } from 'react';
 
-import { dashboardView, NextThing } from '#src/app/dashboard-view.ts';
-import { type Dashboard, hasLost, isLoading, isLost } from '#src/app/dashboard.ts';
+import { type DashboardView, dashboardView, NextThing } from '#src/app/dashboard-view.ts';
+import { type Dashboard, isLoading } from '#src/app/dashboard.ts';
 import { type MenuPart, PageMenu } from '#src/app/ui/page-menu.tsx';
 import { useDashboard } from '#src/app/use-dashboard.ts';
 import { useMoment } from '#src/app/use-moment.ts';
 import { useOwnerChanges } from '#src/app/use-owner-changes.ts';
 import { DecisionSection } from '#src/features/decisions/ui/decision-section.tsx';
 import { LogSection } from '#src/features/log/ui/log-section.tsx';
+import { tasksOnMap } from '#src/features/map/model/work-map.ts';
 import { MapSection } from '#src/features/map/ui/map-section.tsx';
 import { TickableMerge } from '#src/features/merges/ui/merge-entry.tsx';
 import { MergeSection } from '#src/features/merges/ui/merge-section.tsx';
-import { freshnessOf } from '#src/features/overview/model/freshness.ts';
 import { Glance } from '#src/features/overview/ui/glance.tsx';
 import { NextCard } from '#src/features/overview/ui/next-card.tsx';
 import { OverviewHeader } from '#src/features/overview/ui/overview-header.tsx';
 import { DoneTasks } from '#src/features/tasks/ui/done-tasks.tsx';
 import { DueTask } from '#src/features/tasks/ui/task-entry.tsx';
 import { TaskSection } from '#src/features/tasks/ui/task-section.tsx';
+import type { Anchor } from '#src/shared/model/anchor.ts';
 import { documentsOf, hasDocuments } from '#src/shared/model/collection.ts';
 import type { DocumentStore } from '#src/shared/model/document-store.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
@@ -44,41 +45,13 @@ interface PartProps {
   readonly dashboard: Dashboard;
   readonly now: DateTime.Zoned;
   readonly onChange: OnOwnerChange;
+  readonly view: DashboardView;
 }
-
-/**
- * How far what the page shows can be trusted, as soon as there is anything to say about it.
- */
-const trustOf = (dashboard: Dashboard, now: DateTime.Zoned) => {
-  if (isLost(dashboard)) {
-    return Option.some({
-      isDoubtful: true,
-      text: 'Reload the page, signed in to your account.',
-    });
-  }
-
-  if (hasLost(dashboard)) {
-    return Option.some({
-      isDoubtful: true,
-      text: 'A part of the dashboard could not be read. Reload the page.',
-    });
-  }
-
-  if (isLoading(dashboard)) {
-    return Option.none();
-  }
-
-  const checkedAt = Option.flatMap(dashboardView(dashboard).status, ({ checkedAt: time }) => {
-    return time;
-  });
-
-  return Option.some(freshnessOf(checkedAt, now));
-};
 
 /**
  * A part in which nothing waits for the owner.
  */
-const quietPart = (anchor: string, name: string): MenuPart => {
+const quietPart = (anchor: Anchor, name: string): MenuPart => {
   return {
     anchor,
     count: 0,
@@ -89,9 +62,7 @@ const quietPart = (anchor: string, name: string): MenuPart => {
 /**
  * The parts that the menu names, which are those that are there.
  */
-const menuParts = (dashboard: Dashboard): readonly MenuPart[] => {
-  const { dueMerges, dueTasks } = dashboardView(dashboard);
-
+const menuParts = ({ decisions }: Dashboard, { dueMerges, dueTasks }: DashboardView): readonly MenuPart[] => {
   return [
     {
       anchor: 'merges',
@@ -103,7 +74,7 @@ const menuParts = (dashboard: Dashboard): readonly MenuPart[] => {
       count: dueTasks.length,
       name: 'Do',
     },
-    ...(hasDocuments(dashboard.decisions) ? [quietPart('decisions', 'Decisions')] : []),
+    ...(hasDocuments(decisions) ? [quietPart('decisions', 'Decisions')] : []),
     quietPart('map', 'Map'),
     quietPart('log', 'Log'),
   ];
@@ -112,8 +83,8 @@ const menuParts = (dashboard: Dashboard): readonly MenuPart[] => {
 /**
  * What the page says first: the one thing that the owner does next, the way to each part, and what they plan with.
  */
-const PageTop = ({ dashboard, now, onChange }: PartProps) => {
-  const { appointment, headline, next, status } = dashboardView(dashboard);
+const PageTop = ({ dashboard, now, onChange, view }: PartProps) => {
+  const { appointment, headline, next, status, trust } = view;
 
   const entry = Option.map(
     next,
@@ -129,10 +100,10 @@ const PageTop = ({ dashboard, now, onChange }: PartProps) => {
 
   return (
     <>
-      <OverviewHeader headline={headline} isCalm={Option.isNone(next)} trust={trustOf(dashboard, now)}>
+      <OverviewHeader headline={headline} isCalm={Option.isNone(next)} trust={trust}>
         {Option.isSome(entry) && <NextCard entry={entry.value} />}
       </OverviewHeader>
-      <PageMenu parts={menuParts(dashboard)} />
+      <PageMenu parts={menuParts(dashboard, view)} />
       <Glance appointment={appointment} now={now} status={status} />
     </>
   );
@@ -141,14 +112,9 @@ const PageTop = ({ dashboard, now, onChange }: PartProps) => {
 /**
  * What the owner merges and does, without the one thing that stands at the top.
  */
-const OwnerWork = ({ dashboard, now, onChange }: PartProps) => {
-  const { map, next } = dashboardView(dashboard);
+const OwnerWork = ({ dashboard, now, onChange, view: { map, next } }: PartProps) => {
   const nextMerge = Option.filter(next, NextThing.$is('MergeNext'));
   const nextTask = Option.filter(next, NextThing.$is('TaskNext'));
-
-  const tasksOnMap = Array.filter(map.gates, ({ kind }) => {
-    return kind === 'task';
-  });
 
   return (
     <Band columns={2} isTinted={false}>
@@ -165,7 +131,7 @@ const OwnerWork = ({ dashboard, now, onChange }: PartProps) => {
           return task.id;
         })}
         onChange={onChange}
-        onMap={Array.map(tasksOnMap, Struct.get('id'))}
+        onMap={tasksOnMap(map)}
         tasks={dashboard.tasks}
       />
     </Band>
@@ -180,19 +146,20 @@ export const DashboardPage = ({ documentStore, moments, now: first }: DashboardP
   const now = useMoment(first, moments);
   const { messages, onChange } = useOwnerChanges(documentStore);
   const decisions = documentsOf(dashboard.decisions);
+  const view = dashboardView(dashboard, now);
 
   return (
     <>
-      <PageTop dashboard={dashboard} now={now} onChange={onChange} />
+      <PageTop dashboard={dashboard} now={now} onChange={onChange} view={view} />
       <main aria-busy={isLoading(dashboard)}>
-        <OwnerWork dashboard={dashboard} now={now} onChange={onChange} />
+        <OwnerWork dashboard={dashboard} now={now} onChange={onChange} view={view} />
         {Array.isReadonlyArrayNonEmpty(decisions) && (
           <Band columns={1} isTinted={false}>
             <DecisionSection decisions={decisions} now={now} onChange={onChange} />
           </Band>
         )}
         <Band columns={1} isTinted>
-          <MapSection map={dashboardView(dashboard).map} now={now} sessions={dashboard.sessions} />
+          <MapSection map={view.map} now={now} sessions={dashboard.sessions} />
         </Band>
         <Band columns={1} isTinted={false}>
           <LogSection entries={documentsOf(dashboard.log)} now={now} />

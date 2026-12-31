@@ -17,11 +17,18 @@ const DEADLINE = Duration.seconds(30);
 const FIELDS = '__typename ... on Issue { state labels(first: 20) { nodes { name } } } ... on PullRequest { state mergedAt }';
 
 /**
+ * What the record of a number is called in the question, and so in the answer.
+ */
+const aliasOf = (number: number): `n${number}` => {
+  return `n${number}`;
+};
+
+/**
  * One question for all numbers, so that all of the answer is of one moment.
  */
 const questionOf = (numbers: readonly number[]) => {
   const records = Array.map(Array.dedupe(numbers), (number) => {
-    return `n${number}: issueOrPullRequest(number: ${number}) { ${FIELDS} }`;
+    return `${aliasOf(number)}: issueOrPullRequest(number: ${number}) { ${FIELDS} }`;
   });
 
   const open = 'open: pullRequests(states: OPEN, baseRefName: "main", first: 100) { nodes { isDraft number title } }';
@@ -105,7 +112,7 @@ export const githubState = Effect.fn('githubState')(function* (numbers: readonly
   } = yield* answerTo(numbers);
 
   const known = Array.map(numbers, (number) => {
-    return Option.map(Option.fromNullishOr(repository[`n${number}`]), (record) => {
+    return Option.map(Option.fromNullishOr(repository[aliasOf(number)]), (record) => {
       return Tuple.make(number, record);
     });
   });

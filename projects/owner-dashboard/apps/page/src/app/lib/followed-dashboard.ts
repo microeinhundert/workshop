@@ -1,5 +1,5 @@
 import { causeProblem } from '@microeinhundert/effect-kit';
-import { DecisionFieldsSchema, LogFieldsSchema, MergeFieldsSchema, SessionFieldsSchema, StatusFieldsSchema, StreamFieldsSchema, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
+import { COLLECTION_FIELDS, type CollectionName } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Duration, Effect, Function, Option, Schema, Stream, Tuple } from 'effect';
 
 import type { Dashboard } from '#src/app/dashboard.ts';
@@ -13,16 +13,16 @@ import { DocumentStore, type ReadDocument, type StoredDocument } from '#src/shar
 const LONGEST_WAIT = Duration.seconds(12);
 
 /**
- * Reads the documents of one kind. One that cannot be read at all is left out.
+ * Reads the documents of a collection. One that cannot be read at all is left out.
  */
-const documentReader = <Fields extends object, Encoded>(schema: Schema.Codec<Fields, Encoded>) => {
-  const readFields = Schema.decodeUnknownOption(schema);
+const documentReader = <Name extends CollectionName>(collection: Name) => {
+  const readFields = Schema.decodeUnknownOption(COLLECTION_FIELDS.get(collection));
 
   /**
    * Reads one of them.
    */
   const readDocument = ({ fields, id }: StoredDocument) => {
-    return Option.map(readFields(fields), (read): ReadDocument<Fields> => {
+    return Option.map(readFields(fields), (read): ReadDocument<(typeof COLLECTION_FIELDS.entries)[Name]['Type']> => {
       return {
         ...read,
         id,
@@ -30,7 +30,7 @@ const documentReader = <Fields extends object, Encoded>(schema: Schema.Codec<Fie
     });
   };
 
-  return (documents: readonly StoredDocument[]): Collection<ReadDocument<Fields>> => {
+  return (documents: readonly StoredDocument[]): Collection<ReadDocument<(typeof COLLECTION_FIELDS.entries)[Name]['Type']>> => {
     return Collection.Loaded({
       documents: Array.getSomes(Array.map(documents, readDocument)),
     });
@@ -55,7 +55,7 @@ const lostCollection = ({ cause, collection }: CollectionLost) => {
  * Counts a collection as lost that says nothing for too long: a frame that nobody
  * answers for would leave the page waiting for ever. What still arrives later is shown.
  */
-const endingTheWait = (collection: string) => {
+const endingTheWait = (collection: CollectionName) => {
   return <Item, Error, Requirements>(followed: Stream.Stream<Collection<Item>, Error, Requirements>) => {
     const patienceEnds = Effect.succeedNone.pipe(Effect.delay(LONGEST_WAIT), Stream.fromEffect);
 
@@ -91,11 +91,11 @@ const endingTheWait = (collection: string) => {
 /**
  * Follows a collection, which is loading at first, for as long as the store gives it.
  */
-const followedCollection = <Fields extends object, Encoded>(name: string, schema: Schema.Codec<Fields, Encoded>) => {
+const followedCollection = <Name extends CollectionName>(name: Name) => {
   return Stream.unwrap(
     DocumentStore.useSync((documentStore) => {
       return documentStore.follow(name).pipe(
-        Stream.map(documentReader(schema)),
+        Stream.map(documentReader(name)),
         Stream.catchTag('CollectionLost', lostCollection),
         // A defect in one collection would end the others with it.
         Stream.catchDefect((defect) => {
@@ -117,13 +117,13 @@ const followedCollection = <Fields extends object, Encoded>(name: string, schema
  * The dashboard, at once and again after each change of what is stored. No collection waits for another one.
  */
 export const followedDashboard: Stream.Stream<Dashboard, never, DocumentStore> = Stream.zipLatestAll(
-  followedCollection('decisions', DecisionFieldsSchema),
-  followedCollection('log', LogFieldsSchema),
-  followedCollection('merges', MergeFieldsSchema),
-  followedCollection('sessions', SessionFieldsSchema),
-  followedCollection('status', StatusFieldsSchema),
-  followedCollection('streams', StreamFieldsSchema),
-  followedCollection('tasks', TaskFieldsSchema),
+  followedCollection('decisions'),
+  followedCollection('log'),
+  followedCollection('merges'),
+  followedCollection('sessions'),
+  followedCollection('status'),
+  followedCollection('streams'),
+  followedCollection('tasks'),
 ).pipe(
   Stream.map(([decisions, log, merges, sessions, status, streams, tasks]) => {
     return {

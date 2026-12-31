@@ -1,8 +1,6 @@
-import type { MapConnection } from '@microeinhundert/flow-map';
-import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
+import { type DocumentId, DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Filter, Option, Struct } from 'effect';
 
-import { connectionsOf, followersOf } from '#src/features/map/model/connection.ts';
 import type { Gate } from '#src/features/map/model/gate.ts';
 import { isInLine, isPlanned, type Session } from '#src/features/map/model/session.ts';
 import type { WorkStream } from '#src/features/map/model/work-stream.ts';
@@ -36,7 +34,6 @@ export interface StreamOnMap {
  * All planned work.
  */
 export interface WorkMap {
-  readonly connections: readonly MapConnection[];
   readonly gates: readonly Gate[];
   readonly streams: readonly StreamOnMap[];
 }
@@ -114,6 +111,15 @@ const inStreams = (rows: readonly MapRow[], streams: readonly WorkStream[]): rea
 };
 
 /**
+ * The sessions that wait for one.
+ */
+const followersOf = ({ id }: Session, sessions: readonly Session[]): readonly Session[] => {
+  return Array.filter(sessions, (session) => {
+    return session.id !== id && Array.contains(session.after, id);
+  });
+};
+
+/**
  * Puts the planned sessions on the map, each with what stands behind it. What
  * stands behind a session that is done or not known has no place there.
  */
@@ -136,8 +142,18 @@ export const workMap = ({ gates: allGates, sessions: allSessions, streams }: Pla
   });
 
   return {
-    connections: connectionsOf(sessions),
     gates,
     streams: inStreams(rows, streams),
   };
+};
+
+/**
+ * The tasks of the owner that stand on the map.
+ */
+export const tasksOnMap = ({ gates }: WorkMap): readonly DocumentId[] => {
+  const tasks = Array.filter(gates, ({ kind }) => {
+    return kind === 'task';
+  });
+
+  return Array.map(tasks, Struct.get('id'));
 };

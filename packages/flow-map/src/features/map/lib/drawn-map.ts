@@ -4,11 +4,10 @@ import { drawnAttachment } from '#src/features/map/lib/drawn-attachment.ts';
 import { drawnBlock } from '#src/features/map/lib/drawn-block.ts';
 import { drawnGroup } from '#src/features/map/lib/drawn-group.ts';
 import { type Frame, narrower } from '#src/features/map/lib/frame.ts';
-import { undrawnIn } from '#src/features/map/model/drawn-connections.ts';
-import type { FlowMapDescription, MapBlock } from '#src/features/map/model/flow-map-description.ts';
+import { TIP } from '#src/features/map/model/connection-path.ts';
+import { blocksOf, type FlowMapDescription, type MapBlock } from '#src/features/map/model/flow-map-description.ts';
 import { type FlowMapLayout, flowMapLayout } from '#src/features/map/model/flow-map-layout.ts';
 import type { Look } from '#src/features/map/model/look.ts';
-import { mapWords } from '#src/features/map/model/map-words.ts';
 import type { Piece } from '#src/features/map/model/piece.ts';
 import type { PlaceId } from '#src/features/map/model/place-id.ts';
 import { blursOf, paint } from '#src/features/map/model/shapes.ts';
@@ -24,7 +23,7 @@ interface DrawnMap {
 /**
  * The name of the arrow at the end of a line.
  */
-const TIP = 'flow-map-tip';
+const TIP_NAME = 'flow-map-tip';
 
 /**
  * Room for the shadows around the map.
@@ -89,10 +88,8 @@ const blockDrawers = (block: MapBlock, isDrawn: boolean): readonly PlacedDrawer[
 /**
  * What draws each part of a map.
  */
-const drawersOf = (description: FlowMapDescription, isWide: boolean): readonly PlacedDrawer[] => {
-  const undrawn = undrawnIn(description);
-
-  return Array.flatMap(description.groups, (group) => {
+const drawersOf = ({ groups }: FlowMapDescription, { undrawn }: FlowMapLayout): readonly PlacedDrawer[] => {
+  return Array.flatMap(groups, (group) => {
     const summary: PlacedDrawer = [
       group.id,
       (frame) => {
@@ -100,8 +97,8 @@ const drawersOf = (description: FlowMapDescription, isWide: boolean): readonly P
       },
     ];
 
-    const blocks = Array.flatMap([...group.beside, ...group.line], (block) => {
-      return blockDrawers(block, isWide || !Array.contains(undrawn, block.id));
+    const blocks = Array.flatMap(blocksOf(group), (block) => {
+      return blockDrawers(block, !Array.contains(undrawn, block.id));
     });
 
     return [summary, ...blocks];
@@ -113,15 +110,15 @@ const drawersOf = (description: FlowMapDescription, isWide: boolean): readonly P
  * of the description, as in the component: a later part lies over the shadow of an earlier one.
  */
 const piecesOf = (description: FlowMapDescription, frame: Frame): readonly PlacedPiece[] => {
-  const { boxes, isWide } = flowMapLayout(description, {
+  const layout = flowMapLayout(description, {
     heightOf: Function.constant(0),
     width: frame.width,
   });
 
   return pipe(
-    drawersOf(description, isWide),
+    drawersOf(description, layout),
     Array.map(([id, draw]): PlacedPiece => {
-      const { left, right } = Option.getOrThrow(Record.get(boxes, id));
+      const { left, right } = Option.getOrThrow(Record.get(layout.boxes, id));
 
       const piece = draw({
         ...frame,
@@ -138,7 +135,7 @@ const piecesOf = (description: FlowMapDescription, frame: Frame): readonly Place
  */
 const linesOf = ({ color, size }: Look, { connections }: FlowMapLayout) => {
   const paths = Array.map(connections, ({ path }) => {
-    return `<path d="${path}" marker-end="url(#${TIP})"/>`;
+    return `<path d="${path}" marker-end="url(#${TIP_NAME})"/>`;
   });
 
   return `<g fill="none" ${paint('stroke', color('color-line-strong'))} stroke-linejoin="round" stroke-width="${size('stroke-control')}">${Array.join(paths, '')}</g>`;
@@ -148,7 +145,7 @@ const linesOf = ({ color, size }: Look, { connections }: FlowMapLayout) => {
  * What the shapes refer to: the arrow of a line and the blur of a shadow.
  */
 const definitionsOf = ({ color, shadows }: Look) => {
-  const tip = `<marker id="${TIP}" markerHeight="8" markerUnits="userSpaceOnUse" markerWidth="8" orient="auto" refX="6" refY="4" viewBox="0 0 8 8"><path ${paint('fill', color('color-line-strong'))} stroke="none" d="M1 0.8L7 4L1 7.2Z"/></marker>`;
+  const tip = `<marker id="${TIP_NAME}" markerHeight="${TIP.size}" markerUnits="userSpaceOnUse" markerWidth="${TIP.size}" orient="auto" refX="${TIP.pointX}" refY="${TIP.pointY}" viewBox="0 0 ${TIP.size} ${TIP.size}"><path ${paint('fill', color('color-line-strong'))} stroke="none" d="${TIP.path}"/></marker>`;
 
   return `<defs>${tip}${blursOf([...shadows('shadow-block'), ...shadows('shadow-working')])}</defs>`;
 };
@@ -169,10 +166,11 @@ const partsOf = (pieces: readonly PlacedPiece[], { boxes }: FlowMapLayout) => {
 };
 
 /**
- * Draws a map as SVG. The layout says where everything stands, as it does for the component.
+ * Draws a map as SVG, which these words tell to whoever does not see it.
+ * The layout says where everything stands, as it does for the component.
  */
-export const drawnMap = (description: FlowMapDescription, frame: Frame): DrawnMap => {
-  const { isOpen, look, width } = frame;
+export const drawnMap = (description: FlowMapDescription, frame: Frame, words: string): DrawnMap => {
+  const { look, width } = frame;
   const inner = narrower(frame, 2 * MARGIN);
   const pieces = piecesOf(description, inner);
   const piecesById = HashMap.fromIterable(pieces);
@@ -190,6 +188,6 @@ export const drawnMap = (description: FlowMapDescription, frame: Frame): DrawnMa
 
   return {
     height,
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escaped(mapWords(description, isOpen))}">${definitionsOf(look)}${ground}${map}</svg>`,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escaped(words)}">${definitionsOf(look)}${ground}${map}</svg>`,
   };
 };
