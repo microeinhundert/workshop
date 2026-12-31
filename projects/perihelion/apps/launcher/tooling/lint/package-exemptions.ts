@@ -85,6 +85,18 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // Only Node says which timers wait, and a component's wait runs on no clock a test could hold.
+    files: ['tests/shared/ui/use-copy.test.ts'],
+    rules: {
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:process'],
+        },
+      ],
+    },
+  },
+  {
     // The package names its layer `layer`, as the test's own runner does.
     files: ['tests/features/playback/api/unreal-stage-control.reports.test.ts', 'tests/helpers/recorded-sentry.ts'],
     rules: {
@@ -137,6 +149,7 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     files: [
       'src/app/entry.client.tsx',
       'src/app/vite/launcher-build.ts',
+      'src/pages/launcher-page/use-command.ts',
       'src/pages/launcher-page/use-counted-seconds.ts',
       'src/pages/launcher-page/use-held-moment.ts',
       'src/pages/launcher-page/use-start.ts',
@@ -149,7 +162,7 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // React makes what a component keeps as it renders, before any runtime.
-    files: ['src/pages/launcher-page/use-move-queue.ts'],
+    files: ['src/pages/launcher-page/use-command.ts', 'src/pages/launcher-page/use-move-queue.ts'],
     rules: {
       'house/no-unsafe-effect-apis': [
         'error',

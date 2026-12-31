@@ -1,8 +1,10 @@
-import { Array, Function, Option, Struct } from 'effect';
+import { Array, Effect, Function, MutableRef, Option, Semaphore, Struct } from 'effect';
 import { useState } from 'react';
 import { useFetcher } from 'react-router';
 
 import { type CommandForm, type CommandOutcome, refusalWords, STOP_FORM } from '#src/pages/launcher-page/launcher-commands.ts';
+import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
+import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
 
 /**
  * Sends the commands of one place of the page.
@@ -17,8 +19,8 @@ export interface CommandSender {
    */
   readonly refusal: Option.Option<readonly string[]>;
   /**
-   * Sends a command, which is under way from the page's next render on, so that no word of the last one stands beside
-   * it. Settles once it was answered or the next one took its place.
+   * Sends a command once the last one of the page was answered. It is under way from the page's next render on, so that
+   * no word of the last one stands beside it. Settles once it was answered.
    */
   readonly send: (form: CommandForm) => Promise<void>;
 }
@@ -47,25 +49,31 @@ interface SentCommand extends Pick<CommandForm, 'path'> {
 }
 
 /**
- * Posts forms, and says at once that one is under way. The fetcher alone
- * says so a moment late, in which a second press would send a command again.
+ * Posts one form after the other, and says at once that one is under way. The fetcher alone says so a
+ * moment late, in which a second press would send a command again, and gives up a form for the next one.
  */
 const usePost = () => {
   const { data, state, submit } = useFetcher<CommandOutcome>();
   const [isPosting, setIsPosting] = useState(false);
+  const turn = useMutableRef(Semaphore.makeUnsafe(1));
 
   return {
     data,
     isBusy: isPosting || state !== 'idle',
-    post: ({ fields, path }: CommandForm) => {
-      setIsPosting(true);
+    post: ({ fields, path }: CommandForm, onSent: () => void) => {
+      const posted = crashOnRejection(() => {
+        onSent();
+        setIsPosting(true);
 
-      return submit(fields, {
-        action: path,
-        method: 'post',
-      }).finally(() => {
-        setIsPosting(false);
+        return submit(fields, {
+          action: path,
+          method: 'post',
+        }).finally(() => {
+          setIsPosting(false);
+        });
       });
+
+      return Effect.runPromise(MutableRef.get(turn).withPermits(1)(posted));
     },
   };
 };
@@ -138,9 +146,9 @@ export const useCommand = (places: readonly string[]): Commands => {
         isBusy,
         refusal: Option.filter(refusal, Function.constant(isSentFrom(place, sent))),
         send: (form) => {
-          note(form, place);
-
-          return post(form);
+          return post(form, () => {
+            note(form, place);
+          });
         },
       };
     },

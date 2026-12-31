@@ -117,7 +117,7 @@ const useShow = ({ run }: LauncherSnapshot, { refusal, send }: CommandSender, is
 
   return useShowPosition(transport, {
     isRefused: Option.isSome(refusal),
-    // A move would take the place of the command that closes the Stage.
+    // A move would wait until the Stage has closed, and then find none.
     isThere: StageRun.guards.Running(run) && !isStopAsked,
     move: (next) => {
       return send(transportForm(next));
