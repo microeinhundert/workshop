@@ -12,7 +12,9 @@ export { type Swing } from '#src/shared/model/channel-measures.ts';
 
 export { ChannelColour } from '#src/shared/model/channel-value.ts';
 
-export { ColourPreset, ColourPresetRemoval, ColourPresetsCommand, PresetName } from '#src/shared/model/colour-preset.ts';
+export { ColourPreset, ColourPresetRemoval, ColourPresetsCommand, isPaletteName, PresetName } from '#src/shared/model/colour-preset.ts';
+
+export { ContentHash } from '#src/shared/model/content-hash.ts';
 
 export { Degrees, Level } from '#src/shared/model/desk-measures.ts';
 
@@ -64,6 +66,8 @@ export { RemoteControlPushes, type RemoteControlPushesPort } from '#src/shared/m
 export { RemoteControl, type RemoteControlPort, type RemoteRequest, type RemoteResponse } from '#src/shared/model/remote-control.ts';
 
 export { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint, STAGE_ENDPOINT, StageEndpoint } from '#src/shared/model/remote-endpoint.ts';
+
+export { repeatedNameRefusal } from '#src/shared/model/repeated-name.ts';
 
 export { CrossingBeats, ScreenCrossing } from '#src/shared/model/screen-crossing.ts';
 
@@ -120,6 +124,8 @@ export { AnswerCue, ConfettiPieces, CueFocus, CueState, EffectCue, EffectsState,
 
 export { AnnouncementId, ArtistName, LONGEST_ARTIST_NAME, OPENING_LENGTH, OpeningSeconds, ShowPhase, ShowStart } from '#src/shared/model/show-start.ts';
 
+export { picturesRefusal } from '#src/shared/model/stack-pictures.ts';
+
 export { StageAnswer } from '#src/shared/model/stage-answer.ts';
 
 export { STAGE_API_VERSION, StageApi } from '#src/shared/model/stage-api.ts';
@@ -133,6 +139,8 @@ export { FlashCount, HeadCount, StageState } from '#src/shared/model/stage-state
 export { StageTransport } from '#src/shared/model/stage-transport.ts';
 
 export { StageView } from '#src/shared/model/stage-view.ts';
+
+export { MOST_PRESETS } from '#src/shared/model/stored-presets.ts';
 
 export {
   ChaseSpread,

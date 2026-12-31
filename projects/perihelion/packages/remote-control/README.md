@@ -49,6 +49,8 @@ If the docs find a schema of an unknown kind, their build fails ([what keeps the
 
 ## Reference
 
+`@microeinhundert/perihelion-remote-control/stage-json` contains the entries and presets of the commands in the JSON that the stage reads. Use it for a file that the stage reads. A program that drives the stage does not need it, because `StageRemote` writes this JSON itself. For this reason the main entry does not contain it.
+
 Two more entries load less than the main one. They also work while the client does not load, for example during an edit:
 
 - `@microeinhundert/perihelion-remote-control/stage-terms`: the moments and the Views of the stage, for a program that names them and does not drive the stage.

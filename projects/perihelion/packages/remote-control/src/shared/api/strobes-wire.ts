@@ -44,31 +44,33 @@ const WireStrobeParameters = StrobeParameters.mapFields(
 );
 
 /**
- * `FPerihelionStrobes`, the command of `SetStrobes`, whose entries (`FPerihelionStrobe`)
- * name their strobes by three `TOptional` fields. Each entry keeps the domain's check of
- * how it names its strobes, which reads the same type on both sides.
+ * `FPerihelionStrobe`, the strobes an entry programs, named by three `TOptional` fields. It keeps
+ * the domain's check of how it names its strobes, which reads the same type on both sides.
+ */
+export const WireStrobeEntry = StrobeEntry.mapFields(
+  Struct.evolve({
+    column: Function.constant(deskOptional('Column', StrobeColumn)),
+    index: Function.constant(deskOptional('Index', StrobeIndex)),
+    parameters: Function.constant(WireStrobeParameters),
+    row: Function.constant(deskOptional('Row', StrobeRow)),
+  }),
+  {
+    unsafePreserveChecks: true,
+  },
+).pipe(
+  Schema.encodeKeys({
+    column: 'Column',
+    index: 'Index',
+    parameters: 'Parameters',
+    row: 'Row',
+  }),
+);
+
+/**
+ * `FPerihelionStrobes`, the command of `SetStrobes`.
  */
 export const WireStrobes = Schema.Struct({
-  strobes: Schema.Array(
-    StrobeEntry.mapFields(
-      Struct.evolve({
-        column: Function.constant(deskOptional('Column', StrobeColumn)),
-        index: Function.constant(deskOptional('Index', StrobeIndex)),
-        parameters: Function.constant(WireStrobeParameters),
-        row: Function.constant(deskOptional('Row', StrobeRow)),
-      }),
-      {
-        unsafePreserveChecks: true,
-      },
-    ).pipe(
-      Schema.encodeKeys({
-        column: 'Column',
-        index: 'Index',
-        parameters: 'Parameters',
-        row: 'Row',
-      }),
-    ),
-  ),
+  strobes: Schema.Array(WireStrobeEntry),
 }).pipe(
   Schema.encodeKeys({
     strobes: 'Strobes',

@@ -34,7 +34,7 @@ export const WireDrawingElement = ScreenDrawingElement.mapFields(
 /**
  * `FPerihelionScreenDrawing`, an SVG under a name.
  */
-const WireScreenDrawing = ScreenDrawing.pipe(
+export const WireScreenDrawing = ScreenDrawing.pipe(
   Schema.encodeKeys({
     name: 'Name',
     svg: 'Svg',
