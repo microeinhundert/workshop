@@ -1,4 +1,4 @@
-import { AnnouncementId } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { AnnouncementId, ContentHash } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Option, Schema } from 'effect';
 
 /**
@@ -12,19 +12,10 @@ export const AnnouncementPart = Schema.Literals(['greeting', 'welcome']);
 export type AnnouncementPart = typeof AnnouncementPart.Type;
 
 /**
- * The SHA-256 of a content in 64 small hexadecimal digits: neither a path nor an address is one.
- */
-const contentHash = Schema.String.check(
-  Schema.isPattern(/^[\da-f]{64}$/u, {
-    expected: '64 digits, 0 to 9 and a to f',
-  }),
-);
-
-/**
  * What the sound of a Track is asked for by: its hash. The music
  * of a Track may be corrected and it stays the same Track.
  */
-export const TrackId = contentHash.pipe(Schema.brand('TrackId'));
+export const TrackId = ContentHash.pipe(Schema.brand('TrackId'));
 
 /**
  * What the sound of a Track is asked for by.
@@ -34,7 +25,7 @@ export type TrackId = typeof TrackId.Type;
 /**
  * What the music of a Track is asked for by: the hash of its document.
  */
-export const MusicId = contentHash.pipe(Schema.brand('MusicId'));
+export const MusicId = ContentHash.pipe(Schema.brand('MusicId'));
 
 /**
  * What the music of a Track is asked for by.
@@ -44,7 +35,7 @@ export type MusicId = typeof MusicId.Type;
 /**
  * What a Score is asked for by: the hash of its document.
  */
-export const ScoreId = contentHash.pipe(Schema.brand('ScoreId'));
+export const ScoreId = ContentHash.pipe(Schema.brand('ScoreId'));
 
 /**
  * What a Score is asked for by.

@@ -1,5 +1,7 @@
 export { UnrealView } from '#src/shared/api/view-wire.ts';
 
+export { ContentHash } from '#src/shared/model/content-hash.ts';
+
 export { NO_SUCH_FIELD } from '#src/shared/model/forbidden-field.ts';
 
 export { atLeast, between } from '#src/shared/model/measure-range.ts';
