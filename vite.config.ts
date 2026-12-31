@@ -60,11 +60,6 @@ const GENERATED_FILES = ['**/*.module.css.d.ts', '**/dist/**', '.claude/**', '.c
 interface Manifest {
   readonly name: string;
   readonly scripts?: { readonly [script: string]: string };
-  /**
-   * Whether the package's tests need the shell and the tools of the system itself. To record what a cached script
-   * reads, `vp run` gives it others on a Mac, which know less (`set -m`), in place of those macOS protects.
-   */
-  readonly systemShell?: boolean;
   readonly workspaces?: readonly string[];
 }
 
@@ -80,47 +75,85 @@ const manifestAt = (path: string): Manifest => JSON.parse(readFileSync(`${ROOT}/
 const EVERY = (process.env.EVERY ?? '').split(' ').filter((name) => name !== '');
 
 /**
- * Whether no run may answer a script from its cache: the root's `workspace:check` reads what git tracks, which is no
- * file it opens, and the tests that need the system's own shell are not run as a cached script on a Mac.
+ * The test files that need the shell and the tools of the system itself. To record what a cached script reads, `vp run`
+ * gives it others on a Mac, which know less (`set -m`), in place of those macOS protects.
  */
-const isNeverCached = ({ systemShell = false }: Manifest, script: string) => script === 'workspace:check' || (systemShell && script === 'test' && process.platform === 'darwin');
+const SYSTEM_SHELL_SUITES = 'tests/**/*.system-shell.test.ts';
+
+/**
+ * What leaves {@link SYSTEM_SHELL_SUITES} out of a test run: their files, and their
+ * project where a package has projects, which Vitest's `--exclude` does not reach.
+ */
+const WITHOUT_SYSTEM_SHELL = `--exclude '${SYSTEM_SHELL_SUITES}' --project '!system-shell'`;
+
+/**
+ * A script of the root or of a workspace: whose it is, the folder of its package, and its name.
+ */
+interface OwnedScript {
+  readonly folder: string;
+  readonly manifest: Manifest;
+  readonly script: string;
+}
+
+/**
+ * The commands that run a script which `vp run` cannot run whole from its cache, each by the name of its task; none for
+ * any other script. The root's `workspace:check` reads what git tracks, which is no file it opens, so it always runs.
+ * On a Mac the tests that need the system's shell always run too, apart from the rest of their package's.
+ */
+const ownCommands = ({ folder, manifest, script }: OwnedScript): { readonly [task: string]: string } => {
+  const specifier = `${manifest.name}#${script}`;
+  const task = `every:${manifest.name}:${script}`;
+
+  if (script === 'workspace:check') {
+    return { [task]: `vp run --no-cache ${specifier}` };
+  }
+
+  if (script === 'test' && process.platform === 'darwin' && globSync(SYSTEM_SHELL_SUITES, { cwd: `${ROOT}/${folder}` }).length > 0) {
+    return {
+      [`${task}:system-shell`]: `vp run --no-cache ${specifier} .system-shell.test.ts`,
+      [task]: `vp run ${specifier} ${WITHOUT_SYSTEM_SHELL}`,
+    };
+  }
+
+  return {};
+};
 
 /**
  * Each script {@link EVERY} names, of every workspace that has it, or else of the root. A script
  * nobody has stops the run, since a check that is gone would otherwise pass.
  */
-const everyScript = () => {
+const everyScript = (): readonly OwnedScript[] => {
   if (EVERY.length === 0) {
     return [];
   }
 
-  const root = manifestAt('package.json');
+  const root = { folder: '.', manifest: manifestAt('package.json') };
   const workspaces = globSync(
-    (root.workspaces ?? []).map((folders) => `${folders}/package.json`),
+    (root.manifest.workspaces ?? []).map((folders) => `${folders}/package.json`),
     { cwd: ROOT },
-  ).map(manifestAt);
+  ).map((path) => ({ folder: dirname(path), manifest: manifestAt(path) }));
 
   return EVERY.flatMap((script) => {
-    const inWorkspaces = workspaces.filter(({ scripts }) => scripts?.[script] !== undefined);
-    const owners = inWorkspaces.length > 0 ? inWorkspaces : [root].filter(({ scripts }) => scripts?.[script] !== undefined);
+    const inWorkspaces = workspaces.filter(({ manifest }) => manifest.scripts?.[script] !== undefined);
+    const owners = inWorkspaces.length > 0 ? inWorkspaces : [root].filter(({ manifest }) => manifest.scripts?.[script] !== undefined);
 
     if (owners.length === 0) {
       throw new Error(`EVERY names the script \`${script}\`, which neither a workspace nor the root has.`);
     }
 
-    return owners.map((owner) => ({ isCached: !isNeverCached(owner, script), specifier: `${owner.name}#${script}` }));
+    return owners.map((owner) => ({ ...owner, script }));
   });
 };
 
 /**
- * What a run of the task `every` waits for.
+ * What a run of the task `every` waits for: each script, with the commands it needs in place of a plain run.
  */
-const EVERY_SCRIPT = everyScript();
+const EVERY_SCRIPT = everyScript().map((owned) => ({ commands: ownCommands(owned), specifier: `${owned.manifest.name}#${owned.script}` }));
 
 /**
- * The name of the root's task that runs a script uncached, which the script's own name may not be.
+ * The commands of {@link EVERY_SCRIPT}, which the root has a task for each of.
  */
-const uncachedTask = (specifier: string) => `uncached:${specifier.replace('#', ':')}`;
+const OWN_COMMANDS = EVERY_SCRIPT.flatMap(({ commands }) => Object.entries(commands));
 
 /**
  * What the task `every` runs itself: nothing beside the scripts it waits for, but where `EVERY` names
@@ -165,9 +198,9 @@ export default defineConfig({
       every: {
         cache: false,
         command: EVERY_COMMAND,
-        dependsOn: EVERY_SCRIPT.map(({ isCached, specifier }) => (isCached ? specifier : uncachedTask(specifier))),
+        dependsOn: EVERY_SCRIPT.flatMap(({ commands, specifier }) => (Object.keys(commands).length > 0 ? Object.keys(commands) : [specifier])),
       },
-      ...Object.fromEntries(EVERY_SCRIPT.filter(({ isCached }) => !isCached).map(({ specifier }) => [uncachedTask(specifier), { cache: false, command: `vp run --no-cache ${specifier}` }])),
+      ...Object.fromEntries(OWN_COMMANDS.map(([task, command]) => [task, { command }])),
     },
   },
 });

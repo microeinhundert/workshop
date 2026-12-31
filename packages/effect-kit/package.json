@@ -41,6 +41,5 @@
   "engines": {
     "node": ">=26.0.0"
   },
-  "boundary": "config",
-  "systemShell": true
+  "boundary": "config"
 }

@@ -3,8 +3,8 @@ import type { UserConfig } from 'vite-plus';
 
 /**
  * The suites that measure how long the bundled bin takes. They run in a group of their
- * own, one file at a time, after every other suite has finished, so that no other
- * suite competes for the machine while they measure.
+ * own, one file at a time, after every other suite of the run has finished, so that
+ * none of them competes for the machine while they measure.
  */
 const TIMING_SUITES = ['tests/**/*.timing.test.ts'];
 
@@ -12,6 +12,12 @@ const TIMING_SUITES = ['tests/**/*.timing.test.ts'];
  * The suites of the kit's own lint rule (`tooling/lint/`), which run where Vitest installs its globals for RuleTester.
  */
 const LINT_RULE_SUITES = ['tests/tooling/lint/**/*.test.ts'];
+
+/**
+ * The suites that need the shell and the tools of the system itself, a project of their own by whose name the root's
+ * task `every` leaves them out of the run it caches on a Mac: Vitest's `--exclude` reaches no project.
+ */
+const SYSTEM_SHELL_SUITES = ['tests/**/*.system-shell.test.ts'];
 
 /**
  * The test settings of `vite.config.ts`. They live here, not there, because `vite.config.ts` is
@@ -41,9 +47,16 @@ export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
     {
       extends: true,
       test: {
-        exclude: [...HOUSE_EXCLUDE, ...TIMING_SUITES, ...LINT_RULE_SUITES],
+        exclude: [...HOUSE_EXCLUDE, ...TIMING_SUITES, ...LINT_RULE_SUITES, ...SYSTEM_SHELL_SUITES],
         include: ['tests/**/*.test.ts'],
         name: 'suites',
+      },
+    },
+    {
+      extends: true,
+      test: {
+        include: SYSTEM_SHELL_SUITES,
+        name: 'system-shell',
       },
     },
     {

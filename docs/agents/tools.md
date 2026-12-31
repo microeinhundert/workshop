@@ -66,7 +66,7 @@ React Doctor finds what no house rule about React does. The `react-doctor` Check
 
 - **Order comes from hooks alone.** The runner orders packages by `workspace:` dependencies, which npm does not have, so `-r` has no order here and a filter with `...` finds nothing. A script that reads another package's build makes it in its `pre` hook, uncached (`vp run --no-cache <package>#build-if-stale`); the `stale-builds` Check holds it.
 - **A cached script sees few environment variables**: `CI`, `PATH`, `HOME` and some others. A program that reads another asks the runner for it (`taskVariables` of `@microeinhundert/effect-kit`), which also makes its value count. One that does not runs with the default, without a word.
-- **On a Mac, a cached script gets another shell and other core tools** than the system's, since macOS lets no one watch its own. A package whose tests need the system's says `"systemShell": true` in its manifest, and its `test` is not cached there.
+- **On a Mac, a cached script gets another shell and other core tools** than the system's, since macOS lets no one watch its own. A test that needs the system's (`set -m`, `ps`, every byte a shell prints) is named `<module>.system-shell.test.ts`: `every` runs those files uncached there and the rest of the package's from the cache. In a package with Vitest projects they are the project `system-shell`.
 - **`EVERY='<scripts>' npx vp run every`** runs several scripts of every workspace as one run (the root's `vite.config.ts`).
 
 ## Claude Code
