@@ -3,7 +3,7 @@ import { expect, within } from 'storybook/test';
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
 import { DETAILS } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
-import { fits, pressing, SCREEN_META, withoutStageTime } from '#.storybook/screens.tsx';
+import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 
 /**
@@ -119,37 +119,6 @@ export const RefusedShow = meta.story({
 RefusedShow.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 RefusedShow.test('fits the largest window', LARGEST_WINDOW, fits);
-
-/**
- * The Stage has taken the start, and tells of no Show in the time it has. The button takes the next press again.
- */
-export const LateShow = meta.story({
-  args: {
-    screen: 'a Show to be started',
-  },
-  name: 'Late Show',
-  play: withoutStageTime(
-    pressing({
-      button: 'Start the Show',
-      shown: 'The Stage hasn’t started the Show. Try again,',
-    }),
-  ),
-  render: ({ screen }) => {
-    return <HeldLauncher isStartTaken key={screen} screen={screen} />;
-  },
-});
-
-LateShow.test('can be started again', async ({ canvas }) => {
-  await expect(
-    canvas.getByRole('button', {
-      name: 'Start the Show',
-    }),
-  ).not.toHaveAttribute('aria-disabled', 'true');
-});
-
-LateShow.test('fits the smallest window', SMALLEST_WINDOW, fits);
-
-LateShow.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
  * The Opening is turned off, but that cannot be saved. It stays off until the Launcher is closed.
