@@ -63,11 +63,15 @@ export const flowMapImage = Effect.fn('flowMapImage')(function* (description: Fl
   }
 
   const image: FlowMapImage = {
-    ...drawnMap(description, {
-      ...tools,
-      isOpen,
-      width,
-    }),
+    ...drawnMap(
+      description,
+      {
+        ...tools,
+        isOpen,
+        width,
+      },
+      words,
+    ),
     width,
     words,
   };

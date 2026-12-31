@@ -9,7 +9,6 @@ import { undrawnIn } from '#src/features/map/model/drawn-connections.ts';
 import { blocksOf, type FlowMapDescription, type MapBlock } from '#src/features/map/model/flow-map-description.ts';
 import { type FlowMapLayout, flowMapLayout } from '#src/features/map/model/flow-map-layout.ts';
 import type { Look } from '#src/features/map/model/look.ts';
-import { mapWords } from '#src/features/map/model/map-words.ts';
 import type { Piece } from '#src/features/map/model/piece.ts';
 import type { PlaceId } from '#src/features/map/model/place-id.ts';
 import { blursOf, paint } from '#src/features/map/model/shapes.ts';
@@ -170,10 +169,11 @@ const partsOf = (pieces: readonly PlacedPiece[], { boxes }: FlowMapLayout) => {
 };
 
 /**
- * Draws a map as SVG. The layout says where everything stands, as it does for the component.
+ * Draws a map as SVG, which these words tell to whoever does not see it.
+ * The layout says where everything stands, as it does for the component.
  */
-export const drawnMap = (description: FlowMapDescription, frame: Frame): DrawnMap => {
-  const { isOpen, look, width } = frame;
+export const drawnMap = (description: FlowMapDescription, frame: Frame, words: string): DrawnMap => {
+  const { look, width } = frame;
   const inner = narrower(frame, 2 * MARGIN);
   const pieces = piecesOf(description, inner);
   const piecesById = HashMap.fromIterable(pieces);
@@ -191,6 +191,6 @@ export const drawnMap = (description: FlowMapDescription, frame: Frame): DrawnMa
 
   return {
     height,
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escaped(mapWords(description, isOpen))}">${definitionsOf(look)}${ground}${map}</svg>`,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escaped(words)}">${definitionsOf(look)}${ground}${map}</svg>`,
   };
 };
