@@ -6,7 +6,7 @@ import { Duration, Effect } from 'effect';
  * wait for the machine (#1356). Only Node's `process` reports it, which Effect offers no access to.
  */
 export const threadCpuTime = Effect.sync(() => {
-  const { system, user } = globalThis.process.threadCpuUsage();
+  const { system, user } = process.threadCpuUsage();
 
   return Duration.micros(BigInt(user + system));
 });

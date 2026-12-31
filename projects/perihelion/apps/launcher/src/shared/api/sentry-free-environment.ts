@@ -10,7 +10,7 @@ const SENTRY_VARIABLE = 'SENTRY_';
  * Launcher itself decides that, whatever the person's shell was set up for.
  */
 export const sentryFreeEnvironment = () => {
-  return Record.filter(globalThis.process.env, (_value, name) => {
+  return Record.filter(process.env, (_value, name) => {
     return !String.startsWith(name, SENTRY_VARIABLE);
   });
 };

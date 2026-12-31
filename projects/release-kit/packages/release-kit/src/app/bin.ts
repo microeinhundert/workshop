@@ -16,15 +16,15 @@ import { SUPPORTED_ENVIRONMENT } from '#src/app/supported-environment.ts';
  * compiled bundle and the type-stripped `release.config.ts`, and only then loads the command line (`src/app/cli.ts`),
  * dynamically and without a top-level `await`, which would turn off the build's chunk optimizations.
  */
-const refusal = unsupportedEnvironment(SUPPORTED_ENVIRONMENT, globalThis.process.platform, globalThis.process.versions.node);
+const refusal = unsupportedEnvironment(SUPPORTED_ENVIRONMENT, process.platform, process.versions.node);
 
 /**
  * Says that the command line could not be loaded, why and the build to run, and ends the process with 1, as every
  * failure of release-kit does, rather than with Node's own 1 and a stack trace for an unhandled rejection.
  */
 const reportUnloadable = (cause: unknown): void => {
-  globalThis.process.stderr.write(`release-kit could not load its command line: ${loadFailureText(cause)}\nFix: Run \`npm run build -w @microeinhundert/release-kit\` and run the command again.\n`);
-  globalThis.process.exitCode = 1;
+  process.stderr.write(`release-kit could not load its command line: ${loadFailureText(cause)}\nFix: Run \`npm run build -w @microeinhundert/release-kit\` and run the command again.\n`);
+  process.exitCode = 1;
 };
 
 if (refusal === undefined) {
@@ -32,6 +32,6 @@ if (refusal === undefined) {
   // Not awaited: a chunk that cannot be loaded (a build stopped half-way) is reported by `reportUnloadable`.
   import('#src/app/cli.ts').catch(reportUnloadable);
 } else {
-  globalThis.process.stderr.write(refusal);
-  globalThis.process.exitCode = 2;
+  process.stderr.write(refusal);
+  process.exitCode = 2;
 }

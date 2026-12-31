@@ -14,8 +14,8 @@
  * since an old Node fails to link a static import of an export it lacks before any code runs.
  */
 export const enableCompileCache = (binUrl: string, tool: string) => {
-  const fileSystem = globalThis.process.getBuiltinModule('node:fs');
-  const path = globalThis.process.getBuiltinModule('node:path');
+  const fileSystem = process.getBuiltinModule('node:fs');
+  const path = process.getBuiltinModule('node:path');
   const folder = fileSystem.realpathSync(new URL('.', binUrl));
 
   // The nearest package root above the bin; a bin outside any package keeps its folder's parent.
@@ -28,7 +28,7 @@ export const enableCompileCache = (binUrl: string, tool: string) => {
     }
   }
 
-  globalThis.process.getBuiltinModule('node:module').enableCompileCache(path.join(root, 'node_modules', '.cache', tool, 'compile-cache'));
+  process.getBuiltinModule('node:module').enableCompileCache(path.join(root, 'node_modules', '.cache', tool, 'compile-cache'));
 
   return folder;
 };

@@ -33,14 +33,14 @@ const scopesIn = Effect.fnUntraced(function* (root: string) {
 const parentGitDir = (gitDir: string) => {
   return Effect.acquireRelease(
     Effect.sync(() => {
-      const before = globalThis.process.env.GIT_DIR;
-      globalThis.process.env.GIT_DIR = gitDir;
+      const before = process.env.GIT_DIR;
+      process.env.GIT_DIR = gitDir;
 
       return before;
     }),
     (before) => {
       return Effect.sync(() => {
-        globalThis.process.env.GIT_DIR = before;
+        process.env.GIT_DIR = before;
       });
     },
   );
