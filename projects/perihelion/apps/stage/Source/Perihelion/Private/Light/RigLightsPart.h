@@ -25,8 +25,8 @@ namespace Perihelion
  * beams' material (`RigLights::BeamMaterial`). A dark head's light is hidden and its beam shrunk to nothing. Every
  * head's light casts ray-traced shadows, and its shaft ends at the same solid things (`UPerihelionLightReach`).
  *
- * What a head shows is the frame's light (`UPerihelionFrameLight`): its spot light projects its image through the light
- * function of the image's tile, and its beam reads the tile.
+ * What a head shows is the frame's light (`UPerihelionFrameLight`): its spot light projects
+ * its image through the light function of the image's tile, and its beam reads the tile.
  *
  * A frame sets only what changed, by the light's own revisions: a moved head its three instances and its light's
  * transform, a light's intensity only past a step the eye could see, and each mesh takes one batch of the range of
