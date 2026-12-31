@@ -41,9 +41,10 @@ namespace Perihelion
 		explicit FProgrammer(TSharedRef<const IScoreSource> InScore = Score::BuiltIn());
 
 		/**
-		 * Goes on over another score with all it holds, from a beat of the one that played to a beat of that one.
+		 * Goes on over another score with all it holds, from a beat of the one that
+		 * played to a beat of that one, which the desk runs up to over some seconds.
 		 */
-		void PlayOver(TSharedRef<const IScoreSource> Score, double Before, double Now);
+		void PlayOver(TSharedRef<const IScoreSource> Score, double Before, double Now, double RunUpSeconds);
 
 		/**
 		 * Holds the fields of the show's state a command sets.

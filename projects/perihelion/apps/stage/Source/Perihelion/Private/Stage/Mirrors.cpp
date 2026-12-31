@@ -331,12 +331,13 @@ namespace Perihelion::Mirrors
 
 		/**
 		 * Has a clock that is held past the end of the music that plays read as the music's last act, bar, phrase and
-		 * so on: it was held over a longer one, or by the limits, which are wider than any music.
+		 * so on: it was held over a longer one, or by the limits, which are wider than any music. Its time and its
+		 * beat are those of the last step, since the end itself is where the music begins again.
 		 */
 		void KeepWithin(const FMusic& Music, FShowClock& Clock)
 		{
-			Clock.Seconds = FMath::Min(Clock.Seconds, Music.LengthSeconds());
-			Clock.Beat = FMath::Min(Clock.Beat, Music.EndBeat());
+			Clock.Seconds = Clock.Seconds < Music.LengthSeconds() ? Clock.Seconds : Music.LastSeconds();
+			Clock.Beat = Clock.Beat < Music.EndBeat() ? Clock.Beat : Music.BeatAt(Music.LastSeconds());
 			Clock.Bar = FMath::Min(Clock.Bar, Music.LastBar());
 			Clock.Phrase = FMath::Min(Clock.Phrase, Music.LastPhrase());
 			Clock.PhraseBeat = FMath::Min(Clock.PhraseBeat, static_cast<double>(Music.PhraseBeats()));

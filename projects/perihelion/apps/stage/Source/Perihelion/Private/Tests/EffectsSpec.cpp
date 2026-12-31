@@ -421,7 +421,7 @@ void FEffectsSpec::Define()
 			Mirrors::LayOver(Held, FColorPresets(), State);
 
 			TestTrue(TEXT("the flames burn"), State.Effects.Flames.bIsRunning);
-			TestEqual(TEXT("for how long, s"), State.Effects.Flames.Elapsed, 0.5, 1e-9);
+			TestEqual(TEXT("for how long by the show's last step, s"), State.Effects.Flames.Elapsed, 0.5 - 1.0 / 44.0, 1e-9);
 		});
 
 		/**

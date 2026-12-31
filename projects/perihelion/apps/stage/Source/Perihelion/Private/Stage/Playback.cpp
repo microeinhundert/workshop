@@ -23,7 +23,7 @@ namespace Perihelion
 
 	FShowMoment FPlayback::Within(const FShowMoment& Moment) const
 	{
-		return Moment.Seconds < LengthSeconds() ? Moment : FShowMoment{.Seconds = ShowSteps::MomentOf(ShowSteps::Nearest(LengthSeconds()) - 1)};
+		return Moment.Seconds < LengthSeconds() ? Moment : FShowMoment{.Seconds = ScoreSource->Music().LastSeconds()};
 	}
 
 	void FPlayback::NameOpening(TSharedPtr<const FWallName> Name)

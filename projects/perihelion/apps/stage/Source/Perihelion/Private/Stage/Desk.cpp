@@ -79,7 +79,7 @@ namespace Perihelion
 		const FShowMoment Moment = Playback.Within(Now());
 		Transport.Seconds = Moment.Seconds;
 		OpeningSeconds = Moment.OpeningSeconds;
-		Programmer.PlayOver(MoveTemp(Score), Before, BeatNow());
+		Programmer.PlayOver(MoveTemp(Score), Before, BeatNow(), PreRollSeconds);
 		Confetti.Clear();
 
 		// The opening's sound is the same under every score, and a jump would silence it.

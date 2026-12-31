@@ -16,7 +16,9 @@
 #include "Screens/ScreenPictures.h"
 #include "Screens/WallNames.h"
 #include "Stage/Desk.h"
+#include "Stage/HeldScreens.h"
 #include "Stage/Playback.h"
+#include "Stage/ScreenPresets.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -567,16 +569,57 @@ void FPlaybackSpec::Define()
 				TestEqual(FString::Printf(TEXT("%s: the beats into it"), What), Clock.PhraseBeat, Expected.PhraseBeat);
 				TestEqual(FString::Printf(TEXT("%s: the beat"), What), Clock.Beat, Expected.Beat, 1e-9);
 				TestEqual(FString::Printf(TEXT("%s: the second"), What), Clock.Seconds, Expected.Seconds, 1e-9);
+				TestEqual(FString::Printf(TEXT("%s: the beat the performer moves on"), What), IPlaybackSource::Of(Desk.Targets().Show).Music().BeatAt(Clock.Seconds), Expected.Beat, 1e-9);
 			};
 
-			// Phrases of 8 beats in acts of 24, 20 and 32: three, three and four.
-			TestClock(TEXT("Three acts"), {.Seconds = 36.0, .Beat = 76.0, .Bar = 18, .Phrase = 9, .PhraseBeat = 8.0, .Act = 2});
+			// Each a step before the end, where the music begins again, at its last tempo: 96, 240 and 128 beats a
+			// minute. Phrases of 8 beats in acts of 24, 20 and 32: three, three and four.
+			constexpr double Step = 1.0 / 44.0;
+			TestClock(TEXT("Three acts"), {.Seconds = 36.0 - Step, .Beat = 76.0 - 1.6 * Step, .Bar = 18, .Phrase = 9, .PhraseBeat = 8.0, .Act = 2});
 			Desk.PlayScore(MakeShared<FSmallScore>(FastMusic()));
-			TestClock(TEXT("One act"), {.Seconds = 40.0, .Beat = 160.0, .Bar = 39, .Phrase = 4, .PhraseBeat = 32.0, .Act = 0});
+			TestClock(TEXT("One act"), {.Seconds = 40.0 - Step, .Beat = 160.0 - 4.0 * Step, .Bar = 39, .Phrase = 4, .PhraseBeat = 32.0, .Act = 0});
 			Desk.PlayScore(Score::BuiltIn());
-			TestClock(TEXT("The built-in score"), {.Seconds = 90.0, .Beat = 192.0, .Bar = 47, .Phrase = 11, .PhraseBeat = 16.0, .Act = 5});
+			TestClock(TEXT("The built-in score"), {.Seconds = 90.0 - Step, .Beat = 192.0 - 128.0 / 60.0 * Step, .Bar = 47, .Phrase = 11, .PhraseBeat = 16.0, .Act = 5});
 			Desk.PlayScore(First);
-			TestClock(TEXT("The first again"), {.Seconds = 36.0, .Beat = 76.0, .Bar = 18, .Phrase = 9, .PhraseBeat = 8.0, .Act = 2});
+			TestClock(TEXT("The first again"), {.Seconds = 36.0 - Step, .Beat = 76.0 - 1.6 * Step, .Bar = 18, .Phrase = 9, .PhraseBeat = 8.0, .Act = 2});
+		});
+
+		It(TEXT("runs up to its moment with a crossing as far in as it is there, and with one that waits not begun"), [this]() {
+			const TSharedRef<const IScoreSource> Next = MakeShared<FSmallScore>(FastMusic());
+
+			for (const TPair<EPerihelionScreenCrossingStart, double>& Case : {TPair<EPerihelionScreenCrossingStart, double>(EPerihelionScreenCrossingStart::Now, 0.25), TPair<EPerihelionScreenCrossingStart, double>(EPerihelionScreenCrossingStart::Phrase, 0.0)})
+			{
+				FHeldScreens Screens(MakeShared<FSmallScore>(ChangingMusic()));
+				Screens.Hold(CrossingIn(Case.Key), FScreenPresets(), 10.0);
+				// Six seconds of the new music are 24 beats, so the run-up to beat 20 begins before its start.
+				Screens.PlayOver(Next, 12.0, 20.0, 6.0);
+
+				for (const double Beat : {156.0, 0.0, 12.0, 20.0})
+				{
+					TestEqual(FString::Printf(TEXT("How far it is in on beat %.0f"), Beat), Screens.StatesAt(Beat)[0].Crossed, Case.Value, 1e-9);
+				}
+			}
+		});
+
+		It(TEXT("brings in a crossing that is longer than it, over the rounds that takes"), [this]() {
+			FPerihelionScreens Long = CrossingIn(EPerihelionScreenCrossingStart::Now);
+			Long.Uses[0].Crossing.Beats = 64.0;
+			const TUniquePtr<FDesk> Desk = DeskAt(5.0, ChangingMusic());
+			Desk->SetScreens(Long);
+			// Its 22 beats last eleven seconds, so the crossing takes three rounds.
+			Desk->PlayScore(MakeShared<FSmallScore>());
+			Desk->SetTransport({.bIsPlaying = true});
+
+			for (const double Crossed : {0.25, 0.5, 0.75})
+			{
+				PlayOn(*Desk, 8.0);
+				TestEqual(FString::Printf(TEXT("After %.0f s"), 32.0 * Crossed), Desk->State().Screens[0].Crossed, Crossed, 1e-6);
+			}
+
+			PlayOn(*Desk, 8.1);
+			TestEqual(TEXT("At its end"), Desk->State().Screens[0].Crossed, 1.0);
+			PlayOn(*Desk, 11.0);
+			TestEqual(TEXT("A round later"), Desk->State().Screens[0].Crossed, 1.0);
 		});
 
 		It(TEXT("has a crossing and a held phaser go on by its beat"), [this]() {

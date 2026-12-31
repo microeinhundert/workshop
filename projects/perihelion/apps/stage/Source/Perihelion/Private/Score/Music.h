@@ -131,6 +131,11 @@ namespace Perihelion
 		double LengthSeconds() const;
 
 		/**
+		 * The moment of its last step, seconds: at its length it begins again.
+		 */
+		double LastSeconds() const;
+
+		/**
 		 * Its last act, counted from 0.
 		 */
 		int32 LastAct() const;

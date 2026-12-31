@@ -66,6 +66,11 @@ namespace Perihelion
 		return Length;
 	}
 
+	double FMusic::LastSeconds() const
+	{
+		return ShowSteps::MomentOf(ShowSteps::Nearest(Length) - 1);
+	}
+
 	int32 FMusic::LastAct() const
 	{
 		return Acts.Num() - 1;

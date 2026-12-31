@@ -74,16 +74,21 @@ namespace Perihelion
 	{
 	}
 
-	void FHeldScreens::PlayOver(TSharedRef<const IScoreSource> Score, const double Before, const double Now)
+	void FHeldScreens::PlayOver(TSharedRef<const IScoreSource> Score, const double Before, const double Now, const double RunUpSeconds)
 	{
 		Settle(Before);
+		const FMusic& Music = Score->Music();
+		const double RunUpFrom = Music.BeatAt(Music.SecondsAt(Now) - RunUpSeconds);
+		const double RunUp = Now - RunUpFrom + (RunUpFrom > Now ? Music.EndBeat() : 0.0);
 
 		for (FPicture& Picture : Pictures)
 		{
-			const double Gone = Picture.GoneAt(Source->Music(), Before);
-			Picture.GoneBefore = FMath::Max(Gone, 0.0);
-			Picture.Wait = Gone < -SameBeat ? WaitFrom(Score->Music(), Now, Picture.Asked.Crossing.Start) : 0.0;
+			const bool bIsWaiting = Picture.GoneAt(Source->Music(), Before) < -SameBeat;
+			Picture.CrossedBefore = Picture.CrossedAt(Source->Music(), Before);
+			Picture.Wait = bIsWaiting ? WaitFrom(Music, Now, Picture.Asked.Crossing.Start) : 0.0;
 			Picture.CountedFrom = Now;
+			// Of a music hardly longer than the run-up, half is before the beat and half after it.
+			Picture.Lead = FMath::Min(RunUp + CommandSlack, Music.EndBeat() / 2.0);
 		}
 
 		Source = MoveTemp(Score);
@@ -101,7 +106,24 @@ namespace Perihelion
 		const double LoopBeats = Music.EndBeat();
 		const double Since = FMath::Fmod(Beat - CountedFrom + LoopBeats, LoopBeats);
 
-		return GoneBefore + (Since > LoopBeats - CommandSlack ? 0.0 : Since) - Wait;
+		return (Since > LoopBeats - Lead ? 0.0 : Since) - Wait;
+	}
+
+	void FHeldScreens::FPicture::CountOn(const FMusic& Music, const double Beat)
+	{
+		const double LoopBeats = Music.EndBeat();
+		const double Gone = GoneAt(Music, Beat);
+		const double Ending = Wait + (1.0 - CrossedBefore) * FMath::Max(Asked.Crossing.Beats, 0.0);
+
+		if (bHasComeIn || Ending < LoopBeats - Lead || Gone + Wait < LoopBeats / 4.0)
+		{
+			return;
+		}
+
+		CrossedBefore = CrossedAt(Music, Beat);
+		Wait = FMath::Max(-Gone, 0.0);
+		CountedFrom = Beat;
+		Lead = CommandSlack;
 	}
 
 	double FHeldScreens::FPicture::CrossedAt(const FMusic& Music, const double Beat) const
@@ -118,7 +140,7 @@ namespace Perihelion
 			return Gone >= -SameBeat ? 1.0 : 0.0;
 		}
 
-		return FMath::Clamp(Gone / Asked.Crossing.Beats, 0.0, 1.0);
+		return FMath::Min(CrossedBefore + FMath::Max(Gone, 0.0) / Asked.Crossing.Beats, 1.0);
 	}
 
 	bool FHeldScreens::FPicture::Covers(const int32 Panel) const
@@ -147,7 +169,7 @@ namespace Perihelion
 			return;
 		}
 
-		FPicture Picture{.Asked = Use, .Layers = LayersOf(Presets.StackOf(Use), Use), .CountedFrom = Beat, .Wait = WaitFrom(Source->Music(), Beat, Use.Crossing.Start)};
+		FPicture Picture{.Asked = Use, .Layers = LayersOf(Presets.StackOf(Use), Use), .CountedFrom = Beat, .Wait = WaitFrom(Source->Music(), Beat, Use.Crossing.Start), .Lead = CommandSlack};
 
 		for (const FSelectedPlace& Pick : Selections::Of(RigOrder::PanelsOf(Use.Surfaces), Use.Selection))
 		{
@@ -259,6 +281,7 @@ namespace Perihelion
 			FPicture& Picture = Settled.Add_GetRef(*Showing.Picture);
 			Picture.Panels = MoveTemp(Showing.Panels);
 			Picture.bHasComeIn = Showing.Crossed >= 1.0;
+			Picture.CountOn(Source->Music(), Beat);
 		}
 
 		Pictures = MoveTemp(Settled);
