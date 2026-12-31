@@ -25,10 +25,37 @@ layer(NodeServices.layer)('Automation report files', (it) => {
         succeededWithWarnings: 0,
         tests: [
           {
+            entries: [],
             fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
             state: 'Success',
           },
           {
+            entries: [
+              {
+                event: {
+                  message: 'The stage stands upstage of the row A',
+                  type: 'Info',
+                },
+                filename: '',
+                lineNumber: -1,
+              },
+              {
+                event: {
+                  message: "Expected 'How far upstage' to be 4.000000, but it was 3.000000.",
+                  type: 'Error',
+                },
+                filename: '',
+                lineNumber: -1,
+              },
+              {
+                event: {
+                  message: "Expected 'It is upstage' to be true.",
+                  type: 'Error',
+                },
+                filename: '/stage/Source/Perihelion/Private/Tests/StageSpaceSpec.cpp',
+                lineNumber: 31,
+              },
+            ],
             fullTestPath: 'Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X',
             state: 'Fail',
           },

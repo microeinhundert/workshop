@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
+import { unindent } from '@microeinhundert/effect-kit';
 import { hermeticGit } from '@microeinhundert/git/testing';
 import { failing } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, String } from 'effect';
@@ -86,7 +87,12 @@ layer(NodeServices.layer, {
       deepStrictEqual(
         failure,
         AutomationTestsFailed.make({
-          message: '1 of 2 Automation tests did not pass: Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail).',
+          message: unindent`
+            1 of 2 Automation tests did not pass:
+            - Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail)
+              Expected 'How far upstage' to be 4.000000, but it was 3.000000.
+              Expected 'It is upstage' to be true. [/stage/Source/Perihelion/Private/Tests/StageSpaceSpec.cpp(31)]
+          `,
         }),
       );
     });

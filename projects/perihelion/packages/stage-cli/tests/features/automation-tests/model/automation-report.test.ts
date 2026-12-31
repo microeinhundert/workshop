@@ -16,10 +16,12 @@ const PASSED: AutomationReport = {
   succeededWithWarnings: 1,
   tests: [
     {
+      entries: [],
       fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
       state: 'Success',
     },
     {
+      entries: [],
       fullTestPath: 'Perihelion.StageSpace.Direction.keeps a direction’s length',
       state: 'Success',
     },
@@ -39,6 +41,7 @@ describe('Automation report', () => {
       succeededWithWarnings: 0,
       tests: [
         {
+          entries: [],
           fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
           state: 'Fail',
         },
@@ -48,7 +51,7 @@ describe('Automation report', () => {
     assertFailure(
       requireTestsPassed(report, Option.none()),
       AutomationTestsFailed.make({
-        message: '1 of 1 Automation test did not pass: Perihelion.StageSpace.Position.keeps the audience’s right at +Y (Fail).',
+        message: '1 of 1 Automation test did not pass:\n- Perihelion.StageSpace.Position.keeps the audience’s right at +Y (Fail)',
       }),
     );
   });
@@ -60,10 +63,12 @@ describe('Automation report', () => {
       succeededWithWarnings: 0,
       tests: [
         {
+          entries: [],
           fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
           state: 'Success',
         },
         {
+          entries: [],
           fullTestPath: 'Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X',
           state: 'Fail',
         },
@@ -73,7 +78,7 @@ describe('Automation report', () => {
     assertFailure(
       requireTestsPassed(report, Option.none()),
       AutomationTestsFailed.make({
-        message: '1 of 2 Automation tests did not pass: Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail).',
+        message: '1 of 2 Automation tests did not pass:\n- Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail)',
       }),
     );
   });
@@ -87,10 +92,12 @@ describe('Automation report', () => {
       succeededWithWarnings: 0,
       tests: [
         {
+          entries: [],
           fullTestPath: 'Perihelion.StageSpace.Direction.keeps a direction’s length',
           state: 'NotRun',
         },
         {
+          entries: [],
           fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
           state: 'InProcess',
         },
@@ -100,7 +107,7 @@ describe('Automation report', () => {
     assertFailure(
       requireTestsPassed(report, Option.none()),
       AutomationTestsFailed.make({
-        message: '2 of 2 Automation tests did not pass: Perihelion.StageSpace.Direction.keeps a direction’s length (NotRun), Perihelion.StageSpace.Position.keeps the audience’s right at +Y (InProcess).',
+        message: '2 of 2 Automation tests did not pass:\n- Perihelion.StageSpace.Direction.keeps a direction’s length (NotRun)\n- Perihelion.StageSpace.Position.keeps the audience’s right at +Y (InProcess)',
       }),
     );
   });

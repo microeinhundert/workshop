@@ -67,7 +67,12 @@ layer(NodeServices.layer)('Test command, where the engine ends otherwise than it
       deepStrictEqual(
         failure,
         AutomationTestsFailed.make({
-          message: '1 of 2 Automation tests did not pass: Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail).',
+          message: unindent`
+            1 of 2 Automation tests did not pass:
+            - Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail)
+              Expected 'How far upstage' to be 4.000000, but it was 3.000000.
+              Expected 'It is upstage' to be true. [/stage/Source/Perihelion/Private/Tests/StageSpaceSpec.cpp(31)]
+          `,
         }),
       );
       assert.include(errorText, 'The engine crashed as it exited');
