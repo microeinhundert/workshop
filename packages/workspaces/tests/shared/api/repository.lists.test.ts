@@ -62,7 +62,7 @@ layer(NodeServices.layer)('workspace lists', (it) => {
     });
   });
 
-  it.effect('lists the workspaces whose manifests a glob names, without those an exclusion takes out', () => {
+  it.effect.each([{ rule: '!modules/b' }, { rule: '!modules/b/*' }, { rule: '!modules/b/**' }, { rule: '!modules/b/package.json' }])('lists the workspaces whose manifests a glob names, without those $rule takes out', ({ rule }) => {
     return Effect.gen(function* () {
       const root = yield* fileTree({
         'modules/a/package.json': {
@@ -74,7 +74,7 @@ layer(NodeServices.layer)('workspace lists', (it) => {
       });
 
       const workspaces = yield* workspacesMatching(root, {
-        exclude: ['!modules/b'],
+        exclude: [rule],
         include: ['modules/*/package.json'],
       });
 

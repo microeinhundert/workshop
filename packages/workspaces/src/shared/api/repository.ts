@@ -1,5 +1,5 @@
 import { existsWhenReadable } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, PathFilter, pipe, Predicate, String } from 'effect';
 
 import { repositoryRoot } from '#src/shared/api/repository-root.ts';
 import { type ManifestGlobs, manifestGlobs, outsideGlob, workspaceGlobs } from '#src/shared/lib/workspace-globs.ts';
@@ -127,15 +127,13 @@ const insideRoot = (root: string, globs: readonly string[]) => {
 };
 
 /**
- * The workspaces whose manifests the globs match, below the root: `include` names
- * manifests (`packages/*\/package.json`) and `exclude` holds the `!` rules of
- * `FileSystem.glob`, which read nothing inside a folder they name. Sorted by folder, each
- * once; a folder without a manifest is left out, and a manifest without a name fails.
+ * The folders the manifest globs match, sorted, each once, those without a manifest
+ * included. The globs look for folders, so a `!` rule that names a manifest, or what a
+ * folder holds, says nothing to them and is asked of each folder's manifest after.
  */
-export const workspacesMatching = Effect.fn('workspacesMatching')(function* (root: string, { exclude, include }: ManifestGlobs, options: ReadOptions = DEFAULT_OPTIONS) {
+const foldersMatching = Effect.fn('foldersMatching')(function* (root: string, { exclude, include }: ManifestGlobs) {
   const fileSystem = yield* FileSystem.FileSystem;
-
-  yield* insideRoot(root, [...include, ...exclude]);
+  const excluded = PathFilter.fromInput(exclude);
 
   const found = yield* Effect.forEach(
     include,
@@ -149,7 +147,28 @@ export const workspacesMatching = Effect.fn('workspacesMatching')(function* (roo
     },
   );
 
-  const folders = pipe(found, Array.flatten, Array.map(String.replace(MANIFEST_SUFFIX, '')), Array.dedupe, Array.sort(String.Order));
+  return pipe(
+    found,
+    Array.flatten,
+    Array.map(String.replace(MANIFEST_SUFFIX, '')),
+    Array.dedupe,
+    Array.filter((folder) => {
+      return !PathFilter.excludes(excluded, `${folder}/package.json`);
+    }),
+    Array.sort(String.Order),
+  );
+});
+
+/**
+ * The workspaces whose manifests the globs match, below the root: `include` names
+ * manifests (`packages/*\/package.json`) and `exclude` holds the `!` rules of
+ * `FileSystem.glob`, which read nothing inside a folder they name. Sorted by folder, each
+ * once; a folder without a manifest is left out, and a manifest without a name fails.
+ */
+export const workspacesMatching = Effect.fn('workspacesMatching')(function* (root: string, globs: ManifestGlobs, options: ReadOptions = DEFAULT_OPTIONS) {
+  yield* insideRoot(root, [...globs.include, ...globs.exclude]);
+
+  const folders = yield* foldersMatching(root, globs);
 
   const workspaces = yield* Effect.forEach(
     folders,
