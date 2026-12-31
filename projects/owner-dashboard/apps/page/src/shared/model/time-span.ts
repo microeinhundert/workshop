@@ -119,3 +119,10 @@ export const spanWords = (span: TimeSpan, now: DateTime.Zoned): string => {
 
   return roughSpan(from, to, now);
 };
+
+/**
+ * Says when something is likely to come.
+ */
+export const expectedWords = (span: TimeSpan, now: DateTime.Zoned): string => {
+  return `Expected ${spanWords(span, now)}.`;
+};

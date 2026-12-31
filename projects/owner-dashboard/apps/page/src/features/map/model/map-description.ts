@@ -9,8 +9,8 @@ import { hasEngine, isWorking, type Session, sessionName } from '#src/features/m
 import type { MapRow, StreamOnMap, WorkMap } from '#src/features/map/model/work-map.ts';
 import { doneCount, progressOf, progressWords, streamName, type Ticket, ticketName, type WorkStream } from '#src/features/map/model/work-stream.ts';
 import { momentWords } from '#src/shared/model/moment-words.ts';
-import { spanWords } from '#src/shared/model/time-span.ts';
-import { countOf } from '#src/shared/model/wording.ts';
+import { expectedWords } from '#src/shared/model/time-span.ts';
+import { countOf, holdsWords, waitsWords } from '#src/shared/model/wording.ts';
 
 /**
  * A ticket or a pull request as a link of the map.
@@ -54,15 +54,11 @@ const attachmentFor = (gate: Gate, now: DateTime.Zoned): MapAttachment => {
 
   const details = [
     Option.map(expected, (span) => {
-      return `Expected ${spanWords(span, now)}.`;
+      return expectedWords(span, now);
     }),
     why,
-    Option.map(holds, (work) => {
-      return `Until you do it, this stands still: ${work}.`;
-    }),
-    Option.map(waits, (work) => {
-      return `Waits for: ${work}.`;
-    }),
+    Option.map(holds, holdsWords),
+    Option.map(waits, waitsWords),
   ];
 
   return {

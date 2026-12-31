@@ -5,7 +5,8 @@ import type { ReactElement, ReactNode } from 'react';
 import { mergeTick } from '#src/features/merges/model/merge-tick.ts';
 import { isReady, isTicked, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
-import { spanWords } from '#src/shared/model/time-span.ts';
+import { expectedWords } from '#src/shared/model/time-span.ts';
+import { waitsWords } from '#src/shared/model/wording.ts';
 import { ActionLink } from '#src/shared/ui/action-link.tsx';
 import { Check } from '#src/shared/ui/check.tsx';
 import { Entry } from '#src/shared/ui/entry.tsx';
@@ -70,8 +71,8 @@ const MergeDetails = ({ merge, now }: Pick<MergeEntryProps, 'merge' | 'now'>) =>
 
   return (
     <>
-      {Option.isSome(waits) && <Detail>Waits for: {waits.value}.</Detail>}
-      {Option.isSome(expected) && !isReady(merge) && <Detail>Expected {spanWords(expected.value, now)}.</Detail>}
+      {Option.isSome(waits) && <Detail>{waitsWords(waits.value)}</Detail>}
+      {Option.isSome(expected) && !isReady(merge) && <Detail>{expectedWords(expected.value, now)}</Detail>}
       {ticked && <Detail>I check it, then it leaves the list.</Detail>}
       {!ticked && Option.isSome(why) && <Detail>{why.value}</Detail>}
       {!ticked && Array.isReadonlyArrayNonEmpty(untested) && <Untested untested={untested} />}

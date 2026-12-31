@@ -3,6 +3,7 @@ import { Array, Function, Match, Option } from 'effect';
 import type { ReactElement } from 'react';
 
 import { commandCount, isDone, type Task } from '#src/features/tasks/model/task.ts';
+import { waitsWords } from '#src/shared/model/wording.ts';
 import { CopyableCode } from '#src/shared/ui/copyable-code.tsx';
 import { ReferenceList } from '#src/shared/ui/reference-list.tsx';
 
@@ -51,9 +52,7 @@ export const TaskSummary = ({ task }: TaskProps): ReactElement => {
   const { holds, waits, why } = task;
 
   const sentences = Array.getSomes([
-    Option.map(waits, (what) => {
-      return `Waits for: ${what}.`;
-    }),
+    Option.map(waits, waitsWords),
     Option.map(holds, (what) => {
       return `Until then this stands still: ${what}.`;
     }),

@@ -4,6 +4,7 @@ import type { PropsWithChildren, ReactElement } from 'react';
 import type { Appointment } from '#src/features/overview/model/appointment.ts';
 import type { Status } from '#src/features/overview/model/status.ts';
 import { spanWords } from '#src/shared/model/time-span.ts';
+import { holdsWords } from '#src/shared/model/wording.ts';
 
 import '#src/features/overview/ui/glance.css';
 
@@ -51,7 +52,7 @@ const NextAppointment = ({ appointment: { expected, holds, title }, now }: { rea
   return (
     <Fact figure={String.capitalize(spanWords(expected, now))} label="You are needed next">
       <Explanation>
-        {title}.{Option.isSome(holds) && ` Until you do it, this stands still: ${holds.value}.`}
+        {title}.{Option.isSome(holds) && ` ${holdsWords(holds.value)}`}
       </Explanation>
     </Fact>
   );
