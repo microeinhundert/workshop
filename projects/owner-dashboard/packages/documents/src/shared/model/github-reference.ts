@@ -17,11 +17,21 @@ export const REPOSITORY = {
 const REPOSITORY_URL = `https://github.com/${REPOSITORY.owner}/${REPOSITORY.name}`;
 
 /**
+ * What a reference leads to, as the paths of GitHub name it.
+ */
+const ReferenceKindSchema = Schema.Literals(['issues', 'pull']);
+
+/**
+ * What a reference leads to, as the paths of GitHub name it.
+ */
+type ReferenceKind = typeof ReferenceKindSchema.Type;
+
+/**
  * A reference as it is stored: a path into the repository. One that leads anywhere else is none.
  */
 const StoredReferenceSchema = Schema.Struct({
   label: readableKey(Schema.NonEmptyString),
-  to: Schema.TemplateLiteralParser([Schema.Literals(['issues', 'pull']), '/', DigitsNumberSchema]),
+  to: Schema.TemplateLiteralParser([ReferenceKindSchema, '/', DigitsNumberSchema]),
 });
 
 /**
@@ -36,7 +46,7 @@ const ShownReferenceSchema = Schema.Struct({
 /**
  * What a link to an issue or a pull request needs.
  */
-const shownReference = (kind: 'issues' | 'pull', number: number, label: string) => {
+const shownReference = (kind: ReferenceKind, number: number, label: string) => {
   return {
     label,
     number,
@@ -68,7 +78,7 @@ export const GithubReferenceSchema = StoredReferenceSchema.pipe(
 /**
  * Reads what is stored as its number alone.
  */
-const numberedReference = (kind: 'issues' | 'pull', name: string) => {
+const numberedReference = (kind: ReferenceKind, name: string) => {
   return Schema.Union([Schema.Int, DigitsNumberSchema]).pipe(
     Schema.check(Schema.isGreaterThan(0)),
     Schema.decodeTo(ShownReferenceSchema, {
