@@ -4,7 +4,6 @@
 
 #include "PixelLines.h"
 #include "RigLayout.h"
-#include "RigLights.h"
 #include "Score.h"
 #include "Score/Opening.h"
 #include "Score/ScoreSteps.h"
@@ -380,14 +379,14 @@ namespace Perihelion
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
 			const FRigFixture& Fixture = RigFixtures[Id];
-			const bool bIsOnHeldRail = Fixture.Carrier == ECarrier::Rail && Mirrors::IsHeld(Rails[Fixture.CarrierIndex]);
-			const bool bIsOnHeldBatten = Fixture.Carrier == ECarrier::FlownBatten && Mirrors::IsHeld(Flown[Fixture.CarrierIndex]);
+			const FPerihelionTrussParameters* const Held = RigLayout::EntryFor(Fixture.Carrier, Rails, Flown);
+			const bool bIsOnHeldCarrier = Held != nullptr && Mirrors::IsHeld(*Held);
 			const TOptional<int32> WaitingGobo = Fixtures[Id].WaitingGobo();
 			const bool bIsWaiting = WaitingGobo && *WaitingGobo != Frame.Fixtures[Id].RotatingGobo;
 
-			if (bIsOnHeldRail || bIsOnHeldBatten || bIsWaiting)
+			if (bIsOnHeldCarrier || bIsWaiting)
 			{
-				Frame.Fixtures[Id] = Score::FixtureAt(State, Fixture, RigLights::CarrierState(Frame, Fixture), WaitingGobo);
+				Frame.Fixtures[Id] = Score::FixtureAt(State, Fixture, RigLayout::CarrierState(Frame, Fixture.Carrier), WaitingGobo);
 			}
 		}
 

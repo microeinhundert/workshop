@@ -429,14 +429,6 @@ namespace
 	}
 
 	/**
-	 * Whether a rail or batten hangs as before.
-	 */
-	bool IsSame(const FTrussState& A, const FTrussState& B)
-	{
-		return A.Height == B.Height && A.Tilt == B.Tilt && A.Travel == B.Travel;
-	}
-
-	/**
 	 * Shines a light as a head's light says, with the intensity
 	 * it carries to its pool, hiding it when the head is dark.
 	 */
@@ -693,9 +685,8 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	{
 		const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
 		const FFixtureState State = StateOf(Frame, Index, Function, Groups);
-		const FTrussState* const Carrier = RigLights::CarrierState(Frame, Fixture);
-		const FTrussState CarrierNow = Carrier ? *Carrier : FTrussState();
-		const bool bCarrierMoved = !IsSame(CarrierNow, LastCarriers[Index]);
+		const FTrussState Carrier = RigLayout::CarrierState(Frame, Fixture.Carrier);
+		const bool bCarrierMoved = Carrier != LastCarriers[Index];
 
 		// A jet's fog moves through a beam that stands still, so while there is some every lit head is worked out.
 		const bool bIsCrossed = bHadPlumes && RigLights::Output(State) >= RigLights::DarkOutput;
@@ -707,7 +698,7 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 		const bool bTurned = !bHasShown || bCarrierMoved || State.Pan != LastStates[Index].Pan || State.Tilt != LastStates[Index].Tilt;
 		LastStates[Index] = State;
-		LastCarriers[Index] = CarrierNow;
+		LastCarriers[Index] = Carrier;
 		HeadPoses[Index] = RigLights::PoseFor(Fixture, State, Carrier);
 		bHasChanged[Index] = true;
 

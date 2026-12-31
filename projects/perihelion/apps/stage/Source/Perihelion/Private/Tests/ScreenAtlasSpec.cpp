@@ -77,7 +77,7 @@ void FScreenAtlasSpec::Define()
 		for (const FFace& Face : Faces())
 		{
 			const FFace* const First = Faces().FindByPredicate([&Face](const FFace& Other) {
-				return Other.Carrier == Face.Carrier && Other.bIsBack == Face.bIsBack && (Face.Carrier != ECarrier::Fixed || Other.Corner == Face.Corner);
+				return Other.Carrier.Kind == Face.Carrier.Kind && Other.bIsBack == Face.bIsBack && (Face.Carrier.Kind != ECarrierKind::Fixed || Other.Corner == Face.Corner);
 			});
 
 			if (!TestNotNull(TEXT("the first of its kind"), First))
@@ -85,7 +85,7 @@ void FScreenAtlasSpec::Define()
 				return;
 			}
 
-			const FVector2D Offset = CarrierOffset(Face.Carrier, Face.CarrierIndex);
+			const FVector2D Offset = CarrierOffset(Face.Carrier);
 			TestTrue(TEXT("offset"), Coordinates(Face).Min.Equals(Coordinates(*First).Min + Offset, 1e-9));
 			TestTrue(TEXT("offset of the far corner"), Coordinates(Face).Max.Equals(Coordinates(*First).Max + Offset, 1e-9));
 		}

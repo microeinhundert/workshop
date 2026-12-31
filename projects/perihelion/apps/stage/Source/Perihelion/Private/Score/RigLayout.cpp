@@ -66,16 +66,16 @@ namespace Perihelion::RigLayout
 		/**
 		 * A carrier's centre at rest: a rail's or flown batten's in the plot, the plan's origin for a fixed one.
 		 */
-		FVector RestPosition(const ECarrier Carrier, const int32 Index)
+		FVector RestPosition(const FCarrier& Carrier)
 		{
-			switch (Carrier)
+			switch (Carrier.Kind)
 			{
-				case ECarrier::Fixed:
+				case ECarrierKind::Fixed:
 					return FVector::ZeroVector;
-				case ECarrier::Rail:
-					return Rails()[Index].Position;
-				case ECarrier::FlownBatten:
-					return FlownBattens()[Index].Position;
+				case ECarrierKind::Rail:
+					return Rails()[Carrier.Index].Position;
+				case ECarrierKind::FlownBatten:
+					return FlownBattens()[Carrier.Index].Position;
 			}
 
 			checkNoEntry();
@@ -224,6 +224,27 @@ namespace Perihelion::RigLayout
 		}
 
 		/**
+		 * The rails and the flown battens as carriers, each in its list's order.
+		 */
+		TStaticArray<FCarrier, MovingCarrierCount> MakeMovingCarriers()
+		{
+			TStaticArray<FCarrier, MovingCarrierCount> Carriers;
+			int32 Next = 0;
+
+			for (const FRail& Rail : Rails())
+			{
+				Carriers[Next++] = FCarrier{ECarrierKind::Rail, Rail.Index};
+			}
+
+			for (const FFlownBatten& Batten : FlownBattens())
+			{
+				Carriers[Next++] = FCarrier{ECarrierKind::FlownBatten, Batten.Index};
+			}
+
+			return Carriers;
+		}
+
+		/**
 		 * The moving heads, group by group: a head's place here is its id.
 		 */
 		TStaticArray<FRigFixture, FixtureCount> MakeFixtures(const TConstArrayView<FRail> Rails, const TConstArrayView<FFlownBatten> Battens, const TConstArrayView<FGapColumn> Columns)
@@ -232,30 +253,30 @@ namespace Perihelion::RigLayout
 			int32 Next = 0;
 
 			/**
-			 * Hangs or stands the next head at a position in its carrier's frame, whose place at rest it is given.
+			 * Hangs or stands the next head at a position in its carrier's frame.
 			 */
-			const auto Add = [&Fixtures, &Next](const EFixtureGroup Group, const double Cell, const FVector& Position, const FVector& CarrierPosition, const EMounting Mounting, const ECarrier Carrier, const int32 CarrierIndex) {
-				Fixtures[Next++] = FRigFixture{Group, Cell, Position, CarrierPosition + Position, Mounting, Carrier, CarrierIndex};
+			const auto Add = [&Fixtures, &Next](const EFixtureGroup Group, const double Cell, const FVector& Position, const EMounting Mounting, const FCarrier& Carrier = FCarrier()) {
+				Fixtures[Next++] = FRigFixture{Group, Cell, Position, RestPosition(Carrier) + Position, Mounting, Carrier};
 			};
 
 			for (int32 Cell = -32; Cell <= 32; ++Cell)
 			{
 				if (!IsOnFlameUnit(Cell * 1.2))
 				{
-					Add(EFixtureGroup::Apron, Cell, FVector(Cell * 1.2, 2.025, 5.0), FVector::ZeroVector, EMounting::Upright, ECarrier::Fixed, 0);
+					Add(EFixtureGroup::Apron, Cell, FVector(Cell * 1.2, 2.025, 5.0), EMounting::Upright);
 				}
 			}
 
 			for (int32 Cell = -32; Cell <= 32; ++Cell)
 			{
-				Add(EFixtureGroup::RearTruss, Cell, FVector(Cell * 1.2, 18.19, -8.0), FVector::ZeroVector, EMounting::Hung, ECarrier::Fixed, 0);
+				Add(EFixtureGroup::RearTruss, Cell, FVector(Cell * 1.2, 18.19, -8.0), EMounting::Hung);
 			}
 
 			for (const FRail& Rail : Rails)
 			{
 				for (int32 Cell = -3; Cell <= 3; ++Cell)
 				{
-					Add(EFixtureGroup::Rails, Cell, FVector(Cell * 1.29, -HangDrop, 0.0), Rail.Position, EMounting::Hung, ECarrier::Rail, Rail.Index);
+					Add(EFixtureGroup::Rails, Cell, FVector(Cell * 1.29, -HangDrop, 0.0), EMounting::Hung, FCarrier{ECarrierKind::Rail, Rail.Index});
 				}
 			}
 
@@ -263,13 +284,13 @@ namespace Perihelion::RigLayout
 			{
 				for (int32 Cell = 0; Cell < 13; ++Cell)
 				{
-					Add(EFixtureGroup::Ladders, Cell, FVector(Side * LadderX, 2.4 + Backdrop::HeadPitch * Cell, LadderZ), FVector::ZeroVector, EMounting::Hung, ECarrier::Fixed, 0);
+					Add(EFixtureGroup::Ladders, Cell, FVector(Side * LadderX, 2.4 + Backdrop::HeadPitch * Cell, LadderZ), EMounting::Hung);
 				}
 			}
 
 			for (int32 Cell = -14; Cell <= 14; ++Cell)
 			{
-				Add(EFixtureGroup::BackRow, Cell, FVector(Cell * 1.16, 3.285, -14.53), FVector::ZeroVector, EMounting::Upright, ECarrier::Fixed, 0);
+				Add(EFixtureGroup::BackRow, Cell, FVector(Cell * 1.16, 3.285, -14.53), EMounting::Upright);
 			}
 
 			for (const FFlownBatten& Batten : Battens)
@@ -278,7 +299,7 @@ namespace Perihelion::RigLayout
 				{
 					const double Cell = Head - 3.5;
 					const EFixtureGroup Group = static_cast<EFixtureGroup>(static_cast<int32>(EFixtureGroup::FlownFront) + Batten.Bank);
-					Add(Group, Cell, FVector(Cell * 1.09, -HangDrop, 0.0), Batten.Position, EMounting::Hung, ECarrier::FlownBatten, Batten.Index);
+					Add(Group, Cell, FVector(Cell * 1.09, -HangDrop, 0.0), EMounting::Hung, FCarrier{ECarrierKind::FlownBatten, Batten.Index});
 				}
 			}
 
@@ -288,7 +309,7 @@ namespace Perihelion::RigLayout
 				{
 					if (!Algo::Find(Column.ProjectorPlaces, Place))
 					{
-						Add(EFixtureGroup::GapColumns, Place, Column.PlaceAt(Place), FVector::ZeroVector, EMounting::Hung, ECarrier::Fixed, 0);
+						Add(EFixtureGroup::GapColumns, Place, Column.PlaceAt(Place), EMounting::Hung);
 					}
 				}
 			}
@@ -341,20 +362,44 @@ namespace Perihelion::RigLayout
 		return Bank >= 0 && Bank < FlownBankCount ? TOptional<int32>(Bank) : TOptional<int32>();
 	}
 
-	FTrussState RestState(const ECarrier Carrier, const int32 Index)
+	TConstArrayView<FCarrier> MovingCarriers()
 	{
-		return {.Height = RestPosition(Carrier, Index).Y};
+		static const TStaticArray<FCarrier, MovingCarrierCount> Carriers = MakeMovingCarriers();
+
+		return MakeArrayView(Carriers.GetData(), Carriers.Num());
 	}
 
-	FTransform CarrierTransform(const ECarrier Carrier, const int32 Index, const FTrussState& State)
+	FTrussState RestState(const FCarrier& Carrier)
 	{
-		if (Carrier == ECarrier::Fixed)
+		return {.Height = RestPosition(Carrier).Y};
+	}
+
+	FTrussState CarrierState(const FShowFrame& Frame, const FCarrier& Carrier)
+	{
+		const FTrussState* const Hung = EntryFor(Carrier, Frame.Rails, Frame.Flown);
+
+		return Hung ? *Hung : RestState(Carrier);
+	}
+
+	FTransform CarrierTransform(const FCarrier& Carrier, const FTrussState& State)
+	{
+		if (Carrier.Kind == ECarrierKind::Fixed)
 		{
 			return FTransform::Identity;
 		}
 
-		const FVector Rest = RestPosition(Carrier, Index);
+		const FVector Rest = RestPosition(Carrier);
 
 		return FTransform(StageSpace::PlanTurn(FVector::ZAxisVector, State.Tilt), FVector(Rest.X, State.Height, Rest.Z));
+	}
+
+	FTransform CarrierTransform(const FShowFrame& Frame, const FCarrier& Carrier)
+	{
+		return CarrierTransform(Carrier, CarrierState(Frame, Carrier));
+	}
+
+	FVector PlanPositionOf(const FRigFixture& Fixture, const FTrussState& Carrier)
+	{
+		return CarrierTransform(Fixture.Carrier, Carrier).TransformPosition(Fixture.Position);
 	}
 }

@@ -216,7 +216,7 @@ private:
 	TArray<Perihelion::FFixtureState> LastStates;
 
 	/**
-	 * How the carrier of each head hung as last shown; at its default for a fixed head.
+	 * How the carrier of each head hung as last shown.
 	 */
 	TArray<Perihelion::FTrussState> LastCarriers;
 

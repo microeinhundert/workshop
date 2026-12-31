@@ -134,7 +134,7 @@ _Avoid_: Orientation, hang
 _In the docs_: left out
 
 **Carrier**:
-What a **Fixture** stands or hangs on: the **Stage** or a fixed truss, a **Rail** or a **Flown batten**. A moving **Carrier** takes its **Fixtures** with it, and its tilt turns their frame.
+What a **Fixture**, a screen or a truss stands or hangs on: the **Stage** or a fixed truss, a **Rail** or a **Flown batten**. A moving **Carrier** takes what it holds with it, and its tilt turns the frame of all of it.
 _Avoid_: Parent, mount, truss (for this sense)
 _In the docs_: left out
 

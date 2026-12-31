@@ -79,7 +79,7 @@ namespace
 		}
 
 		const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
-		const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
+		const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLayout::CarrierState(Frame, Fixture.Carrier));
 		const FVector ToPlace = Place - Pose.Lens;
 		const double Along = ToPlace | Pose.Beam;
 
@@ -215,7 +215,7 @@ namespace
 
 			if (RigLights::Output(Frame.Fixtures[Head]) > RigLights::DarkOutput)
 			{
-				const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], nullptr);
+				const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], RigLayout::CarrierState(Frame, Fixture.Carrier));
 				const FVector ToHead = PropsLayout::PerformerHead() - Pose.Pivot;
 				Passes.Add((ToHead - Pose.Beam * (ToHead | Pose.Beam)).Size());
 			}

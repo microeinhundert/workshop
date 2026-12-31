@@ -172,32 +172,16 @@ namespace Perihelion::RigLights
 		return {.Scattered = Light.Color * Filters * static_cast<float>(LensScatter * Lumens / LensArea), .FieldSine = FMath::Sin(HalfZoom), .Frost = Image.FrostShare};
 	}
 
-	const FTrussState* CarrierState(const FShowFrame& Frame, const FRigFixture& Fixture)
+	FHeadPose PoseFor(const FRigFixture& Fixture, const FFixtureState& State, const FTrussState& Carrier)
 	{
-		switch (Fixture.Carrier)
-		{
-			case ECarrier::Rail:
-				return &Frame.Rails[Fixture.CarrierIndex];
-
-			case ECarrier::FlownBatten:
-				return &Frame.Flown[Fixture.CarrierIndex];
-
-			default:
-				return nullptr;
-		}
-	}
-
-	FHeadPose PoseFor(const FRigFixture& Fixture, const FFixtureState& State, const FTrussState* const Carrier)
-	{
-		const double CarrierTilt = Carrier ? Carrier->Tilt : 0.0;
 		const FixtureAim::FPanTilt PanTilt{State.Pan, State.Tilt};
 
 		FHeadPose Pose;
-		Pose.Pivot = Carrier ? RigLayout::CarrierTransform(Fixture.Carrier, Fixture.CarrierIndex, *Carrier).TransformPosition(Fixture.Position) : Fixture.PlanPosition;
-		Pose.Base = FixtureAim::BaseRotation(Fixture.Mounting, CarrierTilt);
-		Pose.Yoke = FixtureAim::YokeRotation(Fixture.Mounting, CarrierTilt, State.Pan);
-		Pose.Head = FixtureAim::HeadRotation(Fixture.Mounting, CarrierTilt, PanTilt);
-		Pose.Beam = FixtureAim::Direction(Fixture.Mounting, CarrierTilt, PanTilt);
+		Pose.Pivot = RigLayout::PlanPositionOf(Fixture, Carrier);
+		Pose.Base = FixtureAim::BaseRotation(Fixture.Mounting, Carrier.Tilt);
+		Pose.Yoke = FixtureAim::YokeRotation(Fixture.Mounting, Carrier.Tilt, State.Pan);
+		Pose.Head = FixtureAim::HeadRotation(Fixture.Mounting, Carrier.Tilt, PanTilt);
+		Pose.Beam = FixtureAim::Direction(Fixture.Mounting, Carrier.Tilt, PanTilt);
 		Pose.Top = Pose.Head.RotateVector(-FVector::ZAxisVector);
 		Pose.Lens = Pose.Pivot + LensDistance * Pose.Beam;
 

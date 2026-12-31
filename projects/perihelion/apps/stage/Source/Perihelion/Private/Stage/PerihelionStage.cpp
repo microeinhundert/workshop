@@ -101,23 +101,9 @@ namespace
 	/**
 	 * A carrier's transform in Unreal's world, relative to the stage's root, for its state.
 	 */
-	FTransform CarrierPose(const ECarrier Carrier, const int32 Index, const FTrussState& State)
+	FTransform CarrierPose(const FCarrier& Carrier, const FTrussState& State)
 	{
-		return StageSpace::Transform(RigLayout::CarrierTransform(Carrier, Index, State));
-	}
-
-	/**
-	 * Moves the carriers whose state differs from the one shown, every one where none was shown yet.
-	 */
-	template <uint32 Count> void MoveCarriers(const ECarrier Carrier, const TConstArrayView<TObjectPtr<USceneComponent>> Roots, const TStaticArray<FTrussState, Count>& Shown, const TStaticArray<FTrussState, Count>& Next, const bool bIsFirst)
-	{
-		for (int32 Index = 0; Index < static_cast<int32>(Count); ++Index)
-		{
-			if (bIsFirst || !(Shown[Index] == Next[Index]))
-			{
-				Roots[Index]->SetRelativeTransform(CarrierPose(Carrier, Index, Next[Index]));
-			}
-		}
+		return StageSpace::Transform(RigLayout::CarrierTransform(Carrier, State));
 	}
 }
 
@@ -138,22 +124,25 @@ APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 	USceneComponent* const Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	SetRootComponent(Root);
 
-	const auto NewCarrier = [this, Root](const ECarrier Carrier, const int32 Index, const TCHAR* const Kind) {
-		USceneComponent* const Holder = CreateDefaultSubobject<USceneComponent>(FName(FString::Printf(TEXT("%s%d"), Kind, Index)));
+	/**
+	 * The root of what a rail or flown batten holds, at the carrier's rest.
+	 */
+	const auto NewCarrier = [this, Root](const FCarrier& Carrier, const TCHAR* const Kind) {
+		USceneComponent* const Holder = CreateDefaultSubobject<USceneComponent>(FName(FString::Printf(TEXT("%s%d"), Kind, Carrier.Index)));
 		Holder->SetupAttachment(Root);
-		Holder->SetRelativeTransform(CarrierPose(Carrier, Index, RigLayout::RestState(Carrier, Index)));
+		Holder->SetRelativeTransform(CarrierPose(Carrier, RigLayout::RestState(Carrier)));
 
 		return Holder;
 	};
 
 	for (int32 Rail = 0; Rail < RailCount; ++Rail)
 	{
-		Rails.Add(NewCarrier(ECarrier::Rail, Rail, TEXT("Rail")));
+		Rails.Add(NewCarrier(FCarrier{ECarrierKind::Rail, Rail}, TEXT("Rail")));
 	}
 
 	for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
 	{
-		Flown.Add(NewCarrier(ECarrier::FlownBatten, Batten, TEXT("Flown")));
+		Flown.Add(NewCarrier(FCarrier{ECarrierKind::FlownBatten, Batten}, TEXT("Flown")));
 	}
 
 	LightReach = CreateDefaultSubobject<UPerihelionLightReach>(TEXT("LightReach"));
@@ -311,16 +300,11 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	}
 }
 
-USceneComponent& APerihelionStage::Carrier(const ECarrier Carrier, const int32 Index) const
+USceneComponent& APerihelionStage::CarrierRoot(const FCarrier& Carrier) const
 {
-	switch (Carrier)
+	if (const TObjectPtr<USceneComponent>* const Moving = RigLayout::EntryFor(Carrier, Rails, Flown))
 	{
-		case ECarrier::Rail:
-			return *Rails[Index];
-		case ECarrier::FlownBatten:
-			return *Flown[Index];
-		case ECarrier::Fixed:
-			break;
+		return **Moving;
 	}
 
 	return *GetRootComponent();
@@ -660,9 +644,19 @@ void APerihelionStage::ShowFrame()
 	}
 
 	const bool bIsFirst = !FrameRevision.IsSet();
-	const TStaticArray<FTrussState, RailCount> RailsShown = Frame.Rails;
-	const TStaticArray<FTrussState, FlownBattenCount> FlownShown = Frame.Flown;
-	Frame = Desk->Frame();
+	FShowFrame Next = Desk->Frame();
+
+	for (const FCarrier& Carrier : RigLayout::MovingCarriers())
+	{
+		const FTrussState Hung = RigLayout::CarrierState(Next, Carrier);
+
+		if (bIsFirst || Hung != RigLayout::CarrierState(Frame, Carrier))
+		{
+			CarrierRoot(Carrier).SetRelativeTransform(CarrierPose(Carrier, Hung));
+		}
+	}
+
+	Frame = MoveTemp(Next);
 	// By the transport, not the show's clock, which a console may program to another moment.
 	Frame.Cameras = Views::Places(Frame.Show.Clock.Act, Desk->AmbientSeconds());
 	FrameRevision = Revision;
@@ -672,9 +666,6 @@ void APerihelionStage::ShowFrame()
 		ShowParameters::Push(*Written, Frame.Show);
 		ShowParameters::SetWallLevel(*Written, static_cast<float>(Frame.Show.Screens.WallLevel));
 	}
-
-	MoveCarriers(ECarrier::Rail, Rails, RailsShown, Frame.Rails, bIsFirst);
-	MoveCarriers(ECarrier::FlownBatten, Flown, FlownShown, Frame.Flown, bIsFirst);
 
 	for (UPerihelionStagePart* const Part : Parts)
 	{

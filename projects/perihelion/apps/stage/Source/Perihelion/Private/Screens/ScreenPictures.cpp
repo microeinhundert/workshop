@@ -189,26 +189,6 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * Where a face's carrier stands in a frame.
-		 */
-		FTransform CarrierIn(const FShowFrame& Frame, const ScreenAtlas::FFace& Face)
-		{
-			switch (Face.Carrier)
-			{
-				case ECarrier::Fixed:
-					return FTransform::Identity;
-				case ECarrier::Rail:
-					return RigLayout::CarrierTransform(Face.Carrier, Face.CarrierIndex, Frame.Rails[Face.CarrierIndex]);
-				case ECarrier::FlownBatten:
-					return RigLayout::CarrierTransform(Face.Carrier, Face.CarrierIndex, Frame.Flown[Face.CarrierIndex]);
-			}
-
-			checkNoEntry();
-
-			return FTransform::Identity;
-		}
-
-		/**
 		 * The faces one of the show's own pictures is on in a frame, as they hang,
 		 * from the left and numbered so among all the LED faces.
 		 */
@@ -360,7 +340,7 @@ namespace Perihelion::ScreenPictures
 	FStageFaceMap WindowIn(const FShowFrame& Frame, const int32 Face)
 	{
 		const ScreenAtlas::FFace& Asked = ScreenAtlas::Faces()[Face];
-		FStageFaceMap Window = WindowOf(Asked, CarrierIn(Frame, Asked));
+		FStageFaceMap Window = WindowOf(Asked, RigLayout::CarrierTransform(Frame, Asked.Carrier));
 		Window.PanelCount = 1;
 
 		return Window;

@@ -68,13 +68,13 @@ namespace
 	/**
 	 * The clamps of the fixtures one carrier holds, in its frame.
 	 */
-	TArray<FTransform> Clamps(const ECarrier Carrier, const int32 CarrierIndex)
+	TArray<FTransform> Clamps(const FCarrier& Carrier)
 	{
 		TArray<FTransform> Result;
 
 		for (const FRigFixture& Fixture : RigLayout::Fixtures())
 		{
-			if (PropsLayout::MountOf(Fixture) == PropsLayout::EFixtureMount::Clamp && Fixture.Carrier == Carrier && Fixture.CarrierIndex == CarrierIndex)
+			if (PropsLayout::MountOf(Fixture) == PropsLayout::EFixtureMount::Clamp && Fixture.Carrier == Carrier)
 			{
 				Result.Add(FTransform(Hung, Fixture.Position));
 			}
@@ -89,16 +89,18 @@ void UPerihelionPropsPart::Build()
 	// The fixtures' mounts: pads under the standing ones, clamps over the hung
 	// ones, on the stage and on each carrier, the ladders' steel and masts.
 	NewInstancedPiece(TEXT("BasePads"), *this, StageAssets::FixtureBasePadMesh, Placements(PropsLayout::BasePads()));
-	NewInstancedPiece(TEXT("StageClamps"), *this, StageAssets::FixtureClampMesh, Clamps(ECarrier::Fixed, 0));
+	NewInstancedPiece(TEXT("StageClamps"), *this, StageAssets::FixtureClampMesh, Clamps(FCarrier()));
 
 	for (int32 Rail = 0; Rail < RailCount; ++Rail)
 	{
-		NewInstancedPiece(*FString::Printf(TEXT("PropsRail%dClamps"), Rail), Carrier(ECarrier::Rail, Rail), StageAssets::FixtureClampMesh, Clamps(ECarrier::Rail, Rail));
+		const FCarrier Holder{ECarrierKind::Rail, Rail};
+		NewInstancedPiece(*FString::Printf(TEXT("PropsRail%dClamps"), Rail), CarrierRoot(Holder), StageAssets::FixtureClampMesh, Clamps(Holder));
 	}
 
 	for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
 	{
-		NewInstancedPiece(*FString::Printf(TEXT("PropsFlown%dClamps"), Batten), Carrier(ECarrier::FlownBatten, Batten), StageAssets::FixtureClampMesh, Clamps(ECarrier::FlownBatten, Batten));
+		const FCarrier Holder{ECarrierKind::FlownBatten, Batten};
+		NewInstancedPiece(*FString::Printf(TEXT("PropsFlown%dClamps"), Batten), CarrierRoot(Holder), StageAssets::FixtureClampMesh, Clamps(Holder));
 	}
 
 	NewMeshPiece(TEXT("Rigging"), *this, StageAssets::PropsRiggingMesh);

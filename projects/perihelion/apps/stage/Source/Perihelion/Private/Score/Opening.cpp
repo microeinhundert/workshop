@@ -268,7 +268,7 @@ namespace Perihelion::Opening
 		 * A head: its look, and from the ring on its way onto the mark it has in the show's first look,
 		 * where a head without a look stands all along, with the flags in for the light of the hit.
 		 */
-		FFixtureState HeadIn(const double Beat, const FShowState& First, const FRigFixture& Fixture, const FTrussState* const Carrier)
+		FFixtureState HeadIn(const double Beat, const FShowState& First, const FRigFixture& Fixture, const FTrussState& Carrier)
 		{
 			FFixtureState Channels = FixtureAt(First, Fixture, Carrier);
 			Channels.Dimmer = 0.0;
@@ -286,7 +286,7 @@ namespace Perihelion::Opening
 				return Channels;
 			}
 
-			const FixtureAim::FPanTilt Aim = FixtureAim::PanTiltFor(Fixture.Mounting, Carrier ? Carrier->Tilt : 0.0, Look->Focus, Look->PanHome);
+			const FixtureAim::FPanTilt Aim = FixtureAim::PanTiltFor(Fixture.Mounting, Carrier.Tilt, Look->Focus, Look->PanHome);
 			const double Marked = Envelope::SoftFade(Beat, MarkBeat, MarkedBeat);
 			Channels.Pan = FMath::Lerp(Aim.Pan, Channels.Pan, Marked);
 			Channels.Tilt = FMath::Lerp(Aim.Tilt, Channels.Tilt, Marked);
@@ -392,7 +392,7 @@ namespace Perihelion::Opening
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
 			const FRigFixture& Fixture = RigLayout::Fixtures()[Id];
-			Frame.Fixtures[Id] = HeadIn(Beat, First, Fixture, RigLights::CarrierState(Frame, Fixture));
+			Frame.Fixtures[Id] = HeadIn(Beat, First, Fixture, RigLayout::CarrierState(Frame, Fixture.Carrier));
 		}
 
 		return Frame;

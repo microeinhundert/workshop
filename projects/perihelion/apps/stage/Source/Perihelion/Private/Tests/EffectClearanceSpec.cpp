@@ -34,7 +34,7 @@ void TestRoom(const TCHAR* const Device, const FVector& Foot)
 		const bool bIsLevel = Away.Y > 0.0 && Away.Y < ReachUp;
 		const double Room = FVector2D(Away.X, Away.Z).Size();
 
-		if (Fixture.Carrier == Perihelion::ECarrier::Fixed && bIsLevel && Room < Least)
+		if (Fixture.Carrier.Kind == Perihelion::ECarrierKind::Fixed && bIsLevel && Room < Least)
 		{
 			AddError(FString::Printf(TEXT("%s at x %.2f stands %.0f cm from the head at x %.2f, which needs %.0f"), Device, Foot.X, Room * 100.0, Fixture.PlanPosition.X, Least * 100.0));
 		}

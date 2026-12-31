@@ -305,18 +305,7 @@ namespace Perihelion::Score
 		for (int32 Index = 0; Index < FixtureCount; ++Index)
 		{
 			const FRigFixture& Fixture = Fixtures[Index];
-			const FTrussState* Carrier = nullptr;
-
-			if (Fixture.Carrier == ECarrier::Rail)
-			{
-				Carrier = &Frame.Rails[Fixture.CarrierIndex];
-			}
-			else if (Fixture.Carrier == ECarrier::FlownBatten)
-			{
-				Carrier = &Frame.Flown[Fixture.CarrierIndex];
-			}
-
-			Frame.Fixtures[Index] = FixtureAt(State, Fixture, Carrier);
+			Frame.Fixtures[Index] = FixtureAt(State, Fixture, RigLayout::CarrierState(Frame, Fixture.Carrier));
 		}
 
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())

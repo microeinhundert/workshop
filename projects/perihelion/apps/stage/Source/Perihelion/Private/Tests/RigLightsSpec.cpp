@@ -150,7 +150,7 @@ static Perihelion::RigLights::FHeadLight Design(const Perihelion::FShowFrame& Fr
 
 	const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
 	const FFixtureState& State = Frame.Fixtures[Index];
-	const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
+	const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLayout::CarrierState(Frame, Fixture.Carrier));
 	const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
 	return RigLights::LightFor(State, Image, RigLights::ThrowFor(Pose));
 }
@@ -193,7 +193,7 @@ static Perihelion::FShowFrame ApronGoboFrame()
 		State.Prism = EPrism::None;
 		State.ColorWheel = 0.0;
 		const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
-		State.FocusDistance = RigLights::ThrowFor(RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture)));
+		State.FocusDistance = RigLights::ThrowFor(RigLights::PoseFor(Fixture, State, RigLayout::CarrierState(Frame, Fixture.Carrier)));
 
 		for (FFramingBlade& Blade : State.Framing)
 		{
@@ -267,7 +267,7 @@ void TestBeamsDraw(const Perihelion::FShowFrame& Frame, const UInstancedStaticMe
 		}
 
 		const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
-		const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Index], RigLights::CarrierState(Frame, Fixture));
+		const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Index], RigLayout::CarrierState(Frame, Fixture.Carrier));
 		const RigLights::FHeadBeam Beam = RigLights::BeamFor(Pose, Light);
 		const TConstArrayView<float> Data = TConstArrayView<float>(Beams.PerInstanceSMCustomData).Slice(Index * RigLights::BeamDataFloats, RigLights::BeamDataFloats);
 		const FLinearColor Intensity = (Light.Color * static_cast<float>(Light.Candelas)).CopyWithNewOpacity(1.0f);
@@ -335,13 +335,13 @@ void TestHeadsTurn(const Perihelion::FShowFrame& Frame, const UInstancedStaticMe
 	{
 		const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
 		const FFixtureState& State = Frame.Fixtures[Index];
-		const FTrussState* const Carrier = RigLights::CarrierState(Frame, Fixture);
+		const FTrussState Carrier = RigLayout::CarrierState(Frame, Fixture.Carrier);
 		FTransform Actual;
 		Heads.GetInstanceTransform(Index, Actual, true);
 
 		// The head is modelled with its lens looking along the plan's +z; its pivot is the fixture's.
 		const FVector Lens = Actual.TransformVectorNoScale(StageSpace::Direction(FVector(0.0, 0.0, 1.0)));
-		const FVector Aim = StageSpace::Direction(FixtureAim::Direction(Fixture.Mounting, Carrier ? Carrier->Tilt : 0.0, {State.Pan, State.Tilt}));
+		const FVector Aim = StageSpace::Direction(FixtureAim::Direction(Fixture.Mounting, Carrier.Tilt, {State.Pan, State.Tilt}));
 
 		TestTrue(FString::Printf(TEXT("Head %d's lens %.3f degrees off its beam"), Index, DegreesBetween(Lens, Aim)), DegreesBetween(Lens, Aim) <= 0.1);
 		TestTrue(FString::Printf(TEXT("Head %d at its pivot"), Index), Actual.GetLocation().Equals(StageSpace::Position(RigLights::PoseFor(Fixture, State, Carrier).Pivot), Millimetre));
@@ -390,8 +390,8 @@ void TestLightsShow(const double Seconds)
 		}
 
 		++Lit;
-		const FTrussState* const Carrier = RigLights::CarrierState(Frame, Fixture);
-		const FVector Aim = StageSpace::Direction(FixtureAim::Direction(Fixture.Mounting, Carrier ? Carrier->Tilt : 0.0, {State.Pan, State.Tilt}));
+		const FTrussState Carrier = RigLayout::CarrierState(Frame, Fixture.Carrier);
+		const FVector Aim = StageSpace::Direction(FixtureAim::Direction(Fixture.Mounting, Carrier.Tilt, {State.Pan, State.Tilt}));
 		const double Off = DegreesBetween(Light->GetForwardVector(), Aim);
 		const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, Carrier);
 		const FVector Lens = StageSpace::Position(Pose.Lens);
@@ -676,7 +676,7 @@ void FRigLightsSpec::DescribeHead()
 			State.Pan = 30.0;
 			State.Tilt = 60.0;
 
-			const RigLights::FHeadPose Pose = RigLights::PoseFor(Apron, State, nullptr);
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Apron, State, RigLayout::RestState(Apron.Carrier));
 			const FVector Beam = FixtureAim::Direction(Apron.Mounting, 0.0, {30.0, 60.0});
 
 			TestEqual(TEXT("Pivot"), Pose.Pivot, Apron.PlanPosition, 1e-6);
@@ -692,7 +692,7 @@ void FRigLightsSpec::DescribeHead()
 			State.Pan = -20.0;
 			State.Tilt = 35.0;
 
-			const RigLights::FHeadPose Pose = RigLights::PoseFor(RearTruss, State, nullptr);
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(RearTruss, State, RigLayout::RestState(RearTruss.Carrier));
 			const RigLights::FHeadBeam Beam = RigLights::BeamFor(Pose, OpenLight(State));
 
 			TestEqual(TEXT("Axis"), Beam.Axis, Pose.Beam, 1e-9);
@@ -927,7 +927,7 @@ void FRigLightsSpec::DescribeRig()
 
 			const FFixtureState& State = Frame.Fixtures[Index];
 			const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
-			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLayout::CarrierState(Frame, Fixture.Carrier));
 			const RigLights::FHeadLight Light = Design(Frame, Index);
 			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
 			const FTransform& Component = Beams->GetComponentTransform();

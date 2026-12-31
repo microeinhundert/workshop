@@ -82,8 +82,7 @@ namespace Perihelion::JetLights
 				continue;
 			}
 
-			const FTrussState* const Carrier = RigLights::CarrierState(Frame, Fixtures[Index]);
-			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixtures[Index], State, Carrier);
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixtures[Index], State, RigLayout::CarrierState(Frame, Fixtures[Index].Carrier));
 			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
 			const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, State.FocusDistance);
 

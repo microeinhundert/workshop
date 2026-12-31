@@ -41,7 +41,7 @@ namespace Perihelion::ConfettiLight
 	{
 		const TConstArrayView<SmokeAir::FSmokeRegion> Standing = SmokeAir::ScreenRegions();
 		TArray<FRegion> Regions;
-		Regions.Reserve(Standing.Num() + FlownRegions * (RailCount + FlownBattenCount));
+		Regions.Reserve(Standing.Num() + FlownRegions * MovingCarrierCount);
 
 		for (const SmokeAir::FSmokeRegion& Region : Standing)
 		{
@@ -50,10 +50,9 @@ namespace Perihelion::ConfettiLight
 
 		for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
 		{
-			if (Face.Carrier != ECarrier::Fixed && !Face.bIsBack)
+			if (Face.Carrier.Kind != ECarrierKind::Fixed && !Face.bIsBack)
 			{
-				const FTrussState& Hung = Face.Carrier == ECarrier::Rail ? Frame.Rails[Face.CarrierIndex] : Frame.Flown[Face.CarrierIndex];
-				AddFlown(Regions, Face, RigLayout::CarrierTransform(Face.Carrier, Face.CarrierIndex, Hung));
+				AddFlown(Regions, Face, RigLayout::CarrierTransform(Frame, Face.Carrier));
 			}
 		}
 

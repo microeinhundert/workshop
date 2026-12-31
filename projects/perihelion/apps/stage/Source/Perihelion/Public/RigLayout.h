@@ -85,25 +85,51 @@ namespace Perihelion
 	};
 
 	/**
-	 * What carries a head.
+	 * The kinds of carrier.
 	 */
-	enum class ECarrier : uint8
+	enum class ECarrierKind : uint8
 	{
 		/**
-		 * The stage or a fixed truss: the head's position is in the stage plan.
+		 * The stage, the hall or a fixed truss: a place on it is in the stage plan.
 		 */
 		Fixed,
 
 		/**
-		 * One of the motorised rails (`CarrierIndex` 0 to 6): the head's position is in the rail's frame.
+		 * One of the motorised rails: a place on it is in the rail's frame.
 		 */
 		Rail,
 
 		/**
-		 * One of the flown battens (`CarrierIndex` 0 to 19): the head's position is in the batten's frame.
+		 * One of the flown battens: a place on it is in the batten's frame.
 		 */
 		FlownBatten,
 	};
+
+	/**
+	 * What a head, a screen or a truss stands or hangs on, and moves with.
+	 */
+	struct FCarrier
+	{
+		/**
+		 * Its kind.
+		 */
+		ECarrierKind Kind = ECarrierKind::Fixed;
+
+		/**
+		 * Which rail (`FRail::Index`) or flown batten (`FFlownBatten::Index`) it is; 0 for a fixed one.
+		 */
+		int32 Index = 0;
+
+		/**
+		 * Whether two are the same carrier.
+		 */
+		bool operator==(const FCarrier& Other) const = default;
+	};
+
+	/**
+	 * The carriers that move: every rail and every flown batten.
+	 */
+	inline constexpr int32 MovingCarrierCount = RailCount + FlownBattenCount;
 
 	/**
 	 * One moving head of the plot.
@@ -141,12 +167,7 @@ namespace Perihelion
 		/**
 		 * What carries it.
 		 */
-		ECarrier Carrier = ECarrier::Fixed;
-
-		/**
-		 * Which rail or flown batten carries it; 0 for a fixed head.
-		 */
-		int32 CarrierIndex = 0;
+		FCarrier Carrier;
 	};
 
 	/**
@@ -379,15 +400,56 @@ namespace Perihelion
 		PERIHELION_API TOptional<int32> FlownBank(EFixtureGroup Group);
 
 		/**
-		 * A rail's or flown batten's state at rest: level at its height
-		 * in the plot (`FRail::Position`, `FFlownBatten::Position`).
+		 * Every carrier that moves, the rails first and then the flown battens, `MovingCarrierCount` in all.
 		 */
-		PERIHELION_API FTrussState RestState(ECarrier Carrier, int32 Index);
+		PERIHELION_API TConstArrayView<FCarrier> MovingCarriers();
+
+		/**
+		 * A carrier's entry in two lists that hold one for each rail and one
+		 * for each flown batten; null for a fixed carrier, which has none.
+		 */
+		template <typename RailList, typename FlownList> auto EntryFor(const FCarrier& Carrier, RailList& Rails, FlownList& Flown) -> decltype(&Rails[0])
+		{
+			switch (Carrier.Kind)
+			{
+				case ECarrierKind::Fixed:
+					return nullptr;
+				case ECarrierKind::Rail:
+					return &Rails[Carrier.Index];
+				case ECarrierKind::FlownBatten:
+					return &Flown[Carrier.Index];
+			}
+
+			checkNoEntry();
+			return nullptr;
+		}
+
+		/**
+		 * A carrier's state at rest: a rail or flown batten level at its height in the plot
+		 * (`FRail::Position`, `FFlownBatten::Position`), a fixed one level at the plan's floor.
+		 */
+		PERIHELION_API FTrussState RestState(const FCarrier& Carrier);
+
+		/**
+		 * How a carrier hangs in a frame: a fixed one at its rest in every frame.
+		 */
+		PERIHELION_API FTrussState CarrierState(const FShowFrame& Frame, const FCarrier& Carrier);
 
 		/**
 		 * A carrier's frame in the stage plan for a state: a rail or flown batten at its rest across the stage and
 		 * along the hall, raised to the state's height and tilted by its tilt about z; the plan itself for a fixed one.
 		 */
-		PERIHELION_API FTransform CarrierTransform(ECarrier Carrier, int32 Index, const FTrussState& State);
+		PERIHELION_API FTransform CarrierTransform(const FCarrier& Carrier, const FTrussState& State);
+
+		/**
+		 * A carrier's frame in the stage plan as it hangs in a
+		 * frame of the show, which takes a place on it to the plan.
+		 */
+		PERIHELION_API FTransform CarrierTransform(const FShowFrame& Frame, const FCarrier& Carrier);
+
+		/**
+		 * Where a head hangs in the stage plan while its carrier is in a state, metres.
+		 */
+		PERIHELION_API FVector PlanPositionOf(const FRigFixture& Fixture, const FTrussState& Carrier);
 	}
 }
