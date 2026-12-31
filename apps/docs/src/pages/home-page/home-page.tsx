@@ -7,8 +7,9 @@ import { CONTRIBUTION, DOCS_TITLE } from 'virtual:docs-site';
 import { Hero } from '#src/pages/home-page/hero.tsx';
 import type { DocsHighlight, DocsLink, ReadingPath } from '#src/shared/model/contribution.ts';
 import { pageMeta } from '#src/shared/model/page-meta.ts';
-import { ForwardArrow, LandingText } from '#src/shared/ui/landing-text.tsx';
+import { ForwardArrow } from '#src/shared/ui/landing-text.tsx';
 import { LAYOUT_OPTIONS } from '#src/shared/ui/layout-options.ts';
+import { SentenceText } from '#src/shared/ui/sentence-text.tsx';
 
 /**
  * What the project's landing page shows below its opening, and the pitch as its description.
@@ -36,7 +37,7 @@ const DirectoryEntry = ({ description, title, to }: DocsLink): ReactElement => {
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-fd-primary transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100 motion-reduce:transition-none" />
       <span className="font-medium tracking-[-0.01em] text-balance text-fd-foreground">{title}</span>
       <span className="flex-1 text-sm text-pretty text-fd-muted-foreground">
-        <LandingText text={description} />
+        <SentenceText text={description} />
       </span>
       <span className="pt-3">
         <ForwardArrow />
@@ -66,7 +67,7 @@ const Band = ({ anchor, children, lead, title }: BandProps): ReactElement => {
           {title}
         </h2>
         <p className="text-pretty text-fd-muted-foreground">
-          <LandingText text={lead} />
+          <SentenceText text={lead} />
         </p>
       </div>
       {children}
@@ -131,7 +132,7 @@ const ReadingPathStop = ({ last, page, place, recommended }: ReadingPathStopProp
         <span className="flex min-w-0 flex-col gap-1 pt-1.5 md:pt-0">
           <StopTitle title={page.title} />
           <span className="text-sm text-pretty text-fd-muted-foreground">
-            <LandingText text={page.description} />
+            <SentenceText text={page.description} />
           </span>
         </span>
       </Link>
@@ -195,7 +196,7 @@ const Highlight = ({ description, title }: DocsHighlight): ReactElement => {
     <li className="flex flex-col gap-1.5">
       <h3 className="font-medium tracking-[-0.01em]">{title}</h3>
       <p className="text-sm text-pretty text-fd-muted-foreground">
-        <LandingText text={description} />
+        <SentenceText text={description} />
       </p>
     </li>
   );
