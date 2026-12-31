@@ -17,14 +17,25 @@ const resultLines = (crashResult: Option.Option<string>) => {
 };
 
 /**
- * What a run says of its bad end once its verdict stood, `after` what: that the engine
- * crashed as it exited, where the run's result file says so, with that file, or else
- * that it did not exit as it should; and how it ended.
+ * What a run left that ended badly once its verdict stood: what its log
+ * tells of a crash, the result file that tells of one, and the log.
  */
-export const lateEnd = (after: string, end: BadEnd, crashResult: Option.Option<string>) => {
-  const how = Option.isSome(crashResult) ? 'crashed as it exited' : 'did not exit as it should';
+interface LateLeavings {
+  readonly crash: Option.Option<readonly string[]>;
+  readonly crashResult: Option.Option<string>;
+  readonly log: string;
+}
 
-  return Array.join([`The engine ${how}, after ${after}: ${end.message}`, ...resultLines(crashResult)], '\n');
+/**
+ * What a run says of its bad end once its verdict stood, `after` what: that the engine
+ * crashed as it exited, where the run's log or its result file says so, with what they
+ * tell of it, or else that it did not exit as it should; how it ended, and the log.
+ */
+export const lateEnd = (after: string, end: BadEnd, { crash, crashResult, log }: LateLeavings) => {
+  const told = [...Option.getOrElse(crash, Array.empty<string>), ...resultLines(crashResult)];
+  const how = Array.isReadonlyArrayNonEmpty(told) ? 'crashed as it exited' : 'did not exit as it should';
+
+  return Array.join([`The engine ${how}, after ${after}: ${end.message}`, ...told, logLine(log)], '\n');
 };
 
 /**
