@@ -1,6 +1,7 @@
+import { Detail } from '@microeinhundert/flow-map/parts';
+
 import preview from '#.storybook/preview.ts';
 import { Band } from '#src/shared/ui/band.tsx';
-import { Detail } from '#src/shared/ui/detail.tsx';
 import { Section } from '#src/shared/ui/section.tsx';
 
 /**

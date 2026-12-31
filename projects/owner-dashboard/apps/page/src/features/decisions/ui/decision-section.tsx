@@ -1,3 +1,4 @@
+import { Detail } from '@microeinhundert/flow-map/parts';
 import { Array, type DateTime, Function, Option, Struct } from 'effect';
 import type { ReactElement } from 'react';
 
@@ -7,7 +8,6 @@ import { momentWords } from '#src/shared/model/moment-words.ts';
 import { newestFirst } from '#src/shared/model/newest-first.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
 import { ActionButton } from '#src/shared/ui/action-button.tsx';
-import { Detail } from '#src/shared/ui/detail.tsx';
 import { Entry } from '#src/shared/ui/entry.tsx';
 import { ReferenceList } from '#src/shared/ui/reference-list.tsx';
 import { Section } from '#src/shared/ui/section.tsx';

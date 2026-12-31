@@ -1,30 +1,30 @@
+import { type MapConnection, type PlaceId, placeId } from '@microeinhundert/flow-map';
 import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import { Array } from 'effect';
 
 import type { Gate } from '#src/features/map/model/gate.ts';
 import { isInLine, type Session } from '#src/features/map/model/session.ts';
-
-/**
- * A line from one block of the map to another: along the line of sessions, from or to one beside it, or to the owner.
- */
-export interface Connection {
-  readonly from: string;
-  readonly kind: 'along' | 'aside' | 'gate';
-  readonly to: string;
-}
+import type { WorkStream } from '#src/features/map/model/work-stream.ts';
 
 /**
  * What tells the block of a session from the others on the map.
  */
-export const sessionBlock = (id: DocumentId): string => {
-  return `session ${id}`;
+export const sessionBlock = (id: DocumentId): PlaceId => {
+  return placeId(`session ${id}`);
 };
 
 /**
  * What tells the block of a gate from the others on the map: a merge and a task can have one ID.
  */
-export const gateBlock = ({ id, kind }: Gate): string => {
-  return `${kind} ${id}`;
+export const gateBlock = ({ id, kind }: Gate): PlaceId => {
+  return placeId(`${kind} ${id}`);
+};
+
+/**
+ * What tells a stream from everything else on the map.
+ */
+export const streamBlock = ({ id }: WorkStream): PlaceId => {
+  return placeId(`stream ${id}`);
 };
 
 /**
@@ -37,26 +37,16 @@ export const followersOf = ({ id }: Session, sessions: readonly Session[]): read
 };
 
 /**
- * What follows on what. The sessions and the gates are those that are on the map.
+ * What follows on what: the lines between the sessions that are on the map.
  */
-export const connectionsOf = (sessions: readonly Session[], gates: readonly Gate[]): readonly Connection[] => {
-  const betweenSessions = Array.flatMap(sessions, (session) => {
-    return Array.map(followersOf(session, sessions), (follower): Connection => {
+export const connectionsOf = (sessions: readonly Session[]): readonly MapConnection[] => {
+  return Array.flatMap(sessions, (session) => {
+    return Array.map(followersOf(session, sessions), (follower) => {
       return {
         from: sessionBlock(session.id),
-        kind: isInLine(session) && isInLine(follower) ? 'along' : 'aside',
+        isInSequence: isInLine(session) && isInLine(follower),
         to: sessionBlock(follower.id),
       };
     });
   });
-
-  const toTheOwner = Array.map(gates, (gate): Connection => {
-    return {
-      from: sessionBlock(gate.after),
-      kind: 'gate',
-      to: gateBlock(gate),
-    };
-  });
-
-  return [...betweenSessions, ...toTheOwner];
 };

@@ -1,6 +1,0 @@
-- heading "Orders for the same day" [level=4]
-- paragraph: Whenever the oven is free.
-- paragraph:
-  - link "Issue 12":
-    - /url: https://github.com/example/bakery/issues/12
-    - text: "12"

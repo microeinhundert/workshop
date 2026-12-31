@@ -1,9 +1,7 @@
+import { keyed, TextLink } from '@microeinhundert/flow-map/parts';
 import type { GithubReference } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option, Struct } from 'effect';
 import { Fragment, type ReactElement } from 'react';
-import { Link } from 'react-aria-components/Link';
-
-import { keyed } from '#src/shared/model/keyed.ts';
 
 import '#src/shared/ui/reference-list.css';
 
@@ -33,9 +31,7 @@ export const ReferenceList = ({ lead, references }: ReferenceListProps): null | 
         return (
           <Fragment key={key}>
             {index === 0 ? '' : ', '}
-            <Link className="reference-link" href={url}>
-              {label}
-            </Link>
+            <TextLink url={url}>{label}</TextLink>
           </Fragment>
         );
       })}

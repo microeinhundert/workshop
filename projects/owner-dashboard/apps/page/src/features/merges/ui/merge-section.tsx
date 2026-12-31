@@ -1,3 +1,4 @@
+import { Detail } from '@microeinhundert/flow-map/parts';
 import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import { Array, type DateTime, Function, Option } from 'effect';
 import type { ReactElement } from 'react';
@@ -7,7 +8,6 @@ import { type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import { LaterMerge, TickableMerge } from '#src/features/merges/ui/merge-entry.tsx';
 import { type Collection, documentsOf } from '#src/shared/model/collection.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
-import { Detail } from '#src/shared/ui/detail.tsx';
 import { EmptyNotice } from '#src/shared/ui/empty-notice.tsx';
 import { EntryList, TitledEntryList } from '#src/shared/ui/entry-list.tsx';
 import { Section } from '#src/shared/ui/section.tsx';

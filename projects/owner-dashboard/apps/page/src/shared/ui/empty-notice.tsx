@@ -1,7 +1,7 @@
+import { Detail } from '@microeinhundert/flow-map/parts';
 import type { ReactElement } from 'react';
 
 import { Collection, documentsOf } from '#src/shared/model/collection.ts';
-import { Detail } from '#src/shared/ui/detail.tsx';
 
 import '#src/shared/ui/empty-notice.css';
 

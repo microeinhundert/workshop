@@ -1,9 +1,9 @@
+import { Detail } from '@microeinhundert/flow-map/parts';
 import { constVoid } from 'effect/Function';
 import { expect } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { Check } from '#src/shared/ui/check.tsx';
-import { Detail } from '#src/shared/ui/detail.tsx';
 import { FoldedEntry } from '#src/shared/ui/folded-entry.tsx';
 
 /**

@@ -4,7 +4,7 @@
   padding-block: var(--space-entry);
 
   &[data-missing='true'] {
-    background: var(--color-owner-later);
+    background: var(--color-later);
     border-radius: var(--radius-block);
     padding-inline: var(--space-entry);
   }

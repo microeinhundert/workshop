@@ -1,0 +1,24 @@
+@import '@fontsource-variable/hanken-grotesk/index.css';
+@import '../src/shared/ui/tokens.css';
+
+:root {
+  color-scheme: light dark;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  min-inline-size: 0;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  background: var(--color-ground-tinted);
+  color: var(--color-ink);
+  /**
+   * Leaves room for the shadows and the focus rings at the edges.
+   */
+  padding: var(--space-group) var(--space-entry);
+  font: var(--text-body) / var(--line-body) var(--font-face);
+}

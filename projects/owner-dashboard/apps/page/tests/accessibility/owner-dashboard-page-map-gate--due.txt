@@ -1,8 +1,0 @@
-- paragraph: Your turn
-- 'button "Merge: Orders close at six" [expanded]'
-- 'group "Merge: Orders close at six"':
-  - paragraph: Only you know how they should taste.
-  - paragraph: "Until you do it, this stands still: the cakes in the shop."
-  - paragraph:
-    - link "Issue 12":
-      - /url: https://github.com/example/bakery/issues/12

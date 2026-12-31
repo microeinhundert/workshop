@@ -1,3 +1,4 @@
+import type { StepProgress } from '@microeinhundert/flow-map';
 import type { StreamFieldsSchema, TicketSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Function, Match, Option } from 'effect';
 
@@ -16,20 +17,19 @@ export type WorkStream = ReadDocument<typeof StreamFieldsSchema.Type>;
 /**
  * How far a ticket is. One whose state cannot be read is still to do.
  */
-type Progress = 'done' | 'waiting' | 'working';
-
-/**
- * How far a ticket is.
- */
-export const progressOf = ({ state }: Ticket): Progress => {
-  return Match.value(Option.getOrElse(state, Function.constant('waiting'))).pipe(Match.when('done', Function.constant<Progress>('done')), Match.when('working', Function.constant<Progress>('working')), Match.orElse(Function.constant<Progress>('waiting')));
+export const progressOf = ({ state }: Ticket): StepProgress => {
+  return Match.value(Option.getOrElse(state, Function.constant('waiting'))).pipe(
+    Match.when('done', Function.constant<StepProgress>('done')),
+    Match.when('working', Function.constant<StepProgress>('active')),
+    Match.orElse(Function.constant<StepProgress>('open')),
+  );
 };
 
 /**
  * How far a ticket is, in the words of a reader.
  */
 export const progressWords = (ticket: Ticket): string => {
-  return Match.value(progressOf(ticket)).pipe(Match.when('done', Function.constant('Done')), Match.when('working', Function.constant('In work')), Match.when('waiting', Function.constant('To do')), Match.exhaustive);
+  return Match.value(progressOf(ticket)).pipe(Match.when('done', Function.constant('Done')), Match.when('active', Function.constant('In work')), Match.when('open', Function.constant('To do')), Match.exhaustive);
 };
 
 /**

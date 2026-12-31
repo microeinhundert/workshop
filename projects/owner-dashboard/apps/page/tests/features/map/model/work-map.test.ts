@@ -152,13 +152,7 @@ describe('The map of the work', () => {
       }),
       gates,
     );
-    assert.deepStrictEqual(connections, [
-      {
-        from: 'session basket',
-        kind: 'gate',
-        to: 'task after-basket',
-      },
-    ]);
+    assert.deepStrictEqual(connections, []);
   });
 
   it('joins what follows on what once, and nothing with itself', () => {
@@ -177,17 +171,11 @@ describe('The map of the work', () => {
       streams: [],
     });
 
-    assert.deepStrictEqual(connections, [
-      {
-        from: 'session basket',
-        kind: 'along',
-        to: 'session oven',
-      },
-      {
-        from: 'session photographs',
-        kind: 'aside',
-        to: 'session oven',
-      },
-    ]);
+    assert.deepStrictEqual(
+      Array.map(connections, ({ from, isInSequence, to }) => {
+        return `${from}, ${to}, in sequence: ${isInSequence}`;
+      }),
+      ['session basket, session oven, in sequence: true', 'session photographs, session oven, in sequence: false'],
+    );
   });
 });

@@ -51,9 +51,9 @@
 }
 
 .page-menu-count {
-  background: var(--color-owner);
+  background: var(--color-due);
   border-radius: var(--count-height);
-  color: var(--color-on-owner);
+  color: var(--color-on-due);
   font-size: var(--text-caption);
   font-weight: 700;
   line-height: var(--count-height);

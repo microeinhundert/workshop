@@ -1,10 +1,10 @@
+import { Detail } from '@microeinhundert/flow-map/parts';
 import { constVoid } from 'effect/Function';
 
 import preview from '#.storybook/preview.ts';
 import { NextCard } from '#src/features/overview/ui/next-card.tsx';
 import { ActionLink } from '#src/shared/ui/action-link.tsx';
 import { Check } from '#src/shared/ui/check.tsx';
-import { Detail } from '#src/shared/ui/detail.tsx';
 import { Entry } from '#src/shared/ui/entry.tsx';
 
 /**

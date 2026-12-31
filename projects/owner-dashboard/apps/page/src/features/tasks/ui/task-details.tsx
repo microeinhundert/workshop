@@ -1,11 +1,9 @@
+import { Detail, Folded, keyed } from '@microeinhundert/flow-map/parts';
 import { Array, Function, Match, Option } from 'effect';
 import type { ReactElement } from 'react';
 
 import { commandCount, isDone, type Task } from '#src/features/tasks/model/task.ts';
-import { keyed } from '#src/shared/model/keyed.ts';
 import { CopyableCode } from '#src/shared/ui/copyable-code.tsx';
-import { Detail } from '#src/shared/ui/detail.tsx';
-import { Folded } from '#src/shared/ui/folded.tsx';
 import { ReferenceList } from '#src/shared/ui/reference-list.tsx';
 
 import '#src/features/tasks/ui/task-details.css';

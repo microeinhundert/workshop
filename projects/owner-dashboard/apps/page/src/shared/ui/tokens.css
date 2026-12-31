@@ -1,69 +1,14 @@
+@import '@microeinhundert/flow-map/tokens.css';
+
 /**
- * The tokens of the dashboard's design system, each named for its job. The parts beside this file take every colour,
- * type step, space, radius and duration from here. A comment names what stands below it and, after a colon, says what
- * it is for: the Storybook's pages about the design system are made of both.
+ * The tokens of the Dashboard's own parts, beside those it shares with the map. A comment names what stands below it
+ * and, after a colon, says what it is for: the Storybook's pages about the design system are made of both.
  */
 :root {
-  /**
-   * The ground: what everything stands on.
-   */
-  --color-ground: light-dark(#ffffff, #141416);
-
-  /**
-   * What is read: first, and what only explains it.
-   */
-  --color-ink: light-dark(#17171a, #f2f2ee);
-  --color-ink-quiet: light-dark(#62625c, #a9a9a2);
-
-  /**
-   * A tinted ground: what lies behind a number that only tells a place.
-   */
-  --color-ground-tinted: light-dark(#f5f5f1, #1a1a1d);
-
-  /**
-   * Lines: between two entries of a list, and a line that marks something to press.
-   */
-  --color-line: light-dark(#e3e3dd, #333338);
-  --color-line-strong: light-dark(#a9a9a1, #66666d);
-
-  /**
-   * A surface: what lies on the ground and can be pressed.
-   */
-  --color-surface: light-dark(#ffffff, #1f1f23);
-
   /**
    * A warning: what the owner found wrong.
    */
   --color-warning: light-dark(#b3190f, #ff8a80);
-
-  /**
-   * An alarm: what needs a look, on any ground.
-   */
-  --color-alarm: #ffffff;
-  --color-on-alarm: #b3190f;
-
-  /**
-   * A chip: a number that leads to its ticket, also on what is at work.
-   */
-  --color-chip: var(--color-ground-tinted);
-  --color-chip-on-working: #ffffff1a;
-
-  /**
-   * The focus: blue, as everything that is at work.
-   */
-  --color-working: light-dark(#2447e8, #3355f0);
-  --color-on-working: #ffffff;
-  --color-on-working-quiet: #ffffffd9;
-  --color-focus: light-dark(#2447e8, #8ea2ff);
-
-  /**
-   * What waits for the owner: yellow, and paler where it is not sure yet.
-   */
-  --color-owner: #ffde2e;
-  --color-on-owner: #17171a;
-  --color-on-owner-quiet: #4d430a;
-  --color-owner-later: light-dark(#fff6c7, #322c12);
-  --color-owner-later-line: light-dark(#ecd873, #5e5220);
 
   /**
    * The top of the page: while something waits for the owner. In the dark only its words are yellow.
@@ -84,16 +29,6 @@
   --color-menu: light-dark(#ffffffe0, #141416e0);
 
   /**
-   * A bar: the part of it that is still free.
-   */
-  --color-track: light-dark(#dcdcd4, #3a3a40);
-
-  /**
-   * Face: Hanken Grotesk, which comes with the page.
-   */
-  --font-face: 'Hanken Grotesk Variable', system-ui, sans-serif;
-
-  /**
    * Code: the face of a command, which is the one of the system.
    */
   --font-face-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -112,13 +47,6 @@
   --line-figure: 29px;
 
   /**
-   * Title: the one thing to do next.
-   */
-  --text-title: 21px;
-  --line-title: 26px;
-  --spacing-title: -0.015em;
-
-  /**
    * Heading: the name of a part of the page.
    */
   --text-heading: 28px;
@@ -126,69 +54,9 @@
   --spacing-heading: -0.02em;
 
   /**
-   * Name: what an entry of a list is called.
-   */
-  --text-name: 17px;
-  --line-name: 23px;
-  --spacing-name: -0.005em;
-
-  /**
-   * Body: what is read.
-   */
-  --text-body: 16px;
-  --line-body: 24px;
-
-  /**
-   * Detail: what explains it, and what is pressed.
-   */
-  --text-detail: 15px;
-  --line-detail: 22px;
-
-  /**
-   * Caption: a number in a mark.
-   */
-  --text-caption: 14px;
-  --line-caption: 20px;
-
-  /**
-   * Under a link: how far its line stands below the words.
-   */
-  --offset-underline: 0.2em;
-
-  /**
-   * Between lines: of one text.
-   */
-  --space-line: 4px;
-
-  /**
-   * Between the pieces of a bar.
-   */
-  --space-piece: 3px;
-
-  /**
-   * Between chips.
-   */
-  --space-chip: 6px;
-
-  /**
    * Between blocks of the map: the room of a line with its arrow.
    */
   --space-connection: 44px;
-
-  /**
-   * Between words: a word and what belongs to it.
-   */
-  --space-word: 8px;
-
-  /**
-   * Inside an entry: over and under the text of a list's entry.
-   */
-  --space-part: 12px;
-
-  /**
-   * Around an entry: over and under one with a name and a button, and between the two.
-   */
-  --space-entry: 16px;
 
   /**
    * Between columns: a time and what happened then.
@@ -231,19 +99,9 @@
   --page-width: 1160px;
 
   /**
-   * The width of a text: of the sentences that explain an entry.
-   */
-  --text-width: 78ch;
-
-  /**
    * The width of a time: the longest one with its day.
    */
   --moment-width: 96px;
-
-  /**
-   * What takes a press: with a mouse no more than what shows, so that the room around it stays free.
-   */
-  --target: 24px;
 
   /**
    * A button: as high as it shows. It takes the press of a finger on more than that.
@@ -271,65 +129,20 @@
   --count-height: 20px;
 
   /**
-   * A bar: its height.
-   */
-  --meter-height: 8px;
-
-  /**
-   * A dot: before what is at work.
-   */
-  --dot-size: 8px;
-
-  /**
-   * A mark: as large as it shows, before the name of an entry.
-   */
-  --mark-size: 24px;
-
-  /**
    * A message: its least height, and its greatest width.
    */
   --message-height: 50px;
   --message-width: 560px;
 
   /**
-   * An arrow: its size, and the strength of its line.
+   * A box to tick: the strength of its tick.
    */
-  --arrow-size: 9px;
-  --stroke-arrow: 1.8px;
-
-  /**
-   * A line: between two entries.
-   */
-  --stroke-line: 1px;
-
-  /**
-   * A box to tick: its edge, and the strength of its tick.
-   */
-  --stroke-control: 1.5px;
   --stroke-tick: 2.2px;
-
-  /**
-   * The focus: its line, and how far it stands from a box. From bare words it stands a bit further.
-   */
-  --stroke-focus: 2px;
-  --space-focus: 4px;
-
-  /**
-   * A mark: the corners of what is as small as a word.
-   */
-  --radius-mark: 7px;
 
   /**
    * A button: its corners.
    */
   --radius-control: 9px;
-
-  /**
-   * A block: the corners of what stands on its own.
-   */
-  --radius-block: 14px;
-  --shadow-block: 0 1px 2px #0000000f, 0 6px 20px -8px #0000001f;
-  --shadow-working: 0 12px 28px -14px var(--color-working);
 
   /**
    * A card: its corners, and its shadow on the top of the page.
@@ -341,27 +154,4 @@
    * A message: its shadow, as it lies over the page.
    */
   --shadow-message: 0 16px 40px -12px #00000073;
-
-  /**
-   * An answer: how something changes when it is pressed.
-   */
-  --time-answer: 0.12s;
-}
-
-/**
- * A finger needs more height than what shows.
- */
-@media (pointer: coarse) {
-  :root {
-    --target: 44px;
-  }
-}
-
-/**
- * Nothing moves: what changes is simply there.
- */
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --time-answer: 0s;
-  }
 }

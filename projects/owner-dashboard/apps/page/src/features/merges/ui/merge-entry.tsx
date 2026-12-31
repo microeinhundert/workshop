@@ -1,3 +1,4 @@
+import { Detail, Folded } from '@microeinhundert/flow-map/parts';
 import { Array, type DateTime, Function, Match, Option } from 'effect';
 import type { ReactElement, ReactNode } from 'react';
 
@@ -7,9 +8,7 @@ import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
 import { spanWords } from '#src/shared/model/time-span.ts';
 import { ActionLink } from '#src/shared/ui/action-link.tsx';
 import { Check } from '#src/shared/ui/check.tsx';
-import { Detail } from '#src/shared/ui/detail.tsx';
 import { Entry } from '#src/shared/ui/entry.tsx';
-import { Folded } from '#src/shared/ui/folded.tsx';
 
 import '#src/features/merges/ui/merge-entry.css';
 
