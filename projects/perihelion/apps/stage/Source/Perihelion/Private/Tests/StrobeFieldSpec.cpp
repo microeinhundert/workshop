@@ -246,6 +246,7 @@ void FStrobeFieldSpec::Define()
 			constexpr double Beat = 60.0 / Score::Tempo;
 			FStrobeState State = Flashing(0.0, 0.0);
 			State.SpreadAlong = 7.0 / 2.0;
+			State.BeatSeconds = Beat;
 
 			for (int32 Row = 0; Row < StrobeRowCount; ++Row)
 			{
@@ -268,6 +269,7 @@ void FStrobeFieldSpec::Define()
 		It(TEXT("runs column by column across the hall"), [this]() {
 			FStrobeState State = Flashing(0.0, 0.0);
 			State.SpreadAcross = 3.0;
+			State.BeatSeconds = 60.0 / Score::Tempo;
 			const TArray<int32> First = LitOf(State);
 
 			TestTrue(TEXT("House left's column first"), First.Num() == StrobeRowCount && ColumnOf(First[0]) == 0);

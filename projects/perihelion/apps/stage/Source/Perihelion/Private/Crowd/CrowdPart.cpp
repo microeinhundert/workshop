@@ -16,6 +16,7 @@
 
 #include "Crowd/CrowdStanding.h"
 #include "PerihelionCrowd.h"
+#include "Score/PlaybackSource.h"
 #include "ShowFrame.h"
 #include "StageSpace.h"
 
@@ -302,11 +303,12 @@ void UPerihelionCrowdPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	}
 
 	const double Seconds = Frame.Show.Clock.Seconds;
+	const FMusic& Music = IPlaybackSource::Of(Frame.Show).Music();
 	ShownSeconds = Seconds;
 
 	for (int32 Track = 0; Track < CrowdMotion::TrackCount; ++Track)
 	{
-		Poses[Track] = CrowdMotion::PoseAt(CrowdMotion::Character(Track), Seconds, Frame.Crowd);
+		Poses[Track] = CrowdMotion::PoseAt(CrowdMotion::Character(Track), Music, Seconds, Frame.Crowd);
 
 		for (int32 Layer = 0; Layer < CrowdAssets::LayerCount; ++Layer)
 		{

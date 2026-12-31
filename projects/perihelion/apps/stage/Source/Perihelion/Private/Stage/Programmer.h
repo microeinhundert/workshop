@@ -36,6 +36,11 @@ namespace Perihelion
 	{
 	public:
 		/**
+		 * Holds nothing yet, over a score that plays.
+		 */
+		explicit FProgrammer(TSharedRef<const IScoreSource> InScore = Score::BuiltIn());
+
+		/**
 		 * Holds the fields of the show's state a command sets.
 		 */
 		void Program(const FPerihelionShowParameters& Command);

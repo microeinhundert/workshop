@@ -13,6 +13,7 @@
 #include "PropsLayout.h"
 #include "Score.h"
 #include "StageSpace.h"
+#include "Tests/BuiltInMusic.h"
 #include "Views.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -77,7 +78,7 @@ static TArray<Perihelion::FPosedVolume> PosedAt(const Perihelion::CrowdContacts:
 	TArray<FPosedVolume> Posed;
 	Bones.SetNum(Bodies.BoneCount());
 	Posed.SetNum(Volumes.Num());
-	Bodies.Pose(Poser, CrowdMotion::PoseAt(Character, Seconds, FCrowdState()), Character.bIsMirrored, Bones);
+	Bodies.Pose(Poser, CrowdMotion::PoseAt(Character, BuiltInMusic(), Seconds, FCrowdState()), Character.bIsMirrored, Bones);
 	BodyVolumes::Pose(Volumes, Bones, FStandingCrowd::Placement(Person, Crowd), Posed);
 
 	return Posed;
@@ -162,7 +163,7 @@ void FCrowdSettlementSpec::Define()
 
 				for (int32 Index = 0; Index < Stands.People.Num(); ++Index)
 				{
-					const CrowdMotion::FTrackPose Pose = CrowdMotion::PoseAt(CrowdMotion::Character(Stands.Tracks[Index]), Beat * 60.0 / Score::Tempo, FCrowdState());
+					const CrowdMotion::FTrackPose Pose = CrowdMotion::PoseAt(CrowdMotion::Character(Stands.Tracks[Index]), BuiltInMusic(), Beat * 60.0 / Score::Tempo, FCrowdState());
 					Playing.FindOrAdd(Pose.Layer(ELayer::Arms).Motion) += Pose.Layer(ELayer::Arms).Weight == 1.0 ? 1 : 0;
 				}
 
@@ -184,7 +185,7 @@ void FCrowdSettlementSpec::Define()
 
 			for (int32 Index = 0; Index < Stands.People.Num(); ++Index)
 			{
-				const CrowdMotion::FTrackPose Pose = CrowdMotion::PoseAt(CrowdMotion::Character(Stands.Tracks[Index]), 38.0 * 60.0 / Score::Tempo, FCrowdState());
+				const CrowdMotion::FTrackPose Pose = CrowdMotion::PoseAt(CrowdMotion::Character(Stands.Tracks[Index]), BuiltInMusic(), 38.0 * 60.0 / Score::Tempo, FCrowdState());
 				Playing.FindOrAdd(Pose.Layer(ELayer::Arms).Motion) += Pose.Layer(ELayer::Arms).Weight == 1.0 ? 1 : 0;
 			}
 

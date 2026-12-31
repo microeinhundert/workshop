@@ -18,9 +18,9 @@ namespace Perihelion::ScreenPictures
 
 	/**
 	 * The act's pictures with the screens in a state at a moment, on no face yet: its
-	 * look's and, once the next act crosses in, that one's over it.
+	 * look's and, once the next act crosses in, that one's over it, at the beat it comes in on.
 	 */
-	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock);
+	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock, double NextBeat);
 
 	/**
 	 * The opening's pictures (`OpeningPictures`) at a beat of it or of the show it rings

@@ -14,7 +14,7 @@ namespace Perihelion::OpeningSound
 		/**
 		 * How long a beat lasts, seconds.
 		 */
-		constexpr double BeatSeconds = 60.0 / Score::Tempo;
+		constexpr double BeatSeconds = 60.0 / Opening::Tempo;
 
 		/**
 		 * The moment the longest announcement has ended at, seconds.

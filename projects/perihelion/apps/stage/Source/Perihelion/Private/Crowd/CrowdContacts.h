@@ -15,6 +15,7 @@ class UPerihelionCrowd;
 namespace Perihelion
 {
 	class FCrowdPose;
+	class FMusic;
 
 	namespace CrowdMotion
 	{
@@ -23,8 +24,8 @@ namespace Perihelion
 }
 
 /**
- * Who of the crowd passes through whom, and through what of the hall, over the whole loop of the show: every person as
- * bars (`BodyVolumes`) in the pose their track gives them, moment by moment.
+ * Who of the crowd passes through whom, and through what of the hall, over the whole loop of the built-in score, which
+ * its floor is settled for: every person as bars (`BodyVolumes`) in the pose their track gives them, moment by moment.
  */
 namespace Perihelion::CrowdContacts
 {
@@ -245,13 +246,13 @@ namespace Perihelion::CrowdContacts
 		 * Writes the bones of somebody who lives on their own at a moment of the show: their track's pose with what
 		 * they do themselves laid over it, as the stage draws whoever stands near the lens.
 		 */
-		void PoseAlive(FCrowdPose& Poser, const FStanding& Person, double ShowSeconds, const FCrowdState& Desk, TArrayView<FTransform> Bones) const;
+		void PoseAlive(FCrowdPose& Poser, const FStanding& Person, const FMusic& Music, double ShowSeconds, const FCrowdState& Desk, TArrayView<FTransform> Bones) const;
 
 		/**
 		 * Writes every track's bones in the mesh's space at a moment of the show, track
 		 * by track, `BoneCount` each, the crowd left to the music or held by the desk.
 		 */
-		void PosesAt(FCrowdPose& Poser, double ShowSeconds, TArray<FTransform>& Poses, const FCrowdState& Desk = {}) const;
+		void PosesAt(FCrowdPose& Poser, const FMusic& Music, double ShowSeconds, TArray<FTransform>& Poses, const FCrowdState& Desk = {}) const;
 
 		/**
 		 * The bones of the cast's skeleton.

@@ -2,7 +2,6 @@
 
 #include "Backdrop.h"
 #include "RigLayout.h"
-#include "Score.h"
 #include "Score/PlaybackSource.h"
 #include "ScreenAtlas.h"
 #include "ScreenContent.h"
@@ -18,11 +17,6 @@ namespace Perihelion::ScreenPictures
 
 	namespace
 	{
-		/**
-		 * The beats of the whole show, after which it begins again.
-		 */
-		constexpr double LoopBeats = ActCount * Score::BeatsPerAct;
-
 		/**
 		 * The luminance of the opening's picture on the mean, a share of full white.
 		 */
@@ -261,15 +255,13 @@ namespace Perihelion::ScreenPictures
 		return Drawing;
 	}
 
-	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock)
+	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock, const double NextBeat)
 	{
 		TArray<FScreenUseDrawing> Pictures = {{.Layers = StackOf(Screens, Screens.Look, Clock.Beat, Clock.PhraseBeat)}};
 
 		if (Screens.ActCross > 0.0)
 		{
-			// The last act crosses into the first, whose beats begin again as it is over.
-			const bool bIsLast = Clock.Act == ActCount - 1;
-			Pictures.Add({.Layers = StackOf(Screens, Screens.NextLook, Clock.Beat - (bIsLast ? LoopBeats : 0.0), Clock.PhraseBeat), .Crossing = StageCrossingCross, .Crossed = static_cast<float>(Screens.ActCross)});
+			Pictures.Add({.Layers = StackOf(Screens, Screens.NextLook, NextBeat, Clock.PhraseBeat), .Crossing = StageCrossingCross, .Crossed = static_cast<float>(Screens.ActCross)});
 		}
 
 		return Pictures;

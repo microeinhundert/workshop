@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-#include "ShowFrame.h"
+#include "Score.h"
 
 /**
  * The score's colours, as the design sheet gives them in sRGB hex
@@ -21,12 +21,12 @@ namespace Perihelion::ScoreColors
 	/**
 	 * Each act's key colour: sky blue, aqua, vermilion, amber, orange and rose.
 	 */
-	inline constexpr uint32 Primary[ActCount] = {0x4abaff, 0x24eece, 0xff3f19, 0xffb054, 0xff9f48, 0xff65cf};
+	inline constexpr uint32 Primary[Score::ActCount] = {0x4abaff, 0x24eece, 0xff3f19, 0xffb054, 0xff9f48, 0xff65cf};
 
 	/**
 	 * Each act's accent colour: violet, cobalt, crimson, scarlet, lavender and purple.
 	 */
-	inline constexpr uint32 Secondary[ActCount] = {0x6a22ff, 0x1252cd, 0xb4043e, 0xf21b45, 0x9056fa, 0xb63bff};
+	inline constexpr uint32 Secondary[Score::ActCount] = {0x6a22ff, 0x1252cd, 0xb4043e, 0xf21b45, 0x9056fa, 0xb63bff};
 
 	/**
 	 * The violet of the rails' centre washes in acts 0 and 1 and of the flown washes in act 4.

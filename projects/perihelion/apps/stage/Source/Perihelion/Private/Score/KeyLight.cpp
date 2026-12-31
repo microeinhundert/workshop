@@ -5,6 +5,7 @@
 #include "FixturePersonality.h"
 #include "PropsLayout.h"
 #include "RigLights.h"
+#include "Score.h"
 #include "Score/Phrasing.h"
 
 namespace Perihelion::Score

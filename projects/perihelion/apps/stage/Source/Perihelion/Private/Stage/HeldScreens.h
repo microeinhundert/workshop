@@ -3,6 +3,7 @@
 #include "PerihelionScreenPreset.h"
 #include "PerihelionScreenUseState.h"
 #include "PerihelionScreens.h"
+#include "Score/ScoreSource.h"
 #include "ScreenUse.h"
 #include "Stage/DeskMoment.h"
 #include "Stage/HeldScreenLayer.h"
@@ -18,6 +19,16 @@ namespace Perihelion
 	class FHeldScreens
 	{
 	public:
+		/**
+		 * Holds nothing yet, over a score whose music the crossings begin by.
+		 */
+		explicit FHeldScreens(TSharedRef<const IScoreSource> InScore = Score::BuiltIn());
+
+		/**
+		 * Lets go of all it holds.
+		 */
+		void LetGo();
+
 		/**
 		 * Holds the uses of a command, given at a beat of the show, over what is held.
 		 */
@@ -114,9 +125,9 @@ namespace Perihelion
 			bool bHasComeIn = false;
 
 			/**
-			 * How far it has come in at a beat of the show, 0 to 1.
+			 * How far it has come in at a beat of the music that plays, 0 to 1.
 			 */
-			double CrossedAt(double Beat) const;
+			double CrossedAt(const FMusic& Music, double Beat) const;
 
 			/**
 			 * Whether it has a panel.
@@ -159,6 +170,11 @@ namespace Perihelion
 		 * The layers of a stack with a use's overrides on them.
 		 */
 		static TArray<FHeldScreenLayer> LayersOf(TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use);
+
+		/**
+		 * The score that plays under them.
+		 */
+		TSharedRef<const IScoreSource> Source;
 
 		/**
 		 * The uses, in the order they were asked for.

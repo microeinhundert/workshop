@@ -97,11 +97,6 @@ namespace Perihelion
 	inline constexpr int32 ReferenceLaserProjectorCount = LaserProjectorCount - Backdrop::ColumnProjectorCount;
 
 	/**
-	 * The acts of the score, 32 beats each.
-	 */
-	inline constexpr int32 ActCount = 6;
-
-	/**
 	 * The CO2 jets along the stage lip.
 	 */
 	inline constexpr int32 JetCount = 6;
@@ -142,9 +137,9 @@ namespace Perihelion
 		double Seconds = 0.0;
 
 		/**
-		 * The tempo, beats per minute.
+		 * The tempo, beats per minute; 0 on a clock nothing has set.
 		 */
-		double Tempo = 128.0;
+		double Tempo = 0.0;
 
 		/**
 		 * The beat, counted from 0 at the start, with its fraction: 0 to 192.
@@ -1292,6 +1287,11 @@ namespace Perihelion
 		double SpreadAcross = 0.0;
 
 		/**
+		 * How long a beat of the two spreads lasts, seconds: at the tempo of the music that plays.
+		 */
+		double BeatSeconds = 0.0;
+
+		/**
 		 * The share of the field a sparkle lights at once.
 		 */
 		double Density = 0.05;
@@ -1419,7 +1419,7 @@ namespace Perihelion
 		double Energy = 0.0;
 
 		/**
-		 * Through how many of the last beats of the score's loop, on the show's clock, the audience
+		 * Through how many of the last beats of the music that plays, on the show's clock, the audience
 		 * stood and filmed what came before the show, as it does through the opening; 0 where nothing did.
 		 */
 		int32 StoodBeats = 0;

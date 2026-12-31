@@ -66,17 +66,17 @@ namespace Perihelion::Score
 	};
 
 	/**
-	 * The beat a cue is over on, its last flash and its tail played out.
+	 * The beat a cue is over on, its last flash and its tail played out, where a beat lasts so many seconds.
 	 */
-	constexpr double EndOf(const FFieldCue& Cue)
+	constexpr double EndOf(const FFieldCue& Cue, const double BeatSeconds)
 	{
 		constexpr double FlashSeconds = 0.05;
 
-		return Cue.Kind == EFieldCue::Sparkle ? Cue.Beat + Cue.Beats : Cue.Beat + Cue.Beats + (FlashSeconds + Cue.TailSeconds) * Tempo / 60.0 + 0.1;
+		return Cue.Kind == EFieldCue::Sparkle ? Cue.Beat + Cue.Beats : Cue.Beat + Cue.Beats + (FlashSeconds + Cue.TailSeconds) / BeatSeconds + 0.1;
 	}
 
 	/**
-	 * What a strobe plays in a cue at a beat of it.
+	 * What a strobe plays in a cue at a beat of it, where a beat lasts so many seconds.
 	 */
-	FStrobeState StrobeIn(const FFieldCue& Cue, double Beat, int32 Strobe);
+	FStrobeState StrobeIn(const FFieldCue& Cue, double BeatSeconds, double Beat, int32 Strobe);
 }

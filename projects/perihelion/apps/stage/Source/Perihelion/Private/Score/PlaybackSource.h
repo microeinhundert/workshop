@@ -7,6 +7,8 @@
 
 namespace Perihelion
 {
+	class FMusic;
+
 	/**
 	 * Something the desk can play: a show's state, its rig and its pictures as a pure function of seconds of its own.
 	 * It never changes once it is made, so several threads may ask it at once. Every state carries the source that made
@@ -40,6 +42,12 @@ namespace Perihelion
 		 * black: it takes as long to measure as the rest, and pictures laid over the show's give another.
 		 */
 		FShowFrame RigFrom(const FShowState& State) const;
+
+		/**
+		 * The music its state's clock runs on, which says where a moment stands in the acts and
+		 * the phrases, and how much energy it has, to whoever moves to it without being lit by it.
+		 */
+		virtual const FMusic& Music() const = 0;
 
 		/**
 		 * Gives the heads, the lasers, the strobes, the pixel lines and the audience of a frame

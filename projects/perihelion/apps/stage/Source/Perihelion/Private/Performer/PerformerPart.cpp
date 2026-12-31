@@ -9,6 +9,7 @@
 #include "Performer/PerformerMotion.h"
 #include "PerihelionCrowd.h"
 #include "PerihelionPerformer.h"
+#include "Score/PlaybackSource.h"
 #include "ShowFrame.h"
 
 namespace
@@ -117,7 +118,7 @@ void UPerihelionPerformerPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		return;
 	}
 
-	const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> Layers = PerformerMotion::PoseAt(Frame.Show.Clock.Seconds, Frame.Crowd);
+	const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> Layers = PerformerMotion::PoseAt(IPlaybackSource::Of(Frame.Show).Music(), Frame.Show.Clock.Seconds, Frame.Crowd);
 	Pose->Evaluate(MakeArrayView(Layers.GetData(), Layers.Num()), false, Body->BoneSpaceTransforms);
 	Life->Apply(OwnMoment(Frame.Show.Clock.Seconds), Body->BoneSpaceTransforms);
 	Body->ShowPose();

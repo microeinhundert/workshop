@@ -8,6 +8,7 @@
 #include "Score/Envelope.h"
 #include "Score/FieldCue.h"
 #include "Score/KeyLight.h"
+#include "Score/Music.h"
 #include "Score/OpeningCrossing.h"
 #include "Score/OpeningGlitch.h"
 #include "Score/OpeningHeart.h"
@@ -327,6 +328,17 @@ namespace Perihelion::Opening
 		}
 
 		/**
+		 * Through how many of the last beats of the music it leads into the audience stands: those
+		 * the show's clock runs through as the opening plays, all of them where it plays longer.
+		 */
+		int32 StoodBeatsOf(const FMusic& Music)
+		{
+			const double Before = Music.LengthSeconds() - LengthSeconds;
+
+			return Music.BeatCount() - (Before > 0.0 ? FMath::FloorToInt32(Music.BeatAt(Before)) : 0);
+		}
+
+		/**
 		 * How bright what the audience films is, a share of a lit stage,
 		 * in sixteenths: hundreds of screens are written at each.
 		 */
@@ -414,7 +426,7 @@ namespace Perihelion::Opening
 			Frame.Fixtures[Id] = HeadIn(Beat, First.Fixtures[Id], Fixture, RigLayout::CarrierState(Frame, Fixture.Carrier));
 		}
 
-		Frame.Crowd.StoodBeats = Beats;
+		Frame.Crowd.StoodBeats = StoodBeatsOf(Into.Music());
 		Frame.Crowd.Filmed = FilmedAt(Beat);
 	}
 
@@ -470,7 +482,9 @@ namespace Perihelion::Opening
 			return;
 		}
 
-		Frame.Crowd.StoodBeats = Beats;
+		// Of music hardly longer than the opening, the beats the hit rings over are the show's own by now.
+		const FMusic& Music = IPlaybackSource::Of(Frame.Show).Music();
+		Frame.Crowd.StoodBeats = FMath::Min(StoodBeatsOf(Music), Music.BeatCount() - FMath::CeilToInt32(Music.BeatAt(RingSeconds)));
 		const FLinearColor Blaze = ScoreColors::FromHex(Fire);
 		const FixtureColor::FFilters FireFlags = FixtureColor::FiltersFor(Blaze, Personalities::Profile);
 
@@ -515,9 +529,9 @@ namespace Perihelion::Opening
 			Laser.Level *= Envelope::SoftFade(Beat, StandingBackBeats, RingBeats);
 		}
 
-		for (int32 Strobe = 0; Strobe < StrobeCount && Beat < EndOf(StrobesHit); ++Strobe)
+		for (int32 Strobe = 0; Strobe < StrobeCount && Beat < EndOf(StrobesHit, SecondsOf(1.0)); ++Strobe)
 		{
-			Frame.Strobes[Strobe] = StrobeIn(StrobesHit, Beat, Strobe);
+			Frame.Strobes[Strobe] = StrobeIn(StrobesHit, SecondsOf(1.0), Beat, Strobe);
 		}
 
 		for (int32 Place = 0; Place < PixelTubeCount; ++Place)

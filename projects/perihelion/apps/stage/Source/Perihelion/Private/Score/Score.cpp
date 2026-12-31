@@ -2,6 +2,7 @@
 
 #include "EffectDevices.h"
 #include "Score/Envelope.h"
+#include "Score/Music.h"
 #include "Score/Phrasing.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSource.h"
@@ -218,36 +219,40 @@ namespace Perihelion::Score
 		}
 
 		/**
+		 * Its music, act by act. The quiet acts 1 and 4 give the crowd little energy, and their
+		 * drops less than moves anyone to bounce; the performer keeps to the decks in act 1.
+		 * The cameras open for the dark acts: those at the LED wall less in the finale's first,
+		 * which is dark but for the wall, whose stripes are as bright as any act's.
+		 */
+		FMusic MakeMusic()
+		{
+			constexpr double Drop = 0.2;
+			constexpr double QuietDrop = 0.1;
+			TArray<FMusicAct> Acts = {
+				{.Beats = BeatsPerAct, .Energy = 0.6, .DropLift = Drop, .bOpensWithFlames = true, .bIsCheered = true},
+				{.Beats = BeatsPerAct, .Energy = 0.3, .DropLift = QuietDrop, .WallRide = 1.0, .AudienceRide = 1.0},
+				{.Beats = BeatsPerAct, .Energy = 0.62, .DropLift = Drop, .bIsCheered = true},
+				{.Beats = BeatsPerAct, .Energy = 0.66, .DropLift = Drop, .bOpensWithFlames = true, .bIsCheered = true},
+				{.Beats = BeatsPerAct, .Energy = 0.32, .DropLift = QuietDrop, .bIsCheered = true, .WallRide = 0.5, .AudienceRide = 1.0},
+				{.Beats = BeatsPerAct, .Energy = 0.75, .DropLift = Drop, .bIsCheered = true, .WallRide = 1.0, .AudienceRide = 1.0},
+			};
+			check(Acts.Num() == ActCount);
+
+			return FMusic({{.Beat = 0.0, .Tempo = Tempo}}, MoveTemp(Acts), BeatsPerPhrase);
+		}
+
+		/**
 		 * The built-in score as a source.
 		 */
 		class FBuiltInScore final : public IScoreSource
 		{
 		public:
 			/**
-			 * Its loop.
+			 * Its one tempo and its acts.
 			 */
-			double LengthSeconds() const override
+			const FMusic& Music() const override
 			{
-				return LoopSeconds;
-			}
-
-			/**
-			 * Its acts, all of one length.
-			 */
-			TConstArrayView<double> ActStarts() const override
-			{
-				static const TStaticArray<double, ActCount> Starts = [] {
-					TStaticArray<double, ActCount> Seconds;
-
-					for (int32 Act = 0; Act < ActCount; ++Act)
-					{
-						Seconds[Act] = Act * BeatsPerAct * 60.0 / Tempo;
-					}
-
-					return Seconds;
-				}();
-
-				return Starts;
+				return Played;
 			}
 
 			/**
@@ -303,7 +308,10 @@ namespace Perihelion::Score
 			 */
 			TArray<FScreenUseDrawing> PicturesFrom(const FScreenState& Screens, const FShowClock& Clock) const override
 			{
-				return ScreenPictures::PicturesOf(Screens, Clock);
+				// The last act crosses into the first, whose beats begin again as it is over.
+				const bool bIsLast = Clock.Act == ActCount - 1;
+
+				return ScreenPictures::PicturesOf(Screens, Clock, Clock.Beat - (bIsLast ? LastBeat : 0.0));
 			}
 
 		protected:
@@ -314,6 +322,12 @@ namespace Perihelion::Score
 			{
 				return Score::StateAt(Seconds);
 			}
+
+		private:
+			/**
+			 * Its music.
+			 */
+			const FMusic Played = MakeMusic();
 		};
 	}
 

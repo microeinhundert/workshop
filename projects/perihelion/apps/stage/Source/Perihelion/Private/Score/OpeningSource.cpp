@@ -15,6 +15,11 @@ namespace Perihelion
 		return Shown;
 	}
 
+	const FMusic& FOpeningSource::Music() const
+	{
+		return Into->Music();
+	}
+
 	FShowState FOpeningSource::MakeState(const double Seconds) const
 	{
 		FShowState State = Opening::StateInto(*Into, Seconds);

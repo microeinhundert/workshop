@@ -100,7 +100,7 @@ void FScreenPicturesSpec::Define()
 		It(TEXT("is the light of every LED face together in every act, though it is taken from one texel in some seven hundred"), [this]() {
 			constexpr int32 Moments = 4;
 
-			for (int32 Act = 0; Act < ActCount; ++Act)
+			for (int32 Act = 0; Act < Score::ActCount; ++Act)
 			{
 				double Taken = 0.0;
 				double Whole = 0.0;
@@ -119,7 +119,7 @@ void FScreenPicturesSpec::Define()
 		});
 
 		It(TEXT("runs on through the show's loop without a jump"), [this]() {
-			TestEqual(TEXT("Over the end"), BrightnessAt(ActCount * Score::BeatsPerAct - 0.001), BrightnessAt(0.001), 0.02);
+			TestEqual(TEXT("Over the end"), BrightnessAt(Score::ActCount * Score::BeatsPerAct - 0.001), BrightnessAt(0.001), 0.02);
 		});
 	});
 

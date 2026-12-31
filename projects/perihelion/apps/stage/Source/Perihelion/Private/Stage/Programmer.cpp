@@ -4,6 +4,7 @@
 
 #include "PixelLines.h"
 #include "RigLayout.h"
+#include "Score/Music.h"
 #include "Score/PlaybackSource.h"
 #include "Screens/ScreenUses.h"
 #include "Stage/Mirrors.h"
@@ -85,6 +86,10 @@ namespace Perihelion
 				Tube.SinceStart += Seconds;
 			}
 		}
+	}
+
+	FProgrammer::FProgrammer(TSharedRef<const IScoreSource> InScore) : Screens(MoveTemp(InScore))
+	{
 	}
 
 	void FProgrammer::Program(const FPerihelionShowParameters& Command)
@@ -319,7 +324,7 @@ namespace Perihelion
 				PixelTubes = {};
 				return;
 			case EPerihelionChannel::Screens:
-				Screens = {};
+				Screens.LetGo();
 				LetGoOfDrawings();
 				return;
 		}
@@ -399,10 +404,13 @@ namespace Perihelion
 			Lasers[Projector].LayOver(Now, Frame.Lasers[Projector]);
 		}
 
+		const double BeatSeconds = 60.0 / Source.Music().TempoAt(State.RoofBeat);
+
 		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
 		{
 			FStrobeState& Look = Frame.Strobes[Strobe];
 			Mirrors::LayOver(Strobes[Strobe], Presets, State.Palette, Look);
+			Look.BeatSeconds = Strobes[Strobe].SpreadAlong || Strobes[Strobe].SpreadAcross ? BeatSeconds : Look.BeatSeconds;
 			Look.SinceStart = Strobes[Strobe].Mode ? DeviceSeconds - StrobesStartedAt[Strobe] : Look.SinceStart;
 		}
 

@@ -8,7 +8,8 @@
 #include "Crowd/CrowdMotion.h"
 #include "Crowd/CrowdPose.h"
 #include "PerihelionCrowd.h"
-#include "Score.h"
+#include "Score/Music.h"
+#include "Score/ScoreSource.h"
 
 namespace Perihelion::CrowdSweeps
 {
@@ -59,19 +60,21 @@ namespace Perihelion::CrowdSweeps
 				}
 			};
 
-			const double Moment = 60.0 / Score::Tempo / MomentsPerBeat;
+			// The floor is settled for the built-in score, which has one tempo.
+			const FMusic& Music = Score::BuiltIn()->Music();
+			const double Moment = Music.SecondsAt(1.0) / MomentsPerBeat;
 
-			for (int32 Index = 0; Index < FMath::RoundToInt32(Score::LoopSeconds / Moment); ++Index)
+			for (int32 Index = 0; Index < FMath::RoundToInt32(Music.LengthSeconds() / Moment); ++Index)
 			{
-				Take(CrowdMotion::PoseAt(Track, Index * Moment, FCrowdState()));
+				Take(CrowdMotion::PoseAt(Track, Music, Index * Moment, FCrowdState()));
 			}
 
 			for (const double Energy : HeldEnergies)
 			{
-				for (int32 Index = 0; Index < Score::BeatsPerPhrase * MomentsPerBeat; ++Index)
+				for (int32 Index = 0; Index < Music.PhraseBeats() * MomentsPerBeat; ++Index)
 				{
 					// A phrase from the middle of the show, clear of the loop's seam.
-					Take(CrowdMotion::PoseAt(Track, (Score::BeatsPerPhrase * MomentsPerBeat + Index) * Moment, {.bIsEnergyHeld = true, .Energy = Energy}));
+					Take(CrowdMotion::PoseAt(Track, Music, (Music.PhraseBeats() * MomentsPerBeat + Index) * Moment, {.bIsEnergyHeld = true, .Energy = Energy}));
 				}
 			}
 

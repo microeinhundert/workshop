@@ -5,7 +5,6 @@
 
 #include "OpeningSound.h"
 
-#include "Score.h"
 #include "Score/Opening.h"
 #include "Stage/StageLog.h"
 
@@ -79,7 +78,7 @@ namespace Perihelion
 	{
 		const double Beat = Part == AnnouncementFetch::EPart::Greeting ? Opening::GreetingBeat : Opening::WelcomeBeat;
 
-		return Beat * 60.0 / Score::Tempo;
+		return Beat * 60.0 / Opening::Tempo;
 	}
 
 	double FOpeningVoice::LongestOf(const AnnouncementFetch::EPart Part)

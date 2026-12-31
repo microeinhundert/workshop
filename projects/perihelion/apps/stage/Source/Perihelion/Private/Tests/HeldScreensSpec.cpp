@@ -146,7 +146,7 @@ TArray<FLinearColor> ColorsAt(const double Beat) const
 void Show(const FPerihelionScreenLayer& Layer)
 {
 	Presets.Store(Look(Layer));
-	Screens = {};
+	Screens = Perihelion::FHeldScreens();
 	Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 0.0);
 }
 
@@ -181,7 +181,7 @@ void FHeldScreensSpec::Define()
 	BeforeEach([this]() {
 		Colors = {};
 		Presets = {};
-		Screens = {};
+		Screens = Perihelion::FHeldScreens();
 		Presets.Store(Look(Rings(4.0)));
 		Drawings = {};
 		Drawings.Store({TEXT("Logo"), MakeShared<const FSvgDrawing>()});
@@ -573,7 +573,7 @@ void FHeldScreensSpec::Define()
 			Override.Name = TEXT("rings");
 			Override.Mask.Scale = FPerihelionNumbers::Hard(3.0);
 			Override.Mask.bIsInverted = true;
-			Screens = {};
+			Screens = Perihelion::FHeldScreens();
 			Screens.Hold({{Use}}, Presets, 0.0);
 			const FScreenLayer Changed = At(0.0)[0].Layers[0];
 
@@ -784,7 +784,7 @@ void FHeldScreensSpec::Define()
 			 * How far a cut asked for at a beat with a start has come at another beat.
 			 */
 			const auto CutAt = [this](const EPerihelionScreenCrossingStart Start, const double Asked, const double Beat) {
-				Screens = {};
+				Screens = Perihelion::FHeldScreens();
 				FPerihelionScreenUse Use = UseOf(EPerihelionScreenSurfaces::Wall);
 				Use.Crossing.Start = Start;
 				Screens.Hold({{Use}}, Presets, Asked);
@@ -803,7 +803,7 @@ void FHeldScreensSpec::Define()
 		});
 
 		It(TEXT("runs on over the end of the show"), [this]() {
-			const double Loop = ActCount * Score::BeatsPerAct;
+			const double Loop = Score::ActCount * Score::BeatsPerAct;
 			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall, 4.0)}}, Presets, Loop - 1.0);
 
 			TestEqual(TEXT("A beat into the show's next run"), Screens.StatesAt(1.0)[0].Crossed, 0.5, 1e-9);
