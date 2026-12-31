@@ -14,28 +14,46 @@ const GIT_DEADLINE = Duration.seconds(30);
 const SHORT_COMMIT = 10;
 
 /**
+ * What git says of a working copy: its commit, and the files that are not in it.
+ */
+const gitState = Effect.fnUntraced(
+  function* (folder: string) {
+    const [changed, untracked, commit] = yield* Effect.all(
+      [
+        changedPaths(
+          folder,
+          {
+            base: 'HEAD',
+          },
+          GIT_DEADLINE,
+        ),
+        untrackedPaths(folder, GIT_DEADLINE),
+        headCommit(folder, GIT_DEADLINE),
+      ],
+      {
+        concurrency: 'unbounded',
+      },
+    );
+
+    return {
+      commit,
+      open: Array.appendAll(changed, untracked),
+    };
+  },
+  Effect.mapError((cause) => {
+    return UploadRefused.make({
+      cause,
+      message: `Git could not say what is committed: ${cause.message}`,
+    });
+  }),
+);
+
+/**
  * The commit the page is built from, as the label of its version. Refuses where anything of the working copy is not
  * committed: the shared packages are part of the page too, and the label would name a page that nobody can build again.
  */
 export const committedState = Effect.fn('committedState')(function* (folder: string) {
-  const [changed, untracked, commit] = yield* Effect.all(
-    [
-      changedPaths(
-        folder,
-        {
-          base: 'HEAD',
-        },
-        GIT_DEADLINE,
-      ),
-      untrackedPaths(folder, GIT_DEADLINE),
-      headCommit(folder, GIT_DEADLINE),
-    ],
-    {
-      concurrency: 'unbounded',
-    },
-  );
-
-  const open = Array.appendAll(changed, untracked);
+  const { commit, open } = yield* gitState(folder);
 
   if (Array.isReadonlyArrayNonEmpty(open)) {
     return yield* UploadRefused.make({

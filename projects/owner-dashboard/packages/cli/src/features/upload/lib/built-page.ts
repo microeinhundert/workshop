@@ -1,5 +1,6 @@
 import { runTool, type ToolRun, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Path } from 'effect';
+import { CliError } from 'effect/cli';
 import { ChildProcess } from 'effect/process';
 
 import { UploadRefused } from '#src/features/upload/model/upload-failures.ts';
@@ -31,7 +32,7 @@ const ranScript = Effect.fnUntraced(function* (page: string, script: string) {
     Effect.mapError((cause) => {
       return UploadRefused.make({
         cause,
-        message: cause.message,
+        message: cause[CliError.userMessage],
       });
     }),
   );

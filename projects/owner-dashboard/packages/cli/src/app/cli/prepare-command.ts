@@ -16,7 +16,7 @@ const REPOSITORY_FOLDER = '../../../..';
 /**
  * Whether the files are for the trial page.
  */
-const trialFlag = Flag.Boolean('trial').pipe(Flag.withDescription('Prepare the files for the private trial page, and leave the page of the owner alone'));
+const trialFlag = Flag.Boolean('trial').pipe(Flag.withDefault(false), Flag.withDescription('Prepare the files for the private trial page, and leave the page of the owner alone'));
 
 /**
  * Prepares the upload of the page this command line belongs to, and prints it.

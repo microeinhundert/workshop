@@ -20,7 +20,16 @@ const decodePageId = Schema.decodeEffect(PageIdSchema);
 export const pageIdOf = Effect.fn('pageIdOf')(function* (page: 'page' | 'trial-page') {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const home = yield* Config.String('HOME');
+
+  const home = yield* Config.String('HOME').pipe(
+    Effect.mapError((cause) => {
+      return UploadRefused.make({
+        cause,
+        message: 'The variable HOME is not set, so the address of the page cannot be found.',
+      });
+    }),
+  );
+
   const file = path.join(home, ADDRESS_FOLDER, page);
 
   const text = yield* fileSystem.readFileString(file).pipe(

@@ -45,35 +45,43 @@ const uploadedFile = Effect.fnUntraced(function* (folder: string, as: string) {
 /**
  * Every file of the build, by its served path. Refuses a build that breaks a limit of the upload.
  */
-export const filesToUpload = Effect.fn('filesToUpload')(function* (folder: string) {
-  const found = yield* filesBelow(folder);
-  const paths = Array.sort(found, Order.String);
+export const filesToUpload = Effect.fn('filesToUpload')(
+  function* (folder: string) {
+    const found = yield* filesBelow(folder);
+    const paths = Array.sort(found, Order.String);
 
-  const built = yield* Effect.forEach(
-    paths,
-    (as) => {
-      return builtFile(folder, as);
-    },
-    {
-      concurrency: READS_AT_ONCE,
-    },
-  );
+    const built = yield* Effect.forEach(
+      paths,
+      (as) => {
+        return builtFile(folder, as);
+      },
+      {
+        concurrency: READS_AT_ONCE,
+      },
+    );
 
-  const problem = uploadProblem(built);
+    const problem = uploadProblem(built);
 
-  if (Option.isSome(problem)) {
-    return yield* UploadRefused.make({
-      message: problem.value,
+    if (Option.isSome(problem)) {
+      return yield* UploadRefused.make({
+        message: problem.value,
+      });
+    }
+
+    return yield* Effect.forEach(
+      paths,
+      (as) => {
+        return uploadedFile(folder, as);
+      },
+      {
+        concurrency: READS_AT_ONCE,
+      },
+    );
+  },
+  Effect.catchTag('PlatformError', (cause) => {
+    return UploadRefused.make({
+      cause,
+      message: `The build cannot be read: ${cause.message}`,
     });
-  }
-
-  return yield* Effect.forEach(
-    paths,
-    (as) => {
-      return uploadedFile(folder, as);
-    },
-    {
-      concurrency: READS_AT_ONCE,
-    },
-  );
-});
+  }),
+);

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { failing, type FileTree, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, Layer, Path, Ref, Schema, String } from 'effect';
+import { failing, type FileTree, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
+import { Array, Effect, Function, Layer, Path, Ref, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -173,6 +173,38 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The prepared uplo
       name: 'a check fails',
       says: 'The script lint of the page failed, so nothing is uploaded. It said:\none problem',
       scripts: 4,
+    },
+    {
+      answer: (line: string) => {
+        if (String.endsWith(line, 'run test')) {
+          return {
+            ...signalled('SIGKILL'),
+            stdout: 'ran out of memory',
+          };
+        }
+
+        return passing(line);
+      },
+      files: READY,
+      name: 'a check is stopped by the system',
+      says: 'ran out of memory',
+      scripts: 4,
+    },
+    {
+      answer: Function.constant(failing('not a repository')),
+      files: READY,
+      name: 'git cannot answer',
+      says: 'Git could not say what is committed',
+      scripts: 0,
+    },
+    {
+      answer: passing,
+      files: {
+        'home/.config/owner-dashboard/page': PAGE_ID,
+      },
+      name: 'the build left nothing',
+      says: 'The build cannot be read',
+      scripts: 5,
     },
     {
       answer: passing,
