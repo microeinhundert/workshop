@@ -12,12 +12,12 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 
 ## How the repository consumes it
 
-- The root's `workspace:check` turbo task runs the bin from this package's source (`MICROEINHUNDERT_SOURCE=true`), so no build is needed: under the export condition `microeinhundert-source` the manifest maps every entry to its `src/` module, and the root configuration and `repository-checks` load the same modules as the bin. The committed stand-in `bin/workspace-checks.mjs` falls back to `src/` the same way where `dist/` is missing or cannot be loaded and `src/` is there, as it is only in this repository. No suite of the package checks the repository itself.
+- The root's `workspace:check` script runs the bin from this package's source (`MICROEINHUNDERT_SOURCE=true`), so no build is needed: under the export condition `microeinhundert-source` the manifest maps every entry to its `src/` module, and the root configuration and `repository-checks` load the same modules as the bin. The committed stand-in `bin/workspace-checks.mjs` falls back to `src/` the same way where `dist/` is missing or cannot be loaded and `src/` is there, as it is only in this repository. No suite of the package checks the repository itself.
 - The repository's own conventions are Checks of `repository-checks`, built with `checkConstructor` and placed in the root configuration as Checks written in code.
 
 ## Testing
 
-- The tests import the package by its name and run its bin, so `turbo.json` builds `dist/` before this package's lint, type check and tests, and before those of `repository-checks`.
+- The tests import the package by its name and run its bin, so the `pre` hooks of the manifests build `dist/` before this package's lint, type check and tests, and before those of `repository-checks`.
 - [A stale build](../../../../docs/conventions/tests.md#a-stale-build) says when it is rebuilt; under `WORKSPACE_CHECKS_TEST_NO_BUILD=true` the bin tests stop with the sources that changed, so none passes against an old build.
 
 ## Releasing

@@ -33,7 +33,7 @@ export const StopCommandOptionsSchema = Schema.Struct({
     Schema.Struct({
       file: Schema.NonEmptyString.annotate({
         description: 'A file the command needs, relative to the folder the Policy works in.',
-        examples: ['node_modules/.bin/turbo'],
+        examples: ['node_modules/.bin/nx'],
       }),
       hint: Schema.NonEmptyString.annotate({
         description: 'What the stop tells the agent to do while the file is missing.',

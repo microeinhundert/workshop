@@ -15,15 +15,9 @@ layer(NodeServices.layer)('CI covers check', (it) => {
       assert.deepStrictEqual(violations, [
         {
           entry: CheckIdSchema.make('ci-covers-check'),
-          fix: 'Run it in a step of .github/workflows/ci.yml, a task of the root `check` script in its `turbo run` (`test` as `test:coverage`) and `turbo boundaries` as a command of its own.',
+          fix: "Run it in a step of .github/workflows/ci.yml, among the scripts of its `EVERY='…' vp run every` or with a `vp run` of its own (`test` as `test:coverage`).",
           message: 'The root `check` script runs lint, which no step of .github/workflows/ci.yml runs, so CI lets a pull request pass without it.',
           subject: 'lint',
-        },
-        {
-          entry: CheckIdSchema.make('ci-covers-check'),
-          fix: 'Run it in a step of .github/workflows/ci.yml, a task of the root `check` script in its `turbo run` (`test` as `test:coverage`) and `turbo boundaries` as a command of its own.',
-          message: 'The root `check` script runs boundaries, which no step of .github/workflows/ci.yml runs, so CI lets a pull request pass without it.',
-          subject: 'boundaries',
         },
       ]);
     });

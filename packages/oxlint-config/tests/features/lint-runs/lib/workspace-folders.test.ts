@@ -20,6 +20,7 @@ layer(NodeServices.layer)('workspace folders', (it) => {
           name: '@microeinhundert/kit',
         },
         'packages/notes/README.md': '# Not a package',
+        'packages/README.md': '# Not a folder',
         'projects/atlas/packages/ui/package.json': {
           name: '@microeinhundert/atlas-ui',
         },

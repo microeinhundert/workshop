@@ -9,7 +9,7 @@ import type { NamedWorkflow, WorkflowStep } from '#src/features/workflows/model/
 const COMMIT = '3d3c42e5aac5ba805825da76410c181273ba90b1';
 
 /**
- * A step that saves the Turborepo cache under the given key.
+ * A step that saves a cache under the given key.
  */
 const save = (key: string): WorkflowStep => {
   return {
@@ -21,7 +21,7 @@ const save = (key: string): WorkflowStep => {
 };
 
 /**
- * A step that restores the Turborepo cache by the given key, or else by the given prefixes, one per line.
+ * A step that restores a cache by the given key, or else by the given prefixes, one per line.
  */
 const restore = (key: string, restoreKeys: string): WorkflowStep => {
   return {
@@ -41,7 +41,7 @@ describe('unsavedCacheKeys', () => {
         {
           jobs: {
             tasks: {
-              steps: [restore('turbo-tasks-1', 'turbo-tasks-'), save('turbo-tasks-1')],
+              steps: [restore('task-cache-tasks-1', 'task-cache-tasks-'), save('task-cache-tasks-1')],
             },
           },
         },
@@ -51,13 +51,13 @@ describe('unsavedCacheKeys', () => {
         {
           jobs: {
             package: {
-              steps: [restore('turbo-tasks-1', 'turbo-tasks-\nturbo-build-\n'), restore('turbo-site-1', 'turbo-site-')],
+              steps: [restore('task-cache-tasks-1', 'task-cache-tasks-\ntask-cache-build-\n'), restore('task-cache-site-1', 'task-cache-site-')],
             },
           },
         },
       ],
     ];
 
-    assert.deepStrictEqual(unsavedCacheKeys(workflows), ['release.yml package restore-keys: turbo-build-', 'release.yml package key: turbo-site-1', 'release.yml package restore-keys: turbo-site-']);
+    assert.deepStrictEqual(unsavedCacheKeys(workflows), ['release.yml package restore-keys: task-cache-build-', 'release.yml package key: task-cache-site-1', 'release.yml package restore-keys: task-cache-site-']);
   });
 });

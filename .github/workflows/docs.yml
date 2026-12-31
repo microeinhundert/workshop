@@ -50,7 +50,7 @@ jobs:
     uses: ./.github/workflows/release-kit.yml
     with:
       config: apps/docs/release.config.ts
-      setup: npx turbo run build --filter=@microeinhundert/release-kit
+      setup: npx vp run @microeinhundert/release-kit#build
       target: ${{ inputs.target }}
       version: ${{ inputs.version }}
       lane: ${{ inputs.lane }}

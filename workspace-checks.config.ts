@@ -208,7 +208,7 @@ export default defineConfig({
       {
         file: 'packages/repository-checks/',
         projects: ['workspace-checks'],
-        reason: "The repository's own Checks are built on workspace-checks' library: its dependency entry, imports, turbo tasks after the kit's build, and the README and descriptions that say so.",
+        reason: "The repository's own Checks are built on workspace-checks' library: its dependency entry, imports, the scripts that build the kit first, and the README and descriptions that say so.",
       },
       {
         file: 'projects/harness-kit/AGENTS.md',
@@ -247,11 +247,6 @@ export default defineConfig({
         projects: ['harness-kit', 'release-kit', 'workspace-checks'],
         reason:
           "The modules of the root's harness configuration, which hold the answers of its own Policies, import the harness kit; the `merge-target` Policy guards the harness kit and workspace-checks, which run and check an agent's work, and knows a release pull request by the branch release-kit gives it, so no agent merges one of these into `main`.",
-      },
-      {
-        file: 'turbo.json',
-        projects: ['workspace-checks'],
-        reason: "The root's workspace:check task runs the workspace-checks bin from source over the repository.",
       },
     ],
     repository: {

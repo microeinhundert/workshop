@@ -1,7 +1,8 @@
+import { taskVariables } from '@microeinhundert/effect-kit';
 import type { Config } from '@react-router/dev/config';
 import { reactRouter } from '@react-router/dev/vite';
 import tailwindcss from '@tailwindcss/vite';
-import { Effect, Schema, Struct } from 'effect';
+import { ConfigProvider, Effect, Schema, Struct } from 'effect';
 import type { Plugin, UserConfig } from 'vite-plus';
 
 import { sentryAddressOfBuild } from '#src/app/lib/sentry-address-setting.ts';
@@ -27,7 +28,7 @@ const settingsText = Effect.gen(function* () {
   const sentryAddress = yield* sentryAddressOfBuild;
 
   return yield* encodeVariables(Struct.assign(versionSources, sentryAddress));
-});
+}).pipe(Effect.provideServiceEffect(ConfigProvider.ConfigProvider, Effect.sync(taskVariables)));
 
 /**
  * Builds the program of the voice's thread beside the app's main program, which starts it by its name.

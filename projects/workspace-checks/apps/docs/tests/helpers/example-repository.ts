@@ -169,7 +169,7 @@ const runInRepository = Effect.fnUntraced(function* (root: string, args: readonl
     ChildProcess.make('node', args, {
       cwd: root,
       env: {
-        // Turborepo and CI set the first two: Node.js warns where a colour is both forced and refused, and
+        // Vite+ and CI set the first two: Node.js warns where a colour is both forced and refused, and
         // the launcher would run the source instead of the build.
         FORCE_COLOR: undefined,
         MICROEINHUNDERT_SOURCE: undefined,

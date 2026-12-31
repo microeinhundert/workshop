@@ -25,8 +25,8 @@ const builtFiles = Effect.fn('builtFiles')(function* (folder: string) {
 
 /**
  * Writes the list of the files the build wrote into the given folder (the last step of `npm run build`, after every
- * other file is there), so that a `dist/` holding a file of another build can be told from the build's own: turbo
- * restores a cached `dist/` into the folder that is there without removing what it holds.
+ * other file is there), so that a `dist/` holding a file of another build can be told from the build's own: a task
+ * cache restores a `dist/` into the folder that is there without removing what it holds.
  */
 export const writeBuildFiles = Effect.fn('writeBuildFiles')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;

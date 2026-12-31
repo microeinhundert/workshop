@@ -12,10 +12,10 @@ export default defineConfig({
         ],
         fallbackRun: 'npm test',
         require: {
-          file: 'node_modules/.bin/turbo',
+          file: 'node_modules/.bin/nx',
           hint: 'npm ci',
         },
-        run: 'npx turbo run test --filter=...[{diff_base}]',
+        run: 'npx nx affected --target=test --base={diff_base}',
         whenChanged: ['apps/**', 'packages/**'],
       },
       use: 'stop-command',

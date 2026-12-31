@@ -1,7 +1,7 @@
 import type { Workspace } from '@microeinhundert/workspaces';
-import { Array, Effect, Function, Option, Path, pipe, Record, Result, String } from 'effect';
+import { Array, Effect, Function, Match, Option, Path, pipe, Record, Result, String } from 'effect';
 
-import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
+import { type FilesTarget, type ReleaseConfig, siteScriptOf, type Target } from '#src/features/config/model/release-config.ts';
 import { repositoryWorkspaces } from '#src/features/workspaces/api/workspace-manifests.ts';
 import { repositorySlug, repositoryUrl } from '#src/features/workspaces/model/repository-slug.ts';
 import { BuildScriptMissing, RepositoryMismatch, RepositoryUnnamed, WorkspaceNotFound } from '#src/features/workspaces/model/workspace-failures.ts';
@@ -15,15 +15,11 @@ export interface TargetWorkspace {
 }
 
 /**
- * The scripts a target's release files are built with, each once; none for a target of another kind.
+ * The scripts release files are built with, each once.
  */
-const buildScriptsOf = (target: Target): readonly string[] => {
-  if (target.kind !== 'files') {
-    return [];
-  }
-
+const fileScriptsOf = (files: FilesTarget['files']) => {
   return pipe(
-    target.files,
+    files,
     Array.filterMap(({ buildScript }) => {
       return Result.fromNullishOr(buildScript, Function.constUndefined);
     }),
@@ -32,11 +28,50 @@ const buildScriptsOf = (target: Target): readonly string[] => {
 };
 
 /**
- * Checks that a workspace's manifest has every script the target's release files are built with, so that a missing one
- * is refused in the pull request that names it, not once the release builds.
+ * What a target builds with scripts of its manifest, in words, and those scripts, each once.
+ */
+interface ScriptBuilds {
+  readonly built: string;
+  readonly scripts: readonly string[];
+}
+
+/**
+ * The scripts a target's release files or its site are built with; none for an npm target.
+ */
+const scriptBuildsOf = (target: Target) => {
+  return Match.value(target).pipe(
+    Match.withReturnType<ScriptBuilds>(),
+    Match.discriminatorsExhaustive('kind')({
+      files: ({ files }) => {
+        return {
+          built: 'release files',
+          scripts: fileScriptsOf(files),
+        };
+      },
+      npm: () => {
+        return {
+          built: 'nothing',
+          scripts: [],
+        };
+      },
+      pages: (site) => {
+        return {
+          built: 'its site',
+          scripts: [siteScriptOf(site)],
+        };
+      },
+    }),
+  );
+};
+
+/**
+ * Checks that a workspace's manifest has every script the target's release files or site are built with, so that a
+ * missing one is refused in the pull request that names it, not once the release builds.
  */
 const checkBuildScripts = (workspace: Workspace, target: Target) => {
-  const missing = Array.filter(buildScriptsOf(target), (script) => {
+  const { built, scripts: named } = scriptBuildsOf(target);
+
+  const missing = Array.filter(named, (script) => {
     return !Record.has(workspace.manifest.scripts ?? {}, script);
   });
 
@@ -45,8 +80,8 @@ const checkBuildScripts = (workspace: Workspace, target: Target) => {
     onNonEmpty: (scripts) => {
       return Effect.fail(
         BuildScriptMissing.make({
-          fix: `Add the script to \`scripts\` in ${workspace.folder}/package.json, or correct \`buildScript\` in the configuration.`,
-          message: `The files target ${target.workspace} builds release files with \`npm run ${Array.join(scripts, '` and `npm run ')}\`, which its manifest does not have.`,
+          fix: `Add the script to \`scripts\` in ${workspace.folder}/package.json, or name the one that builds it as \`buildScript\` in the configuration.`,
+          message: `The ${target.kind} target ${target.workspace} builds ${built} with \`npm run ${Array.join(scripts, '` and `npm run ')}\`, which its manifest does not have.`,
         }),
       );
     },
@@ -55,7 +90,7 @@ const checkBuildScripts = (workspace: Workspace, target: Target) => {
 
 /**
  * Resolves the target and checks that every workspace it bundles is present, and every
- * script its release files are built with, before checking or planning a release.
+ * script its release files or site are built with, before checking or planning a release.
  */
 export const workspaceOf = Effect.fn('workspaceOf')(function* (workspaces: readonly Workspace[], target: Target) {
   const names = Array.map(workspaces, (workspace) => {

@@ -11,7 +11,7 @@ const suiteWith = (lines: readonly string[]) => {
   return failedTasksIn(
     checkLog([
       {
-        folder: '/repo/packages/kit',
+        folder: 'packages/kit',
         lines,
         task: '@house/kit#test',
       },
@@ -106,7 +106,7 @@ describe('failedTasksIn', () => {
     const [task] = suiteWith([failedTests(1), '', ` ${red('FAIL')}  tests/a.test.ts > a > b`, ...error, ' ❯ tests/a.test.ts:3:1']);
 
     assert.deepStrictEqual(task, {
-      folder: '/repo/packages/kit',
+      folder: 'packages/kit',
       isAccountedFor: true,
       task: '@house/kit#test',
       tests: [
@@ -232,12 +232,12 @@ describe('failedTasksIn', () => {
     const tasks = failedTasksIn(
       checkLog([
         {
-          folder: '/repo/packages/kit',
+          folder: 'packages/kit',
           lines: ['src/a.ts(1,1): error TS2322'],
           task: '@house/kit#typecheck',
         },
         {
-          folder: '/repo/packages/kit',
+          folder: 'packages/kit',
           lines: [failedTests(1), ' FAIL  tests/a.test.ts > a', 'TestTimeoutError: Test timed out in 5000ms.'],
           task: '@house/kit#test',
         },
@@ -253,6 +253,13 @@ describe('failedTasksIn', () => {
         ['@house/kit#test', true, 1],
       ],
     );
+  });
+
+  it('reads the tests of each command of a script, which the runner prints under a heading each', () => {
+    const [task] = suiteWith(['Checked 3 files.', '── [@house/first#lint] ──', 'No problems.', '── [@house/kit#test] ──', failedTests(1), ' FAIL  tests/a.test.ts > a', 'AssertionError: left behind']);
+
+    assert.isTrue(task?.isAccountedFor);
+    assert.lengthOf(task.tests, 1);
   });
 
   it('tells no task where the log names none', () => {

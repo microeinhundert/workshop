@@ -252,9 +252,33 @@ layer(SCENARIO_SERVICES)('A Pages target released by the reusable workflow', (it
     });
   });
 
-  it.effect('assembles the site in a dry run and deploys nothing', () => {
+  it.effect.each([
+    {
+      build: {},
+      script: 'build',
+      title: 'the script build, where the target names none,',
+    },
+    {
+      build: {
+        buildScript: 'pages',
+      },
+      script: 'pages',
+      title: 'the script the target names',
+    },
+  ])('assembles the site by $title in a dry run and deploys nothing', ({ build, script }) => {
     return Effect.gen(function* () {
-      const configFile = yield* siteRepository('1.3.0');
+      const configFile = yield* siteRepository('1.3.0', {
+        ...SITE_CONFIG,
+        targets: [
+          {
+            ...build,
+            kind: 'pages',
+            outputDirectory: 'dist',
+            workspace: '@acme/site',
+          },
+        ],
+      });
+
       const world = yield* makeWorld();
       const before = yield* factsOf(world);
 
@@ -266,7 +290,7 @@ layer(SCENARIO_SERVICES)('A Pages target released by the reusable workflow', (it
       const state = yield* Ref.get(world.state);
       assert.deepStrictEqual(facts, before);
       assert.strictEqual(writes, 0);
-      assert.deepStrictEqual(state.siteBuilds, ['@acme/site@1.3.0 under /widgets']);
+      assert.deepStrictEqual(state.siteBuilds, [`@acme/site@1.3.0 by ${script} under /widgets`]);
     });
   });
 });

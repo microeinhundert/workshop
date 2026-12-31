@@ -6,12 +6,11 @@ import { loadIn } from '#src/features/check-log/model/machine-load.ts';
 
 /**
  * What a root check left behind: the text of its log, the lines of `uptime` taken
- * while it ran, how many cores the machine has, and the repository's folder.
+ * while it ran, and how many cores the machine has.
  */
 interface CheckRun {
   readonly cores: number;
   readonly log: string;
-  readonly root: string;
   readonly samples: string;
 }
 
@@ -162,7 +161,7 @@ const aloneCommand = (task: string, folder: string, files: readonly string[]) =>
 /**
  * The lines on a task: each test under its file, and the command that runs those files alone.
  */
-const taskLines = ({ folder, isAccountedFor, task, tests }: FailedTask, root: string) => {
+const taskLines = ({ folder, isAccountedFor, task, tests }: FailedTask) => {
   const files = Array.groupBy(tests, ({ file }) => {
     return file;
   });
@@ -174,7 +173,7 @@ const taskLines = ({ folder, isAccountedFor, task, tests }: FailedTask, root: st
     }),
   );
 
-  const alone = Array.isReadonlyArrayEmpty(tests) ? [] : [`  Alone: ${aloneCommand(task, pipe(folder, String.replace(`${root}/`, '')), Record.keys(files))}`];
+  const alone = Array.isReadonlyArrayEmpty(tests) ? [] : [`  Alone: ${aloneCommand(task, folder, Record.keys(files))}`];
   const rest = isAccountedFor ? [] : ['  Something else failed here, which the log says.'];
 
   return [task, ...named, ...alone, ...rest];
@@ -185,7 +184,7 @@ const taskLines = ({ folder, isAccountedFor, task, tests }: FailedTask, root: st
  * how loaded the machine was, and each test with what ended it. None where no test ran into
  * a limit, or the log does not say which tasks failed: the end of the log says the rest.
  */
-export const failureReport = ({ cores, log, root, samples }: CheckRun): Option.Option<string> => {
+export const failureReport = ({ cores, log, samples }: CheckRun): Option.Option<string> => {
   const tasks = failedTasksIn(log);
 
   const hasLimit = Array.some(tasks, ({ tests }) => {
@@ -198,14 +197,7 @@ export const failureReport = ({ cores, log, root, samples }: CheckRun): Option.O
     return Option.none();
   }
 
-  const lines = [
-    verdictOf(tasks),
-    loadLine(samples, cores),
-    ...Array.flatMap(tasks, (task) => {
-      return taskLines(task, root);
-    }),
-    'The check has failed all the same. Run each of these alone: what fails alone too hangs or does too much, and is a fault.',
-  ];
+  const lines = [verdictOf(tasks), loadLine(samples, cores), ...Array.flatMap(tasks, taskLines), 'The check has failed all the same. Run each of these alone: what fails alone too hangs or does too much, and is a fault.'];
 
   return Option.some(Array.join(lines, '\n'));
 };

@@ -12,6 +12,7 @@ import { AppManifest } from '#src/shared/api/app-manifest.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
 import { bundledManifest } from '#tests/helpers/bundled-manifest.ts';
 import { EDITOR } from '#tests/helpers/example-products.ts';
+import { plainCopier } from '#tests/helpers/plain-copier.ts';
 import { A_SOURCE } from '#tests/helpers/scripted-source.ts';
 import { putStandIn, type StandInManner, type StandInPlaces, standInPlaces } from '#tests/helpers/stand-in-apps.ts';
 import { CODE_HASH, WHOLE_SEAL } from '#tests/helpers/whole-seal.ts';
@@ -89,10 +90,7 @@ const NEWER_BUILD = '1.5.0';
 export const SHORT_MEANS: Omit<typeof HandOverMeans.Service, 'opener'> = {
   asking: Duration.seconds(2),
   confirming: Duration.seconds(2),
-  copier: {
-    options: ['-R'],
-    program: '/bin/cp',
-  },
+  copier: plainCopier,
   ended: Duration.seconds(1),
   overdue: Duration.minutes(3),
   quitting: Duration.seconds(5),

@@ -221,7 +221,7 @@ export const assemble = Effect.fn('assemble')(function* (root: string, out: stri
 
   if (Array.isReadonlyArrayEmpty(projects)) {
     return yield* NoDocumentedProjects.make({
-      message: `no projects/*/apps/docs below ${root} has built docs (dist/pages): build them first, with npx turbo run build.`,
+      message: `no projects/*/apps/docs below ${root} has built docs (dist/pages): build them first, with npm run build at the root.`,
     });
   }
 

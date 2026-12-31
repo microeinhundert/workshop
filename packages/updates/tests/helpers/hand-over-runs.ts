@@ -78,6 +78,8 @@ export const openedOldApp = Effect.fnUntraced(function* ({ bundle, folder, opene
   yield* Effect.forkScoped(
     runProcess(
       ChildProcess.make(path.join(bundle, 'Contents', 'MacOS', 'Editor'), [path.join(root, 'give-way'), lock, opener, bundle], {
+        // Else its end would stop what it opens, which `setsid` may not have taken out of its group yet.
+        detached: false,
         forceKillAfter: PROCESS_GRACE,
         stdin: 'ignore',
       }),

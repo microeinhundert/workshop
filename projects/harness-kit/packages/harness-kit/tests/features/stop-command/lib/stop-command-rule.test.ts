@@ -192,7 +192,7 @@ layer(SESSION_STATE_LAYER)('stop-command scope', (it) => {
       const decision = yield* checkAnswer(root, tools, {
         ...optionsFor(tools),
         require: {
-          file: 'node_modules/.bin/turbo',
+          file: 'node_modules/.bin/nx',
           hint: 'npm ci',
         },
       });
@@ -200,7 +200,7 @@ layer(SESSION_STATE_LAYER)('stop-command scope', (it) => {
       const calls = yield* callsIn(tools);
 
       assert.strictEqual(decision._tag, 'BlockStop');
-      assert.include(blockText(decision), 'node_modules/.bin/turbo');
+      assert.include(blockText(decision), 'node_modules/.bin/nx');
       assert.include(blockText(decision), 'npm ci');
       assert.deepStrictEqual(calls, []);
     }).pipe(withEnvironment({}));

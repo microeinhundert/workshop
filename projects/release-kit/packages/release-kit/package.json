@@ -55,10 +55,10 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
-    "prelint": "npm run -s build-if-stale",
-    "pretest": "npm run -s build-if-stale",
-    "pretest:coverage": "npm run -s build-if-stale",
-    "pretypecheck": "npm run -s build-if-stale",
+    "prelint": "vp run --no-cache build-if-stale",
+    "pretest": "vp run --no-cache build-if-stale",
+    "pretest:coverage": "vp run --no-cache build-if-stale",
+    "pretypecheck": "vp run --no-cache build-if-stale",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "test:live": "vp test run --config live.config.ts",
@@ -98,5 +98,6 @@
   },
   "engines": {
     "node": ">=26.0.0"
-  }
+  },
+  "boundary": "tooling"
 }

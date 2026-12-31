@@ -13,7 +13,7 @@ const LAUNCH_TIMEOUT = Duration.seconds(30);
 
 /**
  * How long Chromium may take to exit once a scope closes it, on a loaded machine. `browser.close()` has no timeout of
- * its own and waits for the process to exit, which took about 10 s under a full `turbo run test` (#1435).
+ * its own and waits for the process to exit, which took about 10 s under a full root check (#1435).
  */
 const CLOSE_ALLOWANCE = Duration.seconds(20);
 

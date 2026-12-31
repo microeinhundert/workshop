@@ -2,7 +2,7 @@ version: 2
 
 # Dependabot raises minor and patch versions only: a major version is taken by hand, since it needs work of its own. The `ignore` of both entries says so for version updates; `update-types` does not reach security updates, so the fix of a vulnerability may still arrive as a major version.
 updates:
-  # One npm workspace: the root lockfile covers every package in apps/, packages/ and projects/*/{apps,packages}/, and Turborepo.
+  # One npm workspace: the root lockfile covers every package in apps/, packages/ and projects/*/{apps,packages}/.
   - package-ecosystem: npm
     directory: /
     schedule:

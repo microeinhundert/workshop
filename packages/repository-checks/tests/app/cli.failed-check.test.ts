@@ -17,7 +17,7 @@ const RUN_DEADLINE = Duration.seconds(25);
  */
 const LIMITED_LOG = checkLog([
   {
-    folder: '/elsewhere/packages/kit',
+    folder: 'packages/kit',
     lines: [failedTests(1), ' FAIL  tests/a.test.ts > a', 'TestTimeoutError: Test timed out in 5000ms.'],
     task: '@house/kit#test',
   },
@@ -75,7 +75,7 @@ layer(NodeServices.layer, {
       assert.strictEqual(exitCode, ChildProcessSpawner.ExitCode(1));
       assert.include(stdout, "Every failure is a time limit (1 test: 1 by Vitest's");
       assert.match(stdout, /The load while it ran: \d+ on average/u);
-      assert.include(stdout, 'Alone: (cd /elsewhere/packages/kit && npx vp test run tests/a.test.ts)');
+      assert.include(stdout, 'Alone: (cd packages/kit && npx vp test run tests/a.test.ts)');
       assert.include(stdout, 'the root check failed with exit 1');
     });
   });
@@ -92,7 +92,7 @@ layer(NodeServices.layer, {
 
   it.effect('exits with 0 where the check passed', () => {
     return Effect.gen(function* () {
-      const { exitCode, stdout } = yield* verdictOn('Tasks: 9 successful\n', 0);
+      const { exitCode, stdout } = yield* verdictOn('vp run: 0/9 cache hit (0%).\n', 0);
 
       assert.strictEqual(exitCode, ChildProcessSpawner.ExitCode(0));
       assert.include(stdout, 'the root check passed');

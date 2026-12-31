@@ -1,4 +1,3 @@
-import { builtinModules } from 'node:module';
 import { relative, sep } from 'node:path';
 
 import { Array, Option, pipe, Predicate, String } from 'effect';
@@ -6,28 +5,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { type Manifest, packageManifest } from '../../shared/lib/package-manifest.ts';
 import { packageRoot } from '../../shared/lib/package-root.ts';
-
-/**
- * The package a module specifier starts with: a scoped name
- * (`@microeinhundert/atlas-ui`) or the first segment (`effect`).
- */
-const PACKAGE_NAME = /^(?:@[^/]+\/[^/]+|[^./#@][^/]*)/u;
-
-/**
- * The package a module specifier names: `effect` for `effect/Effect`, `@microeinhundert/atlas-ui` for
- * `@microeinhundert/atlas-ui/shared/ui/modal.ts`. None for what is no package: a relative path, a `#` subpath
- * import of the package itself, a Node.js builtin and a virtual module with a scheme (`node:fs`, `virtual:assets`).
- */
-const packageOf = (specifier: string): Option.Option<string> => {
-  return pipe(
-    specifier,
-    String.match(PACKAGE_NAME),
-    Option.flatMap(Array.head),
-    Option.filter((name) => {
-      return !pipe(name, String.includes(':')) && !Array.contains(builtinModules, name);
-    }),
-  );
-};
+import { packageOf } from '../../shared/lib/package-specifier.ts';
 
 /**
  * Whether a file sits in the `src/` of its package.

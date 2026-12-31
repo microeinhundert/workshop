@@ -9,7 +9,7 @@ release-kit plans every run from what GitHub and npm hold and acts only through 
 
 **To hand off** a step is to open a `ready-for-human` issue assigned to the owner ([Issue tracker](../../../../../docs/agents/issue-tracker.md#the-states-of-an-issue)) that holds the exact command or page, what it does and what follows, one issue for the steps of one release. Where the release has an issue of its own, that issue takes the label and the assignment.
 
-`release-kit` below is `npx --no-install release-kit`, run from the repository root; build it first where `dist/` is missing (`npx turbo run build --filter=@microeinhundert/release-kit`). The GitHub calls are `gh api` on the REST endpoints, `R` being the path [Issue tracker](../../../../../docs/agents/issue-tracker.md) writes out.
+`release-kit` below is `npx --no-install release-kit`, run from the repository root; build it first where `dist/` is missing (`npx vp run @microeinhundert/release-kit#build`). The GitHub calls are `gh api` on the REST endpoints, `R` being the path [Issue tracker](../../../../../docs/agents/issue-tracker.md) writes out.
 
 ## The Projects
 
