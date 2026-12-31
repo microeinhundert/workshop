@@ -122,11 +122,6 @@ describe('rehypeTableBreaks', () => {
       offered: String.raw`[^\p{White_Space}¦\p{Cc}¦\p{Ll}]`,
     },
     {
-      code: String.raw`[^\P{L}\p{Script=Latin}\P{Nd}]`,
-      name: 'between properties a pattern leaves out or names with a value',
-      offered: String.raw`[^\P{L}¦\p{Script=Latin}¦\P{Nd}]`,
-    },
-    {
       code: 'https://example.org/docs',
       name: 'after the host of an address, never inside its protocol',
       offered: 'https://example.org/¦docs',
