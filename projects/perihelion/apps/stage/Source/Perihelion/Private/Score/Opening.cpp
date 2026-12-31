@@ -482,7 +482,9 @@ namespace Perihelion::Opening
 			return;
 		}
 
-		Frame.Crowd.StoodBeats = StoodBeatsOf(IPlaybackSource::Of(Frame.Show).Music());
+		// Of music hardly longer than the opening, the beats the hit rings over are the show's own by now.
+		const FMusic& Music = IPlaybackSource::Of(Frame.Show).Music();
+		Frame.Crowd.StoodBeats = FMath::Min(StoodBeatsOf(Music), Music.BeatCount() - FMath::CeilToInt32(Music.BeatAt(RingSeconds)));
 		const FLinearColor Blaze = ScoreColors::FromHex(Fire);
 		const FixtureColor::FFilters FireFlags = FixtureColor::FiltersFor(Blaze, Personalities::Profile);
 

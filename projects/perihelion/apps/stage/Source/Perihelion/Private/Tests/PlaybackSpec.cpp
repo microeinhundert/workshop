@@ -401,6 +401,13 @@ void FPlaybackSpec::Define()
 			FDesk Shorter(MakeShared<FSmallScore>());
 			Shorter.StartShow({.OpeningSeconds = 0.0});
 			TestEqual(TEXT("All of a score shorter than the opening"), Shorter.Targets().Crowd.StoodBeats, 22);
+
+			Shorter.StartShow({.OpeningSeconds = Opening::LengthSeconds + 1.0});
+			const FShowFrame Ringing = Shorter.Targets();
+			const FMusic& Music = IPlaybackSource::Of(Ringing.Show).Music();
+			TestFalse(TEXT("It waits through the show's first beat"), CrowdMotion::IsWaitingBeat(Music, 0, Ringing.Crowd));
+			TestFalse(TEXT("Or the last the hit rings over"), CrowdMotion::IsWaitingBeat(Music, 7, Ringing.Crowd));
+			TestTrue(TEXT("Those at the back still hear the beat before it"), CrowdMotion::IsWaitingBeat(Music, 21, Ringing.Crowd));
 		});
 
 		It(TEXT("has a held chase of the strobes count its spread in the beats of the moment"), [this]() {
