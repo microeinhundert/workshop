@@ -2,6 +2,7 @@ import { String } from 'effect';
 import type { MetaDescriptor } from 'react-router';
 import { DOCS_TITLE, SITE_URL, SOCIAL_CARD_ALT } from 'virtual:docs-site';
 
+import { plainSentence } from '#src/shared/model/inline-code.ts';
 import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_PATH, SOCIAL_CARD_WIDTH } from '#src/shared/model/site-paths.ts';
 
 /**
@@ -59,7 +60,7 @@ const previewTags = ({ description, path, title }: PageSummary): readonly MetaDe
       property: 'og:title',
     },
     {
-      content: description,
+      content: plainSentence(description),
       property: 'og:description',
     },
     {
@@ -88,7 +89,7 @@ export const pageMeta = (summary: PageSummary): readonly MetaDescriptor[] => {
       title: String.isEmpty(summary.path) ? summary.title : `${summary.title} | ${DOCS_TITLE}`,
     },
     {
-      content: summary.description,
+      content: plainSentence(summary.description),
       name: 'description',
     },
     ...previewTags(summary),

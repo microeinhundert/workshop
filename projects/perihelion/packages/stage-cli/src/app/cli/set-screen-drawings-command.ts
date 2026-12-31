@@ -6,7 +6,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 
 import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { printProgrammed } from '#src/app/cli/remote-output.ts';
-import { schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { fileFlag, schemaFlag } from '#src/app/cli/schema-flag.ts';
 
 /**
  * What `set-screen-drawings` is given: the text of an SVG and the name to store it under.
@@ -41,7 +41,7 @@ export const setScreenDrawingsCommand = Command.make(
   'set-screen-drawings',
   {
     name: schemaFlag(Primitive.String, 'name', DrawingName).pipe(Flag.withDescription('The name: a letter, then letters, digits, spaces, - and _, 32 characters at most; one the desk holds takes the new drawing, and the panels that show it change with it')),
-    svg: schemaFlag(Primitive.FileText, 'svg', SvgText).pipe(Flag.withDescription('The SVG file, from projects/perihelion/apps/stage or as a whole path; the stage names the line and the element of what it cannot draw')),
+    svg: fileFlag('svg', SvgText).pipe(Flag.withDescription('The SVG file, from projects/perihelion/apps/stage or as a whole path; the stage names the line and the element of what it cannot draw')),
     webSocket: webSocketFlag,
   },
   setScreenDrawings,
