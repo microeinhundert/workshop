@@ -84,7 +84,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('--fix lays out only the comments that lie wholly on changed lines, and says of a comment changed in part that it is not among them', () => {
+  it.effect('--fix lays out the comments that are wrong on changed lines, one changed in part as a whole, and none beside them', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -104,15 +104,11 @@ layer(NodeServices.layer, {
       const { logLines, value: result } = yield* printedBy(runComments(root, ['--fix', '--since', 'HEAD']));
       const text = yield* fileSystem.readFileString(path.join(root, 'Source/Bars.h'));
 
-      assert.strictEqual(text, String.replace(after, '/** The acts. */', '/**\n * The acts.\n */'));
-      assert.deepStrictEqual(logLines, ['fixed Source/Bars.h', 'Source/Bars.h:3 comment-width: the comment is wider than 120 columns, an indenting tab as 4: wrap it.']);
-      assertFailure(
-        result,
-        CommentFindingsReported.make({
-          count: 1,
-          message: 'comments: 1 problem in 1 of 1 file, listed above.',
-        }),
-      );
+      const half = String.trimEnd(String.repeat('the light that falls on the haze and ', 2));
+
+      assert.strictEqual(text, `/**\n * The beats. ${String.slice(half, 0, -4)}\n * and ${half} more\n */\nconstexpr int32 Beats = 4;\n\n/** The bars. */\nconstexpr int32 Bars = 9;\n\n/**\n * The acts.\n */\nconstexpr int32 Acts = 6;\n`);
+      assert.deepStrictEqual(logLines, ['fixed Source/Bars.h', 'comments: nothing wrong in 1 file']);
+      assertSuccess(result, undefined);
     });
   });
 
