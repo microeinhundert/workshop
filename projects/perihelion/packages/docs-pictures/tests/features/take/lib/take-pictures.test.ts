@@ -31,10 +31,7 @@ const SHOW = 'npm run --silent unreal:capture -- --view=floor --time=7.9 --resol
  * The scripts that take the moment of a loaded Score, over the folder the first of them writes the examples into.
  */
 const scoreScripts = (folder: string) => {
-  return [
-    `npm run --silent unreal:examples -- ${folder}`,
-    `npm run --silent unreal:capture -- --serve=${folder} --score=tempo-change --view=floor --time=24 --resolution=1920x1080 --frames=240 --name=docs_score`,
-  ];
+  return [`npm run --silent unreal:examples -- ${folder}`, `npm run --silent unreal:capture -- --serve=${folder} --score=tempo-change --view=floor --time=24 --resolution=1920x1080 --frames=240 --name=docs_score`];
 };
 
 /**

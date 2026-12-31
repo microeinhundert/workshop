@@ -409,7 +409,7 @@ void FLoadedScoreSpec::Define()
 
 		ScoreExamples::Set(Score, TEXT("Looks[0]"), FString::Printf(TEXT(R"({"Name":"Low","bIsChangedByHand":false,"Fixtures":[%s]})"), *Entries));
 		ScoreExamples::Set(Score, TEXT("Lanes"), TEXT("[]"));
-		FRandomStream Random(1);
+		const FRandomStream Random(1);
 
 		for (int32 Lane = 0; Lane < LaneCount; ++Lane)
 		{

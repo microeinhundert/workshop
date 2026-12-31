@@ -358,6 +358,21 @@ namespace Perihelion::StrictJson
 			}
 
 			/**
+			 * Why an object takes no field of this key beside those it has; null where it takes one.
+			 */
+			static const TCHAR* WhyNoField(const FJsonObject& Object, const FString& Key)
+			{
+				if (Key.Len() > LongestKey || Object.Values.Num() == MostFields)
+				{
+					return TEXT(" is no field here (known-fields).");
+				}
+
+				// The engine's object would let the later of the two
+				// take the place of the first, in other capitals too.
+				return Object.HasField(Key) ? TEXT(" is there twice, capitals aside (one-key-once).") : nullptr;
+			}
+
+			/**
 			 * The rest of an object whose bracket was read.
 			 */
 			TSharedPtr<FJsonValue> ObjectFrom()
@@ -382,16 +397,9 @@ namespace Perihelion::StrictJson
 					const int32 Outer = Path.Len();
 					Path << (Outer == 0 ? TEXT("") : TEXT(".")) << QuotedOf(*Key);
 
-					if (Key->Len() > LongestKey || Object->Values.Num() == MostFields)
+					if (const TCHAR* const Why = WhyNoField(*Object, *Key))
 					{
-						return RefuseValue(TEXT(" is no field here (known-fields)."));
-					}
-
-					// The engine's object would let the later of the two
-					// take the place of the first, in other capitals too.
-					if (Object->HasField(*Key))
-					{
-						return RefuseValue(TEXT(" is there twice, capitals aside (one-key-once)."));
+						return RefuseValue(Why);
 					}
 
 					if (!Takes(':'))
