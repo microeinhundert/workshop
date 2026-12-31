@@ -11,7 +11,7 @@ import { placeId } from '#src/features/map/model/place-id.ts';
 import { pixelDifference } from '#tests/helpers/pixel-difference.ts';
 
 /**
- * How far the map stands from the edges of its image.
+ * How far the map stands from the edges of its image, as in its stories.
  */
 const MARGIN = 24;
 
@@ -50,13 +50,13 @@ layer(NodeServices.layer)('The image of a map', (it) => {
       const image = yield* flowMapImage(STILL_MAP, {
         isOpen: false,
         scheme: 'light',
-        width: width + 2 * MARGIN,
+        width,
       });
 
       const png = yield* flowMapPng(image, 1);
 
       const size = {
-        height: image.height - 2 * MARGIN,
+        height: image.height,
         width,
       };
 
@@ -65,8 +65,8 @@ layer(NodeServices.layer)('The image of a map', (it) => {
           png,
           {
             ...size,
-            left: MARGIN,
-            top: MARGIN,
+            left: 0,
+            top: 0,
           },
         ],
         [
@@ -88,7 +88,7 @@ layer(NodeServices.layer)('The image of a map', (it) => {
       const image = yield* flowMapImage(EXAMPLE_MAP, {
         isOpen: false,
         scheme: 'light',
-        width: 1200 + 2 * MARGIN,
+        width: 1200,
       });
 
       const png = yield* flowMapPng(image, 1);
@@ -111,8 +111,8 @@ layer(NodeServices.layer)('The image of a map', (it) => {
           'tests/pictures/flow-map-map-map-main.png',
           {
             ...size,
-            left: 0,
-            top: 0,
+            left: MARGIN,
+            top: MARGIN,
           },
         ],
       );
@@ -207,7 +207,7 @@ layer(NodeServices.layer)('The image of a map', (it) => {
 
       const tops = pipe(
         svg,
-        String.matchAll(/<rect x="[\d.]+" y="(?<top>[\d.]+)" width="[\d.]+" height="52" rx="14" fill="#ffffff"/gu),
+        String.matchAll(/<rect x="[\d.]+" y="(?<top>[\d.]+)" width="[\d.]+" height="56" rx="14" fill="#ffffff"/gu),
         Array.fromIterable,
         Array.map(({ groups: { top = '' } = {} }) => {
           return Number.parse(top);

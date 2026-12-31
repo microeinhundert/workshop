@@ -32,8 +32,8 @@ describe('The lines of a text', () => {
       text: 'bread – fresh today',
     },
     {
-      lines: ['a', 'neverendingword', 'b'],
-      name: 'around a word that is too long',
+      lines: ['a', 'neverendingw', 'ord b'],
+      name: 'inside a word alone that is too long for one',
       text: 'a neverendingword b',
     },
   ])('end $name', ({ lines, text }) => {

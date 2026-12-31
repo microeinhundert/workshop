@@ -18,6 +18,9 @@ const meta = preview.meta({
     title: 'All merged',
   },
   component: EmptyNotice,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Empty notice',
 });
 

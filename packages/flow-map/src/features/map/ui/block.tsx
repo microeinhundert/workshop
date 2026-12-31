@@ -42,25 +42,56 @@ const Marks = ({ links }: { readonly links: readonly MapLink[] }) => {
 };
 
 /**
- * One piece of work.
+ * Props of {@link Heading}: the block, and what it says of itself beside its title.
+ */
+interface HeadingProps {
+  readonly block: MapBlock;
+  readonly facts: readonly string[];
+}
+
+/**
+ * What a block says of itself beside its title, one line each.
+ */
+const Facts = ({ facts }: { readonly facts: readonly string[] }) => {
+  return Array.map(keyed(facts, String), ({ item, key }) => {
+    return <Detail key={key}>{item}</Detail>;
+  });
+};
+
+/**
+ * The title of a block, and under it what belongs to it: what is done now, or the note of what waits.
+ */
+const Heading = ({ block: { isActive, lead, title }, facts }: HeadingProps) => {
+  return (
+    <div className="block-heading">
+      <h4 className="map-block-name">{title}</h4>
+      {Option.isSome(lead) && <p className="block-lead">{lead.value}</p>}
+      {!isActive && <Facts facts={facts} />}
+    </div>
+  );
+};
+
+/**
+ * One piece of work. What belongs together stands in one element, so that the block has one distance between all of
+ * them: what goes on has its facts in a group of their own, what waits has them under its title.
  */
 export const Block = ({ block, isDrawn }: BlockProps): ReactElement => {
-  const { details, isActive, lead, links, next, status, title, warning } = block;
+  const { details, isActive, links, next, status, warning } = block;
+  const [shown, unseen] = isDrawn ? [Option.none<string>(), next] : [next, Option.none<string>()];
+  const facts = [...details, ...Option.toArray(shown)];
+  const isApart = isActive && Array.isReadonlyArrayNonEmpty(facts);
 
   return (
     <div className="map-block block" data-active={isActive}>
       {Option.isSome(status) && <p className="block-status">{status.value}</p>}
-      <h4 className="map-block-name">{title}</h4>
-      {Option.isSome(lead) && <p className="block-lead">{lead.value}</p>}
-      {Array.map(keyed(details, String), ({ item, key }) => {
-        return <Detail key={key}>{item}</Detail>;
-      })}
-      {Option.isSome(warning) && <p className="block-warning">{warning.value}</p>}
-      {Option.isSome(next) && (
-        <p className="block-next" data-drawn={isDrawn}>
-          {next.value}
-        </p>
+      <Heading block={block} facts={facts} />
+      {isApart && (
+        <div className="block-facts">
+          <Facts facts={facts} />
+        </div>
       )}
+      {Option.isSome(unseen) && <p className="block-next">{unseen.value}</p>}
+      {Option.isSome(warning) && <p className="block-warning">{warning.value}</p>}
       <Marks links={links} />
     </div>
   );

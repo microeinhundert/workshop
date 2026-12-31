@@ -14,6 +14,9 @@ const meta = preview.meta({
     name: 'Open 34, the pull request of: The basket keeps its bread',
   },
   component: ActionLink,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Action link',
 });
 

@@ -15,6 +15,9 @@ const meta = preview.meta({
     references: [EXAMPLE_ISSUE, EXAMPLE_PULL_REQUEST],
   },
   component: ReferenceList,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Reference list',
 });
 

@@ -59,6 +59,8 @@ import { STORIES_EXEMPTIONS, storiesProject } from '@microeinhundert/storybook/v
 "test": "STORYBOOK_DISABLE_TELEMETRY=1 vp test"
 ```
 
+If a part has no space of its own around it, give its `meta` the parameter `layout: 'padded'`. Its text then does not touch the edge of the window. Do not use it for a part that fills the window.
+
 Put a story beside its part, in `<part>.stories.tsx`. Put a page that belongs to no part, such as one about the tokens, in `.storybook/pages/`. Storybook reads the `title` from the source text:
 
 ```tsx

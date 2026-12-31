@@ -15,6 +15,9 @@ const meta = preview.meta({
     label: 'Show earlier',
   },
   component: Folded,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Folded',
 });
 

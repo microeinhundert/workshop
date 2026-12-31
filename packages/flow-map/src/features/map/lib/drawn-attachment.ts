@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Option, Result } from 'effect';
 
 import { drawnCard } from '#src/features/map/lib/drawn-card.ts';
 import { drawnDetail, drawnName, drawnText } from '#src/features/map/lib/drawn-text.ts';
@@ -50,25 +50,34 @@ const groundOf = ({ color, shadows, size }: Look, isDue: boolean): Ground => {
 };
 
 /**
- * What the component shows at a press, a bit further below the title.
+ * What the component shows at a press: the sentences, and apart from them and from the title, what they refer to.
  */
 const behindIn = (frame: Frame, { details, isDue, links }: MapAttachment): Option.Option<Piece> => {
+  const { size } = frame.look;
   const { quiet } = colorsOn(frame.look, isDue);
 
-  const sentences = Array.map([...details, ...Option.toArray(linksInWords(links))], (text) => {
-    return drawnDetail(frame, text, quiet);
+  // A sentence brings the distance of a line of its own.
+  const own = size('space-line');
+
+  const groups = Array.filterMap([details, Option.toArray(linksInWords(links))], (sentences) => {
+    if (!Array.isReadonlyArrayNonEmpty(sentences)) {
+      return Result.failVoid;
+    }
+
+    const drawn = Array.map(sentences, (text) => {
+      return drawnDetail(frame, text, quiet);
+    });
+
+    return Result.succeed(
+      withRoom(piled(drawn, size('space-word') - own), {
+        above: size('space-part') - own,
+      }),
+    );
   });
 
-  return Option.liftPredicate(sentences, () => {
-    return frame.isOpen && Array.isReadonlyArrayNonEmpty(sentences);
-  }).pipe(
-    Option.map(piled),
-    Option.map(
-      withRoom({
-        above: frame.look.size('space-line'),
-      }),
-    ),
-  );
+  return Option.liftPredicate(groups, () => {
+    return frame.isOpen && Array.isReadonlyArrayNonEmpty(groups);
+  }).pipe(Option.map(piled));
 };
 
 /**

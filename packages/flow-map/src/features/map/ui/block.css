@@ -1,17 +1,38 @@
 .block {
-  /**
-   * A name alone leaves the rest of its line to the marks.
-   */
-  &[data-active='false'] {
-    align-items: center;
-    column-gap: var(--space-entry);
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
+  display: grid;
 
-    .detail {
-      inline-size: 100%;
-      order: 1;
+  /**
+   * The marks stand beside the title, although they come last.
+   */
+  grid-auto-flow: row dense;
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+  row-gap: var(--space-part);
+
+  > * {
+    grid-column: 1 / -1;
+  }
+
+  &[data-active='false'] {
+    /**
+     * The ground of a warning is that of this block, so it takes the colour of its words here, and they take its.
+     */
+    .block-warning {
+      background: var(--color-on-alarm);
+      color: var(--color-alarm);
+    }
+
+    .block-heading {
+      grid-column: 1;
+    }
+
+    /**
+     * In the middle of the title's first line, which is lower than a mark.
+     */
+    .block-marks {
+      align-self: start;
+      grid-column: 2;
+      margin-block: calc((var(--line-body) - var(--line-caption) - 2 * var(--space-line)) / 2);
+      margin-inline-start: var(--space-entry);
     }
   }
 
@@ -33,10 +54,6 @@
     .block-mark {
       color: var(--color-ink);
     }
-
-    .block-marks {
-      margin-block-start: var(--space-part);
-    }
   }
 }
 
@@ -47,7 +64,7 @@
   font-weight: 500;
   gap: var(--space-word);
   line-height: var(--line-detail);
-  margin-block: 0 var(--space-word);
+  margin: 0;
 
   &::before {
     background: currentColor;
@@ -72,25 +89,23 @@
   font-weight: 600;
   inline-size: fit-content;
   line-height: var(--line-caption);
-  margin-block: var(--space-word) 0;
+  margin: 0;
   padding: var(--space-line) var(--space-word);
 }
 
+/**
+ * The line says it to whoever sees it, and this to whoever does not.
+ */
 .block-next {
-  color: var(--color-ink-quiet);
-  font-size: var(--text-detail);
-  inline-size: 100%;
-  line-height: var(--line-detail);
-  margin-block: var(--space-line) 0;
-  order: 1;
+  clip-path: inset(50%);
+  position: absolute;
+}
 
-  /**
-   * The line says it to whoever sees it, and this to whoever does not.
-   */
-  &[data-drawn='true'] {
-    clip-path: inset(50%);
-    position: absolute;
-  }
+/**
+ * The distance to what stands above is that of the block.
+ */
+.block-facts > :first-child {
+  margin-block-start: 0;
 }
 
 .block-marks {

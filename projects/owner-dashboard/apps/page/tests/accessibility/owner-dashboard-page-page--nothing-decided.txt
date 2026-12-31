@@ -140,8 +140,8 @@
     - heading "Receipts as a file" [level=4]
     - paragraph: Writing a receipt as a file.
     - paragraph: 3 h on it, usual is 1 h.
-    - paragraph: Takes much longer than usual
     - paragraph: "Needed for: Taxes on a receipt"
+    - paragraph: Takes much longer than usual
     - paragraph:
       - link "Issue 25":
         - /url: https://github.com/microeinhundert/workshop/issues/25

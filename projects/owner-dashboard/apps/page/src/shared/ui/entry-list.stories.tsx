@@ -24,6 +24,9 @@ const meta = preview.meta({
     title: 'Later, in this order',
   },
   component: TitledEntryList,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Entry list',
 });
 

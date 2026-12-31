@@ -41,7 +41,7 @@
 .check-box {
   background: var(--color-surface);
   block-size: var(--mark-size);
-  border: var(--stroke-control) solid var(--color-line-strong);
+  border: var(--stroke-control) solid var(--color-control);
   border-radius: var(--radius-mark);
   display: grid;
   inline-size: var(--mark-size);

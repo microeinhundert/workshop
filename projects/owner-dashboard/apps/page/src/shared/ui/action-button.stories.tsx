@@ -15,6 +15,9 @@ const meta = preview.meta({
     onPress: fn<() => void>(),
   },
   component: ActionButton,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Action button',
 });
 

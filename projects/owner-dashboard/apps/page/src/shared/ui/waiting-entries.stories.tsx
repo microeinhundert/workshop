@@ -35,6 +35,9 @@ const meta = preview.meta({
     ],
   },
   component: WaitingEntries<typeof NEXT>,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Waiting entries',
 });
 

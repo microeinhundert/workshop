@@ -11,8 +11,8 @@
 - paragraph: Kneading the dough for a hundred loaves.
 - paragraph: "Then: the rolls"
 - paragraph: 25 min so far, usual is 40 min.
-- paragraph: The flour runs out.
 - paragraph: "Leads to: Heat the ovens"
+- paragraph: The flour runs out.
 - paragraph:
   - 'link "Page 12: the order of the day"':
     - /url: https://example.com/pages/12
@@ -24,3 +24,23 @@
   - 'link "Page 12: the order of the day"':
     - /url: https://example.com/pages/12
     - text: "12"
+- paragraph: Waits for the shop
+- heading "Set out the Sonnenblumenkernbrotverkaufskörbe" [level=4]
+- paragraph: As soon as the shop is swept.
+- paragraph: A basket is missing.
+- paragraph:
+  - 'link "Page 1204: the baskets"':
+    - /url: https://example.com/pages/12
+    - text: "1204"
+  - 'link "Page 1205: the baskets"':
+    - /url: https://example.com/pages/12
+    - text: "1205"
+  - 'link "Page 1206: the baskets"':
+    - /url: https://example.com/pages/12
+    - text: "1206"
+  - 'link "Page 1207: the baskets"':
+    - /url: https://example.com/pages/12
+    - text: "1207"
+  - 'link "Page 1208: the baskets"':
+    - /url: https://example.com/pages/12
+    - text: "1208"

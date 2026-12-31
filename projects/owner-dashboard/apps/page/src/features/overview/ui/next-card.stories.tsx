@@ -31,6 +31,9 @@ const meta = preview.meta({
     ),
   },
   component: NextCard,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Overview/Next card',
 });
 

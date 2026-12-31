@@ -6,6 +6,8 @@ import preview from '#.storybook/preview.ts';
 import { Check } from '#src/shared/ui/check.tsx';
 import { FoldedEntry } from '#src/shared/ui/folded-entry.tsx';
 
+import '#src/shared/ui/entry-list.css';
+
 /**
  * Something in a list that nobody has to read now.
  *
@@ -28,6 +30,9 @@ const meta = preview.meta({
       );
     },
   ],
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Folded entry',
 });
 

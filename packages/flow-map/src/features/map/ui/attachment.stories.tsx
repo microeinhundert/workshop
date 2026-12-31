@@ -14,6 +14,9 @@ const meta = preview.meta({
     attachment: LATER_ATTACHMENT,
   },
   component: Attachment,
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Map/Attachment',
 });
 

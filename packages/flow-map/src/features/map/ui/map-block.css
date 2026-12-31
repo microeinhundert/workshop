@@ -4,7 +4,7 @@
   box-shadow:
     0 0 0 var(--stroke-line) var(--color-line),
     var(--shadow-block);
-  padding: var(--space-part) var(--space-entry);
+  padding: var(--space-entry);
 }
 
 .map-block-name {

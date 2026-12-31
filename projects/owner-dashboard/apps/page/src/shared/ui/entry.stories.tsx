@@ -6,6 +6,8 @@ import { ActionButton } from '#src/shared/ui/action-button.tsx';
 import { Check } from '#src/shared/ui/check.tsx';
 import { Entry } from '#src/shared/ui/entry.tsx';
 
+import '#src/shared/ui/entry-list.css';
+
 /**
  * Something with a name in a list.
  *
@@ -34,6 +36,9 @@ const meta = preview.meta({
       );
     },
   ],
+  parameters: {
+    layout: 'padded',
+  },
   title: 'Parts/Entry',
 });
 
