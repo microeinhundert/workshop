@@ -6,14 +6,15 @@ import { gatesOf } from '#src/app/gates.ts';
 import { trustOf } from '#src/app/trust.ts';
 import { isWorking } from '#src/features/map/model/session.ts';
 import { type WorkMap, workMap } from '#src/features/map/model/work-map.ts';
+import { mergeGroups } from '#src/features/merges/model/merge-groups.ts';
 import { isMergeDue, isOver, isReady, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import { type Appointment, nextAppointment } from '#src/features/overview/model/appointment.ts';
 import type { Freshness } from '#src/features/overview/model/freshness.ts';
 import { Headline } from '#src/features/overview/model/headline.ts';
 import { currentStatus, type Status } from '#src/features/overview/model/status.ts';
+import { taskGroups } from '#src/features/tasks/model/task-groups.ts';
 import { isTaskDue, type Task, taskName } from '#src/features/tasks/model/task.ts';
 import { documentsOf, hasDocuments } from '#src/shared/model/collection.ts';
-import { inOrder } from '#src/shared/model/in-order.ts';
 
 /**
  * The one thing that the owner does next.
@@ -90,12 +91,12 @@ const mergeAppointment = (merge: Merge): Option.Option<Appointment> => {
 };
 
 /**
- * What waits for the owner now, each kind in its order.
+ * What waits for the owner now, as the lists of the page have it: the next thing at the top is the first of its list.
  */
 const dueThings = ({ merges, tasks }: Dashboard): DueThings => {
   return {
-    dueMerges: Array.filter(inOrder(documentsOf(merges)), isMergeDue),
-    dueTasks: Array.filter(inOrder(documentsOf(tasks)), isTaskDue),
+    dueMerges: Array.filter(mergeGroups(documentsOf(merges)).ready, isMergeDue),
+    dueTasks: taskGroups(documentsOf(tasks)).due,
   };
 };
 
