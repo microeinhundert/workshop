@@ -1,11 +1,10 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { hashOf } from '@microeinhundert/perihelion-stage-files';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Number, Schema, Stream } from 'effect';
 
 import { placeScore } from '#src/features/served-folder/lib/place-score.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
+import { WrittenExamples } from '#tests/helpers/written-examples.ts';
 
 /**
  * How many bytes come before the samples of a sound.
@@ -34,7 +33,7 @@ const loudnessAt = (sound: Uint8Array, seconds: number) => {
   return Number.ReducerMax.combineAll(heard.map(Math.abs));
 };
 
-layer(NodeServices.layer)('Examples command', (it) => {
+layer(WrittenExamples.layer)('Examples command', (it) => {
   it.effect.each([
     {
       name: 'moments',
@@ -48,11 +47,7 @@ layer(NodeServices.layer)('Examples command', (it) => {
   ])('writes $name as capture and game serve it, with a sound as long as its music says', ({ name }) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const outside = yield* temporaryDirectory({});
-      const folder = `${outside}/shows`;
-
-      yield* runStage(['examples', folder]);
-
+      const { folder } = yield* WrittenExamples;
       const placed = yield* placeScore(folder, name);
       const sound = yield* fileSystem.readFile(`${folder}/tracks/${name}/sound.wav`);
       const track = yield* hashOf(Stream.make(sound));
@@ -68,9 +63,7 @@ layer(NodeServices.layer)('Examples command', (it) => {
   it.effect('lets each Onset be heard when the music says, and nothing before it', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const folder = yield* temporaryDirectory({});
-
-      yield* runStage(['examples', folder]);
+      const { folder } = yield* WrittenExamples;
 
       // The first Onset of this one is a kick at 3 seconds.
       const sound = yield* fileSystem.readFile(`${folder}/tracks/moments/sound.wav`);
@@ -82,10 +75,7 @@ layer(NodeServices.layer)('Examples command', (it) => {
 
   it.effect('gives the same files each time, so that what was loaded by an ID still has it', () => {
     return Effect.gen(function* () {
-      const folder = yield* temporaryDirectory({});
-
-      yield* runStage(['examples', folder]);
-
+      const { folder } = yield* WrittenExamples;
       const first = yield* placeScore(folder, 'short');
 
       yield* runStage(['examples', folder]);

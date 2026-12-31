@@ -32,8 +32,8 @@ const unplaced = (message: string) => {
 /**
  * The first item of a folder that is the one meant, or the failure that says what the folder lacks.
  */
-const requireItem = (items: readonly FolderItem[], isMeant: Predicate.Predicate<FolderItem>, message: string) => {
-  return Effect.fromOption(Array.findFirst(items, isMeant), () => {
+const requireItem = (items: readonly FolderItem[], isMeant: Predicate.Predicate<FolderItem>, message: string): Result.Result<FolderItem, ScoreUnplaced> => {
+  return Result.fromOption(Array.findFirst(items, isMeant), () => {
     return unplaced(message);
   });
 };
@@ -81,38 +81,40 @@ const trackOf = Effect.fnUntraced(function* ({ file }: FolderItem) {
  * The music of a sound, which may lie in several Tracks of a folder, any of which may
  * have it. Fails where none has, and where two differ: either might be the one meant.
  */
-const musicFor = Effect.fnUntraced(function* (folder: string, items: readonly FolderItem[], isTrack: Predicate.Predicate<FolderItem>) {
-  const places = Array.filterMap(items, (item) => {
-    if (!isTrack(item)) {
-      return Result.failVoid;
+const requireMusic = (folder: string, items: readonly FolderItem[], isTrack: Predicate.Predicate<FolderItem>): Result.Result<FolderItem, ScoreUnplaced> => {
+  return Result.gen(function* () {
+    const places = Array.filterMap(items, (item) => {
+      if (!isTrack(item)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(`${item.name}/music.json`);
+    });
+
+    /**
+     * Whether an item is a music of that sound.
+     */
+    const isMusic: Predicate.Predicate<FolderItem> = (item) => {
+      return item.kind === 'Music' && Array.contains(places, item.name);
+    };
+
+    const music = yield* requireItem(items, isMusic, `${folder} holds no ${Array.join(places, ' or ')}, which says when the beats of the Score fall.`);
+
+    const other = Array.findFirst(items, (item) => {
+      return isMusic(item) && item.hash !== music.hash;
+    });
+
+    if (Option.isSome(other)) {
+      return yield* Result.fail(unplaced(`${folder} holds two musics for one sound, ${music.name} and ${other.value.name}: keep the one the Score was written for.`));
     }
 
-    return Result.succeed(`${item.name}/music.json`);
+    return music;
   });
-
-  /**
-   * Whether an item is a music of that sound.
-   */
-  const isMusic: Predicate.Predicate<FolderItem> = (item) => {
-    return item.kind === 'Music' && Array.contains(places, item.name);
-  };
-
-  const music = yield* requireItem(items, isMusic, `${folder} holds no ${Array.join(places, ' or ')}, which says when the beats of the Score fall.`);
-
-  const other = Array.findFirst(items, (item) => {
-    return isMusic(item) && item.hash !== music.hash;
-  });
-
-  if (Option.isSome(other)) {
-    return yield* unplaced(`${folder} holds two musics for one sound, ${music.name} and ${other.value.name}: keep the one the Score was written for.`);
-  }
-
-  return music;
-});
+};
 
 /**
- * The Score of a name in a folder with the Track it is for, which it names itself, and the music that lies
- * beside that one's sound: fails with `ScoreUnplaced` where the folder lacks one of the three.
+ * The Score of a name in a folder with the Track it is for, which it names itself, and the music that lies beside that
+ * one's sound: fails with `ScoreUnplaced` where the folder lacks one of the three, or has two musics for the one sound.
  */
 export const placeScore = Effect.fn('placeScore')(function* (folder: string, name: string) {
   const items = yield* itemsOf(folder);
@@ -124,7 +126,7 @@ export const placeScore = Effect.fn('placeScore')(function* (folder: string, nam
     return item.kind === 'Score' && item.name === `scores/${name}.json`;
   };
 
-  const score = yield* requireItem(items, isScore, `${folder} holds no Score ${name}: it would be the file scores/${name}.json.`);
+  const score = yield* Effect.fromResult(requireItem(items, isScore, `${folder} holds no Score ${name}: it would be the file scores/${name}.json.`));
   const id = yield* trackOf(score);
 
   /**
@@ -134,9 +136,8 @@ export const placeScore = Effect.fn('placeScore')(function* (folder: string, nam
     return kind === 'Track' && hash === id;
   };
 
-  const track = yield* requireItem(items, isTrack, `${folder} holds no Track with the ID ${id}, which ${score.name} is for: a sound that has changed has another ID.`);
-
-  const music = yield* musicFor(folder, items, isTrack);
+  const track = yield* Effect.fromResult(requireItem(items, isTrack, `${folder} holds no Track with the ID ${id}, which ${score.name} is for: a sound that has changed has another ID.`));
+  const music = yield* Effect.fromResult(requireMusic(folder, items, isTrack));
 
   const placement: ScorePlacement = {
     music: music.hash,
