@@ -13,10 +13,15 @@ import { documentsIn } from '#tests/helpers/read-document.ts';
 const session = documentsIn('sessions');
 
 /**
+ * Reads a stream.
+ */
+const readStream = documentsIn('streams');
+
+/**
  * A stream as the page reads it.
  */
 const stream = (id: string, order: number) => {
-  return documentsIn('streams')(id, {
+  return readStream(id, {
     order,
     title: id,
   });

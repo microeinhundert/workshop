@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Schema, Struct } from 'effect';
+import { Array, Effect, Option, Record, Schema, Struct } from 'effect';
 
 import { COLLECTION_FIELDS, type CollectionName } from '#src/features/collections/model/collection-fields.ts';
 import { COLLECTION_RULES } from '#src/features/collections/model/collection-rules.ts';
@@ -32,15 +32,20 @@ const named = (names: readonly string[], sentence: (names: string) => string) =>
 };
 
 /**
- * Everything that is wrong with the values, and each name that is not known; none where the page can read them.
+ * Reads the fields of each collection, and says everything that is wrong with them at once.
  */
-const unreadable = (collection: CollectionName, fields: Schema.JsonObject) => {
-  const read = Schema.decodeUnknownEffect(COLLECTION_FIELDS.get(collection), {
+const READERS = Record.map(COLLECTION_FIELDS.entries, (schema) => {
+  return Schema.decodeUnknownEffect(schema, {
     errors: 'all',
     onExcessProperty: 'error',
   });
+});
 
-  return read(fields).pipe(
+/**
+ * Everything that is wrong with the values, and each name that is not known; none where the page can read them.
+ */
+const unreadable = (collection: CollectionName, fields: Schema.JsonObject) => {
+  return READERS[collection](fields).pipe(
     Effect.as(Option.none<string>()),
     Effect.catch(({ message }) => {
       return Effect.succeedSome(message);

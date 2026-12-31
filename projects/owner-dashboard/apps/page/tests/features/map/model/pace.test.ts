@@ -14,10 +14,15 @@ const NOON = Option.getOrThrow(
 );
 
 /**
+ * Reads a session.
+ */
+const readSession = documentsIn('sessions');
+
+/**
  * A session at work, as the page reads it.
  */
 const session = (fields: Schema.JsonObject) => {
-  return documentsIn('sessions')('basket', fields);
+  return readSession('basket', fields);
 };
 
 describe('The pace of a session', () => {
