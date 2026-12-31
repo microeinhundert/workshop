@@ -20,6 +20,7 @@ import { OverviewHeader } from '#src/features/overview/ui/overview-header.tsx';
 import { DoneTasks } from '#src/features/tasks/ui/done-tasks.tsx';
 import { DueTask } from '#src/features/tasks/ui/task-entry.tsx';
 import { TaskSection } from '#src/features/tasks/ui/task-section.tsx';
+import type { Anchor } from '#src/shared/model/anchor.ts';
 import { documentsOf, hasDocuments } from '#src/shared/model/collection.ts';
 import type { DocumentStore } from '#src/shared/model/document-store.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
@@ -51,7 +52,7 @@ interface PartProps {
 /**
  * A part in which nothing waits for the owner.
  */
-const quietPart = (anchor: string, name: string): MenuPart => {
+const quietPart = (anchor: Anchor, name: string): MenuPart => {
   return {
     anchor,
     count: 0,

@@ -1,13 +1,15 @@
 import { Option } from 'effect';
 import type { PropsWithChildren, ReactElement } from 'react';
 
+import type { Anchor } from '#src/shared/model/anchor.ts';
+
 import '#src/shared/ui/section.css';
 
 /**
  * Props of {@link Section}: what it is called, the name a link leads to, what it is for, and what stands in it.
  */
 interface SectionProps extends PropsWithChildren {
-  readonly anchor: string;
+  readonly anchor: Anchor;
   /**
    * Says under the title how to read the part.
    */

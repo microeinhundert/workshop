@@ -12,7 +12,7 @@ import { Section } from '#src/shared/ui/section.tsx';
  */
 const meta = preview.meta({
   args: {
-    anchor: 'example',
+    anchor: 'merges',
     children: 'What the part holds.',
     lead: Option.none(),
     title: 'Log',
