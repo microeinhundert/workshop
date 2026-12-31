@@ -1,7 +1,8 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Layer } from 'effect';
+import { printedText, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { Effect, FileSystem, Layer, String } from 'effect';
+import { TestConsole } from 'effect/testing';
 
 import { serveFolder } from '#src/features/served-folder/lib/served-folder.ts';
 import { idOf } from '#tests/helpers/served-files.ts';
@@ -84,6 +85,28 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const music = yield* fetched(`/music/${grid}.json`);
 
       assert.deepStrictEqual([sound, music], ['404', '404']);
+    });
+  });
+
+  it.effect('prints no ID of what one leads to that took its own place, and says so once', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const outside = yield* temporaryDirectory({});
+      const folder = yield* temporaryDirectory(SERVED_FILES);
+      const { settled } = yield* serving(folder);
+
+      yield* fileSystem.rename(folder, `${outside}/moved`);
+      yield* writeFiles(`${outside}/moved`, {
+        'scores/late.json': 'a late score',
+      });
+      yield* fileSystem.symlink(`${outside}/moved`, folder);
+      yield* settled;
+
+      const printed = yield* printedIds;
+      const logged = yield* Effect.map(TestConsole.logLines, printedText);
+
+      assert.lengthOf(printed, 3);
+      assert.lengthOf(String.split(logged, 'served_folder_unreadable'), 2);
     });
   });
 

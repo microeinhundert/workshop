@@ -194,12 +194,26 @@ const lookInPart = Effect.fnUntraced(function* (folder: string, part: PartOfFold
  * a link on the way. A file gets its ID once it is the same as at the look before.
  * What cannot be read is told of, and keeps nothing else from being found.
  */
-export const lookInFolder = Effect.fn('lookInFolder')(function* (folder: string, before: FolderLook) {
-  const tracks = yield* lookInPart(folder, 'tracks', before);
-  const scores = yield* lookInPart(folder, 'scores', before);
+export const lookInFolder = Effect.fn('lookInFolder')(
+  function* (folder: string, before: FolderLook) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const realFolder = yield* fileSystem.realPath(folder);
 
-  return together([tracks, scores]);
-});
+    if (realFolder !== folder) {
+      return foundUnreadable(before, Function.constTrue, `${folder} was moved to ${realFolder}`);
+    }
+
+    const tracks = yield* lookInPart(folder, 'tracks', before);
+    const scores = yield* lookInPart(folder, 'scores', before);
+
+    return together([tracks, scores]);
+  },
+  (looking, _folder, before) => {
+    return Effect.catchTag(looking, 'PlatformError', ({ message }) => {
+      return Effect.succeed(foundUnreadable(before, Function.constTrue, message));
+    });
+  },
+);
 
 /**
  * The file of an item, open for the scope, none where it is no longer the one
