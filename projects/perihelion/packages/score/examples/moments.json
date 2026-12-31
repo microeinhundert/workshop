@@ -45,7 +45,7 @@
     { "Rules": ["places", "spread"], "Beat": 11, "Group": "Apron", "Index": 4, "Values": { "Pan": -18 } },
     { "Rules": ["places", "mirrored"], "Beat": 11, "Group": "Apron", "Index": 28, "Values": { "Pan": -26 } },
     { "Rules": ["places", "mirrored"], "Beat": 11, "Group": "Apron", "Index": 54, "Values": { "Pan": 26 } },
-    { "Rules": ["mark", "rest"], "Beat": 15, "Group": "Apron", "Index": 0, "Values": { "Dimmer": 0, "Pan": 0, "Tilt": 0 } },
+    { "Rules": ["mark", "rest"], "Beat": 37, "Group": "Apron", "Index": 0, "Values": { "Dimmer": 0, "Pan": 0, "Tilt": 0 } },
     { "Rules": ["phaser"], "Beat": 1, "Group": "BackRow", "Index": 0, "Values": { "Dimmer": 0.5 } },
     { "Rules": ["phase", "phaser", "places"], "Beat": 1, "Group": "BackRow", "Index": 1, "Values": { "Dimmer": 1 } },
     { "Rules": ["phaser"], "Beat": 2.5, "Group": "BackRow", "Index": 0, "Values": { "Dimmer": 1 } },
@@ -73,6 +73,27 @@
     { "Rules": ["names", "colour"], "Beat": 15.9, "Group": "RearTruss", "Index": 0, "Values": { "Cyan": 0, "Magenta": 0.5102040816326531, "Yellow": 0.5102040816326531 } },
     { "Rules": ["names", "colour", "act-order"], "Beat": 16, "Group": "RearTruss", "Index": 0, "Values": { "Dimmer": 1, "Cyan": 1, "Magenta": 1, "Yellow": 0 } },
     { "Rules": ["fade", "order"], "Beat": 17, "Group": "RearTruss", "Index": 0, "Values": { "Dimmer": 0.75, "Zoom": 30 } },
-    { "Rules": ["fade", "dark-below"], "Beat": 19, "Group": "RearTruss", "Index": 0, "Values": { "Dimmer": 0.75, "Zoom": 50 } }
+    { "Rules": ["fade", "dark-below"], "Beat": 19, "Group": "RearTruss", "Index": 0, "Values": { "Dimmer": 0.75, "Zoom": 50 } },
+    { "Rules": ["names", "fade-from-clip-before"], "Beat": 17, "Group": "Rails", "Index": 0, "Values": { "Dimmer": 1, "Cyan": 0.5, "Magenta": 0.7551020408163265, "Yellow": 0.25510204081632654 } },
+    { "Rules": ["position-picks"], "Beat": 12, "Group": "BackRow", "Index": 0, "Values": { "Dimmer": 1, "Pan": 0, "Tilt": 0 } },
+    { "Rules": ["position", "position-picks"], "Beat": 12, "Group": "BackRow", "Index": 1, "Values": { "Dimmer": 1, "Pan": -26, "Tilt": 30 } },
+    { "Rules": ["position", "position-in-order"], "Beat": 14.5, "Group": "BackRow", "Index": 0, "Values": { "Pan": -28, "Tilt": 32.5 } },
+    { "Rules": ["position-in-order"], "Beat": 16, "Group": "BackRow", "Index": 2, "Values": { "Pan": 10, "Tilt": 25 } },
+    { "Rules": ["look", "position", "dark-below"], "Beat": 18.5, "Group": "Apron", "Index": 0, "Values": { "Dimmer": 0.4, "Zoom": 20, "Pan": -27, "Tilt": 20 } },
+    { "Rules": ["look", "position", "mirrored"], "Beat": 20, "Group": "Apron", "Index": 28, "Values": { "Dimmer": 0.8, "Pan": -25, "Tilt": 20 } },
+    { "Rules": ["look", "position"], "Beat": 20, "Group": "BackRow", "Index": 28, "Values": { "Dimmer": 0.5, "StaticGobo": 5, "Pan": 28, "Tilt": 30 } },
+    {
+      "Rules": ["look", "position", "fade-from-clip-before", "steps-in-a-fade"],
+      "Beat": 23,
+      "Group": "Apron",
+      "Index": 0,
+      "Values": { "Dimmer": 0.9, "Zoom": 30, "StaticGobo": 0, "Pan": -13.5, "Tilt": 30 }
+    },
+    { "Rules": ["light", "light-left-behind"], "Beat": 23, "Group": "BackRow", "Index": 0, "Values": { "Dimmer": 0.25, "StaticGobo": 5, "Pan": -28, "Tilt": 30 } },
+    { "Rules": ["light-left-behind", "mark"], "Beat": 23, "Group": "BackRow", "Index": 1, "Values": { "Dimmer": 0.25, "StaticGobo": 5, "Pan": -26, "Tilt": 30 } },
+    { "Rules": ["light", "mark"], "Beat": 25, "Group": "BackRow", "Index": 0, "Values": { "Dimmer": 0, "StaticGobo": 0, "Pan": -28, "Tilt": 30 } },
+    { "Rules": ["position", "look"], "Beat": 25, "Group": "Apron", "Index": 0, "Values": { "Dimmer": 1, "Pan": 0, "Tilt": 40 } },
+    { "Rules": ["look-reaction", "energy"], "Beat": 32.5, "Group": "Apron", "Index": 0, "Values": { "Dimmer": 0.544 } },
+    { "Rules": ["look-reaction", "look-leaves-free"], "Beat": 32.5, "Group": "BackRow", "Index": 0, "Values": { "Dimmer": 0.34, "Zoom": 25 } }
   ]
 }

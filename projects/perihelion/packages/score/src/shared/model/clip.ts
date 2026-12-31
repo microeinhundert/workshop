@@ -2,10 +2,12 @@ import { ConfettiPieces, CrossingBeats, JetMask, Level, PANEL_COUNT } from '@mic
 import { Schema } from 'effect';
 
 import { cutRefusal, fadeRefusal, reactionRefusal, useRefusals } from '#src/shared/model/clip-checks.ts';
+import { entriesOf } from '#src/shared/model/clip-entries.ts';
 import { Reaction } from '#src/shared/model/reaction.ts';
 import { saidRefusals } from '#src/shared/model/said-values.ts';
 import type { ScoreParts } from '#src/shared/model/score-parts.ts';
 import { ClipBeats, FadeBeats, OffsetBeats, ShowBeat } from '#src/shared/model/show-time.ts';
+import { LookName } from '#src/shared/model/stored-names.ts';
 import { WrittenId } from '#src/shared/model/written-id.ts';
 
 /**
@@ -92,20 +94,6 @@ const reaction = Reaction.annotate({
 }).pipe(Schema.optionalKey);
 
 /**
- * The most entries of a Clip, but for one of the Screens, which has one for each panel at most.
- */
-const MOST_ENTRIES = 32;
-
-/**
- * The entries of a Clip, one at least, applied in order.
- */
-const entriesOf = <Entry extends Schema.Json>(entry: Schema.Codec<Entry, unknown>, most = MOST_ENTRIES) => {
-  return Schema.Array(entry).check(Schema.isMinLength(1), Schema.isMaxLength(most)).annotate({
-    description: 'What it plays, as the command for its group takes it, applied in order: a later entry wins where two name the same, so an exception for a single one comes after its group’s.',
-  });
-};
-
-/**
  * A Clip, as far as what it plays goes.
  */
 interface Playing {
@@ -171,7 +159,7 @@ export const screensClipOf = ({ crossingKind, screenUse }: ScoreParts) => {
       Schema.makeFilter(reactionRefusal),
       Schema.makeFilter(cutRefusal),
       Schema.makeFilter(({ entries }) => {
-        return useRefusals(entries);
+        return useRefusals(entries, 'entries');
       }),
     )
     .pipe(
@@ -180,6 +168,46 @@ export const screensClipOf = ({ crossingKind, screenUse }: ScoreParts) => {
         crossing: 'Crossing',
       }),
     );
+};
+
+/**
+ * The names of the fields of a Clip that plays a Look.
+ */
+const LOOK_CLIP_NAMES = {
+  ...PLACE_NAMES,
+  crossing: 'Crossing',
+  fadeInBeats: 'FadeInBeats',
+  fadeOutBeats: 'FadeOutBeats',
+  look: 'Look',
+  offsetBeats: 'OffsetBeats',
+  reaction: 'Reaction',
+} as const satisfies { readonly [Key in 'crossing' | 'look' | 'offsetBeats' | 'reaction' | keyof typeof FADES | keyof typeof PLACE]: string };
+
+/**
+ * A Clip that plays a Look. Whether its reaction finds something to change
+ * there is the Score's to check, which has the Look.
+ */
+export const lookClipOf = ({ crossingKind }: ScoreParts) => {
+  return Schema.Struct({
+    ...PLACE,
+    ...FADES,
+    crossing: crossingKind
+      .annotate({
+        default: 'cross',
+        description: 'How the pictures of the Look come in, for as long as the fade in. A `Cut` has a fade in of 0.',
+      })
+      .pipe(Schema.optionalKey),
+    fadeInBeats: CrossingBeats.annotate({
+      description: 'How long the Look takes to come in, beats, from its start on.',
+    }),
+    look: LookName.annotate({
+      description: 'The Look it plays, one that the Score brings.',
+    }),
+    offsetBeats,
+    reaction,
+  })
+    .check(Schema.makeFilter(fadeRefusal), Schema.makeFilter(cutRefusal))
+    .pipe(Schema.encodeKeys(LOOK_CLIP_NAMES));
 };
 
 /**

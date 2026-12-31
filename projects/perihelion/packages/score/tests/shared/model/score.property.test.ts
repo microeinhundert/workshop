@@ -64,6 +64,20 @@ describe('A Score is read back from its file as it was written', () => {
     return assertReadBack(score);
   });
 
+  it.effect.prop(
+    'with a Lane of Looks',
+    [anyScoreWith('looks')],
+    ([score]) => {
+      return assertReadBack(score);
+    },
+    {
+      arbitrary: {
+        // A Look has an entry of several kinds, and each may contradict itself.
+        maxDiscards: 10_000,
+      },
+    },
+  );
+
   it.effect.prop('with a Lane of the flames', [anyScoreWith('flames')], ([score]) => {
     return assertReadBack(score);
   });

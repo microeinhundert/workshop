@@ -3,7 +3,7 @@ import { Array, Effect, Schema, Struct } from 'effect';
 
 import { Score } from '#src/shared/model/score.ts';
 import { ruledAt, scoreRefusal, STRICT } from '#tests/helpers/refusals.ts';
-import { apronClip, apronEntry, apronScore, clipJson, type JsonFields, scoreJson, wallScore } from '#tests/helpers/score-json.ts';
+import { apronClip, apronEntry, apronScore, clipJson, type JsonFields, positionEntry, positionJson, scoreJson, wallScore } from '#tests/helpers/score-json.ts';
 
 /**
  * A Score with one Lane of lasers and one Clip on it, which lights what an entry names.
@@ -26,6 +26,7 @@ const lasersScore = (lane: JsonFields, entry: JsonFields) => {
             Entries: [lit],
           }),
         ],
+        Id: 'lasers',
         Kind: 'Lasers',
       },
     ],
@@ -71,11 +72,45 @@ const REFUSED = [
         ],
       }),
     ),
-    refusal: ruledAt('lane-group', {
-      issue: 'the Lane plays apron, so a single head is named by its index in that group, not by an id',
+    refusal: ruledAt('head-in-group', {
+      issue: 'a single head is named by its group and its index in that, not by an id',
       path: [...ENTRY, 'id'],
     }),
     what: 'a head by its id in the Rig',
+  },
+  {
+    json: {
+      ...apronScore(
+        apronClip(['one', 0, 8], {
+          Entries: [
+            positionEntry('Centre', {
+              Group: 'Rails',
+            }),
+          ],
+        }),
+      ),
+      Positions: [
+        positionJson('Centre', {
+          Entries: [
+            apronEntry({
+              Group: {
+                Group: 'Rails',
+              },
+              Parameters: {
+                Pan: {
+                  Values: [0],
+                },
+              },
+            }),
+          ],
+        }),
+      ],
+    },
+    refusal: ruledAt('lane-group', {
+      issue: 'the Lane plays apron, and so do the entries of its Clips',
+      path: [...ENTRY, 'group'],
+    }),
+    what: 'heads of another group with a stored position',
   },
   {
     json: lasersScore(

@@ -61,10 +61,12 @@ const isSame = (one: HeadValues, other: HeadValues) => {
 };
 
 /**
- * A cut of one Clip, and the head that is looked at. The number of the Clip goes round among those there are.
+ * A cut of one Clip, and the head that is looked at. The number of the
+ * Clip and that of its group go round among those there are.
  */
 const Cut = Schema.Struct({
   clip: Schema.Natural,
+  group: Schema.Natural,
   index: HeadIndex,
   place: Place,
 });
@@ -72,19 +74,22 @@ const Cut = Schema.Struct({
 /**
  * Whether a Clip with a reaction shows a head the same at every beat after it is cut.
  */
-const assertSameWhenCut = Effect.fnUntraced(function* (reaction: PlayedReaction['Kind'] | undefined, { clip: number, index, place }: typeof Cut.Type) {
+const assertSameWhenCut = Effect.fnUntraced(function* (reaction: PlayedReaction['Kind'] | undefined, { clip: number, group: groupNumber, index, place }: typeof Cut.Type) {
   const { music, score } = yield* readPlayed;
 
   const reacting = Array.filter(standingClips(score), ({ clip }) => {
     return clip.Reaction?.Kind === reaction;
   });
 
+  const standing = yield* Effect.fromOption(Array.get(reacting, number % reacting.length));
+  const group = yield* Effect.fromOption(Array.get(standing.groups, groupNumber % standing.groups.length));
+
   const head = {
     count: 8,
+    group,
     index,
   };
 
-  const standing = yield* Effect.fromOption(Array.get(reacting, number % reacting.length));
   const { FadeInBeats, FadeOutBeats, LengthBeats, StartBeat } = standing.clip;
   const cut = StartBeat + FadeInBeats + ((LengthBeats - FadeInBeats - FadeOutBeats) * place) / PLACES;
 
@@ -93,7 +98,6 @@ const assertSameWhenCut = Effect.fnUntraced(function* (reaction: PlayedReaction[
       music,
       score,
     },
-    standing.group,
     head,
   );
 
@@ -102,7 +106,6 @@ const assertSameWhenCut = Effect.fnUntraced(function* (reaction: PlayedReaction[
       music,
       score: cutAt(score, standing, cut),
     },
-    standing.group,
     head,
   );
 
@@ -118,7 +121,7 @@ const assertSameWhenCut = Effect.fnUntraced(function* (reaction: PlayedReaction[
     return !isSame(after(beat), before(beat));
   });
 
-  assert.deepStrictEqual(changed, [], `the beats that changed for ${standing.group} ${index}, cut at ${cut}`);
+  assert.deepStrictEqual(changed, [], `the beats that changed for ${group} ${index}, cut at ${cut}`);
 });
 
 layer(NodeServices.layer)('A Clip that is cut outside its fades shows the same as before', (it) => {

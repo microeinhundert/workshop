@@ -55,8 +55,60 @@ layer(NodeServices.layer)('The examples', (it) => {
         });
       });
 
-      assert.sameMembers(Array.dedupe(kinds), ['fixtures', 'rails', 'flown', 'lasers', 'strobes', 'pixel-lines', 'screens', 'flames', 'sparks', 'jets', 'smoke-bed', 'smoke-columns', 'confetti']);
+      assert.sameMembers(Array.dedupe(kinds), ['fixtures', 'rails', 'flown', 'lasers', 'strobes', 'pixel-lines', 'screens', 'looks', 'flames', 'sparks', 'jets', 'smoke-bed', 'smoke-columns', 'confetti']);
       assert.sameMembers(Array.dedupe(reactions), ['strike', 'step', 'energy']);
+    });
+  });
+
+  it.effect('have a stored position and a Look that several Clips use in the short one', () => {
+    return Effect.gen(function* () {
+      const json = yield* exampleJson('short.score.json');
+
+      const { lanes, looks } = yield* Schema.decodeUnknownEffect(Score)(json);
+
+      /**
+       * The names that the Clips give in a field.
+       */
+      const usesOf = (field: string) => {
+        return Array.map(valuesNamed(lanes, field), ({ value }) => {
+          return value;
+        });
+      };
+
+      const looksWithPosition = Array.filter(looks, (look) => {
+        return Array.isReadonlyArrayNonEmpty(valuesNamed(look, 'position'));
+      });
+
+      assert.deepStrictEqual(usesOf('position'), ['Crowd', 'Crowd']);
+      assert.deepStrictEqual(usesOf('look'), ['Answer', 'Answer']);
+      assert.strictEqual(looksWithPosition.length, 1);
+    });
+  });
+
+  it.effect('have what a person changed and removed in the short one', () => {
+    return Effect.gen(function* () {
+      const json = yield* exampleJson('short.score.json');
+
+      const score = yield* Schema.decodeUnknownEffect(Score)(json);
+
+      const marks = Array.map(valuesNamed([score.acts, score.lanes, score.positions], 'isChangedByHand'), ({ value }) => {
+        return value;
+      });
+
+      assert.include(marks, true);
+      assert.include(marks, false);
+
+      assert.deepStrictEqual(score.byHand, {
+        changed: {
+          colourPresets: ['Ice'],
+        },
+        removed: {
+          drawings: ['Moon'],
+          looks: ['Blackout'],
+        },
+      });
+
+      assert.isNotEmpty(valuesNamed(score.lanes, 'keptEmpty'));
     });
   });
 

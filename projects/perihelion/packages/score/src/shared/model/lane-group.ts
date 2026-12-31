@@ -1,6 +1,7 @@
-import { type FixtureEntry, type FixtureGroup, type GapColumn, LASER_COUNT, type LaserBank, type LaserEntry, type LaserIndex, type ScreenSurfaces, type ScreenUse } from '@microeinhundert/perihelion-remote-control';
+import { type FixtureGroup, type GapColumn, LASER_COUNT, type LaserBank, type LaserEntry, type LaserIndex, type ScreenSurfaces, type ScreenUse } from '@microeinhundert/perihelion-remote-control';
 import { Array, Function, Match, Option, Predicate } from 'effect';
 
+import { type HeadEntry, headRefusal } from '#src/shared/model/head-entry.ts';
 import { type Refusal, refusalsOf, refusedBy, refusedUnless } from '#src/shared/model/refusal.ts';
 
 /**
@@ -17,31 +18,28 @@ const entryRefusals = <Entry>(clips: readonly Playing<Entry>[], refusalOf: (entr
   return Array.flatMap(clips, ({ entries }, clip) => {
     return refusalsOf(entries, (entry, index) => {
       return Option.map(refusalOf(entry), ({ issue, path }) => {
-        return refusedBy('lane-group', {
+        return {
           issue,
           path: ['clips', clip, 'entries', index, ...path],
-        });
+        };
       });
     });
   });
 };
 
 /**
- * The entries of a Lane of heads that name others than its group's. An id counts through the
- * whole Rig and wins over the group, so an exception names its head by its index in the group.
+ * The entries of a Lane of heads that name no group, or another than the Lane's.
  */
-export const fixtureRefusals = (group: FixtureGroup, clips: readonly Playing<FixtureEntry>[]) => {
+export const fixtureRefusals = (group: FixtureGroup, clips: readonly Playing<HeadEntry>[]) => {
   return entryRefusals(clips, (entry) => {
-    if (Predicate.isNotUndefined(entry.id)) {
-      return Option.some({
-        issue: `the Lane plays ${group}, so a single head is named by its index in that group, not by an id`,
-        path: ['id'],
-      });
-    }
-
-    return refusedUnless(entry.group === group, {
-      issue: `the Lane plays ${group}, and so do the entries of its Clips`,
-      path: ['group'],
+    return Option.orElse(headRefusal(entry), () => {
+      return refusedUnless(
+        entry.group === group,
+        refusedBy('lane-group', {
+          issue: `the Lane plays ${group}, and so do the entries of its Clips`,
+          path: ['group'],
+        }),
+      );
     });
   });
 };
@@ -114,10 +112,13 @@ export const laserRefusals = (lane: LaserNaming, clips: readonly Playing<LaserEn
       return Array.contains(played, projector);
     });
 
-    return refusedUnless(isPlayed, {
-      issue: `the Lane plays the projectors ${Array.join(Array.map(played, String), ', ')}, and so do the entries of its Clips`,
-      path: [field],
-    });
+    return refusedUnless(
+      isPlayed,
+      refusedBy('lane-group', {
+        issue: `the Lane plays the projectors ${Array.join(Array.map(played, String), ', ')}, and so do the entries of its Clips`,
+        path: [field],
+      }),
+    );
   });
 };
 
@@ -127,9 +128,12 @@ export const laserRefusals = (lane: LaserNaming, clips: readonly Playing<LaserEn
  */
 export const screensRefusals = (surfaces: ScreenSurfaces, clips: readonly Playing<ScreenUse>[]) => {
   return entryRefusals(clips, (entry) => {
-    return refusedUnless(surfaces === 'all' || entry.surfaces === surfaces, {
-      issue: `the Lane plays the panels ${surfaces}, and so do the entries of its Clips`,
-      path: ['surfaces'],
-    });
+    return refusedUnless(
+      surfaces === 'all' || entry.surfaces === surfaces,
+      refusedBy('lane-group', {
+        issue: `the Lane plays the panels ${surfaces}, and so do the entries of its Clips`,
+        path: ['surfaces'],
+      }),
+    );
   });
 };

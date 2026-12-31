@@ -1,9 +1,11 @@
 {
   "Version": 1,
   "Track": "2307c96b271749ccf91e127558c004b00d0b7a340c4f294eb0fd3e92effc43ad",
+  "Song": { "Title": "Two Tempos" },
   "Acts": [
     {
       "Id": "slow",
+      "bIsChangedByHand": false,
       "Beats": 32,
       "PhraseBeats": 16,
       "Drop": { "Beat": 8, "Lift": 0.1 },
@@ -15,6 +17,7 @@
     },
     {
       "Id": "fast",
+      "bIsChangedByHand": false,
       "Beats": 32,
       "PhraseBeats": 16,
       "Drop": { "Beat": 8, "Lift": 0.2 },
@@ -28,9 +31,12 @@
   "ColourPresets": [],
   "ScreenPresets": [],
   "Drawings": [],
+  "Positions": [],
+  "Looks": [],
   "Lanes": [
     {
       "Kind": "Fixtures",
+      "Id": "rear-truss",
       "Group": "RearTruss",
       "Clips": [
         {
@@ -83,6 +89,7 @@
     },
     {
       "Kind": "Screens",
+      "Id": "panels",
       "Surfaces": "All",
       "Clips": [
         {

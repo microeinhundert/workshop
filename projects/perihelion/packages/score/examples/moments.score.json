@@ -1,9 +1,11 @@
 {
   "Version": 1,
   "Track": "9b0a6c1f3f5a1d2f0c3f6c7f4e1c9b7d2a8e5f60718293a4b5c6d7e8f9012345",
+  "Song": { "Title": "Worked Moments" },
   "Acts": [
     {
       "Id": "first",
+      "bIsChangedByHand": false,
       "Beats": 16,
       "PhraseBeats": 8,
       "Drop": { "Beat": 4, "Lift": 0.25 },
@@ -15,6 +17,7 @@
     },
     {
       "Id": "second",
+      "bIsChangedByHand": false,
       "Beats": 24,
       "PhraseBeats": 16,
       "Drop": { "Beat": 12, "Lift": 0.5 },
@@ -28,9 +31,50 @@
   "ColourPresets": [{ "Name": "Blood", "Color": { "R": 1, "G": 0, "B": 0 } }],
   "ScreenPresets": [],
   "Drawings": [],
+  "Positions": [
+    {
+      "Name": "Fan",
+      "bIsChangedByHand": false,
+      "Entries": [
+        {
+          "Group": { "Group": "Apron" },
+          "Selection": { "bIsPanMirrored": true, "Wings": 2 },
+          "Parameters": { "Pan": { "Values": [-27, 27] }, "Tilt": { "Values": [20] } }
+        },
+        { "Group": { "Group": "BackRow" }, "Parameters": { "Pan": { "Values": [-28, 28] }, "Tilt": { "Values": [30] } } }
+      ]
+    },
+    {
+      "Name": "Level",
+      "bIsChangedByHand": false,
+      "Entries": [{ "Group": { "Group": "Apron" }, "Parameters": { "Tilt": { "Values": [40] } } }]
+    }
+  ],
+  "Looks": [
+    {
+      "Name": "Low",
+      "bIsChangedByHand": false,
+      "Fixtures": [
+        { "Group": "Apron", "Position": "Fan" },
+        { "Group": { "Group": "Apron" }, "Parameters": { "Dimmer": { "Values": [0.8] }, "StaticGobo": { "Values": [3] }, "Zoom": { "Values": [20] } } },
+        { "Group": "BackRow", "Position": "Fan" },
+        { "Group": { "Group": "BackRow" }, "Parameters": { "Dimmer": { "Values": [0.5] }, "StaticGobo": { "Values": [5] } } }
+      ]
+    },
+    {
+      "Name": "High",
+      "bIsChangedByHand": false,
+      "Fixtures": [
+        { "Group": "Apron", "Position": "level" },
+        { "Group": { "Group": "Apron" }, "Parameters": { "Dimmer": { "Values": [1] }, "Zoom": { "Values": [40] } } },
+        { "Group": { "Group": "BackRow" }, "Selection": { "Every": 2 }, "Parameters": { "Dimmer": { "Values": [0] } } }
+      ]
+    }
+  ],
   "Lanes": [
     {
       "Kind": "Fixtures",
+      "Id": "apron",
       "Group": "Apron",
       "Clips": [
         {
@@ -76,6 +120,7 @@
     },
     {
       "Kind": "Fixtures",
+      "Id": "back-row-light",
       "Group": "BackRow",
       "Clips": [
         {
@@ -92,11 +137,47 @@
               "Parameters": { "Dimmer": { "Phaser": { "Beats": 8, "Phases": [0, 360], "Steps": [{ "Value": 0 }, { "Transition": 0, "Value": 1, "Width": 3 }] } } }
             }
           ]
+        },
+        {
+          "Id": "every-second-head",
+          "StartBeat": 10,
+          "LengthBeats": 4,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            { "Group": { "Group": "BackRow" }, "Parameters": { "Dimmer": { "Values": [1] } } },
+            { "Group": "BackRow", "Selection": { "Every": 2, "Offset": 1 }, "Position": "Fan" }
+          ]
+        },
+        {
+          "Id": "about-a-position",
+          "StartBeat": 14,
+          "LengthBeats": 4,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            { "Group": { "Group": "BackRow" }, "Parameters": { "Dimmer": { "Values": [1] }, "Tilt": { "Values": [80] } } },
+            { "Group": "BackRow", "Position": "Fan" },
+            { "Group": { "Group": "BackRow" }, "Parameters": { "Tilt": { "Swing": { "Beats": 4, "Steps": [{ "Value": -5 }, { "Value": 5 }] } } } },
+            { "Group": { "Group": "BackRow" }, "Index": { "Index": 2 }, "Parameters": { "Pan": { "Values": [10] } } }
+          ]
+        },
+        {
+          "Id": "zoom-below",
+          "StartBeat": 28,
+          "LengthBeats": 8,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [{ "Group": { "Group": "BackRow" }, "Parameters": { "Zoom": { "Values": [25] } } }]
         }
       ]
     },
     {
       "Kind": "Fixtures",
+      "Id": "back-row-tilt",
       "Group": "BackRow",
       "Clips": [
         {
@@ -112,6 +193,7 @@
     },
     {
       "Kind": "Fixtures",
+      "Id": "back-row-swing",
       "Group": "BackRow",
       "Clips": [
         {
@@ -127,6 +209,7 @@
     },
     {
       "Kind": "Fixtures",
+      "Id": "ladders",
       "Group": "Ladders",
       "Clips": [
         {
@@ -190,6 +273,7 @@
     },
     {
       "Kind": "Fixtures",
+      "Id": "rear-truss",
       "Group": "RearTruss",
       "Clips": [
         {
@@ -210,6 +294,7 @@
     },
     {
       "Kind": "Fixtures",
+      "Id": "rear-truss-over",
       "Group": "RearTruss",
       "Clips": [
         {
@@ -220,6 +305,49 @@
           "FadeOutBeats": 2,
           "bIsChangedByHand": false,
           "Entries": [{ "Group": { "Group": "RearTruss" }, "Parameters": { "Dimmer": { "Values": [0.5] }, "Zoom": { "Values": [50] } } }]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "rails",
+      "Group": "Rails",
+      "Clips": [
+        {
+          "Id": "old-palette",
+          "StartBeat": 12,
+          "LengthBeats": 4,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [{ "Group": { "Group": "Rails" }, "Parameters": { "Color": { "Values": [{ "Preset": "Key" }] }, "Dimmer": { "Values": [1] } } }]
+        },
+        {
+          "Id": "new-palette",
+          "StartBeat": 16,
+          "LengthBeats": 4,
+          "FadeInBeats": 2,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [{ "Group": { "Group": "Rails" }, "Parameters": { "Color": { "Values": [{ "Preset": "Key" }] }, "Dimmer": { "Values": [1] } } }]
+        }
+      ]
+    },
+    {
+      "Kind": "Looks",
+      "Id": "looks",
+      "Clips": [
+        { "Id": "low-look", "StartBeat": 18, "LengthBeats": 4, "FadeInBeats": 1, "FadeOutBeats": 0, "bIsChangedByHand": false, "Look": "Low" },
+        { "Id": "high-look", "StartBeat": 22, "LengthBeats": 4, "FadeInBeats": 2, "FadeOutBeats": 0, "bIsChangedByHand": false, "Look": "High" },
+        {
+          "Id": "low-look-by-energy",
+          "StartBeat": 28,
+          "LengthBeats": 8,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Reaction": { "Kind": "Energy", "LoudLevel": 1, "QuietLevel": 0.2 },
+          "Look": "Low"
         }
       ]
     }

@@ -181,7 +181,7 @@ It has a clock of its own and belongs to no **Act**, and the **Director** may le
 The program a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The built-in **Score** has six **Acts** at 128 BPM.
 _Avoid_: Timeline, sequence, show file
 
-A **Track**'s is written over its **Grid**, by a model, by hand or by both. It is a document of its own beside the **Music**, and brings the presets and drawings its **Clips** name.
+A **Track**'s is written over its **Grid**, by a model, by hand or by both. It is a document of its own beside the **Music**, and brings the presets, drawings, **Stored positions** and **Looks** its **Clips** name. It also says what a person changed or deleted, which the model leaves as it is.
 
 **Act**:
 A section of a **Score** with its own palette and effects (the pyrotechnics fire in some **Acts** only): 32 beats long in the built-in **Score**.
@@ -199,6 +199,13 @@ _In the docs_: with a capital
 Everything the **Stage** shows at one moment, in a lighting desk's terms: each **Fixture**'s pan, tilt, dimmer, colour, zoom and strobe, the **Rails**' and **Flown battens**' poses, the screens' content, the lasers' pattern, the pyro and the CO2.
 _Avoid_: State, frame, preset
 _In the docs_: with a capital
+
+A **Track**'s **Score** stores **Looks** under names for its **Clips** to play. Such a one covers only the parts of the **Stage** it sets and leaves the rest free, may move, and never holds effects such as the pyro.
+
+**Stored position**:
+Where the heads of some groups point, their **Pan** and **Tilt** alone, which a **Score** holds under a name. Every **Clip** and **Look** that names it follows as it changes.
+_Avoid_: Position preset, focus, pose (a truss's)
+_In the docs_: left out
 
 **Cue**:
 A stored **Look** the **Score** fades into at a set beat and out of again: in each **Phrase**, where the **Fixtures** aim, the LED motif, the backdrop's level, the laser pattern and the gel.
@@ -279,12 +286,12 @@ _Avoid_: Hit, transient, trigger
 _In the docs_: left out
 
 **Lane**:
-One row of a **Score** in the editor, for one group of the **Rig** or one effect, on which **Clips** lie.
+One row of a **Score** in the editor, for one group of the **Rig**, for **Looks** or for one effect, on which **Clips** lie.
 _Avoid_: Track (which is the music), channel (which is the **Desk**'s), layer
 _In the docs_: left out
 
 **Clip**:
-What a **Lane** plays from one beat to another: a stored setting or a movement with its fades, which may answer the **Onsets** or follow the **Energy**.
+What a **Lane** plays from one beat to another: a setting, a movement or a stored **Look** with its fades, which may answer the **Onsets** or follow the **Energy**.
 _Avoid_: Block, event, region
 _In the docs_: left out
 

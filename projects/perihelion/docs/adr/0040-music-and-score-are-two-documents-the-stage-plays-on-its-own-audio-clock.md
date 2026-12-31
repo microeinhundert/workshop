@@ -15,7 +15,8 @@ Today the Stage plays a built-in Score of 90 seconds at 128 BPM, and a program t
 - **Clips on Lanes.** A Lane belongs to a group of the Rig or to an effect; a Clip is a preset or a phaser with a length and fades. A single Fixture's values are an exception inside a Clip and never get a Lane.
 - **Onsets are measured beforehand.** A Clip may answer every kick or snare, or follow the energy. Those are found once and stored with the Track, so a person can move or delete one and every Show is the same. The Stage does not listen while it plays.
 - **The Stage loads, then plays.** It fetches the Track and its Score by their ID, plays the sound itself and runs the Score on its own audio clock. The Launcher starts, stops and seeks, and sends changes while a Score is edited.
-- **A person's work is safe.** The model programs anew an Act at a time and never touches a Clip a person has changed.
+- **A person's work is safe.** The model programs anew an Act at a time and never touches what a person has changed, nor brings back what they deleted. The Score itself holds both, so a model needs no other record (#3672).
+- **A Score brings what its Clips name.** Its presets, drawings, stored positions and Looks stand in it, so it plays the same on every Stage and a change to one reaches each Clip that uses it (#3672).
 
 ## Considered options
 

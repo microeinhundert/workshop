@@ -160,6 +160,11 @@ const phaserAt = ({ Beats = 4, Phases = [], Steps }: PlayedPhaser, { clock, plac
  */
 export interface Setting {
   readonly base: Option.Option<number>;
+
+  /**
+   * Whether it stands at a value of a list, and nothing in it moves.
+   */
+  readonly isStill: boolean;
   readonly swing: number;
 }
 
@@ -172,6 +177,7 @@ export const settingOf = ({ bIsStepped = false, Phaser, Swing, Values }: PlayedC
   if (Predicate.isNotUndefined(Values)) {
     return {
       base: Option.some(spreadAt(Values, bIsStepped, reading.place)),
+      isStill: Predicate.isUndefined(Swing),
       swing,
     };
   }
@@ -179,12 +185,14 @@ export const settingOf = ({ bIsStepped = false, Phaser, Swing, Values }: PlayedC
   if (Predicate.isNotUndefined(Phaser)) {
     return {
       base: Option.some(phaserAt(Phaser, reading)),
+      isStill: false,
       swing,
     };
   }
 
   return {
     base: before.base,
+    isStill: false,
     swing,
   };
 };

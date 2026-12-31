@@ -29,7 +29,7 @@ If you read several Scores of one Track, make its reader once and keep it.
 - Fields that do not fit together are told only once each field is right by itself.
 - Of a file with more than 250,000 values, only the first field that is wrong is told.
 
-The rules are in [`SPECIFICATION.md`](../score/SPECIFICATION.md) of the format. The message of a refusal ends with the name of its rule.
+The rules are in [`SPECIFICATION.md`](../score/SPECIFICATION.md) and [`READING.md`](../score/READING.md) of the format. The message of a refusal ends with the name of its rule.
 
 ## Limits
 

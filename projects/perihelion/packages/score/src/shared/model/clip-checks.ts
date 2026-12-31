@@ -78,28 +78,47 @@ const hasLight = (entry: Schema.Json) => {
 };
 
 /**
- * Whether an Onset has something of a Clip to step on, or why not.
+ * What some entries have for the music to change.
  */
-const stepRefusal = (entries: Schema.JsonArray) => {
-  return (
-    Array.some(entries, hasSteps) ||
-    refusedBy('step-has-phaser', {
-      issue: 'an Onset steps a phaser or a swing on, and the Clip has neither',
-      path: ['reaction', 'kind'],
-    })
-  );
+interface Changeable {
+  readonly isLit: boolean;
+  readonly isStepped: boolean;
+}
+
+/**
+ * What some entries have for the music to change.
+ */
+export const changeableIn = (entries: Schema.JsonArray): Changeable => {
+  return {
+    isLit: Array.some(entries, hasLight),
+    isStepped: Array.some(entries, hasSteps),
+  };
 };
 
 /**
- * Whether the music has light of a Clip to scale, or why not.
+ * Whether a kind of reaction finds what it changes, or why not.
  */
-const lightRefusal = (entries: Schema.JsonArray) => {
-  return (
-    Array.some(entries, hasLight) ||
-    refusedBy('reaction-has-light', {
-      issue: 'the music scales the light of the Clip, and no entry sets any',
-      path: ['reaction', 'kind'],
-    })
+export const kindRefusal = (kind: Reaction['kind'], { isLit, isStepped }: Changeable) => {
+  return Match.value(kind).pipe(
+    Match.when('step', () => {
+      return (
+        isStepped ||
+        refusedBy('step-has-phaser', {
+          issue: 'an Onset steps a phaser or a swing on, and the Clip has neither',
+          path: ['reaction', 'kind'],
+        })
+      );
+    }),
+    Match.whenOr('energy', 'strike', () => {
+      return (
+        isLit ||
+        refusedBy('reaction-has-light', {
+          issue: 'the music scales the light of the Clip, and no entry sets any',
+          path: ['reaction', 'kind'],
+        })
+      );
+    }),
+    Match.exhaustive,
   );
 };
 
@@ -111,34 +130,26 @@ export const reactionRefusal = ({ entries, reaction }: Answering) => {
     return true;
   }
 
-  return Match.value(reaction.kind).pipe(
-    Match.when('step', () => {
-      return stepRefusal(entries);
-    }),
-    Match.whenOr('energy', 'strike', () => {
-      return lightRefusal(entries);
-    }),
-    Match.exhaustive,
-  );
+  return kindRefusal(reaction.kind, changeableIn(entries));
 };
 
 /**
- * The entries of a Clip of the Screens that say what the Clip says for all of them: how
- * their picture comes in, and that its cycles start with the Clip.
+ * The pictures in a list of a Clip or a Look that say what the Clip says for all of them:
+ * how they come in, and that their cycles start with the Clip.
  */
-export const useRefusals = (entries: readonly ScreenUse[]): readonly Refusal[] => {
-  return Array.flatMap(entries, ({ crossing, isResynced }, index) => {
+export const useRefusals = (uses: readonly ScreenUse[], list: string): readonly Refusal[] => {
+  return Array.flatMap(uses, ({ crossing, isResynced }, index) => {
     const crossingRefusal = Option.map(Option.fromUndefinedOr(crossing), () => {
       return refusedBy('clip-crossing', {
         issue: 'the pictures of a Clip come in as its crossing and its fade in say',
-        path: ['entries', index, 'crossing'],
+        path: [list, index, 'crossing'],
       });
     });
 
     const resyncRefusal = Option.map(Option.fromUndefinedOr(isResynced), () => {
       return refusedBy('clip-resync', {
         issue: 'the cycles of a Clip start with it, or as far in as its offset says',
-        path: ['entries', index, 'isResynced'],
+        path: [list, index, 'isResynced'],
       });
     });
 
@@ -147,10 +158,10 @@ export const useRefusals = (entries: readonly ScreenUse[]): readonly Refusal[] =
 };
 
 /**
- * A Clip of the Screens, as far as how it comes in goes.
+ * A Clip of the Screens or of a Look, as far as how its pictures come in goes.
  */
 interface Crossing {
-  readonly crossing: string;
+  readonly crossing?: string;
   readonly fadeInBeats: number;
 }
 

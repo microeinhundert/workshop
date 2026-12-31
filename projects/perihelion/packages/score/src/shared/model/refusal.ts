@@ -1,11 +1,12 @@
 import { Array, Option, Predicate } from 'effect';
 
 /**
- * A rule of `SPECIFICATION.md` that a Schema of this package refuses a document by.
+ * A rule of the format's documents that a Schema of this package refuses a document by.
  */
 export type Rule =
   | 'acts-length'
   | 'anchors-in-order'
+  | 'changed-names-are-there'
   | 'clip-count'
   | 'clip-crossing'
   | 'clip-in-show'
@@ -16,19 +17,26 @@ export type Rule =
   | 'drop-lift'
   | 'fades-in-clip'
   | 'grid-tempo'
+  | 'head-in-group'
+  | 'kept-empty-in-order'
   | 'known-names'
   | 'lane-group'
   | 'laser-lane'
+  | 'look-is-set'
   | 'no-empty-object'
   | 'one-act-id'
   | 'one-clip-id'
   | 'one-confetti-shot'
+  | 'one-lane-id'
   | 'one-lane-per-effect'
   | 'one-name-once'
   | 'onsets-in-order'
   | 'palette-names'
   | 'picture-budget'
+  | 'position-has-group'
+  | 'position-is-still'
   | 'reaction-has-light'
+  | 'removed-names-are-gone'
   | 'same-track'
   | 'slow-energy'
   | 'small-numbers'

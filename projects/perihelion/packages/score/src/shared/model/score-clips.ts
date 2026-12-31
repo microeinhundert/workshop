@@ -1,8 +1,9 @@
-import { Array, HashSet, Tuple } from 'effect';
+import { Array, HashSet, Number, Tuple } from 'effect';
 
 import { type ActId, type Lasting, showBeats } from '#src/shared/model/act.ts';
-import { endOf } from '#src/shared/model/clip-order.ts';
+import { endOf, type Span } from '#src/shared/model/clip-order.ts';
 import type { ClipId, Placed } from '#src/shared/model/clip.ts';
+import type { LaneId } from '#src/shared/model/lane.ts';
 import { type DocumentPath, type Refusal, refusalsOf, refusedBy, refusedUnless, type Rule } from '#src/shared/model/refusal.ts';
 import { BEAT_TOLERANCE, MOST_BEATS } from '#src/shared/model/show-time.ts';
 
@@ -21,6 +22,8 @@ const EFFECT_KINDS = ['confetti', 'flames', 'jets', 'smoke-bed', 'smoke-columns'
  */
 interface Laid {
   readonly clips: readonly Placed[];
+  readonly id: LaneId;
+  readonly keptEmpty?: readonly Span[];
   readonly kind: string;
 }
 
@@ -47,10 +50,10 @@ const standingClips = (lanes: readonly Laid[]): readonly Standing[] => {
 };
 
 /**
- * An Act or a Clip, by its ID, and where it stands.
+ * An Act, a Lane or a Clip, by its ID, and where it stands.
  */
 interface Known {
-  readonly id: ActId | ClipId;
+  readonly id: ActId | ClipId | LaneId;
   readonly path: DocumentPath;
 }
 
@@ -99,19 +102,29 @@ const lateRefusals = (clips: readonly Standing[], acts: readonly Lasting[]) => {
 };
 
 /**
- * The Clips of a Score that share an ID or end after the Show, and that there are too many of them.
+ * Whether a Score has no more Clips than it may, or that it has.
+ */
+export const clipCountRefusal = (lanes: readonly Laid[]) => {
+  const count = Number.sumAll(
+    Array.map(lanes, ({ clips }) => {
+      return clips.length;
+    }),
+  );
+
+  return (
+    count <= MOST_CLIPS ||
+    refusedBy('clip-count', {
+      issue: `a Score has ${MOST_CLIPS} Clips at most, and this one ${count}`,
+      path: ['lanes'],
+    })
+  );
+};
+
+/**
+ * The Clips of a Score that share an ID or end after the Show.
  */
 export const clipRefusals = (lanes: readonly Laid[], acts: readonly Lasting[]): readonly Refusal[] => {
   const clips = standingClips(lanes);
-
-  if (clips.length > MOST_CLIPS) {
-    return [
-      refusedBy('clip-count', {
-        issue: `a Score has ${MOST_CLIPS} Clips at most, and this one ${clips.length}`,
-        path: ['lanes'],
-      }),
-    ];
-  }
 
   const known = Array.map(clips, ({ clip, path }) => {
     return {
@@ -121,6 +134,34 @@ export const clipRefusals = (lanes: readonly Laid[], acts: readonly Lasting[]): 
   });
 
   return [...repeatedIdRefusals(known, 'one-clip-id'), ...lateRefusals(clips, acts)];
+};
+
+/**
+ * The Lanes of a Score that share an ID, and the beats they keep empty after the Show.
+ */
+export const laneRefusals = (lanes: readonly Laid[], acts: readonly Lasting[]): readonly Refusal[] => {
+  const showEnd = showBeats(acts);
+
+  const known = Array.map(lanes, ({ id }, index) => {
+    return {
+      id,
+      path: ['lanes', index],
+    };
+  });
+
+  const late = Array.flatMap(lanes, ({ keptEmpty = [] }, lane) => {
+    return refusalsOf(keptEmpty, (span, index) => {
+      return refusedUnless(
+        endOf(span) <= showEnd + BEAT_TOLERANCE,
+        refusedBy('kept-empty-in-order', {
+          issue: `the span ends at beat ${endOf(span)}, after the Show, which its Acts end at beat ${showEnd}`,
+          path: ['lanes', lane, 'keptEmpty', index, 'lengthBeats'],
+        }),
+      );
+    });
+  });
+
+  return [...repeatedIdRefusals(known, 'one-lane-id'), ...late];
 };
 
 /**

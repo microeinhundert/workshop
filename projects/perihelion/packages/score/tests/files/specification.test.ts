@@ -13,6 +13,7 @@ import { packageText } from '#tests/helpers/package-files.ts';
 const REFUSING_RULES = LookupTable.make<Rule, true>({
   'acts-length': true,
   'anchors-in-order': true,
+  'changed-names-are-there': true,
   'clip-count': true,
   'clip-crossing': true,
   'clip-in-show': true,
@@ -23,19 +24,26 @@ const REFUSING_RULES = LookupTable.make<Rule, true>({
   'drop-lift': true,
   'fades-in-clip': true,
   'grid-tempo': true,
+  'head-in-group': true,
+  'kept-empty-in-order': true,
   'known-names': true,
   'lane-group': true,
   'laser-lane': true,
+  'look-is-set': true,
   'no-empty-object': true,
   'one-act-id': true,
   'one-clip-id': true,
   'one-confetti-shot': true,
+  'one-lane-id': true,
   'one-lane-per-effect': true,
   'one-name-once': true,
   'onsets-in-order': true,
   'palette-names': true,
   'picture-budget': true,
+  'position-has-group': true,
+  'position-is-still': true,
   'reaction-has-light': true,
+  'removed-names-are-gone': true,
   'same-track': true,
   'slow-energy': true,
   'small-numbers': true,
@@ -66,27 +74,38 @@ const statedRules = (specification: string) => {
   });
 };
 
-layer(NodeServices.layer)('The specification', (it) => {
-  it.effect('states every rule once', () => {
+/**
+ * The text of the three documents that state the rules: how a file is read, what it means and how it is changed.
+ */
+const readRules = Effect.gen(function* () {
+  const reading = yield* packageText('READING.md');
+  const specification = yield* packageText('SPECIFICATION.md');
+  const writing = yield* packageText('WRITING.md');
+
+  return Array.join([reading, specification, writing], '\n');
+});
+
+layer(NodeServices.layer)('The documents of the format', (it) => {
+  it.effect('state every rule once', () => {
     return Effect.gen(function* () {
-      const text = yield* packageText('SPECIFICATION.md');
+      const text = yield* readRules;
       const stated = statedRules(text);
 
       assert.deepStrictEqual(Array.dedupe(stated), stated);
     });
   });
 
-  it.effect('states each rule that a document is refused by', () => {
+  it.effect('state each rule that a document is refused by', () => {
     return Effect.gen(function* () {
-      const text = yield* packageText('SPECIFICATION.md');
+      const text = yield* readRules;
 
       assert.includeMembers(statedRules(text), Record.keys(REFUSING_RULES.entries));
     });
   });
 
-  it.effect('states each rule that a worked moment shows', () => {
+  it.effect('state each rule that a worked moment shows', () => {
     return Effect.gen(function* () {
-      const text = yield* packageText('SPECIFICATION.md');
+      const text = yield* readRules;
       const { Acts, Grid, Heads } = yield* readMoments;
 
       const shown = Array.flatMap([...Acts, ...Grid, ...Heads], ({ Rules }) => {
@@ -97,9 +116,9 @@ layer(NodeServices.layer)('The specification', (it) => {
     });
   });
 
-  it.effect('states each rule that it refers to', () => {
+  it.effect('state each rule that they refer to', () => {
     return Effect.gen(function* () {
-      const text = yield* packageText('SPECIFICATION.md');
+      const text = yield* readRules;
 
       assert.includeMembers(statedRules(text), ruleNames(text));
     });

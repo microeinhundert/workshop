@@ -13,6 +13,7 @@ import {
   ScreenPreset,
   ScreenSurfaces,
   ScreenUse,
+  SelectionOrder,
   StrobeEntry,
 } from '@microeinhundert/perihelion-remote-control';
 import type { StageStruct } from '@microeinhundert/perihelion-remote-control/stage-reference';
@@ -49,6 +50,7 @@ export const SCORE_STRUCT: StageStruct = {
       railEntry: RailEntry,
       screenPreset: ScreenPreset,
       screenUse: ScreenUse,
+      selectionOrder: SelectionOrder,
       strobeEntry: StrobeEntry,
       surfaces: ScreenSurfaces,
     }),

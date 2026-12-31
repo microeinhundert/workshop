@@ -13,6 +13,7 @@ import {
   WireScreenPreset,
   WireScreenSurfaces,
   WireScreenUse,
+  WireSelectionOrder,
   WireStrobeEntry,
 } from '@microeinhundert/perihelion-remote-control/stage-json';
 
@@ -35,6 +36,7 @@ export const STAGE_PARTS: ScoreParts = {
   railEntry: WireRailEntry,
   screenPreset: WireScreenPreset,
   screenUse: WireScreenUse,
+  selectionOrder: WireSelectionOrder,
   strobeEntry: WireStrobeEntry,
   surfaces: WireScreenSurfaces,
 };
