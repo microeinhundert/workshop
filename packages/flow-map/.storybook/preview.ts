@@ -3,7 +3,7 @@ import { definePreview } from '@microeinhundert/storybook/preview';
 import styles from '#.storybook/ground.css?inline';
 
 export default definePreview({
-  ground: '#f5f5f1',
+  ground: 'var(--color-ground-tinted)',
   styles,
   tags: ['autodocs'],
   windows: {

@@ -130,7 +130,9 @@ layer(NodeServices.layer, {
             'color-contrast is undecided at .over-light: Elements must meet minimum color contrast ratio thresholds',
             'color-contrast is undecided at .over-light with higher contrast: Elements must meet minimum color contrast ratio thresholds',
             'color-contrast is undecided at .over-light with reduced motion: Elements must meet minimum color contrast ratio thresholds',
+            'color-contrast is undecided at .over-light on a dark system: Elements must meet minimum color contrast ratio thresholds',
           ],
+          Unlit: ['color-contrast is broken at .follows on a dark system: Elements must meet minimum color contrast ratio thresholds'],
         });
         assert.include(small, 'target-size');
         assert.include(stopped, 'In the step "the next one says it, too": ');

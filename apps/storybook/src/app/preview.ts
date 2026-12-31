@@ -35,7 +35,8 @@ interface WindowSize {
  */
 interface ContributorPreview {
   /**
-   * The colour its parts stand on, as a CSS colour.
+   * The colour its parts stand on, as a CSS colour. Where the stylesheet follows the reader's scheme, this is the token
+   * of its ground: a colour written out stays as it is under words that turn light.
    */
   readonly ground: string;
   /**
@@ -96,6 +97,10 @@ const featureMenu = (title: string, icon: 'contrast' | 'stop', on: string): Glob
  * The menus the toolbar gets.
  */
 const GLOBAL_TYPES = {
+  // Without a menu, as the forced colours below: a page follows the reader's own system, and only the tests set another.
+  colorScheme: {
+    description: 'Dark system',
+  },
   contrast: featureMenu('Higher contrast', 'contrast', 'more'),
   // Without a menu: a page cannot make its browser take the reader's own palette, so only the tests show it.
   forcedColors: {
@@ -118,10 +123,11 @@ const viewportOf = ({ height, name, width }: WindowSize) => {
 };
 
 /**
- * Lays a contributor's ground behind its story, whatever its stylesheet gives the page.
+ * Lays a contributor's ground behind its story, whatever its stylesheet gives the page. It names the element and no
+ * class of Storybook's, which the page of a test does not have: a test would then see another ground than a reader.
  */
 const groundStyles = (ground: string): string => {
-  return `.sb-show-main { background: ${ground} !important; }\n`;
+  return `body { background: ${ground} !important; }\n`;
 };
 
 /**

@@ -5,6 +5,7 @@ import { pipe, Schema, String } from 'effect';
  * them; `system` leaves a feature as the reader's machine has it.
  */
 const MediaFeaturesSchema = Schema.Struct({
+  colorScheme: Schema.Literals(['system', 'dark']),
   contrast: Schema.Literals(['system', 'more']),
   forcedColors: Schema.Literals(['system', 'active']),
   motion: Schema.Literals(['system', 'reduce']),
@@ -29,6 +30,7 @@ export const featuresOf = Schema.decodeUnknownOption(MediaFeaturesSchema);
  * Every feature as the reader's machine has it.
  */
 export const SYSTEM_FEATURES: MediaFeatures = {
+  colorScheme: 'system',
   contrast: 'system',
   forcedColors: 'system',
   motion: 'system',
