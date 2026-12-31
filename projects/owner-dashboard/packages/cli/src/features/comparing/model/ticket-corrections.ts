@@ -2,7 +2,7 @@ import { StreamFieldsSchema, TicketSchema } from '@microeinhundert/owner-dashboa
 import { Array, Function, HashMap, Option, Schema, Struct } from 'effect';
 
 import type { Correction } from '#src/features/comparing/model/correction.ts';
-import { type GithubRecord, GithubRecordSchema, type GithubState, type IssueRecord } from '#src/features/comparing/model/github-record.ts';
+import { type GithubRecord, type GithubRecords, type GithubState, isOpen, isTaken } from '#src/features/comparing/model/github-record.ts';
 import type { SavedDocument } from '#src/features/comparing/model/saved-documents.ts';
 
 /**
@@ -28,27 +28,10 @@ const StoredTicketsSchema = Schema.Struct({
 const readStoredTickets = Schema.decodeUnknownOption(StoredTicketsSchema);
 
 /**
- * The label of a ticket that a session has taken.
- */
-const TAKEN = 'in-progress';
-
-/**
- * Whether a record is an issue that a session has taken.
- */
-const isTaken = (record: GithubRecord): record is IssueRecord => {
-  return (
-    GithubRecordSchema.guards.Issue(record) &&
-    Array.some(record.labels.nodes, ({ name }) => {
-      return name === TAKEN;
-    })
-  );
-};
-
-/**
  * How far an issue is, in the words of the page.
  */
 const progressOf = (record: GithubRecord): 'done' | 'waiting' | 'working' => {
-  if (record.state !== 'OPEN') {
+  if (!isOpen(record)) {
     return 'done';
   }
 
@@ -70,7 +53,7 @@ interface JudgedTicket {
 /**
  * How far a ticket is by GitHub; none where the page says the same, or one of both cannot be read.
  */
-const otherProgress = (ticket: Schema.JsonObject, records: GithubState['records']) => {
+const otherProgress = (ticket: Schema.JsonObject, records: GithubRecords) => {
   return Option.gen(function* () {
     const { issue, state } = yield* readTicket(ticket);
     const { number } = yield* issue;
@@ -112,7 +95,7 @@ const wordsOf = ({ progress, ticket }: JudgedTicket): Option.Option<string> => {
 /**
  * Puts the tickets of one stream right with one write; none where they are.
  */
-const streamCorrection = ({ data, id, version }: SavedDocument, records: GithubState['records']): Option.Option<Correction> => {
+const streamCorrection = ({ data, id, version }: SavedDocument, records: GithubRecords): Option.Option<Correction> => {
   const tickets = Option.match(readStoredTickets(data), {
     onNone: Array.empty,
     onSome: (stored): readonly JudgedTicket[] => {

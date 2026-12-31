@@ -1,8 +1,8 @@
 import { type DocumentId, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
-import { Array, HashMap, Option, Schema } from 'effect';
+import { Array, HashMap, Option, Predicate, Schema } from 'effect';
 
 import { type Correction, toLookAt } from '#src/features/comparing/model/correction.ts';
-import type { GithubState } from '#src/features/comparing/model/github-record.ts';
+import { type GithubState, isOpen } from '#src/features/comparing/model/github-record.ts';
 import type { SavedDocument } from '#src/features/comparing/model/saved-documents.ts';
 
 /**
@@ -47,9 +47,7 @@ const openTasks = (tasks: readonly SavedDocument[]): readonly OpenTask[] => {
 export const taskCorrections = (tasks: readonly SavedDocument[], { records }: GithubState): readonly Correction[] => {
   const settled = Array.filter(openTasks(tasks), ({ numbers }) => {
     return Array.every(numbers, (number) => {
-      return Option.exists(HashMap.get(records, number), ({ state }) => {
-        return state !== 'OPEN';
-      });
+      return Option.exists(HashMap.get(records, number), Predicate.not(isOpen));
     });
   });
 

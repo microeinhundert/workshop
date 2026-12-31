@@ -2,7 +2,7 @@ import { MergeFieldsSchema, pullRequestLink } from '@microeinhundert/owner-dashb
 import { Array, Function, HashMap, Match, Option, Schema } from 'effect';
 
 import { type Correction, toLookAt } from '#src/features/comparing/model/correction.ts';
-import type { GithubRecord, GithubState, PullRequestRecord } from '#src/features/comparing/model/github-record.ts';
+import { type GithubRecord, type GithubRecords, type GithubState, isMergedPullRequest, type PullRequestRecord } from '#src/features/comparing/model/github-record.ts';
 import type { SavedDashboard, SavedDocument } from '#src/features/comparing/model/saved-documents.ts';
 import type { DatabaseWrite } from '#src/shared/model/database-call.ts';
 
@@ -212,10 +212,8 @@ const unnamed = (named: readonly NamedMerge[], open: GithubState['open']): reado
 /**
  * Whether GitHub says that a merge is done.
  */
-const isDone = ({ number }: NamedMerge, records: GithubState['records']) => {
-  return Option.exists(HashMap.get(records, number), (record) => {
-    return record.__typename === 'PullRequest' && record.state === 'MERGED';
-  });
+const isDone = ({ number }: NamedMerge, records: GithubRecords) => {
+  return Option.exists(HashMap.get(records, number), isMergedPullRequest);
 };
 
 /**
