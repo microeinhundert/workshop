@@ -1,13 +1,14 @@
-import { Array, Layer, Option, pipe, Record, type Schema, Stream } from 'effect';
+import { Array, Effect, Option, pipe, Record, type Schema, Stream, Struct, SubscriptionRef } from 'effect';
 
-import { DocumentIdSchema, DocumentStore, type StoredDocument } from '#src/shared/model/document-store.ts';
+import { ChangeRefused } from '#src/shared/model/document-store-failures.ts';
+import { type DocumentChange, DocumentIdSchema, DocumentStore, type StoredDocument } from '#src/shared/model/document-store.ts';
 
 /**
  * Documents by their ID, by the collection they are in.
  */
 export type StoredCollections = {
-  readonly [Key in string]: {
-    readonly [name: string]: Schema.Json;
+  readonly [Collection in string]: {
+    readonly [Name in string]: Schema.JsonObject;
   };
 };
 
@@ -18,7 +19,7 @@ const documentsIn = (collections: StoredCollections, collection: string): readon
   return pipe(
     Record.get(collections, collection),
     Option.map(Record.toEntries),
-    Option.getOrElse(Array.empty<readonly [string, Schema.Json]>),
+    Option.getOrElse(Array.empty<readonly [string, Schema.JsonObject]>),
     Array.map(([id, fields]) => {
       return {
         fields,
@@ -29,17 +30,41 @@ const documentsIn = (collections: StoredCollections, collection: string): readon
 };
 
 /**
- * A store in memory that gives what it is made of, and again whenever that changes.
+ * The documents after a change.
  */
-export const layerInMemory = (changes: Stream.Stream<StoredCollections>): Layer.Layer<DocumentStore> => {
-  return Layer.succeed(
-    DocumentStore,
-    DocumentStore.of({
-      follow: (collection) => {
-        return Stream.map(changes, (collections) => {
-          return documentsIn(collections, collection);
-        });
-      },
+const changedDocuments = (collections: StoredCollections, { collection, fields, id }: DocumentChange): StoredCollections => {
+  const documents = collections[collection] ?? {};
+
+  return Struct.assign(collections, {
+    [collection]: Struct.assign(documents, {
+      [id]: Struct.assign(documents[id] ?? {}, fields),
     }),
-  );
+  });
 };
+
+/**
+ * A store in memory. It saves every change, or none where it is asked to refuse them.
+ */
+export const makeInMemoryStore = Effect.fn('makeInMemoryStore')(function* (initial: StoredCollections, refusesChanges: boolean) {
+  const stored = yield* SubscriptionRef.make(initial);
+
+  return DocumentStore.of({
+    change: (change) => {
+      if (refusesChanges) {
+        return ChangeRefused.make({
+          cause: new Error('The example refuses every change.'),
+          collection: change.collection,
+        });
+      }
+
+      return SubscriptionRef.update(stored, (collections) => {
+        return changedDocuments(collections, change);
+      });
+    },
+    follow: (collection) => {
+      return Stream.map(SubscriptionRef.changes(stored), (collections) => {
+        return documentsIn(collections, collection);
+      });
+    },
+  });
+});

@@ -8,6 +8,10 @@ The terms of the Dashboard, the owner's private page about the work in this repo
 The **Documents** of one kind, stored under one name. The page follows it: it is loading, loaded or, once the store gives it no longer, failed.
 _Avoid_: Table, list
 
+**Decision**:
+What a session decided without the **Owner**, and why. It stands unless the owner objects.
+_Avoid_: Choice, ruling
+
 **Document**:
 What a session stores for the page: fields under an ID that the session chose. It is written by hand, so any field can be missing or wrong.
 _Avoid_: Record, row, entry (a **Log** has entries)
@@ -15,6 +19,10 @@ _Avoid_: Record, row, entry (a **Log** has entries)
 **Log**:
 What happened, the newest first. What somebody still has to do is no part of it.
 _Avoid_: History, feed
+
+**Objection**:
+The **Owner**'s mark on a **Decision** they find wrong. A session reads it at its next look at the page, and the owner can take it back until then.
+_Avoid_: Veto, rejection
 
 **Owner**:
 The person the page is for, and its only reader.

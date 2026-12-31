@@ -322,3 +322,21 @@ export const Refused = meta.story({
     return <button type="button">Go</button>;
   },
 });
+
+/**
+ * It is read out as it comes.
+ */
+export const Told = meta.story({
+  render: () => {
+    return <p role="alert">Told once</p>;
+  },
+});
+
+/**
+ * It says what the story before says, whose words are still there as it begins.
+ */
+export const ToldAgain = meta.story({
+  render: () => {
+    return <p role="alert">Told once</p>;
+  },
+});

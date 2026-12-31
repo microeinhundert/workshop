@@ -1,13 +1,18 @@
-import { Stream } from 'effect';
-import { expect } from 'storybook/test';
+import { expect, screen, waitFor } from 'storybook/test';
 
 import { DARK } from '#.storybook/dark.ts';
 import { EXAMPLE_DOCUMENTS } from '#.storybook/example-documents.ts';
-import { EXAMPLE_NOW } from '#.storybook/example-moments.ts';
+import { ExamplePage } from '#.storybook/example-page.tsx';
 import preview from '#.storybook/preview.ts';
-import { layerInMemory } from '#.storybook/stored-documents.ts';
-import { followedDashboard } from '#src/app/lib/followed-dashboard.ts';
-import { DashboardPage } from '#src/app/ui/dashboard-page.tsx';
+
+/**
+ * A wide window that holds the whole page.
+ */
+const WHOLE_WINDOW = {
+  viewport: {
+    value: 'wholeLarge',
+  },
+};
 
 /**
  * The whole page over documents in memory.
@@ -16,10 +21,15 @@ import { DashboardPage } from '#src/app/ui/dashboard-page.tsx';
  */
 const meta = preview.meta({
   args: {
-    changes: Stream.provide(followedDashboard, layerInMemory(Stream.make(EXAMPLE_DOCUMENTS))),
-    now: EXAMPLE_NOW,
+    documents: EXAMPLE_DOCUMENTS,
+    refusesChanges: false,
   },
-  component: DashboardPage,
+  component: ExamplePage,
+  play: async ({ canvas }) => {
+    await waitFor(async () => {
+      await expect(canvas.getByRole('main')).toHaveAttribute('aria-busy', 'false');
+    });
+  },
   title: 'Page',
 });
 
@@ -27,11 +37,38 @@ const meta = preview.meta({
  * As its owner finds it on a morning of work.
  */
 export const Main = meta.story({
+  globals: WHOLE_WINDOW,
   tags: ['picture'],
 });
 
 Main.test('shows what is stored', async ({ canvas }) => {
   await expect(await canvas.findByText('The basket keeps its bread overnight.')).toBeVisible();
+});
+
+Main.test('saves an objection and takes it back, with the focus where it was', async ({ canvas, step, userEvent }) => {
+  await step('A press objects, and a message says what follows', async () => {
+    await userEvent.click(
+      await canvas.findByRole('button', {
+        name: 'Object: Bread is shown by weight.',
+      }),
+    );
+    await expect(await screen.findByRole('alert')).toHaveTextContent('I look at it at my next check.');
+    await expect(
+      canvas.getByRole('button', {
+        name: 'Take back: Bread is shown by weight.',
+      }),
+    ).toHaveFocus();
+  });
+
+  await step('the next press takes it back', async () => {
+    await userEvent.keyboard('{Enter}');
+    await expect(
+      await canvas.findByRole('button', {
+        name: 'Object: Bread is shown by weight.',
+      }),
+    ).toHaveFocus();
+    await expect(await screen.findByText('Objection taken back.')).toBeVisible();
+  });
 });
 
 /**
@@ -40,7 +77,7 @@ Main.test('shows what is stored', async ({ canvas }) => {
 export const Phone = meta.story({
   globals: {
     viewport: {
-      value: 'small',
+      value: 'wholeSmall',
     },
   },
   tags: ['picture'],
@@ -51,5 +88,56 @@ export const Phone = meta.story({
  */
 export const Dark = meta.story({
   ...DARK,
+  globals: WHOLE_WINDOW,
   tags: ['picture'],
+});
+
+/**
+ * Where nothing was decided without the owner, the part about it is not there.
+ */
+export const NothingDecided = meta.story({
+  args: {
+    documents: {
+      ...EXAMPLE_DOCUMENTS,
+      decisions: {},
+    },
+  },
+  name: 'Nothing decided',
+  tags: ['!autodocs'],
+});
+
+NothingDecided.test('has no part about decisions', async ({ canvas }) => {
+  await canvas.findByRole('region', {
+    name: 'Log',
+  });
+  await expect(
+    canvas.queryByRole('region', {
+      name: 'Decided without you',
+    }),
+  ).toBeNull();
+});
+
+/**
+ * The database saves nothing: the page says so, and goes on showing what is stored.
+ */
+export const NotSaved = meta.story({
+  args: {
+    refusesChanges: true,
+  },
+  name: 'Not saved',
+  tags: ['!autodocs'],
+});
+
+NotSaved.test('says that a change was not saved', async ({ canvas, userEvent }) => {
+  await userEvent.click(
+    await canvas.findByRole('button', {
+      name: 'Object: Bread is shown by weight.',
+    }),
+  );
+  await expect(await screen.findByText('That was not saved. Try again.')).toBeVisible();
+  await expect(
+    canvas.getByRole('button', {
+      name: 'Object: Bread is shown by weight.',
+    }),
+  ).toBeVisible();
 });

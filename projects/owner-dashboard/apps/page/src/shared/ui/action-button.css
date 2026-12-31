@@ -1,0 +1,35 @@
+.action-button {
+  align-items: center;
+  background: var(--color-surface);
+  border: var(--stroke-line) solid var(--color-line);
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  cursor: pointer;
+  display: flex;
+  flex: none;
+  font: 500 var(--text-detail) var(--font-face);
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-part);
+  position: relative;
+
+  &[data-hovered] {
+    border-color: var(--color-ink);
+  }
+
+  &[data-focus-visible] {
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: var(--stroke-focus);
+  }
+
+  /**
+   * Takes the press of a finger on more than it shows.
+   */
+  &::after {
+    block-size: max(100%, var(--target));
+    content: '';
+    inset-block-start: 50%;
+    inset-inline: 0;
+    position: absolute;
+    translate: 0 -50%;
+  }
+}

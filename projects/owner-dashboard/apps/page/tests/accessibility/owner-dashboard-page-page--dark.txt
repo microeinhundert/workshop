@@ -1,4 +1,21 @@
 - main:
+  - region "Decided without you":
+    - heading "Decided without you" [level=2]
+    - paragraph: If one is wrong, object. I read it at my next check.
+    - list:
+      - listitem:
+        - heading "Bread is shown by weight." [level=3]
+        - paragraph: Two loaves of one name can differ by half. The price of a loaf alone would mislead.
+        - paragraph:
+          - text: 08:20,
+          - link "Issue 12":
+            - /url: https://github.com/microeinhundert/workshop/issues/12
+        - 'button "Object: Bread is shown by weight."': Object
+      - listitem:
+        - heading "Orders close at six in the evening." [level=3]
+        - paragraph: You objected. I look at it at my next check.
+        - paragraph: The dough for the next day is made then.
+        - 'button "Take back: Orders close at six in the evening."': Take back
   - region "Log":
     - heading "Log" [level=2]
     - list:

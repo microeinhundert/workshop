@@ -44,8 +44,15 @@ const CHECKS = packageConfig({
       },
     },
     {
-      // A hook has no fiber above it: React starts what it runs, and its cleanup ends it.
-      files: ['src/app/use-dashboard.ts'],
+      // A story has no fiber above it either, and its store is made at once.
+      files: ['.storybook/example-page.tsx'],
+      rules: {
+        'house/no-detached-effect-run': 'off',
+      },
+    },
+    {
+      // A hook has no fiber above it. React ends what follows the documents; a change runs on, or it would be lost.
+      files: ['src/app/use-dashboard.ts', 'src/app/use-owner-changes.ts'],
       rules: {
         'house/no-detached-effect-run': 'off',
       },

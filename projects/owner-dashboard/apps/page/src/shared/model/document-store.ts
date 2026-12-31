@@ -1,6 +1,6 @@
-import { Context, Schema, type Stream } from 'effect';
+import { Context, type Effect, Schema, type Stream } from 'effect';
 
-import type { CollectionLost } from '#src/shared/model/document-store-failures.ts';
+import type { ChangeRefused, CollectionLost } from '#src/shared/model/document-store-failures.ts';
 
 /**
  * The ID a document is stored under, which its writer chose.
@@ -10,7 +10,7 @@ export const DocumentIdSchema = Schema.String.pipe(Schema.brand('DocumentId'));
 /**
  * The ID a document is stored under.
  */
-type DocumentId = typeof DocumentIdSchema.Type;
+export type DocumentId = typeof DocumentIdSchema.Type;
 
 /**
  * A document as the store hands it out, before it is read.
@@ -28,9 +28,22 @@ export type ReadDocument<Fields> = Fields & {
 };
 
 /**
+ * Fields of a document that change. The others stay as they are.
+ */
+export interface DocumentChange {
+  readonly collection: string;
+  readonly fields: Schema.JsonObject;
+  readonly id: DocumentId;
+}
+
+/**
  * What the page asks of the store.
  */
 interface Documents {
+  /**
+   * Changes a document. Whoever follows its collection gets it again.
+   */
+  readonly change: (change: DocumentChange) => Effect.Effect<void, ChangeRefused>;
   /**
    * All documents of a collection, now and again after each change.
    */
