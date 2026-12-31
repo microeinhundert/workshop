@@ -101,10 +101,16 @@ export const moved = ({ hold, release }: ShowPosition, moment: number) => {
 };
 
 /**
+ * How many turns of the scheduler a test lets pass before it looks: far more than an answer takes to
+ * bring the next move, though a number of turns is no proof that nothing more was to come.
+ */
+const SETTLING_TURNS = 16;
+
+/**
  * Lets everything that waits for no more than its turn happen, and what comes of that, a few times over.
  */
 export const settled = Effect.repeat(Effect.yieldNow, {
-  times: 5,
+  times: SETTLING_TURNS,
 });
 
 /**
