@@ -14,12 +14,7 @@ layer(StageCpp.layer)('The client against the ranges of the stage’s guard', (i
       const { sources } = yield* StageCpp;
       const { count, differences } = yield* Effect.fromResult(requireRangeDifferences(sources));
 
-      // A head's 314 fields and a laser's 105 (the values, phaser and swing of 35 channels of numbers are 11
-      // each, of two of whole numbers 5 and of two colours 12), two selections' 10 and the 111 others; the
-      // screens' 1591: 333 of a layer's parameters at each of three places (28 channels of numbers, 6 of whole
-      // numbers and 6 plain fields), 184 of its mask's (16 channels of numbers, one of whole numbers and 3
-      // plain fields), their palettes' 12, their drawings' elements' colours' 12, 8 names, an SVG, a
-      // selection's 5, the spread and the crossing's beats. A reading of the C++ that misses some reads fewer.
+      // A reading of the C++ that misses some reads fewer.
       assert.strictEqual(count, 2164);
       assert.deepStrictEqual(differences, []);
     });
