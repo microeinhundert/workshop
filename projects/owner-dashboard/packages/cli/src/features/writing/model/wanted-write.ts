@@ -3,7 +3,7 @@ import { Option, type Schema } from 'effect';
 
 import { changedFields } from '#src/features/writing/model/changed-fields.ts';
 import type { DatabaseWrite } from '#src/shared/model/database-call.ts';
-import type { DocumentPath } from '#src/shared/model/document-path.ts';
+import { type DocumentPath, documentPath } from '#src/shared/model/document-path.ts';
 
 /**
  * What a session wants to store.
@@ -26,7 +26,7 @@ export interface WantedWrite {
  * version it was made on, so the database refuses it where somebody else was faster.
  */
 export const writeOf = ({ fields, path: [collection, , id], version }: Omit<WantedWrite, 'isOwnerSaid'>): DatabaseWrite => {
-  const target = `${collection}/${id}`;
+  const target = documentPath(collection, id);
 
   return Option.match(version, {
     onNone: () => {

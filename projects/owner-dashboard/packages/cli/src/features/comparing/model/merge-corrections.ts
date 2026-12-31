@@ -1,10 +1,11 @@
-import { MergeFieldsSchema, pullRequestLink } from '@microeinhundert/owner-dashboard-documents';
+import { DocumentIdSchema, MergeFieldsSchema, pullRequestLink } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Function, HashMap, Match, Option, Schema } from 'effect';
 
 import { type Correction, toLookAt } from '#src/features/comparing/model/correction.ts';
 import { type GithubRecord, type GithubRecords, type GithubState, isMergedPullRequest, type PullRequestRecord } from '#src/features/comparing/model/github-record.ts';
-import type { SavedDashboard, SavedDocument } from '#src/features/comparing/model/saved-documents.ts';
+import { type SavedDashboard, type SavedDocument, targetOf } from '#src/features/comparing/model/saved-documents.ts';
 import type { DatabaseWrite } from '#src/shared/model/database-call.ts';
+import { documentPath } from '#src/shared/model/document-path.ts';
 
 /**
  * Reads a merge as the page does.
@@ -62,7 +63,7 @@ const namedMerges = (merges: readonly SavedDocument[]): readonly NamedMerge[] =>
  * The entry of the log that a merge leaves. Its ID comes from its number, so that two sessions never write it twice.
  */
 const logEntry = ({ number, title }: NamedMerge, mergedAt: string, log: readonly SavedDocument[]): Option.Option<DatabaseWrite> => {
-  const id = `merged-${number}`;
+  const id = DocumentIdSchema.make(`merged-${number}`);
 
   if (
     Array.some(log, (entry) => {
@@ -79,7 +80,7 @@ const logEntry = ({ number, title }: NamedMerge, mergedAt: string, log: readonly
       text: `Merged: ${title}.`,
     },
     op: 'set',
-    path: `log/${id}`,
+    path: documentPath('log', id),
   });
 };
 
@@ -88,10 +89,7 @@ const logEntry = ({ number, title }: NamedMerge, mergedAt: string, log: readonly
  * nothing in it for lost. As every session does so, two that write at the same time never leave the list bare either.
  */
 const removal = ({ saved }: NamedMerge, isOtherLeft: boolean): DatabaseWrite => {
-  const target = {
-    ifVersion: saved.version,
-    path: `merges/${saved.id}`,
-  };
+  const target = targetOf('merges', saved);
 
   if (isOtherLeft) {
     return {
@@ -188,7 +186,7 @@ const unreadable = (merges: readonly SavedDocument[]): readonly Correction[] => 
   });
 
   return Array.map(nameless, ({ id }) => {
-    return toLookAt(`merges/${id} names no pull request that can be read. Store its number as pullRequest.`);
+    return toLookAt(`${documentPath('merges', id)} names no pull request that can be read. Store its number as pullRequest.`);
   });
 };
 

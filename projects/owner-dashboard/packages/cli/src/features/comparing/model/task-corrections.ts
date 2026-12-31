@@ -4,6 +4,7 @@ import { Array, HashMap, Option, Predicate, Schema } from 'effect';
 import { type Correction, toLookAt } from '#src/features/comparing/model/correction.ts';
 import { type GithubState, isOpen } from '#src/features/comparing/model/github-record.ts';
 import type { SavedDocument } from '#src/features/comparing/model/saved-documents.ts';
+import { documentPath } from '#src/shared/model/document-path.ts';
 
 /**
  * Reads a task as the page does.
@@ -52,7 +53,7 @@ export const taskCorrections = (tasks: readonly SavedDocument[], { records }: Gi
   });
 
   return Array.map(settled, ({ id }) => {
-    return toLookAt(`Everything that tasks/${id} links to is closed, and the page still asks for it. Take it from the page if it is done.`);
+    return toLookAt(`Everything that ${documentPath('tasks', id)} links to is closed, and the page still asks for it. Take it from the page if it is done.`);
   });
 };
 

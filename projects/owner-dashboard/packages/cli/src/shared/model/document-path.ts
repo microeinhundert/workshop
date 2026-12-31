@@ -1,4 +1,4 @@
-import { CollectionNameSchema, DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
+import { type CollectionName, CollectionNameSchema, type DocumentId, DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Schema, SchemaGetter } from 'effect';
 
 /**
@@ -20,3 +20,10 @@ export const DocumentPathSchema = Schema.String.pipe(
  * Where a document is stored: its collection and its ID.
  */
 export type DocumentPath = typeof DocumentPathSchema.Type;
+
+/**
+ * Where a document is stored, as the database takes it.
+ */
+export const documentPath = (collection: CollectionName, id: DocumentId): string => {
+  return `${collection}/${id}`;
+};

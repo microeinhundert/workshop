@@ -1,5 +1,7 @@
-import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
+import { type CollectionName, DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Schema } from 'effect';
+
+import { documentPath } from '#src/shared/model/document-path.ts';
 
 /**
  * A line of the file that the tool `db_list` saves: a document as it is stored, with its version.
@@ -24,3 +26,13 @@ export interface SavedDashboard {
   readonly streams: readonly SavedDocument[];
   readonly tasks: readonly SavedDocument[];
 }
+
+/**
+ * What a write of a saved document names, so that the database refuses it where somebody else was faster.
+ */
+export const targetOf = (collection: CollectionName, { id, version }: SavedDocument) => {
+  return {
+    ifVersion: version,
+    path: documentPath(collection, id),
+  };
+};

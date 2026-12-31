@@ -3,7 +3,7 @@ import { Array, Function, HashMap, Option, Schema, Struct } from 'effect';
 
 import type { Correction } from '#src/features/comparing/model/correction.ts';
 import { type GithubRecord, type GithubRecords, type GithubState, isOpen, isTaken } from '#src/features/comparing/model/github-record.ts';
-import type { SavedDocument } from '#src/features/comparing/model/saved-documents.ts';
+import { type SavedDocument, targetOf } from '#src/features/comparing/model/saved-documents.ts';
 
 /**
  * Reads a stream as the page does.
@@ -104,8 +104,8 @@ const wordsOf = ({ progress }: JudgedTicket): Option.Option<string> => {
 /**
  * Puts the tickets of one stream right with one write; none where they are.
  */
-const streamCorrection = ({ data, id, version }: SavedDocument, records: GithubRecords): Option.Option<Correction> => {
-  const tickets = Option.match(readStoredTickets(data), {
+const streamCorrection = (stream: SavedDocument, records: GithubRecords): Option.Option<Correction> => {
+  const tickets = Option.match(readStoredTickets(stream.data), {
     onNone: Array.empty,
     onSome: (stored): readonly JudgedTicket[] => {
       return Array.map(stored.tickets, (ticket) => {
@@ -123,16 +123,17 @@ const streamCorrection = ({ data, id, version }: SavedDocument, records: GithubR
     return Option.none();
   }
 
+  const target = targetOf('streams', stream);
+
   return Option.some({
-    found: `streams/${id} is out of date: ${Array.join(wrong, ', ')}.`,
+    found: `${target.path} is out of date: ${Array.join(wrong, ', ')}.`,
     writes: [
       {
+        ...target,
         data: {
           tickets: Array.map(tickets, corrected),
         },
-        ifVersion: version,
         op: 'update',
-        path: `streams/${id}`,
       },
     ],
   });
