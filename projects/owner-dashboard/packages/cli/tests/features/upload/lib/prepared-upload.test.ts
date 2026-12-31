@@ -74,7 +74,7 @@ const prepared = Effect.fnUntraced(function* (files: FileTree, answer: (line: st
 /**
  * Reads the text of an upload.
  */
-const decodeUpload = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json));
+const decodeUpload = Schema.decodeEffect(Schema.fromJsonString(Schema.Json));
 
 layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The prepared upload', (it) => {
   it.effect('names each file, the commit and the page, after every check and the build', () => {

@@ -9,7 +9,7 @@ import type { DatabaseWrite } from '#src/shared/model/database-call.ts';
 /**
  * Reads a merge as the page does.
  */
-const readMerge = Schema.decodeUnknownOption(MergeFieldsSchema);
+const readMerge = Schema.decodeOption(MergeFieldsSchema);
 
 /**
  * A stored merge with the pull request it names.

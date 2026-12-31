@@ -19,7 +19,7 @@ export type SharedPage = HashMap.HashMap<string, StoredDocument>;
 /**
  * Reads a document as the tool `db_list` saves it.
  */
-const savedDocument = Schema.decodeUnknownOption(SavedDocumentSchema);
+const savedDocument = Schema.decodeOption(SavedDocumentSchema);
 
 /**
  * Whether the database takes a write: a new document where none is, any other change on the version it was made on.

@@ -8,7 +8,7 @@ import type { SavedDocument } from '#src/features/comparing/model/saved-document
 /**
  * Reads a task as the page does.
  */
-const readTask = Schema.decodeUnknownOption(TaskFieldsSchema);
+const readTask = Schema.decodeOption(TaskFieldsSchema);
 
 /**
  * An open task with the numbers it links to.

@@ -16,7 +16,7 @@ const NOW = Option.getOrThrow(
 /**
  * Reads a stored span.
  */
-const readSpan = Schema.decodeUnknownOption(TimeSpanSchema);
+const readSpan = Schema.decodeOption(TimeSpanSchema);
 
 describe('The words for a span', () => {
   it.each([

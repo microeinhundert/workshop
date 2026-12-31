@@ -15,7 +15,7 @@ const PAGE_ID = '00000000-0000-4000-8000-000000000001';
 /**
  * Reads what a session hands to `db_write`.
  */
-const decodeCall = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json));
+const decodeCall = Schema.decodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
  * Runs `dashboard` in a home folder with the address of the page and these files, where GitHub answers so.

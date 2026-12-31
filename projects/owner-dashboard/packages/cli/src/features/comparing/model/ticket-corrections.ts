@@ -8,12 +8,12 @@ import type { SavedDocument } from '#src/features/comparing/model/saved-document
 /**
  * Reads a stream as the page does.
  */
-const readStream = Schema.decodeUnknownOption(StreamFieldsSchema);
+const readStream = Schema.decodeOption(StreamFieldsSchema);
 
 /**
  * Reads a ticket as the page does.
  */
-const readTicket = Schema.decodeUnknownOption(TicketSchema);
+const readTicket = Schema.decodeOption(TicketSchema);
 
 /**
  * The tickets of a stream as they are stored, each with whatever else its writer put there.
