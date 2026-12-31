@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Predicate, Schema } from 'effect';
 
 import { DocumentIdSchema } from '#src/shared/model/document-id.ts';
 import { GithubReferenceSchema } from '#src/shared/model/github-reference.ts';
@@ -34,3 +34,10 @@ export const TaskFieldsSchema = Schema.Struct({
   waits: readableKey(Schema.NonEmptyString),
   why: readableKey(Schema.NonEmptyString),
 });
+
+/**
+ * Whether the fields of a task say only that the owner has not done it yet, which every task does at first.
+ */
+export const isUntouchedTask = (fields: Schema.JsonObject): boolean => {
+  return fields.status === 'open' && !Predicate.hasProperty(fields, 'changedAt');
+};

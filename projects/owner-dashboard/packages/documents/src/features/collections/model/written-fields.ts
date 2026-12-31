@@ -1,7 +1,8 @@
-import { Array, Effect, Option, Predicate, type Schema, Struct } from 'effect';
+import { Array, Effect, Option, type Schema, Struct } from 'effect';
 
 import { COLLECTION_RULES, type CollectionName } from '#src/features/collections/model/collection-rules.ts';
 import { givenFields } from '#src/features/collections/model/given-fields.ts';
+import { isUntouchedTask } from '#src/features/collections/model/task-fields.ts';
 import { IsExact } from '#src/shared/model/is-exact.ts';
 
 /**
@@ -19,17 +20,6 @@ interface Written {
    */
   readonly isOwnerSaid: boolean;
 }
-
-/**
- * Whether a new document says only that the owner has not done it yet, which every task does at first.
- */
-const isOpening = ({ fields, isNew }: Written) => {
-  if (!isNew || Predicate.hasProperty(fields, 'changedAt')) {
-    return false;
-  }
-
-  return fields.status === 'open';
-};
 
 /**
  * The names out of a list, as a sentence tells them; none where the list is empty.
@@ -57,8 +47,7 @@ const unreadable = (read: Effect.Effect<unknown, Schema.SchemaError>) => {
  * What is wrong with the fields a session wants to store, each as a sentence;
  * none where they can be stored. A field that is `null` is to go away.
  */
-export const problemsOf = Effect.fnUntraced(function* (written: Written) {
-  const { collection, fields, isNew, isOwnerSaid } = written;
+export const problemsOf = Effect.fnUntraced(function* ({ collection, fields, isNew, isOwnerSaid }: Written) {
   const { needed, ownerSays, ownerWrites, read } = COLLECTION_RULES[collection];
   const given = givenFields(fields);
   const removed = Array.difference(Struct.keys(fields), Struct.keys(given));
@@ -69,7 +58,7 @@ export const problemsOf = Effect.fnUntraced(function* (written: Written) {
     named(Array.intersection(Struct.keys(fields), ownerWrites), (some) => {
       return `Only the owner writes: ${some}`;
     }),
-    named(isOwnerSaid || isOpening(written) ? [] : Array.intersection(Struct.keys(fields), ownerSays), (some) => {
+    named(isOwnerSaid || (isNew && isUntouchedTask(fields)) ? [] : Array.intersection(Struct.keys(fields), ownerSays), (some) => {
       return `Only the owner says, on the page or to you: ${some}. Where they told you so in their own words, add --owner-said`;
     }),
     named(isNew ? Array.difference(needed, Struct.keys(given)) : [], (some) => {
