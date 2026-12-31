@@ -1,21 +1,17 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Struct } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { requireCsvProfile } from '#src/features/profile/model/csv-profile.ts';
 import { gpuReport } from '#src/features/profile/model/gpu-report.ts';
-import { frameOf, type ProfiledRow, profileText, switchTo } from '#tests/helpers/gpu-profiles.ts';
+import { frameOf, type ProfiledRow, profileText, switchTo, twoRoundsBetween } from '#tests/helpers/gpu-profiles.ts';
 
 /**
- * The report of a profile of the rows, its passes left out.
+ * The report of a profile of the rows.
  */
 const reportOf = Effect.fnUntraced(function* (rows: readonly ProfiledRow[]) {
   const profile = yield* Effect.fromResult(requireCsvProfile('Profile.csv', profileText(rows)));
-  const { frames, variants } = gpuReport(profile);
 
-  return {
-    frames,
-    variants: Array.map(variants, Struct.omit(['passesMs'])),
-  };
+  return gpuReport(profile);
 });
 
 describe('GPU report', () => {
@@ -27,37 +23,29 @@ describe('GPU report', () => {
         frames: 10,
         variants: [
           {
+            emptyPasses: ['ShadowDepths'],
             frameMs: 29,
             frames: 5,
             gpuMs: 24,
-            rounds: {
-              count: 2,
-              frameMs: {
-                highest: 29,
-                lowest: 25,
-              },
-              gpuMs: {
-                highest: 24,
-                lowest: 20,
-              },
+            passesMs: {
+              MegaLights: 14,
+              ShadowDepths: 0,
+              Unaccounted: 10,
             },
+            rounds: twoRoundsBetween(20, 24),
             variant: 0,
           },
           {
+            emptyPasses: ['ShadowDepths'],
             frameMs: 41,
             frames: 5,
             gpuMs: 36,
-            rounds: {
-              count: 2,
-              frameMs: {
-                highest: 41,
-                lowest: 35,
-              },
-              gpuMs: {
-                highest: 36,
-                lowest: 30,
-              },
+            passesMs: {
+              MegaLights: 26,
+              ShadowDepths: 0,
+              Unaccounted: 10,
             },
+            rounds: twoRoundsBetween(30, 36),
             variant: 1,
           },
         ],

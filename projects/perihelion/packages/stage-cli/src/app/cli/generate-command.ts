@@ -13,8 +13,8 @@ import { generatorSteps } from '#src/features/generator/api/generator-steps.ts';
 import { keepContent } from '#src/features/generator/api/kept-content.ts';
 import { requireSameContent, requireSavedContent } from '#src/features/generator/model/content-digests.ts';
 import { ContentUnreadable } from '#src/features/generator/model/content-failures.ts';
+import { failedGenerator } from '#src/features/generator/model/generator-errors.ts';
 import { requireRegisteredSteps } from '#src/features/generator/model/generator-steps.ts';
-import { brokenMaterials } from '#src/features/generator/model/material-errors.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { counted } from '#src/shared/model/counted.ts';
@@ -86,11 +86,12 @@ const savedContent = Effect.fn('savedContent')(function* (stage: ProjectLayout) 
 
 /**
  * Runs the Generator once, cleanly, with no earlier run's list of saved files left to read for its own: fails with
- * `MaterialsBroken`, which holds the compiler's errors, where it ends because materials do not compile, and with
+ * `MaterialsBroken`, which holds the compiler's errors, where it ends because materials do not compile, with
+ * `GeneratorFailed`, which names the step and its error, where it ends with another error of its own, and with
  * `ContentUnreadable`, naming the list and the cause, where an earlier run's list cannot be removed.
  */
 const runOnce = (run: UnattendedRun, stage: ProjectLayout) => {
-  return runUnattended(run, explainedResult(brokenMaterials)).pipe(
+  return runUnattended(run, explainedResult(failedGenerator)).pipe(
     // The one error of the platform's that a run passes on as it is: that of the list it clears.
     Effect.catchTag('PlatformError', (cause) => {
       return Effect.fail(

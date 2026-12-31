@@ -73,3 +73,34 @@ export const frameOf = (gpu: number, event = ''): ProfiledRow => {
     passes: [gpu - 10, 10],
   };
 };
+
+/**
+ * What a report says of two rounds of such frames, whose GPU totals have the lowest and the highest median given.
+ */
+export const twoRoundsBetween = (lowest: number, highest: number) => {
+  return {
+    count: 2,
+    frameMs: {
+      highest: highest + 5,
+      lowest: lowest + 5,
+    },
+    gpuMs: {
+      highest,
+      lowest,
+    },
+    passesMs: {
+      MegaLights: {
+        highest: highest - 10,
+        lowest: lowest - 10,
+      },
+      ShadowDepths: {
+        highest: 0,
+        lowest: 0,
+      },
+      Unaccounted: {
+        highest: 10,
+        lowest: 10,
+      },
+    },
+  };
+};

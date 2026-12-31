@@ -9,7 +9,7 @@ import { EngineRunUnclean } from '#src/features/engine-runs/model/engine-run-fai
 import { BenchIncomplete, BenchSettingUnset, ProfileUnreadable } from '#src/features/profile/model/profile-failures.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { UNCLEAN_RESULT_TEXT, withBench } from '#tests/helpers/agent-runs.ts';
-import { cutProfileText, frameOf, profileText, switchTo } from '#tests/helpers/gpu-profiles.ts';
+import { cutProfileText, frameOf, profileText, switchTo, twoRoundsBetween } from '#tests/helpers/gpu-profiles.ts';
 import { type EngineWrites, flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
@@ -104,6 +104,7 @@ layer(NodeServices.layer, {
         profile: path.join(project, 'Saved/Profiling/CSV/haze.csv'),
         variants: [
           {
+            emptyPasses: ['ShadowDepths'],
             frameMs: 26,
             frames: 4,
             gpuMs: 21,
@@ -112,20 +113,11 @@ layer(NodeServices.layer, {
               ShadowDepths: 0,
               Unaccounted: 10,
             },
-            rounds: {
-              count: 2,
-              frameMs: {
-                highest: 27,
-                lowest: 25,
-              },
-              gpuMs: {
-                highest: 22,
-                lowest: 20,
-              },
-            },
+            rounds: twoRoundsBetween(20, 22),
             settings: 'base',
           },
           {
+            emptyPasses: ['ShadowDepths'],
             frameMs: 36,
             frames: 4,
             gpuMs: 31,
@@ -134,17 +126,7 @@ layer(NodeServices.layer, {
               ShadowDepths: 0,
               Unaccounted: 10,
             },
-            rounds: {
-              count: 2,
-              frameMs: {
-                highest: 37,
-                lowest: 35,
-              },
-              gpuMs: {
-                highest: 32,
-                lowest: 30,
-              },
-            },
+            rounds: twoRoundsBetween(30, 32),
             settings: 'Perihelion.Air.Haze=0,r.VolumetricFog=1',
           },
         ],
