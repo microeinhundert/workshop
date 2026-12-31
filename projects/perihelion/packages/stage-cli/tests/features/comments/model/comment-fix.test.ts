@@ -4,7 +4,7 @@ import { String } from 'effect';
 
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
 import { sourceOf } from '#src/features/sources/model/source-text.ts';
-import { reportedRules } from '#tests/helpers/comment-reports.ts';
+import { reasons, reportedRules } from '#tests/helpers/comment-reports.ts';
 
 /**
  * A text after the fixer has gone over it.
@@ -122,7 +122,7 @@ describe('Comment fixer', () => {
     assert.strictEqual(text, '/**\n * The haze that hangs in the hall and under the roof of the arena,\n * where the wind that the crowd makes moves it to the back.\n */\nconstexpr double Haze = 1.0;\n');
   });
 
-  it('leaves a comment it would break as it is: one whose text closes a block, one beside the code, and a wide one a backslash would carry over the next line', () => {
+  it('leaves a comment it would break as it is, and has the check say why: one whose text closes a block, one beside the code, and a wide one a backslash would carry over the next line', () => {
     const text = unindent`
       // The glob \`Source/**/*.h\`.
       constexpr int32 Files = 1;
@@ -131,12 +131,20 @@ describe('Comment fixer', () => {
     `;
 
     assert.strictEqual(fixed('Plume.h', text), text);
-    assert.deepStrictEqual(reportedRules('Plume.h', text), ['1 doc-form', '4 missing-doc', '4 doc-form']);
+    assert.deepStrictEqual(reasons('Plume.h', text), ['its text would end the block, or ends a line in a backslash', 'a person has to tell what it documents']);
 
     const spliced = `void FPlume::Rise()\n{\n\t// ${String.repeat('the haze in the hall and ', 5)}\\ rain\n\tLift();\n}\n`;
 
     assert.strictEqual(fixed('Plume.cpp', spliced), spliced);
-    assert.deepStrictEqual(reportedRules('Plume.cpp', spliced), ['3 comment-width']);
+    assert.deepStrictEqual(reasons('Plume.cpp', spliced), ['a break after its backslash would carry the comment over the next line']);
+  });
+
+  it('writes a wide comment in slashes that documents a declaration as a block, a word that ends in a backslash or not, and has the check give no reason against it', () => {
+    const text = `// The beats of \\ ${String.repeat('the haze in the hall and ', 5)}rain.\nconstexpr int32 Beats = 4;\n`;
+
+    assert.deepStrictEqual(reportedRules('Plume.h', text), ['1 doc-form', '1 comment-width']);
+    assert.deepStrictEqual(reasons('Plume.h', text), []);
+    assert.deepStrictEqual(reportedRules('Plume.h', fixed('Plume.h', text)), []);
   });
 
   it('leaves the code a C++ comment takes along by a backslash where it is, white space behind the backslash or not', () => {
