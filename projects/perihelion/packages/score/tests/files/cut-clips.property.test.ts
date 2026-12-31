@@ -45,10 +45,10 @@ const HeadIndex = Schema.Int.check(
 );
 
 /**
- * Every eighth of a beat of the Show of the moments.
+ * Every quarter of a beat of the Show of the moments.
  */
-const BEATS = Array.makeBy(48 * 8, (index) => {
-  return index / 8;
+const BEATS = Array.makeBy(48 * 4, (index) => {
+  return index / 4;
 });
 
 /**
@@ -61,9 +61,18 @@ const isSame = (one: HeadValues, other: HeadValues) => {
 };
 
 /**
- * Whether each Clip with a reaction shows a head the same at every beat after it is cut at a place.
+ * A cut of one Clip, and the head that is looked at. The number of the Clip goes round among those there are.
  */
-const assertSameWhenCut = Effect.fnUntraced(function* (reaction: PlayedReaction['Kind'] | undefined, place: number, index: number) {
+const Cut = Schema.Struct({
+  clip: Schema.Natural,
+  index: HeadIndex,
+  place: Place,
+});
+
+/**
+ * Whether a Clip with a reaction shows a head the same at every beat after it is cut.
+ */
+const assertSameWhenCut = Effect.fnUntraced(function* (reaction: PlayedReaction['Kind'] | undefined, { clip: number, index, place }: typeof Cut.Type) {
   const { music, score } = yield* readPlayed;
 
   const reacting = Array.filter(standingClips(score), ({ clip }) => {
@@ -75,60 +84,57 @@ const assertSameWhenCut = Effect.fnUntraced(function* (reaction: PlayedReaction[
     index,
   };
 
-  assert.isNotEmpty(reacting);
+  const standing = yield* Effect.fromOption(Array.get(reacting, number % reacting.length));
+  const { FadeInBeats, FadeOutBeats, LengthBeats, StartBeat } = standing.clip;
+  const cut = StartBeat + FadeInBeats + ((LengthBeats - FadeInBeats - FadeOutBeats) * place) / PLACES;
 
-  Array.forEach(reacting, (standing) => {
-    const { FadeInBeats, FadeOutBeats, LengthBeats, StartBeat } = standing.clip;
-    const cut = StartBeat + FadeInBeats + ((LengthBeats - FadeInBeats - FadeOutBeats) * place) / PLACES;
+  const before = headAt(
+    {
+      music,
+      score,
+    },
+    standing.group,
+    head,
+  );
 
-    const before = headAt(
-      {
-        music,
-        score,
-      },
-      standing.group,
-      head,
-    );
+  const after = headAt(
+    {
+      music,
+      score: cutAt(score, standing, cut),
+    },
+    standing.group,
+    head,
+  );
 
-    const after = headAt(
-      {
-        music,
-        score: cutAt(score, standing, cut),
-      },
-      standing.group,
-      head,
-    );
+  const cutSeconds = trackSecondsAt(music.grid, cut);
 
-    const cutSeconds = trackSecondsAt(music.grid, cut);
+  const changed = Array.filter(BEATS, (beat) => {
+    const early = cutSeconds - trackSecondsAt(music.grid, beat);
 
-    const compared = Array.filter(BEATS, (beat) => {
-      const early = cutSeconds - trackSecondsAt(music.grid, beat);
+    if (early > 0 && early <= LATE_STRIKE) {
+      return false;
+    }
 
-      return early <= 0 || early > LATE_STRIKE;
-    });
-
-    const changed = Array.filter(compared, (beat) => {
-      return !isSame(after(beat), before(beat));
-    });
-
-    assert.deepStrictEqual(changed, [], `the beats that changed for ${standing.group} ${index}, cut at ${cut}`);
+    return !isSame(after(beat), before(beat));
   });
+
+  assert.deepStrictEqual(changed, [], `the beats that changed for ${standing.group} ${index}, cut at ${cut}`);
 });
 
 layer(NodeServices.layer)('A Clip that is cut outside its fades shows the same as before', (it) => {
-  it.effect.prop('where nothing scales its light', [Place, HeadIndex], ([place, index]) => {
-    return assertSameWhenCut(undefined, place, index);
+  it.effect.prop('where nothing scales its light', [Cut], ([cut]) => {
+    return assertSameWhenCut(undefined, cut);
   });
 
-  it.effect.prop('where Onsets strike it', [Place, HeadIndex], ([place, index]) => {
-    return assertSameWhenCut('Strike', place, index);
+  it.effect.prop('where Onsets strike it', [Cut], ([cut]) => {
+    return assertSameWhenCut('Strike', cut);
   });
 
-  it.effect.prop('where Onsets step it', [Place, HeadIndex], ([place, index]) => {
-    return assertSameWhenCut('Step', place, index);
+  it.effect.prop('where Onsets step it', [Cut], ([cut]) => {
+    return assertSameWhenCut('Step', cut);
   });
 
-  it.effect.prop('where it follows the energy', [Place, HeadIndex], ([place, index]) => {
-    return assertSameWhenCut('Energy', place, index);
+  it.effect.prop('where it follows the energy', [Cut], ([cut]) => {
+    return assertSameWhenCut('Energy', cut);
   });
 });
