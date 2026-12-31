@@ -19,14 +19,31 @@ const resultLines = (crashResult: Option.Option<string>) => {
 };
 
 /**
- * What a run says of its bad end where the report of its tests was already written, which
- * stays the verdict: that the engine crashed as it exited, where the run's result file
- * says so, with that file, or else that it did not exit as it should; and how it ended.
+ * What a run says of its bad end once its verdict stood, `after` what: that the engine
+ * crashed as it exited, where the run's result file says so, with that file, or else
+ * that it did not exit as it should; and how it ended.
  */
-export const lateEnd = (end: BadEnd, crashResult: Option.Option<string>) => {
+const endAfter = (after: string, end: BadEnd, crashResult: Option.Option<string>) => {
   const how = Option.isSome(crashResult) ? 'crashed as it exited' : 'did not exit as it should';
 
-  return Array.join([`The engine ${how}, after the tests had written their report: ${end.message}`, ...resultLines(crashResult)], '\n');
+  return Array.join([`The engine ${how}, after ${after}: ${end.message}`, ...resultLines(crashResult)], '\n');
+};
+
+/**
+ * What a run says of its bad end where the report of its tests was already written, which stays the verdict.
+ */
+export const lateEnd = (end: BadEnd, crashResult: Option.Option<string>) => {
+  return endAfter('the tests had written their report', end, crashResult);
+};
+
+/**
+ * What a run that found no test says of its bad end, none where that is the
+ * code the engine always exits with then: a code of its own and no crash.
+ */
+export const idleEnd = (end: BadEnd, crashResult: Option.Option<string>) => {
+  return Option.liftPredicate(endAfter('it had found no test to run', end, crashResult), () => {
+    return !Predicate.isTagged(end, 'EngineRunFailed') || Option.isSome(crashResult);
+  });
 };
 
 /**

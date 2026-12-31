@@ -7,7 +7,7 @@ import { Effect, pipe, Runtime, String } from 'effect';
 
 import { AutomationTestsFailed, AutomationTestsUnreported } from '#src/features/automation-tests/model/automation-failures.ts';
 import { runFilesStem, withEngineResult, withRunLog } from '#tests/helpers/agent-runs.ts';
-import { UNCRASHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
+import { UNCRASHED_TEST_LOG, UNMATCHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
 import { CRASHED, SHORT_CRASHED_RESULT_TEXT, withCrashResult } from '#tests/helpers/crash-results.ts';
 import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { type EngineWrites, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
@@ -91,6 +91,27 @@ layer(NodeServices.layer)('Test command, where the engine ends otherwise than it
 
       assertSuccess(value.result, undefined);
       assert.strictEqual(errorText, 'The engine did not exit as it should, after the tests had written their report: The Automation tests ended with exit code 126');
+    });
+  });
+
+  it.effect('test says beside a filter that matches no test how the engine ended, where a signal ended it', () => {
+    return Effect.gen(function* () {
+      const { errorText, value } = yield* endingWith(signalled('SIGSEGV'), (effect) => {
+        return withCrashResult(withRunLog(UNMATCHED_TEST_LOG)(effect));
+      });
+
+      const stem = yield* runFilesStem(value.project, 'automation-tests');
+
+      assert.strictEqual(
+        errorText,
+        unindent`
+          The engine crashed as it exited, after it had found no test to run: The Automation tests ended with the signal SIGSEGV.
+          The run’s result: ${stem}.result.json
+
+          ERROR
+            No Automation test ran: the engine found no test named Perihelion.*.
+        `,
+      );
     });
   });
 

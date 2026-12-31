@@ -2,7 +2,7 @@ import { Console, Effect, Function, Option, pipe } from 'effect';
 
 import { readAutomationReport } from '#src/features/automation-tests/api/automation-report.ts';
 import { crashOf } from '#src/features/automation-tests/model/automation-crash.ts';
-import { lateEnd, saysNoneMatched, unreportedEnd } from '#src/features/automation-tests/model/automation-end.ts';
+import { idleEnd, lateEnd, saysNoneMatched, unreportedEnd } from '#src/features/automation-tests/model/automation-end.ts';
 import type { AutomationReportUnreadable } from '#src/features/automation-tests/model/automation-failures.ts';
 import { mergedReport } from '#src/features/automation-tests/model/automation-report.ts';
 import { readRunLog } from '#src/features/engine-runs/api/engine-log.ts';
@@ -10,10 +10,10 @@ import type { RunEnd } from '#src/features/engine-runs/api/engine-process.ts';
 import { crashResultOf } from '#src/features/engine-runs/api/engine-result.ts';
 
 /**
- * What a run that left no report of its tests comes to: a report of none, where its log says
- * that no test matched. Otherwise fails with why there is none: the crash the log tells of,
- * naming the Spec that ran, or else how the run ended, with its result file where that says
- * that the engine crashed, or else, where it ended with 0, that the report cannot be read.
+ * What a run that left no report of its tests comes to: a report of none, where its log says that no test
+ * matched, with a word on standard error of a crash, a signal or a deadline. Otherwise fails with why there is
+ * none: the crash the log tells of, naming the Spec that ran, or else how the run ended, with its result file
+ * where that says that the engine crashed, or else, where it ended with 0, that the report cannot be read.
  */
 const reportWithout = Effect.fnUntraced(function* (unreadable: AutomationReportUnreadable, { badEnd, files: { log, result } }: RunEnd) {
   const text = yield* Effect.option(readRunLog(log));
@@ -24,6 +24,14 @@ const reportWithout = Effect.fnUntraced(function* (unreadable: AutomationReportU
   });
 
   if (Option.isNone(crash) && Option.exists(text, saysNoneMatched)) {
+    const told = Option.flatMap(badEnd, (end) => {
+      return Option.map(idleEnd(end, crashResult), (line) => {
+        return Console.error(line);
+      });
+    });
+
+    yield* Effect.transposeOption(told);
+
     return mergedReport([]);
   }
 
