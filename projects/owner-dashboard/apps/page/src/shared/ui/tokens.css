@@ -46,7 +46,32 @@
   /**
    * What waits for the owner: yellow, and paler where it is not sure yet.
    */
+  --color-owner: #ffde2e;
+  --color-on-owner: #17171a;
   --color-owner-later: light-dark(#fff6c7, #322c12);
+
+  /**
+   * The top of the page: while something waits for the owner. In the dark only its words are yellow.
+   */
+  --color-header: light-dark(#ffde2e, #1e1e21);
+  --color-headline: light-dark(#17171a, #ffde2e);
+  --color-on-header: light-dark(#17171a, #f2f2ee);
+  --color-on-header-quiet: light-dark(#4d430a, #a9a9a2);
+
+  /**
+   * A card: what lies on the top of the page.
+   */
+  --color-card: light-dark(#ffffff, #2a2a2f);
+
+  /**
+   * The menu: the ground, through which what lies under it is guessed.
+   */
+  --color-menu: light-dark(#ffffffe0, #141416e0);
+
+  /**
+   * A bar: the part of it that is still free.
+   */
+  --color-track: light-dark(#dcdcd4, #3a3a40);
 
   /**
    * Face: Hanken Grotesk, which comes with the page.
@@ -59,31 +84,56 @@
   --font-face-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /**
+   * Display: the first words of the page.
+   */
+  --text-display: clamp(36px, 5vw, 56px);
+  --line-display: round(1.02em, 1px);
+  --spacing-display: -0.035em;
+
+  /**
+   * Figure: a time or a number that answers a question.
+   */
+  --text-figure: 24px;
+  --line-figure: 29px;
+
+  /**
+   * Title: the one thing to do next.
+   */
+  --text-title: 21px;
+  --line-title: 26px;
+  --spacing-title: -0.015em;
+
+  /**
    * Heading: the name of a part of the page.
    */
   --text-heading: 28px;
+  --line-heading: 32px;
   --spacing-heading: -0.02em;
 
   /**
    * Name: what an entry of a list is called.
    */
   --text-name: 17px;
+  --line-name: 23px;
   --spacing-name: -0.005em;
 
   /**
    * Body: what is read.
    */
   --text-body: 16px;
+  --line-body: 24px;
 
   /**
    * Detail: what explains it, and what is pressed.
    */
   --text-detail: 15px;
+  --line-detail: 22px;
 
   /**
    * Caption: a number in a mark.
    */
   --text-caption: 14px;
+  --line-caption: 20px;
 
   /**
    * Under a link: how far its line stands below the words.
@@ -119,6 +169,16 @@
    * Between groups: over the title of a list inside a part.
    */
   --space-group: 32px;
+
+  /**
+   * Between the names in the menu: so that all of them fit on a phone.
+   */
+  --space-menu: clamp(18px, 4vw, 28px);
+
+  /**
+   * Around the figures: over and under them.
+   */
+  --space-glance: clamp(24px, 3vw, 36px);
 
   /**
    * Between two parts side by side: where the window is wide.
@@ -171,6 +231,21 @@
   --copy-width: 90px;
 
   /**
+   * The menu: as high as it always is, so that no part is hidden beneath it.
+   */
+  --menu-height: 54px;
+
+  /**
+   * A count beside a name in the menu.
+   */
+  --count-height: 20px;
+
+  /**
+   * A bar: its height.
+   */
+  --meter-height: 8px;
+
+  /**
    * A mark: as large as it shows, before the name of an entry.
    */
   --mark-size: 24px;
@@ -199,9 +274,10 @@
   --stroke-tick: 2.2px;
 
   /**
-   * The focus: its line, and how far it stands away.
+   * The focus: its line, and how far it stands from a box. From bare words it stands a bit further.
    */
   --stroke-focus: 2px;
+  --space-focus: 4px;
 
   /**
    * A mark: the corners of what is as small as a word.
@@ -217,6 +293,12 @@
    * A block: the corners of what stands on its own.
    */
   --radius-block: 14px;
+
+  /**
+   * A card: its corners, and its shadow on the top of the page.
+   */
+  --radius-card: 18px;
+  --shadow-card: 0 1px 2px #0000001a, 0 18px 40px -20px #00000059;
 
   /**
    * A message: its shadow, as it lies over the page.

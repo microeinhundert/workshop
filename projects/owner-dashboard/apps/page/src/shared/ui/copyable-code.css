@@ -6,7 +6,7 @@
 .copyable-code-text {
   background: var(--color-ground-tinted);
   border-radius: var(--radius-control);
-  font: var(--text-caption) / 1.55 var(--font-face-code);
+  font: var(--text-caption) / var(--line-caption) var(--font-face-code);
   margin: 0;
   overflow-wrap: anywhere;
   padding: var(--space-part) var(--copy-width) var(--space-part) var(--space-part);
@@ -21,7 +21,7 @@
   color: var(--color-ink-quiet);
   cursor: pointer;
   display: flex;
-  font: 500 var(--text-caption) var(--font-face);
+  font: 500 var(--text-caption) / var(--line-caption) var(--font-face);
   inset-block-start: var(--space-line);
   inset-inline-end: var(--space-line);
   min-block-size: var(--control-height);

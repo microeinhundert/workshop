@@ -16,6 +16,7 @@
 .log-entry-moment {
   color: var(--color-ink-quiet);
   font-size: var(--text-detail);
+  line-height: var(--line-detail);
 }
 
 .log-entry-content {

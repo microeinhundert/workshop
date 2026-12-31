@@ -17,7 +17,7 @@ import '#src/features/merges/ui/merge-entry.css';
  * Props of {@link MergeEntry}.
  */
 interface MergeEntryProps {
-  readonly level: 3 | 4;
+  readonly level: 2 | 3 | 4;
   /**
    * What stands before its name: a box to tick, or its place in the order.
    */

@@ -7,7 +7,7 @@
   cursor: pointer;
   display: flex;
   flex: none;
-  font: 500 var(--text-detail) var(--font-face);
+  font: 500 var(--text-detail) / var(--line-detail) var(--font-face);
   min-block-size: var(--control-height);
   padding-inline: var(--space-part);
   position: relative;

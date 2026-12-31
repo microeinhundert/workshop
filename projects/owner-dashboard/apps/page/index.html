@@ -10,7 +10,32 @@
     />
   </head>
   <body>
-    <div id="page"></div>
+    <div id="page">
+      <header class="overview-header" data-calm="true">
+        <div class="overview-header-content">
+          <div>
+            <h1 id="start-headline" class="overview-headline">Loading…</h1>
+            <p id="start-advice" class="overview-sentence" role="status"></p>
+          </div>
+        </div>
+      </header>
+    </div>
+    <script>
+      // The app cannot tell that it did not arrive itself, so this stands in the page. A failed file tells only the
+      // window, and only on the way down to it. Once the app has drawn the page, these two are gone.
+      addEventListener(
+        'error',
+        ({ target }) => {
+          const headline = document.querySelector('#start-headline');
+
+          if (target instanceof HTMLScriptElement && headline !== null) {
+            headline.textContent = 'The dashboard did not load';
+            document.querySelector('#start-advice').textContent = 'A part of the page did not arrive. Reload the page.';
+          }
+        },
+        true,
+      );
+    </script>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>

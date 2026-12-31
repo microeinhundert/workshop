@@ -35,3 +35,10 @@ export const documentsOf = <Item>(collection: Collection<Item>): readonly Item[]
     Loading: Function.constant<readonly Item[]>([]),
   });
 };
+
+/**
+ * Whether it has arrived and holds something. The sessions never leave one bare that the owner relies on.
+ */
+export const hasDocuments = (collection: Collection<unknown>): boolean => {
+  return documentsOf(collection).length > 0;
+};

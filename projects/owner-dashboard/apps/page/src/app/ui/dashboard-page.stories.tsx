@@ -1,18 +1,11 @@
+import { DateTime, Stream } from 'effect';
 import { expect, screen, waitFor } from 'storybook/test';
 
 import { DARK } from '#.storybook/dark.ts';
 import { EXAMPLE_DOCUMENTS } from '#.storybook/example-documents.ts';
+import { EXAMPLE_NOW } from '#.storybook/example-moments.ts';
 import { ExamplePage } from '#.storybook/example-page.tsx';
 import preview from '#.storybook/preview.ts';
-
-/**
- * A wide window that holds the whole page.
- */
-const WHOLE_WINDOW = {
-  viewport: {
-    value: 'wholeLarge',
-  },
-};
 
 /**
  * The whole page over documents in memory.
@@ -22,9 +15,16 @@ const WHOLE_WINDOW = {
 const meta = preview.meta({
   args: {
     documents: EXAMPLE_DOCUMENTS,
+    moments: Stream.never,
     refusesChanges: false,
   },
   component: ExamplePage,
+  // In a lower window the menu, which stays in sight, lies over what scrolls beneath it.
+  globals: {
+    viewport: {
+      value: 'wholeLarge',
+    },
+  },
   play: async ({ canvas }) => {
     await waitFor(async () => {
       await expect(canvas.getByRole('main')).toHaveAttribute('aria-busy', 'false');
@@ -37,7 +37,6 @@ const meta = preview.meta({
  * As its owner finds it on a morning of work.
  */
 export const Main = meta.story({
-  globals: WHOLE_WINDOW,
   tags: ['picture'],
 });
 
@@ -122,6 +121,40 @@ Main.test('leaves open what was opened while the documents change', async ({ can
   });
 });
 
+Main.test('moves on to the next thing when the one at the top is ticked', async ({ canvas, step, userEvent }) => {
+  const headline = canvas.getByRole('heading', {
+    level: 1,
+  });
+
+  await expect(headline).toHaveTextContent('2 merges and 2 steps for you');
+
+  await step('A press ticks the merge at the top', async () => {
+    await userEvent.click(
+      canvas.getByRole('checkbox', {
+        name: 'I merged: The basket keeps its bread',
+      }),
+    );
+    await expect(
+      await canvas.findByRole('heading', {
+        level: 2,
+        name: 'Orders close at six',
+      }),
+    ).toBeVisible();
+  });
+
+  await step('the headline counts one less, and has the focus', async () => {
+    await expect(headline).toHaveTextContent('1 merge and 2 steps for you');
+    await expect(headline).toHaveFocus();
+  });
+});
+
+Main.test('keeps free at the top what the menu covers, where a link leads to a part', async ({ canvas }) => {
+  const menu = canvas.getByRole('navigation');
+  await expect(menu.ownerDocument.documentElement).toHaveStyle({
+    scrollPaddingBlockStart: `${menu.getBoundingClientRect().height}px`,
+  });
+});
+
 /**
  * On a phone, where a time stands over what happened.
  */
@@ -139,7 +172,6 @@ export const Phone = meta.story({
  */
 export const Dark = meta.story({
   ...DARK,
-  globals: WHOLE_WINDOW,
   tags: ['picture'],
 });
 
@@ -191,4 +223,72 @@ NotSaved.test('says that a change was not saved', async ({ canvas, userEvent }) 
       name: 'Object: Bread is shown by weight.',
     }),
   ).toBeVisible();
+});
+
+/**
+ * Nothing waits for the owner, so nothing is yellow.
+ */
+export const Calm = meta.story({
+  args: {
+    documents: {
+      ...EXAMPLE_DOCUMENTS,
+      merges: {
+        cakes: {
+          title: 'Pictures of cakes',
+        },
+      },
+      tasks: {
+        menu: {
+          title: 'Write the menu for the summer',
+        },
+      },
+    },
+  },
+  tags: ['picture'],
+});
+
+/**
+ * The list of the merges is bare, which it never is: the page says that it is lost, and not that all is done.
+ */
+export const Incomplete = meta.story({
+  args: {
+    documents: {
+      ...EXAMPLE_DOCUMENTS,
+      merges: {},
+    },
+  },
+  tags: ['!autodocs'],
+});
+
+Incomplete.test('says that a part is missing', async ({ canvas }) => {
+  await expect(
+    canvas.getByRole('heading', {
+      level: 1,
+    }),
+  ).toHaveTextContent('A part of the dashboard is missing');
+  await expect(canvas.getByText('This list is missing')).toBeVisible();
+});
+
+/**
+ * The page has been open since the morning, and no session looked since.
+ */
+export const HoursLater = meta.story({
+  args: {
+    moments: Stream.concat(
+      Stream.succeed(
+        DateTime.add(EXAMPLE_NOW, {
+          hours: 4,
+        }),
+      ),
+      Stream.never,
+    ),
+  },
+  name: 'Hours later',
+  tags: ['!autodocs'],
+});
+
+HoursLater.test('warns that it may be out of date', async ({ canvas }) => {
+  await waitFor(async () => {
+    await expect(canvas.getByRole('status')).toHaveTextContent('This may be out of date. Checked 4 hours ago');
+  });
 });

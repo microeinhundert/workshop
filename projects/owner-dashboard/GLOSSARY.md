@@ -4,6 +4,10 @@ The terms of the Dashboard, the owner's private page about the work in this repo
 
 ## Language
 
+**Appointment**:
+When the **Owner** is likely to be needed next, and for which **Merge** or **Task**. It is an estimate of a session.
+_Avoid_: Deadline, due date
+
 **Collection**:
 The **Documents** of one kind, stored under one name. The page follows it: it is loading, loaded or, once the store gives it no longer, failed.
 _Avoid_: Table, list
@@ -15,6 +19,10 @@ _Avoid_: Choice, ruling
 **Document**:
 What a session stores for the page: fields under an ID that the session chose. It is written by hand, so any field can be missing or wrong.
 _Avoid_: Record, row, entry (a **Log** has entries)
+
+**Headline**:
+The first words of the page: how much waits for the **Owner** now, or why the page cannot say so.
+_Avoid_: Title, summary
 
 **Log**:
 What happened, the newest first. What somebody still has to do is no part of it.
@@ -35,6 +43,14 @@ _Avoid_: User, reader (outside of a story)
 **Reference**:
 A link to an issue or a pull request of this repository. A link to anywhere else is none, and the page leaves it out.
 _Avoid_: URL, source
+
+**Session**:
+One run of an agent on a piece of work of this repository, at work now or still to come.
+_Avoid_: Agent, job
+
+**Status**:
+The one **Document** about the work as a whole: when a session last checked it, when its line is done and how much of the weekly budget is used.
+_Avoid_: Health, overview
 
 **Task**:
 What only the **Owner** can do, beside a **Merge**, with the steps and the commands it takes. The page calls it a step to the owner.

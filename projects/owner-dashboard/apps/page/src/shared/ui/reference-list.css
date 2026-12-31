@@ -1,6 +1,7 @@
 .reference-list {
   color: var(--color-ink-quiet);
   font-size: var(--text-detail);
+  line-height: var(--line-detail);
   margin: 0;
 }
 
@@ -16,6 +17,6 @@
   &:focus-visible {
     border-radius: var(--radius-mark);
     outline: var(--stroke-focus) solid var(--color-focus);
-    outline-offset: var(--stroke-focus);
+    outline-offset: var(--space-focus);
   }
 }

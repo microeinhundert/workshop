@@ -1,0 +1,4 @@
+- region "At a glance":
+  - term: Weekly budget
+  - definition: 104% used
+  - definition
