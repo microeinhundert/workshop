@@ -7,7 +7,7 @@ import { isReferenceTo, packageAndGlobalReferences, type References } from '../.
 /**
  * Whether an argument is a call of `Effect.flatMap`.
  */
-const isFlatMapCall = (references: References, argument: ESTree.Node): boolean => {
+const isFlatMapCall = (references: References, argument: ESTree.Node): argument is ESTree.CallExpression => {
   return argument.type === 'CallExpression' && isReferenceTo(references, argument.callee, ['Effect.flatMap']);
 };
 

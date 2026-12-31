@@ -208,7 +208,7 @@ const namesConfigError = (tags: ESTree.Node): boolean => {
  * Whether an argument is a tag or an array of tags, which tells the
  * arguments of `catchTag` from the effect a data-first call starts with.
  */
-const isTagArgument = (argument: ESTree.Node): boolean => {
+const isTagArgument = (argument: ESTree.Node) => {
   return isStringLiteral(argument) || argument.type === 'ArrayExpression';
 };
 

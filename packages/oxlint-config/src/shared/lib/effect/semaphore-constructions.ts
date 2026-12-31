@@ -10,6 +10,6 @@ const SEMAPHORE_CONSTRUCTORS = ['Semaphore.make', 'Semaphore.makeUnsafe'];
 /**
  * Whether an expression constructs a semaphore, `Semaphore.makeUnsafe(1)` or `Semaphore.make(1)`.
  */
-export const isSemaphoreConstruction = (references: References, node: ESTree.Node): boolean => {
+export const isSemaphoreConstruction = (references: References, node: ESTree.Node): node is ESTree.CallExpression => {
   return node.type === 'CallExpression' && isReferenceTo(references, node.callee, SEMAPHORE_CONSTRUCTORS);
 };

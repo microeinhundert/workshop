@@ -33,7 +33,7 @@ const referenceReporter = (context: Context, references: References) => {
  * Whether a call takes its argument as a class, not as a function that
  * parses: `Match.instanceOf(Number)`, `Schema.instanceOf(Number)`.
  */
-const takesClass = (callee: ESTree.Node): boolean => {
+const takesClass = (callee: ESTree.Node): callee is ESTree.MemberExpression => {
   return callee.type === 'MemberExpression' && isMemberNamed(callee, 'instanceOf');
 };
 

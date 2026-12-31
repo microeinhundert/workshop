@@ -105,15 +105,20 @@ interface ValueFlow {
 }
 
 /**
+ * Whether an expression is an empty object, which a dictionary may start from.
+ */
+const isEmptySeed = (expression: ESTree.Expression): expression is ESTree.ObjectExpression => {
+  return expression.type === 'ObjectExpression' && Array.isReadonlyArrayEmpty(expression.properties);
+};
+
+/**
  * Reports a known value flowing into a written broad or anonymous type; an empty object may seed a dictionary.
  */
 const reportFlow = (context: Context, flow: ValueFlow) => {
   const { expression, subject } = flow;
   const target = Option.flatMap(flow.type, targetOf);
-  const unwrapped = unwrapTypedExpression(expression);
-  const isEmptySeed = unwrapped.type === 'ObjectExpression' && Array.isReadonlyArrayEmpty(unwrapped.properties);
 
-  if (Option.isNone(target) || (target.value === 'open dictionary' && isEmptySeed) || !isKnownValue(context, expression)) {
+  if (Option.isNone(target) || (target.value === 'open dictionary' && isEmptySeed(unwrapTypedExpression(expression))) || !isKnownValue(context, expression)) {
     return;
   }
 

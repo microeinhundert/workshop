@@ -5,7 +5,7 @@ import { isConstAssertion, isTypeAssertion } from '../../shared/lib/type-asserti
 /**
  * Whether an expression is a `const` assertion, in either syntax.
  */
-const isConstAsserted = (expression: ESTree.Expression): boolean => {
+const isConstAsserted = (expression: ESTree.Expression): expression is ESTree.TSAsExpression | ESTree.TSTypeAssertion => {
   return isTypeAssertion(expression) && isConstAssertion(expression);
 };
 

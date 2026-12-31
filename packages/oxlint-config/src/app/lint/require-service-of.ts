@@ -173,7 +173,7 @@ const SERVICE_PACKAGES = ['effect', 'effect/http', 'effect/persistence'];
 /**
  * Whether a type annotation names a service of Effect.
  */
-const isServiceType = (references: References, type: ESTree.TSType): boolean => {
+const isServiceType = (references: References, type: ESTree.TSType): type is ESTree.TSTypeReference => {
   return type.type === 'TSTypeReference' && isReferenceTo(references, type.typeName, SERVICE_TYPES);
 };
 

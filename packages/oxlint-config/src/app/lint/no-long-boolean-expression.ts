@@ -29,14 +29,14 @@ const isIdentifierReference = (expression: ESTree.Expression): expression is EST
 /**
  * Whether an expression is a `&&` or `||` join.
  */
-const isLogicalJoin = (expression: ESTree.Expression): boolean => {
+const isLogicalJoin = (expression: ESTree.Expression): expression is ESTree.LogicalExpression => {
   return expression.type === 'LogicalExpression' && expression.operator !== '??';
 };
 
 /**
  * Whether an expression is a `!` negation.
  */
-const isNegation = (expression: ESTree.Expression): boolean => {
+const isNegation = (expression: ESTree.Expression): expression is ESTree.UnaryExpression => {
   return expression.type === 'UnaryExpression' && expression.operator === '!';
 };
 

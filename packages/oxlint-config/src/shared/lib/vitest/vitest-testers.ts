@@ -32,7 +32,7 @@ const isParameter = (references: References, identifier: ESTree.IdentifierRefere
 /**
  * Whether a node is an identifier declared as a parameter of a function.
  */
-const isParameterIdentifier = (references: References, node: ESTree.Expression): boolean => {
+const isParameterIdentifier = (references: References, node: ESTree.Expression): node is ESTree.IdentifierReference => {
   return node.type === 'Identifier' && isParameter(references, node);
 };
 
@@ -58,14 +58,14 @@ export const isLayerOpener = (references: References, opener: ESTree.Node): bool
  * Whether a callee is a `layer(…)` block of `@effect/vitest` called with its layer, whose result takes the block's
  * name and body: `layer(TestLayer)` of `layer(TestLayer)('files', (nodeIt) => …)`.
  */
-const isLayerBlock = (references: References, callee: ESTree.Node): boolean => {
+const isLayerBlock = (references: References, callee: ESTree.Node): callee is ESTree.CallExpression => {
   return callee.type === 'CallExpression' && isLayerOpener(references, callee.callee);
 };
 
 /**
  * Whether a node is the call of a `layer(…)` block.
  */
-const isLayerBlockCall = (references: References, node: ESTree.Node | null | undefined): boolean => {
+const isLayerBlockCall = (references: References, node: ESTree.Node | null | undefined): node is ESTree.CallExpression => {
   return node?.type === 'CallExpression' && isLayerBlock(references, node.callee);
 };
 

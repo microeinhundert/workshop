@@ -21,7 +21,7 @@ const TYPED_CATCH_CALLS = ['Effect.catch', 'Stream.catch', 'Layer.catch', 'Chann
 /**
  * Whether a node is the call of `Effect.try` or `Effect.tryPromise` that an options object is handed to.
  */
-const isCatchingCall = (references: References, call: ESTree.Node | null): boolean => {
+const isCatchingCall = (references: References, call: ESTree.Node | null): call is ESTree.CallExpression => {
   return call?.type === 'CallExpression' && isReferenceTo(references, call.callee, CATCHING_CALLS);
 };
 

@@ -13,7 +13,7 @@ const VITEST_SOURCES = ['@effect/vitest', 'vite-plus/test', 'vitest'];
  * Whether a call target is a method of Vitest's `assert`, imported under any name, read from a namespace import or
  * used as a global: `assert.deepStrictEqual`, `assert.strictEqual`, ….
  */
-const isAssertMethod = (references: References, callee: ESTree.Node): boolean => {
+const isAssertMethod = (references: References, callee: ESTree.Node): callee is ESTree.MemberExpression => {
   return callee.type === 'MemberExpression' && isReferenceTo(references, callee.object, ['assert']);
 };
 

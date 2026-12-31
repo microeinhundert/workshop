@@ -84,6 +84,6 @@ export const isMethodOverloadSignature = (member: ESTree.Node): boolean => {
 /**
  * Methods of a class, an overload signature or its implementation.
  */
-export const isMethod = (member: ESTree.Node): boolean => {
+export const isMethod = (member: ESTree.Node) => {
   return member.type === 'MethodDefinition';
 };
