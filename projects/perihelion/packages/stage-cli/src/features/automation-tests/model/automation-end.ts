@@ -37,12 +37,25 @@ export const lateEnd = (end: BadEnd, crashResult: Option.Option<string>) => {
 };
 
 /**
- * What a run that found no test says of its bad end, none where that is the
- * code the engine always exits with then: a code of its own and no crash.
+ * The codes the engine exits with where it stops itself: past its hour,
+ * without a line of log for ten minutes and as a thread hangs (`RunResult.h`).
+ */
+const WATCHDOG_CODES = [124, 125, 126];
+
+/**
+ * Whether the engine ended by itself with a code that is not its watchdog's.
+ */
+const isOwnExit = (end: BadEnd) => {
+  return Predicate.isTagged(end, 'EngineRunFailed') && !Array.contains(WATCHDOG_CODES, end.exitCode);
+};
+
+/**
+ * What a run that found no test says of its bad end, none where that is
+ * the code the engine always exits with then: one of its own and no crash.
  */
 export const idleEnd = (end: BadEnd, crashResult: Option.Option<string>) => {
   return Option.liftPredicate(endAfter('it had found no test to run', end, crashResult), () => {
-    return !Predicate.isTagged(end, 'EngineRunFailed') || Option.isSome(crashResult);
+    return Option.isSome(crashResult) || !isOwnExit(end);
   });
 };
 

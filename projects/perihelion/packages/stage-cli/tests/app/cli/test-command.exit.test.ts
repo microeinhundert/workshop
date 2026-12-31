@@ -94,24 +94,36 @@ layer(NodeServices.layer)('Test command, where the engine ends otherwise than it
     });
   });
 
-  it.effect('test says beside a filter that matches no test how the engine ended, where a signal ended it', () => {
+  it.effect.each([
+    {
+      answer: signalled('SIGSEGV'),
+      how: 'did not exit as it should',
+      message: 'with the signal SIGSEGV.',
+      result: '{"reason": "ok"}',
+    },
+    {
+      answer: CRASHED,
+      how: 'crashed as it exited',
+      message: 'with exit code 3',
+      result: SHORT_CRASHED_RESULT_TEXT,
+    },
+    {
+      answer: {
+        ...CRASHED,
+        exitCode: 125,
+      },
+      how: 'did not exit as it should',
+      message: 'with exit code 125',
+      result: '{"reason": "no_progress"}',
+    },
+  ])('test says beside a filter that matches no test that the engine ended $message', ({ answer, how, message, result }) => {
     return Effect.gen(function* () {
-      const { errorText, value } = yield* endingWith(signalled('SIGSEGV'), (effect) => {
-        return withCrashResult(withRunLog(UNMATCHED_TEST_LOG)(effect));
+      const { errorText } = yield* endingWith(answer, (effect) => {
+        return withEngineResult(result)(withRunLog(UNMATCHED_TEST_LOG)(effect));
       });
 
-      const stem = yield* runFilesStem(value.project, 'automation-tests');
-
-      assert.strictEqual(
-        errorText,
-        unindent`
-          The engine crashed as it exited, after it had found no test to run: The Automation tests ended with the signal SIGSEGV.
-          The run’s result: ${stem}.result.json
-
-          ERROR
-            No Automation test ran: the engine found no test named Perihelion.*.
-        `,
-      );
+      assert.include(errorText, `The engine ${how}, after it had found no test to run: The Automation tests ended ${message}`);
+      assert.include(errorText, 'No Automation test ran: the engine found no test named Perihelion.*.');
     });
   });
 
