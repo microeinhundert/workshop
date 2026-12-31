@@ -2,6 +2,7 @@ import { Array, Option, Predicate, String } from 'effect';
 
 import { type AutomationReportUnreadable, AutomationTestsUnreported } from '#src/features/automation-tests/model/automation-failures.ts';
 import { type BadEnd, logLine, resultLine } from '#src/features/engine-runs/model/bad-end.ts';
+import type { EngineRunFailed } from '#src/features/engine-runs/model/engine-run-failures.ts';
 
 /**
  * Whether a run's log says that no test matched what the run was
@@ -47,7 +48,7 @@ const WATCHDOG_CODES = [124, 125, 126];
 /**
  * Whether the engine exited by itself, if not with 0, and was not ended by its watchdog.
  */
-export const isOwnExit = (end: BadEnd) => {
+export const isOwnExit = (end: BadEnd): end is EngineRunFailed => {
   return Predicate.isTagged(end, 'EngineRunFailed') && !Array.contains(WATCHDOG_CODES, end.exitCode);
 };
 

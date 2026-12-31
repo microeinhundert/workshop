@@ -131,7 +131,7 @@ export const textField = (ast: SchemaAST.String, place: Place): readonly WireFie
 /**
  * Whether a member of a union is the 0 a number takes beside its range.
  */
-const isOff = (member: SchemaAST.AST) => {
+const isOff = (member: SchemaAST.AST): member is SchemaAST.Literal => {
   return SchemaAST.isLiteral(member) && member.literal === 0;
 };
 

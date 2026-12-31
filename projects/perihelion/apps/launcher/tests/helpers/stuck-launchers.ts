@@ -35,17 +35,23 @@ export const LAUNCHER_MOVING = launcherStuck('translocated', 'shared', true);
 export const LAUNCHER_MOVABLE_HOME = launcherStuck('other-volume', 'home');
 
 /**
+ * Whether a Launcher that cannot update may move into the folder of the Mac.
+ */
+const movesToSharedFolder = (update: AppUpdateState): update is typeof AppUpdateState.cases.NotPossible.Type => {
+  return (
+    AppUpdateState.guards.NotPossible(update) &&
+    Option.exists(update.move, ({ to }) => {
+      return to === 'shared';
+    })
+  );
+};
+
+/**
  * Why a stand-in refuses to move, so that a screen can show either reason: the
  * folder of the Mac has another Launcher, and into the person's own the move fails.
  */
 export const moveRefusalOf = (update: AppUpdateState): LauncherNotMoved | LauncherPlaceTaken => {
-  const isTaken =
-    AppUpdateState.guards.NotPossible(update) &&
-    Option.exists(update.move, ({ to }) => {
-      return to === 'shared';
-    });
-
-  if (isTaken) {
+  if (movesToSharedFolder(update)) {
     return LauncherPlaceTaken.make({});
   }
 

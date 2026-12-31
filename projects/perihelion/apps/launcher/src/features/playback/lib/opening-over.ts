@@ -23,7 +23,7 @@ const settledAfter = Effect.map(StageLimits, ({ answer, check, reconnect }) => {
 /**
  * Whether the Stage plays an Opening, or holds one.
  */
-const isOpening = (run: StageRun): boolean => {
+const isOpening = (run: StageRun): run is typeof StageRun.cases.Running.Type => {
   return StageRun.guards.Running(run) && Option.isSome(run.openingSecondsLeft);
 };
 

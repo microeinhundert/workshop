@@ -73,7 +73,7 @@ const isSpawner = (references: References, node: ESTree.Node): boolean => {
 /**
  * Whether an expression is a call of `ChildProcess.make`.
  */
-const isMakeCall = (references: References, node: ESTree.Node): boolean => {
+const isMakeCall = (references: References, node: ESTree.Node): node is ESTree.CallExpression => {
   return isNodeOfType('CallExpression')(node) && isReferenceTo(references, node.callee, COMMAND_MAKE);
 };
 

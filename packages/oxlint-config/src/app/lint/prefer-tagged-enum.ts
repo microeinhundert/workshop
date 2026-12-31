@@ -8,14 +8,14 @@ import { createTypeAliasEnvironment, matchesResolvedType, type ResolvedTypeMatch
 /**
  * Whether a member of a type literal is its `_tag` property.
  */
-const isTagMember = (member: ESTree.TSSignature): boolean => {
+const isTagMember = (member: ESTree.TSSignature): member is ESTree.TSPropertySignature => {
   return member.type === 'TSPropertySignature' && Option.contains(staticKeyName(member), '_tag');
 };
 
 /**
  * Whether a type is an object type written by hand with a `_tag` property: `{ readonly _tag: 'Open'; … }`.
  */
-const isTaggedTypeLiteral = (type: ESTree.TSType): boolean => {
+const isTaggedTypeLiteral = (type: ESTree.TSType): type is ESTree.TSTypeLiteral => {
   return type.type === 'TSTypeLiteral' && Array.some(type.members, isTagMember);
 };
 
@@ -39,7 +39,7 @@ const HAND_WRITTEN_TAGGED: ResolvedTypeMatcher = (type, matches) => {
  * Whether a type is a union of object types each written by hand
  * with a `_tag` property, which `Data.TaggedEnum` writes for it.
  */
-const isHandWrittenTaggedUnion = (type: ESTree.TSType): boolean => {
+const isHandWrittenTaggedUnion = (type: ESTree.TSType): type is ESTree.TSUnionType => {
   return type.type === 'TSUnionType' && Array.every(type.types, isTaggedTypeLiteral);
 };
 

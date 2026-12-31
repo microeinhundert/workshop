@@ -109,7 +109,7 @@ const movableNotice = (fault: PlaceFault, { isUnderWay, to }: AppMove, isStageOp
 /**
  * Whether the Launcher moves to another folder, and quits once it has: nothing else can be begun until then.
  */
-export const isLauncherMoving = (update: AppUpdateState): boolean => {
+export const isLauncherMoving = (update: AppUpdateState): update is typeof AppUpdateState.cases.NotPossible.Type => {
   return AppUpdateState.guards.NotPossible(update) && Option.exists(update.move, Struct.get('isUnderWay'));
 };
 

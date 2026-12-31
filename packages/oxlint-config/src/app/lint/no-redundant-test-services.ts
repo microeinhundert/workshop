@@ -155,7 +155,7 @@ const excludesTestServices = (references: References, node: ESTree.Node): boolea
 /**
  * Whether a node is a call of a `layer(…)` block that excludes the test services, as the callee of the call it opens.
  */
-const excludesThroughCall = (references: References, node: ESTree.Node): boolean => {
+const excludesThroughCall = (references: References, node: ESTree.Node): node is ESTree.CallExpression => {
   return node.type === 'CallExpression' && excludesTestServices(references, node.callee);
 };
 

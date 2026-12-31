@@ -41,7 +41,7 @@ const isAction: Predicate.Predicate<ESTree.Node> = (node) => {
 /**
  * Whether a node is a named stage, `step('…', …)`.
  */
-const isStep = (node: ESTree.Node): boolean => {
+const isStep = (node: ESTree.Node): node is ESTree.CallExpression => {
   return node.type === 'CallExpression' && isIdentifierNamed(node.callee, 'step');
 };
 

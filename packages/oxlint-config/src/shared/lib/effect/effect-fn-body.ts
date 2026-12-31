@@ -24,7 +24,7 @@ export const EFFECT_FN_CONSTRUCTORS: readonly string[] = ['Effect.fn', 'Effect.f
 /**
  * Whether a node is `Effect.fn('name')`, the call that takes the span name and returns the constructor.
  */
-const isNamedConstructor = (references: References, node: ESTree.Node): boolean => {
+const isNamedConstructor = (references: References, node: ESTree.Node): node is ESTree.CallExpression => {
   return node.type === 'CallExpression' && isReferenceTo(references, node.callee, EFFECT_FN_CONSTRUCTORS);
 };
 

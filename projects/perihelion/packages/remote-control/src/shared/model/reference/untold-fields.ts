@@ -163,7 +163,7 @@ const isChannel = ({ types: [, programmed] }: SchemaAST.Union) => {
 /**
  * Whether a node is the 0 a number takes beside its range.
  */
-const isOff = (ast: SchemaAST.AST) => {
+const isOff = (ast: SchemaAST.AST): ast is SchemaAST.Literal => {
   return SchemaAST.isLiteral(ast) && ast.literal === 0;
 };
 

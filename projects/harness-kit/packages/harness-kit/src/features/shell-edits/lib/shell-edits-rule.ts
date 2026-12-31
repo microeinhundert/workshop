@@ -18,7 +18,7 @@ import { screenedLine } from '#src/shared/model/screened-commands.ts';
 /**
  * Whether a call is a `Bash` call before it runs.
  */
-const isBashBeforeRun = (input: HookInput) => {
+const isBashBeforeRun = (input: HookInput): input is typeof HookInputSchema.cases.PreToolUse.Type => {
   return HookInputSchema.isAnyOf(['PreToolUse'])(input) && input.toolName === 'Bash';
 };
 
