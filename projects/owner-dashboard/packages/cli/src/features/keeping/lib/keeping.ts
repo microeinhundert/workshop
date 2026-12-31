@@ -1,10 +1,10 @@
-import { Array, Effect, Match } from 'effect';
+import { Array, Effect, Match, Option } from 'effect';
 
 import { forgetUnstored, keepUnstored, takeUnstored } from '#src/features/keeping/api/unstored-events.ts';
 import { Allow, BlockStop, Context, type HookCall, type SessionId, type ToolCall } from '#src/features/keeping/model/hook-call.ts';
 import { eventsOf, isStoring, writtenCollections } from '#src/features/keeping/model/tool-call.ts';
 import { isToldIn } from '#src/features/keeping/model/visible-events.ts';
-import { followsPage, pageIdOf } from '#src/shared/api/page-id.ts';
+import { followedPage } from '#src/shared/api/page-id.ts';
 import type { PageId } from '#src/shared/model/page-id.ts';
 
 /**
@@ -74,11 +74,11 @@ const atTurnEnd = Effect.fnUntraced(function* (session: SessionId) {
  * without the address of the page, such as one of CI, follows no Dashboard.
  */
 export const keeping = Effect.fn('keeping')(function* (call: HookCall) {
-  if (!(yield* followsPage)) {
+  const page = yield* followedPage;
+
+  if (Option.isNone(page)) {
     return Allow.make({});
   }
-
-  const page = yield* pageIdOf(false);
 
   return yield* Match.value(call).pipe(
     Match.when(
@@ -86,7 +86,7 @@ export const keeping = Effect.fn('keeping')(function* (call: HookCall) {
         hook_event_name: 'PostToolUse',
       },
       (toolCall) => {
-        return afterCall(toolCall, page);
+        return afterCall(toolCall, page.value);
       },
     ),
     Match.when(
