@@ -87,7 +87,7 @@ layer(NodeServices.layer)('The specification', (it) => {
   it.effect('states each rule that a worked moment shows', () => {
     return Effect.gen(function* () {
       const text = yield* packageText('SPECIFICATION.md');
-      const { Acts, Grid, Heads } = yield* readMoments();
+      const { Acts, Grid, Heads } = yield* readMoments;
 
       const shown = Array.flatMap([...Acts, ...Grid, ...Heads], ({ Rules }) => {
         return Rules;

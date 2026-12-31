@@ -6,7 +6,7 @@ import { between, type Stepped } from '#tests/helpers/player/played-channel.ts';
 import type { PlayedClip } from '#tests/helpers/player/played-documents.ts';
 
 /**
- * How far an Onset may lie from a border and still count as on it, seconds.
+ * How far an Onset may lie after the start of a Clip's clock, or before its end, and still count as on it, seconds.
  */
 const ONSET_TOLERANCE = 0.01;
 
@@ -49,9 +49,10 @@ const onsetsOf = ({ onsets }: Music, name: string) => {
 };
 
 /**
- * What strikes a Clip: the Onsets of a kind, and how long the light of each rings.
+ * What strikes a Clip that ends at a beat: the Onsets of a kind, and how long the light of each rings.
  */
 interface Striking {
+  readonly end: number;
   readonly Onset: string;
   readonly RingBeats: number;
 }
@@ -59,30 +60,28 @@ interface Striking {
 /**
  * `strike` and `strike-without-onset`: the share of its light a Clip shows, by what strikes it.
  */
-const strikeAt = (music: Music, { LengthBeats, StartBeat }: PlayedClip, { Onset, RingBeats }: Striking) => {
+const strikeAt = (music: Music, { end, Onset, RingBeats }: Striking, beat: number) => {
   const onsets = onsetsOf(music, Onset);
-  const start = trackSecondsAt(music.grid, StartBeat) - ONSET_TOLERANCE;
-  const end = trackSecondsAt(music.grid, StartBeat + LengthBeats) - ONSET_TOLERANCE;
 
-  const isStruck = Array.some(onsets, ({ seconds }) => {
-    return seconds >= start && seconds < end;
+  if (Array.isReadonlyArrayEmpty(onsets)) {
+    return 1;
+  }
+
+  const last = trackSecondsAt(music.grid, end) - ONSET_TOLERANCE;
+
+  const striking = Array.filter(onsets, ({ seconds }) => {
+    return seconds < last;
   });
 
-  return (beat: number) => {
-    if (!isStruck) {
-      return 1;
+  return Array.reduce(striking, 0, (highest, { seconds, strength }) => {
+    const since = beat - beatAt(music, seconds);
+
+    if (since < 0 || since >= RingBeats) {
+      return highest;
     }
 
-    return Array.reduce(onsets, 0, (highest, { seconds, strength }) => {
-      const since = beat - beatAt(music, seconds);
-
-      if (since < 0 || since >= RingBeats) {
-        return highest;
-      }
-
-      return Number.max(highest, strength * (1 - since / RingBeats));
-    });
-  };
+    return Number.max(highest, strength * (1 - since / RingBeats));
+  });
 };
 
 /**
@@ -113,8 +112,16 @@ export const gainAt = (music: Music, clip: PlayedClip, beat: number) => {
         return between(QuietLevel, LoudLevel, energyAt(music, beat));
       },
       Step: Function.constant(1),
-      Strike: (striking) => {
-        return strikeAt(music, clip, striking)(beat);
+      Strike: ({ Onset, RingBeats }) => {
+        return strikeAt(
+          music,
+          {
+            end: clip.StartBeat + clip.LengthBeats,
+            Onset,
+            RingBeats,
+          },
+          beat,
+        );
       },
     }),
   );

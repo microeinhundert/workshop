@@ -142,11 +142,22 @@
         {
           "Id": "strike-without-onset",
           "StartBeat": 12,
-          "LengthBeats": 4,
+          "LengthBeats": 2,
           "FadeInBeats": 0,
           "FadeOutBeats": 0,
           "bIsChangedByHand": false,
           "Reaction": { "Kind": "Strike", "Onset": "Snare", "RingBeats": 2 },
+          "Entries": [{ "Group": { "Group": "Ladders" }, "Parameters": { "Dimmer": { "Values": [1] } } }]
+        },
+        {
+          "Id": "strike-cut-off",
+          "StartBeat": 14,
+          "LengthBeats": 2,
+          "OffsetBeats": 6,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Reaction": { "Kind": "Strike", "Onset": "Kick", "RingBeats": 2 },
           "Entries": [{ "Group": { "Group": "Ladders" }, "Parameters": { "Dimmer": { "Values": [1] } } }]
         },
         {

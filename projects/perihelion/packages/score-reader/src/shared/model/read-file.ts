@@ -1,9 +1,10 @@
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, ByteSize, Effect, Function, Option, Result, Schema, type SchemaAST } from 'effect';
-import { SchemaJITCompiler } from 'effect/schema';
 
 import { foundIn, type Refused, refusedFor, versionFound } from '#src/shared/model/file-refusals.ts';
 import { type Found, foundBy } from '#src/shared/model/reading-rules.ts';
 import { MOST_NESTED, scanJson, type Scanned } from '#src/shared/model/scan-json.ts';
+import type { Telling } from '#src/shared/model/told-issue.ts';
 
 /**
  * The most values of a file whose every field that is wrong by itself is told: several times those of the longest
@@ -13,21 +14,29 @@ import { MOST_NESTED, scanJson, type Scanned } from '#src/shared/model/scan-json
 const MOST_JUDGED = 250_000;
 
 /**
- * How a file is read: a field the format does not have is refused, as the Stage refuses it.
+ * How much is told of a file with this many commas, about as many as it has values.
  */
-const strictly = (values: number): SchemaAST.ParseOptions => {
-  if (values > MOST_JUDGED) {
-    return {
-      errors: 'first',
-      onExcessProperty: 'error',
-    };
+const tellingOf = ({ commas }: Scanned): Telling => {
+  if (commas > MOST_JUDGED) {
+    return 'first';
   }
 
-  return {
+  return 'every';
+};
+
+/**
+ * How a file is read: a field the format does not have is refused, as the Stage refuses it.
+ */
+const STRICTLY = LookupTable.make<Telling, SchemaAST.ParseOptions>({
+  every: {
     errors: 'all',
     onExcessProperty: 'error',
-  };
-};
+  },
+  first: {
+    errors: 'first',
+    onExcessProperty: 'error',
+  },
+});
 
 /**
  * A document of the format, as far as reading its files goes.
@@ -135,7 +144,7 @@ const refusedDocument = (text: string, version: number, { cause, scanned }: Find
   const refused = Option.match(cause, {
     onNone: Function.constant<readonly Found[]>([]),
     onSome: ({ issue }) => {
-      return foundIn(json, issue);
+      return foundIn(json, issue, tellingOf(scanned));
     },
   });
 
@@ -182,21 +191,16 @@ const requireScanned = (text: string, largest: ByteSize.ByteSize): Result.Result
 };
 
 /**
- * What reads the text of the files of one document. Its parser is compiled as it first
- * reads: a long Score is read in two thirds of the time, a tiny one some milliseconds later.
- * Where code may not be compiled at run time, Effect reads without it, to the same result.
+ * What reads the text of the files of one document. Its Schema is not compiled (`SchemaJITCompiler`): that
+ * saves nothing here, since Effect does not compile a parser that refuses the fields it does not know.
  */
 export const fileReaderOf = <Document>({ document, largest, version }: Format<Document>) => {
-  const file = Schema.fromJsonString(document);
-
-  SchemaJITCompiler.enable(file.ast);
-
-  const decode = Schema.decodeEffect(file);
+  const decode = Schema.decodeEffect(Schema.fromJsonString(document));
 
   return Effect.fnUntraced(function* (text: string) {
     const scanned = yield* Effect.fromResult(requireScanned(text, largest));
 
-    const read = yield* decode(text, strictly(scanned.commas)).pipe(
+    const read = yield* decode(text, STRICTLY.get(tellingOf(scanned))).pipe(
       Effect.mapError((cause) => {
         return refusedDocument(text, version, {
           cause: Option.some(cause),

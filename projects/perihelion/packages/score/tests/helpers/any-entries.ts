@@ -29,8 +29,8 @@ const tidied = (value: Schema.Json): Schema.Json => {
 
   if (Predicate.isNumber(value)) {
     return Number.clamp(value, {
-      maximum: 36_000,
-      minimum: -36_000,
+      maximum: 65_535,
+      minimum: -65_535,
     });
   }
 

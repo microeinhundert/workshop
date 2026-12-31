@@ -102,6 +102,17 @@ const REFUSED = [
     to: '"LengthBeats": 1e999,',
     what: 'a number too large for a double, at its place',
   },
+  {
+    from: '"bIsCheered": false,',
+    refusals: [
+      {
+        message: 'Missing key',
+        path: 'Acts[0].bIsCheered',
+      },
+    ],
+    to: '',
+    what: 'a yes or no that is missing, by the name of the file',
+  },
 ];
 
 layer(NodeServices.layer)('The reader of a Score’s files', (it) => {

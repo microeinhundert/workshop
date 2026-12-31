@@ -4,10 +4,10 @@ import { Array, Number, Predicate, Record, type Schema, String } from 'effect';
 import { type DocumentPath, type Refusal, refusedBy } from '#src/shared/model/refusal.ts';
 
 /**
- * The largest number of an entry or a preset: a hundred turns. An angle has no limit of its
- * own in the client, and two of 1e308 overflow as the Stage takes one from the other.
+ * The largest number of an entry or a preset: that of a seed, the largest the client has a limit for. An
+ * angle has no limit there, and two of 1e308 overflow as the Stage takes one from the other.
  */
-const LARGEST_NUMBER = 36_000;
+const LARGEST_NUMBER = 65_535;
 
 /**
  * What the numbers of an entry or a preset lie within.

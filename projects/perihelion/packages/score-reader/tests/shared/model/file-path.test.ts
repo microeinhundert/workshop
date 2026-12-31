@@ -89,6 +89,14 @@ describe('A place in a file', () => {
       text: 'Clips[2].bIsChangedByHand',
       what: 'that the file does not have',
     },
+    {
+      json: {
+        Clips: [{}],
+      },
+      path: ['Clips', 0, 'bIsChangedByHand'],
+      text: 'Clips[0].bIsChangedByHand',
+      what: 'that the file does not have, by the name of the file',
+    },
   ])('is told $what', ({ json, path, text }) => {
     assert.strictEqual(pathText(filePathOf(json, path)), text);
   });

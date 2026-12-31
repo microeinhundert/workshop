@@ -13,6 +13,7 @@
   "Onsets": [
     { "Kind": "Kick", "Seconds": 3, "Strength": 1 },
     { "Kind": "Kick", "Seconds": 4, "Strength": 0.5 },
+    { "Kind": "Kick", "Seconds": 5.495, "Strength": 1 },
     { "Kind": "Hat", "Seconds": 7.5, "Strength": 1 },
     { "Kind": "Hat", "Seconds": 8.5, "Strength": 1 },
     { "Kind": "Hat", "Seconds": 10, "Strength": 1 }

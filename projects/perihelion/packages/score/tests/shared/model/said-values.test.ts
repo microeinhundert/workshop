@@ -39,7 +39,7 @@ describe('What an entry says', () => {
       json: programming({
         Dimmer: {
           Phaser: {
-            Phases: [0, 36_001],
+            Phases: [0, 65_536],
             Steps: [
               {
                 Value: 0,
@@ -52,7 +52,7 @@ describe('What an entry says', () => {
         },
       }),
       refusal: ruledAt('small-numbers', {
-        issue: 'a number is -36000 to 36000',
+        issue: 'a number is -65535 to 65535',
         path: [...PARAMETERS, 'dimmer', 'phaser', 'phases', 1],
       }),
       what: 'a number too large to count with',

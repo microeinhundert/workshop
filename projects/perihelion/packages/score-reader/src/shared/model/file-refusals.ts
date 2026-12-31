@@ -4,6 +4,7 @@ import { Array, Function, Option, Predicate, Record, type Schema, SchemaIssue, S
 import { clipOf, filePathOf, pathText } from '#src/shared/model/file-path.ts';
 import type { FileRefusal } from '#src/shared/model/reader-failures.ts';
 import { type Found, foundBy } from '#src/shared/model/reading-rules.ts';
+import { type Telling, toldIssue } from '#src/shared/model/told-issue.ts';
 
 /**
  * The most refusals of a file that are told one by one.
@@ -18,8 +19,8 @@ const formatIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 /**
  * What a Schema refuses a file for, each at its place in the file.
  */
-export const foundIn = (json: Schema.Json, issue: SchemaIssue.Issue): readonly Found[] => {
-  const { issues } = formatIssues(issue);
+export const foundIn = (json: Schema.Json, issue: SchemaIssue.Issue, telling: Telling): readonly Found[] => {
+  const { issues } = formatIssues(toldIssue(issue, telling));
 
   return Array.map(issues, ({ message, path = [] }) => {
     return {
@@ -91,8 +92,8 @@ export interface Refused {
 }
 
 /**
- * What a file is refused for, each once: the forms that a picture may take each refuse the
- * same field in the same words. A long file may be wrong everywhere, so no two are compared.
+ * What a file is refused for, each once: the forms that a choice has may refuse the same
+ * field in the same words. A long file may be wrong everywhere, so no two are compared.
  */
 export const refusedFor = (json: Schema.Json, found: readonly Found[]): Refused => {
   const distinct = Record.fromIterableWith(found, (one) => {

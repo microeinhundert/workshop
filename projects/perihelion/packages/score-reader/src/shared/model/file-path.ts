@@ -18,9 +18,19 @@ const CHANNELS = LookupTable.make({
 const SWITCH = /^is[A-Z]/u;
 
 /**
- * The name that the file gives a field of the code: a capital first, and the letter of Unreal before a yes or no.
+ * How a name of a yes or no begins in the file.
+ */
+const FILE_SWITCH = /^bIs[A-Z]/u;
+
+/**
+ * The name that the file gives a field: a capital first, and the letter of Unreal before
+ * a yes or no. The Schemas give a field that is missing by the file's name already.
  */
 const fileNameOf = (name: string) => {
+  if (FILE_SWITCH.test(name)) {
+    return name;
+  }
+
   return Option.getOrElse(CHANNELS.lookup(name), () => {
     const capitalised = String.capitalize(name);
 

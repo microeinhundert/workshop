@@ -4,12 +4,9 @@ import { FIXTURE_GROUP_SIZES } from '@microeinhundert/perihelion-remote-control'
 import { Array, Effect, Record, Schema } from 'effect';
 
 import { trackSecondsAt } from '#src/shared/model/grid.ts';
-import { Music } from '#src/shared/model/music.ts';
 import { STAGE_PARTS } from '#src/shared/model/stage-parts.ts';
-import { readMoments } from '#tests/helpers/moments.ts';
-import { exampleJson } from '#tests/helpers/package-files.ts';
+import { readPlayed } from '#tests/helpers/moments.ts';
 import { crowdAt } from '#tests/helpers/player/played-acts.ts';
-import { PlayedScore } from '#tests/helpers/player/played-documents.ts';
 import { headAt } from '#tests/helpers/player/played-score.ts';
 
 /**
@@ -17,28 +14,10 @@ import { headAt } from '#tests/helpers/player/played-score.ts';
  */
 const TOLERANCE = 0.000001;
 
-/**
- * The moments, and the documents they are of.
- */
-const readPlayed = Effect.fnUntraced(function* () {
-  const moments = yield* readMoments();
-  const musicJson = yield* exampleJson(moments.Music);
-  const scoreJson = yield* exampleJson(moments.Score);
-
-  const music = yield* Schema.decodeUnknownEffect(Music)(musicJson);
-  const score = yield* Schema.decodeUnknownEffect(PlayedScore)(scoreJson);
-
-  return {
-    moments,
-    music,
-    score,
-  };
-});
-
 layer(NodeServices.layer)('The worked moments', (it) => {
   it.effect('place the beats as the Grid does', () => {
     return Effect.gen(function* () {
-      const { moments, music } = yield* readPlayed();
+      const { moments, music } = yield* readPlayed;
       const start = trackSecondsAt(music.grid, 0);
 
       yield* Effect.forEach(
@@ -62,7 +41,7 @@ layer(NodeServices.layer)('The worked moments', (it) => {
 
   it.effect('give the crowd its energy as the Acts do', () => {
     return Effect.gen(function* () {
-      const { moments, score } = yield* readPlayed();
+      const { moments, score } = yield* readPlayed;
 
       const played = Array.map(moments.Acts, ({ Beat }) => {
         return crowdAt(score, Beat);
@@ -82,7 +61,7 @@ layer(NodeServices.layer)('The worked moments', (it) => {
 
   it.effect('light the heads as the rules of the specification do', () => {
     return Effect.gen(function* () {
-      const { moments, music, score } = yield* readPlayed();
+      const { moments, music, score } = yield* readPlayed;
 
       yield* Effect.forEach(
         moments.Heads,

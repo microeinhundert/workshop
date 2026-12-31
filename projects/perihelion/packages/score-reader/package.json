@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/perihelion-remote-control": "*",
     "@microeinhundert/perihelion-score": "*",
     "effect": "4.2.2"
   },
@@ -28,7 +29,6 @@
     "@effect/tsgo": "0.80.0",
     "@effect/vitest": "4.2.2",
     "@microeinhundert/oxlint-config": "*",
-    "@microeinhundert/perihelion-remote-control": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
