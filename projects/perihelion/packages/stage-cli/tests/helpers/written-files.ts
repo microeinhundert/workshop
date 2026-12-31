@@ -175,13 +175,13 @@ export const withAutomationReport = <Value, Failure, Requirements>(effect: Effec
 
 /**
  * Runs an effect as {@link withAutomationReport} does, but of the parts of a run shared out
- * (`--parts`) only the first writes the report, and the others end without one.
+ * (`--parts`) only the one of the number given, from 1 on, writes the report, and the others end without one.
  */
-export const withFirstPartReport = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, report: string) => {
+export const withPartReport = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, part: number, report: string) => {
   return withWrittenFiles(effect, {
     filesOf: (command) => {
       return Array.filter(fileInFolder(reportFolderOf, 'index.json')(command), ([folder]) => {
-        return String.endsWith(folder, 'part-1');
+        return String.endsWith(folder, `part-${part}`);
       });
     },
     text: report,

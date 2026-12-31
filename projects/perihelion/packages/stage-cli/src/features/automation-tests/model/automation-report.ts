@@ -1,6 +1,7 @@
 import { Array, Function, Number, Option, pipe, Result, Schema, String } from 'effect';
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
+import type { TestPart } from '#src/features/automation-tests/model/test-parts.ts';
 import { counted } from '#src/shared/model/counted.ts';
 import { spokenList } from '#src/shared/model/spoken-list.ts';
 
@@ -86,30 +87,36 @@ export const mergedReport = (reports: readonly AutomationReport[]): AutomationRe
 };
 
 /**
- * The reports of every part of a run, in the parts' order, as the report of the whole. Fails with
- * `AutomationTestsFailed`, naming each part that ran no test where another ran some: the stage gives
- * a part no tests only where there are none at all, so the engine left out those it was given.
+ * The report of one part of a shared-out run.
  */
-export const requireEveryPart = (reports: readonly AutomationReport[]): Result.Result<AutomationReport, AutomationTestsFailed> => {
-  const report = mergedReport(reports);
+export interface PartReport {
+  readonly report: AutomationReport;
+  readonly testPart: TestPart;
+}
 
-  const idle = Array.filterMap(reports, ({ tests }, index) => {
-    if (Array.isReadonlyArrayNonEmpty(tests)) {
-      return Result.failVoid;
+/**
+ * What is wrong with the parts of a run that ran no test where another ran some,
+ * each named, none where there is no such part: the stage gives a part no tests
+ * only where there are none at all, so the engine left out those it was given.
+ */
+export const idleParts = (parts: readonly PartReport[]): Option.Option<AutomationTestsFailed> => {
+  const [busy, idle] = Array.partition(parts, ({ report, testPart }) => {
+    if (Array.isReadonlyArrayNonEmpty(report.tests)) {
+      return Result.succeed(testPart);
     }
 
-    return Result.succeed(`part ${index + 1}`);
+    return Result.fail(`part ${testPart.part + 1} of ${testPart.parts}`);
   });
 
-  if (Array.isReadonlyArrayNonEmpty(idle) && Array.isReadonlyArrayNonEmpty(report.tests)) {
-    return Result.fail(
-      AutomationTestsFailed.make({
-        message: `No Automation test ran in ${spokenList(idle)} of the ${reports.length} parts, though the stage shares out its tests to every part: the engine found none of those it was given there. Run them again with --parts 1.`,
-      }),
-    );
+  if (!Array.isReadonlyArrayNonEmpty(idle) || Array.isReadonlyArrayEmpty(busy)) {
+    return Option.none();
   }
 
-  return Result.succeed(report);
+  return Option.some(
+    AutomationTestsFailed.make({
+      message: `No Automation test ran in ${spokenList(idle)}, though the stage shares out its tests to every part: the engine found none of those it was given there. Run them again with --parts 1.`,
+    }),
+  );
 };
 
 /**

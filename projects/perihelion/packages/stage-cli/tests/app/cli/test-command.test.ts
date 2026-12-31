@@ -12,12 +12,17 @@ import { withRunLog } from '#tests/helpers/agent-runs.ts';
 import { UNMATCHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
 import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { flagRefused, lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
-import { argumentsOf, withAutomationReport, withFirstPartReport } from '#tests/helpers/written-files.ts';
+import { argumentsOf, withAutomationReport, withPartReport } from '#tests/helpers/written-files.ts';
 
 /**
  * The report of an engine in which one Automation test passed, by its name.
  */
 const LOOPS_PASSED = '{"succeeded":1,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Score.loops","state":"Success","entries":[]}]}';
+
+/**
+ * The report of an engine that ran no Automation test.
+ */
+const NO_TEST_RAN = '{"succeeded":0,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[]}';
 
 /**
  * Runs an effect whose engines for a part of the tests each start only once as many as
@@ -101,7 +106,7 @@ layer(NodeServices.layer, {
   it.effect('test --parts tells of the tests that failed in one part where another left no report', () => {
     return Effect.gen(function* () {
       const { project, result } = yield* runStage(['test', '--parts', '2'], (effect) => {
-        return withFirstPartReport(effect, '{"succeeded":0,"succeededWithWarnings":0,"failed":1,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Score.loops","state":"Fail","entries":[]}]}');
+        return withPartReport(effect, 1, '{"succeeded":0,"succeededWithWarnings":0,"failed":1,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Score.loops","state":"Fail","entries":[]}]}');
       });
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
@@ -141,7 +146,7 @@ layer(NodeServices.layer, {
   it.effect('test --parts fails with AutomationTestsFailed, naming the part, where the engine found no test in one part though another ran its own', () => {
     return Effect.gen(function* () {
       const { result } = yield* runStage(['test', '--parts', '2'], (effect) => {
-        return withRunLog(UNMATCHED_TEST_LOG)(withFirstPartReport(effect, LOOPS_PASSED));
+        return withRunLog(UNMATCHED_TEST_LOG)(withPartReport(effect, 1, LOOPS_PASSED));
       });
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
@@ -149,7 +154,7 @@ layer(NodeServices.layer, {
       deepStrictEqual(
         failure,
         AutomationTestsFailed.make({
-          message: 'No Automation test ran in part 2 of the 2 parts, though the stage shares out its tests to every part: the engine found none of those it was given there. Run them again with --parts 1.',
+          message: 'No Automation test ran in part 2 of 2, though the stage shares out its tests to every part: the engine found none of those it was given there. Run them again with --parts 1.',
         }),
       );
     });
@@ -158,7 +163,7 @@ layer(NodeServices.layer, {
   it.effect('test --parts says nothing of missing tests where one part ran none and another left no report', () => {
     return Effect.gen(function* () {
       const { project, result } = yield* runStage(['test', '--parts', '2'], (effect) => {
-        return withFirstPartReport(effect, '{"succeeded":0,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[]}');
+        return withPartReport(effect, 1, NO_TEST_RAN);
       });
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
@@ -166,6 +171,20 @@ layer(NodeServices.layer, {
 
       assert.include(causeProblem(failure), `${project}/Saved/Automation/Report/part-2`);
       assert.notInclude(Array.join(Array.map(told, String.String), ' '), 'No Automation test ran');
+    });
+  });
+
+  it.effect('test --parts names a part that ran no test beside one that left no report, where another ran its own', () => {
+    return Effect.gen(function* () {
+      const { project, result } = yield* runStage(['test', '--parts', '3'], (effect) => {
+        return withPartReport(withPartReport(effect, 1, LOOPS_PASSED), 2, NO_TEST_RAN);
+      });
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const told = yield* TestConsole.errorLines;
+
+      assert.include(causeProblem(failure), `${project}/Saved/Automation/Report/part-3`);
+      assert.include(Array.join(Array.map(told, String.String), ' '), 'No Automation test ran in part 2 of 3, though');
     });
   });
 
