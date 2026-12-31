@@ -1,5 +1,12 @@
 # @microeinhundert/docs
 
+## 0.2.2
+
+### Patch Changes
+
+- 446a331: In the Storybook, the stories of the dashboard and of the map have a dark background on a dark system. Until now their light text stood on a light one.
+- 446a331: In the Storybook, the blocks of the map keep what belongs together closer than what does not, and a part no longer touches the edge of its window.
+
 ## 0.2.1
 
 ### Patch Changes
