@@ -51,21 +51,21 @@
 }
 
 /**
- * The first look at the stage: the picture of the opening comes up as a dimmer does. A visitor who asks for less motion
- * gets it at once.
+ * The first look at the stage: the picture behind the headline comes up as a dimmer does. A visitor who asks for less
+ * motion gets it at once.
  */
-.opening-picture {
-  animation: opening-picture 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+.landing-backdrop {
+  animation: landing-backdrop 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes opening-picture {
+@keyframes landing-backdrop {
   from {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .opening-picture {
+  .landing-backdrop {
     animation: none;
   }
 }

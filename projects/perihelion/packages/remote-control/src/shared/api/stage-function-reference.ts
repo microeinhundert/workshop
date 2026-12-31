@@ -5,22 +5,28 @@ import type { StageStruct } from '#src/shared/model/reference/stage-fields.ts';
 import type { StageFunction } from '#src/shared/model/stage-object.ts';
 
 /**
+ * What a function answers with as `ReturnValue`.
+ */
+interface StageAnswerReference extends StageStruct {
+  /**
+   * Whether a command answers with it alone, without the
+   * command it read, as one that carries files does.
+   */
+  readonly isAlone?: boolean;
+}
+
+/**
  * A function of the stage actor as its reference tells it.
  */
 export interface StageFunctionReference {
   /**
    * What it answers with as `ReturnValue`, none where it answers with the command it read.
    */
-  readonly answers: Option.Option<StageStruct>;
+  readonly answers: Option.Option<StageAnswerReference>;
   /**
    * What it does, as a sentence.
    */
   readonly description: string;
-  /**
-   * Whether a command answers with its `ReturnValue` alone,
-   * without the command it read, as one that carries files does.
-   */
-  readonly isAnswerAlone?: boolean;
   /**
    * Its name on the stage actor, which a request calls it by.
    */

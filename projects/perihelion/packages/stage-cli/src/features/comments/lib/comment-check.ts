@@ -1,13 +1,12 @@
 import { Array, Boolean, Console, Effect, FileSystem, Function, HashMap, Option, Path } from 'effect';
 
 import { type Changes, changesSince } from '#src/features/comments/lib/comment-changes.ts';
-import { haveChanged, type LineRange } from '#src/features/comments/model/changed-lines.ts';
-import { linesOf } from '#src/features/comments/model/comment-block.ts';
+import type { LineRange } from '#src/features/comments/model/changed-lines.ts';
 import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
-import { findingAmong } from '#src/features/comments/model/comment-finding.ts';
+import { type CommentFinding, findingAmong } from '#src/features/comments/model/comment-finding.ts';
 import { findingsOf, listedFindings } from '#src/features/comments/model/comment-findings.ts';
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
-import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines, withLayoutAlone } from '#src/features/comments/model/comment-report.ts';
+import { allFindings, type CheckedFile, failureMessage, findingLines, layoutHolds, withLayoutAlone } from '#src/features/comments/model/comment-report.ts';
 import { missingDocument, namedDocuments } from '#src/features/comments/model/document-paths.ts';
 import { namedSources, stageSources } from '#src/features/sources/lib/named-sources.ts';
 import { readSource, type SourceFile, writeSource } from '#src/features/sources/lib/source-files.ts';
@@ -26,7 +25,7 @@ interface CommentCheck {
   readonly root: string;
   /**
    * Whether a check of the whole source lists what it finds and fails
-   * on it, as a check of named files does, instead of counting it.
+   * on it, as a check of named files does, instead of on the layout alone.
    */
   readonly shouldFailOnWholeSource: boolean;
   readonly shouldFix: boolean;
@@ -62,19 +61,34 @@ const readFile = (root: string, changes: Option.Option<Changes>) => {
 };
 
 /**
- * Lays out the comments of a file, those alone that lie wholly on the lines checked, writes it and prints its name
- * where that changes it. A file whose text does not encode back to its bytes is left as it is, and that is printed.
+ * Findings as they concern the lines checked, all of them where every line is.
+ */
+const toldAmong = (findings: readonly CommentFinding[], changes: ReadFile['changes']) => {
+  return Option.match(changes, {
+    onNone: Function.constant(findings),
+    onSome: (lines) => {
+      return Array.getSomes(Array.map(findings, findingAmong(lines)));
+    },
+  });
+};
+
+/**
+ * Lays out the comments of a file whose layout is told to be wrong on the lines checked,
+ * each of them whole, writes it and prints its name where that changes it. A file whose
+ * text does not encode back to its bytes is left as it is, and that is printed.
  */
 const fixFile = Effect.fnUntraced(function* (read: ReadFile) {
   const { changes, file, held } = read;
+  const source = sourceOf(file, held.text);
 
-  const fixed = fixedText(sourceOf(file, held.text), (block) => {
-    return Option.match(changes, {
-      onNone: Function.constTrue,
-      onSome: (lines) => {
-        return haveChanged(lines, linesOf(block));
-      },
+  const starts = Array.flatMap(toldAmong(findingsOf(source), changes), ({ fixable }) => {
+    return Array.map(Option.toArray(fixable), ({ first }) => {
+      return first;
     });
+  });
+
+  const fixed = fixedText(source, ({ line }) => {
+    return Array.contains(starts, line);
   });
 
   if (fixed === held.text) {
@@ -139,16 +153,9 @@ const checkedFile = (repository: string) => {
     const findings = Array.appendAll(findingsOf(source), missing);
 
     // A finding may be told at a later line of its comment, one that has changed, so they are ordered after that.
-    const told = Option.match(changes, {
-      onNone: Function.constant(findings),
-      onSome: (lines) => {
-        return Array.getSomes(Array.map(findings, findingAmong(lines)));
-      },
-    });
-
     const checked: CheckedFile = {
       file,
-      findings: listedFindings(told),
+      findings: listedFindings(toldAmong(findings, changes)),
     };
 
     return checked;
@@ -220,7 +227,7 @@ const failOn = Effect.fnUntraced(function* (files: readonly CheckedFile[], since
 
 /**
  * Says what is wrong in the files checked, or that nothing is, and fails on it. Of the whole source
- * it fails on the layout alone and counts the rest, unless the whole source is held to every rule.
+ * it fails on the layout alone and names the command for the rest, unless the whole source is held to every rule.
  */
 const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], { names, shouldFailOnWholeSource, since }: CommentCheck) {
   const findings = allFindings(files);
@@ -233,7 +240,7 @@ const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], 
   if (isWhole && !shouldFailOnWholeSource) {
     const unbalanced = withLayoutAlone(files);
 
-    return yield* Array.isReadonlyArrayEmpty(allFindings(unbalanced)) ? printLines(summaryLines(files)) : failOn(unbalanced, since);
+    return yield* Array.isReadonlyArrayEmpty(allFindings(unbalanced)) ? Console.log(layoutHolds(files)) : failOn(unbalanced, since);
   }
 
   return yield* failOn(files, since);

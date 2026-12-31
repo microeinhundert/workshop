@@ -7,7 +7,7 @@ import { checksRead, endAt, lengthRead, type Range } from '#tests/helpers/wire-r
  * field's repeated name taken once (`SetFixtures.Command.Fixtures[].Parameters.Pan`): a number with
  * the range its checks give, none where it takes any finite number, whether it takes whole numbers
  * alone and whether it takes 0 beside its range, one of a set of names, any other text with how
- * many characters its checks take, or a node that could hold a number the check cannot read.
+ * many characters its checks take, or a node or a check of a number or a text the check cannot read.
  */
 export type WireField =
   | {
@@ -42,7 +42,7 @@ export interface Place {
 }
 
 /**
- * A node at a place that could hold a number the check cannot read.
+ * What at a place the check cannot read: a node that could hold a number, or a check of a number or a text.
  */
 export const unreadableAt = (place: Place, what: string): readonly WireField[] => {
   return [

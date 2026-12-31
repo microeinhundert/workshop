@@ -1,7 +1,7 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { NO_SUCH_FIELD } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array, Effect, Function, Match, Option, pipe, Predicate, Schema, type SchemaAST, SchemaIssue } from 'effect';
-import { CliError, type Command, Flag, Primitive } from 'effect/cli';
+import { CliError, type Command, Flag, Param, Primitive } from 'effect/cli';
 import type { StandardSchemaV1 } from 'effect/StandardSchema';
 
 /**
@@ -127,18 +127,23 @@ export const textReader = <Value, Parsed>(primitive: Primitive.Primitive<Parsed>
 };
 
 /**
+ * A flag that gives its text as typed, read by a reader ({@link readFlag}).
+ */
+const readFrom = <Value>(typed: Flag.Flag<string>, name: string, read: (text: string) => Effect.Effect<Value, string, Command.Environment>) => {
+  return Flag.mapEffect(typed, (raw) => {
+    return Effect.mapError(read(raw), (expected) => {
+      return refused(name, raw, expected);
+    });
+  });
+};
+
+/**
  * The flag of the given name whose text a reader reads. A text it refuses fails as every refused flag does, with
  * `InvalidValue` naming the flag and the text as typed, and reads to a person as one sentence for every kind of check:
  * `Invalid value for flag --dimmer: "2.0". Expected 0 to 1`, `… Expected a number`, `… Expected 0 to 1 for red`.
  */
 export const readFlag = <Value>(name: string, read: (text: string) => Effect.Effect<Value, string, Command.Environment>) => {
-  return Flag.String(name).pipe(
-    Flag.mapEffect((raw) => {
-      return Effect.mapError(read(raw), (expected) => {
-        return refused(name, raw, expected);
-      });
-    }),
-  );
+  return readFrom(Flag.String(name), name, read);
 };
 
 /**
@@ -146,4 +151,53 @@ export const readFlag = <Value>(name: string, read: (text: string) => Effect.Eff
  */
 export const schemaFlag = <Value, Parsed>(primitive: Primitive.Primitive<Parsed>, name: string, schema: Schema.Codec<Value, Parsed>) => {
   return readFlag(name, textReader(primitive, schema)).pipe(Flag.withMetavar(Primitive.getTypeName(primitive)));
+};
+
+/**
+ * Effect's kind for a path, by which the shell completions offer the names of files, of
+ * folders or of both, but which gives the path as typed, where that kind makes it absolute:
+ * a refusal echoes the text, and a name may be one from the repository's root.
+ */
+const typedPath = (pathType: Primitive.PathType) => {
+  return {
+    ...Primitive.Path(pathType),
+    parse: Effect.succeed<string>,
+  };
+};
+
+/**
+ * The argument of the given name that takes the path of a file or a folder, as typed.
+ */
+export const pathArgument = (name: string) => {
+  return Param.makeSingle({
+    kind: Param.argumentKind,
+    name,
+    primitiveType: typedPath('either'),
+  });
+};
+
+/**
+ * A flag of the given name that gives the path of a file as typed.
+ */
+const typedFile = (name: string) => {
+  return Param.makeSingle({
+    kind: Param.flagKind,
+    name,
+    primitiveType: typedPath('file'),
+    typeName: 'file',
+  });
+};
+
+/**
+ * The flag of the given name that takes the path of a file, such as one to write, decoded with the schema.
+ */
+export const fileNameFlag = <Value>(name: string, schema: Schema.Codec<Value, string>) => {
+  return readFrom(typedFile(name), name, textReader(Primitive.String, schema));
+};
+
+/**
+ * The flag of the given name that takes a file, whose text is decoded with the schema.
+ */
+export const fileFlag = <Value>(name: string, schema: Schema.Codec<Value, string>, options?: SchemaAST.ParseOptions) => {
+  return readFrom(typedFile(name), name, textReader(Primitive.FileText, schema, options));
 };

@@ -19,7 +19,7 @@ export const HIGHLIGHTS_BAND: DocsBand = {
 };
 
 /**
- * What a reader can program, below the opening.
+ * What a reader can program, below the headline.
  */
 export const HIGHLIGHTS: readonly DocsHighlight[] = [
   {

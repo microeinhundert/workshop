@@ -268,6 +268,16 @@ export const TurnedAndRenamed = meta.story({
 });
 
 /**
+ * What is kept of it names another button, and its picture shows another one.
+ */
+export const RedrawnAndRenamed = meta.story({
+  render: () => {
+    return <button type="button">New name</button>;
+  },
+  tags: ['picture'],
+});
+
+/**
  * Presses the button with the focus, and compares what is said then.
  */
 const says = async (status: HTMLElement, words: string) => {

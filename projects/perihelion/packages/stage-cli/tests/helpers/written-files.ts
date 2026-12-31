@@ -44,7 +44,7 @@ export const AUTOMATION_REPORT_TEXT = unindent`
             "timestamp": "2026.12.20-13.17.42"
           },
           {
-            "event": {"type": "Error", "message": "Expected 'It is upstage' to be true.", "context": "", "artifact": "00000000000000000000000000000000"},
+            "event": {"type": "Error", "message": "Expected 'It is upstage' to be true.\\r\\n", "context": "", "artifact": "00000000000000000000000000000000"},
             "filename": "/stage/Source/Perihelion/Private/Tests/StageSpaceSpec.cpp",
             "lineNumber": 31,
             "timestamp": "2026.12.20-13.17.42"
@@ -175,13 +175,13 @@ export const withAutomationReport = <Value, Failure, Requirements>(effect: Effec
 
 /**
  * Runs an effect as {@link withAutomationReport} does, but of the parts of a run shared out
- * (`--parts`) only the first writes the report, and the others end without one.
+ * (`--parts`) only the one of the number given, from 1 on, writes the report, and the others end without one.
  */
-export const withFirstPartReport = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, report: string) => {
+export const withPartReport = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, part: number, report: string) => {
   return withWrittenFiles(effect, {
     filesOf: (command) => {
       return Array.filter(fileInFolder(reportFolderOf, 'index.json')(command), ([folder]) => {
-        return String.endsWith(folder, 'part-1');
+        return String.endsWith(folder, `part-${part}`);
       });
     },
     text: report,

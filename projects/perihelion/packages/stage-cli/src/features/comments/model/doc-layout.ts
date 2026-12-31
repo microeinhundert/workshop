@@ -1,7 +1,7 @@
 import { type CommentLine, overWidthLines, rewrapLines, strayLines } from '@microeinhundert/oxlint-config/comment-wrap';
 import { Array, Boolean, Number, Option, pipe, Predicate, String } from 'effect';
 
-import { type CommentBlock, isSaying } from '#src/features/comments/model/comment-block.ts';
+import { type CommentBlock, isSaying, says } from '#src/features/comments/model/comment-block.ts';
 
 /**
  * How many columns a tab takes, as the stage's `.clang-format` sets it.
@@ -101,29 +101,38 @@ export const wrappedText = (block: CommentBlock) => {
 const ENDS_BLOCK = /\*\/|\\[\t ]*$/mu;
 
 /**
- * Whether a comment can be written as a doc comment as it stands: it has its
- * lines to itself and says something, and nothing it says ends the block early.
+ * What keeps a comment from being written as a doc comment as it stands, in words that follow
+ * `since`: none where it has its lines to itself and says something, and nothing it says ends the block early.
  */
-export const canBeDoc = ({ isAlone, texts }: CommentBlock) => {
-  if (!isAlone || !Array.some(texts, isSaying)) {
-    return false;
+export const docObstacle = (block: CommentBlock): Option.Option<string> => {
+  const { isAlone, texts } = block;
+
+  if (!isAlone) {
+    return Option.some('a person has to tell what it documents');
   }
 
-  return !Array.some(texts, (text) => {
-    return ENDS_BLOCK.test(text);
-  });
+  if (!says(block)) {
+    return Option.some('it says nothing');
+  }
+
+  return Option.as(
+    Array.findFirst(texts, (text) => {
+      return ENDS_BLOCK.test(text);
+    }),
+    'its text would end the block, or ends a line in a backslash',
+  );
 };
 
 /**
- * Whether the paragraphs of a comment can be filled again: where a word of a comment in slashes ends in a backslash, a
- * break after it would carry the comment over the next line.
+ * What keeps the paragraphs of a comment from being filled again, in words that follow `since`: a word of a comment in
+ * slashes that ends in a backslash, after which a break would carry the comment over the next line.
  */
-export const canBeWrapped = ({ form, texts }: CommentBlock) => {
-  return (
-    form === 'doc' ||
-    !Array.some(texts, (text) => {
-      return /\\(?:\s|$)/u.test(text);
-    })
+export const wrapObstacle = ({ form, texts }: CommentBlock): Option.Option<string> => {
+  return Option.as(
+    Array.findFirst(texts, (text) => {
+      return form !== 'doc' && /\\(?:\s|$)/u.test(text);
+    }),
+    'a break after its backslash would carry the comment over the next line',
   );
 };
 

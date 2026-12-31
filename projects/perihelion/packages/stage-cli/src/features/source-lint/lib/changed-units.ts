@@ -4,10 +4,11 @@ import { Array, Console, Effect, FileSystem, Function, HashMap, HashSet, Option,
 import { hasCompiledSource } from '#src/features/source-lint/api/build-files.ts';
 import { lastWritten } from '#src/features/source-lint/api/file-times.ts';
 import type { AnalysisUnit } from '#src/features/source-lint/lib/analysis-database.ts';
+import { sharedBuildFiles } from '#src/features/source-lint/lib/shared-modules.ts';
 import { includedFiles } from '#src/features/source-lint/model/dependency-file.ts';
 import { IncludesUnreadable } from '#src/features/source-lint/model/lint-failures.ts';
 import { type AskedUnits, requireWithinLimit } from '#src/features/source-lint/model/lint-request.ts';
-import { allInWords, decidesEveryUnit, everyUnit, type IncludesNote, noneReachedInWords, type NotedUnit, reachedInWords, unitsToCheck } from '#src/features/source-lint/model/lint-selection.ts';
+import { allInWords, decidesEveryUnit, everyUnit, type IncludesNote, isBuildFile, noneReachedInWords, type NotedUnit, reachedInWords, unitsToCheck } from '#src/features/source-lint/model/lint-selection.ts';
 import { filesChangedSince, sharedCommit } from '#src/features/sources/lib/source-git.ts';
 
 /**
@@ -145,13 +146,16 @@ const writtenTimes = Effect.fnUntraced(function* (units: readonly NotedUnit[]) {
 });
 
 /**
- * The translation units a change reaches: those that changed, those that include a file that did, read from the
- * dependency file the build wrote as it compiled each, and those whose dependency file does not tell what they include
- * now; or every unit where a file that decides how each is analysed is among what changed.
+ * The translation units a change reaches: those that changed, those of a module whose build file did, those
+ * that include a file that did, read from the dependency file the build wrote as it compiled each, and
+ * those whose dependency file does not tell what they include now; or every unit where a file that decides
+ * how each is analysed is among what changed, as the build file of a module that another is built on.
  */
 const reachedUnits = Effect.fnUntraced(function* (root: string, units: readonly AnalysisUnit[], changed: readonly string[]) {
   const path = yield* Path.Path;
-  const deciding = Array.filter(changed, decidesEveryUnit);
+  const buildFiles = Array.filter(changed, isBuildFile);
+  const shared = yield* sharedBuildFiles(root, buildFiles).pipe(orUnreadable('a Build.cs of Source/'));
+  const deciding = Array.appendAll(Array.filter(changed, decidesEveryUnit), shared);
 
   if (Array.isReadonlyArrayNonEmpty(deciding)) {
     return everyUnit(units, deciding);
@@ -169,6 +173,9 @@ const reachedUnits = Effect.fnUntraced(function* (root: string, units: readonly 
         return path.join(root, file);
       }),
     ),
+    changedModules: Array.map(buildFiles, (file) => {
+      return path.join(root, path.dirname(file));
+    }),
     writtenAt: times,
   });
 });

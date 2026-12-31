@@ -102,12 +102,17 @@ export const listedFindings = (findings: readonly CommentFinding[]): readonly Co
 };
 
 /**
- * A finding that `--fix` does not settle, in a language whose comments are written by hand.
+ * A finding that the fixer does not settle, in a language whose comments are written by hand, and that says so.
  */
 const byHand = (finding: CommentFinding): CommentFinding => {
+  if (Option.isNone(finding.fixable)) {
+    return finding;
+  }
+
   return {
     ...finding,
     fixable: Option.none(),
+    message: `${finding.message} (by hand, as every comment of C#)`,
   };
 };
 

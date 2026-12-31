@@ -20,7 +20,7 @@ const finding = (rule: CommentRule): CommentFinding => {
 };
 
 describe('A finding among changes', () => {
-  it('leaves the balance of a comment changed in part alone, since `--fix` leaves the comment too', () => {
+  it('leaves the balance of a comment changed in part alone', () => {
     const changes = [
       {
         first: 12,
@@ -30,6 +30,22 @@ describe('A finding among changes', () => {
 
     assert.isTrue(Option.isNone(findingAmong(changes)(finding('comment-balance'))));
     assert.isTrue(Option.isSome(findingAmong(changes)(finding('comment-width'))));
+  });
+
+  it('tells of a stray line that changed where the comment is written by hand, whose other lines no fix would touch', () => {
+    const byHand: CommentFinding = {
+      ...finding('comment-balance'),
+      fixable: Option.none(),
+    };
+
+    const changes = [
+      {
+        first: 12,
+        last: 14,
+      },
+    ];
+
+    assert.deepStrictEqual(findingAmong(changes)(byHand), Option.some(byHand));
   });
 
   it('holds a comment that is new to its balance', () => {

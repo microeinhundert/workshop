@@ -132,6 +132,30 @@ const TEXTS: readonly TextCase[] = [
     pattern: Option.some('^[a-z]+$'),
     text: 'text of at least 2 characters that matches `^[a-z]+$`',
   },
+  {
+    least: Option.some(5),
+    most: Option.some(5),
+    pattern: OPEN,
+    text: 'text of 5 characters',
+  },
+  {
+    least: Option.some(1),
+    most: Option.some(1),
+    pattern: OPEN,
+    text: 'text of 1 character',
+  },
+  {
+    least: Option.some(1),
+    most: OPEN,
+    pattern: OPEN,
+    text: 'text of at least 1 character',
+  },
+  {
+    least: OPEN,
+    most: Option.some(1),
+    pattern: OPEN,
+    text: 'text of at most 1 character',
+  },
 ];
 
 describe('takesText', () => {

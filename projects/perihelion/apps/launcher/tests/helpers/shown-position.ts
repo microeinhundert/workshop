@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, MutableRef, Option } from 'effect';
+import { Array, Effect, MutableRef, Option } from 'effect';
 import { createElement, useLayoutEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -20,7 +20,7 @@ interface Said {
  * and what is told of what moves the Show each time the page has changed.
  */
 interface ShowingProps extends Said {
-  readonly move: (move: TransportMove) => Promise<void>;
+  readonly move: (move: TransportMove, isThere: () => boolean) => Promise<void>;
   readonly onChange: (show: ShowPosition) => void;
 }
 
@@ -42,10 +42,11 @@ const Showing = ({ isRefused = false, isThere, move, onChange, transport }: Show
 };
 
 /**
- * A command the Stage was sent, and what answers it.
+ * A command the Stage was sent, what answers it, and what tells whether there is still a Show for it.
  */
 interface Asked {
   readonly answer: () => void;
+  readonly isThere: () => boolean;
   readonly transport: TransportMove;
 }
 
@@ -101,9 +102,17 @@ export const moved = ({ hold, release }: ShowPosition, moment: number) => {
 };
 
 /**
- * Lets everything that waits for no more than its turn happen.
+ * How many turns of the scheduler a test lets pass before it looks: far more than an answer takes to
+ * bring the next move, though a number of turns is no proof that nothing more was to come.
  */
-export const settled = Effect.sleep(Duration.millis(20));
+const SETTLING_TURNS = 16;
+
+/**
+ * Lets everything that waits for no more than its turn happen, and what comes of that, a few times over.
+ */
+export const settled = Effect.repeat(Effect.yieldNow, {
+  times: SETTLING_TURNS,
+});
 
 /**
  * A page that goes with the scope it was mounted in.
@@ -123,18 +132,30 @@ const mountedRoot = Effect.acquireRelease(
  * Notes a command the Stage is asked, and answers it only when the test says so.
  */
 const noting = (asked: MutableRef.MutableRef<readonly Asked[]>) => {
-  return (transport: TransportMove): Promise<void> => {
+  return (transport: TransportMove, isThere: () => boolean): Promise<void> => {
     const { promise, resolve } = Promise.withResolvers<void>();
 
     MutableRef.update(
       asked,
       Array.append({
         answer: resolve,
+        isThere,
         transport,
       }),
     );
 
     return promise;
+  };
+};
+
+/**
+ * Tells whether there is still a Show for the last command.
+ */
+const isLastWanted = (asked: MutableRef.MutableRef<readonly Asked[]>) => {
+  return () => {
+    return Option.exists(Array.last(MutableRef.get(asked)), ({ isThere }) => {
+      return isThere();
+    });
   };
 };
 
@@ -155,7 +176,8 @@ const propsOf = (said: Said, asked: MutableRef.MutableRef<readonly Asked[]>, lat
 /**
  * Mounts the component for as long as the test runs, with a Stage that answers a command
  * only when the test says so: gives what moves the Show now, what makes the Stage say
- * something, what it was asked so far, and what answers the oldest command that waits.
+ * something, what it was asked so far and whether there is still a Show for the last of
+ * that, and what answers the oldest command that waits.
  */
 export const mounted = Effect.gen(function* () {
   const asked = MutableRef.make<readonly Asked[]>([]);
@@ -178,6 +200,7 @@ export const mounted = Effect.gen(function* () {
         });
       }),
     ),
+    isLastWanted: isLastWanted(asked),
     say: (said: Said) => {
       flushSync(() => {
         root.render(createElement(Showing, propsOf(said, asked, latest)));

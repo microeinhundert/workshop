@@ -68,10 +68,8 @@ const refusePlaceholder = Effect.fnUntraced(function* ({ file, held }: SourceFil
 /**
  * Fails with `SourceUndecodable` where laying a file out would change bytes of it that its text does not hold.
  */
-const refuseUndecodable = Effect.fnUntraced(function* (layout: SourceLayout) {
-  const { file, held } = layout;
-
-  if (isUnformatted(layout) && !held.isFaithful) {
+const refuseUndecodable = Effect.fnUntraced(function* ({ file, held }: SourceLayout) {
+  if (!held.isFaithful) {
     return yield* SourceUndecodable.make({
       file,
       message: `${file} is not UTF-8, so laying it out would change its other bytes, and no file is written: save it as UTF-8.`,
@@ -109,8 +107,10 @@ const sourceLayout = (style: string) => {
       formatted: yield* laidOutText(source, style),
     };
 
-    yield* refuseUndecodable(layout);
-    yield* refuseTokenChange(layout);
+    if (isUnformatted(layout)) {
+      yield* refuseUndecodable(layout);
+      yield* refuseTokenChange(layout);
+    }
 
     return layout;
   });

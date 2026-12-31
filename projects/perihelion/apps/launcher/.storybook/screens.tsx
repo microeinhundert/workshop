@@ -4,6 +4,7 @@ import { expect, spyOn, userEvent, within } from 'storybook/test';
 import { HeldLauncher, SCREEN_NAMES, screenOf } from '#.storybook/held-launcher.tsx';
 import { placeOfWords, textsIn } from '#.storybook/place-of-words.ts';
 import { OPENING_WINDOW, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
+import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import type { FilledField } from '#tests/helpers/filled-fields.ts';
 import type { PressedButton } from '#tests/helpers/measured-screen.ts';
 
@@ -178,6 +179,30 @@ const holdClock = async () => {
   spyOn(clock, 'monotonicTimeNanosUnsafe').mockReturnValue(now);
   // The clock of Effect reads itself through that, which its next version may change without a word.
   await expect(Effect.runSync(Clock.monotonicTimeNanos), 'the held clock').toBe(now);
+};
+
+/**
+ * Does what a story does while the time the Launcher gives a running Stage passes at once, and
+ * any other as it does. Afterwards all pass as they do again: the checks of a story wait, too.
+ */
+export const withoutStageTime = (play: (context: ScreenContext) => Promise<void>) => {
+  return async (context: ScreenContext) => {
+    const clock = Effect.runSync(Effect.clockWith(Effect.succeed));
+    const { answer } = Effect.runSync(StageLimits);
+    const sleep = clock.sleep.bind(clock);
+
+    const held = spyOn(clock, 'sleep').mockImplementation((time) => {
+      if (Duration.equals(time, answer)) {
+        return Effect.void;
+      }
+
+      return sleep(time);
+    });
+
+    await play(context).finally(() => {
+      held.mockRestore();
+    });
+  };
 };
 
 /**

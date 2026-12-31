@@ -1,6 +1,7 @@
 import { Effect, type Option } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
+import { pathArgument } from '#src/app/cli/schema-flag.ts';
 import { checkComments } from '#src/features/comments/lib/comment-check.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
@@ -41,17 +42,19 @@ const comments = Effect.fn('comments')(function* ({ names, shouldFix, since }: C
 export const commentsCommand = Command.make(
   'comments',
   {
-    names: Argument.String('file').pipe(
+    names: pathArgument('file').pipe(
       Argument.withDescription(
-        "A file or folder to check, from the stage's folder or the repository's, on whose problems it fails; a file in no language but C++, C# and HLSL is left out. Without one, Source/ and Shaders/ are checked: it fails on the layout of a comment, and counts what else is wrong",
+        "A file or folder to check, from the stage's folder or the repository's, on whose problems it fails; a file in no language but C++, C# and HLSL is left out. Without one, Source/ and Shaders/ are checked for the layout of their comments alone",
       ),
       Argument.variadic(),
     ),
     shouldFix: Flag.Boolean('fix').pipe(
       Flag.withDefault(false),
-      Flag.withDescription('First lay out the comments of the files named, or changed with --since: doc comments as blocks and lines wrapped at the width; the rest is reported, and so is every comment of C#, which is written by hand'),
+      Flag.withDescription(
+        'First lay out the comments of the files named, or changed with --since: doc comments as blocks and lines wrapped at the width; the rest is reported, with the reason where it is of the layout, as for C#, whose comments are written by hand',
+      ),
     ),
-    since: Flag.String('since').pipe(Flag.optional, Flag.withDescription('Check only the lines changed since this commit, committed or not, and with --fix lay out only the comments that lie wholly on them: what to run before a commit')),
+    since: Flag.String('since').pipe(Flag.optional, Flag.withDescription('Check only the lines changed since this commit, committed or not, and with --fix lay out only the comments it finds wrong on them, each of them whole: what to run before a commit')),
   },
   comments,
 ).pipe(Command.withDescription('Check that every declaration has a doc comment, in the block form, and that comments keep the width and say what the code cannot'));

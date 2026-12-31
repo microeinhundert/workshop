@@ -6,6 +6,7 @@ import { commands, server } from 'vitest/browser';
 import { listen, type Listener } from '#src/shared/lib/announcements.ts';
 import { axeFaults } from '#src/shared/lib/axe-faults.ts';
 import { axeInModes } from '#src/shared/lib/story-axe.ts';
+import { hasPassed } from '#src/shared/lib/story-outcome.ts';
 import { emulateInBrowser } from '#src/shared/lib/test-browser.ts';
 import { walkedFocus } from '#src/shared/lib/walked-focus.ts';
 import { focusFaults, hiddenStops } from '#src/shared/model/focus-walk.ts';
@@ -93,7 +94,7 @@ const isShown = (story: TestedStory | undefined, task: TestContext['task']): sto
     expect(story, 'the story Storybook hands to its test').toBeDefined();
   }
 
-  return Predicate.isNotUndefined(story) && task.result?.state !== 'fail';
+  return Predicate.isNotUndefined(story) && hasPassed(task);
 };
 
 /**

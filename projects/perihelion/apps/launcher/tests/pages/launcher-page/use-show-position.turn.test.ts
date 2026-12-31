@@ -6,7 +6,7 @@ import { Effect } from 'effect';
 import { mounted, moved, PAUSED, pausedAt, PLAY, playingAt, settled } from '#tests/helpers/shown-position.ts';
 
 describe('useShowPosition, as a Show is told to play or to pause', () => {
-  it.live('asks the Stage to play where it stands, with no moment, where the timeline was not moved', () => {
+  it.effect('asks the Stage to play where it stands, with no moment, where the timeline was not moved', () => {
     return Effect.gen(function* () {
       const { asked, say, show } = yield* mounted;
 
@@ -19,7 +19,7 @@ describe('useShowPosition, as a Show is told to play or to pause', () => {
     });
   });
 
-  it.live('asks for no moment where the hand was taken from the timeline before it let go', () => {
+  it.effect('asks for no moment where the hand was taken from the timeline before it let go', () => {
     return Effect.gen(function* () {
       const { asked, say, show } = yield* mounted;
 
@@ -34,7 +34,7 @@ describe('useShowPosition, as a Show is told to play or to pause', () => {
     });
   });
 
-  it.live('asks for no moment again once the Stage says the Show is there', () => {
+  it.effect('asks for no moment again once the Stage says the Show is there', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -53,7 +53,7 @@ describe('useShowPosition, as a Show is told to play or to pause', () => {
     });
   });
 
-  it.live('asks for no moment again once the Stage has answered and says once more where the Show is, though it is the same moment', () => {
+  it.effect('asks for no moment again once the Stage has answered and says once more where the Show is, though it is the same moment', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -78,7 +78,7 @@ describe('useShowPosition, as a Show is told to play or to pause', () => {
     });
   });
 
-  it.live('asks a later Opening for no moment that was picked in the Show before it', () => {
+  it.effect('asks a later Opening for no moment that was picked in the Show before it', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -109,7 +109,7 @@ describe('useShowPosition, as a Show is told to play or to pause', () => {
     });
   });
 
-  it.live('asks for the picked moment again where the Stage refused the first command for it', () => {
+  it.effect('asks for the picked moment again where the Stage refused the first command for it', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -130,7 +130,7 @@ describe('useShowPosition, as a Show is told to play or to pause', () => {
     });
   });
 
-  it.live('asks for no moment where the Show is told to play twice before the Stage answers', () => {
+  it.effect('asks for no moment where the Show is told to play twice before the Stage answers', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -145,7 +145,7 @@ describe('useShowPosition, as a Show is told to play or to pause', () => {
     });
   });
 
-  it.live('keeps a moment that waits for a busy Stage, where the Show is told to play before the Stage hears of it', () => {
+  it.effect('keeps a moment that waits for a busy Stage, where the Show is told to play before the Stage hears of it', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 

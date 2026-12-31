@@ -3,7 +3,7 @@ import { Array, Cause, Console, Effect, Function, Option, Path, Schema } from 'e
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { type PlacementFlags, placementFlags, stagePlacement } from '#src/app/cli/placement-flags.ts';
-import { schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { fileFlag, schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { verifyCaptureFiles, verifySequence } from '#src/features/captures/api/capture-files.ts';
 import { completeRecord, recordLongestFrames } from '#src/features/captures/api/capture-record.ts';
@@ -16,7 +16,7 @@ import { type RunEnd, runUnattended } from '#src/features/engine-runs/api/engine
 import { cleanGame } from '#src/features/engine-runs/api/game-run.ts';
 import { captureRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import type { Resolution } from '#src/features/placement/model/resolution.ts';
-import { OPENING_VIEW } from '#src/features/placement/model/stage-opening.ts';
+import { LAUNCH_VIEW } from '#src/features/placement/model/stage-launch.ts';
 import { readFrameTimes } from '#src/features/profile/lib/read-profile.ts';
 import { type LongFrame, longFrameText, requireLongestFrames } from '#src/features/profile/model/longest-frames.ts';
 import { requireRequestable } from '#src/features/sitting/model/requested-capture.ts';
@@ -56,7 +56,7 @@ const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlag
     perfSeconds: flags.perf,
     resolution: flags.resolution,
     sequence: yield* Effect.fromResult(requireSequence(flags)),
-    view: Option.getOrElse(flags.view, Function.constant(OPENING_VIEW)),
+    view: Option.getOrElse(flags.view, Function.constant(LAUNCH_VIEW)),
     warning: flags.warning,
   };
 
@@ -209,7 +209,7 @@ export const captureCommand = Command.make(
     ),
     name: schemaFlag(Primitive.String, 'name', CaptureName).pipe(Flag.withDefault(DEFAULT_CAPTURE_NAME), Flag.withDescription('The name the files are written under, in Saved/Agent/: letters, digits, _, . and -')),
     perf: schemaFlag(Primitive.Int, 'perf', Schema.Int.check(atLeast(1))).pipe(Flag.optional, Flag.withDescription('Also record this many seconds of frame, game, render and GPU times after the frame, and name the longest frames with their moment')),
-    request: schemaFlag(Primitive.FileText, 'request', RequestBodies).pipe(
+    request: fileFlag('request', RequestBodies).pipe(
       Flag.atLeast(0),
       Flag.withDescription(
         'Send the stage the request in this JSON file, or each of the list it holds, before the frame: the body of a call to /remote/object/call, as the docs show it. Repeat it for more; they are sent in order, and the capture fails where the stage refuses one. The moment is held; not with --playing, --perf, --sequence or --warning, and in the --opening none that programs the stage, which the Opening plays without',

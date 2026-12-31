@@ -116,7 +116,7 @@ describe('Capture request', () => {
     assertSome(seconds, 88.833333);
   });
 
-  it('capturePlacement starts a playing sequence with no moment asked so that its first frame shows where the stage opens', () => {
+  it('capturePlacement starts a playing sequence with no moment asked so that its first frame shows where the stage launches', () => {
     const { seconds } = capturePlacement({
       ...SEQUENCE,
       isPlaying: true,

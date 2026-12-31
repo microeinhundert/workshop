@@ -1,26 +1,54 @@
-import { Array, Option, Predicate } from 'effect';
+import { Array, Option, Predicate, String } from 'effect';
 
 import { type AutomationReportUnreadable, AutomationTestsUnreported } from '#src/features/automation-tests/model/automation-failures.ts';
-import { type BadEnd, logLine } from '#src/features/engine-runs/model/bad-end.ts';
+import { type BadEnd, logLine, resultLine } from '#src/features/engine-runs/model/bad-end.ts';
+
+/**
+ * Whether a run's log says that no test matched what the run was
+ * to test, after which the engine ends without a report of any.
+ */
+export const saysNoneMatched = String.includes("LogAutomationCommandLine: Error: No automation tests matched '");
 
 /**
  * What names the result file of a run that crashed, where it says so.
  */
 const resultLines = (crashResult: Option.Option<string>) => {
-  return Array.map(Option.toArray(crashResult), (file) => {
-    return `The run’s result: ${file}`;
-  });
+  return Array.map(Option.toArray(crashResult), resultLine);
 };
 
 /**
- * What a run says of its bad end where the report of its tests was already written, which
- * stays the verdict: that the engine crashed as it exited, where the run's result file
- * says so, with that file, or else that it did not exit as it should; and how it ended.
+ * What a run left that ended badly once its verdict stood: what its log
+ * tells of a crash, the result file that tells of one, and the log.
  */
-export const lateEnd = (end: BadEnd, crashResult: Option.Option<string>) => {
-  const how = Option.isSome(crashResult) ? 'crashed as it exited' : 'did not exit as it should';
+interface LateLeavings {
+  readonly crash: Option.Option<readonly string[]>;
+  readonly crashResult: Option.Option<string>;
+  readonly log: string;
+}
 
-  return Array.join([`The engine ${how}, after the tests had written their report: ${end.message}`, ...resultLines(crashResult)], '\n');
+/**
+ * What a run says of its bad end once its verdict stood, `after` what: that the engine
+ * crashed as it exited, where the run's log or its result file says so, with what they
+ * tell of it, or else that it did not exit as it should; how it ended, and the log.
+ */
+export const lateEnd = (after: string, end: BadEnd, { crash, crashResult, log }: LateLeavings) => {
+  const told = [...Option.getOrElse(crash, Array.empty<string>), ...resultLines(crashResult)];
+  const how = Array.isReadonlyArrayNonEmpty(told) ? 'crashed as it exited' : 'did not exit as it should';
+
+  return Array.join([`The engine ${how}, after ${after}: ${end.message}`, ...told, logLine(log)], '\n');
+};
+
+/**
+ * The codes the engine exits with where it stops itself: past its hour,
+ * without a line of log for ten minutes and as a thread hangs (`RunResult.h`).
+ */
+const WATCHDOG_CODES = [124, 125, 126];
+
+/**
+ * Whether the engine exited by itself, if not with 0, and was not ended by its watchdog.
+ */
+export const isOwnExit = (end: BadEnd) => {
+  return Predicate.isTagged(end, 'EngineRunFailed') && !Array.contains(WATCHDOG_CODES, end.exitCode);
 };
 
 /**

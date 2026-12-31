@@ -1,12 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { deepStrictEqual } from '@effect/vitest/utils';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Array, Effect, Function, Ref, String } from 'effect';
 
-import { ClangTidyUnusable, LintFindingsReported, LintUnitsFailed } from '#src/features/source-lint/model/lint-failures.ts';
-import { answering, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
-import { MISSING_CLANG_TIDY, scriptedClangTidy } from '#tests/helpers/stand-in-clang-tidy.ts';
+import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
+import type { TidyRequest } from '#src/features/source-lint/model/clang-tidy-port.ts';
+import { ClangTidyTimedOut, ClangTidyUnusable, LintFindingsReported, LintUnitsFailed } from '#src/features/source-lint/model/lint-failures.ts';
+import { answering, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
+import { MISSING_CLANG_TIDY, printingTidy, scriptedClangTidy } from '#tests/helpers/stand-in-clang-tidy.ts';
 import { CUES, LASERS } from '#tests/helpers/stand-in-compile-database.ts';
 
 /**
@@ -42,6 +44,45 @@ const CUES_ERROR: StandInFinding = {
  */
 const ENGINE_HEADER_ERROR = "Runtime/CoreUObject/Public/UObject/UObjectGlobals.h:2183:31: error: incomplete type 'UTexture' named in nested name specifier [clang-diagnostic-error]";
 
+/**
+ * A stand-in clang-tidy that finds nothing, and runs out of time on {@link CUES} as often as given before it finishes
+ * it: with the sources it tried, in the order of their runs.
+ */
+const slowClangTidy = Effect.fnUntraced(function* (timeOuts: number) {
+  const tried = yield* Ref.make<readonly string[]>([]);
+
+  /**
+   * Records the source of a run, and finishes it unless it is still to run out of time.
+   */
+  const run = Effect.fnUntraced(function* ({ file }: TidyRequest) {
+    const source = String.slice(file, projectOf(file).length + 1);
+    const runs = yield* Ref.updateAndGet(tried, Array.append(source));
+
+    const count = Array.countBy(runs, (earlier) => {
+      return earlier === source;
+    });
+
+    if (source === CUES && count <= timeOuts) {
+      return yield* ClangTidyTimedOut.make({
+        file,
+        message: `clang-tidy did not finish ${source}.`,
+      });
+    }
+
+    return printingTidy('');
+  });
+
+  return {
+    clangTidy: ClangTidy.of({
+      find: Effect.succeed({
+        run,
+        version: formatter.version,
+      }),
+    }),
+    tried,
+  };
+});
+
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
@@ -72,6 +113,36 @@ layer(NodeServices.layer, {
       );
       assert.lengthOf(asked, 2);
       assert.deepStrictEqual(printed, [`${LASERS}:3:7 misc-use-internal-linkage function 'Sweep' can be made static or moved into an anonymous namespace`]);
+    });
+  });
+
+  it.effect('tries a unit that ran out of time once more after the others, and passes where it then finishes', () => {
+    return Effect.gen(function* () {
+      const { clangTidy, tried } = yield* slowClangTidy(1);
+      const { printed, result } = yield* runLint([], clangTidy);
+      const sources = yield* Ref.get(tried);
+
+      assertSuccess(result, undefined);
+      assert.deepStrictEqual(sources, [CUES, LASERS, CUES]);
+      assert.deepStrictEqual(printed, ['1 translation unit ran out of time, as on a busy machine: trying once more, now that the others are done', `clang-tidy ${formatter.version} found nothing in the 2 translation units of Source/`]);
+    });
+  });
+
+  it.effect('fails with LintUnitsFailed, not with a finding, where a unit runs out of time again', () => {
+    return Effect.gen(function* () {
+      const { clangTidy, tried } = yield* slowClangTidy(2);
+      const { project, result } = yield* runLint([], clangTidy);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const sources = yield* Ref.get(tried);
+
+      deepStrictEqual(
+        failure,
+        LintUnitsFailed.make({
+          files: [`${project}/${CUES}`],
+          message: `clang-tidy did not finish or did not fix 1 of the 2 translation units of Source/:\n- clang-tidy did not finish ${CUES}.`,
+        }),
+      );
+      assert.deepStrictEqual(sources, [CUES, LASERS, CUES]);
     });
   });
 

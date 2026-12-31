@@ -6,7 +6,7 @@ import { Array, Effect, Option } from 'effect';
 import { mounted, moved, PAUSED, pausedAt, PLAYING, playingAt, settled } from '#tests/helpers/shown-position.ts';
 
 describe('useShowPosition', () => {
-  it.live('leaves a Show playing that began to play while a hand was on its timeline', () => {
+  it.effect('leaves a Show playing that began to play while a hand was on its timeline', () => {
     return Effect.gen(function* () {
       const { asked, say, show } = yield* mounted;
 
@@ -24,7 +24,7 @@ describe('useShowPosition', () => {
     });
   });
 
-  it.live('asks the Stage one thing at a time, and of what waits only the last', () => {
+  it.effect('asks the Stage one thing at a time, and of what waits only the last', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -49,7 +49,7 @@ describe('useShowPosition', () => {
     });
   });
 
-  it.live('plays a Show that was told to while the Stage was busy, also where its timeline is moved after that', () => {
+  it.effect('plays a Show that was told to while the Stage was busy, also where its timeline is moved after that', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -65,7 +65,7 @@ describe('useShowPosition', () => {
     });
   });
 
-  it.live('plays a Show that was told to, also where its timeline is moved before the Stage says that it plays', () => {
+  it.effect('plays a Show that was told to, also where its timeline is moved before the Stage says that it plays', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -80,7 +80,7 @@ describe('useShowPosition', () => {
     });
   });
 
-  it.live('leaves a Show paused whose Stage refused to play it, where its timeline is moved after that', () => {
+  it.effect('leaves a Show paused whose Stage refused to play it, where its timeline is moved after that', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -99,7 +99,7 @@ describe('useShowPosition', () => {
     });
   });
 
-  it.live('takes a moment that was not let go of yet with the Show as it plays, and asks for it once', () => {
+  it.effect('takes a moment that was not let go of yet with the Show as it plays, and asks for it once', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -121,7 +121,7 @@ describe('useShowPosition', () => {
     });
   });
 
-  it.live('keeps the timeline nowhere where a hand lets go of a Show that is gone', () => {
+  it.effect('keeps the timeline nowhere where a hand lets go of a Show that is gone', () => {
     return Effect.gen(function* () {
       const { asked, say, show } = yield* mounted;
 
@@ -144,7 +144,7 @@ describe('useShowPosition', () => {
     });
   });
 
-  it.live('asks nothing more of a Stage that closed while something waited', () => {
+  it.effect('asks nothing more of a Stage that closed while something waited', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -160,6 +160,24 @@ describe('useShowPosition', () => {
       const commands = yield* asked;
 
       assert.lengthOf(commands, 1);
+    });
+  });
+
+  it.effect('tells of a move that still waits for its turn that its Show has gone', () => {
+    return Effect.gen(function* () {
+      const { isLastWanted, say, show } = yield* mounted;
+
+      say(PLAYING);
+      moved(show(), 10);
+
+      const before = isLastWanted();
+
+      say({
+        ...PLAYING,
+        isThere: false,
+      });
+
+      assert.deepStrictEqual([before, isLastWanted()], [true, false]);
     });
   });
 });
