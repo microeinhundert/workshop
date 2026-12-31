@@ -13,6 +13,15 @@ export const reports = (file: string, text: string) => {
 };
 
 /**
+ * Why the fixer leaves what the check finds in a file's text to a person, for each finding that says so.
+ */
+export const reasons = (file: string, text: string) => {
+  return Array.flatMap(reports(file, text), (report) => {
+    return Array.drop(/ \(by hand, since (.+)\)$/u.exec(report) ?? [], 1);
+  });
+};
+
+/**
  * What the check finds in a file's text, each as `<line> <rule>`.
  */
 export const reportedRules = (file: string, text: string) => {
