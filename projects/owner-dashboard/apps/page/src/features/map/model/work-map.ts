@@ -1,5 +1,5 @@
 import type { MapConnection } from '@microeinhundert/flow-map';
-import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
+import { type DocumentId, DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Filter, Option, Struct } from 'effect';
 
 import { connectionsOf, followersOf } from '#src/features/map/model/connection.ts';
@@ -140,4 +140,15 @@ export const workMap = ({ gates: allGates, sessions: allSessions, streams }: Pla
     gates,
     streams: inStreams(rows, streams),
   };
+};
+
+/**
+ * The tasks of the owner that stand on the map.
+ */
+export const tasksOnMap = ({ gates }: WorkMap): readonly DocumentId[] => {
+  const tasks = Array.filter(gates, ({ kind }) => {
+    return kind === 'task';
+  });
+
+  return Array.map(tasks, Struct.get('id'));
 };

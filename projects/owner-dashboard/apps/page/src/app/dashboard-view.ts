@@ -40,7 +40,7 @@ interface DueThings {
 /**
  * What the parts of the page show together.
  */
-interface DashboardView extends DueThings {
+export interface DashboardView extends DueThings {
   readonly appointment: Option.Option<Appointment>;
   readonly headline: Headline;
   readonly map: WorkMap;

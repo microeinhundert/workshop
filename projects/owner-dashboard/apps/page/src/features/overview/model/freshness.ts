@@ -7,7 +7,7 @@ import { momentWords } from '#src/shared/model/moment-words.ts';
 /**
  * How far what the page shows can be trusted.
  */
-interface Freshness {
+export interface Freshness {
   /**
    * Whether the owner should not rely on it.
    */
