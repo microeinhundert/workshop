@@ -7,7 +7,7 @@ import { Effect, pipe, Runtime, String } from 'effect';
 
 import { AutomationTestsFailed, AutomationTestsUnreported } from '#src/features/automation-tests/model/automation-failures.ts';
 import { runFilesStem, withEngineResult, withRunLog } from '#tests/helpers/agent-runs.ts';
-import { UNCRASHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
+import { UNCRASHED_TEST_LOG, UNMATCHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
 import { CRASHED, SHORT_CRASHED_RESULT_TEXT, withCrashResult } from '#tests/helpers/crash-results.ts';
 import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { type EngineWrites, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
@@ -91,6 +91,39 @@ layer(NodeServices.layer)('Test command, where the engine ends otherwise than it
 
       assertSuccess(value.result, undefined);
       assert.strictEqual(errorText, 'The engine did not exit as it should, after the tests had written their report: The Automation tests ended with exit code 126');
+    });
+  });
+
+  it.effect.each([
+    {
+      answer: signalled('SIGSEGV'),
+      how: 'did not exit as it should',
+      message: 'with the signal SIGSEGV.',
+      result: '{"reason": "ok"}',
+    },
+    {
+      answer: CRASHED,
+      how: 'crashed as it exited',
+      message: 'with exit code 3',
+      result: SHORT_CRASHED_RESULT_TEXT,
+    },
+    {
+      answer: {
+        ...CRASHED,
+        exitCode: 125,
+      },
+      how: 'did not exit as it should',
+      message: 'with exit code 125',
+      result: '{"reason": "no_progress"}',
+    },
+  ])('test says beside a filter that matches no test that the engine ended $message', ({ answer, how, message, result }) => {
+    return Effect.gen(function* () {
+      const { errorText } = yield* endingWith(answer, (effect) => {
+        return withEngineResult(result)(withRunLog(UNMATCHED_TEST_LOG)(effect));
+      });
+
+      assert.include(errorText, `The engine ${how}, after it had found no test to run: The Automation tests ended ${message}`);
+      assert.include(errorText, 'No Automation test ran: the engine found no test named Perihelion.*.');
     });
   });
 

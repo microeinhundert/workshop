@@ -82,6 +82,7 @@ layer(NodeServices.layer, {
         }),
       );
       assert.include(logText, 'Source/Stage.Target.cs:1 doc-form: ');
+      assert.include(logText, '(by hand, as every comment of C#)');
       assert.notInclude(logText, '--fix');
     });
   });

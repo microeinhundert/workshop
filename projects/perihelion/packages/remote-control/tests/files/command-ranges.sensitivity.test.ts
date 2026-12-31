@@ -101,6 +101,15 @@ const RANGE_CHANGES: readonly RangeChange[] = [
   {
     change: {
       file: 'commandRanges',
+      from: 'Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0)',
+      to: 'Digest(TEXT("SetShow.Command.Screens.WallLevel"))',
+    },
+    differences: ['SetShow.Command.Screens.WallLevel: the stage takes a text, a SHA-256 in small hexadecimal digits, the client 0 to 1'],
+    what: 'digest in place of a number',
+  },
+  {
+    change: {
+      file: 'commandRanges',
       from: 'Table.Add(Ranged(Path + Channel, 0.0, 1.0));',
       to: 'Table.Add(Ranged(Path + Channel, 0.0, 2.0));',
     },
@@ -211,19 +220,36 @@ layer(StageCpp.layer)('The drift check against a changed stage', (it) => {
     });
   });
 
-  it.effect('reads a renamed value of an enum as a difference', () => {
+  it.effect.each([
+    {
+      from: 'FrontRow UMETA',
+      name: 'an enumerator renamed under its old display name, which a request no longer finds',
+      named: 'Barricade (shown as FrontRow)',
+      to: 'Barricade UMETA',
+    },
+    {
+      from: 'DisplayName = "FrontRow"',
+      name: 'a display name changed alone, which an answer over HTTP gives',
+      named: 'FrontRow (shown as Barricade)',
+      to: 'DisplayName = "Barricade"',
+    },
+    {
+      from: 'FrontRow UMETA(DisplayName = "FrontRow")',
+      name: 'a display name left out, for which the engine makes one of several words',
+      named: 'FrontRow (shown as Front Row)',
+      to: 'FrontRow',
+    },
+  ])('reads as a difference of a View $name', ({ from, named, to }) => {
     return Effect.gen(function* () {
       const { headers } = yield* StageCpp;
 
       const renamed = Array.map(headers, (header) => {
-        return String.replace(header, 'GapColumns', 'Columns');
+        return String.replace(header, from, to);
       });
 
       const differences = yield* Effect.fromResult(requireEnumDifferences(renamed));
 
-      assert.deepStrictEqual(differences, [
-        'SetFixtures.Command.Fixtures[].Group: the stage names Apron, RearTruss, Rails, Ladders, BackRow, FlownFront, FlownSecond, FlownThird, FlownRear, Columns, the client Apron, RearTruss, Rails, Ladders, BackRow, FlownFront, FlownSecond, FlownThird, FlownRear, GapColumns',
-      ]);
+      assert.deepStrictEqual(differences, [`SetView.Command.View: the stage names Floor, InCrowd, Crane, Booth, Stage, Hall, ${named}, the client Floor, InCrowd, Crane, Booth, Stage, Hall, FrontRow`]);
     });
   });
 });

@@ -46,9 +46,9 @@ export interface CommentFinding {
 }
 
 /**
- * A finding as it concerns some changes of its file, at the first line of it that has changed: none where none has, and
- * settled by `--fix` only where the whole comment has. A file that cannot be read on concerns every change,
- * and the balance of a comment none but one of the whole comment, since `--fix` leaves a comment changed in part.
+ * A finding as it concerns some changes of its file, at the first line of it that has changed: none where none has. A
+ * file that cannot be read on concerns every change, and the balance of a comment none but one of the whole comment,
+ * since a change of one line is not to blame for how the others are broken.
  */
 export const findingAmong = (changes: readonly LineRange[]) => {
   return (finding: CommentFinding): Option.Option<CommentFinding> => {
@@ -62,18 +62,21 @@ export const findingAmong = (changes: readonly LineRange[]) => {
     const among = Option.map(changed, (line): CommentFinding => {
       return {
         ...finding,
-        fixable: Option.filter(finding.fixable, (comment) => {
-          return haveChanged(changes, comment);
-        }),
         line,
       };
     });
 
-    const settled = Option.filter(among, ({ fixable, rule }) => {
-      return rule !== 'comment-balance' || Option.isSome(fixable);
+    const blamed = Option.filter(among, ({ fixable, rule }) => {
+      if (rule !== 'comment-balance') {
+        return true;
+      }
+
+      return Option.exists(fixable, (comment) => {
+        return haveChanged(changes, comment);
+      });
     });
 
-    return Option.orElse(settled, () => {
+    return Option.orElse(blamed, () => {
       return Option.liftPredicate(finding, ({ rule }) => {
         return rule === 'unreadable';
       });

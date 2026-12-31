@@ -2,6 +2,7 @@ import { Option, pipe } from 'effect';
 import { afterEach, expect } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { hasPassed } from '#src/shared/lib/story-outcome.ts';
 import { storyPicture } from '#src/shared/model/story-picture.ts';
 
 /**
@@ -11,11 +12,12 @@ afterEach(async ({ story, task }) => {
   const picture = pipe(
     storyPicture(task.meta, story?.tags ?? []),
     Option.filter(() => {
-      return task.result?.state !== 'fail';
+      return hasPassed(task);
     }),
   );
 
   if (Option.isSome(picture)) {
-    await expect(page.elementLocator(document.body)).toMatchScreenshot(picture.value);
+    // Soft, so that the same run goes on to the accessibility of the story and tells both.
+    await expect.soft(page.elementLocator(document.body)).toMatchScreenshot(picture.value);
   }
 });

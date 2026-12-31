@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, MutableRef, Option } from 'effect';
+import { Array, Effect, MutableRef, Option } from 'effect';
 import { createElement, useLayoutEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -101,9 +101,17 @@ export const moved = ({ hold, release }: ShowPosition, moment: number) => {
 };
 
 /**
- * Lets everything that waits for no more than its turn happen.
+ * How many turns of the scheduler a test lets pass before it looks: far more than an answer takes to
+ * bring the next move, though a number of turns is no proof that nothing more was to come.
  */
-export const settled = Effect.sleep(Duration.millis(20));
+const SETTLING_TURNS = 16;
+
+/**
+ * Lets everything that waits for no more than its turn happen, and what comes of that, a few times over.
+ */
+export const settled = Effect.repeat(Effect.yieldNow, {
+  times: SETTLING_TURNS,
+});
 
 /**
  * A page that goes with the scope it was mounted in.

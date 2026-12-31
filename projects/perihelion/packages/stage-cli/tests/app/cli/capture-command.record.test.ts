@@ -81,7 +81,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('names, where no flag does, the View and the second the stage opens on, a sequence that plays included', () => {
+  it.effect('names, where no flag does, the View and the second the stage launches at, a sequence that plays included', () => {
     return Effect.gen(function* () {
       const frame = yield* takenWith([]);
       const sequence = yield* takenWith(['--playing', '--sequence', '60']);

@@ -157,9 +157,12 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
     }),
   },
   {
-    answers: LIGHTS_ANSWER,
+    answers: Option.some({
+      client: StageAnswer,
+      isAlone: true,
+      wire: WireStageAnswer,
+    }),
     description: 'Stores SVG drawings for the LED panels under names, and answers once they are stored. What shows one changes with it.',
-    isAnswerAlone: true,
     name: 'SetScreenDrawings',
     operation: 'setScreenDrawings',
     takes: Option.some({
