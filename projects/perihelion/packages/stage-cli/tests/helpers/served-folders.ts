@@ -25,8 +25,8 @@ export const SERVED_FILES = {
 };
 
 /**
- * Serves a folder until the test ends: what fetches a path of it,
- * and what lets the time pass until the folder has been looked at again.
+ * Serves a folder until the test ends: what fetches a path of it, what lets the time pass until the
+ * folder has been looked at again, and what does so until a file written before has its ID.
  */
 export const serving = Effect.fnUntraced(function* (folder: string) {
   const given = yield* Deferred.make<string>();
@@ -43,19 +43,23 @@ export const serving = Effect.fnUntraced(function* (folder: string) {
   );
 
   const port = yield* Deferred.await(given);
+  const lookedAgain = Effect.andThen(TestClock.adjust(LOOK), untilSleeping(fiber, LOOK));
 
   return {
     fetched: (path: string) => {
       return fetchedFrom(port, path);
     },
-    lookedAgain: Effect.andThen(TestClock.adjust(LOOK), untilSleeping(fiber, LOOK)),
+    lookedAgain,
     port,
+    settled: Effect.andThen(lookedAgain, lookedAgain),
   };
 });
 
 /**
- * The lines printed so far.
+ * The lines printed so far that tell an ID.
  */
-export const printedLines = Effect.map(TestConsole.logLines, (lines) => {
-  return Array.filter(String.split(printedText(lines), '\n'), String.isNonEmpty);
+export const printedIds = Effect.map(TestConsole.logLines, (lines) => {
+  return Array.filter(String.split(printedText(lines), '\n'), (line) => {
+    return /^(?:Score|Track) /u.test(line);
+  });
 });

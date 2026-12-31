@@ -2,7 +2,8 @@ import { absentWhenMissing, folderEntries } from '@microeinhundert/effect-kit';
 import { hashOf, type OpenedFile, openFile } from '@microeinhundert/perihelion-stage-files';
 import { Array, Effect, FileSystem, Function, Option, Order, Path, type Predicate, String, Struct } from 'effect';
 
-import { type FolderItem, isUnchanged, type ItemPlace, knownItem, printOf } from '#src/features/served-folder/model/folder-item.ts';
+import { type FolderItem, isUnchanged, type ItemPlace, printOf, seenBefore, type SeenFile } from '#src/features/served-folder/model/folder-item.ts';
+import { type FolderLook, NOTHING_FOUND, together } from '#src/features/served-folder/model/folder-look.ts';
 
 /**
  * Whether an entry is a folder. A symbolic link to a folder is none, so it is not followed.
@@ -69,58 +70,109 @@ const placesIn = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * What lies at a place, none where there is no file or where it is still being written. Its
- * content is read only where the file is another than it was when it was last looked at.
+ * What an open file is since the look before, where there was one: an item, whose content is
+ * read only where it is no item yet, or a file that may still be written. An empty one is neither.
  */
-const itemAt = Effect.fnUntraced(
-  function* (place: ItemPlace, known: readonly FolderItem[]) {
+const lookAtFile = Effect.fnUntraced(function* (place: ItemPlace, { bytes, info, size }: OpenedFile, before: Option.Option<FolderLook>) {
+  const { items, unsettled } = Option.getOrElse(before, Function.constant(NOTHING_FOUND));
+  const known = seenBefore(items, place, info);
+
+  if (size === 0 || Option.isSome(known)) {
+    return {
+      ...NOTHING_FOUND,
+      items: Option.toArray(known),
+    };
+  }
+
+  const seen: SeenFile = {
+    ...place,
+    print: printOf(info),
+  };
+
+  if (Option.isSome(before) && Option.isNone(seenBefore(unsettled, place, info))) {
+    return {
+      ...NOTHING_FOUND,
+      unsettled: [seen],
+    };
+  }
+
+  const hash = yield* hashOf(bytes);
+
+  return {
+    ...NOTHING_FOUND,
+    items: [
+      {
+        ...seen,
+        hash,
+      },
+    ],
+  };
+});
+
+/**
+ * Looks at one place of a folder. Where its file cannot be read, what was known of it stays.
+ */
+const lookAtPlace = Effect.fnUntraced(
+  function* (place: ItemPlace, before: Option.Option<FolderLook>) {
     const opened = yield* openFile(place.file);
 
     if (Option.isNone(opened)) {
-      return Option.none<FolderItem>();
+      return NOTHING_FOUND;
     }
 
-    const { bytes, info } = opened.value;
-    const before = knownItem(known, place, info);
-
-    if (Option.isSome(before)) {
-      return before;
-    }
-
-    return Option.some<FolderItem>({
-      ...place,
-      hash: yield* hashOf(bytes),
-      print: printOf(info),
-    });
+    return yield* lookAtFile(place, opened.value, before);
   },
   Effect.scoped,
   // The file was written while it was read, or went.
   Effect.catchReasons('PlatformError', {
-    NotFound: Function.constant(Effect.succeedNone),
-    UnexpectedEof: Function.constant(Effect.succeedNone),
+    NotFound: Function.constant(Effect.succeed(NOTHING_FOUND)),
+    UnexpectedEof: Function.constant(Effect.succeed(NOTHING_FOUND)),
   }),
+  (looking, { file }, before) => {
+    return Effect.catchTag(looking, 'PlatformError', ({ message }) => {
+      const { items } = Option.getOrElse(before, Function.constant(NOTHING_FOUND));
+
+      return Effect.succeed<FolderLook>({
+        ...NOTHING_FOUND,
+        items: Array.filter(items, (item) => {
+          return item.file === file;
+        }),
+        unreadable: [message],
+      });
+    });
+  },
 );
 
 /**
- * The Tracks and the Scores of a folder, named by its real path, without a link on
- * the way. What is known from an earlier look is not read again where its file is the
- * same. Fails with the platform's error where something that is there cannot be read.
+ * Looks for the Tracks and the Scores of a folder, named by its real path, without a link on the way. The first look
+ * takes every file as it is, a later one gives an ID only to a file that is the same as at the look before. What
+ * cannot be read is told of, and keeps nothing else from being found.
  */
-export const folderItems = Effect.fn('folderItems')(function* (folder: string, known: readonly FolderItem[]) {
-  const places = yield* placesIn(folder);
+export const lookInFolder = Effect.fn('lookInFolder')(
+  function* (folder: string, before: Option.Option<FolderLook>) {
+    const places = yield* placesIn(folder);
 
-  const items = yield* Effect.forEach(
-    places,
-    (place) => {
-      return itemAt(place, known);
-    },
-    {
-      concurrency: 1,
-    },
-  );
+    const looks = yield* Effect.forEach(
+      places,
+      (place) => {
+        return lookAtPlace(place, before);
+      },
+      {
+        concurrency: 1,
+      },
+    );
 
-  return Array.getSomes(items);
-});
+    return together(looks);
+  },
+  (looking, _folder, before) => {
+    return Effect.catchTag(looking, 'PlatformError', ({ message }) => {
+      return Effect.succeed<FolderLook>({
+        ...Option.getOrElse(before, Function.constant(NOTHING_FOUND)),
+        unreadable: [message],
+      });
+    });
+  },
+);
 
 /**
  * The file of an item, open for the scope, none where it is no longer the one

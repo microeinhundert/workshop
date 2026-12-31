@@ -6,7 +6,7 @@ import { HttpClient } from 'effect/http';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { countingReads } from '#tests/helpers/served-files.ts';
-import { printedLines, serving } from '#tests/helpers/served-folders.ts';
+import { printedIds, serving } from '#tests/helpers/served-folders.ts';
 
 /**
  * The size of a Track's sound of a quarter of an hour, 16 bits and two channels at 48 kHz.
@@ -29,7 +29,7 @@ const askedForLongSound = Effect.fnUntraced(function* (read: Ref.Ref<number>) {
   yield* fileSystem.truncate(file, LONG_SOUND);
 
   const { port } = yield* serving(folder).pipe(countingReads(read));
-  const printed = yield* printedLines;
+  const printed = yield* printedIds;
   const id = pipe(printed, Array.join('\n'), String.replace(/^Track (?<id>[\da-f]{64}) tracks\/long$/u, '$<id>'));
 
   yield* Ref.set(read, 0);

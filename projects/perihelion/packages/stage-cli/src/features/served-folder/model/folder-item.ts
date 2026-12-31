@@ -17,12 +17,18 @@ export interface ItemPlace {
 type FilePrint = Pick<FileSystem.File.Info, 'ino' | 'mtime' | 'size'>;
 
 /**
- * A Track or a Score of a folder: its place, the hash of its file's content, which is the ID a Stage
- * asks for it by, and the print of the file as it was when the hash was taken.
+ * A file at a place, with its print as it was when it was looked at.
  */
-export interface FolderItem extends ItemPlace {
-  readonly hash: string;
+export interface SeenFile extends ItemPlace {
   readonly print: FilePrint;
+}
+
+/**
+ * A Track or a Score of a folder: its file as it was when the hash of its
+ * content was taken, and that hash, which is the ID a Stage asks for it by.
+ */
+export interface FolderItem extends SeenFile {
+  readonly hash: string;
 }
 
 /**
@@ -33,28 +39,17 @@ export const printOf = (info: FileSystem.File.Info): FilePrint => {
 };
 
 /**
- * Whether a file is still what it was when an item was made of it.
+ * Whether a file is still what it was when it was looked at.
  */
-export const isUnchanged = (item: FolderItem, info: FileSystem.File.Info) => {
-  return Equal.equals(item.print, printOf(info));
+export const isUnchanged = (seen: SeenFile, info: FileSystem.File.Info) => {
+  return Equal.equals(seen.print, printOf(info));
 };
 
 /**
- * The item already made of the file at a place, none where the file is another by now.
+ * What an earlier look found at a place, none where the file is another by now.
  */
-export const knownItem = (known: readonly FolderItem[], { file }: ItemPlace, info: FileSystem.File.Info): Option.Option<FolderItem> => {
-  return Array.findFirst(known, (item) => {
-    return item.file === file && isUnchanged(item, info);
-  });
-};
-
-/**
- * The items a folder did not hold before, one whose content changed included.
- */
-export const newItems = (items: readonly FolderItem[], before: readonly FolderItem[]) => {
-  return Array.filter(items, ({ hash, name }) => {
-    return !Array.some(before, (known) => {
-      return known.hash === hash && known.name === name;
-    });
+export const seenBefore = <Seen extends SeenFile>(earlier: readonly Seen[], { file }: ItemPlace, info: FileSystem.File.Info): Option.Option<Seen> => {
+  return Array.findFirst(earlier, (seen) => {
+    return seen.file === file && isUnchanged(seen, info);
   });
 };

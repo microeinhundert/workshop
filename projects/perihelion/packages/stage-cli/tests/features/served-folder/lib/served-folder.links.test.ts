@@ -5,7 +5,7 @@ import { Effect, FileSystem, Layer } from 'effect';
 
 import { serveFolder } from '#src/features/served-folder/lib/served-folder.ts';
 import { idOf } from '#tests/helpers/served-files.ts';
-import { printedLines, SERVED_FILES, serving } from '#tests/helpers/served-folders.ts';
+import { printedIds, SERVED_FILES, serving } from '#tests/helpers/served-folders.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
@@ -34,7 +34,7 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const sound = yield* idOf('a secret sound');
       const score = yield* fetched(`/scores/${secret}.json`);
       const track = yield* fetched(`/tracks/${sound}/sound.wav`);
-      const printed = yield* printedLines;
+      const printed = yield* printedIds;
 
       assert.deepStrictEqual([score, track], ['404', '404']);
       assert.lengthOf(printed, 2);

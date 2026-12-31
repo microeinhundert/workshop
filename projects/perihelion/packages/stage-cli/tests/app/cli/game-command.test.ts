@@ -2,9 +2,10 @@ import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { STAGE_PORT_VARIABLE } from '@microeinhundert/perihelion-stage-files';
-import { forkUntilSleeping, HANGING, inRealTime, scriptedSpawner, type StartedProcess, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, HANGING, inRealTime, printedText, scriptedSpawner, type StartedProcess, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, Layer, Option, pipe, Predicate, Record, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
+import { TestConsole } from 'effect/testing';
 
 import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { fetchedFrom, idOf } from '#tests/helpers/served-files.ts';
@@ -57,7 +58,10 @@ const portOf = (processes: readonly StartedProcess[]) => {
   );
 };
 
-layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici))('Game command', (it) => {
+// A test console per case, so each reads only what its own run printed.
+layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
+  buildPerTest: true,
+})('Game command', (it) => {
   it.effect('serves a folder for as long as the game runs, and tells the game the port', () => {
     return Effect.gen(function* () {
       const engine = yield* engineRoot;
@@ -86,12 +90,14 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici))('Game command
 
       const port = yield* Effect.fromOption(portOf(processes));
       const during = yield* fetchedFrom(port, `/scores/${score}.json`);
+      const printed = yield* Effect.map(TestConsole.logLines, printedText);
 
       yield* Fiber.interrupt(running);
 
       const after = yield* Effect.flip(fetchedFrom(port, `/scores/${score}.json`));
 
       assert.strictEqual(during, 'the score');
+      assert.include(printed, `Serving ${folder} at http://127.0.0.1:${port}\n`);
       assert.strictEqual(after.reason._tag, 'TransportError');
     });
   });
