@@ -1,2 +1,0 @@
-- heading "A stream without a title" [level=3]
-- paragraph: Whoever orders in the morning has their bread at noon.

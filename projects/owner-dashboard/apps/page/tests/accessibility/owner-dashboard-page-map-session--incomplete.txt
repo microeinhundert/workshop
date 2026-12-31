@@ -1,2 +1,0 @@
-- paragraph: At work
-- heading "A session without a title" [level=4]

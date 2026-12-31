@@ -1,8 +1,8 @@
+import { Folded } from '@microeinhundert/flow-map/parts';
 import { Array } from 'effect';
 import type { ReactElement } from 'react';
 
 import { EntryList } from '#src/shared/ui/entry-list.tsx';
-import { Folded } from '#src/shared/ui/folded.tsx';
 
 /**
  * What is seen of a list at once.

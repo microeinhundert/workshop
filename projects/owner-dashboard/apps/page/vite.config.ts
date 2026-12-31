@@ -16,7 +16,7 @@ const CHECKS = packageConfig({
         'import/no-unassigned-import': [
           'error',
           {
-            allow: ['#src/**/*.css'],
+            allow: ['#src/**/*.css', '@microeinhundert/flow-map/folded.css'],
           },
         ],
       },
@@ -45,7 +45,7 @@ const CHECKS = packageConfig({
     },
     {
       // The clipboard, the focus and the place of an element are the browser's own.
-      files: ['src/features/map/ui/use-connection-paths.ts', 'src/shared/ui/use-copy.ts', 'src/shared/ui/use-kept-focus.ts'],
+      files: ['src/shared/ui/use-copy.ts', 'src/shared/ui/use-kept-focus.ts'],
       rules: {
         'house/no-direct-dom': 'off',
       },

@@ -1,9 +1,0 @@
-- paragraph: Has the engine, last active 11:26
-- heading "The basket on a phone" [level=4]
-- paragraph: Trying the basket with a hundred kinds of bread.
-- paragraph: "Then: the basket on a phone without a network"
-- paragraph: 1 h 25 min on it, usual is 1 h 30 min.
-- paragraph:
-  - link "Issue 12":
-    - /url: https://github.com/example/bakery/issues/12
-    - text: "12"

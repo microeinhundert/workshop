@@ -1,3 +1,4 @@
+import { Folded } from '@microeinhundert/flow-map/parts';
 import { Array } from 'effect';
 import type { ReactElement } from 'react';
 
@@ -6,7 +7,6 @@ import type { Task } from '#src/features/tasks/model/task.ts';
 import { FoldedTask } from '#src/features/tasks/ui/task-entry.tsx';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
 import { EntryList } from '#src/shared/ui/entry-list.tsx';
-import { Folded } from '#src/shared/ui/folded.tsx';
 
 /**
  * Props of {@link DoneTasks}: all tasks, of which it shows those that are done.

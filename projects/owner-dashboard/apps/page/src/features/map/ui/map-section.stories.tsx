@@ -65,7 +65,7 @@ export const Main = meta.story({
  * The lines as they are drawn.
  */
 const pathsIn = (canvasElement: HTMLElement) => {
-  return Array.map(Array.fromIterable(canvasElement.querySelectorAll('.map-connection')), (path) => {
+  return Array.map(Array.fromIterable(canvasElement.querySelectorAll('.flow-map-connection')), (path) => {
     return path.getAttribute('d');
   });
 };

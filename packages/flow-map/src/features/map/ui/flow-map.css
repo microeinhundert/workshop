@@ -1,0 +1,27 @@
+.flow-map {
+  position: relative;
+}
+
+.flow-map-ruler {
+  block-size: 0;
+}
+
+.flow-map-connections {
+  block-size: 100%;
+  fill: var(--color-line-strong);
+  inline-size: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.flow-map-connection {
+  fill: none;
+  stroke: var(--color-line-strong);
+  stroke-linejoin: round;
+  stroke-width: var(--stroke-control);
+}
+
+.flow-map-place {
+  position: absolute;
+}

@@ -1,0 +1,44 @@
+.attachment {
+  background: var(--color-later);
+  box-shadow: 0 0 0 var(--stroke-line) var(--color-later-line);
+
+  &[data-due='true'] {
+    --color-focus: var(--color-on-due);
+    --color-ink-quiet: var(--color-on-due-quiet);
+    --color-line-strong: var(--color-on-due-quiet);
+
+    background: var(--color-due);
+    box-shadow: var(--shadow-block);
+    color: var(--color-on-due);
+  }
+
+  .folded-label {
+    font-size: var(--text-body);
+    font-weight: 600;
+    letter-spacing: var(--spacing-name);
+    line-height: var(--line-body);
+    margin-block: var(--space-line) 0;
+    text-align: start;
+  }
+
+  /**
+   * Room for the focus ring of the label. The folded part keeps its own padding while it is shut, so its first line brings it.
+   */
+  .folded-content > :first-child {
+    margin-block-start: var(--space-word);
+  }
+}
+
+.attachment-caption {
+  color: var(--color-ink-quiet);
+  font-size: var(--text-caption);
+  line-height: var(--line-caption);
+  margin: 0;
+}
+
+.attachment-links {
+  color: var(--color-ink-quiet);
+  font-size: var(--text-detail);
+  line-height: var(--line-detail);
+  margin: 0;
+}

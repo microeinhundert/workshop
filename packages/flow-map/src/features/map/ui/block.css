@@ -1,0 +1,140 @@
+.block {
+  /**
+   * A name alone leaves the rest of its line to the marks.
+   */
+  &[data-active='false'] {
+    align-items: center;
+    column-gap: var(--space-entry);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+
+    .detail {
+      inline-size: 100%;
+      order: 1;
+    }
+  }
+
+  &[data-active='true'] {
+    --color-chip: var(--color-chip-on-working);
+    --color-focus: var(--color-on-working);
+    --color-ink: var(--color-on-working);
+    --color-ink-quiet: var(--color-on-working-quiet);
+
+    background: var(--color-working);
+    box-shadow: var(--shadow-working);
+    color: var(--color-on-working);
+
+    .map-block-name {
+      font-size: var(--text-name);
+      line-height: var(--line-name);
+    }
+
+    .block-mark {
+      color: var(--color-ink);
+    }
+
+    .block-marks {
+      margin-block-start: var(--space-part);
+    }
+  }
+}
+
+.block-status {
+  align-items: center;
+  display: flex;
+  font-size: var(--text-detail);
+  font-weight: 500;
+  gap: var(--space-word);
+  line-height: var(--line-detail);
+  margin-block: 0 var(--space-word);
+
+  &::before {
+    background: currentColor;
+    block-size: var(--dot-size);
+    border-radius: 50%;
+    content: '';
+    inline-size: var(--dot-size);
+  }
+}
+
+.block-lead {
+  font-size: var(--text-detail);
+  line-height: var(--line-detail);
+  margin-block: var(--space-line) 0;
+}
+
+.block-warning {
+  background: var(--color-alarm);
+  border-radius: var(--radius-mark);
+  color: var(--color-on-alarm);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  inline-size: fit-content;
+  line-height: var(--line-caption);
+  margin-block: var(--space-word) 0;
+  padding: var(--space-line) var(--space-word);
+}
+
+.block-next {
+  color: var(--color-ink-quiet);
+  font-size: var(--text-detail);
+  inline-size: 100%;
+  line-height: var(--line-detail);
+  margin-block: var(--space-line) 0;
+  order: 1;
+
+  /**
+   * The line says it to whoever sees it, and this to whoever does not.
+   */
+  &[data-drawn='true'] {
+    clip-path: inset(50%);
+    position: absolute;
+  }
+
+  .flow-map[data-wide='true'] & {
+    clip-path: inset(50%);
+    position: absolute;
+  }
+}
+
+.block-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-chip);
+  margin: 0;
+}
+
+.block-mark {
+  background: var(--color-chip);
+  border-radius: var(--radius-mark);
+  color: var(--color-ink-quiet);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: var(--line-caption);
+  padding: var(--space-line) var(--space-word);
+  position: relative;
+  text-decoration: none;
+
+  /**
+   * Takes the press of a finger on more than it shows.
+   */
+  &::before {
+    block-size: max(100%, var(--target));
+    content: '';
+    inset-block-start: 50%;
+    inset-inline: 0;
+    position: absolute;
+    translate: 0 -50%;
+  }
+
+  &:hover {
+    color: var(--color-ink);
+  }
+
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: var(--stroke-focus);
+  }
+}

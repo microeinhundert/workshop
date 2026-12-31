@@ -1,7 +1,8 @@
+import type { MapConnection } from '@microeinhundert/flow-map';
 import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Filter, Option, Struct } from 'effect';
 
-import { type Connection, connectionsOf, followersOf } from '#src/features/map/model/connection.ts';
+import { connectionsOf, followersOf } from '#src/features/map/model/connection.ts';
 import type { Gate } from '#src/features/map/model/gate.ts';
 import { isInLine, isPlanned, type Session } from '#src/features/map/model/session.ts';
 import type { WorkStream } from '#src/features/map/model/work-stream.ts';
@@ -35,7 +36,7 @@ export interface StreamOnMap {
  * All planned work.
  */
 export interface WorkMap {
-  readonly connections: readonly Connection[];
+  readonly connections: readonly MapConnection[];
   readonly gates: readonly Gate[];
   readonly streams: readonly StreamOnMap[];
 }
@@ -135,7 +136,7 @@ export const workMap = ({ gates: allGates, sessions: allSessions, streams }: Pla
   });
 
   return {
-    connections: connectionsOf(sessions, gates),
+    connections: connectionsOf(sessions),
     gates,
     streams: inStreams(rows, streams),
   };

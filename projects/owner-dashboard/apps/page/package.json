@@ -23,6 +23,7 @@
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "6.0.2",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/flow-map": "*",
     "@microeinhundert/owner-dashboard-documents": "*",
     "effect": "4.2.2",
     "react": "19.3.1",
@@ -30,11 +31,9 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.2.2",
     "@effect/tsgo": "0.80.0",
     "@effect/vitest": "4.2.2",
     "@microeinhundert/oxlint-config": "*",
-    "@microeinhundert/site-look": "*",
     "@microeinhundert/storybook": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",

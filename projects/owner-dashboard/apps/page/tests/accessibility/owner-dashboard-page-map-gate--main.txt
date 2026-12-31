@@ -1,2 +1,0 @@
-- paragraph: Your turn later
-- button "Taste the new cakes"

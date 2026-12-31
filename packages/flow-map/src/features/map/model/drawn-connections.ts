@@ -1,0 +1,50 @@
+import { Array } from 'effect';
+
+import type { MapConnection, MapGroup } from '#src/features/map/model/flow-map-description.ts';
+
+/**
+ * How a line runs: along a sequence of blocks, aside from any, or to what hangs on a block.
+ */
+export type ConnectionKind = 'along' | 'aside' | 'attachment';
+
+/**
+ * A line of the map, before anybody knows where its ends stand.
+ */
+interface DrawnConnection extends Pick<MapConnection, 'from' | 'to'> {
+  readonly kind: ConnectionKind;
+}
+
+/**
+ * Whether a line has an end beside the line of blocks. One column
+ * shows none of these, since they would run through others.
+ */
+export const isAside = ({ kind }: DrawnConnection): boolean => {
+  return kind === 'aside';
+};
+
+/**
+ * All lines of a map: those of the description, and one to everything that hangs on a block.
+ */
+export const drawnConnections = (groups: readonly MapGroup[], connections: readonly MapConnection[]): readonly DrawnConnection[] => {
+  const betweenBlocks = Array.map(connections, ({ from, isInSequence, to }): DrawnConnection => {
+    return {
+      from,
+      kind: isInSequence ? 'along' : 'aside',
+      to,
+    };
+  });
+
+  const toAttachments = Array.flatMap(groups, ({ beside, line }) => {
+    return Array.flatMap([...line, ...beside], ({ attachments, id: from }) => {
+      return Array.map(attachments, ({ id }): DrawnConnection => {
+        return {
+          from,
+          kind: 'attachment',
+          to: id,
+        };
+      });
+    });
+  });
+
+  return [...betweenBlocks, ...toAttachments];
+};

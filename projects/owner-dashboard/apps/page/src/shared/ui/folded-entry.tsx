@@ -3,7 +3,7 @@ import { Button } from 'react-aria-components/Button';
 import { Disclosure, DisclosurePanel } from 'react-aria-components/Disclosure';
 
 import '#src/shared/ui/entry.css';
-import '#src/shared/ui/folded.css';
+import '@microeinhundert/flow-map/folded.css';
 import '#src/shared/ui/folded-entry.css';
 
 /**
