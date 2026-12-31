@@ -162,14 +162,14 @@ describe('The top of the page', () => {
       tasks: {
         labels: DUE,
       },
-      words: '2 merges and 1 step for you',
+      words: '2\u00A0merges and 1\u00A0step for you',
     },
     {
       merges: {
         basket: READY,
       },
       tasks: LATER,
-      words: '1 merge for you',
+      words: '1\u00A0merge for you',
     },
     {
       merges: LATER,
@@ -177,7 +177,7 @@ describe('The top of the page', () => {
         labels: DUE,
         oven: DUE,
       },
-      words: '2 steps for you',
+      words: '2\u00A0steps for you',
     },
     {
       merges: {},

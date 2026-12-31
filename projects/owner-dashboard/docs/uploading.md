@@ -8,7 +8,7 @@ Upload to the trial page first (`--trial`), which holds invented data alone. The
 2. **Compare with what is live.** `get_artifact` gives the live version, `list_files` its files with their SHA-256. When every file is there with the same SHA-256, the page is live already: stop.
 3. **Ask the owner.** For the page of the owner alone: show them what changes, in pictures, and wait for their yes. A yes to an earlier upload does not count.
 4. **Upload.** `publish_files` with the printed `slug`, `label` and `files` (without their `sha256`), the live version as `base_version`, and `mode: "replace"`, which removes the files that are no longer used. Pass neither a title nor a contract, so both stay. What is stored for the page, and who may read it, stays too.
-5. **Prove it.** `list_files` gives the same SHA-256 for every file. Then open the page and look at it: the text is set in its typeface, the documents are shown, and one that a session writes appears without a reload. Press nothing on the page of the owner, since a tick is their word.
+5. **Prove it.** `list_files` gives the same SHA-256 for every file. Then look at the page in the Artifacts pane (`preview_list` gives its `serverId` for a screenshot): the text is set in its typeface, the documents are shown, and one that a session writes appears without a reload. Press nothing on the page of the owner, since a tick is their word.
 
 To go back, prepare and upload the commit that the label of the earlier version names.
 
