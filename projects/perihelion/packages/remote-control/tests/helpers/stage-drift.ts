@@ -171,6 +171,18 @@ const declaredAs = (declared: Declared) => {
 };
 
 /**
+ * What the stage takes for a field it declares, as a difference says it: a digest, which
+ * is compared as any text, as what it is, so that a reader knows what the client lacks.
+ */
+const declaredWorded = (declared: Declared) => {
+  if (declared.kind !== 'digest') {
+    return declaredAs(declared);
+  }
+
+  return `${declaredAs(declared)}, a SHA-256 in small hexadecimal digits`;
+};
+
+/**
  * Whether the range of the field at a path hangs on the kind of the effect that holds it.
  */
 const hangsOnKind = (path: string) => {
@@ -210,7 +222,7 @@ export const requireRangeDifferences = (sources: StageSources) => {
       count: declared.length,
       differences: [
         ...Array.map(differing, (field) => {
-          return `${field.path}: the stage takes ${declaredAs(field)}, the client ${writtenAt(field.path)}`;
+          return `${field.path}: the stage takes ${declaredWorded(field)}, the client ${writtenAt(field.path)}`;
         }),
         ...Array.map(undeclared, ({ path }) => {
           return `${path}: the stage takes any number, the client ${writtenAt(path)}`;

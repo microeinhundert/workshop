@@ -101,6 +101,15 @@ const RANGE_CHANGES: readonly RangeChange[] = [
   {
     change: {
       file: 'commandRanges',
+      from: 'Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0)',
+      to: 'Digest(TEXT("SetShow.Command.Screens.WallLevel"))',
+    },
+    differences: ['SetShow.Command.Screens.WallLevel: the stage takes a text, a SHA-256 in small hexadecimal digits, the client 0 to 1'],
+    what: 'digest in place of a number',
+  },
+  {
+    change: {
+      file: 'commandRanges',
       from: 'Table.Add(Ranged(Path + Channel, 0.0, 1.0));',
       to: 'Table.Add(Ranged(Path + Channel, 0.0, 2.0));',
     },
