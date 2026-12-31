@@ -1,5 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Function, Layer, Option, Stream, Struct } from 'effect';
+import { forkUntilSleeping } from '@microeinhundert/test-kit';
+import { Array, Clock, Duration, Effect, Fiber, Function, Layer, Option, Stream, Struct } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { followedDashboard } from '#src/app/lib/followed-dashboard.ts';
 import { Collection, documentsOf } from '#src/shared/model/collection.ts';
@@ -127,11 +129,57 @@ describe('The followed dashboard', () => {
           merges: Collection.Loaded({
             documents: [],
           }),
+          sessions: Collection.Loaded({
+            documents: [],
+          }),
+          status: Collection.Loaded({
+            documents: [],
+          }),
           tasks: Collection.Loaded({
             documents: [],
           }),
         }),
       );
+    });
+  });
+
+  it.effect('counts as lost what does not answer for 12 seconds, and shows what comes later', () => {
+    return Effect.gen(function* () {
+      const early = Stream.concat(Stream.succeed([]), Stream.never);
+      const late = Effect.succeed([]).pipe(Effect.delay(Duration.seconds(20)), Stream.fromEffect);
+
+      const store = Layer.succeed(
+        DocumentStore,
+        DocumentStore.of({
+          change: Function.constant(Effect.void),
+          follow: (collection) => {
+            if (collection !== 'log') {
+              return early;
+            }
+
+            return late;
+          },
+        }),
+      );
+
+      const states = followedDashboard.pipe(
+        Stream.provide(store),
+        Stream.takeUntil(({ log }) => {
+          return Collection.$is('Loaded')(log);
+        }),
+        Stream.mapEffect(({ log, merges }) => {
+          return Effect.map(Clock.currentTimeMillis, (time) => {
+            return `${time / 1000} s: ${log._tag}, ${merges._tag}`;
+          });
+        }),
+        Stream.runCollect,
+      );
+
+      const following = yield* forkUntilSleeping(states, Duration.seconds(12));
+      yield* TestClock.adjust(Duration.seconds(30));
+      const told = yield* Fiber.join(following);
+
+      assert.deepStrictEqual(Array.dedupe(told), ['0 s: Loading, Loading', '0 s: Loading, Loaded', '12 s: Failed, Loaded', '20 s: Loaded, Loaded']);
     });
   });
 });

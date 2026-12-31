@@ -289,7 +289,19 @@ export default defineConfig({
           reason: "The address every link of the Dashboard leads into: its documents hold only an issue's or a pull request's path.",
         },
         {
+          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--calm.txt',
+          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
+        },
+        {
           file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--dark.txt',
+          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
+        },
+        {
+          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--hours-later.txt',
+          reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
+        },
+        {
+          file: 'projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-page--incomplete.txt',
           reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
         },
         {

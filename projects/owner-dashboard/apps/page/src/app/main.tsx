@@ -1,7 +1,8 @@
-import { DateTime, Effect, Layer } from 'effect';
+import { DateTime, Effect, Layer, Stream } from 'effect';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { moments } from '#src/app/lib/moments.ts';
 import { DashboardPage } from '#src/app/ui/dashboard-page.tsx';
 import { type ClaudeDatabase, layerClaude } from '#src/shared/api/claude-document-store.ts';
 import { DocumentStore } from '#src/shared/model/document-store.ts';
@@ -21,11 +22,12 @@ declare const claude: {
 const program = Effect.gen(function* () {
   const documentStore = yield* DocumentStore;
   const now = yield* DateTime.nowInCurrentZone;
+  const zone = yield* DateTime.CurrentTimeZone;
   const root = yield* Effect.fromNullishOr(document.querySelector('#page'));
 
   createRoot(root).render(
     <StrictMode>
-      <DashboardPage documentStore={documentStore} now={now} />
+      <DashboardPage documentStore={documentStore} moments={Stream.provideService(moments, DateTime.CurrentTimeZone, zone)} now={now} />
     </StrictMode>,
   );
 

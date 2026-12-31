@@ -75,6 +75,7 @@ const RELEASE: Merge = {
  */
 const meta = preview.meta({
   args: {
+    elsewhere: Option.none(),
     merges: Collection.Loaded({
       documents: [BASKET, TICKED, LATER, RELEASE],
     }),

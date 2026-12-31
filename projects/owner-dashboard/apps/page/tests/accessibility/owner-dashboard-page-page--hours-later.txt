@@ -1,0 +1,136 @@
+- banner:
+  - heading "2 merges and 2 steps for you" [level=1]
+  - paragraph: 2 sessions are at work.
+  - status: This may be out of date. Checked 4 hours ago, at 11:12. I check every half hour while sessions work, and when you write to me.
+  - list:
+    - listitem:
+      - 'checkbox "I merged: The basket keeps its bread"'
+      - heading "The basket keeps its bread" [level=2]
+      - paragraph: Whoever comes back finds what they had chosen.
+      - button "2 things not tested yet"
+      - 'link "Open 34, the pull request of: The basket keeps its bread"':
+        - /url: https://github.com/microeinhundert/workshop/pull/34
+        - text: Open 34
+- region "At a glance":
+  - term: You are needed next
+  - definition: Today, 14:00 to 16:00
+  - definition: Pictures of cakes, to merge.
+  - term: The whole line is done
+  - definition: Tomorrow afternoon to tomorrow evening
+  - definition: Four sessions are left, one after another.
+  - term: Weekly budget
+  - definition: 41% used
+  - definition: It lasts until Sunday.
+- navigation "Parts of the dashboard":
+  - link "Merge 2":
+    - /url: "#merges"
+  - link "Do 2":
+    - /url: "#tasks"
+  - link "Decisions":
+    - /url: "#decisions"
+  - link "Log":
+    - /url: "#log"
+- main:
+  - region "Merge":
+    - heading "Merge" [level=2]
+    - list:
+      - listitem:
+        - 'checkbox "I merged: Orders close at six"'
+        - heading "Orders close at six" [level=3]
+        - paragraph: Nobody orders bread that is not baked any more.
+        - 'link "Open 36, the pull request of: Orders close at six"':
+          - /url: https://github.com/microeinhundert/workshop/pull/36
+          - text: Open 36
+    - heading "Later, in this order" [level=3]
+    - list:
+      - listitem:
+        - text: "1"
+        - heading "Pictures of cakes" [level=4]
+        - paragraph: "Waits for: the photographs."
+        - paragraph: Expected today, 14:00 to 16:00.
+        - paragraph: A cake sells by its look.
+        - 'link "Open 38, the pull request of: Pictures of cakes"':
+          - /url: https://github.com/microeinhundert/workshop/pull/38
+          - text: Open 38
+    - heading "Releases, in any order. Merging one publishes it." [level=3]
+    - list:
+      - listitem:
+        - 'checkbox "I merged: Version 2 of the ordering page"'
+        - heading "Version 2 of the ordering page" [level=4]
+        - paragraph: Brings the basket to every shop.
+        - 'link "Open 40, the pull request of: Version 2 of the ordering page"':
+          - /url: https://github.com/microeinhundert/workshop/pull/40
+          - text: Open 40
+  - region "Do":
+    - heading "Do" [level=2]
+    - list:
+      - listitem:
+        - 'checkbox "Mark done: Choose the colour of the awning"'
+        - heading "Choose the colour of the awning" [level=3]
+        - paragraph: "Until then this stands still: the pictures of the shop."
+        - paragraph: The page takes its first colour from it.
+      - listitem:
+        - 'checkbox "Mark done: Print the new labels"'
+        - heading "Print the new labels" [level=3]
+        - paragraph: "Waits for: the shop to be closed."
+        - paragraph: The labels in the shop still have the old prices.
+        - button "Show the 3 commands"
+    - heading "Whenever you like" [level=3]
+    - list:
+      - listitem:
+        - 'checkbox "Mark done: Say when the oven is free"'
+        - heading "Say when the oven is free" [level=4]:
+          - button "Say when the oven is free"
+    - heading "Not planned yet" [level=3]
+    - list:
+      - listitem:
+        - 'checkbox "Mark done: Write the menu for the summer"'
+        - heading "Write the menu for the summer" [level=4]:
+          - button "Write the menu for the summer"
+  - region "Decided without you":
+    - heading "Decided without you" [level=2]
+    - paragraph: If one is wrong, object. I read it at my next check.
+    - list:
+      - listitem:
+        - heading "Bread is shown by weight." [level=3]
+        - paragraph: Two loaves of one name can differ by half. The price of a loaf alone would mislead.
+        - paragraph:
+          - text: 08:20,
+          - link "Issue 12":
+            - /url: https://github.com/microeinhundert/workshop/issues/12
+        - 'button "Object: Bread is shown by weight."': Object
+      - listitem:
+        - heading "Orders close at six in the evening." [level=3]
+        - paragraph: You objected. I look at it at my next check.
+        - paragraph: The dough for the next day is made then.
+        - 'button "Take back: Orders close at six in the evening."': Take back
+  - region "Log":
+    - heading "Log" [level=2]
+    - list:
+      - listitem:
+        - text: 10:42
+        - paragraph: The basket keeps its bread overnight.
+        - paragraph:
+          - link "Pull request 34":
+            - /url: https://github.com/microeinhundert/workshop/pull/34
+          - text: ","
+          - link "Issue 12":
+            - /url: https://github.com/microeinhundert/workshop/issues/12
+      - listitem:
+        - text: 09:05
+        - paragraph: The first order went through from a phone.
+      - listitem:
+        - text: 14 Apr, 18:10
+        - paragraph: Opening hours can differ on a holiday.
+        - paragraph:
+          - link "Issue 9":
+            - /url: https://github.com/microeinhundert/workshop/issues/9
+      - listitem:
+        - text: 14 Apr, 11:55
+        - paragraph: Pictures of cakes load in half the time.
+      - listitem:
+        - text: 13 Apr, 20:30
+        - paragraph: A receipt can be read aloud by a screen reader.
+    - button "Show earlier"
+  - button "Steps you have done (2)"
+# read out by itself: This may be out of date. Checked 4 hours ago, at 11:12. I check every half hour while sessions work, and when you write to me.

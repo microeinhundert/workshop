@@ -10,6 +10,7 @@ import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 export const AWNING: Task = {
   after: Option.none(),
   changedAt: Option.none(),
+  expected: Option.none(),
   group: Option.some('now'),
   holds: Option.some('the pictures of the shop'),
   id: DocumentIdSchema.make('awning'),

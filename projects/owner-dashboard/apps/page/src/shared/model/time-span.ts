@@ -8,21 +8,24 @@ import { clockTime, isSameDay, LOCALE } from '#src/shared/model/clock.ts';
 const LONGEST_CLOCK_SPAN = Duration.hours(3);
 
 /**
+ * Refuses a span whose ends are swapped.
+ */
+export const startsBeforeItEnds = Schema.makeFilter(({ from, to }: { readonly from: DateTime.Utc; readonly to: DateTime.Utc }) => {
+  return DateTime.isLessThanOrEqualTo(from, to) || 'a span that ends before it starts';
+});
+
+/**
  * When something is expected, from the earliest time to the latest.
  */
 export const TimeSpanSchema = Schema.Struct({
   from: Schema.DateTimeUtcFromString,
   to: Schema.DateTimeUtcFromString,
-}).check(
-  Schema.makeFilter(({ from, to }) => {
-    return DateTime.isLessThanOrEqualTo(from, to) || 'a span that ends before it starts';
-  }),
-);
+}).check(startsBeforeItEnds);
 
 /**
  * When something is expected, from the earliest time to the latest.
  */
-type TimeSpan = typeof TimeSpanSchema.Type;
+export type TimeSpan = typeof TimeSpanSchema.Type;
 
 /**
  * How a person calls the day of a time.

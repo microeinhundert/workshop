@@ -6,6 +6,7 @@
   display: grid;
   flex: none;
   font-size: var(--text-caption);
+  line-height: var(--line-caption);
   font-weight: 600;
   inline-size: var(--mark-size);
   place-items: center;
@@ -22,6 +23,7 @@
 .merge-untested {
   color: var(--color-ink-quiet);
   font-size: var(--text-detail);
+  line-height: var(--line-detail);
   margin-block: 0 var(--space-word);
   padding-inline-start: var(--space-block);
 }

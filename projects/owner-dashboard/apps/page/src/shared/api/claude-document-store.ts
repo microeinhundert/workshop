@@ -128,7 +128,7 @@ const snapshotsOf = (database: ClaudeDatabase, collection: string) => {
 };
 
 /**
- * Asks for the database, which can take a minute. The answer is `null` where the page has none.
+ * Asks for the database, which can take a while. The answer is `null` where the page has none.
  */
 const databaseFrom = Effect.fn('databaseFrom')(function* (askForDatabase: AskForDatabase) {
   const answer = yield* Effect.tryPromise({

@@ -1,8 +1,9 @@
-import { Array, Option } from 'effect';
+import { Array, Option, Struct } from 'effect';
 import { Fragment, type ReactElement } from 'react';
 import { Link } from 'react-aria-components/Link';
 
 import type { GithubReference } from '#src/shared/model/github-reference.ts';
+import { keyed } from '#src/shared/model/keyed.ts';
 
 import '#src/shared/ui/reference-list.css';
 
@@ -28,9 +29,9 @@ export const ReferenceList = ({ lead, references }: ReferenceListProps): null | 
   return (
     <p className="reference-list">
       {Option.isSome(lead) && `${lead.value}, `}
-      {Array.map(references, ({ label, url }, index) => {
+      {Array.map(keyed(references, Struct.get('url')), ({ item: { label, url }, key }, index) => {
         return (
-          <Fragment key={url}>
+          <Fragment key={key}>
             {index === 0 ? '' : ', '}
             <Link className="reference-link" href={url}>
               {label}

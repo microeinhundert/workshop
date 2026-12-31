@@ -3,6 +3,7 @@ import { Array, Function, Option, Schema } from 'effect';
 import type { ReadDocument } from '#src/shared/model/document-store.ts';
 import { GithubReferenceSchema } from '#src/shared/model/github-reference.ts';
 import { readableItems, readableKey } from '#src/shared/model/readable.ts';
+import { TimeSpanSchema } from '#src/shared/model/time-span.ts';
 
 /**
  * One step of a task, with its commands.
@@ -18,6 +19,7 @@ const TaskStepSchema = Schema.Struct({
 export const TaskFieldsSchema = Schema.Struct({
   after: readableKey(Schema.NonEmptyString),
   changedAt: readableKey(Schema.DateTimeUtcFromString),
+  expected: readableKey(TimeSpanSchema),
   group: readableKey(Schema.String),
   holds: readableKey(Schema.NonEmptyString),
   links: readableItems(GithubReferenceSchema),

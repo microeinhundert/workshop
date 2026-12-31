@@ -35,6 +35,7 @@
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/site-look": "*",
     "@microeinhundert/storybook": "*",
+    "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",

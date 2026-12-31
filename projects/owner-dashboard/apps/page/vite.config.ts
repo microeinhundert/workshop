@@ -11,7 +11,7 @@ const CHECKS = packageConfig({
     ...STORIES_EXEMPTIONS,
     {
       // A part brings its own styles, which have nothing to name: whoever renders it has them, on the page and alone.
-      files: ['src/shared/ui/*.tsx', 'src/features/*/ui/*.tsx'],
+      files: ['src/app/ui/*.tsx', 'src/shared/ui/*.tsx', 'src/features/*/ui/*.tsx'],
       rules: {
         'import/no-unassigned-import': [
           'error',
@@ -44,8 +44,8 @@ const CHECKS = packageConfig({
       },
     },
     {
-      // The clipboard is the browser's own.
-      files: ['src/shared/ui/use-copy.ts'],
+      // The clipboard and the focus are the browser's own.
+      files: ['src/shared/ui/use-copy.ts', 'src/shared/ui/use-kept-focus.ts'],
       rules: {
         'house/no-direct-dom': 'off',
       },
@@ -58,9 +58,9 @@ const CHECKS = packageConfig({
       },
     },
     {
-      // A hook has no fiber above it. React ends what follows the documents and what became of a
-      // press; a change runs on, or it would be lost.
-      files: ['src/app/use-dashboard.ts', 'src/app/use-owner-changes.ts', 'src/shared/ui/use-copy.ts'],
+      // A hook has no fiber above it. React ends what follows the documents and the
+      // time, and what became of a press; a change runs on, or it would be lost.
+      files: ['src/app/use-dashboard.ts', 'src/app/use-moment.ts', 'src/app/use-owner-changes.ts', 'src/shared/ui/use-copy.ts'],
       rules: {
         'house/no-detached-effect-run': 'off',
       },

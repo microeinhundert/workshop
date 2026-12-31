@@ -16,7 +16,7 @@ interface SectionProps extends PropsWithChildren {
 export const Section = ({ anchor, children, title }: SectionProps): ReactElement => {
   return (
     <section aria-labelledby={`${anchor}-title`} id={anchor}>
-      <h2 className="section-title" id={`${anchor}-title`}>
+      <h2 className="section-title" id={`${anchor}-title`} tabIndex={-1}>
         {title}
       </h2>
       {children}

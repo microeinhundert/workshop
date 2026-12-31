@@ -112,6 +112,34 @@ export const EXAMPLE_DOCUMENTS: StoredCollections = {
       why: 'Brings the basket to every shop.',
     },
   },
+  sessions: {
+    basket: {
+      state: 'working',
+      title: 'The basket on a phone',
+    },
+    oven: {
+      state: 'waiting',
+      title: 'Orders for the same day',
+    },
+    receipts: {
+      state: 'working',
+      title: 'Receipts as a file',
+    },
+  },
+  status: {
+    now: {
+      checkedAt: '2026-04-15T09:12:00Z',
+      line: {
+        from: '2026-04-16T13:00:00Z',
+        note: 'Four sessions are left, one after another.',
+        to: '2026-04-16T19:00:00Z',
+      },
+      usage: {
+        note: 'It lasts until Sunday.',
+        percent: 41,
+      },
+    },
+  },
   tasks: {
     'awning-colour': {
       group: 'now',

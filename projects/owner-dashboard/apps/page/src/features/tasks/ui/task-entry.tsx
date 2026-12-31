@@ -17,6 +17,13 @@ interface TaskEntryProps {
 }
 
 /**
+ * Props of {@link DueTask}.
+ */
+interface DueTaskProps extends TaskEntryProps {
+  readonly level: 2 | 3;
+}
+
+/**
  * The box that marks a task as done.
  */
 const TaskCheck = ({ onChange, task }: TaskEntryProps) => {
@@ -36,9 +43,9 @@ const TaskCheck = ({ onChange, task }: TaskEntryProps) => {
 /**
  * A task that is due.
  */
-export const DueTask = ({ onChange, task }: TaskEntryProps): ReactElement => {
+export const DueTask = ({ level, onChange, task }: DueTaskProps): ReactElement => {
   return (
-    <Entry action={null} level={3} mark={<TaskCheck onChange={onChange} task={task} />} name={taskName(task)} state="open">
+    <Entry action={null} level={level} mark={<TaskCheck onChange={onChange} task={task} />} name={taskName(task)} state="open">
       <TaskSummary task={task} />
       <DueTaskDetails task={task} />
     </Entry>

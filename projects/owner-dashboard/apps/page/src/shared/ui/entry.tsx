@@ -13,7 +13,7 @@ interface EntryProps extends PropsWithChildren {
   /**
    * The level of its name among the headings: one below what stands over the list.
    */
-  readonly level: 3 | 4;
+  readonly level: 2 | 3 | 4;
   /**
    * What stands before its name.
    */

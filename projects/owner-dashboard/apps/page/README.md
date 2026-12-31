@@ -2,7 +2,7 @@
 
 This app is the Dashboard's page, built with Effect and React. It is a static page: its build is a folder of files that need no server of their own and reach no other host. It reads its documents from the database that Claude gives an artifact.
 
-![The page in a wide window, with the log: the newest entry first, each with its time and its links.](tests/pictures/owner-dashboard-page-page-main.png)
+![The page in a wide window: a yellow top with how much waits for the owner and the next thing to do, then the merges, the steps, the decisions and the log.](tests/pictures/owner-dashboard-page-page-main.png)
 
 The app is private.
 
@@ -16,4 +16,4 @@ npm run test        # test the page, its parts and their pictures
 npm run build       # build the page, into dist/
 ```
 
-The build alone shows an empty page: only Claude gives it a database.
+The build alone says that the dashboard did not load: only Claude gives it a database.

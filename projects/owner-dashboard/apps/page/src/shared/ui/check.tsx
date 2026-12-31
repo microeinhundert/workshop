@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
 
+import { useKeptFocus } from '#src/shared/ui/use-kept-focus.ts';
+
 import '#src/shared/ui/check.css';
 
 /**
@@ -19,9 +21,11 @@ interface CheckProps {
  * element of one pixel, where a screen reader's touch does not find it.
  */
 export const Check = ({ isChecked, name, onPress }: CheckProps): ReactElement => {
+  const box = useKeptFocus<HTMLInputElement>();
+
   return (
     <label className="check">
-      <input aria-label={name} checked={isChecked} className="check-box" onChange={onPress} type="checkbox" />
+      <input aria-label={name} checked={isChecked} className="check-box" onChange={onPress} ref={box} type="checkbox" />
     </label>
   );
 };

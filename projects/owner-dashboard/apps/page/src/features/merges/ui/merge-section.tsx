@@ -5,7 +5,9 @@ import { mergeGroups } from '#src/features/merges/model/merge-groups.ts';
 import { type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import { LaterMerge, TickableMerge } from '#src/features/merges/ui/merge-entry.tsx';
 import { type Collection, documentsOf } from '#src/shared/model/collection.ts';
+import type { DocumentId } from '#src/shared/model/document-store.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
+import { Detail } from '#src/shared/ui/detail.tsx';
 import { EmptyNotice } from '#src/shared/ui/empty-notice.tsx';
 import { EntryList, TitledEntryList } from '#src/shared/ui/entry-list.tsx';
 import { Section } from '#src/shared/ui/section.tsx';
@@ -14,6 +16,10 @@ import { Section } from '#src/shared/ui/section.tsx';
  * Props of {@link MergeSection}: what only the owner merges, and the time where the reader is.
  */
 interface MergeSectionProps {
+  /**
+   * The merge that stands at the top of the page, and so not here.
+   */
+  readonly elsewhere: Option.Option<DocumentId>;
   readonly merges: Collection<Merge>;
   readonly now: DateTime.Zoned;
   readonly onChange: OnOwnerChange;
@@ -34,16 +40,24 @@ const nothingReady = (later: readonly Merge[]) => {
 /**
  * What can be merged now, or word of what comes next.
  */
-const ReadyMerges = ({ merges, now, onChange }: MergeSectionProps) => {
+const ReadyMerges = ({ elsewhere, merges, now, onChange }: MergeSectionProps) => {
   const { later, ready } = mergeGroups(documentsOf(merges));
 
   if (Array.isReadonlyArrayEmpty(ready)) {
     return <EmptyNotice collection={merges} text={nothingReady(later)} title="All merged" />;
   }
 
+  const others = Array.filter(ready, ({ id }) => {
+    return !Option.contains(elsewhere, id);
+  });
+
+  if (Array.isReadonlyArrayEmpty(others)) {
+    return <Detail>The next one stands at the top of the page.</Detail>;
+  }
+
   return (
     <EntryList
-      entries={Array.map(ready, (merge) => {
+      entries={Array.map(others, (merge) => {
         return <TickableMerge key={merge.id} level={3} merge={merge} now={now} onChange={onChange} />;
       })}
       isOrdered
@@ -54,12 +68,12 @@ const ReadyMerges = ({ merges, now, onChange }: MergeSectionProps) => {
 /**
  * What only the owner merges: what is ready, what comes later, and the releases.
  */
-export const MergeSection = ({ merges, now, onChange }: MergeSectionProps): ReactElement => {
+export const MergeSection = ({ elsewhere, merges, now, onChange }: MergeSectionProps): ReactElement => {
   const { later, releases } = mergeGroups(documentsOf(merges));
 
   return (
     <Section anchor="merges" title="Merge">
-      <ReadyMerges merges={merges} now={now} onChange={onChange} />
+      <ReadyMerges elsewhere={elsewhere} merges={merges} now={now} onChange={onChange} />
       <TitledEntryList
         entries={Array.map(later, (merge, index) => {
           return <LaterMerge key={merge.id} merge={merge} now={now} place={index + 1} />;

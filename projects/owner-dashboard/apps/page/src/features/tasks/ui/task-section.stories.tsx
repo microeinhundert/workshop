@@ -14,6 +14,7 @@ import { Collection } from '#src/shared/model/collection.ts';
  */
 const meta = preview.meta({
   args: {
+    elsewhere: Option.none(),
     onChange: fn<() => void>(),
     tasks: Collection.Loaded({
       documents: [AWNING, LABELS, OVEN, MENU, DONE],

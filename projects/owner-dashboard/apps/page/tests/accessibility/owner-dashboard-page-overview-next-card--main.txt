@@ -1,0 +1,7 @@
+- list:
+  - listitem:
+    - 'checkbox "I merged: The basket keeps its bread"'
+    - heading "The basket keeps its bread" [level=3]
+    - paragraph: Whoever comes back finds what they had chosen.
+    - link "Open 34":
+      - /url: "#open"
