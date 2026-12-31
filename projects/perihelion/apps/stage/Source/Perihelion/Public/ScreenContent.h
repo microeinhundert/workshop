@@ -540,6 +540,37 @@ namespace Perihelion
 	};
 
 	/**
+	 * The cycle a layer runs in.
+	 */
+	struct FScreenLayerCycle
+	{
+		/**
+		 * How many beats it takes, 0 for a picture that stands still.
+		 */
+		double Beats = 4.0;
+
+		/**
+		 * How far ahead the layer is in it, degrees.
+		 */
+		double Phase = 0.0;
+
+		/**
+		 * Which way it runs.
+		 */
+		EScreenDirection Direction = EScreenDirection::Forward;
+
+		/**
+		 * How it runs through.
+		 */
+		EScreenCurve Curve = EScreenCurve::Linear;
+
+		/**
+		 * Whether two are the same, field for field.
+		 */
+		bool operator==(const FScreenLayerCycle& Other) const = default;
+	};
+
+	/**
 	 * One layer.
 	 */
 	struct FScreenLayer
@@ -565,24 +596,9 @@ namespace Perihelion
 		double PaletteShift = 0.0;
 
 		/**
-		 * How many beats one cycle takes, 0 for a picture that stands still.
+		 * The cycle it runs in.
 		 */
-		double Beats = 4.0;
-
-		/**
-		 * How far ahead it is in its cycle, degrees.
-		 */
-		double Phase = 0.0;
-
-		/**
-		 * Which way the cycle runs.
-		 */
-		EScreenDirection Direction = EScreenDirection::Forward;
-
-		/**
-		 * How it runs through.
-		 */
-		EScreenCurve Curve = EScreenCurve::Linear;
+		FScreenLayerCycle Cycle;
 
 		/**
 		 * How many forms there are, 1 to 64.
@@ -640,24 +656,9 @@ namespace Perihelion
 		double Contrast = 1.0;
 
 		/**
-		 * Where its centre lies.
+		 * Where it is.
 		 */
-		FVector2D Position = FVector2D::ZeroVector;
-
-		/**
-		 * How large it is, 1 as drawn.
-		 */
-		double Scale = 1.0;
-
-		/**
-		 * How much wider than high it is drawn.
-		 */
-		double Stretch = 1.0;
-
-		/**
-		 * How far it is turned, degrees, counter-clockwise.
-		 */
-		double Rotation = 0.0;
+		FScreenLayerPlace Place;
 
 		/**
 		 * Whether its left half mirrors its right.

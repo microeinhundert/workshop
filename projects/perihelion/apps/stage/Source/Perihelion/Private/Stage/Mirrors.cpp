@@ -1,5 +1,8 @@
 #include "Stage/Mirrors.h"
 
+#include "Concepts/SameAs.h"
+#include "Templates/Tuple.h"
+
 #include "EffectDevices.h"
 #include "PerihelionFixtureGroup.h"
 #include "PerihelionLaserBank.h"
@@ -89,14 +92,196 @@ namespace Perihelion::Mirrors
 		static_assert(IsSame(EPerihelionPrism::None, EPrism::None) && IsSame(EPerihelionPrism::Circular, EPrism::Circular) && IsSame(EPerihelionPrism::Linear, EPrism::Linear), "EPerihelionPrism mirrors EPrism.");
 
 		/**
+		 * Stands for a field of any type while the fields of a struct are counted.
+		 */
+		struct FAnyField
+		{
+			/**
+			 * Never made: only whether a field takes it is asked.
+			 */
+			// NOLINTNEXTLINE(misc-explicit-constructor): a braced list turns it into each field's type by itself.
+			template <typename TField> operator TField() const;
+		};
+
+		/**
+		 * How many fields a struct has: as many as it can be made of.
+		 */
+		template <typename TStruct, typename... TFields> consteval int32 FieldCountOf()
+		{
+			if constexpr (requires { TStruct{TFields()..., FAnyField()}; })
+			{
+				return FieldCountOf<TStruct, TFields..., FAnyField>();
+			}
+			else
+			{
+				return sizeof...(TFields);
+			}
+		}
+
+		/**
+		 * The fields of held values as one tuple. A binding stops the build at
+		 * a field it does not name, and the count at one it names and leaves out here.
+		 */
+		template <typename TParameters, typename... TFields> auto AllOf(TFields&... Fields)
+		{
+			static_assert(sizeof...(TFields) == FieldCountOf<TParameters>(), "Every field is among the held ones.");
+
+			return Tie(Fields...);
+		}
+
+		/**
+		 * Held values of a struct, to be read or written.
+		 */
+		template <typename THeld, typename TParameters>
+		concept CHeld = UE::CSameAs<std::remove_const_t<THeld>, TParameters>;
+
+		/**
+		 * The fields of a clock.
+		 */
+		auto FieldsOf(CHeld<FPerihelionClockParameters> auto& Held)
+		{
+			auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = Held;
+
+			return AllOf<FPerihelionClockParameters>(Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act);
+		}
+
+		/**
+		 * The fields of a palette.
+		 */
+		auto FieldsOf(CHeld<FPerihelionPaletteParameters> auto& Held)
+		{
+			auto& [Primary, Secondary] = Held;
+
+			return AllOf<FPerihelionPaletteParameters>(Primary, Secondary);
+		}
+
+		/**
+		 * The fields of what answers a cue.
+		 */
+		auto FieldsOf(CHeld<FPerihelionAnswerCueParameters> auto& Held)
+		{
+			auto& [Focus, Motif, BackdropLevel, Laser, Gel] = Held;
+
+			return AllOf<FPerihelionAnswerCueParameters>(Focus, Motif, BackdropLevel, Laser, Gel);
+		}
+
+		/**
+		 * The fields of a cue.
+		 */
+		auto FieldsOf(CHeld<FPerihelionCueParameters> auto& Held)
+		{
+			auto& [Cue, Level, Beat] = Held;
+
+			return AllOf<FPerihelionCueParameters>(Cue, Level, Beat);
+		}
+
+		/**
+		 * The fields of the show's own pictures.
+		 */
+		auto FieldsOf(CHeld<FPerihelionScreenParameters> auto& Held)
+		{
+			auto& [Look, Motif, MotifLevel, BackdropLevel, WallLevel, Primary, Secondary] = Held;
+
+			return AllOf<FPerihelionScreenParameters>(Look, Motif, MotifLevel, BackdropLevel, WallLevel, Primary, Secondary);
+		}
+
+		/**
+		 * The fields of an effect's firing.
+		 */
+		auto FieldsOf(CHeld<FPerihelionEffectCueParameters> auto& Held)
+		{
+			auto& [bIsRunning, StartSeconds, DurationSeconds, Elapsed] = Held;
+
+			return AllOf<FPerihelionEffectCueParameters>(bIsRunning, StartSeconds, DurationSeconds, Elapsed);
+		}
+
+		/**
+		 * The fields of the effects.
+		 */
+		auto FieldsOf(CHeld<FPerihelionEffectsParameters> auto& Held)
+		{
+			auto& [Flames, Sparks, FlameLevel, Jets, JetMask, SmokeColumns, SmokeBed, Confetti, ConfettiPieces] = Held;
+
+			return AllOf<FPerihelionEffectsParameters>(Flames, Sparks, FlameLevel, Jets, JetMask, SmokeColumns, SmokeBed, Confetti, ConfettiPieces);
+		}
+
+		/**
+		 * The fields of the show.
+		 */
+		auto FieldsOf(CHeld<FPerihelionShowParameters> auto& Held)
+		{
+			auto& [Clock, Palette, Cue, Screens, Effects, bAreBafflesFlownIn] = Held;
+
+			return AllOf<FPerihelionShowParameters>(Clock, Palette, Cue, Screens, Effects, bAreBafflesFlownIn);
+		}
+
+		/**
+		 * The fields of a truss.
+		 */
+		auto FieldsOf(CHeld<FPerihelionTrussParameters> auto& Held)
+		{
+			auto& [Height, Tilt, Travel] = Held;
+
+			return AllOf<FPerihelionTrussParameters>(Height, Tilt, Travel);
+		}
+
+		/**
+		 * The fields of a strobe.
+		 */
+		auto FieldsOf(CHeld<FPerihelionStrobeParameters> auto& Held)
+		{
+			auto& [Intensity, Plates, Color, Segments, Mode, Rate, FlashSeconds, TailSeconds, SpreadAlong, SpreadAcross, Density] = Held;
+
+			return AllOf<FPerihelionStrobeParameters>(Intensity, Plates, Color, Segments, Mode, Rate, FlashSeconds, TailSeconds, SpreadAlong, SpreadAcross, Density);
+		}
+
+		/**
+		 * The fields of a pixel line.
+		 */
+		auto FieldsOf(CHeld<FPerihelionPixelLineParameters> auto& Held)
+		{
+			auto& [Level, Color, SecondColor, Source, Length, Spacing, Speed, Tail] = Held;
+
+			return AllOf<FPerihelionPixelLineParameters>(Level, Color, SecondColor, Source, Length, Spacing, Speed, Tail);
+		}
+
+		/**
 		 * Holds a value where the command sets it.
 		 */
-		template <typename TValue> void Hold(TOptional<TValue>& Held, const TOptional<TValue>& Value)
+		template <typename TValue> void HoldAll(TOptional<TValue>& Held, const TOptional<TValue>& Value)
 		{
 			if (Value.IsSet())
 			{
 				Held = Value;
 			}
+		}
+
+		/**
+		 * Holds every value the command sets among the fields of a struct and of those within it.
+		 */
+		template <typename TParameters> void HoldAll(TParameters& Held, const TParameters& Command)
+		{
+			VisitTupleElements([](auto& HeldField, const auto& Field) {
+				HoldAll(HeldField, Field);
+			}, FieldsOf(Held), FieldsOf(Command));
+		}
+
+		/**
+		 * Whether a value is held.
+		 */
+		template <typename TValue> bool IsAnyHeld(const TOptional<TValue>& Held)
+		{
+			return Held.IsSet();
+		}
+
+		/**
+		 * Whether any value is held among the fields of a struct and of those within it.
+		 */
+		template <typename TParameters> bool IsAnyHeld(const TParameters& Held)
+		{
+			return FieldsOf(Held).ApplyAfter([](const auto&... Fields) {
+				return (IsAnyHeld(Fields) || ...);
+			});
 		}
 
 		/**
@@ -133,27 +318,6 @@ namespace Perihelion::Mirrors
 		}
 
 		/**
-		 * Holds the fields a command sets on an effect's firing.
-		 */
-		void Hold(FPerihelionEffectCueParameters& Held, const FPerihelionEffectCueParameters& Command)
-		{
-			Hold(Held.bIsRunning, Command.bIsRunning);
-			Hold(Held.StartSeconds, Command.StartSeconds);
-			Hold(Held.DurationSeconds, Command.DurationSeconds);
-			Hold(Held.Elapsed, Command.Elapsed);
-		}
-
-		/**
-		 * Whether any field of an effect's firing is held.
-		 */
-		bool IsHeld(const FPerihelionEffectCueParameters& Held)
-		{
-			const auto& [bIsRunning, StartSeconds, DurationSeconds, Elapsed] = Held;
-
-			return bIsRunning || StartSeconds || DurationSeconds || Elapsed;
-		}
-
-		/**
 		 * Writes a held effect over playback's; one fired at a held
 		 * start runs from it on the show time, as long as it lasts.
 		 */
@@ -177,79 +341,22 @@ namespace Perihelion::Mirrors
 
 	void Hold(FPerihelionShowParameters& Held, const FPerihelionShowParameters& Command)
 	{
-		Hold(Held.Clock.Seconds, Command.Clock.Seconds);
-		Hold(Held.Clock.Tempo, Command.Clock.Tempo);
-		Hold(Held.Clock.Beat, Command.Clock.Beat);
-		Hold(Held.Clock.Pulse, Command.Clock.Pulse);
-		Hold(Held.Clock.Bar, Command.Clock.Bar);
-		Hold(Held.Clock.Phrase, Command.Clock.Phrase);
-		Hold(Held.Clock.PhraseBeat, Command.Clock.PhraseBeat);
-		Hold(Held.Clock.Act, Command.Clock.Act);
-
-		Hold(Held.Palette.Primary, Command.Palette.Primary);
-		Hold(Held.Palette.Secondary, Command.Palette.Secondary);
-
-		Hold(Held.Cue.Cue.Focus, Command.Cue.Cue.Focus);
-		Hold(Held.Cue.Cue.Motif, Command.Cue.Cue.Motif);
-		Hold(Held.Cue.Cue.BackdropLevel, Command.Cue.Cue.BackdropLevel);
-		Hold(Held.Cue.Cue.Laser, Command.Cue.Cue.Laser);
-		Hold(Held.Cue.Cue.Gel, Command.Cue.Cue.Gel);
-		Hold(Held.Cue.Level, Command.Cue.Level);
-		Hold(Held.Cue.Beat, Command.Cue.Beat);
-
-		Hold(Held.Screens.Look, Command.Screens.Look);
-		Hold(Held.Screens.Motif, Command.Screens.Motif);
-		Hold(Held.Screens.MotifLevel, Command.Screens.MotifLevel);
-		Hold(Held.Screens.BackdropLevel, Command.Screens.BackdropLevel);
-		Hold(Held.Screens.WallLevel, Command.Screens.WallLevel);
-		Hold(Held.Screens.Primary, Command.Screens.Primary);
-		Hold(Held.Screens.Secondary, Command.Screens.Secondary);
-
-		Hold(Held.Effects.Flames, Command.Effects.Flames);
-		Hold(Held.Effects.Sparks, Command.Effects.Sparks);
-		Hold(Held.Effects.FlameLevel, Command.Effects.FlameLevel);
-		Hold(Held.Effects.Jets, Command.Effects.Jets);
-		Hold(Held.Effects.JetMask, Command.Effects.JetMask);
-		Hold(Held.Effects.SmokeColumns, Command.Effects.SmokeColumns);
-		Hold(Held.Effects.SmokeBed, Command.Effects.SmokeBed);
-		Hold(Held.Effects.Confetti, Command.Effects.Confetti);
-		Hold(Held.Effects.ConfettiPieces, Command.Effects.ConfettiPieces);
-
-		Hold(Held.bAreBafflesFlownIn, Command.bAreBafflesFlownIn);
+		HoldAll(Held, Command);
 	}
 
 	void Hold(FPerihelionTrussParameters& Held, const FPerihelionTrussParameters& Command)
 	{
-		Hold(Held.Height, Command.Height);
-		Hold(Held.Tilt, Command.Tilt);
-		Hold(Held.Travel, Command.Travel);
+		HoldAll(Held, Command);
 	}
 
 	void Hold(FPerihelionStrobeParameters& Held, const FPerihelionStrobeParameters& Command)
 	{
-		Hold(Held.Intensity, Command.Intensity);
-		Hold(Held.Plates, Command.Plates);
-		Hold(Held.Color, Command.Color);
-		Hold(Held.Segments, Command.Segments);
-		Hold(Held.Mode, Command.Mode);
-		Hold(Held.Rate, Command.Rate);
-		Hold(Held.FlashSeconds, Command.FlashSeconds);
-		Hold(Held.TailSeconds, Command.TailSeconds);
-		Hold(Held.SpreadAlong, Command.SpreadAlong);
-		Hold(Held.SpreadAcross, Command.SpreadAcross);
-		Hold(Held.Density, Command.Density);
+		HoldAll(Held, Command);
 	}
 
 	void Hold(FPerihelionPixelLineParameters& Held, const FPerihelionPixelLineParameters& Command)
 	{
-		Hold(Held.Level, Command.Level);
-		Hold(Held.Color, Command.Color);
-		Hold(Held.SecondColor, Command.SecondColor);
-		Hold(Held.Source, Command.Source);
-		Hold(Held.Length, Command.Length);
-		Hold(Held.Spacing, Command.Spacing);
-		Hold(Held.Speed, Command.Speed);
-		Hold(Held.Tail, Command.Tail);
+		HoldAll(Held, Command);
 	}
 
 	void Harden(FPerihelionShowParameters& Held, const FPerihelionColorPreset& Removed)
@@ -274,37 +381,22 @@ namespace Perihelion::Mirrors
 
 	bool IsHeld(const FPerihelionShowParameters& Held)
 	{
-		const auto& [Clock, Palette, Cue, Screens, Effects, bAreBafflesFlownIn] = Held;
-		const auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = Clock;
-		const auto& [Primary, Secondary] = Palette;
-		const auto& [AnswerCue, CueLevel, CueBeat] = Cue;
-		const auto& [Focus, Motif, BackdropLevel, Laser, Gel] = AnswerCue;
-		const auto& [Look, ScreenMotif, MotifLevel, ScreenBackdropLevel, WallLevel, ScreenPrimary, ScreenSecondary] = Screens;
-		const auto& [Flames, Sparks, FlameLevel, Jets, JetMask, SmokeColumns, SmokeBed, Confetti, ConfettiPieces] = Effects;
-
-		return Seconds || Tempo || Beat || Pulse || Bar || Phrase || PhraseBeat || Act || Primary || Secondary || Focus || Motif || BackdropLevel || Laser || Gel || CueLevel || CueBeat || Look || ScreenMotif || MotifLevel || ScreenBackdropLevel || WallLevel ||
-			   ScreenPrimary || ScreenSecondary || IsHeld(Flames) || IsHeld(Sparks) || FlameLevel || IsHeld(Jets) || JetMask || IsHeld(SmokeColumns) || IsHeld(SmokeBed) || IsHeld(Confetti) || ConfettiPieces || bAreBafflesFlownIn;
+		return IsAnyHeld(Held);
 	}
 
 	bool IsHeld(const FPerihelionTrussParameters& Held)
 	{
-		const auto& [Height, Tilt, Travel] = Held;
-
-		return Height || Tilt || Travel;
+		return IsAnyHeld(Held);
 	}
 
 	bool IsHeld(const FPerihelionStrobeParameters& Held)
 	{
-		const auto& [Intensity, Plates, Color, Segments, Mode, Rate, FlashSeconds, TailSeconds, SpreadAlong, SpreadAcross, Density] = Held;
-
-		return Intensity || Plates || Color || Segments || Mode || Rate || FlashSeconds || TailSeconds || SpreadAlong || SpreadAcross || Density;
+		return IsAnyHeld(Held);
 	}
 
 	bool IsHeld(const FPerihelionPixelLineParameters& Held)
 	{
-		const auto& [Level, Color, SecondColor, Source, Length, Spacing, Speed, Tail] = Held;
-
-		return Level || Color || SecondColor || Source || Length || Spacing || Speed || Tail;
+		return IsAnyHeld(Held);
 	}
 
 	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, FShowState& State)
@@ -372,8 +464,7 @@ namespace Perihelion::Mirrors
 
 		// The effect devices follow the cues the desk holds: the blast's jets are the
 		// held mask while the jets run, and otherwise those the score's blast fired.
-		if (IsHeld(Held.Effects.Flames) || IsHeld(Held.Effects.Sparks) || IsHeld(Held.Effects.Jets) || Held.Effects.FlameLevel.IsSet() || Held.Effects.JetMask.IsSet() || IsHeld(Held.Effects.SmokeColumns) || IsHeld(Held.Effects.SmokeBed) ||
-			IsHeld(Held.Effects.Confetti) || Held.Effects.ConfettiPieces.IsSet())
+		if (IsAnyHeld(Held.Effects))
 		{
 			uint8 BlastJets = State.Effects.JetMask;
 

@@ -164,9 +164,9 @@ void FOpeningNameSpec::Define()
 				return;
 			}
 
-			TestTrue(FString::Printf(TEXT("Beat %.1f: no letter apart from the others, about the wall's middle"), Beat), Name->DrawingLook.Elements.IsEmpty() && Name->Position == FVector2D::ZeroVector);
-			TestTrue(FString::Printf(TEXT("Beat %.1f: it grows, to %.4f"), Beat, Name->Scale), Name->Scale > Scale && Name->Scale < 1.05);
-			Scale = Name->Scale;
+			TestTrue(FString::Printf(TEXT("Beat %.1f: no letter apart from the others, about the wall's middle"), Beat), Name->DrawingLook.Elements.IsEmpty() && Name->Place.Position == FVector2D::ZeroVector);
+			TestTrue(FString::Printf(TEXT("Beat %.1f: it grows, to %.4f"), Beat, Name->Place.Scale), Name->Place.Scale > Scale && Name->Place.Scale < 1.05);
+			Scale = Name->Place.Scale;
 
 			if (Step > 10)
 			{
@@ -179,7 +179,7 @@ void FOpeningNameSpec::Define()
 		for (const TCHAR* const Artist : {TEXT("Ada"), TEXT("Vyrmathrax"), TEXT("The Extraordinarily Long Travelling Orchestra of Upper Bavaria and Its Many Friends")})
 		{
 			const FScreenState Named = With(Artist);
-			const double Grown = NameAt(Named, Opening::BlackBeat - 0.1)->Scale;
+			const double Grown = NameAt(Named, Opening::BlackBeat - 0.1)->Place.Scale;
 			const FVector2D Half = Named.OpeningName->Half;
 			TestTrue(FString::Printf(TEXT("\"%s\" stays on the wall as it grows"), Artist), Grown * Half.X < 0.99 * WallNames::WallHalfWidth && Grown * Half.Y < 0.6);
 
@@ -224,7 +224,7 @@ void FOpeningNameSpec::Define()
 		for (const FString& Artist : {FString(TEXT("The Extraordinarily Long Travelling Orchestra of Upper Bavaria and Its Many Friends")), FString::ChrN(WallNames::Longest, TEXT('W')), FString::ChrN(WallNames::Longest, TEXT('\u0416'))})
 		{
 			const FScreenState Named = With(*Artist);
-			const double Foot = Wall.Centre.Y - 0.5 * Wall.Height * NameAt(Named, Opening::BlackBeat - 0.1)->Scale * Named.OpeningName->Half.Y;
+			const double Foot = Wall.Centre.Y - 0.5 * Wall.Height * NameAt(Named, Opening::BlackBeat - 0.1)->Place.Scale * Named.OpeningName->Half.Y;
 
 			for (const EPerihelionView View : {EPerihelionView::Floor, EPerihelionView::InCrowd, EPerihelionView::Crane})
 			{

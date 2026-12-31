@@ -349,7 +349,7 @@ namespace Perihelion::ScreenDrawingMoment
 			Drawn.Looks.Add(LookOf(Look, Place, Drawing, Places));
 		};
 
-		Add(Layer.DrawingLook, {.Position = Layer.Position, .Scale = Layer.Scale, .Stretch = Layer.Stretch, .Rotation = Layer.Rotation});
+		Add(Layer.DrawingLook, Layer.Place);
 
 		for (const FScreenDrawingMoment& Before : Layer.DrawingBefore)
 		{

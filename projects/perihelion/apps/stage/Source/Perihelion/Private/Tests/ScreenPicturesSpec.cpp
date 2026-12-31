@@ -176,7 +176,7 @@ void FScreenPicturesSpec::Define()
 		It(TEXT("draws pictures that are held as they were at their own clock, the show's and the programmer's"), [this]() {
 			FShowFrame Frame = Score::FrameAt(20.0);
 			FScreenUse Use;
-			Use.Layers = {{.Palette = {FLinearColor::White}, .Beats = 4.0}};
+			Use.Layers = {{.Palette = {FLinearColor::White}, .Cycle = {.Beats = 4.0}}};
 			Use.Panels = {{.Panel = 1}};
 			Use.LaidOn = {1};
 			Frame.ScreenUses = {Use};

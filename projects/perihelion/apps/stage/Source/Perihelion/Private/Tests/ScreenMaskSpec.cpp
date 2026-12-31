@@ -214,8 +214,7 @@ void FScreenMaskSpec::Define()
 			FScreenLayer Layer = With(Drawn(EScreenGenerator::Plasma), ScreenDefaults::EffectOf(static_cast<EScreenEffect>(Kind)));
 			// A strobe is dark at one moment.
 			Layer.Blend = EScreenBlend::Normal;
-			Layer.Position = FVector2D(0.7, 0.3);
-			Layer.Rotation = 30.0;
+			Layer.Place = {.Position = FVector2D(0.7, 0.3), .Rotation = 30.0};
 			TestMasks(FString::Printf(TEXT("Effect %d"), Kind), Drawn(EScreenGenerator::Gradient), Layer);
 		}
 	});
@@ -226,14 +225,14 @@ void FScreenMaskSpec::Define()
 		White.Blend = EScreenBlend::Normal;
 		// Turned, so its edges cut texels.
 		FScreenLayer Turned = LayerOf(Mark);
-		Turned.Rotation = 20.0;
+		Turned.Place.Rotation = 20.0;
 		const TArray<FLinearColor> Cover = PictureOf({Masked(White, Turned)});
 		const FScreenLayer Beneath = Drawn(EScreenGenerator::Plasma);
 		const TArray<FLinearColor> Below = PictureOf({Beneath});
 		const FScreenLayer Paint = LayerOf(TEXT("<linearGradient id=\"g\" x2=\"1\" y2=\".4\"><stop/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect fill=\"url(#g)\" x=\"-8\" y=\"-8\" width=\"80\" height=\"80\"/>"));
 		FScreenLayer Ramp = ScreenDefaults::LayerOf(EScreenGenerator::Gradient);
 		Ramp.Palette = {FLinearColor::Black, FLinearColor::White};
-		Ramp.Rotation = 25.0;
+		Ramp.Place.Rotation = 25.0;
 
 		for (FScreenLayer Layer : {Paint, Ramp})
 		{
@@ -295,8 +294,7 @@ void FScreenMaskSpec::Define()
 		for (const double Scale : {0.3, 1.0, 4.0})
 		{
 			FScreenLayer Drawing = LayerOf(Mark);
-			Drawing.Scale = Scale;
-			Drawing.Rotation = 20.0;
+			Drawing.Place = {.Scale = Scale, .Rotation = 20.0};
 			TestEqual(FString::Printf(TEXT("Texels that differ at %g"), Scale), DifferingIn(PictureOf({Masked(White, Drawing)}), PictureOf({Drawing}), &IsAny, 1e-4f), 0);
 		}
 	});

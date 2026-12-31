@@ -167,23 +167,23 @@ static Perihelion::FScreenLayer AtEnds(const Perihelion::EScreenGenerator Genera
 	Put(8, Layer.First, 0.0, 1.0);
 	Put(9, Layer.Second, 0.0, 1.0);
 	Put(10, Layer.Contrast, 0.25, 8.0);
-	Put(11, Layer.Position.X, -4.0, 4.0);
-	Put(12, Layer.Position.Y, -4.0, 4.0);
-	Put(13, Layer.Scale, 0.05, 20.0);
-	Put(14, Layer.Stretch, 0.1, 10.0);
-	Put(15, Layer.Rotation, -3600.0, 3600.0);
+	Put(11, Layer.Place.Position.X, -4.0, 4.0);
+	Put(12, Layer.Place.Position.Y, -4.0, 4.0);
+	Put(13, Layer.Place.Scale, 0.05, 20.0);
+	Put(14, Layer.Place.Stretch, 0.1, 10.0);
+	Put(15, Layer.Place.Rotation, -3600.0, 3600.0);
 	Put(16, Layer.Segments, 2.0, 24.0);
 	Put(17, Layer.RepeatAcross, 1.0, 16.0);
 	Put(18, Layer.RepeatUp, 1.0, 16.0);
-	Put(19, Layer.Phase, -360.0, 360.0);
+	Put(19, Layer.Cycle.Phase, -360.0, 360.0);
 	Put(20, Layer.PaletteShift, 0.0, 1.0);
-	Put(21, Layer.Beats, 0.25, 192.0);
+	Put(21, Layer.Cycle.Beats, 0.25, 192.0);
 	Put(22, Layer.bIsMirroredAcross, 0.0, 1.0);
 	Put(23, Layer.bIsMirroredUp, 0.0, 1.0);
-	Put(24, Layer.Direction, static_cast<double>(EScreenDirection::Backward), static_cast<double>(EScreenDirection::Alternate));
-	Put(25, Layer.Curve, static_cast<double>(EScreenCurve::Linear), static_cast<double>(EScreenCurve::Sine));
-	Put(26, Layer.Curve, static_cast<double>(EScreenCurve::Snap), static_cast<double>(EScreenCurve::Swing));
-	Put(27, Layer.Beats, 0.0, 4.0);
+	Put(24, Layer.Cycle.Direction, static_cast<double>(EScreenDirection::Backward), static_cast<double>(EScreenDirection::Alternate));
+	Put(25, Layer.Cycle.Curve, static_cast<double>(EScreenCurve::Linear), static_cast<double>(EScreenCurve::Sine));
+	Put(26, Layer.Cycle.Curve, static_cast<double>(EScreenCurve::Snap), static_cast<double>(EScreenCurve::Swing));
+	Put(27, Layer.Cycle.Beats, 0.0, 4.0);
 	Put(28, Layer.Level, 0.0, 1.0);
 
 	if ((Moved >> 29 & 1) != 0)
@@ -353,7 +353,7 @@ void FScreenLightSpec::Define()
 				// The first moment of a turn is the last's end as well, and takes whichever panel is left.
 				for (int32 Slot = 1; Slot < Panel.PanelCount; ++Slot)
 				{
-					const double Moment = Chase.Beats * (Turn + static_cast<double>(Slot) / Panel.PanelCount);
+					const double Moment = Chase.Cycle.Beats * (Turn + static_cast<double>(Slot) / Panel.PanelCount);
 					const TArray<FScreenLayerDrawing> Before = {ScreenMoment::LayerAt(Chase, Moment - 0.001)};
 					const TArray<FScreenLayerDrawing> After = {ScreenMoment::LayerAt(Chase, Moment + 0.001)};
 					int32 Lit = 0;
@@ -399,7 +399,7 @@ void FScreenLightSpec::Define()
 
 	It(TEXT("mirrors a turned layer about the picture's own middle, so both halves lean outward alike"), [this]() {
 		FScreenLayer Layer = LayerOf(EScreenGenerator::Lines);
-		Layer.Rotation = 22.0;
+		Layer.Place.Rotation = 22.0;
 		Layer.bIsMirroredAcross = true;
 		const TArray<FLinearColor> Colors = Picture({Layer}, 1.3);
 		TestTrue(TEXT("It gives light"), LightOf(Colors) > 0.0);
@@ -475,8 +475,8 @@ void FScreenLightSpec::Define()
 		constexpr double Steps = 4.0;
 		constexpr int32 Shares = 8;
 		FScreenLayer Layer = LayerOf(EScreenGenerator::Gradient);
-		Layer.Beats = 0.0;
-		Layer.Rotation = 25.0;
+		Layer.Cycle.Beats = 0.0;
+		Layer.Place.Rotation = 25.0;
 		const FScreenLayerDrawing Smooth = ScreenMoment::LayerAt(Layer, 0.0);
 		Layer.Effects = {{.Kind = EScreenEffect::Posterise, .Wet = 1.0, .Count = static_cast<int32>(Steps)}};
 		const FScreenLayerDrawing Stepped = ScreenMoment::LayerAt(Layer, 0.0);
@@ -633,7 +633,7 @@ void FScreenLightSpec::Define()
 
 	It(TEXT("runs an effect on by its phase as by its beats"), [this]() {
 		FScreenLayer Layer = LayerOf(EScreenGenerator::Plasma);
-		Layer.Beats = 0.0;
+		Layer.Cycle.Beats = 0.0;
 		Layer.Effects = {{.Kind = EScreenEffect::Glitch, .Wet = 1.0, .Amount = 0.4, .Size = 0.6, .Beats = 4.0}};
 		const TArray<FLinearColor> Later = Picture({Layer}, 3.0);
 		Layer.Effects[0].Phase = 180.0;
@@ -643,7 +643,7 @@ void FScreenLightSpec::Define()
 	It(TEXT("pulls red and blue apart along the angle of a split, with green where it was"), [this]() {
 		constexpr double Apart = 0.3;
 		FScreenLayer Layer = LayerOf(EScreenGenerator::Plasma);
-		Layer.Beats = 0.0;
+		Layer.Cycle.Beats = 0.0;
 		const TArray<FScreenLayerDrawing> Whole = {ScreenMoment::LayerAt(Layer, 1.0)};
 
 		for (const double Angle : {0.0, 45.0, 90.0, -135.0})

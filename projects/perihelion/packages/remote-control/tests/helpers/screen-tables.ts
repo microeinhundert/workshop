@@ -65,10 +65,17 @@ const plain = (value: string) => {
 };
 
 /**
- * What a layer starts with whatever its generator, how it shows a drawing with it, by the stage's names of its fields.
+ * What a layer starts with whatever its generator, by the stage's names of its fields:
+ * its own, and those of its cycle, its place and how it shows a drawing.
  */
 export const layerStarts = ({ screenContent, screenDrawingLook }: StageSources) => {
-  return Record.map(Struct.assign(startsOf(screenContent, 'FScreenLayer'), startsOf(screenDrawingLook, 'FScreenDrawingLook')), plain);
+  return pipe(
+    startsOf(screenContent, 'FScreenLayer'),
+    Struct.assign(startsOf(screenContent, 'FScreenLayerCycle')),
+    Struct.assign(startsOf(screenDrawingLook, 'FScreenLayerPlace')),
+    Struct.assign(startsOf(screenDrawingLook, 'FScreenDrawingLook')),
+    Record.map(plain),
+  );
 };
 
 /**

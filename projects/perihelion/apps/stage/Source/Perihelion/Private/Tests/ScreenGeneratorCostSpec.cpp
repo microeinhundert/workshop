@@ -88,7 +88,7 @@ static TArray<Perihelion::FScreenLayer> LayersOf(const Perihelion::EScreenGenera
 		Layer.Segments = 24;
 		Layer.First = (Way & 1) != 0 ? 1.0 : 0.0;
 		Layer.Second = (Way & 2) != 0 ? 1.0 : 0.0;
-		Layer.Scale = (Way & 4) != 0 ? 0.3 : 1.0;
+		Layer.Place.Scale = (Way & 4) != 0 ? 0.3 : 1.0;
 		Layers.Add(Layer);
 	}
 

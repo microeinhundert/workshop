@@ -265,7 +265,7 @@ void FScreenUsesSpec::Define()
 			FScreenUse Use = Quarters({Wing});
 			Use.Frame = EScreenFrame::Panel;
 			Use.Fit = Fit;
-			Use.Layers[0].Scale = 0.5;
+			Use.Layers[0].Place.Scale = 0.5;
 			Show.ScreenUses = {Use};
 			const FScreenUseDrawing Drawn = ScreenUses::DrawingsOf(Show)[0];
 			const ScreenText::FStageFaceMap& Map = Drawn.Faces[0];
@@ -399,7 +399,7 @@ void FScreenUsesSpec::Define()
 			const int32 Rail = FirstOf(EPerihelionScreenSurfaces::Rails);
 			const FScreenUse Still = Plain(FLinearColor::Green, {FirstOf(EPerihelionScreenSurfaces::Booth)});
 			FScreenUse Moving = Plain(FLinearColor::White, {FirstOf(EPerihelionScreenSurfaces::Wall), Rail});
-			Moving.Layers = {{.Generator = EScreenGenerator::Rings, .Palette = {FLinearColor::White}, .Beats = 2.0}};
+			Moving.Layers = {{.Generator = EScreenGenerator::Rings, .Palette = {FLinearColor::White}, .Cycle = {.Beats = 2.0}}};
 			Moving.Crossing = EScreenCrossing::Dip;
 			Moving.Crossed = 0.2;
 			const ScreenUses::FLight Light = ScreenUses::LightFrom(State, {Still, Moving}, 8.0, {FirstOf(EPerihelionScreenSurfaces::Wall), Rail});

@@ -124,7 +124,7 @@ void FScreenDefaultsSpec::Define()
 			TestEqual(Name + TEXT("'s generator"), static_cast<int32>(Layer.Generator), Place);
 
 			const TPair<const TCHAR*, double> Fields[] = {
-				{TEXT("Beats"), Layer.Beats},
+				{TEXT("Beats"), Layer.Cycle.Beats},
 				{TEXT("Count.Values[]"), Layer.Count},
 				{TEXT("Detail.Values[]"), Layer.Detail},
 				{TEXT("Density.Values[]"), Layer.Density},

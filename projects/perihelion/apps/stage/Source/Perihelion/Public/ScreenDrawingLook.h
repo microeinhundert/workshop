@@ -92,27 +92,27 @@ namespace Perihelion
 	};
 
 	/**
-	 * Where a layer was at a moment, as `FScreenLayer` has it.
+	 * Where a layer is.
 	 */
 	struct FScreenLayerPlace
 	{
 		/**
-		 * Where its centre lay.
+		 * Where its centre lies.
 		 */
 		FVector2D Position = FVector2D::ZeroVector;
 
 		/**
-		 * How large it was, 1 as drawn.
+		 * How large it is, 1 as drawn.
 		 */
 		double Scale = 1.0;
 
 		/**
-		 * How much wider than high.
+		 * How much wider than high it is drawn.
 		 */
 		double Stretch = 1.0;
 
 		/**
-		 * How far it was turned, degrees, counter-clockwise.
+		 * How far it is turned, degrees, counter-clockwise.
 		 */
 		double Rotation = 0.0;
 
