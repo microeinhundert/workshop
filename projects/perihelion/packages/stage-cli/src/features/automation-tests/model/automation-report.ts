@@ -125,7 +125,7 @@ export const idleParts = (parts: readonly PartReport[]): Option.Option<Automatio
 const errorInWords = ({ event, filename, lineNumber }: typeof TestEntry.Type) => {
   const place = String.isEmpty(filename) ? '' : ` [${filename}(${lineNumber})]`;
 
-  return `\n  ${String.replaceAll(event.message, '\n', '\n  ')}${place}`;
+  return `\n  ${String.replaceAll(String.trimEnd(event.message), /\r?\n/gu, '\n  ')}${place}`;
 };
 
 /**

@@ -19,10 +19,12 @@ const Spread = Schema.Struct({
 /**
  * What the frames of one setting took: how many hold the GPU's passes, and over those the
  * median frame time, GPU total and time of each pass by its name, the costliest first, in
- * milliseconds; for a variant of an alternated run its number and what the medians of its
- * rounds lie between, which says how far a difference between two variants can be trusted.
+ * milliseconds, and the passes that read 0 in each of them, whose work the engine may have
+ * counted elsewhere, as to `Unaccounted`; for a variant of an alternated run its number and what the
+ * medians of its rounds lie between, which says how far a difference between two variants can be trusted.
  */
 export const VariantReport = Schema.Struct({
+  emptyPasses: Schema.Array(Schema.String),
   frameMs: Schema.Finite,
   frames: Schema.Int,
   gpuMs: Schema.Finite,
@@ -32,6 +34,7 @@ export const VariantReport = Schema.Struct({
       count: Schema.Int,
       frameMs: Spread,
       gpuMs: Spread,
+      passesMs: Schema.Record(Schema.String, Spread),
     }),
   ),
   variant: Schema.optionalKey(Schema.Int),
@@ -171,6 +174,15 @@ const gpuTime = ({ gpuMs }: ProfiledFrame) => {
 };
 
 /**
+ * The time of the pass at the index in a frame.
+ */
+const passTime = (index: number) => {
+  return ({ passesMs }: ProfiledFrame) => {
+    return passesMs[index] ?? 0;
+  };
+};
+
+/**
  * What the medians of the rounds lie between.
  */
 const spreadOf = (rounds: readonly [Round, ...Round[]], timeOf: (frame: ProfiledFrame) => number) => {
@@ -189,14 +201,32 @@ const spreadOf = (rounds: readonly [Round, ...Round[]], timeOf: (frame: Profiled
  */
 const passMedians = (passes: readonly string[], frames: readonly ProfiledFrame[]) => {
   const medians = Array.map(passes, (pass, index) => {
-    const passMs = medianBy(frames, ({ passesMs }) => {
-      return passesMs[index] ?? 0;
-    });
-
-    return Tuple.make(pass, passMs);
+    return Tuple.make(pass, medianBy(frames, passTime(index)));
   });
 
   return Record.fromEntries(Array.sortWith(medians, Tuple.get(1), Order.flip(Order.Number)));
+};
+
+/**
+ * What the medians of the rounds lie between for every pass, by its name.
+ */
+const passSpreads = (passes: readonly string[], rounds: readonly [Round, ...Round[]]) => {
+  return Record.fromEntries(
+    Array.map(passes, (pass, index) => {
+      return Tuple.make(pass, spreadOf(rounds, passTime(index)));
+    }),
+  );
+};
+
+/**
+ * The passes that read 0 in every one of the frames.
+ */
+const emptyPassesOf = (passes: readonly string[], frames: readonly ProfiledFrame[]) => {
+  return Array.filter(passes, (_pass, index) => {
+    return Array.every(frames, (frame) => {
+      return passTime(index)(frame) === 0;
+    });
+  });
 };
 
 /**
@@ -208,6 +238,7 @@ const settingReport = (passes: readonly string[], rounds: readonly Round[]): Var
   });
 
   return {
+    emptyPasses: emptyPassesOf(passes, frames),
     frameMs: medianBy(frames, frameTime),
     frames: Array.length(frames),
     gpuMs: medianBy(frames, gpuTime),
@@ -225,6 +256,7 @@ const variantReport = (passes: readonly string[], rounds: readonly [Round, ...Ro
       count: Array.length(rounds),
       frameMs: spreadOf(rounds, frameTime),
       gpuMs: spreadOf(rounds, gpuTime),
+      passesMs: passSpreads(passes, rounds),
     },
     variant,
   };

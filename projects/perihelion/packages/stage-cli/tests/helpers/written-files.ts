@@ -44,7 +44,7 @@ export const AUTOMATION_REPORT_TEXT = unindent`
             "timestamp": "2026.12.20-13.17.42"
           },
           {
-            "event": {"type": "Error", "message": "Expected 'It is upstage' to be true.", "context": "", "artifact": "00000000000000000000000000000000"},
+            "event": {"type": "Error", "message": "Expected 'It is upstage' to be true.\\r\\n", "context": "", "artifact": "00000000000000000000000000000000"},
             "filename": "/stage/Source/Perihelion/Private/Tests/StageSpaceSpec.cpp",
             "lineNumber": 31,
             "timestamp": "2026.12.20-13.17.42"

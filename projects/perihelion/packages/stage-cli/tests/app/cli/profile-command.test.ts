@@ -89,6 +89,7 @@ layer(NodeServices.layer, {
         frames: 3,
         variants: [
           {
+            emptyPasses: [],
             frameMs: 32,
             frames: 3,
             gpuMs: 26,
