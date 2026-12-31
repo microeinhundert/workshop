@@ -1,13 +1,13 @@
 import { Detail, Folded } from '@microeinhundert/flow-map/parts';
 import { isTicked } from '@microeinhundert/owner-dashboard-documents';
-import { Array, type DateTime, Function, Match, Option } from 'effect';
+import { Array, type DateTime, Option } from 'effect';
 import type { ReactElement, ReactNode } from 'react';
 
 import { mergeTick } from '#src/features/merges/model/merge-tick.ts';
 import { isReady, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
 import { expectedWords } from '#src/shared/model/time-span.ts';
-import { waitsWords } from '#src/shared/model/wording.ts';
+import { countOf, waitsWords } from '#src/shared/model/wording.ts';
 import { ActionLink } from '#src/shared/ui/action-link.tsx';
 import { Check } from '#src/shared/ui/check.tsx';
 import { Entry } from '#src/shared/ui/entry.tsx';
@@ -45,15 +45,8 @@ interface LaterMergeProps extends Omit<MergeEntryProps, 'level' | 'mark'> {
  * What nobody has tried yet, to be read before the merge.
  */
 const Untested = ({ untested }: Pick<Merge, 'untested'>) => {
-  const things = Match.value(untested.length).pipe(
-    Match.when(1, Function.constant('1 thing')),
-    Match.orElse((count) => {
-      return `${count} things`;
-    }),
-  );
-
   return (
-    <Folded label={`${things} not tested yet`}>
+    <Folded label={`${countOf(untested.length, 'thing', 'things')} not tested yet`}>
       <ul className="merge-untested">
         {Array.map(untested, (sentence) => {
           return <li key={sentence}>{sentence}</li>;

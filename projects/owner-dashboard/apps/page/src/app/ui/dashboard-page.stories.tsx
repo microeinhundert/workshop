@@ -102,7 +102,7 @@ Main.test('leaves open what was opened while the documents change', async ({ can
   await step('A press shows what is not tested', async () => {
     await userEvent.click(
       canvas.getByRole('button', {
-        name: '2 things not tested yet',
+        name: '2\u00A0things not tested yet',
       }),
     );
     await expect(canvas.getByText('On a phone without a network')).toBeVisible();
