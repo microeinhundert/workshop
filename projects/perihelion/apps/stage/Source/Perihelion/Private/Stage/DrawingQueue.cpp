@@ -63,8 +63,8 @@ namespace Perihelion
 
 		if (Waiting.Num() >= MostCommands || Drawings > MostDrawings || Characters > MostCharacters)
 		{
-			return FRefusal{FString::Printf(TEXT("%d commands that store drawings are still being built, and with this one there would be more than %d of them, %d drawings or %d characters: wait for their answers before you send more."),
-													Waiting.Num(), MostCommands, MostDrawings, MostCharacters),
+			return FRefusal{FString::Printf(TEXT("%d commands that store drawings are still being built, and with this one there would be more than %d of them, %d drawings or %d characters: wait for their answers before you send more."), Waiting.Num(),
+								MostCommands, MostDrawings, MostCharacters),
 				{}};
 		}
 

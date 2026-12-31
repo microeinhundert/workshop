@@ -90,7 +90,7 @@ namespace Perihelion
 
 		const FPerihelionColorPreset* const Preset = Stored.FindByKey(FStringView(Color.Preset));
 
-		// The guard takes no name the desk does not hold, and a removal leaves none behind.
+		// The rules take no name the desk does not hold, and a removal leaves none behind.
 		return ensure(Preset) ? Preset->Color.Linear() : FLinearColor::Black;
 	}
 

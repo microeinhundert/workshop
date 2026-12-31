@@ -2,7 +2,6 @@
 
 #include "Algo/AnyOf.h"
 
-#include "PixelLines.h"
 #include "RigLayout.h"
 #include "Score/Music.h"
 #include "Score/PlaybackSource.h"
@@ -10,32 +9,11 @@
 #include "Stage/Mirrors.h"
 #include "Stage/NamedPlaces.h"
 #include "Stage/Selections.h"
-#include "StrobeField.h"
 
 namespace Perihelion
 {
 	namespace
 	{
-		/**
-		 * Whether an entry names a strobe: by its index, or by the row
-		 * and the column it gives, the whole field where it gives none.
-		 */
-		bool Names(const FPerihelionStrobe& Entry, const int32 Strobe)
-		{
-			return (!Entry.Index || *Entry.Index == Strobe) && (!Entry.Row || *Entry.Row == StrobeField::RowOf(Strobe)) && (!Entry.Column || *Entry.Column == StrobeField::ColumnOf(Strobe));
-		}
-
-		/**
-		 * Whether an entry names a tube, by its place among all lines': on the line
-		 * it gives, or any, with its middle in the stretch it gives, or anywhere.
-		 */
-		bool Names(const FPerihelionPixelLine& Entry, const int32 Place)
-		{
-			const double Middle = Place % PixelTubesPerLine + 0.5;
-
-			return (!Entry.Line || *Entry.Line == Place / PixelTubesPerLine) && Middle >= Entry.From.Get(0.0) && Middle <= Entry.To.Get(PixelLines::LineLength);
-		}
-
 		/**
 		 * Holds each truss entry's fields on the truss it names, skipping one outside the range.
 		 */
@@ -128,13 +106,8 @@ namespace Perihelion
 	{
 		for (const FPerihelionStrobe& Entry : Command.Strobes)
 		{
-			for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
+			for (const int32 Strobe : NamedPlaces::StrobesOf(Entry))
 			{
-				if (!Names(Entry, Strobe))
-				{
-					continue;
-				}
-
 				Mirrors::Hold(Strobes[Strobe], Entry.Parameters);
 
 				if (Entry.Parameters.Mode)
@@ -149,13 +122,8 @@ namespace Perihelion
 	{
 		for (const FPerihelionPixelLine& Entry : Command.Lines)
 		{
-			for (int32 Place = 0; Place < PixelTubeCount; ++Place)
+			for (const int32 Place : NamedPlaces::TubesOf(Entry))
 			{
-				if (!Names(Entry, Place))
-				{
-					continue;
-				}
-
 				Mirrors::Hold(PixelTubes[Place], Entry.Parameters);
 
 				if (Entry.Parameters.Source)

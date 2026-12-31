@@ -41,7 +41,7 @@ namespace Perihelion
 	 * programmer the Director's values go into, and the View. Everything it shows follows from the
 	 * commands and the time advanced alone, never from the wall clock, so the same commands always
 	 * give the same show. It takes commands as their boundary checked them, every number finite and in
-	 * its range: Remote Control's (`RemoteControlGuard`) and the command line's (`FLaunchSwitches`).
+	 * its range (`CommandRules`): Remote Control's (`RemoteControlGuard`) and the command line's (`FLaunchSwitches`).
 	 */
 	class FDesk
 	{

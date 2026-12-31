@@ -177,7 +177,7 @@ namespace Perihelion::CommandRanges
 		 * The most pieces of confetti a shot throws, which is what the graphics card keeps room for.
 		 */
 		constexpr double MostConfetti = 1000000.0;
-		static_assert(MostConfetti == ConfettiLayout::ConfettiMost, "The guard lets through as much confetti as the stage can let fall.");
+		static_assert(MostConfetti == ConfettiLayout::ConfettiMost, "A command asks for as much confetti as the stage can let fall.");
 
 		/**
 		 * A field's declaration with a range.
