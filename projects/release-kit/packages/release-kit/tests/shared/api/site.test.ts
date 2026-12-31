@@ -4,7 +4,7 @@ import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signal
 import { Array, ConfigProvider, Effect, Exit, FileSystem, Function, Option, Path, Ref } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { Site, type SiteBuild, type SiteBuilder } from '#src/shared/api/site.ts';
+import { Site, type SiteBuild } from '#src/shared/api/site.ts';
 import type { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 import { withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
 
@@ -18,26 +18,10 @@ const withSite = Effect.fnUntraced(function* <Value>(operation: (site: (typeof S
 });
 
 /**
- * A site's build by the turbo task `build`.
+ * Builds a site with the script `pages` in a repository where it answers as given, its output folder
+ * written beforehand where `writes` says; the exit, the processes started and the repository's root.
  */
-const BY_TASK: SiteBuilder = {
-  kind: 'task',
-  name: 'build',
-};
-
-/**
- * A site's build by the script `pages` of its manifest.
- */
-const BY_SCRIPT: SiteBuilder = {
-  kind: 'script',
-  name: 'pages',
-};
-
-/**
- * Builds a site in a repository whose build answers as given, its output folder written
- * beforehand where `writes` says; the exit, the processes started and the repository's root.
- */
-const buildOverScript = Effect.fnUntraced(function* (answer: ProcessAnswer, writes: boolean, builder: SiteBuilder = BY_TASK) {
+const buildOverScript = Effect.fnUntraced(function* (answer: ProcessAnswer, writes: boolean) {
   const path = yield* Path.Path;
 
   const files = writes
@@ -51,10 +35,9 @@ const buildOverScript = Effect.fnUntraced(function* (answer: ProcessAnswer, writ
 
   const build: SiteBuild = {
     basePath: '/widgets',
-    builder,
     folder: path.join(root, 'packages/site'),
     output: path.join(root, 'packages/site/dist'),
-    root,
+    script: 'pages',
     workspace: '@acme/site',
   };
 
@@ -79,24 +62,10 @@ const failureMessage = (exit: Exit.Exit<unknown, SiteCommandFailed>) => {
 };
 
 layer(NodeServices.layer)('Site over the command line', (it) => {
-  it.effect("runs the workspace's turbo task in the repository's root, and succeeds once the output folder is there", () => {
-    return Effect.gen(function* () {
-      const run = yield* buildOverScript(printing(''), true);
-
-      assert.isTrue(Exit.isSuccess(run.exit));
-      assert.deepStrictEqual(
-        Array.map(run.processes, (process) => {
-          return [process.line, process.cwd];
-        }),
-        [['npx --no-install turbo run build --filter=@acme/site', Option.some(run.root)]],
-      );
-    });
-  });
-
   it.effect("runs the manifest's script in the workspace's folder, and succeeds once the output folder is there", () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
-      const run = yield* buildOverScript(printing(''), true, BY_SCRIPT);
+      const run = yield* buildOverScript(printing(''), true);
 
       assert.isTrue(Exit.isSuccess(run.exit));
       assert.deepStrictEqual(
@@ -108,18 +77,9 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     });
   });
 
-  it.effect.each([
-    {
-      builder: BY_SCRIPT,
-      title: 'a script',
-    },
-    {
-      builder: BY_TASK,
-      title: 'a turbo task',
-    },
-  ])('builds by $title with the base path set and without the workflow token under either name, which a build has no use for', ({ builder }) => {
+  it.effect('builds with the base path set and without the workflow token under either name, which a build has no use for', () => {
     return Effect.gen(function* () {
-      const run = yield* buildOverScript(printing(''), true, builder);
+      const run = yield* buildOverScript(printing(''), true);
 
       assert.deepStrictEqual(
         Array.map(run.processes, (process) => {
@@ -143,26 +103,15 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(failing('the docs do not compile\n'), true);
 
-      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` exited with 1. Anything it printed is above.'));
+      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npm run --silent -- pages` exited with 1. Anything it printed is above.'));
     });
   });
 
-  it.effect.each([
-    {
-      build: 'The `pages` script of @acme/site wrote no ',
-      builder: BY_SCRIPT,
-      title: 'a script',
-    },
-    {
-      build: 'The `build` task of @acme/site wrote no ',
-      builder: BY_TASK,
-      title: 'a turbo task',
-    },
-  ])('fails where $title wrote no output folder', ({ build, builder }) => {
+  it.effect('fails where the build wrote no output folder', () => {
     return Effect.gen(function* () {
-      const run = yield* buildOverScript(printing(''), false, builder);
+      const run = yield* buildOverScript(printing(''), false);
 
-      assert.include(Option.getOrElse(failureMessage(run.exit), Function.constant('')), build);
+      assert.include(Option.getOrElse(failureMessage(run.exit), Function.constant('')), 'The `pages` script of @acme/site wrote no ');
     });
   });
 
@@ -170,7 +119,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(signalled('SIGKILL'), true);
 
-      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` was stopped by SIGKILL before it finished. Anything it printed is above.'));
+      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npm run --silent -- pages` was stopped by SIGKILL before it finished. Anything it printed is above.'));
     });
   });
 
@@ -195,7 +144,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
           return [error.message, error.fix];
         }),
         Option.some([
-          '`npx --no-install turbo run build --filter=@acme/site` had not finished after 1m and was stopped. Anything it printed is above.',
+          '`npm run --silent -- pages` had not finished after 1m and was stopped. Anything it printed is above.',
           'Where the build needs longer, give the release workflow a higher `build-timeout`, then rerun it; where the command hangs, run it by hand to see what it waits for.',
         ]),
       );

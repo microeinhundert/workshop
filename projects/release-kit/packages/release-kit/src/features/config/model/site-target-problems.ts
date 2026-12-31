@@ -1,6 +1,6 @@
 import { Array, pipe, Predicate, Record, String } from 'effect';
 
-import { carries, type PagesTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
+import { carries, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 
 /**
  * The problem of a Pages target that carries more than one lane fed by releases or manual runs: GitHub Pages serves one
@@ -39,17 +39,6 @@ const secondSiteProblems = (targets: readonly Target[], index: number): readonly
 };
 
 /**
- * The problem of a Pages target that names two builds, of which only one could write its site.
- */
-const siteBuildProblems = ({ buildScript, buildTask }: PagesTarget, index: number): readonly string[] => {
-  if (Predicate.isUndefined(buildScript) || Predicate.isUndefined(buildTask)) {
-    return [];
-  }
-
-  return [`\`targets[${index}]\` names both \`buildScript\` and \`buildTask\`, but one build writes the site: keep \`buildScript\` for a script of the manifest or \`buildTask\` for a turbo task, and remove the other`];
-};
-
-/**
  * The problems of a target as a site GitHub Pages serves; none for a target of another kind.
  */
 export const siteTargetProblems = ({ lanes, targets }: ReleaseConfig, target: Target, index: number): readonly string[] => {
@@ -57,5 +46,5 @@ export const siteTargetProblems = ({ lanes, targets }: ReleaseConfig, target: Ta
     return [];
   }
 
-  return [...siteLaneProblems(lanes, target, index), ...secondSiteProblems(targets, index), ...siteBuildProblems(target, index)];
+  return [...siteLaneProblems(lanes, target, index), ...secondSiteProblems(targets, index)];
 };

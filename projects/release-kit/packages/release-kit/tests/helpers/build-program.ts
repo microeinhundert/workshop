@@ -26,22 +26,18 @@ const script = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * The site of `@acme/site` in a repository.
+ * The site of `@acme/site` in a folder, which its `compile` script builds.
  */
-const site = Effect.fnUntraced(function* (root: string) {
+const site = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
   const pages = yield* Site.make;
 
   return yield* outcome(
     pages.build({
       basePath: '',
-      builder: {
-        kind: 'task',
-        name: 'build',
-      },
-      folder: root,
-      output: path.join(root, 'dist'),
-      root,
+      folder,
+      output: path.join(folder, 'dist'),
+      script: 'compile',
       workspace: '@acme/site',
     }),
   );

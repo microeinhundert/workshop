@@ -224,16 +224,12 @@ export const carries = (target: Target, name: string, lane: Lane) => {
 
 /**
  * A workspace shipped as a GitHub Pages site: `outputDirectory` is the folder of the workspace its build writes the
- * site into; either `buildScript`, a script of its manifest, or `buildTask`, a turbo task, builds it.
+ * site into, `buildScript` the script of its manifest that builds it ({@link siteScriptOf}).
  */
 export const PagesTargetSchema = Schema.Struct({
   ...TARGET_FIELDS,
   buildScript: Schema.NonEmptyString.annotate({
-    description: "The script of the workspace's manifest that builds the site, run as `npm run <script>` in the workspace's folder, in place of a turbo task.",
-    examples: ['build'],
-  }).pipe(Schema.optionalKey),
-  buildTask: Schema.NonEmptyString.annotate({
-    description: 'The turbo task that builds the site; `build` when neither it nor `buildScript` is given.',
+    description: "The script of the workspace's manifest that builds the site, run as `npm run <script>` in the workspace's folder; `build` when absent.",
     examples: ['build'],
   }).pipe(Schema.optionalKey),
   kind: Schema.Literal('pages').annotate({
@@ -249,6 +245,13 @@ export const PagesTargetSchema = Schema.Struct({
  * A Pages target.
  */
 export type PagesTarget = typeof PagesTargetSchema.Type;
+
+/**
+ * The script of the manifest that builds a Pages target's site: its `buildScript`, `build` when it names none.
+ */
+export const siteScriptOf = ({ buildScript = 'build' }: PagesTarget) => {
+  return buildScript;
+};
 
 /**
  * A workspace shipped as release files, the assets `files` names, attached to its version's GitHub Release: a release

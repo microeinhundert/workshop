@@ -1,7 +1,7 @@
 import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Function, Match, Option, Path, pipe, Record, Result, String } from 'effect';
 
-import type { FilesTarget, ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
+import { type FilesTarget, type ReleaseConfig, siteScriptOf, type Target } from '#src/features/config/model/release-config.ts';
 import { repositoryWorkspaces } from '#src/features/workspaces/api/workspace-manifests.ts';
 import { repositorySlug, repositoryUrl } from '#src/features/workspaces/model/repository-slug.ts';
 import { BuildScriptMissing, RepositoryMismatch, RepositoryUnnamed, WorkspaceNotFound } from '#src/features/workspaces/model/workspace-failures.ts';
@@ -54,10 +54,10 @@ const scriptBuildsOf = (target: Target) => {
           scripts: [],
         };
       },
-      pages: ({ buildScript }) => {
+      pages: (site) => {
         return {
           built: 'its site',
-          scripts: Array.fromNullishOr(buildScript),
+          scripts: [siteScriptOf(site)],
         };
       },
     }),
@@ -80,7 +80,7 @@ const checkBuildScripts = (workspace: Workspace, target: Target) => {
     onNonEmpty: (scripts) => {
       return Effect.fail(
         BuildScriptMissing.make({
-          fix: `Add the script to \`scripts\` in ${workspace.folder}/package.json, or correct \`buildScript\` in the configuration.`,
+          fix: `Add the script to \`scripts\` in ${workspace.folder}/package.json, or name the one that builds it as \`buildScript\` in the configuration.`,
           message: `The ${target.kind} target ${target.workspace} builds ${built} with \`npm run ${Array.join(scripts, '` and `npm run ')}\`, which its manifest does not have.`,
         }),
       );

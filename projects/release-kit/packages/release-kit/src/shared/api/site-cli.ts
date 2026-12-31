@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, type FileSystem, Match, pipe, Predicate, String } from 'effect';
+import { Array, Duration, Effect, type FileSystem, pipe, Predicate, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { type BoundedCommand, exitedWords, runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
@@ -55,40 +55,6 @@ const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: S
 });
 
 /**
- * How a site is built: the command, where it runs, and the command a person repeats it with.
- */
-interface BuildLine {
-  readonly cwd: string;
-  readonly line: BoundedCommand['line'];
-  readonly repeat: string;
-}
-
-/**
- * The command that builds a site: a script of the manifest in the workspace's folder, as release files are built, or
- * the turbo task of the workspace (with the tasks it depends on) in the repository's root.
- */
-const buildLine = ({ builder, folder, root, workspace }: SiteBuild) => {
-  return Match.value(builder.kind).pipe(
-    Match.withReturnType<BuildLine>(),
-    Match.when('script', () => {
-      return {
-        cwd: folder,
-        line: ['npm', 'run', '--silent', '--', builder.name],
-        repeat: `npm run ${builder.name} --workspace=${workspace}`,
-      };
-    }),
-    Match.when('task', () => {
-      return {
-        cwd: root,
-        line: ['npx', '--no-install', 'turbo', 'run', builder.name, `--filter=${workspace}`],
-        repeat: `npx turbo run ${builder.name} --filter=${workspace}`,
-      };
-    }),
-    Match.exhaustive,
-  );
-};
-
-/**
  * The environment of a site's build: the job's, with the base path.
  */
 const buildEnvironment = (basePath: string) => {
@@ -104,7 +70,7 @@ const buildEnvironment = (basePath: string) => {
 /**
  * Checks that the folder a build was to write the site into is there after it.
  */
-const checkOutput = Effect.fnUntraced(function* (fileSystem: FileSystem.FileSystem, { builder, output, workspace }: SiteBuild) {
+const checkOutput = Effect.fnUntraced(function* (fileSystem: FileSystem.FileSystem, { output, script, workspace }: SiteBuild) {
   const written = yield* Effect.mapError(fileSystem.exists(output), (error) => {
     return SiteCommandFailed.make({
       fix: 'Check that the folder can be read, then rerun the job.',
@@ -114,32 +80,30 @@ const checkOutput = Effect.fnUntraced(function* (fileSystem: FileSystem.FileSyst
 
   if (!written) {
     return yield* SiteCommandFailed.make({
-      fix: `Correct the target's \`outputDirectory\`, or the \`${builder.name}\` ${builder.kind}, so that the build writes the site there.`,
-      message: `The \`${builder.name}\` ${builder.kind} of ${workspace} wrote no ${output}.`,
+      fix: `Correct the target's \`outputDirectory\`, or the \`${script}\` script, so that the build writes the site there.`,
+      message: `The \`${script}\` script of ${workspace} wrote no ${output}.`,
     });
   }
 });
 
 /**
- * Builds a site with its script or turbo task, the base path in {@link BASE_PATH_VARIABLE};
- * the folder it was to write must be there afterwards.
+ * Builds a site with its script in the workspace's folder, as release files are built, the base path
+ * in {@link BASE_PATH_VARIABLE}; the folder it was to write must be there afterwards.
  */
 const build = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
   return Effect.fn('Site.build')(function* (site: SiteBuild) {
-    const { cwd, line, repeat } = buildLine(site);
-
     yield* runBuildCommand(spawner, {
       failed: (words) => {
         return SiteCommandFailed.make(words);
       },
-      fix: `Run \`${repeat}\` and correct what it reports, then rerun the job.`,
-      line,
+      fix: `Run \`npm run ${site.script} --workspace=${site.workspace}\` and correct what it reports, then rerun the job.`,
+      line: ['npm', 'run', '--silent', '--', site.script],
       options: {
-        cwd,
+        cwd: site.folder,
         env: buildEnvironment(site.basePath),
         extendEnv: true,
       },
-      tool: 'the command',
+      tool: 'npm',
       usual: BUILD_TIMEOUT,
     });
 
@@ -219,7 +183,7 @@ const extract = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
 };
 
 /**
- * A site's build and its packing over the command line: npm or turbo for the build, `tar` for the tarball.
+ * A site's build and its packing over the command line: npm for the build, `tar` for the tarball.
  */
 export const siteOverCli = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
   return {

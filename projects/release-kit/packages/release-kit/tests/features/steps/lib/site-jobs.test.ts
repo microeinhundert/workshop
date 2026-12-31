@@ -255,21 +255,17 @@ layer(SCENARIO_SERVICES)('A Pages target released by the reusable workflow', (it
   it.effect.each([
     {
       build: {},
-      builder: 'the task build',
-    },
-    {
-      build: {
-        buildTask: 'site',
-      },
-      builder: 'the task site',
+      script: 'build',
+      title: 'the script build, where the target names none,',
     },
     {
       build: {
         buildScript: 'pages',
       },
-      builder: 'the script pages',
+      script: 'pages',
+      title: 'the script the target names',
     },
-  ])('assembles the site by $builder in a dry run and deploys nothing', ({ build, builder }) => {
+  ])('assembles the site by $title in a dry run and deploys nothing', ({ build, script }) => {
     return Effect.gen(function* () {
       const configFile = yield* siteRepository('1.3.0', {
         ...SITE_CONFIG,
@@ -294,7 +290,7 @@ layer(SCENARIO_SERVICES)('A Pages target released by the reusable workflow', (it
       const state = yield* Ref.get(world.state);
       assert.deepStrictEqual(facts, before);
       assert.strictEqual(writes, 0);
-      assert.deepStrictEqual(state.siteBuilds, [`@acme/site@1.3.0 by ${builder} under /widgets`]);
+      assert.deepStrictEqual(state.siteBuilds, [`@acme/site@1.3.0 by ${script} under /widgets`]);
     });
   });
 });

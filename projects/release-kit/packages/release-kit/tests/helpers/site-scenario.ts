@@ -38,7 +38,7 @@ const SITE_CHANGELOG = '# @acme/site\n\n## 1.4.0\n\n### Minor Changes\n\n- 2b3c4
 
 /**
  * A repository of workspaces under `packages/`, with `@acme/site` (manifest at the given
- * version with a `pages` script, and a changelog that has 1.3.0's and 1.4.0's entries)
+ * version with the scripts `build` and `pages`, and a changelog that has 1.3.0's and 1.4.0's entries)
  * and the given release configuration at its root: the path of the configuration file.
  */
 export const siteRepository = Effect.fn('siteRepository')(function* (version: string, config: ReleaseConfigInput = SITE_CONFIG) {
@@ -55,6 +55,7 @@ export const siteRepository = Effect.fn('siteRepository')(function* (version: st
       name: '@acme/site',
       private: true,
       scripts: {
+        build: 'vite build',
         pages: 'vite build',
       },
       version,

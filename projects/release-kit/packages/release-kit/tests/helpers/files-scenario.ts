@@ -37,7 +37,7 @@ const publication = ({ targets }: ReleaseConfigInput) => {
 
 /**
  * A repository of workspaces under `packages/`, with `@acme/widgets` (manifest at the given
- * version, with the scripts its release files are built with, a changelog and its `schema.json`;
+ * version, with the scripts its release files and its site are built with, a changelog and its `schema.json`;
  * private unless the configuration releases it to npm), the package `@acme/gadgets` at 2.0.0 and
  * the given release configuration at its root: the path of the configuration file.
  */
@@ -60,6 +60,7 @@ export const filesRepository = Effect.fn('filesRepository')(function* (version: 
       ...publication(config),
       name: '@acme/widgets',
       scripts: {
+        build: 'vite build',
         compile: 'widgets-compiler',
         manual: 'widgets-manual',
       },

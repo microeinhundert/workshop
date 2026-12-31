@@ -52,22 +52,6 @@ describe('Config problems of Pages targets', () => {
       problem: '`targets[1]` is a second Pages target, but GitHub Pages serves one site per repository: release one site per repository, and remove the other',
       title: 'two Pages targets',
     },
-    {
-      fields: {
-        targets: [
-          {
-            buildScript: 'pages',
-            buildTask: 'build',
-            kind: 'pages',
-            lanes: ['prod'],
-            outputDirectory: 'dist',
-            workspace: '@acme/site',
-          },
-        ],
-      },
-      problem: '`targets[0]` names both `buildScript` and `buildTask`, but one build writes the site: keep `buildScript` for a script of the manifest or `buildTask` for a turbo task, and remove the other',
-      title: 'a Pages target with two builds',
-    },
   ])('finds $title', ({ fields, problem }) => {
     return Effect.gen(function* () {
       const problems = yield* problemsWith(fields);
