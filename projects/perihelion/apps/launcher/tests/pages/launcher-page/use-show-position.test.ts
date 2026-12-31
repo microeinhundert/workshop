@@ -162,4 +162,22 @@ describe('useShowPosition', () => {
       assert.lengthOf(commands, 1);
     });
   });
+
+  it.effect('tells of a move that still waits for its turn that its Show has gone', () => {
+    return Effect.gen(function* () {
+      const { isLastWanted, say, show } = yield* mounted;
+
+      say(PLAYING);
+      moved(show(), 10);
+
+      const before = isLastWanted();
+
+      say({
+        ...PLAYING,
+        isThere: false,
+      });
+
+      assert.deepStrictEqual([before, isLastWanted()], [true, false]);
+    });
+  });
 });
