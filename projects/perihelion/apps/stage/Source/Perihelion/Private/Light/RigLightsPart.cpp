@@ -18,6 +18,7 @@
 #include "BeamCut.h"
 #include "EffectDevices.h"
 #include "FixturePersonality.h"
+#include "Light/CustomData.h"
 #include "Motes.h"
 #include "PlumeBlock.h"
 #include "PropsLayout.h"
@@ -326,9 +327,6 @@ namespace
 	TPair<bool, bool> StoreBeam(
 		FTransform& Transform, const TArrayView<float> Data, const FTransform& Component, const RigLights::FHeadLight& Light, const RigLights::FHeadBeam* const Beam, const RigLights::FShownImage& Image, const BeamCut::FBeamCut& Cut, const int32 Head)
 	{
-		static_assert(RigLights::BeamDataFloats == 24, "A beam is its apex, axis, field's tangent, lens and end distances, intensity, image's right, tile, flat share, focus, frosts, cut and head.");
-		constexpr int32 IntensityIndex = 9;
-
 		FTransform Wanted = Hidden;
 		float Values[RigLights::BeamDataFloats] = {};
 
@@ -337,26 +335,34 @@ namespace
 			const double Radius = Beam->End * Beam->TanHalfAngle;
 			Wanted = StageSpace::Transform(FTransform(FQuat::FindBetweenNormals(FVector::ZAxisVector, Beam->Axis), Beam->Apex, FVector(Radius, Radius, Beam->End)));
 
-			const FVector Apex = Component.TransformPosition(StageSpace::Position(Beam->Apex));
-			const FVector Axis = Component.TransformVectorNoScale(StageSpace::Direction(Beam->Axis));
-			const FVector ImageRight = Component.TransformVectorNoScale(StageSpace::Direction(Image.Right));
+			CustomData::Write(Values, RigLights::BeamApexData, FVector3f(Component.TransformPosition(StageSpace::Position(Beam->Apex))));
+			CustomData::Write(Values, RigLights::BeamAxisData, FVector3f(Component.TransformVectorNoScale(StageSpace::Direction(Beam->Axis))));
+			Values[RigLights::BeamTanHalfAngleData] = static_cast<float>(Beam->TanHalfAngle);
+			Values[RigLights::BeamStartData] = static_cast<float>(Beam->Start * StageSpace::CentimetresPerMetre);
+			Values[RigLights::BeamEndData] = static_cast<float>(Beam->End * StageSpace::CentimetresPerMetre);
+			CustomData::Write(Values, RigLights::BeamIntensityData, FVector3f(Light.Color * static_cast<float>(Light.Candelas)));
+			CustomData::Write(Values, RigLights::BeamImageRightData, FVector3f(Component.TransformVectorNoScale(StageSpace::Direction(Image.Right))));
+			Values[RigLights::BeamTileData] = static_cast<float>(Image.Tile);
+			Values[RigLights::BeamFlatShareData] = static_cast<float>(Image.FlatShare);
+			Values[RigLights::BeamFocusData] = static_cast<float>(Image.FocusMetres * StageSpace::CentimetresPerMetre);
+			Values[RigLights::BeamFrostShareData] = static_cast<float>(Image.FrostShare);
+			Values[RigLights::BeamFrostSpreadData] = static_cast<float>(Image.FrostSpread);
+			Values[RigLights::BeamCutFromData] = static_cast<float>(Cut.From * StageSpace::CentimetresPerMetre);
 			// A cut that begins and ends in one place would have no way to fall over.
-			const double CutEnd = FMath::Max(Cut.To, Cut.From + 0.01);
-			const FLinearColor Intensity = Light.Color * static_cast<float>(Light.Candelas);
-			const float Written[RigLights::BeamDataFloats] = {static_cast<float>(Apex.X), static_cast<float>(Apex.Y), static_cast<float>(Apex.Z), static_cast<float>(Axis.X), static_cast<float>(Axis.Y), static_cast<float>(Axis.Z),
-				static_cast<float>(Beam->TanHalfAngle), static_cast<float>(Beam->Start * StageSpace::CentimetresPerMetre), static_cast<float>(Beam->End * StageSpace::CentimetresPerMetre), Intensity.R, Intensity.G, Intensity.B, static_cast<float>(ImageRight.X),
-				static_cast<float>(ImageRight.Y), static_cast<float>(ImageRight.Z), static_cast<float>(Image.Tile), static_cast<float>(Image.FlatShare), static_cast<float>(Image.FocusMetres * StageSpace::CentimetresPerMetre),
-				static_cast<float>(Image.FrostShare), static_cast<float>(Image.FrostSpread), static_cast<float>(Cut.From * StageSpace::CentimetresPerMetre), static_cast<float>(CutEnd * StageSpace::CentimetresPerMetre), static_cast<float>(Cut.Passes),
-				static_cast<float>(Head)};
-			FMemory::Memcpy(Values, Written, sizeof(Values));
+			Values[RigLights::BeamCutToData] = static_cast<float>(FMath::Max(Cut.To, Cut.From + 0.01) * StageSpace::CentimetresPerMetre);
+			Values[RigLights::BeamCutPassesData] = static_cast<float>(Cut.Passes);
+			Values[RigLights::BeamHeadData] = static_cast<float>(Head);
 		}
 
 		const bool bMoved = !Wanted.Equals(Transform, 0.0);
-		// The intensity counts as changed only past what the eye sees; everything else as soon as it differs.
-		const FLinearColor Before(Data[IntensityIndex], Data[IntensityIndex + 1], Data[IntensityIndex + 2]);
-		const FLinearColor Now(Values[IntensityIndex], Values[IntensityIndex + 1], Values[IntensityIndex + 2]);
-		const bool bRelit = FMemory::Memcmp(Data.GetData(), Values, IntensityIndex * sizeof(float)) != 0 || FMemory::Memcmp(&Data[IntensityIndex + 3], &Values[IntensityIndex + 3], (RigLights::BeamDataFloats - IntensityIndex - 3) * sizeof(float)) != 0 ||
-							IsPerceptiblyOther(Now.R, Before.R) || IsPerceptiblyOther(Now.G, Before.G) || IsPerceptiblyOther(Now.B, Before.B);
+		bool bRelit = false;
+
+		for (int32 Index = 0; Index < RigLights::BeamDataFloats; ++Index)
+		{
+			// The intensity counts as changed only past what the eye sees; everything else as soon as it differs.
+			const bool bIsIntensity = Index >= RigLights::BeamIntensityData && Index < RigLights::BeamIntensityData + 3;
+			bRelit |= bIsIntensity ? IsPerceptiblyOther(Values[Index], Data[Index]) : Values[Index] != Data[Index];
+		}
 
 		if (bMoved)
 		{

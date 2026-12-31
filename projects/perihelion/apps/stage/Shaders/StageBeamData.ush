@@ -1,0 +1,127 @@
+#pragma once
+
+/**
+ * A head's beam from the rows of four numbers that hold what its shaft's instance does (`RigLights::BeamApexData` and
+ * the places after it), in centimetres: the one place where the shaders know which number is which. The C++ compiles
+ * this text too (`BeamDataSpec`), which holds it to those places.
+ */
+
+/**
+ * The cone a beam fills.
+ */
+struct FStageBeamCone
+{
+	/**
+	 * Where its edges meet behind the lens.
+	 */
+	float3 Apex;
+
+	/**
+	 * The way it points.
+	 */
+	float3 Axis;
+
+	/**
+	 * The tangent of the half angle its field fills.
+	 */
+	float TanField;
+
+	/**
+	 * How far along the axis from the apex the lens is.
+	 */
+	float Start;
+
+	/**
+	 * How far along it the beam ends.
+	 */
+	float End;
+};
+
+/**
+ * All that a beam's instance holds.
+ */
+struct FStageBeamData
+{
+	/**
+	 * The cone it fills.
+	 */
+	FStageBeamCone Cone;
+
+	/**
+	 * The intensity on its axis, candela.
+	 */
+	float3 Intensity;
+
+	/**
+	 * The image's right.
+	 */
+	float3 Right;
+
+	/**
+	 * The image's tile in the images' atlas, below 0 for a disc.
+	 */
+	float Tile;
+
+	/**
+	 * The share of the field a disc is flat over.
+	 */
+	float FlatShare;
+
+	/**
+	 * The distance the head is focused at.
+	 */
+	float Focus;
+
+	/**
+	 * The share of the light that crosses a frost.
+	 */
+	float FrostShare;
+
+	/**
+	 * How far the frosts spread it, a Gaussian's deviation over the field's radius.
+	 */
+	float FrostSpread;
+
+	/**
+	 * From where and to where along the axis the jets' fog cuts the beam, and the share of its light that passes.
+	 */
+	float3 Cut;
+
+	/**
+	 * Which head it is; below 0 where the rows hold a laser's stretch (`StageLaserData.ush`).
+	 */
+	float Head;
+};
+
+/**
+ * The cone of a beam, from the first three of its rows.
+ */
+FStageBeamCone StageBeamConeOf(float4 First, float4 Second, float4 Third)
+{
+	FStageBeamCone Cone;
+	Cone.Apex = float3(First.x, First.y, First.z);
+	Cone.Axis = float3(First.w, Second.x, Second.y);
+	Cone.TanField = Second.z;
+	Cone.Start = Second.w;
+	Cone.End = Third.x;
+	return Cone;
+}
+
+/**
+ * A beam from all of its rows.
+ */
+FStageBeamData StageBeamDataOf(float4 Rows[6])
+{
+	FStageBeamData Beam;
+	Beam.Cone = StageBeamConeOf(Rows[0], Rows[1], Rows[2]);
+	Beam.Intensity = float3(Rows[2].y, Rows[2].z, Rows[2].w);
+	Beam.Right = float3(Rows[3].x, Rows[3].y, Rows[3].z);
+	Beam.Tile = Rows[3].w;
+	Beam.FlatShare = Rows[4].x;
+	Beam.Focus = Rows[4].y;
+	Beam.FrostShare = Rows[4].z;
+	Beam.FrostSpread = Rows[4].w;
+	Beam.Cut = float3(Rows[5].x, Rows[5].y, Rows[5].z);
+	Beam.Head = Rows[5].w;
+	return Beam;
+}

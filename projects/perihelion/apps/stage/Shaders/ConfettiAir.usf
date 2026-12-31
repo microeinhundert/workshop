@@ -2,6 +2,7 @@
 
 #include "/Project/Perihelion/ConfettiLayout.ush"
 #include "/Project/Perihelion/StageBeam.ush"
+#include "/Project/Perihelion/StageBeamData.ush"
 #include "/Project/Perihelion/StageConfetti.ush"
 #include "/Project/Perihelion/StageConfettiFall.ush"
 #include "/Project/Perihelion/StageConfettiLasers.ush"
@@ -509,7 +510,7 @@ StructuredBuffer<uint2> PickedOnes;
 
 /**
  * The lit heads' beams, `ConfettiBeamRows` rows to a beam, as
- * their shafts' instances hold them (`RigLights::BeamDataFloats`).
+ * their shafts' instances hold them (`StageBeamDataOf`).
  */
 StructuredBuffer<float4> Beams;
 
@@ -733,7 +734,8 @@ float3 OfBeam(FLitPiece Piece, int Beam)
 		return 0.0;
 	}
 
-	const float3 ToLight = OnPlan(Rows[0].xyz - Point) / Light.Distance;
+	const float3 Apex = StageBeamConeOf(Rows[0], Rows[1], Rows[2]).Apex;
+	const float3 ToLight = OnPlan(Apex - Point) / Light.Distance;
 
 	if ((!Piece.bIsSpeck && dot(ToLight, Piece.Seen) > 0.0) || (Piece.Place.y < OverHeads && IsBehindPeople(Piece.Place, ToLight)))
 	{

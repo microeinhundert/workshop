@@ -7,6 +7,7 @@
 #include "Misc/Paths.h"
 
 #include "LaserBeams.h"
+#include "Light/CustomData.h"
 #include "Light/LightStops.h"
 #include "LightReach.h"
 #include "PerihelionStage.h"
@@ -721,9 +722,9 @@ void FLaserBeamsSpec::Define()
 					const LaserBeams::FBeamLine& Line = Lines[Index];
 					const TConstArrayView<float> Data = TConstArrayView<float>(Instances.Value).Slice(Index * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats);
 					const FVector Aperture = StageSpace::Position(Line.Start);
-					const FVector From = Aperture + FVector(Data[3], Data[4], Data[5]) * Data[9];
-					const FVector To = Aperture + FVector(Data[6], Data[7], Data[8]) * Data[10];
-					TestTrue(FString::Printf(TEXT("Instance %d at %.2f s leaves the aperture"), Index, Seconds), FVector(Data[0], Data[1], Data[2]).Equals(Aperture, 0.1));
+					const FVector From = Aperture + FVector(CustomData::Read(Data, LaserBeams::FromData)) * Data[LaserBeams::FromReachData];
+					const FVector To = Aperture + FVector(CustomData::Read(Data, LaserBeams::ToData)) * Data[LaserBeams::ToReachData];
+					TestTrue(FString::Printf(TEXT("Instance %d at %.2f s leaves the aperture"), Index, Seconds), FVector(CustomData::Read(Data, LaserBeams::ApertureData)).Equals(Aperture, 0.1));
 					TestTrue(FString::Printf(TEXT("Instance %d at %.2f s ends where its line does"), Index, Seconds), From.Equals(StageSpace::Position(Line.FromEnd), 0.5) && To.Equals(StageSpace::Position(Line.ToEnd), 0.5));
 
 					// The mesh spans -1 to 1 m across and up and 0 to 1 m along the plan's +z, Unreal's -x.
@@ -738,6 +739,46 @@ void FLaserBeamsSpec::Define()
 				AddInfo(FString::Printf(TEXT("%d stretches of light at %.2f s"), Shown, Seconds));
 				TestEqual(FString::Printf(TEXT("Instances shown at %.2f s"), Seconds), Shown, Lines.Num());
 			}
+		});
+
+		It(TEXT("write all of a stretch into its instance: its aperture, its edges, its flux, the points it runs between and its run of the reach texture"), [this]() {
+			// Act 0's tunnels, whose stretches run from one point of the figure to another.
+			const FShowFrame Frame = Score::FrameAt(9.0);
+			const TArray<LaserBeams::FBeamLine> Lines = LinesIn(Frame);
+
+			for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
+			{
+				Part->ShowFrame(Frame);
+			}
+
+			const TArray<float> Floats = LaserInstances(*Stage).Value;
+
+			if (!TestTrue(TEXT("Lasers are lit, and their instances hold them"), !Lines.IsEmpty() && Floats.Num() >= Lines.Num() * LaserBeams::InstanceDataFloats))
+			{
+				return;
+			}
+
+			int32 Running = 0;
+
+			for (int32 Index = 0; Index < Lines.Num(); ++Index)
+			{
+				const LaserBeams::FBeamLine& Line = Lines[Index];
+				const TConstArrayView<float> Data = TConstArrayView<float>(Floats).Slice(Index * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats);
+				const FVector Aperture(CustomData::Read(Data, LaserBeams::ApertureData));
+				const FVector From = Aperture + Data[LaserBeams::FromReachData] * FVector(CustomData::Read(Data, LaserBeams::FromData));
+				const FVector To = Aperture + Data[LaserBeams::ToReachData] * FVector(CustomData::Read(Data, LaserBeams::ToData));
+				const FIntPoint Run = LaserBeams::RaysOf(Line, Index).Texel;
+				TestEqual(FString::Printf(TEXT("Stretch %d's aperture"), Index), Aperture, StageSpace::Position(Line.Start), 0.1);
+				TestEqual(FString::Printf(TEXT("Stretch %d's first edge"), Index), From, StageSpace::Position(Line.FromEnd), 0.5);
+				TestEqual(FString::Printf(TEXT("Stretch %d's other edge"), Index), To, StageSpace::Position(Line.ToEnd), 0.5);
+				TestTrue(FString::Printf(TEXT("Stretch %d's flux"), Index), CustomData::Read(Data, LaserBeams::FluxData) == FVector3f(Line.Flux));
+				TestEqual(FString::Printf(TEXT("Stretch %d's first point"), Index), Data[LaserBeams::FirstPointData], static_cast<float>(Line.FirstPoint));
+				TestEqual(FString::Printf(TEXT("Stretch %d's last point"), Index), Data[LaserBeams::LastPointData], static_cast<float>(Line.LastPoint));
+				TestEqual(FString::Printf(TEXT("Stretch %d's run"), Index), FIntPoint(FMath::RoundToInt32(Data[LaserBeams::RunData]), FMath::RoundToInt32(Data[LaserBeams::RunData + 1])), Run);
+				Running += Line.LastPoint > Line.FirstPoint ? 1 : 0;
+			}
+
+			TestTrue(TEXT("Some run from one point to another"), Running > 0);
 		});
 
 		It(TEXT("keep out of the crane's lens where the crane stands, not where a clock a console programs would have it"), [this]() {

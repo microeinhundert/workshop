@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 
 #include "Air/MotesPart.h"
+#include "Light/CustomData.h"
 #include "Motes.h"
 #include "PerihelionStage.h"
 #include "Score.h"
@@ -50,8 +51,8 @@ static TArray<float> DataOf(const float Candelas, const float Head)
 {
 	TArray<float> Data;
 	Data.Init(0.0f, Perihelion::RigLights::BeamDataFloats);
-	Data[9] = Data[10] = Data[11] = Candelas;
-	Data[23] = Head;
+	Perihelion::CustomData::Write(Data, Perihelion::RigLights::BeamIntensityData, FVector3f(Candelas));
+	Data[Perihelion::RigLights::BeamHeadData] = Head;
 	return Data;
 }
 

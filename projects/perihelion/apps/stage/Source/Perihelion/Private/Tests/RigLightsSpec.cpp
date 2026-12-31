@@ -15,6 +15,7 @@
 #include "FixturePersonality.h"
 #include "LaserBeams.h"
 #include "LensLight.h"
+#include "Light/CustomData.h"
 #include "Light/RigLightsPart.h"
 #include "LightReach.h"
 #include "PerihelionStage.h"
@@ -208,13 +209,11 @@ static Perihelion::FShowFrame ApronGoboFrame()
  */
 void TestApronShares(const UInstancedStaticMeshComponent& Beams)
 {
-	constexpr int32 TileIndex = 15;
-
 	/**
 	 * The tile a head's beam reads from its instance's data, -1 for none.
 	 */
 	const auto TileOf = [&Beams](const int32 Index) {
-		return FMath::RoundToInt32(Beams.PerInstanceSMCustomData[Index * Perihelion::RigLights::BeamDataFloats + TileIndex]);
+		return FMath::RoundToInt32(Beams.PerInstanceSMCustomData[Index * Perihelion::RigLights::BeamDataFloats + Perihelion::RigLights::BeamTileData]);
 	};
 
 	TestTrue(FString::Printf(TEXT("The first apron head's tile, %d"), TileOf(0)), TileOf(0) >= 0);
@@ -270,13 +269,13 @@ void TestBeamsDraw(const Perihelion::FShowFrame& Frame, const UInstancedStaticMe
 		const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
 		const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Index], RigLights::CarrierState(Frame, Fixture));
 		const RigLights::FHeadBeam Beam = RigLights::BeamFor(Pose, Light);
-		const float* const Data = &Beams.PerInstanceSMCustomData[Index * RigLights::BeamDataFloats];
+		const TConstArrayView<float> Data = TConstArrayView<float>(Beams.PerInstanceSMCustomData).Slice(Index * RigLights::BeamDataFloats, RigLights::BeamDataFloats);
 		const FLinearColor Intensity = (Light.Color * static_cast<float>(Light.Candelas)).CopyWithNewOpacity(1.0f);
 		const FVector Apex = Beams.GetComponentTransform().TransformPosition(StageSpace::Position(Beam.Apex));
 
-		const bool bIsBright = TestTrue(FString::Printf(TEXT("Head %d's beam's intensity"), Index), FLinearColor(Data[9], Data[10], Data[11]).Equals(Intensity, static_cast<float>(Light.Candelas) * 1e-5f));
-		const bool bIsPlaced = TestTrue(FString::Printf(TEXT("Head %d's beam's apex"), Index), FVector(Data[0], Data[1], Data[2]).Equals(Apex, Millimetre));
-		const bool bIsLong = TestEqual(FString::Printf(TEXT("Head %d's beam's end, centimetres"), Index), static_cast<double>(Data[8]), RigLights::LastLanding(Beam) * StageSpace::CentimetresPerMetre, 0.5);
+		const bool bIsBright = TestTrue(FString::Printf(TEXT("Head %d's beam's intensity"), Index), FLinearColor(CustomData::Read(Data, RigLights::BeamIntensityData)).Equals(Intensity, static_cast<float>(Light.Candelas) * 1e-5f));
+		const bool bIsPlaced = TestTrue(FString::Printf(TEXT("Head %d's beam's apex"), Index), FVector(CustomData::Read(Data, RigLights::BeamApexData)).Equals(Apex, Millimetre));
+		const bool bIsLong = TestEqual(FString::Printf(TEXT("Head %d's beam's end, centimetres"), Index), static_cast<double>(Data[RigLights::BeamEndData]), RigLights::LastLanding(Beam) * StageSpace::CentimetresPerMetre, 0.5);
 		Lit += bIsBright && bIsPlaced && bIsLong ? 1 : 0;
 	}
 
@@ -901,15 +900,87 @@ void FRigLightsSpec::DescribeRig()
 			for (const int32 Index : {0, FixtureGroupSizes[0] - 1, FixtureGroupSizes[0]})
 			{
 				const RigLights::FShownImage Shown = Rig->ShownImage(Index);
-				const float* const Data = &Beams->PerInstanceSMCustomData[Index * RigLights::BeamDataFloats];
+				const TConstArrayView<float> Data = TConstArrayView<float>(Beams->PerInstanceSMCustomData).Slice(Index * RigLights::BeamDataFloats, RigLights::BeamDataFloats);
 				const FVector Right = Beams->GetComponentTransform().TransformVectorNoScale(StageSpace::Direction(Shown.Right));
 
-				TestEqual(FString::Printf(TEXT("Head %d's tile, as its shaft reads it"), Index), Shown.Tile, FMath::RoundToInt32(Data[15]));
-				TestEqual(FString::Printf(TEXT("Head %d's image's right, as its shaft reads it"), Index), Right, FVector(Data[12], Data[13], Data[14]), 1e-5);
+				TestEqual(FString::Printf(TEXT("Head %d's tile, as its shaft reads it"), Index), Shown.Tile, FMath::RoundToInt32(Data[RigLights::BeamTileData]));
+				TestEqual(FString::Printf(TEXT("Head %d's image's right, as its shaft reads it"), Index), Right, FVector(CustomData::Read(Data, RigLights::BeamImageRightData)), 1e-5);
 				TestEqual(FString::Printf(TEXT("Head %d has a tile"), Index), Shown.Tile >= 0, Index < FixtureGroupSizes[0]);
 			}
 
 			TestEqual(TEXT("A head the rig does not have"), Rig->ShownImage(FixtureCount).Tile, -1);
+		});
+
+		It(TEXT("write all of a lit head's beam into its instance: its cone from the lens on, its light, its image and which head it is"), [this]() {
+			constexpr int32 Index = 5;
+			FShowFrame Frame = ApronGoboFrame();
+			Frame.Fixtures[Index].HeavyFrost = 1.0;
+			Frame.Fixtures[Index].FocusDistance = 12.0;
+			Show(Frame);
+			const UPerihelionRigLightsPart* const Rig = Stage->FindComponentByClass<UPerihelionRigLightsPart>();
+			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
+
+			if (!TestNotNull(TEXT("The rig"), Rig) || !TestNotNull(TEXT("The beams"), Beams))
+			{
+				return;
+			}
+
+			const FFixtureState& State = Frame.Fixtures[Index];
+			const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
+			const RigLights::FHeadLight Light = Design(Frame, Index);
+			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
+			const FTransform& Component = Beams->GetComponentTransform();
+			const TConstArrayView<float> Data = TConstArrayView<float>(Beams->PerInstanceSMCustomData).Slice(Index * RigLights::BeamDataFloats, RigLights::BeamDataFloats);
+			const FVector Axis(CustomData::Read(Data, RigLights::BeamAxisData));
+			const FVector Lens = FVector(CustomData::Read(Data, RigLights::BeamApexData)) + Data[RigLights::BeamStartData] * Axis;
+			TestEqual(TEXT("The way it points"), Axis, Component.TransformVectorNoScale(StageSpace::Direction(Pose.Beam)), 1e-5);
+			TestEqual(TEXT("Its lens"), Lens, Component.TransformPosition(StageSpace::Position(Pose.Lens)), Millimetre);
+			TestEqual(TEXT("As wide there as the lens"), static_cast<double>(Data[RigLights::BeamStartData] * Data[RigLights::BeamTanHalfAngleData]), Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre, Millimetre);
+			TestEqual(TEXT("Where it ends"), static_cast<double>(Data[RigLights::BeamEndData]), RigLights::LastLanding(RigLights::BeamFor(Pose, Light)) * StageSpace::CentimetresPerMetre, 0.5);
+
+			const FVector3f Intensity(Light.Color * static_cast<float>(Light.Candelas));
+			TestTrue(TEXT("It is bright"), Intensity.GetMax() > 1000.0f);
+			TestTrue(TEXT("Its intensity"), CustomData::Read(Data, RigLights::BeamIntensityData).Equals(Intensity, Intensity.GetMax() * 1e-5f));
+
+			const RigLights::FShownImage Shown = Rig->ShownImage(Index);
+			TestEqual(TEXT("Its image's right"), FVector(CustomData::Read(Data, RigLights::BeamImageRightData)), Component.TransformVectorNoScale(StageSpace::Direction(Shown.Right)), 1e-5);
+			TestTrue(TEXT("It has a tile"), Shown.Tile >= 0);
+			TestEqual(TEXT("Its tile"), FMath::RoundToInt32(Data[RigLights::BeamTileData]), Shown.Tile);
+			TestEqual(TEXT("Its flat share"), static_cast<double>(Data[RigLights::BeamFlatShareData]), Light.FlatShare, 1e-5);
+			TestEqual(TEXT("Its focus, 12 m"), Data[RigLights::BeamFocusData], 1200.0f);
+			TestTrue(TEXT("Its light crosses a frost"), Image.FrostShare > 0.0 && Image.FrostBlur > 0.0);
+			TestEqual(TEXT("The share that does"), static_cast<double>(Data[RigLights::BeamFrostShareData]), Image.FrostShare, 1e-5);
+			TestEqual(TEXT("How far it spreads"), static_cast<double>(Data[RigLights::BeamFrostSpreadData]), Image.FrostBlur / Image.FieldRadius, 1e-5);
+			TestEqual(TEXT("Its head"), Data[RigLights::BeamHeadData], static_cast<float>(Index));
+		});
+
+		It(TEXT("write where along a beam a CO2 jet's fog cuts it, before it ends, and how much passes"), [this]() {
+			Show(Score::FrameAt(61.0));
+			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
+
+			if (!TestNotNull(TEXT("The beams"), Beams))
+			{
+				return;
+			}
+
+			int32 Cut = 0;
+
+			for (int32 Index = 0; Index < FixtureCount; ++Index)
+			{
+				const TConstArrayView<float> Data = TConstArrayView<float>(Beams->PerInstanceSMCustomData).Slice(Index * RigLights::BeamDataFloats, RigLights::BeamDataFloats);
+				const float Passes = Data[RigLights::BeamCutPassesData];
+
+				if (Passes > 0.0f && Passes < 0.8f)
+				{
+					++Cut;
+					const float From = Data[RigLights::BeamCutFromData];
+					const float To = Data[RigLights::BeamCutToData];
+					TestTrue(FString::Printf(TEXT("Head %d's beam is cut from %.0f to %.0f cm"), Index, From, To), From > 0.0f && From < To && From < Data[RigLights::BeamEndData]);
+				}
+			}
+
+			TestTrue(TEXT("Some beams lose a fifth or more"), Cut > 0);
 		});
 
 		It(TEXT("lose the same share of a beam's shaft and of its pool to a CO2 jet's fog in its way, and give it back once the fog is gone"), [this]() {
@@ -953,7 +1024,7 @@ void FRigLightsSpec::DescribeRig()
 				// A dark head's light keeps its last intensity, unseen.
 				if (Design(Clear, Index).bIsLit)
 				{
-					const double Passes = Beams->PerInstanceSMCustomData[Index * RigLights::BeamDataFloats + 22];
+					const double Passes = Beams->PerInstanceSMCustomData[Index * RigLights::BeamDataFloats + RigLights::BeamCutPassesData];
 					Dimmed += Passes < 0.8 ? 1 : 0;
 					TestEqual(FString::Printf(TEXT("Head %d's pool against its shaft"), Index), Lost[Index] / Whole[Index], Passes, 0.02);
 				}
