@@ -1,5 +1,6 @@
 #include "Stage/CommandRules.h"
 
+#include "Algo/Transform.h"
 #include "UObject/EnumProperty.h"
 #include "UObject/PropertyOptional.h"
 #include "UObject/UnrealType.h"
@@ -7,9 +8,13 @@
 #include "Screens/WallNames.h"
 #include "ShowFrame.h"
 #include "Stage/CommandRanges.h"
+#include "Stage/DrawingHolders.h"
 #include "Stage/NamedPlaces.h"
 #include "Stage/Names.h"
 #include "Stage/RigOrder.h"
+#include "Stage/ScreenLimits.h"
+#include "Stage/ScreenStackBudget.h"
+#include "Stage/ScreenStackRules.h"
 #include "Stage/Selections.h"
 #include "Stage/SpreadLimits.h"
 #include "Stage/StoredPresets.h"
@@ -161,6 +166,47 @@ namespace Perihelion::CommandRules
 			return GivenBy(*static_cast<const FPerihelionColors*>(Channel));
 		}
 
+		/**
+		 * Why a part of a picture (`IsPicturePart`) may not be taken: by what
+		 * it holds (`ScreenStackRules`), or since one of its channels is spread.
+		 */
+		TOptional<FRefusal> RefusalOfPicturePart(const UStruct& Struct, const void* const Held, const FString& Path)
+		{
+			TOptional<FRefusal> Refusal;
+
+			if (&Struct == FPerihelionScreenEffect::StaticStruct())
+			{
+				Refusal = ScreenStackRules::RefusalOf(*static_cast<const FPerihelionScreenEffect*>(Held), true, Path);
+			}
+			else if (&Struct == FPerihelionScreenDrawingElement::StaticStruct())
+			{
+				Refusal = ScreenStackRules::RefusalOf(*static_cast<const FPerihelionScreenDrawingElement*>(Held), Path);
+			}
+			else if (&Struct == FPerihelionScreenMask::StaticStruct())
+			{
+				Refusal = ScreenStackRules::RefusalOf(*static_cast<const FPerihelionScreenMask*>(Held), Path);
+			}
+			else if (&Struct == FPerihelionScreenOverride::StaticStruct())
+			{
+				Refusal = ScreenStackRules::RefusalOf(*static_cast<const FPerihelionScreenOverride*>(Held), Path);
+			}
+			else
+			{
+				const FPerihelionScreenLayer& Layer = *static_cast<const FPerihelionScreenLayer*>(Held);
+				Refusal = ScreenStackRules::RefusalOf(Layer, StaticEnum<EPerihelionScreenGenerator>()->GetNameStringByValue(static_cast<int64>(Layer.Generator)), Path);
+			}
+
+			for (TFieldIterator<FStructProperty> Field(&Struct); Field && !Refusal; ++Field)
+			{
+				if (IsChannel(Field->Struct))
+				{
+					Refusal = RefusalOfSpread(GivenBy(Field->Struct, Field->ContainerPtrToValuePtr<void>(Held)), Path + TEXT(".") + Field->GetName());
+				}
+			}
+
+			return Refusal;
+		}
+
 		TOptional<FRefusal> RefusalOfField(const FProperty& Field, const void* Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets);
 
 		/**
@@ -196,7 +242,7 @@ namespace Perihelion::CommandRules
 				return RefusalOfColor(!Color.Preset.IsEmpty(), static_cast<const FPerihelionColorValue&>(Color) != FPerihelionColorValue(), Path);
 			}
 
-			return {};
+			return IsPicturePart(&Struct) ? RefusalOfPicturePart(Struct, Held, Path) : TOptional<FRefusal>();
 		}
 
 		/**
@@ -254,7 +300,7 @@ namespace Perihelion::CommandRules
 		/**
 		 * The first refusal of a rule among the entries of a command, each by its path.
 		 */
-		template <typename EntryType, typename RuleType> TOptional<FRefusal> RefusalAmong(const TArray<EntryType>& Entries, const TCHAR* const List, const RuleType& Rule)
+		template <typename EntriesType, typename RuleType> TOptional<FRefusal> RefusalAmong(const EntriesType& Entries, const TCHAR* const List, const RuleType& Rule)
 		{
 			for (int32 Entry = 0; Entry < Entries.Num(); ++Entry)
 			{
@@ -265,6 +311,215 @@ namespace Perihelion::CommandRules
 			}
 
 			return {};
+		}
+
+		/**
+		 * The names some entries give, in their order.
+		 */
+		TArray<FString> NamesOf(const TConstArrayView<FGivenEntry> Entries)
+		{
+			TArray<FString> Names;
+			Algo::Transform(Entries, Names, &FGivenEntry::Name);
+
+			return Names;
+		}
+
+		/**
+		 * Why an entry that stores something may not be taken: it lacks
+		 * its name or what it stores, by the field that holds that.
+		 */
+		TOptional<FRefusal> RefusalOfEntry(const FGivenEntry& Entry, const TCHAR* const Content, const FString& Path)
+		{
+			if (Entry.Name.IsEmpty())
+			{
+				return Refused(Path, TEXT(" gives no Name to store it under."));
+			}
+
+			if (!Entry.bHasContent)
+			{
+				return Refused(Path, FString::Printf(TEXT(" gives no %s to store under %s."), Content, *Entry.Name));
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why presets may not be stored among those of their kind: an entry
+		 * lacks something, or the desk would hold more of them than it can.
+		 */
+		template <typename PresetsType> TOptional<FRefusal> RefusalOfStoring(const TConstArrayView<FGivenEntry> Entries, const PresetsType& Presets, const TCHAR* const Content)
+		{
+			const TOptional<int32> Full = Presets.FirstWithoutRoom(NamesOf(Entries));
+
+			for (int32 Entry = 0; Entry < Entries.Num(); ++Entry)
+			{
+				const FString Path = FString::Printf(TEXT("Command.Presets[%d]"), Entry);
+
+				if (TOptional<FRefusal> Refusal = RefusalOfEntry(Entries[Entry], Content, Path))
+				{
+					return Refusal;
+				}
+
+				if (Full == Entry)
+				{
+					return Refused(Path, FString::Printf(TEXT(" is one preset more than the desk holds, %d."), PresetsType::MostStored));
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * The name of the surfaces a use is on.
+		 */
+		FString SurfacesOf(const FPerihelionScreenUse& Use)
+		{
+			return StaticEnum<EPerihelionScreenSurfaces>()->GetNameStringByValue(static_cast<int64>(Use.Surfaces));
+		}
+
+		/**
+		 * Why the stack of a preset may not be drawn, by itself or in a held use that shows the preset.
+		 */
+		TOptional<FRefusal> RefusalOfPresetPictures(const FPerihelionScreenPreset& Preset, const FString& Path, const FStoredPresets& Presets)
+		{
+			if (TOptional<FRefusal> Refusal = ScreenStackBudget::RefusalOf(Preset.Layers, {}, Presets.Drawings, Path, FString::Printf(TEXT(" as %s"), *Preset.Name)))
+			{
+				return Refusal;
+			}
+
+			for (const FPerihelionScreenUse& Use : Presets.ScreenUses)
+			{
+				if (!(Preset == FStringView(Use.Preset)))
+				{
+					continue;
+				}
+
+				if (TOptional<FRefusal> Refusal = ScreenStackBudget::RefusalOf(Preset.Layers, Use, Presets.Drawings, Path, FString::Printf(TEXT(" as the held use of %s on %s overrides it"), *Preset.Name, *SurfacesOf(Use))))
+				{
+					return Refusal;
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * What the desk holds that shows a drawing.
+		 */
+		FDrawingHolders HoldersOf(const FString& Drawing, const FStoredPresets& Presets)
+		{
+			TArray<const FPerihelionScreenUse*> Uses;
+
+			for (const FPerihelionScreenUse& Use : Presets.ScreenUses)
+			{
+				Uses.Add(&Use);
+			}
+
+			return FDrawingHolders::Of(Drawing, Presets.Screens, Uses);
+		}
+
+		/**
+		 * A drawing with the stored preset or, where none does, the
+		 * held use that still shows it, as an answer names them.
+		 */
+		FString WithHolder(const FString& Drawing, const FStoredPresets& Presets)
+		{
+			const FDrawingHolders Holders = HoldersOf(Drawing, Presets);
+
+			if (!Holders.Presets.IsEmpty())
+			{
+				return FString::Printf(TEXT("%s in the preset %s"), *Drawing, *Holders.Presets[0]->Name);
+			}
+
+			return Holders.Uses.IsEmpty() ? Drawing : FString::Printf(TEXT("%s in the held use on %s"), *Drawing, *SurfacesOf(*Holders.Uses[0]));
+		}
+
+		/**
+		 * Why the desk has no room for drawings, by their names in the order a command lists them.
+		 */
+		TOptional<FRefusal> RefusalOfRoom(const TConstArrayView<FString> Names, const FStoredPresets& Presets)
+		{
+			const TOptional<int32> Full = Presets.Drawings.FirstWithoutRoom(Names);
+
+			if (!Full)
+			{
+				return {};
+			}
+
+			FString Reason = FString::Printf(TEXT(" is one drawing more than the desk holds, %d: remove one first."), FScreenDrawings::MostStored);
+
+			if (const TArray<FString> Kept = Presets.Drawings.Kept(); !Kept.IsEmpty())
+			{
+				Reason += TEXT(" A removed one counts for as long as something shows it: ");
+				Reason += FString::JoinBy(Kept, TEXT(", "), [&Presets](const FString& Drawing) {
+					return WithHolder(Drawing, Presets);
+				});
+				Reason += TEXT(".");
+			}
+
+			return Refused(FString::Printf(TEXT("Command.Drawings[%d]"), *Full), Reason);
+		}
+
+		/**
+		 * Why a drawing may not be stored, though it can be drawn: a stored preset or a held use that shows it would
+		 * draw more with it than the stage has time for. The drawings hold it already.
+		 */
+		TOptional<FRefusal> RefusalOfDrawingPictures(const FString& Name, const FString& Path, const FScreenDrawings& Drawings, const FStoredPresets& Presets)
+		{
+			const FDrawingHolders Holders = HoldersOf(Name, Presets);
+
+			for (const FPerihelionScreenPreset* const Preset : Holders.Presets)
+			{
+				if (TOptional<FRefusal> Refusal = ScreenStackBudget::RefusalOf(Preset->Layers, {}, Drawings, Path, FString::Printf(TEXT(" with the preset %s"), *Preset->Name)))
+				{
+					return Refusal;
+				}
+			}
+
+			for (const FPerihelionScreenUse* const Use : Holders.Uses)
+			{
+				if (TOptional<FRefusal> Refusal = ScreenStackBudget::RefusalOf(Presets.Screens.StackOf(*Use), *Use, Drawings, Path, FString::Printf(TEXT(" with the held use on %s"), *SurfacesOf(*Use))))
+				{
+					return Refusal;
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a use of the screens may not be taken: it shows a preset and layers of its own or neither, its layers
+		 * make no stack, its overrides are refused, its stack draws too much, or its selection picks no panel.
+		 */
+		TOptional<FRefusal> RefusalOfScreenUse(const FPerihelionScreenUse& Use, const FString& Path, const FStoredPresets& Presets)
+		{
+			const bool bHasPreset = !Use.Preset.IsEmpty();
+			const bool bHasLayers = !Use.Layers.IsEmpty();
+
+			if (bHasPreset && bHasLayers)
+			{
+				return Refused(Path + TEXT(".Preset"), TEXT(" is not read beside Layers: a use shows a preset or layers of its own."));
+			}
+
+			if (!bHasPreset && !bHasLayers)
+			{
+				return Refused(Path, TEXT(" shows nothing: it gives a Preset or Layers."));
+			}
+
+			if (TOptional<FRefusal> Refusal = bHasLayers ? ScreenStackRules::RefusalOfStack(Use.Layers, Path) : TOptional<FRefusal>())
+			{
+				return Refusal;
+			}
+
+			if (TOptional<FRefusal> Refusal = ScreenStackRules::RefusalOfOverrides(Use.Overrides, Path))
+			{
+				return Refusal;
+			}
+
+			const FString Where = bHasLayers ? FString(TEXT(" with its overrides")) : FString::Printf(TEXT(" as this use overrides %s"), *Use.Preset);
+			const TOptional<FRefusal> Refusal = ScreenStackBudget::RefusalOf(Presets.Screens.StackOf(Use), Use, Presets.Drawings, Path + (bHasLayers ? TEXT(".Layers") : TEXT(".Preset")), Where);
+
+			return Refusal ? Refusal : RefusalOfSelection(Use, Path);
 		}
 	}
 
@@ -327,9 +582,150 @@ namespace Perihelion::CommandRules
 		});
 	}
 
+	TOptional<FRefusal> RefusalOf(const FPerihelionScreens& Command, const FStoredPresets& Presets)
+	{
+		const TOptional<FRefusal> Refusal = RefusalOfValues(TEXT("SetScreens"), Command, Presets);
+
+		return Refusal ? Refusal : RefusalOfScreenUses(Command.Uses, Presets);
+	}
+
+	TOptional<FRefusal> RefusalOf(const FPerihelionScreenPresets& Command, const FStoredPresets& Presets)
+	{
+		const TOptional<FRefusal> Refusal = RefusalOfValues(TEXT("SetScreenPresets"), Command, Presets);
+
+		return Refusal ? Refusal : RefusalOfScreenPresets(Command.Presets, Presets);
+	}
+
+	TOptional<FRefusal> RefusalOf(const FPerihelionColorPresets& Command, const FStoredPresets& Presets)
+	{
+		if (TOptional<FRefusal> Refusal = RefusalOfValues(TEXT("SetColorPresets"), Command, Presets))
+		{
+			return Refusal;
+		}
+
+		TArray<FGivenEntry> Entries;
+		Algo::Transform(Command.Presets, Entries, [](const FPerihelionColorPreset& Preset) {
+			return FGivenEntry{.Name = Preset.Name, .bHasContent = true};
+		});
+
+		return RefusalOfColorPresets(Entries, Presets);
+	}
+
+	TOptional<FRefusal> RefusalOf(const FPerihelionScreenDrawings& Command, const FStoredPresets& Presets)
+	{
+		if (TOptional<FRefusal> Refusal = RefusalOfValues(TEXT("SetScreenDrawings"), Command, Presets))
+		{
+			return Refusal;
+		}
+
+		TArray<FGivenEntry> Entries;
+		Algo::Transform(Command.Drawings, Entries, [](const FPerihelionScreenDrawing& Drawing) {
+			return FGivenEntry{.Name = Drawing.Name, .bHasContent = !Drawing.Svg.IsEmpty()};
+		});
+
+		return RefusalOfScreenDrawings(Entries, Presets);
+	}
+
+	TOptional<FRefusal> RefusalOf(const TConstArrayView<FScreenDrawings::FBuilt> Built, const FStoredPresets& Presets)
+	{
+		TArray<FString> Names;
+		FScreenDrawings Stored = Presets.Drawings;
+
+		for (const FScreenDrawings::FBuilt& Each : Built)
+		{
+			Names.Add(Each.Name);
+			Stored.Store(Each);
+		}
+
+		if (TOptional<FRefusal> Refusal = RefusalOfRoom(Names, Presets))
+		{
+			return Refusal;
+		}
+
+		for (int32 Entry = 0; Entry < Names.Num(); ++Entry)
+		{
+			if (TOptional<FRefusal> Refusal = RefusalOfDrawingPictures(Names[Entry], FString::Printf(TEXT("Command.Drawings[%d].Svg"), Entry), Stored, Presets))
+			{
+				return Refusal;
+			}
+		}
+
+		return {};
+	}
+
+	TOptional<FRefusal> RefusalOfScreenUses(const TConstArrayView<FPerihelionScreenUse> Uses, const FStoredPresets& Presets)
+	{
+		if (Uses.Num() > ScreenLimits::MostUses)
+		{
+			return Refused(TEXT("Command.Uses"), FString::Printf(TEXT(" lists %d uses; there are %d panels to cover."), Uses.Num(), ScreenLimits::MostUses));
+		}
+
+		return RefusalAmong(Uses, TEXT("Uses"), [&Presets](const FPerihelionScreenUse& Use, const FString& Path) {
+			return RefusalOfScreenUse(Use, Path, Presets);
+		});
+	}
+
+	TOptional<FRefusal> RefusalOfScreenPresets(const TConstArrayView<FPerihelionScreenPreset> Given, const FStoredPresets& Presets)
+	{
+		TArray<FGivenEntry> Entries;
+		Algo::Transform(Given, Entries, [](const FPerihelionScreenPreset& Preset) {
+			return FGivenEntry{.Name = Preset.Name, .bHasContent = !Preset.Layers.IsEmpty()};
+		});
+
+		if (TOptional<FRefusal> Refusal = RefusalOfStoring(Entries, Presets.Screens, TEXT("Layers")))
+		{
+			return Refusal;
+		}
+
+		return RefusalAmong(Given, TEXT("Presets"), [&Presets](const FPerihelionScreenPreset& Preset, const FString& Path) {
+			const TOptional<FRefusal> Refusal = ScreenStackRules::RefusalOfStack(Preset.Layers, Path);
+
+			return Refusal ? Refusal : RefusalOfPresetPictures(Preset, Path + TEXT(".Layers"), Presets);
+		});
+	}
+
+	TOptional<FRefusal> RefusalOfColorPresets(const TConstArrayView<FGivenEntry> Entries, const FStoredPresets& Presets)
+	{
+		return RefusalOfStoring(Entries, Presets.Colors, TEXT("Color"));
+	}
+
+	TOptional<FRefusal> RefusalOfScreenDrawings(const TConstArrayView<FGivenEntry> Entries, const FStoredPresets& Presets)
+	{
+		if (Entries.IsEmpty() || Entries.Num() > ScreenLimits::MostDrawings)
+		{
+			return Refused(TEXT("Command.Drawings"), FString::Printf(TEXT(" lists %d drawings; a command stores 1 to %d."), Entries.Num(), ScreenLimits::MostDrawings));
+		}
+
+		const TArray<FString> Names = NamesOf(Entries);
+
+		for (int32 Entry = 0; Entry < Entries.Num(); ++Entry)
+		{
+			const FString Path = FString::Printf(TEXT("Command.Drawings[%d]"), Entry);
+
+			if (TOptional<FRefusal> Refusal = RefusalOfEntry(Entries[Entry], TEXT("Svg"), Path))
+			{
+				return Refusal;
+			}
+
+			// An array of strings compares them without regard to case, as the desk compares names.
+			if (Names.Find(Names[Entry]) < Entry)
+			{
+				return Refused(Path + TEXT(".Name"), FString::Printf(TEXT(" is %s, which an entry before it has."), *Names[Entry]));
+			}
+		}
+
+		return RefusalOfRoom(Names, Presets);
+	}
+
 	bool IsChannel(const UStruct* const Struct)
 	{
 		return Struct == FPerihelionNumbers::StaticStruct() || Struct == FPerihelionCounts::StaticStruct() || Struct == FPerihelionColors::StaticStruct();
+	}
+
+	bool IsPicturePart(const UStruct* const Struct)
+	{
+		return Struct == FPerihelionScreenLayer::StaticStruct() || Struct == FPerihelionScreenOverride::StaticStruct() || Struct == FPerihelionScreenMask::StaticStruct() || Struct == FPerihelionScreenEffect::StaticStruct() ||
+			   Struct == FPerihelionScreenDrawingElement::StaticStruct();
 	}
 
 	TOptional<FRefusal> RefusalOfNumber(const double Number, const FString& Path, const FString& Pattern)
@@ -432,6 +828,26 @@ namespace Perihelion::CommandRules
 		const TOptional<FRefusal> Refusal = RefusalOfPhaser(Channel.Phaser, Path + TEXT(".Phaser"));
 
 		return Refusal ? Refusal : RefusalOfPhaser(Channel.Swing, Path + TEXT(".Swing"));
+	}
+
+	TOptional<FRefusal> RefusalOfSpread(const FGivenChannel& Channel, const FString& Path)
+	{
+		if (Channel.Values.Get(0) > 1)
+		{
+			return Refused(Path + TEXT(".Values"), FString::Printf(TEXT(" lists %d values; a picture has one for all its panels."), *Channel.Values));
+		}
+
+		const TPair<const TCHAR*, TOptional<FGivenPhaser>> Phasers[] = {{TEXT("Phaser"), Channel.Phaser}, {TEXT("Swing"), Channel.Swing}};
+
+		for (const TPair<const TCHAR*, TOptional<FGivenPhaser>>& Moving : Phasers)
+		{
+			if (Moving.Value && Moving.Value->Phases > 1)
+			{
+				return Refused(FString::Printf(TEXT("%s.%s.Phases"), *Path, Moving.Key), TEXT(" lists two phases; a picture has one for all its panels, and a use's PhaseAcross spreads them."));
+			}
+		}
+
+		return {};
 	}
 
 	TOptional<FRefusal> RefusalOfColor(const bool bHasPreset, const bool bHasChannels, const FString& Path)

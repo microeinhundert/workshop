@@ -1,9 +1,7 @@
 #include "Stage/ScreenPresets.h"
 
-#include "Algo/AnyOf.h"
-
 #include "Stage/ColorPresets.h"
-#include "Stage/ScreenDrawings.h"
+#include "Stage/StoreRoom.h"
 
 namespace Perihelion
 {
@@ -58,16 +56,16 @@ namespace Perihelion
 		}
 	}
 
-	bool FScreenPresets::Shows(const FString& Drawing) const
-	{
-		return Algo::AnyOf(Stored, [&Drawing](const FPerihelionScreenPreset& Preset) {
-			return FScreenDrawings::IsNamedIn(Preset.Layers, {}, Drawing);
-		});
-	}
-
 	const FPerihelionScreenPreset* FScreenPresets::Find(const FStringView Name) const
 	{
 		return Stored.FindByKey(Name);
+	}
+
+	const TArray<FPerihelionScreenLayer>& FScreenPresets::StackOf(const FPerihelionScreenUse& Use) const
+	{
+		const FPerihelionScreenPreset* const Preset = Use.Preset.IsEmpty() ? nullptr : Find(Use.Preset);
+
+		return Preset ? Preset->Layers : Use.Layers;
 	}
 
 	bool FScreenPresets::IsStored(const FStringView Name) const
@@ -78,6 +76,13 @@ namespace Perihelion
 	int32 FScreenPresets::Num() const
 	{
 		return Stored.Num();
+	}
+
+	TOptional<int32> FScreenPresets::FirstWithoutRoom(const TConstArrayView<FString> Names) const
+	{
+		return StoreRoom::FirstWithout(Names, Num(), MostStored, [this](const FString& Name) {
+			return IsStored(Name);
+		});
 	}
 
 	const TArray<FPerihelionScreenPreset>& FScreenPresets::All() const

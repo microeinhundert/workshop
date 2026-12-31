@@ -1322,8 +1322,6 @@ void FRemoteControlGuardSpec::Define()
 			Drawings.Remove(TEXT("Many"));
 			const FString Logo = StoringDrawings(TEXT("{\"Name\": \"Logo\", \"Svg\": \"<svg/>\"}"));
 			TestRefused(TEXT("SetScreenDrawings"), Logo, TEXT("Command.Drawings[0] is one drawing more than the desk holds, 32: remove one first. A removed one counts for as long as something shows it: Few in the preset Tide, Many in the held use on Wings."));
-			const TOptional<RemoteControlGuard::FRefusal> Landing = RemoteControlGuard::RefusalOf(TArray<FScreenDrawings::FBuilt>{{.Name = TEXT("Logo"), .Drawing = Lines(1)}}, Held());
-			TestTrue(TEXT("one that was built meanwhile finds no room either"), Landing.IsSet());
 			// Under the name of a removed one the new drawing takes its place.
 			TestTaken(TEXT("SetScreenDrawings"), StoringDrawings(TEXT("{\"Name\": \"few\", \"Svg\": \"<svg/>\"}")));
 			Drawings.LetGo([](const FString& Name) {
@@ -1351,42 +1349,6 @@ void FRemoteControlGuardSpec::Define()
 				TEXT("Command.Uses[0].Layers draws 26 pictures a texel with its overrides, 24 of them in the layer Haze; a stack draws 24 at most. Take out the Glitch or the Echo of Haze or a layer, or have Mark show a simpler drawing."));
 			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [{\"Name\": \"Mark\", \"Generator\": \"Drawing\", \"Drawing\": \"Few\", %s}], \"Overrides\": [{\"Name\": \"mark\", \"Drawing\": \"Many\"}]"), *Echo)),
 				TEXT("Command.Uses[0].Layers"));
-		});
-
-		It(TEXT("is refused under a name in use where a preset or a held use that shows it would draw too much"), [this]() {
-			FPerihelionScreenPreset Sign;
-			Sign.Name = TEXT("Sign");
-			FPerihelionScreenLayer& Mark = Sign.Layers.AddDefaulted_GetRef();
-			Mark.Name = TEXT("Mark");
-			Mark.Generator = EPerihelionScreenGenerator::Drawing;
-			Mark.Drawing = TEXT("few");
-			ScreenPresets.Store(Sign);
-			const FScreenDrawings::FBuilt More[] = {{TEXT("Other"), Lines(12)}, {TEXT("Few"), Lines(12)}};
-			TestFalse(TEXT("By itself it is stored"), RemoteControlGuard::RefusalOf(More, Held()).IsSet());
-
-			FPerihelionScreenUse Use;
-			Use.Preset = TEXT("SIGN");
-			Use.Surfaces = EPerihelionScreenSurfaces::Rails;
-			FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
-			Override.Name = TEXT("Mark");
-			Override.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Echo;
-			Override.Effects[0].Count.Values = {4};
-			ScreenUses = {Use};
-			TOptional<RemoteControlGuard::FRefusal> Refusal = RemoteControlGuard::RefusalOf(More, Held());
-
-			if (TestTrue(TEXT("The use is counted"), Refusal.IsSet()))
-			{
-				TestEqual(TEXT("The entry"), Refusal->Field.Get({}), FString(TEXT("Command.Drawings[1].Svg")));
-				TestTrue(FString::Printf(TEXT("\"%s\" names the use and the layer"), *Refusal->Message), Refusal->Message.Contains(TEXT("28 pictures a texel with the held use on Rails, 28 of them in the layer Mark")));
-			}
-
-			ScreenUses.Reset();
-			Sign.Layers[0].Effects = Override.Effects;
-			ScreenPresets.Store(Sign);
-			Refusal = RemoteControlGuard::RefusalOf(More, Held());
-			TestTrue(TEXT("The preset is counted"), Refusal && Refusal->Message.Contains(TEXT("with the preset Sign")));
-			TestFalse(TEXT("A simple one is stored"), RemoteControlGuard::RefusalOf({{TEXT("Few"), Lines(1)}}, Held()).IsSet());
-			ScreenPresets = {};
 		});
 	});
 

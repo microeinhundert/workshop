@@ -1,10 +1,10 @@
 #include "Stage/ScreenDrawings.h"
 
-#include "Algo/AnyOf.h"
 #include "Algo/Count.h"
 #include "Algo/Transform.h"
 
 #include "Stage/ScreenLimits.h"
+#include "Stage/StoreRoom.h"
 
 namespace Perihelion
 {
@@ -34,18 +34,6 @@ namespace Perihelion
 		{
 			Held->bIsRemoved = true;
 		}
-	}
-
-	bool FScreenDrawings::IsNamedIn(const TConstArrayView<FPerihelionScreenLayer> Layers, const TConstArrayView<FPerihelionScreenOverride> Overrides, const FStringView Name)
-	{
-		/**
-		 * Whether a layer or an override names it, to show or to mask with.
-		 */
-		const auto Names = [Name](const FPerihelionScreenLayerParameters& Asked) {
-			return Name.Equals(Asked.Drawing, ESearchCase::IgnoreCase) || Name.Equals(Asked.Mask.Drawing, ESearchCase::IgnoreCase);
-		};
-
-		return Algo::AnyOf(Layers, Names) || Algo::AnyOf(Overrides, Names);
 	}
 
 	TArray<FString> FScreenDrawings::Kept() const
@@ -82,6 +70,13 @@ namespace Perihelion
 		return static_cast<int32>(Algo::CountIf(Drawings, [](const FNamed& Held) {
 			return !Held.bIsRemoved;
 		}));
+	}
+
+	TOptional<int32> FScreenDrawings::FirstWithoutRoom(const TConstArrayView<FString> Names) const
+	{
+		return StoreRoom::FirstWithout(Names, Drawings.Num(), MostStored, [this](const FString& Name) {
+			return Find(Name).IsValid();
+		});
 	}
 
 	TArray<FPerihelionScreenDrawingState> FScreenDrawings::States() const

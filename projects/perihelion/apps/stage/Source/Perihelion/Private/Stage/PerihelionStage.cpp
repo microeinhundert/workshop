@@ -31,6 +31,7 @@
 #include "Screens/ScreenCanvas.h"
 #include "Screens/ScreenPictures.h"
 #include "ShowParameters.h"
+#include "Stage/CommandRules.h"
 #include "Stage/Desk.h"
 #include "Stage/DrawingMessage.h"
 #include "Stage/DrawingQueue.h"
@@ -38,7 +39,6 @@
 #include "Stage/LaunchSwitches.h"
 #include "Stage/MaterialFallbacks.h"
 #include "Stage/OpeningNames.h"
-#include "Stage/RemoteControlGuard.h"
 #include "Stage/StageLog.h"
 #include "Stage/StagePartClasses.h"
 #include "Stage/StateSubscriptions.h"
@@ -110,7 +110,7 @@ namespace
 APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 {
 	Drawings = MakeShared<FDrawingQueue>([this](const TConstArrayView<FScreenDrawings::FBuilt> Built) -> FDrawingQueue::FOutcome {
-		if (TOptional<FRefusal> Refusal = RemoteControlGuard::RefusalOf(Built, StoredPresets()))
+		if (TOptional<FRefusal> Refusal = CommandRules::RefusalOf(Built, StoredPresets()))
 		{
 			return MakeError(MoveTemp(*Refusal));
 		}

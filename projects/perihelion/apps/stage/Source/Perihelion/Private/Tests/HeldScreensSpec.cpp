@@ -425,13 +425,15 @@ void FHeldScreensSpec::Define()
 			TestFalse(TEXT("An element moves"), Screens.PanelsChangingFrom(1.0).IsEmpty());
 		});
 
-		It(TEXT("is named by a use's own layers and its overrides, not by a preset it shows"), [this]() {
+		It(TEXT("is named by a use's own layers once the preset it shows is removed"), [this]() {
 			Show(LogoLayer());
-			TestFalse(TEXT("By the preset"), Screens.Shows(TEXT("Logo")));
-			TestTrue(TEXT("Which names it itself"), Presets.Shows(TEXT("LOGO")));
+			TestTrue(TEXT("The preset has the layers"), Screens.Uses()[0]->Layers.IsEmpty());
 			Screens.Harden(Look(LogoLayer()));
-			TestTrue(TEXT("Once the layers are the use's"), Screens.Shows(TEXT("Logo")));
-			TestFalse(TEXT("And no other"), Screens.Shows(TEXT("Other")));
+
+			if (TestEqual(TEXT("The use has"), Screens.Uses()[0]->Layers.Num(), 1))
+			{
+				TestEqual(TEXT("Its layer's drawing"), Screens.Uses()[0]->Layers[0].Drawing, LogoLayer().Drawing);
+			}
 		});
 	});
 
@@ -601,21 +603,6 @@ void FHeldScreensSpec::Define()
 			Layer.Mask.Rotation = Between(0.0, 90.0);
 			Show(Layer);
 			TestFalse(TEXT("It turns"), Screens.PanelsChangingFrom(1.0).IsEmpty());
-		});
-
-		It(TEXT("names its drawing as a layer names its own"), [this]() {
-			FPerihelionScreenLayer Layer = Rings(4.0);
-			Layer.Mask.Drawing = TEXT("logo");
-			Presets.Store(Look(Layer));
-			TestTrue(TEXT("In a preset"), Presets.Shows(TEXT("LOGO")));
-
-			FPerihelionScreenUse Use = UseOf(EPerihelionScreenSurfaces::Wall);
-			FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
-			Override.Name = TEXT("Rings");
-			Override.Mask.Drawing = TEXT("Wave");
-			Screens.Hold({{Use}}, Presets, 0.0);
-			TestTrue(TEXT("In an override"), Screens.Shows(TEXT("wave")));
-			TestFalse(TEXT("And no other"), Screens.Shows(TEXT("Logo")));
 		});
 	});
 

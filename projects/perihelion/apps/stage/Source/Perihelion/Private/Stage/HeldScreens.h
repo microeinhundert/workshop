@@ -62,14 +62,9 @@ namespace Perihelion
 		bool IsHeld() const;
 
 		/**
-		 * Every use held, as it was asked for, in their order.
+		 * Every use held, as it was asked for, in their order; good until what is held changes.
 		 */
-		TArray<FPerihelionScreenUse> Uses() const;
-
-		/**
-		 * Whether a use's own layers or its overrides name a drawing.
-		 */
-		bool Shows(const FString& Drawing) const;
+		TArray<const FPerihelionScreenUse*> Uses() const;
 
 		/**
 		 * The panels, by their places in `ScreenPanels::All()`, whose picture changes from a beat of the show on: under
