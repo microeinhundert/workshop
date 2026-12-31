@@ -38,7 +38,7 @@ export const SHOW_RECIPES = {
     seconds: 9.4,
     view: 'floor',
   }),
-  // The landing page shows it across the whole opening.
+  // The landing page shows it behind its headline, across the whole width.
   'floor-wings': showRecipe({
     resolution: '2560x1440',
     seconds: 42,
