@@ -412,6 +412,18 @@ void FEffectsSpec::Define()
 			}
 		});
 
+		It(TEXT("fire by a clock held past the show's end as at its end"), [this]() {
+			FPerihelionShowParameters Held;
+			Held.Clock.Seconds = 900.0;
+			Held.Effects.Flames.StartSeconds = 89.5;
+			Held.Effects.Flames.DurationSeconds = 1.0;
+			FShowState State = Score::StateAt(20.0);
+			Mirrors::LayOver(Held, FColorPresets(), State);
+
+			TestTrue(TEXT("the flames burn"), State.Effects.Flames.bIsRunning);
+			TestEqual(TEXT("for how long, s"), State.Effects.Flames.Elapsed, 0.5, 1e-9);
+		});
+
 		/**
 		 * The effects at 20 s, where the score fires none, with every one of them held to start at a moment.
 		 */

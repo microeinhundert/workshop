@@ -100,6 +100,18 @@ void FMusicSpec::Define()
 		TestEqual(TEXT("Past its end it begins again"), Long.BeatAt(9301.0 / 44.0 + 15.0), 32.0, Same);
 	});
 
+	It(TEXT("counts a bar and a phrase that its end cuts short within their first beat, and gives that beat to its last whole one"), [this]() {
+		// At 120 beats a minute the 366 steps of 8.3 s hold 16.6 beats.
+		const FMusic Short({{.Beat = 0.0, .Tempo = 120.0}}, {{.Beats = 32}}, 8, 8.3);
+
+		TestEqual(TEXT("Beat 16.3 is in a third phrase"), Short.MomentAt(16.3).PhraseBeat, 0.3, Same);
+		TestEqual(TEXT("Its last bar"), Short.LastBar(), 4);
+		TestEqual(TEXT("Its last phrase"), Short.LastPhrase(), 2);
+		TestEqual(TEXT("Its whole beats"), Short.BeatCount(), 16);
+		TestEqual(TEXT("The whole beat at 16.3"), Short.WholeBeatAt(16.3), 15);
+		TestEqual(TEXT("The one at 3.9"), Short.WholeBeatAt(3.9), 3);
+	});
+
 	It(TEXT("leaves out the acts that would start past its end"), [this]() {
 		const FMusic Cut({{.Beat = 0.0, .Tempo = 120.0}}, {{.Beats = 8}, {.Beats = 8}, {.Beats = 8}}, 8, 6.0);
 

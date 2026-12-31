@@ -116,6 +116,11 @@ namespace Perihelion
 		int32 BeatCount() const;
 
 		/**
+		 * The whole beat a beat with its fraction falls in, 0 to its last, which takes up what is left to its end.
+		 */
+		int32 WholeBeatAt(double Beat) const;
+
+		/**
 		 * The beat it ends at, with its fraction.
 		 */
 		double EndBeat() const;

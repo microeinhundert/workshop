@@ -604,7 +604,7 @@ namespace Perihelion::CrowdMotion
 	{
 		const double Beats = Music.BeatAt(ShowSeconds - HearingDelay(Track.Band));
 		const int32 LastBeat = Music.BeatCount() - 1;
-		const int32 Beat = FMath::Clamp(FMath::FloorToInt32(Beats), 0, LastBeat);
+		const int32 Beat = Music.WholeBeatAt(Beats);
 		const FDecision Now = Decide(Track, Music, Beat, Desk);
 		const FDecision Before = Decide(Track, Music, Beat > 0 ? Beat - 1 : LastBeat, Desk);
 		const double Eased = Ease((Beats - Beat) / ChangeBeats);

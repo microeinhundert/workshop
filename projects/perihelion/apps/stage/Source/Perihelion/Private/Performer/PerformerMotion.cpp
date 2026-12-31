@@ -58,7 +58,7 @@ namespace Perihelion::PerformerMotion
 	FDecision Decide(const FMusic& Music, const double ShowBeat, const FCrowdState& Desk)
 	{
 		const FMusicMoment Moment = Music.MomentAt(ShowBeat);
-		const double Energy = CrowdMotion::EnergyAt(Music, FMath::FloorToInt32(ShowBeat), Desk);
+		const double Energy = CrowdMotion::EnergyAt(Music, Music.WholeBeatAt(ShowBeat), Desk);
 		const bool bIsCheer = Music.Act(Moment.Act).bIsCheered && Moment.ActBeat >= CheerStart && Moment.ActBeat < CheerEnd && Energy >= CheerEnergy;
 
 		FDecision Decision;
