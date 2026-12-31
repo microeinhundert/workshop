@@ -35,7 +35,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('passes where the layout in Source/ and Shaders/ holds, and names the command for the other rules without a word of a problem', () => {
+  it.effect('counts what else it finds in Source/ and Shaders/ by rule, without failing on it', () => {
     return Effect.gen(function* () {
       const root = yield* carelessStage;
 
@@ -44,7 +44,7 @@ layer(NodeServices.layer, {
       const { logLines, value } = yield* printedBy(runComments(root, []));
 
       assertSuccess(value, undefined);
-      assert.deepStrictEqual(logLines, ['comments: every comment of the 4 files of Source/ and Shaders/ is laid out as it should be. What the other rules find is not part of this check: `npm run -s comments -- Source Shaders` lists it.']);
+      assert.deepStrictEqual(logLines, ['comments: 2 problems in 2 of the 4 files of Source/ and Shaders/, counted and not failed on; `npm run -s comments -- Source Shaders` lists them:', '  missing-doc: 2']);
     });
   });
 
