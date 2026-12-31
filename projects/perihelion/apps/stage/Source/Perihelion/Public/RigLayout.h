@@ -106,7 +106,7 @@ namespace Perihelion
 	};
 
 	/**
-	 * What a head, a screen, a truss or a hoist's cable stands or hangs on, and moves with.
+	 * What a head, a screen or a truss stands or hangs on, and moves with.
 	 */
 	struct FCarrier
 	{

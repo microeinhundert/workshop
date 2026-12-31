@@ -25,7 +25,7 @@ namespace Perihelion
  *
  * A part has two jobs: it makes its pieces from the Generator's assets, and it shows each frame of
  * the show on them. The helpers below let every part make, name and replace its pieces the same
- * way; a piece that a carrier holds hangs from that carrier's root, which the stage moves.
+ * way, and a piece can hang from the root of a carrier, which the stage moves.
  */
 UCLASS(Abstract)
 class PERIHELION_API UPerihelionStagePart : public USceneComponent
