@@ -33,16 +33,26 @@ const readFont = Effect.gen(function* () {
 });
 
 /**
- * Reads what an image is drawn with: the typeface and the look of the component. Both come
- * with this package, so one that cannot be read is a defect.
+ * Reads the colours and sizes of the map in one scheme, for a picture that is to look like
+ * it. The stylesheet comes with this package, so one that cannot be read is a defect.
  */
-export const readTools = Effect.fn('readTools')(function* (scheme: Scheme) {
+export const mapLook = Effect.fn('mapLook')(function* (scheme: Scheme) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const font = yield* readFont;
   const stylesheet = yield* fileSystem.readFileString(TOKENS);
 
+  return lookIn(stylesheet, scheme);
+}, Effect.orDie);
+
+/**
+ * Reads what an image is drawn with: the typeface and the look of the component. The
+ * typeface comes with this package, so one that cannot be read is a defect.
+ */
+export const readTools = Effect.fn('readTools')(function* (scheme: Scheme) {
+  const font = yield* readFont;
+  const look = yield* mapLook(scheme);
+
   return {
-    look: lookIn(stylesheet, scheme),
+    look,
     typesetter: typesetterFor(font),
   };
 }, Effect.orDie);

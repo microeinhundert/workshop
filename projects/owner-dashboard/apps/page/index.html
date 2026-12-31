@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <title>Dashboard</title>
+    <!-- The build draws these two, so Vite would look for them in vain. -->
+    <link rel="artifact-thumbnail" href="preview-light.png" vite-ignore />
+    <link rel="artifact-thumbnail" href="preview-dark.png" media="(prefers-color-scheme: dark)" vite-ignore />
     <meta
       name="claude:search"
       content="A dashboard of the work running in a code repository: which pull requests the owner can merge and in which order, what else they have to do, when they are needed next, how long the queue and the weekly budget last, what was decided without them, and a map of the work with a block for each session, lines for what waits for what, and yellow blocks where the owner comes in. A yellow field at the top holds the next step; blue means at work, yellow means the owner. Also: mission control, owner to-do list, merge queue."
