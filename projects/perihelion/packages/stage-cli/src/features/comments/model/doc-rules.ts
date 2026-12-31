@@ -5,7 +5,7 @@ import { Array, HashMap, Option, pipe, Result, Tuple } from 'effect';
 import { type CommentBlock, type CommentForm, linesOf, says } from '#src/features/comments/model/comment-block.ts';
 import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
 import type { CommentedSource } from '#src/features/comments/model/commented-source.ts';
-import { canBeDoc, canBeWrapped, isLaidOut, strayEnds, wideLines } from '#src/features/comments/model/doc-layout.ts';
+import { docObstacle, isLaidOut, strayEnds, wideLines, wrapObstacle } from '#src/features/comments/model/doc-layout.ts';
 import { fileDescription } from '#src/features/comments/model/file-description.ts';
 
 /**
@@ -146,17 +146,35 @@ export const misformedDocs = (commented: CommentedSource): readonly Misformed[] 
 };
 
 /**
+ * What a finding says of a comment, and the lines the fixer lays out to settle it:
+ * where something keeps it from that, none, and the message names it.
+ */
+const fixedUnless = (block: CommentBlock, message: string, obstacle: Option.Option<string>): Pick<CommentFinding, 'fixable' | 'message'> => {
+  return Option.match(obstacle, {
+    onNone: () => {
+      return {
+        fixable: Option.some(linesOf(block)),
+        message,
+      };
+    },
+    onSome: (reason) => {
+      return {
+        fixable: Option.none(),
+        message: `${message} (by hand, since ${reason})`,
+      };
+    },
+  });
+};
+
+/**
  * The findings of the comments that document something in another form than the block.
  */
 export const docForms = (commented: CommentedSource): readonly CommentFinding[] => {
   return Array.map(misformedDocs(commented), ({ block, message }) => {
     return {
-      fixable: Option.liftPredicate(linesOf(block), () => {
-        return canBeDoc(block);
-      }),
+      ...fixedUnless(block, message, docObstacle(block)),
       line: block.line,
       lines: [block.line],
-      message,
       rule: 'doc-form',
     };
   });
@@ -180,12 +198,9 @@ const wrapFindings = ({ blocks }: CommentedSource, { linesIn, message, rule }: W
       Array.head(lines),
       Option.map((line): CommentFinding => {
         return {
-          fixable: Option.liftPredicate(linesOf(block), () => {
-            return canBeWrapped(block);
-          }),
+          ...fixedUnless(block, message, wrapObstacle(block)),
           line,
           lines,
-          message,
           rule,
         };
       }),

@@ -133,7 +133,7 @@ describe('Comment findings', () => {
     assert.deepStrictEqual(found, [
       '3 doc-form: the file is described in `//`: write a block, `/**`, ` * …` and ` */` on lines of their own.',
       '15 missing-doc: `Body` has no doc comment: say what it is or does in a block above it, `/**`, ` * …`, ` */`.',
-      '15 doc-form: a doc comment beside the code: write it above what it documents, as a block.',
+      '15 doc-form: a doc comment beside the code: write it above what it documents, as a block. (by hand, since a person has to tell what it documents)',
     ]);
   });
 
