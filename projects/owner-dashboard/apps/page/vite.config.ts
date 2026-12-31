@@ -3,6 +3,8 @@ import { STORIES_EXEMPTIONS, storiesProject } from '@microeinhundert/storybook/v
 import { Struct } from 'effect';
 import { defineConfig } from 'vite-plus';
 
+import { previewPicturePlugin } from '#src/app/vite/preview-picture-plugin.ts';
+
 /**
  * The checks of the package.
  */
@@ -41,6 +43,13 @@ const CHECKS = packageConfig({
       rules: {
         'house/no-direct-dom': 'off',
         'house/no-mutation': 'off',
+      },
+    },
+    {
+      // Vite calls the plugin's hook outside any application runtime and awaits its promise.
+      files: ['src/app/vite/preview-picture-plugin.ts'],
+      rules: {
+        'house/no-detached-effect-run': 'off',
       },
     },
     {
@@ -102,5 +111,6 @@ export default defineConfig(
   Struct.assign(CHECKS, {
     // The page is served from a folder whose address nobody knows before the upload.
     base: './',
+    plugins: [previewPicturePlugin()],
   }),
 );

@@ -58,6 +58,8 @@ const draw = Effect.gen(function* () {
 - `isOpen` shows what the component shows at a press. Without it, the image leaves that out.
 - The number for the PNG is how many pixels it has for each one of the image.
 
+For a picture of your own that matches the map, `mapLook('light')` gives the colours and sizes of the tokens.
+
 The image is an entry of its own because it needs Node.js, which a page does not have.
 
 ## Reference
