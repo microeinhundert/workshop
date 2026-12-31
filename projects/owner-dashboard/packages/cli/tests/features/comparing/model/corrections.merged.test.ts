@@ -104,4 +104,15 @@ describe('A pull request that is merged', () => {
       ['update merges/mill', 'set log/merged-12', 'update merges/oven'],
     );
   });
+
+  it('is in the log though another merge that names it is marked already', () => {
+    assert.deepStrictEqual(
+      writesBeside({
+        number: 12,
+        record: MERGED,
+        state: 'merged',
+      }),
+      ['update merges/oven', 'set log/merged-12'],
+    );
+  });
 });

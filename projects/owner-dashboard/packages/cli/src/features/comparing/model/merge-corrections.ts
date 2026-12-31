@@ -31,8 +31,11 @@ interface Surroundings {
    * Whether a merge stays that is not merged.
    */
   readonly isOtherLeft: boolean;
+  /**
+   * The merges that leave an entry in the log; one that is marked and has to stay leaves none.
+   */
+  readonly leaving: readonly NamedMerge[];
   readonly log: readonly SavedDocument[];
-  readonly named: readonly NamedMerge[];
 }
 
 /**
@@ -64,14 +67,14 @@ const namedMerges = (merges: readonly SavedDocument[]): readonly NamedMerge[] =>
  * The entry of the log that a merge leaves; none where it is there, or another merge with the same number
  * leaves it. Its ID comes from that number, so that two sessions never write it twice.
  */
-const logEntry = ({ number, saved, title }: NamedMerge, mergedAt: string, { log, named }: Pick<Surroundings, 'log' | 'named'>): Option.Option<DatabaseWrite> => {
+const logEntry = ({ number, saved, title }: NamedMerge, mergedAt: string, { leaving, log }: Pick<Surroundings, 'leaving' | 'log'>): Option.Option<DatabaseWrite> => {
   const id = DocumentIdSchema.make(`merged-${number}`);
 
   const isLogged = Array.some(log, (entry) => {
     return entry.id === id;
   });
 
-  const isLeftByAnother = Array.findFirst(named, (merge) => {
+  const isLeftByAnother = Array.findFirst(leaving, (merge) => {
     return merge.number === number;
   }).pipe(
     Option.exists((first) => {
@@ -234,10 +237,14 @@ export const mergeCorrections = ({ log, merges }: SavedDashboard, { open, record
     return isDone(merge, records);
   });
 
+  const isOtherLeft = done.length < merges.length;
+
   const surroundings = {
-    isOtherLeft: done.length < merges.length,
+    isOtherLeft,
+    leaving: Array.filter(named, (merge) => {
+      return isOtherLeft || !merge.isMerged;
+    }),
     log,
-    named,
   };
 
   const wrong = Array.map(named, (merge) => {

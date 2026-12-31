@@ -34,7 +34,7 @@ interface NamedTicket {
 }
 
 /**
- * A ticket that GitHub knows further than the page does, as it is to be stored.
+ * A ticket of which GitHub says something else than the page, as it is to be stored.
  */
 interface OutdatedTicket {
   readonly found: string;
