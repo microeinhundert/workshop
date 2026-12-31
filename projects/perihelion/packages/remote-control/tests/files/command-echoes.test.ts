@@ -16,7 +16,7 @@ import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
  * Reads the `Command` a call's answer echoes with the wire schema of its function.
  */
 const echoOf = <Value, Encoded>(wire: Schema.Codec<Value, Encoded>) => {
-  const decode = Schema.decodeResult(
+  const decode = Schema.decodeUnknownResult(
     Schema.Struct({
       Command: wire,
     }),

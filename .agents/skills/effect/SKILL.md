@@ -66,7 +66,7 @@ Where several fit, this repository takes:
   - An internal value in a field of a Schema class is a `Schema.TaggedUnion` all the same, so that the constructor checks it.
   - A `TaggedEnum` case without fields is `readonly Written: { readonly [Key in never]: never }`, the one form every type rule passes.
   - A union told apart by a stored or published field other than `_tag` is a `Schema.Union` piped through `Schema.toTaggedUnion('kind')`.
-- **Decoding and encoding**: `decodeEffect` and `encodeEffect` where the input is typed as the codec's side, the `Unknown` forms only for wider values. The language service sees a direct call alone, so choose the typed form where a decoder is bound to a constant. An `encodeUnknown…` of a typed value hides a type error behind one at run time.
+- **Decoding and encoding**: the typed form wherever the compiler takes the input ([Codecs](../../../docs/conventions/effect.md#codecs)).
 - **Elapsed time and deadlines**: the monotonic clock, through `Effect.timed`, and `deadlineAfter` with `timeLeft`, or `forAtMost` on a schedule, of effect-kit. `DateTime` is for what is stored or compared with a time from elsewhere.
 - **Sizes**: `ByteSize`. `File.Info.size` is one already (a `bigint`): bound it, then convert, `ByteSize.toNumberUnsafe(ByteSize.min(info.size, MAX_ENTRY_SIZE))`. Browser code counts bytes as numbers instead, since `effect/ByteSize` adds about 1.3 KB gzipped to a bundle.
 - **A resource taken after a wait (a lock)**: `Effect.acquireRelease` around the one attempt, with the retry and the timeout around the scoped resource (`buildLock` of `packages/bundle-freshness`). An acquire is uninterruptible, so a wait inside it could not be stopped.

@@ -19,6 +19,9 @@
 
 - Codecs are built once: `Schema.decode*`, `Schema.encode*`, `Schema.is` and the HTTP schema constructors (`HttpServerResponse.schemaJson` and the like) are called at module scope, or in a factory that runs once per schema (`house/no-inline-codec`). That holds for a step of a `pipe` and the function of an `Effect.flatMap` too.
   - `HttpServerRequest.schemaBodyFormJson(S)` builds its codec only when applied to a field, so the module-scope constant is `schemaBodyFormJson(S)('field')`.
+- A codec is the typed form (`Schema.decodeEffect`, `decodeOption`, `encodeEffect` and their like) wherever the compiler takes its input. The `Unknown` form is for input whose type is wider than what the schema reads: an `unknown` or `any` value from outside, or a `Schema.Json` value read as one shape. The typed form reports a mistake where it is written, the `Unknown` form only when it runs.
+  - To choose, write the typed form: where it compiles and the input is not `any`, it is the right one. The language service (TS377112) reports a needless `Unknown` in a direct call alone, not in a decoder bound to a constant, so review looks for those. `house/prefer-typed-json-decoder` reports them for JSON text.
+  - A test that hands a codec wrong input on purpose takes the `Unknown` form.
 
 ## The runtime of an application that serves requests
 
