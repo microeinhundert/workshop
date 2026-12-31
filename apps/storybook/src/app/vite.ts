@@ -4,6 +4,7 @@ import { playwright } from '@vitest/browser-playwright';
 import type { TestProjectInlineConfiguration } from 'vitest/config';
 
 import { emulateMediaFeatures } from '#src/app/vite/emulate-media-features.ts';
+import { steadyPixels } from '#src/app/vite/steady-pixels.ts';
 import { accessibilityTree, pictureOfPart } from '#src/app/vite/story-commands.ts';
 import { watchPage } from '#src/app/vite/watch-page.ts';
 
@@ -32,13 +33,11 @@ const STORY_BROWSER: ProjectTest['browser'] = {
   enabled: true,
   expect: {
     toMatchScreenshot: {
-      // Every pixel counts: the default lets a colour move by a few shades, as that of a changed
-      // token does. The browser rounds a pixel it blends up in one run and down in the next, so one
-      // step of 255 in one channel passes, which nobody sees; a grey one step lighter still fails.
-      comparatorName: 'pixelmatch',
-      comparatorOptions: {
-        includeAA: true,
-        threshold: 0.0027,
+      // Every pixel counts: Vitest's own comparison lets a colour
+      // move by a few shades, as that of a changed token does.
+      comparatorName: 'steady-pixels',
+      comparators: {
+        'steady-pixels': steadyPixels,
       },
       resolveScreenshotPath: ({ arg, ext, root }) => {
         return `${root}/tests/pictures/${arg}${ext}`;
