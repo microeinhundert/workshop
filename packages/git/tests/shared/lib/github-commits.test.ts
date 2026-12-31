@@ -116,7 +116,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('committedPaths lists nothing of a merge, even where it settled a conflict', () => {
+  it.effect('committedPaths lists of a merge only what it has otherwise than git merges it: a conflict settled, a file edited', () => {
     return Effect.gen(function* () {
       const root = yield* repository();
       yield* git(root, ['switch', '--quiet', '--create', 'side']);
@@ -124,12 +124,12 @@ layer(NodeServices.layer, {
       yield* git(root, ['commit', '--quiet', '--message', 'Beside']);
       yield* git(root, ['switch', '--quiet', 'main']);
       yield* git(root, ['merge', '--quiet', '--no-ff', '--no-commit', 'side']);
-      yield* stage(root, ['README.md'], 'settled\n');
+      yield* stage(root, ['README.md', 'edited.md'], 'here\n');
       yield* git(root, ['commit', '--quiet', '--message', 'Take the side in']);
 
       const paths = yield* committedPaths(root, ['HEAD'], DEADLINE);
 
-      assert.deepStrictEqual(paths, []);
+      assert.sameMembers([...paths], ['README.md', 'edited.md']);
     });
   });
 });

@@ -14,7 +14,8 @@ const BY_GITHUB = 'noreply@github.com ';
 
 /**
  * How a pull request that GitHub squashed starts in `COMMIT_FORMAT`: its subject ends with its number. A commit without
- * one is an edit made or a suggestion applied on GitHub's site, which has the same committer.
+ * one is an edit made or a suggestion applied on GitHub's site, which has the same committer. One whose subject
+ * ends with the number of an issue is taken for a pull request, since git does not know the two apart.
  */
 const SQUASHED_BY_GITHUB = /^.*\nnoreply@github\.com\n.* \(#\d+\)\n/u;
 
@@ -100,8 +101,9 @@ export const ownCommits = Effect.fn('ownCommits')(function* (root: string, since
 });
 
 /**
- * The paths some commits changed, each once and relative to the repository's root. A merge counts with none, since
- * each of its sides has its own commits. A path stays listed where a later commit took its change back.
+ * The paths some commits changed, each once and relative to the repository's root. A merge counts with what it has
+ * otherwise than git merges its sides: a conflict it settled, a file edited before it was committed.
+ * A path stays listed where a later commit took its change back.
  */
 export const committedPaths = Effect.fn('committedPaths')(function* (root: string, commits: readonly string[], deadline: Duration.Duration) {
   // Given no commit, `git log` would list the one `HEAD` names.
@@ -109,7 +111,7 @@ export const committedPaths = Effect.fn('committedPaths')(function* (root: strin
     return [];
   }
 
-  const paths = yield* listCommits(root, ['--no-walk=unsorted', '--no-diff-merges', '--name-only', '--no-renames', '--format=', '--end-of-options', ...commits], deadline);
+  const paths = yield* listCommits(root, ['--no-walk=unsorted', '--diff-merges=remerge', '--name-only', '--no-renames', '--format=', '--end-of-options', ...commits], deadline);
 
   return Array.dedupe(paths);
 });
