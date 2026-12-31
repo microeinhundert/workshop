@@ -11,17 +11,18 @@ import { typeStatement } from '#src/features/comments/model/type-statement.ts';
 import { type SourceText, tokenAt, tokenBefore } from '#src/features/sources/model/source-text.ts';
 
 /**
- * The scope a namespace opens in another, or a language linkage (`extern "C"`), which opens no scope of names.
+ * The scope a namespace opens in another, or a language linkage (`extern "C"`),
+ * which opens no scope of names. What a file defines in either without a name it
+ * declares there: code in another language asks for the functions of a linkage.
  */
 const namespaceScope = (head: Head, outer: Scope): Scope => {
   const names = namesOf(head);
   const name = pipe(names, Array.difference(['extern', 'inline', 'namespace']), Array.join('::'));
-  const isAnonymous = String.isEmpty(name) && Array.contains(names, 'namespace');
 
   return {
-    isOwn: outer.isOwn || isAnonymous,
+    isOwn: outer.isOwn || String.isEmpty(name),
     owner: Option.none(),
-    path: `${outer.path}::${name}`,
+    path: Array.contains(names, 'namespace') ? `${outer.path}::${name}` : outer.path,
   };
 };
 
@@ -84,12 +85,15 @@ const declarationStart = (source: SourceText, from: number): number => {
 const UNDECLARING_WORDS = ['friend', 'static_assert', 'template', 'using'];
 
 /**
- * Whether a head opens a block that is no type and no function: a namespace, or a language linkage (`extern "C"`).
+ * Whether a head opens a block that is no type and no function: a namespace, or a language
+ * linkage (`extern "C"`), whose language is the head's last word where it is of a block.
  */
-const isNamespace = ({ parts }: Head) => {
-  return Array.some(parts, ({ text }) => {
-    return text === 'namespace' || String.startsWith(text, '"');
+const isNamespace = (head: Head) => {
+  const isLinkage = Option.exists(Array.last(head.parts), ({ text }) => {
+    return String.startsWith(text, '"');
   });
+
+  return isLinkage || Array.contains(namesOf(head), 'namespace');
 };
 
 /**

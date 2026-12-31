@@ -8,13 +8,23 @@ import { mergedReport } from '#src/features/automation-tests/model/automation-re
 import { readRunLog } from '#src/features/engine-runs/api/engine-log.ts';
 import type { RunEnd } from '#src/features/engine-runs/api/engine-process.ts';
 import { crashResultOf } from '#src/features/engine-runs/api/engine-result.ts';
+import { crashLines } from '#src/features/engine-runs/model/engine-crash.ts';
 
 /**
- * Says on standard error how a run ended badly once its verdict stood, `after` what.
+ * Says on standard error how a run ended badly once its verdict
+ * stood, `after` what, with what its log tells of a crash.
  */
-const tellLateEnd = Effect.fnUntraced(function* (after: string, badEnd: RunEnd['badEnd'], crashResult: Option.Option<string>) {
+const tellLateEnd = Effect.fnUntraced(function* (after: string, { badEnd, files: { log } }: Pick<RunEnd, 'badEnd' | 'files'>, crashResult: Option.Option<string>) {
   if (Option.isSome(badEnd)) {
-    yield* Console.error(lateEnd(after, badEnd.value, crashResult));
+    const text = yield* Effect.option(readRunLog(log));
+
+    const told = lateEnd(after, badEnd.value, {
+      crash: Option.flatMap(text, crashLines),
+      crashResult,
+      log,
+    });
+
+    yield* Console.error(told);
   }
 });
 
@@ -24,7 +34,8 @@ const tellLateEnd = Effect.fnUntraced(function* (after: string, badEnd: RunEnd['
  * there is none: the crash the log tells of, naming the Spec that ran, or else how the run ended, with its result
  * file where that says that the engine crashed, or else, where it ended with 0, that the report cannot be read.
  */
-const reportWithout = Effect.fnUntraced(function* (unreadable: AutomationReportUnreadable, { badEnd, files: { log } }: RunEnd, crashResult: Option.Option<string>) {
+const reportWithout = Effect.fnUntraced(function* (unreadable: AutomationReportUnreadable, { badEnd, files }: RunEnd, crashResult: Option.Option<string>) {
+  const { log } = files;
   const text = yield* Effect.option(readRunLog(log));
 
   const crash = Option.flatMap(text, (written) => {
@@ -36,7 +47,12 @@ const reportWithout = Effect.fnUntraced(function* (unreadable: AutomationReportU
       return Option.isSome(crashResult) || !isOwnExit(end);
     });
 
-    yield* tellLateEnd('it had found no test to run', unusual, crashResult);
+    const end = {
+      badEnd: unusual,
+      files,
+    };
+
+    yield* tellLateEnd('it had found no test to run', end, crashResult);
 
     return mergedReport([]);
   }
@@ -66,7 +82,7 @@ export const reportIn = (folder: string) => {
     const crashResult = yield* crashResultOf(end.files.result);
 
     return yield* readAutomationReport(folder).pipe(
-      Effect.tap(tellLateEnd('the tests had written their report', end.badEnd, crashResult)),
+      Effect.tap(tellLateEnd('the tests had written their report', end, crashResult)),
       Effect.catchTag('AutomationReportUnreadable', (unreadable) => {
         return reportWithout(unreadable, end, crashResult);
       }),
