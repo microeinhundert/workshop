@@ -139,6 +139,14 @@ describe('Comment fixer', () => {
     assert.deepStrictEqual(reasons('Plume.cpp', spliced), ['a break after its backslash would carry the comment over the next line']);
   });
 
+  it('writes a wide comment in slashes that documents a declaration as a block, a word that ends in a backslash or not, and has the check give no reason against it', () => {
+    const text = `// The beats of \\ ${String.repeat('the haze in the hall and ', 5)}rain.\nconstexpr int32 Beats = 4;\n`;
+
+    assert.deepStrictEqual(reportedRules('Plume.h', text), ['1 doc-form', '1 comment-width']);
+    assert.deepStrictEqual(reasons('Plume.h', text), []);
+    assert.deepStrictEqual(reportedRules('Plume.h', fixed('Plume.h', text)), []);
+  });
+
   it('leaves the code a C++ comment takes along by a backslash where it is, white space behind the backslash or not', () => {
     const text = unindent`
       // The path C:\\

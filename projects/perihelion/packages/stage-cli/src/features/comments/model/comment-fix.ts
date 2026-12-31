@@ -1,27 +1,11 @@
 import { Array, Function, HashSet, Option, pipe, type Predicate, String, Tuple } from 'effect';
 
 import type { CommentBlock } from '#src/features/comments/model/comment-block.ts';
-import { type CommentedSource, commentedSource } from '#src/features/comments/model/commented-source.ts';
-import { docObstacle, docText, strayEnds, wideLines, wrapObstacle, wrappedText } from '#src/features/comments/model/doc-layout.ts';
-import { misformedDocs } from '#src/features/comments/model/doc-rules.ts';
+import { commentedSource } from '#src/features/comments/model/commented-source.ts';
+import { docText, strayEnds, wideLines, wrapObstacle, wrappedText } from '#src/features/comments/model/doc-layout.ts';
+import { docsToWrite } from '#src/features/comments/model/doc-rules.ts';
 import { hasFixer } from '#src/features/comments/model/fixer-languages.ts';
 import type { SourceText } from '#src/features/sources/model/source-text.ts';
-
-/**
- * The offsets of the comments that are to be written as doc comments:
- * those that document something in another form and can stand as a block.
- */
-const docsToWrite = (commented: CommentedSource): HashSet.HashSet<number> => {
-  return HashSet.fromIterable(
-    Array.flatMap(misformedDocs(commented), ({ block }) => {
-      if (Option.isSome(docObstacle(block))) {
-        return [];
-      }
-
-      return [block.start];
-    }),
-  );
-};
 
 /**
  * What a comment is replaced by, none for one that stays as it is.

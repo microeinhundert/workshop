@@ -1,6 +1,6 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { COMMENT_WIDTH } from '@microeinhundert/oxlint-config/comment-wrap';
-import { Array, HashMap, Option, pipe, Result, Tuple } from 'effect';
+import { Array, HashMap, HashSet, Option, pipe, Result, Tuple } from 'effect';
 
 import { type CommentBlock, type CommentForm, linesOf, says } from '#src/features/comments/model/comment-block.ts';
 import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
@@ -128,7 +128,7 @@ const formFault = (commented: CommentedSource) => {
 /**
  * The comments that document something in another form than the block.
  */
-export const misformedDocs = (commented: CommentedSource): readonly Misformed[] => {
+const misformedDocs = (commented: CommentedSource): readonly Misformed[] => {
   const faultOf = formFault(commented);
 
   return Array.flatMap(commented.blocks, (block) => {
@@ -143,6 +143,22 @@ export const misformedDocs = (commented: CommentedSource): readonly Misformed[] 
       Option.toArray,
     );
   });
+};
+
+/**
+ * The offsets of the comments that the fixer writes as doc comments:
+ * those that document something in another form and can stand as a block.
+ */
+export const docsToWrite = (commented: CommentedSource): HashSet.HashSet<number> => {
+  return HashSet.fromIterable(
+    Array.flatMap(misformedDocs(commented), ({ block }) => {
+      if (Option.isSome(docObstacle(block))) {
+        return [];
+      }
+
+      return [block.start];
+    }),
+  );
 };
 
 /**
@@ -188,17 +204,24 @@ interface WrapRule extends Pick<CommentFinding, 'message' | 'rule'> {
 }
 
 /**
- * The comments a rule on the wrapping finds, each once, at its first such line.
+ * The comments a rule on the wrapping finds, each once, at its first such line. One that the fixer writes as a doc
+ * comment is filled again in the same step, whatever would keep it from that in slashes.
  */
-const wrapFindings = ({ blocks }: CommentedSource, { linesIn, message, rule }: WrapRule): readonly CommentFinding[] => {
-  return Array.flatMap(blocks, (block) => {
+const wrapFindings = (commented: CommentedSource, { linesIn, message, rule }: WrapRule): readonly CommentFinding[] => {
+  const toWrite = docsToWrite(commented);
+
+  return Array.flatMap(commented.blocks, (block) => {
     const lines = linesIn(block);
+
+    const obstacle = Option.filter(wrapObstacle(block), () => {
+      return !HashSet.has(toWrite, block.start);
+    });
 
     return pipe(
       Array.head(lines),
       Option.map((line): CommentFinding => {
         return {
-          ...fixedUnless(block, message, wrapObstacle(block)),
+          ...fixedUnless(block, message, obstacle),
           line,
           lines,
           rule,
