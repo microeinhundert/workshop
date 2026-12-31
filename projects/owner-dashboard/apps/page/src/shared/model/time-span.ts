@@ -1,4 +1,5 @@
-import { DateTime, Duration, Schema } from 'effect';
+import type { TimeSpan } from '@microeinhundert/owner-dashboard-documents';
+import { DateTime, Duration } from 'effect';
 
 import { clockTime, isSameDay, LOCALE } from '#src/shared/model/clock.ts';
 
@@ -6,26 +7,6 @@ import { clockTime, isSameDay, LOCALE } from '#src/shared/model/clock.ts';
  * A longer span is told in parts of the day, since a clock time would promise too much.
  */
 const LONGEST_CLOCK_SPAN = Duration.hours(3);
-
-/**
- * Refuses a span whose ends are swapped.
- */
-export const startsBeforeItEnds = Schema.makeFilter(({ from, to }: { readonly from: DateTime.Utc; readonly to: DateTime.Utc }) => {
-  return DateTime.isLessThanOrEqualTo(from, to) || 'a span that ends before it starts';
-});
-
-/**
- * When something is expected, from the earliest time to the latest.
- */
-export const TimeSpanSchema = Schema.Struct({
-  from: Schema.DateTimeUtcFromString,
-  to: Schema.DateTimeUtcFromString,
-}).check(startsBeforeItEnds);
-
-/**
- * When something is expected, from the earliest time to the latest.
- */
-export type TimeSpan = typeof TimeSpanSchema.Type;
 
 /**
  * How a person calls the day of a time.

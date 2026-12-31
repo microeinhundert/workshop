@@ -1,9 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { DocumentIdSchema, SessionFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
 import { DateTime, Option, Schema, Struct } from 'effect';
 
 import { paceWarning, paceWords } from '#src/features/map/model/pace.ts';
-import { SessionFieldsSchema } from '#src/features/map/model/session.ts';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 
 /**
  * Noon of a day in May.

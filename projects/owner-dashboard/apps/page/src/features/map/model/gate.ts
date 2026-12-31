@@ -1,8 +1,5 @@
+import type { DocumentId, GithubReference, TimeSpan } from '@microeinhundert/owner-dashboard-documents';
 import type { Option } from 'effect';
-
-import type { DocumentId } from '#src/shared/model/document-store.ts';
-import type { GithubReference } from '#src/shared/model/github-reference.ts';
-import type { TimeSpan } from '#src/shared/model/time-span.ts';
 
 /**
  * A merge or a task of the owner that stands behind a session.

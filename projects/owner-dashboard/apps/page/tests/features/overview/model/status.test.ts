@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { StatusFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Option, Schema } from 'effect';
 
 import { EXAMPLE_NOW } from '#.storybook/example-moments.ts';
 import { freshnessOf } from '#src/features/overview/model/freshness.ts';
-import { StatusFieldsSchema } from '#src/features/overview/model/status.ts';
 
 describe('The status', () => {
   it.each([
@@ -40,6 +40,7 @@ describe('The status', () => {
         usage: Option.some({
           note: Option.none(),
           percent: 41,
+          resetsAt: Option.none(),
         }),
       }),
     );

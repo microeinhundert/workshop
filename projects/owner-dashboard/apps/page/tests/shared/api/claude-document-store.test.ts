@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Effect, Fiber, Function, Layer, Option, Predicate, Queue, Result, Stream } from 'effect';
 
 import { layerClaude } from '#src/shared/api/claude-document-store.ts';
-import { type DocumentChange, DocumentIdSchema, DocumentStore } from '#src/shared/model/document-store.ts';
+import { type DocumentChange, DocumentStore } from '#src/shared/model/document-store.ts';
 import { CONFIRMED, type Followed, makeDatabase } from '#tests/helpers/claude-database.ts';
 
 /**

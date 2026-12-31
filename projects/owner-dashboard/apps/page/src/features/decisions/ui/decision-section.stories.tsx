@@ -1,3 +1,4 @@
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Option } from 'effect';
 import { expect, fn } from 'storybook/test';
 
@@ -7,7 +8,6 @@ import { inBand } from '#.storybook/in-band.tsx';
 import preview from '#.storybook/preview.ts';
 import type { Decision } from '#src/features/decisions/model/decision.ts';
 import { DecisionSection } from '#src/features/decisions/ui/decision-section.tsx';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 
 /**
  * A decision nobody has objected to.
@@ -17,6 +17,7 @@ const WEIGHT: Decision = {
   id: DocumentIdSchema.make('weight'),
   links: [EXAMPLE_ISSUE],
   objected: Option.none(),
+  objectedAt: Option.none(),
   text: Option.some('Bread is shown by weight.'),
   why: Option.some('Two loaves of one name can differ by half. The price of a loaf alone would mislead.'),
 };

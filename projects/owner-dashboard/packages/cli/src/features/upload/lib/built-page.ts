@@ -3,7 +3,7 @@ import { Duration, Effect, Path } from 'effect';
 import { CliError } from 'effect/cli';
 import { ChildProcess } from 'effect/process';
 
-import { UploadRefused } from '#src/features/upload/model/upload-failures.ts';
+import { CommandRefused } from '#src/shared/model/command-failures.ts';
 
 /**
  * The checks of the page, by the scripts of its manifest.
@@ -30,7 +30,7 @@ const ranScript = Effect.fnUntraced(function* (page: string, script: string) {
     SCRIPT_DEADLINE,
   ).pipe(
     Effect.mapError((cause) => {
-      return UploadRefused.make({
+      return CommandRefused.make({
         cause,
         message: cause[CliError.userMessage],
       });
@@ -38,7 +38,7 @@ const ranScript = Effect.fnUntraced(function* (page: string, script: string) {
   );
 
   if (run.exitCode !== 0) {
-    return yield* UploadRefused.make({
+    return yield* CommandRefused.make({
       message: `The script ${script} of the page failed, so nothing is uploaded. It said:\n${run.output}`,
     });
   }

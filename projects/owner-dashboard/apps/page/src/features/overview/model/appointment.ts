@@ -1,6 +1,5 @@
+import type { TimeSpan } from '@microeinhundert/owner-dashboard-documents';
 import { Array, DateTime, type Option } from 'effect';
-
-import type { TimeSpan } from '#src/shared/model/time-span.ts';
 
 /**
  * When the owner is likely to be needed, and for what.

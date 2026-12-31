@@ -1,10 +1,10 @@
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Filter, Option, Struct } from 'effect';
 
 import { type Connection, connectionsOf, followersOf } from '#src/features/map/model/connection.ts';
 import type { Gate } from '#src/features/map/model/gate.ts';
 import { isInLine, isPlanned, type Session } from '#src/features/map/model/session.ts';
 import type { WorkStream } from '#src/features/map/model/work-stream.ts';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 import { inOrder } from '#src/shared/model/in-order.ts';
 
 /**

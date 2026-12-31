@@ -1,14 +1,8 @@
 import { causeProblem } from '@microeinhundert/effect-kit';
+import { DecisionFieldsSchema, LogFieldsSchema, MergeFieldsSchema, SessionFieldsSchema, StatusFieldsSchema, StreamFieldsSchema, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Duration, Effect, Function, Option, Schema, Stream, Tuple } from 'effect';
 
 import type { Dashboard } from '#src/app/dashboard.ts';
-import { DecisionFieldsSchema } from '#src/features/decisions/model/decision.ts';
-import { LogFieldsSchema } from '#src/features/log/model/log-entry.ts';
-import { SessionFieldsSchema } from '#src/features/map/model/session.ts';
-import { WorkStreamFieldsSchema } from '#src/features/map/model/work-stream.ts';
-import { MergeFieldsSchema } from '#src/features/merges/model/merge.ts';
-import { StatusFieldsSchema } from '#src/features/overview/model/status.ts';
-import { TaskFieldsSchema } from '#src/features/tasks/model/task.ts';
 import { Collection } from '#src/shared/model/collection.ts';
 import { CollectionLost } from '#src/shared/model/document-store-failures.ts';
 import { DocumentStore, type ReadDocument, type StoredDocument } from '#src/shared/model/document-store.ts';
@@ -128,7 +122,7 @@ export const followedDashboard: Stream.Stream<Dashboard, never, DocumentStore> =
   followedCollection('merges', MergeFieldsSchema),
   followedCollection('sessions', SessionFieldsSchema),
   followedCollection('status', StatusFieldsSchema),
-  followedCollection('streams', WorkStreamFieldsSchema),
+  followedCollection('streams', StreamFieldsSchema),
   followedCollection('tasks', TaskFieldsSchema),
 ).pipe(
   Stream.map(([decisions, log, merges, sessions, status, streams, tasks]) => {

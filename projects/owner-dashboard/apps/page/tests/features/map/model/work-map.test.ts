@@ -1,11 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
+import { DocumentIdSchema, SessionFieldsSchema, StreamFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option, Schema, Struct } from 'effect';
 
 import type { Gate } from '#src/features/map/model/gate.ts';
-import { SessionFieldsSchema } from '#src/features/map/model/session.ts';
 import { type StreamOnMap, workMap } from '#src/features/map/model/work-map.ts';
-import { streamName, WorkStreamFieldsSchema } from '#src/features/map/model/work-stream.ts';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
+import { streamName } from '#src/features/map/model/work-stream.ts';
 
 /**
  * A session as the page reads it.
@@ -22,7 +21,7 @@ const session = (id: string, fields: Schema.JsonObject) => {
 const stream = (id: string, order: number) => {
   return Struct.assign(
     Option.getOrThrow(
-      Schema.decodeOption(WorkStreamFieldsSchema)({
+      Schema.decodeOption(StreamFieldsSchema)({
         order,
         title: id,
       }),

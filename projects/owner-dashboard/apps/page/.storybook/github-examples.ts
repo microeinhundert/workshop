@@ -1,4 +1,4 @@
-import type { GithubReference } from '#src/shared/model/github-reference.ts';
+import type { GithubReference } from '@microeinhundert/owner-dashboard-documents';
 
 /**
  * An issue to read more in.

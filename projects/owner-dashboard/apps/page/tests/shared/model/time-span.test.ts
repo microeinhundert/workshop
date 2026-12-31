@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { TimeSpanSchema } from '@microeinhundert/owner-dashboard-documents';
 import { DateTime, Option, Schema } from 'effect';
 
-import { spanWords, TimeSpanSchema } from '#src/shared/model/time-span.ts';
+import { spanWords } from '#src/shared/model/time-span.ts';
 
 /**
  * Noon on 28 March, where the reader is. The clocks change in the night that follows.
@@ -15,7 +16,7 @@ const NOW = Option.getOrThrow(
 /**
  * Reads a stored span.
  */
-const readSpan = Schema.decodeUnknownOption(TimeSpanSchema);
+const readSpan = Schema.decodeOption(TimeSpanSchema);
 
 describe('The words for a span', () => {
   it.each([

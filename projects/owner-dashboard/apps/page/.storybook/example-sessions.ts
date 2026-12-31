@@ -1,3 +1,4 @@
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Option } from 'effect';
 
 import { exampleMoment } from '#.storybook/example-moments.ts';
@@ -5,7 +6,6 @@ import { EXAMPLE_ISSUE } from '#.storybook/github-examples.ts';
 import type { Gate } from '#src/features/map/model/gate.ts';
 import type { Session } from '#src/features/map/model/session.ts';
 import type { WorkStream } from '#src/features/map/model/work-stream.ts';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 
 /**
  * A session that waits, and says no more than its name.
@@ -22,6 +22,8 @@ export const WAITING_SESSION: Session = {
   links: [EXAMPLE_ISSUE],
   note: Option.none(),
   order: Option.some(2),
+  reportedAt: Option.none(),
+  sidebar: Option.none(),
   startedAt: Option.none(),
   state: Option.some('waiting'),
   stream: Option.some(DocumentIdSchema.make('ordering')),

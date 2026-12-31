@@ -23,6 +23,7 @@
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "6.0.2",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/owner-dashboard-documents": "*",
     "effect": "4.2.2",
     "react": "19.3.1",
     "react-aria-components": "1.23.0",

@@ -2,8 +2,8 @@ import { filesBelow } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Option, Order, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { UploadRefused } from '#src/features/upload/model/upload-failures.ts';
 import { uploadProblem } from '#src/features/upload/model/upload.ts';
+import { CommandRefused } from '#src/shared/model/command-failures.ts';
 
 /**
  * How many files are read at once.
@@ -63,7 +63,7 @@ export const filesToUpload = Effect.fn('filesToUpload')(
     const problem = uploadProblem(built);
 
     if (Option.isSome(problem)) {
-      return yield* UploadRefused.make({
+      return yield* CommandRefused.make({
         message: problem.value,
       });
     }
@@ -79,7 +79,7 @@ export const filesToUpload = Effect.fn('filesToUpload')(
     );
   },
   Effect.catchTag('PlatformError', (cause) => {
-    return UploadRefused.make({
+    return CommandRefused.make({
       cause,
       message: `The build cannot be read: ${cause.message}`,
     });

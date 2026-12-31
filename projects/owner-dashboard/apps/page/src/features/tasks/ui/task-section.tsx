@@ -1,3 +1,4 @@
+import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option } from 'effect';
 import type { ReactElement } from 'react';
 
@@ -5,7 +6,6 @@ import { taskGroups } from '#src/features/tasks/model/task-groups.ts';
 import type { Task } from '#src/features/tasks/model/task.ts';
 import { DueTask, FoldedTask } from '#src/features/tasks/ui/task-entry.tsx';
 import { type Collection, documentsOf } from '#src/shared/model/collection.ts';
-import type { DocumentId } from '#src/shared/model/document-store.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
 import { Detail } from '#src/shared/ui/detail.tsx';
 import { EmptyNotice } from '#src/shared/ui/empty-notice.tsx';

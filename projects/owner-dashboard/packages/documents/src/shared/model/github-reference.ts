@@ -4,9 +4,17 @@ import { Function, Option, Schema, SchemaGetter } from 'effect';
 import { readableKey } from '#src/shared/model/readable.ts';
 
 /**
+ * The repository every reference leads into.
+ */
+export const REPOSITORY = {
+  name: 'workshop',
+  owner: 'microeinhundert',
+};
+
+/**
  * Where every reference leads.
  */
-const REPOSITORY_URL = 'https://github.com/microeinhundert/workshop';
+const REPOSITORY_URL = `https://github.com/${REPOSITORY.owner}/${REPOSITORY.name}`;
 
 /**
  * A reference as it is stored: a path into the repository. One that leads anywhere else is none.

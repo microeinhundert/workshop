@@ -1,8 +1,8 @@
+import type { GithubReference } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option, Struct } from 'effect';
 import { Fragment, type ReactElement } from 'react';
 import { Link } from 'react-aria-components/Link';
 
-import type { GithubReference } from '#src/shared/model/github-reference.ts';
 import { keyed } from '#src/shared/model/keyed.ts';
 
 import '#src/shared/ui/reference-list.css';

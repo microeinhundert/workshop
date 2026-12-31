@@ -1,3 +1,4 @@
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Option } from 'effect';
 import { expect } from 'storybook/test';
 
@@ -7,7 +8,6 @@ import { inBand } from '#.storybook/in-band.tsx';
 import preview from '#.storybook/preview.ts';
 import type { LogEntry } from '#src/features/log/model/log-entry.ts';
 import { LogSection } from '#src/features/log/ui/log-section.tsx';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 
 /**
  * An entry of an ordinary morning.

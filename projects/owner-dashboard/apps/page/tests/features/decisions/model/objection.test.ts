@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Option } from 'effect';
 
 import type { Decision } from '#src/features/decisions/model/decision.ts';
 import { objectionTo } from '#src/features/decisions/model/objection.ts';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 
 /**
  * A decision of which nothing but the objection is known.
@@ -14,6 +14,7 @@ const decisionWith = (objected: Decision['objected']): Decision => {
     id: DocumentIdSchema.make('weight'),
     links: [],
     objected,
+    objectedAt: Option.none(),
     text: Option.none(),
     why: Option.none(),
   };

@@ -1,41 +1,7 @@
-import { Function, Option, Schema } from 'effect';
+import type { SessionFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
+import { Function, Option } from 'effect';
 
-import { DocumentIdSchema, type ReadDocument } from '#src/shared/model/document-store.ts';
-import { GithubReferenceSchema } from '#src/shared/model/github-reference.ts';
-import { readableItems, readableKey } from '#src/shared/model/readable.ts';
-
-/**
- * How many minutes such a session usually takes: from one to those of a week, since any other number is a slip.
- */
-const UsualMinutes = Schema.Finite.check(
-  Schema.isBetween({
-    maximum: 10_080,
-    minimum: 1,
-  }),
-);
-
-/**
- * A session of an agent, as it is stored.
- */
-export const SessionFieldsSchema = Schema.Struct({
-  activeAt: readableKey(Schema.DateTimeUtcFromString),
-  after: readableItems(DocumentIdSchema),
-  doing: readableKey(Schema.NonEmptyString),
-  engine: readableKey(Schema.Boolean),
-  health: readableKey(Schema.String),
-  healthNote: readableKey(Schema.NonEmptyString),
-  lane: readableKey(Schema.String),
-  links: readableItems(GithubReferenceSchema),
-  note: readableKey(Schema.NonEmptyString),
-  order: readableKey(Schema.Finite),
-  startedAt: readableKey(Schema.DateTimeUtcFromString),
-  state: readableKey(Schema.String),
-  stream: readableKey(DocumentIdSchema),
-  // oxlint-disable-next-line unicorn/no-thenable -- The stored name, and a session is never awaited.
-  then: readableKey(Schema.NonEmptyString),
-  title: readableKey(Schema.NonEmptyString),
-  usual: readableKey(UsualMinutes),
-});
+import type { ReadDocument } from '#src/shared/model/document-store.ts';
 
 /**
  * A session of an agent.

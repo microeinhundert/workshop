@@ -1,26 +1,7 @@
-import { Function, Option, Schema } from 'effect';
+import type { MergeFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
+import { Function, Option } from 'effect';
 
-import { DocumentIdSchema, type ReadDocument } from '#src/shared/model/document-store.ts';
-import { PullRequestSchema } from '#src/shared/model/github-reference.ts';
-import { readableItems, readableKey } from '#src/shared/model/readable.ts';
-import { TimeSpanSchema } from '#src/shared/model/time-span.ts';
-
-/**
- * A pull request that only the owner merges, as it is stored.
- */
-export const MergeFieldsSchema = Schema.Struct({
-  after: readableKey(DocumentIdSchema),
-  expected: readableKey(TimeSpanSchema),
-  kind: readableKey(Schema.String),
-  order: readableKey(Schema.Finite),
-  pullRequest: readableKey(PullRequestSchema),
-  state: readableKey(Schema.String),
-  ticked: readableKey(Schema.Boolean),
-  title: readableKey(Schema.NonEmptyString),
-  untested: readableItems(Schema.NonEmptyString),
-  waits: readableKey(Schema.NonEmptyString),
-  why: readableKey(Schema.NonEmptyString),
-});
+import type { ReadDocument } from '#src/shared/model/document-store.ts';
 
 /**
  * A pull request that only the owner merges.

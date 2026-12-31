@@ -1,7 +1,7 @@
 import { changedPaths, headCommit, untrackedPaths } from '@microeinhundert/git';
 import { Array, Duration, Effect, String } from 'effect';
 
-import { UploadRefused } from '#src/features/upload/model/upload-failures.ts';
+import { CommandRefused } from '#src/shared/model/command-failures.ts';
 
 /**
  * How long git may take for one answer.
@@ -41,7 +41,7 @@ const gitState = Effect.fnUntraced(
     };
   },
   Effect.mapError((cause) => {
-    return UploadRefused.make({
+    return CommandRefused.make({
       cause,
       message: `Git could not say what is committed: ${cause.message}`,
     });
@@ -56,7 +56,7 @@ export const committedState = Effect.fn('committedState')(function* (folder: str
   const { commit, open } = yield* gitState(folder);
 
   if (Array.isReadonlyArrayNonEmpty(open)) {
-    return yield* UploadRefused.make({
+    return yield* CommandRefused.make({
       message: `Commit your work first, since the version is named after its commit. Not committed:\n${Array.join(open, '\n')}`,
     });
   }

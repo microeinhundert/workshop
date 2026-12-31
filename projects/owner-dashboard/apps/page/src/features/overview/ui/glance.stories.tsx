@@ -1,10 +1,10 @@
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Option } from 'effect';
 import { expect } from 'storybook/test';
 
 import { EXAMPLE_NOW, exampleMoment } from '#.storybook/example-moments.ts';
 import preview from '#.storybook/preview.ts';
 import { Glance } from '#src/features/overview/ui/glance.tsx';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 
 /**
  * When the owner is needed, when all is done, and what is used of the budget.
@@ -33,6 +33,7 @@ const meta = preview.meta({
       usage: Option.some({
         note: Option.some('It lasts until Sunday.'),
         percent: 41,
+        resetsAt: Option.none(),
       }),
     }),
   },
@@ -60,6 +61,7 @@ export const OverBudget = meta.story({
       usage: Option.some({
         note: Option.none(),
         percent: 104,
+        resetsAt: Option.none(),
       }),
     }),
   },

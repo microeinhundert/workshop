@@ -3,14 +3,14 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * The page is not ready to be uploaded. The message says why, and what to do.
+ * A command cannot do what it was asked for. The message says why, and what to do.
  */
-export class UploadRefused extends Schema.TaggedError<
-  UploadRefused,
+export class CommandRefused extends Schema.TaggedError<
+  CommandRefused,
   {
     readonly brand: unique symbol;
   }
->()('UploadRefused', {
+>()('CommandRefused', {
   cause: Schema.optionalKey(ServerOnlyCause),
   message: Schema.String,
 }) {

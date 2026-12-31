@@ -155,6 +155,11 @@ export default defineConfig({
         reason: "The Sentry server's address of the one project it may read, which is all of the organisation an agent sees.",
       },
       {
+        file: 'AGENTS.md',
+        projects: ['owner-dashboard'],
+        reason: "Every session stores what it changes on the owner's Dashboard, by the project's own instructions.",
+      },
+      {
         file: 'docs/agents/repository-structure.md',
         projects: ['workspace-checks'],
         reason: 'The agent instructions link the package that checks the boundary rule.',
@@ -285,7 +290,7 @@ export default defineConfig({
           reason: "The root package takes the repository's name.",
         },
         {
-          file: 'projects/owner-dashboard/apps/page/src/shared/model/github-reference.ts',
+          file: 'projects/owner-dashboard/packages/documents/src/shared/model/github-reference.ts',
           reason: "The address every link of the Dashboard leads into: its documents hold only an issue's or a pull request's path.",
         },
         {
