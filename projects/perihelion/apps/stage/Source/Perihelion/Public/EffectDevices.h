@@ -606,7 +606,7 @@ namespace Perihelion::EffectDevices
 		/**
 		 * When the latest shot fired, on the devices' clock; nothing while the device has not fired.
 		 */
-		double LatestFiredAt = 0.0;
+		FDeviceSeconds LatestFiredAt;
 
 		/**
 		 * The seconds the valve stood open in the shots before the latest.
@@ -616,7 +616,7 @@ namespace Perihelion::EffectDevices
 		/**
 		 * When the shot before the latest fired, on the devices' clock.
 		 */
-		double BeforeFiredAt = 0.0;
+		FDeviceSeconds BeforeFiredAt;
 
 		/**
 		 * The seconds the valve stood open for it; 0 where there was none.
@@ -627,13 +627,13 @@ namespace Perihelion::EffectDevices
 	/**
 	 * The shot before a device's latest at a reading of the devices' clock: none where the record holds none.
 	 */
-	PERIHELION_API FDeviceShot ShotBefore(const FDeviceFirings& Firings, double DeviceSeconds);
+	PERIHELION_API FDeviceShot ShotBefore(const FDeviceFirings& Firings, FDeviceSeconds DeviceSeconds);
 
 	/**
 	 * The seconds a device's valve has stood open since the show's start at a reading
 	 * of the devices' clock: the earlier shots' time and the latest shot's so far.
 	 */
-	PERIHELION_API double OnSeconds(const FDeviceFirings& Firings, const FDeviceShot& Latest, double DeviceSeconds);
+	PERIHELION_API double OnSeconds(const FDeviceFirings& Firings, const FDeviceShot& Latest, FDeviceSeconds DeviceSeconds);
 
 	/**
 	 * The built-in show's program for the devices, from the score's cues: the jets of the blast (`BlastJets`, bit j for

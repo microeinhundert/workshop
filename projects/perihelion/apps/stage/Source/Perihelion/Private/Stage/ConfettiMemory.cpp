@@ -1,7 +1,5 @@
 #include "Stage/ConfettiMemory.h"
 
-#include "Score.h"
-
 namespace Perihelion
 {
 	namespace
@@ -17,7 +15,7 @@ namespace Perihelion
 		constexpr double LongestFrameSeconds = 0.5;
 	}
 
-	void FConfettiMemory::Follow(const FConfettiState& Cannons, const double ShowSeconds, const double DeviceSeconds)
+	void FConfettiMemory::Follow(const FConfettiState& Cannons, const double ShowSeconds, const FDeviceSeconds DeviceSeconds)
 	{
 		TakenAt = ShowSeconds;
 
@@ -41,10 +39,10 @@ namespace Perihelion
 		bHasStartedOver = false;
 	}
 
-	bool FConfettiMemory::IsJump(const double ShowSeconds) const
+	bool FConfettiMemory::IsJump(const double ShowSeconds, const double LengthSeconds) const
 	{
 		const double Way = FMath::Abs(ShowSeconds - TakenAt);
-		return FMath::Min(Way, Score::LoopSeconds - Way) > LongestFrameSeconds;
+		return FMath::Min(Way, LengthSeconds - Way) > LongestFrameSeconds;
 	}
 
 	void FConfettiMemory::Clear()
@@ -52,12 +50,12 @@ namespace Perihelion
 		*this = FConfettiMemory();
 	}
 
-	FConfettiState FConfettiMemory::Shown(FConfettiState Cannons, const double DeviceSeconds) const
+	FConfettiState FConfettiMemory::Shown(FConfettiState Cannons, const FDeviceSeconds DeviceSeconds) const
 	{
 		/**
 		 * A shot that fired at a reading of the clock, none where none did.
 		 */
-		const auto ShotAt = [this, DeviceSeconds](const TOptional<double>& At) {
+		const auto ShotAt = [this, DeviceSeconds](const TOptional<FDeviceSeconds>& At) {
 			return At ? FDeviceShot{.bHasFired = true, .SinceFiredSeconds = DeviceSeconds - *At, .DurationSeconds = OpenSeconds} : FDeviceShot();
 		};
 		Cannons.Shot = ShotAt(FiredAt);

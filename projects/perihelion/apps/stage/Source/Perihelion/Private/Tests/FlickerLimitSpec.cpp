@@ -39,7 +39,7 @@ namespace
 		const double Began = From + Cycle / Rate;
 		const bool bIsLit = Cycle >= 0.0 && Seconds - Began < FMath::Min(FlashSeconds, 0.25 / Rate) + DeskStep - 1e-9;
 
-		return {.Light = bIsLit ? 1.0 / SourceCount : 0.0, .BeganAt = Cycle >= 0.0 ? TOptional<double>(Began) : TOptional<double>()};
+		return {.Light = bIsLit ? 1.0 / SourceCount : 0.0, .BeganAt = Cycle >= 0.0 ? TOptional<FDeviceSeconds>(FDeviceSeconds(Began)) : TOptional<FDeviceSeconds>()};
 	}
 
 	/**
@@ -82,7 +82,7 @@ namespace
 				Asked[Source] = Program(Source, Now);
 			}
 
-			Limit.Play({.DeviceSeconds = Now, .WorldSeconds = DeskStep / DeviceSpeed, .DeviceSpeed = DeviceSpeed}, Asked);
+			Limit.Play({.DeviceSeconds = FDeviceSeconds(Now), .WorldSeconds = DeskStep / DeviceSpeed, .DeviceSpeed = DeviceSpeed}, Asked);
 
 			double Light = 0.0;
 
@@ -144,7 +144,7 @@ namespace
 				Asked.Add({.Light = Program(Group, Step * DeskStep), .Group = Group});
 			}
 
-			Limit.Play({.DeviceSeconds = Step * DeskStep, .WorldSeconds = DeskStep}, Asked);
+			Limit.Play({.DeviceSeconds = FDeviceSeconds(Step * DeskStep), .WorldSeconds = DeskStep}, Asked);
 
 			for (int32 Group = 0; Group < GroupCount; ++Group)
 			{
@@ -296,7 +296,7 @@ void FFlickerLimitSpec::Define()
 
 		It(TEXT("counts a flash that brightens in two steps from the second"), [this]() {
 			const FRoom Room = Play(4.0, [](const int32 Source, const double Seconds) {
-				return Source < 30 ? FFlickerLimit::FSource{.Light = Seconds >= 1.0 && Seconds < 1.3 ? 1.0 / SourceCount : 0.0, .BeganAt = 1.0} : Flashing(5.0, 1.2, Seconds);
+				return Source < 30 ? FFlickerLimit::FSource{.Light = Seconds >= 1.0 && Seconds < 1.3 ? 1.0 / SourceCount : 0.0, .BeganAt = FDeviceSeconds(1.0)} : Flashing(5.0, 1.2, Seconds);
 			}, 0.6);
 
 			TestTrue(TEXT("It flashes"), Room.Flashes.Num() >= 3);
@@ -433,19 +433,19 @@ void FFlickerLimitSpec::Define()
 	It(TEXT("forgets no flash the room has seen when the devices' clock is set"), [this]() {
 		FFlickerLimit Limit;
 		const FFlickerLimit::FSource Dark;
-		Limit.Play({.DeviceSeconds = 0.0, .WorldSeconds = DeskStep}, {Dark});
+		Limit.Play({.WorldSeconds = DeskStep}, {Dark});
 
 		for (int32 Jump = 0; Jump < 3; ++Jump)
 		{
 			// Each jump lands on the same flash of the show, a tenth of a second after the last.
-			const FFlickerLimit::FSource Hit{.Light = 1.0, .BeganAt = 45.0};
+			const FFlickerLimit::FSource Hit{.Light = 1.0, .BeganAt = FDeviceSeconds(45.0)};
 			Limit.OnClockSet();
-			Limit.Play({.DeviceSeconds = 45.0, .WorldSeconds = DeskStep}, {Hit});
+			Limit.Play({.DeviceSeconds = FDeviceSeconds(45.0), .WorldSeconds = DeskStep}, {Hit});
 			TestEqual(FString::Printf(TEXT("The flash of jump %d"), Jump), Limit.Passed(0), Jump == 0 ? 1.0 : 0.0);
 
 			for (int32 Step = 0; Step < 3; ++Step)
 			{
-				Limit.Play({.DeviceSeconds = 45.1, .WorldSeconds = DeskStep}, {Dark});
+				Limit.Play({.DeviceSeconds = FDeviceSeconds(45.1), .WorldSeconds = DeskStep}, {Dark});
 			}
 		}
 	});

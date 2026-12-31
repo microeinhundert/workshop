@@ -2,6 +2,7 @@
 
 #include "Async/ParallelFor.h"
 #include "RigLayout.h"
+#include "Score/PlaybackSource.h"
 #include "ScreenAtlas.h"
 #include "Screens/ScreenLight.h"
 #include "Screens/ScreenMoment.h"
@@ -259,7 +260,7 @@ namespace Perihelion::ScreenUses
 		 */
 		void TakeShow(const FShowState& State, const TArrayView<FPlaceOfShow> Places, const TConstArrayView<int32> Covered, const EParallelForFlags Flags)
 		{
-			const TArray<FScreenUseDrawing> Pictures = ScreenPictures::PicturesOf(State.Screens, State.Clock);
+			const TArray<FScreenUseDrawing> Pictures = IPlaybackSource::Of(State).PicturesFrom(State.Screens, State.Clock);
 			TArray<TArray<FPictureOnFace>> OnFaces;
 			OnFaces.SetNum(ScreenAtlas::Faces().Num());
 

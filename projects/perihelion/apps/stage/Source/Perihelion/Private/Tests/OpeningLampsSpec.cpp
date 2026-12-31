@@ -33,10 +33,7 @@ namespace
 	 */
 	FShowFrame FrameOn(const double Beat)
 	{
-		FShowFrame Frame = Score::FrameFrom(Opening::StateAt(Beat * BeatSeconds));
-		Opening::RingOn(Frame);
-
-		return Frame;
+		return Score::FrameFrom(Opening::StateAt(Beat * BeatSeconds));
 	}
 
 	/**

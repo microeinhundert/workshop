@@ -4,10 +4,7 @@
 
 #include "PixelLines.h"
 #include "RigLayout.h"
-#include "Score.h"
-#include "Score/Opening.h"
-#include "Score/ScoreSteps.h"
-#include "Score/Wheels.h"
+#include "Score/PlaybackSource.h"
 #include "Screens/ScreenUses.h"
 #include "Stage/Mirrors.h"
 #include "Stage/NamedPlaces.h"
@@ -72,6 +69,22 @@ namespace Perihelion
 				return Mirrors::IsHeld(Entry);
 			});
 		}
+
+		/**
+		 * Has the flashes and what travels along the pixel lines of a frame run on by a span, seconds.
+		 */
+		void RunOn(const double Seconds, FShowFrame& Frame)
+		{
+			for (FStrobeState& Strobe : Frame.Strobes)
+			{
+				Strobe.SinceStart += Seconds;
+			}
+
+			for (FPixelTubeState& Tube : Frame.PixelTubes)
+			{
+				Tube.SinceStart += Seconds;
+			}
+		}
 	}
 
 	void FProgrammer::Program(const FPerihelionShowParameters& Command)
@@ -79,7 +92,7 @@ namespace Perihelion
 		Mirrors::Hold(Show, Command);
 	}
 
-	void FProgrammer::Program(const FPerihelionFixtures& Command, const double Beat)
+	void FProgrammer::Program(const FPerihelionFixtures& Command, const TConstArrayView<FFixtureState> Shown)
 	{
 		for (const FPerihelionFixture& Entry : Command.Fixtures)
 		{
@@ -88,7 +101,7 @@ namespace Perihelion
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			Fixtures[Id].KeepGobo(Score::WheelsAt(Beat, RigLayout::Fixtures()[Id]).Gobo);
+			Fixtures[Id].KeepGobo(Shown[Id].RotatingGobo);
 		}
 	}
 
@@ -106,7 +119,7 @@ namespace Perihelion
 		}
 	}
 
-	void FProgrammer::Program(const FPerihelionStrobes& Command, const double DeviceSeconds)
+	void FProgrammer::Program(const FPerihelionStrobes& Command, const FDeviceSeconds DeviceSeconds)
 	{
 		for (const FPerihelionStrobe& Entry : Command.Strobes)
 		{
@@ -127,7 +140,7 @@ namespace Perihelion
 		}
 	}
 
-	void FProgrammer::Program(const FPerihelionPixelLines& Command, const double DeviceSeconds)
+	void FProgrammer::Program(const FPerihelionPixelLines& Command, const FDeviceSeconds DeviceSeconds)
 	{
 		for (const FPerihelionPixelLine& Entry : Command.Lines)
 		{
@@ -271,12 +284,12 @@ namespace Perihelion
 
 	void FProgrammer::OnClockSet(const double By)
 	{
-		for (double& StartedAt : StrobesStartedAt)
+		for (FDeviceSeconds& StartedAt : StrobesStartedAt)
 		{
 			StartedAt += By;
 		}
 
-		for (double& StartedAt : PixelTubesStartedAt)
+		for (FDeviceSeconds& StartedAt : PixelTubesStartedAt)
 		{
 			StartedAt += By;
 		}
@@ -335,31 +348,26 @@ namespace Perihelion
 		return false;
 	}
 
-	FShowState FProgrammer::StateAt(const FShowMoment& Moment, const double Rate) const
+	FShowState FProgrammer::StateOver(FShowState State, const double Rate) const
 	{
-		FShowState State = Moment.OpeningSeconds ? Opening::StateAt(*Moment.OpeningSeconds) : Score::StateAt(Moment.Seconds);
-
-		if (Opening::IsPlaying(State))
+		if (State.bIsProgrammable)
 		{
-			return State;
+			State.Clock.Tempo *= Rate;
+			Mirrors::LayOver(Show, Presets, State);
 		}
-
-		State.Clock.Tempo = Score::Tempo * Rate;
-		Mirrors::LayOver(Show, Presets, State);
 
 		return State;
 	}
 
-	FShowFrame FProgrammer::FrameUnderHeads(const FShowState& State, const double DeviceSeconds, const double StoodSeconds) const
+	FShowFrame FProgrammer::FrameUnderHeads(const FShowState& State, const FDeviceSeconds DeviceSeconds, const double StoodSeconds) const
 	{
-		FShowFrame Frame = Score::RigFrom(State);
+		const IPlaybackSource& Source = IPlaybackSource::Of(State);
+		FShowFrame Frame = Source.HungFrom(State);
 
-		if (Opening::IsPlaying(State))
+		if (!State.bIsProgrammable)
 		{
-			for (FPixelTubeState& Tube : Frame.PixelTubes)
-			{
-				Tube.SinceStart += StoodSeconds;
-			}
+			Source.Light(Frame, {});
+			RunOn(StoodSeconds, Frame);
 
 			return Frame;
 		}
@@ -374,24 +382,15 @@ namespace Perihelion
 			Mirrors::LayOver(Flown[Batten], Frame.Flown[Batten]);
 		}
 
-		const TConstArrayView<FRigFixture> RigFixtures = RigLayout::Fixtures();
+		TStaticArray<TOptional<int32>, FixtureCount> WaitingGobos;
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			const FRigFixture& Fixture = RigFixtures[Id];
-			const FPerihelionTrussParameters* const Held = RigLayout::EntryFor(Fixture.Carrier, Rails, Flown);
-			const bool bIsOnHeldCarrier = Held != nullptr && Mirrors::IsHeld(*Held);
-			const TOptional<int32> WaitingGobo = Fixtures[Id].WaitingGobo();
-			const bool bIsWaiting = WaitingGobo && *WaitingGobo != Frame.Fixtures[Id].RotatingGobo;
-
-			if (bIsOnHeldCarrier || bIsWaiting)
-			{
-				Frame.Fixtures[Id] = Score::FixtureAt(State, Fixture, RigLayout::CarrierState(Frame, Fixture.Carrier), WaitingGobo);
-			}
+			WaitingGobos[Id] = Fixtures[Id].WaitingGobo();
 		}
 
-		// Once every head stands on its carrier as held, so that one on a held truss strikes with the others.
-		Opening::RingOn(Frame);
+		Source.Light(Frame, WaitingGobos);
+		RunOn(StoodSeconds, Frame);
 
 		const FDeskMoment Now{.Presets = Presets, .Palette = State.Palette, .Beat = State.Clock.Beat};
 
@@ -402,16 +401,16 @@ namespace Perihelion
 
 		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
 		{
-			Mirrors::LayOver(Strobes[Strobe], Presets, State.Palette, Frame.Strobes[Strobe]);
-
-			Frame.Strobes[Strobe].SinceStart = Strobes[Strobe].Mode ? DeviceSeconds - StrobesStartedAt[Strobe] : Frame.Strobes[Strobe].SinceStart + StoodSeconds;
+			FStrobeState& Look = Frame.Strobes[Strobe];
+			Mirrors::LayOver(Strobes[Strobe], Presets, State.Palette, Look);
+			Look.SinceStart = Strobes[Strobe].Mode ? DeviceSeconds - StrobesStartedAt[Strobe] : Look.SinceStart;
 		}
 
 		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
 		{
 			FPixelTubeState& Tube = Frame.PixelTubes[Place];
 			Mirrors::LayOver(PixelTubes[Place], Presets, State.Palette, Tube);
-			Tube.SinceStart = PixelTubes[Place].Source ? DeviceSeconds - PixelTubesStartedAt[Place] : Tube.SinceStart + StoodSeconds;
+			Tube.SinceStart = PixelTubes[Place].Source ? DeviceSeconds - PixelTubesStartedAt[Place] : Tube.SinceStart;
 		}
 
 		return Frame;
@@ -419,7 +418,7 @@ namespace Perihelion
 
 	void FProgrammer::LayHeads(FShowFrame& Frame) const
 	{
-		if (!Opening::IsPlaying(Frame.Show))
+		if (Frame.Show.bIsProgrammable)
 		{
 			const FDeskMoment Now{.Presets = Presets, .Palette = Frame.Show.Palette, .Beat = Frame.Show.Clock.Beat};
 

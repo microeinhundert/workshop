@@ -24,7 +24,6 @@
 #include "Stage/MeasuredPicture.h"
 #include "Stage/ScreenDrawings.h"
 #include "Stage/ScreenPresets.h"
-#include "Stage/ShowMoment.h"
 
 namespace Perihelion
 {
@@ -42,10 +41,10 @@ namespace Perihelion
 		void Program(const FPerihelionShowParameters& Command);
 
 		/**
-		 * Holds the channels a command given at a beat of the show sets on the heads it names. A head whose light it is
-		 * the first to hold keeps the gobo it has in at that beat (`FHeldHead`).
+		 * Holds the channels a command sets on the heads it names. A head whose light it is the first to
+		 * hold keeps the gobo it has in among the heads as playback shows them then (`FHeldHead`).
 		 */
-		void Program(const FPerihelionFixtures& Command, double Beat);
+		void Program(const FPerihelionFixtures& Command, TConstArrayView<FFixtureState> Shown);
 
 		/**
 		 * Holds the fields a command sets on the rails and flown battens it names.
@@ -59,15 +58,15 @@ namespace Perihelion
 
 		/**
 		 * Holds the fields a command sets on the strobes it names. Where it sets
-		 * their mode, their flashes start at a moment of the devices' clock, seconds.
+		 * their mode, their flashes start at a reading of the devices' clock.
 		 */
-		void Program(const FPerihelionStrobes& Command, double DeviceSeconds);
+		void Program(const FPerihelionStrobes& Command, FDeviceSeconds DeviceSeconds);
 
 		/**
 		 * Holds the fields a command sets on the stretches of the pixel lines it names. Where it sets their source,
-		 * what travels on them starts at a moment of the devices' clock, seconds.
+		 * what travels on them starts at a reading of the devices' clock.
 		 */
-		void Program(const FPerihelionPixelLines& Command, double DeviceSeconds);
+		void Program(const FPerihelionPixelLines& Command, FDeviceSeconds DeviceSeconds);
 
 		/**
 		 * Stores the presets a command gives, which every held colour that names one follows.
@@ -153,20 +152,20 @@ namespace Perihelion
 		bool Holds(EPerihelionChannel Channel) const;
 
 		/**
-		 * Playback's show state at a moment, its tempo times a rate, with the held fields over it. The opening has the
-		 * score's own tempo at every rate, and nothing held lies over it: what is held waits for the show's first beat.
+		 * A state of playback's, its tempo times a rate, with the held fields over it. One that is
+		 * not programmable (`FShowState::bIsProgrammable`) stays as it is, at its own tempo at every rate.
 		 */
-		FShowState StateAt(const FShowMoment& Moment, double Rate) const;
+		FShowState StateOver(FShowState State, double Rate) const;
 
 		/**
-		 * The rig's frame for a show state that `StateAt` gave, with the held trusses and lasers over playback's and
+		 * The rig's frame for a show state that `StateOver` gave, with the held trusses and lasers over playback's and
 		 * the heads and the screens as playback has them: a head on a held truss hangs and aims from the truss as held,
 		 * a head whose gobo wheel waits (`FHeldHead`) shows playback behind the gobo it waits with, and a held
 		 * projector's beams follow its held look. Held strobes flash and held pixel lines run on the
-		 * devices' clock, seconds; playback's play out a flash and run on while the show stands, for as long as it has
+		 * devices' clock; playback's play out a flash and run on while the show stands, for as long as it has
 		 * stood, seconds. The light of the screens is not in it yet: `LayHeadsAndScreens` measures it.
 		 */
-		FShowFrame FrameUnderHeads(const FShowState& State, double DeviceSeconds, double StoodSeconds) const;
+		FShowFrame FrameUnderHeads(const FShowState& State, FDeviceSeconds DeviceSeconds, double StoodSeconds) const;
 
 		/**
 		 * Lays the held heads and pictures over a frame that `FrameUnderHeads` gave, without measuring their light.
@@ -268,9 +267,9 @@ namespace Perihelion
 		TStaticArray<FPerihelionStrobeParameters, StrobeCount> Strobes;
 
 		/**
-		 * When each strobe's held flashes started, seconds on the devices' clock; read where its mode is held.
+		 * When each strobe's held flashes started on the devices' clock; read where its mode is held.
 		 */
-		TStaticArray<double, StrobeCount> StrobesStartedAt = TStaticArray<double, StrobeCount>(InPlace, 0.0);
+		TStaticArray<FDeviceSeconds, StrobeCount> StrobesStartedAt;
 
 		/**
 		 * The fields held of each of the pixel lines' tubes, in the frame's order.
@@ -278,8 +277,8 @@ namespace Perihelion
 		TStaticArray<FPerihelionPixelLineParameters, PixelTubeCount> PixelTubes;
 
 		/**
-		 * When what travels on each held tube started, seconds on the devices' clock; read where its source is held.
+		 * When what travels on each held tube started on the devices' clock; read where its source is held.
 		 */
-		TStaticArray<double, PixelTubeCount> PixelTubesStartedAt = TStaticArray<double, PixelTubeCount>(InPlace, 0.0);
+		TStaticArray<FDeviceSeconds, PixelTubeCount> PixelTubesStartedAt;
 	};
 }

@@ -3,7 +3,7 @@
 #include "Backdrop.h"
 #include "RigLayout.h"
 #include "Score.h"
-#include "Score/Opening.h"
+#include "Score/PlaybackSource.h"
 #include "ScreenAtlas.h"
 #include "ScreenContent.h"
 #include "Screens/OpeningPictures.h"
@@ -230,33 +230,12 @@ namespace Perihelion::ScreenPictures
 
 			return Faces;
 		}
-
-		/**
-		 * The opening's pictures at a beat of it or of the show it rings on in, on no face yet.
-		 */
-		TArray<FScreenUseDrawing> OpeningOf(const FScreenState& Screens, const double Beat)
-		{
-			TArray<FScreenUseDrawing> Drawings;
-
-			for (const OpeningPictures::FPicture& Picture : OpeningPictures::PicturesAt(Screens, Beat))
-			{
-				Drawings.Add({.Layers = StackOf(Picture.Layers, Picture.Beat.Get(Beat)),
-					.Crossing = Picture.Crossing,
-					.Crossed = static_cast<float>(Picture.Crossed),
-					.Tear = Picture.Tear,
-					.Panels = Picture.Panels,
-					.bIsFramedByPanel = Picture.bIsFramedByPanel,
-					.Apart = static_cast<float>(Picture.Apart)});
-			}
-
-			return Drawings;
-		}
 	}
 
 	FScreenDrawing DrawingOf(const FShowFrame& Frame)
 	{
 		FScreenDrawing Drawing;
-		Drawing.Uses = PicturesOf(Frame.Show.Screens, Frame.PictureClock());
+		Drawing.Uses = IPlaybackSource::Of(Frame.Show).PicturesFrom(Frame.Show.Screens, Frame.PictureClock());
 
 		for (FScreenUseDrawing& Picture : Drawing.Uses)
 		{
@@ -284,24 +263,7 @@ namespace Perihelion::ScreenPictures
 
 	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock)
 	{
-		const double Remaining = Screens.OpeningBeat ? OpeningPictures::RemainingAt(*Screens.OpeningBeat) : 0.0;
-
-		if (Remaining >= 1.0)
-		{
-			return OpeningOf(Screens, *Screens.OpeningBeat);
-		}
-
 		TArray<FScreenUseDrawing> Pictures = {{.Layers = StackOf(Screens, Screens.Look, Clock.Beat, Clock.PhraseBeat)}};
-
-		if (Remaining > 0.0)
-		{
-			for (FScreenUseDrawing& Ringing : OpeningOf(Screens, *Screens.OpeningBeat))
-			{
-				Ringing.Crossing = StageCrossingCross;
-				Ringing.Crossed = static_cast<float>(Remaining);
-				Pictures.Add(MoveTemp(Ringing));
-			}
-		}
 
 		if (Screens.ActCross > 0.0)
 		{
@@ -311,6 +273,24 @@ namespace Perihelion::ScreenPictures
 		}
 
 		return Pictures;
+	}
+
+	TArray<FScreenUseDrawing> OpeningOf(const FScreenState& Screens, const double Beat)
+	{
+		TArray<FScreenUseDrawing> Drawings;
+
+		for (const OpeningPictures::FPicture& Picture : OpeningPictures::PicturesAt(Screens, Beat))
+		{
+			Drawings.Add({.Layers = StackOf(Picture.Layers, Picture.Beat.Get(Beat)),
+				.Crossing = Picture.Crossing,
+				.Crossed = static_cast<float>(Picture.Crossed),
+				.Tear = Picture.Tear,
+				.Panels = Picture.Panels,
+				.bIsFramedByPanel = Picture.bIsFramedByPanel,
+				.Apart = static_cast<float>(Picture.Apart)});
+		}
+
+		return Drawings;
 	}
 
 	TArray<FScreenLayer> LookOf(const EScreenLook Look, const FScreenState& Screens, const double Level)

@@ -2,10 +2,11 @@
 
 #include "EffectDevices.h"
 #include "Score/Envelope.h"
-#include "Score/Opening.h"
 #include "Score/Phrasing.h"
 #include "Score/ScoreColors.h"
+#include "Score/ScoreSource.h"
 #include "Score/ScoreSteps.h"
+#include "Screens/ScreenPictures.h"
 #include "Screens/ScreenUses.h"
 
 namespace Perihelion::Score
@@ -215,6 +216,105 @@ namespace Perihelion::Score
 
 			return Effects;
 		}
+
+		/**
+		 * The built-in score as a source.
+		 */
+		class FBuiltInScore final : public IScoreSource
+		{
+		public:
+			/**
+			 * Its loop.
+			 */
+			double LengthSeconds() const override
+			{
+				return LoopSeconds;
+			}
+
+			/**
+			 * Its acts, all of one length.
+			 */
+			TConstArrayView<double> ActStarts() const override
+			{
+				static const TStaticArray<double, ActCount> Starts = [] {
+					TStaticArray<double, ActCount> Seconds;
+
+					for (int32 Act = 0; Act < ActCount; ++Act)
+					{
+						Seconds[Act] = Act * BeatsPerAct * 60.0 / Tempo;
+					}
+
+					return Seconds;
+				}();
+
+				return Starts;
+			}
+
+			/**
+			 * Its rails and flown battens at the beat of the frame's clock.
+			 */
+			void Hang(FShowFrame& Frame) const override
+			{
+				const double Beat = Frame.Show.Clock.Beat;
+
+				for (const FRail& Rail : RigLayout::Rails())
+				{
+					Frame.Rails[Rail.Index] = RailAt(Beat, Rail);
+				}
+
+				for (const FFlownBatten& Batten : RigLayout::FlownBattens())
+				{
+					Frame.Flown[Batten.Index] = FlownAt(Beat, Batten);
+				}
+			}
+
+			/**
+			 * Its looks, cues and chases at the frame's state.
+			 */
+			void Light(FShowFrame& Frame, const TConstArrayView<TOptional<int32>> WaitingGobos) const override
+			{
+				const FShowState& State = Frame.Show;
+				const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
+
+				for (int32 Index = 0; Index < FixtureCount; ++Index)
+				{
+					const FRigFixture& Fixture = Fixtures[Index];
+					Frame.Fixtures[Index] = FixtureAt(State, Fixture, RigLayout::CarrierState(Frame, Fixture.Carrier), WaitingGobos.IsEmpty() ? TOptional<int32>() : WaitingGobos[Index]);
+				}
+
+				for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
+				{
+					Frame.Lasers[Projector.Index] = LaserAt(State, Projector);
+				}
+
+				for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
+				{
+					Frame.Strobes[Strobe] = StrobeAt(State, Strobe);
+				}
+
+				for (int32 Place = 0; Place < PixelTubeCount; ++Place)
+				{
+					Frame.PixelTubes[Place] = PixelTubeAt(State, Place / PixelTubesPerLine, Place % PixelTubesPerLine);
+				}
+			}
+
+			/**
+			 * Its acts' pictures.
+			 */
+			TArray<FScreenUseDrawing> PicturesFrom(const FScreenState& Screens, const FShowClock& Clock) const override
+			{
+				return ScreenPictures::PicturesOf(Screens, Clock);
+			}
+
+		protected:
+			/**
+			 * Its state (`Score::StateAt`).
+			 */
+			FShowState MakeState(const double Seconds) const override
+			{
+				return Score::StateAt(Seconds);
+			}
+		};
 	}
 
 	TConstArrayView<FAnswerCue> AnswerCues()
@@ -278,52 +378,16 @@ namespace Perihelion::Score
 		return State;
 	}
 
+	TSharedRef<const IScoreSource> BuiltIn()
+	{
+		static const TSharedRef<const IScoreSource> Source = MakeShared<FBuiltInScore>();
+
+		return Source;
+	}
+
 	FShowFrame RigFrom(const FShowState& State)
 	{
-		if (Opening::IsPlaying(State))
-		{
-			return Opening::RigFrom(State);
-		}
-
-		const double Beat = State.Clock.Beat;
-		FShowFrame Frame;
-		Frame.Show = State;
-		Frame.DeviceSeconds = State.Clock.Seconds;
-
-		for (const FRail& Rail : RigLayout::Rails())
-		{
-			Frame.Rails[Rail.Index] = RailAt(Beat, Rail);
-		}
-
-		for (const FFlownBatten& Batten : RigLayout::FlownBattens())
-		{
-			Frame.Flown[Batten.Index] = FlownAt(Beat, Batten);
-		}
-
-		const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
-
-		for (int32 Index = 0; Index < FixtureCount; ++Index)
-		{
-			const FRigFixture& Fixture = Fixtures[Index];
-			Frame.Fixtures[Index] = FixtureAt(State, Fixture, RigLayout::CarrierState(Frame, Fixture.Carrier));
-		}
-
-		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
-		{
-			Frame.Lasers[Projector.Index] = LaserAt(State, Projector);
-		}
-
-		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
-		{
-			Frame.Strobes[Strobe] = StrobeAt(State, Strobe);
-		}
-
-		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
-		{
-			Frame.PixelTubes[Place] = PixelTubeAt(State, Place / PixelTubesPerLine, Place % PixelTubesPerLine);
-		}
-
-		return Frame;
+		return IPlaybackSource::Of(State).RigFrom(State);
 	}
 
 	FShowFrame FrameFrom(const FShowState& State)

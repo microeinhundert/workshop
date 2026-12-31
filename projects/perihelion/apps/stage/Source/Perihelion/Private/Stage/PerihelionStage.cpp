@@ -381,7 +381,7 @@ void APerihelionStage::StartOpening(const double From, const FStringView Artist,
 		Names->Draw(FString(Artist));
 	}
 
-	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), MoveTemp(Name), Announcement);
+	Desk->StartShow({.OpeningSeconds = From}, MoveTemp(Name), Announcement);
 
 	if (Conductor && !Announcement.IsEmpty())
 	{
