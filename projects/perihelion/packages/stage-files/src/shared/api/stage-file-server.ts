@@ -93,10 +93,14 @@ const answerWith = Effect.fnUntraced(function* (find: FindFile) {
  * of the disk is ever taken from a request: who serves says what lies behind an ID.
  */
 export const serveStageFiles = Effect.fn('serveStageFiles')(function* (find: FindFile) {
+  const server = yield* Effect.sync(() => {
+    return createServer();
+  });
+
   // The server lets a handler run to its end unless told otherwise, and one may wait for a sound that is being made.
   const services = yield* HttpServer.serve(Effect.interruptible(answerWith(find))).pipe(
     Layer.provideMerge(
-      NodeHttpServer.layer(createServer, {
+      NodeHttpServer.layer(Function.constant(server), {
         // The Stage has closed by then, or no longer waits.
         disablePreemptiveShutdown: true,
         host: LOOPBACK,
@@ -105,6 +109,15 @@ export const serveStageFiles = Effect.fn('serveStageFiles')(function* (find: Fin
     ),
     Layer.build,
   );
+
+  // Runs before the layer closes the server, which would wait for whoever has sent only a part of a request.
+  yield* Effect.addFinalizer(() => {
+    return Effect.sync(() => {
+      // First, so that no connection comes in once the others are cut.
+      server.close();
+      server.closeAllConnections();
+    });
+  });
 
   const { address } = Context.get(services, HttpServer.HttpServer);
 

@@ -1,4 +1,4 @@
-import { NodeHttpClient, NodeServices } from '@effect/platform-node';
+import { NodeHttpClient, NodeServices, NodeSocket } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { inRealTime } from '@microeinhundert/test-kit';
 import { Array, Deferred, Effect, Exit, Fiber, Layer, Option, Ref, Scope, String } from 'effect';
@@ -49,6 +49,25 @@ const answerTo = Effect.fnUntraced(function* (request: HttpClientRequest.HttpCli
     text: yield* text,
     type: headers['content-type'],
   };
+});
+
+/**
+ * Sends the start of a request to a port of this machine, and
+ * never the rest, for the scope: gives what reads the answer.
+ */
+const begunRequest = Effect.fnUntraced(function* (port: number) {
+  const socket = yield* NodeSocket.makeNet({
+    host: '127.0.0.1',
+    port,
+  });
+
+  // The connection is opened by whoever reads from it.
+  const reader = yield* socket.reader;
+  const writer = yield* socket.writer;
+
+  yield* writer.write('GET /tracks/');
+
+  return reader;
 });
 
 layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici))('Server of the files of a Stage', (it) => {
@@ -194,6 +213,23 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici))('Server of th
       yield* Deferred.await(isAsked);
       yield* Scope.close(scope, Exit.void).pipe(inRealTime('closing the server'));
       yield* Fiber.interrupt(waiting);
+    });
+  });
+
+  it.effect('closes although somebody has sent only a part of a request, and cuts the connection', () => {
+    return Effect.gen(function* () {
+      const scope = yield* Scope.make();
+      const { address, port } = yield* served.pipe(Scope.provide(scope));
+      const reader = yield* begunRequest(port);
+
+      // Once this one is answered, the server has the other as well.
+      yield* answerTo(HttpClientRequest.get(`${address}/scores/${ID}.json`));
+      yield* Scope.close(scope, Exit.void).pipe(inRealTime('closing the server'));
+
+      // An open connection would keep the program from ending.
+      const cut = yield* Effect.flip(reader.pull).pipe(inRealTime('cutting the connection'));
+
+      assert.strictEqual(cut._tag, 'SocketError');
     });
   });
 });
