@@ -22,6 +22,7 @@
     "@effect/platform-node": "4.2.2",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/git": "*",
+    "@microeinhundert/owner-dashboard-documents": "*",
     "effect": "4.2.2"
   },
   "devDependencies": {

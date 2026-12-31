@@ -1,7 +1,8 @@
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Effect, Option, pipe, Record, type Schema, Stream, Struct, SubscriptionRef } from 'effect';
 
 import { ChangeRefused } from '#src/shared/model/document-store-failures.ts';
-import { type DocumentChange, DocumentIdSchema, DocumentStore, type StoredDocument } from '#src/shared/model/document-store.ts';
+import { type DocumentChange, DocumentStore, type StoredDocument } from '#src/shared/model/document-store.ts';
 
 /**
  * Documents by their ID, by the collection they are in.

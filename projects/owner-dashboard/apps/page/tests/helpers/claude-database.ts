@@ -1,6 +1,7 @@
+import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import { Effect, Queue, type Schema } from 'effect';
 
-import type { DocumentChange, DocumentId } from '#src/shared/model/document-store.ts';
+import type { DocumentChange } from '#src/shared/model/document-store.ts';
 
 /**
  * What the page handed to the database to follow a collection.

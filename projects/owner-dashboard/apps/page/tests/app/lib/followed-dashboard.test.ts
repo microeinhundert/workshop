@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { forkUntilSleeping } from '@microeinhundert/test-kit';
 import { Array, Clock, Duration, Effect, Fiber, Function, Layer, Option, Stream, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -6,7 +7,7 @@ import { TestClock } from 'effect/testing';
 import { followedDashboard } from '#src/app/lib/followed-dashboard.ts';
 import { Collection, documentsOf } from '#src/shared/model/collection.ts';
 import { CollectionLost } from '#src/shared/model/document-store-failures.ts';
-import { DocumentIdSchema, DocumentStore, type StoredDocument } from '#src/shared/model/document-store.ts';
+import { DocumentStore, type StoredDocument } from '#src/shared/model/document-store.ts';
 
 /**
  * A store whose log gives these documents, one list after another, and is lost then. It has nothing else.

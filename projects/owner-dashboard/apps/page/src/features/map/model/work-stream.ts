@@ -1,17 +1,7 @@
-import { Array, Function, Match, Option, Schema } from 'effect';
+import type { StreamFieldsSchema, TicketSchema } from '@microeinhundert/owner-dashboard-documents';
+import { Array, Function, Match, Option } from 'effect';
 
 import type { ReadDocument } from '#src/shared/model/document-store.ts';
-import { IssueSchema } from '#src/shared/model/github-reference.ts';
-import { readableItems, readableKey } from '#src/shared/model/readable.ts';
-
-/**
- * A ticket of a stream, as it is stored.
- */
-const TicketSchema = Schema.Struct({
-  issue: readableKey(IssueSchema),
-  state: readableKey(Schema.String),
-  title: readableKey(Schema.NonEmptyString),
-});
 
 /**
  * A ticket of a stream.
@@ -19,19 +9,9 @@ const TicketSchema = Schema.Struct({
 export type Ticket = typeof TicketSchema.Type;
 
 /**
- * Tickets that end in one merge, as they are stored.
- */
-export const WorkStreamFieldsSchema = Schema.Struct({
-  goal: readableKey(Schema.NonEmptyString),
-  order: readableKey(Schema.Finite),
-  tickets: readableItems(TicketSchema),
-  title: readableKey(Schema.NonEmptyString),
-});
-
-/**
  * Tickets that end in one merge.
  */
-export type WorkStream = ReadDocument<typeof WorkStreamFieldsSchema.Type>;
+export type WorkStream = ReadDocument<typeof StreamFieldsSchema.Type>;
 
 /**
  * How far a ticket is. One whose state cannot be read is still to do.

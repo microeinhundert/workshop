@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
+import { DocumentIdSchema, MergeFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option, Schema, String, Struct } from 'effect';
 
 import { mergeGroups } from '#src/features/merges/model/merge-groups.ts';
 import { mergeTick } from '#src/features/merges/model/merge-tick.ts';
-import { type Merge, MergeFieldsSchema } from '#src/features/merges/model/merge.ts';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
+import type { Merge } from '#src/features/merges/model/merge.ts';
 
 /**
  * Reads a stored merge.

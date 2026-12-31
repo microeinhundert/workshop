@@ -1,3 +1,4 @@
+import type { GithubReference } from '@microeinhundert/owner-dashboard-documents';
 import { Array, type DateTime, Function, Option, Struct } from 'effect';
 import type { ReactElement } from 'react';
 import { Link } from 'react-aria-components/Link';
@@ -5,7 +6,6 @@ import { Link } from 'react-aria-components/Link';
 import { sessionBlock } from '#src/features/map/model/connection.ts';
 import { paceWarning, paceWords } from '#src/features/map/model/pace.ts';
 import { hasEngine, isInLine, isWorking, type Session, sessionName } from '#src/features/map/model/session.ts';
-import type { GithubReference } from '#src/shared/model/github-reference.ts';
 import { keyed } from '#src/shared/model/keyed.ts';
 import { momentWords } from '#src/shared/model/moment-words.ts';
 import { Detail } from '#src/shared/ui/detail.tsx';

@@ -1,3 +1,4 @@
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Option } from 'effect';
 import { expect, fn } from 'storybook/test';
 
@@ -8,16 +9,17 @@ import preview from '#.storybook/preview.ts';
 import type { Merge } from '#src/features/merges/model/merge.ts';
 import { MergeSection } from '#src/features/merges/ui/merge-section.tsx';
 import { Collection } from '#src/shared/model/collection.ts';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 
 /**
  * One that can be merged now.
  */
 const BASKET: Merge = {
   after: Option.none(),
+  changedAt: Option.none(),
   expected: Option.none(),
   id: DocumentIdSchema.make('basket'),
   kind: Option.none(),
+  links: [],
   order: Option.some(1),
   pullRequest: Option.some(EXAMPLE_PULL_REQUEST),
   state: Option.some('ready'),

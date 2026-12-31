@@ -58,9 +58,19 @@ const NextAppointment = ({ appointment: { expected, holds, title }, now }: { rea
 };
 
 /**
+ * Props of {@link Budget}.
+ */
+interface BudgetProps {
+  /**
+   * How much is used, and what there is to say about it.
+   */
+  readonly usage: Option.Option.Value<Status['usage']>;
+}
+
+/**
  * How much of the weekly budget is used, in words and as a bar, which says nothing more.
  */
-const Budget = ({ note, percent }: Option.Option.Value<Status['usage']>) => {
+const Budget = ({ usage: { note, percent } }: BudgetProps) => {
   return (
     <Fact figure={`${percent}% used`} label="Weekly budget">
       <Explanation>
@@ -103,7 +113,7 @@ export const Glance = ({ appointment, now, status }: GlanceProps): null | ReactE
             {Option.isSome(line.value.note) && <Explanation>{line.value.note.value}</Explanation>}
           </Fact>
         )}
-        {Option.isSome(usage) && <Budget note={usage.value.note} percent={usage.value.percent} />}
+        {Option.isSome(usage) && <Budget usage={usage.value} />}
       </dl>
     </section>
   );

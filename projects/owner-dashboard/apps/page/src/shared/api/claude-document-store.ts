@@ -1,8 +1,9 @@
+import { type DocumentId, DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Cause, Effect, Layer, Option, Predicate, Queue, type Schema, Stream } from 'effect';
 
 import { DatabaseRefused } from '#src/shared/api/claude-document-store-failures.ts';
 import { ChangeRefused, CollectionLost } from '#src/shared/model/document-store-failures.ts';
-import { type DocumentChange, type DocumentId, DocumentIdSchema, DocumentStore, type StoredDocument } from '#src/shared/model/document-store.ts';
+import { type DocumentChange, DocumentStore, type StoredDocument } from '#src/shared/model/document-store.ts';
 
 /**
  * A document as the database of an artifact hands it out.

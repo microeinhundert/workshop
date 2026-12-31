@@ -1,14 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
+import { DocumentIdSchema, MergeFieldsSchema, SessionFieldsSchema, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option, Record, Schema, Struct } from 'effect';
 
 import { dashboardView, NextThing } from '#src/app/dashboard-view.ts';
 import { type Dashboard, LOADING_DASHBOARD } from '#src/app/dashboard.ts';
-import { SessionFieldsSchema } from '#src/features/map/model/session.ts';
-import { MergeFieldsSchema } from '#src/features/merges/model/merge.ts';
 import { headlineWords } from '#src/features/overview/model/headline.ts';
-import { TaskFieldsSchema } from '#src/features/tasks/model/task.ts';
 import { Collection } from '#src/shared/model/collection.ts';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 
 /**
  * Stored documents by their ID.

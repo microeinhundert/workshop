@@ -1,16 +1,7 @@
-import { Context, type Effect, Schema, type Stream } from 'effect';
+import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
+import { Context, type Effect, type Schema, type Stream } from 'effect';
 
 import type { ChangeRefused, CollectionLost } from '#src/shared/model/document-store-failures.ts';
-
-/**
- * The ID a document is stored under, which its writer chose.
- */
-export const DocumentIdSchema = Schema.String.pipe(Schema.brand('DocumentId'));
-
-/**
- * The ID a document is stored under.
- */
-export type DocumentId = typeof DocumentIdSchema.Type;
 
 /**
  * A document as the store hands it out, before it is read.

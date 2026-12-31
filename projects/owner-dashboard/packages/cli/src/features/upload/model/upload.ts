@@ -1,9 +1,6 @@
 import { Array, ByteSize, Function, Option, pipe, Schema } from 'effect';
 
-/**
- * The ID of an artifact, by which the tools of a session know it.
- */
-export const PageIdSchema = Schema.String.check(Schema.isUUID());
+import { PageIdSchema } from '#src/shared/model/page-id.ts';
 
 /**
  * A file of the page: the path it is served at, where it lies on this machine, and what tells it from another.

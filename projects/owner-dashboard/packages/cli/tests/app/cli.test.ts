@@ -34,7 +34,7 @@ layer(NodeServices.layer)('The command line of the Dashboard', (it) => {
           },
         });
 
-        assert.strictEqual(exitCode, 1);
+        assert.strictEqual(exitCode, 2);
         assert.strictEqual(stdout, '');
         assert.include(stderr, says);
         assert.notInclude(stderr, 'secret-address');

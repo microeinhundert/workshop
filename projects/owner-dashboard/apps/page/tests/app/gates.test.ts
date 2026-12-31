@@ -1,10 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { DocumentIdSchema, MergeFieldsSchema, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option, Schema, Struct } from 'effect';
 
 import { gatesOf } from '#src/app/gates.ts';
-import { MergeFieldsSchema } from '#src/features/merges/model/merge.ts';
-import { TaskFieldsSchema } from '#src/features/tasks/model/task.ts';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 
 /**
  * A merge as the page reads it.

@@ -1,3 +1,4 @@
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option } from 'effect';
 import { expect, waitFor } from 'storybook/test';
 
@@ -8,7 +9,6 @@ import preview from '#.storybook/preview.ts';
 import { workMap } from '#src/features/map/model/work-map.ts';
 import { MapSection } from '#src/features/map/ui/map-section.tsx';
 import { Collection } from '#src/shared/model/collection.ts';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 
 /**
  * A session beside the line, which one of the line waits for.

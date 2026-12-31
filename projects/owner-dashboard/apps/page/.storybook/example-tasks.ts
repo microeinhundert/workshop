@@ -1,8 +1,8 @@
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Option } from 'effect';
 
 import { EXAMPLE_ISSUE } from '#.storybook/github-examples.ts';
 import type { Task } from '#src/features/tasks/model/task.ts';
-import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
 
 /**
  * A task that is due and says little.

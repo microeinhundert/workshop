@@ -1,8 +1,8 @@
+import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import { Array } from 'effect';
 
 import type { Gate } from '#src/features/map/model/gate.ts';
 import { isInLine, type Session } from '#src/features/map/model/session.ts';
-import type { DocumentId } from '#src/shared/model/document-store.ts';
 
 /**
  * A line from one block of the map to another: along the line of sessions, from or to one beside it, or to the owner.

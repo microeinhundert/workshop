@@ -1,6 +1,5 @@
+import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import type { Option, Schema } from 'effect';
-
-import type { DocumentId } from '#src/shared/model/document-store.ts';
 
 /**
  * Something the owner changes about a document.

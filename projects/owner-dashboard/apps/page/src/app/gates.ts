@@ -1,9 +1,9 @@
+import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option, Struct } from 'effect';
 
 import type { Gate } from '#src/features/map/model/gate.ts';
 import { isTicked, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import { isDone, type Task, taskName } from '#src/features/tasks/model/task.ts';
-import type { DocumentId } from '#src/shared/model/document-store.ts';
 import { inOrder } from '#src/shared/model/in-order.ts';
 
 /**
