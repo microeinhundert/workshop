@@ -20,6 +20,6 @@ export { problemsOf } from '#src/features/collections/model/written-fields.ts';
 
 export { type DocumentId, DocumentIdSchema } from '#src/shared/model/document-id.ts';
 
-export { type GithubReference, GithubReferenceSchema, REPOSITORY } from '#src/shared/model/github-reference.ts';
+export { type GithubReference, GithubReferenceSchema, pullRequestLink, REPOSITORY } from '#src/shared/model/github-reference.ts';
 
 export { type TimeSpan, TimeSpanSchema } from '#src/shared/model/time-span.ts';

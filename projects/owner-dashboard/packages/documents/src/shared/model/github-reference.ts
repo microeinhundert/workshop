@@ -99,3 +99,13 @@ export const IssueSchema = numberedReference('issues', 'Issue');
  * Reads a pull request that is stored as its number alone.
  */
 export const PullRequestSchema = numberedReference('pull', 'Pull request');
+
+/**
+ * A link to a pull request, as a session stores it.
+ */
+export const pullRequestLink = (number: number) => {
+  return {
+    label: `Pull request ${number}`,
+    to: `pull/${number}`,
+  };
+};

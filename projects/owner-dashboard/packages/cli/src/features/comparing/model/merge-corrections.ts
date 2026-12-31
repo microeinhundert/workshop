@@ -1,4 +1,4 @@
-import { MergeFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
+import { MergeFieldsSchema, pullRequestLink } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Function, HashMap, Match, Option, Schema } from 'effect';
 
 import type { Correction } from '#src/features/comparing/model/correction.ts';
@@ -39,16 +39,14 @@ interface Surroundings {
 const namedMerge = (saved: SavedDocument): Option.Option<NamedMerge> => {
   return Option.gen(function* () {
     const { pullRequest, state, ticked, title } = yield* readMerge(saved.data);
-    const { number } = yield* pullRequest;
+    const { label, number } = yield* pullRequest;
 
     return {
       isMerged: Option.contains(state, 'merged'),
       isTicked: Option.getOrElse(ticked, Function.constFalse),
       number,
       saved,
-      title: Option.getOrElse(title, () => {
-        return `Pull request ${number}`;
-      }),
+      title: Option.getOrElse(title, Function.constant(label)),
     };
   });
 };
@@ -77,12 +75,7 @@ const logEntry = ({ number, title }: NamedMerge, mergedAt: string, log: readonly
   return Option.some({
     data: {
       at: mergedAt,
-      links: [
-        {
-          label: `Pull request ${number}`,
-          to: `pull/${number}`,
-        },
-      ],
+      links: [pullRequestLink(number)],
       text: `Merged: ${title}.`,
     },
     op: 'set',
