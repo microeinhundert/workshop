@@ -1,0 +1,58 @@
+#pragma once
+
+/**
+ * A stretch of a laser's figure from the rows of four numbers that hold what its instance does
+ * (`LaserBeams::ApertureData` and the places after it), in Unreal's world and centimetres: the one place where the
+ * shaders know which number is which. The C++ compiles this text too (`BeamDataSpec`), which holds it to those places.
+ */
+
+/**
+ * What of a stretch's instance lights the dust in it.
+ */
+struct FStageLaserData
+{
+	/**
+	 * The aperture it leaves.
+	 */
+	float3 Aperture;
+
+	/**
+	 * The way its first edge runs.
+	 */
+	float3 From;
+
+	/**
+	 * The way the other does.
+	 */
+	float3 To;
+
+	/**
+	 * How far each edge runs to the hall's own surfaces.
+	 */
+	float2 Hall;
+
+	/**
+	 * The flux it carries, lumens.
+	 */
+	float3 Flux;
+
+	/**
+	 * The first texel of its run in the reach texture.
+	 */
+	float2 Run;
+};
+
+/**
+ * A stretch from its rows, of which it fills the first five.
+ */
+FStageLaserData StageLaserDataOf(float4 Rows[6])
+{
+	FStageLaserData Laser;
+	Laser.Aperture = float3(Rows[0].x, Rows[0].y, Rows[0].z);
+	Laser.From = float3(Rows[0].w, Rows[1].x, Rows[1].y);
+	Laser.To = float3(Rows[1].z, Rows[1].w, Rows[2].x);
+	Laser.Hall = float2(Rows[2].y, Rows[2].z);
+	Laser.Flux = float3(Rows[2].w, Rows[3].x, Rows[3].y);
+	Laser.Run = float2(Rows[4].x, Rows[4].y);
+	return Laser;
+}

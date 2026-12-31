@@ -25,6 +25,7 @@
 #include "PerihelionStage.h"
 #include "Score.h"
 #include "StageSpace.h"
+#include "Tests/BuiltInMusic.h"
 #include "Views.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
@@ -143,7 +144,7 @@ static void PosePerformer(Perihelion::FLayeredPose& Pose, const FReferenceSkelet
 {
 	using namespace Perihelion;
 
-	const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> Layers = PerformerMotion::PoseAt(Seconds, FCrowdState());
+	const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> Layers = PerformerMotion::PoseAt(BuiltInMusic(), Seconds, FCrowdState());
 	Pose.Evaluate(MakeArrayView(Layers.GetData(), Layers.Num()), false, Bones);
 
 	for (int32 Bone = 1; Bone < Bones.Num(); ++Bone)
@@ -531,7 +532,7 @@ void FCrowdContactsSpec::Define()
 			for (int32 Moment = 0; Moment < 15 * CrowdContacts::MomentsPerSecond; ++Moment)
 			{
 				Swap(Before, Now);
-				Bodies.PosesAt(*Poser, 74.0 + static_cast<double>(Moment) / CrowdContacts::MomentsPerSecond, Now);
+				Bodies.PosesAt(*Poser, BuiltInMusic(), 74.0 + static_cast<double>(Moment) / CrowdContacts::MomentsPerSecond, Now);
 
 				for (int32 Track = 0; Moment > 0 && Track < CrowdMotion::TrackCount; ++Track)
 				{
@@ -641,7 +642,7 @@ void FCrowdContactsSpec::Define()
 
 				for (int32 Moment = 0; Moment < Score::LoopSeconds * 32.0; ++Moment)
 				{
-					Bodies.PoseAlive(*Poser, Person, Moment / 32.0, FCrowdState(), Bones);
+					Bodies.PoseAlive(*Poser, Person, BuiltInMusic(), Moment / 32.0, FCrowdState(), Bones);
 					BodyVolumes::Pose(Volumes, Bones, FTransform::Identity, Posed);
 
 					if (CrowdContacts::FSelfMeeting Here = CrowdContacts::Within(Volumes, Posed); Here.Depth > Deepest[Index].Depth)
@@ -854,7 +855,7 @@ void FCrowdContactsSpec::Define()
 				for (int32 Moment = 0; Moment < Score::LoopSeconds * CrowdContacts::MomentsPerSecond; ++Moment)
 				{
 					const double Seconds = static_cast<double>(Moment) / CrowdContacts::MomentsPerSecond;
-					Bodies.Pose(*Poser, CrowdMotion::PoseAt(Character, Seconds, FCrowdState()), Character.bIsMirrored, Bones);
+					Bodies.Pose(*Poser, CrowdMotion::PoseAt(Character, BuiltInMusic(), Seconds, FCrowdState()), Character.bIsMirrored, Bones);
 					BodyVolumes::Pose(Volumes, Bones, Person.Placement, Posed);
 
 					if (const HallContacts::FMeeting Here = Hall.Deepest(Posed, Faces[Index]); Here.Depth > Deepest[Index].Depth)

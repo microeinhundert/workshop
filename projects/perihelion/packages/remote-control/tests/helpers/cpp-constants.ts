@@ -27,7 +27,7 @@ export interface StageSources {
   readonly screenDefaults: string;
   readonly screenDrawingLook: string;
   readonly screenDrawings: string;
-  readonly screenEffectFields: string;
+  readonly screenEffects: string;
   readonly screenLimits: string;
   readonly screenPanels: string;
   readonly screenPresets: string;

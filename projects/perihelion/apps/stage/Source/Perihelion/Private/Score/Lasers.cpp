@@ -74,6 +74,7 @@ namespace Perihelion::Score
 				case ELaserBank::Gaps:
 					return IsUpper(Projector) ? Aimed(Projector, -8.0 + 14.0 * Swing(Beat, 16.0, 0.1 * GapOf(Projector)), 1.0 + 2.0 * GapOf(Projector), {.Level = 0.3}) : TOptional<FLaserState>();
 				case ELaserBank::Upper:
+				case ELaserBank::Count:
 					return {};
 			}
 
@@ -97,6 +98,7 @@ namespace Perihelion::Score
 					return Aimed(Projector, -16.0, 11.0, {.Beams = 4, .Width = 24.0, .Roll = Projector.Side * 360.0 * Beat / 16.0, .Level = 0.7});
 				case ELaserBank::Upper:
 				case ELaserBank::Gaps:
+				case ELaserBank::Count:
 					return {};
 			}
 
@@ -156,6 +158,7 @@ namespace Perihelion::Score
 					return Aimed(Projector, -6.0, GrazingElevation(Projector) + 7.0 - 6.0 * Swing(Beat, 8.0), {.Beams = 7, .Width = 42.0, .Level = 1.0});
 				case ELaserBank::Wing:
 				case ELaserBank::Gaps:
+				case ELaserBank::Count:
 					return {};
 			}
 

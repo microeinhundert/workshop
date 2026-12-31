@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 
-#include "LaserBeams.h"
 #include "ShowFrame.h"
 #include "StagePart.h"
 
@@ -10,11 +9,6 @@
 
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
-
-namespace Perihelion::Motes
-{
-	class FMoteLights;
-}
 
 /**
  * The lasers' light: one instanced component of the beam's box, one instance for every stretch of light the projectors
@@ -29,30 +23,10 @@ class UPerihelionLasersPart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Reads `Lasers` and `Cameras`.
+	 * Shows the stretches of the frame's light and asks for the
+	 * rays of each, past the housing of the projector it leaves.
 	 */
-	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
-
-	/**
-	 * Asks for the rays of every stretch the last frame showed, past the housing of the projector it leaves.
-	 */
-	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
-
-	/**
-	 * Shows or hides the lasers as the console says (`Perihelion.Lasers.Show`).
-	 */
-	void ApplySwitch();
-
-	/**
-	 * Lights the motes of a block of air with the stretches of light that cross it, as they were last shown.
-	 */
-	void LightMotes(Perihelion::Motes::FMoteLights& Crossing) const;
-
-	/**
-	 * The stretches of light the last frame showed, by their places
-	 * in the reach texture; none while the lasers are hidden.
-	 */
-	TConstArrayView<Perihelion::LaserBeams::FBeamLine> LitLines() const;
+	void ShowLight(const Perihelion::FShowFrame& Frame, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach) override;
 
 protected:
 	/**
@@ -62,9 +36,9 @@ protected:
 
 private:
 	/**
-	 * Room for every projector's most stretches of light.
+	 * Sets the instances of the stretches that changed and hides those no stretch uses any longer.
 	 */
-	static constexpr int32 InstanceCount = Perihelion::LaserProjectorCount * Perihelion::LaserBeams::MaximumStretches;
+	void Show(const UPerihelionFrameLight& Light);
 
 	/**
 	 * The stretches of light; null where the Generator has not written the beam mesh.
@@ -89,9 +63,4 @@ private:
 	 */
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> Material;
-
-	/**
-	 * The frame's stretches of light, filled anew each frame.
-	 */
-	TArray<Perihelion::LaserBeams::FBeamLine> Lines;
 };

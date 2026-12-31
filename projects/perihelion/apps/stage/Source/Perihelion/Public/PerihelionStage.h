@@ -36,6 +36,7 @@
 
 class ACineCameraActor;
 class UMaterialParameterCollection;
+class UPerihelionFrameLight;
 class UPerihelionHallSoundComponent;
 class UPerihelionLightReach;
 class UPerihelionScreenCanvas;
@@ -140,9 +141,14 @@ public:
 
 	/**
 	 * The root of what a carrier holds: a rail's or flown batten's, which the stage
-	 * moves as the show poses it, or the stage's own root for `ECarrier::Fixed`.
+	 * moves as the show poses it, or the stage's own root for a fixed one.
 	 */
-	USceneComponent& Carrier(Perihelion::ECarrier Carrier, int32 Index) const;
+	USceneComponent& CarrierRoot(const Perihelion::FCarrier& Carrier) const;
+
+	/**
+	 * Works out a frame's light and has every part show the frame: first how each stands, then its light.
+	 */
+	void ShowParts(const Perihelion::FShowFrame& Shown);
 
 	/**
 	 * How far the stage's lights reach before something solid stops them.
@@ -378,6 +384,12 @@ private:
 	 */
 	UPROPERTY(VisibleAnywhere, Category = "Stage")
 	TArray<TObjectPtr<UPerihelionStagePart>> Parts;
+
+	/**
+	 * The heads' and the lasers' light of the frame, worked out before the parts show it.
+	 */
+	UPROPERTY()
+	TObjectPtr<UPerihelionFrameLight> FrameLight;
 
 	/**
 	 * How far the lights reach, which the parts ask for after they have shown a frame.

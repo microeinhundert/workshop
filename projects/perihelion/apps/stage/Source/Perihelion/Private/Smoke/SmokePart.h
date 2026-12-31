@@ -2,8 +2,6 @@
 
 #include "CoreMinimal.h"
 
-#include "ShowFrame.h"
-#include "SmokePlume.h"
 #include "StagePart.h"
 
 #include "SmokePart.generated.h"
@@ -35,14 +33,9 @@ public:
 	UPerihelionSmokePart();
 
 	/**
-	 * Reads the smoke machines' shots.
+	 * Hands the pass the smoke in the air and the light that falls on it, and says whether there is any.
 	 */
-	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
-
-	/**
-	 * Takes the rays every light has asked for, which the smoke follows as well.
-	 */
-	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
+	void ShowLight(const Perihelion::FShowFrame& Frame, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach) override;
 
 	/**
 	 * Fits the picture's textures to the game's window.
@@ -59,16 +52,6 @@ public:
 	 */
 	void EndPlay(EEndPlayReason::Type Reason) override;
 
-	/**
-	 * The smoke in the air of a frame, worked out once however many ask.
-	 */
-	TConstArrayView<Perihelion::SmokePlume::FPuff> SmokeOf(const Perihelion::FShowFrame& Frame);
-
-	/**
-	 * What of every light's rays the smoke of a frame lets through; null while there is none in the air.
-	 */
-	UTextureRenderTarget2D* LetThrough(const Perihelion::FShowFrame& Frame);
-
 protected:
 	/**
 	 * Makes the box the smoke's picture is drawn on, hidden until there is some.
@@ -80,6 +63,11 @@ private:
 	 * Whether the smoke can be drawn: in a game that renders, with everything the Generator writes for it.
 	 */
 	bool CanDraw() const;
+
+	/**
+	 * Shows or hides what the smoke is seen by, where the last smoke has gone or the first comes.
+	 */
+	void Switch(bool bHasSmoke);
 
 	/**
 	 * Hands the pass its textures, making the pass where there is none.
@@ -133,16 +121,6 @@ private:
 	 */
 	UPROPERTY()
 	TObjectPtr<UMaterialParameterCollection> Collection;
-
-	/**
-	 * The machines of the frame `Puffs` were worked out for.
-	 */
-	TStaticArray<Perihelion::FSmokeMachineState, Perihelion::SmokeMachineCount> Shown;
-
-	/**
-	 * The smoke of that frame.
-	 */
-	TArray<Perihelion::SmokePlume::FPuff> Puffs;
 
 	/**
 	 * Whether there was smoke in the last frame shown, none known before the first.

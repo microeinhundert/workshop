@@ -2,43 +2,19 @@
 
 #include "Algo/AnyOf.h"
 
-#include "PixelLines.h"
 #include "RigLayout.h"
-#include "RigLights.h"
-#include "Score.h"
-#include "Score/Opening.h"
-#include "Score/ScoreSteps.h"
-#include "Score/Wheels.h"
+#include "Score/Music.h"
+#include "Score/PlaybackSource.h"
 #include "Screens/ScreenUses.h"
+#include "Stage/DrawingHolders.h"
 #include "Stage/Mirrors.h"
 #include "Stage/NamedPlaces.h"
 #include "Stage/Selections.h"
-#include "StrobeField.h"
 
 namespace Perihelion
 {
 	namespace
 	{
-		/**
-		 * Whether an entry names a strobe: by its index, or by the row
-		 * and the column it gives, the whole field where it gives none.
-		 */
-		bool Names(const FPerihelionStrobe& Entry, const int32 Strobe)
-		{
-			return (!Entry.Index || *Entry.Index == Strobe) && (!Entry.Row || *Entry.Row == StrobeField::RowOf(Strobe)) && (!Entry.Column || *Entry.Column == StrobeField::ColumnOf(Strobe));
-		}
-
-		/**
-		 * Whether an entry names a tube, by its place among all lines': on the line
-		 * it gives, or any, with its middle in the stretch it gives, or anywhere.
-		 */
-		bool Names(const FPerihelionPixelLine& Entry, const int32 Place)
-		{
-			const double Middle = Place % PixelTubesPerLine + 0.5;
-
-			return (!Entry.Line || *Entry.Line == Place / PixelTubesPerLine) && Middle >= Entry.From.Get(0.0) && Middle <= Entry.To.Get(PixelLines::LineLength);
-		}
-
 		/**
 		 * Holds each truss entry's fields on the truss it names, skipping one outside the range.
 		 */
@@ -73,6 +49,26 @@ namespace Perihelion
 				return Mirrors::IsHeld(Entry);
 			});
 		}
+
+		/**
+		 * Has the flashes and what travels along the pixel lines of a frame run on by a span, seconds.
+		 */
+		void RunOn(const double Seconds, FShowFrame& Frame)
+		{
+			for (FStrobeState& Strobe : Frame.Strobes)
+			{
+				Strobe.SinceStart += Seconds;
+			}
+
+			for (FPixelTubeState& Tube : Frame.PixelTubes)
+			{
+				Tube.SinceStart += Seconds;
+			}
+		}
+	}
+
+	FProgrammer::FProgrammer(TSharedRef<const IScoreSource> InScore) : Screens(MoveTemp(InScore))
+	{
 	}
 
 	void FProgrammer::Program(const FPerihelionShowParameters& Command)
@@ -80,7 +76,7 @@ namespace Perihelion
 		Mirrors::Hold(Show, Command);
 	}
 
-	void FProgrammer::Program(const FPerihelionFixtures& Command, const double Beat)
+	void FProgrammer::Program(const FPerihelionFixtures& Command, const TConstArrayView<FFixtureState> Shown)
 	{
 		for (const FPerihelionFixture& Entry : Command.Fixtures)
 		{
@@ -89,7 +85,7 @@ namespace Perihelion
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			Fixtures[Id].KeepGobo(Score::WheelsAt(Beat, RigLayout::Fixtures()[Id]).Gobo);
+			Fixtures[Id].KeepGobo(Shown[Id].RotatingGobo);
 		}
 	}
 
@@ -107,17 +103,12 @@ namespace Perihelion
 		}
 	}
 
-	void FProgrammer::Program(const FPerihelionStrobes& Command, const double DeviceSeconds)
+	void FProgrammer::Program(const FPerihelionStrobes& Command, const FDeviceSeconds DeviceSeconds)
 	{
 		for (const FPerihelionStrobe& Entry : Command.Strobes)
 		{
-			for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
+			for (const int32 Strobe : NamedPlaces::StrobesOf(Entry))
 			{
-				if (!Names(Entry, Strobe))
-				{
-					continue;
-				}
-
 				Mirrors::Hold(Strobes[Strobe], Entry.Parameters);
 
 				if (Entry.Parameters.Mode)
@@ -128,17 +119,12 @@ namespace Perihelion
 		}
 	}
 
-	void FProgrammer::Program(const FPerihelionPixelLines& Command, const double DeviceSeconds)
+	void FProgrammer::Program(const FPerihelionPixelLines& Command, const FDeviceSeconds DeviceSeconds)
 	{
 		for (const FPerihelionPixelLine& Entry : Command.Lines)
 		{
-			for (int32 Place = 0; Place < PixelTubeCount; ++Place)
+			for (const int32 Place : NamedPlaces::TubesOf(Entry))
 			{
-				if (!Names(Entry, Place))
-				{
-					continue;
-				}
-
 				Mirrors::Hold(PixelTubes[Place], Entry.Parameters);
 
 				if (Entry.Parameters.Source)
@@ -250,13 +236,20 @@ namespace Perihelion
 	void FProgrammer::LetGoOfDrawings()
 	{
 		Drawings.LetGo([this](const FString& Name) {
-			return StoredScreens.Shows(Name) || Screens.Shows(Name);
+			return !FDrawingHolders::Of(Name, StoredScreens, Screens.Uses()).IsEmpty();
 		});
 	}
 
 	TArray<FPerihelionScreenUse> FProgrammer::ScreenUses() const
 	{
-		return Screens.Uses();
+		TArray<FPerihelionScreenUse> Uses;
+
+		for (const FPerihelionScreenUse* const Use : Screens.Uses())
+		{
+			Uses.Add(*Use);
+		}
+
+		return Uses;
 	}
 
 	TArray<FPerihelionScreenUseState> FProgrammer::ScreenUsesAt(const double Beat) const
@@ -272,12 +265,12 @@ namespace Perihelion
 
 	void FProgrammer::OnClockSet(const double By)
 	{
-		for (double& StartedAt : StrobesStartedAt)
+		for (FDeviceSeconds& StartedAt : StrobesStartedAt)
 		{
 			StartedAt += By;
 		}
 
-		for (double& StartedAt : PixelTubesStartedAt)
+		for (FDeviceSeconds& StartedAt : PixelTubesStartedAt)
 		{
 			StartedAt += By;
 		}
@@ -307,7 +300,7 @@ namespace Perihelion
 				PixelTubes = {};
 				return;
 			case EPerihelionChannel::Screens:
-				Screens = {};
+				Screens.LetGo();
 				LetGoOfDrawings();
 				return;
 		}
@@ -336,31 +329,26 @@ namespace Perihelion
 		return false;
 	}
 
-	FShowState FProgrammer::StateAt(const FShowMoment& Moment, const double Rate) const
+	FShowState FProgrammer::StateOver(FShowState State, const double Rate) const
 	{
-		FShowState State = Moment.OpeningSeconds ? Opening::StateAt(*Moment.OpeningSeconds) : Score::StateAt(Moment.Seconds);
-
-		if (Opening::IsPlaying(State))
+		if (State.bIsProgrammable)
 		{
-			return State;
+			State.Clock.Tempo *= Rate;
+			Mirrors::LayOver(Show, Presets, State);
 		}
-
-		State.Clock.Tempo = Score::Tempo * Rate;
-		Mirrors::LayOver(Show, Presets, State);
 
 		return State;
 	}
 
-	FShowFrame FProgrammer::FrameUnderHeads(const FShowState& State, const double DeviceSeconds, const double StoodSeconds) const
+	FShowFrame FProgrammer::FrameUnderHeads(const FShowState& State, const FDeviceSeconds DeviceSeconds, const double StoodSeconds) const
 	{
-		FShowFrame Frame = Score::RigFrom(State);
+		const IPlaybackSource& Source = IPlaybackSource::Of(State);
+		FShowFrame Frame = Source.HungFrom(State);
 
-		if (Opening::IsPlaying(State))
+		if (!State.bIsProgrammable)
 		{
-			for (FPixelTubeState& Tube : Frame.PixelTubes)
-			{
-				Tube.SinceStart += StoodSeconds;
-			}
+			Source.Light(Frame, {});
+			RunOn(StoodSeconds, Frame);
 
 			return Frame;
 		}
@@ -375,24 +363,15 @@ namespace Perihelion
 			Mirrors::LayOver(Flown[Batten], Frame.Flown[Batten]);
 		}
 
-		const TConstArrayView<FRigFixture> RigFixtures = RigLayout::Fixtures();
+		TStaticArray<TOptional<int32>, FixtureCount> WaitingGobos;
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			const FRigFixture& Fixture = RigFixtures[Id];
-			const bool bIsOnHeldRail = Fixture.Carrier == ECarrier::Rail && Mirrors::IsHeld(Rails[Fixture.CarrierIndex]);
-			const bool bIsOnHeldBatten = Fixture.Carrier == ECarrier::FlownBatten && Mirrors::IsHeld(Flown[Fixture.CarrierIndex]);
-			const TOptional<int32> WaitingGobo = Fixtures[Id].WaitingGobo();
-			const bool bIsWaiting = WaitingGobo && *WaitingGobo != Frame.Fixtures[Id].RotatingGobo;
-
-			if (bIsOnHeldRail || bIsOnHeldBatten || bIsWaiting)
-			{
-				Frame.Fixtures[Id] = Score::FixtureAt(State, Fixture, RigLights::CarrierState(Frame, Fixture), WaitingGobo);
-			}
+			WaitingGobos[Id] = Fixtures[Id].WaitingGobo();
 		}
 
-		// Once every head stands on its carrier as held, so that one on a held truss strikes with the others.
-		Opening::RingOn(Frame);
+		Source.Light(Frame, WaitingGobos);
+		RunOn(StoodSeconds, Frame);
 
 		const FDeskMoment Now{.Presets = Presets, .Palette = State.Palette, .Beat = State.Clock.Beat};
 
@@ -401,18 +380,21 @@ namespace Perihelion
 			Lasers[Projector].LayOver(Now, Frame.Lasers[Projector]);
 		}
 
+		const double BeatSeconds = 60.0 / Source.Music().TempoAt(State.RoofBeat);
+
 		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
 		{
-			Mirrors::LayOver(Strobes[Strobe], Presets, State.Palette, Frame.Strobes[Strobe]);
-
-			Frame.Strobes[Strobe].SinceStart = Strobes[Strobe].Mode ? DeviceSeconds - StrobesStartedAt[Strobe] : Frame.Strobes[Strobe].SinceStart + StoodSeconds;
+			FStrobeState& Look = Frame.Strobes[Strobe];
+			Mirrors::LayOver(Strobes[Strobe], Presets, State.Palette, Look);
+			Look.BeatSeconds = Strobes[Strobe].SpreadAlong || Strobes[Strobe].SpreadAcross ? BeatSeconds : Look.BeatSeconds;
+			Look.SinceStart = Strobes[Strobe].Mode ? DeviceSeconds - StrobesStartedAt[Strobe] : Look.SinceStart;
 		}
 
 		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
 		{
 			FPixelTubeState& Tube = Frame.PixelTubes[Place];
 			Mirrors::LayOver(PixelTubes[Place], Presets, State.Palette, Tube);
-			Tube.SinceStart = PixelTubes[Place].Source ? DeviceSeconds - PixelTubesStartedAt[Place] : Tube.SinceStart + StoodSeconds;
+			Tube.SinceStart = PixelTubes[Place].Source ? DeviceSeconds - PixelTubesStartedAt[Place] : Tube.SinceStart;
 		}
 
 		return Frame;
@@ -420,7 +402,7 @@ namespace Perihelion
 
 	void FProgrammer::LayHeads(FShowFrame& Frame) const
 	{
-		if (!Opening::IsPlaying(Frame.Show))
+		if (Frame.Show.bIsProgrammable)
 		{
 			const FDeskMoment Now{.Presets = Presets, .Palette = Frame.Show.Palette, .Beat = Frame.Show.Clock.Beat};
 

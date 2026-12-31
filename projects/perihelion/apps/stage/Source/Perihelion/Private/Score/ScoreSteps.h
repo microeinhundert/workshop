@@ -7,8 +7,8 @@
 #include "ShowFrame.h"
 
 /**
- * The steps `FrameFrom` builds a frame with, one part of the rig each: the module's own, for the programmer, which
- * re-derives what a held truss carries, and for the specs.
+ * The steps the built-in score builds a frame with, one part of the
+ * rig each: the module's own, and for the opening and the specs.
  */
 namespace Perihelion::Score
 {
@@ -46,10 +46,10 @@ namespace Perihelion::Score
 	double DimmerFor(double Level, const FLinearColor& Color);
 
 	/**
-	 * A head's channels for a show state, on its carrier as it hangs now (nullptr for a fixed head), with the slot its
-	 * gobo wheel waits at in place of the score's, if any (`WheelsAt`).
+	 * A head's channels for a show state, on its carrier as it hangs now, with the
+	 * slot its gobo wheel waits at in place of the score's, if any (`WheelsAt`).
 	 */
-	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* Carrier, TOptional<int32> WaitingGobo = {});
+	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState& Carrier, TOptional<int32> WaitingGobo = {});
 
 	/**
 	 * A laser projector's look for a show state: the act's, or the answer cue's once the cue
@@ -69,8 +69,7 @@ namespace Perihelion::Score
 	FStrobeState StrobeAt(const FShowState& State, int32 Strobe);
 
 	/**
-	 * `FrameFrom`'s frame but for the light of the screens (`FShowFrame::Picture`), which is black: it takes as long to
-	 * measure as the rest of the frame, and pictures laid over the show's give another.
+	 * `FrameFrom`'s frame but for the light of the screens (`IPlaybackSource::RigFrom`).
 	 */
 	FShowFrame RigFrom(const FShowState& State);
 }

@@ -97,8 +97,7 @@ void FConfettiLightSpec::Define()
 		for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
 		{
 			const FBox2D Picture = ScreenAtlas::Coordinates(Face);
-			const TConstArrayView<FTrussState> Trusses = Face.Carrier == ECarrier::Rail ? TConstArrayView<FTrussState>(Frame.Rails) : TConstArrayView<FTrussState>(Frame.Flown);
-			const FTransform Carrier = Face.Carrier == ECarrier::Fixed ? FTransform::Identity : RigLayout::CarrierTransform(Face.Carrier, Face.CarrierIndex, Trusses[Face.CarrierIndex]);
+			const FTransform Carrier = RigLayout::CarrierTransform(Frame, Face.Carrier);
 			double Area = 0.0;
 
 			for (const ConfettiLight::FRegion& Region : Regions)
@@ -152,7 +151,14 @@ void FConfettiLightSpec::Define()
 	It(TEXT("is the lasers' too, each stretch from its aperture between its edges, with the flux it carries"), [this]() {
 		TArray<LaserBeams::FBeamLine> Lines;
 		LaserBeams::LinesOf(Score::FrameAt(52.0), {}, Lines);
-		const TArray<FVector4f> Rows = ConfettiLight::LasersOf(Lines);
+		TArray<FLightRays> Rays;
+
+		for (int32 Index = 0; Index < Lines.Num(); ++Index)
+		{
+			Rays.Add(LaserBeams::RaysOf(Lines[Index], Index));
+		}
+
+		const TArray<FVector4f> Rows = ConfettiLight::LasersOf(Lines, Rays);
 		TestTrue(TEXT("The lasers run after the drop"), !Lines.IsEmpty());
 
 		if (!TestEqual(TEXT("Rows"), Rows.Num(), ConfettiLayout::ConfettiLaserRows * Lines.Num()))
@@ -165,7 +171,7 @@ void FConfettiLightSpec::Define()
 			const LaserBeams::FBeamLine& Line = Lines[Index];
 			const FVector4f* const Row = &Rows[ConfettiLayout::ConfettiLaserRows * Index];
 			const FVector Aperture(Row[0].X, Row[0].Y, Row[0].Z);
-			const FIntPoint Run = LaserBeams::RaysOf(Line, Index).Texel;
+			const FIntPoint& Run = Rays[Index].Texel;
 			TestEqual(TEXT("Where its first edge ends"), StageSpace::PlanPosition(Aperture + Row[0].W * FVector(Row[1].X, Row[1].Y, Row[1].Z)), Line.FromEnd, 0.01f);
 			TestEqual(TEXT("Where the other does"), StageSpace::PlanPosition(Aperture + Row[1].W * FVector(Row[2].X, Row[2].Y, Row[2].Z)), Line.ToEnd, 0.01f);
 			TestEqual(TEXT("Its run of the reach texture"), FMath::RoundToInt32(Row[2].W), Run.Y * LightReachLayout::ReachWidth + Run.X);

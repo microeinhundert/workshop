@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-#include "Score.h"
+#include "Score/Opening.h"
 
 namespace Perihelion
 {
@@ -34,7 +34,7 @@ namespace Perihelion::Opening
 		/**
 		 * The same, beats.
 		 */
-		inline constexpr double HeartOnEdgeBeats = HeartOnEdgeSeconds * Score::Tempo / 60.0;
+		inline constexpr double HeartOnEdgeBeats = HeartOnEdgeSeconds * Tempo / 60.0;
 
 		/**
 		 * A stroke of the heart on the star's skin, seconds.
@@ -44,7 +44,7 @@ namespace Perihelion::Opening
 		/**
 		 * The same, beats.
 		 */
-		inline constexpr double HeartOnSkinBeats = HeartOnSkinSeconds * Score::Tempo / 60.0;
+		inline constexpr double HeartOnSkinBeats = HeartOnSkinSeconds * Tempo / 60.0;
 
 		/**
 		 * The cut to the star's skin, beats.
@@ -64,7 +64,7 @@ namespace Perihelion::Opening
 		/**
 		 * The same, beats.
 		 */
-		inline constexpr double HeartInFireBeats = HeartInFireSeconds * Score::Tempo / 60.0;
+		inline constexpr double HeartInFireBeats = HeartInFireSeconds * Tempo / 60.0;
 
 		/**
 		 * The hit, beats.

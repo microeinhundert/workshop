@@ -63,8 +63,8 @@ void FRigLayoutSpec::Define()
 				TestEqual(*(Where + TEXT(" group")), static_cast<int32>(Fixture.Group), Row.Group);
 				TestEqual(*(Where + TEXT(" cell")), Fixture.Cell, Row.Cell);
 				TestEqual(*(Where + TEXT(" mounting")), static_cast<int32>(Fixture.Mounting), Row.Mounting);
-				TestEqual(*(Where + TEXT(" carrier")), static_cast<int32>(Fixture.Carrier), Row.Carrier);
-				TestEqual(*(Where + TEXT(" carrier index")), Fixture.CarrierIndex, Row.CarrierIndex);
+				TestEqual(*(Where + TEXT(" carrier")), static_cast<int32>(Fixture.Carrier.Kind), static_cast<int32>(Row.Carrier.Kind));
+				TestEqual(*(Where + TEXT(" carrier index")), Fixture.Carrier.Index, Row.Carrier.Index);
 				Position.Add(0.0, FVector::Distance(Fixture.Position, Row.Position), Where);
 				PlanX.Add(Row.PlanX, Fixture.PlanPosition.X, Where);
 			}
@@ -119,6 +119,41 @@ void FRigLayoutSpec::Define()
 			TestEqual(TEXT("Rear bank"), Banks[3], 4);
 			TestEqual(TEXT("First batten"), Battens[0].Position, FVector(-5.0, 16.0, 8.0), 1e-6f);
 			TestEqual(TEXT("Last batten"), Battens[19].Position, FVector(20.0, 16.0, 62.0), 1e-6f);
+		});
+
+		It(TEXT("lists the seven rails and then the 20 flown battens as the carriers that move"), [this]() {
+			const TConstArrayView<FCarrier> Carriers = RigLayout::MovingCarriers();
+
+			if (!TestEqual(TEXT("Carriers"), Carriers.Num(), 27))
+			{
+				return;
+			}
+
+			TestTrue(TEXT("First rail"), Carriers[0] == FCarrier{ECarrierKind::Rail, 0});
+			TestTrue(TEXT("Last rail"), Carriers[6] == FCarrier{ECarrierKind::Rail, 6});
+			TestTrue(TEXT("First batten"), Carriers[7] == FCarrier{ECarrierKind::FlownBatten, 0});
+			TestTrue(TEXT("Last batten"), Carriers[26] == FCarrier{ECarrierKind::FlownBatten, 19});
+		});
+
+		It(TEXT("takes a place on a rail or a flown batten to where that one alone hangs in a frame"), [this]() {
+			FShowFrame Frame;
+			Frame.Rails[6] = {.Height = 12.0, .Tilt = 90.0};
+			Frame.Flown[6] = {.Height = 9.0, .Tilt = -90.0};
+			const FVector Place(2.0, 0.0, 0.5);
+
+			// The outer right rail hangs 30 m out at z -2.85; the seventh batten is the second bank's inner left one.
+			TestEqual(TEXT("On the rail"), RigLayout::CarrierTransform(Frame, FCarrier{ECarrierKind::Rail, 6}).TransformPosition(Place), FVector(30.0, 14.0, -2.35), 1e-6f);
+			TestEqual(TEXT("On the batten"), RigLayout::CarrierTransform(Frame, FCarrier{ECarrierKind::FlownBatten, 6}).TransformPosition(Place), FVector(-10.0, 7.0, 26.5), 1e-6f);
+		});
+
+		It(TEXT("leaves a place on a fixed carrier where the plan has it, whatever hangs in the frame"), [this]() {
+			FShowFrame Frame;
+			Frame.Rails[0] = {.Height = 12.0, .Tilt = 90.0};
+			Frame.Flown[0] = {.Height = 9.0, .Tilt = -90.0, .Travel = 1.0};
+			const FVector Place(2.0, 3.0, 0.5);
+
+			TestTrue(TEXT("Its state"), RigLayout::CarrierState(Frame, FCarrier()) == FTrussState());
+			TestEqual(TEXT("The place"), RigLayout::CarrierTransform(Frame, FCarrier()).TransformPosition(Place), Place, 1e-6f);
 		});
 
 		It(TEXT("names the flown bank of the flown groups only"), [this]() {

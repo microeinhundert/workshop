@@ -4,7 +4,9 @@
 #include "CoreMinimal.h"
 
 #include "Backdrop.h"
+#include "DeviceSeconds.h"
 #include "PanelsLight.h"
+#include "RigGroups.h"
 #include "ScreenUse.h"
 #include "Views.h"
 
@@ -15,19 +17,22 @@
  */
 namespace Perihelion
 {
+	class IPlaybackSource;
 	struct FWallName;
 
 	/**
 	 * The fixture groups (`EFixtureGroup`).
 	 */
-	inline constexpr int32 FixtureGroupCount = 10;
+	inline constexpr int32 FixtureGroupCount = static_cast<int32>(EFixtureGroup::Count);
 
 	/**
 	 * The heads of each group: the apron (65 positions less the 10 on pyro jets),
 	 * the rear truss, 7 rails of 7, 2 ladders of 13, the back row, 8 per flown
 	 * batten on 6, 4, 6 and 4 battens, and the gap columns' heads (`Backdrop.h`).
 	 */
-	inline constexpr int32 FixtureGroupSizes[FixtureGroupCount] = {55, 65, 49, 26, 29, 48, 32, 48, 32, Backdrop::ColumnHeadCount};
+	inline constexpr int32 FixtureGroupSizes[] = {55, 65, 49, 26, 29, 48, 32, 48, 32, Backdrop::ColumnHeadCount};
+
+	static_assert(UE_ARRAY_COUNT(FixtureGroupSizes) == FixtureGroupCount, "Every group has its heads.");
 
 	/**
 	 * The moving heads of the rig, all groups together.
@@ -66,13 +71,15 @@ namespace Perihelion
 	/**
 	 * The banks of laser projectors (`ELaserBank`).
 	 */
-	inline constexpr int32 LaserBankCount = 4;
+	inline constexpr int32 LaserBankCount = static_cast<int32>(ELaserBank::Count);
 
 	/**
 	 * The projectors of each bank: a mirrored pair low, on the wings'
 	 * masts and high over the stage, and two in each gap column.
 	 */
-	inline constexpr int32 LaserBankProjectors[LaserBankCount] = {2, 2, 2, Backdrop::ColumnProjectorCount};
+	inline constexpr int32 LaserBankProjectors[] = {2, 2, 2, Backdrop::ColumnProjectorCount};
+
+	static_assert(UE_ARRAY_COUNT(LaserBankProjectors) == LaserBankCount, "Every bank has its projectors.");
 
 	/**
 	 * The laser projectors of every bank.
@@ -93,11 +100,6 @@ namespace Perihelion
 	 * indices: every bank but the gap columns', which come last.
 	 */
 	inline constexpr int32 ReferenceLaserProjectorCount = LaserProjectorCount - Backdrop::ColumnProjectorCount;
-
-	/**
-	 * The acts of the score, 32 beats each.
-	 */
-	inline constexpr int32 ActCount = 6;
 
 	/**
 	 * The CO2 jets along the stage lip.
@@ -140,9 +142,9 @@ namespace Perihelion
 		double Seconds = 0.0;
 
 		/**
-		 * The tempo, beats per minute.
+		 * The tempo, beats per minute; 0 on a clock nothing has set.
 		 */
-		double Tempo = 128.0;
+		double Tempo = 0.0;
 
 		/**
 		 * The beat, counted from 0 at the start, with its fraction: 0 to 192.
@@ -831,6 +833,18 @@ namespace Perihelion
 		 * the crowd) moves on into the show's first beat without a jump.
 		 */
 		TOptional<double> OpeningSeconds;
+
+		/**
+		 * What plays the state (`PlaybackSource.h`), which gives the rest of its frame and its
+		 * pictures. Null in a state nothing played, over which the built-in score's looks lie.
+		 */
+		TSharedPtr<const IPlaybackSource> Source;
+
+		/**
+		 * Whether what the programmer holds lies over it. Over the
+		 * opening it does not: it waits for the show's first beat.
+		 */
+		bool bIsProgrammable = true;
 	};
 
 	/**
@@ -1278,6 +1292,11 @@ namespace Perihelion
 		double SpreadAcross = 0.0;
 
 		/**
+		 * How long a beat of the two spreads lasts, seconds: at the tempo of the music that plays.
+		 */
+		double BeatSeconds = 0.0;
+
+		/**
 		 * The share of the field a sparkle lights at once.
 		 */
 		double Density = 0.05;
@@ -1405,10 +1424,10 @@ namespace Perihelion
 		double Energy = 0.0;
 
 		/**
-		 * Whether the opening plays or led into the show a moment ago: the audience stood and filmed through its beats,
-		 * which are the last of the score's loop on the show's clock.
+		 * Through how many of the last beats of the music that plays, on the show's clock, the audience
+		 * stood and filmed what came before the show, as it does through the opening; 0 where nothing did.
 		 */
-		bool bIsFromOpening = false;
+		int32 StoodBeats = 0;
 
 		/**
 		 * How bright what the audience films is, a share of a lit stage, 0 to 1: the screens of its phones show it.
@@ -1463,7 +1482,7 @@ namespace Perihelion
 		 * with their timecode stopped, and still in a capture's hold (`FDesk::Freeze`). What a device
 		 * does on its own while the show stands (an effect device's shot running out) runs on it.
 		 */
-		double DeviceSeconds = 0.0;
+		FDeviceSeconds DeviceSeconds;
 
 		/**
 		 * The rails, from x = -30 m (the audience's left) to x = 30 m.

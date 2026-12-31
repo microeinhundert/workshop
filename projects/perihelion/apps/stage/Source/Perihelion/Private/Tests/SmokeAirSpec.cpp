@@ -7,12 +7,10 @@
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "Math/RandomStream.h"
 
-#include "LightReach.h"
 #include "PerihelionStage.h"
 #include "Score.h"
 #include "ShowParameters.h"
 #include "Smoke/SmokeFrame.h"
-#include "Smoke/SmokePart.h"
 #include "SmokePlume.h"
 #include "VenueLayout.h"
 
@@ -196,45 +194,23 @@ void FSmokeAirSpec::Define()
 		});
 
 		It(TEXT("is drawn, and looked for by what shines in the air, only while there is some"), [this]() {
-			UPerihelionSmokePart* const Part = Stage->FindComponentByClass<UPerihelionSmokePart>();
 			const UStaticMeshComponent* const Box = FindObjectFast<UStaticMeshComponent>(Stage, TEXT("Smoke"));
 
-			if (!TestNotNull(TEXT("the smoke's part"), Part) || !TestNotNull(TEXT("the box it is drawn on, as the Generator writes it"), Box))
+			if (!TestNotNull(TEXT("the box it is drawn on, as the Generator writes it"), Box))
 			{
 				return;
 			}
 
-			Part->ShowFrame(Score::FrameAt(20.0));
+			Stage->ShowParts(Score::FrameAt(20.0));
 			TestFalse(TEXT("The box before the build"), Box->IsVisible());
 			TestEqual(TEXT("What the materials are told"), SmokeShown(), 0.0f);
-			Part->ShowFrame(Score::FrameAt(47.0));
+			Stage->ShowParts(Score::FrameAt(47.0));
 			TestTrue(TEXT("The box after the drop"), Box->IsVisible());
 			TestEqual(TEXT("What the materials are told"), SmokeShown(), 1.0f);
-			Part->ShowFrame(Score::FrameAt(5.0));
+			Stage->ShowParts(Score::FrameAt(5.0));
 			TestFalse(TEXT("The box as the show has started over"), Box->IsVisible());
 			TestEqual(TEXT("What the materials are told"), SmokeShown(), 0.0f);
 			TestFalse(TEXT("It is no solid thing that light could end on"), Box->bVisibleInRayTracing);
-		});
-
-		It(TEXT("follows the rays of every light: the smoke's part comes after all that ask for some"), [this]() {
-			UPerihelionLightReach* const Reach = Stage->FindComponentByClass<UPerihelionLightReach>();
-			const FShowFrame Frame = Score::FrameAt(47.0);
-			int32 BeforeSmoke = -1;
-			Reach->Forget();
-
-			for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
-			{
-				Part->ShowFrame(Frame);
-			}
-
-			for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
-			{
-				BeforeSmoke = Part->IsA<UPerihelionSmokePart>() ? Reach->Asked().Num() : BeforeSmoke;
-				Part->ShowLight(Frame, *Reach);
-			}
-
-			TestTrue(TEXT("Lights ask for rays"), Reach->Asked().Num() > 50);
-			TestEqual(TEXT("Asked for before the smoke's turn"), BeforeSmoke, Reach->Asked().Num());
 		});
 	});
 }

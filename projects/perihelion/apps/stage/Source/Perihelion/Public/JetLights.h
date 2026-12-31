@@ -41,6 +41,11 @@ namespace Perihelion::JetLights
 		FLinearColor Candelas = FLinearColor::Black;
 
 		/**
+		 * Its flux before its image takes any, linear colour times lumens (`RigLights::FHeadLight::Lumens`).
+		 */
+		FLinearColor Lumens = FLinearColor::Black;
+
+		/**
 		 * The share of its beam's light its image lets through (`RigLights::PassedShare`):
 		 * what the fog beside the beam and the hall round it glow with.
 		 */
@@ -52,16 +57,10 @@ namespace Perihelion::JetLights
 		int32 Head = INDEX_NONE;
 
 		/**
-		 * The image it carries, which the rig knows
-		 * (`UPerihelionRigLightsPart::ShownImage`); an open disc until it is asked.
+		 * The image it carries.
 		 */
 		RigLights::FShownImage Image;
 	};
-
-	/**
-	 * Every head of a frame that shines, with its beam as far as the rig reaches, each as an open disc.
-	 */
-	PERIHELION_API TArray<FJetLight> LitHeads(const FShowFrame& Frame);
 
 	/**
 	 * The strongest of the lit heads whose beams cross a plume, at most `Capacity`, the strongest first, each less what

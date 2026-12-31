@@ -31,11 +31,11 @@ static constexpr double HeadHeight = 2.5;
 /**
  * The trusses a kind of carrier holds.
  */
-static int32 TrussesOn(const Perihelion::ECarrier Carrier)
+static int32 TrussesOn(const Perihelion::ECarrierKind Kind)
 {
 	return Perihelion::VenueLayout::Trusses()
-		.FilterByPredicate([Carrier](const Perihelion::VenueLayout::FTruss& Truss) {
-		return Truss.Carrier == Carrier;
+		.FilterByPredicate([Kind](const Perihelion::VenueLayout::FTruss& Truss) {
+		return Truss.Carrier.Kind == Kind;
 	}).Num();
 }
 
@@ -160,13 +160,13 @@ void FVenueLayoutSpec::Define()
 			const FPanel Face = BattenScreen();
 			double Lowest = TNumericLimits<double>::Max();
 
-			for (int32 HalfBeat = 0; HalfBeat < 2 * ActCount * Score::BeatsPerAct; ++HalfBeat)
+			for (int32 HalfBeat = 0; HalfBeat < 2 * Score::ActCount * Score::BeatsPerAct; ++HalfBeat)
 			{
 				const FShowFrame Frame = Score::FrameAt(HalfBeat * 30.0 / Score::Tempo);
 
 				for (const FFlownBatten& Batten : RigLayout::FlownBattens())
 				{
-					const FTransform Carrier = RigLayout::CarrierTransform(ECarrier::FlownBatten, Batten.Index, Frame.Flown[Batten.Index]);
+					const FTransform Carrier = RigLayout::CarrierTransform(Frame, FCarrier{ECarrierKind::FlownBatten, Batten.Index});
 
 					for (const double Across : {-0.5, 0.5})
 					{
@@ -187,9 +187,9 @@ void FVenueLayoutSpec::Define()
 	Describe(TEXT("Trusses"), [this]() {
 		It(TEXT("number 59: 7 on the rails, 20 on the flown battens and 32 in the hall"), [this]() {
 			TestEqual(TEXT("Trusses"), Trusses().Num(), 59);
-			TestEqual(TEXT("On rails"), TrussesOn(ECarrier::Rail), RailCount);
-			TestEqual(TEXT("On flown battens"), TrussesOn(ECarrier::FlownBatten), FlownBattenCount);
-			TestEqual(TEXT("In the hall"), TrussesOn(ECarrier::Fixed), 32);
+			TestEqual(TEXT("On rails"), TrussesOn(ECarrierKind::Rail), RailCount);
+			TestEqual(TEXT("On flown battens"), TrussesOn(ECarrierKind::FlownBatten), FlownBattenCount);
+			TestEqual(TEXT("In the hall"), TrussesOn(ECarrierKind::Fixed), 32);
 		});
 
 		It(TEXT("span the roof with 11 trusses of 96 m at 23 m, every 8 m from z -14 to 66"), [this]() {
@@ -226,7 +226,7 @@ void FVenueLayoutSpec::Define()
 			{
 				// The wings' towers stand upright on the deck.
 				const FTrussSection Section = TrussSection(Truss.Type.Section);
-				const bool bIsOverStage = Truss.Carrier == ECarrier::Fixed && Truss.RollDegrees == 0.0 && Truss.Centre.Z < ApronEdge;
+				const bool bIsOverStage = Truss.Carrier.Kind == ECarrierKind::Fixed && Truss.RollDegrees == 0.0 && Truss.Centre.Z < ApronEdge;
 				const double Underside = Truss.Centre.Y - Section.Height / 2.0 - Section.ChordRadius;
 				TestTrue(FString::Printf(TEXT("The %.0f m truss at %s"), Truss.Type.Length, *Truss.Centre.ToCompactString()), !bIsOverStage || Underside >= DeckTop);
 			}
@@ -264,7 +264,7 @@ void FVenueLayoutSpec::Define()
 		It(TEXT("carry one 9 m truss on each rail and flown batten, centred on it"), [this]() {
 			for (const FTruss& Truss : Trusses())
 			{
-				if (Truss.Carrier != ECarrier::Fixed)
+				if (Truss.Carrier.Kind != ECarrierKind::Fixed)
 				{
 					TestEqual(TEXT("Length"), Truss.Type.Length, 9.0, Millimetre);
 					TestEqual(TEXT("Centre in the carrier's frame"), Truss.Centre, FVector::ZeroVector, Millimetre);
@@ -284,7 +284,7 @@ void FVenueLayoutSpec::Define()
 
 		It(TEXT("drop a rail's cable plumb 3.52 m from its pin, 1.22 m over the rail's rest at 17.6 m, to its anchor"), [this]() {
 			const FHoist& Hoist = Hoists()[0];
-			const FTransform Cable = CableTransform(Hoist, RigLayout::RestState(ECarrier::Rail, 0));
+			const FTransform Cable = CableTransform(Hoist, RigLayout::RestState(FCarrier{ECarrierKind::Rail, 0}));
 
 			TestEqual(TEXT("Length"), Cable.GetScale3D().Y, 3.52, Millimetre);
 			TestEqual(TEXT("Direction"), Cable.GetRotation().RotateVector(FVector::YAxisVector), FVector::YAxisVector, Millimetre);
@@ -293,7 +293,7 @@ void FVenueLayoutSpec::Define()
 		It(TEXT("stretch a cable from its tilted root's pin to its anchor"), [this]() {
 			const FHoist& Hoist = Hoists().Last();
 			const FTrussState State{.Height = 8.94, .Tilt = 9.8};
-			const FTransform Root = RigLayout::CarrierTransform(Hoist.Carrier, Hoist.CarrierIndex, State);
+			const FTransform Root = RigLayout::CarrierTransform(Hoist.Carrier, State);
 			const FTransform Cable = CableTransform(Hoist, State);
 
 			TestEqual(TEXT("Lower end at the pin"), Cable.TransformPosition(FVector(0.0, -0.5, 0.0)), Root.TransformPosition(Hoist.Pin), Millimetre);

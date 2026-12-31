@@ -7,6 +7,11 @@
 #include "PerihelionCrowd.h"
 #include "ShowFrame.h"
 
+namespace Perihelion
+{
+	class FMusic;
+}
+
 /**
  * How the crowd moves to the show: a pool of animation tracks, each played on the GPU for every person who stands on
  * it, and the function that says what each track does at a moment of the show.
@@ -15,7 +20,7 @@
  * travel there, so a band moves on the beat it hears: a cue ripples from the barrier to the back within a fraction of a
  * beat, as it does in a real hall. Each band has its own tracks, each with a character (its timing, its eagerness,
  * whether its people film on phones, whether it plays mirrored), and every person is put on one track of their band.
- * Everything here is a pure function of the show time and the desk's crowd state.
+ * Everything here is a pure function of the music that plays, the time in it and the desk's crowd state.
  */
 namespace Perihelion::CrowdMotion
 {
@@ -247,29 +252,23 @@ namespace Perihelion::CrowdMotion
 	double ClipSeconds(double Beat, double LoopBeats, double PlayLength);
 
 	/**
-	 * The energy the music gives the crowd at a beat of the score, 0 to 1: high through the driving acts and higher in
-	 * every drop (the phrase's second half) and as the flames fire; low through the quiet acts 1 and 4.
+	 * Whether a beat of the music, 0 to its last, is one the audience stands
+	 * waiting for the show through (`FCrowdState::StoodBeats`).
 	 */
-	double MusicEnergy(int32 Beat);
+	bool IsWaitingBeat(const FMusic& Music, int32 Beat, const FCrowdState& Desk);
 
 	/**
-	 * Whether a beat of the score, 0 to its last, is one of the opening's for an
-	 * audience that stands in it or came out of it (`FCrowdState::bIsFromOpening`).
+	 * The energy the hall has at a beat of the music, 0 to 1: the desk's where it holds one, that of an audience that
+	 * waits, in which everyone stands and looks and the phones are up, and the music's otherwise.
 	 */
-	bool IsOpeningBeat(int32 Beat, const FCrowdState& Desk);
+	double EnergyAt(const FMusic& Music, int32 Beat, const FCrowdState& Desk);
 
 	/**
-	 * The energy the hall has at a beat of the score, 0 to 1: the desk's where it holds one, the opening's, in which
-	 * everyone stands and looks and the phones are up, and the music's otherwise.
-	 */
-	double EnergyAt(int32 Beat, const FCrowdState& Desk);
-
-	/**
-	 * What a track plays at a show time: what it decided at the beat its band hears now, changing from
+	 * What a track plays at a time of the music: what it decided at the beat its band hears now, changing from
 	 * what it decided at the beat before, the change eased in and out. A body changing plays the motion it
 	 * leaves on `PreviousBody`, fading out over `ChangeBeats`; arms change over `ArmsChangeBeats`, those
 	 * that go over the head or come from there by the raise recorded for them, those that a body takes up
 	 * from its sides by `TakeUpHands`, the one they leave on `FadingArms` under the new one fading in.
 	 */
-	FTrackPose PoseAt(const FTrackCharacter& Track, double ShowSeconds, const FCrowdState& Desk);
+	FTrackPose PoseAt(const FTrackCharacter& Track, const FMusic& Music, double ShowSeconds, const FCrowdState& Desk);
 }

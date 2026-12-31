@@ -2,6 +2,7 @@
 
 #include <atomic>
 
+#include "Stage/Playback.h"
 #include "Stage/Programmer.h"
 
 namespace Perihelion
@@ -16,10 +17,10 @@ namespace Perihelion
 	{
 	public:
 		/**
-		 * Takes the pictures a programmer holds over a state of the show, and the step and the rate the show runs
-		 * on from and at. Where the opening's hit rings on there, the state is the show's once it has rung out.
+		 * Takes the pictures a programmer holds over what plays, and the moment and the rate the show runs on from and
+		 * at. Where the opening's hit rings on there, the show's own pictures stand as they are once it has rung out.
 		 */
-		FPicturesAhead(FProgrammer InProgrammer, FShowState InState, int32 InFirst, double InRate, bool bInIsRinging = false);
+		FPicturesAhead(FProgrammer InProgrammer, FPlayback InPlayback, const FShowMoment& InFrom, double InRate);
 
 		/**
 		 * Whether it serves a look ahead from a step: one that lies no further on than one look reaches, since
@@ -46,9 +47,14 @@ namespace Perihelion
 		const FProgrammer Programmer;
 
 		/**
-		 * The show's state it is made in.
+		 * What plays beneath them.
 		 */
-		const FShowState State;
+		const FPlayback Playback;
+
+		/**
+		 * The moment the show runs on from.
+		 */
+		const FShowMoment From;
 
 		/**
 		 * The step after which it begins.
@@ -61,9 +67,9 @@ namespace Perihelion
 		const double Rate;
 
 		/**
-		 * Whether the show came out of the opening, whose hit its first steps still ring with.
+		 * The state whose own pictures the held ones lie over.
 		 */
-		const bool bIsRinging;
+		const FShowState State;
 
 		/**
 		 * The light at a beat; made with the first step asked for, since that takes as long as drawing one.

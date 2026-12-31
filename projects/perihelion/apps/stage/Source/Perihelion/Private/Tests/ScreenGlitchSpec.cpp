@@ -76,7 +76,7 @@ static TArray<Perihelion::FScreenLayerDrawing> Drawn(const Perihelion::EScreenGe
 	Perihelion::FScreenLayer Layer;
 	Layer.Generator = Generator;
 	Layer.Palette = {FLinearColor::White};
-	Layer.Beats = 0.0;
+	Layer.Cycle.Beats = 0.0;
 	Layer.Softness = 0.0;
 	Layer.First = 0.0;
 	Layer.Second = 1.0;

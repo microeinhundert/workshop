@@ -2,6 +2,7 @@
 
 #include "Async/ParallelFor.h"
 #include "RigLayout.h"
+#include "Score/PlaybackSource.h"
 #include "ScreenAtlas.h"
 #include "Screens/ScreenLight.h"
 #include "Screens/ScreenMoment.h"
@@ -90,14 +91,9 @@ namespace Perihelion::ScreenUses
 		{
 			TUniquePtr<FShowFrame> Rest = MakeUnique<FShowFrame>();
 
-			for (int32 Rail = 0; Rail < RailCount; ++Rail)
+			for (const FCarrier& Carrier : RigLayout::MovingCarriers())
 			{
-				Rest->Rails[Rail] = RigLayout::RestState(ECarrier::Rail, Rail);
-			}
-
-			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
-			{
-				Rest->Flown[Batten] = RigLayout::RestState(ECarrier::FlownBatten, Batten);
+				*RigLayout::EntryFor(Carrier, Rest->Rails, Rest->Flown) = RigLayout::RestState(Carrier);
 			}
 
 			return Rest;
@@ -264,7 +260,7 @@ namespace Perihelion::ScreenUses
 		 */
 		void TakeShow(const FShowState& State, const TArrayView<FPlaceOfShow> Places, const TConstArrayView<int32> Covered, const EParallelForFlags Flags)
 		{
-			const TArray<FScreenUseDrawing> Pictures = ScreenPictures::PicturesOf(State.Screens, State.Clock);
+			const TArray<FScreenUseDrawing> Pictures = IPlaybackSource::Of(State).PicturesFrom(State.Screens, State.Clock);
 			TArray<TArray<FPictureOnFace>> OnFaces;
 			OnFaces.SetNum(ScreenAtlas::Faces().Num());
 

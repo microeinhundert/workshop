@@ -1,5 +1,6 @@
 #include "PropsLayout.h"
 
+#include "EffectDevices.h"
 #include "StageSpace.h"
 
 namespace Perihelion::PropsLayout
@@ -140,6 +141,18 @@ namespace Perihelion::PropsLayout
 		}
 
 		return Nozzles;
+	}
+
+	TArray<FVector> Co2Outlets()
+	{
+		TArray<FVector> Outlets = Co2Nozzles();
+
+		for (FVector& Outlet : Outlets)
+		{
+			Outlet.Y += EffectDevices::Co2Jet.OutletHeightMetres;
+		}
+
+		return Outlets;
 	}
 
 	TArray<FVector> PyroJets()

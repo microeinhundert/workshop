@@ -4,7 +4,7 @@
 #include "Algo/AnyOf.h"
 #include "Algo/Transform.h"
 
-#include "Score.h"
+#include "Score/Music.h"
 #include "Stage/RigOrder.h"
 #include "Stage/Selections.h"
 
@@ -12,11 +12,6 @@ namespace Perihelion
 {
 	namespace
 	{
-		/**
-		 * The beats of the whole show, after which it begins again.
-		 */
-		constexpr double LoopBeats = ActCount * Score::BeatsPerAct;
-
 		/**
 		 * How far before its command a moment still counts as the command's, beats: the desk
 		 * samples the show in steps, and the one a command falls in may start before it.
@@ -34,35 +29,35 @@ namespace Perihelion
 		constexpr int32 MostOnTheirWay = 4;
 
 		/**
-		 * The beats from one place a crossing may begin at to the next, 0 for any.
+		 * The first place from a beat of the music on that a crossing may begin at, a beat.
 		 */
-		double SpacingOf(const EPerihelionScreenCrossingStart Start)
+		double StartFrom(const FMusic& Music, const double Beat, const EPerihelionScreenCrossingStart Start)
 		{
+			constexpr double BeatsPerBar = 4.0;
+
 			switch (Start)
 			{
 				case EPerihelionScreenCrossingStart::Now:
-					return 0.0;
+					return Beat;
 				case EPerihelionScreenCrossingStart::Beat:
-					return 1.0;
+					return FMath::CeilToDouble(Beat);
 				case EPerihelionScreenCrossingStart::Bar:
-					return 4.0;
+					return FMath::CeilToDouble(Beat / BeatsPerBar) * BeatsPerBar;
 				case EPerihelionScreenCrossingStart::Phrase:
-					return 16.0;
+					return Music.PhraseFrom(Beat);
 			}
 
 			checkNoEntry();
 
-			return 0.0;
+			return Beat;
 		}
 
 		/**
-		 * How long after a beat of the show a crossing begins, beats: none where it may begin there.
+		 * How long after a beat of the music a crossing begins, beats: none where it may begin there.
 		 */
-		double WaitFrom(const double Beat, const EPerihelionScreenCrossingStart Start)
+		double WaitFrom(const FMusic& Music, const double Beat, const EPerihelionScreenCrossingStart Start)
 		{
-			const double Spacing = SpacingOf(Start);
-
-			return Spacing > 0.0 ? FMath::Max(FMath::CeilToDouble((Beat - SameBeat) / Spacing) * Spacing - Beat, 0.0) : 0.0;
+			return FMath::Max(StartFrom(Music, Beat - SameBeat, Start) - Beat, 0.0);
 		}
 
 		/**
@@ -74,7 +69,16 @@ namespace Perihelion
 		}
 	}
 
-	double FHeldScreens::FPicture::CrossedAt(const double Beat) const
+	FHeldScreens::FHeldScreens(TSharedRef<const IScoreSource> InScore) : Source(MoveTemp(InScore))
+	{
+	}
+
+	void FHeldScreens::LetGo()
+	{
+		Pictures.Reset();
+	}
+
+	double FHeldScreens::FPicture::CrossedAt(const FMusic& Music, const double Beat) const
 	{
 		if (bHasComeIn)
 		{
@@ -83,9 +87,10 @@ namespace Perihelion
 
 		// The show begins again after its last beat, so a moment before the
 		// command is one a whole show later, by when the use has come in.
+		const double LoopBeats = Music.BeatCount();
 		double Since = FMath::Fmod(Beat - AskedAt + LoopBeats, LoopBeats);
 		Since = Since > LoopBeats - CommandSlack ? 0.0 : Since;
-		const double Gone = Since - WaitFrom(AskedAt, Asked.Crossing.Start);
+		const double Gone = Since - WaitFrom(Music, AskedAt, Asked.Crossing.Start);
 
 		if (Asked.Crossing.Kind == EPerihelionScreenCrossingKind::Cut || Asked.Crossing.Beats <= 0.0)
 		{
@@ -115,15 +120,13 @@ namespace Perihelion
 
 	void FHeldScreens::Hold(const FPerihelionScreenUse& Use, const FScreenPresets& Presets, const double Beat)
 	{
-		const FPerihelionScreenPreset* const Preset = Use.Preset.IsEmpty() ? nullptr : Presets.Find(Use.Preset);
-
-		// The guard takes no name the desk does not hold.
-		if (!Use.Preset.IsEmpty() && !ensure(Preset))
+		// The rules take no name the desk does not hold.
+		if (!Use.Preset.IsEmpty() && !ensure(Presets.IsStored(Use.Preset)))
 		{
 			return;
 		}
 
-		FPicture Picture{.Asked = Use, .Layers = LayersOf(Preset ? Preset->Layers : Use.Layers, Use), .AskedAt = Beat};
+		FPicture Picture{.Asked = Use, .Layers = LayersOf(Presets.StackOf(Use), Use), .AskedAt = Beat};
 
 		for (const FSelectedPlace& Pick : Selections::Of(RigOrder::PanelsOf(Use.Surfaces), Use.Selection))
 		{
@@ -151,7 +154,7 @@ namespace Perihelion
 		for (FPicture& Beneath : Pictures)
 		{
 			// One that has not begun gives way at once.
-			if (Beneath.CrossedAt(Beat) <= 0.0)
+			if (Beneath.CrossedAt(Source->Music(), Beat) <= 0.0)
 			{
 				Beneath.Panels.RemoveAll([&Picture](const FScreenUsePanel& Own) {
 					return Picture.Covers(Own.Panel);
@@ -245,19 +248,14 @@ namespace Perihelion
 		return !Pictures.IsEmpty();
 	}
 
-	TArray<FPerihelionScreenUse> FHeldScreens::Uses() const
+	TArray<const FPerihelionScreenUse*> FHeldScreens::Uses() const
 	{
-		TArray<FPerihelionScreenUse> Uses;
-		Algo::Transform(Pictures, Uses, &FPicture::Asked);
+		TArray<const FPerihelionScreenUse*> Uses;
+		Algo::Transform(Pictures, Uses, [](const FPicture& Picture) {
+			return &Picture.Asked;
+		});
 
 		return Uses;
-	}
-
-	bool FHeldScreens::Shows(const FString& Drawing) const
-	{
-		return Algo::AnyOf(Pictures, [&Drawing](const FPicture& Picture) {
-			return FScreenDrawings::IsNamedIn(Picture.Asked.Layers, Picture.Asked.Overrides, Drawing);
-		});
 	}
 
 	TSet<int32> FHeldScreens::PanelsChangingFrom(const double Beat) const
@@ -315,7 +313,7 @@ namespace Perihelion
 			{
 				FScreenLayer Shown = Layer.At(Moment, ScreenColors, Drawings);
 
-				// The guard takes no layer without a drawing the desk holds, and the desk keeps one while it is named.
+				// The rules take no layer without a drawing the desk holds, and the desk keeps one while it is named.
 				if (ensure(HasDrawings(Shown)))
 				{
 					Use.Layers.Add(MoveTemp(Shown));
@@ -333,7 +331,7 @@ namespace Perihelion
 
 		for (int32 Place = Pictures.Num() - 1; Place >= 0; --Place)
 		{
-			FShowing Showing{.Picture = &Pictures[Place], .Panels = Pictures[Place].Panels, .Crossed = Pictures[Place].CrossedAt(Beat)};
+			FShowing Showing{.Picture = &Pictures[Place], .Panels = Pictures[Place].Panels, .Crossed = Pictures[Place].CrossedAt(Source->Music(), Beat)};
 			Showing.Panels.RemoveAll([&Covered](const FScreenUsePanel& Own) {
 				return Covered.Contains(Own.Panel);
 			});

@@ -13,6 +13,7 @@
 #include "PixelLines.h"
 #include "RigLights.h"
 #include "Score/Opening.h"
+#include "Score/PlaybackSource.h"
 #include "ScreenAtlas.h"
 #include "Screens/OpeningPictures.h"
 #include "Screens/ScreenLight.h"
@@ -22,6 +23,7 @@
 #include "SmoothedMotion.h"
 #include "Stage/OpeningNames.h"
 #include "Svg/SvgDrawing.h"
+#include "Tests/BuiltInMusic.h"
 #include "Tests/HeardLog.h"
 #include "Tests/HeldWorkers.h"
 #include "VenueLayout.h"
@@ -132,6 +134,14 @@ static Perihelion::FShowFrame FrameAt(const double At, const TCHAR* const Name =
 	Opening::RingOn(Frame);
 
 	return Frame;
+}
+
+/**
+ * The pictures the screens show in a state.
+ */
+static TArray<Perihelion::FScreenUseDrawing> PicturesOf(const Perihelion::FShowState& State)
+{
+	return Perihelion::IPlaybackSource::Of(State).PicturesFrom(State.Screens, State.Clock);
 }
 
 /**
@@ -279,7 +289,7 @@ void FOpeningSpec::Define()
 
 			for (int32 Track = 0; Track < CrowdMotion::TrackCount; ++Track)
 			{
-				Brightest = FMath::Max(Brightest, CrowdMotion::PoseAt(CrowdMotion::Character(Track), Score::LoopSeconds + (At - Opening::Beats) * Beat, RigAt(At).Crowd).ScreenLevel);
+				Brightest = FMath::Max(Brightest, CrowdMotion::PoseAt(CrowdMotion::Character(Track), BuiltInMusic(), Score::LoopSeconds + (At - Opening::Beats) * Beat, RigAt(At).Crowd).ScreenLevel);
 			}
 
 			return Brightest;
@@ -416,17 +426,17 @@ void FOpeningSpec::Define()
 
 	It(TEXT("has the audience stand and look, nobody jumping, and lets it go with the hit"), [this]() {
 		FCrowdState Waits;
-		Waits.bIsFromOpening = true;
+		Waits.StoodBeats = Opening::Beats;
 
-		TestTrue(TEXT("Waits for its last beat"), CrowdMotion::EnergyAt(191, Waits) < 0.3);
-		TestEqual(TEXT("Hears the show from its first"), CrowdMotion::EnergyAt(0, Waits), CrowdMotion::MusicEnergy(0));
-		TestEqual(TEXT("The show's end is itself for who saw no opening"), CrowdMotion::EnergyAt(191, FCrowdState()), CrowdMotion::MusicEnergy(191));
+		TestTrue(TEXT("Waits for its last beat"), CrowdMotion::EnergyAt(BuiltInMusic(), 191, Waits) < 0.3);
+		TestEqual(TEXT("Hears the show from its first"), CrowdMotion::EnergyAt(BuiltInMusic(), 0, Waits), BuiltInMusic().MomentAt(0).Energy);
+		TestEqual(TEXT("The show's end is itself for who saw no opening"), CrowdMotion::EnergyAt(BuiltInMusic(), 191, FCrowdState()), BuiltInMusic().MomentAt(191).Energy);
 
 		int32 Jumping = 0;
 
 		for (int32 Track = 0; Track < CrowdMotion::TrackCount; ++Track)
 		{
-			const CrowdMotion::FLayerPose Body = CrowdMotion::PoseAt(CrowdMotion::Character(Track), Score::LoopSeconds - 4.0 * Beat, Waits).Layer(CrowdAssets::ELayer::Body);
+			const CrowdMotion::FLayerPose Body = CrowdMotion::PoseAt(CrowdMotion::Character(Track), BuiltInMusic(), Score::LoopSeconds - 4.0 * Beat, Waits).Layer(CrowdAssets::ELayer::Body);
 			Jumping += Body.Motion == EPerihelionCrowdMotion::Jump ? 1 : 0;
 		}
 
@@ -445,7 +455,7 @@ void FOpeningSpec::DefinePictures()
 	It(TEXT("gives way to the show's own picture once the front has passed, and is gone when it has rung out"), [this]() {
 		TestEqual(TEXT("Alone at first"), OpeningPictures::RemainingAt(Opening::Beats + 2.0), 1.0);
 		TestEqual(TEXT("Gone"), OpeningPictures::RemainingAt(Opening::Beats + Opening::RingBeats), 0.0);
-		TestEqual(TEXT("The show's one picture"), ScreenPictures::PicturesOf(FrameAt(Opening::Beats + Opening::RingBeats).Show.Screens, {}).Num(), 1);
+		TestEqual(TEXT("The show's one picture"), PicturesOf(FrameAt(Opening::Beats + Opening::RingBeats).Show).Num(), 1);
 	});
 
 	It(TEXT("holds the lens's flares back as the hit falls, and gives them back once it has rung out"), [this]() {

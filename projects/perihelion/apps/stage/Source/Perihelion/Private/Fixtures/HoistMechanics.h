@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 #include "Mechanics.h"
+#include "RigLayout.h"
 #include "ShowFrame.h"
 
 namespace Perihelion
@@ -20,7 +21,7 @@ namespace Perihelion
 		/**
 		 * The hoists: two for each rail, then two for each flown batten, house left first, and the baffles' one.
 		 */
-		static constexpr int32 LineCount = 2 * (RailCount + FlownBattenCount) + 1;
+		static constexpr int32 LineCount = 2 * MovingCarrierCount + 1;
 
 		/**
 		 * The height each hoist's end is asked for, metres; the baffles' is how much of them is lowered.

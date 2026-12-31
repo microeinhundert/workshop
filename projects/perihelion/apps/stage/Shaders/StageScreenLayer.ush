@@ -3,6 +3,7 @@
 #ifndef __cplusplus
 #include "/Project/Perihelion/StageLayer.ush"
 #include "/Project/Perihelion/StagePictureFrame.ush"
+#include "/Project/Perihelion/StageScreenEffects.ush"
 #include "/Project/Perihelion/StageScreenGenerators.ush"
 #include "/Project/Perihelion/StageScreenTypes.ush"
 #endif
@@ -83,217 +84,6 @@ FStageLayer StageLayerAt(FStageScreenLayer Drawn, float Cycles)
 	Layer = StageDirected(Layer, Drawn.Direction);
 	Layer.Cycle = min(Layer.Cycle, 0.999999);
 	return Layer;
-}
-
-/**
- * How far a glitch throws a place along its direction, picture units: none for most, a little for some and far for a
- * few. Thick slices lie under thin ones, each with a jump of its own.
- */
-float StageGlitchJump(float2 Place, FStageEffect Effect)
-{
-	// The slices are dealt anew eight times a cycle.
-	const int Deal = 8 * Effect.Turn + int(8.0 * Effect.Cycle);
-	const float Across = (Place.y * Effect.Direction.x - Place.x * Effect.Direction.y) / max(Effect.Size, 0.01);
-	const int Thick = int(floor(Across / 3.0));
-	const int Thin = int(floor(2.0 * Across));
-	const float ThickWay = 2.0 * StageChance(Thick, Deal, Effect.Seed + 1) - 1.0;
-	const float ThinWay = 2.0 * StageChance(Thin, Deal, Effect.Seed + 3) - 1.0;
-	const float ThickJump = StageChance(Thick, Deal, Effect.Seed) < 0.28 ? ThickWay * (0.25 + 0.75 * ThickWay * ThickWay) : 0.0;
-	const float ThinJump = StageChance(Thin, Deal, Effect.Seed + 2) < 0.14 ? ThinWay * (0.2 + 0.8 * ThinWay * ThinWay * ThinWay * ThinWay) : 0.0;
-	// A thin slice adds a share of the way its thick one left, so both together stay within the amount.
-	return Effect.Amount * (ThickJump + (1.0 - abs(ThickJump)) * ThinJump);
-}
-
-/**
- * The place a glitch asks for one of a layer's colours in place of another: thrown with its slice, and where that is
- * thrown a little further for one colour and less far for another. `Side` is the colour's, -1 for red to 1 for blue.
- */
-float2 StageGlitched(float2 Place, FStageEffect Effect, float Side)
-{
-	const float Jump = StageGlitchJump(Place, Effect);
-	const float Parting = min(0.35 * abs(Jump), 0.06);
-	return Place + (Effect.Wet * (Jump + Side * Parting)) * Effect.Direction;
-}
-
-/**
- * The middle of the block a place lies in.
- */
-float2 StagePixelated(float2 Place, FStageEffect Effect)
-{
-	const float Block = max(Effect.Size, 0.001);
-	return float2((floor(Place.x / Block) + 0.5) * Block, (floor(Place.y / Block) + 0.5) * Block);
-}
-
-/**
- * A place turned about the centre, the further the nearer it lies.
- */
-float2 StageTwirled(float2 Place, FStageEffect Effect)
-{
-	const float Near = 1.0 - smoothstep(0.0, max(Effect.Size, 0.001), length(Place));
-	return StageTurned(Place, Effect.Amount * Near);
-}
-
-/**
- * A place carried off by a noise that runs round in the effect's cycle.
- */
-float2 StageWarped(float2 Place, FStageEffect Effect)
-{
-	const float Scale = 1.0 / max(Effect.Size, 0.05);
-	const float Along = StageFullTurn * Effect.Cycle;
-	const float2 Read = float2(Scale * Place.x + cos(Along), Scale * Place.y + sin(Along));
-	const float Across = StageFractalNoise(Read, 2, Effect.Seed) - 0.5;
-	const float Up = StageFractalNoise(Read, 2, Effect.Seed + 17) - 0.5;
-	return float2(Place.x + Effect.Amount * Across, Place.y + Effect.Amount * Up);
-}
-
-/**
- * A place in a picture that jumps towards the hall as the effect's cycle starts and falls back.
- */
-float2 StageZoomPulsed(float2 Place, FStageEffect Effect)
-{
-	return (1.0 / (1.0 + Effect.Amount * exp(-6.0 * Effect.Cycle))) * Place;
-}
-
-/**
- * The place an effect asks for in place of another where all of it shows: the same for an effect that moves none.
- */
-float2 StageMovedWhole(float2 Place, FStageEffect Effect)
-{
-	switch (Effect.Kind)
-	{
-		case StageEffectPixelate:
-			return StagePixelated(Place, Effect);
-		case StageEffectTwirl:
-			return StageTwirled(Place, Effect);
-		case StageEffectWarp:
-			return StageWarped(Place, Effect);
-		case StageEffectZoomPulse:
-			return StageZoomPulsed(Place, Effect);
-		default:
-			return Place;
-	}
-}
-
-/**
- * The place an effect asks for one of a layer's colours in place of another,
- * as far as it shows. `Side` is the colour's, -1 for red to 1 for blue.
- */
-float2 StageMoved(float2 Place, FStageEffect Effect, float Side)
-{
-	switch (Effect.Kind)
-	{
-		case StageEffectGlitch:
-			return StageGlitched(Place, Effect, Side);
-		default:
-			return Effect.Wet * StageMovedWhole(Place, Effect) + (1.0 - Effect.Wet) * Place;
-	}
-}
-
-/**
- * A colour's light, as an eye weighs it.
- */
-float StageLuminance(float3 Colour)
-{
-	return dot(Colour, float3(0.2126, 0.7152, 0.0722));
-}
-
-/**
- * A colour turned about the grey axis.
- */
-float3 StageHueShifted(float3 Colour, FStageEffect Effect)
-{
-	const float Angle = StageFullTurn * (Effect.Amount + Effect.Cycle);
-	const float3 Grey = float3(0.57735, 0.57735, 0.57735);
-	const float3 Turned = cos(Angle) * Colour + sin(Angle) * cross(Grey, Colour) + dot(Grey, Colour) * (1.0 - cos(Angle)) * Grey;
-	return float3(max(Turned.x, 0.0), max(Turned.y, 0.0), max(Turned.z, 0.0));
-}
-
-/**
- * A colour kept where its light passes a mark, and black below it.
- */
-float3 StageThresholded(float3 Colour, FStageEffect Effect)
-{
-	const float Half = 0.5 * max(Effect.Size, 0.01);
-	return smoothstep(Effect.Amount - Half, Effect.Amount + Half, StageLuminance(Colour)) * Colour;
-}
-
-/**
- * How bright the brightest of a colour's three parts is.
- */
-float StageStrongest(float3 Colour)
-{
-	return max(Colour.x, max(Colour.y, Colour.z));
-}
-
-/**
- * A number at the nearest whole one. Where it changes by a `Slope` from one texel to the next,
- * the edge between two whole ones is a texel wide, and a texel on it shows as much of either as
- * it holds. A plain number has no edge, nor has one that passes a whole step within a texel.
- */
-float StageStepped(float Number, float Slope)
-{
-	const float Below = floor(Number);
-	const float Past = Number - Below;
-	const bool bIsSoft = Slope > 0.001 && Slope < 1.0;
-	return Below + (bIsSoft ? saturate((Past - 0.5) / Slope + 0.5) : step(0.5, Past));
-}
-
-/**
- * A colour at the nearest of a few steps of light, which changes by a `Slope` from one texel to the next.
- */
-float3 StagePosterised(float3 Colour, FStageEffect Effect, float Slope)
-{
-	const float Light = StageStrongest(Colour);
-	const float Steps = float(max(Effect.Count, 1));
-	return (StageStepped(Light * Steps, Slope * Steps) / (Steps * max(Light, 0.0001))) * Colour;
-}
-
-/**
- * What a colour lacks to white.
- */
-float3 StageInverted(float3 Colour)
-{
-	return float3(saturate(1.0 - Colour.x), saturate(1.0 - Colour.y), saturate(1.0 - Colour.z));
-}
-
-/**
- * A colour lit for a share of the effect's cycle, then dying away.
- */
-float3 StageStrobed(float3 Colour, FStageEffect Effect)
-{
-	const float Dying = exp(-max(Effect.Cycle - Effect.Amount, 0.0) / max(Effect.Size, 0.001));
-	return Dying * Colour;
-}
-
-/**
- * The colour an effect makes of another where all of it shows: the same for an effect that changes none. `Slope` is how
- * much the colour's light changes from one texel to the next.
- */
-float3 StageTintedWhole(float3 Colour, FStageEffect Effect, float Slope)
-{
-	switch (Effect.Kind)
-	{
-		case StageEffectHueShift:
-			return StageHueShifted(Colour, Effect);
-		case StageEffectThreshold:
-			return StageThresholded(Colour, Effect);
-		case StageEffectPosterise:
-			return StagePosterised(Colour, Effect, Slope);
-		case StageEffectInvert:
-			return StageInverted(Colour);
-		case StageEffectStrobe:
-			return StageStrobed(Colour, Effect);
-		default:
-			return Colour;
-	}
-}
-
-/**
- * The colour an effect makes of another, as far as it shows.
- */
-float3 StageTinted(float3 Colour, FStageEffect Effect, float Slope)
-{
-	return Effect.Wet * StageTintedWhole(Colour, Effect, Slope) + (1.0 - Effect.Wet) * Colour;
 }
 
 /**
@@ -460,30 +250,18 @@ float StageContrasted(float Light, float Contrast)
  */
 float3 StageLayerAsked(FStagePicturePoint Asked, FStageScreenLayer Drawn, float Phase)
 {
-	int EchoCount = 1;
-	float EchoSpacing = 0.0;
-	float EchoKept = 1.0;
-
-	for (int Index = 0; Index < StageLayerEffects; ++Index)
-	{
-		const FStageEffect Effect = Drawn.Effects[Index];
-		const bool bIsEcho = Effect.Kind == StageEffectEcho;
-		EchoCount = bIsEcho ? clamp(Effect.Count, 1, 8) : EchoCount;
-		EchoSpacing = bIsEcho ? Effect.Size : EchoSpacing;
-		EchoKept = bIsEcho ? Effect.Wet * Effect.Amount : EchoKept;
-	}
-
+	const FStageEchoes Echoes = StageLayerEchoes(Drawn);
 	float3 Colour = float3(0.0, 0.0, 0.0);
 
 	// The level of a layer that gives light: what is past full is told once it is
 	// dimmed, so a dimmed layer keeps the colour and the falloff of its brightest.
 	const float Dimmed = Drawn.Blend == StageBlendMultiply || Drawn.Blend == StageBlendMask || Drawn.Blend == StageBlendSubtract ? 1.0 : clamp(Drawn.Level, 0.01, 1.0);
 
-	for (int Echo = 0; Echo < EchoCount; ++Echo)
+	for (int Echo = 0; Echo < Echoes.Count; ++Echo)
 	{
-		const FStageLayer Layer = StageLayerAt(Drawn, Phase - float(Echo) * EchoSpacing);
+		const FStageLayer Layer = StageLayerAt(Drawn, Phase - float(Echo) * Echoes.Spacing);
 		const FStageInk Ink = StageGenerated(Drawn.Generator, Asked, Layer);
-		const float Light = StageContrasted(Ink.Light, Drawn.Contrast) * (Echo == 0 ? 1.0 : pow(max(EchoKept, 0.0001), float(Echo)));
+		const float Light = StageContrasted(Ink.Light, Drawn.Contrast) * (Echo == 0 ? 1.0 : pow(max(Echoes.Kept, 0.0001), float(Echo)));
 		// Light past full runs to white, as the core of a flame does.
 		const float Full = 1.0 / Dimmed;
 		const float White = 0.5 * max(Light - Full, 0.0);
@@ -492,42 +270,6 @@ float3 StageLayerAsked(FStagePicturePoint Asked, FStageScreenLayer Drawn, float 
 	}
 
 	return Colour;
-}
-
-/**
- * How a layer is asked for its colours: once for all of them, or for red, green and blue each at a place of its own.
- */
-struct FStageAsks
-{
-	/**
-	 * How many times it is asked, 1 or 3.
-	 */
-	int Count;
-
-	/**
-	 * How far the picture's place for blue is from that for green, and that for green from that for red.
-	 */
-	float2 Apart;
-};
-
-/**
- * How a layer is asked, by its effects.
- */
-FStageAsks StageLayerAsks(FStageScreenLayer Drawn)
-{
-	FStageAsks Asks;
-	Asks.Count = 1;
-	Asks.Apart = float2(0.0, 0.0);
-
-	for (int Index = 0; Index < StageLayerEffects; ++Index)
-	{
-		const FStageEffect Effect = Drawn.Effects[Index];
-		const bool bIsSplit = Effect.Kind == StageEffectSplit;
-		Asks.Count = bIsSplit || Effect.Kind == StageEffectGlitch ? 3 : Asks.Count;
-		Asks.Apart = bIsSplit ? (Effect.Wet * Effect.Size) * Effect.Direction : Asks.Apart;
-	}
-
-	return Asks;
 }
 
 /**
@@ -582,21 +324,6 @@ float3 StageLayerUntinted(FStagePicturePoint Point, FStageScreenLayer Drawn, flo
 	}
 
 	return Colour;
-}
-
-/**
- * Whether a layer's light is cut into steps, whose edges need to know how the light changes about a texel.
- */
-bool StageIsPosterised(FStageScreenLayer Drawn)
-{
-	bool bIsPosterised = false;
-
-	for (int Index = 0; Index < StageLayerEffects; ++Index)
-	{
-		bIsPosterised = bIsPosterised || (Drawn.Effects[Index].Kind == StageEffectPosterise && Drawn.Effects[Index].Wet > 0.0);
-	}
-
-	return bIsPosterised;
 }
 
 /**

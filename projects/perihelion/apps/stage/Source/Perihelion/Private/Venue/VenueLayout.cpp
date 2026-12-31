@@ -35,9 +35,9 @@ namespace Perihelion::VenueLayout
 		/**
 		 * Where a rail or flown batten stands at rest in the stage plan.
 		 */
-		FVector CarrierRest(const ECarrier Carrier, const int32 Index)
+		FVector CarrierRest(const FCarrier& Carrier)
 		{
-			return RigLayout::CarrierTransform(Carrier, Index, RigLayout::RestState(Carrier, Index)).GetTranslation();
+			return RigLayout::CarrierTransform(Carrier, RigLayout::RestState(Carrier)).GetTranslation();
 		}
 
 		/**
@@ -168,7 +168,7 @@ namespace Perihelion::VenueLayout
 
 			for (int32 Rail = 0; Rail < RailCount; ++Rail)
 			{
-				All.Add({.Type = {.Length = RootTrussLength}, .Carrier = ECarrier::Rail, .CarrierIndex = Rail});
+				All.Add({.Type = {.Length = RootTrussLength}, .Carrier = FCarrier{ECarrierKind::Rail, Rail}});
 			}
 
 			for (int32 Row = 0; Row < RoofTrussCount; ++Row)
@@ -184,7 +184,7 @@ namespace Perihelion::VenueLayout
 
 			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
 			{
-				All.Add({.Type = {.Length = RootTrussLength}, .Carrier = ECarrier::FlownBatten, .CarrierIndex = Batten});
+				All.Add({.Type = {.Length = RootTrussLength}, .Carrier = FCarrier{ECarrierKind::FlownBatten, Batten}});
 			}
 
 			for (const FWash& Wash : Washes())
@@ -227,23 +227,23 @@ namespace Perihelion::VenueLayout
 			/**
 			 * Hangs a rail or flown batten from its two hoists, their cables plumb while it is at rest.
 			 */
-			const auto Suspend = [&All](const ECarrier Carrier, const int32 Index, const double PinHeight) {
-				const FVector Rest = CarrierRest(Carrier, Index);
+			const auto Suspend = [&All](const FCarrier& Carrier, const double PinHeight) {
+				const FVector Rest = CarrierRest(Carrier);
 
 				for (const double X : {-PinOffset, PinOffset})
 				{
-					All.Add({.Carrier = Carrier, .CarrierIndex = Index, .Pin = FVector(X, PinHeight, PinDepth), .Anchor = FVector(Rest.X + X, AnchorHeight, Rest.Z + PinDepth)});
+					All.Add({.Carrier = Carrier, .Pin = FVector(X, PinHeight, PinDepth), .Anchor = FVector(Rest.X + X, AnchorHeight, Rest.Z + PinDepth)});
 				}
 			};
 
 			for (int32 Rail = 0; Rail < RailCount; ++Rail)
 			{
-				Suspend(ECarrier::Rail, Rail, RailPinHeight);
+				Suspend(FCarrier{ECarrierKind::Rail, Rail}, RailPinHeight);
 			}
 
 			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
 			{
-				Suspend(ECarrier::FlownBatten, Batten, FlownPinHeight);
+				Suspend(FCarrier{ECarrierKind::FlownBatten, Batten}, FlownPinHeight);
 			}
 
 			check(All.Num() == HoistCount);
@@ -370,7 +370,7 @@ namespace Perihelion::VenueLayout
 
 	FTransform CableTransform(const FHoist& Hoist, const FTrussState& Carrier)
 	{
-		const FVector Pin = RigLayout::CarrierTransform(Hoist.Carrier, Hoist.CarrierIndex, Carrier).TransformPosition(Hoist.Pin);
+		const FVector Pin = RigLayout::CarrierTransform(Hoist.Carrier, Carrier).TransformPosition(Hoist.Pin);
 		const FVector Span = Hoist.Anchor - Pin;
 
 		return FTransform(FQuat::FindBetweenNormals(FVector::YAxisVector, Span.GetSafeNormal()), (Pin + Hoist.Anchor) / 2.0, FVector(1.0, Span.Size(), 1.0));

@@ -6,6 +6,7 @@
 #include "Crowd/CrowdPose.h"
 #include "PerihelionCrowd.h"
 #include "Score.h"
+#include "Tests/BuiltInMusic.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
@@ -247,8 +248,8 @@ void FCrowdChangesSpec::Define()
 					for (int32 Index = 1; Index < Beats; ++Index)
 					{
 						const double Heard = Index * Beat + HearingDelay(Of.Band);
-						const FTrackPose Leaves = PoseAt(Of, Heard - 0.001, Desk);
-						const FTrackPose Takes = PoseAt(Of, Heard + ArmsChangeBeats * Beat - 0.001, Desk);
+						const FTrackPose Leaves = PoseAt(Of, BuiltInMusic(), Heard - 0.001, Desk);
+						const FTrackPose Takes = PoseAt(Of, BuiltInMusic(), Heard + ArmsChangeBeats * Beat - 0.001, Desk);
 						const FChange Change(static_cast<int32>(Leaves.Layer(ELayer::Body).Motion), ArmsOf(Leaves), static_cast<int32>(Takes.Layer(ELayer::Body).Motion), ArmsOf(Takes));
 
 						// Each change three times: at other beats of the moves, and by a track of another timing.
@@ -264,7 +265,7 @@ void FCrowdChangesSpec::Define()
 
 						for (int32 Moment = 0; Moment <= MomentsPerChange; ++Moment)
 						{
-							Changing.Add(Measure.Of(PoseAt(Of, Heard + ArmsChangeBeats * Beat * Moment / MomentsPerChange, Desk), Of.bHoldsPhone));
+							Changing.Add(Measure.Of(PoseAt(Of, BuiltInMusic(), Heard + ArmsChangeBeats * Beat * Moment / MomentsPerChange, Desk), Of.bHoldsPhone));
 						}
 
 						Beyond.Add({.Aside = Changing.Aside - Moves.Aside, .Ahead = Changing.Ahead - Moves.Ahead});

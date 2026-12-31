@@ -147,7 +147,7 @@ namespace Perihelion
 		 * Reads off a frame what it asks of each light at a moment of the
 		 * devices' clock, a flash by the most of it over a span up to that.
 		 */
-		static void Ask(const FShowFrame& Frame, double DeviceSeconds, double Span, FAsked& Asked);
+		static void Ask(const FShowFrame& Frame, FDeviceSeconds DeviceSeconds, double Span, FAsked& Asked);
 
 		/**
 		 * Writes into a frame what each of its lines and groups of LED panels shows of what it asks for.

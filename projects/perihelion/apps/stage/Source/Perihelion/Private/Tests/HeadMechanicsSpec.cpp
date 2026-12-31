@@ -459,17 +459,17 @@ void FHeadMechanicsSpec::Define()
 			Play(Desk, 1.5, 1.0 / 60.0);
 
 			TestEqual(TEXT("The transport held"), Desk.Seconds(), 10.0);
-			TestEqual(TEXT("The clock ran on with the world's time"), Desk.Frame().DeviceSeconds, 11.5, 1e-6);
+			TestEqual(TEXT("The clock ran on with the world's time"), Desk.Frame().DeviceSeconds.Value, 11.5, 1e-6);
 			TestTrue(TEXT("The desk shows something new while a held head strobes"), Desk.Revision() > Before);
 
 			Desk.SetTransport(TransportAt(10.0, true));
 			Play(Desk, 2.0, 1.0 / 60.0);
 
-			TestEqual(TEXT("The clock ran on with the show"), Desk.Frame().DeviceSeconds, 13.5, 1e-6);
+			TestEqual(TEXT("The clock ran on with the show"), Desk.Frame().DeviceSeconds.Value, 13.5, 1e-6);
 
 			Desk.SetTransport(TransportAt(30.0, false));
 
-			TestEqual(TEXT("A jump sets the clock to the moment"), Desk.Frame().DeviceSeconds, 30.0, 1e-9);
+			TestEqual(TEXT("A jump sets the clock to the moment"), Desk.Frame().DeviceSeconds.Value, 30.0, 1e-9);
 		});
 
 		It(TEXT("stands still in a capture's hold, every head at the moment alike however long the world ran before the frame is read"), [this]() {
@@ -539,7 +539,7 @@ void FHeadMechanicsSpec::Define()
 				}
 			}
 
-			TestEqual(TEXT("The strobe's clock is the moment, so the flash's phase is the moment's"), SlowFrame.DeviceSeconds, Moment, 1e-9);
+			TestEqual(TEXT("The strobe's clock is the moment, so the flash's phase is the moment's"), SlowFrame.DeviceSeconds.Value, Moment, 1e-9);
 		});
 
 		It(TEXT("leaves a capture's hold when the transport is set, and runs on in the world's time again"), [this]() {
@@ -552,12 +552,12 @@ void FHeadMechanicsSpec::Define()
 			Desk.SetFixtures(Programming(ApronHead, Strobing));
 			Play(Desk, 1.5, 1.0 / 60.0);
 
-			TestEqual(TEXT("Frozen, the clock stands at the moment"), Desk.Frame().DeviceSeconds, 10.0, 1e-9);
+			TestEqual(TEXT("Frozen, the clock stands at the moment"), Desk.Frame().DeviceSeconds.Value, 10.0, 1e-9);
 
 			Desk.SetTransport(TransportAt(10.0, false));
 			Play(Desk, 1.5, 1.0 / 60.0);
 
-			TestEqual(TEXT("Held by the desk, the clock runs on with the world's time"), Desk.Frame().DeviceSeconds, 11.5, 1e-6);
+			TestEqual(TEXT("Held by the desk, the clock runs on with the world's time"), Desk.Frame().DeviceSeconds.Value, 11.5, 1e-6);
 		});
 
 		It(TEXT("comes to rest, after which the desk shows nothing new while it is held"), [this]() {

@@ -1,7 +1,6 @@
 #include "StrobeField.h"
 
 #include "FixtureOptics.h"
-#include "Score.h"
 
 namespace Perihelion::StrobeField
 {
@@ -171,8 +170,7 @@ namespace Perihelion::StrobeField
 			return {.Light = SinceBegan >= 0.0 && SinceBegan < State.FlashSeconds + State.TailSeconds ? LightAfter(State, SinceBegan, 0.0) : 0.0, .BeganAt = Began};
 		}
 
-		constexpr double SecondsPerBeat = 60.0 / Score::Tempo;
-		const double Since = State.SinceStart - (DelayAt(RowOf(Strobe), StrobeRowCount, State.SpreadAlong) + DelayAt(ColumnOf(Strobe), StrobeColumnCount, State.SpreadAcross)) * SecondsPerBeat;
+		const double Since = State.SinceStart - (DelayAt(RowOf(Strobe), StrobeRowCount, State.SpreadAlong) + DelayAt(ColumnOf(Strobe), StrobeColumnCount, State.SpreadAcross)) * State.BeatSeconds;
 
 		if (Since < 0.0)
 		{

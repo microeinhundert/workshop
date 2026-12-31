@@ -1,6 +1,7 @@
 #pragma once
 
-#include "Score.h"
+#include "CoreMinimal.h"
+
 #include "SmoothedMotion.h"
 
 /**
@@ -10,22 +11,12 @@
 namespace Perihelion::ShowSteps
 {
 	/**
-	 * How many a second of the show holds; its loop holds a whole number.
+	 * How many a second of the show holds; a score's length holds a whole number.
 	 */
 	inline constexpr double ASecond = Mechanics::FSmoothedMotion::StepsASecond;
 
 	/**
-	 * A moment wrapped into the score's loop, seconds.
-	 */
-	inline double Wrapped(const double Seconds)
-	{
-		const double Wrapped = FMath::Fmod(Seconds, Score::LoopSeconds);
-
-		return Wrapped < 0.0 ? Wrapped + Score::LoopSeconds : Wrapped;
-	}
-
-	/**
-	 * The moment of a step, seconds, past the loop's end for one that lies there.
+	 * The moment of a step, seconds, past the score's end for one that lies there.
 	 */
 	inline double MomentOf(const int32 Step)
 	{

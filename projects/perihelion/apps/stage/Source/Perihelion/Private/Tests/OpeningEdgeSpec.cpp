@@ -53,7 +53,7 @@ void FOpeningEdgeSpec::Define()
 
 				if (Picture.Layers[0].Generator == EScreenGenerator::Edge)
 				{
-					TestEqual(FString::Printf(TEXT("Beat %.1f: the shot's unit"), Beat), Picture.Layers[0].Scale, Opening::ShotUnit);
+					TestEqual(FString::Printf(TEXT("Beat %.1f: the shot's unit"), Beat), Picture.Layers[0].Place.Scale, Opening::ShotUnit);
 					TestEqual(FString::Printf(TEXT("Beat %.1f: how far the shot has come"), Beat), Picture.Layers[0].Density, Beat / Opening::SkinBeat);
 				}
 			}
