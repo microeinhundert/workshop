@@ -5,7 +5,6 @@ import { drawnBlock } from '#src/features/map/lib/drawn-block.ts';
 import { drawnGroup } from '#src/features/map/lib/drawn-group.ts';
 import { type Frame, narrower } from '#src/features/map/lib/frame.ts';
 import { TIP } from '#src/features/map/model/connection-path.ts';
-import { undrawnIn } from '#src/features/map/model/drawn-connections.ts';
 import { blocksOf, type FlowMapDescription, type MapBlock } from '#src/features/map/model/flow-map-description.ts';
 import { type FlowMapLayout, flowMapLayout } from '#src/features/map/model/flow-map-layout.ts';
 import type { Look } from '#src/features/map/model/look.ts';
@@ -89,10 +88,8 @@ const blockDrawers = (block: MapBlock, isDrawn: boolean): readonly PlacedDrawer[
 /**
  * What draws each part of a map.
  */
-const drawersOf = (description: FlowMapDescription, isWide: boolean): readonly PlacedDrawer[] => {
-  const undrawn = undrawnIn(description);
-
-  return Array.flatMap(description.groups, (group) => {
+const drawersOf = ({ groups }: FlowMapDescription, { undrawn }: FlowMapLayout): readonly PlacedDrawer[] => {
+  return Array.flatMap(groups, (group) => {
     const summary: PlacedDrawer = [
       group.id,
       (frame) => {
@@ -101,7 +98,7 @@ const drawersOf = (description: FlowMapDescription, isWide: boolean): readonly P
     ];
 
     const blocks = Array.flatMap(blocksOf(group), (block) => {
-      return blockDrawers(block, isWide || !Array.contains(undrawn, block.id));
+      return blockDrawers(block, !Array.contains(undrawn, block.id));
     });
 
     return [summary, ...blocks];
@@ -113,15 +110,15 @@ const drawersOf = (description: FlowMapDescription, isWide: boolean): readonly P
  * of the description, as in the component: a later part lies over the shadow of an earlier one.
  */
 const piecesOf = (description: FlowMapDescription, frame: Frame): readonly PlacedPiece[] => {
-  const { boxes, isWide } = flowMapLayout(description, {
+  const layout = flowMapLayout(description, {
     heightOf: Function.constant(0),
     width: frame.width,
   });
 
   return pipe(
-    drawersOf(description, isWide),
+    drawersOf(description, layout),
     Array.map(([id, draw]): PlacedPiece => {
-      const { left, right } = Option.getOrThrow(Record.get(boxes, id));
+      const { left, right } = Option.getOrThrow(Record.get(layout.boxes, id));
 
       const piece = draw({
         ...frame,

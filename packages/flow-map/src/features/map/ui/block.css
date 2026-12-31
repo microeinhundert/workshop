@@ -91,11 +91,6 @@
     clip-path: inset(50%);
     position: absolute;
   }
-
-  .flow-map[data-wide='true'] & {
-    clip-path: inset(50%);
-    position: absolute;
-  }
 }
 
 .block-marks {

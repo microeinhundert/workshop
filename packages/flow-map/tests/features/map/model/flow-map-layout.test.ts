@@ -3,7 +3,7 @@ import { Array, Function, Order, pipe, Record } from 'effect';
 
 import { EXAMPLE_MAP, LATER_ATTACHMENT } from '#.storybook/example-map.ts';
 import { type FlowMapLayout, flowMapLayout } from '#src/features/map/model/flow-map-layout.ts';
-import type { PlaceId } from '#src/features/map/model/place-id.ts';
+import { type PlaceId, placeId } from '#src/features/map/model/place-id.ts';
 
 /**
  * The example at a width, everything on it as high as given.
@@ -45,7 +45,7 @@ describe('The layout of a map', () => {
   it('puts the columns side by side, and what hangs on a block level with its middle', () => {
     const layout = layoutAt(798, attachmentAs(40));
 
-    assert.isTrue(layout.isWide);
+    assert.deepStrictEqual(layout.undrawn, []);
     assert.strictEqual(layout.height, 224);
     assert.deepStrictEqual(reachesIn(layout), ['dough: 244 to 554, 0 to 100', 'morning: 0 to 200, 0 to 100', 'ovens: 244 to 554, 124 to 224', 'taste: 598 to 798, 30 to 70', 'wood: 0 to 200, 124 to 224']);
   });
@@ -57,7 +57,6 @@ describe('The layout of a map', () => {
   it('puts everything into one column where there is no room, and sets in what hangs on a block', () => {
     const layout = layoutAt(400, Function.constant(100));
 
-    assert.isFalse(layout.isWide);
     assert.strictEqual(layout.height, 584);
     assert.deepStrictEqual(reachesIn(layout), ['dough: 0 to 400, 248 to 348', 'morning: 0 to 400, 0 to 100', 'ovens: 0 to 400, 484 to 584', 'taste: 44 to 400, 360 to 460', 'wood: 0 to 400, 124 to 224']);
     assert.deepStrictEqual(
@@ -66,6 +65,7 @@ describe('The layout of a map', () => {
       }),
       ['dough to ovens', 'dough to taste'],
     );
+    assert.deepStrictEqual(layout.undrawn, [placeId('wood')]);
   });
 
   it('is empty without a group', () => {
@@ -84,7 +84,7 @@ describe('The layout of a map', () => {
       boxes: {},
       connections: [],
       height: 0,
-      isWide: true,
+      undrawn: [],
     });
   });
 });

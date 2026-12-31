@@ -1,4 +1,4 @@
-import { Array, Option, Record } from 'effect';
+import { Array, Option, Record, Result } from 'effect';
 
 import { connectionPath } from '#src/features/map/model/connection-path.ts';
 import { drawnConnections } from '#src/features/map/model/drawn-connections.ts';
@@ -37,9 +37,9 @@ export interface FlowMapLayout {
   readonly connections: readonly PlacedConnection[];
   readonly height: number;
   /**
-   * Whether the columns stand side by side.
+   * The blocks from which a connection leaves that no line shows, so that each has to say it in words.
    */
-  readonly isWide: boolean;
+  readonly undrawn: readonly PlaceId[];
 }
 
 /**
@@ -157,36 +157,42 @@ const groupIn = (group: MapGroup, space: FlowMapSpace): Part => {
 };
 
 /**
- * The lines between the blocks where they stand.
+ * The lines between the blocks where they stand, and the blocks from which one leaves that is not drawn.
  */
-const connectionsIn = ({ connections, groups }: FlowMapDescription, boxes: FlowMapLayout['boxes'], isWide: boolean): readonly PlacedConnection[] => {
-  return Array.getSomes(
-    Array.map(drawnConnections(groups, connections), ({ from, kind, to }) => {
-      return Option.all({
-        from: Record.get(boxes, from),
-        to: Record.get(boxes, to),
-      }).pipe(
-        Option.flatMap((ends) => {
-          return connectionPath(kind, ends, isWide);
-        }),
-        Option.map((path) => {
-          return {
+const connectionsIn = ({ connections, groups }: FlowMapDescription, boxes: FlowMapLayout['boxes'], isWide: boolean): Pick<FlowMapLayout, 'connections' | 'undrawn'> => {
+  const [placed, undrawn] = Array.partition(drawnConnections(groups, connections), ({ from, kind, to }) => {
+    return Option.all({
+      from: Record.get(boxes, from),
+      to: Record.get(boxes, to),
+    }).pipe(
+      Option.flatMap((ends) => {
+        return connectionPath(kind, ends, isWide);
+      }),
+      Option.match({
+        onNone: () => {
+          return Result.fail(from);
+        },
+        onSome: (path): Result.Result<PlacedConnection, PlaceId> => {
+          return Result.succeed({
             from,
             path,
             to,
-          };
-        }),
-      );
-    }),
-  );
+          });
+        },
+      }),
+    );
+  });
+
+  return {
+    connections: placed,
+    undrawn,
+  };
 };
 
 /**
  * Says where everything on a map stands. It asks no page for anything, so a map without one has the same layout.
  */
 export const flowMapLayout = (description: FlowMapDescription, space: FlowMapSpace): FlowMapLayout => {
-  const isWide = isWideMap(space.width);
-
   const groups = Array.map(description.groups, (group) => {
     return groupIn(group, space);
   });
@@ -200,9 +206,8 @@ export const flowMapLayout = (description: FlowMapDescription, space: FlowMapSpa
   );
 
   return {
+    ...connectionsIn(description, boxes, isWideMap(space.width)),
     boxes,
-    connections: connectionsIn(description, boxes, isWide),
     height: bottom,
-    isWide,
   };
 };
