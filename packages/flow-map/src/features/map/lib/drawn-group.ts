@@ -1,4 +1,4 @@
-import { Array, Match, Option } from 'effect';
+import { Array, Match, Option, String } from 'effect';
 
 import { drawnDetail, drawnText } from '#src/features/map/lib/drawn-text.ts';
 import type { Frame } from '#src/features/map/lib/frame.ts';
@@ -88,6 +88,29 @@ const stepList = (frame: Frame, { steps }: MapProgress): readonly Piece[] => {
 };
 
 /**
+ * Covers the lines that run past a summary, a bit further than its words reach. The place of the summary stays.
+ */
+const onSummaryGround = ({ look, width }: Frame, summary: Piece): Piece => {
+  const reach = look.size('space-line');
+
+  return {
+    ...summary,
+    draw: (left, top) => {
+      const ground = surface({
+        color: look.color('color-ground-tinted'),
+        height: summary.height + 2 * reach,
+        left: left - reach,
+        radius: 0,
+        top: top - reach,
+        width: width + 2 * reach,
+      });
+
+      return String.concat(ground, summary.draw(left, top));
+    },
+  };
+};
+
+/**
  * What a group is for and how far it is.
  */
 export const drawnGroup = (frame: Frame, { progress, text, title }: MapGroup): Piece => {
@@ -115,5 +138,5 @@ export const drawnGroup = (frame: Frame, { progress, text, title }: MapGroup): P
     });
   });
 
-  return piled([name, ...under, ...steps]);
+  return onSummaryGround(frame, piled([name, ...under, ...steps]));
 };

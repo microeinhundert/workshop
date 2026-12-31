@@ -220,6 +220,15 @@ layer(NodeServices.layer)('The image of a map', (it) => {
     });
   });
 
+  it.effect('covers the lines that run past what a group is for', () => {
+    return Effect.gen(function* () {
+      const { svg } = yield* imageOf(EXAMPLE_MAP);
+      const [, ...afterLines] = String.split(svg, 'marker-end=');
+
+      assert.match(Array.join(afterLines, ''), /<rect x="-\d+" y="-\d+" [^>]*fill="#f5f5f1"/u);
+    });
+  });
+
   it.effect('keeps its words whole where they hold signs of SVG', () => {
     return Effect.gen(function* () {
       const { svg } = yield* imageOf(titled('Bread & "rolls" <fresh>'));
