@@ -4,7 +4,7 @@ import { Array, Console, Context, Duration, Effect, FileSystem, Function, Option
 
 import { lookInFolder, openItem, openMusic } from '#src/features/served-folder/api/folder-items.ts';
 import type { FolderItem } from '#src/features/served-folder/model/folder-item.ts';
-import { type FolderLook, newItems, newlyUnreadable, servedInstead } from '#src/features/served-folder/model/folder-look.ts';
+import { type FolderLook, newLines, newlyUnreadable, NOTHING_FOUND } from '#src/features/served-folder/model/folder-look.ts';
 import { FolderNotServed, ServedFolderEmpty } from '#src/features/served-folder/model/served-folder-failures.ts';
 
 /**
@@ -36,36 +36,6 @@ const openAsked = (items: readonly FolderItem[]) => {
     TrackMusic: openOf(items, 'Track', openMusic),
     TrackSound: openOf(items, 'Track', openItem),
   });
-};
-
-/**
- * The line that tells the ID of an item, by which a Stage is told to load it.
- */
-const itemLine = (look: FolderLook, item: FolderItem) => {
-  const line = `${item.kind} ${item.hash} ${item.name}`;
-
-  return Option.match(servedInstead(look, item), {
-    onNone: Function.constant(line),
-    onSome: ({ name }) => {
-      return `${line} (not served: its sound is the same as that of ${name}, which is served with its own music.json)`;
-    },
-  });
-};
-
-/**
- * Prints a line for each of the items of a look.
- */
-const printItems = (look: FolderLook, items: readonly FolderItem[]) => {
-  return Effect.forEach(
-    items,
-    (item) => {
-      return Console.log(itemLine(look, item));
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
 };
 
 /**
@@ -104,14 +74,23 @@ const findIn = Effect.fnUntraced(
  */
 const lookAgain = Effect.fnUntraced(function* (root: string, look: Ref.Ref<FolderLook>) {
   const before = yield* Ref.get(look);
-  const now = yield* lookInFolder(root, Option.some(before));
+  const now = yield* lookInFolder(root, before);
 
   yield* Ref.set(look, now);
   yield* Effect.forEach(newlyUnreadable(now, before), logUnreadable, {
     concurrency: 1,
     discard: true,
   });
-  yield* printItems(now, newItems(now, before));
+  yield* Effect.forEach(
+    newLines(now, before),
+    (line) => {
+      return Console.log(line);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
 });
 
 /**
@@ -125,8 +104,8 @@ const notServed = (folder: string, reason: string) => {
 
 /**
  * The real path of a folder, by which a link that is put into it later is told, and
- * what it holds at first. Fails where something in it cannot be read, and where it
- * holds nothing, since it is then most likely another folder than was meant.
+ * the files it holds at first, which have no ID yet. Fails where something in it cannot be read,
+ * and where it holds nothing, since it is then most likely another folder than was meant.
  */
 const firstLook = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -137,13 +116,13 @@ const firstLook = Effect.fnUntraced(function* (folder: string) {
     }),
   );
 
-  const look = yield* lookInFolder(root, Option.none());
+  const look = yield* lookInFolder(root, NOTHING_FOUND);
 
   if (Array.isReadonlyArrayNonEmpty(look.unreadable)) {
     return yield* notServed(folder, Array.join(look.unreadable, '\n'));
   }
 
-  if (Array.isReadonlyArrayEmpty(look.items)) {
+  if (Array.isReadonlyArrayEmpty(look.unsettled)) {
     return yield* ServedFolderEmpty.make({
       message: `${folder} holds no Track and no Score. A Track is a folder tracks/<name>/ with its sound.wav, and beside it its music.json; a Score is a file scores/<name>.json.`,
     });
@@ -157,8 +136,8 @@ const firstLook = Effect.fnUntraced(function* (folder: string) {
 
 /**
  * Serves the Tracks and the Scores of a folder to the Stage for the scope and prints their
- * address, their IDs and the ID of each file that comes or changes meanwhile: gives the
- * variables that tell the Stage of it. An ID is the hash of a file's content, for a Track that
+ * address, and the ID of each once its file is whole, of one that comes or changes later too: gives
+ * the variables that tell the Stage of it. An ID is the hash of a file's content, for a Track that
  * of its sound, so what changes gets another ID and is no longer found by the one before.
  */
 export const serveFolder = Effect.fn('serveFolder')(function* (folder: string) {
@@ -175,7 +154,6 @@ export const serveFolder = Effect.fn('serveFolder')(function* (folder: string) {
   );
 
   yield* Console.log(`Serving ${folder} at http://127.0.0.1:${port}`);
-  yield* printItems(first, first.items);
   yield* lookAgain(root, look).pipe(Effect.schedule(LOOK_AGAIN), Effect.forkScoped);
 
   return Record.singleton(STAGE_PORT_VARIABLE, `${port}`);

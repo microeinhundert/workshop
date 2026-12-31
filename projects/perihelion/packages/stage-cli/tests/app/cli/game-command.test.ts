@@ -2,16 +2,21 @@ import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { STAGE_PORT_VARIABLE } from '@microeinhundert/perihelion-stage-files';
-import { forkUntilSleeping, HANGING, inRealTime, printedText, scriptedSpawner, type StartedProcess, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, HANGING, inRealTime, printedText, scriptedSpawner, type StartedProcess, temporaryDirectory, untilSleeping, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, Layer, Option, pipe, Predicate, Record, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
-import { TestConsole } from 'effect/testing';
+import { TestClock, TestConsole } from 'effect/testing';
 
 import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { fetchedFrom, idOf } from '#tests/helpers/served-files.ts';
 import { flagRefused, runStage, stage } from '#tests/helpers/stage-runs.ts';
 import { engineRoot } from '#tests/helpers/stand-in-engine.ts';
 import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
+
+/**
+ * How often the folder is looked at.
+ */
+const LOOK = Duration.seconds(1);
 
 /**
  * A folder with one Score.
@@ -78,7 +83,7 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
           }),
           Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, gameRunsOn)),
         ),
-        Duration.seconds(1),
+        LOOK,
       );
 
       const processes = yield* Effect.andThen(Effect.yieldNow, Ref.get(started)).pipe(
@@ -89,6 +94,10 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       );
 
       const port = yield* Effect.fromOption(portOf(processes));
+
+      yield* TestClock.adjust(LOOK);
+      yield* untilSleeping(running, LOOK);
+
       const during = yield* fetchedFrom(port, `/scores/${score}.json`);
       const printed = yield* Effect.map(TestConsole.logLines, printedText);
 

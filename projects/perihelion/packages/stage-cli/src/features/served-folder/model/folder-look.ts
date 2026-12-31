@@ -1,6 +1,6 @@
-import { Array, Option, Struct } from 'effect';
+import { Array, Function, Option, type Predicate, Struct } from 'effect';
 
-import type { FolderItem, SeenFile } from '#src/features/served-folder/model/folder-item.ts';
+import type { FolderItem, ItemPlace, SeenFile } from '#src/features/served-folder/model/folder-item.ts';
 
 /**
  * What a look at a folder, or at one place in it, found.
@@ -28,6 +28,37 @@ export const NOTHING_FOUND: FolderLook = {
 };
 
 /**
+ * A look that found an item.
+ */
+export const foundItem = (item: FolderItem): FolderLook => {
+  return {
+    ...NOTHING_FOUND,
+    items: [item],
+  };
+};
+
+/**
+ * A look that found a file that may still be written.
+ */
+export const foundUnsettled = (seen: SeenFile): FolderLook => {
+  return {
+    ...NOTHING_FOUND,
+    unsettled: [seen],
+  };
+};
+
+/**
+ * A look at places that could not be read, where what the look before found stays.
+ */
+export const foundUnreadable = ({ items, unsettled }: FolderLook, isThere: Predicate.Predicate<ItemPlace>, message: string): FolderLook => {
+  return {
+    items: Array.filter(items, isThere),
+    unreadable: [message],
+    unsettled: Array.filter(unsettled, isThere),
+  };
+};
+
+/**
  * What several looks found, as one.
  */
 export const together = (looks: readonly FolderLook[]): FolderLook => {
@@ -36,17 +67,6 @@ export const together = (looks: readonly FolderLook[]): FolderLook => {
     unreadable: Array.flatMap(looks, Struct.get('unreadable')),
     unsettled: Array.flatMap(looks, Struct.get('unsettled')),
   };
-};
-
-/**
- * The items a folder did not hold at the look before, one whose content changed included.
- */
-export const newItems = (now: FolderLook, before: FolderLook) => {
-  return Array.filter(now.items, ({ hash, name }) => {
-    return !Array.some(before.items, (known) => {
-      return known.hash === hash && known.name === name;
-    });
-  });
 };
 
 /**
@@ -60,7 +80,7 @@ export const newlyUnreadable = (now: FolderLook, before: FolderLook) => {
  * The Track that is served in place of another with the same sound, and so with the same
  * ID: the first of them. None for a Score, since two with one ID are the same document.
  */
-export const servedInstead = ({ items }: FolderLook, { hash, kind, name }: FolderItem) => {
+const servedInstead = ({ items }: FolderLook, { hash, kind, name }: FolderItem) => {
   if (kind !== 'Track') {
     return Option.none<FolderItem>();
   }
@@ -72,4 +92,28 @@ export const servedInstead = ({ items }: FolderLook, { hash, kind, name }: Folde
       return served.name !== name;
     }),
   );
+};
+
+/**
+ * What a person reads of each item: its ID, by which a Stage is told to load it, or that it is not served.
+ */
+const itemLines = (look: FolderLook) => {
+  return Array.map(look.items, (item) => {
+    const line = `${item.kind} ${item.hash} ${item.name}`;
+
+    return Option.match(servedInstead(look, item), {
+      onNone: Function.constant(line),
+      onSome: ({ name }) => {
+        return `${line} (not served: its sound is the same as that of ${name}, which is served with its own music.json)`;
+      },
+    });
+  });
+};
+
+/**
+ * The lines that did not hold at the look before: of an item that is new or changed, and
+ * of a Track that is served from now on, or no longer, since another has the same sound.
+ */
+export const newLines = (now: FolderLook, before: FolderLook) => {
+  return Array.difference(itemLines(now), itemLines(before));
 };

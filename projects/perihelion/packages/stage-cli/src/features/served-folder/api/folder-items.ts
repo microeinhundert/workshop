@@ -1,9 +1,9 @@
 import { absentWhenMissing, folderEntries } from '@microeinhundert/effect-kit';
 import { hashOf, type OpenedFile, openFile } from '@microeinhundert/perihelion-stage-files';
-import { Array, Effect, FileSystem, Function, Option, Order, Path, type Predicate, String, Struct } from 'effect';
+import { Array, Effect, FileSystem, Option, Order, Path, type Predicate, Result, String, Struct } from 'effect';
 
 import { type FolderItem, isUnchanged, type ItemPlace, printOf, seenBefore, type SeenFile } from '#src/features/served-folder/model/folder-item.ts';
-import { type FolderLook, NOTHING_FOUND, together } from '#src/features/served-folder/model/folder-look.ts';
+import { type FolderLook, foundItem, foundUnreadable, foundUnsettled, NOTHING_FOUND, together } from '#src/features/served-folder/model/folder-look.ts';
 
 /**
  * Whether an entry is a folder. A symbolic link to a folder is none, so it is not followed.
@@ -44,44 +44,46 @@ const namesBelow = Effect.fnUntraced(function* (folder: string, name: string, is
 });
 
 /**
- * Where a folder may hold Tracks and Scores: a Track is a folder in `tracks/`, a Score a JSON file in `scores/`.
+ * Where a folder may hold Tracks: each is a folder in `tracks/`.
  */
-const placesIn = Effect.fnUntraced(function* (folder: string) {
+const trackPlaces = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
-  const tracks = yield* namesBelow(folder, 'tracks', isFolder);
-  const scores = yield* namesBelow(folder, 'scores', isScoreFile);
+  const names = yield* namesBelow(folder, 'tracks', isFolder);
 
-  return Array.appendAll(
-    Array.map(tracks, (name): ItemPlace => {
-      return {
-        file: path.join(folder, 'tracks', name, 'sound.wav'),
-        kind: 'Track',
-        name: `tracks/${name}`,
-      };
-    }),
-    Array.map(scores, (name): ItemPlace => {
-      return {
-        file: path.join(folder, 'scores', name),
-        kind: 'Score',
-        name: `scores/${name}`,
-      };
-    }),
-  );
+  return Array.map(names, (name): ItemPlace => {
+    return {
+      file: path.join(folder, 'tracks', name, 'sound.wav'),
+      kind: 'Track',
+      name: `tracks/${name}`,
+    };
+  });
 });
 
 /**
- * What an open file is since the look before, where there was one: an item, whose content is
- * read only where it is no item yet, or a file that may still be written. An empty one is neither.
+ * Where a folder may hold Scores: each is a JSON file in `scores/`.
  */
-const lookAtFile = Effect.fnUntraced(function* (place: ItemPlace, { bytes, info, size }: OpenedFile, before: Option.Option<FolderLook>) {
-  const { items, unsettled } = Option.getOrElse(before, Function.constant(NOTHING_FOUND));
+const scorePlaces = Effect.fnUntraced(function* (folder: string) {
+  const path = yield* Path.Path;
+  const names = yield* namesBelow(folder, 'scores', isScoreFile);
+
+  return Array.map(names, (name): ItemPlace => {
+    return {
+      file: path.join(folder, 'scores', name),
+      kind: 'Score',
+      name: `scores/${name}`,
+    };
+  });
+});
+
+/**
+ * What an open file is since the look before: an item, whose content is read only where it is no
+ * item yet, or a file that may still be written, as one is that is empty or changes while it is read.
+ */
+const lookAtFile = Effect.fnUntraced(function* (place: ItemPlace, { bytes, info, size }: OpenedFile, { items, unsettled }: FolderLook) {
   const known = seenBefore(items, place, info);
 
-  if (size === 0 || Option.isSome(known)) {
-    return {
-      ...NOTHING_FOUND,
-      items: Option.toArray(known),
-    };
+  if (Option.isSome(known)) {
+    return foundItem(known.value);
   }
 
   const seen: SeenFile = {
@@ -89,31 +91,28 @@ const lookAtFile = Effect.fnUntraced(function* (place: ItemPlace, { bytes, info,
     print: printOf(info),
   };
 
-  if (Option.isSome(before) && Option.isNone(seenBefore(unsettled, place, info))) {
-    return {
-      ...NOTHING_FOUND,
-      unsettled: [seen],
-    };
+  if (size === 0 || Option.isNone(seenBefore(unsettled, place, info))) {
+    return foundUnsettled(seen);
   }
 
-  const hash = yield* hashOf(bytes);
-
-  return {
-    ...NOTHING_FOUND,
-    items: [
-      {
+  return yield* hashOf(bytes).pipe(
+    Effect.map((hash) => {
+      return foundItem({
         ...seen,
         hash,
-      },
-    ],
-  };
+      });
+    }),
+    Effect.catchReason('PlatformError', 'UnexpectedEof', () => {
+      return Effect.succeed(foundUnsettled(seen));
+    }),
+  );
 });
 
 /**
- * Looks at one place of a folder. Where its file cannot be read, what was known of it stays.
+ * Looks at one place of a folder. Where its file cannot be read, what the look before found there stays.
  */
 const lookAtPlace = Effect.fnUntraced(
-  function* (place: ItemPlace, before: Option.Option<FolderLook>) {
+  function* (place: ItemPlace, before: FolderLook) {
     const opened = yield* openFile(place.file);
 
     if (Option.isNone(opened)) {
@@ -123,56 +122,73 @@ const lookAtPlace = Effect.fnUntraced(
     return yield* lookAtFile(place, opened.value, before);
   },
   Effect.scoped,
-  // The file was written while it was read, or went.
-  Effect.catchReasons('PlatformError', {
-    NotFound: Function.constant(Effect.succeed(NOTHING_FOUND)),
-    UnexpectedEof: Function.constant(Effect.succeed(NOTHING_FOUND)),
-  }),
   (looking, { file }, before) => {
     return Effect.catchTag(looking, 'PlatformError', ({ message }) => {
-      const { items } = Option.getOrElse(before, Function.constant(NOTHING_FOUND));
-
-      return Effect.succeed<FolderLook>({
-        ...NOTHING_FOUND,
-        items: Array.filter(items, (item) => {
-          return item.file === file;
-        }),
-        unreadable: [message],
-      });
+      return Effect.succeed(
+        foundUnreadable(
+          before,
+          (place) => {
+            return place.file === file;
+          },
+          message,
+        ),
+      );
     });
   },
 );
 
 /**
- * Looks for the Tracks and the Scores of a folder, named by its real path, without a link on the way. The first look
- * takes every file as it is, a later one gives an ID only to a file that is the same as at the look before. What
- * cannot be read is told of, and keeps nothing else from being found.
+ * Where a folder may hold what is of a kind.
  */
-export const lookInFolder = Effect.fn('lookInFolder')(
-  function* (folder: string, before: Option.Option<FolderLook>) {
-    const places = yield* placesIn(folder);
+const placesOf = (folder: string, kind: ItemPlace['kind']) => {
+  if (kind !== 'Track') {
+    return scorePlaces(folder);
+  }
 
-    const looks = yield* Effect.forEach(
-      places,
+  return trackPlaces(folder);
+};
+
+/**
+ * Looks for what is of a kind in a folder. Where its folder
+ * cannot be listed, all that the look before found of it stays.
+ */
+const lookForKind = Effect.fnUntraced(function* (folder: string, kind: ItemPlace['kind'], before: FolderLook) {
+  const places = yield* Effect.result(placesOf(folder, kind));
+
+  if (Result.isFailure(places)) {
+    return foundUnreadable(
+      before,
       (place) => {
-        return lookAtPlace(place, before);
+        return place.kind === kind;
       },
-      {
-        concurrency: 1,
-      },
+      places.failure.message,
     );
+  }
 
-    return together(looks);
-  },
-  (looking, _folder, before) => {
-    return Effect.catchTag(looking, 'PlatformError', ({ message }) => {
-      return Effect.succeed<FolderLook>({
-        ...Option.getOrElse(before, Function.constant(NOTHING_FOUND)),
-        unreadable: [message],
-      });
-    });
-  },
-);
+  const looks = yield* Effect.forEach(
+    places.success,
+    (place) => {
+      return lookAtPlace(place, before);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return together(looks);
+});
+
+/**
+ * Looks for the Tracks and the Scores of a folder, named by its real path, without
+ * a link on the way. A file gets its ID once it is the same as at the look before.
+ * What cannot be read is told of, and keeps nothing else from being found.
+ */
+export const lookInFolder = Effect.fn('lookInFolder')(function* (folder: string, before: FolderLook) {
+  const tracks = yield* lookForKind(folder, 'Track', before);
+  const scores = yield* lookForKind(folder, 'Score', before);
+
+  return together([tracks, scores]);
+});
 
 /**
  * The file of an item, open for the scope, none where it is no longer the one

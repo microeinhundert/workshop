@@ -155,21 +155,31 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
     });
   });
 
-  it.effect('says that a Track is not served where another has the same sound', () => {
+  it.effect('says which of the Tracks with the same sound is served, whenever it is another', () => {
     return Effect.gen(function* () {
-      const folder = yield* temporaryDirectory({
-        ...SERVED_FILES,
-        'tracks/nightdrive-fixed/music.json': 'the corrected music',
-        'tracks/nightdrive-fixed/sound.wav': 'the sound',
-      });
-
-      const { fetched } = yield* serving(folder);
+      const fileSystem = yield* FileSystem.FileSystem;
+      const folder = yield* temporaryDirectory(SERVED_FILES);
+      const { fetched, settled } = yield* serving(folder);
       const track = yield* idOf('the sound');
+
+      yield* writeFiles(folder, {
+        'tracks/fixed/music.json': 'the corrected music',
+        'tracks/fixed/sound.wav': 'the sound',
+      });
+      yield* settled;
+
+      const corrected = yield* fetched(`/tracks/${track}/music.json`);
+
+      yield* fileSystem.remove(`${folder}/tracks/fixed`, {
+        recursive: true,
+      });
+      yield* settled;
+
       const music = yield* fetched(`/tracks/${track}/music.json`);
       const printed = yield* printedIds;
 
-      assert.strictEqual(music, 'the music');
-      assert.deepStrictEqual(Array.take(printed, 2), [`Track ${track} tracks/nightdrive`, `Track ${track} tracks/nightdrive-fixed (not served: its sound is the same as that of tracks/nightdrive, which is served with its own music.json)`]);
+      assert.deepStrictEqual([corrected, music], ['the corrected music', 'the music']);
+      assert.deepStrictEqual(Array.drop(printed, 2), [`Track ${track} tracks/fixed`, `Track ${track} tracks/nightdrive (not served: its sound is the same as that of tracks/fixed, which is served with its own music.json)`, `Track ${track} tracks/nightdrive`]);
     });
   });
 
@@ -201,22 +211,49 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
     });
   });
 
-  it.effect('keeps what it held while the folder itself cannot be read', () => {
+  it.effect('keeps the Scores it held while their folder cannot be listed, and gives a changed Track its ID', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const folder = yield* temporaryDirectory(SERVED_FILES);
       const { fetched, settled } = yield* serving(folder);
       const score = yield* idOf('the score');
+      const track = yield* idOf('another sound');
 
       // It may be entered, so its files can be opened, but not listed.
       yield* fileSystem.chmod(`${folder}/scores`, 0o300);
+      yield* writeFiles(folder, {
+        'tracks/nightdrive/sound.wav': 'another sound',
+      });
       yield* settled;
 
       const kept = yield* fetched(`/scores/${score}.json`);
+      const changed = yield* fetched(`/tracks/${track}/sound.wav`);
 
       yield* fileSystem.chmod(`${folder}/scores`, 0o700);
 
-      assert.strictEqual(kept, 'the score');
+      assert.deepStrictEqual([kept, changed], ['the score', 'another sound']);
+    });
+  });
+
+  it.effect('starts with a file that is still written, and gives it its ID once it is whole', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory({
+        'tracks/late/sound.wav': '',
+      });
+
+      const { settled } = yield* serving(folder);
+      const whole = yield* idOf('a sound that is whole');
+      const empty = yield* printedIds;
+
+      yield* writeFiles(folder, {
+        'tracks/late/sound.wav': 'a sound that is whole',
+      });
+      yield* settled;
+
+      const printed = yield* printedIds;
+
+      assert.deepStrictEqual(empty, []);
+      assert.deepStrictEqual(printed, [`Track ${whole} tracks/late`]);
     });
   });
 

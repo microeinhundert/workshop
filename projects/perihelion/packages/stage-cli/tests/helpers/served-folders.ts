@@ -45,6 +45,9 @@ export const serving = Effect.fnUntraced(function* (folder: string) {
   const port = yield* Deferred.await(given);
   const lookedAgain = Effect.andThen(TestClock.adjust(LOOK), untilSleeping(fiber, LOOK));
 
+  // What was there from the start has its ID from here on.
+  yield* lookedAgain;
+
   return {
     fetched: (path: string) => {
       return fetchedFrom(port, path);
