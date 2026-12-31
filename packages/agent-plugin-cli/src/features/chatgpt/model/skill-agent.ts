@@ -19,7 +19,7 @@ const PolicySchema = Schema.Struct({
 /**
  * The policy's values where it holds only its two keys and they fit their types, else none.
  */
-const policyValues = Schema.decodeUnknownOption(PolicySchema, {
+const policyValues = Schema.decodeOption(PolicySchema, {
   onExcessProperty: 'error',
 });
 

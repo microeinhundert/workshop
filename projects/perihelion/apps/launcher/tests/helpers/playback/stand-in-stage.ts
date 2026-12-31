@@ -41,7 +41,7 @@ const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 /**
  * The part of a quoted push that holds the state.
  */
-const decodeQuotedPush = Schema.decodeUnknownEffect(
+const decodeQuotedPush = Schema.decodeEffect(
   Schema.Struct({
     State: Schema.JsonObject,
   }),

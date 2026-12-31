@@ -17,7 +17,7 @@ const ReportSchema = Schema.fromJsonString(
 /**
  * Reads the child process's report.
  */
-const decodeReport = Schema.decodeUnknownEffect(ReportSchema);
+const decodeReport = Schema.decodeEffect(ReportSchema);
 
 /**
  * A module that stands in for a tool's bin: it turns the compile cache on for its own bundle and reports the folders.

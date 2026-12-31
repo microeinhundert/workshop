@@ -113,7 +113,7 @@ export interface CheckConstructor<Name extends string = string, Encoded = unknow
  */
 export const checkConstructor = <const Name extends string, Options, Encoded>(definition: CheckConstructorDefinition<Options, Name, Encoded>): CheckConstructor<Name, Encoded> => {
   const generic = entryConstructor<Options, Name, CheckId>(definition);
-  const encodeOptions = Schema.encodeUnknownResult(definition.options);
+  const encodeOptions = Schema.encodeResult(definition.options);
 
   return {
     defaultId: generic.defaultId,

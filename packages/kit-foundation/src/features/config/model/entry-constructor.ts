@@ -97,7 +97,7 @@ const unchangedOptions = (central: Schema.Json, local: Schema.Json) => {
  * Builds the generic part of a constructor from its definition.
  */
 export const entryConstructor = <Options, const Name extends string, Id extends string>(definition: EntryConstructorDefinition<Options, Name, Id>): EntryConstructor<Options, Name, Id> => {
-  const decodeOptions = Schema.decodeUnknownResult(definition.options, {
+  const decodeOptions = Schema.decodeResult(definition.options, {
     onExcessProperty: 'error',
   });
 

@@ -202,7 +202,7 @@ describe('repository slug', () => {
   });
 
   describe('RepositoryShorthand', () => {
-    const decode = Schema.decodeUnknownOption(RepositoryShorthand);
+    const decode = Schema.decodeOption(RepositoryShorthand);
 
     it('decodes GITHUB_REPOSITORY’s owner/name into a slug', () => {
       assert.deepStrictEqual(

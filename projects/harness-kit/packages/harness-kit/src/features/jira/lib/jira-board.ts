@@ -17,7 +17,7 @@ const decodeMyself = HttpClientResponse.schemaBodyJson(JiraMyselfSchema);
 /**
  * Reads the parent a found issue names.
  */
-const decodeParentFields = Schema.decodeUnknownOption(ParentFieldsSchema);
+const decodeParentFields = Schema.decodeOption(ParentFieldsSchema);
 
 /**
  * Reads the sprints of a sprint field.

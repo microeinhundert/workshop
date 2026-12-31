@@ -16,7 +16,7 @@ const decodeFixtures = Schema.decodeUnknownEffect(FixturesCommand);
 /**
  * Reads a command of the lasers as an application gives it.
  */
-const decodeLasers = Schema.decodeUnknownEffect(LasersCommand);
+const decodeLasers = Schema.decodeEffect(LasersCommand);
 
 /**
  * A command that programs the rails' heads.

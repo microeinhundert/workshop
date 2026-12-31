@@ -67,7 +67,7 @@ type HookAnswer = typeof HookAnswerSchema.Type;
 /**
  * Reads a hook's JSON answer.
  */
-const decodeHookAnswer = Schema.decodeUnknownOption(Schema.fromJsonString(HookAnswerSchema));
+const decodeHookAnswer = Schema.decodeOption(Schema.fromJsonString(HookAnswerSchema));
 
 /**
  * What a hook's plain text on standard output says beyond the text: nothing.

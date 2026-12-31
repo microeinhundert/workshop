@@ -14,7 +14,7 @@ const seatOutcome = outcomeOf(SeatTaken);
 /**
  * Writes an outcome as JSON, as a class it held would show.
  */
-const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 describe('Outcomes', () => {
   it.effect('gives the value of a handler', () => {

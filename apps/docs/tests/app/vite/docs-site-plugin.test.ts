@@ -31,7 +31,7 @@ const WITHOUT_PACKAGE: DocsProfile = {
 /**
  * Encodes a manifest as the text of its file.
  */
-const encodeManifest = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+const encodeManifest = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /**
  * A project at a fixture path and base, in a repository whose root manifest is the given one.

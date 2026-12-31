@@ -36,7 +36,7 @@ const HookAnswerSchema = Schema.Struct({
 /**
  * Reads a hook's JSON answer.
  */
-const decodeHookAnswer = Schema.decodeUnknownOption(Schema.fromJsonString(HookAnswerSchema));
+const decodeHookAnswer = Schema.decodeOption(Schema.fromJsonString(HookAnswerSchema));
 
 /**
  * What the reader sees of a hook's standard output: the texts of a JSON answer, or the output as it is.

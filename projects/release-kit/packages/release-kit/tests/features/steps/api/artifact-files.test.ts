@@ -43,7 +43,7 @@ const built = Effect.fn('built')(function* () {
 /**
  * Decodes the text of an `artifact.json`, as a consumer of the artifact reads it.
  */
-const decodeArtifactJson = Schema.decodeUnknownEffect(
+const decodeArtifactJson = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       commit: Schema.String,

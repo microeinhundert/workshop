@@ -22,7 +22,7 @@ const isConfigFunction = (value: unknown): value is (environment: typeof BUILD_E
 /**
  * Reads the default export of a loaded configuration module.
  */
-const decodeModule = Schema.decodeUnknownEffect(
+const decodeModule = Schema.decodeEffect(
   Schema.Struct({
     default: Schema.Unknown,
   }),

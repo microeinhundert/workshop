@@ -9,22 +9,22 @@ import { checkedRegExp, RegExpTextSchema, wrapped } from '#src/shared/model/rege
 /**
  * Decodes a regular expression as a configuration writes it.
  */
-const decodeRegExpText = Schema.decodeUnknownResult(RegExpTextSchema);
+const decodeRegExpText = Schema.decodeResult(RegExpTextSchema);
 
 /**
  * Decodes the capabilities a tracker reports.
  */
-const decodeCapabilities = Schema.decodeUnknownResult(TrackerCapabilitiesSchema);
+const decodeCapabilities = Schema.decodeResult(TrackerCapabilitiesSchema);
 
 /**
  * Decodes the options of the pull request checks.
  */
-const decodePullRequestOptions = Schema.decodeUnknownResult(PullRequestOptionsSchema);
+const decodePullRequestOptions = Schema.decodeResult(PullRequestOptionsSchema);
 
 /**
  * Decodes the Jira adapter's configuration.
  */
-const decodeJiraConfig = Schema.decodeUnknownResult(JiraConfigSchema);
+const decodeJiraConfig = Schema.decodeResult(JiraConfigSchema);
 
 /**
  * Capabilities of a tracker whose patterns are the given ones.

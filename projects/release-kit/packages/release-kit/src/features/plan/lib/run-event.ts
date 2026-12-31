@@ -11,7 +11,7 @@ import { readOptionalVariable } from '#src/shared/api/environment-variable.ts';
 /**
  * Decodes a manual run's inputs from what the job's environment holds.
  */
-const decodeManualInputs = Schema.decodeUnknownEffect(ManualInputsSchema);
+const decodeManualInputs = Schema.decodeEffect(ManualInputsSchema);
 
 /**
  * Flattens a decoding issue into its entries, each with the path of the key it is about.
