@@ -1,4 +1,4 @@
-export { type CollectionName, CollectionNameSchema } from '#src/features/collections/model/collection-rules.ts';
+export { COLLECTION_FIELDS, type CollectionName, CollectionNameSchema } from '#src/features/collections/model/collection-fields.ts';
 
 export { DecisionFieldsSchema } from '#src/features/collections/model/decision-fields.ts';
 
