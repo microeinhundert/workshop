@@ -1,4 +1,3 @@
-import { Detail } from '@microeinhundert/flow-map/parts';
 import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Option } from 'effect';
 import type { ReactElement } from 'react';
@@ -9,8 +8,9 @@ import { DueTask, FoldedTask } from '#src/features/tasks/ui/task-entry.tsx';
 import { type Collection, documentsOf } from '#src/shared/model/collection.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
 import { EmptyNotice } from '#src/shared/ui/empty-notice.tsx';
-import { EntryList, TitledEntryList } from '#src/shared/ui/entry-list.tsx';
+import { TitledEntryList } from '#src/shared/ui/entry-list.tsx';
 import { Section } from '#src/shared/ui/section.tsx';
+import { WaitingEntries } from '#src/shared/ui/waiting-entries.tsx';
 
 /**
  * Props of {@link TaskSection}: what only the owner can do.
@@ -38,20 +38,14 @@ const DueTasks = ({ elsewhere, onChange, tasks }: Omit<TaskSectionProps, 'onMap'
     return <EmptyNotice collection={tasks} text="I notify you when there is something new." title="All done" />;
   }
 
-  const others = Array.filter(due, ({ id }) => {
-    return !Option.contains(elsewhere, id);
-  });
-
-  if (Array.isReadonlyArrayEmpty(others)) {
-    return <Detail>The next one stands at the top of the page.</Detail>;
-  }
-
   return (
-    <EntryList
-      entries={Array.map(others, (task) => {
-        return <DueTask level={3} key={task.id} onChange={onChange} task={task} />;
-      })}
+    <WaitingEntries
+      elsewhere={elsewhere}
+      entryFor={(task) => {
+        return <DueTask key={task.id} level={3} onChange={onChange} task={task} />;
+      }}
       isOrdered={false}
+      items={due}
     />
   );
 };
