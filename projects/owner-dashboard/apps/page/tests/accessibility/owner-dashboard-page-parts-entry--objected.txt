@@ -1,0 +1,5 @@
+- list:
+  - listitem:
+    - heading "Bread is shown by weight." [level=3]
+    - paragraph: Two loaves of one name can differ by half.
+    - 'button "Object: Bread is shown by weight."': Object

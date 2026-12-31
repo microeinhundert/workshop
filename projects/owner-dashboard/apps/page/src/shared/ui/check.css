@@ -1,0 +1,56 @@
+.check {
+  block-size: var(--target);
+  cursor: pointer;
+  display: grid;
+  flex: none;
+  inline-size: var(--target);
+
+  /**
+   * The box stands in the line of the text, and what takes the press reaches past it.
+   */
+  margin: calc((var(--mark-size) - var(--target)) / 2);
+  place-items: center;
+}
+
+.check-box {
+  appearance: none;
+  background: var(--color-surface);
+  block-size: var(--mark-size);
+  border: var(--stroke-control) solid var(--color-line-strong);
+  border-radius: var(--radius-mark);
+  cursor: pointer;
+  display: grid;
+  inline-size: var(--mark-size);
+  margin: 0;
+  place-items: center;
+  transition:
+    background-color var(--time-answer),
+    border-color var(--time-answer);
+
+  .check:hover & {
+    border-color: var(--color-ink);
+  }
+
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: var(--stroke-focus);
+  }
+
+  &:checked {
+    background: var(--color-working);
+    border-color: var(--color-working);
+
+    /**
+     * A tick drawn with two borders.
+     */
+    &::before {
+      block-size: 60%;
+      border: solid var(--color-on-working);
+      border-width: 0 var(--stroke-tick) var(--stroke-tick) 0;
+      content: '';
+      inline-size: 36%;
+      rotate: 45deg;
+      translate: 0 -10%;
+    }
+  }
+}

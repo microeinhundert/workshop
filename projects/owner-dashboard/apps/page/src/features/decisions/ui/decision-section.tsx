@@ -7,6 +7,8 @@ import { momentWords } from '#src/shared/model/moment-words.ts';
 import { newestFirst } from '#src/shared/model/newest-first.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
 import { ActionButton } from '#src/shared/ui/action-button.tsx';
+import { Detail } from '#src/shared/ui/detail.tsx';
+import { Entry } from '#src/shared/ui/entry.tsx';
 import { ReferenceList } from '#src/shared/ui/reference-list.tsx';
 import { Section } from '#src/shared/ui/section.tsx';
 import { ShortenedList } from '#src/shared/ui/shortened-list.tsx';
@@ -30,41 +32,48 @@ interface DecisionSectionProps extends Omit<DecisionEntryProps, 'decision'> {
 }
 
 /**
- * What a decision is called whose text could not be read.
+ * What a decision is called.
  */
-const NAMELESS = 'A decision without a text';
+const decisionName = ({ text }: Decision) => {
+  return Option.getOrElse(text, Function.constant('A decision without a text'));
+};
+
+/**
+ * The button to object, or to take that back.
+ */
+const ObjectionButton = ({ decision, onChange }: Omit<DecisionEntryProps, 'now'>) => {
+  const verb = isObjected(decision) ? 'Take back' : 'Object';
+
+  return (
+    <ActionButton
+      name={`${verb}: ${decisionName(decision)}`}
+      onPress={() => {
+        onChange(objectionTo(decision));
+      }}
+    >
+      {verb}
+    </ActionButton>
+  );
+};
 
 /**
  * A decision with the button to object.
  */
 const DecisionEntry = ({ decision, now, onChange }: DecisionEntryProps): ReactElement => {
-  const { at, links, text, why } = decision;
+  const { at, links, why } = decision;
   const objected = isObjected(decision);
-  const name = Option.getOrElse(text, Function.constant(NAMELESS));
-  const verb = objected ? 'Take back' : 'Object';
 
   return (
-    <li className="decision" data-objected={objected}>
-      <div>
-        <h3 className="decision-name">{name}</h3>
-        {objected && <p className="decision-detail">You objected. I look at it at my next check.</p>}
-        {Option.isSome(why) && <p className="decision-detail">{why.value}</p>}
-        <ReferenceList
-          lead={Option.map(at, (time) => {
-            return momentWords(time, now);
-          })}
-          references={links}
-        />
-      </div>
-      <ActionButton
-        name={`${verb}: ${name}`}
-        onPress={() => {
-          onChange(objectionTo(decision));
-        }}
-      >
-        {verb}
-      </ActionButton>
-    </li>
+    <Entry action={<ObjectionButton decision={decision} onChange={onChange} />} level={3} mark={null} name={decisionName(decision)} state={objected ? 'objected' : 'open'}>
+      {objected && <Detail>You objected. I look at it at my next check.</Detail>}
+      {Option.isSome(why) && <Detail>{why.value}</Detail>}
+      <ReferenceList
+        lead={Option.map(at, (time) => {
+          return momentWords(time, now);
+        })}
+        references={links}
+      />
+    </Entry>
   );
 };
 

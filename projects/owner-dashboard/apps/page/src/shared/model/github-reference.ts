@@ -26,6 +26,17 @@ const ShownReferenceSchema = Schema.Struct({
 });
 
 /**
+ * What a link to an issue or a pull request needs.
+ */
+const shownReference = (kind: 'issues' | 'pull', number: number, label: string) => {
+  return {
+    label,
+    number,
+    url: `${REPOSITORY_URL}/${kind}/${number}`,
+  };
+};
+
+/**
  * An issue or a pull request.
  */
 export type GithubReference = typeof ShownReferenceSchema.Type;
@@ -36,13 +47,24 @@ export type GithubReference = typeof ShownReferenceSchema.Type;
 export const GithubReferenceSchema = StoredReferenceSchema.pipe(
   Schema.decodeTo(ShownReferenceSchema, {
     decode: SchemaGetter.transform(({ label, to: [kind, , number] }) => {
-      return {
-        label: Option.getOrElse(label, () => {
-          return `${number}`;
-        }),
-        number,
-        url: `${REPOSITORY_URL}/${kind}/${number}`,
-      };
+      const shownLabel = Option.getOrElse(label, () => {
+        return `${number}`;
+      });
+
+      return shownReference(kind, number, shownLabel);
+    }),
+    encode: SchemaGetter.forbidden(Function.constant('The page only reads references')),
+  }),
+);
+
+/**
+ * Reads a pull request that is stored as its number alone.
+ */
+export const PullRequestSchema = Schema.Union([Schema.Int, DigitsNumberSchema]).pipe(
+  Schema.check(Schema.isGreaterThan(0)),
+  Schema.decodeTo(ShownReferenceSchema, {
+    decode: SchemaGetter.transform((number) => {
+      return shownReference('pull', number, `Pull request ${number}`);
     }),
     encode: SchemaGetter.forbidden(Function.constant('The page only reads references')),
   }),

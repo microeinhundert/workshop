@@ -20,6 +20,10 @@ _Avoid_: Record, row, entry (a **Log** has entries)
 What happened, the newest first. What somebody still has to do is no part of it.
 _Avoid_: History, feed
 
+**Merge**:
+A pull request that only the **Owner** merges, as it stands on the page: ready, or later in its order. One that publishes a version is a release.
+_Avoid_: PR, approval
+
 **Objection**:
 The **Owner**'s mark on a **Decision** they find wrong. A session reads it at its next look at the page, and the owner can take it back until then.
 _Avoid_: Veto, rejection
@@ -31,3 +35,7 @@ _Avoid_: User, reader (outside of a story)
 **Reference**:
 A link to an issue or a pull request of this repository. A link to anywhere else is none, and the page leaves it out.
 _Avoid_: URL, source
+
+**Tick**:
+The **Owner**'s word that something is done. A session checks it, and then takes the entry from the page.
+_Avoid_: Completion, check-off

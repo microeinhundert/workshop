@@ -1,0 +1,32 @@
+.empty-notice {
+  display: flex;
+  gap: var(--space-entry);
+  padding-block: var(--space-entry);
+
+  &[data-missing='true'] {
+    background: var(--color-owner-later);
+    border-radius: var(--radius-block);
+    padding-inline: var(--space-entry);
+  }
+}
+
+.empty-notice-title {
+  font-size: var(--text-name);
+  font-weight: 600;
+  letter-spacing: var(--spacing-name);
+  line-height: 1.35;
+  margin: 0;
+}
+
+.empty-notice-mark {
+  background: var(--color-ink);
+  block-size: var(--mark-size);
+  border-radius: 50%;
+  color: var(--color-ground);
+  fill: none;
+  flex: none;
+  inline-size: var(--mark-size);
+  padding: var(--stroke-focus);
+  stroke: currentColor;
+  stroke-width: 4;
+}

@@ -71,6 +71,57 @@ Main.test('saves an objection and takes it back, with the focus where it was', a
   });
 });
 
+Main.test('saves a tick, and the undo of its message takes it back', async ({ canvas, step, userEvent }) => {
+  await step('A press ticks the merge', async () => {
+    await userEvent.click(
+      canvas.getByRole('checkbox', {
+        name: 'I merged: Orders close at six',
+      }),
+    );
+    await expect(
+      await canvas.findByRole('checkbox', {
+        name: 'Not merged after all: Orders close at six',
+      }),
+    ).toBeChecked();
+  });
+
+  await step('the undo opens it again', async () => {
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Undo',
+      }),
+    );
+    await expect(
+      await canvas.findByRole('checkbox', {
+        name: 'I merged: Orders close at six',
+      }),
+    ).not.toBeChecked();
+  });
+});
+
+Main.test('leaves open what was opened while the documents change', async ({ canvas, step, userEvent }) => {
+  await step('A press shows what is not tested', async () => {
+    await userEvent.click(
+      canvas.getByRole('button', {
+        name: '2 things not tested yet',
+      }),
+    );
+    await expect(canvas.getByText('On a phone without a network')).toBeVisible();
+  });
+
+  await step('it is still there once another merge is ticked', async () => {
+    await userEvent.click(
+      canvas.getByRole('checkbox', {
+        name: 'I merged: Orders close at six',
+      }),
+    );
+    await canvas.findByRole('checkbox', {
+      name: 'Not merged after all: Orders close at six',
+    });
+    await expect(canvas.getByText('On a phone without a network')).toBeVisible();
+  });
+});
+
 /**
  * On a phone, where a time stands over what happened.
  */
