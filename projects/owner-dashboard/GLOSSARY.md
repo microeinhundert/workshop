@@ -1,0 +1,25 @@
+# Dashboard
+
+The terms of the Dashboard, the owner's private page about the work in this repository (`projects/owner-dashboard/apps/page`, `@microeinhundert/owner-dashboard-page`).
+
+## Language
+
+**Collection**:
+The **Documents** of one kind, stored under one name. The page follows it: it is loading, loaded or, once the store gives it no longer, failed.
+_Avoid_: Table, list
+
+**Document**:
+What a session stores for the page: fields under an ID that the session chose. It is written by hand, so any field can be missing or wrong.
+_Avoid_: Record, row, entry (a **Log** has entries)
+
+**Log**:
+What happened, the newest first. What somebody still has to do is no part of it.
+_Avoid_: History, feed
+
+**Owner**:
+The person the page is for, and its only reader.
+_Avoid_: User, reader (outside of a story)
+
+**Reference**:
+A link to an issue or a pull request of this repository. A link to anywhere else is none, and the page leaves it out.
+_Avoid_: URL, source

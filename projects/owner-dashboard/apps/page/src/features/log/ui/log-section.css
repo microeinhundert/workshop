@@ -1,0 +1,34 @@
+.log-entry {
+  border-block-start: var(--stroke-line) solid var(--color-line);
+  column-gap: var(--space-block);
+  display: grid;
+  padding-block: var(--space-part);
+
+  .shortened-list > &:first-child {
+    border-block-start: 0;
+  }
+
+  @media (min-width: 700px) {
+    grid-template-columns: var(--moment-width) minmax(0, 1fr);
+  }
+}
+
+.log-entry-moment {
+  color: var(--color-ink-quiet);
+  font-size: var(--text-detail);
+}
+
+.log-entry-content {
+  @media (min-width: 700px) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-line) var(--space-block);
+    justify-content: space-between;
+  }
+}
+
+.log-entry-text {
+  margin: 0;
+  max-inline-size: 64ch;
+  text-wrap: pretty;
+}

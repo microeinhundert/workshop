@@ -1,0 +1,48 @@
+import { pressKeys } from '@microeinhundert/storybook/keys';
+import { expect } from 'storybook/test';
+
+import preview from '#.storybook/preview.ts';
+import { Folded } from '#src/shared/ui/folded.tsx';
+
+/**
+ * What most readers can do without. The label says what a press shows.
+ *
+ * @summary Folds away what is not needed at once; what must be read before a step stays in sight instead.
+ */
+const meta = preview.meta({
+  args: {
+    children: 'What was folded away.',
+    label: 'Show earlier',
+  },
+  component: Folded,
+  title: 'Parts/Folded',
+});
+
+/**
+ * As it stands on the page at first.
+ */
+export const Main = meta.story({
+  tags: ['picture'],
+});
+
+Main.test('opens and closes at a press', async ({ canvas, step, userEvent }) => {
+  const button = canvas.getByRole('button', {
+    name: 'Show earlier',
+  });
+
+  await step('A press shows what was folded away', async () => {
+    await userEvent.click(button);
+    await expect(canvas.getByText('What was folded away.')).toBeVisible();
+  });
+
+  await step('the next press folds it away again', async () => {
+    await userEvent.click(button);
+    await expect(canvas.getByText('What was folded away.')).not.toBeVisible();
+  });
+});
+
+Main.test('opens with the keyboard and keeps the focus', async ({ canvas }) => {
+  await pressKeys('{Tab}{Enter}');
+  await expect(canvas.getByText('What was folded away.')).toBeVisible();
+  await expect(canvas.getByRole('button')).toHaveFocus();
+});

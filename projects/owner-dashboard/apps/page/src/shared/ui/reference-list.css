@@ -1,0 +1,21 @@
+.reference-list {
+  color: var(--color-ink-quiet);
+  font-size: var(--text-detail);
+  margin: 0;
+}
+
+.reference-link {
+  color: inherit;
+  text-decoration: underline var(--color-line-strong);
+  text-underline-offset: var(--offset-underline);
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    border-radius: var(--radius-mark);
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: var(--stroke-focus);
+  }
+}

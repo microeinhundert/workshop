@@ -1,0 +1,38 @@
+.folded-label {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: 500 var(--text-detail) / 1.5 var(--font-face);
+  gap: var(--space-word);
+  min-block-size: var(--target);
+  padding: 0;
+
+  /**
+   * An arrow drawn with two borders, which points down, and up when it is open.
+   */
+  &::after {
+    block-size: var(--arrow-size);
+    border: solid var(--color-ink-quiet);
+    border-width: 0 var(--stroke-arrow) var(--stroke-arrow) 0;
+    content: '';
+    flex: none;
+    inline-size: var(--arrow-size);
+    rotate: 45deg;
+    transition: rotate var(--time-answer);
+    translate: 0 -25%;
+  }
+
+  &[aria-expanded='true']::after {
+    rotate: 225deg;
+    translate: 0 25%;
+  }
+
+  &:focus-visible {
+    border-radius: var(--radius-mark);
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: var(--stroke-focus);
+  }
+}

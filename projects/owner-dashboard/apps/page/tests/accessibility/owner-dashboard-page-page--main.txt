@@ -1,0 +1,29 @@
+- main:
+  - region "Log":
+    - heading "Log" [level=2]
+    - list:
+      - listitem:
+        - text: 10:42
+        - paragraph: The basket keeps its bread overnight.
+        - paragraph:
+          - link "Pull request 34":
+            - /url: https://github.com/microeinhundert/workshop/pull/34
+          - text: ","
+          - link "Issue 12":
+            - /url: https://github.com/microeinhundert/workshop/issues/12
+      - listitem:
+        - text: 09:05
+        - paragraph: The first order went through from a phone.
+      - listitem:
+        - text: 14 Apr, 18:10
+        - paragraph: Opening hours can differ on a holiday.
+        - paragraph:
+          - link "Issue 9":
+            - /url: https://github.com/microeinhundert/workshop/issues/9
+      - listitem:
+        - text: 14 Apr, 11:55
+        - paragraph: Pictures of cakes load in half the time.
+      - listitem:
+        - text: 13 Apr, 20:30
+        - paragraph: A receipt can be read aloud by a screen reader.
+    - button "Show earlier"
