@@ -39,19 +39,28 @@ export const withSlashes = (path: string) => {
 };
 
 /**
- * The base path of the deployment, with a slash at each end: the value of {@link BASE_PATH_VARIABLE}, `/` when unset. A
- * program reads it from its own configuration; a build configuration reads it with {@link environmentBasePath}.
+ * The base path of the deployment, with a slash at each end: the value of {@link BASE_PATH_VARIABLE},
+ * `/` when unset. It is read from the program's own configuration, then from the runner of the task
+ * the program runs as (`taskVariables`), so pages built under one base path are never taken for those
+ * of another. A build configuration reads it with {@link environmentBasePath}.
  */
-export const docsBasePath = Config.String(BASE_PATH_VARIABLE).pipe(Config.withDefault('/'), Config.map(withSlashes));
+export const docsBasePath = Effect.gen(function* () {
+  const configProvider = yield* ConfigProvider.ConfigProvider;
+
+  const variables = taskVariables({
+    environment: configProvider,
+  });
+
+  return yield* Config.String(BASE_PATH_VARIABLE).pipe(Config.withDefault('/'), Config.map(withSlashes), Effect.provideService(ConfigProvider.ConfigProvider, variables));
+});
 
 /**
  * The base path of the deployment as the environment gives it when a build configuration is made. Vite and React Router
  * load a configuration outside any application runtime and want its values at once, so the read runs its effect here,
- * each time a factory asks: nothing is read when this module loads. It reads the variables of the task the build runs
- * as, so pages built under one base path are never taken for those of another.
+ * each time a factory asks: nothing is read when this module loads.
  */
 export const environmentBasePath = (): string => {
-  return docsBasePath.pipe(Effect.provideService(ConfigProvider.ConfigProvider, taskVariables()), Effect.runSync);
+  return Effect.runSync(docsBasePath);
 };
 
 /**

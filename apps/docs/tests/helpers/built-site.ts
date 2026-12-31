@@ -1,6 +1,6 @@
 import { Array, Config, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
-import { environmentBasePath } from '#src/app/vite/site-location.ts';
+import { docsBasePath } from '#src/app/vite/site-location.ts';
 import { siteProblem } from '#src/shared/lib/site-problem.ts';
 import type { BuiltPage } from '#src/shared/model/site-links.ts';
 import { BUILT_SITE, INDEX_FILE } from '#src/shared/model/site-sources.ts';
@@ -16,7 +16,8 @@ import { PageFilterMatchesNothing, SiteNotBuilt } from '#tests/helpers/built-sit
  */
 export const builtSiteOf = Effect.fn('builtSiteOf')(function* (app: string) {
   const path = yield* Path.Path;
-  const problem = yield* siteProblem(app, environmentBasePath());
+  const basePath = yield* docsBasePath;
+  const problem = yield* siteProblem(app, basePath);
 
   if (Option.isSome(problem)) {
     return yield* SiteNotBuilt.make({

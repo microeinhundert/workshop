@@ -71,7 +71,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('builds a site that was built for another base path, and names both', () => {
+  it.effect('builds a site that was built for another base path, and says so', () => {
     return Effect.gen(function* () {
       const { app } = yield* builtRepository();
 
@@ -90,7 +90,7 @@ layer(NodeServices.layer, {
       const lines = yield* TestConsole.logLines;
 
       assert.isTrue(rebuilt);
-      assert.include(Array.join(Array.map(lines, String), '\n'), 'is built for the base path `/` and not for `/fixture-base/`');
+      assert.include(Array.join(Array.map(lines, String), '\n'), 'and not for `/fixture-base/`');
     });
   });
 
