@@ -31,9 +31,9 @@ namespace Perihelion
 
 		/**
 		 * Places every head at rest on its target, as a head stands after it
-		 * has had time to settle, with the heads' clock at a moment, seconds.
+		 * has had time to settle, with the heads' clock at a reading.
 		 */
-		void Settle(TConstArrayView<FFixtureState> Targets, double Moment);
+		void Settle(TConstArrayView<FFixtureState> Targets, FDeviceSeconds Moment);
 
 		/**
 		 * Runs every head one step toward its target, and the heads' clock with them. Whether any head is still moving,
@@ -48,10 +48,10 @@ namespace Perihelion
 		void Show(TArrayView<FFixtureState> Targets, double Seconds) const;
 
 		/**
-		 * The heads' clock a span of seconds after the last run, seconds:
-		 * the rig's devices' clock (`FShowFrame::DeviceSeconds`).
+		 * The heads' clock a span of seconds after the last run: the
+		 * rig's devices' clock (`FShowFrame::DeviceSeconds`).
 		 */
-		double ClockAt(double Seconds) const;
+		FDeviceSeconds ClockAt(double Seconds) const;
 
 	private:
 		struct FMotorTargets;
@@ -238,9 +238,9 @@ namespace Perihelion
 		TArray<FHead> Heads;
 
 		/**
-		 * The heads' clock, seconds: the time they have run since they were settled,
+		 * The heads' clock: the time they have run since they were settled,
 		 * from the moment they were settled at. The rig's strobes flash on it.
 		 */
-		double Clock = 0.0;
+		FDeviceSeconds Clock;
 	};
 }

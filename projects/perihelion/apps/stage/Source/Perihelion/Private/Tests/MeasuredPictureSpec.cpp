@@ -76,7 +76,7 @@ void FMeasuredPictureSpec::Define()
 		// The opening, a crossing of two acts, the drop, and the last act on its way into the first.
 		for (const double Seconds : {2.0, 14.5, 47.0, 89.5})
 		{
-			FShowFrame Frame = Programmer.FrameUnderHeads(Programmer.StateAt({.Seconds = Seconds}, 1.0), Seconds, 0.0);
+			FShowFrame Frame = Programmer.FrameUnderHeads(Programmer.StateOver(Score::StateAt(Seconds), 1.0), FDeviceSeconds(Seconds), 0.0);
 			Programmer.LayHeadsAndScreens(Frame, Measured);
 			Alike += Frame.Picture == Score::FrameAt(Seconds).Picture ? 1 : 0;
 		}
@@ -96,14 +96,14 @@ void FMeasuredPictureSpec::Define()
 			FPerihelionFixture Head;
 			Head.Id = 1;
 			Head.Parameters.Dimmer = FPerihelionNumbers::Hard(0.5);
-			Programmer.Program(FPerihelionFixtures{{Head}}, 0.0);
+			Programmer.Program(FPerihelionFixtures{{Head}}, Score::RigFrom(Score::StateAt(0.0)).Fixtures);
 
 			/**
 			 * The frame of a step, its light kept in a memory.
 			 */
 			const auto FrameAt = [&Programmer, First](const int32 Step, FMeasuredPicture& Measured) {
-				const double Seconds = ShowSteps::Wrapped(ShowSteps::MomentOf(First + Step));
-				FShowFrame Frame = Programmer.FrameUnderHeads(Programmer.StateAt({.Seconds = Seconds}, 1.0), Seconds, 0.0);
+				const double Seconds = ShowSteps::MomentOf(First + Step);
+				FShowFrame Frame = Programmer.FrameUnderHeads(Programmer.StateOver(Score::StateAt(Seconds), 1.0), FDeviceSeconds(Seconds), 0.0);
 				Programmer.LayHeadsAndScreens(Frame, Measured);
 
 				return Frame;

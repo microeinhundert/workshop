@@ -21,12 +21,13 @@
 #include "PerihelionTransport.h"
 #include "PerihelionTrusses.h"
 #include "PerihelionViewCommand.h"
-#include "Score.h"
+#include "Score/ScoreSource.h"
 #include "ShowFrame.h"
 #include "Stage/ConfettiMemory.h"
 #include "Stage/FlashForecaster.h"
 #include "Stage/MeasuredPicture.h"
 #include "Stage/PicturesAhead.h"
+#include "Stage/Playback.h"
 #include "Stage/Programmer.h"
 #include "Stage/RoomLights.h"
 #include "Stage/ShowMoment.h"
@@ -36,7 +37,7 @@ namespace Perihelion
 	struct FWallName;
 
 	/**
-	 * The stage's lighting desk: playback (the built-in score at the transport's moment), the
+	 * The stage's lighting desk: playback (a score at the transport's moment, or the opening before it), the
 	 * programmer the Director's values go into, and the View. Everything it shows follows from the
 	 * commands and the time advanced alone, never from the wall clock, so the same commands always
 	 * give the same show. It takes commands as their boundary checked them, every number finite and in
@@ -45,11 +46,6 @@ namespace Perihelion
 	class FDesk
 	{
 	public:
-		/**
-		 * How long one act lasts, seconds.
-		 */
-		static constexpr double ActSeconds = Score::LoopSeconds / ActCount;
-
 		/**
 		 * The longest step one advance takes on the timeline, seconds,
 		 * so a hitch of the game thread does not jump the show.
@@ -243,7 +239,7 @@ namespace Perihelion
 		uint32 Jumps() const;
 
 		/**
-		 * The transport's moment, seconds, from 0 up to the score's 90; 0 while the opening plays.
+		 * The transport's moment, seconds, from 0 up to the score's length; 0 while the opening plays.
 		 */
 		double Seconds() const;
 
@@ -269,7 +265,7 @@ namespace Perihelion
 		FPerihelionFlashes Flashes() const;
 
 		/**
-		 * What the stage shows now: the score's frame at the transport's moment, for the View's set, with the
+		 * What the stage shows now: playback's frame at the desk's moment, for the View's set, with the
 		 * programmer over it, and every head, truss and View's exposure where its mechanics have it.
 		 */
 		FShowFrame Frame() const;
@@ -319,9 +315,10 @@ namespace Perihelion
 		static constexpr double PreRollSeconds = 6.0;
 
 		/**
-		 * Sets up the desk at the score's start, its heads at rest on their targets there.
+		 * Sets up the desk at the start of a score, the built-in one where it is
+		 * given none, its heads at rest on their targets there.
 		 */
-		FDesk();
+		explicit FDesk(TSharedRef<const IScoreSource> InScore = Score::BuiltIn());
 
 	private:
 		/**
@@ -336,8 +333,8 @@ namespace Perihelion
 		double MoveOn(double World);
 
 		/**
-		 * The show state the stage plays at a moment: the opening's with the name it shows,
-		 * or the score's, its tempo times the rate, with the programmer's fields over it.
+		 * The show state the stage plays at a moment: playback's, its tempo
+		 * times the rate, with the programmer's fields over it.
 		 */
 		FShowState ShowStateAt(const FShowMoment& Moment) const;
 
@@ -354,10 +351,10 @@ namespace Perihelion
 		FShowMoment StepMoment() const;
 
 		/**
-		 * Takes the heads' targets, the hoists' heights, the exposures and the room's lights at a moment and at one of
-		 * the devices' clock, seconds: what playback and the programmer ask of them.
+		 * Takes the heads' targets, the hoists' heights, the exposures and the room's lights at a moment and at a
+		 * reading of the devices' clock: what playback and the programmer ask of them.
 		 */
-		void TargetAt(const FShowMoment& Moment, double DeviceSeconds);
+		void TargetAt(const FShowMoment& Moment, FDeviceSeconds DeviceSeconds);
 
 		/**
 		 * Takes the same from a frame of what playback and the programmer ask.
@@ -365,23 +362,23 @@ namespace Perihelion
 		void Target(FShowFrame&& Frame);
 
 		/**
-		 * What playback and the programmer ask of the stage at a moment and at one of the
-		 * devices' clock, seconds. It writes nothing but `Picture`, the light of the screens
+		 * What playback and the programmer ask of the stage at a moment and at a reading of the
+		 * devices' clock. It writes nothing but `Picture`, the light of the screens
 		 * the caller keeps, so several threads may ask for frames at once, each with its own.
 		 */
-		FShowFrame AskedAt(const FShowMoment& Moment, double DeviceSeconds, FMeasuredPicture& Picture) const;
+		FShowFrame AskedAt(const FShowMoment& Moment, FDeviceSeconds DeviceSeconds, FMeasuredPicture& Picture) const;
 
 		/**
 		 * The same with the heads and the screens as playback has them,
 		 * and without the screens' light (`FProgrammer::FrameUnderHeads`).
 		 */
-		FShowFrame UnderHeadsAt(const FShowMoment& Moment, double DeviceSeconds) const;
+		FShowFrame UnderHeadsAt(const FShowMoment& Moment, FDeviceSeconds DeviceSeconds) const;
 
 		/**
-		 * Has the room's lights play the step that ends on a moment of
-		 * the devices' clock, seconds, as the last targets ask them.
+		 * Has the room's lights play the step that ends on a reading
+		 * of the devices' clock, as the last targets ask them.
 		 */
-		void PlayLights(double DeviceSeconds);
+		void PlayLights(FDeviceSeconds DeviceSeconds);
 
 		/**
 		 * Looks ahead whether the limit on flicker will leave a flash out of what the desk is now asked for, after a
@@ -433,7 +430,7 @@ namespace Perihelion
 		 * before one is the device's shot just before it started. `Shot` is the device's place in
 		 * `EffectDevices::ShotsOf`'s order, and `DevicesAt` the devices as the show has them at a moment.
 		 */
-		EffectDevices::FDeviceFirings FiringsUpTo(const FDeviceShot& Latest, int32 Shot, double Clock, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const;
+		EffectDevices::FDeviceFirings FiringsUpTo(const FDeviceShot& Latest, int32 Shot, FDeviceSeconds Clock, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const;
 
 		/**
 		 * Has the desk remember the confetti cannons as the show's moment has them.
@@ -441,10 +438,10 @@ namespace Perihelion
 		void FollowConfetti();
 
 		/**
-		 * The devices with each shot the transport's moment holds aged to a reading of the devices' clock, seconds:
+		 * The devices with each shot the transport's moment holds aged to a reading of the devices' clock:
 		 * running on while the desk holds, standing under a capture's hold.
 		 */
-		FEffectDevicesState AgedDevices(FEffectDevicesState Devices, double DeviceSeconds) const;
+		FEffectDevicesState AgedDevices(FEffectDevicesState Devices, FDeviceSeconds DeviceSeconds) const;
 
 		/**
 		 * Where the show is, whether it plays and how fast.
@@ -452,7 +449,7 @@ namespace Perihelion
 		struct FTransport
 		{
 			/**
-			 * The moment on its timeline, seconds, from 0 up to 90.
+			 * The moment on its timeline, seconds, from 0 up to the score's length.
 			 */
 			double Seconds = FPerihelionTransport::LaunchSeconds;
 
@@ -466,6 +463,11 @@ namespace Perihelion
 			 */
 			double Rate = 1.0;
 		};
+
+		/**
+		 * What plays: the score, and the opening with the name the last one shows.
+		 */
+		FPlayback Playback;
 
 		/**
 		 * The transport.
@@ -486,11 +488,6 @@ namespace Perihelion
 		 * How long ago the opening began, seconds (`FShowMoment::OpeningSeconds`).
 		 */
 		TOptional<double> OpeningSeconds;
-
-		/**
-		 * The name the last opening shows on the LED wall; null where it was given none.
-		 */
-		TSharedPtr<const FWallName> OpeningName;
 
 		/**
 		 * The ID of the announcement that goes with the last opening; empty where it was given none.
@@ -540,10 +537,10 @@ namespace Perihelion
 		FFlashForecaster Forecaster;
 
 		/**
-		 * The devices' clock when the show last moved or was set to a moment,
-		 * seconds: since then a flash of the score runs on by itself.
+		 * The devices' clock when the show last moved or was set to a
+		 * moment: since then a flash of the score runs on by itself.
 		 */
-		double StoodSince = 0.0;
+		FDeviceSeconds StoodSince;
 
 		/**
 		 * Where the rails, the flown battens and the baffles really hang.

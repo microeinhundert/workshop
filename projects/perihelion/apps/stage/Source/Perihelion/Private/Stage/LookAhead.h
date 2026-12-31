@@ -4,6 +4,7 @@
 
 #include "Stage/MeasuredPicture.h"
 #include "Stage/PicturesAhead.h"
+#include "Stage/Playback.h"
 #include "Stage/Programmer.h"
 #include "Stage/RoomLights.h"
 
@@ -19,6 +20,11 @@ namespace Perihelion
 		 * The programmer.
 		 */
 		FProgrammer Programmer;
+
+		/**
+		 * What the desk plays.
+		 */
+		FPlayback Playback;
 
 		/**
 		 * The room's lights as the desk has played them.
@@ -42,19 +48,14 @@ namespace Perihelion
 		FFlickerLimit::FStep Step;
 
 		/**
-		 * The show's moment, seconds.
+		 * The moment it looks from. Where the opening's hit rings on in the show there, the rig plays it on too.
 		 */
-		double Seconds = 0.0;
+		FShowMoment From;
 
 		/**
 		 * How fast the show runs on, a multiple of real time; 0 where it stands.
 		 */
 		double Rate = 0.0;
-
-		/**
-		 * Whether the opening's hit rings on in the show from that moment, so that the rig plays it on too.
-		 */
-		bool bIsRinging = false;
 
 		/**
 		 * The light of the pictures to come; none where none moves.

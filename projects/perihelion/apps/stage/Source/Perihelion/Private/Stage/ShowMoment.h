@@ -1,7 +1,8 @@
 #pragma once
 
+#include "CoreMinimal.h"
+
 #include "Score/Opening.h"
-#include "Stage/ShowSteps.h"
 
 namespace Perihelion
 {
@@ -13,7 +14,7 @@ namespace Perihelion
 	struct FShowMoment
 	{
 		/**
-		 * The show's moment, seconds, from 0 up to the score's 90; 0 all through the opening.
+		 * The show's moment, seconds, from 0 up to its score's length; 0 all through the opening.
 		 */
 		double Seconds = 0.0;
 
@@ -37,28 +38,6 @@ namespace Perihelion
 		double Position() const
 		{
 			return OpeningSeconds.Get(Seconds);
-		}
-
-		/**
-		 * Another moment of the same run, by its place on that clock, seconds. Nothing comes before the opening's
-		 * start, and out of it the show plays on; without one, the show's loop goes round.
-		 */
-		FShowMoment At(const double Position) const
-		{
-			if (!OpeningSeconds.IsSet())
-			{
-				return {.Seconds = ShowSteps::Wrapped(Position)};
-			}
-
-			const double Run = FMath::Max(Position, 0.0);
-			const double InShow = FMath::Max(Run - Opening::LengthSeconds, 0.0);
-
-			if (InShow >= Opening::RingSeconds)
-			{
-				return {.Seconds = ShowSteps::Wrapped(InShow)};
-			}
-
-			return {.Seconds = InShow, .OpeningSeconds = Run};
 		}
 	};
 }

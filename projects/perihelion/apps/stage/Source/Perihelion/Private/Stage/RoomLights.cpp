@@ -93,7 +93,7 @@ namespace Perihelion
 		}
 	}
 
-	void FRoomLights::Ask(const FShowFrame& Frame, const double DeviceSeconds, const double Span, FAsked& Asked)
+	void FRoomLights::Ask(const FShowFrame& Frame, const FDeviceSeconds DeviceSeconds, const double Span, FAsked& Asked)
 	{
 		Asked.Sources.SetNum(LightCount);
 
@@ -111,7 +111,7 @@ namespace Perihelion
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
 			const FFixtureState& Head = Frame.Fixtures[Id];
-			const FFlash Flash = FixtureOptics::FlashIn(Head.ShutterMode, Head.StrobeRate, Id, DeviceSeconds, Span);
+			const FFlash Flash = FixtureOptics::FlashIn(Head.ShutterMode, Head.StrobeRate, Id, DeviceSeconds.Value, Span);
 			Take(Id, RigLights::Output(Head) / FixtureCount, 1.0 / FixtureCount, Flash.Light, Flash.BeganAt);
 		}
 
@@ -119,7 +119,7 @@ namespace Perihelion
 		{
 			const FStrobeState& Strobe = Frame.Strobes[Index];
 			const FFlash Flash = StrobeField::FlashIn(Strobe, Index, Span);
-			Take(FixtureCount + Index, StrobeField::ShareOf(StrobeField::AskedOf(Strobe)), 1.0 / StrobeCount, Flash.Light, Flash.BeganAt ? DeviceSeconds - Strobe.SinceStart + *Flash.BeganAt : Flash.BeganAt);
+			Take(FixtureCount + Index, StrobeField::ShareOf(StrobeField::AskedOf(Strobe)), 1.0 / StrobeCount, Flash.Light, Flash.BeganAt ? DeviceSeconds.Value - Strobe.SinceStart + *Flash.BeganAt : Flash.BeganAt);
 		}
 
 		for (int32 Line = 0; Line < PixelLineCount; ++Line)
@@ -288,6 +288,7 @@ namespace Perihelion
 			Frame.Picture = Step.Picture;
 			Frame.HeldPictureClock = Step.Show.Clock;
 			Frame.Show.Screens = Step.Show.Screens;
+			Frame.Show.Source = Step.Show.Source;
 			Frame.PixelTubes = Step.PixelTubes;
 			Passed = Shown;
 		}

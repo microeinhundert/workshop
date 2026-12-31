@@ -253,14 +253,14 @@ namespace Perihelion::CrowdMotion
 	double MusicEnergy(int32 Beat);
 
 	/**
-	 * Whether a beat of the score, 0 to its last, is one of the opening's for an
-	 * audience that stands in it or came out of it (`FCrowdState::bIsFromOpening`).
+	 * Whether a beat of the score, 0 to its last, is one the audience stands
+	 * waiting for the show through (`FCrowdState::StoodBeats`).
 	 */
-	bool IsOpeningBeat(int32 Beat, const FCrowdState& Desk);
+	bool IsWaitingBeat(int32 Beat, const FCrowdState& Desk);
 
 	/**
-	 * The energy the hall has at a beat of the score, 0 to 1: the desk's where it holds one, the opening's, in which
-	 * everyone stands and looks and the phones are up, and the music's otherwise.
+	 * The energy the hall has at a beat of the score, 0 to 1: the desk's where it holds one, that of an audience that
+	 * waits, in which everyone stands and looks and the phones are up, and the music's otherwise.
 	 */
 	double EnergyAt(int32 Beat, const FCrowdState& Desk);
 

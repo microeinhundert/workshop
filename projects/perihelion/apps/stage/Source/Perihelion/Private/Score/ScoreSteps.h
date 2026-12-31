@@ -7,8 +7,8 @@
 #include "ShowFrame.h"
 
 /**
- * The steps `FrameFrom` builds a frame with, one part of the rig each: the module's own, for the programmer, which
- * re-derives what a held truss carries, and for the specs.
+ * The steps the built-in score builds a frame with, one part of the
+ * rig each: the module's own, and for the opening and the specs.
  */
 namespace Perihelion::Score
 {
@@ -69,8 +69,7 @@ namespace Perihelion::Score
 	FStrobeState StrobeAt(const FShowState& State, int32 Strobe);
 
 	/**
-	 * `FrameFrom`'s frame but for the light of the screens (`FShowFrame::Picture`), which is black: it takes as long to
-	 * measure as the rest of the frame, and pictures laid over the show's give another.
+	 * `FrameFrom`'s frame but for the light of the screens (`IPlaybackSource::RigFrom`).
 	 */
 	FShowFrame RigFrom(const FShowState& State);
 }

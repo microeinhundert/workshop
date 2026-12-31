@@ -6,11 +6,13 @@
 #include "RigLights.h"
 #include "Score/BeamLook.h"
 #include "Score/Envelope.h"
+#include "Score/FieldCue.h"
 #include "Score/KeyLight.h"
 #include "Score/OpeningCrossing.h"
 #include "Score/OpeningGlitch.h"
 #include "Score/OpeningHeart.h"
 #include "Score/OpeningIgnition.h"
+#include "Score/OpeningSource.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSteps.h"
 #include "VenueLayout.h"
@@ -127,6 +129,12 @@ namespace Perihelion::Opening
 		constexpr double StandingBackBeats = 5.0;
 
 		/**
+		 * The strobes' part of the hit: the whole field once, row after row with the front
+		 * that runs down the hall, with a tail that dies away in the fireballs' light.
+		 */
+		constexpr FFieldCue StrobesHit = {.TailSeconds = 0.3, .Beats = 1.0};
+
+		/**
 		 * Beats in seconds.
 		 */
 		constexpr double SecondsOf(const double Beats)
@@ -198,24 +206,22 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * A rail: the show's own wave run back from its first beat, rising to it.
+		 * A rail under where the show's own wave has it as it runs up to the first beat, rising to it.
 		 */
-		FTrussState RailIn(const double Beat, const FRail& Rail)
+		FTrussState RailIn(const double Beat, FTrussState State)
 		{
-			FTrussState State = RailAt(Beat - Beats, Rail);
 			State.Height -= RailRise * (1.0 - Flown(Beat, 0.0));
 
 			return State;
 		}
 
 		/**
-		 * A flown batten, level where it waits and leaning into the show's
-		 * opening pose as it rises, the bank nearest the stage first.
+		 * A flown batten of a bank, level where it waits and leaning into the
+		 * show's opening pose as it rises, the bank nearest the stage first.
 		 */
-		FTrussState FlownIn(const double Beat, const FFlownBatten& Batten)
+		FTrussState FlownIn(const double Beat, const int32 Bank, FTrussState State)
 		{
-			const double Way = Flown(Beat, Batten.Bank);
-			FTrussState State = FlownAt(0.0, Batten);
+			const double Way = Flown(Beat, Bank);
 			State.Height -= FlownRise * (1.0 - Way);
 			State.Tilt *= Way;
 			State.Travel = WaitingTravel * (1.0 - Way);
@@ -265,12 +271,11 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * A head: its look, and from the ring on its way onto the mark it has in the show's first look,
-		 * where a head without a look stands all along, with the flags in for the light of the hit.
+		 * A head: its look, and from the ring on its way onto the mark its channels have in the show's first
+		 * look, where a head without a look stands all along, with the flags in for the light of the hit.
 		 */
-		FFixtureState HeadIn(const double Beat, const FShowState& First, const FRigFixture& Fixture, const FTrussState& Carrier)
+		FFixtureState HeadIn(const double Beat, FFixtureState Channels, const FRigFixture& Fixture, const FTrussState& Carrier)
 		{
-			FFixtureState Channels = FixtureAt(First, Fixture, Carrier);
 			Channels.Dimmer = 0.0;
 
 			if (LightsThePerformer(Fixture))
@@ -337,25 +342,26 @@ namespace Perihelion::Opening
 		}
 	}
 
-	FShowState StateAt(const double Seconds)
+	FShowState StateInto(const IScoreSource& Into, const double Seconds)
 	{
 		const double Beat = BeatsOf(Seconds);
 		FShowState State;
 
 		if (Seconds >= LengthSeconds)
 		{
-			State = Score::StateAt(Seconds - LengthSeconds);
+			State = Into.StateAt(Into.Wrapped(Seconds - LengthSeconds));
 		}
 		else
 		{
-			State.Clock = ClockAt(LoopSeconds - LengthSeconds + Seconds);
+			State.Clock = Into.StateAt(Into.Wrapped(Into.LengthSeconds() - LengthSeconds + Seconds)).Clock;
 			State.Clock.Act = 0;
 			State.Clock.Pulse = 0.0;
 			State.Palette = {.Primary = ScoreColors::FromHex(Fire), .Secondary = ScoreColors::FromHex(Depths)};
 			State.Screens.Primary = State.Palette.Primary;
 			State.Screens.Secondary = State.Palette.Secondary;
 			// The baffles close the space over the stage, as the show finds them.
-			State.BafflesDown = BafflesDownAt(0.0);
+			State.BafflesDown = Into.StateAt(0.0).BafflesDown;
+			State.bIsProgrammable = false;
 		}
 
 		State.OpeningSeconds = Seconds;
@@ -364,38 +370,57 @@ namespace Perihelion::Opening
 		return State;
 	}
 
+	FShowState StateAt(const double Seconds)
+	{
+		static const TSharedRef<const FOpeningSource> Source = MakeShared<FOpeningSource>(BuiltIn());
+
+		return Source->StateAt(Seconds);
+	}
+
 	bool IsPlaying(const FShowState& State)
 	{
 		return State.OpeningSeconds.IsSet() && *State.OpeningSeconds < LengthSeconds;
 	}
 
-	FShowFrame RigFrom(const FShowState& State)
+	void Hang(const IScoreSource& Into, FShowFrame& Frame)
 	{
-		const double Beat = BeatsOf(State.OpeningSeconds.Get(0.0));
-		const FShowState First = Score::StateAt(0.0);
-		FShowFrame Frame;
-		Frame.Show = State;
-		Frame.DeviceSeconds = State.Clock.Seconds;
-		Frame.Crowd.bIsFromOpening = true;
-		Frame.Crowd.Filmed = FilmedAt(Beat);
+		const double Beat = BeatsOf(Frame.Show.OpeningSeconds.Get(0.0));
+		const FShowFrame RunningUp = Into.HungFrom(Into.StateAt(Frame.Show.Clock.Seconds));
+		const FShowFrame First = Into.HungFrom(Into.StateAt(0.0));
 
-		for (const FRail& Rail : RigLayout::Rails())
+		for (int32 Rail = 0; Rail < RailCount; ++Rail)
 		{
-			Frame.Rails[Rail.Index] = RailIn(Beat, Rail);
+			Frame.Rails[Rail] = RailIn(Beat, RunningUp.Rails[Rail]);
 		}
 
 		for (const FFlownBatten& Batten : RigLayout::FlownBattens())
 		{
-			Frame.Flown[Batten.Index] = FlownIn(Beat, Batten);
+			Frame.Flown[Batten.Index] = FlownIn(Beat, Batten.Bank, First.Flown[Batten.Index]);
 		}
+	}
+
+	void Light(const IScoreSource& Into, FShowFrame& Frame)
+	{
+		const double Beat = BeatsOf(Frame.Show.OpeningSeconds.Get(0.0));
+		FShowFrame First;
+		First.Show = Into.StateAt(0.0);
+		First.Rails = Frame.Rails;
+		First.Flown = Frame.Flown;
+		Into.Light(First, {});
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
 			const FRigFixture& Fixture = RigLayout::Fixtures()[Id];
-			Frame.Fixtures[Id] = HeadIn(Beat, First, Fixture, RigLayout::CarrierState(Frame, Fixture.Carrier));
+			Frame.Fixtures[Id] = HeadIn(Beat, First.Fixtures[Id], Fixture, RigLayout::CarrierState(Frame, Fixture.Carrier));
 		}
 
-		return Frame;
+		Frame.Crowd.StoodBeats = Beats;
+		Frame.Crowd.Filmed = FilmedAt(Beat);
+	}
+
+	FShowFrame RigFrom(const FShowState& State)
+	{
+		return IPlaybackSource::Of(State).RigFrom(State);
 	}
 
 	double FlaresAt(const FShowState& State)
@@ -445,7 +470,7 @@ namespace Perihelion::Opening
 			return;
 		}
 
-		Frame.Crowd.bIsFromOpening = true;
+		Frame.Crowd.StoodBeats = Beats;
 		const FLinearColor Blaze = ScoreColors::FromHex(Fire);
 		const FixtureColor::FFilters FireFlags = FixtureColor::FiltersFor(Blaze, Personalities::Profile);
 
@@ -488,6 +513,11 @@ namespace Perihelion::Opening
 		for (FLaserState& Laser : Frame.Lasers)
 		{
 			Laser.Level *= Envelope::SoftFade(Beat, StandingBackBeats, RingBeats);
+		}
+
+		for (int32 Strobe = 0; Strobe < StrobeCount && Beat < EndOf(StrobesHit); ++Strobe)
+		{
+			Frame.Strobes[Strobe] = StrobeIn(StrobesHit, Beat, Strobe);
 		}
 
 		for (int32 Place = 0; Place < PixelTubeCount; ++Place)

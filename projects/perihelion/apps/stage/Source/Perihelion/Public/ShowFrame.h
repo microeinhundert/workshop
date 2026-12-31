@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 
 #include "Backdrop.h"
+#include "DeviceSeconds.h"
 #include "PanelsLight.h"
 #include "ScreenUse.h"
 #include "Views.h"
@@ -15,6 +16,7 @@
  */
 namespace Perihelion
 {
+	class IPlaybackSource;
 	struct FWallName;
 
 	/**
@@ -831,6 +833,18 @@ namespace Perihelion
 		 * the crowd) moves on into the show's first beat without a jump.
 		 */
 		TOptional<double> OpeningSeconds;
+
+		/**
+		 * What plays the state (`PlaybackSource.h`), which gives the rest of its frame and its
+		 * pictures. Null in a state nothing played, over which the built-in score's looks lie.
+		 */
+		TSharedPtr<const IPlaybackSource> Source;
+
+		/**
+		 * Whether what the programmer holds lies over it. Over the
+		 * opening it does not: it waits for the show's first beat.
+		 */
+		bool bIsProgrammable = true;
 	};
 
 	/**
@@ -1405,10 +1419,10 @@ namespace Perihelion
 		double Energy = 0.0;
 
 		/**
-		 * Whether the opening plays or led into the show a moment ago: the audience stood and filmed through its beats,
-		 * which are the last of the score's loop on the show's clock.
+		 * Through how many of the last beats of the score's loop, on the show's clock, the audience
+		 * stood and filmed what came before the show, as it does through the opening; 0 where nothing did.
 		 */
-		bool bIsFromOpening = false;
+		int32 StoodBeats = 0;
 
 		/**
 		 * How bright what the audience films is, a share of a lit stage, 0 to 1: the screens of its phones show it.
@@ -1463,7 +1477,7 @@ namespace Perihelion
 		 * with their timecode stopped, and still in a capture's hold (`FDesk::Freeze`). What a device
 		 * does on its own while the show stands (an effect device's shot running out) runs on it.
 		 */
-		double DeviceSeconds = 0.0;
+		FDeviceSeconds DeviceSeconds;
 
 		/**
 		 * The rails, from x = -30 m (the audience's left) to x = 30 m.

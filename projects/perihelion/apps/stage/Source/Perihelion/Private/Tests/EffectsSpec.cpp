@@ -670,7 +670,7 @@ void FEffectsSpec::Define()
 				for (const FDesk* const Other : {&Played, &Detoured})
 				{
 					const EffectDevices::FDeviceFirings& Record = Other->DeviceFirings()[Shot];
-					TestEqual(FString::Printf(TEXT("shot %d's latest firing, on the devices' clock"), Shot), Record.LatestFiredAt, Straight.DeviceFirings()[Shot].LatestFiredAt);
+					TestEqual(FString::Printf(TEXT("shot %d's latest firing, on the devices' clock"), Shot), Record.LatestFiredAt.Value, Straight.DeviceFirings()[Shot].LatestFiredAt.Value);
 					TestEqual(FString::Printf(TEXT("shot %d's earlier valve time, s"), Shot), Record.EarlierOnSeconds, Straight.DeviceFirings()[Shot].EarlierOnSeconds);
 				}
 			}

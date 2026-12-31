@@ -9,7 +9,6 @@
 namespace Perihelion
 {
 	using ShowSteps::MomentOf;
-	using ShowSteps::Wrapped;
 
 	namespace
 	{
@@ -47,20 +46,21 @@ namespace Perihelion
 		}
 	}
 
-	FDesk::FDesk()
+	FDesk::FDesk(TSharedRef<const IScoreSource> InScore) : Playback(MoveTemp(InScore))
 	{
+		const FDeviceSeconds Start(Transport.Seconds);
 		HeadTargets.SetNum(FixtureCount);
 		Asked = MakeUnique<FShowFrame>();
-		TargetAt(Now(), Transport.Seconds);
-		Heads.Settle(HeadTargets, Transport.Seconds);
-		PlayLights(Transport.Seconds);
+		TargetAt(Now(), Start);
+		Heads.Settle(HeadTargets, Start);
+		PlayLights(Start);
 		Hoists.Settle(HoistHeights, HoistHeights, MechanicsStepSeconds);
 		Exposures.Settle(ExposuresAsked);
 	}
 
 	void FDesk::SetTransport(const FPerihelionTransport& Command)
 	{
-		const double Seconds = Command.Seconds ? Wrapped(*Command.Seconds) : Transport.Seconds;
+		const double Seconds = Command.Seconds ? Playback.Wrapped(*Command.Seconds) : Transport.Seconds;
 		const bool bIsJump = Command.Seconds && (OpeningSeconds || Seconds != Transport.Seconds);
 		bIsFrozen = false;
 		bWaitsToPlay = false;
@@ -84,22 +84,22 @@ namespace Perihelion
 
 	void FDesk::StartShow(const FShowMoment& From, TSharedPtr<const FWallName> Name, FString Announcement)
 	{
-		OpeningName = MoveTemp(Name);
+		Playback.NameOpening(MoveTemp(Name));
 		OpeningAnnouncement = MoveTemp(Announcement);
 		bIsFrozen = false;
 		Transport.bIsPlaying = bIsWarningGiven;
 		bWaitsToPlay = !bIsWarningGiven;
-		JumpTo(From.At(From.Position()));
+		JumpTo(Playback.MomentAt(From, From.Position()));
 	}
 
 	void FDesk::NameOpening(TSharedPtr<const FWallName> Name)
 	{
-		if (Name == OpeningName)
+		if (Name == Playback.OpeningName())
 		{
 			return;
 		}
 
-		OpeningName = MoveTemp(Name);
+		Playback.NameOpening(MoveTemp(Name));
 		Retarget();
 		++Changes;
 	}
@@ -126,7 +126,7 @@ namespace Perihelion
 
 		if (Moment.Position() < Opening::LengthSeconds - SkippedSeconds)
 		{
-			JumpTo(Moment.At(Opening::LengthSeconds - SkippedSeconds));
+			JumpTo(Playback.MomentAt(Moment, Opening::LengthSeconds - SkippedSeconds));
 		}
 	}
 
@@ -156,8 +156,9 @@ namespace Perihelion
 
 	EPerihelionFlashForecast FDesk::SetFixtures(const FPerihelionFixtures& Command)
 	{
-		// The beat of the step the wheels last heard of the show at, so taking hold turns none.
-		Programmer.Program(Command, ShowStateAt({.Seconds = StepMoment().Seconds}).Clock.Beat);
+		// The heads of the step the wheels last heard of the show at, so taking hold turns none.
+		const FShowState Shown = ShowStateAt({.Seconds = StepMoment().Seconds});
+		Programmer.Program(Command, IPlaybackSource::Of(Shown).RigFrom(Shown).Fixtures);
 		Retarget();
 		++Changes;
 
@@ -313,9 +314,7 @@ namespace Perihelion
 
 	void FDesk::NextAct()
 	{
-		const int32 CurrentAct = Now().IsOpening() ? INDEX_NONE : FMath::FloorToInt32(Transport.Seconds / ActSeconds);
-
-		JumpTo({.Seconds = Wrapped((CurrentAct + 1) * ActSeconds + NextActEntrySeconds)});
+		JumpTo({.Seconds = Playback.Wrapped(Playback.NextActAfter(Now()) + NextActEntrySeconds)});
 	}
 
 	void FDesk::JumpTo(const FShowMoment& Moment)
@@ -370,7 +369,7 @@ namespace Perihelion
 			const bool bAreHeadsMoving = Heads.Run(HeadTargets);
 			const bool bAreExposuresMoving = Exposures.Run(ExposuresAsked, MechanicsStepSeconds);
 			SinceStep -= MechanicsStepSeconds;
-			const double DeviceSeconds = Heads.ClockAt(0.0);
+			const FDeviceSeconds DeviceSeconds = Heads.ClockAt(0.0);
 			StoodSince = bIsShowMoving ? DeviceSeconds : StoodSince;
 			TargetAt(StepMoment(), DeviceSeconds);
 			PlayLights(DeviceSeconds);
@@ -408,7 +407,7 @@ namespace Perihelion
 		const FShowMoment Before = Now();
 		const double InOpening = Before.IsOpening() ? FMath::Min(World, Opening::LengthSeconds - Before.Position()) : 0.0;
 		const double Moved = InOpening + (World - InOpening) * Transport.Rate;
-		const FShowMoment After = Before.At(Before.Position() + Moved);
+		const FShowMoment After = Playback.MomentAt(Before, Before.Position() + Moved);
 		Transport.Seconds = After.Seconds;
 		OpeningSeconds = After.OpeningSeconds;
 		constexpr double NameSeconds = Opening::NameBeat * 60.0 / Score::Tempo;
@@ -543,7 +542,7 @@ namespace Perihelion
 	{
 		const FShowMoment Moment = Now();
 
-		return Moment.IsOpening() ? Wrapped(Moment.Position() - Opening::LengthSeconds) : Moment.Seconds;
+		return Moment.IsOpening() ? Playback.Wrapped(Moment.Position() - Opening::LengthSeconds) : Moment.Seconds;
 	}
 
 	FStringView FDesk::Announcement() const
@@ -555,22 +554,15 @@ namespace Perihelion
 	{
 		const FShowMoment Moment = Now();
 
-		return IsShowMoving() ? Moment.At(MomentOf(ShowSteps::Nearest(Moment.Position() - SinceStep))) : Moment;
+		return IsShowMoving() ? Playback.MomentAt(Moment, MomentOf(ShowSteps::Nearest(Moment.Position() - SinceStep))) : Moment;
 	}
 
 	FShowState FDesk::ShowStateAt(const FShowMoment& Moment) const
 	{
-		FShowState State = Programmer.StateAt(Moment, Transport.Rate);
-
-		if (Moment.OpeningSeconds)
-		{
-			State.Screens.OpeningName = OpeningName;
-		}
-
-		return State;
+		return Programmer.StateOver(Playback.StateAt(Moment), Transport.Rate);
 	}
 
-	FShowFrame FDesk::AskedAt(const FShowMoment& Moment, const double DeviceSeconds, FMeasuredPicture& Picture) const
+	FShowFrame FDesk::AskedAt(const FShowMoment& Moment, const FDeviceSeconds DeviceSeconds, FMeasuredPicture& Picture) const
 	{
 		FShowFrame Frame = UnderHeadsAt(Moment, DeviceSeconds);
 		Programmer.LayHeadsAndScreens(Frame, Picture);
@@ -578,12 +570,12 @@ namespace Perihelion
 		return Frame;
 	}
 
-	FShowFrame FDesk::UnderHeadsAt(const FShowMoment& Moment, const double DeviceSeconds) const
+	FShowFrame FDesk::UnderHeadsAt(const FShowMoment& Moment, const FDeviceSeconds DeviceSeconds) const
 	{
 		return Programmer.FrameUnderHeads(ShowStateAt(Moment), DeviceSeconds, IsShowMoving() ? 0.0 : FMath::Max(DeviceSeconds - StoodSince, 0.0));
 	}
 
-	void FDesk::TargetAt(const FShowMoment& Moment, const double DeviceSeconds)
+	void FDesk::TargetAt(const FShowMoment& Moment, const FDeviceSeconds DeviceSeconds)
 	{
 		Target(AskedAt(Moment, DeviceSeconds, Measured));
 	}
@@ -600,7 +592,7 @@ namespace Perihelion
 		}
 	}
 
-	void FDesk::PlayLights(const double DeviceSeconds)
+	void FDesk::PlayLights(const FDeviceSeconds DeviceSeconds)
 	{
 		const double Speed = IsShowMoving() ? Pace() : 1.0;
 
@@ -614,27 +606,28 @@ namespace Perihelion
 		// look is at the show from there, the hit that falls with it included.
 		const bool bIsOpening = Moment.IsOpening();
 		const double UntilShow = bIsOpening ? Opening::LengthSeconds - Moment.Position() : 0.0;
-		const double DeviceSeconds = Heads.ClockAt(SinceStep) + UntilShow;
+		const FDeviceSeconds DeviceSeconds = Heads.ClockAt(SinceStep) + UntilShow;
 		const bool bIsShowMoving = Transport.bIsPlaying && Transport.Rate > 0.0;
-		const bool bIsRinging = bIsShowMoving && Moment.OpeningSeconds.IsSet();
+		const FShowMoment From = bIsOpening ? Playback.MomentAt(Moment, Opening::LengthSeconds) : Moment;
+		const bool bIsRinging = bIsShowMoving && From.OpeningSeconds.IsSet();
 		// On the heap: a look is over a megabyte, and Linux runs the game on the process's own stack of eight.
 		const TSharedRef<FLookAhead> Look = MakeShareable(new FLookAhead{
 			.Programmer = Programmer,
+			.Playback = Playback,
 			.Lights = Lights,
-			.Under = bIsOpening ? Programmer.FrameUnderHeads(ShowStateAt(Moment.At(Opening::LengthSeconds)), DeviceSeconds, 0.0) : UnderHeadsAt(Moment, DeviceSeconds),
+			.Under = bIsOpening ? Programmer.FrameUnderHeads(ShowStateAt(From), DeviceSeconds, 0.0) : UnderHeadsAt(Moment, DeviceSeconds),
 			.Measured = Measured,
 			.Step = {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = bIsShowMoving ? Transport.Rate : 1.0},
-			.Seconds = Transport.Seconds,
+			.From = From,
 			.Rate = bIsShowMoving ? Transport.Rate : 0.0,
-			.bIsRinging = bIsRinging,
 		});
 
 		if (bIsOpening)
 		{
 			// By then the room stands in the dark before the hit, and
 			// what it flashed before the opening lies as far back.
-			const double DarkSeconds = DeviceSeconds - MechanicsStepSeconds;
-			Look->Lights.Play(AskedAt(Moment.At(Opening::LengthSeconds - MechanicsStepSeconds), DarkSeconds, Look->Measured), {.DeviceSeconds = DarkSeconds, .WorldSeconds = UntilShow, .DeviceSpeed = 1.0});
+			const FDeviceSeconds DarkSeconds = DeviceSeconds - MechanicsStepSeconds;
+			Look->Lights.Play(AskedAt(Playback.MomentAt(Moment, Opening::LengthSeconds - MechanicsStepSeconds), DarkSeconds, Look->Measured), {.DeviceSeconds = DarkSeconds, .WorldSeconds = UntilShow, .DeviceSpeed = 1.0});
 		}
 
 		if (!bIsRinging && (!bIsShowMoving || !Programmer.DoPicturesRun(Look->Under.Show.Clock.Beat)))
@@ -646,7 +639,7 @@ namespace Perihelion
 
 		if (const int32 Step = ShowSteps::Nearest(Transport.Seconds); !Pictures || !Pictures->Serves(Step, bIsRinging))
 		{
-			Pictures = MakeShared<FPicturesAhead>(Programmer, bIsRinging ? Programmer.StateAt({.Seconds = Opening::RingSeconds}, Transport.Rate) : Look->Under.Show, Step, Transport.Rate, bIsRinging);
+			Pictures = MakeShared<FPicturesAhead>(Programmer, Playback, From, Transport.Rate);
 		}
 
 		// The pictures take far longer than a command may.
@@ -713,7 +706,7 @@ namespace Perihelion
 
 		const FShowMoment Moment = Now();
 		const FEffectDevicesState Taken = ShowStateAt(Moment).Effects.Devices;
-		const double Clock = Heads.ClockAt(SinceStep);
+		const FDeviceSeconds Clock = Heads.ClockAt(SinceStep);
 		const TStaticArray<const FDeviceShot*, ShotCount> Shots = EffectDevices::ShotsOf(Taken);
 		const TStaticArray<const FDeviceShot*, ShotCount> Held = EffectDevices::ShotsOf(AsConst(MomentDevices));
 
@@ -743,7 +736,7 @@ namespace Perihelion
 			else if (Latest.bHasFired && !EffectDevices::IsSameShot(Latest, *Held[Shot]))
 			{
 				// Carried on, a new shot ends the one before it: its valve stood open until then, or for its time.
-				const double FiredAt = Clock - Latest.SinceFiredSeconds;
+				const FDeviceSeconds FiredAt = Clock - Latest.SinceFiredSeconds;
 				Record.BeforeFiredAt = Record.LatestFiredAt;
 				Record.BeforeOnSeconds = Held[Shot]->bHasFired ? FMath::Clamp(FiredAt - Record.LatestFiredAt, 0.0, Held[Shot]->DurationSeconds) : 0.0;
 				Record.EarlierOnSeconds += Record.BeforeOnSeconds;
@@ -754,7 +747,7 @@ namespace Perihelion
 		MomentDevices = Taken;
 		TakenSeconds = Moment.Position();
 
-		if (Confetti.IsJump(Transport.Seconds))
+		if (Confetti.IsJump(Transport.Seconds, Playback.LengthSeconds()))
 		{
 			Confetti.Clear();
 		}
@@ -762,7 +755,7 @@ namespace Perihelion
 		FollowConfetti();
 	}
 
-	EffectDevices::FDeviceFirings FDesk::FiringsUpTo(const FDeviceShot& Latest, const int32 Shot, const double Clock, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const
+	EffectDevices::FDeviceFirings FDesk::FiringsUpTo(const FDeviceShot& Latest, const int32 Shot, const FDeviceSeconds Clock, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const
 	{
 		if (!Latest.bHasFired)
 		{
@@ -802,7 +795,7 @@ namespace Perihelion
 		Confetti.Follow(ShowStateAt(Now()).Effects.Devices.Confetti, Transport.Seconds, Heads.ClockAt(SinceStep));
 	}
 
-	FEffectDevicesState FDesk::AgedDevices(FEffectDevicesState Devices, const double DeviceSeconds) const
+	FEffectDevicesState FDesk::AgedDevices(FEffectDevicesState Devices, const FDeviceSeconds DeviceSeconds) const
 	{
 		const TStaticArray<FDeviceShot*, EffectDevices::ShotCount> Shots = EffectDevices::ShotsOf(Devices);
 		const TStaticArray<const FDeviceShot*, EffectDevices::ShotCount> Held = EffectDevices::ShotsOf(MomentDevices);
@@ -844,8 +837,8 @@ namespace Perihelion
 
 		// The programmer's flashes run on across the jump, and the limit on flicker goes on counting: a jump lifts
 		// neither. Frozen, the lights are those of the run-up alone, so a moment always looks the same.
-		Programmer.OnClockSet(Position - Heads.ClockAt(SinceStep));
-		StoodSince = Position;
+		StoodSince = FDeviceSeconds(Position);
+		Programmer.OnClockSet(StoodSince - Heads.ClockAt(SinceStep));
 
 		if (bIsFrozen)
 		{
@@ -863,12 +856,12 @@ namespace Perihelion
 		RunUpPictures.SetNum(Run.Num());
 		ParallelFor(Run.Num(), [this, &Run, &Moment, First](const int32 Step) {
 			const double Clock = MomentOf(First + Step);
-			Run[Step] = AskedAt(Moment.At(Clock), Clock, RunUpPictures[Step]);
+			Run[Step] = AskedAt(Playback.MomentAt(Moment, Clock), FDeviceSeconds(Clock), RunUpPictures[Step]);
 		});
 
 		Target(MoveTemp(Run[0]));
 		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.
-		Heads.Settle(HeadTargets, MomentOf(First));
+		Heads.Settle(HeadTargets, FDeviceSeconds(MomentOf(First)));
 		Exposures.Settle(ExposuresAsked);
 		FHoistMechanics::FHeights HeightsBefore = HoistHeights;
 
@@ -882,7 +875,7 @@ namespace Perihelion
 			if (bIsFrozen)
 			{
 				Lights.StartFrame();
-				PlayLights(MomentOf(Step));
+				PlayLights(FDeviceSeconds(MomentOf(Step)));
 			}
 		}
 
@@ -890,7 +883,7 @@ namespace Perihelion
 		{
 			// The jump takes no time, so its lights come at once behind those shown before it.
 			Lights.StartFrame();
-			Lights.Play(*Asked, {.DeviceSeconds = MomentOf(Last)});
+			Lights.Play(*Asked, {.DeviceSeconds = FDeviceSeconds(MomentOf(Last))});
 		}
 
 		// The trusses hang where they are asked to at once, moving on with a show

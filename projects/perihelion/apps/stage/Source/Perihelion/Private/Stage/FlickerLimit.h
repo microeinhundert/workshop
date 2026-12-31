@@ -4,6 +4,7 @@
 
 #include "Containers/StaticArray.h"
 
+#include "DeviceSeconds.h"
 #include "Stage/FlashCount.h"
 
 namespace Perihelion
@@ -66,7 +67,7 @@ namespace Perihelion
 			/**
 			 * The devices' clock at its end, seconds.
 			 */
-			double DeviceSeconds = 0.0;
+			FDeviceSeconds DeviceSeconds;
 
 			/**
 			 * How long it lasts in the world, seconds.

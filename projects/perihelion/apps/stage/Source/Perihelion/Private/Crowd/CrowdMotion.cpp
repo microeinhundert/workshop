@@ -4,7 +4,6 @@
 #include "Math/RandomStream.h"
 
 #include "Score.h"
-#include "Score/Opening.h"
 
 namespace Perihelion::CrowdMotion
 {
@@ -34,7 +33,7 @@ namespace Perihelion::CrowdMotion
 		/**
 		 * The energy of an audience that waits in the dark for the show to begin: nobody bounces, however eager.
 		 */
-		constexpr double OpeningEnergy = 0.2;
+		constexpr double WaitingEnergy = 0.2;
 
 		/**
 		 * The acts whose phrases open with the flames, which the crowd cheers.
@@ -297,9 +296,9 @@ namespace Perihelion::CrowdMotion
 			const double Energy = FMath::Clamp(EnergyAt(Beat, Desk) + EagernessReach * (2.0 * Track.Eagerness - 1.0), 0.0, 1.0);
 			const int32 Act = Beat / Score::BeatsPerAct;
 			const int32 PhraseBeat = Beat % Score::BeatsPerPhrase;
-			const bool bIsOpening = IsOpeningBeat(Beat, Desk);
-			const bool bIsDrop = !bIsOpening && PhraseBeat >= Score::BeatsPerPhrase / 2;
-			const bool bIsFlames = !bIsOpening && bActOpensWithFlames[Act] && PhraseBeat < CheerBeats;
+			const bool bIsWaiting = IsWaitingBeat(Beat, Desk);
+			const bool bIsDrop = !bIsWaiting && PhraseBeat >= Score::BeatsPerPhrase / 2;
+			const bool bIsFlames = !bIsWaiting && bActOpensWithFlames[Act] && PhraseBeat < CheerBeats;
 			FDecision Decision;
 			Decision.Body = EPerihelionCrowdMotion::IdleSway;
 
@@ -632,9 +631,9 @@ namespace Perihelion::CrowdMotion
 		return ActEnergy[Act] + (bIsDrop ? Drop : 0.0);
 	}
 
-	bool IsOpeningBeat(const int32 Beat, const FCrowdState& Desk)
+	bool IsWaitingBeat(const int32 Beat, const FCrowdState& Desk)
 	{
-		return Desk.bIsFromOpening && Beat >= ShowBeats - Opening::Beats;
+		return Beat >= ShowBeats - Desk.StoodBeats;
 	}
 
 	double EnergyAt(const int32 Beat, const FCrowdState& Desk)
@@ -644,7 +643,7 @@ namespace Perihelion::CrowdMotion
 			return Desk.Energy;
 		}
 
-		return IsOpeningBeat(Beat, Desk) ? OpeningEnergy : MusicEnergy(Beat);
+		return IsWaitingBeat(Beat, Desk) ? WaitingEnergy : MusicEnergy(Beat);
 	}
 
 	FTrackPose PoseAt(const FTrackCharacter& Track, const double ShowSeconds, const FCrowdState& Desk)
