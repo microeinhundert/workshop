@@ -91,6 +91,11 @@ layer(WrittenExamples.layer, {
         score: 'c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3',
         track: '9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c',
       });
+
+      // Every kind of Onset sounds in this one, and no snare in the one above.
+      const { track } = yield* placeScore(folder, 'short');
+
+      assert.strictEqual(track, '4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930');
     });
   });
 });
