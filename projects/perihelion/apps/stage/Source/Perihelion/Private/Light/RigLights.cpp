@@ -125,6 +125,7 @@ namespace Perihelion::RigLights
 		double Inner = Image.FieldRadius;
 		double Outer = Image.FieldRadius;
 		double Peak = 1.0;
+		double InFocus = UE_DOUBLE_PI * FMath::Square(Image.FieldRadius * TanHalfZoom);
 
 		if (!Image.bIsShaped)
 		{
@@ -134,11 +135,15 @@ namespace Perihelion::RigLights
 			Inner = FMath::Max(Image.DiscInner - Defocus, 0.0);
 			Outer = Image.DiscOuter + Defocus;
 			Peak = Image.DiscPeak * (Defocus > Image.IrisRadius ? FMath::Square(Image.IrisRadius / Defocus) : 1.0);
+			InFocus = UE_DOUBLE_PI * FMath::Square(Image.DiscOuter * TanHalfZoom) * Image.DiscPeak;
 		}
+
+		const double Full = FullCandelas(State.Zoom) * Level * State.Flashed;
 
 		Light.bIsLit = true;
 		Light.bIsShaped = Image.bIsShaped;
-		Light.Candelas = FullCandelas(State.Zoom) * Level * State.Flashed * Peak;
+		Light.Candelas = Full * Peak;
+		Light.Lumens = Full * InFocus;
 		// The beam's colour is what its flags and correction let through of the source's white, and
 		// the colour wheel's filters in the gate, the brighter of each band where the wheel is split.
 		Light.Color = FixtureColor::TransmissionOf({State.Cyan, State.Magenta, State.Yellow, State.Cto, 0.0}, Head) * Image.Envelope;

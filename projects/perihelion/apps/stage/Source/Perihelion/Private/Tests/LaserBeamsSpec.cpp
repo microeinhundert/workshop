@@ -15,7 +15,6 @@
 #include "RigLayout.h"
 #include "Score.h"
 #include "Stage/Desk.h"
-#include "StagePart.h"
 #include "StageSpace.h"
 #include "VenueLayout.h"
 #include "Views.h"
@@ -695,11 +694,7 @@ void FLaserBeamsSpec::Define()
 				const FShowFrame Frame = Score::FrameAt(Seconds);
 				const TArray<LaserBeams::FBeamLine> Lines = LinesIn(Frame);
 
-				for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
-				{
-					Part->ShowFrame(Frame);
-				}
-
+				Stage->ShowParts(Frame);
 				const TPair<TArray<FTransform>, TArray<float>> Instances = LaserInstances(*Stage);
 				int32 Shown = 0;
 
@@ -746,11 +741,7 @@ void FLaserBeamsSpec::Define()
 			const FShowFrame Frame = Score::FrameAt(9.0);
 			const TArray<LaserBeams::FBeamLine> Lines = LinesIn(Frame);
 
-			for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
-			{
-				Part->ShowFrame(Frame);
-			}
-
+			Stage->ShowParts(Frame);
 			const TArray<float> Floats = LaserInstances(*Stage).Value;
 
 			if (!TestTrue(TEXT("Lasers are lit, and their instances hold them"), !Lines.IsEmpty() && Floats.Num() >= Lines.Num() * LaserBeams::InstanceDataFloats))

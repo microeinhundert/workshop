@@ -148,14 +148,8 @@ void FMotesSpec::Define()
 		});
 
 		It(TEXT("draws the dust where a beam crosses the air before the camera, and nothing where none does"), [this]() {
-			const TInlineComponentArray<UPerihelionStagePart*> Parts(Stage);
-
 			// The opening's first cue, under which the apron's heads shine up from the stage's lip.
-			for (UPerihelionStagePart* const Part : Parts)
-			{
-				Part->ShowFrame(Score::FrameAt(6.1));
-			}
-
+			Stage->ShowParts(Score::FrameAt(6.1));
 			TestTrue(TEXT("A camera 3 m before the apron"), AreShownBefore(FVector(0.0, 3.0, 8.0), -FVector::ZAxisVector));
 			TestFalse(TEXT("A camera high in the stands, past the last beam's end, that looks at the back wall"), AreShownBefore(FVector(47.0, 20.0, 60.0), FVector::ZAxisVector));
 		});

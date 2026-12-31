@@ -1,21 +1,22 @@
 #include "Misc/AutomationTest.h"
 
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 #include "EffectDevices.h"
-#include "Effects/JetFogPart.h"
 #include "JetFog.h"
 #include "JetLights.h"
-#include "Light/RigLightsPart.h"
-#include "LightReach.h"
+#include "Light/CustomData.h"
+#include "Light/FrameLight.h"
 #include "PerihelionStage.h"
 #include "PropsLayout.h"
 #include "RigLayout.h"
 #include "Score.h"
 #include "ShowFrame.h"
+#include "StageSpace.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -83,10 +84,21 @@ int32 CountShown() const
 }
 
 /**
- * Tests that every head a jet's fog is lit by carries the tile and the direction
- * of its image as the rig shows them now, and that each jet is lit by some.
+ * The heads that shine in a frame.
  */
-void TestImagesAreTheRigs(const UPerihelionRigLightsPart& Rig)
+static TArray<Perihelion::JetLights::FJetLight> LitIn(const Perihelion::FShowFrame& Frame)
+{
+	UPerihelionFrameLight& Light = *NewObject<UPerihelionFrameLight>();
+	Light.WorkOut(Frame, FTransform::Identity);
+
+	return TArray<Perihelion::JetLights::FJetLight>(Light.LitHeads());
+}
+
+/**
+ * Tests that every head a jet's fog is lit by carries the tile and the direction
+ * of its image as the heads' shafts show them now, and that each jet is lit by some.
+ */
+void TestImagesAreTheShafts(const UInstancedStaticMeshComponent& Beams)
 {
 	using namespace Perihelion;
 
@@ -110,16 +122,17 @@ void TestImagesAreTheRigs(const UPerihelionRigLightsPart& Rig)
 			FLinearColor Image;
 			Fog->GetVectorParameterValue(FMaterialParameterInfo(*JetFog::LightName(Light * JetFog::VectorsPerLight + ImageVector)), Image);
 			const int32 Tile = FMath::RoundToInt32(Image.A);
+			const FVector Right = Beams.GetComponentTransform().TransformVectorNoScale(StageSpace::Direction(FVector(Image.R, Image.G, Image.B)));
 			bool bIsShown = false;
 
 			for (int32 Head = 0; Head < FixtureCount && !bIsShown; ++Head)
 			{
-				const RigLights::FShownImage Shown = Rig.ShownImage(Head);
-				bIsShown = Shown.Tile == Tile && Shown.Right.Equals(FVector(Image.R, Image.G, Image.B), 1e-5);
+				const TConstArrayView<float> Data = TConstArrayView<float>(Beams.PerInstanceSMCustomData).Slice(Head * RigLights::BeamDataFloats, RigLights::BeamDataFloats);
+				bIsShown = FMath::RoundToInt32(Data[RigLights::BeamTileData]) == Tile && FVector(CustomData::Read(Data, RigLights::BeamImageRightData)).Equals(Right, 1e-4);
 			}
 
 			TestTrue(*FString::Printf(TEXT("light %d of jet %d has a tile (%d)"), Light, Jet, Tile), Tile >= 0);
-			TestTrue(*FString::Printf(TEXT("light %d of jet %d carries a head's image as the rig shows it"), Light, Jet), bIsShown);
+			TestTrue(*FString::Printf(TEXT("light %d of jet %d carries a head's image as its shaft shows it"), Light, Jet), bIsShown);
 		}
 	}
 }
@@ -161,7 +174,7 @@ void FJetFogSpec::Define()
 
 		It(TEXT("are found in a frame of the show, each with a beam and light in it, and none whose dimmer is closed"), [this]() {
 			FShowFrame Frame = Score::FrameAt(61.0);
-			const TArray<JetLights::FJetLight> Lit = JetLights::LitHeads(Frame);
+			const TArray<JetLights::FJetLight> Lit = LitIn(Frame);
 			TestTrue(*FString::Printf(TEXT("%d heads shine"), Lit.Num()), Lit.Num() > 0);
 
 			for (const JetLights::FJetLight& Light : Lit)
@@ -174,7 +187,7 @@ void FJetFogSpec::Define()
 				State.Dimmer = 0.0;
 			}
 
-			TestEqual(TEXT("heads that shine with every dimmer closed"), JetLights::LitHeads(Frame).Num(), 0);
+			TestEqual(TEXT("heads that shine with every dimmer closed"), LitIn(Frame).Num(), 0);
 		});
 	});
 
@@ -196,8 +209,8 @@ void FJetFogSpec::Define()
 				State.RotatingGobo = 1;
 			}
 
-			const TArray<JetLights::FJetLight> Whole = JetLights::LitHeads(Open);
-			const TArray<JetLights::FJetLight> Half = JetLights::LitHeads(Broken);
+			const TArray<JetLights::FJetLight> Whole = LitIn(Open);
+			const TArray<JetLights::FJetLight> Half = LitIn(Broken);
 
 			if (TestTrue(TEXT("Heads shine"), !Whole.IsEmpty()) && TestEqual(TEXT("The same heads"), Half.Num(), Whole.Num()))
 			{
@@ -214,11 +227,11 @@ void FJetFogSpec::Define()
 			{
 				const double Seconds = 60.35 + Step / 30.0;
 				const FShowFrame Frame = Score::FrameAt(Seconds);
-				const TArray<JetLights::FJetLight> Lit = JetLights::LitHeads(Frame);
+				const TArray<JetLights::FJetLight> Lit = LitIn(Frame);
 
 				for (int32 Jet = 0; Jet < JetCount; ++Jet)
 				{
-					const FVector Outlet = PropsLayout::Co2Nozzles()[Jet] + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0);
+					const FVector Outlet = PropsLayout::Co2Outlets()[Jet];
 					const TOptional<PlumeBlock::FPlume> Plume = PlumeBlock::JetPlumeAt(Frame.Show.Effects.Devices.Co2Jets[Jet].Shot, Outlet);
 
 					if (TestTrue(*FString::Printf(TEXT("jet %d blasts at %.2f s"), Jet, Seconds), Plume.IsSet()))
@@ -231,9 +244,8 @@ void FJetFogSpec::Define()
 		});
 
 		It(TEXT("has what the hall scatters of every head's: none with the heads out, 1.52 nits of 126,000 lumens"), [this]() {
-			// A million candela over a cone of tangent .2 are 126,000 lm; between the
-			// stands and under the rigging grid the hall is a box of 66 by 24 by 99 m.
-			const JetLights::FJetLight Head = Looking(FVector(-10.0, 5.0, 0.0), FVector(0.0, 5.0, 0.0), 0.2);
+			// Between the stands and under the rigging grid the hall is a box of 66 by 24 by 99 m.
+			const JetLights::FJetLight Head = {.Lumens = FLinearColor(1.26e5f, 1.26e5f, 1.26e5f)};
 
 			TestEqual(TEXT("nits with the heads out"), JetLights::HallLight({}).GetLuminance(), 0.0f);
 			TestEqual(TEXT("nits of one head"), JetLights::HallLight({Head}).GetLuminance(), 1.52f, 0.01f);
@@ -256,18 +268,10 @@ void FJetFogSpec::Define()
 		});
 
 		It(TEXT("stands over each jet that blasts, lit by heads of the frame, and is gone once spent"), [this]() {
-			UPerihelionJetFogPart* const Part = Stage->FindComponentByClass<UPerihelionJetFogPart>();
-
-			if (!TestNotNull(TEXT("the jets' fog"), Part))
-			{
-				return;
-			}
-
 			TestEqual(TEXT("jets with fog before any fires"), CountShown(), 0);
 
 			// Act 4 blasts every jet from 60 s on.
-			UPerihelionLightReach& Reach = *Stage->FindComponentByClass<UPerihelionLightReach>();
-			Part->ShowLight(Score::FrameAt(61.0), Reach);
+			Stage->ShowParts(Score::FrameAt(61.0));
 			TestEqual(TEXT("jets with fog a second into the blast"), CountShown(), 6);
 
 			FShowFrame Spent = Score::FrameAt(61.0);
@@ -277,15 +281,14 @@ void FJetFogSpec::Define()
 				Jet.Shot.SinceFiredSeconds = 30.0;
 			}
 
-			Part->ShowLight(Spent, Reach);
+			Stage->ShowParts(Spent);
 			TestEqual(TEXT("jets with fog half a minute on"), CountShown(), 0);
 		});
 
 		It(TEXT("hands each jet its own plume and the heads that cross it"), [this]() {
-			UPerihelionJetFogPart* const Part = Stage->FindComponentByClass<UPerihelionJetFogPart>();
 			const UStaticMeshComponent* const Box = FindObjectFast<UStaticMeshComponent>(Stage, TEXT("JetFog4"));
 
-			if (!TestNotNull(TEXT("the jets' fog"), Part) || !TestNotNull(TEXT("the fifth jet's box"), Box))
+			if (!TestNotNull(TEXT("the fifth jet's box"), Box))
 			{
 				return;
 			}
@@ -298,7 +301,7 @@ void FJetFogSpec::Define()
 				Frame.Show.Effects.Devices.Co2Jets[Jet].Shot.bHasFired = Jet == 2 || Jet == 4;
 			}
 
-			Part->ShowLight(Frame, *Stage->FindComponentByClass<UPerihelionLightReach>());
+			Stage->ShowParts(Frame);
 			const UMaterialInstanceDynamic* const Fog = Cast<UMaterialInstanceDynamic>(Box->GetMaterial(0));
 
 			if (TestNotNull(TEXT("the fog's material"), Fog))
@@ -310,9 +313,9 @@ void FJetFogSpec::Define()
 		});
 
 		It(TEXT("takes the images of the heads that cross it from the frame it is shown in, though that is the only one, as in a held show"), [this]() {
-			const UPerihelionRigLightsPart* const Rig = Stage->FindComponentByClass<UPerihelionRigLightsPart>();
+			const UInstancedStaticMeshComponent* const Beams = FindObjectFast<UInstancedStaticMeshComponent>(Stage, TEXT("FixtureBeams"));
 
-			if (!TestNotNull(TEXT("the rig"), Rig))
+			if (!TestNotNull(TEXT("the heads' shafts"), Beams))
 			{
 				return;
 			}
@@ -333,7 +336,7 @@ void FJetFogSpec::Define()
 			Stage->Tick(1.0f / 30.0f);
 
 			TestEqual(TEXT("jets with fog"), CountShown(), 6);
-			TestImagesAreTheRigs(*Rig);
+			TestImagesAreTheShafts(*Beams);
 		});
 	});
 }

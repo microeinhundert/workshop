@@ -180,6 +180,12 @@ namespace Perihelion::RigLights
 		double Candelas = 0.0;
 
 		/**
+		 * The flux its field would hold at that intensity in focus, lumens, before a shaped image takes any:
+		 * the lens's defocus spreads the light over a wider beam and adds none.
+		 */
+		double Lumens = 0.0;
+
+		/**
 		 * The beam's colour, linear: the head's colour as it is.
 		 */
 		FLinearColor Color = FLinearColor::Black;
