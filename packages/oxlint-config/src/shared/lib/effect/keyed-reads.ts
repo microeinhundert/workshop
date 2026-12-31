@@ -24,7 +24,7 @@ const ITERATORS = ['Object.entries', 'Object.keys', 'Object.values', 'Record.key
 /**
  * Whether a node is a call of a keyed reader.
  */
-const isKeyedReaderCall = (references: References, node: ESTree.Node): boolean => {
+const isKeyedReaderCall = (references: References, node: ESTree.Node): node is ESTree.CallExpression => {
   return node.type === 'CallExpression' && isReferenceTo(references, node.callee, KEYED_READERS);
 };
 

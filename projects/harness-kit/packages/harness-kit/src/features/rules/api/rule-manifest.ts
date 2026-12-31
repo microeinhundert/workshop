@@ -18,7 +18,7 @@ const manifestJson = Schema.fromJsonString(ManifestSchema);
 /**
  * Reads a manifest's text.
  */
-const decodeManifest = Schema.decodeUnknownEffect(manifestJson);
+const decodeManifest = Schema.decodeEffect(manifestJson);
 
 /**
  * Writes a manifest's text.

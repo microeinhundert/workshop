@@ -76,7 +76,7 @@ const showCommit = (commit: string, shown: string) => {
 /**
  * Decodes the release pull request release-kit opens.
  */
-const decodePullRequest = Schema.decodeUnknownEffect(
+const decodePullRequest = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       body: Schema.String,

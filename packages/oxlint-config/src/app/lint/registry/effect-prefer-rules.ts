@@ -28,6 +28,7 @@ import { preferStringMatch } from '../prefer-string-match.ts';
 import { preferStringReplaceAll } from '../prefer-string-replace-all.ts';
 import { preferTaggedEnum } from '../prefer-tagged-enum.ts';
 import { preferTapCause } from '../prefer-tap-cause.ts';
+import { preferTypedJsonDecoder } from '../prefer-typed-json-decoder.ts';
 import { preferUnionMatchDataFirst } from '../prefer-union-match-data-first.ts';
 
 /**
@@ -149,6 +150,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-tap-cause': {
     level: 'error',
     rule: preferTapCause,
+  },
+  'prefer-typed-json-decoder': {
+    level: 'error',
+    rule: preferTypedJsonDecoder,
   },
   'prefer-union-match-data-first': {
     level: 'error',

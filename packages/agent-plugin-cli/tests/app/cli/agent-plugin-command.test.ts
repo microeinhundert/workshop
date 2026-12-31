@@ -19,7 +19,7 @@ const runPlugin = commandRuns(agentPluginCommand);
 /**
  * Decodes what `--format json` prints.
  */
-const decodeJsonOutput = Schema.decodeUnknownEffect(Schema.fromJsonString(JsonOutputSchema));
+const decodeJsonOutput = Schema.decodeEffect(Schema.fromJsonString(JsonOutputSchema));
 
 /**
  * A skill guide that no link reaches: a warning, which `--strict` turns into a failure.
@@ -136,7 +136,7 @@ layer(NodeServices.layer, {
         }),
       );
 
-      const output = yield* decodeJsonOutput(lines[0]);
+      const output = yield* decodeJsonOutput(printedText(lines));
 
       assert.strictEqual(output.target, 'submission');
       assert.isFalse(output.strict);

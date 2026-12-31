@@ -55,7 +55,7 @@ const negatedCall = (expression: ESTree.Expression): Option.Option<ESTree.CallEx
 /**
  * Whether an argument is the identifier of a name.
  */
-const isNamed = (argument: ESTree.Argument | undefined, name: string): boolean => {
+const isNamed = (argument: ESTree.Argument | undefined, name: string): argument is ESTree.IdentifierReference => {
   return argument?.type === 'Identifier' && argument.name === name;
 };
 

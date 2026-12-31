@@ -57,7 +57,7 @@ const STOP_SCRIPT = unindent`
 /**
  * Reads the PID the start script printed: the digits of a {@link PidSchema} process id.
  */
-const decodePid = Schema.decodeUnknownEffect(DigitsNumberSchema.pipe(Schema.decodeTo(PidSchema)));
+const decodePid = Schema.decodeEffect(DigitsNumberSchema.pipe(Schema.decodeTo(PidSchema)));
 
 /**
  * The exit code and output of one of the scripts above on the given arguments. Its process is not detached, so a

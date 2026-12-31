@@ -166,7 +166,7 @@ const helperForEmpty = (makesFresh: boolean, members: readonly unknown[], helper
 /**
  * Whether an expression is the number literal `0`.
  */
-const isZero = (expression: ESTree.Expression): boolean => {
+const isZero = (expression: ESTree.Expression): expression is LiteralNode => {
   return expression.type === 'Literal' && expression.value === 0;
 };
 
@@ -178,7 +178,7 @@ const isNumeric = Predicate.or(Predicate.isNumber, Predicate.isBigInt);
 /**
  * Whether an expression is a number or bigint literal.
  */
-const isNumberLiteral = (expression: ESTree.Expression): boolean => {
+const isNumberLiteral = (expression: ESTree.Expression): expression is LiteralNode => {
   return expression.type === 'Literal' && isNumeric(expression.value);
 };
 

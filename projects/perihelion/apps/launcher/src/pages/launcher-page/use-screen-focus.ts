@@ -83,7 +83,7 @@ export const useButtonFocus = (): ((rank: ScreenAction['rank']) => Ref<HTMLButto
 /**
  * Whether the screen is a page about reports.
  */
-const isAboutReports = (key: ScreenKey): boolean => {
+const isAboutReports = (key: ScreenKey) => {
   return key === 'question' || key === 'reports';
 };
 

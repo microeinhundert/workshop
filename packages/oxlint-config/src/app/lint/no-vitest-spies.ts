@@ -48,7 +48,7 @@ const isViSpyMember = (references: References, node: ESTree.MemberExpression): b
 /**
  * Whether a node is a member expression read from the given object node.
  */
-const isObjectOfMember = (parent: ESTree.Node, object: ESTree.Node): boolean => {
+const isObjectOfMember = (parent: ESTree.Node, object: ESTree.Node): parent is ESTree.MemberExpression => {
   return parent.type === 'MemberExpression' && parent.object === object;
 };
 

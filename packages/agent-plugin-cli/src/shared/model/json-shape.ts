@@ -35,7 +35,7 @@ const stepName = (
  * is built once per schema, and the report is given with each value.
  */
 export const requireFields = <Fits extends Schema.ConstraintDecoder<unknown>>(schema: Fits) => {
-  const decode = Schema.decodeUnknownResult(schema, {
+  const decode = Schema.decodeResult(schema, {
     errors: 'all',
   });
 

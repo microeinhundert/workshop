@@ -11,7 +11,7 @@ import type { Options } from 'vite-plus/lint/plugins';
  * that has no default fails at module load, with the schema error that names the key.
  */
 export const ruleOptions = <Described extends Schema.Decoder<unknown>>(schema: Described): ((option: Options[number] | undefined) => Described['Type']) => {
-  const decode = Schema.decodeUnknownOption(schema);
+  const decode = Schema.decodeOption(schema);
   const decodeEmpty = Schema.decodeResult(schema);
   const defaults = Result.getOrThrow(decodeEmpty({}));
 

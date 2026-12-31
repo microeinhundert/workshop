@@ -48,7 +48,7 @@ type Reading = Result.Result<Bounds, string>;
  * payload under the check's id that does not decode is named, since the check could bound the value in a way not read.
  */
 const boundsBy = <Payload>(reviver: SchemaRepresentation.FilterReviver<Payload>, boundsOf: (payload: Payload) => Bounds) => {
-  const decode = Schema.decodeUnknownOption(reviver.payloadSchema);
+  const decode = Schema.decodeOption(reviver.payloadSchema);
 
   return ({ id, payload }: SchemaRepresentation.RepresentationAnnotation): Option.Option<Reading> => {
     return pipe(
