@@ -125,7 +125,7 @@ export class ContentNotSaved extends Schema.TaggedError<
 
 /**
  * A run of the Generator ended with an error of its own that is
- * none of a material's: the step that failed, and what stopped it.
+ * none of a material's: what stopped it, with the step where one failed.
  */
 export class GeneratorFailed extends Schema.TaggedError<
   GeneratorFailed,

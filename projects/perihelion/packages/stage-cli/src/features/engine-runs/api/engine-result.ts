@@ -1,8 +1,10 @@
-import { Console, Effect, FileSystem, Function, Option, pipe, Schema } from 'effect';
+import { Array, Console, Effect, FileSystem, Function, Option, pipe, Schema } from 'effect';
 
 import { readRunLog } from '#src/features/engine-runs/api/engine-log.ts';
 import type { RunEnd } from '#src/features/engine-runs/api/engine-process.ts';
-import { logLine } from '#src/features/engine-runs/model/bad-end.ts';
+import type { RunFiles } from '#src/features/engine-runs/api/run-files.ts';
+import { logLine, resultLine } from '#src/features/engine-runs/model/bad-end.ts';
+import { crashLines } from '#src/features/engine-runs/model/engine-crash.ts';
 import { CrashRecord, decodeEngineResult, requireCleanRun } from '#src/features/engine-runs/model/engine-result.ts';
 import { EngineResultUnreadable } from '#src/features/engine-runs/model/engine-run-failures.ts';
 
@@ -49,15 +51,41 @@ const readEngineResult = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
+ * Says on standard error where the log of a run that ended badly is, below the crash that ended it where there was one:
+ * what the log tells of it, or else the result file that says so.
+ */
+const tellBadEnd = Effect.fnUntraced(function* ({ log, result }: RunFiles) {
+  const text = yield* Effect.option(readRunLog(log));
+  const crashResult = yield* crashResultOf(result);
+
+  const crash = pipe(
+    Option.flatMap(text, crashLines),
+    Option.orElse(() => {
+      return Option.map(crashResult, (file) => {
+        return [resultLine(file)];
+      });
+    }),
+    Option.match({
+      onNone: Function.constant([]),
+      onSome: (lines) => {
+        return ['The engine crashed:', ...lines];
+      },
+    }),
+  );
+
+  yield* Console.error(Array.join([...crash, logLine(log)], '\n'));
+});
+
+/**
  * The proof of a run by its result file, since a run that exits with 0 may still have failed: succeeds
  * with the result, and fails with `EngineRunUnclean` where the engine does not call the run ok, naming
  * the reason, or it logged an error, naming the count of each category and the first errors, and with
  * `EngineResultUnreadable` where it left no result. A run that did not exit with 0 fails as it ended,
- * once a line on standard error has named its log, since such a failure prints nothing of its own.
+ * once standard error has told of a crash and named its log, since such a failure prints nothing of its own.
  */
 export const cleanResult = Effect.fn('cleanResult')(function* ({ badEnd, files, title }: RunEnd) {
   if (Option.isSome(badEnd)) {
-    yield* Console.error(logLine(files.log));
+    yield* tellBadEnd(files);
 
     return yield* badEnd.value;
   }

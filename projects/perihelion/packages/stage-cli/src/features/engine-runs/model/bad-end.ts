@@ -11,3 +11,10 @@ export type BadEnd = EngineRunFailed | EngineRunSignalled | EngineRunTimedOut;
 export const logLine = (log: string) => {
   return `The run’s log: ${log}`;
 };
+
+/**
+ * The line that names a run's result file.
+ */
+export const resultLine = (result: string) => {
+  return `The run’s result: ${result}`;
+};
