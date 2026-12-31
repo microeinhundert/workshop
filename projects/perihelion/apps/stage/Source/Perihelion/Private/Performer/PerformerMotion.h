@@ -13,10 +13,11 @@ namespace Perihelion
 }
 
 /**
- * What the performer does at a show time, decided beat by beat from the music and the energy the crowd feels: the hands
- * nudge the jog wheel, ride a fader into each drop and go up through the cheer (the design sheet's beats 12.4 to 22.3
- * of each act the music has cheered, when the crowd's energy allows), and the head comes up to the crowd as the drop
- * lands. A pure function of the music, the time and the desk, so a held moment holds the same pose.
+ * What the performer does at a show time, decided beat by beat from the music and the energy the crowd
+ * feels: the hands nudge the jog wheel, ride a fader into each drop and go up through the cheer (the design
+ * sheet's beats 12.4 to 22.3 of each act the music has cheered, when the crowd's energy allows), and the
+ * head comes up to the crowd as the drop lands. Once the show is over the groove runs down and they stand
+ * at the decks. A pure function of the music, the time and the desk, so a held moment holds the same pose.
  */
 namespace Perihelion::PerformerMotion
 {

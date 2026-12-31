@@ -40,8 +40,8 @@ static constexpr int32 HalfBeatFrames = 11250;
 static constexpr float TickLevel = 0.1f;
 
 /**
- * Where the light stood as a frame began: the frame of sound that was rendered next, and the moment on the opening's
- * clock, on which the show starts where the opening ends.
+ * Where the light stood as a frame began: the frame of sound that was rendered next, and
+ * the moment on the opening's clock, on which the show starts where the opening ends.
  */
 struct FLight
 {
@@ -583,6 +583,26 @@ void FSoundConductorSpec::Define()
 			Run(2.0);
 			TestTrue(TEXT("Nothing is heard once there is none"), IsSilentFrom(Gone));
 			TestEqual(TEXT("The show plays on by the world's time, seconds"), Desk->Seconds() - Stood, 2.0, 0.001);
+		});
+
+		It(TEXT("ends the show with its track, whose last beat is heard, and rings out without a click"), [this]() {
+			const TSharedRef<const FSoundClip> Humming = HummingTrack(12.0);
+			PlayTo(Humming);
+			GoTo(10.0);
+			Run(1.0);
+			const float Own = Rendered->LargestStep(24000, 48000);
+			Run(4.0);
+			TestTrue(TEXT("The show is over"), Desk->Now().IsOver());
+			TestTrue(TEXT("No step is larger than the tone's own and a fade's"), Rendered->LargestStep(0, Rendered->Rendered()) < 1.5f * Own);
+
+			PlayTo(TickingTrack(20.1));
+			Desk->SetTransport({.bIsPlaying = true});
+			GoTo(15.0);
+			const int32 Before = Rendered->Rendered();
+			Run(8.0);
+			// The beat it is sent to comes in with the fade; the ten after it are whole.
+			TestEqual(TEXT("The beats of its last five seconds that are heard"), TestTogether(TEXT("Up to its end"), Before), 10);
+			TestTrue(TEXT("Nothing is heard after it"), IsSilentFrom(Rendered->Rendered() - 2 * FRenderedSound::SampleRate));
 		});
 
 		It(TEXT("leaves a show that plays at another speed silent, and comes in where it stands once it plays at its own"), [this]() {

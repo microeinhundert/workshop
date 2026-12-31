@@ -177,6 +177,7 @@ public:
 	/**
 	 * Sets whether and how fast the show plays, and jumps to a moment where the command names one, which ends the
 	 * opening. Without a moment the show, or the opening before it, holds where it is or plays on from there.
+	 * A show that is over and is to play from there starts from its beginning, as it was started last.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetTransport(const FPerihelionTransport& Command);
@@ -368,8 +369,8 @@ private:
 	void LetDrawingsLand();
 
 	/**
-	 * Has the desk play the show to the track that has become ready since the last tick, for as long as
-	 * that lasts, and the hall sound with it.
+	 * Has the desk play the show to the track that has become ready since
+	 * the last tick, for as long as that lasts, and the hall sound with it.
 	 */
 	void LetTrackLand();
 
@@ -487,6 +488,12 @@ private:
 	 * The pose and the screen's aspect the camera stands at; none before it first stands.
 	 */
 	TOptional<TPair<Perihelion::FViewPose, double>> CameraPlacement;
+
+	/**
+	 * How the show was started last, which one that is over is
+	 * started by again: from its first beat until somebody has.
+	 */
+	FPerihelionShowStart Started{.bHasOpening = false};
 
 	/**
 	 * The transport, the programmer and the view; every stage has its own

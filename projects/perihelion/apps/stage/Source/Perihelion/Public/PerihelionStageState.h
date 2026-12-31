@@ -25,7 +25,7 @@ struct PERIHELION_API FPerihelionStageState
 	GENERATED_BODY()
 
 	/**
-	 * What the stage plays: the show, or the opening before it.
+	 * What the stage plays: the show, the opening before it, or nothing once a show has ended with its track.
 	 */
 	UPROPERTY()
 	EPerihelionPhase Phase = EPerihelionPhase::Show;
@@ -37,7 +37,8 @@ struct PERIHELION_API FPerihelionStageState
 	double OpeningSecondsLeft = 0.0;
 
 	/**
-	 * The transport's moment in the show, seconds, from 0 up to its length; 0 all through the opening.
+	 * The transport's moment in the show, seconds, from 0 up to its length,
+	 * where it stands once the show is over; 0 all through the opening.
 	 */
 	UPROPERTY()
 	double Seconds = 0.0;

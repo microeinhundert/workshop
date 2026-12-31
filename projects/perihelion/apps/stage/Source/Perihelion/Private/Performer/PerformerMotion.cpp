@@ -30,6 +30,27 @@ namespace Perihelion::PerformerMotion
 		constexpr double RaiseJoin = 0.2;
 
 		/**
+		 * How long the groove takes to run down once the show is over, beats.
+		 */
+		constexpr double RunDownBeats = 4.0;
+
+		/**
+		 * How far the moves have got at a beat, beats: as far as the music, and
+		 * slower and slower from the one on where the performer comes to rest.
+		 */
+		double MovedTo(const double Beat, const TOptional<double>& RestsFrom)
+		{
+			if (!RestsFrom || Beat <= *RestsFrom)
+			{
+				return Beat;
+			}
+
+			const double Since = FMath::Min(Beat - *RestsFrom, RunDownBeats);
+
+			return *RestsFrom + Since - Since * Since / (2.0 * RunDownBeats);
+		}
+
+		/**
 		 * The beat a decision last changed at or before a beat of the music:
 		 * a whole beat, or the cheer's start or end within the act.
 		 */
@@ -57,6 +78,11 @@ namespace Perihelion::PerformerMotion
 
 	FDecision Decide(const FMusic& Music, const double ShowBeat, const FCrowdState& Desk)
 	{
+		if (const TOptional<double> RestsFrom = CrowdMotion::RestBeat(Music, Desk); RestsFrom && ShowBeat >= *RestsFrom)
+		{
+			return {};
+		}
+
 		const FMusicMoment Moment = Music.MomentAt(ShowBeat);
 		const double Energy = CrowdMotion::EnergyAt(Music, Music.WholeBeatAt(ShowBeat), Desk);
 		const bool bIsCheer = Music.Act(Moment.Act).bIsCheered && Moment.ActBeat >= CheerStart && Moment.ActBeat < CheerEnd && Energy >= CheerEnergy;
@@ -80,18 +106,20 @@ namespace Perihelion::PerformerMotion
 
 	TStaticArray<FPoseLayer, LayerCount> PoseAt(const FMusic& Music, const double ShowSeconds, const FCrowdState& Desk)
 	{
-		const double Beats = Music.BeatAt(ShowSeconds);
-		const double Changed = ChangedAt(Music, Beats);
+		const double Beats = CrowdMotion::BeatAt(Music, ShowSeconds, Desk);
+		const TOptional<double> RestsFrom = CrowdMotion::RestBeat(Music, Desk);
+		const double Moves = MovedTo(Beats, RestsFrom);
+		const double Changed = RestsFrom && Beats >= *RestsFrom ? *RestsFrom : ChangedAt(Music, Beats);
 		const FDecision Now = Decide(Music, Beats, Desk);
 		const FDecision Before = Changed > 0.0 ? Decide(Music, Changed - UE_KINDA_SMALL_NUMBER, Desk) : Now;
 		const double Eased = FMath::InterpEaseInOut(0.0, 1.0, FMath::Clamp((Beats - Changed) / ChangeBeats, 0.0, 1.0), 2.0);
 		const bool bAreHandsChanging = Now.Hands != Before.Hands && Eased < 1.0;
 
 		TStaticArray<FPoseLayer, LayerCount> Layers;
-		Layers[static_cast<int32>(ELayer::Groove)] = Layer(EPerihelionPerformerMove::Groove, Beats, 1.0, false);
-		Layers[static_cast<int32>(ELayer::LookUp)] = Layer(EPerihelionPerformerMove::LookUp, Beats, FMath::Lerp(Before.bLooksUp ? 1.0 : 0.0, Now.bLooksUp ? 1.0 : 0.0, Eased), false);
-		Layers[static_cast<int32>(ELayer::FadingHands)] = Layer(Before.Hands, Beats, bAreHandsChanging ? 1.0 : 0.0, true);
-		Layers[static_cast<int32>(ELayer::Hands)] = Layer(Now.Hands, Beats, bAreHandsChanging ? Eased : 1.0, true);
+		Layers[static_cast<int32>(ELayer::Groove)] = Layer(EPerihelionPerformerMove::Groove, Moves, 1.0, false);
+		Layers[static_cast<int32>(ELayer::LookUp)] = Layer(EPerihelionPerformerMove::LookUp, Moves, FMath::Lerp(Before.bLooksUp ? 1.0 : 0.0, Now.bLooksUp ? 1.0 : 0.0, Eased), false);
+		Layers[static_cast<int32>(ELayer::FadingHands)] = Layer(Before.Hands, Moves, bAreHandsChanging ? 1.0 : 0.0, true);
+		Layers[static_cast<int32>(ELayer::Hands)] = Layer(Now.Hands, Moves, bAreHandsChanging ? Eased : 1.0, true);
 
 		if (bAreHandsChanging && (Now.Hands == EPerihelionPerformerMove::HandUp || Before.Hands == EPerihelionPerformerMove::HandUp))
 		{

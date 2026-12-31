@@ -161,6 +161,25 @@ void FPerformerPoseSpec::Define()
 			}
 		});
 
+		It(TEXT("run down to a stop once the show is over, the hand back on the decks"), [this]() {
+			FCrowdState Over;
+			// In the first act's cheer.
+			Over.EndSeconds = BuiltInMusic().SecondsAt(16.0);
+
+			/**
+			 * The groove's place some beats after the end.
+			 */
+			const auto Groove = [&Over](const double Beats) {
+				return PerformerMotion::PoseAt(BuiltInMusic(), BuiltInMusic().SecondsAt(16.0 + Beats), Over)[static_cast<int32>(PerformerMotion::ELayer::Groove)].Beat;
+			};
+
+			TestTrue(TEXT("The hand is up before"), PerformerMotion::Decide(BuiltInMusic(), 15.9, Over).Hands == EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("And down after"), PerformerMotion::Decide(BuiltInMusic(), 16.0, Over).Hands == EPerihelionPerformerMove::NudgeJog);
+			TestEqual(TEXT("It goes on without a jump, beats"), Groove(0.01) - Groove(-0.01), 0.02, 0.001);
+			TestTrue(TEXT("Slower a beat later"), Groove(1.5) - Groove(1.0) < 0.4);
+			TestEqual(TEXT("And has stopped after four, beats"), Groove(9.0) - Groove(4.0), 0.0, 1e-9);
+		});
+
 		It(TEXT("hold the same pose at the same time"), [this]() {
 			for (const double Seconds : {0.0, 5.7, 18.5, 45.46})
 			{

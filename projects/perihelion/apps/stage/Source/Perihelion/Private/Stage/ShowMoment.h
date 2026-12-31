@@ -3,18 +3,20 @@
 #include "CoreMinimal.h"
 
 #include "Score/Opening.h"
+#include "Score/PlaybackSource.h"
 
 namespace Perihelion
 {
 	/**
-	 * A moment of what the desk plays: of the show, or of the opening before it. The
-	 * opening has a clock of its own and the show stands at its start until it is over, so
-	 * no moment of the show is negative and the show's loop never leads into the opening.
+	 * A moment of what the desk plays: of the show, of the opening before it, or of the dark after a show that
+	 * ended. The opening has a clock of its own and the show stands at its start until it is over, so no moment
+	 * of the show is negative and the show's loop never leads into the opening.
 	 */
 	struct FShowMoment
 	{
 		/**
-		 * The show's moment, seconds, from 0 up to its score's length; 0 all through the opening.
+		 * The show's moment, seconds, from 0 up to its length, where
+		 * it stands once it is over; 0 all through the opening.
 		 */
 		double Seconds = 0.0;
 
@@ -25,6 +27,17 @@ namespace Perihelion
 		TOptional<double> OpeningSeconds;
 
 		/**
+		 * What the show that ended left behind; null as long as it is not over. The moment
+		 * keeps it, so another score that is taken up meanwhile changes nothing of it.
+		 */
+		TSharedPtr<const IPlaybackSource> Ended;
+
+		/**
+		 * How long ago it ended, seconds.
+		 */
+		double OverSeconds = 0.0;
+
+		/**
 		 * Whether the opening plays.
 		 */
 		bool IsOpening() const
@@ -33,11 +46,27 @@ namespace Perihelion
 		}
 
 		/**
+		 * Whether the show is over.
+		 */
+		bool IsOver() const
+		{
+			return Ended.IsValid();
+		}
+
+		/**
+		 * How long ago the show began, seconds, which goes on once it is over.
+		 */
+		double SinceStart() const
+		{
+			return Seconds + OverSeconds;
+		}
+
+		/**
 		 * The moment on the clock it is counted by, seconds: the opening's where that is set, and the show's otherwise.
 		 */
 		double Position() const
 		{
-			return OpeningSeconds.Get(Seconds);
+			return OpeningSeconds.Get(SinceStart());
 		}
 	};
 }

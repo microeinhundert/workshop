@@ -621,3 +621,23 @@ UnloadTrack {"Command":{}}
 GetState {}
 → 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":16.08982593075433,"LengthSeconds":90,"Track":{"Loaded":"","Music":"","Fetching":"","Failed":"","Failure":""},"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":34.324961985609235,"Act":1,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":0.017641954123973846,"G":0.85499262809753418,"B":0.61720657348632812}},{"Name":"Accent","Color":{"R":0.0060488283634185791,"G":0.084376208484172821,"B":0.61049556732177734}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
 ```
+
+## A session with the end of a Show
+
+Version 14, sent from Node to a game started as the session with a Track was (Unreal 5.9.0, 31 December 2026). The same Track is loaded, the Show is started with the Opening and sent close to its end. The state is asked for once `Phase` is `Over`, and again once the Show is played from there, which brings the Opening back. Between the two the state stood still for three seconds.
+
+```json
+StartShow {"Command":{"bHasOpening":true,"Artist":{"Artist":"Mira Voss"}}}
+→ 200 {"Command":{"bHasOpening":true,"Artist":{"Artist":"Mira Voss"},"Announcement":{}}}
+SetTransport {"Command":{"Seconds":{"Seconds":146},"bIsPlaying":true}}
+→ 200 {"Command":{"Seconds":{"Seconds":146},"bIsPlaying":true,"Rate":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Over","OpeningSecondsLeft":0,"Seconds":150,"LengthSeconds":150,"Track":{"Loaded":"59670125be8595581c9853b29aa6db8958f400c75f49abebe9cba1299b45aa38","Music":"","Fetching":"","Failed":"","Failure":""},"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":127.95151515151515,"Act":3,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":0,"G":0,"B":0}},{"Name":"Accent","Color":{"R":0,"G":0,"B":0}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
+SetTransport {"Command":{"bIsPlaying":true}}
+→ 200 {"Command":{"Seconds":{},"bIsPlaying":true,"Rate":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Opening","OpeningSecondsLeft":26.25,"Seconds":0,"LengthSeconds":150,"Track":{"Loaded":"59670125be8595581c9853b29aa6db8958f400c75f49abebe9cba1299b45aa38","Music":"","Fetching":"","Failed":"","Failure":""},"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":0,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"Looking","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,
+  "ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.39157247543334961,"B":0.13013647496700287}},{"Name":"Accent","Color":{"R":0.53947949409484863,"G":0.031896032392978668,"B":0.0030352699104696512}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
+SetTransport {"Command":{"Seconds":{"Seconds":31.25},"bIsPlaying":false}}
+→ 200 {"Command":{"Seconds":{"Seconds":31.25},"bIsPlaying":false,"Rate":{}}}
+```

@@ -122,6 +122,30 @@ void FStageTrackSpec::Define()
 		TestTrue(TEXT("The show plays on"), Stage->GetState().bIsPlaying);
 	});
 
+	It(TEXT("end the show with the track, and start it again as it was started"), [this]() {
+		Launcher->Serve(FString::Printf(TEXT("/tracks/%s/sound.wav"), *Id), FStandInLauncher::Tone(440.0, 5.0));
+		Load();
+		Stage->StartShow({.bHasOpening = true, .Artist = FString(TEXT("Mira"))});
+		Stage->SetTransport({.Seconds = 4.0, .Rate = 2.0});
+		Run(1.5);
+		TestTrue(TEXT("It is over"), Stage->GetState().Phase == EPerihelionPhase::Over);
+		TestFalse(TEXT("It does not play"), Stage->GetState().bIsPlaying);
+		TestEqual(TEXT("It stands at its end, seconds"), Stage->GetState().Seconds, Stage->GetState().LengthSeconds, 1e-9);
+
+		Stage->SetTransport({.bIsPlaying = true, .Rate = 1.0});
+		TestTrue(TEXT("Its opening plays"), Stage->GetState().Phase == EPerihelionPhase::Opening);
+		TestTrue(TEXT("It plays"), Stage->GetState().bIsPlaying);
+		TestEqual(TEXT("At the rate it is given"), Stage->GetState().Rate, 1.0, 1e-9);
+
+		Stage->StartShow({.bHasOpening = false});
+		Run(6.0);
+		TestTrue(TEXT("It is over again"), Stage->GetState().Phase == EPerihelionPhase::Over);
+		Stage->SetTransport({.bIsPlaying = true});
+		Run(0.5);
+		TestTrue(TEXT("Started without the opening, it begins with the show"), Stage->GetState().Phase == EPerihelionPhase::Show);
+		TestEqual(TEXT("At its first beat, seconds"), Stage->GetState().Seconds, 0.5, 0.05);
+	});
+
 	It(TEXT("keep 6 dB of room under full scale at every View with a track as loud as they are made, and 1 dB where the opening's hit is over its beginning"), [this]() {
 		Launcher->Serve(FString::Printf(TEXT("/tracks/%s/sound.wav"), *Id), FStandInLauncher::Music(20.0));
 		Load();

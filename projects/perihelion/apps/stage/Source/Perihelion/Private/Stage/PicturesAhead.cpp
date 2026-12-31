@@ -33,6 +33,12 @@ namespace Perihelion
 	FPanelsLight FPicturesAhead::LightAt(const int32 Step) const
 	{
 		const FShowMoment Moment = Playback.MomentInShow(From, ShowSteps::MomentOf(Step));
+
+		if (Moment.IsOver())
+		{
+			return {};
+		}
+
 		const FShowState Then = Programmer.StateOver(Playback.StateAt(Moment), Rate);
 
 		return Moment.OpeningSeconds ? Programmer.PicturesFrom(Then)(Then.Clock.Beat) : PictureAt(Then.Clock.Beat);

@@ -75,6 +75,23 @@ describe('Stage remote opening', () => {
     });
   });
 
+  it.effect('reads from the state that the Show is over, held at its length', () => {
+    return Effect.gen(function* () {
+      const { endState } = yield* sessionQuotes;
+
+      const { result } = yield* againstRemote(
+        (stageRemote) => {
+          return stageRemote.state;
+        },
+        () => {
+          return answered(200, endState);
+        },
+      );
+
+      assert.deepStrictEqual([result.phase, result.isPlaying, result.seconds, result.lengthSeconds], ['over', false, 150, 150]);
+    });
+  });
+
   it.effect('starts the Show with the announcement the Opening speaks, by its ID beside the name on the wall', () => {
     return Effect.gen(function* () {
       const announcement = AnnouncementId.make('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef');

@@ -35,7 +35,7 @@ moved to 16.25 s
 
 Everything lands where the Show would have it at that moment, trusses included. What turns or flashes by itself runs on: a strobe keeps flashing and a gobo keeps turning.
 
-A moment past the end starts over, so 100 is 10 seconds in.
+A moment past the end of the built-in Show starts over, so 100 is 10 seconds in. With a Track it is [the end of the Show](#when-the-show-is-over).
 
 ## Pause and play on
 
@@ -92,6 +92,16 @@ npm run unreal:remote -- set-transport --time 0 --playing
 </Tabs>
 
 A jump never plays [the Opening](/docs/lights/opening). To start the Show from its beginning with an artist's name on the LED wall, send `StartShow`.
+
+## When the Show is over
+
+The built-in Show starts over every 90 seconds. With [a Track](/docs/lights/tracks) the Show ends when the Track does. The sound and the lights go out, the smoke and the confetti that are in the air still come down, and the crowd and the performer come to rest. What the Programmer holds stays dark too, and comes back with the Show.
+
+[The state](/docs/remote-control/state) then has `Phase` at `Over`, `bIsPlaying` at `false` and `Seconds` at the Show's length. The Stage stays like that until you play it:
+
+- **From the beginning:** send `bIsPlaying` as `true` without `Seconds`. The Show starts as it was started last, with the Opening and the artist's name if it had them.
+- **From another moment:** send `Seconds` too, and the Show plays on from there.
+- **From the first Act:** send `NextAct`.
 
 ## Play it faster or slower
 

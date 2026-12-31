@@ -14,6 +14,11 @@ namespace Perihelion
 		// Each time round would else sample the show a little off the steps of the time before.
 		check(ScoreSource->LengthSeconds() == ShowSteps::MomentOf(ShowSteps::Nearest(ScoreSource->LengthSeconds())));
 		check(Length > 0.0);
+
+		if (ForSeconds)
+		{
+			EndSource = MakeShared<FEndSource>(ScoreSource, this->InScore(LastStep()));
+		}
 	}
 
 	void FPlayback::Play(TSharedRef<const IScoreSource> Score, const TOptional<double> ForSeconds)
@@ -30,7 +35,7 @@ namespace Perihelion
 
 	FShowMoment FPlayback::Within(const FShowMoment& Moment) const
 	{
-		return Moment.Seconds < Length ? Moment : FShowMoment{.Seconds = ShowSteps::MomentOf(ShowSteps::Nearest(Length) - 1)};
+		return Moment.Seconds < Length - ShowSteps::RoundingSeconds ? Moment : InShow(EndSource ? Length : LastStep());
 	}
 
 	void FPlayback::NameOpening(TSharedPtr<const FWallName> Name)
@@ -45,25 +50,56 @@ namespace Perihelion
 
 	FShowState FPlayback::StateAt(const FShowMoment& Moment) const
 	{
+		if (Moment.IsOver())
+		{
+			return Moment.Ended->StateAt(Moment.OverSeconds);
+		}
+
 		return Moment.OpeningSeconds ? OpeningSource->StateAt(*Moment.OpeningSeconds) : ScoreSource->StateAt(InScore(Moment.Seconds));
 	}
 
 	FShowMoment FPlayback::MomentAt(const FShowMoment& Run, const double Position) const
 	{
+		if (Run.IsOver() && Position >= Run.Seconds)
+		{
+			return {.Seconds = Run.Seconds, .Ended = Run.Ended, .OverSeconds = Position - Run.Seconds};
+		}
+
 		if (!Run.OpeningSeconds)
 		{
-			return {.Seconds = Wrapped(Position)};
+			return InShow(Position);
 		}
 
 		const double SinceStart = FMath::Max(Position, 0.0);
-		const double InShow = FMath::Max(SinceStart - Opening::LengthSeconds, 0.0);
+		const double Seconds = FMath::Max(SinceStart - Opening::LengthSeconds, 0.0);
 
-		if (InShow >= FMath::Min(Opening::RingSeconds, Length))
+		if (Seconds >= FMath::Min(Opening::RingSeconds, Length))
 		{
-			return {.Seconds = Wrapped(InShow)};
+			return InShow(Seconds);
 		}
 
-		return {.Seconds = InShow, .OpeningSeconds = SinceStart};
+		return {.Seconds = Seconds, .OpeningSeconds = SinceStart};
+	}
+
+	FShowMoment FPlayback::InShow(const double Seconds) const
+	{
+		if (!EndSource)
+		{
+			return {.Seconds = Wrapped(Seconds)};
+		}
+
+		// A hair before the end is the end, or the score would show its first beat there.
+		if (Seconds >= Length - ShowSteps::RoundingSeconds)
+		{
+			return {.Seconds = Length, .Ended = EndSource, .OverSeconds = FMath::Max(Seconds - Length, 0.0)};
+		}
+
+		return {.Seconds = FMath::Max(Seconds, 0.0)};
+	}
+
+	double FPlayback::LastStep() const
+	{
+		return ShowSteps::MomentOf(ShowSteps::Nearest(Length) - 1);
 	}
 
 	FShowMoment FPlayback::MomentInShow(const FShowMoment& Run, const double Seconds) const
@@ -88,7 +124,7 @@ namespace Perihelion
 
 	double FPlayback::NextActAfter(const FShowMoment& Moment) const
 	{
-		if (Moment.IsOpening())
+		if (Moment.IsOpening() || Moment.IsOver())
 		{
 			return 0.0;
 		}

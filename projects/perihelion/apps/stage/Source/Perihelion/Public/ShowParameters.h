@@ -38,6 +38,12 @@ namespace Perihelion::ShowParameters
 	inline constexpr const TCHAR* Act = TEXT("Act");
 
 	/**
+	 * What stands for the act once the show is over (`FShowState::bIsOver`):
+	 * none, so nothing shines in an act's own tint.
+	 */
+	inline constexpr double NoAct = -1.0;
+
+	/**
 	 * How far the pictures have crossed into the next act's, 0 to 1 over an
 	 * act's last bar and 0 the rest of the time (`FScreenState::ActCross`).
 	 */

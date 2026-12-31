@@ -104,9 +104,9 @@ namespace Perihelion
 		TValueOrError<FSoundClip, FString> Of(USoundWave& Wave);
 
 		/**
-		 * The clip of a WAV file's bytes: 16-bit PCM of one or two channels, no longer than some whole
-		 * seconds. Anything else is an error that says why, a file that is cut off included. The bytes
-		 * are only read, and none past their end.
+		 * The clip of a WAV file's bytes: 16-bit PCM of one or two channels, no longer
+		 * than some whole seconds. Anything else is an error that says why, a file
+		 * that is cut off included. The bytes are only read, and none past their end.
 		 */
 		TValueOrError<FSoundClip, FString> OfWav(TConstArrayView<uint8> Bytes, double LongestSeconds);
 

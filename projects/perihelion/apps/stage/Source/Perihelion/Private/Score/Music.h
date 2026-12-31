@@ -171,6 +171,11 @@ namespace Perihelion
 		double BeatAt(double Seconds) const;
 
 		/**
+		 * The beat at a time from its start on, seconds, which goes on at its last tempo past its end.
+		 */
+		double BeatRunningOn(double Seconds) const;
+
+		/**
 		 * When a beat falls, seconds from its start; one past its end comes at its last tempo.
 		 */
 		double SecondsAt(double Beat) const;
@@ -206,11 +211,6 @@ namespace Perihelion
 			 */
 			double Seconds = 0.0;
 		};
-
-		/**
-		 * The beat at a time from its start on, seconds, past its end too.
-		 */
-		double BeatFromStart(double Seconds) const;
 
 		/**
 		 * The tempo a beat is played at.

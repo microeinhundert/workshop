@@ -258,6 +258,17 @@ namespace Perihelion::CrowdMotion
 	bool IsWaitingBeat(const FMusic& Music, int32 Beat, const FCrowdState& Desk);
 
 	/**
+	 * The beat of the music from which on a hall whose show is over (`FCrowdState::EndSeconds`) comes to rest,
+	 * the first whole one from its end on: a change of motion starts on a beat. None while the show is not over.
+	 */
+	TOptional<double> RestBeat(const FMusic& Music, const FCrowdState& Desk);
+
+	/**
+	 * The beat of the music at a time of it, seconds, which runs on past the end of a show that is over.
+	 */
+	double BeatAt(const FMusic& Music, double ShowSeconds, const FCrowdState& Desk);
+
+	/**
 	 * The energy the hall has at a beat of the music, 0 to 1: the desk's where it holds one, that of an audience that
 	 * waits, in which everyone stands and looks and the phones are up, and the music's otherwise.
 	 */
@@ -269,6 +280,7 @@ namespace Perihelion::CrowdMotion
 	 * leaves on `PreviousBody`, fading out over `ChangeBeats`; arms change over `ArmsChangeBeats`, those
 	 * that go over the head or come from there by the raise recorded for them, those that a body takes up
 	 * from its sides by `TakeUpHands`, the one they leave on `FadingArms` under the new one fading in.
+	 * Once the show is over everyone lets their arms down and stands, as each band hears it end.
 	 */
 	FTrackPose PoseAt(const FTrackCharacter& Track, const FMusic& Music, double ShowSeconds, const FCrowdState& Desk);
 }

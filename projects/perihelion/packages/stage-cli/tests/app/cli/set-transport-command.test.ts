@@ -36,7 +36,7 @@ layer(NodeServices.layer, {
           });
         }),
       );
-      assert.deepStrictEqual(playing.printed, ['held where it stands', 'playing on from where it stood']);
+      assert.deepStrictEqual(playing.printed, ['held where it stands', 'playing on']);
     });
   });
 

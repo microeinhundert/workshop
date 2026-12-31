@@ -31,7 +31,7 @@ const transportLine = ({ isPlaying, seconds }: typeof TransportChoice.Type) => {
   }
 
   if (isPlaying) {
-    return 'playing on from where it stood';
+    return 'playing on';
   }
 
   return 'held where it stands';
@@ -60,7 +60,9 @@ export const setTransportCommand = Command.make(
     seconds: schemaFlag(Primitive.Finite, 'time', TransportSeconds).pipe(
       Flag.optional,
       Flag.withMetavar('seconds'),
-      Flag.withDescription('The moment of the Score to jump to, in seconds; the stage wraps a moment outside the Score into its loop. A jump ends an Opening that plays. The transport stays where it is where none is given, in the Opening or in the Show'),
+      Flag.withDescription(
+        'The moment of the Show to jump to, in seconds; one outside the built-in Show is wrapped into its loop, and one past the end of a Show with a Track is its end. A jump ends an Opening that plays. The transport stays where it is where none is given, in the Opening or in the Show, and --playing starts a Show that is over again',
+      ),
     ),
     webSocket: webSocketFlag,
   },

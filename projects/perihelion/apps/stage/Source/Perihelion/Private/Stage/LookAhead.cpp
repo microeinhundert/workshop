@@ -21,7 +21,7 @@ namespace Perihelion
 			RunOn = [this, bDoHeadsRun, &Beneath, First, Last = First + FRoomLights::StepsAhead(Rate), &bIsOvertaken](const double Ahead, FShowFrame& Frame) {
 				const FShowMoment Then = Playback.MomentInShow(From, From.Seconds + Ahead);
 
-				if (Then.OpeningSeconds)
+				if (Then.OpeningSeconds || Then.IsOver())
 				{
 					Beneath = Programmer.FrameUnderHeads(Programmer.StateOver(Playback.StateAt(Then), Rate), Step.DeviceSeconds + Ahead, 0.0);
 					const FPanelsLight Picture = Frame.Picture;

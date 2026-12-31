@@ -422,6 +422,30 @@ void FCrowdMotionSpec::Define()
 		});
 	});
 
+	Describe(TEXT("The end of the show"), [this]() {
+		It(TEXT("lets the arms down and has everyone stand, by the change every beat makes, and shows no beat of the beginning"), [this]() {
+			// Two beats into the first drop, where most of the floor has its arms up.
+			FCrowdState Over;
+			Over.EndSeconds = FirstDrop + 2.0 * Beat;
+
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				const FTrackCharacter& Person = Character(Track);
+				const double Heard = *Over.EndSeconds + HearingDelay(Person.Band);
+				const FTrackPose Before = PoseAt(Person, BuiltInMusic(), Heard - 1e-4, FollowsMusic);
+				const FTrackPose Still = PoseAt(Person, BuiltInMusic(), Heard - 1e-4, Over);
+				TestTrue(FString::Printf(TEXT("Track %d plays the show to its end"), Track), Before.Layers == Still.Layers);
+
+				for (const double Later : {3.0, 60.0, 300.0})
+				{
+					const FTrackPose Rests = PoseAt(Person, BuiltInMusic(), Heard + Later * Beat, Over);
+					TestTrue(FString::Printf(TEXT("Track %d stands %.0f beats after"), Track, Later), Rests.Layer(ELayer::Body).Motion == (Person.bHoldsRail ? EPerihelionCrowdMotion::HoldRail : EPerihelionCrowdMotion::IdleSway));
+					TestEqual(FString::Printf(TEXT("Track %d has its arms down %.0f beats after"), Track, Later), Rests.Layer(ELayer::Arms).Weight, 0.0);
+				}
+			}
+		});
+	});
+
 	Describe(TEXT("A held moment"), [this]() {
 		It(TEXT("gives every track the same pose at the same time"), [this]() {
 			for (int32 Track = 0; Track < TrackCount; ++Track)

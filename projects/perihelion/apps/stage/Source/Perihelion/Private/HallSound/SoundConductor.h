@@ -22,7 +22,8 @@ namespace Perihelion
 	 *
 	 * All of it is counted by one clock, the opening's, on which the show's first beat stands where the opening ends
 	 * (`Opening::LengthSeconds`): a track that begins there is heard on from the opening into the show without a seam.
-	 * A track is heard at its own speed alone, so a show that plays faster or slower is silent.
+	 * A track is heard at its own speed alone, so a show that plays faster or slower is silent. Where the
+	 * show is over with its track, nothing cuts what still rings in the hall.
 	 *
 	 * The opening's voice goes with the show it was announced for (`FOpeningVoice`): its parts are laid over the cues
 	 * as they come, and any jump of the desk that is not that show's start ends it, with the rest of the sound.
@@ -142,11 +143,6 @@ namespace Perihelion
 		 * How often the desk had jumped when the sound last followed it.
 		 */
 		uint32 Jumps = 0;
-
-		/**
-		 * Where the desk stood on the sound's clock when the sound last followed it, seconds.
-		 */
-		double Stood = 0.0;
 
 		/**
 		 * The track the show is played to; null without one.

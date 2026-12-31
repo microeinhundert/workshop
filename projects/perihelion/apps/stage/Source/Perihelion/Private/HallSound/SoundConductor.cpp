@@ -60,15 +60,11 @@ namespace Perihelion
 		}
 
 		const FShowMoment Moment = Desk.Now();
-		const double Stands = OnSoundClock(Moment);
 		const bool bHasJumped = Desk.Jumps() != Jumps;
-		// A show that goes round begins again without a jump.
-		const bool bIsAnew = bHasJumped || Stands < Stood;
 		Jumps = Desk.Jumps();
-		Stood = Stands;
 
-		// The run is left to ring out where the show moves on past the opening's last beats.
-		if (bIsAnew || !Desk.IsShowMoving())
+		// The run is left to ring out where the show moves on past the opening's last beats, and where it is over.
+		if (bHasJumped || (!Desk.IsShowMoving() && !Moment.IsOver()))
 		{
 			EndRun();
 		}
@@ -87,6 +83,11 @@ namespace Perihelion
 		}
 
 		bIsAnnounced = false;
+
+		if (Moment.IsOver())
+		{
+			return WorldSeconds;
+		}
 
 		if (const TSharedPtr<const FSoundClip> Wanted = Desk.Rate() == 1.0 ? Track : nullptr; Wanted != Sounding)
 		{
@@ -112,7 +113,7 @@ namespace Perihelion
 
 		const bool bIsFollowed = State.IsType<FWaiting>() || State.IsType<FHeard>();
 
-		return bIsFollowed && (Moment.IsOpening() || Sounding) ? StepWithSound(Stands, WorldSeconds) : WorldSeconds;
+		return bIsFollowed && (Moment.IsOpening() || Sounding) ? StepWithSound(OnSoundClock(Moment), WorldSeconds) : WorldSeconds;
 	}
 
 	void FSoundConductor::EndRun()

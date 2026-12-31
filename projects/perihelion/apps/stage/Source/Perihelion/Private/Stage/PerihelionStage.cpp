@@ -188,6 +188,8 @@ void APerihelionStage::BeginPlay()
 
 	if (Switches.OpeningSeconds)
 	{
+		Started.bHasOpening = true;
+		Started.Artist = Switches.Artist.IsEmpty() ? TOptional<FString>() : Switches.Artist;
 		StartOpening(*Switches.OpeningSeconds, Switches.Artist);
 		// The map is loading still, and the moment may be one that shows the name.
 		Names->Wait();
@@ -351,11 +353,20 @@ void APerihelionStage::ReportMaterialFallbacks()
 
 void APerihelionStage::SetTransport(const FPerihelionTransport& Command)
 {
-	Desk->SetTransport(Command);
+	if (!Desk->StartsOver(Command))
+	{
+		Desk->SetTransport(Command);
+		return;
+	}
+
+	StartShow(FPerihelionShowStart(Started));
+	Desk->SetTransport({.bIsPlaying = true, .Rate = Command.Rate});
 }
 
 void APerihelionStage::StartShow(const FPerihelionShowStart& Command)
 {
+	Started = Command;
+
 	if (Command.bHasOpening)
 	{
 		StartOpening(0.0, Command.Artist.Get(FString()), Command.Announcement.Get(FString()));
