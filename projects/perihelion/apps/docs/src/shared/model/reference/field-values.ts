@@ -216,29 +216,37 @@ type TextValue = Extract<
 const characterCount = new Intl.NumberFormat('en-US');
 
 /**
+ * A count of characters with its noun, in the singular for one.
+ */
+const characters = (count: number) => {
+  return `${characterCount.format(count)} ${count === 1 ? 'character' : 'characters'}`;
+};
+
+/**
+ * How many characters a text of a least and a most count has in words, one count alone where they are the same.
+ */
+const lengthBetween = (from: number, to: number) => {
+  if (from !== to) {
+    return `${characterCount.format(from)} to ${characters(to)}`;
+  }
+
+  return characters(to);
+};
+
+/**
  * How many characters a text has in words, none for one of any number of them.
  */
 const lengthText = ({ least, most }: Pick<TextValue, 'least' | 'most'>) => {
-  const shortest = Option.map(least, (count) => {
-    return characterCount.format(count);
-  });
-
-  const longest = Option.map(most, (count) => {
-    return characterCount.format(count);
-  });
-
   return pipe(
-    Option.zipWith(shortest, longest, (from, to) => {
-      return `${from} to ${to}`;
-    }),
+    Option.zipWith(least, most, lengthBetween),
     Option.orElse(() => {
-      return Option.map(longest, (to) => {
-        return `at most ${to}`;
+      return Option.map(most, (to) => {
+        return `at most ${characters(to)}`;
       });
     }),
     Option.orElse(() => {
-      return Option.map(shortest, (from) => {
-        return `at least ${from}`;
+      return Option.map(least, (from) => {
+        return `at least ${characters(from)}`;
       });
     }),
   );
@@ -249,7 +257,7 @@ const lengthText = ({ least, most }: Pick<TextValue, 'least' | 'most'>) => {
  */
 const textText = ({ pattern, ...bounds }: TextValue) => {
   const length = Option.map(lengthText(bounds), (count) => {
-    return ` of ${count} characters`;
+    return ` of ${count}`;
   });
 
   const form = Option.map(pattern, (expression) => {
