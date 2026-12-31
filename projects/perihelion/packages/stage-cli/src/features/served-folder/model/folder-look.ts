@@ -95,10 +95,27 @@ const servedInstead = ({ items }: FolderLook, { hash, kind, name }: FolderItem) 
 };
 
 /**
- * What a person reads of each item: its ID, by which a Stage is told to load it, or that it is not served.
+ * Whether something is a Track or a Score, which has an ID of its own, and not the music of a Track.
+ */
+const hasOwnId = ({ kind }: ItemPlace) => {
+  return kind !== 'Music';
+};
+
+/**
+ * Whether a folder holds a Track or a Score, one that is still written included.
+ */
+export const holdsAny = ({ items, unsettled }: FolderLook) => {
+  return Array.some(items, hasOwnId) || Array.some(unsettled, hasOwnId);
+};
+
+/**
+ * What a person reads of each Track and each Score: its ID,
+ * by which a Stage is told to load it, or that it is not served.
  */
 const itemLines = (look: FolderLook) => {
-  return Array.map(look.items, (item) => {
+  const named = Array.filter(look.items, hasOwnId);
+
+  return Array.map(named, (item) => {
     const line = `${item.kind} ${item.hash} ${item.name}`;
 
     return Option.match(servedInstead(look, item), {

@@ -1,42 +1,16 @@
 import { thrownText } from '@microeinhundert/effect-kit';
 import { AskedFile, type ServedFile, serveStageFiles, STAGE_PORT_VARIABLE } from '@microeinhundert/perihelion-stage-files';
-import { Array, Console, Context, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Ref, Schedule, Stream } from 'effect';
+import { Array, Console, Context, Duration, Effect, FileSystem, Function, Option, Path, Record, Ref, Schedule, Stream } from 'effect';
 
-import { lookInFolder, openItem, openMusic } from '#src/features/served-folder/api/folder-items.ts';
+import { lookInFolder, musicOf, openFirst } from '#src/features/served-folder/api/folder-items.ts';
 import type { FolderItem } from '#src/features/served-folder/model/folder-item.ts';
-import { type FolderLook, newLines, newlyUnreadable, NOTHING_FOUND } from '#src/features/served-folder/model/folder-look.ts';
+import { type FolderLook, holdsAny, newLines, newlyUnreadable, NOTHING_FOUND } from '#src/features/served-folder/model/folder-look.ts';
 import { FolderNotServed, ServedFolderEmpty } from '#src/features/served-folder/model/served-folder-failures.ts';
 
 /**
  * How long a file has to stay the same before it gets its ID.
  */
 const LOOK_AGAIN = Schedule.spaced(Duration.seconds(1));
-
-/**
- * Opens a file of the item a kind and an ID name, none where the folder holds no such item.
- */
-const openOf = <Opened, Failure, Requirements>(items: readonly FolderItem[], kind: FolderItem['kind'], open: (item: FolderItem) => Effect.Effect<Option.Option<Opened>, Failure, Requirements>) => {
-  return ({ id }: Pick<AskedFile, 'id'>) => {
-    const asked = Array.findFirst(items, (item) => {
-      return item.kind === kind && item.hash === id;
-    });
-
-    return pipe(asked, Option.map(open), Effect.transposeOption, Effect.map(Option.flatten));
-  };
-};
-
-/**
- * Opens what a Stage asks for where the folder holds it, and holds it still as it was when it got its ID.
- */
-const openAsked = (items: readonly FolderItem[]) => {
-  return AskedFile.match({
-    // Nobody is announced without the Launcher.
-    AnnouncementSound: Function.constant(Effect.succeedNone),
-    Score: openOf(items, 'Score', openItem),
-    TrackMusic: openOf(items, 'Track', openMusic),
-    TrackSound: openOf(items, 'Track', openItem),
-  });
-};
 
 /**
  * Says in the log that something of the folder cannot be read.
@@ -46,27 +20,68 @@ const logUnreadable = (reason: string) => {
 };
 
 /**
+ * Opens the file of the item a kind and an ID name, none where the
+ * folder holds no such item, or none any more as it was when it got its ID.
+ */
+const openNamed = (items: readonly FolderItem[], kind: FolderItem['kind'], { id }: Pick<AskedFile, 'id'>) => {
+  const named = Array.filter(items, (item) => {
+    return item.kind === kind && item.hash === id;
+  });
+
+  return openFirst(named, logUnreadable);
+};
+
+/**
+ * Opens the music of the Track an ID names, none where the Track has none or is no longer there itself.
+ */
+const openMusic = Effect.fnUntraced(function* (items: readonly FolderItem[], asked: Pick<AskedFile, 'id'>) {
+  const track = yield* openNamed(items, 'Track', asked);
+
+  if (Option.isNone(track)) {
+    return track;
+  }
+
+  const music = yield* musicOf(items, track.value.item);
+
+  return yield* openFirst(music, logUnreadable);
+});
+
+/**
+ * Opens what a Stage asks for where the folder holds it.
+ */
+const openAsked = (items: readonly FolderItem[]) => {
+  return AskedFile.match({
+    // Nobody is announced without the Launcher.
+    AnnouncementSound: Function.constant(Effect.succeedNone),
+    Score: (asked) => {
+      return openNamed(items, 'Score', asked);
+    },
+    TrackMusic: (asked) => {
+      return openMusic(items, asked);
+    },
+    TrackSound: (asked) => {
+      return openNamed(items, 'Track', asked);
+    },
+  });
+};
+
+/**
  * Finds what a Stage asks for in what the folder held when it was last looked at. Where it cannot be
  * read, from the start or while it is sent, the log says so, since the Stage only learns that it failed.
  */
-const findIn = Effect.fnUntraced(
-  function* (look: Ref.Ref<FolderLook>, asked: AskedFile) {
-    const { items } = yield* Ref.get(look);
-    const opened = yield* openAsked(items)(asked);
+const findIn = Effect.fnUntraced(function* (look: Ref.Ref<FolderLook>, asked: AskedFile) {
+  const { items } = yield* Ref.get(look);
+  const found = yield* openAsked(items)(asked);
 
-    return Option.map(opened, ({ bytes, size }): ServedFile => {
-      return {
-        bytes: Stream.tapError(bytes, ({ message }) => {
-          return logUnreadable(message);
-        }),
-        size,
-      };
-    });
-  },
-  Effect.catchTag('PlatformError', ({ message }) => {
-    return Effect.as(logUnreadable(message), Option.none<ServedFile>());
-  }),
-);
+  return Option.map(found, ({ opened: { bytes, size } }): ServedFile => {
+    return {
+      bytes: Stream.tapError(bytes, ({ message }) => {
+        return logUnreadable(message);
+      }),
+      size,
+    };
+  });
+});
 
 /**
  * Looks at the folder again, prints the IDs that are new and says
@@ -122,7 +137,7 @@ const firstLook = Effect.fnUntraced(function* (folder: string) {
     return yield* notServed(folder, Array.join(look.unreadable, '\n'));
   }
 
-  if (Array.isReadonlyArrayEmpty(look.unsettled)) {
+  if (!holdsAny(look)) {
     return yield* ServedFolderEmpty.make({
       message: `${folder} holds no Track and no Score. A Track is a folder tracks/<name>/ with its sound.wav, and beside it its music.json; a Score is a file scores/<name>.json.`,
     });

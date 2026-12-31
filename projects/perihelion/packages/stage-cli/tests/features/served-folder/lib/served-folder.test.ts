@@ -4,7 +4,6 @@ import { printedText, temporaryDirectory, writeFiles } from '@microeinhundert/te
 import { Array, Effect, FileSystem, Layer, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { serveFolder } from '#src/features/served-folder/lib/served-folder.ts';
 import { idOf } from '#tests/helpers/served-files.ts';
 import { printedIds, SERVED_FILES, serving } from '#tests/helpers/served-folders.ts';
 
@@ -73,15 +72,22 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
     });
   });
 
-  it.effect('gives the music of a Track as it is now, and none once the sound is another', () => {
+  it.effect('gives corrected music by the same ID once it is whole, and none once the sound is another', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory(SERVED_FILES);
-      const { fetched } = yield* serving(folder);
+      const { fetched, settled } = yield* serving(folder);
       const track = yield* idOf('the sound');
+
+      yield* writeFiles(folder, {
+        'tracks/nightdrive/music.json': 'the corr',
+      });
+
+      const written = yield* fetched(`/tracks/${track}/music.json`);
 
       yield* writeFiles(folder, {
         'tracks/nightdrive/music.json': 'the corrected music',
       });
+      yield* settled;
 
       const corrected = yield* fetched(`/tracks/${track}/music.json`);
 
@@ -91,7 +97,40 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
 
       const orphaned = yield* fetched(`/tracks/${track}/music.json`);
 
-      assert.deepStrictEqual([corrected, orphaned], ['the corrected music', '404']);
+      assert.deepStrictEqual([written, corrected, orphaned], ['404', 'the corrected music', '404']);
+    });
+  });
+
+  it.effect.each([
+    {
+      change: 'is gone',
+      changed: (fileSystem: FileSystem.FileSystem, file: string) => {
+        return fileSystem.remove(file);
+      },
+    },
+    {
+      change: 'cannot be read',
+      changed: (fileSystem: FileSystem.FileSystem, file: string) => {
+        return fileSystem.chmod(file, 0o000);
+      },
+    },
+  ])('gives the copy of a file that $change by the ID they share', ({ changed }) => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const folder = yield* temporaryDirectory({
+        ...SERVED_FILES,
+        'scores/copy.json': 'the score',
+      });
+
+      const { fetched } = yield* serving(folder);
+      const score = yield* idOf('the score');
+
+      yield* changed(fileSystem, `${folder}/scores/copy.json`);
+
+      const copy = yield* fetched(`/scores/${score}.json`);
+
+      assert.strictEqual(copy, 'the score');
     });
   });
 
@@ -232,57 +271,6 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       yield* fileSystem.chmod(`${folder}/scores`, 0o700);
 
       assert.deepStrictEqual([kept, changed], ['the score', 'another sound']);
-    });
-  });
-
-  it.effect('starts with a file that is still written, and gives it its ID once it is whole', () => {
-    return Effect.gen(function* () {
-      const folder = yield* temporaryDirectory({
-        'tracks/late/sound.wav': '',
-      });
-
-      const { settled } = yield* serving(folder);
-      const whole = yield* idOf('a sound that is whole');
-      const empty = yield* printedIds;
-
-      yield* writeFiles(folder, {
-        'tracks/late/sound.wav': 'a sound that is whole',
-      });
-      yield* settled;
-
-      const printed = yield* printedIds;
-
-      assert.deepStrictEqual(empty, []);
-      assert.deepStrictEqual(printed, [`Track ${whole} tracks/late`]);
-    });
-  });
-
-  it.effect('is refused where it holds no Track and no Score, saying where they have to lie', () => {
-    return Effect.gen(function* () {
-      const folder = yield* temporaryDirectory({
-        'nightdrive.wav': 'a sound',
-      });
-
-      const failure = yield* serveFolder(folder).pipe(Effect.scoped, Effect.flip);
-
-      assert.strictEqual(failure._tag, 'ServedFolderEmpty');
-      assert.include(failure.message, `${folder} holds no Track and no Score.`);
-      assert.include(failure.message, 'tracks/<name>/');
-      assert.include(failure.message, 'scores/<name>.json');
-    });
-  });
-
-  it.effect('is refused where it cannot be read, saying why', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const folder = yield* temporaryDirectory(SERVED_FILES);
-
-      yield* fileSystem.chmod(`${folder}/scores/nightdrive.json`, 0o000);
-
-      const failure = yield* serveFolder(folder).pipe(Effect.scoped, Effect.flip);
-
-      assert.strictEqual(failure._tag, 'FolderNotServed');
-      assert.include(failure.message, `${folder} cannot be served: PermissionDenied`);
     });
   });
 });

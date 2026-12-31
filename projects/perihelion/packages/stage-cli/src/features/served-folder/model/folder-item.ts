@@ -1,12 +1,12 @@
 import { Array, Equal, type FileSystem, type Option, Struct } from 'effect';
 
 /**
- * Where a folder holds something a Stage may ask for: what it is, the file whose content gives it
- * its ID, and what it is called in a message, its path from the folder.
+ * Where a folder holds something a Stage may ask for: what it is, its file, for a Track that of its sound, and
+ * what it is called in a message, its path from the folder. The music of a Track is asked for by the ID of the Track.
  */
 export interface ItemPlace {
   readonly file: string;
-  readonly kind: 'Score' | 'Track';
+  readonly kind: 'Music' | 'Score' | 'Track';
   readonly name: string;
 }
 

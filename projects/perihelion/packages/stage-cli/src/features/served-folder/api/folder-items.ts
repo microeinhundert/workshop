@@ -44,18 +44,25 @@ const namesBelow = Effect.fnUntraced(function* (folder: string, name: string, is
 });
 
 /**
- * Where a folder may hold Tracks: each is a folder in `tracks/`.
+ * Where a folder may hold Tracks and their music: each is a folder in `tracks/`.
  */
 const trackPlaces = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
   const names = yield* namesBelow(folder, 'tracks', isFolder);
 
-  return Array.map(names, (name): ItemPlace => {
-    return {
-      file: path.join(folder, 'tracks', name, 'sound.wav'),
-      kind: 'Track',
-      name: `tracks/${name}`,
-    };
+  return Array.flatMap(names, (name): readonly ItemPlace[] => {
+    return [
+      {
+        file: path.join(folder, 'tracks', name, 'sound.wav'),
+        kind: 'Track',
+        name: `tracks/${name}`,
+      },
+      {
+        file: path.join(folder, 'tracks', name, 'music.json'),
+        kind: 'Music',
+        name: `tracks/${name}/music.json`,
+      },
+    ];
   });
 });
 
@@ -138,10 +145,15 @@ const lookAtPlace = Effect.fnUntraced(
 );
 
 /**
- * Where a folder may hold what is of a kind.
+ * One of the two folders whose content is served.
  */
-const placesOf = (folder: string, kind: ItemPlace['kind']) => {
-  if (kind !== 'Track') {
+type PartOfFolder = 'scores' | 'tracks';
+
+/**
+ * Where one of the two folders may hold something.
+ */
+const placesOf = (folder: string, part: PartOfFolder) => {
+  if (part !== 'tracks') {
     return scorePlaces(folder);
   }
 
@@ -149,17 +161,16 @@ const placesOf = (folder: string, kind: ItemPlace['kind']) => {
 };
 
 /**
- * Looks for what is of a kind in a folder. Where its folder
- * cannot be listed, all that the look before found of it stays.
+ * Looks into one of the two folders. Where it cannot be listed, all that the look before found in it stays.
  */
-const lookForKind = Effect.fnUntraced(function* (folder: string, kind: ItemPlace['kind'], before: FolderLook) {
-  const places = yield* Effect.result(placesOf(folder, kind));
+const lookInPart = Effect.fnUntraced(function* (folder: string, part: PartOfFolder, before: FolderLook) {
+  const places = yield* Effect.result(placesOf(folder, part));
 
   if (Result.isFailure(places)) {
     return foundUnreadable(
       before,
-      (place) => {
-        return place.kind === kind;
+      ({ name }) => {
+        return String.startsWith(name, `${part}/`);
       },
       places.failure.message,
     );
@@ -184,8 +195,8 @@ const lookForKind = Effect.fnUntraced(function* (folder: string, kind: ItemPlace
  * What cannot be read is told of, and keeps nothing else from being found.
  */
 export const lookInFolder = Effect.fn('lookInFolder')(function* (folder: string, before: FolderLook) {
-  const tracks = yield* lookForKind(folder, 'Track', before);
-  const scores = yield* lookForKind(folder, 'Score', before);
+  const tracks = yield* lookInPart(folder, 'tracks', before);
+  const scores = yield* lookInPart(folder, 'scores', before);
 
   return together([tracks, scores]);
 });
@@ -194,7 +205,7 @@ export const lookInFolder = Effect.fn('lookInFolder')(function* (folder: string,
  * The file of an item, open for the scope, none where it is no longer the one
  * its hash was taken from, or where a link took the place of a folder on the way to it.
  */
-export const openItem = Effect.fn('openItem')(
+const openItem = Effect.fn('openItem')(
   function* (item: FolderItem) {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -216,15 +227,48 @@ export const openItem = Effect.fn('openItem')(
 );
 
 /**
- * The music of a Track, open for the scope as it is now, none where the Track has none or its sound is another by now.
+ * An item with its file, open for the scope.
  */
-export const openMusic = Effect.fn('openMusic')(function* (track: FolderItem) {
+interface OpenedItem {
+  readonly item: FolderItem;
+  readonly opened: OpenedFile;
+}
+
+/**
+ * The first of the items whose file can be opened: several may be the same
+ * content, and one that is gone or cannot be read by now hides no other.
+ */
+export const openFirst = Effect.fn('openFirst')((items: readonly FolderItem[], onUnreadable: (message: string) => Effect.Effect<void>) => {
+  return Effect.findFirstFilter(
+    items,
+    Effect.fnUntraced(
+      function* (item) {
+        const found = yield* openItem(item);
+
+        if (Option.isNone(found)) {
+          return Result.failVoid;
+        }
+
+        return Result.succeed<OpenedItem>({
+          item,
+          opened: found.value,
+        });
+      },
+      Effect.catchTag('PlatformError', ({ message }) => {
+        return Effect.as(onUnreadable(message), Result.failVoid);
+      }),
+    ),
+  );
+});
+
+/**
+ * The items that are the music of a Track, one at most.
+ */
+export const musicOf = Effect.fnUntraced(function* (items: readonly FolderItem[], track: FolderItem) {
   const path = yield* Path.Path;
-  const sound = yield* openItem(track);
+  const file = path.join(path.dirname(track.file), 'music.json');
 
-  if (Option.isNone(sound)) {
-    return sound;
-  }
-
-  return yield* openFile(path.join(path.dirname(track.file), 'music.json'));
+  return Array.filter(items, (item) => {
+    return item.kind === 'Music' && item.file === file;
+  });
 });
