@@ -3,15 +3,10 @@ import { Command, Flag } from 'effect/cli';
 
 import { trialFlag } from '#src/app/cli/trial-flag.ts';
 import { comparison } from '#src/features/comparing/lib/comparison.ts';
-import type { Correction } from '#src/features/comparing/model/correction.ts';
+import { type Correction, writesOf } from '#src/features/comparing/model/correction.ts';
 import { pageIdOf } from '#src/shared/api/page-id.ts';
-import { databaseCallText } from '#src/shared/model/database-call.ts';
+import { databaseCallTexts } from '#src/shared/model/database-call.ts';
 import type { PageId } from '#src/shared/model/page-id.ts';
-
-/**
- * How many changes one call of `db_write` takes.
- */
-const WRITES_AT_ONCE = 50;
 
 /**
  * The file a collection was saved to.
@@ -24,24 +19,19 @@ const savedFile = (collection: string) => {
  * Prints the calls that put everything right that can be put right.
  */
 const printWrites = Effect.fnUntraced(function* (corrections: readonly Correction[], slug: PageId) {
-  const ops = Array.flatMap(corrections, ({ writes }) => {
-    return writes;
-  });
+  const writes = writesOf(corrections);
 
-  if (Array.isReadonlyArrayEmpty(ops)) {
+  if (Array.isReadonlyArrayEmpty(writes)) {
     return yield* Console.error('Nothing to store.');
   }
 
-  return yield* Effect.forEach(
-    Array.chunksOf(ops, WRITES_AT_ONCE),
-    Effect.fnUntraced(function* (some) {
-      const text = yield* databaseCallText({
-        ops: some,
-        slug,
-      });
+  const calls = yield* databaseCallTexts(writes, slug);
 
-      yield* Console.log(text);
-    }),
+  return yield* Effect.forEach(
+    calls,
+    (call) => {
+      return Console.log(call);
+    },
     {
       concurrency: 1,
       discard: true,

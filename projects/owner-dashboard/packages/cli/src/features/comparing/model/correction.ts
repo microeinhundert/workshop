@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { DatabaseWrite } from '#src/shared/model/database-call.ts';
 
 /**
@@ -10,3 +12,22 @@ export interface Correction {
    */
   readonly writes: readonly DatabaseWrite[];
 }
+
+/**
+ * A finding that no write puts right by itself.
+ */
+export const toLookAt = (found: string): Correction => {
+  return {
+    found,
+    writes: [],
+  };
+};
+
+/**
+ * Everything that puts these right.
+ */
+export const writesOf = (corrections: readonly Correction[]): readonly DatabaseWrite[] => {
+  return Array.flatMap(corrections, ({ writes }) => {
+    return writes;
+  });
+};

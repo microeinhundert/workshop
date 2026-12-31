@@ -1,7 +1,7 @@
 import { type DocumentId, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, HashMap, Option, Schema } from 'effect';
 
-import type { Correction } from '#src/features/comparing/model/correction.ts';
+import { type Correction, toLookAt } from '#src/features/comparing/model/correction.ts';
 import type { GithubState } from '#src/features/comparing/model/github-record.ts';
 import type { SavedDocument } from '#src/features/comparing/model/saved-documents.ts';
 
@@ -53,11 +53,8 @@ export const taskCorrections = (tasks: readonly SavedDocument[], { records }: Gi
     });
   });
 
-  return Array.map(settled, ({ id }): Correction => {
-    return {
-      found: `Everything that tasks/${id} links to is closed, and the page still asks for it. Take it from the page if it is done.`,
-      writes: [],
-    };
+  return Array.map(settled, ({ id }) => {
+    return toLookAt(`Everything that tasks/${id} links to is closed, and the page still asks for it. Take it from the page if it is done.`);
   });
 };
 

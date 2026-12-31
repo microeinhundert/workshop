@@ -1,7 +1,7 @@
 import { MergeFieldsSchema, pullRequestLink } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Function, HashMap, Match, Option, Schema } from 'effect';
 
-import type { Correction } from '#src/features/comparing/model/correction.ts';
+import { type Correction, toLookAt } from '#src/features/comparing/model/correction.ts';
 import type { GithubRecord, GithubState, PullRequestRecord } from '#src/features/comparing/model/github-record.ts';
 import type { SavedDashboard, SavedDocument } from '#src/features/comparing/model/saved-documents.ts';
 import type { DatabaseWrite } from '#src/shared/model/database-call.ts';
@@ -128,16 +128,6 @@ const merged = (merge: NamedMerge, mergedAt: Option.Option<string>, { isOtherLef
 };
 
 /**
- * A finding that no write puts right by itself.
- */
-const toLookAt = (found: string): Option.Option<Correction> => {
-  return Option.some({
-    found,
-    writes: [],
-  });
-};
-
-/**
  * What is wrong with a merge that is still open; the tick of the owner says that it is not.
  */
 const openMerge = ({ isTicked, number }: NamedMerge): Option.Option<Correction> => {
@@ -145,14 +135,14 @@ const openMerge = ({ isTicked, number }: NamedMerge): Option.Option<Correction> 
     return Option.none();
   }
 
-  return toLookAt(`The owner ticked pull request ${number}, but it is still open. Tell them.`);
+  return Option.some(toLookAt(`The owner ticked pull request ${number}, but it is still open. Tell them.`));
 };
 
 /**
  * What is wrong with a merge whose pull request was closed.
  */
 const closedMerge = ({ number }: NamedMerge) => {
-  return toLookAt(`Pull request ${number} was closed without a merge. Take it from the page, or name the one that replaces it.`);
+  return Option.some(toLookAt(`Pull request ${number} was closed without a merge. Take it from the page, or name the one that replaces it.`));
 };
 
 /**
@@ -180,7 +170,7 @@ const correctionOf = (merge: NamedMerge, record: GithubRecord, surroundings: Sur
   return Match.value(record).pipe(
     Match.discriminatorsExhaustive('__typename')({
       Issue: () => {
-        return toLookAt(`${merge.number} is an issue, and the page names it as a pull request.`);
+        return Option.some(toLookAt(`${merge.number} is an issue, and the page names it as a pull request.`));
       },
       PullRequest: (pullRequest) => {
         return pullRequestCorrection(merge, pullRequest, surroundings);
@@ -198,10 +188,7 @@ const unreadable = (merges: readonly SavedDocument[]): readonly Correction[] => 
   });
 
   return Array.map(nameless, ({ id }) => {
-    return {
-      found: `merges/${id} names no pull request that can be read. Store its number as pullRequest.`,
-      writes: [],
-    };
+    return toLookAt(`merges/${id} names no pull request that can be read. Store its number as pullRequest.`);
   });
 };
 
@@ -218,10 +205,7 @@ const unnamed = (named: readonly NamedMerge[], open: GithubState['open']): reado
   });
 
   return Array.map(missing, ({ number, title }) => {
-    return {
-      found: `Pull request ${number} ("${title}") is open, and the page does not name it. Add it where only the owner merges it.`,
-      writes: [],
-    };
+    return toLookAt(`Pull request ${number} ("${title}") is open, and the page does not name it. Add it where only the owner merges it.`);
   });
 };
 
@@ -252,7 +236,7 @@ export const mergeCorrections = ({ log, merges }: SavedDashboard, { open, record
   const wrong = Array.map(named, (merge) => {
     return Option.match(HashMap.get(records, merge.number), {
       onNone: () => {
-        return toLookAt(`There is no pull request ${merge.number}, which the page names.`);
+        return Option.some(toLookAt(`There is no pull request ${merge.number}, which the page names.`));
       },
       onSome: (record) => {
         return correctionOf(merge, record, surroundings);
