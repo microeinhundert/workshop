@@ -1,17 +1,8 @@
+import { AnnouncementPart } from '@microeinhundert/perihelion-stage-files';
 import { Duration, Function, Option, Schema } from 'effect';
 
 import type { AnnouncedArtist } from '#src/features/announcement/model/announced-artist.ts';
 import { SpokenFault, spokenFault, spokenName } from '#src/features/announcement/model/spoken-name.ts';
-
-/**
- * The two parts of an announcement. The Opening says each at a moment of its own, so each is a sound of its own.
- */
-export const AnnouncementPart = Schema.Literals(['greeting', 'welcome']);
-
-/**
- * One of the two parts.
- */
-export type AnnouncementPart = typeof AnnouncementPart.Type;
 
 /**
  * What the voice says in each part.

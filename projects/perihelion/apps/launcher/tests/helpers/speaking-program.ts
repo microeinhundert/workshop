@@ -1,10 +1,11 @@
 import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
+import { AnnouncementPart } from '@microeinhundert/perihelion-stage-files';
 import { Array, Cause, Console, Duration, Effect, Layer, Option, Record, Schema, Stdio } from 'effect';
 import { Digest } from 'effect/crypto';
 import { HttpClient } from 'effect/http';
 
 import { threadedVoiceLayer } from '#src/features/announcement/api/threaded-voice.ts';
-import { AnnouncementPart, AnnouncementWords } from '#src/features/announcement/model/announcement.ts';
+import { AnnouncementWords } from '#src/features/announcement/model/announcement.ts';
 import { AnnouncerVoice } from '#src/features/announcement/model/announcer-voice.ts';
 import { soundLength } from '#src/features/announcement/model/wav-file.ts';
 import { VOICE_FOLDER } from '#tests/helpers/fetched-voice.ts';

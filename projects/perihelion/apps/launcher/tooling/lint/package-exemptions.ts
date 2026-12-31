@@ -39,14 +39,14 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Effect's layers of a thread and of a server take Node's own of both.
-    files: ['src/features/announcement/api/announcement-server.ts', 'src/features/announcement/api/voice-thread.ts'],
+    // Effect's layer of a thread takes Node's own.
+    files: ['src/features/announcement/api/voice-thread.ts'],
     rules: {
       'effecttsgo/node-builtin-import': 'off',
       'import/no-nodejs-modules': [
         'error',
         {
-          allow: ['node:http', 'node:worker_threads'],
+          allow: ['node:worker_threads'],
         },
       ],
     },

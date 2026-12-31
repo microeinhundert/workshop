@@ -11,6 +11,7 @@ const KIND_EXPECTED = LookupTable.make({
   file: 'the path of a file that can be read',
   integer: 'a whole number',
   number: 'a number',
+  path: 'the path of a folder that is there',
 });
 
 /**
@@ -177,14 +178,14 @@ export const pathArgument = (name: string) => {
 };
 
 /**
- * A flag of the given name that gives the path of a file as typed.
+ * A flag of the given name that gives the path of a file or of a folder as typed.
  */
-const typedFile = (name: string) => {
+const typedPathFlag = (name: string, pathType: 'directory' | 'file') => {
   return Param.makeSingle({
     kind: Param.flagKind,
     name,
-    primitiveType: typedPath('file'),
-    typeName: 'file',
+    primitiveType: typedPath(pathType),
+    typeName: pathType,
   });
 };
 
@@ -192,12 +193,19 @@ const typedFile = (name: string) => {
  * The flag of the given name that takes the path of a file, such as one to write, decoded with the schema.
  */
 export const fileNameFlag = <Value>(name: string, schema: Schema.Codec<Value, string>) => {
-  return readFrom(typedFile(name), name, textReader(Primitive.String, schema));
+  return readFrom(typedPathFlag(name, 'file'), name, textReader(Primitive.String, schema));
 };
 
 /**
  * The flag of the given name that takes a file, whose text is decoded with the schema.
  */
 export const fileFlag = <Value>(name: string, schema: Schema.Codec<Value, string>, options?: SchemaAST.ParseOptions) => {
-  return readFrom(typedFile(name), name, textReader(Primitive.FileText, schema, options));
+  return readFrom(typedPathFlag(name, 'file'), name, textReader(Primitive.FileText, schema, options));
+};
+
+/**
+ * The flag of the given name that takes a folder that is there, and gives its absolute path.
+ */
+export const folderFlag = (name: string) => {
+  return readFrom(typedPathFlag(name, 'directory'), name, textReader(Primitive.Path('directory', true), Schema.String));
 };

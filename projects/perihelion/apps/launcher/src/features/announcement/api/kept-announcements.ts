@@ -1,9 +1,10 @@
 import { absentWhenMissing, folderEntries } from '@microeinhundert/effect-kit';
 import { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
+import { AnnouncementPart } from '@microeinhundert/perihelion-stage-files';
 import { Array, ByteSize, DateTime, Effect, FileSystem, Function, Number, Option, Order, Path, pipe, type PlatformError, Schema, Struct, Tuple } from 'effect';
 
 import { AnnouncementNotKept } from '#src/features/announcement/model/announcement-failures.ts';
-import { AnnouncementPart, type AnnouncementSounds } from '#src/features/announcement/model/announcement.ts';
+import type { AnnouncementSounds } from '#src/features/announcement/model/announcement.ts';
 import { soundLength } from '#src/features/announcement/model/wav-file.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 

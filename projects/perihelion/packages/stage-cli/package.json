@@ -26,6 +26,7 @@
     "@microeinhundert/kit-foundation": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/perihelion-remote-control": "*",
+    "@microeinhundert/perihelion-stage-files": "*",
     "@microeinhundert/workspaces": "*",
     "@wasm-fmt/clang-format": "23.1.8",
     "effect": "4.2.2",

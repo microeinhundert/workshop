@@ -72,7 +72,57 @@ npm run --silent unreal:remote -- get-state | jq .act
 
 `--silent` keeps npm's own lines out of the pipe.
 
+## Serve Tracks and Scores from a folder
+
+Start the Stage with a folder, and it is served the music and the Scores in it for as long as it runs:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:game -- --serve ~/Music/perihelion
+```
+
+You get the IDs and can fetch the files, but you cannot play them: no request of the Stage loads a Track or a Score.
+
+Lay the files out like this. The names `nightdrive` are yours:
+
+```text
+perihelion/
+  tracks/nightdrive/sound.wav
+  tracks/nightdrive/music.json
+  scores/nightdrive.json
+```
+
+Each file is served on its own, so any of them may be missing. The command prints the address, and then the ID of each file, 64 digits long:
+
+```text title="Printed"
+Serving /Users/robin/Music/perihelion at http://127.0.0.1:52117
+Track 5f0c…9a3e tracks/nightdrive
+Music 27d4…e16b tracks/nightdrive/music.json
+Score b81d…07c4 scores/nightdrive.json
+```
+
+The IDs come after about a second, and later for a large folder: every new file is read whole first, and all their IDs are printed together. Until then the files are not served.
+
+The port is another one at every start. Below that address, with the whole ID in place of `<ID>`, are:
+
+- `/tracks/<ID>/sound.wav`, with the ID of the Track
+- `/music/<ID>.json`, with the ID of the music
+- `/scores/<ID>.json`, with the ID of the Score
+
+What to know about the files:
+
+- **A changed file gets a new ID**, and the old ID stops working. The ID of a Track is that of its sound, so it stays when you correct `music.json`.
+- **A changed file is served again once it has stayed the same for a second**, and its new ID is printed then. A slow copy that pauses for longer gets an ID too early; use the last one printed for the file.
+- **A change that keeps both the length and the date of a file is not noticed.** If your editor keeps the date, start the command again.
+- **Two files with the same content have the same ID**, for example the sounds of two Tracks.
+- **A relative path starts at the Stage's folder**, not at the folder you are in.
+- **Links are not followed, and hidden files are left out.** Put the files themselves into the folder, under names that do not start with a dot.
+- **Only programs on this computer reach the files**, and no web page does.
+
+If the command stops with `holds no Track and no Score`, the folder is another one or its files lie elsewhere.
+
+**Fix:** give the folder that holds `tracks/` and `scores/`, not one of the two.
+
 ## What it does not do
 
-- A command programs one head, one group, one truss, one set of projectors, one set of strobes, one stretch of the pixel lines or one picture on the screens, or stores one drawing. For several at once, send [the request](/docs/lights/heads#program-several-groups-at-once) yourself.
+- A command of `unreal:remote` programs one head, one group, one truss, one set of projectors, one set of strobes, one stretch of the pixel lines or one picture on the screens, or stores one drawing. For several at once, send [the request](/docs/lights/heads#program-several-groups-at-once) yourself.
 - `set-show` has flags for the fields a person sets by hand. The Cue, the bar and the Phrase have none.

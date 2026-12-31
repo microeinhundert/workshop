@@ -1,0 +1,43 @@
+{
+  "name": "@microeinhundert/perihelion-stage-files",
+  "private": true,
+  "description": "What a Stage fetches from the program that started it, served by ID on the loopback address: the sounds of an Announcement, the sound and the music of a Track, and a Score.",
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
+  "exports": {
+    ".": "./src/app/stage-files.ts"
+  },
+  "scripts": {
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "house-lint",
+    "test": "vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.2",
+    "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/perihelion-remote-control": "*",
+    "effect": "4.2.2"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.80.0",
+    "@effect/vitest": "4.2.2",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/test-kit": "*",
+    "@microeinhundert/typescript-config": "*",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "typescript": "7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

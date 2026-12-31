@@ -1,9 +1,9 @@
-import { Array, Duration, Function, Option } from 'effect';
+import { Array, Duration, Function, Option, Struct } from 'effect';
 
 import { partReportOf, type TestPart } from '#src/features/automation-tests/model/test-parts.ts';
 import { measuredProfile, sequenceFolder } from '#src/features/captures/model/capture-file-names.ts';
 import { captureFiles, capturePlacement, type CaptureRequest, captureSwitches } from '#src/features/captures/model/capture-request.ts';
-import type { AttendedRun, ToolRun, UnattendedRun } from '#src/features/engine-runs/model/engine-run.ts';
+import type { AttendedRun, EngineRun, ToolRun, UnattendedRun } from '#src/features/engine-runs/model/engine-run.ts';
 import { EDITOR_MCP_PORT, EDITOR_MCP_SWITCHES, EDITOR_MCP_WAIT } from '#src/features/mcp/model/editor-mcp.ts';
 import type { McpCall } from '#src/features/mcp/model/mcp-call.ts';
 import { type Resolution, resolutionSwitches } from '#src/features/placement/model/resolution.ts';
@@ -340,13 +340,17 @@ export const mcpListRun = (engine: UnrealEngine, stage: ProjectLayout, call: Opt
 interface GameRequest {
   readonly isWarned: boolean;
   readonly resolution: Resolution;
+  /**
+   * What tells the stage where its files are served, nothing where none are.
+   */
+  readonly variables: EngineRun['environment'];
 }
 
 /**
  * The game in a window of the given resolution, with the Remote Control servers started, which outside the editor start
  * only for `-RCWebControlEnable`, and without the flash warning where its viewer has been warned (`-PerihelionWarned`).
  */
-export const gameRun = (engine: UnrealEngine, stage: ProjectLayout, { isWarned, resolution }: GameRequest): AttendedRun => {
+export const gameRun = (engine: UnrealEngine, stage: ProjectLayout, { isWarned, resolution, variables }: GameRequest): AttendedRun => {
   const warned = isWarned ? ['-PerihelionWarned'] : [];
 
   return {
@@ -355,7 +359,7 @@ export const gameRun = (engine: UnrealEngine, stage: ProjectLayout, { isWarned, 
     command: engine.editor,
     cwd: stage.root,
     deadline: Duration.infinity,
-    environment: NO_SDK_CHECK,
+    environment: Struct.assign(NO_SDK_CHECK, variables),
     kind: 'attended',
     title: 'The game',
   };
