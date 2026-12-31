@@ -43,7 +43,7 @@ export const commentsCommand = Command.make(
   {
     names: Argument.String('file').pipe(
       Argument.withDescription(
-        "A file or folder to check, from the stage's folder or the repository's, on whose problems it fails; a file in no language but C++, C# and HLSL is left out. Without one, Source/ and Shaders/ are checked: it fails on the layout of a comment, and counts what else is wrong",
+        "A file or folder to check, from the stage's folder or the repository's, on whose problems it fails; a file in no language but C++, C# and HLSL is left out. Without one, Source/ and Shaders/ are checked for the layout of their comments alone",
       ),
       Argument.variadic(),
     ),
