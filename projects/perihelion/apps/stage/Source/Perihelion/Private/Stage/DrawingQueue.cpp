@@ -46,11 +46,11 @@ namespace Perihelion
 
 		for (const TSharedRef<FWaiting>& Each : Waiting)
 		{
-			Each->Answer(MakeError(RemoteControlGuard::FRefusal{TEXT("The stage ended before the drawings were stored."), {}}));
+			Each->Answer(MakeError(FRefusal{TEXT("The stage ended before the drawings were stored."), {}}));
 		}
 	}
 
-	TOptional<RemoteControlGuard::FRefusal> FDrawingQueue::Take(FPerihelionScreenDrawings Command, FAnswer Answer)
+	TOptional<FRefusal> FDrawingQueue::Take(FPerihelionScreenDrawings Command, FAnswer Answer)
 	{
 		int32 Drawings = Command.Drawings.Num();
 		int32 Characters = CharactersOf(Command);
@@ -63,7 +63,7 @@ namespace Perihelion
 
 		if (Waiting.Num() >= MostCommands || Drawings > MostDrawings || Characters > MostCharacters)
 		{
-			return RemoteControlGuard::FRefusal{FString::Printf(TEXT("%d commands that store drawings are still being built, and with this one there would be more than %d of them, %d drawings or %d characters: wait for their answers before you send more."),
+			return FRefusal{FString::Printf(TEXT("%d commands that store drawings are still being built, and with this one there would be more than %d of them, %d drawings or %d characters: wait for their answers before you send more."),
 													Waiting.Num(), MostCommands, MostDrawings, MostCharacters),
 				{}};
 		}
@@ -141,7 +141,7 @@ namespace Perihelion
 		}
 	}
 
-	TValueOrError<TArray<FScreenDrawings::FBuilt>, RemoteControlGuard::FRefusal> FDrawingQueue::Build(const FPerihelionScreenDrawings& Command, const std::atomic<bool>& bIsGivenUp)
+	TValueOrError<TArray<FScreenDrawings::FBuilt>, FRefusal> FDrawingQueue::Build(const FPerihelionScreenDrawings& Command, const std::atomic<bool>& bIsGivenUp)
 	{
 		TArray<FScreenDrawings::FBuilt> Built;
 
@@ -153,7 +153,7 @@ namespace Perihelion
 			{
 				const FString Path = FString::Printf(TEXT("Command.Drawings[%d].Svg"), Entry);
 
-				return MakeError(RemoteControlGuard::FRefusal{FString::Printf(TEXT("%s is refused at %s"), *Path, *Drawing.GetError().Message()), Path});
+				return MakeError(FRefusal{FString::Printf(TEXT("%s is refused at %s"), *Path, *Drawing.GetError().Message()), Path});
 			}
 
 			Built.Add({.Name = Command.Drawings[Entry].Name, .Drawing = MakeShared<const FSvgDrawing>(Drawing.StealValue())});

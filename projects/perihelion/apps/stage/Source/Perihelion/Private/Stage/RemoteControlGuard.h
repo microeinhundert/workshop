@@ -12,7 +12,7 @@
 #include "PerihelionAnswer.h"
 #include "PerihelionScreenDrawings.h"
 #include "Stage/DrawingQueue.h"
-#include "Stage/GuardRefusal.h"
+#include "Stage/Refusal.h"
 #include "Stage/ScreenDrawings.h"
 #include "Stage/ScreenLimits.h"
 #include "Svg/SvgLimits.h"
@@ -59,6 +59,8 @@ namespace Perihelion
  */
 namespace Perihelion::RemoteControlGuard
 {
+	using Perihelion::FRefusal;
+
 	/**
 	 * The most characters of a request's body that are read: what a command's drawings
 	 * can have, and three times as much again for what JSON writes round them.
