@@ -260,15 +260,3 @@ export const openFirst = Effect.fn('openFirst')((items: readonly FolderItem[], o
     ),
   );
 });
-
-/**
- * The items that are the music of a Track, one at most.
- */
-export const musicOf = Effect.fnUntraced(function* (items: readonly FolderItem[], track: FolderItem) {
-  const path = yield* Path.Path;
-  const file = path.join(path.dirname(track.file), 'music.json');
-
-  return Array.filter(items, (item) => {
-    return item.kind === 'Music' && item.file === file;
-  });
-});

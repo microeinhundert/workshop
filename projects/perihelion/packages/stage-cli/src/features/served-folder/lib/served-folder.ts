@@ -2,9 +2,9 @@ import { thrownText } from '@microeinhundert/effect-kit';
 import { AskedFile, type ServedFile, serveStageFiles, STAGE_PORT_VARIABLE } from '@microeinhundert/perihelion-stage-files';
 import { Array, Console, Context, Duration, Effect, FileSystem, Function, Option, Path, Record, Ref, Schedule, Stream } from 'effect';
 
-import { lookInFolder, musicOf, openFirst } from '#src/features/served-folder/api/folder-items.ts';
+import { lookInFolder, openFirst } from '#src/features/served-folder/api/folder-items.ts';
 import type { FolderItem } from '#src/features/served-folder/model/folder-item.ts';
-import { type FolderLook, holdsAny, newLines, newlyUnreadable, NOTHING_FOUND } from '#src/features/served-folder/model/folder-look.ts';
+import { type FolderLook, holdsAny, musicOf, newLines, newlyUnreadable, NOTHING_FOUND } from '#src/features/served-folder/model/folder-look.ts';
 import { FolderNotServed, ServedFolderEmpty } from '#src/features/served-folder/model/served-folder-failures.ts';
 
 /**
@@ -41,9 +41,7 @@ const openMusic = Effect.fnUntraced(function* (items: readonly FolderItem[], ask
     return track;
   }
 
-  const music = yield* musicOf(items, track.value.item);
-
-  return yield* openFirst(music, logUnreadable);
+  return yield* openFirst(musicOf(items, track.value.item), logUnreadable);
 });
 
 /**

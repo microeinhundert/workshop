@@ -33,6 +33,27 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
     });
   });
 
+  it.effect('may hold a Track whose music is still written, of which it says so until it is whole', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory({
+        'tracks/late/music.json': '',
+        'tracks/late/sound.wav': 'the sound',
+      });
+
+      const { settled } = yield* serving(folder);
+      const track = yield* idOf('the sound');
+
+      yield* writeFiles(folder, {
+        'tracks/late/music.json': 'the music',
+      });
+      yield* settled;
+
+      const printed = yield* printedIds;
+
+      assert.deepStrictEqual(printed, [`Track ${track} tracks/late (without its music.json, which is empty or still being written)`, `Track ${track} tracks/late`]);
+    });
+  });
+
   it.effect('is refused where it holds no Track and no Score, saying where they have to lie', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory({

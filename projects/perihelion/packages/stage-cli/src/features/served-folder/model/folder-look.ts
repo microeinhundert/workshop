@@ -1,4 +1,4 @@
-import { Array, Function, Option, type Predicate, Struct } from 'effect';
+import { Array, Option, type Predicate, Struct } from 'effect';
 
 import type { FolderItem, ItemPlace, SeenFile } from '#src/features/served-folder/model/folder-item.ts';
 
@@ -109,27 +109,46 @@ export const holdsAny = ({ items, unsettled }: FolderLook) => {
 };
 
 /**
+ * What of the places is the music of a Track, one at most.
+ */
+export const musicOf = <Place extends ItemPlace>(places: readonly Place[], track: ItemPlace) => {
+  return Array.filter(places, ({ kind, name }) => {
+    return kind === 'Music' && name === `${track.name}/music.json`;
+  });
+};
+
+/**
+ * What a person has to know of an item beside its ID, nothing where it is served whole.
+ */
+const remarkOn = (look: FolderLook, item: FolderItem) => {
+  const served = servedInstead(look, item);
+
+  if (Option.isSome(served)) {
+    return ` (not served: its sound is the same as that of ${served.value.name}, which is served with its own music.json)`;
+  }
+
+  if (Array.isReadonlyArrayNonEmpty(musicOf(look.unsettled, item))) {
+    return ' (without its music.json, which is empty or still being written)';
+  }
+
+  return '';
+};
+
+/**
  * What a person reads of each Track and each Score: its ID,
- * by which a Stage is told to load it, or that it is not served.
+ * by which a Stage is told to load it, and what of it is not served.
  */
 const itemLines = (look: FolderLook) => {
   const named = Array.filter(look.items, hasOwnId);
 
   return Array.map(named, (item) => {
-    const line = `${item.kind} ${item.hash} ${item.name}`;
-
-    return Option.match(servedInstead(look, item), {
-      onNone: Function.constant(line),
-      onSome: ({ name }) => {
-        return `${line} (not served: its sound is the same as that of ${name}, which is served with its own music.json)`;
-      },
-    });
+    return `${item.kind} ${item.hash} ${item.name}${remarkOn(look, item)}`;
   });
 };
 
 /**
  * The lines that did not hold at the look before: of an item that is new or changed, and
- * of a Track that is served from now on, or no longer, since another has the same sound.
+ * of a Track of which more or less is served than before.
  */
 export const newLines = (now: FolderLook, before: FolderLook) => {
   return Array.difference(itemLines(now), itemLines(before));

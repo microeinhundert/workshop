@@ -91,13 +91,15 @@ perihelion/
   scores/nightdrive.json
 ```
 
-A Track needs its `sound.wav`; `music.json` may be missing. The command prints the address, and a second later the ID of each, 64 digits long:
+A Track needs its `sound.wav`; `music.json` may be missing. The command prints the address, and then the ID of each, 64 digits long:
 
 ```text title="Printed"
 Serving /Users/robin/Music/perihelion at http://127.0.0.1:52117
 Track 5f0c…9a3e tracks/nightdrive
 Score b81d…07c4 scores/nightdrive.json
 ```
+
+The IDs come after about a second, and later for a large folder: every new file is read whole first, and all their IDs are printed together. Until then the files are not served.
 
 The port is another one at every start. Below that address, with the whole ID in place of `<ID>`, are:
 
@@ -108,6 +110,7 @@ What to know about the files:
 
 - **A changed sound or Score gets a new ID**, and the old ID stops working. A changed `music.json` keeps the ID of its Track.
 - **A changed file is served again once it has stayed the same for a second**, so you never get one that is still being written. That is also when a new ID is printed.
+- **A change that keeps both the length and the date of a file is not noticed.** If your editor keeps the date, start the command again.
 - **Two Tracks with the same sound have the same ID.** Only the first is served, and the command says so.
 - **A relative path starts at the Stage's folder**, not at the folder you are in.
 - **Links are not followed.** Put the files themselves into the folder.
