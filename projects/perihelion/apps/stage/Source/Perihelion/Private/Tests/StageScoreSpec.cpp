@@ -100,6 +100,28 @@ void Begin()
 }
 
 /**
+ * Has the stage begin as in a run whose command line names the Score that is served, held at its moment.
+ */
+void BeginWith(const TCHAR* const Moment)
+{
+	const FString CommandLine = FCommandLine::Get();
+	// The stage waits for its files as it begins, so the server takes its turns beside it, as another program does.
+	std::atomic<bool> bHasBegun = false;
+	const UE::Tasks::TTask<void> Serving = UE::Tasks::Launch(UE_SOURCE_LOCATION, [&bHasBegun]() {
+		while (!bHasBegun)
+		{
+			FHttpServerModule::Get().Tick(0.01f);
+			FPlatformProcess::Sleep(0.002f);
+		}
+	});
+	FCommandLine::Set(*(CommandLine + FString::Printf(TEXT(" -PerihelionTrack=%s -PerihelionMusic=%s -PerihelionScore=%s %s -PerihelionPaused"), *Track, *Music, *IdOf(0), Moment)));
+	Begin();
+	bHasBegun = true;
+	Serving.Wait();
+	FCommandLine::Set(*CommandLine);
+}
+
+/**
  * Plays the stage on.
  */
 void Run(const double Seconds) const
@@ -289,25 +311,30 @@ void FStageScoreSpec::Define()
 
 	It(TEXT("is there before the first frame of a run whose command line names it, at the moment that names"), [this]() {
 		ServeShow(ScoreExamples::Json(TEXT("moments.music.json")), ScoreExamples::Json(TEXT("moments.score.json")), 19.5);
-		const FString CommandLine = FCommandLine::Get();
-		// The stage waits for its files as it begins, so the server takes its turns beside it, as another program does.
-		std::atomic<bool> bHasBegun = false;
-		const UE::Tasks::TTask<void> Serving = UE::Tasks::Launch(UE_SOURCE_LOCATION, [&bHasBegun]() {
-			while (!bHasBegun)
-			{
-				FHttpServerModule::Get().Tick(0.01f);
-				FPlatformProcess::Sleep(0.002f);
-			}
-		});
-		FCommandLine::Set(*(CommandLine + FString::Printf(TEXT(" -PerihelionTrack=%s -PerihelionMusic=%s -PerihelionScore=%s -PerihelionTime=9.5 -PerihelionPaused"), *Track, *Music, *IdOf(0))));
-		Begin();
-		bHasBegun = true;
-		Serving.Wait();
-		FCommandLine::Set(*CommandLine);
+		BeginWith(TEXT("-PerihelionTime=9.5"));
 
 		TestEqual(TEXT("The Score that plays"), Stage->GetState().Track.Score, IdOf(0));
 		TestEqual(TEXT("Where the show stands, seconds"), Stage->GetState().Seconds, 9.5, 1e-9);
 		TestFalse(TEXT("It stands still"), Stage->GetState().bIsPlaying);
+	});
+
+	It(TEXT("fails a run whose command line names one that is refused, so that no picture of another Show passes for it"), [this]() {
+		AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		AddExpectedMessagePlain(TEXT("is not played: The Score is refused: Lanes[0].Clips[0].FadeInBeats"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, 1);
+		const TSharedRef<FJsonObject> Refused = ScoreExamples::Json(TEXT("moments.score.json"));
+		ScoreExamples::Set(Refused, TEXT("Lanes[0].Clips[0].FadeInBeats"), TEXT("-1"));
+		ServeShow(ScoreExamples::Json(TEXT("moments.music.json")), Refused, 19.5);
+		BeginWith(TEXT("-PerihelionTime=9.5"));
+
+		TestTrue(TEXT("None plays"), Stage->GetState().Track.Score.IsEmpty());
+	});
+
+	It(TEXT("fails a run whose command line names a moment past its end"), [this]() {
+		AddExpectedMessagePlain(TEXT("asks for the moment 800"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, 1);
+		ServeShow(ScoreExamples::Json(TEXT("moments.music.json")), ScoreExamples::Json(TEXT("moments.score.json")), 19.5);
+		BeginWith(TEXT("-PerihelionTime=800"));
+
+		TestEqual(TEXT("The Score is loaded"), Stage->GetState().Track.Score, IdOf(0));
 	});
 }
 

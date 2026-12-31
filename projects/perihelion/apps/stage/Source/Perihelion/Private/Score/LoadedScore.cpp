@@ -25,12 +25,22 @@ namespace Perihelion
 	FShowState FLoadedScore::MakeState(const double Seconds) const
 	{
 		const double Rest = FMath::Fmod(Seconds, Played.LengthSeconds());
-		const double Beat = Played.BeatAt(Seconds);
-		const FMusicMoment Moment = Played.MomentAt(Beat);
 
 		FShowState State;
+		State.Clock.Seconds = Rest < 0.0 ? Rest + Played.LengthSeconds() : Rest;
+		State.Clock.Beat = Played.BeatAt(Seconds);
+		State.bHasOwnActs = true;
+		FollowBeat(State);
+
+		return State;
+	}
+
+	void FLoadedScore::FollowBeat(FShowState& State) const
+	{
+		const double Beat = State.Clock.Beat;
+		const FMusicMoment Moment = Played.MomentAt(Beat);
 		State.Clock = {
-			.Seconds = Rest < 0.0 ? Rest + Played.LengthSeconds() : Rest,
+			.Seconds = State.Clock.Seconds,
 			.Tempo = Played.TempoAt(Beat),
 			.Beat = Beat,
 			.Pulse = Envelope::PulseAt(Beat),
@@ -43,9 +53,6 @@ namespace Perihelion
 		State.Screens.Primary = State.Palette.Primary;
 		State.Screens.Secondary = State.Palette.Secondary;
 		State.RoofBeat = Beat;
-		State.bHasOwnActs = true;
-
-		return State;
 	}
 
 	void FLoadedScore::Hang(FShowFrame& Frame) const

@@ -372,11 +372,11 @@ namespace Perihelion
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			Heads[Id] = Below(Id, Lanes.Num(), Now, Moments);
+			Heads[Id] = Below(EAsked::Everything, Id, Lanes.Num(), Now, Moments);
 
 			if (const TOptional<double> Mark = MarkOf(Id, Beat))
 			{
-				const FFixtureState Waiting = Below(Id, Lanes.Num(), Moments.At(*Mark), Moments);
+				const FFixtureState Waiting = Below(EAsked::Everything, Id, Lanes.Num(), Moments.At(*Mark), Moments);
 				Heads[Id].Pan = Waiting.Pan;
 				Heads[Id].Tilt = Waiting.Tilt;
 			}
@@ -385,7 +385,7 @@ namespace Perihelion
 		return Heads;
 	}
 
-	FFixtureState FHeadLanes::Below(const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments) const
+	FFixtureState FHeadLanes::Below(const EAsked Asked, const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments) const
 	{
 		FFixtureState State;
 
@@ -396,13 +396,13 @@ namespace Perihelion
 				break;
 			}
 
-			LayLane(Id, Lower, Moment, Moments, State);
+			LayLane(Asked, Id, Lower, Moment, Moments, State);
 		}
 
 		return State;
 	}
 
-	void FHeadLanes::LayLane(const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments, FFixtureState& State) const
+	void FHeadLanes::LayLane(const EAsked Asked, const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments, FFixtureState& State) const
 	{
 		const int32 Playing = Moment.PlayingIn(Lane);
 
@@ -439,6 +439,10 @@ namespace Perihelion
 			{
 				State = To;
 			}
+			else if (Asked == EAsked::LightAlone)
+			{
+				BlendLight(From, To, Share, State);
+			}
 			else if (IsFact(EFact::GoesToLight, Id, Lane, Playing, Moments))
 			{
 				State = Blended(From, To, Share);
@@ -459,7 +463,11 @@ namespace Perihelion
 
 		const double Share = (Beat - Clip.StartBeat) / Clip.FadeInBeats;
 
-		if (HeldBefore && IsFact(EFact::IsLeftBehind, Id, Lane, Playing, Moments))
+		if (Asked == EAsked::LightAlone)
+		{
+			BlendLight(From, To, Share, State);
+		}
+		else if (HeldBefore && IsFact(EFact::IsLeftBehind, Id, Lane, Playing, Moments))
 		{
 			State = From;
 			BlendLight(From, To, Share, State);
@@ -502,13 +510,13 @@ namespace Perihelion
 
 		if (Fact == EFact::GoesToLight)
 		{
-			return HasLight(Below(Id, Lane, Moments.At(Standing.EndBeat), Moments));
+			return HasLight(Below(EAsked::LightAlone, Id, Lane, Moments.At(Standing.EndBeat), Moments));
 		}
 
 		if (Fact == EFact::ComesFromLight)
 		{
 			FMoment& Start = Moments.At(Standing.Clip.StartBeat);
-			FFixtureState From = Below(Id, Lane, Start, Moments);
+			FFixtureState From = Below(EAsked::LightAlone, Id, Lane, Start, Moments);
 
 			if (HeldBefore)
 			{
@@ -524,7 +532,7 @@ namespace Perihelion
 		}
 
 		FMoment& FadedIn = Moments.At(Standing.Clip.StartBeat + Standing.Clip.FadeInBeats);
-		FFixtureState To = Below(Id, Lane, FadedIn, Moments);
+		FFixtureState To = Below(EAsked::LightAlone, Id, Lane, FadedIn, Moments);
 
 		if (Held)
 		{

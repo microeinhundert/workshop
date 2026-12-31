@@ -98,11 +98,12 @@ namespace Perihelion
 			Come.Reset();
 		}
 
-		if (Ids.Score.IsEmpty())
+		// One that waits for its sound is not to be replaced by another that was asked for in between.
+		if (Ids.Score.IsEmpty() || Come)
 		{
 			Scores.Drop();
 		}
-		else if (!Come)
+		else
 		{
 			Scores.Load(Ids);
 		}

@@ -74,6 +74,32 @@ layer(NodeServices.layer)('A Score of a folder', (it) => {
     });
   });
 
+  it.effect('takes the music from whichever Track with its sound has one, and is refused where two differ', () => {
+    return Effect.gen(function* () {
+      const track = yield* idOf('the sound');
+      const music = yield* idOf('the music');
+      const text = yield* scoreFor(track);
+
+      const files = {
+        'scores/nightdrive.json': text,
+        'tracks/a copy/sound.wav': 'the sound',
+        'tracks/nightdrive/music.json': 'the music',
+        'tracks/nightdrive/sound.wav': 'the sound',
+      };
+
+      const folder = yield* temporaryDirectory(files);
+      const placed = yield* placeScore(folder, 'nightdrive');
+
+      const differing = yield* refusalOf({
+        ...files,
+        'tracks/a copy/music.json': 'an older music',
+      });
+
+      assert.strictEqual(placed.music, music);
+      assert.include(differing, 'tracks/a copy/music.json and tracks/nightdrive/music.json');
+    });
+  });
+
   it.effect('is refused where a file of the folder cannot be read, saying which and why', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

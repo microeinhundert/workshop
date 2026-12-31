@@ -40,9 +40,9 @@ namespace Perihelion
 	 * Gets the Score of a Track and the music it lies over: fetches the two documents by their IDs, reads them
 	 * away from the game thread and makes one Score of them that is ready to be played, or says why there is none.
 	 *
-	 * The newest wins. A Score whose files are still being fetched as another is asked for is dropped; one that
-	 * is being made ready by then still comes, unless the newer is there first, so that whoever drags a Clip sees
-	 * it move. What was made ready of the last Score is kept, and of the next only what differs is made ready.
+	 * One Score is made ready at a time, and the newest is next: one that has not begun as another is asked for is
+	 * dropped, and the one that is being made still comes, so that whoever drags a Clip sees it move however fast
+	 * they ask. What was made ready of the last Score is kept, and of the next only what differs is made ready.
 	 */
 	class FScoreLoader
 	{
@@ -110,7 +110,8 @@ namespace Perihelion
 		void Drop();
 
 		/**
-		 * What has come since this was last asked; none where nothing has. The stage asks every frame.
+		 * What has come since this was last asked; none where nothing has. It also has the
+		 * next Score be made ready once its files are there, so the stage asks every frame.
 		 */
 		TOptional<FOutcome> Take();
 
@@ -120,9 +121,9 @@ namespace Perihelion
 		struct FShelf;
 
 		/**
-		 * Has a Score be made ready once both its files are there.
+		 * Has the newest Score be made ready where both its files are there and no other is being made.
 		 */
-		static void MakeOnceThere(const TSharedRef<FWork>& Work, const TSharedRef<FShelf>& Shelf, const FSoundWorker& Worker);
+		void MakeNext();
 
 		/**
 		 * Makes a Score ready of the bytes of its files.
@@ -165,9 +166,9 @@ namespace Perihelion
 		TSharedPtr<FWork> Newest;
 
 		/**
-		 * The one before it, where that was being made ready already; null otherwise.
+		 * The one that is being made ready: the newest, or one before it; null while none is.
 		 */
-		TSharedPtr<FWork> Before;
+		TSharedPtr<FWork> Making;
 
 		/**
 		 * The fetch of the newest's music.

@@ -192,6 +192,16 @@ void APerihelionStage::BeginPlay()
 		if (const TOptional<FTrack> Track = Tracks->Wait())
 		{
 			PlayTrack(*Track);
+
+			if (Switches.Seconds && *Switches.Seconds > Track->Seconds)
+			{
+				UE_LOGFMT(LogPerihelionStage, Error, "The command line asks for the moment {Moment} s of a Show that lasts {Seconds} s.", *Switches.Seconds, Track->Seconds);
+			}
+		}
+		else
+		{
+			// Nobody reads the state of a capture, whose picture would be of another Show than the one it is asked for.
+			UE_LOGFMT(LogPerihelionStage, Error, "The Track of the command line is not played: {Reason}", Tracks->State().Failure);
 		}
 	}
 

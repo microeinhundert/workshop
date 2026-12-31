@@ -84,6 +84,29 @@ void FStrictJsonSpec::Define()
 		TestTrue(TEXT("A blade that says nothing keeps its place"), Reading(TEXT("{\"Framing\":[{},{\"Angle\":1}]}")).HasValue());
 	});
 
+	It(TEXT("takes a key longer than any field's name, and more fields than any object has, for no fields, and quotes the start of a long one"), [this]() {
+		const FString Longest = FString::ChrN(64, TEXT('K'));
+		TestTrue(TEXT("64 characters"), Reading(FString::Printf(TEXT("{\"%s\":1}"), *Longest)).HasValue());
+		TestRefused(FString::Printf(TEXT("{\"A\":{\"%sK\":[0,0]}}"), *Longest), TEXT("known-fields"), *FString::Printf(TEXT("A.%s..."), *Longest));
+
+		/**
+		 * An object of a number of fields.
+		 */
+		const auto Fields = [](const int32 Count) {
+			FString Text;
+
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				Text += FString::Printf(TEXT("%s\"F%d\":1"), Index == 0 ? TEXT("{") : TEXT(","), Index);
+			}
+
+			return Text + TEXT("}");
+		};
+
+		TestTrue(TEXT("256 fields"), Reading(Fields(256)).HasValue());
+		TestRefused(Fields(257), TEXT("known-fields"), TEXT("F256"));
+	});
+
 	It(TEXT("reads arrays and objects 32 deep and no deeper, however deep they are"), [this]() {
 		/**
 		 * An object that holds arrays to a depth.

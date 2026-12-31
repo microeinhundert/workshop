@@ -231,42 +231,115 @@ void FScoreLoaderSpec::Define()
 		});
 
 		/**
-		 * Asks for a Score until its files have come and it waits to be made ready.
+		 * Asks for a Score and passes the time in which its files come.
 		 */
-		const auto AskFor = [this, &Handed, &Loader](const FString& Score) {
-			const int32 Before = Handed.Num();
+		const auto AskFor = [this, &Loader](const FString& Score) {
 			Loader.Load({.Track = Track, .Music = Music, .Score = Score});
-			FStandInLauncher::Work([&Handed, Before]() {
-				return Handed.Num() > Before;
-			});
+			int32 Turns = 0;
+			FStandInLauncher::Work([this, &Loader, &Turns]() {
+				TestFalse(TEXT("Nothing has come yet"), Loader.Take().IsSet());
 
-			return TestEqual(TEXT("It waits to be made ready"), Handed.Num(), Before + 1);
+				return ++Turns > 60;
+			});
 		};
 
+		const FString Third = FString::ChrN(64, TEXT('3'));
 		Launcher->Serve(PathOf(Second), Changed(TEXT("Lanes[0].Clips[0].FadeInBeats"), TEXT("0.25")));
+		Launcher->Serve(PathOf(Third), Changed(TEXT("Lanes[0].Clips[0].FadeInBeats"), TEXT("0.5")));
 
-		if (!AskFor(First) || !AskFor(Second))
+		AskFor(First);
+		AskFor(Second);
+		AskFor(Third);
+
+		if (!TestEqual(TEXT("One is made ready at a time"), Handed.Num(), 1))
 		{
 			return;
 		}
 
 		Handed[0]();
 		TOptional<FScoreLoader::FOutcome> Came = Loader.Take();
-		TestTrue(TEXT("The one before comes while the newer is made ready"), Came && Came->Ids.Score == First && Came->Score.HasValue());
-		Handed[1]();
-		Came = Loader.Take();
-		TestTrue(TEXT("And then the newer"), Came && Came->Ids.Score == Second && Came->Score.HasValue());
+		TestTrue(TEXT("It comes, though two were asked for since"), Came && Came->Ids.Score == First && Came->Score.HasValue());
 
-		if (!AskFor(First) || !AskFor(Second))
+		if (!TestEqual(TEXT("The next is made ready"), Handed.Num(), 2))
 		{
 			return;
 		}
 
-		Handed[3]();
-		Handed[2]();
+		Handed[1]();
 		Came = Loader.Take();
-		TestTrue(TEXT("The newer comes where it is there first"), Came && Came->Ids.Score == Second);
-		TestFalse(TEXT("And the one before it never does"), Loader.Take().IsSet());
+		TestTrue(TEXT("It is the newest, past the one between"), Came && Came->Ids.Score == Third && Came->Score.HasValue());
+
+		AskFor(First);
+		AskFor(Second);
+		const int32 Fetched = Launcher->Ended();
+		AskFor(First);
+		TestEqual(TEXT("The one that is being made is not fetched again"), Launcher->Ended(), Fetched);
+		Loader.Drop();
+		AskFor(Second);
+
+		if (!TestEqual(TEXT("One that was let go is waited for still"), Handed.Num(), 3))
+		{
+			return;
+		}
+
+		Handed[2]();
+		TestFalse(TEXT("It does not come"), Loader.Take().IsSet());
+
+		if (TestEqual(TEXT("The next begins"), Handed.Num(), 4))
+		{
+			Handed[3]();
+			Came = Loader.Take();
+			TestTrue(TEXT("And comes"), Came && Came->Ids.Score == Second && Came->Score.HasValue());
+		}
+	});
+
+	It(TEXT("plays the Score that was named last where that was ready before its sound, and another was named in between"), [this]() {
+		TUniqueFunction<void()> MakeSound;
+		FTrackLoader Loader(Port, [&MakeSound](TUniqueFunction<void()>&& Work) {
+			MakeSound = MoveTemp(Work);
+		});
+
+		/**
+		 * Passes a time in which what is on its way comes, but for the sound.
+		 */
+		const auto PassWithoutSound = [this, &Loader]() {
+			int32 Turns = 0;
+			FStandInLauncher::Work([this, &Loader, &Turns]() {
+				TestFalse(TEXT("Nothing is handed over without the sound"), Loader.Take().IsSet());
+
+				return ++Turns > 60;
+			});
+		};
+
+		const int32 Fetched = Launcher->Ended();
+		Launcher->Hold(PathOf(Second));
+		Loader.Load(Asking(First), {});
+		FStandInLauncher::Work([this, Fetched]() {
+			return Launcher->Ended() == Fetched + 3;
+		});
+		TestFalse(TEXT("The first is being made ready"), Loader.Take().IsSet());
+		Loader.Load(Asking(Second), {});
+		PassWithoutSound();
+		Loader.Load(Asking(First), {});
+		Launcher->Answer(Changed(TEXT("Lanes[0].Clips[0].FadeInBeats"), TEXT("0.25")));
+		PassWithoutSound();
+
+		if (TestTrue(TEXT("The sound has come"), static_cast<bool>(MakeSound)))
+		{
+			MakeSound();
+			TestTrue(TEXT("The Score comes with it"), Awaited(Loader).IsSet());
+			TestTrue(TEXT("It is the one that was named last"), Loader.State() == FPerihelionTrackState{.Loaded = Track, .Music = Music, .Score = First});
+		}
+	});
+
+	It(TEXT("quotes the start of a long word of a refused Score alone"), [this]() {
+		AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		Launcher->Serve(PathOf(Second), Changed(TEXT("Lanes[0].Kind"), *(TEXT("\"") + FString::ChrN(100000, TEXT('x')) + TEXT("\""))));
+		FTrackLoader Loader(Port);
+		Loader.Load(Asking(Second), {});
+		Awaited(Loader);
+		TestTrue(TEXT("The field is named"), Loader.State().Failure.Contains(TEXT("Lanes[0].Kind is xxx")));
+		TestTrue(TEXT("In a line or two"), Loader.State().Failure.Len() < 400);
 	});
 
 	It(TEXT("lets go of a Score with its track, wherever that has got to"), [this]() {

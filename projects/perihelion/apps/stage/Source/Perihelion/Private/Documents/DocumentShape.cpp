@@ -8,6 +8,7 @@
 #include "Stage/CommandFields.h"
 #include "Stage/CommandRanges.h"
 #include "Stage/Names.h"
+#include "Stage/QuotedText.h"
 
 namespace Perihelion::DocumentShape
 {
@@ -69,14 +70,30 @@ namespace Perihelion::DocumentShape
 		}
 
 		/**
-		 * Why a number somewhere in what is written as a command takes it may not stand there,
-		 * whatever its field takes: a field with no range of its own takes any number of its type.
+		 * A number that is too large, and where it lies in the value that was looked through.
 		 */
-		TOptional<FRefusal> RefusalOfLargeNumbers(const FJsonValue& Value, const FString& Path)
+		struct FLargeNumber
+		{
+			/**
+			 * The number.
+			 */
+			double Number = 0.0;
+
+			/**
+			 * Its path from that value on (`.Parameters.Pan`), empty where the value is the number.
+			 */
+			FString Path;
+		};
+
+		/**
+		 * The first number in a value that is too large. The path is put together on the way
+		 * back from it alone: a list may hold millions of numbers, and most Scores no such one.
+		 */
+		TOptional<FLargeNumber> LargeNumberIn(const FJsonValue& Value)
 		{
 			if (Value.Type == EJson::Number && FMath::Abs(Value.AsNumber()) > LargestNumber)
 			{
-				return Refused(Path, FString::Printf(TEXT(" is %.10g, outside %.10g to %.10g (small-numbers)."), Value.AsNumber(), -LargestNumber, LargestNumber));
+				return FLargeNumber{.Number = Value.AsNumber()};
 			}
 
 			if (Value.Type == EJson::Array)
@@ -85,9 +102,11 @@ namespace Perihelion::DocumentShape
 
 				for (int32 Index = 0; Index < Elements.Num(); ++Index)
 				{
-					if (TOptional<FRefusal> Refusal = RefusalOfLargeNumbers(*Elements[Index], FString::Printf(TEXT("%s[%d]"), *Path, Index)))
+					if (TOptional<FLargeNumber> Large = LargeNumberIn(*Elements[Index]))
 					{
-						return Refusal;
+						Large->Path = FString::Printf(TEXT("[%d]%s"), Index, *Large->Path);
+
+						return Large;
 					}
 				}
 			}
@@ -96,14 +115,27 @@ namespace Perihelion::DocumentShape
 			{
 				for (const FJsonEntry& Entry : Value.AsObject()->Values)
 				{
-					if (TOptional<FRefusal> Refusal = RefusalOfLargeNumbers(*Entry.Value, PathOf(Path, FString(*Entry.Key))))
+					if (TOptional<FLargeNumber> Large = LargeNumberIn(*Entry.Value))
 					{
-						return Refusal;
+						Large->Path = FString::Printf(TEXT(".%s%s"), *Entry.Key, *Large->Path);
+
+						return Large;
 					}
 				}
 			}
 
 			return {};
+		}
+
+		/**
+		 * Why a number somewhere in what is written as a command takes it may not stand there,
+		 * whatever its field takes: a field with no range of its own takes any number of its type.
+		 */
+		TOptional<FRefusal> RefusalOfLargeNumbers(const FJsonValue& Value, const FString& Path)
+		{
+			const TOptional<FLargeNumber> Large = LargeNumberIn(Value);
+
+			return Large ? Refused(Path + Large->Path, FString::Printf(TEXT(" is %.10g, outside %.10g to %.10g (small-numbers)."), Large->Number, -LargestNumber, LargestNumber)) : TOptional<FRefusal>();
 		}
 
 		/**
@@ -170,7 +202,7 @@ namespace Perihelion::DocumentShape
 					return Given.Equals(Word, ESearchCase::CaseSensitive);
 				});
 
-				return bIsTaken ? TOptional<FRefusal>() : Refused(Path, FString::Printf(TEXT(" is %s, not one of %s."), *Given, *FString::Join(Words.Taken, TEXT(", "))));
+				return bIsTaken ? TOptional<FRefusal>() : Refused(Path, FString::Printf(TEXT(" is %s, not one of %s."), *QuotedOf(Given), *FString::Join(Words.Taken, TEXT(", "))));
 			}
 
 			/**

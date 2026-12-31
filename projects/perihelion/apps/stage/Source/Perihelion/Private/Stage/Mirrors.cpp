@@ -439,15 +439,23 @@ namespace Perihelion::Mirrors
 		[[maybe_unused]] const auto& [Look, NextLook, ActCross, Motif, MotifLevel, BackdropLevel, WallLevel, ScreenPrimary, ScreenSecondary, OpeningBeat, OpeningName] = State.Screens;
 		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask, SmokeColumns, SmokeBed, Confetti, ConfettiPieces, Devices] = State.Effects;
 
+		const IPlaybackSource& Source = IPlaybackSource::Of(State);
+
+		if (Held.Clock.Beat.IsSet())
+		{
+			Lay(Held.Clock.Beat, State.Clock.Beat);
+			KeepWithin(Source.Music(), State.Clock);
+			Source.FollowBeat(State);
+		}
+
 		Lay(Held.Clock.Seconds, State.Clock.Seconds);
 		Lay(Held.Clock.Tempo, State.Clock.Tempo);
-		Lay(Held.Clock.Beat, State.Clock.Beat);
 		Lay(Held.Clock.Pulse, State.Clock.Pulse);
 		Lay(Held.Clock.Bar, State.Clock.Bar);
 		Lay(Held.Clock.Phrase, State.Clock.Phrase);
 		Lay(Held.Clock.PhraseBeat, State.Clock.PhraseBeat);
 		Lay(Held.Clock.Act, State.Clock.Act);
-		KeepWithin(IPlaybackSource::Of(State).Music(), State.Clock);
+		KeepWithin(Source.Music(), State.Clock);
 		// An act held without its beat has no last bar to cross into the next over.
 		State.bIsActHeld = Held.Clock.Act.IsSet() && !Held.Clock.Beat.IsSet();
 

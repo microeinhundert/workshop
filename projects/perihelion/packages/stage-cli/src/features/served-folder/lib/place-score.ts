@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, type PlatformError, type Predicate, Schema } from 'effect';
+import { Array, Effect, FileSystem, Option, type PlatformError, type Predicate, Result, Schema } from 'effect';
 
 import { lookInFolder } from '#src/features/served-folder/api/folder-items.ts';
 import type { FolderItem } from '#src/features/served-folder/model/folder-item.ts';
@@ -78,6 +78,39 @@ const trackOf = Effect.fnUntraced(function* ({ file }: FolderItem) {
 });
 
 /**
+ * The music of a sound, which may lie in several Tracks of a folder, any of which may
+ * have it. Fails where none has, and where two differ: either might be the one meant.
+ */
+const musicFor = Effect.fnUntraced(function* (folder: string, items: readonly FolderItem[], isTrack: Predicate.Predicate<FolderItem>) {
+  const places = Array.filterMap(items, (item) => {
+    if (!isTrack(item)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(`${item.name}/music.json`);
+  });
+
+  /**
+   * Whether an item is a music of that sound.
+   */
+  const isMusic: Predicate.Predicate<FolderItem> = (item) => {
+    return item.kind === 'Music' && Array.contains(places, item.name);
+  };
+
+  const music = yield* requireItem(items, isMusic, `${folder} holds no ${Array.join(places, ' or ')}, which says when the beats of the Score fall.`);
+
+  const other = Array.findFirst(items, (item) => {
+    return isMusic(item) && item.hash !== music.hash;
+  });
+
+  if (Option.isSome(other)) {
+    return yield* unplaced(`${folder} holds two musics for one sound, ${music.name} and ${other.value.name}: keep the one the Score was written for.`);
+  }
+
+  return music;
+});
+
+/**
  * The Score of a name in a folder with the Track it is for, which it names itself, and the music that lies
  * beside that one's sound: fails with `ScoreUnplaced` where the folder lacks one of the three.
  */
@@ -103,14 +136,7 @@ export const placeScore = Effect.fn('placeScore')(function* (folder: string, nam
 
   const track = yield* requireItem(items, isTrack, `${folder} holds no Track with the ID ${id}, which ${score.name} is for: a sound that has changed has another ID.`);
 
-  /**
-   * Whether an item is the music of that Track.
-   */
-  const isMusic: Predicate.Predicate<FolderItem> = (item) => {
-    return item.kind === 'Music' && item.name === `${track.name}/music.json`;
-  };
-
-  const music = yield* requireItem(items, isMusic, `${folder} holds no ${track.name}/music.json, which says when the beats of the Score fall.`);
+  const music = yield* musicFor(folder, items, isTrack);
 
   const placement: ScorePlacement = {
     music: music.hash,

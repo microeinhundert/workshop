@@ -33,6 +33,12 @@ namespace Perihelion
 		const FMusic& Music() const override;
 
 		/**
+		 * Has the rest of its clock and the colours of the Act follow a beat the Programmer
+		 * holds, as its Clips do (`packages/score/SPECIFICATION.md`, **pure-moment**).
+		 */
+		void FollowBeat(FShowState& State) const override;
+
+		/**
 		 * What its Clips show on the heads at the beat of the frame's clock.
 		 */
 		void Light(FShowFrame& Frame, TConstArrayView<TOptional<int32>> WaitingGobos) const override;

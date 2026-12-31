@@ -166,6 +166,23 @@ namespace Perihelion
 			GoesToLight,
 		};
 
+		/**
+		 * What of a head is asked for.
+		 */
+		enum class EAsked : uint8
+		{
+			/**
+			 * All of it.
+			 */
+			Everything,
+
+			/**
+			 * Its light, which fades the same whatever the facts are. So a fact, which hangs on
+			 * light alone, never asks for another: one beat would lead on through the whole Score.
+			 */
+			LightAlone,
+		};
+
 		class FMoment;
 		class FMoments;
 
@@ -187,12 +204,12 @@ namespace Perihelion
 		/**
 		 * What a head shows at a beat by the Lanes before one.
 		 */
-		FFixtureState Below(int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments) const;
+		FFixtureState Below(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments) const;
 
 		/**
 		 * Lays what a Lane shows on a head over what is below it.
 		 */
-		void LayLane(int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, FFixtureState& State) const;
+		void LayLane(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, FFixtureState& State) const;
 
 		/**
 		 * A fact of a Clip of a Lane on a head.

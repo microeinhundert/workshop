@@ -2,7 +2,6 @@
 
 #include <atomic>
 
-#include "Misc/ScopeLock.h"
 #include "Tasks/Task.h"
 
 #include "Documents/MusicReader.h"
@@ -35,8 +34,8 @@ namespace Perihelion
 		TArray<uint8> ScoreBytes;
 
 		/**
-		 * The Score, or why there is none. Written once, by the game thread or by the task,
-		 * before `bIsThere` is set; read by the game thread alone, after it.
+		 * The Score, or why there is none; none of the two where it was let go before its task began. Written
+		 * once, by the game thread or by the task, before `bIsThere` is set; read by the game thread alone, after it.
 		 */
 		TOptional<TValueOrError<TSharedRef<const FLoadedScore>, FString>> Outcome;
 
@@ -46,7 +45,7 @@ namespace Perihelion
 		int32 FilesToCome = 0;
 
 		/**
-		 * Whether the outcome is written.
+		 * Whether nothing more is done for it.
 		 */
 		std::atomic<bool> bIsThere = false;
 
@@ -56,36 +55,24 @@ namespace Perihelion
 		std::atomic<bool> bIsLetGo = false;
 
 		/**
-		 * Whether it has all its files and is made ready, or was. The game thread's alone.
+		 * Writes why there is no Score, once: a second file that does not come changes nothing.
 		 */
-		bool IsBeingMade() const
-		{
-			return FilesToCome == 0;
-		}
-
-		/**
-		 * Writes the outcome, once: a second file that does not come changes nothing.
-		 */
-		void Come(TValueOrError<TSharedRef<const FLoadedScore>, FString>&& Result)
+		void Fail(FString Why)
 		{
 			if (!bIsThere)
 			{
-				Outcome.Emplace(MoveTemp(Result));
+				Outcome.Emplace(MakeError(MoveTemp(Why)));
 				bIsThere = true;
 			}
 		}
 	};
 
 	/**
-	 * What was made ready of the last Score, which one task at a time reads the next with.
+	 * What was made ready of the last Score. The one task that makes a Score reads and
+	 * writes it, and the next starts only once the game thread has seen that one end.
 	 */
 	struct FScoreLoader::FShelf
 	{
-		/**
-		 * Held by the task that reads.
-		 */
-		FCriticalSection Lock;
-
 		/**
 		 * What was made ready of the last Score.
 		 */
@@ -133,18 +120,13 @@ namespace Perihelion
 			return;
 		}
 
-		if (Newest && Newest->IsBeingMade())
-		{
-			if (Before)
-			{
-				Before->bIsLetGo = true;
-			}
+		MusicFetch = FileFetch::FFetch();
+		ScoreFetch = FileFetch::FFetch();
 
-			Before = Newest;
-		}
-		else if (Newest)
+		if (Making && !Making->bIsLetGo && Making->Ids == Ids)
 		{
-			Newest->bIsLetGo = true;
+			Newest = Making;
+			return;
 		}
 
 		const TSharedRef<FWork> Work = MakeShared<FWork>();
@@ -153,7 +135,7 @@ namespace Perihelion
 
 		if (!Port)
 		{
-			Work->Come(MakeError(FString(FileFetch::NobodyServes)));
+			Work->Fail(FileFetch::NobodyServes);
 			return;
 		}
 
@@ -161,7 +143,6 @@ namespace Perihelion
 		{
 			Work->Music = KnownMusic;
 			Work->FilesToCome = 1;
-			MusicFetch = FileFetch::FFetch();
 		}
 		else
 		{
@@ -174,33 +155,33 @@ namespace Perihelion
 
 	FileFetch::FFetch FScoreLoader::Fetch(const TOptional<FString>& Address, const int32 MostBytes, TArray<uint8> FWork::* const Bytes)
 	{
-		return FileFetch::Fetch(Address, {.MostBytes = MostBytes, .TimeoutSeconds = TimeoutSeconds}, [Work = Newest.ToSharedRef(), Kept = Shelf, Making = Worker, Bytes](FileFetch::FOutcome&& File) {
+		return FileFetch::Fetch(Address, {.MostBytes = MostBytes, .TimeoutSeconds = TimeoutSeconds}, [Work = Newest.ToSharedRef(), Bytes](FileFetch::FOutcome&& File) {
 			if (File.HasError())
 			{
-				Work->Come(MakeError(File.StealError()));
+				Work->Fail(File.StealError());
 				return;
 			}
 
 			(*Work).*Bytes = File.StealValue();
 			--Work->FilesToCome;
-			MakeOnceThere(Work, Kept, Making);
 		});
 	}
 
-	void FScoreLoader::MakeOnceThere(const TSharedRef<FWork>& Work, const TSharedRef<FShelf>& Shelf, const FSoundWorker& Worker)
+	void FScoreLoader::MakeNext()
 	{
-		if (!Work->IsBeingMade())
+		if (Making || !Newest || Newest->bIsThere || Newest->FilesToCome > 0)
 		{
 			return;
 		}
 
-		Worker([Work, Shelf]() {
-			const FScopeLock Lock(&Shelf->Lock);
-
+		Making = Newest;
+		Worker([Work = Making.ToSharedRef(), Kept = Shelf]() {
 			if (!Work->bIsLetGo)
 			{
-				Work->Come(Make(*Work, *Shelf));
+				Work->Outcome.Emplace(Make(*Work, *Kept));
 			}
+
+			Work->bIsThere = true;
 		});
 	}
 
@@ -235,15 +216,13 @@ namespace Perihelion
 
 	void FScoreLoader::Drop()
 	{
-		for (TSharedPtr<FWork>* const Work : {&Newest, &Before})
+		// The one that is being made is not forgotten: the next begins only once it has ended.
+		if (Making)
 		{
-			if (*Work)
-			{
-				(*Work)->bIsLetGo = true;
-				Work->Reset();
-			}
+			Making->bIsLetGo = true;
 		}
 
+		Newest.Reset();
 		MusicFetch = FileFetch::FFetch();
 		ScoreFetch = FileFetch::FFetch();
 	}
@@ -252,17 +231,21 @@ namespace Perihelion
 	{
 		TSharedPtr<FWork> Come;
 
+		if (Making && Making->bIsThere)
+		{
+			Come = MoveTemp(Making);
+		}
+
+		// One whose files do not come is there without having been made.
 		if (Newest && Newest->bIsThere)
 		{
 			Come = Newest;
 			Drop();
 		}
-		else if (Before && Before->bIsThere)
-		{
-			Come = MoveTemp(Before);
-		}
 
-		if (!Come)
+		MakeNext();
+
+		if (!Come || Come->bIsLetGo)
 		{
 			return {};
 		}

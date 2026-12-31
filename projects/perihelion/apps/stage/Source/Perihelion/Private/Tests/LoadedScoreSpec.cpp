@@ -391,6 +391,70 @@ void FLoadedScoreSpec::Define()
 		TestEqual(TEXT("The light of the last Lane, which alone still plays"), Frame.Fixtures[Id].Dimmer, 0.4, 1e-3);
 	});
 
+	It(TEXT("shows the first frame of a jump without a halt however many Clips fade over each other"), [this]() {
+		// As many Lanes and Clips as a Score may have, each on every head and each always in a fade.
+		constexpr int32 LaneCount = 128;
+		constexpr int32 ClipsPerLane = 32;
+		constexpr double Apart = 1.2;
+		constexpr double MostJump = 1000.0;
+		const TSharedRef<FJsonObject> Score = ScoreExamples::Json(TEXT("moments.score.json"));
+		const UEnum& Groups = *StaticEnum<EPerihelionFixtureGroup>();
+		FString Entries;
+
+		for (int32 Group = 0; Group < Groups.NumEnums() - 1; ++Group)
+		{
+			Entries += FString::Printf(TEXT("%s{\"Group\":{\"Group\":\"%s\"},\"Parameters\":{\"Dimmer\":{\"Values\":[1]}}}"), Group == 0 ? TEXT("") : TEXT(","), *Groups.GetNameStringByIndex(Group));
+		}
+
+		ScoreExamples::Set(Score, TEXT("Looks[0]"), FString::Printf(TEXT(R"({"Name":"Low","bIsChangedByHand":false,"Fixtures":[%s]})"), *Entries));
+		ScoreExamples::Set(Score, TEXT("Lanes"), TEXT("[]"));
+		FRandomStream Random(1);
+
+		for (int32 Lane = 0; Lane < LaneCount; ++Lane)
+		{
+			FString Clips;
+			double Start = 0.0;
+
+			for (int32 Clip = 0; Clip < ClipsPerLane; ++Clip)
+			{
+				const double End = (Clip + Random.FRandRange(0.6, 1.0)) * Apart;
+				const double Length = End - Start;
+				Clips += FString::Printf(TEXT(R"(%s{"Id":"clip-%d-%d","bIsChangedByHand":false,"StartBeat":%.4f,"LengthBeats":%.4f,"FadeInBeats":%.4f,"FadeOutBeats":%.4f,"Look":"Low"})"), Clip == 0 ? TEXT("") : TEXT(","), Lane, Clip, Start, Length - 0.001,
+					Length * 0.45, Length * 0.45);
+				Start = End;
+			}
+
+			ScoreExamples::Set(Score, FString::Printf(TEXT("Lanes[%d]"), Lane), FString::Printf(TEXT(R"({"Kind":"Looks","Id":"lane-%d","Clips":[%s]})"), Lane, *Clips));
+		}
+
+		const TSharedRef<const FLoadedScore> Full = ScoreExamples::Load(ScoreExamples::Json(TEXT("moments.music.json")), Score);
+		const double Start = FPlatformTime::Seconds();
+		const FShowFrame Frame = FrameAtBeat(*Full, 20.0);
+		const double Took = (FPlatformTime::Seconds() - Start) * 1000.0;
+		AddInfo(FString::Printf(TEXT("The first frame of a jump into %d Lanes that all fade took %.0f ms"), LaneCount, Took));
+		TestTrue(TEXT("It has light"), Frame.Fixtures[0].Dimmer > 0.0);
+		TestTrue(FString::Printf(TEXT("It took %.0f ms"), Took), Took < MostJump);
+	});
+
+	It(TEXT("shows the Act of a beat the Programmer holds, in its colours as in its Clips"), [this]() {
+		const TSharedRef<const FLoadedScore> Score = ScoreExamples::LoadPair(TEXT("short"));
+		const TUniquePtr<FDesk> Desk = DeskAt(Score, Score->Music().SecondsAt(4.0));
+		FPerihelionShowParameters Held;
+		Held.Clock.Beat = 29.0;
+		Desk->SetShow(Held);
+		const FShowFrame There = Desk->Targets();
+		const FShowFrame Jumped = DeskAt(Score, Score->Music().SecondsAt(29.0))->Targets();
+
+		TestEqual(TEXT("The Act"), There.Show.Clock.Act, 1);
+		TestTrue(TEXT("The palette"), There.Show.Palette.Primary == Jumped.Show.Palette.Primary && There.Show.Palette.Secondary == Jumped.Show.Palette.Secondary);
+		TestEqual(TEXT("The Screens' key"), There.Show.Screens.Primary, Jumped.Show.Screens.Primary);
+		TestEqual(TEXT("The phrase"), There.Show.Clock.Phrase, Jumped.Show.Clock.Phrase);
+
+		Held.Clock.Act = 0;
+		Desk->SetShow(Held);
+		TestEqual(TEXT("An Act that is held too stays"), Desk->Targets().Show.Clock.Act, 0);
+	});
+
 	It(TEXT("takes a step of the desk under 3 ms with 15 minutes and 2,000 Clips"), [this]() {
 		const auto [Music, Json] = ScoreExamples::Longest();
 		const TArray<uint8> MusicBytes = ScoreExamples::BytesOf(Music);

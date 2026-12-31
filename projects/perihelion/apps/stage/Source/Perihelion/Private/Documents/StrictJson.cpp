@@ -6,6 +6,8 @@
 #include "Misc/CString.h"
 #include "Misc/StringBuilder.h"
 
+#include "Stage/QuotedText.h"
+
 namespace Perihelion::StrictJson
 {
 	namespace
@@ -24,6 +26,18 @@ namespace Perihelion::StrictJson
 		 * How many arrays and objects a Clip lies in: `Lanes[0].Clips[0]`.
 		 */
 		constexpr int32 ClipDepth = 4;
+
+		/**
+		 * More characters than the name of any field has. A key is written into the
+		 * path of all that lies under it, so a long one would be copied for each value.
+		 */
+		constexpr int32 LongestKey = 64;
+
+		/**
+		 * More fields than any object has. The engine's objects find a field by a hash that a
+		 * document can have all its keys share, and then compare each key with every one before it.
+		 */
+		constexpr int32 MostFields = 256;
 
 		/**
 		 * Whether a byte is one of the four that may stand between two tokens.
@@ -366,7 +380,12 @@ namespace Perihelion::StrictJson
 					}
 
 					const int32 Outer = Path.Len();
-					Path << (Outer == 0 ? TEXT("") : TEXT(".")) << *Key;
+					Path << (Outer == 0 ? TEXT("") : TEXT(".")) << QuotedOf(*Key);
+
+					if (Key->Len() > LongestKey || Object->Values.Num() == MostFields)
+					{
+						return RefuseValue(TEXT(" is no field here (known-fields)."));
+					}
 
 					// The engine's object would let the later of the two
 					// take the place of the first, in other capitals too.
