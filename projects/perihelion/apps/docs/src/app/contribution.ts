@@ -5,9 +5,9 @@ import { FAVICON_SVG } from '#src/shared/model/brand.ts';
 import { DEMO_BAND, HEADLINE, HIGHLIGHTS, HIGHLIGHTS_BAND, INSTALL, MORE_LINKS, PITCH, READING_PATHS } from '#src/shared/model/landing.ts';
 import { PROFILE } from '#src/shared/model/profile.ts';
 import { SOCIAL_CARD_ALT, SOCIAL_CARD_SVG } from '#src/shared/model/social-card.ts';
+import { LandingBackdrop } from '#src/shared/ui/landing-backdrop.tsx';
 import { LandingDemo } from '#src/shared/ui/landing-demo.tsx';
 import { MDX_COMPONENTS } from '#src/shared/ui/mdx-components.ts';
-import { OpeningPicture } from '#src/shared/ui/opening-picture.tsx';
 import { PerihelionMark } from '#src/shared/ui/perihelion-mark.tsx';
 
 /**
@@ -22,7 +22,7 @@ const CONTRIBUTION: DocsContribution = {
   },
   docs,
   landing: {
-    backdrop: OpeningPicture,
+    backdrop: LandingBackdrop,
     backdropPlacement: 'behind',
     demo: LandingDemo,
     demoBand: DEMO_BAND,
