@@ -118,3 +118,30 @@ export const EXAMPLE_MAP: FlowMapDescription = {
   ],
   groups: [EXAMPLE_GROUP],
 };
+
+/**
+ * The same map with nothing on it to press but links, as an image shows it.
+ */
+export const STILL_MAP: FlowMapDescription = {
+  ...EXAMPLE_MAP,
+  groups: [
+    {
+      ...EXAMPLE_GROUP,
+      line: [
+        {
+          ...ACTIVE_BLOCK,
+          attachments: [
+            {
+              ...LATER_ATTACHMENT,
+              details: [],
+              links: [],
+            },
+          ],
+          warning: Option.some('The flour runs out.'),
+        },
+        OPEN_BLOCK,
+      ],
+      progress: Option.none(),
+    },
+  ],
+};

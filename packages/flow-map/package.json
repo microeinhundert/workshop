@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/flow-map",
   "private": true,
-  "description": "Maps of work as groups of blocks with lines between them, drawn in one look, light and dark, as a React component.",
+  "description": "Maps of work as groups of blocks with lines between them, drawn in one look, light and dark, as a React component or as an image.",
   "type": "module",
   "imports": {
     "#.storybook/*": "./.storybook/*",
@@ -11,6 +11,7 @@
   "exports": {
     ".": "./src/app/flow-map.ts",
     "./folded.css": "./src/shared/ui/folded.css",
+    "./image": "./src/app/image.ts",
     "./parts": "./src/app/parts.ts",
     "./tokens.css": "./src/shared/ui/tokens.css"
   },
@@ -25,16 +26,19 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "6.0.2",
+    "@microeinhundert/effect-kit": "*",
     "effect": "4.2.2",
+    "fontkit": "3.1.1",
     "react": "19.3.1",
     "react-aria-components": "1.23.0",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@effect/platform-node": "4.2.2",
     "@effect/tsgo": "0.80.0",
     "@effect/vitest": "4.2.2",
-    "@fontsource-variable/hanken-grotesk": "6.0.2",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/site-look": "*",
     "@microeinhundert/storybook": "*",
