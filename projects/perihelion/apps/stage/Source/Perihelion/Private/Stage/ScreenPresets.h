@@ -2,6 +2,7 @@
 
 #include "PerihelionColorPreset.h"
 #include "PerihelionScreenPreset.h"
+#include "PerihelionScreenUse.h"
 
 namespace Perihelion
 {
@@ -39,14 +40,14 @@ namespace Perihelion
 		static void Harden(FPerihelionScreenLayerParameters& Layer, const FPerihelionColorPreset& Removed);
 
 		/**
-		 * Whether a layer of a stored preset names a drawing.
-		 */
-		bool Shows(const FString& Drawing) const;
-
-		/**
 		 * The preset stored under a name; none where there is none.
 		 */
 		const FPerihelionScreenPreset* Find(FStringView Name) const;
+
+		/**
+		 * The stack a use shows, without its overrides: that of the stored preset it names, or its own layers.
+		 */
+		const TArray<FPerihelionScreenLayer>& StackOf(const FPerihelionScreenUse& Use) const;
 
 		/**
 		 * Whether a preset is stored under a name.
@@ -57,6 +58,11 @@ namespace Perihelion
 		 * How many are stored.
 		 */
 		int32 Num() const;
+
+		/**
+		 * The place among some names of the first there is no room to store a preset under; none where all have room.
+		 */
+		TOptional<int32> FirstWithoutRoom(TConstArrayView<FString> Names) const;
 
 		/**
 		 * Every stored preset, in the order they were first stored.

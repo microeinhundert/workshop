@@ -9,7 +9,10 @@
 #include "PerihelionStage.h"
 #include "Stage/CommandRules.h"
 #include "Stage/RemoteControlGuard.h"
+#include "Stage/ScreenLimits.h"
 #include "Stage/StoredPresets.h"
+#include "Svg/SvgBuild.h"
+#include "Svg/SvgReader.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -26,17 +29,17 @@ private:
 Perihelion::FColorPresets Colors;
 
 /**
- * The screen presets it holds: none.
+ * The screen presets it holds: none, but what a case stores.
  */
 Perihelion::FScreenPresets Screens;
 
 /**
- * The uses of the screens it holds: none.
+ * The uses of the screens it holds: none, but what a case adds.
  */
 TArray<FPerihelionScreenUse> ScreenUses;
 
 /**
- * The drawings it holds: none.
+ * The drawings it holds: Few, of one line, which draws two pictures a texel, and Many, of twelve, which draws seven.
  */
 Perihelion::FScreenDrawings Drawings;
 
@@ -132,6 +135,137 @@ static FPerihelionNumberPhaser Phaser(const int32 Steps, const int32 Phases)
 }
 
 /**
+ * A command of one use of the screens.
+ */
+static FPerihelionScreens Using(const FPerihelionScreenUse& Use)
+{
+	FPerihelionScreens Command;
+	Command.Uses = {Use};
+
+	return Command;
+}
+
+/**
+ * A command that stores some screen presets.
+ */
+static FPerihelionScreenPresets Looks(const TArray<FPerihelionScreenPreset>& Presets)
+{
+	FPerihelionScreenPresets Command;
+	Command.Presets = Presets;
+
+	return Command;
+}
+
+/**
+ * A screen preset of a name and some layers.
+ */
+static FPerihelionScreenPreset Look(const TCHAR* const Name, const TArray<FPerihelionScreenLayer>& Layers)
+{
+	FPerihelionScreenPreset Preset;
+	Preset.Name = Name;
+	Preset.Layers = Layers;
+
+	return Preset;
+}
+
+/**
+ * A layer of a name that Lines draws.
+ */
+static FPerihelionScreenLayer Layer(const TCHAR* const Name)
+{
+	FPerihelionScreenLayer Layer;
+	Layer.Name = Name;
+
+	return Layer;
+}
+
+/**
+ * A layer named Mark that shows a drawing.
+ */
+static FPerihelionScreenLayer Marking(const TCHAR* const Drawing)
+{
+	FPerihelionScreenLayer Mark = Layer(TEXT("Mark"));
+	Mark.Generator = EPerihelionScreenGenerator::Drawing;
+	Mark.Drawing = Drawing;
+
+	return Mark;
+}
+
+/**
+ * The effect that echoes a layer so many times.
+ */
+static TArray<FPerihelionScreenEffect> Echo(const int32 Count)
+{
+	FPerihelionScreenEffect Effect;
+	Effect.Kind = EPerihelionScreenEffectKind::Echo;
+	Effect.Count.Values = {Count};
+
+	return {Effect};
+}
+
+/**
+ * A command that stores a colour preset under each of some names.
+ */
+static FPerihelionColorPresets Swatches(const TArray<FString>& Names)
+{
+	FPerihelionColorPresets Command;
+
+	for (const FString& Name : Names)
+	{
+		Command.Presets.AddDefaulted_GetRef().Name = Name;
+	}
+
+	return Command;
+}
+
+/**
+ * A command that stores a drawing under each of some names.
+ */
+static FPerihelionScreenDrawings Texts(const TArray<FString>& Names)
+{
+	FPerihelionScreenDrawings Command;
+
+	for (const FString& Name : Names)
+	{
+		FPerihelionScreenDrawing& Drawing = Command.Drawings.AddDefaulted_GetRef();
+		Drawing.Name = Name;
+		Drawing.Svg = TEXT("<svg/>");
+	}
+
+	return Command;
+}
+
+/**
+ * A drawing of so many lines close to one another.
+ */
+static Perihelion::FScreenDrawings::FShared Strokes(const int32 Count)
+{
+	FString Elements;
+
+	for (int32 Line = 0; Line < Count; ++Line)
+	{
+		Elements += FString::Printf(TEXT("<path fill=\"none\" stroke=\"red\" stroke-width=\".2\" d=\"M4 %.2fH60\"/>"), 31.0 + 0.1 * Line);
+	}
+
+	const auto Picture = Perihelion::SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s</svg>"), *Elements));
+
+	return MakeShared<const Perihelion::FSvgDrawing>(Perihelion::SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+}
+
+/**
+ * Stores drawings until the desk has no room for another.
+ */
+void FillDrawings()
+{
+	const Perihelion::FScreenDrawings::FShared Drawing = Strokes(1);
+
+	while (Drawings.Num() < Perihelion::FScreenDrawings::MostStored)
+	{
+		Drawings.Store({.Name = FString::Printf(TEXT("d%d"), Drawings.Num()), .Drawing = Drawing});
+	}
+}
+
+/**
  * Tests that a command is taken.
  */
 template <typename CommandType> void TestTaken(const TCHAR* const What, const CommandType& Command)
@@ -149,6 +283,18 @@ void TestRefusal(const TOptional<Perihelion::FRefusal>& Refusal, const FString& 
 	{
 		TestEqual(TEXT("The field"), Refusal->Field.Get(TEXT("none")), Field);
 		TestEqual(TEXT("The answer"), Refusal->Message, Field + Why);
+	}
+}
+
+/**
+ * Tests that a refusal names a field and says something in its answer.
+ */
+void TestRefusalSays(const TOptional<Perihelion::FRefusal>& Refusal, const FString& Field, const FString& Something)
+{
+	if (TestTrue(FString::Printf(TEXT("%s is refused"), *Field), Refusal.IsSet()))
+	{
+		TestEqual(TEXT("The field"), Refusal->Field.Get(TEXT("none")), Field);
+		TestTrue(FString::Printf(TEXT("\"%s\" says \"%s\""), *Refusal->Message, *Something), Refusal->Message.Contains(Something));
 	}
 }
 
@@ -192,6 +338,11 @@ void FCommandRulesSpec::Define()
 		House.Name = TEXT("House");
 		Colors = {};
 		Colors.Store(House);
+		Screens = {};
+		ScreenUses.Reset();
+		Drawings = {};
+		Drawings.Store({.Name = TEXT("Few"), .Drawing = Strokes(1)});
+		Drawings.Store({.Name = TEXT("Many"), .Drawing = Strokes(12)});
 	});
 
 	Describe(TEXT("A command"), [this]() {
@@ -391,7 +542,243 @@ void FCommandRulesSpec::Define()
 		});
 	});
 
+	Describe(TEXT("A use of the screens"), [this]() {
+		It(TEXT("shows a preset the desk holds or layers of its own"), [this]() {
+			Screens.Store(Look(TEXT("Tide"), {Layer(TEXT("Base"))}));
+			TestTaken(TEXT("No use"), FPerihelionScreens());
+
+			FPerihelionScreenUse Use;
+			TestRefused(Using(Use), TEXT("Command.Uses[0]"), TEXT(" shows nothing: it gives a Preset or Layers."));
+
+			Use.Preset = TEXT("TIDE");
+			TestTaken(TEXT("A preset"), Using(Use));
+
+			Use.Layers = {Layer(TEXT("Base"))};
+			TestRefused(Using(Use), TEXT("Command.Uses[0].Preset"), TEXT(" is not read beside Layers: a use shows a preset or layers of its own."));
+
+			Use.Preset.Reset();
+			TestTaken(TEXT("Layers of its own"), Using(Use));
+
+			Use.Layers.Reset();
+			Use.Preset = TEXT("Storm");
+			TestRefused(Using(Use), TEXT("Command.Uses[0].Preset"), TEXT(" is Storm, and the desk holds no preset of that name."));
+
+			FPerihelionScreens Many;
+			Many.Uses.SetNum(ScreenLimits::MostUses + 1);
+			TestRefused(Many, TEXT("Command.Uses"), FString::Printf(TEXT(" lists %d uses; there are %d panels to cover."), ScreenLimits::MostUses + 1, ScreenLimits::MostUses));
+		});
+
+		It(TEXT("holds what a stack may, each part refused by its path, and none of its channels spread"), [this]() {
+			FPerihelionScreenUse Use;
+			Use.Layers = {Layer(TEXT("Base")), Layer(TEXT("BASE"))};
+			TestRefused(Using(Use), TEXT("Command.Uses[0].Layers[1].Name"), TEXT(" is BASE, which an entry before it has."));
+
+			Use.Layers = {Layer(TEXT(""))};
+			TestRefused(Using(Use), TEXT("Command.Uses[0].Layers[0]"), TEXT(" gives no Name."));
+
+			Use.Layers = {Layer(TEXT("Base"))};
+			Use.Layers[0].Drawing = TEXT("Few");
+			TestRefused(Using(Use), TEXT("Command.Uses[0].Layers[0].Drawing"), TEXT(" is not read by the generator Lines; a layer shows a drawing with the generator Drawing."));
+
+			Use.Layers = {Layer(TEXT("Base"))};
+			Use.Layers[0].Level.Values = {0.0, 1.0};
+			TestRefused(Using(Use), TEXT("Command.Uses[0].Layers[0].Level.Values"), TEXT(" lists 2 values; a picture has one for all its panels."));
+
+			Use.Layers = {Layer(TEXT("Base"))};
+			Use.Layers[0].Effects = Echo(9);
+			TestRefused(Using(Use), TEXT("Command.Uses[0].Layers[0].Effects[0].Count.Values[0]"), TEXT(" is 9, outside 2 to 8 of the effect Echo."));
+
+			Use.Layers = {Layer(TEXT("Base"))};
+			Use.Layers[0].Elements.AddDefaulted();
+			TestRefused(Using(Use), TEXT("Command.Uses[0].Layers[0].Elements[0]"), TEXT(" gives no Id of an element."));
+
+			Use.Layers = {Layer(TEXT("Base"))};
+			FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
+			TestRefused(Using(Use), TEXT("Command.Uses[0].Overrides[0]"), TEXT(" gives no Name."));
+
+			Override.Name = TEXT("Base");
+			Override.Mask.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Split;
+			TestRefusalSays(CommandRules::RefusalOf(Using(Use), Held()), TEXT("Command.Uses[0].Overrides[0].Mask.Effects[0].Kind"), TEXT(" is Split, which works on colours or light"));
+
+			Use.Overrides.Reset();
+			Use.Surfaces = EPerihelionScreenSurfaces::Booth;
+			Use.Selection.Offset = 1;
+			TestRefused(Using(Use), TEXT("Command.Uses[0].Selection.Offset"), TEXT(" is 1, and the entry names 1 panels, so it picks none."));
+		});
+
+		It(TEXT("draws no more than the stage has time for, by its own layers or by a preset it overrides"), [this]() {
+			FPerihelionScreenUse Use;
+			Use.Layers = {Layer(TEXT("Mark"))};
+			Use.Layers[0].Generator = EPerihelionScreenGenerator::Drawing;
+			Use.Layers[0].Drawing = TEXT("Many");
+			TestTaken(TEXT("A drawing"), Using(Use));
+
+			Use.Layers[0].Effects = Echo(4);
+			TestRefused(
+				Using(Use), TEXT("Command.Uses[0].Layers"), TEXT(" draws 28 pictures a texel with its overrides, 28 of them in the layer Mark, which shows a drawing; a stack draws 24 at most. Take out the Echo of Mark, or have Mark show a simpler drawing."));
+
+			Screens.Store(Look(TEXT("Tide"), {Layer(TEXT("A")), Layer(TEXT("B")), Layer(TEXT("C")), Layer(TEXT("D"))}));
+			Use = {};
+			Use.Preset = TEXT("tide");
+
+			for (const TCHAR* const Name : {TEXT("A"), TEXT("B"), TEXT("C")})
+			{
+				FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
+				Override.Name = Name;
+				Override.Effects = Echo(8);
+			}
+
+			const TOptional<FRefusal> Refusal = CommandRules::RefusalOf(Using(Use), Held());
+
+			if (TestTrue(TEXT("The preset under its overrides is refused"), Refusal.IsSet()))
+			{
+				TestEqual(TEXT("The field"), Refusal->Field.Get(TEXT("none")), FString(TEXT("Command.Uses[0].Preset")));
+				TestTrue(FString::Printf(TEXT("\"%s\" names the preset"), *Refusal->Message), Refusal->Message.Contains(TEXT("draws 25 pictures a texel as this use overrides tide;")));
+			}
+		});
+	});
+
+	Describe(TEXT("A preset"), [this]() {
+		It(TEXT("of the screens is stored with a name and a stack, while the desk has room"), [this]() {
+			TestTaken(TEXT("No preset"), FPerihelionScreenPresets());
+			TestTaken(TEXT("A preset"), Looks({Look(TEXT("Tide"), {Layer(TEXT("Base"))})}));
+			TestRefused(Looks({Look(TEXT(""), {Layer(TEXT("Base"))})}), TEXT("Command.Presets[0]"), TEXT(" gives no Name to store it under."));
+			TestRefused(Looks({Look(TEXT("Tide"), {})}), TEXT("Command.Presets[0]"), TEXT(" gives no Layers to store under Tide."));
+			TestRefused(Looks({Look(TEXT("Tide"), {Layer(TEXT("Base")), Layer(TEXT("Base"))})}), TEXT("Command.Presets[0].Layers[1].Name"), TEXT(" is Base, which an entry before it has."));
+
+			while (Screens.Num() < FScreenPresets::MostStored)
+			{
+				Screens.Store(Look(*FString::Printf(TEXT("p%d"), Screens.Num()), {Layer(TEXT("Base"))}));
+			}
+
+			TestTaken(TEXT("One of the full desk's own"), Looks({Look(TEXT("P0"), {Layer(TEXT("Base"))})}));
+			TestRefused(Looks({Look(TEXT("P0"), {Layer(TEXT("Base"))}), Look(TEXT("Tide"), {Layer(TEXT("Base"))})}), TEXT("Command.Presets[1]"), TEXT(" is one preset more than the desk holds, 64."));
+		});
+
+		It(TEXT("of the screens draws no more than the stage has time for, by itself and in a held use that shows it"), [this]() {
+			TArray<FPerihelionScreenLayer> Stack = {Layer(TEXT("A")), Layer(TEXT("B")), Layer(TEXT("C")), Layer(TEXT("D"))};
+			FPerihelionScreenUse& Use = ScreenUses.AddDefaulted_GetRef();
+			Use.Surfaces = EPerihelionScreenSurfaces::Rails;
+			Use.Preset = TEXT("TIDE");
+			FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
+			Override.Name = TEXT("D");
+			Override.Effects = Echo(8);
+			Stack[0].Effects = Echo(8);
+			Stack[1].Effects = Echo(7);
+			TestTaken(TEXT("A stack the use fills"), Looks({Look(TEXT("Tide"), Stack)}));
+
+			Stack[1].Effects = Echo(8);
+			TestTaken(TEXT("One under a name the use does not show"), Looks({Look(TEXT("Storm"), Stack)}));
+			TestRefusalSays(CommandRules::RefusalOf(Looks({Look(TEXT("Tide"), Stack)}), Held()), TEXT("Command.Presets[0].Layers"), TEXT("draws 25 pictures a texel as the held use of Tide on Rails overrides it;"));
+
+			Stack[2].Effects = Echo(8);
+			TestRefusalSays(CommandRules::RefusalOf(Looks({Look(TEXT("Storm"), Stack)}), Held()), TEXT("Command.Presets[0].Layers"), TEXT("draws 25 pictures a texel as Storm;"));
+		});
+
+		It(TEXT("of a colour is stored with a name, while the desk has room"), [this]() {
+			TestTaken(TEXT("No preset"), FPerihelionColorPresets());
+			TestTaken(TEXT("A preset"), Swatches({TEXT("Aisle")}));
+			TestRefused(Swatches({TEXT("")}), TEXT("Command.Presets[0]"), TEXT(" gives no Name to store it under."));
+			TestRefusal(CommandRules::RefusalOfColorPresets({{.Name = TEXT("Aisle")}}, Held()), TEXT("Command.Presets[0]"), TEXT(" gives no Color to store under Aisle."));
+
+			while (Colors.Num() < FColorPresets::MostStored)
+			{
+				FPerihelionColorPreset Preset;
+				Preset.Name = FString::Printf(TEXT("p%d"), Colors.Num());
+				Colors.Store(Preset);
+			}
+
+			TestTaken(TEXT("One of the full desk's own"), Swatches({TEXT("HOUSE")}));
+			TestRefused(Swatches({TEXT("House"), TEXT("Aisle")}), TEXT("Command.Presets[1]"), TEXT(" is one preset more than the desk holds, 64."));
+		});
+	});
+
+	Describe(TEXT("A drawing"), [this]() {
+		It(TEXT("is stored with a name of its own and a text, one to four in a command, while the desk has room"), [this]() {
+			TestTaken(TEXT("A drawing"), Texts({TEXT("Logo")}));
+			TestTaken(TEXT("Four"), Texts({TEXT("A"), TEXT("B"), TEXT("C"), TEXT("D")}));
+			TestRefused(FPerihelionScreenDrawings(), TEXT("Command.Drawings"), TEXT(" lists 0 drawings; a command stores 1 to 4."));
+			TestRefused(Texts({TEXT("A"), TEXT("B"), TEXT("C"), TEXT("D"), TEXT("E")}), TEXT("Command.Drawings"), TEXT(" lists 5 drawings; a command stores 1 to 4."));
+			TestRefused(Texts({TEXT("")}), TEXT("Command.Drawings[0]"), TEXT(" gives no Name to store it under."));
+			TestRefused(Texts({TEXT("Logo"), TEXT("LOGO")}), TEXT("Command.Drawings[1].Name"), TEXT(" is LOGO, which an entry before it has."));
+
+			FPerihelionScreenDrawings Empty = Texts({TEXT("Logo")});
+			Empty.Drawings[0].Svg.Reset();
+			TestRefused(Empty, TEXT("Command.Drawings[0]"), TEXT(" gives no Svg to store under Logo."));
+
+			FillDrawings();
+			TestTaken(TEXT("One of the full desk's own"), Texts({TEXT("few")}));
+			TestRefused(Texts({TEXT("few"), TEXT("Logo")}), TEXT("Command.Drawings[1]"), TEXT(" is one drawing more than the desk holds, 32: remove one first."));
+		});
+
+		It(TEXT("finds no room once it is built where the desk was filled meanwhile, and the refusal says what shows the removed ones"), [this]() {
+			FillDrawings();
+			Screens.Store(Look(TEXT("Tide"), {Marking(TEXT("few"))}));
+			FPerihelionScreenUse& Use = ScreenUses.AddDefaulted_GetRef();
+			Use.Surfaces = EPerihelionScreenSurfaces::Wings;
+			Use.Layers = {Marking(TEXT("Many"))};
+			Drawings.Remove(TEXT("Few"));
+			Drawings.Remove(TEXT("Many"));
+
+			const TArray<FScreenDrawings::FBuilt> Logo = {{.Name = TEXT("Logo"), .Drawing = Strokes(1)}};
+			const FString Why = TEXT(" is one drawing more than the desk holds, 32: remove one first. A removed one counts for as long as something shows it: Few in the preset Tide, Many in the held use on Wings.");
+			TestRefusal(CommandRules::RefusalOf(Logo, Held()), TEXT("Command.Drawings[0]"), Why);
+			TestRefused(Texts({TEXT("Logo")}), TEXT("Command.Drawings[0]"), Why);
+
+			const TArray<FScreenDrawings::FBuilt> Few = {{.Name = TEXT("FEW"), .Drawing = Strokes(1)}};
+			TestFalse(TEXT("One that takes a removed one's place is refused"), CommandRules::RefusalOf(Few, Held()).IsSet());
+		});
+
+		It(TEXT("is refused under a name in use where a preset or a held use that shows it would draw too much"), [this]() {
+			Screens.Store(Look(TEXT("Sign"), {Marking(TEXT("few"))}));
+			const TArray<FScreenDrawings::FBuilt> More = {{.Name = TEXT("Other"), .Drawing = Strokes(12)}, {.Name = TEXT("Few"), .Drawing = Strokes(12)}};
+			TestFalse(TEXT("By itself it is refused"), CommandRules::RefusalOf(More, Held()).IsSet());
+
+			FPerihelionScreenUse& Use = ScreenUses.AddDefaulted_GetRef();
+			Use.Preset = TEXT("SIGN");
+			Use.Surfaces = EPerihelionScreenSurfaces::Rails;
+			FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
+			Override.Name = TEXT("Mark");
+			Override.Effects = Echo(4);
+			TestRefusalSays(CommandRules::RefusalOf(More, Held()), TEXT("Command.Drawings[1].Svg"), TEXT("28 pictures a texel with the held use on Rails, 28 of them in the layer Mark"));
+
+			ScreenUses.Reset();
+			FPerihelionScreenLayer Echoed = Marking(TEXT("few"));
+			Echoed.Effects = Echo(4);
+			Screens.Store(Look(TEXT("Sign"), {Echoed}));
+			TestRefusalSays(CommandRules::RefusalOf(More, Held()), TEXT("Command.Drawings[1].Svg"), TEXT("with the preset Sign"));
+
+			const TArray<FScreenDrawings::FBuilt> Simple = {{.Name = TEXT("Few"), .Drawing = Strokes(1)}};
+			TestFalse(TEXT("A simple one is refused"), CommandRules::RefusalOf(Simple, Held()).IsSet());
+		});
+	});
+
 	Describe(TEXT("Remote Control's guard"), [this]() {
+		It(TEXT("answers what a request lays on the screens or stores as the rules answer it of its command"), [this]() {
+			FPerihelionScreenUse Use;
+			Use.Layers = {Layer(TEXT("Base")), Layer(TEXT("base"))};
+			TestSameRefusal(TEXT("SetScreens"), Using(Use), TEXT("{\"Uses\": [{\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Lines\"}, {\"Name\": \"base\", \"Generator\": \"Lines\"}]}]}"));
+
+			Use.Layers = {Layer(TEXT("Base"))};
+			Use.Layers[0].Effects = Echo(9);
+			TestSameRefusal(TEXT("SetScreens"), Using(Use), TEXT("{\"Uses\": [{\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Lines\", \"Effects\": [{\"Kind\": \"Echo\", \"Count\": {\"Values\": [9]}}]}]}]}"));
+
+			Use.Layers = {Layer(TEXT("Base"))};
+			Use.Layers[0].Level.Values = {0.0, 1.0};
+			TestSameRefusal(TEXT("SetScreens"), Using(Use), TEXT("{\"Uses\": [{\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Lines\", \"Level\": {\"Values\": [0, 1]}}]}]}"));
+
+			Use.Layers = {Marking(TEXT("Many"))};
+			Use.Layers[0].Effects = Echo(4);
+			TestSameRefusal(TEXT("SetScreens"), Using(Use), TEXT("{\"Uses\": [{\"Layers\": [{\"Name\": \"Mark\", \"Generator\": \"Drawing\", \"Drawing\": \"Many\", \"Effects\": [{\"Kind\": \"Echo\", \"Count\": {\"Values\": [4]}}]}]}]}"));
+
+			TestSameRefusal(TEXT("SetScreenPresets"), Looks({Look(TEXT("Tide"), {})}), TEXT("{\"Presets\": [{\"Name\": \"Tide\"}]}"));
+			TestSameRefusal(TEXT("SetColorPresets"), Swatches({TEXT("")}), TEXT("{\"Presets\": [{\"Color\": {\"R\": 1}}]}"));
+			TestSameRefusal(TEXT("SetScreenDrawings"), Texts({TEXT("Logo"), TEXT("LOGO")}), TEXT("{\"Drawings\": [{\"Name\": \"Logo\", \"Svg\": \"<svg/>\"}, {\"Name\": \"LOGO\", \"Svg\": \"<svg/>\"}]}"));
+
+			FillDrawings();
+			TestSameRefusal(TEXT("SetScreenDrawings"), Texts({TEXT("Logo")}), TEXT("{\"Drawings\": [{\"Name\": \"Logo\", \"Svg\": \"<svg/>\"}]}"));
+		});
+
 		It(TEXT("answers a place, a selection and a value of a request as the rules answer them of its command"), [this]() {
 			FPerihelionFixture Head;
 			Head.Group = EPerihelionFixtureGroup::BackRow;

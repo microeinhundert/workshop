@@ -6,6 +6,7 @@
 #include "Score/Music.h"
 #include "Score/PlaybackSource.h"
 #include "Screens/ScreenUses.h"
+#include "Stage/DrawingHolders.h"
 #include "Stage/Mirrors.h"
 #include "Stage/NamedPlaces.h"
 #include "Stage/Selections.h"
@@ -235,13 +236,20 @@ namespace Perihelion
 	void FProgrammer::LetGoOfDrawings()
 	{
 		Drawings.LetGo([this](const FString& Name) {
-			return StoredScreens.Shows(Name) || Screens.Shows(Name);
+			return !FDrawingHolders::Of(Name, StoredScreens, Screens.Uses()).IsEmpty();
 		});
 	}
 
 	TArray<FPerihelionScreenUse> FProgrammer::ScreenUses() const
 	{
-		return Screens.Uses();
+		TArray<FPerihelionScreenUse> Uses;
+
+		for (const FPerihelionScreenUse* const Use : Screens.Uses())
+		{
+			Uses.Add(*Use);
+		}
+
+		return Uses;
 	}
 
 	TArray<FPerihelionScreenUseState> FProgrammer::ScreenUsesAt(const double Beat) const

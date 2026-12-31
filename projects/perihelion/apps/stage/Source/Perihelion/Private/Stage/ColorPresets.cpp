@@ -1,5 +1,7 @@
 #include "Stage/ColorPresets.h"
 
+#include "Stage/StoreRoom.h"
+
 namespace Perihelion
 {
 	namespace
@@ -74,6 +76,13 @@ namespace Perihelion
 	int32 FColorPresets::Num() const
 	{
 		return Stored.Num();
+	}
+
+	TOptional<int32> FColorPresets::FirstWithoutRoom(const TConstArrayView<FString> Names) const
+	{
+		return StoreRoom::FirstWithout(Names, Num(), MostStored, [this](const FString& Name) {
+			return IsStored(Name);
+		});
 	}
 
 	FLinearColor FColorPresets::ColorOf(const FPerihelionColor& Color, const FShowPalette& Palette) const

@@ -122,6 +122,28 @@ void FScreenDrawingsSpec::Define()
 		TestTrue(TEXT("nothing is kept beside it"), Drawings.Kept().IsEmpty());
 	});
 
+	It(TEXT("has room for a drawing under a name it holds, and for a new one until it is full, a removed one that is kept counted"), [this]() {
+		FScreenDrawings Drawings;
+
+		while (Drawings.Num() < FScreenDrawings::MostStored)
+		{
+			Drawings.Store({FString::Printf(TEXT("d%d"), Drawings.Num()), Of(TEXT("mark"))});
+		}
+
+		TestFalse(TEXT("one of its own"), Drawings.FirstWithoutRoom({TEXT("D0")}).IsSet());
+		TestEqual(TEXT("a new one"), Drawings.FirstWithoutRoom({TEXT("D0"), TEXT("Logo")}).Get(INDEX_NONE), 1);
+
+		Drawings.Remove(TEXT("d0"));
+		TestEqual(TEXT("a new one beside a removed one"), Drawings.FirstWithoutRoom({TEXT("Logo")}).Get(INDEX_NONE), 0);
+		TestFalse(TEXT("one that takes the removed one's place"), Drawings.FirstWithoutRoom({TEXT("D0")}).IsSet());
+
+		Drawings.LetGo([](const FString&) {
+			return false;
+		});
+		TestFalse(TEXT("a new one once the removed one is gone"), Drawings.FirstWithoutRoom({TEXT("Logo"), TEXT("LOGO")}).IsSet());
+		TestEqual(TEXT("a second new one"), Drawings.FirstWithoutRoom({TEXT("Logo"), TEXT("Wave")}).Get(INDEX_NONE), 1);
+	});
+
 	It(TEXT("names every element by an id that a client can send back, and leaves out any other"), [this]() {
 		// The client's own test holds what it takes to the same list.
 		const FString Path = FPaths::Combine(FPaths::ProjectDir(), TEXT("Source/Perihelion/Private/Tests/ElementIds.json"));
