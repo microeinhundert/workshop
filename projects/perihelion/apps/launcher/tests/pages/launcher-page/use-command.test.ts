@@ -112,18 +112,20 @@ const mounted = Effect.gen(function* () {
         };
       });
     },
-    send: (form: CommandForm) => {
-      return Option.getOrThrow(MutableRef.get(latest)).send(form);
+    send: (...command: Parameters<CommandSender['send']>) => {
+      return Option.getOrThrow(MutableRef.get(latest)).send(...command);
     },
   };
 });
 
 describe('useCommand', () => {
-  it.live('lets a command on its way be answered before the next one goes', () => {
+  it.effect('lets a command on its way be answered before the next one goes', () => {
     return Effect.gen(function* () {
       const { answer, arrived, send } = yield* mounted;
       const skipped = send(SKIP);
       const paused = send(PAUSE);
+
+      assert.strictEqual(Array.length(arrived()), 1);
 
       yield* answer;
       yield* Effect.promise(() => {
@@ -138,6 +140,32 @@ describe('useCommand', () => {
         {
           isGivenUp: false,
           path: PAUSE.path,
+        },
+      ]);
+    });
+  });
+
+  it.effect('leaves out a command that is no longer wanted as its turn comes', () => {
+    return Effect.gen(function* () {
+      const { answer, arrived, send } = yield* mounted;
+      const isWanted = MutableRef.make(true);
+      const skipped = send(SKIP);
+
+      const paused = send(PAUSE, () => {
+        return MutableRef.get(isWanted);
+      });
+
+      MutableRef.set(isWanted, false);
+
+      yield* answer;
+      yield* Effect.promise(() => {
+        return Promise.all([skipped, paused]);
+      });
+
+      assert.deepStrictEqual(arrived(), [
+        {
+          isGivenUp: false,
+          path: SKIP.path,
         },
       ]);
     });
