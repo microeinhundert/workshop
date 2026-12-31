@@ -137,39 +137,26 @@ const activeContent = (frame: Frame, block: MapBlock): Piece => {
  */
 const marksAside = (frame: Frame, links: readonly MapLink[]): Option.Option<Piece> => {
   const { chip, mark } = colorsOn(frame.look, false);
-
-  const colors = {
-    ground: chip,
-    ink: mark,
-  };
-
   const most = frame.width / 2 - frame.look.size('space-entry');
 
-  const inOneRow = drawnMarks(
-    {
+  const marksIn = (width: number) => {
+    const room = {
       ...frame,
-      width: Number.Number.POSITIVE_INFINITY,
-    },
-    links,
-    colors,
-  );
+      width,
+    };
 
-  return Option.flatMap(inOneRow, (row) => {
+    return drawnMarks(room, links, {
+      ground: chip,
+      ink: mark,
+    });
+  };
+
+  return Option.flatMap(marksIn(Number.Number.POSITIVE_INFINITY), (row) => {
     if (row.width <= most) {
       return Option.some(row);
     }
 
-    const room = {
-      ...frame,
-      width: most,
-    };
-
-    return Option.map(
-      drawnMarks(room, links, colors),
-      Struct.assign({
-        width: most,
-      }),
-    );
+    return Option.map(marksIn(most), Struct.assign({ width: most }));
   });
 };
 
