@@ -13,7 +13,7 @@ import { argumentsOf, withAutomationReport, withFirstPartReport } from '#tests/h
 /**
  * The report of an engine in which one Automation test passed, by its name.
  */
-const LOOPS_PASSED = '{"succeeded":1,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Score.loops","state":"Success"}]}';
+const LOOPS_PASSED = '{"succeeded":1,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Score.loops","state":"Success","entries":[]}]}';
 
 /**
  * Runs an effect whose engines for a part of the tests each start only once as many as
@@ -97,7 +97,7 @@ layer(NodeServices.layer, {
   it.effect('test --parts tells of the tests that failed in one part where another left no report', () => {
     return Effect.gen(function* () {
       const { project, result } = yield* runStage(['test', '--parts', '2'], (effect) => {
-        return withFirstPartReport(effect, '{"succeeded":0,"succeededWithWarnings":0,"failed":1,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Score.loops","state":"Fail"}]}');
+        return withFirstPartReport(effect, '{"succeeded":0,"succeededWithWarnings":0,"failed":1,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Score.loops","state":"Fail","entries":[]}]}');
       });
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
