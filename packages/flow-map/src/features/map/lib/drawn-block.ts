@@ -139,6 +139,9 @@ const marksAside = (frame: Frame, links: readonly MapLink[]): Option.Option<Piec
   const { chip, mark } = colorsOn(frame.look, false);
   const most = frame.width / 2 - frame.look.size('space-entry');
 
+  /**
+   * The marks in rows of a width.
+   */
   const marksIn = (width: number) => {
     const room = {
       ...frame,
@@ -156,7 +159,12 @@ const marksAside = (frame: Frame, links: readonly MapLink[]): Option.Option<Piec
       return Option.some(row);
     }
 
-    return Option.map(marksIn(most), Struct.assign({ width: most }));
+    return Option.map(
+      marksIn(most),
+      Struct.assign({
+        width: most,
+      }),
+    );
   });
 };
 
