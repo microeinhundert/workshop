@@ -1,4 +1,4 @@
-import type { DocumentId } from '@microeinhundert/owner-dashboard-documents';
+import type { CollectionName, DocumentId } from '@microeinhundert/owner-dashboard-documents';
 import type { Option, Schema } from 'effect';
 
 /**
@@ -19,7 +19,7 @@ export interface ChangeAnswer {
  * Something the owner changes about a document, and what the page says once it is saved.
  */
 export interface OwnerChange extends ChangeAnswer {
-  readonly collection: string;
+  readonly collection: CollectionName;
   /**
    * The fields that change, with the time they are saved at.
    */

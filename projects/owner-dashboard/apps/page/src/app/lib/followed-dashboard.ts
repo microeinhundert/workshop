@@ -1,5 +1,5 @@
 import { causeProblem } from '@microeinhundert/effect-kit';
-import { DecisionFieldsSchema, LogFieldsSchema, MergeFieldsSchema, SessionFieldsSchema, StatusFieldsSchema, StreamFieldsSchema, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
+import { type CollectionName, DecisionFieldsSchema, LogFieldsSchema, MergeFieldsSchema, SessionFieldsSchema, StatusFieldsSchema, StreamFieldsSchema, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Duration, Effect, Function, Option, Schema, Stream, Tuple } from 'effect';
 
 import type { Dashboard } from '#src/app/dashboard.ts';
@@ -55,7 +55,7 @@ const lostCollection = ({ cause, collection }: CollectionLost) => {
  * Counts a collection as lost that says nothing for too long: a frame that nobody
  * answers for would leave the page waiting for ever. What still arrives later is shown.
  */
-const endingTheWait = (collection: string) => {
+const endingTheWait = (collection: CollectionName) => {
   return <Item, Error, Requirements>(followed: Stream.Stream<Collection<Item>, Error, Requirements>) => {
     const patienceEnds = Effect.succeedNone.pipe(Effect.delay(LONGEST_WAIT), Stream.fromEffect);
 
@@ -91,7 +91,7 @@ const endingTheWait = (collection: string) => {
 /**
  * Follows a collection, which is loading at first, for as long as the store gives it.
  */
-const followedCollection = <Fields extends object, Encoded>(name: string, schema: Schema.Codec<Fields, Encoded>) => {
+const followedCollection = <Fields extends object, Encoded>(name: CollectionName, schema: Schema.Codec<Fields, Encoded>) => {
   return Stream.unwrap(
     DocumentStore.useSync((documentStore) => {
       return documentStore.follow(name).pipe(
