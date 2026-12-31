@@ -52,6 +52,8 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory({
         'nightdrive.wav': 'a sound',
+        'scores/._nightdrive.json': 'what macOS writes beside a file on a disk of another system',
+        'tracks/.trash/sound.wav': 'a sound that was thrown away',
       });
 
       const failure = yield* serveFolder(folder).pipe(Effect.scoped, Effect.flip);

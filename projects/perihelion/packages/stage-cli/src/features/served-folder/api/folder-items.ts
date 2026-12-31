@@ -1,6 +1,6 @@
 import { absentWhenMissing, folderEntries } from '@microeinhundert/effect-kit';
 import { hashOf, type OpenedFile, openFile } from '@microeinhundert/perihelion-stage-files';
-import { Array, Effect, FileSystem, Function, Option, Order, Path, type Predicate, Result, String, Struct } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Order, Path, Predicate, Result, String, Struct } from 'effect';
 
 import { type FolderItem, isUnchanged, type ItemPlace, printOf, seenBefore, type SeenFile } from '#src/features/served-folder/model/folder-item.ts';
 import { type FolderLook, foundItem, foundUnreadable, foundUnsettled, NOTHING_FOUND, together } from '#src/features/served-folder/model/folder-look.ts';
@@ -20,11 +20,19 @@ const isScoreFile = ({ name, type }: FileSystem.DirectoryEntry) => {
 };
 
 /**
- * The names of the entries of a folder that are looked for, in the order of the alphabet, none where it is missing.
+ * Whether an entry is hidden, as what macOS writes beside each file on a disk of another system: `._name.json`.
+ */
+const isHidden = ({ name }: FileSystem.DirectoryEntry) => {
+  return String.startsWith(name, '.');
+};
+
+/**
+ * The names of the entries of a folder that are looked for, in the order
+ * of the alphabet, without the hidden ones, none where it is missing.
  */
 const namesIn = Effect.fnUntraced(function* (folder: string, isLookedFor: Predicate.Predicate<FileSystem.DirectoryEntry>) {
   const entries = yield* absentWhenMissing(folderEntries(folder));
-  const found = Array.filter(Option.getOrElse(entries, Array.empty<FileSystem.DirectoryEntry>), isLookedFor);
+  const found = Array.filter(Option.getOrElse(entries, Array.empty<FileSystem.DirectoryEntry>), Predicate.and(isLookedFor, Predicate.not(isHidden)));
 
   return Array.sort(Array.map(found, Struct.get('name')), Order.String);
 });

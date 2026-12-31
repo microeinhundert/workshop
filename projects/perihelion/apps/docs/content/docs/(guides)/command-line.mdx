@@ -111,11 +111,11 @@ The port is another one at every start. Below that address, with the whole ID in
 What to know about the files:
 
 - **A changed file gets a new ID**, and the old ID stops working. The ID of a Track is that of its sound, so it stays when you correct `music.json`.
-- **A changed file is served again once it has stayed the same for a second**, so you never get one that is still being written. That is also when a new ID is printed.
+- **A changed file is served again once it has stayed the same for a second**, and its new ID is printed then. A slow copy that pauses for longer gets an ID too early; use the last one printed for the file.
 - **A change that keeps both the length and the date of a file is not noticed.** If your editor keeps the date, start the command again.
 - **Two files with the same content have the same ID**, for example the sounds of two Tracks.
 - **A relative path starts at the Stage's folder**, not at the folder you are in.
-- **Links are not followed.** Put the files themselves into the folder.
+- **Links are not followed, and hidden files are left out.** Put the files themselves into the folder, under names that do not start with a dot.
 - **Only programs on this computer reach the files**, and no web page does.
 
 If the command stops with `holds no Track and no Score`, the folder is another one or its files lie elsewhere.
