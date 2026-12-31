@@ -5,7 +5,7 @@ import { drawnBlock } from '#src/features/map/lib/drawn-block.ts';
 import { drawnGroup } from '#src/features/map/lib/drawn-group.ts';
 import { type Frame, narrower } from '#src/features/map/lib/frame.ts';
 import { undrawnIn } from '#src/features/map/model/drawn-connections.ts';
-import type { FlowMapDescription, MapBlock } from '#src/features/map/model/flow-map-description.ts';
+import { blocksOf, type FlowMapDescription, type MapBlock } from '#src/features/map/model/flow-map-description.ts';
 import { type FlowMapLayout, flowMapLayout } from '#src/features/map/model/flow-map-layout.ts';
 import type { Look } from '#src/features/map/model/look.ts';
 import { mapWords } from '#src/features/map/model/map-words.ts';
@@ -100,7 +100,7 @@ const drawersOf = (description: FlowMapDescription, isWide: boolean): readonly P
       },
     ];
 
-    const blocks = Array.flatMap([...group.beside, ...group.line], (block) => {
+    const blocks = Array.flatMap(blocksOf(group), (block) => {
       return blockDrawers(block, isWide || !Array.contains(undrawn, block.id));
     });
 

@@ -2,7 +2,7 @@ import { Array, Effect, pipe, String, Struct } from 'effect';
 
 import { readTools } from '#src/features/map/api/image-tools.ts';
 import { drawnMap } from '#src/features/map/lib/drawn-map.ts';
-import type { FlowMapDescription } from '#src/features/map/model/flow-map-description.ts';
+import { blocksOf, type FlowMapDescription } from '#src/features/map/model/flow-map-description.ts';
 import { LettersMissing } from '#src/features/map/model/image-failures.ts';
 import type { Scheme } from '#src/features/map/model/look.ts';
 import { mapWords } from '#src/features/map/model/map-words.ts';
@@ -39,8 +39,8 @@ export interface FlowMapImage {
  * All that an image writes. The marks stand in no words, since a number alone says nothing to whoever does not see it.
  */
 const writtenIn = ({ groups }: FlowMapDescription, words: string) => {
-  const marks = Array.flatMap(groups, ({ beside, line }) => {
-    return Array.flatMap([...beside, ...line], ({ links }) => {
+  const marks = Array.flatMap(groups, (group) => {
+    return Array.flatMap(blocksOf(group), ({ links }) => {
       return Array.map(links, Struct.get('mark'));
     });
   });

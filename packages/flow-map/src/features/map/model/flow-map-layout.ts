@@ -2,7 +2,7 @@ import { Array, Option, Record } from 'effect';
 
 import { connectionPath } from '#src/features/map/model/connection-path.ts';
 import { drawnConnections } from '#src/features/map/model/drawn-connections.ts';
-import type { FlowMapDescription, MapAttachment, MapBlock, MapGroup } from '#src/features/map/model/flow-map-description.ts';
+import { blocksOf, type FlowMapDescription, type MapAttachment, type MapBlock, type MapGroup } from '#src/features/map/model/flow-map-description.ts';
 import { ATTACHMENT_GAP, BLOCK_GAP, CONNECTION_GAP, GROUP_GAP, LINE_COLUMN_SHARE, WIDE_FROM } from '#src/features/map/model/map-sizes.ts';
 import type { PlaceId } from '#src/features/map/model/place-id.ts';
 import { below, besideCentred, besideFromTop, type Box, type Column, type Part, single } from '#src/features/map/model/stacked.ts';
@@ -136,13 +136,13 @@ const wideGroup = ({ beside, id, line }: MapGroup, space: FlowMapSpace): Part =>
 /**
  * A group in one column.
  */
-const narrowGroup = ({ beside, id, line }: MapGroup, space: FlowMapSpace): Part => {
+const narrowGroup = (group: MapGroup, space: FlowMapSpace): Part => {
   const column = {
     left: 0,
     width: space.width,
   };
 
-  return below([single(id, column, space.heightOf(id)), ...stackedBlocks([...beside, ...line], column, space)], BLOCK_GAP);
+  return below([single(group.id, column, space.heightOf(group.id)), ...stackedBlocks(blocksOf(group), column, space)], BLOCK_GAP);
 };
 
 /**

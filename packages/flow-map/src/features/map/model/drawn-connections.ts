@@ -1,6 +1,6 @@
 import { Array, Function, Result, Struct } from 'effect';
 
-import type { FlowMapDescription, MapConnection, MapGroup } from '#src/features/map/model/flow-map-description.ts';
+import { blocksOf, type FlowMapDescription, type MapConnection, type MapGroup } from '#src/features/map/model/flow-map-description.ts';
 import type { PlaceId } from '#src/features/map/model/place-id.ts';
 
 /**
@@ -35,8 +35,8 @@ export const drawnConnections = (groups: readonly MapGroup[], connections: reado
     };
   });
 
-  const toAttachments = Array.flatMap(groups, ({ beside, line }) => {
-    return Array.flatMap([...line, ...beside], ({ attachments, id: from }) => {
+  const toAttachments = Array.flatMap(groups, (group) => {
+    return Array.flatMap(blocksOf(group), ({ attachments, id: from }) => {
       return Array.map(attachments, ({ id }): DrawnConnection => {
         return {
           from,

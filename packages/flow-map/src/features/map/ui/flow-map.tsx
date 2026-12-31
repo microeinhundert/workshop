@@ -2,7 +2,7 @@ import { Array, Option, Record } from 'effect';
 import { type PropsWithChildren, type ReactElement, useId } from 'react';
 
 import { undrawnIn } from '#src/features/map/model/drawn-connections.ts';
-import type { FlowMapDescription, MapBlock } from '#src/features/map/model/flow-map-description.ts';
+import { blocksOf, type FlowMapDescription, type MapBlock } from '#src/features/map/model/flow-map-description.ts';
 import type { FlowMapLayout, PlacedConnection } from '#src/features/map/model/flow-map-layout.ts';
 import type { PlaceId } from '#src/features/map/model/place-id.ts';
 import { Attachment } from '#src/features/map/ui/attachment.tsx';
@@ -126,7 +126,7 @@ export const FlowMap = ({ description }: FlowMapProps): ReactElement => {
             <Place id={group.id} layout={layout}>
               <GroupSummary group={group} />
             </Place>
-            {Array.map([...group.beside, ...group.line], (block) => {
+            {Array.map(blocksOf(group), (block) => {
               return <PlacedBlock block={block} key={block.id} layout={layout} undrawn={undrawn} />;
             })}
           </div>
