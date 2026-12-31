@@ -1,8 +1,8 @@
 import { Console, Effect, Option, Path, Schema } from 'effect';
-import { Command, Flag, Primitive } from 'effect/cli';
+import { Command, Flag } from 'effect/cli';
 
 import { placementFlags } from '#src/app/cli/placement-flags.ts';
-import { readFlag, textReader } from '#src/app/cli/schema-flag.ts';
+import { fileFlag } from '#src/app/cli/schema-flag.ts';
 import { takeOnStage } from '#src/app/cli/take-on-stage.ts';
 import { frameFile } from '#src/features/captures/model/capture-file-names.ts';
 import { type ConsoleSetting, requireDistinctSettings } from '#src/features/placement/model/console-setting.ts';
@@ -73,13 +73,9 @@ export const sittingCommand = Command.make(
   {
     camera: placementFlags.camera,
     focalLength: placementFlags.focalLength,
-    plan: readFlag(
-      'plan',
-      textReader(Primitive.FileText, Schema.fromJsonString(SittingPlan), {
-        onExcessProperty: 'error',
-      }),
-    ).pipe(
-      Flag.withMetavar('file'),
+    plan: fileFlag('plan', Schema.fromJsonString(SittingPlan), {
+      onExcessProperty: 'error',
+    }).pipe(
       Flag.withDescription(
         'The JSON file of the pictures, {"pictures": […]}, 50 at most, each with its name, view and seconds and, where wanted, zoom (1), frames to settle for (60), requests (bodies of calls to /remote/object/call, sent in order) and playedFrom, the second the Show plays into the picture from, up to 40 seconds before: a device that has fired burns on in a held Show',
       ),
