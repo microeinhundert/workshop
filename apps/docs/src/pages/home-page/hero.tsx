@@ -6,8 +6,9 @@ import { CONTRIBUTION, RELEASE } from 'virtual:docs-site';
 
 import { isReleased } from '#src/shared/model/covered-release.ts';
 import { DOCS_ROUTE } from '#src/shared/model/site-paths.ts';
-import { CodeText, ForwardArrow, LandingText } from '#src/shared/ui/landing-text.tsx';
+import { CodeText, ForwardArrow } from '#src/shared/ui/landing-text.tsx';
 import { MAIN_ACTION, OTHER_ACTION } from '#src/shared/ui/message-page.tsx';
+import { SentenceText } from '#src/shared/ui/sentence-text.tsx';
 import { UnreleasedNotice } from '#src/shared/ui/unreleased-notice.tsx';
 
 /**
@@ -54,7 +55,7 @@ const HeroHeadline = (): ReactElement => {
 const HeroPitch = (): ReactElement => {
   return (
     <p className="max-w-[60ch] text-xl text-pretty text-fd-muted-foreground">
-      <LandingText text={pitch} />
+      <SentenceText text={pitch} />
     </p>
   );
 };

@@ -241,7 +241,11 @@ const verdictBlocks = (fields: readonly StageField[], isAnswerAlone: boolean) =>
 /**
  * What a function takes and what it answers, as the blocks of its page.
  */
-const requireBodyBlocks = ({ answers, isAnswerAlone = false, name, takes }: StageFunctionReference) => {
+const requireBodyBlocks = ({ answers, name, takes }: StageFunctionReference) => {
+  const isAnswerAlone = Option.exists(answers, ({ isAlone = false }) => {
+    return isAlone;
+  });
+
   const taken = Option.match(takes, {
     onNone: () => {
       return Result.succeed(['It takes no parameters.', '## Answer']);

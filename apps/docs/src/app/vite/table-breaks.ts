@@ -13,8 +13,8 @@ interface TableBreak {
 /**
  * Where a reader breaks a value, beside the spaces and hyphens a browser breaks at by itself: after a comma, after the
  * colon of a quoted key, after a slash inside a path, after the bar between two alternatives, between two properties of
- * a pattern's characters (`\p{Cc}\p{Ll}`), and after an underscore of a name of three words or more. A number stays
- * with the comma before it, as in a pattern's `{0,31}`. A browser takes such a break wherever the line is full.
+ * a pattern's characters (`\P{L}\p{Script=Latin}`), and after an underscore of a name of three words or more. A number
+ * stays with the comma before it, as in a pattern's `{0,31}`. A browser takes such a break wherever the line is full.
  */
 const VALUE_BREAK: TableBreak = {
   element: {
@@ -22,7 +22,7 @@ const VALUE_BREAK: TableBreak = {
     tagName: 'wbr',
     type: 'element',
   },
-  pattern: /(?<=,)(?!-?\d)(?=[^\s)\]}])|(?<=":)(?!-?\d)(?=\S)|(?<=[\w)*.>\]}-]\/)(?=[\w(*.<@[{])|(?<=[\w'"]\|)(?=[\w'"])|(?<=\\p\{\w+\})(?=\\p\{)|(?<=[A-Za-z\d]_+[A-Za-z\d]+_+)(?=[A-Za-z\d])|(?<=[A-Za-z\d]_+)(?=[A-Za-z\d]+_+[A-Za-z\d])/u,
+  pattern: /(?<=,)(?!-?\d)(?=[^\s)\]}])|(?<=":)(?!-?\d)(?=\S)|(?<=[\w)*.>\]}-]\/)(?=[\w(*.<@[{])|(?<=[\w'"]\|)(?=[\w'"])|(?<=\\[Pp]\{[\w=]+\})(?=\\[Pp]\{)|(?<=[A-Za-z\d]_+[A-Za-z\d]+_+)(?=[A-Za-z\d])|(?<=[A-Za-z\d]_+)(?=[A-Za-z\d]+_+[A-Za-z\d])/u,
 };
 
 /**
