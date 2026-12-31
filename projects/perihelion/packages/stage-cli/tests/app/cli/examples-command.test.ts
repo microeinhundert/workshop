@@ -1,9 +1,8 @@
 import { assert, layer } from '@effect/vitest';
 import { hashOf } from '@microeinhundert/perihelion-stage-files';
-import { Effect, FileSystem, Number, Schema, Stream } from 'effect';
+import { Duration, Effect, FileSystem, Number, Schema, Stream } from 'effect';
 
 import { placeScore } from '#src/features/served-folder/lib/place-score.ts';
-import { runStage } from '#tests/helpers/stage-runs.ts';
 import { WrittenExamples } from '#tests/helpers/written-examples.ts';
 
 /**
@@ -33,7 +32,15 @@ const loudnessAt = (sound: Uint8Array, seconds: number) => {
   return Number.ReducerMax.combineAll(heard.map(Math.abs));
 };
 
-layer(WrittenExamples.layer)('Examples command', (it) => {
+/**
+ * How long the command may take to write its Shows: on CI's
+ * machines it is more than 5 seconds while coverage is counted.
+ */
+const WRITING_TIMEOUT = Duration.seconds(30);
+
+layer(WrittenExamples.layer, {
+  timeout: WRITING_TIMEOUT,
+})('Examples command', (it) => {
   it.effect.each([
     {
       name: 'moments',
@@ -73,16 +80,17 @@ layer(WrittenExamples.layer)('Examples command', (it) => {
     });
   });
 
-  it.effect('gives the same files each time, so that what was loaded by an ID still has it', () => {
+  it.effect('gives the same files each time and on every machine, with the IDs the docs name', () => {
     return Effect.gen(function* () {
       const { folder } = yield* WrittenExamples;
-      const first = yield* placeScore(folder, 'short');
+      const placed = yield* placeScore(folder, 'tempo-change');
 
-      yield* runStage(['examples', folder]);
-
-      const again = yield* placeScore(folder, 'short');
-
-      assert.deepStrictEqual(again, first);
+      // The page `lights/scores` of the docs and its examples load the Show by these.
+      assert.deepStrictEqual(placed, {
+        music: 'e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3',
+        score: 'c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3',
+        track: '9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c',
+      });
     });
   });
 });
