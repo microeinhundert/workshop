@@ -1,0 +1,17 @@
+.band {
+  padding: var(--space-section) var(--space-page);
+}
+
+.band-content {
+  margin-inline: auto;
+  max-inline-size: var(--page-width);
+
+  &[data-columns='2'] {
+    display: grid;
+    gap: var(--space-section) var(--space-column);
+
+    @media (min-width: 860px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}

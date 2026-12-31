@@ -127,6 +127,9 @@ describe('The followed dashboard', () => {
           merges: Collection.Loaded({
             documents: [],
           }),
+          tasks: Collection.Loaded({
+            documents: [],
+          }),
         }),
       );
     });

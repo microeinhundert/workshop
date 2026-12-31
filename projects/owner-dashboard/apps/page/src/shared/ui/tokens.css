@@ -54,6 +54,11 @@
   --font-face: 'Hanken Grotesk Variable', system-ui, sans-serif;
 
   /**
+   * Code: the face of a command, which is the one of the system.
+   */
+  --font-face-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /**
    * Heading: the name of a part of the page.
    */
   --text-heading: 28px;
@@ -116,6 +121,11 @@
   --space-group: 32px;
 
   /**
+   * Between two parts side by side: where the window is wide.
+   */
+  --space-column: clamp(32px, 6vw, 88px);
+
+  /**
    * Between parts of the page: over and under each of them.
    */
   --space-section: clamp(36px, 5vw, 64px);
@@ -141,14 +151,24 @@
   --moment-width: 96px;
 
   /**
-   * What takes a press: as high as a finger needs.
+   * What takes a press: with a mouse no more than what shows, so that the room around it stays free.
    */
-  --target: 44px;
+  --target: 24px;
 
   /**
    * A button: as high as it shows. It takes the press of a finger on more than that.
    */
   --control-height: 36px;
+
+  /**
+   * A folded entry: as high as its name alone.
+   */
+  --entry-height: 52px;
+
+  /**
+   * Beside a command: the room of the button that copies it, with its longest word.
+   */
+  --copy-width: 90px;
 
   /**
    * A mark: as large as it shows, before the name of an entry.
@@ -181,7 +201,7 @@
   /**
    * The focus: its line, and how far it stands away.
    */
-  --stroke-focus: 3px;
+  --stroke-focus: 2px;
 
   /**
    * A mark: the corners of what is as small as a word.
@@ -207,6 +227,15 @@
    * An answer: how something changes when it is pressed.
    */
   --time-answer: 0.12s;
+}
+
+/**
+ * A finger needs more height than what shows.
+ */
+@media (pointer: coarse) {
+  :root {
+    --target: 44px;
+  }
 }
 
 /**

@@ -1,0 +1,6 @@
+- region "Merge":
+  - heading "Merge" [level=2]
+  - paragraph: What only the owner merges.
+- region "Do":
+  - heading "Do" [level=2]
+  - paragraph: What only the owner can do.

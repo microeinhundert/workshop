@@ -36,6 +36,10 @@ _Avoid_: User, reader (outside of a story)
 A link to an issue or a pull request of this repository. A link to anywhere else is none, and the page leaves it out.
 _Avoid_: URL, source
 
+**Task**:
+What only the **Owner** can do, beside a **Merge**, with the steps and the commands it takes. The page calls it a step to the owner.
+_Avoid_: To-do, action
+
 **Tick**:
 The **Owner**'s word that something is done. A session checks it, and then takes the entry from the page.
 _Avoid_: Completion, check-off

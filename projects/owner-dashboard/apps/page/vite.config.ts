@@ -44,6 +44,13 @@ const CHECKS = packageConfig({
       },
     },
     {
+      // The clipboard is the browser's own.
+      files: ['src/shared/ui/use-copy.ts'],
+      rules: {
+        'house/no-direct-dom': 'off',
+      },
+    },
+    {
       // A story has no fiber above it either, and its store is made at once.
       files: ['.storybook/example-page.tsx'],
       rules: {
@@ -51,8 +58,9 @@ const CHECKS = packageConfig({
       },
     },
     {
-      // A hook has no fiber above it. React ends what follows the documents; a change runs on, or it would be lost.
-      files: ['src/app/use-dashboard.ts', 'src/app/use-owner-changes.ts'],
+      // A hook has no fiber above it. React ends what follows the documents and what became of a
+      // press; a change runs on, or it would be lost.
+      files: ['src/app/use-dashboard.ts', 'src/app/use-owner-changes.ts', 'src/shared/ui/use-copy.ts'],
       rules: {
         'house/no-detached-effect-run': 'off',
       },

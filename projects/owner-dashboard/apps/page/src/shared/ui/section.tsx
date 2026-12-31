@@ -15,13 +15,11 @@ interface SectionProps extends PropsWithChildren {
  */
 export const Section = ({ anchor, children, title }: SectionProps): ReactElement => {
   return (
-    <section aria-labelledby={`${anchor}-title`} className="section" id={anchor}>
-      <div className="section-content">
-        <h2 className="section-title" id={`${anchor}-title`}>
-          {title}
-        </h2>
-        {children}
-      </div>
+    <section aria-labelledby={`${anchor}-title`} id={anchor}>
+      <h2 className="section-title" id={`${anchor}-title`}>
+        {title}
+      </h2>
+      {children}
     </section>
   );
 };

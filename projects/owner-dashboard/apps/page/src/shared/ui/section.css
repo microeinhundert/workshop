@@ -1,12 +1,3 @@
-.section {
-  padding: var(--space-section) var(--space-page);
-}
-
-.section-content {
-  margin-inline: auto;
-  max-inline-size: var(--page-width);
-}
-
 .section-title {
   font-size: var(--text-heading);
   font-weight: 700;

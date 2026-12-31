@@ -1,0 +1,3 @@
+- text: bakery labels --print bread
+- 'button "Copy: bakery labels --print bread"': Copy
+- status

@@ -1,7 +1,7 @@
 import { Array, type DateTime, Function, Match, Option } from 'effect';
 import type { ReactElement, ReactNode } from 'react';
 
-import { tickOf } from '#src/features/merges/model/merge-tick.ts';
+import { mergeTick } from '#src/features/merges/model/merge-tick.ts';
 import { isReady, isTicked, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import type { OnOwnerChange } from '#src/shared/model/owner-change.ts';
 import { spanWords } from '#src/shared/model/time-span.ts';
@@ -120,7 +120,7 @@ export const TickableMerge = ({ level, merge, now, onChange }: TickableMergeProp
           isChecked={ticked}
           name={`${ticked ? 'Not merged after all' : 'I merged'}: ${mergeName(merge)}`}
           onPress={() => {
-            onChange(tickOf(merge));
+            onChange(mergeTick(merge));
           }}
         />
       }

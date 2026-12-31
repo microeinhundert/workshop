@@ -3,6 +3,7 @@ import { expect, fn } from 'storybook/test';
 
 import { EXAMPLE_NOW, exampleMoment } from '#.storybook/example-moments.ts';
 import { EXAMPLE_ISSUE } from '#.storybook/github-examples.ts';
+import { inBand } from '#.storybook/in-band.tsx';
 import preview from '#.storybook/preview.ts';
 import type { Decision } from '#src/features/decisions/model/decision.ts';
 import { DecisionSection } from '#src/features/decisions/ui/decision-section.tsx';
@@ -36,7 +37,7 @@ const OBJECTED: Decision = {
 /**
  * What was decided without the owner. Each can be objected to, and an objection taken back.
  *
- * @summary Decisions that stand unless the owner objects. What waits for the owner before it can go on is a step.
+ * @summary Decisions that stand unless the owner objects. What waits for the owner before it can go on is a task.
  */
 const meta = preview.meta({
   args: {
@@ -45,6 +46,7 @@ const meta = preview.meta({
     onChange: fn<() => void>(),
   },
   component: DecisionSection,
+  decorators: [inBand],
   title: 'Sections/Decisions',
 });
 

@@ -1,0 +1,64 @@
+.copyable-code {
+  margin-block: var(--space-word);
+  position: relative;
+}
+
+.copyable-code-text {
+  background: var(--color-ground-tinted);
+  border-radius: var(--radius-control);
+  font: var(--text-caption) / 1.55 var(--font-face-code);
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: var(--space-part) var(--copy-width) var(--space-part) var(--space-part);
+  white-space: pre-wrap;
+}
+
+.copyable-code-button {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  color: var(--color-ink-quiet);
+  cursor: pointer;
+  display: flex;
+  font: 500 var(--text-caption) var(--font-face);
+  inset-block-start: var(--space-line);
+  inset-inline-end: var(--space-line);
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-part);
+  position: absolute;
+
+  &[data-hovered] {
+    background: var(--color-line);
+    color: var(--color-ink);
+  }
+
+  &[data-focus-visible] {
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: 0;
+  }
+
+  /**
+   * Takes the press of a finger on more than it shows.
+   */
+  &::after {
+    block-size: var(--target);
+    content: '';
+    inset-block-start: 50%;
+    inset-inline: 0;
+    position: absolute;
+    translate: 0 -50%;
+  }
+}
+
+/**
+ * Only for a screen reader: the button says the same to the eye.
+ */
+.copyable-code-news {
+  block-size: var(--stroke-line);
+  clip-path: inset(50%);
+  inline-size: var(--stroke-line);
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
