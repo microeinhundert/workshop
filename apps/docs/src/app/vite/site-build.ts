@@ -4,6 +4,7 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { generatePages } from '#src/app/vite/generated-pages-setup.ts';
 import { SiteBuildFailed } from '#src/app/vite/site-build-failures.ts';
+import { docsBasePath } from '#src/app/vite/site-location.ts';
 import { siteProblem } from '#src/shared/lib/site-problem.ts';
 
 /**
@@ -35,15 +36,18 @@ const buildSite = Effect.fn('buildSite')(function* (directory: string) {
 });
 
 /**
- * The `pretest` step of the docs app at the given folder: builds the site when it is missing or built from other files
- * than the current ones (`siteProblem`), so that no suite of the built site stops on an old one after a page was
- * edited, and leaves a current one alone. It writes the generated pages first, as the test run does before its suites
- * (`generatePages`): the site is built from them too, and what they are generated from lies outside the app.
+ * The `pretest` step of the docs app at the given folder: builds the site when it is missing or built
+ * from other files than the current ones or for another base path (`siteProblem`), so that no suite
+ * of the built site stops on an old one after a page was edited, and leaves a current one alone. It
+ * writes the generated pages first, as the test run does before its suites (`generatePages`): the
+ * site is built from them too, and what they are generated from lies outside the app.
  */
 export const buildSiteIfStale = Effect.fn('buildSiteIfStale')(function* (directory: string) {
+  const basePath = yield* docsBasePath;
+
   yield* generatePages(directory);
 
-  const problem = yield* siteProblem(directory);
+  const problem = yield* siteProblem(directory, basePath);
 
   if (Option.isNone(problem)) {
     return;

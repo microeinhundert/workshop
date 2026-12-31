@@ -36,3 +36,9 @@ export const INDEX_FILE = 'index.html';
  * {@link PROJECT_GLOSSARY}, one line each. A build the task cache restores brings it along.
  */
 export const SOURCE_HASHES_FILE = 'sources.sha256';
+
+/**
+ * The file beside {@link SOURCE_HASHES_FILE} in which the build records the base
+ * path its pages are for, which is in every link of theirs and in no source.
+ */
+export const BASE_PATH_FILE = 'base-path.txt';

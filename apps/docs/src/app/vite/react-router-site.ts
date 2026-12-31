@@ -13,7 +13,7 @@ import { takeRecordedSources } from '#src/app/vite/source-record-plugin.ts';
 import type { DocsProfile } from '#src/shared/model/contribution.ts';
 import type { CoveredRelease } from '#src/shared/model/covered-release.ts';
 import { encodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } from '#src/shared/model/project-metadata.ts';
-import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
+import { BASE_PATH_FILE, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
  * What a project's `react-router.config.ts` gives the shell: its docs app's
@@ -93,12 +93,23 @@ const writeProjectMetadata = Effect.fn('writeProjectMetadata')(function* (direct
 });
 
 /**
- * The step that ends a docs app's build, which React Router runs once every page is prerendered. It first asks whether
- * the stories the pages show exist (`checkEmbeddedStories`), then writes the record of the sources beside the pages,
- * from what the build's start read (`sourceRecordPlugin`), so a build that shows a story there is not, or that read no
- * sources, fails before anything is laid out; then it lays the browser build out in `dist/pages/` as Pages serves it,
- * removes the typings React Router left in the project's sources and writes the project's metadata. Nothing runs when
- * this is called, which React Router does on every load of the configuration, a dev server's included.
+ * Records the base path the pages of a build are for, beside the record of their sources.
+ */
+const recordBasePath = Effect.fn('recordBasePath')(function* (buildDirectory: string, basePath: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  yield* fileSystem.writeFileString(path.join(buildDirectory, BASE_PATH_FILE), basePath);
+});
+
+/**
+ * The step that ends a docs app's build, which React Router runs once every page is prerendered. It first
+ * asks whether the stories the pages show exist (`checkEmbeddedStories`), then writes the records of the
+ * sources, from what the build's start read (`sourceRecordPlugin`), and of the base path beside the
+ * pages, so a build that shows a story there is not, or that read no sources, fails before anything is
+ * laid out; then it lays the browser build out in `dist/pages/` as Pages serves it, removes the typings
+ * React Router left in the project's sources and writes the project's metadata. Nothing runs when this is
+ * called, which React Router does on every load of the configuration, a dev server's included.
  */
 export const docsBuildEnd = ({ basePath, directory, profile }: Required<DocsRouterOptions>): (() => Promise<void>) => {
   const location = siteLocation(directory, basePath);
@@ -107,6 +118,7 @@ export const docsBuildEnd = ({ basePath, directory, profile }: Required<DocsRout
   return () => {
     return checkEmbeddedStories(`${buildDirectory}/client`, storyIds).pipe(
       Effect.andThen(takeRecordedSources(directory, `${buildDirectory}/${SOURCE_HASHES_FILE}`)),
+      Effect.andThen(recordBasePath(buildDirectory, basePath)),
       Effect.andThen(layOutForPages(buildDirectory, location.base)),
       Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
       Effect.andThen(writeProjectMetadata(directory, location.project, profile)),

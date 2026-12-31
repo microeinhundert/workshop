@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Path } from 'effect';
+import { Array, ConfigProvider, Effect, FileSystem, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { SiteBuildFailed } from '#src/app/vite/site-build-failures.ts';
@@ -68,6 +68,29 @@ layer(NodeServices.layer, {
       assert.isTrue(rebuilt);
       assert.lengthOf(lines, 1);
       assert.include(Array.join(Array.map(lines, String), '\n'), 'is older than the files it is built from');
+    });
+  });
+
+  it.effect('builds a site that was built for another base path, and names both', () => {
+    return Effect.gen(function* () {
+      const { app } = yield* builtRepository();
+
+      yield* buildSiteIfStale(app).pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromEnv({
+            env: {
+              DOCS_BASE_PATH: '/fixture-base/',
+            },
+          }),
+        ),
+      );
+
+      const rebuilt = yield* wasRebuilt(app);
+      const lines = yield* TestConsole.logLines;
+
+      assert.isTrue(rebuilt);
+      assert.include(Array.join(Array.map(lines, String), '\n'), 'is built for the base path `/` and not for `/fixture-base/`');
     });
   });
 
