@@ -1,6 +1,7 @@
 #pragma once
 
-#include "EffectDevices.h"
+#include "Effects/ConfettiMemory.h"
+#include "Effects/DeviceHistory.h"
 #include "Fixtures/HoistMechanics.h"
 #include "Fixtures/RigMechanics.h"
 #include "Image/ExposureRides.h"
@@ -23,7 +24,6 @@
 #include "PerihelionViewCommand.h"
 #include "Score/ScoreSource.h"
 #include "ShowFrame.h"
-#include "Stage/ConfettiMemory.h"
 #include "Stage/FlashForecaster.h"
 #include "Stage/MeasuredPicture.h"
 #include "Stage/PicturesAhead.h"
@@ -276,10 +276,9 @@ namespace Perihelion
 		FShowFrame Targets() const;
 
 		/**
-		 * Each effect device's firings since the show's start, in
-		 * `EffectDevices::ShotsOf`'s order, as of the last command or jump.
+		 * What the effect devices fired since the show's start.
 		 */
-		const TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount>& DeviceFirings() const;
+		const FDeviceHistory& DeviceFirings() const;
 
 		/**
 		 * What the stage reports of itself, computing the show's state.
@@ -416,26 +415,11 @@ namespace Perihelion
 		void PreRoll();
 
 		/**
-		 * Takes the effect devices' shots at the transport's moment and records their firings on the
-		 * devices' clock (`FShowFrame::DeviceSeconds`). At a jump, under a capture's hold and once the
-		 * show has moved, the record is rebuilt from the score as playing up to the moment fires the
-		 * devices, so one moment has one record however it was reached; while the moment stands it is
-		 * carried on, so a cue the desk fires in its hold starts there while the shots before it burn on.
+		 * Hands the effect devices' memories the devices as the show has them at the transport's moment. Where the
+		 * show may be another than the one they followed, after a jump or a command to a show that
+		 * runs, the devices' firings are read from it anew; the show at its moment is followed otherwise.
 		 */
-		void TakeShots(bool bIsJump);
-
-		/**
-		 * A device's firings as playing up to the transport's moment has them, rebuilt from its latest
-		 * shot back to the show's start and written on the devices' clock, which reads `Clock`: the shot
-		 * before one is the device's shot just before it started. `Shot` is the device's place in
-		 * `EffectDevices::ShotsOf`'s order, and `DevicesAt` the devices as the show has them at a moment.
-		 */
-		EffectDevices::FDeviceFirings FiringsUpTo(const FDeviceShot& Latest, int32 Shot, FDeviceSeconds Clock, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const;
-
-		/**
-		 * Has the desk remember the confetti cannons as the show's moment has them.
-		 */
-		void FollowConfetti();
+		void TakeDevices(bool bIsAnew);
 
 		/**
 		 * The devices with each shot the transport's moment holds aged to a reading of the devices' clock:
@@ -583,20 +567,9 @@ namespace Perihelion
 		bool bIsFrozen = false;
 
 		/**
-		 * The effect devices at the transport's moment, as of the last command or jump (`TakeShots`).
+		 * What the effect devices fired up to the transport's moment.
 		 */
-		FEffectDevicesState MomentDevices;
-
-		/**
-		 * The moment those devices were taken at (`FShowMoment::Position`),
-		 * seconds; none before the first command or jump.
-		 */
-		TOptional<double> TakenSeconds;
-
-		/**
-		 * The devices' firings up to then, in `EffectDevices::ShotsOf`'s order.
-		 */
-		TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount> Firings;
+		FDeviceHistory Firings;
 
 		/**
 		 * The confetti cannons' last shots, which outlive the show's start over.

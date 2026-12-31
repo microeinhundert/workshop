@@ -653,8 +653,7 @@ void FEffectsSpec::Define()
 			const FShowFrame Shown = Straight.Frame();
 			const int32 FirstUnit = JetCount;
 			TestTrue(TEXT("the flames fired before 7.5 s"), First.bHasFired);
-			TestNearlyEqual(
-				TEXT("the first flame unit's valve time since the show's start, s"), EffectDevices::OnSeconds(Straight.DeviceFirings()[FirstUnit], Shown.Show.Effects.Devices.FlameUnits[0].Shot, Shown.DeviceSeconds), First.DurationSeconds + 0.1, 1e-9);
+			TestNearlyEqual(TEXT("the first flame unit's valve time since the show's start, s"), Straight.DeviceFirings().FiringsOf(FirstUnit).OnSecondsAt(Shown.Show.Effects.Devices.FlameUnits[0].Shot, Shown.DeviceSeconds), First.DurationSeconds + 0.1, 1e-9);
 
 			for (FDesk* const Desk : {&Straight, &Played, &Detoured})
 			{
@@ -665,10 +664,29 @@ void FEffectsSpec::Define()
 			{
 				for (const FDesk* const Other : {&Played, &Detoured})
 				{
-					const EffectDevices::FDeviceFirings& Record = Other->DeviceFirings()[Shot];
-					TestEqual(FString::Printf(TEXT("shot %d's latest firing, on the devices' clock"), Shot), Record.LatestFiredAt.Value, Straight.DeviceFirings()[Shot].LatestFiredAt.Value);
-					TestEqual(FString::Printf(TEXT("shot %d's earlier valve time, s"), Shot), Record.EarlierOnSeconds, Straight.DeviceFirings()[Shot].EarlierOnSeconds);
+					const FDeviceFirings& Record = Other->DeviceFirings().FiringsOf(Shot);
+					const FDeviceFirings& Expected = Straight.DeviceFirings().FiringsOf(Shot);
+					TestEqual(FString::Printf(TEXT("shot %d's latest firing, on the devices' clock"), Shot), Record.LatestFiredAt.Value, Expected.LatestFiredAt.Value);
+					TestEqual(FString::Printf(TEXT("shot %d's earlier valve time, s"), Shot), Record.EarlierOnSeconds, Expected.EarlierOnSeconds);
 				}
+			}
+		});
+
+		It(TEXT("records the firings while the show plays, as a jump to the moment has them"), [this, HeldAt, Run]() {
+			// From before the flames' second shot to after it, with no command on the way.
+			FDesk Played;
+			HeldAt(Played, 5.0, true);
+			Run(Played, 180);
+			FDesk Jumped;
+			HeldAt(Jumped, Played.Seconds(), false);
+			TestTrue(TEXT("a shot fired on the way"), Score::FrameAt(Played.Seconds()).Show.Effects.Devices.FlameUnits[0].Shot.SinceFiredSeconds < 1.0);
+
+			for (int32 Shot = 0; Shot < EffectDevices::ShotCount; ++Shot)
+			{
+				const FDeviceFirings& Record = Played.DeviceFirings().FiringsOf(Shot);
+				const FDeviceFirings& Expected = Jumped.DeviceFirings().FiringsOf(Shot);
+				TestNearlyEqual(FString::Printf(TEXT("shot %d's latest firing, on the devices' clock"), Shot), Record.LatestFiredAt.Value, Expected.LatestFiredAt.Value, 1e-6);
+				TestNearlyEqual(FString::Printf(TEXT("shot %d's earlier valve time, s"), Shot), Record.EarlierOnSeconds, Expected.EarlierOnSeconds, 1e-6);
 			}
 		});
 

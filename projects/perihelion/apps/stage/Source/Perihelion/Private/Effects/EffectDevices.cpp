@@ -525,16 +525,6 @@ namespace Perihelion::EffectDevices
 		return Shot.bHasFired == Other.bHasFired && Shot.SinceFiredSeconds == Other.SinceFiredSeconds && Shot.DurationSeconds == Other.DurationSeconds;
 	}
 
-	double OnSeconds(const FDeviceFirings& Firings, const FDeviceShot& Latest, const FDeviceSeconds DeviceSeconds)
-	{
-		return Firings.EarlierOnSeconds + (Latest.bHasFired ? FMath::Clamp(DeviceSeconds - Firings.LatestFiredAt, 0.0, Latest.DurationSeconds) : 0.0);
-	}
-
-	FDeviceShot ShotBefore(const FDeviceFirings& Firings, const FDeviceSeconds DeviceSeconds)
-	{
-		return Firings.BeforeOnSeconds > 0.0 ? FDeviceShot{.bHasFired = true, .SinceFiredSeconds = DeviceSeconds - Firings.BeforeFiredAt, .DurationSeconds = Firings.BeforeOnSeconds} : FDeviceShot();
-	}
-
 	FEffectDevicesState Program(const FEffectsState& Cues, const uint8 BlastJets)
 	{
 		FEffectDevicesState Devices;
