@@ -24,15 +24,24 @@ const MERGED: GithubRecord = {
 };
 
 /**
+ * A merge of the mill, as the page has it.
+ */
+interface Mill {
+  readonly number: number;
+  readonly record: GithubRecord;
+  readonly state: string;
+}
+
+/**
  * What is written where the pull request of the oven is merged, and the page has this merge of the mill beside it.
  */
-const writesBeside = (state: string, mill: GithubRecord) => {
+const writesBeside = ({ number, record, state }: Mill) => {
   const page = HashMap.make(
     [
       'merges/mill',
       {
         data: {
-          pullRequest: 13,
+          pullRequest: number,
           state,
         },
         version: 4,
@@ -52,7 +61,7 @@ const writesBeside = (state: string, mill: GithubRecord) => {
 
   const corrections = correctionsOf(savedFrom(page), {
     open: [],
-    records: HashMap.make([12, MERGED], [13, mill]),
+    records: HashMap.make([12, MERGED], [number, record]),
   });
 
   return Array.flatMap(corrections, ({ writes }) => {
@@ -64,10 +73,17 @@ const writesBeside = (state: string, mill: GithubRecord) => {
 
 describe('A pull request that is merged', () => {
   it('goes from the list while another stays in it', () => {
-    assert.deepStrictEqual(writesBeside('waiting', OPEN), ['delete merges/oven', 'set log/merged-12']);
+    assert.deepStrictEqual(writesBeside({
+      number: 13, record: OPEN, state: 'waiting' }), ['delete merges/oven', 'set log/merged-12']);
   });
 
   it('is only marked where the list would be bare, which the page takes for lost', () => {
-    assert.deepStrictEqual(writesBeside('merged', MERGED), ['update merges/oven', 'set log/merged-12']);
+    assert.deepStrictEqual(writesBeside({
+      number: 13, record: MERGED, state: 'merged' }), ['update merges/oven', 'set log/merged-12']);
+  });
+
+  it('is in the log once, though two merges of the page name it', () => {
+    assert.deepStrictEqual(writesBeside({
+      number: 12, record: MERGED, state: 'ready' }), ['update merges/mill', 'set log/merged-12', 'update merges/oven']);
   });
 });

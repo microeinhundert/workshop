@@ -32,6 +32,7 @@ interface Surroundings {
    */
   readonly isOtherLeft: boolean;
   readonly log: readonly SavedDocument[];
+  readonly named: readonly NamedMerge[];
 }
 
 /**
@@ -60,16 +61,25 @@ const namedMerges = (merges: readonly SavedDocument[]): readonly NamedMerge[] =>
 };
 
 /**
- * The entry of the log that a merge leaves. Its ID comes from its number, so that two sessions never write it twice.
+ * The entry of the log that a merge leaves; none where it is there, or another merge with the same number
+ * leaves it. Its ID comes from that number, so that two sessions never write it twice.
  */
-const logEntry = ({ number, title }: NamedMerge, mergedAt: string, log: readonly SavedDocument[]): Option.Option<DatabaseWrite> => {
+const logEntry = ({ number, saved, title }: NamedMerge, mergedAt: string, { log, named }: Pick<Surroundings, 'log' | 'named'>): Option.Option<DatabaseWrite> => {
   const id = DocumentIdSchema.make(`merged-${number}`);
 
-  if (
-    Array.some(log, (entry) => {
-      return entry.id === id;
-    })
-  ) {
+  const isLogged = Array.some(log, (entry) => {
+    return entry.id === id;
+  });
+
+  const isLeftByAnother = Array.findFirst(named, (merge) => {
+    return merge.number === number;
+  }).pipe(
+    Option.exists((first) => {
+      return first.saved.id !== saved.id;
+    }),
+  );
+
+  if (isLogged || isLeftByAnother) {
     return Option.none();
   }
 
@@ -110,13 +120,13 @@ const removal = ({ saved }: NamedMerge, isOtherLeft: boolean): DatabaseWrite => 
 /**
  * Takes a merge that is done from the page, and says so in the log; none where it is marked and has to stay.
  */
-const merged = (merge: NamedMerge, mergedAt: Option.Option<string>, { isOtherLeft, log }: Surroundings): Option.Option<Correction> => {
+const merged = (merge: NamedMerge, mergedAt: Option.Option<string>, { isOtherLeft, ...page }: Surroundings): Option.Option<Correction> => {
   if (merge.isMerged && !isOtherLeft) {
     return Option.none();
   }
 
   const entry = Option.flatMap(mergedAt, (at) => {
-    return logEntry(merge, at, log);
+    return logEntry(merge, at, page);
   });
 
   return Option.some({
@@ -227,6 +237,7 @@ export const mergeCorrections = ({ log, merges }: SavedDashboard, { open, record
   const surroundings = {
     isOtherLeft: done.length < merges.length,
     log,
+    named,
   };
 
   const wrong = Array.map(named, (merge) => {
