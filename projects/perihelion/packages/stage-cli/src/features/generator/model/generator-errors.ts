@@ -4,7 +4,7 @@ import { GeneratorFailed } from '#src/features/generator/model/content-failures.
 import { brokenMaterials } from '#src/features/generator/model/material-errors.ts';
 
 /**
- * The error the Generator ends with (`PerihelionGenerateCommandlet.cpp`), which names its step, up to the log's next
+ * The error the Generator ends with (`PerihelionGenerateCommandlet.cpp`), up to the log's next
  * line: it logs one alone, which the engine repeats in the summary at the log's end behind a category of its own.
  */
 const GENERATOR_ERROR = /(?:^|\n)\[[^\]\n]+\]\[[^\]\n]+\]LogPerihelionGenerate: Error: (?<error>[\s\S]*?)\s*(?=\n\[\d{4}\.\d{2}\.\d{2}-|$)/u;
