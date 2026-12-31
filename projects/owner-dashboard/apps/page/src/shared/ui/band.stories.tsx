@@ -1,4 +1,5 @@
 import { Detail } from '@microeinhundert/flow-map/parts';
+import { Option } from 'effect';
 
 import preview from '#.storybook/preview.ts';
 import { Band } from '#src/shared/ui/band.tsx';
@@ -13,10 +14,10 @@ const meta = preview.meta({
   args: {
     children: (
       <>
-        <Section anchor="first" title="Merge">
+        <Section anchor="first" lead={Option.none()} title="Merge">
           <Detail>What only the owner merges.</Detail>
         </Section>
-        <Section anchor="second" title="Do">
+        <Section anchor="second" lead={Option.none()} title="Do">
           <Detail>What only the owner can do.</Detail>
         </Section>
       </>

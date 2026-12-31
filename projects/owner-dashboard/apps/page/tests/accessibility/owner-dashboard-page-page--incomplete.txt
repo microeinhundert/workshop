@@ -7,13 +7,6 @@
       - heading "Choose the colour of the awning" [level=2]
       - paragraph: "Until then this stands still: the pictures of the shop."
       - paragraph: The page takes its first colour from it.
-- region "At a glance":
-  - term: The whole line is done
-  - definition: Tomorrow afternoon to tomorrow evening
-  - definition: Four sessions are left, one after another.
-  - term: Weekly budget
-  - definition: 41% used
-  - definition: It lasts until Sunday.
 - navigation "Parts of the dashboard":
   - link "Merge":
     - /url: "#merges"
@@ -25,6 +18,13 @@
     - /url: "#map"
   - link "Log":
     - /url: "#log"
+- region "At a glance":
+  - term: The whole line is done
+  - definition: Tomorrow afternoon to tomorrow evening
+  - definition: Four sessions are left, one after another.
+  - term: Weekly budget
+  - definition: 41% used
+  - definition: It lasts until Sunday.
 - main:
   - region "Merge":
     - heading "Merge" [level=2]

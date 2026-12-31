@@ -1,6 +1,5 @@
 import { FlowMap } from '@microeinhundert/flow-map';
-import { Detail } from '@microeinhundert/flow-map/parts';
-import { Array, type DateTime } from 'effect';
+import { Array, type DateTime, Option } from 'effect';
 import { type ReactElement, useMemo } from 'react';
 
 import { mapDescription } from '#src/features/map/model/map-description.ts';
@@ -11,6 +10,11 @@ import { EmptyNotice } from '#src/shared/ui/empty-notice.tsx';
 import { Section } from '#src/shared/ui/section.tsx';
 
 import '#src/features/map/ui/map-section.css';
+
+/**
+ * How to read the map.
+ */
+const LEAD = 'Blue is at work now, yellow is where you come in. One session at a time can use the engine, so most of the work stands in one line.';
 
 /**
  * Props of {@link MapSection}: the planned work, and the sessions it is made of.
@@ -30,8 +34,7 @@ export const MapSection = ({ map, now, sessions }: MapSectionProps): ReactElemen
   }, [map, now]);
 
   return (
-    <Section anchor="map" title="Map of the work">
-      <Detail>Blue is at work now, yellow is where you come in. One session at a time can use the engine, so most of the work stands in one line.</Detail>
+    <Section anchor="map" lead={Option.some(LEAD)} title="Map of the work">
       {Array.isReadonlyArrayEmpty(map.streams) ? (
         <EmptyNotice collection={sessions} text="I notify you when there is something new." title="No work is planned" />
       ) : (

@@ -1,3 +1,4 @@
+import { Option } from 'effect';
 import { expect } from 'storybook/test';
 
 import { inBand } from '#.storybook/in-band.tsx';
@@ -13,6 +14,7 @@ const meta = preview.meta({
   args: {
     anchor: 'example',
     children: 'What the part holds.',
+    lead: Option.none(),
     title: 'Log',
   },
   component: Section,
@@ -33,6 +35,17 @@ Main.test('is a region with its name', async ({ canvas }) => {
       name: 'Log',
     }),
   ).toBeVisible();
+});
+
+/**
+ * With a sentence that says how to read it.
+ */
+export const WithLead = meta.story({
+  args: {
+    lead: Option.some('The newest stands first.'),
+  },
+  name: 'With a lead',
+  tags: ['picture'],
 });
 
 /**

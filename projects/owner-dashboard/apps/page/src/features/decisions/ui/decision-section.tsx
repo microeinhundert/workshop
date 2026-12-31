@@ -13,8 +13,6 @@ import { ReferenceList } from '#src/shared/ui/reference-list.tsx';
 import { Section } from '#src/shared/ui/section.tsx';
 import { ShortenedList } from '#src/shared/ui/shortened-list.tsx';
 
-import '#src/features/decisions/ui/decision-section.css';
-
 /**
  * Props of {@link DecisionEntry}.
  */
@@ -82,8 +80,7 @@ const DecisionEntry = ({ decision, now, onChange }: DecisionEntryProps): ReactEl
  */
 export const DecisionSection = ({ decisions, now, onChange }: DecisionSectionProps): ReactElement => {
   return (
-    <Section anchor="decisions" title="Decided without you">
-      <p className="decision-lead">If one is wrong, object. I read it at my next check.</p>
+    <Section anchor="decisions" lead={Option.some('If one is wrong, object. I read it at my next check.')} title="Decided without you">
       <ShortenedList
         entries={Array.map(newestFirst(decisions, Struct.get('at')), (decision) => {
           return <DecisionEntry decision={decision} key={decision.id} now={now} onChange={onChange} />;

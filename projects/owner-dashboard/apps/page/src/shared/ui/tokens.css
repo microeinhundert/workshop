@@ -71,7 +71,7 @@
   /**
    * Between the names in the menu: so that all of them fit on a phone.
    */
-  --space-menu: clamp(18px, 4vw, 28px);
+  --space-menu: clamp(8px, 11vw - 27px, 28px);
 
   /**
    * Around the figures: over and under them.

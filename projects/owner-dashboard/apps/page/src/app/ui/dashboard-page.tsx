@@ -76,34 +76,6 @@ const trustOf = (dashboard: Dashboard, now: DateTime.Zoned) => {
 };
 
 /**
- * What the page says first, with the one thing that the owner does next.
- */
-const PageTop = ({ dashboard, now, onChange }: PartProps) => {
-  const { appointment, headline, next, status } = dashboardView(dashboard);
-
-  const entry = Option.map(
-    next,
-    NextThing.$match({
-      MergeNext: ({ merge }) => {
-        return <TickableMerge key={merge.id} level={2} merge={merge} now={now} onChange={onChange} />;
-      },
-      TaskNext: ({ task }) => {
-        return <DueTask key={task.id} level={2} onChange={onChange} task={task} />;
-      },
-    }),
-  );
-
-  return (
-    <>
-      <OverviewHeader headline={headline} isCalm={Option.isNone(next)} trust={trustOf(dashboard, now)}>
-        {Option.isSome(entry) && <NextCard entry={entry.value} />}
-      </OverviewHeader>
-      <Glance appointment={appointment} now={now} status={status} />
-    </>
-  );
-};
-
-/**
  * A part in which nothing waits for the owner.
  */
 const quietPart = (anchor: string, name: string): MenuPart => {
@@ -135,6 +107,35 @@ const menuParts = (dashboard: Dashboard): readonly MenuPart[] => {
     quietPart('map', 'Map'),
     quietPart('log', 'Log'),
   ];
+};
+
+/**
+ * What the page says first: the one thing that the owner does next, the way to each part, and what they plan with.
+ */
+const PageTop = ({ dashboard, now, onChange }: PartProps) => {
+  const { appointment, headline, next, status } = dashboardView(dashboard);
+
+  const entry = Option.map(
+    next,
+    NextThing.$match({
+      MergeNext: ({ merge }) => {
+        return <TickableMerge key={merge.id} level={2} merge={merge} now={now} onChange={onChange} />;
+      },
+      TaskNext: ({ task }) => {
+        return <DueTask key={task.id} level={2} onChange={onChange} task={task} />;
+      },
+    }),
+  );
+
+  return (
+    <>
+      <OverviewHeader headline={headline} isCalm={Option.isNone(next)} trust={trustOf(dashboard, now)}>
+        {Option.isSome(entry) && <NextCard entry={entry.value} />}
+      </OverviewHeader>
+      <PageMenu parts={menuParts(dashboard)} />
+      <Glance appointment={appointment} now={now} status={status} />
+    </>
+  );
 };
 
 /**
@@ -175,7 +176,6 @@ export const DashboardPage = ({ documentStore, moments, now: first }: DashboardP
   return (
     <>
       <PageTop dashboard={dashboard} now={now} onChange={onChange} />
-      <PageMenu parts={menuParts(dashboard)} />
       <main aria-busy={isLoading(dashboard)}>
         <OwnerWork dashboard={dashboard} now={now} onChange={onChange} />
         {Array.isReadonlyArrayNonEmpty(decisions) && (

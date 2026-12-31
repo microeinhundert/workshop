@@ -72,7 +72,7 @@ export const MergeSection = ({ elsewhere, merges, now, onChange }: MergeSectionP
   const { later, releases } = mergeGroups(documentsOf(merges));
 
   return (
-    <Section anchor="merges" title="Merge">
+    <Section anchor="merges" lead={Option.none()} title="Merge">
       <ReadyMerges elsewhere={elsewhere} merges={merges} now={now} onChange={onChange} />
       <TitledEntryList
         entries={Array.map(later, (merge, index) => {

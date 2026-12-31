@@ -74,7 +74,7 @@ export const TaskSection = ({ elsewhere, onChange, onMap, tasks }: TaskSectionPr
   };
 
   return (
-    <Section anchor="tasks" title="Do">
+    <Section anchor="tasks" lead={Option.none()} title="Do">
       <DueTasks elsewhere={elsewhere} onChange={onChange} tasks={tasks} />
       <TitledEntryList entries={Array.map(anytime, folded)} isOrdered={false} title="Whenever you like" />
       <TitledEntryList entries={Array.map(unmapped, folded)} isOrdered={false} title="Not planned yet" />

@@ -23,6 +23,11 @@ export default definePreview({
       name: 'Desktop, whole page',
       width: 1280,
     },
+    wholeNarrow: {
+      height: 5000,
+      name: 'Narrowest phone, whole page',
+      width: 320,
+    },
     wholeSmall: {
       height: 5000,
       name: 'Phone, whole page',

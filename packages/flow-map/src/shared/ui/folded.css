@@ -11,10 +11,16 @@
   min-block-size: var(--mark-size);
 
   /**
+   * A button is as wide as its longest word, unless that may break.
+   */
+  overflow-wrap: anywhere;
+
+  /**
    * The arrow is a square on its corner, which is wider than its box.
    */
   padding: 0 calc(var(--arrow-size) / 4) 0 0;
   position: relative;
+  text-align: start;
 
   /**
    * Takes the press of a finger on more than it shows.
