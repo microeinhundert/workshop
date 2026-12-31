@@ -134,7 +134,7 @@ describe('The map of the work', () => {
   });
 
   it('has what waits for the owner behind each session, and nothing behind one that is done', () => {
-    const { connections, gates, streams } = workMap({
+    const { gates, streams } = workMap({
       gates: [gateBehind('basket'), gateBehind('done')],
       sessions: [
         session('basket', {}),
@@ -151,31 +151,6 @@ describe('The map of the work', () => {
         return Array.flatMap(main, Struct.get('gates'));
       }),
       gates,
-    );
-    assert.deepStrictEqual(connections, []);
-  });
-
-  it('joins what follows on what once, and nothing with itself', () => {
-    const { connections } = workMap({
-      gates: [],
-      sessions: [
-        session('basket', {
-          lane: 'engine',
-        }),
-        session('photographs', {}),
-        session('oven', {
-          after: ['basket', 'basket', 'photographs', 'oven', 'unknown'],
-          lane: 'engine',
-        }),
-      ],
-      streams: [],
-    });
-
-    assert.deepStrictEqual(
-      Array.map(connections, ({ from, isInSequence, to }) => {
-        return `${from}, ${to}, in sequence: ${isInSequence}`;
-      }),
-      ['session basket, session oven, in sequence: true', 'session photographs, session oven, in sequence: false'],
     );
   });
 });

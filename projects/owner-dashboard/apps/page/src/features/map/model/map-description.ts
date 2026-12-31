@@ -1,16 +1,36 @@
-import type { FlowMapDescription, MapAttachment, MapBlock, MapGroup, MapLink, MapStep } from '@microeinhundert/flow-map';
-import type { GithubReference } from '@microeinhundert/owner-dashboard-documents';
+import { type FlowMapDescription, type MapAttachment, type MapBlock, type MapConnection, type MapGroup, type MapLink, type MapStep, type PlaceId, placeId } from '@microeinhundert/flow-map';
+import type { DocumentId, GithubReference } from '@microeinhundert/owner-dashboard-documents';
 import { Array, type DateTime, Function, Option, String } from 'effect';
 
-import { gateBlock, sessionBlock, streamBlock } from '#src/features/map/model/connection.ts';
 import type { Gate } from '#src/features/map/model/gate.ts';
 import { paceWarning, paceWords } from '#src/features/map/model/pace.ts';
-import { hasEngine, isWorking, type Session, sessionName } from '#src/features/map/model/session.ts';
+import { hasEngine, isInLine, isWorking, type Session, sessionName } from '#src/features/map/model/session.ts';
 import type { MapRow, StreamOnMap, WorkMap } from '#src/features/map/model/work-map.ts';
 import { doneCount, progressOf, progressWords, streamName, type Ticket, ticketName, type WorkStream } from '#src/features/map/model/work-stream.ts';
 import { momentWords } from '#src/shared/model/moment-words.ts';
 import { expectedWords } from '#src/shared/model/time-span.ts';
 import { countOf, holdsWords, waitsWords } from '#src/shared/model/wording.ts';
+
+/**
+ * What tells the block of a session from the others on the map.
+ */
+const sessionBlock = (id: DocumentId): PlaceId => {
+  return placeId(`session ${id}`);
+};
+
+/**
+ * What tells the block of a gate from the others on the map: a merge and a task can have one ID.
+ */
+const gateBlock = ({ id, kind }: Gate): PlaceId => {
+  return placeId(`${kind} ${id}`);
+};
+
+/**
+ * What tells a stream from everything else on the map.
+ */
+const streamBlock = ({ id }: WorkStream): PlaceId => {
+  return placeId(`stream ${id}`);
+};
 
 /**
  * A ticket or a pull request as a link of the map.
@@ -164,11 +184,28 @@ const groupFor = ({ beside, main, stream }: StreamOnMap, now: DateTime.Zoned): M
 };
 
 /**
+ * The lines from a session to those that wait for it.
+ */
+const connectionsFrom = ({ followers, session }: MapRow): readonly MapConnection[] => {
+  return Array.map(followers, (follower) => {
+    return {
+      from: sessionBlock(session.id),
+      isInSequence: isInLine(session) && isInLine(follower),
+      to: sessionBlock(follower.id),
+    };
+  });
+};
+
+/**
  * All planned work in the words of the map.
  */
-export const mapDescription = ({ connections, streams }: WorkMap, now: DateTime.Zoned): FlowMapDescription => {
+export const mapDescription = ({ streams }: WorkMap, now: DateTime.Zoned): FlowMapDescription => {
+  const rows = Array.flatMap(streams, ({ beside, main }) => {
+    return [...main, ...beside];
+  });
+
   return {
-    connections,
+    connections: Array.flatMap(rows, connectionsFrom),
     groups: Array.map(streams, (stream) => {
       return groupFor(stream, now);
     }),

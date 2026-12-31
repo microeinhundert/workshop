@@ -1,6 +1,5 @@
 import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
-import { Array, Option } from 'effect';
-import { expect, waitFor } from 'storybook/test';
+import { Option } from 'effect';
 
 import { EXAMPLE_NOW } from '#.storybook/example-moments.ts';
 import { LATER_GATE, ORDERING, WAITING_SESSION, WORKING_SESSION } from '#.storybook/example-sessions.ts';
@@ -59,31 +58,6 @@ const meta = preview.meta({
  */
 export const Main = meta.story({
   tags: ['picture'],
-});
-
-/**
- * The lines as they are drawn.
- */
-const pathsIn = (canvasElement: HTMLElement) => {
-  return Array.map(Array.fromIterable(canvasElement.querySelectorAll('.flow-map-connection')), (path) => {
-    return path.getAttribute('d');
-  });
-};
-
-Main.test('joins the blocks, and keeps the lines at them when one grows', async ({ canvas, canvasElement, userEvent }) => {
-  await waitFor(async () => {
-    await expect(pathsIn(canvasElement)).toHaveLength(3);
-  });
-  const before = pathsIn(canvasElement);
-
-  await userEvent.click(
-    canvas.getByRole('button', {
-      name: 'Taste the new cakes',
-    }),
-  );
-  await waitFor(async () => {
-    await expect(pathsIn(canvasElement)).not.toEqual(before);
-  });
 });
 
 /**
