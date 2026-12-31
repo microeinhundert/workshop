@@ -7,8 +7,8 @@ import { StopCommandOptionsSchema } from '#src/features/stop-command/model/stop-
 
 /**
  * The constructor `stop-command`: `{ "use": "stop-command", "id": "lint", "options": { "whenChanged":
- * ["apps/**"], "diffBase": ["session-start", { "mergeBase": "origin/main" }], "run": "npx turbo run lint
- * --filter=...[{diff_base}]", "fallbackRun": "npm run lint", "require": { "file": "node_modules/.bin/turbo",
+ * ["apps/**"], "diffBase": ["session-start", { "mergeBase": "origin/main" }], "run": "npx nx affected
+ * --target=lint --base={diff_base}", "fallbackRun": "npm run lint", "require": { "file": "node_modules/.bin/nx",
  * "hint": "npm ci" }, "envSetup": "source \"$NVM_DIR/nvm.sh\" && nvm use", "retryOnExit": [130, 143],
  * "output": { "maxLines": 120, "maxLineChars": 300 }, "subagentTypes": ["builder"] } }` (only `run` required)
  * runs a command at turn end, scoped to what changed, and blocks once per state while it fails

@@ -18,7 +18,7 @@ const located = (path: string, text: string) => {
 
 describe('ES modules', () => {
   it('finds every CommonJS construct on the lines of a script, a workflow, a manifest or a JavaScript bin', () => {
-    const script = 'set -eu\nnode -p "require.resolve(\'turbo/package.json\')"\nnode --input-type=module -e "console.log(1)"\n';
+    const script = 'set -eu\nnode -p "require.resolve(\'effect/package.json\')"\nnode --input-type=module -e "console.log(1)"\n';
     const bin = "import { existsSync } from 'node:fs';\nmodule.exports = existsSync;\nconst probe = __require('x');\n";
 
     assert.deepStrictEqual(

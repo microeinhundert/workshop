@@ -62,12 +62,11 @@ start() {
 verdict() {
   status="$(cat "$status_file")"
   if [ "$status" = 0 ]; then
-    grep -E '^ *(Tasks|Cached|Time|Failed): ' "$log" || true
     tail -n 3 "$log"
     echo "check:agent: the root check passed. Log: $log"
   else
-    # `npm run check` prints the logs of failing tasks only, then Turbo's summary and the boundaries result, so the end of
-    # the log is the verdict.
+    # `npm run check` prints what each task wrote once that has ended, then the tasks that failed: the end of the log names
+    # them, and what one of them wrote stands under its heading, `── [<package>#<script>] ──`.
     tail -n 80 "$log"
     # The report is an addition: where it cannot be made, its error is shown and the verdict stands.
     (cd "$root" && npx --no-install repository-checks failed-check "$(getconf _NPROCESSORS_ONLN)" "$log" "$load_file") || true

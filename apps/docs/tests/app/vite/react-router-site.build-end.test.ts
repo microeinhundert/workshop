@@ -7,7 +7,7 @@ import { docsBuildEnd } from '#src/app/vite/react-router-site.ts';
 import { recordSourcesAtStart } from '#src/app/vite/source-record-plugin.ts';
 import { changedSinceBuild } from '#src/shared/lib/site-hashes.ts';
 import { decodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/project-metadata.ts';
-import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
+import { BASE_PATH_FILE, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
 
 /**
@@ -47,7 +47,7 @@ const builtApp = Effect.fn('builtApp')(function* () {
 });
 
 layer(NodeServices.layer)("The end of a docs app's build", (it) => {
-  it.effect('records the sources the start of the build read and lays the pages out, so a page edited while the build ran counts as changed', () => {
+  it.effect('records the base path and the sources the start of the build read and lays the pages out, so a page edited while the build ran counts as changed', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -64,8 +64,10 @@ layer(NodeServices.layer)("The end of a docs app's build", (it) => {
       yield* Effect.promise(end);
 
       const changed = yield* changedSinceBuild(path.join(directory, 'dist', SOURCE_HASHES_FILE), directory);
+      const basePath = yield* fileSystem.readFileString(path.join(directory, 'dist', BASE_PATH_FILE));
       const laidOut = yield* fileSystem.exists(path.join(directory, 'dist', 'pages', 'index.html'));
 
+      assert.strictEqual(basePath, '/fixture-base/');
       assert.deepStrictEqual(changed, Option.some('content/docs/index.mdx'));
       assert.isTrue(laidOut);
     });

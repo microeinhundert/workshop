@@ -17,9 +17,6 @@ concurrency:
   group: release-kit-check-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  TURBO_TELEMETRY_DISABLED: '1'
-
 jobs:
   check:
     name: Check
@@ -35,17 +32,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # CI's Tasks job builds release-kit too, so its Turborepo cache answers for the build; this job saves nothing.
-      - name: Restore the Turborepo cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-tasks-${{ github.sha }}-${{ github.run_attempt }}
-          restore-keys: turbo-${{ runner.os }}-tasks-
       - name: Install dependencies
         uses: ./.github/actions/install
       - name: Build release-kit
-        run: npx turbo run build --filter=@microeinhundert/release-kit
+        run: npx vp run @microeinhundert/release-kit#build
       - name: Check the pull request
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

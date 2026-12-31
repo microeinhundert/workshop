@@ -4,7 +4,7 @@ This package keeps the tests of a kit from running on an old `dist/`. It hashes 
 
 ## Usage
 
-Add the package as a devDependency. Do not import it at runtime. Describe the kit with a `BundleConfig`:
+In a kit, add the package as a devDependency and do not import it at runtime. Describe the kit with a `BundleConfig`:
 
 ```ts
 import type { BundleConfig } from '@microeinhundert/bundle-freshness';

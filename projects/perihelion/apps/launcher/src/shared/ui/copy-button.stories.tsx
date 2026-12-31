@@ -1,8 +1,10 @@
 import { pressKeys } from '@microeinhundert/storybook/keys';
+import { Duration } from 'effect';
+import { type ComponentProps, type ReactElement, useState } from 'react';
 import { expect, fn, type screen, waitFor } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
-import { passing, refusingLateAtFirst } from '#.storybook/slow-clipboard.ts';
+import { passing, refusingLateAtFirst, watchedWaits } from '#.storybook/slow-clipboard.ts';
 import { Ground } from '#.storybook/surroundings.tsx';
 import { CopyButton } from '#src/shared/ui/copy-button.tsx';
 
@@ -142,6 +144,52 @@ AtRest.test(
       await passing(1000);
       await expect(canvas.getByRole('button')).toHaveAccessibleName('Copied');
     });
+  },
+);
+
+/**
+ * A button that goes away as it is pressed, before its text is on the clipboard.
+ */
+const Leaving = ({ copy, text }: ComponentProps<typeof CopyButton>): ReactElement => {
+  const [isPressed, setIsPressed] = useState(false);
+
+  if (isPressed) {
+    return <p>It is gone.</p>;
+  }
+
+  return (
+    <CopyButton
+      copy={(copied) => {
+        setIsPressed(true);
+
+        return copy(copied);
+      }}
+      text={text}
+    />
+  );
+};
+
+AtRest.test(
+  'waits for nothing where it goes away before its text is on the clipboard',
+  {
+    args: {
+      copy: () => {
+        return passing(100);
+      },
+    },
+    render: ({ copy, text }) => {
+      return <Leaving copy={copy} text={text} />;
+    },
+  },
+  async ({ canvas, userEvent }) => {
+    const waits = watchedWaits();
+
+    await userEvent.click(canvas.getByRole('button'));
+    await canvas.findByText('It is gone.');
+    await passing(200);
+
+    // The clipboard's own wait and this test's, and none of the button's.
+    await expect(waits.mock.calls).toStrictEqual([[Duration.millis(100)], [Duration.millis(200)]]);
   },
 );
 

@@ -13,8 +13,8 @@ const CI = unindent`
         - uses: actions/checkout@v4
         - uses: actions/cache/restore@0123456789abcdef0123456789abcdef01234567
           with:
-            key: turbo-cache
-        - run: npx turbo run fmt:check test:coverage
+            key: task-cache
+        - run: EVERY='fmt:check test:coverage' npx vp run every
 `;
 
 /**
@@ -36,7 +36,7 @@ export const WORKFLOW_REPOSITORY: FileTree = {
   'package.json': {
     name: 'root',
     scripts: {
-      check: 'turbo run fmt:check lint test && turbo boundaries',
+      check: "EVERY='fmt:check lint test' vp run every",
     },
     workspaces: [],
   },

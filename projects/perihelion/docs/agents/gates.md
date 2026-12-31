@@ -2,7 +2,7 @@
 
 `<Engine>` and `<Stage>` are the folders [`AGENTS.md`](../../AGENTS.md) names.
 
-The gates of the stage (`fmt:check`) and of its command line (`packages/stage-cli`: `fmt:check`, `lint`, `typecheck` and [the test tasks](../../../../docs/conventions/tests.md#running-tests)) need no engine and run in CI. The stage has no `build` script, so that `turbo run build` never asks for the engine. CI has no engine, so the pull request gives the last lines of each check below as the proof that it passed, with the system it ran on and how long it ran, which every `unreal:*` command and `compare:reaches` print last on standard error (such as `unreal:lint ran for 13m 54s.`).
+The gates of the stage (`fmt:check`) and of its command line (`packages/stage-cli`: `fmt:check`, `lint`, `typecheck` and [the test tasks](../../../../docs/conventions/tests.md#running-tests)) need no engine and run in CI. The stage has no `build` script, so that the root's `npm run build` never asks for the engine. CI has no engine, so the pull request gives the last lines of each check below as the proof that it passed, with the system it ran on and how long it ran, which every `unreal:*` command and `compare:reaches` print last on standard error (such as `unreal:lint ran for 13m 54s.`).
 
 ## What to run
 

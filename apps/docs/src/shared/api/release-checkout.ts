@@ -16,16 +16,15 @@ const GIT_DEADLINE = Duration.minutes(5);
 const INSTALL_DEADLINE = Duration.minutes(20);
 
 /**
- * How long the build of a checkout's docs apps may take, the workspaces they are built from included.
+ * How long the build of a docs app of a checkout may take, the workspaces it is built from included.
  */
 const BUILD_DEADLINE = Duration.minutes(30);
 
 /**
- * What the commands of a checkout add to the environment they inherit: no telemetry from npm or Turborepo.
+ * What the commands of a checkout add to the environment they inherit: no telemetry from the tools they start.
  */
 const QUIET = {
   DO_NOT_TRACK: '1',
-  TURBO_TELEMETRY_DISABLED: '1',
 };
 
 /**
@@ -57,20 +56,19 @@ const INSTALL_STEP: CheckoutStep = {
 };
 
 /**
- * The build of the docs apps in the given folders, and of the workspaces they are built from, under a base path.
+ * The build of the docs app in a folder under a base path. It is the app's own `build` script,
+ * which every commit has, whichever tool ran the scripts of the workspaces at that time. The
+ * kit a docs app reads the build of is there before: the `prepare` script of the commit built
+ * it in {@link INSTALL_STEP}, which therefore runs the scripts, or the app's `prebuild` does.
  */
-const buildStep = (folders: readonly string[], basePath: string): CheckoutStep => {
-  const filters = Array.map(folders, (folder) => {
-    return `--filter=./${folder}`;
-  });
-
+const buildStep = (folder: string, basePath: string): CheckoutStep => {
   return {
-    args: ['npx', '--no-install', 'turbo', 'run', 'build', ...filters, '--output-logs=errors-only', '--ui=stream'],
+    args: ['npm', 'run', '--silent', 'build', '--prefix', folder],
     deadline: BUILD_DEADLINE,
     environment: {
       DOCS_BASE_PATH: basePath,
     },
-    name: 'build of the docs',
+    name: `build of ${folder}`,
   };
 };
 
@@ -166,7 +164,17 @@ export const builtAtCommit = Effect.fn('builtAtCommit')(
     const checkout = yield* worktreeAt(root, commit);
 
     yield* runInCheckout(checkout, INSTALL_STEP);
-    yield* runInCheckout(checkout, buildStep(folders, basePath));
+    // One after the other: builds at once crowd a runner so that a prerender outlasts React Router's limit (#1138).
+    yield* Effect.forEach(
+      folders,
+      (folder) => {
+        return runInCheckout(checkout, buildStep(folder, basePath));
+      },
+      {
+        concurrency: 1,
+        discard: true,
+      },
+    );
 
     return checkout;
   },

@@ -137,6 +137,7 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
     files: [
       'src/app/entry.client.tsx',
       'src/app/vite/launcher-build.ts',
+      'src/pages/launcher-page/use-command.ts',
       'src/pages/launcher-page/use-counted-seconds.ts',
       'src/pages/launcher-page/use-held-moment.ts',
       'src/pages/launcher-page/use-start.ts',
@@ -149,7 +150,7 @@ export const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // React makes what a component keeps as it renders, before any runtime.
-    files: ['src/pages/launcher-page/use-move-queue.ts'],
+    files: ['src/pages/launcher-page/use-command.ts', 'src/pages/launcher-page/use-move-queue.ts'],
     rules: {
       'house/no-unsafe-effect-apis': [
         'error',

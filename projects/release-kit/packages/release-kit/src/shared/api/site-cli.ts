@@ -55,25 +55,40 @@ const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: S
 });
 
 /**
- * Where a site's build runs, and its environment.
+ * The environment of a site's build: the job's, with the base path.
  */
-const buildOptions = ({ basePath, root }: SiteBuild): BoundedCommand['options'] => {
+const buildEnvironment = (basePath: string) => {
   return {
-    cwd: root,
-    env: {
-      [BASE_PATH_VARIABLE]: basePath,
-      // The build runs the target's own code, which has no use for the
-      // workflow's token: it is removed, under both names the GitHub CLI reads.
-      GH_TOKEN: undefined,
-      GITHUB_TOKEN: undefined,
-    },
-    extendEnv: true,
+    [BASE_PATH_VARIABLE]: basePath,
+    // The build runs the target's own code, which has no use for the
+    // workflow's token: it is removed, under both names the GitHub CLI reads.
+    GH_TOKEN: undefined,
+    GITHUB_TOKEN: undefined,
   };
 };
 
 /**
- * Builds a site: the turbo task of its workspace (with the tasks it depends on) in the repository's root, the base
- * path in {@link BASE_PATH_VARIABLE}; the folder it was to write must be there afterwards.
+ * Checks that the folder a build was to write the site into is there after it.
+ */
+const checkOutput = Effect.fnUntraced(function* (fileSystem: FileSystem.FileSystem, { output, script, workspace }: SiteBuild) {
+  const written = yield* Effect.mapError(fileSystem.exists(output), (error) => {
+    return SiteCommandFailed.make({
+      fix: 'Check that the folder can be read, then rerun the job.',
+      message: `The site's output folder ${output} could not be read: ${error.message}.`,
+    });
+  });
+
+  if (!written) {
+    return yield* SiteCommandFailed.make({
+      fix: `Correct the target's \`outputDirectory\`, or the \`${script}\` script, so that the build writes the site there.`,
+      message: `The \`${script}\` script of ${workspace} wrote no ${output}.`,
+    });
+  }
+});
+
+/**
+ * Builds a site with its script in the workspace's folder, as release files are built, the base path
+ * in {@link BASE_PATH_VARIABLE}; the folder it was to write must be there afterwards.
  */
 const build = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
   return Effect.fn('Site.build')(function* (site: SiteBuild) {
@@ -81,26 +96,18 @@ const build = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
       failed: (words) => {
         return SiteCommandFailed.make(words);
       },
-      fix: `Run \`npx turbo run ${site.task} --filter=${site.workspace}\` and correct what it reports, then rerun the job.`,
-      line: ['npx', '--no-install', 'turbo', 'run', site.task, `--filter=${site.workspace}`],
-      options: buildOptions(site),
-      tool: 'the command',
+      fix: `Run \`npm run ${site.script} --workspace=${site.workspace}\` and correct what it reports, then rerun the job.`,
+      line: ['npm', 'run', '--silent', '--', site.script],
+      options: {
+        cwd: site.folder,
+        env: buildEnvironment(site.basePath),
+        extendEnv: true,
+      },
+      tool: 'npm',
       usual: BUILD_TIMEOUT,
     });
 
-    const written = yield* Effect.mapError(fileSystem.exists(site.output), (error) => {
-      return SiteCommandFailed.make({
-        fix: 'Check that the folder can be read, then rerun the job.',
-        message: `The site's output folder ${site.output} could not be read: ${error.message}.`,
-      });
-    });
-
-    if (!written) {
-      return yield* SiteCommandFailed.make({
-        fix: `Correct the target's \`outputDirectory\`, or the \`${site.task}\` task, so that the build writes the site there.`,
-        message: `The \`${site.task}\` task of ${site.workspace} wrote no ${site.output}.`,
-      });
-    }
+    yield* checkOutput(fileSystem, site);
   });
 };
 
@@ -176,7 +183,7 @@ const extract = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
 };
 
 /**
- * A site's build and its packing over the command line: turbo for the build, `tar` for the tarball.
+ * A site's build and its packing over the command line: npm for the build, `tar` for the tarball.
  */
 export const siteOverCli = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
   return {

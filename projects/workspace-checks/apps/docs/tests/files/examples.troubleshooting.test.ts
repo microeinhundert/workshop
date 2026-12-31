@@ -1,13 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect } from 'effect';
+import { Effect } from 'effect';
 
-import { type ExampleFiles, exampleRepository, exampleText, runExample, withConfig } from '#tests/helpers/example-repository.ts';
-
-/**
- * A case makes a git repository and starts the command, over half a second alone.
- */
-const COMMAND_TIMEOUT = Duration.toMillis(Duration.seconds(8));
+import { COMMAND_TIMEOUT, type ExampleFiles, exampleRepository, exampleText, runExample, withConfig } from '#tests/helpers/example-repository.ts';
 
 /**
  * A root manifest the command accepts.

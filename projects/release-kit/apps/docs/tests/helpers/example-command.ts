@@ -44,7 +44,7 @@ const MEASURED = [
 const COMMAND_LIMIT = Duration.seconds(30);
 
 /**
- * The environment variables of the machine that change what release-kit does or prints. Turborepo sets the first:
+ * The environment variables of the machine that change what release-kit does or prints. Vite+ sets the first:
  * Node.js warns where a colour is both forced and refused. The launcher runs the source instead of the build
  * where `MICROEINHUNDERT_SOURCE` is set, and a job of GitHub Actions, as CI runs the tests in, sets the others.
  */

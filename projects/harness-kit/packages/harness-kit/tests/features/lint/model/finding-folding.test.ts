@@ -74,7 +74,7 @@ describe('foldFindings', () => {
       assert.isFalse(shown.shortened);
     });
 
-    it('17 locations of one tsc message collapse with a count, behind a turbo prefix and with their continuation lines', () => {
+    it('17 locations of one tsc message collapse with a count, behind a task prefix and with their continuation lines', () => {
       const lines = Array.flatMap(Array.range(1, 17), (line) => {
         return [`web:lint: src/form.ts(${line},5): error TS2345: Argument is not assignable.`, 'web:lint:   The expected type comes from here.'];
       });

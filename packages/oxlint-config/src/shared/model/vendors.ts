@@ -36,7 +36,7 @@ const namedAsWritten = (key: string, label: string, mention: RegExp): Vendor => 
  * it is. A short name (`gh`, `brew`) counts in a name as one of its words (`runGh`, `GH_ARGS`) and in a string only by
  * itself, since other words and encoded bytes hold it; Sentry's is read with its case, since `hasEntry` holds its
  * letters. npm is told in a string by its lockfile and its registry alone, since every workspace names its commands in
- * the hints it prints. Left out are the tools every package is built with (Vite+, Oxlint, Vitest, Turborepo), for the
+ * the hints it prints. Left out are the tools every package is built with (Vite+, Oxlint, Vitest), for the
  * same reason, and names that are words of their own (Linear, Epic, Stripe).
  */
 export const VENDORS: readonly Vendor[] = [

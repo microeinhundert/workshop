@@ -84,16 +84,17 @@ const JSON_GUARD_EXEMPTIONS: Exemptions[number] = {
 };
 
 /**
- * `house/package-layout`, `house/declared-dependencies` and `house/no-service-constructor-imports` (which reads the
- * module an import names) find a file's package by looking for a `package.json` above it, read that manifest and check
- * the files a test or an import names, which a rule does synchronously on every linted file: Effect's `FileSystem` only
- * runs inside an Effect, and its Node `access` is asynchronous, so `Effect.runSync` cannot run it. `node:path` splits
- * and joins with the platform's separators, which the paths Oxlint hands the rule use; Effect's static `Path.layer` is
- * POSIX-only, and providing `NodePath.layer` for each pure path call would wrap plain string work in an Effect run.
- * `house/package-layout` finds the module a misfiled test is named after (`src/shared/lib/mirrored-tests.ts`) by
- * listing the package's source folders. `node:module` lists the Node.js builtins that `declared-dependencies` does not
- * count as packages. `src/shared/lib/rule-tester.ts` reads the module of the house rule it tests, to check the Effect
- * members the module names. The tests build their fixture paths the same way.
+ * `house/package-layout`, `house/declared-dependencies` and `house/no-service-constructor-imports` (which
+ * reads the module an import names) find a file's package by looking for a `package.json` above it, read that
+ * manifest and check the files a test or an import names, which a rule does synchronously on every linted
+ * file: Effect's `FileSystem` only runs inside an Effect, and its Node `access` is asynchronous, so
+ * `Effect.runSync` cannot run it. `node:path` splits and joins with the platform's separators, which the
+ * paths Oxlint hands the rule use; Effect's static `Path.layer` is POSIX-only, and providing `NodePath.layer`
+ * for each pure path call would wrap plain string work in an Effect run. `house/package-layout` finds the
+ * module a misfiled test is named after (`src/shared/lib/mirrored-tests.ts`) by listing the package's source
+ * folders. `node:module` lists the Node.js builtins that `src/shared/lib/package-specifier.ts` does not count
+ * as packages. `src/shared/lib/rule-tester.ts` reads the module of the house rule it tests, to check the
+ * Effect members the module names. The tests build their fixture paths the same way.
  */
 const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
   files: [
@@ -104,10 +105,12 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
     'src/shared/lib/mirrored-tests.ts',
     'src/shared/lib/package-manifest.ts',
     'src/shared/lib/package-root.ts',
+    'src/shared/lib/package-specifier.ts',
     'src/shared/lib/rule-tester.ts',
     'tests/app/lint/declared-dependencies.test.ts',
     'tests/app/lint/no-re-export.test.ts',
     'tests/app/lint/no-service-constructor-imports.test.ts',
+    'tests/app/lint/no-unlisted-package.test.ts',
     'tests/app/lint/package-layout.test.ts',
     'tests/shared/lib/mirrored-tests.test.ts',
   ],
@@ -237,17 +240,6 @@ const EFFECT_KIT_CYCLE_EXEMPTIONS: Exemptions[number] = {
 };
 
 /**
- * `@microeinhundert/oxlint-config` lints `@microeinhundert/git` and so cannot depend on
- * it: the suite that reads every tracked stylesheet lists them with a git of its own.
- */
-const GIT_CYCLE_EXEMPTIONS: Exemptions[number] = {
-  files: ['tests/shared/lib/stylesheet-comments.workspace.test.ts'],
-  rules: {
-    'house/no-raw-git-command': 'off',
-  },
-};
-
-/**
  * `check-wrapper.ts` runs while the configuration is evaluated, before Oxlint starts and outside any Effect: it reads
  * the process's command line and environment and throws, since the configuration cannot fail otherwise.
  */
@@ -314,7 +306,6 @@ export default defineConfig(
       LOOKUP_TABLE_EXEMPTIONS,
       WIDENED_LOOKUP_EXEMPTIONS,
       EFFECT_KIT_CYCLE_EXEMPTIONS,
-      GIT_CYCLE_EXEMPTIONS,
       CHECK_WRAPPER_EXEMPTION,
       RULE_TEST_EXEMPTIONS,
     ],

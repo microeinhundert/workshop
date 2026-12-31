@@ -1,8 +1,10 @@
-import { Array, Function, Option, Struct } from 'effect';
+import { Array, Effect, Function, MutableRef, Number, Option, Semaphore, Struct } from 'effect';
 import { useState } from 'react';
 import { useFetcher } from 'react-router';
 
 import { type CommandForm, type CommandOutcome, refusalWords, STOP_FORM } from '#src/pages/launcher-page/launcher-commands.ts';
+import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
+import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
 
 /**
  * Sends the commands of one place of the page.
@@ -17,10 +19,10 @@ export interface CommandSender {
    */
   readonly refusal: Option.Option<readonly string[]>;
   /**
-   * Sends a command, which is under way from the page's next render on, so that no word of the last one stands beside
-   * it. Settles once it was answered or the next one took its place.
+   * Sends a command once those before it were answered, unless it is no longer wanted by then. It is under way from the
+   * page's next render on, so that no word of the last one stands beside it. Settles once it was answered, or left out.
    */
-  readonly send: (form: CommandForm) => Promise<void>;
+  readonly send: (form: CommandForm, isWanted?: () => boolean) => Promise<void>;
 }
 
 /**
@@ -47,25 +49,43 @@ interface SentCommand extends Pick<CommandForm, 'path'> {
 }
 
 /**
- * Posts forms, and says at once that one is under way. The fetcher alone
- * says so a moment late, in which a second press would send a command again.
+ * What to post, whether it is still wanted as its turn comes, and what hears that it goes.
+ */
+interface Posting {
+  readonly form: CommandForm;
+  readonly isWanted: () => boolean;
+  readonly onSent: () => void;
+}
+
+/**
+ * Posts one form after the other, and says at once that one is under way or waits. The fetcher alone says so
+ * a moment late, in which a second press would send a command again, and gives up a form for the next one.
  */
 const usePost = () => {
   const { data, state, submit } = useFetcher<CommandOutcome>();
-  const [isPosting, setIsPosting] = useState(false);
+  const [unanswered, setUnanswered] = useState(0);
+  const turn = useMutableRef(Semaphore.makeUnsafe(1));
 
   return {
     data,
-    isBusy: isPosting || state !== 'idle',
-    post: ({ fields, path }: CommandForm) => {
-      setIsPosting(true);
+    isBusy: unanswered > 0 || state !== 'idle',
+    post: ({ form: { fields, path }, isWanted, onSent }: Posting) => {
+      const posted = crashOnRejection(() => {
+        onSent();
 
-      return submit(fields, {
-        action: path,
-        method: 'post',
-      }).finally(() => {
-        setIsPosting(false);
+        return submit(fields, {
+          action: path,
+          method: 'post',
+        });
       });
+
+      const settled = Effect.sync(() => {
+        setUnanswered(Number.decrement);
+      });
+
+      setUnanswered(Number.increment);
+
+      return Effect.runPromise(posted.pipe(Effect.when(Effect.sync(isWanted)), MutableRef.get(turn).withPermits(1), Effect.ensuring(settled), Effect.asVoid));
     },
   };
 };
@@ -137,10 +157,14 @@ export const useCommand = (places: readonly string[]): Commands => {
       return {
         isBusy,
         refusal: Option.filter(refusal, Function.constant(isSentFrom(place, sent))),
-        send: (form) => {
-          note(form, place);
-
-          return post(form);
+        send: (form, isWanted = Function.constTrue) => {
+          return post({
+            form,
+            isWanted,
+            onSent: () => {
+              note(form, place);
+            },
+          });
         },
       };
     },

@@ -23,7 +23,7 @@ const bundleSteps = Effect.fnUntraced(function* (packageRoot: string, staging: s
 
 /**
  * The package's build (`npm run build`): `vp pack`, then the compile hints, the reference and the list of the files it
- * wrote (`dist/files.txt`, which tells a `dist/` holding another build's files, left by a turbo cache restore, from
+ * wrote (`dist/files.txt`, which tells a `dist/` holding another build's files, left by a task cache's restore, from
  * this build's), all written into a folder of its own beside `dist/` (`dist.next-<unique>/`), which replaces `dist/`
  * only once every step has passed (`buildKitInStaging`), so the hooks and the docs keep the previous build while this
  * one runs. It runs under the build lock (`dist.lock`) unless `ensureKitBuilt` started it, which holds the lock itself

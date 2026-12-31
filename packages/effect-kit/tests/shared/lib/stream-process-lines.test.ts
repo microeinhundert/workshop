@@ -24,7 +24,8 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const handed = yield* Ref.make<readonly number[]>([]);
 
-      const lines = yield* streamProcessLines(node('console.log(process.pid); setInterval(() => {}, 1000);'), (pid) => {
+      // As text, since the console colours a number where the environment forces colours.
+      const lines = yield* streamProcessLines(node('console.log(String(process.pid)); setInterval(() => {}, 1000);'), (pid) => {
         return Ref.update(handed, Array.append(pid));
       }).pipe(Stream.take(1), Stream.runCollect);
 

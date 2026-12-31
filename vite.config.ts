@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vite-plus';
 
+import { everyTasks } from './scripts/every-script.ts';
+
 /**
  * The lint configuration of the root, which has no rules: a lint run from here would lint a package's files without the
  * package's rules and pass them, so it stops and names the command that lints them from the package. Only a process that
@@ -79,4 +81,13 @@ export default defineConfig({
     },
   },
   lint: await rootLint(),
+  // How `vp run` runs the scripts of every workspace: it records what each reads, answers an unchanged one from its
+  // cache, and needs no list of inputs. A script stays in its `package.json`; what it reads of the environment, its
+  // program asks of the runner (`taskVariables` of the effect-kit, `HOUSE_WORKERS` of the lint configuration).
+  run: {
+    cache: {
+      scripts: true,
+    },
+    tasks: everyTasks(ROOT),
+  },
 });

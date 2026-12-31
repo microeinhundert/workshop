@@ -100,7 +100,7 @@ const projectOptions = (run: BinRun) => {
 /**
  * Runs the bin with Node as the given run says, with the Node options a hook configuration passes
  * (`HOOK_NODE_OPTIONS`), on the given arguments with the given text on its standard input; returns its exit code and
- * what it wrote. Build the package first (`npm run build`; turbo builds it before the tests).
+ * what it wrote. Build the package first (`npm run build`; the `pretest` step does).
  */
 export const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly string[], input: Effect.Effect<string>) {
   const bin = yield* Option.match(run.bin, {

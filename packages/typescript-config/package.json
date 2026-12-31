@@ -6,5 +6,6 @@
     "./base.json": "./base.json",
     "./node.json": "./node.json",
     "./portable.json": "./portable.json"
-  }
+  },
+  "boundary": "config"
 }

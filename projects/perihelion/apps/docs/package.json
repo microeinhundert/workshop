@@ -10,13 +10,14 @@
   },
   "scripts": {
     "build": "node src/app/generate-pages.ts && react-router build",
+    "build-pages-if-stale": "docs build-if-stale",
     "dev": "node src/app/generate-pages.ts && react-router dev",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
-    "pretest": "docs build-if-stale",
-    "pretest:coverage": "docs build-if-stale",
-    "pretest:every-page": "docs build-if-stale",
+    "pretest": "vp run --no-cache build-pages-if-stale",
+    "pretest:coverage": "vp run --no-cache build-pages-if-stale",
+    "pretest:every-page": "vp run --no-cache build-pages-if-stale",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "test:every-page": "vp test run --config every-page.config.ts",
@@ -53,5 +54,6 @@
   },
   "engines": {
     "node": ">=26.0.0"
-  }
+  },
+  "boundary": "artifact"
 }

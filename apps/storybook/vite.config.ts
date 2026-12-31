@@ -11,12 +11,13 @@ import { STORIES_EXEMPTIONS } from '#src/app/vite.ts';
 const PACKAGE_EXEMPTIONS: Exemptions = [
   ...STORIES_EXEMPTIONS,
   {
-    // Workspaces of a repository of their own, as small as Storybook
-    // lets them be, and the configuration that shows them.
+    // Workspaces of a repository of their own, as small as Storybook lets them be, and the configuration that shows
+    // them. Nothing installs them: what they import is what this package has.
     files: ['tests/fixtures/**'],
     rules: {
       'effecttsgo/async-function': 'off',
       'house/declared-dependencies': 'off',
+      'house/no-unlisted-package': 'off',
       'house/package-layout': 'off',
       'import/no-default-export': 'off',
     },

@@ -50,7 +50,7 @@ jobs:
     uses: ./.github/workflows/release-kit.yml
     with:
       config: projects/workspace-checks/packages/workspace-checks/release.config.ts
-      setup: npx turbo run build --filter=@microeinhundert/release-kit --filter=@microeinhundert/workspace-checks
+      setup: npx vp run --filter @microeinhundert/release-kit --filter @microeinhundert/workspace-checks --fail-if-no-match build
       target: ${{ inputs.target }}
       version: ${{ inputs.version }}
       lane: ${{ inputs.lane }}

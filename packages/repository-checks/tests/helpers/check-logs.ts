@@ -1,8 +1,8 @@
-import { Array, String } from 'effect';
+import { Array } from 'effect';
 
 /**
- * A failed task as a log of the root check shows it: its name
- * in Turborepo, its package's folder and the lines it wrote.
+ * A failed task as a log of the root check shows it: the runner's
+ * name for it, its package's folder and the lines it wrote.
  */
 interface LoggedTask {
   readonly folder: string;
@@ -25,23 +25,17 @@ export const failedTests = (count: number) => {
 };
 
 /**
- * The end of `npm run check` where these tasks failed, as Turborepo prints it with `--output-logs=errors-only`.
+ * The log of `npm run check` where these tasks failed after one that passed: what each wrote under
+ * its heading, as `vp run --log grouped` prints it, and the failed lines of `vp run --last-details`.
  */
 export const checkLog = (tasks: readonly LoggedTask[]) => {
   const written = Array.flatMap(tasks, ({ folder, lines, task }) => {
-    const lead = String.replace(task, '#', ':');
-
-    return [
-      ...Array.map(lines, (line) => {
-        return `${lead}: ${line}`;
-      }),
-      `${task}:  ERROR  command (${folder}) /usr/local/bin/npm run test exited (1)`,
-    ];
+    return [`[${task}] ~/${folder}$ vp test`, `── [${task}] ──`, ...lines, ''];
   });
 
-  const names = Array.map(tasks, ({ task }) => {
-    return task;
+  const failed = Array.map(tasks, ({ folder, task }, index) => {
+    return `  [${index + 2}] ${task}: ~/${folder}$ vp test ✗ (exit code: 1)`;
   });
 
-  return Array.join([...written, '', ' Tasks:    7 successful, 9 total', `Failed:    ${Array.join(names, ', ')}`, ''], '\n');
+  return Array.join(['[@house/first#fmt:check] ~/packages/first$ vp fmt --check', '── [@house/first#fmt:check] ──', 'All matched files use the correct format.', '', ...written, '---', 'vp run: 0/9 cache hit (0%), 7/9 successful.', ...failed, ''], '\n');
 };

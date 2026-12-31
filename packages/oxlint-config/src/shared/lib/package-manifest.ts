@@ -4,15 +4,23 @@ import { join } from 'node:path';
 import { Array, Function, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 
 /**
+ * A manifest's map of dependencies, package name to range.
+ */
+const Dependencies = Schema.optionalKey(Schema.Record(Schema.String, Schema.String));
+
+/**
  * What the rules read of a package's `package.json`: its name,
- * the packages of its `dependencies` and the files it publishes.
+ * the packages it depends on by kind and the files it publishes.
  */
 const Manifest = Schema.Struct({
-  dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  dependencies: Dependencies,
+  devDependencies: Dependencies,
   exports: Schema.optionalKey(Schema.Json),
   files: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   imports: Schema.optionalKey(Schema.JsonObject),
   name: Schema.optionalKey(Schema.String),
+  optionalDependencies: Dependencies,
+  peerDependencies: Dependencies,
 });
 
 /**
@@ -101,6 +109,10 @@ export interface Manifest {
     readonly [pattern: string]: string;
   };
   /**
+   * The names of every package the manifest lists, whatever the kind of dependency.
+   */
+  readonly listed: readonly string[];
+  /**
    * The name of the package.
    */
   readonly name: string;
@@ -132,7 +144,7 @@ export const readText = Option.liftThrowable((path: string) => {
 });
 
 /**
- * The name of a package, the names of its `dependencies` and its subpath imports,
+ * The name of a package, the names of the packages it depends on and its subpath imports,
  * read from the `package.json` in its root; none when the file cannot be read.
  */
 export const packageManifest = (root: string): Option.Option<Manifest> => {
@@ -144,6 +156,9 @@ export const packageManifest = (root: string): Option.Option<Manifest> => {
         dependencies: Record.keys(manifest.dependencies ?? {}),
         entryModules: entryModules(manifest.exports),
         imports: Record.filter(manifest.imports ?? {}, Predicate.isString),
+        listed: Array.flatMap([manifest.dependencies, manifest.devDependencies, manifest.optionalDependencies, manifest.peerDependencies], (dependencies = {}) => {
+          return Record.keys(dependencies);
+        }),
         name: manifest.name ?? '',
         shipsSource: shipsSource(manifest.files),
       };

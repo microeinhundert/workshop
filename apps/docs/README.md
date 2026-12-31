@@ -11,16 +11,16 @@ The shell names no project. It finds the docs of a project by the folder `projec
 
 To add docs to a project, add a private workspace at `projects/<project>/apps/docs/` that depends on `@microeinhundert/docs`. The shell then serves it at `/<project>/`, and you change nothing in the shell. The workspace contains:
 
-| File                                    | Content                                                                                                                                                                              |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `content/docs/`                         | The MDX pages, with one `meta.json` in each folder for the sidebar.                                                                                                                  |
-| `src/app/contribution.ts`               | The default export, the `DocsContribution` of the project: its profile (with `package`, if the docs document an npm package), pages, MDX components, landing page and social card.   |
-| A module with the `defineDocs` call     | `defineDocs` with a literal `dir: 'content/docs'` and `async: true`. fumadocs-mdx reads both from the source text and rejects a spread.                                              |
-| `src/app/contribution.css`              | The look of the project: its colours (`@theme`), the styles of its own components, and an `@source` for the folders that Tailwind must scan.                                         |
-| `vite.config.ts`                        | `defineConfig(({ mode }) => docsContributionConfig({ directory: import.meta.dirname, exemptions, mode, profile }))`.                                                                 |
-| `react-router.config.ts`                | `docsRouterConfig({ directory: import.meta.dirname, profile })`.                                                                                                                     |
-| `src/app/virtual.d.ts`, `tsconfig.json` | `/// <reference types="@microeinhundert/docs/virtual-docs-site" />`, and a `tsconfig.json` that excludes `src/app/**/+types`.                                                        |
-| `package.json`, `turbo.json`            | A `build` script that generates the pages of the project (if any) and runs `react-router build`. The turbo tasks `build`, `test` and `test:coverage` list `DOCS_BASE_PATH` in `env`. |
+| File                                    | Content                                                                                                                                                                            |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content/docs/`                         | The MDX pages, with one `meta.json` in each folder for the sidebar.                                                                                                                |
+| `src/app/contribution.ts`               | The default export, the `DocsContribution` of the project: its profile (with `package`, if the docs document an npm package), pages, MDX components, landing page and social card. |
+| A module with the `defineDocs` call     | `defineDocs` with a literal `dir: 'content/docs'` and `async: true`. fumadocs-mdx reads both from the source text and rejects a spread.                                            |
+| `src/app/contribution.css`              | The look of the project: its colours (`@theme`), the styles of its own components, and an `@source` for the folders that Tailwind must scan.                                       |
+| `vite.config.ts`                        | `defineConfig(({ mode }) => docsContributionConfig({ directory: import.meta.dirname, exemptions, mode, profile }))`.                                                               |
+| `react-router.config.ts`                | `docsRouterConfig({ directory: import.meta.dirname, profile })`.                                                                                                                   |
+| `src/app/virtual.d.ts`, `tsconfig.json` | `/// <reference types="@microeinhundert/docs/virtual-docs-site" />`, and a `tsconfig.json` that excludes `src/app/**/+types`.                                                      |
+| `package.json`                          | A `build` script that generates the pages of the project (if any) and runs `react-router build`.                                                                                   |
 
 **Tests.** Register the suites of `@microeinhundert/docs/testing` in the tests of the project:
 
@@ -34,11 +34,10 @@ To add docs to a project, add a private workspace at `projects/<project>/apps/do
 
 ### The Glossary page
 
-The shell writes a Glossary page from the `GLOSSARY.md` of the project, and every page links a word where it first uses it. A project turns the page on in three steps:
+The shell writes a Glossary page from the `GLOSSARY.md` of the project, and every page links a word where it first uses it. A project turns the page on in two steps:
 
 1. In `src/app/generate-pages.ts`, run `generatedPagesMain` before each build. It writes `content/docs/(guides)/glossary.mdx`. Add that file to `.gitignore`.
 2. Name `glossary` in `content/docs/(guides)/meta.json`, immediately before `troubleshooting`.
-3. In `turbo.json`, list `$TURBO_ROOT$/projects/<project>/GLOSSARY.md` in the `inputs` of `build`, `test` and `test:coverage`.
 
 The page has the first paragraph of each entry in the section "Language". Two lines in an entry change this. Write one of them immediately after the line `_Avoid_`:
 
@@ -82,8 +81,6 @@ Every page can show a live story of the repository's [Storybook](../storybook/RE
 - **`width` and `height`** are the size of the window for the story, in pixels. The page then scales the story to the width of the column. Use the smallest window that the story supports, so that its text stays large on a phone.
 
 A story on a page is only a picture. It takes no focus, no click and no scrolling. The link below it opens the Storybook, where a reader can try it. Use a story only if the page is about what it shows, because the first one loads about 60 files (600 kB).
-
-List the files of the stories in the `inputs` of `build` in the `turbo.json` of the docs app: `<app>/.storybook/**` and `<app>/src/**/*.stories.tsx`, from `$TURBO_ROOT$`. Without them, a cached build hides that a story was removed.
 
 ## Reference
 
@@ -142,7 +139,9 @@ The assembler stops if:
 ## Development
 
 ```sh
-npx turbo run lint typecheck test --filter=@microeinhundert/docs
+npm run lint
+npm run typecheck
+npm test
 ```
 
-Run the gates through the package scripts, not with the bare tools. The suites of the shell test a fixture project, so they need no build of a real project. Contributors read [`AGENTS.md`](AGENTS.md).
+Run them in this folder, through the package scripts and not with the bare tools. The suites of the shell test a fixture project, so they need no build of a real project. Contributors read [`AGENTS.md`](AGENTS.md).

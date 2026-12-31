@@ -63,7 +63,7 @@ const ciCoverage = (script: Option.Option<string>, ci: Option.Option<Workflow>):
 
   return Array.map(checksMissingFromCi(script.value, ci.value), (task): Finding => {
     return {
-      fix: `Run it in a step of ${CI_PATH}, a task of the root \`check\` script in its \`turbo run\` (\`test\` as \`test:coverage\`) and \`turbo boundaries\` as a command of its own.`,
+      fix: `Run it in a step of ${CI_PATH}, among the scripts of its \`EVERY='…' vp run every\` or with a \`vp run\` of its own (\`test\` as \`test:coverage\`).`,
       message: `The root \`check\` script runs ${task}, which no step of ${CI_PATH} runs, so CI lets a pull request pass without it.`,
       subject: task,
     };
@@ -81,9 +81,8 @@ const uncoveredChecks = Effect.fnUntraced(function* (context: CheckContext) {
 });
 
 /**
- * Builds the `ci-covers-check` Check: every task the root `check` script runs with
- * `turbo run` is run by a step of the CI workflow, its `test` as `test:coverage`, and
- * its `turbo boundaries` too, so a check added to `npm run check` is not left out of CI.
+ * Builds the `ci-covers-check` Check: every script the root `check` script runs with `vp run` is run by a step
+ * of the CI workflow, its `test` as `test:coverage`, so a check added to `npm run check` is not left out of CI.
  */
 export const CI_COVERS_CHECK_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

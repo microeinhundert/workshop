@@ -172,7 +172,7 @@ const fakeBuild = (world: FakeWorld, fileSystem: FileSystem.FileSystem, path: Pa
 
     yield* Ref.update(world.state, (state): World => {
       return Struct.assign(state, {
-        siteBuilds: Array.append(state.siteBuilds, `${site.workspace}@${version} under ${site.basePath}`),
+        siteBuilds: Array.append(state.siteBuilds, `${site.workspace}@${version} by ${site.script} under ${site.basePath}`),
       });
     });
   });

@@ -18,8 +18,8 @@ const withSite = Effect.fnUntraced(function* <Value>(operation: (site: (typeof S
 });
 
 /**
- * Builds a site in a repository whose build answers as given, its output folder written
- * beforehand where `writes` says; the exit, the processes started and the build asked for.
+ * Builds a site with the script `pages` in a repository where it answers as given, its output folder
+ * written beforehand where `writes` says; the exit, the processes started and the repository's root.
  */
 const buildOverScript = Effect.fnUntraced(function* (answer: ProcessAnswer, writes: boolean) {
   const path = yield* Path.Path;
@@ -35,9 +35,9 @@ const buildOverScript = Effect.fnUntraced(function* (answer: ProcessAnswer, writ
 
   const build: SiteBuild = {
     basePath: '/widgets',
+    folder: path.join(root, 'packages/site'),
     output: path.join(root, 'packages/site/dist'),
-    root,
-    task: 'build',
+    script: 'pages',
     workspace: '@acme/site',
   };
 
@@ -62,8 +62,9 @@ const failureMessage = (exit: Exit.Exit<unknown, SiteCommandFailed>) => {
 };
 
 layer(NodeServices.layer)('Site over the command line', (it) => {
-  it.effect("runs the workspace's turbo task in the repository's root, and succeeds once the output folder is there", () => {
+  it.effect("runs the manifest's script in the workspace's folder, and succeeds once the output folder is there", () => {
     return Effect.gen(function* () {
+      const path = yield* Path.Path;
       const run = yield* buildOverScript(printing(''), true);
 
       assert.isTrue(Exit.isSuccess(run.exit));
@@ -71,7 +72,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
         Array.map(run.processes, (process) => {
           return [process.line, process.cwd];
         }),
-        [['npx --no-install turbo run build --filter=@acme/site', Option.some(run.root)]],
+        [['npm run --silent -- pages', Option.some(path.join(run.root, 'packages/site'))]],
       );
     });
   });
@@ -102,7 +103,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(failing('the docs do not compile\n'), true);
 
-      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` exited with 1. Anything it printed is above.'));
+      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npm run --silent -- pages` exited with 1. Anything it printed is above.'));
     });
   });
 
@@ -110,7 +111,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(printing(''), false);
 
-      assert.include(Option.getOrElse(failureMessage(run.exit), Function.constant('')), 'The `build` task of @acme/site wrote no ');
+      assert.include(Option.getOrElse(failureMessage(run.exit), Function.constant('')), 'The `pages` script of @acme/site wrote no ');
     });
   });
 
@@ -118,7 +119,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(signalled('SIGKILL'), true);
 
-      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` was stopped by SIGKILL before it finished. Anything it printed is above.'));
+      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npm run --silent -- pages` was stopped by SIGKILL before it finished. Anything it printed is above.'));
     });
   });
 
@@ -143,7 +144,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
           return [error.message, error.fix];
         }),
         Option.some([
-          '`npx --no-install turbo run build --filter=@acme/site` had not finished after 1m and was stopped. Anything it printed is above.',
+          '`npm run --silent -- pages` had not finished after 1m and was stopped. Anything it printed is above.',
           'Where the build needs longer, give the release workflow a higher `build-timeout`, then rerun it; where the command hangs, run it by hand to see what it waits for.',
         ]),
       );

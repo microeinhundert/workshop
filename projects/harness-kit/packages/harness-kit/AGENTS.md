@@ -10,7 +10,7 @@ Read before you act:
 
 ## The configuration the kit is built under
 
-The repository's own hooks run the kit, so the package's `typecheck` also type-checks the root configuration file with the modules of `tooling/harness/` it imports (`tsconfig.json`, with both among the task's inputs in `turbo.json`, as for the tests).
+The repository's own hooks run the kit, so the package's `typecheck` also type-checks the root configuration file with the modules of `tooling/harness/` it imports (`tsconfig.json`).
 
 The configuration has no unit tests of its own ([Configuration has no test](../../../../docs/conventions/tests.md#configuration-has-no-test)): the kit's built-in Policies are tested over fixture configurations, the startup test times a hook under it, and the suites `tests/app/cli.repository-config*.test.ts` run the bundled hook under a copy of it and its modules (`tests/helpers/repository-policies.ts`) for what its own Policies decide. They are the net of every edit to its patterns: a command one of them reads wrongly becomes a case there, and an edit that changes an answer on purpose changes the case in the same pull request.
 

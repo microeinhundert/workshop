@@ -109,8 +109,8 @@ export const writeFixtures = Effect.fn('writeFixtures')(function* (sources: read
  * finding about the fixture folder's own name, and `imports` maps a specifier the modules import by to the
  * module it stands for. A table of shapes lints them in one run (each run takes about 1.5 s), one module per
  * shape. The report is asked for in the `unix` format (`<file>:<line>:<column>: <message> [Error/<rule>]`),
- * one line per diagnostic: the default format depends on the environment, and under Turbo's strict
- * environment it is the graphical one, whose lines do not start with the module's path.
+ * one line per diagnostic: the default format depends on the environment, and in the few variables a
+ * cached script is given it is the graphical one, whose lines do not start with the module's path.
  */
 export const wrapperLintAll = Effect.fn('wrapperLintAll')(function* (
   sources: readonly string[],

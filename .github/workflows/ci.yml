@@ -2,7 +2,7 @@ name: CI
 
 # Runs for main and for every pull request: on every push to main, on a pull request's every push, and when one starts
 # it by hand (`workflow_dispatch`), as a reusable release workflow does to verify a commit no run verified yet. It runs
-# the gates of every workspace through Turborepo and names no project: what one project needs beside them is a task of
+# the gates of every workspace through Vite+ (`vp run`) and names no project: what one project needs beside them is a task of
 # that project, or a workflow named after that project. The job `Every page` alone runs on no pull request: it takes
 # longer than all the others, and what it finds keeps a release waiting, not a merge.
 # A newer push to a pull request cancels the run of the older one; a run for main is never cancelled. A draft pull
@@ -21,9 +21,6 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  TURBO_TELEMETRY_DISABLED: '1'
-
 jobs:
   tasks:
     name: Tasks
@@ -39,35 +36,24 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Turborepo's local cache travels between runs through the Actions cache: a run that adds task results saves its
-      # own entry, and a run restores the newest one of its branch, falling back to the default branch's. `cacheMaxAge`
-      # in turbo.json evicts task results that no run has written for two weeks, so the entry does not grow without
-      # bound. The test shards keep entries of their own, so each job restores the results it runs. The restored files
-      # keep the times they were written at, so the mark below tells the results this run adds from the restored ones.
-      - name: Restore the Turborepo cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-tasks-${{ github.sha }}-${{ github.run_attempt }}
-          restore-keys: turbo-${{ runner.os }}-tasks-
-      - name: Mark the restore
-        run: touch "$RUNNER_TEMP/turbo-restored"
       - name: Install dependencies
         uses: ./.github/actions/install
-      # Every task runs; the restored cache answers for unchanged inputs. `settings:check` is the root's: it fails when
-      # the hook entries of .claude/settings.json no longer match harness.config.ts. `workspace:check` is the root's too:
-      # it runs the root's repository checks over the repository and fails on a Violation its baseline does
-      # not record or on a stale baseline. One task runs per logical processor:
-      # turbo's default of 10 crowds a 4-core runner so that a docs build's prerender outlasts React Router's fixed 10 s
-      # limit per request (#1138).
-      - name: Format check, lint, type check, build, and check the settings and the workspace
-        run: npx turbo run fmt:check fmt:root:check lint typecheck build settings:check workspace:check --concurrency=100% --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
-      # `test:model-checks` model-checks a package's TLA+ models (everystate, a few seconds per configuration); its
-      # `test` suites leave them out, and the task reruns only when a model, its test or the code it models changed.
-      - name: Model-check the TLA+ models
-        run: npx turbo run test:model-checks --output-logs=new-only --ui=stream
-      - name: Check package boundaries
-        run: npx turbo boundaries
+      - name: Restore the task results
+        uses: ./.github/actions/restore-task-results
+        with:
+          job: tasks
+      # Every task runs; the restored cache answers for unchanged inputs. `test:model-checks` model-checks a package's
+      # TLA+ models, which its `test` leaves out. `settings:check` is the root's: it fails when the hook entries of
+      # .claude/settings.json no longer match harness.config.ts. `workspace:check` is the root's too: it runs the root's
+      # repository checks over the repository and fails on a Violation its baseline does not record or on a stale
+      # baseline. One task runs per logical processor: more crowd the runner so that a docs build's prerender outlasts
+      # React Router's fixed 10 s limit per request (#1138).
+      - name: Format check, lint, type check, build, model-check, and check the settings and the workspace
+        run: EVERY='fmt:check fmt:root:check lint typecheck build test:model-checks settings:check workspace:check' npx vp run --no-bail --log grouped --concurrency-limit "$(nproc)" every
+      - &say-what-ran
+        name: Say which tasks failed, and why each ran again
+        if: ${{ !cancelled() }}
+        run: npx vp run --last-details
       # The stop checks of the harness configuration, which a session's Stop hook runs: a pull request written where no
       # hook runs (a Claude Code Project's thread loads no settings) is held to them here. They read the builds of the
       # steps above and compare the pull request with `origin/main`. The check of the docs reads in the pull request's
@@ -85,33 +71,11 @@ jobs:
         env:
           PULL_REQUEST_DESCRIPTION_FILE: ${{ runner.temp }}/pull-request-description.md
         run: npm run -s stop:check
-      # The cache is saved only when a task added a result: a run the restored entry answered for in full uploads
-      # nothing. Also after a failed step, so that the results of the tasks that passed are not computed again; not
-      # after a cancelled run, which a newer one replaces.
-      - name: Look for new task results
-        id: turbo-results
+      - name: Save the task results
         if: ${{ !cancelled() }}
-        run: &new-turbo-results |
-          if [[ -d .turbo/cache && -n "$(find .turbo/cache -type f -newer "$RUNNER_TEMP/turbo-restored" -print -quit)" ]]; then
-            echo "new=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No task added a result: the restored Turborepo cache entry stays the newest."
-          fi
-      - name: Save the Turborepo cache
-        if: ${{ !cancelled() && steps.turbo-results.outputs.new == 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/save-task-results
         with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-tasks-${{ github.sha }}-${{ github.run_attempt }}
-      - name: Upload the run summary
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: turbo-run-summary
-          path: .turbo/runs
-          include-hidden-files: true
-          if-no-files-found: ignore
-          retention-days: 7
+          job: tasks
 
   # The test suites with coverage, beside the tasks above and split across runners: every shard runs its share of each
   # package's test files (Vitest's `--shard`) and writes what it measured as a blob report (.vitest/blob/ of the
@@ -119,8 +83,7 @@ jobs:
   # the blobs and applies the thresholds, so every suite runs once. Within a shard one package runs at a time: the
   # Site's Vitest workers each hold the whole module graph (`isolate: false`) and the browser tests start the Site's dev
   # server, so two suites at once exhaust a runner's memory. A package with fewer test files than shards has none in
-  # some, which passes. The blobs are outputs of `test:coverage` in turbo.json, so a package the cache answers for
-  # restores its blob.
+  # some, which passes. The runner puts back the files a task wrote, so a package the cache answers for has its blob.
   test:
     name: Test (${{ matrix.shard }}/4)
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
@@ -136,16 +99,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Restore the Turborepo cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-test-${{ matrix.shard }}-${{ github.sha }}-${{ github.run_attempt }}
-          restore-keys: turbo-${{ runner.os }}-test-${{ matrix.shard }}-
-      - name: Mark the restore
-        run: touch "$RUNNER_TEMP/turbo-restored"
       - name: Install dependencies
         uses: ./.github/actions/install
+      - name: Restore the task results
+        uses: ./.github/actions/restore-task-results
+        with:
+          job: test-${{ matrix.shard }}
       # The browser suites launch the headless shell of the Chromium that the workspace's Playwright pins. It lives
       # outside the checkout (~/.cache/ms-playwright), so the Actions cache keeps it under that Playwright's version and a
       # hit skips the download; GitHub's Ubuntu image already holds the system libraries it needs. The version is that of
@@ -177,20 +136,16 @@ jobs:
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
       - name: Test with coverage
         run: >-
-          npx turbo run test:coverage --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream --
+          npx vp run -r --no-bail --log grouped --concurrency-limit 1 test:coverage
           --shard=${{ matrix.shard }}/4 --passWithNoTests --reporter=default --reporter=blob
           --coverage.thresholds.lines=0 --coverage.thresholds.branches=0
           --coverage.thresholds.functions=0 --coverage.thresholds.statements=0
-      - name: Look for new task results
-        id: turbo-results
+      - *say-what-ran
+      - name: Save the task results
         if: ${{ !cancelled() }}
-        run: *new-turbo-results
-      - name: Save the Turborepo cache
-        if: ${{ !cancelled() && steps.turbo-results.outputs.new == 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/save-task-results
         with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-test-${{ matrix.shard }}-${{ github.sha }}-${{ github.run_attempt }}
+          job: test-${{ matrix.shard }}
       # Copied below one folder with their package paths, since an artifact of several globs keeps only the paths below
       # their common ancestor.
       - name: Collect the blob reports
@@ -244,10 +199,10 @@ jobs:
           fi
 
   # Opens every page of the docs sites in a browser (`test:every-page`: accessibility, phone width, "Copy Markdown"), of
-  # those sites alone whose built pages, or whose checks, are not the ones that last passed. Turborepo's cache tells
-  # them: it keeps a pass under the hash of the built pages, and no failure. So a run that was cancelled or failed leaves
-  # its sites to the next one, which a comparison with the commit before would pass over. A site is also checked again
-  # once its pass is two weeks old, when `cacheMaxAge` evicts it. One site is checked at a time, since each drives three
+  # those sites alone whose built pages, or whose checks, are not the ones that last passed. The cache of task results
+  # tells them: it keeps a pass with the files the check read, and no failure. So a run that was cancelled or failed
+  # leaves its sites to the next one, which a comparison with the commit before would pass over. A site is also checked
+  # again in a new week, which starts from an empty cache. One site is checked at a time, since each drives three
   # browsers.
   every-page:
     name: Every page
@@ -260,35 +215,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Restore the Turborepo cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-every-page-${{ github.sha }}-${{ github.run_attempt }}
-          restore-keys: turbo-${{ runner.os }}-every-page-
-      - name: Mark the restore
-        run: touch "$RUNNER_TEMP/turbo-restored"
       - name: Install dependencies
         uses: ./.github/actions/install
+      - name: Restore the task results
+        uses: ./.github/actions/restore-task-results
+        with:
+          job: every-page
       - *read-playwright
       - *restore-browsers
       - *install-browsers
       - *save-browsers
       - name: Open every page of the docs that changed
-        run: npx turbo run test:every-page --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
+        run: npx vp run -r --no-bail --log grouped --concurrency-limit 1 test:every-page
       - name: Say which docs were checked
         if: ${{ !cancelled() }}
         run: sh scripts/every-page-report.sh | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Look for new task results
-        id: turbo-results
+      - name: Save the task results
         if: ${{ !cancelled() }}
-        run: *new-turbo-results
-      - name: Save the Turborepo cache
-        if: ${{ !cancelled() && steps.turbo-results.outputs.new == 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/save-task-results
         with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-every-page-${{ github.sha }}-${{ github.run_attempt }}
+          job: every-page
 
   workflows:
     name: Workflows
