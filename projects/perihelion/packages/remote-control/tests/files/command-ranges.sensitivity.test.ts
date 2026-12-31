@@ -216,7 +216,7 @@ layer(StageCpp.layer)('The drift check against a changed stage', (it) => {
       const { headers } = yield* StageCpp;
 
       const renamed = Array.map(headers, (header) => {
-        return String.replace(header, 'GapColumns', 'Columns');
+        return String.replaceAll(header, 'GapColumns', 'Columns');
       });
 
       const differences = yield* Effect.fromResult(requireEnumDifferences(renamed));
@@ -224,6 +224,20 @@ layer(StageCpp.layer)('The drift check against a changed stage', (it) => {
       assert.deepStrictEqual(differences, [
         'SetFixtures.Command.Fixtures[].Group: the stage names Apron, RearTruss, Rails, Ladders, BackRow, FlownFront, FlownSecond, FlownThird, FlownRear, Columns, the client Apron, RearTruss, Rails, Ladders, BackRow, FlownFront, FlownSecond, FlownThird, FlownRear, GapColumns',
       ]);
+    });
+  });
+
+  it.effect('reads a View’s display name changed alone, the name a command carries, as a difference that names the enumerator', () => {
+    return Effect.gen(function* () {
+      const { headers } = yield* StageCpp;
+
+      const renamed = Array.map(headers, (header) => {
+        return String.replace(header, 'DisplayName = "FrontRow"', 'DisplayName = "Barricade"');
+      });
+
+      const differences = yield* Effect.fromResult(requireEnumDifferences(renamed));
+
+      assert.deepStrictEqual(differences, ['SetView.Command.View: the stage names Floor, InCrowd, Crane, Booth, Stage, Hall, Barricade (FrontRow), the client Floor, InCrowd, Crane, Booth, Stage, Hall, FrontRow']);
     });
   });
 });

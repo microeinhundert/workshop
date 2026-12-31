@@ -6,7 +6,7 @@ import { COUNTS } from '#tests/helpers/client-counts.ts';
 import { requireDeclaredFields } from '#tests/helpers/command-ranges.ts';
 import { requireConstant, requireDefinitions, type StageSources } from '#tests/helpers/cpp-constants.ts';
 import { requireCommandNumbers } from '#tests/helpers/cpp-fields.ts';
-import { type Dictionary, requireEnumNames } from '#tests/helpers/cpp-text.ts';
+import { type Dictionary, type EnumValue, requireEnumValues } from '#tests/helpers/cpp-text.ts';
 import { mergedFields } from '#tests/helpers/merged-fields.ts';
 import type { Declared } from '#tests/helpers/range-declarations.ts';
 import { ENUM_FIELDS } from '#tests/helpers/stage-sources.ts';
@@ -274,27 +274,42 @@ export const requireWholeDifferences = ({ commandStructs }: StageSources) => {
 };
 
 /**
+ * A value of an enum as the check words it: the name a command carries, with its enumerator where that is another.
+ */
+const enumValueWorded = ({ enumerator, name }: EnumValue) => {
+  if (enumerator === name) {
+    return name;
+  }
+
+  return `${name} (${enumerator})`;
+};
+
+/**
  * Where the client names the values of an enum otherwise than the
  * stage's header does, the headers in the order of `ENUM_FIELDS`.
  */
 export const requireEnumDifferences = (headers: readonly string[]) => {
   const named = Array.map(Array.zip(ENUM_FIELDS, headers), ([{ header: file, name, path }, header]) => {
-    return Result.map(requireEnumNames(file, header, name), (names) => {
+    return Result.map(requireEnumValues(file, header, name), (values) => {
       return {
-        names,
         path,
+        values,
         written: wireNames(WIRE, path),
       };
     });
   });
 
   return Result.map(Result.all(named), (enums) => {
-    const differing = Array.filter(enums, ({ names, written }) => {
+    const differing = Array.filter(enums, ({ values, written }) => {
+      const names = Array.map(values, ({ name }) => {
+        return name;
+      });
+
       return listed(Array.sort(written, Order.String)) !== listed(Array.sort(names, Order.String));
     });
 
-    return Array.map(differing, ({ names, path, written }) => {
-      return `${path}: the stage names ${listed(names)}, the client ${listed(written)}`;
+    return Array.map(differing, ({ path, values, written }) => {
+      return `${path}: the stage names ${listed(Array.map(values, enumValueWorded))}, the client ${listed(written)}`;
     });
   });
 };

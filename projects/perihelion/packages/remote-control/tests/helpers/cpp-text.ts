@@ -167,16 +167,41 @@ export const callsOf = (text: string, name: string) => {
 };
 
 /**
- * The names of a `UENUM` of the stage's C++, in its order.
+ * A value of a `UENUM`: its enumerator, and the name a command carries it
+ * by, which is its display name, or the enumerator's own where it gives none.
  */
-export const requireEnumNames = (file: string, header: string, name: string) => {
+export interface EnumValue {
+  readonly enumerator: string;
+  readonly name: string;
+}
+
+/**
+ * The values of a `UENUM` of the stage's C++, in its order.
+ */
+export const requireEnumValues = (file: string, header: string, name: string) => {
   return Result.map(requireBody(file, header, `enum class ${name}`), (body) => {
     const code = pipe(body, String.replaceAll(/\/\*[\s\S]*?\*\//gu, ''), String.replaceAll(/\/\/.*$/gmu, ''));
+    const values = groupsOf(code, /^\s*(?<enumerator>\w+)\s*(?:UMETA\((?:[^)]*\bDisplayName\s*=\s*"(?<displayName>[^"]*)")?[^)]*\))?\s*(?:=\s*[^,]+)?,?\s*$/gmu);
 
-    return Array.map(groupsOf(code, /^\s*(?<entry>\w+)\s*(?:UMETA\([^)]*\))?\s*(?:=\s*[^,]+)?,?\s*$/gmu), ({ entry = '' }) => {
-      return entry;
+    return Array.map(values, ({ enumerator = '', displayName = enumerator }): EnumValue => {
+      return {
+        enumerator,
+        name: displayName,
+      };
     });
   });
+};
+
+/**
+ * The names a command carries the values of a `UENUM` of the stage's C++ by, in its order.
+ */
+export const requireEnumNames = (file: string, header: string, name: string) => {
+  return Result.map(
+    requireEnumValues(file, header, name),
+    Array.map((value) => {
+      return value.name;
+    }),
+  );
 };
 
 /**
