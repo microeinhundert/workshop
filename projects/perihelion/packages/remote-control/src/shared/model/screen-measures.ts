@@ -5,6 +5,7 @@ import { Schema } from 'effect';
 import { DeskName } from '#src/shared/model/desk-name.ts';
 import { between, betweenOrOff, upToLength } from '#src/shared/model/measure-range.ts';
 import { LONGEST_ELEMENT_ID, MOST_SVG_CHARACTERS } from '#src/shared/model/screen-lists.ts';
+import { MOST_BEATS } from '#src/shared/model/show-limits.ts';
 
 /**
  * The name of a layer of a picture, which no other layer of its stack has.
@@ -67,9 +68,9 @@ export const OutlineWidth = Schema.Finite.check(between(0, 20)).pipe(Schema.bran
 export const RevealDegrees = Schema.Finite.check(between(-360, 360)).pipe(Schema.brand('RevealDegrees'));
 
 /**
- * How long one cycle takes, beats, 0.25 to 192, or 0 for one that stands still.
+ * How long one cycle takes, beats, 0.25 to 4500, or 0 for one that stands still.
  */
-export const CycleBeats = betweenOrOff(Schema.Finite, 0.25, 192).pipe(Schema.brand('CycleBeats'));
+export const CycleBeats = betweenOrOff(Schema.Finite, 0.25, MOST_BEATS).pipe(Schema.brand('CycleBeats'));
 
 /**
  * Which of the variations of a drawing or an effect, 0 to 65535.

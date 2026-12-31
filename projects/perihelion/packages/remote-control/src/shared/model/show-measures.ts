@@ -3,26 +3,17 @@
 import { Duration, Schema } from 'effect';
 
 import { atLeast, between } from '#src/shared/model/measure-range.ts';
+import { BEATS_PER_BAR, FASTEST_TEMPO, LONGEST_SHOW, MOST_ACTS, MOST_BEATS } from '#src/shared/model/show-limits.ts';
 
 /**
- * How long the Score lasts before it loops: 90 seconds, six Acts of 32 beats at 128 BPM.
+ * How long the built-in Score lasts before it loops: 90 seconds, six Acts of 32 beats at 128 BPM.
  */
 export const SHOW_LENGTH = Duration.seconds(90);
 
 /**
- * How many Acts the Score has, numbered from 0.
+ * A moment of the Score in seconds from its start, 0 to the 900 of the longest one, both ends included.
  */
-export const ACT_COUNT = 6;
-
-/**
- * How many beats the Score has: six Acts of 32.
- */
-const BEAT_COUNT = 192;
-
-/**
- * A moment of the Score in seconds, from its start to the loop at {@link SHOW_LENGTH}, both ends included.
- */
-export const ShowSeconds = Schema.Finite.check(between(0, Duration.toSeconds(SHOW_LENGTH))).pipe(Schema.brand('ShowSeconds'));
+export const ShowSeconds = Schema.Finite.check(between(0, LONGEST_SHOW)).pipe(Schema.brand('ShowSeconds'));
 
 /**
  * A moment of the Score in seconds.
@@ -31,7 +22,7 @@ export type ShowSeconds = typeof ShowSeconds.Type;
 
 /**
  * The moment the transport moves to, seconds, any finite number:
- * the stage wraps a moment outside 0 to 90 into the Score's loop.
+ * the stage wraps a moment outside the Score that plays into its loop.
  */
 export const TransportSeconds = Schema.Finite.pipe(Schema.brand('TransportSeconds'));
 
@@ -41,9 +32,10 @@ export const TransportSeconds = Schema.Finite.pipe(Schema.brand('TransportSecond
 export type TransportSeconds = typeof TransportSeconds.Type;
 
 /**
- * A length of time within the Score, seconds, 0 to its 90: how long an effect runs, how long since it fired.
+ * A length of time within the Score, seconds, 0 to the 900 of
+ * the longest one: how long an effect runs, how long since it fired.
  */
-export const Seconds = Schema.Finite.check(between(0, Duration.toSeconds(SHOW_LENGTH))).pipe(Schema.brand('Seconds'));
+export const Seconds = Schema.Finite.check(between(0, LONGEST_SHOW)).pipe(Schema.brand('Seconds'));
 
 /**
  * A length of time within the Score, in seconds.
@@ -51,9 +43,9 @@ export const Seconds = Schema.Finite.check(between(0, Duration.toSeconds(SHOW_LE
 export type Seconds = typeof Seconds.Type;
 
 /**
- * An Act of the Score, 0 to 5.
+ * An Act of the Score, 0 to 63.
  */
-export const ActIndex = Schema.Int.check(between(0, ACT_COUNT - 1)).pipe(Schema.brand('ActIndex'));
+export const ActIndex = Schema.Int.check(between(0, MOST_ACTS - 1)).pipe(Schema.brand('ActIndex'));
 
 /**
  * An Act of the Score.
@@ -61,9 +53,9 @@ export const ActIndex = Schema.Int.check(between(0, ACT_COUNT - 1)).pipe(Schema.
 export type ActIndex = typeof ActIndex.Type;
 
 /**
- * A beat of the Score with its fraction, from 0 to its 192nd, where it loops.
+ * A beat of the Score with its fraction, 0 to 4500.
  */
-export const Beat = Schema.Finite.check(between(0, BEAT_COUNT)).pipe(Schema.brand('Beat'));
+export const Beat = Schema.Finite.check(between(0, MOST_BEATS)).pipe(Schema.brand('Beat'));
 
 /**
  * A beat of the Score with its fraction.
@@ -71,19 +63,19 @@ export const Beat = Schema.Finite.check(between(0, BEAT_COUNT)).pipe(Schema.bran
 export type Beat = typeof Beat.Type;
 
 /**
- * A bar of the Score, 0 to 47.
+ * A bar of the Score, 0 to 1124.
  */
-export const BarIndex = Schema.Int.check(between(0, BEAT_COUNT / 4 - 1)).pipe(Schema.brand('BarIndex'));
+export const BarIndex = Schema.Int.check(between(0, MOST_BEATS / BEATS_PER_BAR - 1)).pipe(Schema.brand('BarIndex'));
 
 /**
- * A Phrase of the Score, 0 to 11.
+ * A Phrase of the Score, 0 to 4499: the shortest lasts a beat.
  */
-export const PhraseIndex = Schema.Int.check(between(0, BEAT_COUNT / 16 - 1)).pipe(Schema.brand('PhraseIndex'));
+export const PhraseIndex = Schema.Int.check(between(0, MOST_BEATS - 1)).pipe(Schema.brand('PhraseIndex'));
 
 /**
- * The beats into a Phrase, 0 to 16; the answer Cue runs from beat 8.
+ * The beats into a Phrase, 0 to 4500; the answer Cue of the built-in Score runs from beat 8.
  */
-export const PhraseBeat = Schema.Finite.check(between(0, 16)).pipe(Schema.brand('PhraseBeat'));
+export const PhraseBeat = Schema.Finite.check(between(0, MOST_BEATS)).pipe(Schema.brand('PhraseBeat'));
 
 /**
  * The beats since the answer Cue began, -8 to 8, negative before it.
@@ -104,7 +96,7 @@ export type Tempo = typeof Tempo.Type;
 /**
  * The tempo programmed on the show clock, the one every Look reads, 0 to 300 beats per minute.
  */
-export const ClockTempo = Schema.Finite.check(between(0, 300)).pipe(Schema.brand('ClockTempo'));
+export const ClockTempo = Schema.Finite.check(between(0, FASTEST_TEMPO)).pipe(Schema.brand('ClockTempo'));
 
 /**
  * The tempo programmed on the show clock.

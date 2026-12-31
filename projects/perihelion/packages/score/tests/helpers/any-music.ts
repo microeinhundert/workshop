@@ -1,10 +1,10 @@
-import { Level } from '@microeinhundert/perihelion-remote-control';
+import { BEATS_PER_BAR, Level } from '@microeinhundert/perihelion-remote-control';
 import { Arbitrary, Array, Number, Order, Tuple } from 'effect';
 
 import { AnchorSeconds, GridTempo } from '#src/shared/model/grid.ts';
 import { Music, MUSIC_VERSION } from '#src/shared/model/music.ts';
 import { Onset, TrackSeconds } from '#src/shared/model/onset.ts';
-import { BEATS_PER_BAR, ShowBeat } from '#src/shared/model/show-time.ts';
+import { ShowBeat } from '#src/shared/model/show-time.ts';
 import { anyOf, fewOf } from '#tests/helpers/any-of.ts';
 import { TRACK } from '#tests/helpers/score-json.ts';
 

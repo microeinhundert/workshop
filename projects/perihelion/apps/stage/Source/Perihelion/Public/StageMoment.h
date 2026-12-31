@@ -15,7 +15,7 @@ namespace Perihelion
 		int32 ApiVersion = 0;
 
 		/**
-		 * The act, 0 to 5.
+		 * The act, counted from 0.
 		 */
 		int32 Act = 0;
 
@@ -25,7 +25,7 @@ namespace Perihelion
 		EPerihelionView View = EPerihelionView::Floor;
 
 		/**
-		 * The transport's moment, seconds, from 0 up to 90.
+		 * The transport's moment, seconds, from 0 up to the score's length.
 		 */
 		double Seconds = 0.0;
 	};

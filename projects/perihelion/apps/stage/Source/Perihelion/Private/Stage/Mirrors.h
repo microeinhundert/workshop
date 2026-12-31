@@ -74,8 +74,9 @@ namespace Perihelion::Mirrors
 	bool IsHeld(const FPerihelionPixelLineParameters& Held);
 
 	/**
-	 * Writes the held fields over the show's state; an effect fired at a held start runs on the state's show time. A
-	 * held palette that names the key or the accent takes the state's own, and every other colour the held palette's.
+	 * Writes the held fields over the show's state, a clock past the end of its music as the last act, bar, phrase,
+	 * beat and second; an effect fired at a held start runs on the state's show time. A held palette that
+	 * names the key or the accent takes the state's own, and every other colour the held palette's.
 	 */
 	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, FShowState& State);
 

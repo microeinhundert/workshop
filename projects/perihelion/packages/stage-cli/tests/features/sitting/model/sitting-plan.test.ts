@@ -177,6 +177,15 @@ describe('Sitting plan', () => {
       ],
       what: 'a start too long before the picture',
     },
+    {
+      pictures: [
+        {
+          ...FLAMES,
+          seconds: 120,
+        },
+      ],
+      what: 'a moment the built-in Score does not reach',
+    },
   ])('refuses $what', ({ pictures }) => {
     return Effect.gen(function* () {
       const refused = yield* Effect.flip(

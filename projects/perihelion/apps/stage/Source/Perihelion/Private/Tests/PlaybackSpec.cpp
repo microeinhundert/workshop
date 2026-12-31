@@ -1,6 +1,9 @@
 #include "Misc/AutomationTest.h"
 
+#include <atomic>
+
 #include "Async/ParallelFor.h"
+#include "HAL/Event.h"
 
 #include "Crowd/CrowdMotion.h"
 #include "Performer/PerformerMotion.h"
@@ -11,8 +14,11 @@
 #include "Score/ScoreSource.h"
 #include "Screens/ScreenMoment.h"
 #include "Screens/ScreenPictures.h"
+#include "Screens/WallNames.h"
 #include "Stage/Desk.h"
+#include "Stage/HeldScreens.h"
 #include "Stage/Playback.h"
+#include "Stage/ScreenPresets.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -51,6 +57,30 @@ namespace
 	}
 
 	/**
+	 * Forty seconds at 240 beats a minute, in one act and phrases of 32 beats, as long as eight seconds.
+	 */
+	FMusic FastMusic()
+	{
+		return FMusic({{.Beat = 0.0, .Tempo = 240.0}}, {{.Beats = 160}}, 32);
+	}
+
+	/**
+	 * What a small score does beyond its rig.
+	 */
+	struct FSmallScoreExtras
+	{
+		/**
+		 * After how many beats it fires a jet and the confetti cannons, again and again from its start; 0 for never.
+		 */
+		double ShotBeats = 0.0;
+
+		/**
+		 * What is told each time its pictures are asked for, on whichever thread that is.
+		 */
+		TFunction<void()> OnPictures = []() {};
+	};
+
+	/**
 	 * A score to a music of three acts. Everything it shows tells its moment: the heads' light
 	 * comes up with it, their gobo is its act's number and their tilt the height they hang at.
 	 */
@@ -60,7 +90,7 @@ namespace
 		/**
 		 * Plays a music, the short one unless told otherwise.
 		 */
-		explicit FSmallScore(FMusic InPlayed = ShortMusic()) : Played(MoveTemp(InPlayed))
+		explicit FSmallScore(FMusic InPlayed = ShortMusic(), FSmallScoreExtras InExtras = {}) : Played(MoveTemp(InPlayed)), Extras(MoveTemp(InExtras))
 		{
 		}
 
@@ -107,6 +137,8 @@ namespace
 		 */
 		TArray<FScreenUseDrawing> PicturesFrom(const FScreenState& Screens, const FShowClock& Clock) const override
 		{
+			Extras.OnPictures();
+
 			return {{.Layers = {ScreenMoment::LayerAt({.Generator = EScreenGenerator::Gradient, .Palette = {Screens.Primary}}, Clock.Beat)}}};
 		}
 
@@ -126,6 +158,16 @@ namespace
 			State.Screens.Primary = State.Palette.Primary;
 			State.BafflesDown = 0.25;
 
+			if (Extras.ShotBeats > 0.0)
+			{
+				const double FiredAt = Played.SecondsAt(FMath::FloorToDouble(State.Clock.Beat / Extras.ShotBeats) * Extras.ShotBeats);
+				const FDeviceShot Shot{.bHasFired = true, .SinceFiredSeconds = FMath::Max(Seconds - FiredAt, 0.0), .DurationSeconds = 0.25};
+				State.Effects.Devices.Co2Jets[0] = {.bIsArmed = true, .Shot = Shot};
+				State.Effects.Devices.Confetti.bIsArmed = true;
+				State.Effects.Devices.Confetti.Pieces = 100;
+				State.Effects.Devices.Confetti.Shot = Shot;
+			}
+
 			return State;
 		}
 
@@ -134,6 +176,11 @@ namespace
 		 * The music.
 		 */
 		const FMusic Played;
+
+		/**
+		 * What it does beyond its rig.
+		 */
+		const FSmallScoreExtras Extras;
 	};
 
 	/**
@@ -205,6 +252,51 @@ namespace
 	{
 		return One.Fixtures == Other.Fixtures && One.Rails == Other.Rails && One.Flown == Other.Flown && One.Lasers == Other.Lasers && One.Strobes == Other.Strobes && One.PixelTubes == Other.PixelTubes && One.Crowd.StoodBeats == Other.Crowd.StoodBeats &&
 			   One.Show.Clock == Other.Show.Clock && One.Show.Screens == Other.Show.Screens && One.Picture == Other.Picture;
+	}
+
+	/**
+	 * Has a desk play on for a while, seconds, sixty frames to each.
+	 */
+	void PlayOn(FDesk& Desk, const double Seconds)
+	{
+		for (int32 Drawn = 0; Drawn < FMath::RoundToInt32(60.0 * Seconds); ++Drawn)
+		{
+			Desk.Advance(1.0 / 60.0);
+		}
+	}
+
+	/**
+	 * A plain picture on every LED panel that crosses in over eight beats from where its crossing starts.
+	 */
+	FPerihelionScreens CrossingIn(const EPerihelionScreenCrossingStart Start)
+	{
+		FPerihelionScreenUse Use;
+		FPerihelionScreenLayer& Layer = Use.Layers.AddDefaulted_GetRef();
+		Layer.Name = TEXT("Plain");
+		Layer.Generator = EPerihelionScreenGenerator::Gradient;
+		Layer.Beats = 0.0;
+		Use.Crossing.Kind = EPerihelionScreenCrossingKind::Cross;
+		Use.Crossing.Beats = 8.0;
+		Use.Crossing.Start = Start;
+
+		return {{Use}};
+	}
+
+	/**
+	 * A phaser that has the first head's light on for four beats and out for four.
+	 */
+	FPerihelionFixtures Blinking()
+	{
+		FPerihelionFixture Head;
+		Head.Id = 0;
+		FPerihelionNumberPhaser& Phaser = Head.Parameters.Dimmer.Phaser;
+		Phaser.Beats = 8.0;
+		Phaser.Steps.SetNum(2);
+		Phaser.Steps[0].Value = 1.0;
+		Phaser.Steps[0].Transition = 0.0;
+		Phaser.Steps[1].Transition = 0.0;
+
+		return {{Head}};
 	}
 }
 
@@ -317,6 +409,343 @@ void FPlaybackSpec::Define()
 		Desk.StartShow({.OpeningSeconds = Opening::LengthSeconds + 5.5});
 		TestEqual(TEXT("Rung out it is its own show, s"), Desk.Seconds(), 5.5, 1e-9);
 		TestEqual(TEXT("With its own light"), Desk.Targets().Fixtures[0].Dimmer, 0.5, 1e-9);
+	});
+
+	Describe(TEXT("A score of any length"), [this]() {
+		It(TEXT("plays to its end on the desk's steps and begins again on them"), [this]() {
+			for (const auto& [Seconds, Steps] : {TPair<double, int32>(211.37, 9301), TPair<double, int32>(900.0, 39600)})
+			{
+				// Acts that end long before the music does.
+				const TSharedRef<const FSmallScore> Long = MakeShared<FSmallScore>(FMusic({{.Beat = 0.0, .Tempo = 128.0}}, {{.Beats = 64}, {.Beats = 32}}, 16, Seconds));
+				TestEqual(FString::Printf(TEXT("The length of %.2f s, on a step"), Seconds), Long->LengthSeconds(), Steps / 44.0);
+
+				int32 OffStep = 0;
+
+				for (int32 Step = 0; Step < Steps; ++Step)
+				{
+					OffStep += Long->Wrapped((Step + Steps) / 44.0) == Step / 44.0 && Long->Wrapped((Step - Steps) / 44.0) == Step / 44.0 ? 0 : 1;
+				}
+
+				TestEqual(TEXT("Steps of the rounds before and after that lie off the first's"), OffStep, 0);
+
+				FDesk Desk(Long);
+				Desk.SetTransport({.Seconds = (Steps - 44) / 44.0});
+				PlayOn(Desk, 0.5);
+				TestEqual(TEXT("Half a second before its end the last act plays"), Desk.State().Act, 1);
+				PlayOn(Desk, 1.5);
+				TestEqual(TEXT("A second into the next round, s"), Desk.Seconds(), 1.0, 1e-9);
+
+				FDesk Jumped(Long);
+				Jumped.SetTransport({.Seconds = Desk.Seconds()});
+				TestTrue(TEXT("It shows there what a jump there shows"), AreAlike(Desk.Targets(), Jumped.Targets()));
+			}
+		});
+	});
+
+	Describe(TEXT("Another score, once it takes over"), [this]() {
+		It(TEXT("shows what a desk made with it shows, whether the show stands, plays or is frozen"), [this]() {
+			const TSharedRef<const IScoreSource> Next = MakeShared<FSmallScore>(FastMusic(), FSmallScoreExtras{.ShotBeats = 6.0});
+
+			for (const bool bIsPlaying : {false, true})
+			{
+				const TUniquePtr<FDesk> Desk = DeskAt(13.0, ChangingMusic());
+				Desk->SetTransport({.bIsPlaying = bIsPlaying});
+				PlayOn(*Desk, 1.51);
+				Desk->PlayScore(Next);
+
+				FDesk Made(Next);
+				Made.SetTransport({.Seconds = Desk->Seconds(), .bIsPlaying = bIsPlaying});
+
+				TestEqual(TEXT("The moment stays, s"), Desk->Seconds(), bIsPlaying ? 13.0 + 91.0 / 60.0 : 13.0, 1e-9);
+
+				for (int32 Look = 0; Look < 4; ++Look)
+				{
+					TestTrue(FString::Printf(TEXT("Alike after %d looks, %s"), Look, bIsPlaying ? TEXT("playing") : TEXT("standing")), AreAlike(Desk->Frame(), Made.Frame()) && AreAlike(Desk->Targets(), Made.Targets()));
+					TestTrue(TEXT("The next score plays"), &IPlaybackSource::Of(Desk->Targets().Show) == &Next.Get());
+					TestEqual(TEXT("How long its first jet has fired, s"), Desk->DeviceFirings().FiringsOf(0).EarlierOnSeconds, Made.DeviceFirings().FiringsOf(0).EarlierOnSeconds, 1e-9);
+					PlayOn(*Desk, 0.3);
+					PlayOn(Made, 0.3);
+				}
+			}
+
+			const TUniquePtr<FDesk> Frozen = DeskAt(13.0, ChangingMusic());
+			Frozen->Freeze();
+			Frozen->PlayScore(Next);
+			FDesk Made(Next);
+			Made.SetTransport({.Seconds = 13.0, .bIsPlaying = false});
+			Made.Freeze();
+			TestTrue(TEXT("Alike, frozen"), AreAlike(Frozen->Frame(), Made.Frame()));
+			const uint64 Revision = Frozen->Revision();
+			PlayOn(*Frozen, 0.5);
+			TestTrue(TEXT("It stays frozen"), Frozen->Revision() == Revision);
+		});
+
+		It(TEXT("comes in under the opening, which plays on with its name and into it"), [this]() {
+			const TSharedRef<const IScoreSource> Next = MakeShared<FSmallScore>(FastMusic());
+			const TSharedRef<const FWallName> Name = MakeShared<FWallName>();
+
+			// In the opening, and as its hit rings on in the show.
+			for (const double Seconds : {10.0, Opening::LengthSeconds + 1.0})
+			{
+				FDesk Desk(MakeShared<FSmallScore>(ChangingMusic()));
+				Desk.StartShow({.OpeningSeconds = Seconds});
+				PlayOn(Desk, 0.5);
+				const FShowMoment Before = Desk.Now();
+				const uint32 Jumps = Desk.Jumps();
+				Desk.PlayScore(Next);
+
+				FDesk Made(Next);
+				Made.StartShow({.OpeningSeconds = Before.OpeningSeconds});
+
+				TestTrue(TEXT("The opening's moment stays"), Desk.Now().OpeningSeconds == Before.OpeningSeconds && Desk.Now().Seconds == Before.Seconds);
+				TestTrue(TEXT("Its sound has nothing to follow"), Desk.Jumps() == Jumps);
+
+				for (int32 Look = 0; Look < 3; ++Look)
+				{
+					TestTrue(FString::Printf(TEXT("Alike from %.1f s, look %d"), Seconds, Look), AreAlike(Desk.Frame(), Made.Frame()) && AreAlike(Desk.Targets(), Made.Targets()));
+					PlayOn(Desk, 0.5);
+					PlayOn(Made, 0.5);
+				}
+			}
+
+			FPlayback Playback(MakeShared<FSmallScore>());
+			Playback.NameOpening(Name);
+			Playback.Play(Next);
+			TestTrue(TEXT("The name stays"), Playback.OpeningName() == Name);
+		});
+
+		It(TEXT("goes to its end where it is over by the moment that plays"), [this]() {
+			const TUniquePtr<FDesk> Desk = DeskAt(30.0, ChangingMusic());
+			const uint32 Jumps = Desk->Jumps();
+			Desk->PlayScore(MakeShared<FSmallScore>());
+
+			TestEqual(TEXT("On its last step, s"), Desk->Seconds(), 11.0 - 1.0 / 44.0, 1e-9);
+			TestEqual(TEXT("In its last act"), Desk->State().Act, 2);
+			TestTrue(TEXT("What plays along follows"), Desk->Jumps() != Jumps);
+
+			Desk->SetTransport({.bIsPlaying = true});
+			PlayOn(*Desk, 1.0);
+			TestEqual(TEXT("Played on it begins again, s"), Desk->Seconds(), 1.0 - 1.0 / 44.0, 1e-9);
+		});
+
+		It(TEXT("leaves what is held, the View and the flashes as they are"), [this]() {
+			const TUniquePtr<FDesk> Desk = DeskAt(5.0, ChangingMusic());
+			FPerihelionFixture Lit;
+			Lit.Id = 0;
+			Lit.Parameters.Dimmer = FPerihelionNumbers::Hard(0.9);
+			Desk->SetFixtures({{Lit}});
+			Desk->SetView({.View = EPerihelionView::Crane});
+			FPerihelionFlashes Flashes;
+			Flashes.bAreSoftened = true;
+			Desk->SetFlashes(Flashes);
+			Desk->PlayScore(MakeShared<FSmallScore>());
+
+			TestEqual(TEXT("The held light wins"), Desk->Targets().Fixtures[0].Dimmer, 0.9, 1e-9);
+			TestEqual(TEXT("Another head's is the next score's"), Desk->Targets().Fixtures[1].Dimmer, 5.0 / 11.0, 1e-9);
+			TestTrue(TEXT("The View"), Desk->View().View == EPerihelionView::Crane);
+			TestTrue(TEXT("Softened"), Desk->State().bAreFlashesSoftened);
+		});
+
+		It(TEXT("reads a held clock past its end as its last act, bar, phrase, beat and second, and keeps it"), [this]() {
+			const TSharedRef<const IScoreSource> First = MakeShared<FSmallScore>(ChangingMusic());
+			FDesk Desk(First);
+			FPerihelionShowParameters Held;
+			Held.Clock.Act = 63;
+			Held.Clock.Bar = 1124;
+			Held.Clock.Phrase = 4499;
+			Held.Clock.PhraseBeat = 4500.0;
+			Held.Clock.Beat = 4500.0;
+			Held.Clock.Seconds = 900.0;
+			Desk.SetShow(Held);
+
+			/**
+			 * Compares the clock the desk plays by to one.
+			 */
+			const auto TestClock = [this, &Desk](const TCHAR* const What, const FShowClock& Expected) {
+				const FShowClock Clock = Desk.Targets().Show.Clock;
+				TestEqual(FString::Printf(TEXT("%s: the act"), What), Clock.Act, Expected.Act);
+				TestEqual(FString::Printf(TEXT("%s: the bar"), What), Clock.Bar, Expected.Bar);
+				TestEqual(FString::Printf(TEXT("%s: the phrase"), What), Clock.Phrase, Expected.Phrase);
+				TestEqual(FString::Printf(TEXT("%s: the beats into it"), What), Clock.PhraseBeat, Expected.PhraseBeat);
+				TestEqual(FString::Printf(TEXT("%s: the beat"), What), Clock.Beat, Expected.Beat, 1e-9);
+				TestEqual(FString::Printf(TEXT("%s: the second"), What), Clock.Seconds, Expected.Seconds, 1e-9);
+				TestEqual(FString::Printf(TEXT("%s: the beat the performer moves on"), What), IPlaybackSource::Of(Desk.Targets().Show).Music().BeatAt(Clock.Seconds), Expected.Beat, 1e-9);
+			};
+
+			// Each a step before the end, where the music begins again, at its last tempo: 96, 240 and 128 beats a
+			// minute. Phrases of 8 beats in acts of 24, 20 and 32: three, three and four.
+			constexpr double Step = 1.0 / 44.0;
+			TestClock(TEXT("Three acts"), {.Seconds = 36.0 - Step, .Beat = 76.0 - 1.6 * Step, .Bar = 18, .Phrase = 9, .PhraseBeat = 8.0, .Act = 2});
+			Desk.PlayScore(MakeShared<FSmallScore>(FastMusic()));
+			TestClock(TEXT("One act"), {.Seconds = 40.0 - Step, .Beat = 160.0 - 4.0 * Step, .Bar = 39, .Phrase = 4, .PhraseBeat = 32.0, .Act = 0});
+			Desk.PlayScore(Score::BuiltIn());
+			TestClock(TEXT("The built-in score"), {.Seconds = 90.0 - Step, .Beat = 192.0 - 128.0 / 60.0 * Step, .Bar = 47, .Phrase = 11, .PhraseBeat = 16.0, .Act = 5});
+			Desk.PlayScore(First);
+			TestClock(TEXT("The first again"), {.Seconds = 36.0 - Step, .Beat = 76.0 - 1.6 * Step, .Bar = 18, .Phrase = 9, .PhraseBeat = 8.0, .Act = 2});
+		});
+
+		It(TEXT("runs up to its moment with a crossing as far in as it is there, and with one that waits not begun"), [this]() {
+			const TSharedRef<const IScoreSource> Next = MakeShared<FSmallScore>(FastMusic());
+
+			for (const TPair<EPerihelionScreenCrossingStart, double>& Case : {TPair<EPerihelionScreenCrossingStart, double>(EPerihelionScreenCrossingStart::Now, 0.25), TPair<EPerihelionScreenCrossingStart, double>(EPerihelionScreenCrossingStart::Phrase, 0.0)})
+			{
+				FHeldScreens Screens(MakeShared<FSmallScore>(ChangingMusic()));
+				Screens.Hold(CrossingIn(Case.Key), FScreenPresets(), 10.0);
+				Screens.PlayOver(Next, 12.0, 20.0);
+				Screens.RunUpTo(20.0);
+
+				// The run-up to beat 20 begins before the music's start.
+				for (const double Beat : {156.0, 0.0, 12.0, 20.0})
+				{
+					TestEqual(FString::Printf(TEXT("How far it is in on beat %.0f"), Beat), Screens.StatesAt(Beat)[0].Crossed, Case.Value, 1e-9);
+				}
+
+				Screens.RunUpTo(22.0);
+				TestEqual(TEXT("On beat 19 on the way to beat 22"), Screens.StatesAt(19.0)[0].Crossed, Case.Value, 1e-9);
+				TestEqual(TEXT("On beat 21"), Screens.StatesAt(21.0)[0].Crossed, Case.Value > 0.0 ? Case.Value + 0.125 : 0.0, 1e-9);
+
+				Screens.RunUpTo({});
+				TestEqual(TEXT("On beat 20, once the run-up has ended"), Screens.StatesAt(20.0)[0].Crossed, Case.Value, 1e-9);
+				TestEqual(TEXT("On beat 12 a round later"), Screens.StatesAt(12.0)[0].Crossed, 1.0, 1e-9);
+			}
+		});
+
+		It(TEXT("leaves a person's eye used to the show as it is, and not to a picture that has yet to come in"), [this]() {
+			const TSharedRef<const IScoreSource> Next = MakeShared<FSmallScore>(FastMusic());
+			const TUniquePtr<FDesk> Bare = DeskAt(5.0, ChangingMusic());
+			Bare->PlayScore(Next);
+			const TUniquePtr<FDesk> Desk = DeskAt(5.0, ChangingMusic());
+			Desk->SetScreens(CrossingIn(EPerihelionScreenCrossingStart::Now));
+			Desk->PlayScore(Next);
+			TestTrue(TEXT("Every View is as far open as without it"), Desk->Frame().OpenStops == Bare->Frame().OpenStops);
+
+			// Frozen, the desk runs up to its moment again with each command.
+			for (FDesk* const Each : {Desk.Get(), Bare.Get()})
+			{
+				Each->Freeze();
+				Each->SetFlashes({});
+			}
+
+			TestTrue(TEXT("And so once it is frozen and takes a command"), Desk->Frame().OpenStops == Bare->Frame().OpenStops);
+
+			Desk->SetTransport({.Seconds = 15.0, .bIsPlaying = false});
+			Bare->SetTransport({.Seconds = 15.0, .bIsPlaying = false});
+			TestFalse(TEXT("And as far once it has been in for long"), Desk->Frame().OpenStops == Bare->Frame().OpenStops);
+		});
+
+		It(TEXT("leaves a crossing in that ends in a long frame over the end of its round"), [this]() {
+			FPerihelionScreens Crossing = CrossingIn(EPerihelionScreenCrossingStart::Now);
+			Crossing.Uses[0].Crossing.Beats = 24.0;
+			FHeldScreens Screens(MakeShared<FSmallScore>(ChangingMusic()));
+			Screens.Hold(Crossing, FScreenPresets(), 0.0);
+			// A tenth in, it has 21.6 of the music's 22 beats to go.
+			Screens.PlayOver(MakeShared<FSmallScore>(), 2.4, 5.0);
+
+			for (const TPair<double, double>& Frame : {TPair<double, double>(11.0, 0.35), TPair<double, double>(4.5, 0.1 + 21.5 / 24.0), TPair<double, double>(5.5, 1.0), TPair<double, double>(10.0, 1.0)})
+			{
+				Screens.Settle(Frame.Key);
+				TestEqual(FString::Printf(TEXT("How far it is in on beat %.1f"), Frame.Key), Screens.StatesAt(Frame.Key)[0].Crossed, Frame.Value, 1e-9);
+			}
+		});
+
+		It(TEXT("brings in a crossing that is longer than it, over the rounds that takes"), [this]() {
+			FPerihelionScreens Long = CrossingIn(EPerihelionScreenCrossingStart::Now);
+			Long.Uses[0].Crossing.Beats = 64.0;
+			const TUniquePtr<FDesk> Desk = DeskAt(5.0, ChangingMusic());
+			Desk->SetScreens(Long);
+			// Its 22 beats last eleven seconds, so the crossing takes three rounds.
+			Desk->PlayScore(MakeShared<FSmallScore>());
+			Desk->SetTransport({.bIsPlaying = true});
+
+			for (const double Crossed : {0.25, 0.5, 0.75})
+			{
+				PlayOn(*Desk, 8.0);
+				TestEqual(FString::Printf(TEXT("After %.0f s"), 32.0 * Crossed), Desk->State().Screens[0].Crossed, Crossed, 1e-6);
+			}
+
+			PlayOn(*Desk, 8.1);
+			TestEqual(TEXT("At its end"), Desk->State().Screens[0].Crossed, 1.0);
+			PlayOn(*Desk, 11.0);
+			TestEqual(TEXT("A round later"), Desk->State().Screens[0].Crossed, 1.0);
+		});
+
+		It(TEXT("has a crossing and a held phaser go on by its beat"), [this]() {
+			// Asked for on beat 10 and two of its eight beats in, on beat 12.
+			const TUniquePtr<FDesk> Desk = DeskAt(5.0, ChangingMusic());
+			Desk->SetScreens(CrossingIn(EPerihelionScreenCrossingStart::Now));
+			Desk->SetFixtures(Blinking());
+			Desk->SetTransport({.Seconds = 6.0, .bIsPlaying = false});
+			TestEqual(TEXT("Before, a quarter in"), Desk->State().Screens[0].Crossed, 0.25, 1e-9);
+			TestEqual(TEXT("The head is out on beat 12"), Desk->Targets().Fixtures[0].Dimmer, 0.0, 1e-9);
+
+			Desk->PlayScore(MakeShared<FSmallScore>(FastMusic()));
+			TestEqual(TEXT("As far in"), Desk->State().Screens[0].Crossed, 0.25, 1e-9);
+			TestEqual(TEXT("The head is lit on beat 24"), Desk->Targets().Fixtures[0].Dimmer, 1.0, 1e-9);
+
+			Desk->SetTransport({.Seconds = 6.5, .bIsPlaying = false});
+			TestEqual(TEXT("Two beats of the new music on, half in"), Desk->State().Screens[0].Crossed, 0.5, 1e-9);
+			Desk->SetTransport({.Seconds = 7.5, .bIsPlaying = false});
+			TestEqual(TEXT("In after six"), Desk->State().Screens[0].Crossed, 1.0, 1e-9);
+			TestEqual(TEXT("The head is out on beat 30"), Desk->Targets().Fixtures[0].Dimmer, 0.0, 1e-9);
+		});
+
+		It(TEXT("has a crossing that waits begin where its own phrase does"), [this]() {
+			// Asked for at beat 41 of the first music, whose next phrase would begin on beat 44, at 20 s.
+			const TUniquePtr<FDesk> Desk = DeskAt(18.875, ChangingMusic());
+			Desk->SetScreens(CrossingIn(EPerihelionScreenCrossingStart::Phrase));
+			Desk->PlayScore(MakeShared<FSmallScore>(FastMusic()));
+
+			for (const TPair<double, double>& Moment : {TPair<double, double>(23.9, 0.0), TPair<double, double>(25.0, 0.5)})
+			{
+				Desk->SetTransport({.Seconds = Moment.Key, .bIsPlaying = false});
+				TestEqual(FString::Printf(TEXT("How far it is in at %.1f s"), Moment.Key), Desk->State().Screens[0].Crossed, Moment.Value, 1e-9);
+			}
+		});
+
+		It(TEXT("leaves nothing of the confetti and the shots of the one before"), [this]() {
+			FDesk Desk(MakeShared<FSmallScore>(ChangingMusic(), FSmallScoreExtras{.ShotBeats = 6.0}));
+			Desk.SetTransport({.Seconds = 5.0});
+			PlayOn(Desk, 2.0);
+			TestTrue(TEXT("Confetti lies there"), Desk.Frame().Show.Effects.Devices.Confetti.Shot.bHasFired);
+			TestTrue(TEXT("The jet has fired"), Desk.DeviceFirings().FiringsOf(0).EarlierOnSeconds > 0.0);
+
+			Desk.PlayScore(MakeShared<FSmallScore>(FastMusic()));
+			const FEffectDevicesState Devices = Desk.Frame().Show.Effects.Devices;
+			TestFalse(TEXT("Confetti after it"), Devices.Confetti.Shot.bHasFired || Devices.Confetti.Earlier.bHasFired);
+			TestEqual(TEXT("How long the jet fired in the new show, s"), Desk.DeviceFirings().FiringsOf(0).EarlierOnSeconds, 0.0);
+		});
+
+		It(TEXT("lets a look ahead over the one before end, which holds on to that until then"), [this]() {
+			const FEventRef HasBegun;
+			const FEventRef MayGoOn;
+			std::atomic<bool> bShouldHold = false;
+			TSharedPtr<const IScoreSource> First = MakeShared<FSmallScore>(ChangingMusic(), FSmallScoreExtras{.OnPictures = [&HasBegun, &MayGoOn, &bShouldHold]() {
+				if (!IsInGameThread() && bShouldHold.exchange(false))
+				{
+					HasBegun->Trigger();
+					MayGoOn->Wait();
+				}
+			}});
+			const TWeakPtr<const IScoreSource> Watched = First;
+			FDesk Desk(First.ToSharedRef());
+			First.Reset();
+			Desk.SetTransport({.Seconds = 5.0});
+			Desk.AwaitForecast();
+
+			bShouldHold = true;
+			Desk.SetScreens(CrossingIn(EPerihelionScreenCrossingStart::Now));
+			HasBegun->Wait();
+			const TSharedRef<const IScoreSource> Next = MakeShared<FSmallScore>(FastMusic());
+			Desk.PlayScore(Next);
+			PlayOn(Desk, 0.1);
+			TestTrue(TEXT("The desk shows the next score"), &IPlaybackSource::Of(Desk.Frame().Show) == &Next.Get());
+			TestTrue(TEXT("The look still has the first"), Watched.IsValid());
+
+			MayGoOn->Trigger();
+			Desk.AwaitForecast();
+			TestFalse(TEXT("Anything has the first once the look has ended"), Watched.IsValid());
+			TestTrue(TEXT("The forecast is the next score's"), Desk.State().FlashForecast != EPerihelionFlashForecast::Looking);
+		});
 	});
 
 	Describe(TEXT("A score whose tempo changes under uneven acts"), [this]() {

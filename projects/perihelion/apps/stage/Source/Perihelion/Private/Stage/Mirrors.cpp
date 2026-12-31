@@ -9,6 +9,8 @@
 #include "PerihelionScreenUse.h"
 #include "RigLayout.h"
 #include "Score.h"
+#include "Score/Music.h"
+#include "Score/PlaybackSource.h"
 #include "ScreenContent.h"
 
 namespace Perihelion::Mirrors
@@ -328,6 +330,21 @@ namespace Perihelion::Mirrors
 		}
 
 		/**
+		 * Has a clock that is held past the end of the music that plays read as the music's last act, bar, phrase and
+		 * so on: it was held over a longer one, or by the limits, which are wider than any music. Its time and its
+		 * beat are those of the last step, since the end itself is where the music begins again.
+		 */
+		void KeepWithin(const FMusic& Music, FShowClock& Clock)
+		{
+			Clock.Seconds = Clock.Seconds < Music.LengthSeconds() ? Clock.Seconds : Music.LastSeconds();
+			Clock.Beat = Clock.Beat < Music.EndBeat() ? Clock.Beat : Music.BeatAt(Music.LastSeconds());
+			Clock.Bar = FMath::Min(Clock.Bar, Music.LastBar());
+			Clock.Phrase = FMath::Min(Clock.Phrase, Music.LastPhrase());
+			Clock.PhraseBeat = FMath::Min(Clock.PhraseBeat, static_cast<double>(Music.PhraseBeats()));
+			Clock.Act = FMath::Min(Clock.Act, Music.LastAct());
+		}
+
+		/**
 		 * Writes a held effect over playback's; one fired at a held
 		 * start runs from it on the show time, as long as it lasts.
 		 */
@@ -430,6 +447,7 @@ namespace Perihelion::Mirrors
 		Lay(Held.Clock.Phrase, State.Clock.Phrase);
 		Lay(Held.Clock.PhraseBeat, State.Clock.PhraseBeat);
 		Lay(Held.Clock.Act, State.Clock.Act);
+		KeepWithin(IPlaybackSource::Of(State).Music(), State.Clock);
 		// An act held without its beat has no last bar to cross into the next over.
 		State.bIsActHeld = Held.Clock.Act.IsSet() && !Held.Clock.Beat.IsSet();
 

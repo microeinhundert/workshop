@@ -435,11 +435,11 @@ Over the WebSocket a drawing is stored by its own message, since an `http` messa
 
 ## A session with the Opening
 
-Version 12, sent from Node to a game started with `npm run unreal:game -- --warned` (Unreal 5.9.0, 28 December 2026), in one run. The answer to `GetApi` is given as version 12 words it and was not sent again. The state's other fields are written as `…` where the answer before has them:
+Version 12, sent from Node to a game started with `npm run unreal:game -- --warned` (Unreal 5.9.0, 28 December 2026), in one run. The answer to `GetApi` is given as version 13 words it and was not sent again. The state's other fields are written as `…` where the answer before has them:
 
 ```json
 GetApi {}
-→ 200 {"ReturnValue":{"Version":12,"WebSocketMessages":["stage.subscribe","stage.unsubscribe","stage.setScreenDrawings"]}}
+→ 200 {"ReturnValue":{"Version":13,"WebSocketMessages":["stage.subscribe","stage.unsubscribe","stage.setScreenDrawings"]}}
 GetState {}
 → 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":5.1292066492140291,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":10.942307518323263,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":0.068478167057037354,"G":0.49102085828781128,"B":1}},{"Name":"Accent","Color":{"R":0.1441284716129303,"G":0.015996292233467102,"B":1}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
 StartShow {"Command":{"Artist":{"Artist":"Nova Kestrel"},"bHasOpening":true}}

@@ -1,4 +1,4 @@
-import { ColourPreset, DrawingName, FixtureGroup, isPaletteName, LayerName, Level, LightColour, PresetName, ScreenDrawing, ScreenPreset, ScreenPresetName, SvgText } from '@microeinhundert/perihelion-remote-control';
+import { ColourPreset, DrawingName, FixtureGroup, isPaletteName, LayerName, Level, LightColour, MOST_BEATS, PresetName, ScreenDrawing, ScreenPreset, ScreenPresetName, SvgText } from '@microeinhundert/perihelion-remote-control';
 import { Arbitrary, Array, Equivalence, Option, Predicate, Schema, String, Struct } from 'effect';
 
 import { ActId, actOf } from '#src/shared/model/act.ts';
@@ -6,7 +6,7 @@ import type { Lane } from '#src/shared/model/lane.ts';
 import type { Look } from '#src/shared/model/look.ts';
 import { valuesNamed } from '#src/shared/model/named-values.ts';
 import { Score, SCORE_VERSION } from '#src/shared/model/score.ts';
-import { MOST_BEATS, WholeBeats } from '#src/shared/model/show-time.ts';
+import { WholeBeats } from '#src/shared/model/show-time.ts';
 import { Song } from '#src/shared/model/song.ts';
 import { STAGE_PARTS } from '#src/shared/model/stage-parts.ts';
 import { anyLane } from '#tests/helpers/any-lanes.ts';

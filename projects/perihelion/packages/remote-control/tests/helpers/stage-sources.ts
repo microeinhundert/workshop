@@ -167,6 +167,7 @@ const sourceTexts = Effect.all(
     opening: readModule('Private', 'Score', 'Opening.h'),
     personality: readModule('Public', 'FixturePersonality.h'),
     score: readModule('Public', 'Score.h'),
+    scoreLimits: readModule('Private', 'Score', 'ScoreLimits.h'),
     screenContent: readModule('Public', 'ScreenContent.h'),
     screenDefaults: readModule('Private', 'Stage', 'ScreenDefaults.cpp'),
     screenDrawingLook: readModule('Public', 'ScreenDrawingLook.h'),

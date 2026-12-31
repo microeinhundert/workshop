@@ -51,11 +51,11 @@ interface RangeChange {
 const RANGE_CHANGES: readonly RangeChange[] = [
   {
     change: {
-      file: 'commandRanges',
-      from: 'FastestTempo = 300.0',
-      to: 'FastestTempo = 400.0',
+      file: 'scoreLimits',
+      from: 'MostActs = 64',
+      to: 'MostActs = 32',
     },
-    differences: ['SetShow.Command.Clock.Tempo: the stage takes 0 to 400, the client 0 to 300'],
+    differences: ['SetShow.Command.Clock.Act: the stage takes 0 to 31, the client 0 to 63'],
     what: 'changed constant',
   },
   {
@@ -125,7 +125,7 @@ const RANGE_CHANGES: readonly RangeChange[] = [
       to: 'Ranged(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle)',
     },
     differences: Array.cartesianWith(LAYER_PLACES, ['Effects', 'Mask.Effects'], (place, effects) => {
-      return `${place}.${effects}[].Beats: the stage takes 0.25 to 192, the client 0, or 0.25 to 192`;
+      return `${place}.${effects}[].Beats: the stage takes 0.25 to 4500, the client 0, or 0.25 to 4500`;
     }),
     what: '0 beside a range taken away',
   },

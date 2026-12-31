@@ -55,7 +55,7 @@ describe('functionPage', () => {
     return Effect.gen(function* () {
       const text = yield* pageOf('SetScreenPresets');
 
-      assert.match(text, /\| `Beats` \| 0, or 0\.25 to 192 \| \[its generator’s\]\(#values-of-generator\) \|/u);
+      assert.match(text, /\| `Beats` \| 0, or 0\.25 to 4500 \| \[its generator’s\]\(#values-of-generator\) \|/u);
       assert.include(text, '| `FloorGrid` | 12 | 4 | 0.5 | 0.3 | 0.1 |');
       assert.include(text, '| `FloorGrid` | 0 | 3 | 0.4 | 0.4 | 0.3 |');
     });

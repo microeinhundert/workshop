@@ -53,11 +53,12 @@ namespace Perihelion
 		}
 
 		/**
-		 * How long after a beat of the music a crossing begins, beats: none where it may begin there.
+		 * How long after a beat of the music a crossing begins, beats: none where it may begin there, and at the
+		 * latest until the music's end, which begins a beat, a bar and a phrase wherever it falls.
 		 */
 		double WaitFrom(const FMusic& Music, const double Beat, const EPerihelionScreenCrossingStart Start)
 		{
-			return FMath::Max(StartFrom(Music, Beat - SameBeat, Start) - Beat, 0.0);
+			return FMath::Max(FMath::Min(StartFrom(Music, Beat - SameBeat, Start), Music.EndBeat()) - Beat, 0.0);
 		}
 
 		/**
@@ -73,9 +74,68 @@ namespace Perihelion
 	{
 	}
 
+	void FHeldScreens::PlayOver(TSharedRef<const IScoreSource> Score, const double Before, const double Now)
+	{
+		Settle(Before);
+
+		for (FPicture& Picture : Pictures)
+		{
+			const bool bIsWaiting = Picture.GoneAt(Source->Music(), Before) < -SameBeat;
+			Picture.CrossedBefore = Picture.CrossedAt(Source->Music(), Before);
+			Picture.Wait = bIsWaiting ? WaitFrom(Score->Music(), Now, Picture.Asked.Crossing.Start) : 0.0;
+			Picture.CountedFrom = Now;
+		}
+
+		Source = MoveTemp(Score);
+	}
+
+	void FHeldScreens::RunUpTo(const TOptional<double> Beat)
+	{
+		for (FPicture& Picture : Pictures)
+		{
+			Picture.RunUpTo = Beat;
+		}
+	}
+
 	void FHeldScreens::LetGo()
 	{
 		Pictures.Reset();
+	}
+
+	double FHeldScreens::FPicture::SinceAt(const FMusic& Music, const double Beat) const
+	{
+		// The show begins again after its last beat, so a moment before the
+		// command is one a whole show later, by when the use has come in.
+		const double LoopBeats = Music.EndBeat();
+		const double Since = FMath::Fmod(Beat - CountedFrom + LoopBeats, LoopBeats);
+
+		return Since > LoopBeats - CommandSlack ? 0.0 : Since;
+	}
+
+	double FHeldScreens::FPicture::GoneAt(const FMusic& Music, const double Beat) const
+	{
+		const double Since = SinceAt(Music, Beat);
+		// What a run-up passes comes before its end, so a beat that seems to come after that is one before the command.
+		const bool bIsBefore = RunUpTo && Since > SinceAt(Music, *RunUpTo) + SameBeat;
+
+		return (bIsBefore ? 0.0 : Since) - Wait;
+	}
+
+	void FHeldScreens::FPicture::CountOn(const FMusic& Music, const double Beat)
+	{
+		const double LoopBeats = Music.EndBeat();
+		const double Gone = GoneAt(Music, Beat);
+		const double Ending = Wait + (1.0 - CrossedBefore) * FMath::Max(Asked.Crossing.Beats, 0.0);
+
+		// The quarter it is to end before leaves the show room for a long frame, which would else step over that.
+		if (bHasComeIn || Ending < 0.75 * LoopBeats || Gone + Wait < LoopBeats / 4.0)
+		{
+			return;
+		}
+
+		CrossedBefore = CrossedAt(Music, Beat);
+		Wait = FMath::Max(-Gone, 0.0);
+		CountedFrom = Beat;
 	}
 
 	double FHeldScreens::FPicture::CrossedAt(const FMusic& Music, const double Beat) const
@@ -85,19 +145,14 @@ namespace Perihelion
 			return 1.0;
 		}
 
-		// The show begins again after its last beat, so a moment before the
-		// command is one a whole show later, by when the use has come in.
-		const double LoopBeats = Music.BeatCount();
-		double Since = FMath::Fmod(Beat - AskedAt + LoopBeats, LoopBeats);
-		Since = Since > LoopBeats - CommandSlack ? 0.0 : Since;
-		const double Gone = Since - WaitFrom(Music, AskedAt, Asked.Crossing.Start);
+		const double Gone = GoneAt(Music, Beat);
 
 		if (Asked.Crossing.Kind == EPerihelionScreenCrossingKind::Cut || Asked.Crossing.Beats <= 0.0)
 		{
 			return Gone >= -SameBeat ? 1.0 : 0.0;
 		}
 
-		return FMath::Clamp(Gone / Asked.Crossing.Beats, 0.0, 1.0);
+		return FMath::Min(CrossedBefore + FMath::Max(Gone, 0.0) / Asked.Crossing.Beats, 1.0);
 	}
 
 	bool FHeldScreens::FPicture::Covers(const int32 Panel) const
@@ -126,7 +181,7 @@ namespace Perihelion
 			return;
 		}
 
-		FPicture Picture{.Asked = Use, .Layers = LayersOf(Presets.StackOf(Use), Use), .AskedAt = Beat};
+		FPicture Picture{.Asked = Use, .Layers = LayersOf(Presets.StackOf(Use), Use), .CountedFrom = Beat, .Wait = WaitFrom(Source->Music(), Beat, Use.Crossing.Start)};
 
 		for (const FSelectedPlace& Pick : Selections::Of(RigOrder::PanelsOf(Use.Surfaces), Use.Selection))
 		{
@@ -238,6 +293,7 @@ namespace Perihelion
 			FPicture& Picture = Settled.Add_GetRef(*Showing.Picture);
 			Picture.Panels = MoveTemp(Showing.Panels);
 			Picture.bHasComeIn = Showing.Crossed >= 1.0;
+			Picture.CountOn(Source->Music(), Beat);
 		}
 
 		Pictures = MoveTemp(Settled);

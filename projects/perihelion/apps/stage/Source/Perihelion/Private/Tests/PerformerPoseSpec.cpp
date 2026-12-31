@@ -8,6 +8,7 @@
 #include "PerihelionCrowd.h"
 #include "PerihelionPerformer.h"
 #include "PropsLayout.h"
+#include "Score/Music.h"
 #include "StageSpace.h"
 #include "Tests/BuiltInMusic.h"
 
@@ -148,6 +149,16 @@ void FPerformerPoseSpec::Define()
 			TestTrue(TEXT("Act 1, beat 16"), PerformerMotion::Decide(BuiltInMusic(), 32.0 + 16.0, FollowsMusic).Hands != EPerihelionPerformerMove::HandUp);
 			TestTrue(TEXT("Act 3, beat 16"), PerformerMotion::Decide(BuiltInMusic(), 96.0 + 16.0, FollowsMusic).Hands == EPerihelionPerformerMove::HandUp);
 			TestTrue(TEXT("Act 0, beat 16, held still"), PerformerMotion::Decide(BuiltInMusic(), 16.0, Still).Hands != EPerihelionPerformerMove::HandUp);
+		});
+
+		It(TEXT("keep the hand up through what is left after the last whole beat of a music that ends in a cheer"), [this]() {
+			// At 120 beats a minute it ends on beat 16.6.
+			const FMusic Short({{.Beat = 0.0, .Tempo = 120.0}}, {{.Beats = 32, .Energy = 0.7, .bIsCheered = true}}, 16, 8.3);
+
+			for (const double Late : {15.9, 16.3})
+			{
+				TestTrue(FString::Printf(TEXT("Beat %.1f"), Late), PerformerMotion::Decide(Short, Late, FollowsMusic).Hands == EPerihelionPerformerMove::HandUp);
+			}
 		});
 
 		It(TEXT("hold the same pose at the same time"), [this]() {

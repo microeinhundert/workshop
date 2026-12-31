@@ -41,8 +41,9 @@ struct PERIHELION_API FPerihelionScreenLayerParameters
 	FPerihelionNumbers PaletteShift;
 
 	/**
-	 * How many beats one cycle takes, 0.25 to 192, or 0 for a picture that stands still. A change carries on from where
-	 * the cycle is. A number that divides 192 runs through the show's loop without a step.
+	 * How many beats one cycle takes, 0.25 to 4500, or 0 for a picture that stands
+	 * still. A change carries on from where the cycle is. A number that divides the
+	 * show's beats, 192 in the built-in one, runs through its loop without a step.
 	 */
 	UPROPERTY()
 	TOptional<double> Beats;

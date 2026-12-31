@@ -1,7 +1,5 @@
-import { between, Level } from '@microeinhundert/perihelion-remote-control';
+import { between, Level, LONGEST_SHOW } from '@microeinhundert/perihelion-remote-control';
 import { Schema } from 'effect';
-
-import { LONGEST_SHOW } from '#src/shared/model/show-time.ts';
 
 /**
  * A time in a Track, seconds from the start of its sound.

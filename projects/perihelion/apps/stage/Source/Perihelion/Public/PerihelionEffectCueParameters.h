@@ -20,7 +20,7 @@ struct PERIHELION_API FPerihelionEffectCueParameters
 	TOptional<bool> bIsRunning;
 
 	/**
-	 * The show time it fires at, seconds, 0 up to 90.
+	 * The show time it fires at, seconds, 0 up to 900.
 	 */
 	UPROPERTY()
 	TOptional<double> StartSeconds;

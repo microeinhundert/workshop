@@ -1,4 +1,4 @@
-export { ActId, MOST_ACTS, showBeats } from '#src/shared/model/act.ts';
+export { ActId, showBeats } from '#src/shared/model/act.ts';
 
 export { ClipId } from '#src/shared/model/clip.ts';
 
@@ -16,6 +16,6 @@ export type { DocumentPath } from '#src/shared/model/refusal.ts';
 
 export { type Act, Score, SCORE_VERSION, scoreFor } from '#src/shared/model/score.ts';
 
-export { BEATS_PER_BAR, ClipBeats, FadeBeats, FASTEST_TEMPO, LONGEST_SHOW, MOST_BEATS, OffsetBeats, ShowBeat, SLOWEST_TEMPO, WholeBeats } from '#src/shared/model/show-time.ts';
+export { ClipBeats, FadeBeats, OffsetBeats, ShowBeat, SLOWEST_TEMPO, WholeBeats } from '#src/shared/model/show-time.ts';
 
 export { TrackId } from '#src/shared/model/track-id.ts';

@@ -1,30 +1,10 @@
-import { between } from '@microeinhundert/perihelion-remote-control';
+import { between, MOST_BEATS } from '@microeinhundert/perihelion-remote-control';
 import { Schema } from 'effect';
-
-/**
- * How many beats the Stage counts as a bar: the sound of a Track starts within the first.
- */
-export const BEATS_PER_BAR = 4;
-
-/**
- * The longest a Show plays, seconds: fifteen minutes.
- */
-export const LONGEST_SHOW = 900;
 
 /**
  * The slowest tempo a Grid takes, beats a minute.
  */
 export const SLOWEST_TEMPO = 20;
-
-/**
- * The fastest tempo a Grid takes, beats a minute.
- */
-export const FASTEST_TEMPO = 300;
-
-/**
- * The most beats of a Show: the longest one's at the fastest tempo.
- */
-export const MOST_BEATS = (LONGEST_SHOW * FASTEST_TEMPO) / 60;
 
 /**
  * The shortest a Clip lasts, beats: a sixty-fourth note.

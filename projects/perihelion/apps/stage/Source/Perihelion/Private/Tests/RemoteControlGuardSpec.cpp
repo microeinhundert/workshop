@@ -647,6 +647,19 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("StartShow"), With(TEXT("7")), TEXT("Command.Announcement is no ID: 64 digits, 0 to 9 and a to f."));
 		});
 
+		It(TEXT("take a clock and an effect at any moment of the longest score, and refuse one past it"), [this]() {
+			TestTaken(TEXT("SetShow"), TEXT("{\"Command\": {\"Clock\": {\"Seconds\": {\"Seconds\": 600}, \"Beat\": {\"Beat\": 4500}, \"Bar\": {\"Bar\": 1124}, \"Phrase\": {\"Phrase\": 4499}, \"PhraseBeat\": {\"PhraseBeat\": 4500}, \"Act\": {\"Act\": 63}}, "
+											"\"Effects\": {\"Flames\": {\"StartSeconds\": {\"StartSeconds\": 700}, \"DurationSeconds\": {\"DurationSeconds\": 900}, \"Elapsed\": {\"Elapsed\": 900}}}}}"));
+
+			for (const TPair<const TCHAR*, const TCHAR*>& Past : {TPair<const TCHAR*, const TCHAR*>(TEXT("Seconds"), TEXT("901")), TPair<const TCHAR*, const TCHAR*>(TEXT("Beat"), TEXT("4501")), TPair<const TCHAR*, const TCHAR*>(TEXT("Bar"), TEXT("1125")),
+					 TPair<const TCHAR*, const TCHAR*>(TEXT("Phrase"), TEXT("4500")), TPair<const TCHAR*, const TCHAR*>(TEXT("PhraseBeat"), TEXT("4501")), TPair<const TCHAR*, const TCHAR*>(TEXT("Act"), TEXT("64"))})
+			{
+				TestRefusedField(TEXT("SetShow"), FString::Printf(TEXT("{\"Command\": {\"Clock\": {\"%s\": {\"%s\": %s}}}}"), Past.Key, Past.Key, Past.Value), FString::Printf(TEXT("Command.Clock.%s"), Past.Key));
+			}
+
+			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Effects\": {\"Flames\": {\"StartSeconds\": {\"StartSeconds\": 901}}}}}"), TEXT("Command.Effects.Flames.StartSeconds is 901, outside 0 to 900."));
+		});
+
 		It(TEXT("write a large number out, so one just past its bound does not read as the bound"), [this]() {
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Effects\": {\"ConfettiPieces\": {\"ConfettiPieces\": 1000001}}}}"), TEXT("Command.Effects.ConfettiPieces is 1000001, outside 0 to 1000000."));
 		});
@@ -894,7 +907,7 @@ void FRemoteControlGuardSpec::Define()
 
 			const TPair<const TCHAR*, const TCHAR*> Refused[] = {
 				{TEXT("\"Beats\": {\"Beats\": 0.1}"), TEXT("Beats")},
-				{TEXT("\"Beats\": {\"Beats\": 193}"), TEXT("Beats")},
+				{TEXT("\"Beats\": {\"Beats\": 4501}"), TEXT("Beats")},
 				{TEXT("\"Seed\": {\"Seed\": -1}"), TEXT("Seed")},
 				{TEXT("\"Segments\": {\"Values\": [1]}"), TEXT("Segments.Values[0]")},
 				{TEXT("\"Count\": {\"Values\": [0]}"), TEXT("Count.Values[0]")},
@@ -911,7 +924,7 @@ void FRemoteControlGuardSpec::Define()
 				TestRefusedField(TEXT("SetScreens"), Drawing(Field.Key), FString::Printf(TEXT("Command.Uses[0].Layers[0].%s"), Field.Value));
 			}
 
-			TestRefused(TEXT("SetScreens"), Drawing(TEXT("\"Beats\": {\"Beats\": 0.1}")), TEXT("Command.Uses[0].Layers[0].Beats is 0.1, neither 0 nor in 0.25 to 192."));
+			TestRefused(TEXT("SetScreens"), Drawing(TEXT("\"Beats\": {\"Beats\": 0.1}")), TEXT("Command.Uses[0].Layers[0].Beats is 0.1, neither 0 nor in 0.25 to 4500."));
 		});
 
 		It(TEXT("hold an effect to what its kind reads and to four in a layer"), [this]() {

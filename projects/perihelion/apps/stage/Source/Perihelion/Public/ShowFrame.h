@@ -137,7 +137,7 @@ namespace Perihelion
 	struct FShowClock
 	{
 		/**
-		 * The show time, seconds from the score's start, 0 to 90 (the score loops).
+		 * The show time, seconds from the score's start, 0 to its length (the score loops).
 		 */
 		double Seconds = 0.0;
 
@@ -147,7 +147,7 @@ namespace Perihelion
 		double Tempo = 0.0;
 
 		/**
-		 * The beat, counted from 0 at the start, with its fraction: 0 to 192.
+		 * The beat, counted from 0 at the start, with its fraction: 0 to 192 in the built-in score.
 		 */
 		double Beat = 0.0;
 
@@ -158,22 +158,23 @@ namespace Perihelion
 		double Pulse = 0.0;
 
 		/**
-		 * The bar (4 beats), 0 to 47.
+		 * The bar (4 beats), 0 to 47 in the built-in score.
 		 */
 		int32 Bar = 0;
 
 		/**
-		 * The phrase (16 beats), 0 to 11: each starts with its act's look and ends with an answer cue.
+		 * The phrase; those of the built-in score, 0 to 11, have
+		 * 16 beats and start with their act's look and end with an answer cue.
 		 */
 		int32 Phrase = 0;
 
 		/**
-		 * The beats into the phrase, 0 to 16; its answer cue runs from beat 8.
+		 * The beats into the phrase; the built-in score's answer cue runs from beat 8.
 		 */
 		double PhraseBeat = 0.0;
 
 		/**
-		 * The act (32 beats), 0 to 5.
+		 * The act; those of the built-in score, 0 to 5, have 32 beats.
 		 */
 		int32 Act = 0;
 

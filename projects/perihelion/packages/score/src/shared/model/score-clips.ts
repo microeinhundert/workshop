@@ -1,3 +1,4 @@
+import { MOST_BEATS } from '@microeinhundert/perihelion-remote-control';
 import { Array, HashSet, Number, Tuple } from 'effect';
 
 import { type ActId, type Lasting, showBeats } from '#src/shared/model/act.ts';
@@ -5,7 +6,7 @@ import { endOf, type Span } from '#src/shared/model/clip-order.ts';
 import type { ClipId, Placed } from '#src/shared/model/clip.ts';
 import type { LaneId } from '#src/shared/model/lane.ts';
 import { type DocumentPath, type Refusal, refusalsOf, refusedBy, refusedUnless, type Rule } from '#src/shared/model/refusal.ts';
-import { BEAT_TOLERANCE, MOST_BEATS } from '#src/shared/model/show-time.ts';
+import { BEAT_TOLERANCE } from '#src/shared/model/show-time.ts';
 
 /**
  * The most Clips of a Score.

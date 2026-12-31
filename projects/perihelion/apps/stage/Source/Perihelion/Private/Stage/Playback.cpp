@@ -14,6 +14,18 @@ namespace Perihelion
 		check(LengthSeconds() > 0.0 && LengthSeconds() == ShowSteps::MomentOf(ShowSteps::Nearest(LengthSeconds())));
 	}
 
+	void FPlayback::Play(TSharedRef<const IScoreSource> Score)
+	{
+		TSharedPtr<const FWallName> Name = OpeningName();
+		*this = FPlayback(MoveTemp(Score));
+		NameOpening(MoveTemp(Name));
+	}
+
+	FShowMoment FPlayback::Within(const FShowMoment& Moment) const
+	{
+		return Moment.Seconds < LengthSeconds() ? Moment : FShowMoment{.Seconds = ScoreSource->Music().LastSeconds()};
+	}
+
 	void FPlayback::NameOpening(TSharedPtr<const FWallName> Name)
 	{
 		OpeningSource = MakeShared<FOpeningSource>(ScoreSource, MoveTemp(Name));

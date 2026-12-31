@@ -22,6 +22,17 @@ namespace Perihelion
 		explicit FPlayback(TSharedRef<const IScoreSource> InScore);
 
 		/**
+		 * Plays another score from now on, which the opening leads into with the name it shows.
+		 */
+		void Play(TSharedRef<const IScoreSource> Score);
+
+		/**
+		 * Where a moment of another score lies in this one: at the same, or on
+		 * its last step where it has ended by then, and the opening with it.
+		 */
+		FShowMoment Within(const FShowMoment& Moment) const;
+
+		/**
 		 * Has the opening show a name on the LED wall, or none.
 		 */
 		void NameOpening(TSharedPtr<const FWallName> Name);

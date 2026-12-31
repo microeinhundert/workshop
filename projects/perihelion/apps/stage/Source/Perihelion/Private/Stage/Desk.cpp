@@ -72,6 +72,27 @@ namespace Perihelion
 		++Changes;
 	}
 
+	void FDesk::PlayScore(TSharedRef<const IScoreSource> Score)
+	{
+		const double Before = BeatNow();
+		Playback.Play(Score);
+		const FShowMoment Moment = Playback.Within(Now());
+		Transport.Seconds = Moment.Seconds;
+		OpeningSeconds = Moment.OpeningSeconds;
+		Programmer.PlayOver(MoveTemp(Score), Before, BeatNow());
+		Confetti.Clear();
+
+		// The opening's sound is the same under every score, and a jump would silence it.
+		if (!OpeningSeconds)
+		{
+			++JumpCount;
+		}
+
+		PreRoll();
+		LookAheadAnew();
+		++Changes;
+	}
+
 	void FDesk::StartShow(const FShowMoment& From, TSharedPtr<const FWallName> Name, FString Announcement)
 	{
 		Playback.NameOpening(MoveTemp(Name));
@@ -762,10 +783,12 @@ namespace Perihelion
 		TArray<FShowFrame> Run;
 		Run.SetNum(Last - First + 1);
 		RunUpPictures.SetNum(Run.Num());
+		Programmer.RunUpTo(BeatNow());
 		ParallelFor(Run.Num(), [this, &Run, &Moment, First](const int32 Step) {
 			const double Clock = MomentOf(First + Step);
 			Run[Step] = AskedAt(Playback.MomentAt(Moment, Clock), FDeviceSeconds(Clock), RunUpPictures[Step]);
 		});
+		Programmer.RunUpTo({});
 
 		Target(MoveTemp(Run[0]));
 		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.

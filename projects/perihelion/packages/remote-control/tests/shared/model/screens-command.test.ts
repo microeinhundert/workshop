@@ -89,7 +89,7 @@ const REFUSED_FIELDS = [
   { field: '["palette"][0]', given: '{"palette": [{"red": 0, "green": 0, "blue": 1, "preset": "Key"}]}', problem: 'no such field', wrong: 'a colour by its channels and a preset' },
   { field: '["width"]["values"]', given: '{"width": {"values": [0, 1]}}', problem: 'at most 1', wrong: 'two values of one picture' },
   { field: '["phases"]', given: '{"width": {"phaser": {"phases": [0, 360], "steps": [{"value": 0}, {"value": 1}]}}}', problem: 'at most 1', wrong: 'two phases of one picture' },
-  { field: '["beats"]', given: '{"beats": 0.1}', problem: '0.25 to 192', wrong: 'beats under a quarter' },
+  { field: '["beats"]', given: '{"beats": 0.1}', problem: '0.25 to 4500', wrong: 'beats under a quarter' },
   { field: '["segments"]', given: '{"segments": 1}', problem: '2 to 24', wrong: 'one segment' },
   { field: '["effects"][0]', given: '{"effects": [{"amount": 1}]}', problem: '', wrong: 'an effect of no kind' },
   { field: '["amount"]', given: '{"effects": [{"kind": "warp", "amount": 3}]}', problem: '0 to 2', wrong: 'an amount past what the kind takes' },

@@ -36,7 +36,7 @@ struct PERIHELION_API FPerihelionStageState
 	double OpeningSecondsLeft = 0.0;
 
 	/**
-	 * The transport's moment in the show, seconds, from 0 up to 90; 0 all through the opening.
+	 * The transport's moment in the show, seconds, from 0 up to the score's length; 0 all through the opening.
 	 */
 	UPROPERTY()
 	double Seconds = 0.0;
@@ -60,13 +60,13 @@ struct PERIHELION_API FPerihelionStageState
 	double Tempo = 0.0;
 
 	/**
-	 * The beat the looks stand on, from 0 up to 192: the programmed clock's, or the transport's.
+	 * The beat the looks stand on, from 0 up to the score's last: the programmed clock's, or the transport's.
 	 */
 	UPROPERTY()
 	double Beat = 0.0;
 
 	/**
-	 * The act the stage plays, 0 to 5: the programmed clock's, or the transport's.
+	 * The act the stage plays, counted from 0: the programmed clock's, or the transport's.
 	 */
 	UPROPERTY()
 	int32 Act = 0;

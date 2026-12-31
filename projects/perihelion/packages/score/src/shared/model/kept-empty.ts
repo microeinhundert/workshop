@@ -1,9 +1,9 @@
-import { between } from '@microeinhundert/perihelion-remote-control';
+import { between, MOST_BEATS } from '@microeinhundert/perihelion-remote-control';
 import { Array, Function, Option, Order, Schema } from 'effect';
 
 import { endOf, type Span } from '#src/shared/model/clip-order.ts';
 import { type Refusal, refusalsOf, refusedBy, refusedUnless } from '#src/shared/model/refusal.ts';
-import { BEAT_TOLERANCE, MOST_BEATS, ShowBeat } from '#src/shared/model/show-time.ts';
+import { BEAT_TOLERANCE, ShowBeat } from '#src/shared/model/show-time.ts';
 
 /**
  * The most spans of a Lane.

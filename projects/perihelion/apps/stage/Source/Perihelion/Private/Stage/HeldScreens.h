@@ -25,6 +25,18 @@ namespace Perihelion
 		explicit FHeldScreens(TSharedRef<const IScoreSource> InScore = Score::BuiltIn());
 
 		/**
+		 * Goes on over another score, from a beat of the one that played to a beat of that one: a crossing that has
+		 * begun carries on from as far as it has come, and one that waits begins where the new music lets it.
+		 */
+		void PlayOver(TSharedRef<const IScoreSource> Score, double Before, double Now);
+
+		/**
+		 * Takes the beats asked about from now on for those that lead up to one, until told none: a crossing that is
+		 * counted from one of them stands before it as it does there, where it would else have come in a show ago.
+		 */
+		void RunUpTo(TOptional<double> Beat);
+
+		/**
 		 * Lets go of all it holds.
 		 */
 		void LetGo();
@@ -110,14 +122,47 @@ namespace Perihelion
 			TArray<int32> LaidOn;
 
 			/**
-			 * The beat of the show its command came at.
+			 * The beat of the show its crossing is counted from: the one its command came at,
+			 * the one another score came in at since, or a later one in a music too short for it.
 			 */
-			double AskedAt = 0.0;
+			double CountedFrom = 0.0;
+
+			/**
+			 * How many beats after that it begins to come in.
+			 */
+			double Wait = 0.0;
+
+			/**
+			 * How far it had come in by then, 0 to 1.
+			 */
+			double CrossedBefore = 0.0;
+
+			/**
+			 * The beat that the beats asked about lead up to, while the desk runs up to one.
+			 */
+			TOptional<double> RunUpTo;
 
 			/**
 			 * Whether it has come in whole.
 			 */
 			bool bHasComeIn = false;
+
+			/**
+			 * How many beats after the one it is counted from a beat
+			 * of the music that plays is, 0 up to the music's end.
+			 */
+			double SinceAt(const FMusic& Music, double Beat) const;
+
+			/**
+			 * How many beats after its wait a beat of the music that plays is; under 0 while it waits.
+			 */
+			double GoneAt(const FMusic& Music, double Beat) const;
+
+			/**
+			 * Counts a crossing that the music is too short for from a later beat, with
+			 * what it has come in for by then: it goes on when the music begins again.
+			 */
+			void CountOn(const FMusic& Music, double Beat);
 
 			/**
 			 * How far it has come in at a beat of the music that plays, 0 to 1.

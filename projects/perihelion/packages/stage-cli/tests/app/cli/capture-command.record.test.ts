@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 
 import { withCapture } from '#tests/helpers/agent-runs.ts';
 import { recordOf } from '#tests/helpers/capture-records.ts';
-import { runStage } from '#tests/helpers/stage-runs.ts';
+import { flagRefused, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
  * What the record of a capture taken with the given flags says of where and when it was taken.
@@ -29,6 +30,23 @@ layer(NodeServices.layer, {
         seconds: 42.6,
         view: 'in-crowd',
       });
+    });
+  });
+
+  it.effect('never names a second the built-in Score does not reach, which the capture refuses before anything runs', () => {
+    return Effect.gen(function* () {
+      const { lines, result } = yield* runStage(['capture', '--time', '200']);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        flagRefused(['stage', 'capture'], {
+          expected: 'Expected 0 to 90',
+          option: 'time',
+          value: '200',
+        }),
+      );
+      assert.deepStrictEqual(lines, []);
     });
   });
 

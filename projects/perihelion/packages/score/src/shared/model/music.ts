@@ -1,11 +1,10 @@
-import { between, Level } from '@microeinhundert/perihelion-remote-control';
+import { between, Level, LONGEST_SHOW } from '@microeinhundert/perihelion-remote-control';
 import { Array, Number, Option, Schema } from 'effect';
 
 import { formatVersion } from '#src/shared/model/format-version.ts';
 import { Grid, trackSecondsAt } from '#src/shared/model/grid.ts';
 import { Onset } from '#src/shared/model/onset.ts';
 import { refusalsOf, refusedBy, refusedUnless } from '#src/shared/model/refusal.ts';
-import { LONGEST_SHOW } from '#src/shared/model/show-time.ts';
 import { TrackId } from '#src/shared/model/track-id.ts';
 
 /**

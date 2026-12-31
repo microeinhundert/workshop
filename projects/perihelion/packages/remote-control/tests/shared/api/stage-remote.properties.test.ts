@@ -35,9 +35,9 @@ const UNREADABLE_PROPERTIES: readonly {
   },
   {
     answer: {
-      Seconds: 91,
+      Seconds: 901,
     },
-    message: String.concat('Remote Control answered Seconds with a body the client cannot read: ', unexpectedAt(['Seconds'], '0 to 90')),
+    message: String.concat('Remote Control answered Seconds with a body the client cannot read: ', unexpectedAt(['Seconds'], '0 to 900')),
     property: 'Seconds',
   },
 ];
