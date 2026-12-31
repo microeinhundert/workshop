@@ -1,6 +1,6 @@
-import { Function, HashMap, Match, Number, Option, Struct } from 'effect';
+import { Array, Function, HashMap, Match, Number, Option, Struct } from 'effect';
 
-import { writesOf } from '#src/features/comparing/model/correction.ts';
+import { callsOf } from '#src/features/comparing/model/correction.ts';
 import { correctionsOf } from '#src/features/comparing/model/corrections.ts';
 import type { GithubRecord, GithubState } from '#src/features/comparing/model/github-record.ts';
 import type { SavedDashboard } from '#src/features/comparing/model/saved-documents.ts';
@@ -128,7 +128,7 @@ const stored = (page: SharedPage, { github, saved }: Knowledge) => {
   return Option.match(found, {
     onNone: Function.constant(page),
     onSome: (corrections) => {
-      return afterCall(page, writesOf(corrections));
+      return Array.reduce(callsOf(corrections), page, afterCall);
     },
   });
 };

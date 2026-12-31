@@ -73,17 +73,35 @@ const writesBeside = ({ number, record, state }: Mill) => {
 
 describe('A pull request that is merged', () => {
   it('goes from the list while another stays in it', () => {
-    assert.deepStrictEqual(writesBeside({
-      number: 13, record: OPEN, state: 'waiting' }), ['delete merges/oven', 'set log/merged-12']);
+    assert.deepStrictEqual(
+      writesBeside({
+        number: 13,
+        record: OPEN,
+        state: 'waiting',
+      }),
+      ['delete merges/oven', 'set log/merged-12'],
+    );
   });
 
   it('is only marked where the list would be bare, which the page takes for lost', () => {
-    assert.deepStrictEqual(writesBeside({
-      number: 13, record: MERGED, state: 'merged' }), ['update merges/oven', 'set log/merged-12']);
+    assert.deepStrictEqual(
+      writesBeside({
+        number: 13,
+        record: MERGED,
+        state: 'merged',
+      }),
+      ['update merges/oven', 'set log/merged-12'],
+    );
   });
 
   it('is in the log once, though two merges of the page name it', () => {
-    assert.deepStrictEqual(writesBeside({
-      number: 12, record: MERGED, state: 'ready' }), ['update merges/mill', 'set log/merged-12', 'update merges/oven']);
+    assert.deepStrictEqual(
+      writesBeside({
+        number: 12,
+        record: MERGED,
+        state: 'ready',
+      }),
+      ['update merges/mill', 'set log/merged-12', 'update merges/oven'],
+    );
   });
 });

@@ -3,9 +3,9 @@ import { Command, Flag } from 'effect/cli';
 
 import { trialFlag } from '#src/app/cli/trial-flag.ts';
 import { comparison } from '#src/features/comparing/lib/comparison.ts';
-import { type Correction, writesOf } from '#src/features/comparing/model/correction.ts';
+import { callsOf, type Correction } from '#src/features/comparing/model/correction.ts';
 import { pageIdOf } from '#src/shared/api/page-id.ts';
-import { databaseCallTexts } from '#src/shared/model/database-call.ts';
+import { databaseCallText } from '#src/shared/model/database-call.ts';
 import type { PageId } from '#src/shared/model/page-id.ts';
 
 /**
@@ -19,19 +19,22 @@ const savedFile = (collection: string) => {
  * Prints the calls that put everything right that can be put right.
  */
 const printWrites = Effect.fnUntraced(function* (corrections: readonly Correction[], slug: PageId) {
-  const writes = writesOf(corrections);
+  const calls = callsOf(corrections);
 
-  if (Array.isReadonlyArrayEmpty(writes)) {
+  if (Array.isReadonlyArrayEmpty(calls)) {
     return yield* Console.error('Nothing to store.');
   }
 
-  const calls = yield* databaseCallTexts(writes, slug);
-
   return yield* Effect.forEach(
     calls,
-    (call) => {
-      return Console.log(call);
-    },
+    Effect.fnUntraced(function* (ops) {
+      const text = yield* databaseCallText({
+        ops,
+        slug,
+      });
+
+      yield* Console.log(text);
+    }),
     {
       concurrency: 1,
       discard: true,
