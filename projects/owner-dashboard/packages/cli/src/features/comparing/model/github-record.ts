@@ -16,6 +16,11 @@ const IssueRecordSchema = Schema.Struct({
 });
 
 /**
+ * What GitHub knows of an issue.
+ */
+export type IssueRecord = typeof IssueRecordSchema.Type;
+
+/**
  * What GitHub knows of a pull request.
  */
 const PullRequestRecordSchema = Schema.Struct({
@@ -32,7 +37,7 @@ export type PullRequestRecord = typeof PullRequestRecordSchema.Type;
 /**
  * What GitHub knows under a number: an issue or a pull request.
  */
-export const GithubRecordSchema = Schema.Union([IssueRecordSchema, PullRequestRecordSchema]);
+export const GithubRecordSchema = Schema.Union([IssueRecordSchema, PullRequestRecordSchema]).pipe(Schema.toTaggedUnion('__typename'));
 
 /**
  * What GitHub knows under a number: an issue or a pull request.

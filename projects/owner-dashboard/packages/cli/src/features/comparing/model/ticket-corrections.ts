@@ -2,7 +2,7 @@ import { StreamFieldsSchema, TicketSchema } from '@microeinhundert/owner-dashboa
 import { Array, Function, HashMap, Option, Schema, Struct } from 'effect';
 
 import type { Correction } from '#src/features/comparing/model/correction.ts';
-import type { GithubRecord, GithubState } from '#src/features/comparing/model/github-record.ts';
+import { type GithubRecord, GithubRecordSchema, type GithubState, type IssueRecord } from '#src/features/comparing/model/github-record.ts';
 import type { SavedDocument } from '#src/features/comparing/model/saved-documents.ts';
 
 /**
@@ -33,6 +33,18 @@ const readStoredTickets = Schema.decodeUnknownOption(StoredTicketsSchema);
 const TAKEN = 'in-progress';
 
 /**
+ * Whether a record is an issue that a session has taken.
+ */
+const isTaken = (record: GithubRecord): record is IssueRecord => {
+  return (
+    GithubRecordSchema.guards.Issue(record) &&
+    Array.some(record.labels.nodes, ({ name }) => {
+      return name === TAKEN;
+    })
+  );
+};
+
+/**
  * How far an issue is, in the words of the page.
  */
 const progressOf = (record: GithubRecord): 'done' | 'waiting' | 'working' => {
@@ -40,13 +52,7 @@ const progressOf = (record: GithubRecord): 'done' | 'waiting' | 'working' => {
     return 'done';
   }
 
-  const isTaken =
-    record.__typename === 'Issue' &&
-    Array.some(record.labels.nodes, ({ name }) => {
-      return name === TAKEN;
-    });
-
-  if (isTaken) {
+  if (isTaken(record)) {
     return 'working';
   }
 
