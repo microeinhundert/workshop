@@ -10,9 +10,9 @@ import { type SourceText, tokenAt } from '#src/features/sources/model/source-tex
 
 /**
  * The words that keep a function of a named namespace to its file, or give it its body in every file that includes it:
- * such a definition is no definition of what a header declares.
+ * such a definition is no definition of what a header declares, nor is one for another language (`extern "C"`).
  */
-const OWN_FUNCTION_WORDS = ['consteval', 'constexpr', 'inline', 'static', 'template'];
+const OWN_FUNCTION_WORDS = ['consteval', 'constexpr', 'extern', 'inline', 'static', 'template'];
 
 /**
  * What tells a function outside a type from another: its scope, its name and how many parameters it takes.
