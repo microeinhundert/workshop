@@ -37,6 +37,18 @@ Main.test('takes a mouse press on the box alone', async ({ args, canvas, userEve
   await expect(args.onPress).toHaveBeenCalledOnce();
 });
 
+Main.test('is found where it is seen, by a finger that explores the screen', async ({ canvas }) => {
+  const box = canvas.getByRole('checkbox');
+  const { bottom, left, right, top } = box.getBoundingClientRect();
+  const found = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+
+  await expect(box.getBoundingClientRect().toJSON()).toMatchObject({
+    height: 24,
+    width: 24,
+  });
+  await expect(found).toBe(box);
+});
+
 /**
  * Done.
  */

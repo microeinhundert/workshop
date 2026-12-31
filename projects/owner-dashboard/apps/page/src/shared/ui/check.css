@@ -1,8 +1,11 @@
+.check-field {
+  flex: none;
+}
+
 .check {
   block-size: var(--target);
   cursor: pointer;
   display: grid;
-  flex: none;
   inline-size: var(--target);
 
   /**
@@ -10,33 +13,53 @@
    */
   margin: calc((var(--mark-size) - var(--target)) / 2);
   place-items: center;
+  position: relative;
+
+  /**
+   * React Aria keeps the real control on one hidden pixel, with a style of its own on the element around it. Here it
+   * lies over the whole box and cannot be seen, so that a finger that explores with a screen reader finds it.
+   */
+  > :has(> input) {
+    block-size: auto !important;
+    clip: auto !important;
+    clip-path: none !important;
+    inline-size: auto !important;
+    inset: 0;
+    margin: 0 !important;
+    opacity: 0;
+  }
+
+  input {
+    block-size: 100%;
+    cursor: pointer;
+    display: block;
+    inline-size: 100%;
+    margin: 0;
+  }
 }
 
 .check-box {
-  appearance: none;
   background: var(--color-surface);
   block-size: var(--mark-size);
   border: var(--stroke-control) solid var(--color-line-strong);
   border-radius: var(--radius-mark);
-  cursor: pointer;
   display: grid;
   inline-size: var(--mark-size);
-  margin: 0;
   place-items: center;
   transition:
     background-color var(--time-answer),
     border-color var(--time-answer);
 
-  .check:hover & {
+  .check[data-hovered] & {
     border-color: var(--color-ink);
   }
 
-  &:focus-visible {
+  .check[data-focus-visible] & {
     outline: var(--stroke-focus) solid var(--color-focus);
     outline-offset: var(--stroke-focus);
   }
 
-  &:checked {
+  .check[data-selected] & {
     background: var(--color-working);
     border-color: var(--color-working);
 
