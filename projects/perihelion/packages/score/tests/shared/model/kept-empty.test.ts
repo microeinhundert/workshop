@@ -98,6 +98,16 @@ describe('The beats that a Lane keeps empty', () => {
     });
   });
 
+  it.effect('may be shorter than the shortest Clip, as a small trim leaves them', () => {
+    return Effect.gen(function* () {
+      const json = keeping([Tuple.make(7.97, 0.03)], [Tuple.make(0, 7.97)]);
+
+      const { lanes } = yield* Schema.decodeUnknownEffect(Score, STRICT)(json);
+
+      assert.strictEqual(lanes[0]?.keptEmpty?.length, 1);
+    });
+  });
+
   it.effect('may touch the Clips on both sides, to within a rounding', () => {
     return Effect.gen(function* () {
       const json = keeping([Tuple.make(3.999, 4.002), Tuple.make(16, 16)], [Tuple.make(0, 4), Tuple.make(8, 8)]);

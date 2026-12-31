@@ -1,8 +1,9 @@
+import { between } from '@microeinhundert/perihelion-remote-control';
 import { Array, Function, Option, Order, Schema } from 'effect';
 
 import { endOf, type Span } from '#src/shared/model/clip-order.ts';
 import { type Refusal, refusalsOf, refusedBy, refusedUnless } from '#src/shared/model/refusal.ts';
-import { BEAT_TOLERANCE, ClipBeats, ShowBeat } from '#src/shared/model/show-time.ts';
+import { BEAT_TOLERANCE, MOST_BEATS, ShowBeat } from '#src/shared/model/show-time.ts';
 
 /**
  * The most spans of a Lane.
@@ -10,10 +11,15 @@ import { BEAT_TOLERANCE, ClipBeats, ShowBeat } from '#src/shared/model/show-time
 const MOST_SPANS = 1024;
 
 /**
+ * How long a span is, beats. It may be shorter than any Clip, since a person may trim one by less.
+ */
+const SpanBeats = Schema.Finite.check(between(BEAT_TOLERANCE, MOST_BEATS));
+
+/**
  * Beats of a Lane that a person took a Clip from.
  */
 const KeptSpan = Schema.Struct({
-  lengthBeats: ClipBeats.annotate({
+  lengthBeats: SpanBeats.annotate({
     description: 'How long the span is, beats.',
   }),
   startBeat: ShowBeat.annotate({

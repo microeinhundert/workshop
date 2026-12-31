@@ -30,11 +30,11 @@ A program does not bring back what a person removed. The Score keeps only the pl
 
 - **kept-empty**: If a person takes a Clip away from some beats of a Lane, the editor adds these beats to the `KeptEmpty` of the Lane. To delete, move, trim or shorten a Clip all do this. A program writes no Clip there. It adds no Lane that plays the same (`Kind`, and `Group`, `Bank`, `Gap` or `Surfaces`) and has a Clip there.
 - **same-idea**: A program also does not write the removed Clip in another way, such as in a Lane that is there already. No comparison shows this, so tell a model what was removed.
-- **kept-empty-ends**: Spans that touch or overlap become one. If a person lays a Clip on such beats, they leave the span. The editor also lets a person give the spans of an Act back to the program.
+- **kept-empty-ends**: Spans that touch or overlap become one. A span shorter than 0.002 beats is left out. If a person lays a Clip on such beats, they leave the span. The editor also lets a person give the spans of an Act back to the program.
 - **removed-lane**: To delete a Lane, the editor removes its Clips, and keeps the Lane with the whole Show as one span. It may hide such a Lane.
 - **removed-names**: If a person removes a preset, a drawing, a stored position or a Look, its name goes into `ByHand.Removed`. A program brings nothing of that kind under that name, and gives a part from a library the name that it has there. If a person uses the name again, it leaves the list. If the list is full, the editor asks the person which names to give back.
 - **removed-in-use**: What is in use cannot go alone. The editor puts another part in its place, or removes the Clips that use it too, as **kept-empty** says.
-- **renamed**: If a person renames a part, the editor changes each use of the name, and marks the part but not the Clips. The old name goes into `ByHand.Removed`.
+- **renamed**: If a person renames a part, the editor changes each use of the name, and marks the part but not the Clips. The old name goes into `ByHand.Removed`, but not if only its capitals changed.
 - **undone**: To undo a change also undoes its marks, spans and names. Keep the Score from before the change, because a joined span cannot be divided again.
 - **kept-empty-in-order**, **changed-names-are-there**, **removed-names-are-gone**: What the Schema refuses: spans that touch, are out of order, lie under a Clip or end after the Show; a changed name that the Score does not have; and a removed name that it does have.
 

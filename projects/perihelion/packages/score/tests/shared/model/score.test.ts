@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { unexpectedAt } from '@microeinhundert/test-kit';
-import { Effect, Schema } from 'effect';
+import { Effect, pipe, Schema, String } from 'effect';
 
-import { scoreFor } from '#src/shared/model/score.ts';
+import { Score, scoreFor } from '#src/shared/model/score.ts';
 import { TrackId } from '#src/shared/model/track-id.ts';
 import { ruledAt, scoreRefusal, STRICT } from '#tests/helpers/refusals.ts';
 import { actJson, apronClip, apronScore, scoreJson, TRACK } from '#tests/helpers/score-json.ts';
@@ -49,7 +49,7 @@ const REFUSED = [
         Title: '',
       },
     }),
-    refusal: unexpectedAt(['Song', 'Title'], '1 to 200 characters'),
+    refusal: unexpectedAt(['Song', 'Title'], '1 to 255 characters'),
     what: 'a song without a title',
   },
 ];
@@ -60,6 +60,25 @@ describe('A Score', () => {
       const message = yield* scoreRefusal(json);
 
       assert.strictEqual(message, refusal);
+    });
+  });
+
+  it.effect('takes the longest name of a file as its title, whose accents the Mac writes as characters of their own', () => {
+    return Effect.gen(function* () {
+      const title = pipe('é', String.repeat(255), String.normalize('NFD'));
+
+      const { song } = yield* Schema.decodeUnknownEffect(
+        Score,
+        STRICT,
+      )(
+        scoreJson({
+          Song: {
+            Title: title,
+          },
+        }),
+      );
+
+      assert.strictEqual(song.title, title);
     });
   });
 

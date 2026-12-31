@@ -53,7 +53,7 @@ export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserEntry, LaserI
 
 export { LightColour } from '#src/shared/model/light-colour.ts';
 
-export { atLeast, between, upToLength } from '#src/shared/model/measure-range.ts';
+export { atLeast, between, upToComposedLength } from '#src/shared/model/measure-range.ts';
 
 export { PassBeats, StepWidth } from '#src/shared/model/phaser.ts';
 
