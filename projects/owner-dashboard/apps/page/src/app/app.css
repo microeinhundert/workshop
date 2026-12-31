@@ -30,5 +30,6 @@ body {
   color: var(--color-ink);
   font: var(--text-body) / var(--line-body) var(--font-face);
   margin: 0;
+  overflow-wrap: break-word;
   overflow-x: clip;
 }

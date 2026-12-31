@@ -11,16 +11,6 @@
       - 'link "Open 34, the pull request of: The basket keeps its bread"':
         - /url: https://github.com/microeinhundert/workshop/pull/34
         - text: Open 34
-- region "At a glance":
-  - term: You are needed next
-  - definition: Today, 14:00 to 16:00
-  - definition: Pictures of cakes, to merge.
-  - term: The whole line is done
-  - definition: Tomorrow afternoon to tomorrow evening
-  - definition: Four sessions are left, one after another.
-  - term: Weekly budget
-  - definition: 41% used
-  - definition: It lasts until Sunday.
 - navigation "Parts of the dashboard":
   - link "Merge 2":
     - /url: "#merges"
@@ -32,6 +22,16 @@
     - /url: "#map"
   - link "Log":
     - /url: "#log"
+- region "At a glance":
+  - term: You are needed next
+  - definition: Today, 14:00 to 16:00
+  - definition: Pictures of cakes, to merge.
+  - term: The whole line is done
+  - definition: Tomorrow afternoon to tomorrow evening
+  - definition: Four sessions are left, one after another.
+  - term: Weekly budget
+  - definition: 41% used
+  - definition: It lasts until Sunday.
 - main:
   - region "Merge":
     - heading "Merge" [level=2]

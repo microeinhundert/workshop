@@ -50,3 +50,31 @@ Main.test('opens with the keyboard and keeps the focus', async ({ canvas }) => {
 Main.test('takes a mouse press on its words alone', async ({ canvas }) => {
   await expect(canvas.getByRole('button').getBoundingClientRect().height).toBeLessThanOrEqual(24);
 });
+
+/**
+ * A label that takes more than one line, with a word that is wider than its place.
+ */
+export const LongLabel = meta.story({
+  args: {
+    label: 'Show what was written about the Bestellannahmeschlusszeitenverschiebungsankündigungsformular',
+  },
+  decorators: [
+    (Story) => {
+      return (
+        <div
+          style={{
+            inlineSize: 240,
+          }}
+        >
+          <Story />
+        </div>
+      );
+    },
+  ],
+  name: 'Long label',
+  tags: ['picture'],
+});
+
+LongLabel.test('stays in its place', async ({ canvas }) => {
+  await expect(canvas.getByRole('button').getBoundingClientRect().width).toBeLessThanOrEqual(240);
+});

@@ -45,7 +45,7 @@ const logItem = ({ at, id, links, text }: LogEntry, now: DateTime.Zoned) => {
  */
 export const LogSection = ({ entries, now }: LogSectionProps): ReactElement => {
   return (
-    <Section anchor="log" title="Log">
+    <Section anchor="log" lead={Option.none()} title="Log">
       <ShortenedList
         entries={Array.map(newestFirst(entries, Struct.get('at')), (entry) => {
           return logItem(entry, now);

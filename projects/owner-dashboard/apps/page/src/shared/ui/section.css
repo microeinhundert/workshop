@@ -5,3 +5,9 @@
   line-height: var(--line-heading);
   margin-block: 0 var(--space-word);
 }
+
+.section-lead {
+  color: var(--color-ink-quiet);
+  margin-block: 0 var(--space-word);
+  max-inline-size: var(--text-width);
+}

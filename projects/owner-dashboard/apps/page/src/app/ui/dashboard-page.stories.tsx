@@ -155,6 +155,10 @@ Main.test('keeps free at the top what the menu covers, where a link leads to a p
   });
 });
 
+Main.test('leads to each part before it tells what the owner plans with', async ({ canvas }) => {
+  await expect(canvas.getByRole('navigation').compareDocumentPosition(canvas.getByText('Weekly budget'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
 /**
  * On a phone, where a time stands over what happened.
  */
