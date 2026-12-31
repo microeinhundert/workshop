@@ -1,8 +1,8 @@
 name: Save the task results
 description: >-
-  Saves the results `vp run` added since `restore-task-results`. Run it with `if: ${{ !cancelled() }}`: also after a
-  failed step, so that the tasks that passed do not run again (the runner keeps no result of one that failed), and not
-  after a cancelled run, which a newer one replaces.
+  Saves the results `vp run` added since `restore-task-results`. Run it unless the job was cancelled: also after a failed
+  step, so that the tasks that passed do not run again (the runner keeps no result of one that failed), and not after a
+  cancelled run, which a newer one replaces.
 
 # A task that adds a result writes the runner's database. A run the restored entry answered for in full uploads nothing,
 # nor does a job that failed before the restore.
