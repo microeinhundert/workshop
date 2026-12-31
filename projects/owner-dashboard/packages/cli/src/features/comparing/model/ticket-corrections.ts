@@ -1,4 +1,4 @@
-import { StreamFieldsSchema, TicketSchema } from '@microeinhundert/owner-dashboard-documents';
+import { StreamFieldsSchema, TicketSchema, type TicketState } from '@microeinhundert/owner-dashboard-documents';
 import { Array, Function, HashMap, Option, Schema, Struct } from 'effect';
 
 import type { Correction } from '#src/features/comparing/model/correction.ts';
@@ -30,7 +30,7 @@ const readStoredTickets = Schema.decodeUnknownOption(StoredTicketsSchema);
 /**
  * How far an issue is, in the words of the page.
  */
-const progressOf = (record: GithubRecord): 'done' | 'waiting' | 'working' => {
+const progressOf = (record: GithubRecord): TicketState => {
   if (!isOpen(record)) {
     return 'done';
   }
@@ -43,24 +43,37 @@ const progressOf = (record: GithubRecord): 'done' | 'waiting' | 'working' => {
 };
 
 /**
+ * How far an issue is.
+ */
+interface Progress {
+  readonly issue: number;
+  readonly state: TicketState;
+}
+
+/**
  * A ticket as it is stored, with how far it is by GitHub where the page says something else.
  */
 interface JudgedTicket {
-  readonly progress: Option.Option<string>;
+  readonly progress: Option.Option<Progress>;
   readonly ticket: Schema.JsonObject;
 }
 
 /**
  * How far a ticket is by GitHub; none where the page says the same, or one of both cannot be read.
  */
-const otherProgress = (ticket: Schema.JsonObject, records: GithubRecords) => {
+const otherProgress = (ticket: Schema.JsonObject, records: GithubRecords): Option.Option<Progress> => {
   return Option.gen(function* () {
     const { issue, state } = yield* readTicket(ticket);
     const { number } = yield* issue;
     const record = yield* HashMap.get(records, number);
 
-    return yield* Option.liftPredicate(progressOf(record), (now) => {
-      return !Option.contains(state, now);
+    const progress = {
+      issue: number,
+      state: progressOf(record),
+    };
+
+    return yield* Option.liftPredicate(progress, (now) => {
+      return !Option.contains(state, now.state);
     });
   });
 };
@@ -71,7 +84,7 @@ const otherProgress = (ticket: Schema.JsonObject, records: GithubRecords) => {
 const corrected = ({ progress, ticket }: JudgedTicket): Schema.JsonObject => {
   return Option.match(progress, {
     onNone: Function.constant(ticket),
-    onSome: (state) => {
+    onSome: ({ state }) => {
       return Struct.assign(ticket, {
         state,
       });
@@ -82,13 +95,9 @@ const corrected = ({ progress, ticket }: JudgedTicket): Schema.JsonObject => {
 /**
  * What is wrong with a ticket, in words; none where it is right.
  */
-const wordsOf = ({ progress, ticket }: JudgedTicket): Option.Option<string> => {
-  return Option.gen(function* () {
-    const { issue } = yield* readTicket(ticket);
-    const { number } = yield* issue;
-    const state = yield* progress;
-
-    return `issue ${number} is ${state}`;
+const wordsOf = ({ progress }: JudgedTicket): Option.Option<string> => {
+  return Option.map(progress, ({ issue, state }) => {
+    return `issue ${issue} is ${state}`;
   });
 };
 

@@ -12,7 +12,7 @@ export { SessionFieldsSchema } from '#src/features/collections/model/session-fie
 
 export { StatusFieldsSchema } from '#src/features/collections/model/status-fields.ts';
 
-export { StreamFieldsSchema, TicketSchema } from '#src/features/collections/model/stream-fields.ts';
+export { StreamFieldsSchema, TicketSchema, type TicketState } from '#src/features/collections/model/stream-fields.ts';
 
 export { TaskFieldsSchema } from '#src/features/collections/model/task-fields.ts';
 
