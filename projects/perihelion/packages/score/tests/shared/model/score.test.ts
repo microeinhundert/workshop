@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { TrackId } from '@microeinhundert/perihelion-remote-control';
 import { unexpectedAt } from '@microeinhundert/test-kit';
 import { Effect, pipe, Schema, String } from 'effect';
 
 import { Score, scoreFor } from '#src/shared/model/score.ts';
-import { TrackId } from '#src/shared/model/track-id.ts';
 import { ruledAt, scoreRefusal, STRICT } from '#tests/helpers/refusals.ts';
 import { actJson, apronClip, apronScore, scoreJson, TRACK } from '#tests/helpers/score-json.ts';
 

@@ -17,12 +17,32 @@ private:
 static constexpr int32 Rate = 48000;
 
 /**
+ * How far a level may be off what it was asked for: by the step from one 16-bit sample to the next.
+ */
+static constexpr float SampleStep = 1.0f / Perihelion::FSoundClip::FullScale;
+
+/**
  * A clip that holds one level all through.
  */
 static TSharedRef<const Perihelion::FSoundClip> Level(const float Value, const double Seconds)
 {
 	const TSharedRef<Perihelion::FSoundClip> Clip = MakeShared<Perihelion::FSoundClip>();
-	Clip->Samples.Init(Value, FMath::RoundToInt32(Seconds * Rate));
+	Clip->Samples.Init(Perihelion::SoundClips::SampleOf(Value), FMath::RoundToInt32(Seconds * Rate));
+
+	return Clip;
+}
+
+/**
+ * A clip of a second that swings from one end of the scale to the other.
+ */
+static TSharedRef<const Perihelion::FSoundClip> Swing()
+{
+	const TSharedRef<Perihelion::FSoundClip> Clip = MakeShared<Perihelion::FSoundClip>();
+
+	for (int32 Frame = 0; Frame < Rate; ++Frame)
+	{
+		Clip->Samples.Add(Perihelion::SoundClips::SampleOf(static_cast<float>(FMath::Sin(Frame * 0.02))));
+	}
 
 	return Clip;
 }
@@ -92,8 +112,8 @@ void FSoundTimelineSpec::Define()
 		}
 
 		TestEqual(TEXT("The frame before it"), Heard[4799], 0.0f);
-		TestEqual(TEXT("Its first frame, at its full level"), Heard[4800], 0.3f, 1e-6f);
-		TestEqual(TEXT("Its last frame"), Heard[5279], 0.3f, 1e-6f);
+		TestEqual(TEXT("Its first frame, at its full level"), Heard[4800], 0.3f, SampleStep);
+		TestEqual(TEXT("Its last frame"), Heard[5279], 0.3f, SampleStep);
 		TestEqual(TEXT("The frame after it"), Heard[5280], 0.0f);
 		TestEqual(TEXT("Where it stands, seconds"), Timeline.Moment().Get(-1.0), 7501.0 / Rate, 1e-9);
 	});
@@ -101,24 +121,18 @@ void FSoundTimelineSpec::Define()
 	It(TEXT("keeps the left and the right of a clip that has both"), [this]() {
 		const TSharedRef<FSoundClip> Clip = MakeShared<FSoundClip>();
 		Clip->Channels = ESoundChannels::Stereo;
-		Clip->Samples = {0.1f, -0.2f, 0.3f, -0.4f};
+		Clip->Samples = {4096, -8192, 12288, -16384};
 		FSoundTimeline Timeline(Rate);
 		Timeline.Play(Sheet({{.Clip = Clip}}), 0.0);
 		TArray<float> Out;
 		Out.SetNumUninitialized(4);
 		Timeline.Render(Out);
 
-		TestEqual(TEXT("Both, side by side"), Out, Clip->Samples);
+		TestEqual(TEXT("Both, side by side"), Out, TArray<float>({0.125f, -0.25f, 0.375f, -0.5f}));
 	});
 
 	It(TEXT("sounds the same jumped to as played to, once it has faded in"), [this]() {
-		const TSharedRef<FSoundClip> Clip = MakeShared<FSoundClip>();
-
-		for (int32 Frame = 0; Frame < Rate; ++Frame)
-		{
-			Clip->Samples.Add(static_cast<float>(FMath::Sin(Frame * 0.02)));
-		}
-
+		const TSharedRef<const FSoundClip> Clip = Swing();
 		FSoundTimeline Played(Rate);
 		Played.Play(Sheet({{.Clip = Clip, .Seconds = 0.0}}), 0.0);
 		Next(Played, Rate / 2);
@@ -157,14 +171,7 @@ void FSoundTimelineSpec::Define()
 	});
 
 	It(TEXT("goes on with more laid over a run it was just asked to end, as if it had not ended, and starts what was added on its frame"), [this]() {
-		const TSharedRef<FSoundClip> Swing = MakeShared<FSoundClip>();
-
-		for (int32 Frame = 0; Frame < Rate; ++Frame)
-		{
-			Swing->Samples.Add(static_cast<float>(FMath::Sin(Frame * 0.02)));
-		}
-
-		const TSharedRef<const FSoundCueSheet> Cues = Sheet({{.Clip = Swing, .Seconds = 0.0}});
+		const TSharedRef<const FSoundCueSheet> Cues = Sheet({{.Clip = Swing(), .Seconds = 0.0}});
 		FSoundTimeline Alone(Rate);
 		Alone.Play(Cues, 0.25);
 		const TArray<float> Whole = Next(Alone, 3000);

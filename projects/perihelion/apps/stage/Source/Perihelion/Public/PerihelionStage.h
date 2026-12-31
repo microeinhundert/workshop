@@ -24,6 +24,8 @@
 #include "PerihelionSkipOpening.h"
 #include "PerihelionStageState.h"
 #include "PerihelionStrobes.h"
+#include "PerihelionTrackLoad.h"
+#include "PerihelionTrackUnload.h"
 #include "PerihelionTransport.h"
 #include "PerihelionTrusses.h"
 #include "PerihelionViewCommand.h"
@@ -51,6 +53,7 @@ namespace Perihelion
 	class FOpeningNames;
 	class FSoundConductor;
 	class FStateSubscriptions;
+	class FTrackLoader;
 	struct FLaunchSwitches;
 	struct FStoredPresets;
 }
@@ -84,7 +87,7 @@ public:
 	 * The version of the stage's Remote Control API, which `GetApi` answers:
 	 * raised by every change a client would see (`FPerihelionApi::Version`).
 	 */
-	static constexpr int32 ApiVersion = 13;
+	static constexpr int32 ApiVersion = 14;
 
 	/**
 	 * Creates the root, the rails' and flown battens' carriers at rest and one default
@@ -189,6 +192,18 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SkipOpening(const FPerihelionSkipOpening& Command);
+
+	/**
+	 * Fetches a track by its ID and plays the show to it once it is there, whatever the transport does then.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void LoadTrack(const FPerihelionTrackLoad& Command);
+
+	/**
+	 * Goes back from the track that is loaded to the built-in show, and lets go of one that is still fetched.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void UnloadTrack(const FPerihelionTrackUnload& Command);
 
 	/**
 	 * Clears what the programmer holds on channels, so playback takes them over again.
@@ -353,7 +368,13 @@ private:
 	void LetDrawingsLand();
 
 	/**
-	 * The desk's state with what only the parts know of the frame they last showed.
+	 * Has the desk play the show to the track that has become ready since the last tick, for as long as
+	 * that lasts, and the hall sound with it.
+	 */
+	void LetTrackLand();
+
+	/**
+	 * The desk's state with what it does not know: the track, and what the parts say of the frame they last showed.
 	 */
 	FPerihelionStageState Reported(FPerihelionStageState State) const;
 
@@ -422,7 +443,7 @@ private:
 	TObjectPtr<UMaterialParameterCollection> Collection;
 
 	/**
-	 * The transport's moment, seconds, from 0 up to the score's length: read-only over Remote Control.
+	 * The transport's moment, seconds, from 0 up to the show's length: read-only over Remote Control.
 	 */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))
 	double Seconds = FPerihelionTransport::LaunchSeconds;
@@ -487,6 +508,11 @@ private:
 	 * What keeps the sound and the desk together, for as long as there is one.
 	 */
 	TSharedPtr<Perihelion::FSoundConductor> Conductor;
+
+	/**
+	 * The track the show is played to and the one on its way; every stage has its own from its construction.
+	 */
+	TSharedPtr<Perihelion::FTrackLoader> Tracks;
 
 	/**
 	 * What takes such a command from a WebSocket client, while the stage plays.

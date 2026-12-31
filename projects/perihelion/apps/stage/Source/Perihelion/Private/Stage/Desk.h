@@ -60,11 +60,12 @@ namespace Perihelion
 		void SetTransport(const FPerihelionTransport& Command);
 
 		/**
-		 * Plays another score from now on, as a desk made with it plays it at this moment: standing,
-		 * playing, frozen or in the opening as before, at the same moment, or at the score's end
-		 * where it is over by then. The View, the flashes and all the programmer holds stay.
+		 * Plays another score from now on, for as long as it lasts or for the seconds of a track, in which it goes
+		 * round, as a desk made with it plays it at this moment: standing, playing, frozen or in the opening as
+		 * before, at the same moment, or at the show's end where it is over by then. The score that plays already
+		 * goes on in its round once it has no track. The View, the flashes and all the programmer holds stay.
 		 */
-		void PlayScore(TSharedRef<const IScoreSource> Score);
+		void PlayScore(TSharedRef<const IScoreSource> Score, TOptional<double> ForSeconds = {});
 
 		/**
 		 * Plays the show from a moment on, at the rate the transport has: from its first beat,
@@ -248,9 +249,14 @@ namespace Perihelion
 		uint32 Jumps() const;
 
 		/**
-		 * The transport's moment, seconds, from 0 up to the score's length; 0 while the opening plays.
+		 * The transport's moment, seconds, from 0 up to the show's length; 0 while the opening plays.
 		 */
 		double Seconds() const;
+
+		/**
+		 * How fast the show plays, a multiple of real time, whether it plays now or not.
+		 */
+		double Rate() const;
 
 		/**
 		 * The moment, seconds, that what moves through a show without a cue goes by, such as the crane's camera: the
@@ -442,7 +448,7 @@ namespace Perihelion
 		struct FTransport
 		{
 			/**
-			 * The moment on its timeline, seconds, from 0 up to the score's length.
+			 * The moment on its timeline, seconds, from 0 up to its length.
 			 */
 			double Seconds = FPerihelionTransport::LaunchSeconds;
 

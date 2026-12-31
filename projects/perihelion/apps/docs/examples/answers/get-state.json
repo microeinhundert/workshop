@@ -2,11 +2,13 @@
   "ReturnValue": {
     "Phase": "Show",
     "OpeningSecondsLeft": 0,
-    "Seconds": 5.1292066492140291,
+    "Seconds": 4.8551794767379759,
+    "LengthSeconds": 90,
+    "Track": { "Loaded": "", "Music": "", "Fetching": "", "Failed": "", "Failure": "" },
     "bIsPlaying": true,
     "Rate": 1,
     "Tempo": 128,
-    "Beat": 10.942307518323263,
+    "Beat": 10.357716217041014,
     "Act": 0,
     "View": "Floor",
     "Yaw": 0,
@@ -27,14 +29,8 @@
     "bAreFlashesSoftened": false,
     "bIsFlashWarningGiven": true,
     "ColorPresets": [
-      {
-        "Name": "Key",
-        "Color": { "R": 0.068478167057037354, "G": 0.49102085828781128, "B": 1 }
-      },
-      {
-        "Name": "Accent",
-        "Color": { "R": 0.1441284716129303, "G": 0.015996292233467102, "B": 1 }
-      }
+      { "Name": "Key", "Color": { "R": 0.068478167057037354, "G": 0.49102085828781128, "B": 1 } },
+      { "Name": "Accent", "Color": { "R": 0.1441284716129303, "G": 0.015996292233467102, "B": 1 } }
     ],
     "ScreenPresets": [],
     "ScreenDrawings": [],

@@ -14,6 +14,7 @@ import { accepted, commandEncoder, readAnswer, sendCommand, stageCall, type Stag
 import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { WireReportedState } from '#src/shared/api/stage-state-wire.ts';
 import { checkedConnection } from '#src/shared/api/stage-version.ts';
+import { trackCommands } from '#src/shared/api/track-commands.ts';
 import { WireTransport } from '#src/shared/api/transport-wire.ts';
 import { UnrealView, WireViewCommand } from '#src/shared/api/view-wire.ts';
 import type { FlashesCommand } from '#src/shared/model/flashes-command.ts';
@@ -227,33 +228,43 @@ const readPropertyOn = (stageConnection: StageConnection) => {
 };
 
 /**
+ * What a client stores in the stage by name and removes again: the colour and screen presets, and the drawings.
+ */
+const storeCommands = (stageConnection: StageConnection) => {
+  return {
+    removeColourPresets: removeColourPresetsOn(stageConnection),
+    removeScreenDrawings: removeScreenDrawingsOn(stageConnection),
+    removeScreenPresets: removeScreenPresetsOn(stageConnection),
+    setColourPresets: setColourPresetsOn(stageConnection),
+    setScreenDrawings: setScreenDrawingsOn(stageConnection),
+    setScreenPresets: setScreenPresetsOn(stageConnection),
+  };
+};
+
+/**
  * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state,
  * the Fixtures, the trusses, the lasers, the strobes, the pixel lines, the LED panels) and their release,
- * the colour and screen presets, the drawings for the panels, the start of the Show with its Opening and
- * the skip of it, the jump to the next Act, what its viewer chose about the flashes, its state read back
- * whole or by property, its API's version and messages, and the routes Remote Control serves. Every
- * operation but the last two goes to a stage of the client's own version alone (`checkedConnection`).
+ * the colour and screen presets, the drawings for the panels, the Track the Show plays to, the start of the
+ * Show with its Opening and the skip of it, the jump to the next Act, what its viewer chose about the flashes,
+ * its state read back whole or by property, its API's version and messages, and the routes Remote Control serves.
+ * Every operation but the last two goes to a stage of the client's own version alone (`checkedConnection`).
  */
 const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;
   const stageConnection = yield* checkedConnection(remoteControl);
 
   return {
+    ...storeCommands(stageConnection),
+    ...trackCommands(stageConnection),
     api: api(remoteControl),
     info: info(remoteControl),
     nextAct: nextAct(stageConnection),
     readProperty: readPropertyOn(stageConnection),
     release: releaseOn(stageConnection),
-    removeColourPresets: removeColourPresetsOn(stageConnection),
-    removeScreenDrawings: removeScreenDrawingsOn(stageConnection),
-    removeScreenPresets: removeScreenPresetsOn(stageConnection),
-    setColourPresets: setColourPresetsOn(stageConnection),
     setFixtures: setFixturesOn(stageConnection),
     setFlashes: setFlashesOn(stageConnection),
     setLasers: setLasersOn(stageConnection),
     setPixelLines: setPixelLinesOn(stageConnection),
-    setScreenDrawings: setScreenDrawingsOn(stageConnection),
-    setScreenPresets: setScreenPresetsOn(stageConnection),
     setScreens: setScreensOn(stageConnection),
     setShow: setShowOn(stageConnection),
     setStrobes: setStrobesOn(stageConnection),

@@ -20,11 +20,6 @@ export const WireShowStart = ShowStart.mapFields(
 );
 
 /**
- * `FPerihelionSkipOpening`, the command of `SkipOpening`, which carries nothing: the stage ends the Opening that plays.
- */
-export const WireSkipOpening = Schema.Struct({});
-
-/**
  * `EPerihelionPhase` by the names Remote Control writes.
  */
 export const WireShowPhase = Schema.Literals(['Opening', 'Show']).transform(ShowPhase.literals);

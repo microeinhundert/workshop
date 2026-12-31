@@ -1,0 +1,8 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "LoadTrack",
+  "parameters": {
+    "Command": { "Track": "59670125be8595581c9853b29aa6db8958f400c75f49abebe9cba1299b45aa38" }
+  },
+  "generateTransaction": false
+}

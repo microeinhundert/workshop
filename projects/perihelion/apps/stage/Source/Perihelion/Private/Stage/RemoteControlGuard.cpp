@@ -945,9 +945,11 @@ namespace Perihelion::RemoteControlGuard
 			}
 
 			const bool bIsStoring = Function->GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreenDrawings);
+			// Every other command that is left out stands as its struct starts, which the desk takes.
+			const bool bNeedsCommand = bIsStoring || Function->GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, LoadTrack);
 			const TSharedPtr<FJsonObject>* Parameters = nullptr;
 
-			if (!bIsStoring && !Request.HasField(TEXT("parameters")))
+			if (!bNeedsCommand && !Request.HasField(TEXT("parameters")))
 			{
 				return MakeValue();
 			}
@@ -1302,6 +1304,12 @@ namespace Perihelion::RemoteControlGuard
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreenDrawings))
 		{
 			return CommandRules::RefusalOfScreenDrawings(GivenEntries(Parameters, TEXT("Drawings"), TEXT("Svg")), Presets);
+		}
+
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, LoadTrack))
+		{
+			// A track that is given was checked as a field; one that is left out names none.
+			return CommandRules::RefusalOfText(CommandOf<FPerihelionTrackLoad>(Parameters).Track, TEXT("Command.Track"), TEXT("LoadTrack.Command.Track"), Presets);
 		}
 
 		return {};

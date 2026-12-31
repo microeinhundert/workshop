@@ -28,6 +28,6 @@ export const getStateCommand = Command.make(
   getState,
 ).pipe(
   Command.withDescription(
-    'Print the stage’s state as JSON: whether the Opening or the Show plays and how long the Opening still does, the transport, the tempo, beat and Act, the View, where each channel’s values come from, the colour presets, the screen presets, the drawings and what the LED panels show, and how it has the flashes',
+    'Print the stage’s state as JSON: whether the Opening or the Show plays and how long the Opening still does, the transport, the Track that is loaded, on its way or failed, the tempo, beat and Act, the View, where each channel’s values come from, the colour presets, the screen presets, the drawings and what the LED panels show, and how it has the flashes',
   ),
 );

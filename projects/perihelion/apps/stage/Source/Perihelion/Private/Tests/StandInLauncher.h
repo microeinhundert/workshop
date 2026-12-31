@@ -43,6 +43,11 @@ namespace Perihelion
 		void Serve(const FString& Path, const TArray<uint8>& Bytes, EHttpServerResponseCodes Code = EHttpServerResponseCodes::Ok, const FString& Location = FString());
 
 		/**
+		 * Promises a file of some length, bytes, at a path and hangs up in the middle: no more comes than these bytes.
+		 */
+		void ServeCut(const FString& Path, const TArray<uint8>& Bytes, int64 Promised);
+
+		/**
 		 * Takes what is asked at a path and does not answer it until it
 		 * is told to, as a voice that is still speaking does for a while.
 		 */
@@ -96,6 +101,12 @@ namespace Perihelion
 		 * the Launcher's voice is, whose loudest sample is 1 dB under full scale. It says nothing.
 		 */
 		static TArray<uint8> Speech(double Seconds);
+
+		/**
+		 * Something like a finished track, some seconds long, 48 kHz in two channels: a bass, a chord and
+		 * a kick on every beat, pressed against full scale as loud masters are.
+		 */
+		static TArray<uint8> Music(double Seconds);
 
 	private:
 		/**

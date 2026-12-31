@@ -72,11 +72,14 @@ namespace Perihelion
 		++Changes;
 	}
 
-	void FDesk::PlayScore(TSharedRef<const IScoreSource> Score)
+	void FDesk::PlayScore(TSharedRef<const IScoreSource> Score, const TOptional<double> ForSeconds)
 	{
 		const double Before = BeatNow();
-		Playback.Play(Score);
-		const FShowMoment Moment = Playback.Within(Now());
+		const FShowMoment Stood = Now();
+		// The score that plays already goes on in its round once its track is gone, so the light stays as it is.
+		const bool bGoesOn = !ForSeconds && Playback.IsOf(*Score);
+		Playback.Play(Score, ForSeconds);
+		const FShowMoment Moment = bGoesOn ? Playback.MomentAt(Stood, Stood.Position()) : Playback.Within(Stood);
 		Transport.Seconds = Moment.Seconds;
 		OpeningSeconds = Moment.OpeningSeconds;
 		Programmer.PlayOver(MoveTemp(Score), Before, BeatNow());
@@ -444,6 +447,11 @@ namespace Perihelion
 		return Transport.Seconds;
 	}
 
+	double FDesk::Rate() const
+	{
+		return Transport.Rate;
+	}
+
 	const FPerihelionViewCommand& FDesk::View() const
 	{
 		return ViewCommand;
@@ -509,6 +517,7 @@ namespace Perihelion
 		State.Phase = bIsOpening ? EPerihelionPhase::Opening : EPerihelionPhase::Show;
 		State.OpeningSecondsLeft = bIsOpening ? Opening::LengthSeconds - Moment.Position() : 0.0;
 		State.Seconds = Transport.Seconds;
+		State.LengthSeconds = Playback.LengthSeconds();
 		State.bIsPlaying = Transport.bIsPlaying;
 		State.Rate = Transport.Rate;
 		State.Tempo = Clock.Tempo;
@@ -554,7 +563,7 @@ namespace Perihelion
 	{
 		const FShowMoment Moment = Now();
 
-		return Moment.IsOpening() ? Playback.Wrapped(Moment.Position() - Opening::LengthSeconds) : Moment.Seconds;
+		return Moment.IsOpening() ? Playback.InScore(Moment.Position() - Opening::LengthSeconds) : Moment.Seconds;
 	}
 
 	FStringView FDesk::Announcement() const

@@ -20,10 +20,11 @@
 
 #include "Capture/RenderedSize.h"
 #include "Hall/WorkingLightPart.h"
-#include "HallSound/AnnouncementFetch.h"
+#include "HallSound/FileFetch.h"
 #include "HallSound/HallSoundComponent.h"
 #include "HallSound/OpeningCues.h"
 #include "HallSound/SoundConductor.h"
+#include "HallSound/TrackLoader.h"
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
 #include "Light/FrameLight.h"
@@ -107,7 +108,7 @@ namespace
 	}
 }
 
-APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
+APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>()), Tracks(MakeShared<FTrackLoader>(FileFetch::Port()))
 {
 	Drawings = MakeShared<FDrawingQueue>([this](const TConstArrayView<FScreenDrawings::FBuilt> Built) -> FDrawingQueue::FOutcome {
 		if (TOptional<FRefusal> Refusal = CommandRules::RefusalOf(Built, StoredPresets()))
@@ -255,6 +256,7 @@ void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 	// Answers whoever still waits, and ends once no drawing is being built.
 	Drawings.Reset();
 	Names.Reset();
+	Tracks->Unload();
 	Conductor.Reset();
 
 	if (Sound)
@@ -278,6 +280,7 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	LetDrawingsLand();
+	LetTrackLand();
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
 	Desk->Advance(Conductor ? Conductor->Follow(*Desk, DeltaSeconds) : DeltaSeconds);
 	LetNameLand();
@@ -403,7 +406,7 @@ void APerihelionStage::OpenSound()
 	Sound->SetupAttachment(GetRootComponent());
 	Sound->RegisterComponent();
 	Sound->Open();
-	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load(), AnnouncementFetch::Port(), OpeningCues::Answer());
+	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load(), FileFetch::Port(), OpeningCues::Answer());
 }
 
 void APerihelionStage::LetNameLand()
@@ -428,6 +431,43 @@ void APerihelionStage::LetNameLand()
 void APerihelionStage::SkipOpening(const FPerihelionSkipOpening& /*Command*/)
 {
 	Desk->SkipOpening();
+}
+
+void APerihelionStage::LoadTrack(const FPerihelionTrackLoad& Command)
+{
+	Tracks->Load(Command, Sound ? Sound->Rate() : TOptional<int32>());
+}
+
+void APerihelionStage::UnloadTrack(const FPerihelionTrackUnload& /*Command*/)
+{
+	if (!Tracks->Unload())
+	{
+		return;
+	}
+
+	Desk->PlayScore(Score::BuiltIn());
+
+	if (Conductor)
+	{
+		Conductor->PlayTrack(nullptr);
+	}
+}
+
+void APerihelionStage::LetTrackLand()
+{
+	TOptional<FTrack> Track = Tracks->Take();
+
+	if (!Track)
+	{
+		return;
+	}
+
+	Desk->PlayScore(Score::BuiltIn(), Track->Seconds);
+
+	if (Conductor)
+	{
+		Conductor->PlayTrack(MoveTemp(Track->Clip));
+	}
 }
 
 void APerihelionStage::Release(const FPerihelionRelease& Command)
@@ -598,6 +638,7 @@ FPerihelionStageState APerihelionStage::GetState() const
 
 FPerihelionStageState APerihelionStage::Reported(FPerihelionStageState State) const
 {
+	State.Track = Tracks->State();
 	State.HeadsWithoutImage = FrameLight->HeadsWithoutImage();
 
 	return State;

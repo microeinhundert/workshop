@@ -39,7 +39,7 @@ static TArray<Perihelion::FSoundCue> Noise(const double Seconds, const float Pea
 
 	for (int32 Frame = 0; Frame < FMath::RoundToInt32(Seconds * Clip->SampleRate); ++Frame)
 	{
-		Clip->Samples.Add(Random.FRandRange(-Peak, Peak));
+		Clip->Samples.Add(Perihelion::SoundClips::SampleOf(Random.FRandRange(-Peak, Peak)));
 	}
 
 	return {{.Clip = Clip}};
@@ -259,10 +259,10 @@ void FHallSoundSpec::Define()
 		const TSharedRef<FSoundClip> Left = MakeShared<FSoundClip>();
 		Left->Channels = ESoundChannels::Stereo;
 
-		for (const float Sample : Cues[0].Clip->Samples)
+		for (const int16 Sample : Cues[0].Clip->Samples)
 		{
 			Left->Samples.Add(Sample);
-			Left->Samples.Add(0.0f);
+			Left->Samples.Add(0);
 		}
 
 		/**

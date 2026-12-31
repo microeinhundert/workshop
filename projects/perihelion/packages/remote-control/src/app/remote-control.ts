@@ -165,6 +165,12 @@ export {
   TailSeconds,
 } from '#src/shared/model/strobes-command.ts';
 
+export { MusicId, ScoreId, TrackId } from '#src/shared/model/track-ids.ts';
+
+export { TrackLoad } from '#src/shared/model/track-load.ts';
+
+export { TrackState } from '#src/shared/model/track-state.ts';
+
 export { FLOWN_BATTEN_COUNT, FlownEntry, FlownIndex, FlownParameters, RAIL_COUNT, RailEntry, RailIndex, RailParameters, TrussesCommand, TrussHeight, TrussTiltDegrees } from '#src/shared/model/trusses-command.ts';
 
 export { PitchDegrees, ViewCommand, ViewZoom } from '#src/shared/model/view-command.ts';

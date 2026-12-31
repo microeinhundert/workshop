@@ -180,7 +180,7 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
     script: unindent`
       #!/bin/sh
       env | grep '^SENTRY_' > '${pidFile}.environment'
-      env | grep '^PERIHELION_ANNOUNCEMENTS_' > '${pidFile}.announcements'
+      env | grep '^PERIHELION_FILES_' > '${pidFile}.announcements'
       printf '%s' $$ > '${pidFile}'
       ${behaviourOf(habit, `STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"`)}
     `,

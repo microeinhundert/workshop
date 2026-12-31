@@ -60,7 +60,7 @@ const spokenFields = (fields: Schema.JsonObject): Schema.JsonObject => {
 };
 
 /**
- * What the stage reports of the screens' content as a command would give it: without what stands for a field left out.
+ * What the stage reports as a command would give it: without what stands for a field left out.
  */
 const spokenOnly = (value: Schema.Json): Schema.Json => {
   if (isJsonArray(value)) {
@@ -75,9 +75,9 @@ const spokenOnly = (value: Schema.Json): Schema.Json => {
 };
 
 /**
- * A part of the screens' content as the stage reports it, read by the schema of the same part
- * of a command. The stage writes every field, also one that was left out (`"Preset": ""`,
- * `"Layers": []`, a phaser without steps), which the command's schema refuses.
+ * A part of the state as the stage reports it, such as the screens' content or the Track, read by a schema
+ * whose fields may be left out. The stage writes every field, also one that has nothing to say
+ * (`"Preset": ""`, `"Layers": []`, a phaser without steps), which such a schema refuses.
  */
 export const reported = <Value, Encoded>(command: Schema.Codec<Value, Encoded>) => {
   return Schema.Json.pipe(

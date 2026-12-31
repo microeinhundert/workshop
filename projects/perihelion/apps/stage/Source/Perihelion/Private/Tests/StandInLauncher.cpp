@@ -9,10 +9,77 @@
 #include "HttpServerRequest.h"
 #include "IHttpRouter.h"
 
+#include "Score.h"
+
 #if WITH_DEV_AUTOMATION_TESTS
 
 namespace Perihelion
 {
+	namespace
+	{
+		/**
+		 * A file that says it is longer than it is, and fails where it ends: the engine's server then hangs up.
+		 */
+		class FCutFile final : public FArchive
+		{
+		public:
+			/**
+			 * A file of some bytes that promises another length.
+			 */
+			FCutFile(TArray<uint8> InBytes, const int64 InPromised) : Bytes(MoveTemp(InBytes)), Promised(InPromised)
+			{
+				SetIsLoading(true);
+			}
+
+			/**
+			 * Reads on, or fails where there is not as much left.
+			 */
+			void Serialize(void* const Into, const int64 Length) override
+			{
+				if (At + Length > Bytes.Num())
+				{
+					SetError();
+					return;
+				}
+
+				FMemory::Memcpy(Into, Bytes.GetData() + At, Length);
+				At += Length;
+			}
+
+		private:
+			/**
+			 * The length it promises.
+			 */
+			int64 TotalSize() override
+			{
+				return Promised;
+			}
+
+			/**
+			 * How far it was read.
+			 */
+			int64 Tell() override
+			{
+				return At;
+			}
+
+			/**
+			 * What there is of it.
+			 */
+			TArray<uint8> Bytes;
+
+			/**
+			 * How long it says it is.
+			 */
+			int64 Promised = 0;
+
+			/**
+			 * How far it was read.
+			 */
+			int64 At = 0;
+		};
+	}
+
 	FStandInLauncher::FStandInLauncher(const int32 Port) : Port(Port), Router(FHttpServerModule::Get().StartListener(Port))
 	{
 		Counting = FHttpModule::Get().GetHttpManager().OnRequestCompleted().AddLambda([Done = Done](const FHttpRequestRef&) {
@@ -54,6 +121,15 @@ namespace Perihelion
 			}
 
 			OnComplete(MoveTemp(Response));
+
+			return true;
+		})));
+	}
+
+	void FStandInLauncher::ServeCut(const FString& Path, const TArray<uint8>& Bytes, const int64 Promised)
+	{
+		Routes.Add(Router->BindRoute(FHttpPath(Path), EHttpServerRequestVerbs::VERB_GET, FHttpRequestHandler::CreateLambda([Bytes, Promised](const FHttpServerRequest&, const FHttpResultCallback& OnComplete) {
+			OnComplete(FHttpServerResponse::Create(MakeShared<FCutFile>(Bytes, Promised), TEXT("audio/wav")));
 
 			return true;
 		})));
@@ -145,6 +221,39 @@ namespace Perihelion
 
 		TArray<uint8> File;
 		SerializeWaveFile(File, reinterpret_cast<const uint8*>(Voice.GetData()), static_cast<int32>(Voice.NumBytes()), 1, Rate);
+
+		return File;
+	}
+
+	TArray<uint8> FStandInLauncher::Music(const double Seconds)
+	{
+		constexpr int32 Rate = 48000;
+		constexpr double BeatSeconds = 60.0 / Score::Tempo;
+		TArray<int16> Track;
+
+		for (int32 Frame = 0; Frame < FMath::RoundToInt32(Seconds * Rate); ++Frame)
+		{
+			const double At = static_cast<double>(Frame) / Rate;
+			const double InBeat = FMath::Fmod(At, BeatSeconds);
+			// The kick's pitch falls from 150 Hz to 50 Hz within a few hundredths of a second.
+			const double Kick = FMath::Exp(-InBeat / 0.12) * FMath::Sin(UE_DOUBLE_TWO_PI * (50.0 * InBeat + 100.0 * 0.03 * (1.0 - FMath::Exp(-InBeat / 0.03))));
+			const double Bass = FMath::Sin(UE_DOUBLE_TWO_PI * 55.0 * At) + 0.5 * FMath::Sin(UE_DOUBLE_TWO_PI * 110.0 * At);
+
+			for (const double Aside : {1.0, 1.004})
+			{
+				double Chord = 0.0;
+
+				for (const double Pitch : {220.0, 261.6, 329.6, 440.0, 880.0, 1760.0, 3520.0})
+				{
+					Chord += FMath::Sin(UE_DOUBLE_TWO_PI * Pitch * Aside * At) * 220.0 / Pitch;
+				}
+
+				Track.Add(static_cast<int16>(32767.0 * FMath::Tanh(3.0 * Kick + 1.2 * Bass + 0.8 * Chord)));
+			}
+		}
+
+		TArray<uint8> File;
+		SerializeWaveFile(File, reinterpret_cast<const uint8*>(Track.GetData()), static_cast<int32>(Track.NumBytes()), 2, Rate);
 
 		return File;
 	}

@@ -118,6 +118,14 @@ const REFUSED: readonly ExampleCall['call'][] = [
     },
   },
   {
+    functionName: 'UnloadTrack',
+    parameters: {
+      Command: {
+        Track: 'clicks',
+      },
+    },
+  },
+  {
     functionName: 'GetState',
     parameters: {
       Command: {},

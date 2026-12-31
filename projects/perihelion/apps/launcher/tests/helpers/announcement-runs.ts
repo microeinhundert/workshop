@@ -177,7 +177,7 @@ export const heardStates = Effect.fnUntraced(function* (count: number) {
  */
 export const heard = Effect.fnUntraced(function* (id: AnnouncementId, part: string) {
   const { stageVariables } = yield* Announcements;
-  const port = yield* Effect.fromNullishOr(stageVariables.PERIHELION_ANNOUNCEMENTS_PORT);
+  const port = yield* Effect.fromNullishOr(stageVariables.PERIHELION_FILES_PORT);
 
   return yield* answerFor(port, `/${id}/${part}.wav`);
 });

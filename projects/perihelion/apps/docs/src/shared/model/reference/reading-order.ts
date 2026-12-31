@@ -46,11 +46,19 @@ const READING_ORDER: readonly string[] = [
   'Segments',
   // The transport, the View and the state.
   'Seconds',
+  'LengthSeconds',
   'bIsPlaying',
   'Rate',
   'View',
   'Yaw',
   'Pitch',
+  // The Track, and how it stands with it.
+  'Track',
+  'Loaded',
+  'Music',
+  'Fetching',
+  'Failed',
+  'Failure',
   // How the Show starts.
   'Artist',
   'Announcement',

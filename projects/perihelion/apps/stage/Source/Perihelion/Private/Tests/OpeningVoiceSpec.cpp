@@ -10,10 +10,12 @@
 #include "Misc/Paths.h"
 
 #include "HallSound/AnnouncementFetch.h"
+#include "HallSound/FileFetch.h"
 #include "HallSound/HallSoundComponent.h"
 #include "HallSound/OpeningVoice.h"
 #include "HallSound/SoundClip.h"
 #include "HallSound/SoundConductor.h"
+#include "HallSound/SoundWorker.h"
 #include "OpeningSound.h"
 #include "PerihelionStage.h"
 #include "RenderedSound.h"
@@ -393,7 +395,7 @@ void FOpeningVoiceSpec::Define()
 		// A stage that no longer wants a part hangs up on it, and the engine's server then
 		// says that its answer was not sent: always on Linux, and seldom on a Mac.
 		AddExpectedMessagePlain(TEXT("socket_send_failure"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, -1);
-		FPlatformMisc::SetEnvironmentVar(AnnouncementFetch::PortVariable, *FString::FromInt(Port));
+		FPlatformMisc::SetEnvironmentVar(FileFetch::PortVariable, *FString::FromInt(Port));
 	});
 
 	AfterEach([this]() {
@@ -402,7 +404,7 @@ void FOpeningVoiceSpec::Define()
 			Close();
 		}
 
-		FPlatformMisc::SetEnvironmentVar(AnnouncementFetch::PortVariable, TEXT(""));
+		FPlatformMisc::SetEnvironmentVar(FileFetch::PortVariable, TEXT(""));
 		Launcher.Reset();
 	});
 
@@ -517,7 +519,7 @@ void FOpeningVoiceSpec::Define()
 			TestTrue(TEXT("The light moves as it does without a voice"), Announced.Lights == Bed.Lights);
 			// A greeting is over before the welcome starts, which the same difference holds too.
 			TellSpoken(TEXT("The greeting"), Announced, Bed, Voice, FOpeningVoice::MomentOf(EPart::Greeting), FOpeningVoice::MomentOf(EPart::Welcome) - FOpeningVoice::MomentOf(EPart::Greeting) - 1.0);
-			TellSpoken(TEXT("The welcome"), Announced, Bed, Voice, FOpeningVoice::MomentOf(EPart::Welcome), SoundClips::OfWav(Welcome).GetValue().Seconds());
+			TellSpoken(TEXT("The welcome"), Announced, Bed, Voice, FOpeningVoice::MomentOf(EPart::Welcome), SoundClips::OfWav(Welcome, AnnouncementFetch::LongestSeconds).GetValue().Seconds());
 
 			// The sound is kept from the frame the opening's first moment
 			// is heard at, so a film that starts there plays beside it.
@@ -581,7 +583,7 @@ void FOpeningVoiceSpec::Define()
 	});
 
 	It(TEXT("speaks nothing where no Launcher started the stage, and says so"), [this]() {
-		FPlatformMisc::SetEnvironmentVar(AnnouncementFetch::PortVariable, TEXT(""));
+		FPlatformMisc::SetEnvironmentVar(FileFetch::PortVariable, TEXT(""));
 		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, 0.5));
 		AddExpectedMessagePlain(TEXT("no Launcher has told the stage where to ask"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 		const FPlayed Announced = Whole(Id, 0);
@@ -1011,7 +1013,7 @@ void FOpeningVoiceSpec::Define()
 		It(TEXT("has the engine's tasks do the work, on another thread than the game's"), [this]() {
 			std::atomic<bool> bIsDone = false;
 			std::atomic<bool> bWasGameThread = true;
-			FOpeningVoice::OnTasks()([&bIsDone, &bWasGameThread]() {
+			SoundWorkers::OnTasks()([&bIsDone, &bWasGameThread]() {
 				bWasGameThread = IsInGameThread();
 				bIsDone = true;
 			});

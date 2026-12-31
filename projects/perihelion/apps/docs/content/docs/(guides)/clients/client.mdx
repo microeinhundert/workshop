@@ -33,6 +33,8 @@ The package lives in the repository, so a workspace of the repository depends on
 | ---------------------- | ------------------------------------------------------------------- |
 | `startShow`            | [StartShow](/docs/reference/start-show)                             |
 | `skipOpening`          | [SkipOpening](/docs/reference/skip-opening)                         |
+| `loadTrack`            | [LoadTrack](/docs/reference/load-track)                             |
+| `unloadTrack`          | [UnloadTrack](/docs/reference/unload-track)                         |
 | `setTransport`         | [SetTransport](/docs/reference/set-transport)                       |
 | `nextAct`              | [NextAct](/docs/reference/next-act)                                 |
 | `setView`              | [SetView](/docs/reference/set-view)                                 |
@@ -56,7 +58,7 @@ The package lives in the repository, so a workspace of the repository depends on
 | `readProperty`         | [One value of the state](/docs/remote-control/state#read-one-value) |
 | `info`                 | The routes Unreal has                                               |
 
-`skipOpening`, `nextAct`, `state`, `api` and `info` take nothing, so you use them without calling them.
+`skipOpening`, `unloadTrack`, `nextAct`, `state`, `api` and `info` take nothing, so you use them without calling them.
 
 `setShow`, `setFixtures`, `setStrobes`, `setPixelLines`, `setScreens`, `setColourPresets`, `setScreenPresets` and `setScreenDrawings` give back `{ flashForecast }`: whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash. The other commands give nothing back.
 

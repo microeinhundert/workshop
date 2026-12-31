@@ -46,8 +46,9 @@ namespace Perihelion::TestPart
 		 */
 		constexpr FLong Longs[] = {{TEXT("Perihelion.CrowdContacts.The hall."), 90.0}, {TEXT("Perihelion.CrowdContacts."), 14.0}, {TEXT("Perihelion.Desk.release.keeps what"), 100.0}, {TEXT("Perihelion.DeskOpening."), 1.6},
 			{TEXT("Perihelion.ExposureRides."), 4.0}, {TEXT("Perihelion.GeneratorContext."), 1.4}, {TEXT("Perihelion.HeldWheels."), 7.0}, {TEXT("Perihelion.LightReach."), 2.0}, {TEXT("Perihelion.OpeningVoice.keeps 3 dB"), 80.0},
-			{TEXT("Perihelion.OpeningVoice."), 12.0}, {TEXT("Perihelion.PersonMesher."), 20.0}, {TEXT("Perihelion.RoomLights."), 2.0}, {TEXT("Perihelion.SoftenedFlashes."), 3.0}, {TEXT("Perihelion.SurfaceMaterials."), 0.7},
-			{TEXT("Perihelion.SvgBuild."), 4.0}};
+			{TEXT("Perihelion.OpeningVoice."), 12.0}, {TEXT("Perihelion.PersonMesher."), 20.0}, {TEXT("Perihelion.RoomLights."), 2.0}, {TEXT("Perihelion.SoftenedFlashes."), 3.0},
+			{TEXT("Perihelion.SoundConductor.with a desk.keeps the light with a track"), 14.0}, {TEXT("Perihelion.StageTrack.keep 6 dB"), 50.0}, {TEXT("Perihelion.SurfaceMaterials."), 0.7}, {TEXT("Perihelion.SvgBuild."), 4.0},
+			{TEXT("Perihelion.TrackLoader.keeps the game thread free"), 14.0}};
 
 		/**
 		 * About how long a test takes that is none of the long ones, seconds.

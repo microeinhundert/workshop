@@ -255,6 +255,29 @@ namespace
 	}
 
 	/**
+	 * Whether two frames show the same but for the rounding that a moment some rounds on leaves: where
+	 * the score stands, how each head points and shines, and the pictures.
+	 */
+	bool AreNearlyAlike(const FShowFrame& One, const FShowFrame& Other)
+	{
+		constexpr double Rounding = 1e-6;
+
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			const FFixtureState& Head = One.Fixtures[Id];
+			const FFixtureState& Beside = Other.Fixtures[Id];
+
+			if (!FMath::IsNearlyEqual(Head.Pan, Beside.Pan, Rounding) || !FMath::IsNearlyEqual(Head.Tilt, Beside.Tilt, Rounding) || !FMath::IsNearlyEqual(Head.Dimmer, Beside.Dimmer, Rounding))
+			{
+				return false;
+			}
+		}
+
+		return FMath::IsNearlyEqual(One.Show.Clock.Seconds, Other.Show.Clock.Seconds, Rounding) && FMath::IsNearlyEqual(One.Show.Clock.Beat, Other.Show.Clock.Beat, Rounding) && One.Show.Clock.Act == Other.Show.Clock.Act &&
+			   One.Show.Screens.Look == Other.Show.Screens.Look;
+	}
+
+	/**
 	 * Has a desk play on for a while, seconds, sixty frames to each.
 	 */
 	void PlayOn(FDesk& Desk, const double Seconds)
@@ -439,6 +462,69 @@ void FPlaybackSpec::Define()
 				Jumped.SetTransport({.Seconds = Desk.Seconds()});
 				TestTrue(TEXT("It shows there what a jump there shows"), AreAlike(Desk.Targets(), Jumped.Targets()));
 			}
+		});
+	});
+
+	Describe(TEXT("A score played to a track"), [this]() {
+		It(TEXT("goes round within the track's length, which the show's own moments are counted by"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>();
+			FDesk Desk(Short);
+			Desk.PlayScore(Short, 25.3);
+			TestEqual(TEXT("How long the show lasts, up to the end of a step, s"), Desk.State().LengthSeconds, 1114.0 / 44.0, 1e-9);
+
+			for (const double Seconds : {3.0, 12.0, 24.5})
+			{
+				const TUniquePtr<FDesk> Alone = DeskAt(FMath::Fmod(Seconds, 11.0));
+				Desk.SetTransport({.Seconds = Seconds, .bIsPlaying = false});
+				TestEqual(TEXT("Where the show stands, s"), Desk.State().Seconds, Seconds, 1e-9);
+				TestTrue(FString::Printf(TEXT("At %.1f s it shows what the score shows at its own moment"), Seconds), AreNearlyAlike(Desk.Targets(), Alone->Targets()));
+			}
+		});
+
+		It(TEXT("plays over the end of a round as a score does that begins again"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>(ShortMusic(), FSmallScoreExtras{.ShotBeats = 6.0});
+			FDesk Desk(Short);
+			Desk.PlayScore(Short, 60.0);
+			FDesk Alone(Short);
+			Desk.SetTransport({.Seconds = 10.0});
+			Alone.SetTransport({.Seconds = 10.0});
+
+			for (int32 Look = 0; Look < 5; ++Look)
+			{
+				PlayOn(Desk, 0.5);
+				PlayOn(Alone, 0.5);
+				TestTrue(FString::Printf(TEXT("Alike after %.1f s"), 0.5 * (Look + 1)), AreNearlyAlike(Desk.Targets(), Alone.Targets()) && AreNearlyAlike(Desk.Frame(), Alone.Frame()));
+			}
+
+			TestEqual(TEXT("Where the show stands, s"), Desk.Seconds(), 12.5, 1e-9);
+			TestEqual(TEXT("Where the score stands alone, s"), Alone.Seconds(), 1.5, 1e-9);
+		});
+
+		It(TEXT("jumps to the acts of every round, and from the last there is time for to the first"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>();
+			FDesk Desk(Short);
+			Desk.PlayScore(Short, 25.3);
+			Desk.SetTransport({.Seconds = 8.0});
+
+			for (const double Start : {11.0, 15.0, 18.0, 22.0, 0.0, 4.0})
+			{
+				Desk.NextAct();
+				TestEqual(TEXT("A little into the next act, s"), Desk.Seconds(), Start + 1.25, 1e-9);
+			}
+		});
+
+		It(TEXT("stands at the end of a shorter track where it has played further, and goes on in its score's round without one"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>();
+			FDesk Desk(Short);
+			Desk.PlayScore(Short, 60.0);
+			Desk.SetTransport({.Seconds = 40.0});
+			Desk.PlayScore(Short, 25.0);
+			TestEqual(TEXT("On its last step, s"), Desk.Seconds(), 25.0 - 1.0 / 44.0, 1e-9);
+			const FShowFrame Before = Desk.Targets();
+			Desk.PlayScore(Short);
+			TestEqual(TEXT("In the score's third round, s"), Desk.Seconds(), 3.0 - 1.0 / 44.0, 1e-9);
+			TestTrue(TEXT("The light stays as it was"), AreNearlyAlike(Desk.Targets(), Before));
+			TestEqual(TEXT("How long the show lasts, s"), Desk.State().LengthSeconds, 11.0, 1e-9);
 		});
 	});
 

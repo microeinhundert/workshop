@@ -1,4 +1,5 @@
-import { Music, MUSIC_VERSION, SCORE_VERSION, scoreFor, type TrackId } from '@microeinhundert/perihelion-score';
+import type { TrackId } from '@microeinhundert/perihelion-remote-control';
+import { Music, MUSIC_VERSION, SCORE_VERSION, scoreFor } from '@microeinhundert/perihelion-score';
 import { ByteSize, Effect, Option } from 'effect';
 
 import { refusedText } from '#src/shared/model/file-refusals.ts';

@@ -1,5 +1,7 @@
 #include "Misc/AutomationTest.h"
 
+#include <atomic>
+
 #include "Audio.h"
 #include "Memory/SharedBuffer.h"
 #include "Sound/SoundWave.h"
@@ -46,6 +48,34 @@ static TArray<uint8> Wav(const TArray<int16>& Samples, const int32 Channels, con
 	return File;
 }
 
+/**
+ * The longest sound a test reads, seconds.
+ */
+static constexpr double LongestSeconds = 30.0;
+
+/**
+ * The clip of a file's bytes.
+ */
+static TValueOrError<Perihelion::FSoundClip, FString> Read(const TConstArrayView<uint8> File)
+{
+	return Perihelion::SoundClips::OfWav(File, LongestSeconds);
+}
+
+/**
+ * The mean level of a clip, a multiple of full scale.
+ */
+static double LevelOf(const Perihelion::FSoundClip& Clip)
+{
+	double Power = 0.0;
+
+	for (const int16 Sample : Clip.Samples)
+	{
+		Power += FMath::Square(Sample / static_cast<double>(Perihelion::FSoundClip::FullScale));
+	}
+
+	return FMath::Sqrt(Power / Clip.Samples.Num());
+}
+
 #if WITH_EDITORONLY_DATA
 /**
  * A sound asset as the Generator writes them, uncompressed and whole in memory, that says to hold so many frames.
@@ -74,16 +104,16 @@ void FSoundClipSpec::Define()
 	using namespace Perihelion;
 
 	Describe(TEXT("from a WAV file"), [this]() {
-		It(TEXT("holds every sample of the voice's kind of file, -1 to 1"), [this]() {
+		It(TEXT("holds every sample of the voice's kind of file"), [this]() {
 			const TArray<int16> Samples = Tone(0.5, VoiceRate);
-			const TValueOrError<FSoundClip, FString> Clip = SoundClips::OfWav(Wav(Samples, 1, VoiceRate));
+			const TValueOrError<FSoundClip, FString> Clip = Read(Wav(Samples, 1, VoiceRate));
 
 			if (TestTrue(TEXT("It is read"), Clip.HasValue()))
 			{
 				TestTrue(TEXT("It has one channel"), Clip.GetValue().Channels == ESoundChannels::Mono);
 				TestEqual(TEXT("Its rate"), Clip.GetValue().SampleRate, VoiceRate);
 				TestEqual(TEXT("Its length, seconds"), Clip.GetValue().Seconds(), 0.5, 1e-9);
-				TestEqual(TEXT("A sample of it"), Clip.GetValue().Samples[1234], static_cast<float>(Samples[1234]) / 32768.0f, 1e-6f);
+				TestTrue(TEXT("Every sample"), Clip.GetValue().Samples == Samples);
 			}
 		});
 
@@ -91,21 +121,21 @@ void FSoundClipSpec::Define()
 			const TArray<uint8> Whole = Wav(Tone(0.1, VoiceRate), 1, VoiceRate);
 			const TArray<uint8> Page = {'<', 'h', 't', 'm', 'l', '>'};
 
-			TestTrue(TEXT("Nothing"), SoundClips::OfWav({}).HasError());
-			TestTrue(TEXT("A page"), SoundClips::OfWav(Page).HasError());
-			TestTrue(TEXT("A header without its samples"), SoundClips::OfWav(MakeArrayView(Whole).Left(44)).HasError());
-			TestTrue(TEXT("Four channels"), SoundClips::OfWav(Wav(Tone(0.1, VoiceRate), 4, VoiceRate)).HasError());
-			TestTrue(TEXT("A sound longer than any announcement"), SoundClips::OfWav(Wav(Tone(SoundClips::LongestSeconds + 0.1, 8000), 1, 8000)).HasError());
+			TestTrue(TEXT("Nothing"), Read({}).HasError());
+			TestTrue(TEXT("A page"), Read(Page).HasError());
+			TestTrue(TEXT("A header without its samples"), Read(MakeArrayView(Whole).Left(44)).HasError());
+			TestTrue(TEXT("Four channels"), Read(Wav(Tone(0.1, VoiceRate), 4, VoiceRate)).HasError());
+			TestTrue(TEXT("A sound longer than what is asked for"), Read(Wav(Tone(LongestSeconds + 0.1, 8000), 1, 8000)).HasError());
 		});
 
 		It(TEXT("holds the left and the right of a file of two channels"), [this]() {
-			const TValueOrError<FSoundClip, FString> Clip = SoundClips::OfWav(Wav({16384, -16384, 8192, -8192}, 2, VoiceRate));
+			const TValueOrError<FSoundClip, FString> Clip = Read(Wav({16384, -16384, 8192, -8192}, 2, VoiceRate));
 
 			if (TestTrue(TEXT("It is read"), Clip.HasValue()))
 			{
 				TestTrue(TEXT("It has two channels"), Clip.GetValue().Channels == ESoundChannels::Stereo);
 				TestEqual(TEXT("Its frames"), Clip.GetValue().Frames(), 2);
-				TestEqual(TEXT("The right of its second frame"), Clip.GetValue().Samples[3], -0.25f, 1e-6f);
+				TestEqual(TEXT("The right of its second frame"), static_cast<int32>(Clip.GetValue().Samples[3]), -8192);
 			}
 		});
 
@@ -118,7 +148,7 @@ void FSoundClipSpec::Define()
 			{
 				// A copy of its own length, so that a byte read past it is one past what the system gave.
 				const TArray<uint8> Cut(MakeArrayView(Whole).Left(Length));
-				TestTrue(FString::Printf(TEXT("%d bytes of %d are refused"), Length, Whole.Num()), SoundClips::OfWav(Cut).HasError());
+				TestTrue(FString::Printf(TEXT("%d bytes of %d are refused"), Length, Whole.Num()), Read(Cut).HasError());
 				TestTrue(FString::Printf(TEXT("%d bytes stay as they were"), Length), FMemory::Memcmp(Cut.GetData(), Whole.GetData(), Length) == 0);
 			}
 		});
@@ -128,12 +158,11 @@ void FSoundClipSpec::Define()
 			TArray<uint8> File = Wav(Samples, 1, VoiceRate);
 			// Three bytes of a note and the byte that fills them up, between the format and the samples.
 			File.Insert({'n', 'o', 't', 'e', 3, 0, 0, 0, 'a', 'b', 'c', 0}, 36);
-			const TValueOrError<FSoundClip, FString> Clip = SoundClips::OfWav(File);
+			const TValueOrError<FSoundClip, FString> Clip = Read(File);
 
 			if (TestTrue(TEXT("It is read"), Clip.HasValue()))
 			{
-				TestEqual(TEXT("Its frames"), Clip.GetValue().Frames(), Samples.Num());
-				TestEqual(TEXT("A sample of it"), Clip.GetValue().Samples[1234], static_cast<float>(Samples[1234]) / 32768.0f, 1e-6f);
+				TestTrue(TEXT("Every sample"), Clip.GetValue().Samples == Samples);
 			}
 		});
 
@@ -151,10 +180,10 @@ void FSoundClipSpec::Define()
 				return File;
 			};
 
-			TestTrue(TEXT("The file as it was is read"), SoundClips::OfWav(Whole).HasValue());
-			TestTrue(TEXT("8 bits"), SoundClips::OfWav(Patched(34, 8)).HasError());
-			TestTrue(TEXT("24 bits"), SoundClips::OfWav(Patched(34, 24)).HasError());
-			TestTrue(TEXT("Floating point"), SoundClips::OfWav(Patched(20, 3)).HasError());
+			TestTrue(TEXT("The file as it was is read"), Read(Whole).HasValue());
+			TestTrue(TEXT("8 bits"), Read(Patched(34, 8)).HasError());
+			TestTrue(TEXT("24 bits"), Read(Patched(34, 24)).HasError());
+			TestTrue(TEXT("Floating point"), Read(Patched(20, 3)).HasError());
 		});
 
 		It(TEXT("reads the names of a file's parts to the letter"), [this]() {
@@ -170,23 +199,23 @@ void FSoundClipSpec::Define()
 				return File;
 			};
 
-			TestTrue(TEXT("riff"), SoundClips::OfWav(Renamed(0, ANSITEXTVIEW("riff"))).HasError());
-			TestTrue(TEXT("wave"), SoundClips::OfWav(Renamed(8, ANSITEXTVIEW("wave"))).HasError());
-			TestTrue(TEXT("FMT"), SoundClips::OfWav(Renamed(12, ANSITEXTVIEW("FMT "))).HasError());
-			TestTrue(TEXT("DATA"), SoundClips::OfWav(Renamed(36, ANSITEXTVIEW("DATA"))).HasError());
+			TestTrue(TEXT("riff"), Read(Renamed(0, ANSITEXTVIEW("riff"))).HasError());
+			TestTrue(TEXT("wave"), Read(Renamed(8, ANSITEXTVIEW("wave"))).HasError());
+			TestTrue(TEXT("FMT"), Read(Renamed(12, ANSITEXTVIEW("FMT "))).HasError());
+			TestTrue(TEXT("DATA"), Read(Renamed(36, ANSITEXTVIEW("DATA"))).HasError());
 		});
 
 		It(TEXT("refuses a file larger than the longest sound's"), [this]() {
 			TArray<uint8> File = Wav(Tone(0.1, VoiceRate), 1, VoiceRate);
-			File.AddZeroed(SoundClips::LongestWavBytes + 1 - File.Num());
+			File.AddZeroed(SoundClips::MostWavBytes(LongestSeconds) + 1 - File.Num());
 
-			TestTrue(TEXT("It is refused"), SoundClips::OfWav(File).HasError());
+			TestTrue(TEXT("It is refused"), Read(File).HasError());
 		});
 	});
 
 #if WITH_EDITORONLY_DATA
 	Describe(TEXT("from a sound asset"), [this]() {
-		It(TEXT("holds every sample the asset was written with, -1 to 1"), [this]() {
+		It(TEXT("holds every sample the asset was written with"), [this]() {
 			const TArray<int16> Samples = Tone(0.5, 48000);
 			const TValueOrError<FSoundClip, FString> Clip = SoundClips::Of(Asset(Samples, 48000, Samples.Num()));
 
@@ -195,16 +224,9 @@ void FSoundClipSpec::Define()
 				return;
 			}
 
-			float Furthest = 0.0f;
-
-			for (int32 Frame = 0; Frame < Samples.Num(); ++Frame)
-			{
-				Furthest = FMath::Max(Furthest, FMath::Abs(Clip.GetValue().Samples[Frame] - static_cast<float>(Samples[Frame]) / 32768.0f));
-			}
-
 			TestTrue(TEXT("It has one channel"), Clip.GetValue().Channels == ESoundChannels::Mono);
 			TestEqual(TEXT("Its rate"), Clip.GetValue().SampleRate, 48000);
-			TestEqual(TEXT("How far its samples are off, at most"), Furthest, 0.0f, 1e-6f);
+			TestTrue(TEXT("Every sample"), Clip.GetValue().Samples == Samples);
 		});
 
 		It(TEXT("holds the last frame of a length the engine counts one short"), [this]() {
@@ -214,7 +236,7 @@ void FSoundClipSpec::Define()
 
 			if (TestEqual(TEXT("The frames of the tone"), Samples.Num(), 24014) && TestTrue(TEXT("It is read"), Clip.HasValue()) && TestEqual(TEXT("Its frames"), Clip.GetValue().Frames(), Samples.Num()))
 			{
-				TestEqual(TEXT("Its last sample"), Clip.GetValue().Samples.Last(), static_cast<float>(Samples.Last()) / 32768.0f, 1e-6f);
+				TestEqual(TEXT("Its last sample"), static_cast<int32>(Clip.GetValue().Samples.Last()), static_cast<int32>(Samples.Last()));
 			}
 		});
 
@@ -227,20 +249,69 @@ void FSoundClipSpec::Define()
 #endif
 
 	It(TEXT("lasts as long and is as loud at the rate of the device"), [this]() {
-		const TValueOrError<FSoundClip, FString> Voice = SoundClips::OfWav(Wav(Tone(0.5, VoiceRate), 1, VoiceRate));
+		const TValueOrError<FSoundClip, FString> Voice = Read(Wav(Tone(0.5, VoiceRate), 1, VoiceRate));
 		const TSharedRef<const FSoundClip> Clip = MakeShared<const FSoundClip>(Voice.GetValue());
 		const TSharedRef<const FSoundClip> Played = SoundClips::AtRate(Clip, 48000);
-		double Power = 0.0;
-
-		for (const float Sample : Played->Samples)
-		{
-			Power += FMath::Square(Sample);
-		}
 
 		TestEqual(TEXT("Its rate"), Played->SampleRate, 48000);
 		TestEqual(TEXT("Its length, seconds"), Played->Seconds(), 0.5, 0.002);
-		TestEqual(TEXT("Its mean level, that of a tone at half of full scale"), FMath::Sqrt(Power / Played->Samples.Num()), 0.5 / UE_DOUBLE_SQRT_2, 0.005);
+		TestEqual(TEXT("Its mean level, that of a tone at half of full scale"), LevelOf(*Played), 0.5 / UE_DOUBLE_SQRT_2, 0.005);
 		TestTrue(TEXT("At its own rate it stays the same"), &SoundClips::AtRate(Clip, VoiceRate).Get() == &Clip.Get());
+	});
+
+	It(TEXT("is the same tone all through where it is converted in stretches, to the length and without a seam, in two channels"), [this]() {
+		// Longer than two stretches of a conversion, from the rate of a CD.
+		constexpr double Seconds = 4.0;
+		constexpr double Pitch = 440.0;
+		FSoundClip Clip{.Channels = ESoundChannels::Stereo, .SampleRate = 44100};
+
+		for (const int16 Sample : Tone(Seconds, 44100))
+		{
+			Clip.Samples.Add(Sample);
+			Clip.Samples.Add(static_cast<int16>(-Sample));
+		}
+
+		const std::atomic<bool> bIsLetGo = false;
+		const TOptional<FSoundClip> Converted = SoundClips::ConvertedUnless(Clip, 48000, bIsLetGo);
+
+		if (!TestTrue(TEXT("It is converted"), Converted.IsSet()))
+		{
+			return;
+		}
+
+		TestEqual(TEXT("Its length, seconds"), Converted->Seconds(), Seconds, 2.0 / 48000.0);
+		double Furthest = 0.0;
+
+		// The ends have nothing beside them to be made of, so they are left out.
+		for (int32 Frame = 480; Frame < Converted->Frames() - 480; ++Frame)
+		{
+			const double Wanted = 0.5 * FMath::Sin(UE_DOUBLE_TWO_PI * Pitch * Frame / 48000.0);
+			Furthest = FMath::Max3(Furthest, FMath::Abs(Converted->Samples[2 * Frame] / 32768.0 - Wanted), FMath::Abs(Converted->Samples[2 * Frame + 1] / 32768.0 + Wanted));
+		}
+
+		TestTrue(FString::Printf(TEXT("No sample is further than -60 dB off the tone: %.6f"), Furthest), Furthest < 0.001);
+	});
+
+	It(TEXT("is not converted to its end once nobody wants it"), [this]() {
+		const std::atomic<bool> bIsLetGo = true;
+
+		TestFalse(TEXT("There is a clip"), SoundClips::ConvertedUnless(FSoundClip{.Samples = Tone(1.0, VoiceRate), .SampleRate = VoiceRate}, 48000, bIsLetGo).IsSet());
+	});
+
+	It(TEXT("takes a level louder than full scale as full scale, and any other as the nearest there is"), [this]() {
+		TestEqual(TEXT("Over it"), static_cast<int32>(SoundClips::SampleOf(1.2f)), 32767);
+		TestEqual(TEXT("Under it"), static_cast<int32>(SoundClips::SampleOf(-1.2f)), -32768);
+		TestEqual(TEXT("A quarter"), static_cast<int32>(SoundClips::SampleOf(0.25f)), 8192);
+	});
+
+	It(TEXT("fades its last hundredth of a second out to nothing, and leaves the rest"), [this]() {
+		FSoundClip Clip{.Channels = ESoundChannels::Stereo, .SampleRate = 48000};
+		Clip.Samples.Init(16384, 2 * 4800);
+		SoundClips::FadeOut(Clip);
+
+		TestEqual(TEXT("Its last frame before the fade"), static_cast<int32>(Clip.Samples[2 * 4319]), 16384);
+		TestEqual(TEXT("Half through the fade"), Clip.Samples[2 * 4560] / 16384.0, 0.5, 0.01);
+		TestEqual(TEXT("Its last sample"), static_cast<int32>(Clip.Samples.Last()), 0);
 	});
 }
 
