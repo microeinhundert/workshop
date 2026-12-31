@@ -26,6 +26,7 @@ describe('What stands behind a session', () => {
   it('is what the owner still has to do there, and says what is due', () => {
     const basket = merge('basket', {
       after: 'one',
+      state: 'ready',
       title: 'The basket',
     });
 
@@ -35,8 +36,6 @@ describe('What stands behind a session', () => {
     });
 
     const gates = gatesOf({
-      dueMerges: [basket],
-      dueTasks: [],
       merges: [
         basket,
         merge('ticked', {

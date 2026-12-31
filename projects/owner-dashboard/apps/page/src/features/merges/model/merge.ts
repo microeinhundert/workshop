@@ -1,5 +1,5 @@
 import type { MergeFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
-import { Function, Option } from 'effect';
+import { Boolean, Function, Option } from 'effect';
 
 import type { ReadDocument } from '#src/shared/model/document-store.ts';
 
@@ -48,4 +48,11 @@ export const isOver = (merge: Merge): boolean => {
  */
 export const mergeName = ({ title }: Merge): string => {
   return Option.getOrElse(title, Function.constant('A pull request without a title'));
+};
+
+/**
+ * Whether it waits for the owner now. A release can always wait.
+ */
+export const isMergeDue = (merge: Merge): boolean => {
+  return Boolean.every([isReady(merge), !isRelease(merge), !isTicked(merge)]);
 };

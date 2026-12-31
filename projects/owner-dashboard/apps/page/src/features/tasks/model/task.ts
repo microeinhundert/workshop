@@ -30,3 +30,10 @@ export const commandCount = ({ steps }: Task): number => {
     return code;
   }).length;
 };
+
+/**
+ * Whether it waits for the owner now.
+ */
+export const isTaskDue = (task: Task): boolean => {
+  return !isDone(task) && Option.contains(task.group, 'now');
+};

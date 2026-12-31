@@ -1,6 +1,6 @@
 import { Array, Filter, Option, Struct } from 'effect';
 
-import { isDone, type Task } from '#src/features/tasks/model/task.ts';
+import { isDone, isTaskDue, type Task } from '#src/features/tasks/model/task.ts';
 import { inOrder } from '#src/shared/model/in-order.ts';
 import { newestFirst } from '#src/shared/model/newest-first.ts';
 
@@ -29,20 +29,13 @@ const isPlanned = (group: string): boolean => {
 export const taskGroups = (tasks: readonly Task[]): TaskGroups => {
   const [done, open] = Array.partition(inOrder(tasks), Filter.fromPredicate(isDone));
 
-  /**
-   * The open ones of a group, as it is stored.
-   */
-  const openIn = (name: string) => {
-    return Array.filter(open, ({ group }) => {
-      return Option.contains(group, name);
-    });
-  };
-
   return {
-    anytime: openIn('any'),
+    anytime: Array.filter(open, ({ group }) => {
+      return Option.contains(group, 'any');
+    }),
     // Of those without a time, the last in order was the last one done.
     done: newestFirst(Array.reverse(done), Struct.get('changedAt')),
-    due: openIn('now'),
+    due: Array.filter(open, isTaskDue),
     unplanned: Array.filter(open, ({ group }) => {
       return !Option.exists(group, isPlanned);
     }),
