@@ -209,8 +209,8 @@ namespace Perihelion
 		Drawing,
 
 		/**
-		 * The star's surface close by, veins of fire over ember: the first of the opening's own, which no programmer
-		 * may use (`ProgrammedGeneratorCount`).
+		 * The star's surface close by, veins of fire over ember: the first of the
+		 * opening's own, which no programmer may use (`ProgrammedGeneratorCount`).
 		 */
 		Skin,
 
