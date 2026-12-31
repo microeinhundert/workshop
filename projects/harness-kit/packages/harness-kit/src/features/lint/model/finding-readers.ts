@@ -14,7 +14,7 @@ export interface PrintedLine {
    */
   readonly body: string;
   /**
-   * The prefix a task runner such as turbo writes before each line of a task (`web:lint: `), empty where there is none.
+   * The prefix a task runner writes before each line of a task (`web:lint: `), empty where there is none.
    */
   readonly task: string;
 }
