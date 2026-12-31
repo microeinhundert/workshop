@@ -25,13 +25,13 @@ export const Main = meta.story({
   tags: ['picture'],
 });
 
-Main.test('takes a press beside the box, on as much as a finger needs', async ({ args, canvas, userEvent }) => {
+Main.test('takes a mouse press on the box alone', async ({ args, canvas, userEvent }) => {
   const box = canvas.getByRole('checkbox');
   const target = box.closest('label');
 
   await expect(target?.getBoundingClientRect().toJSON()).toMatchObject({
-    height: 44,
-    width: 44,
+    height: 24,
+    width: 24,
   });
   await userEvent.click(box);
   await expect(args.onPress).toHaveBeenCalledOnce();

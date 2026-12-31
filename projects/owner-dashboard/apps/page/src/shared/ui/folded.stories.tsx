@@ -46,3 +46,7 @@ Main.test('opens with the keyboard and keeps the focus', async ({ canvas }) => {
   await expect(canvas.getByText('What was folded away.')).toBeVisible();
   await expect(canvas.getByRole('button')).toHaveFocus();
 });
+
+Main.test('takes a mouse press on its words alone', async ({ canvas }) => {
+  await expect(canvas.getByRole('button').getBoundingClientRect().height).toBeLessThanOrEqual(24);
+});

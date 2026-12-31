@@ -7,8 +7,26 @@
   display: flex;
   font: 500 var(--text-detail) / 1.5 var(--font-face);
   gap: var(--space-word);
-  min-block-size: var(--target);
-  padding: 0;
+  margin-block: var(--space-word);
+  min-block-size: var(--mark-size);
+
+  /**
+   * The arrow is a square on its corner, which is wider than its box.
+   */
+  padding: 0 calc(var(--arrow-size) / 4) 0 0;
+  position: relative;
+
+  /**
+   * Takes the press of a finger on more than it shows.
+   */
+  &::before {
+    block-size: max(100%, var(--target));
+    content: '';
+    inset-block-start: 50%;
+    inset-inline: 0;
+    position: absolute;
+    translate: 0 -50%;
+  }
 
   /**
    * An arrow drawn with two borders, which points down, and up when it is open.

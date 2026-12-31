@@ -3,6 +3,7 @@ import { expect, fn } from 'storybook/test';
 
 import { EXAMPLE_NOW, exampleMoment } from '#.storybook/example-moments.ts';
 import { EXAMPLE_PULL_REQUEST } from '#.storybook/github-examples.ts';
+import { inBand } from '#.storybook/in-band.tsx';
 import preview from '#.storybook/preview.ts';
 import type { Merge } from '#src/features/merges/model/merge.ts';
 import { MergeSection } from '#src/features/merges/ui/merge-section.tsx';
@@ -81,6 +82,7 @@ const meta = preview.meta({
     onChange: fn<() => void>(),
   },
   component: MergeSection,
+  decorators: [inBand],
   title: 'Sections/Merges',
 });
 

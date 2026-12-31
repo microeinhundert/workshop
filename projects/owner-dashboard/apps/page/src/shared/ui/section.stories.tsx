@@ -1,5 +1,6 @@
 import { expect } from 'storybook/test';
 
+import { inBand } from '#.storybook/in-band.tsx';
 import preview from '#.storybook/preview.ts';
 import { Section } from '#src/shared/ui/section.tsx';
 
@@ -15,6 +16,7 @@ const meta = preview.meta({
     title: 'Log',
   },
   component: Section,
+  decorators: [inBand],
   title: 'Parts/Section',
 });
 

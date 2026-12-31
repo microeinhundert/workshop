@@ -1,0 +1,5 @@
+- list:
+  - listitem:
+    - 'checkbox "Reopen: Write the menu for the summer" [checked]'
+    - heading "Write the menu for the summer, with everything that is cold, and have it read by somebody who has never been here" [level=4]:
+      - button "Write the menu for the summer, with everything that is cold, and have it read by somebody who has never been here"

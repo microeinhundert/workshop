@@ -112,4 +112,70 @@ export const EXAMPLE_DOCUMENTS: StoredCollections = {
       why: 'Brings the basket to every shop.',
     },
   },
+  tasks: {
+    'awning-colour': {
+      group: 'now',
+      holds: 'the pictures of the shop',
+      order: 1,
+      title: 'Choose the colour of the awning',
+      why: 'The page takes its first colour from it.',
+    },
+    'card-reader': {
+      changedAt: '2026-04-14T09:00:00Z',
+      group: 'now',
+      order: 5,
+      status: 'done',
+      title: 'Order the card reader',
+      why: 'Half of the customers pay by card.',
+    },
+    'oven-hours': {
+      group: 'any',
+      links: [
+        {
+          label: 'Issue 21',
+          to: 'issues/21',
+        },
+      ],
+      order: 3,
+      title: 'Say when the oven is free',
+      why: 'Then cakes could be ordered for the same day.',
+    },
+    'print-labels': {
+      group: 'now',
+      more: 'The printer has to be on, and labels have to be in it.',
+      note: 'It takes about a minute.',
+      order: 2,
+      steps: [
+        {
+          code: ['bakery labels --check'],
+          text: 'See whether the printer answers:',
+        },
+        {
+          code: ['bakery labels --print bread', 'bakery labels --print cakes'],
+          text: 'Print both kinds:',
+        },
+      ],
+      title: 'Print the new labels',
+      waits: 'the shop to be closed',
+      why: 'The labels in the shop still have the old prices.',
+    },
+    'shop-sign': {
+      changedAt: '2026-04-15T07:00:00Z',
+      order: 6,
+      status: 'done',
+      title: 'Hang up the sign with the address',
+    },
+    'summer-menu': {
+      group: 'later',
+      order: 4,
+      title: 'Write the menu for the summer',
+      why: 'Ice cream needs a page of its own.',
+    },
+    'taste-session': {
+      after: 'cake-pictures',
+      group: 'later',
+      order: 7,
+      title: 'Taste the new cakes',
+    },
+  },
 };

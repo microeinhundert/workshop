@@ -26,7 +26,7 @@
   fill: none;
   flex: none;
   inline-size: var(--mark-size);
-  padding: var(--stroke-focus);
+  padding: calc(var(--mark-size) / 8);
   stroke: currentColor;
   stroke-width: 4;
 }

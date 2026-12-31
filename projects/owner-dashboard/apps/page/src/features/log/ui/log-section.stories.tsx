@@ -3,6 +3,7 @@ import { expect } from 'storybook/test';
 
 import { EXAMPLE_NOW, exampleMoment } from '#.storybook/example-moments.ts';
 import { EXAMPLE_PULL_REQUEST } from '#.storybook/github-examples.ts';
+import { inBand } from '#.storybook/in-band.tsx';
 import preview from '#.storybook/preview.ts';
 import type { LogEntry } from '#src/features/log/model/log-entry.ts';
 import { LogSection } from '#src/features/log/ui/log-section.tsx';
@@ -39,6 +40,7 @@ const meta = preview.meta({
     now: EXAMPLE_NOW,
   },
   component: LogSection,
+  decorators: [inBand],
   title: 'Sections/Log',
 });
 

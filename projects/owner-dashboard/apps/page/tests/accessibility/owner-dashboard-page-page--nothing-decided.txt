@@ -37,6 +37,32 @@
         - 'link "Open 40, the pull request of: Version 2 of the ordering page"':
           - /url: https://github.com/microeinhundert/workshop/pull/40
           - text: Open 40
+  - region "Do":
+    - heading "Do" [level=2]
+    - list:
+      - listitem:
+        - 'checkbox "Mark done: Choose the colour of the awning"'
+        - heading "Choose the colour of the awning" [level=3]
+        - paragraph: "Until then this stands still: the pictures of the shop."
+        - paragraph: The page takes its first colour from it.
+      - listitem:
+        - 'checkbox "Mark done: Print the new labels"'
+        - heading "Print the new labels" [level=3]
+        - paragraph: "Waits for: the shop to be closed."
+        - paragraph: The labels in the shop still have the old prices.
+        - button "Show the 3 commands"
+    - heading "Whenever you like" [level=3]
+    - list:
+      - listitem:
+        - 'checkbox "Mark done: Say when the oven is free"'
+        - heading "Say when the oven is free" [level=4]:
+          - button "Say when the oven is free"
+    - heading "Not planned yet" [level=3]
+    - list:
+      - listitem:
+        - 'checkbox "Mark done: Write the menu for the summer"'
+        - heading "Write the menu for the summer" [level=4]:
+          - button "Write the menu for the summer"
   - region "Log":
     - heading "Log" [level=2]
     - list:
@@ -65,3 +91,4 @@
         - text: 13 Apr, 20:30
         - paragraph: A receipt can be read aloud by a screen reader.
     - button "Show earlier"
+  - button "Steps you have done (2)"
