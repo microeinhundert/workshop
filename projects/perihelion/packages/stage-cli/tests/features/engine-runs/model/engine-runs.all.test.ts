@@ -37,6 +37,7 @@ const RUNS = [
     gameRun(STAND_IN_ENGINE, STAGE, {
       isWarned: false,
       resolution: QHD,
+      variables: {},
     }),
   ),
   Tuple.make('generateRun', generateRun(STAND_IN_ENGINE, STAGE, Option.none())),

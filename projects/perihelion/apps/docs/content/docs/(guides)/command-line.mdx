@@ -72,7 +72,42 @@ npm run --silent unreal:remote -- get-state | jq .act
 
 `--silent` keeps npm's own lines out of the pipe.
 
+## Serve Tracks and Scores from a folder
+
+Start the Stage with a folder, and it is served the music and the Scores in it for as long as it runs:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:game -- --serve ~/Music/perihelion
+```
+
+You get the IDs and can fetch the files, but you cannot play them: no request of the Stage loads a Track or a Score.
+
+Lay the files out like this. The names `nightdrive` are yours:
+
+```text
+perihelion/
+  tracks/nightdrive/sound.wav
+  tracks/nightdrive/music.json
+  scores/nightdrive.json
+```
+
+A Track needs its `sound.wav`; `music.json` may be missing. The command prints the ID of each, 64 digits long:
+
+```text title="Printed"
+Track 5f0c…9a3e tracks/nightdrive
+Score b81d…07c4 scores/nightdrive.json
+```
+
+- **A changed sound or Score gets a new ID**, printed within a second, and the old ID stops working. A changed `music.json` keeps the ID of its Track.
+- **A relative path starts at the Stage's folder**, not at the folder you are in.
+- **Links are not followed.** Put the files themselves into the folder.
+- **Only programs on this computer reach the files**, and no web page does.
+
+If the command stops with `holds no Track and no Score`, the folder is another one or its files lie elsewhere.
+
+**Fix:** give the folder that holds `tracks/` and `scores/`, not one of the two.
+
 ## What it does not do
 
-- A command programs one head, one group, one truss, one set of projectors, one set of strobes, one stretch of the pixel lines or one picture on the screens, or stores one drawing. For several at once, send [the request](/docs/lights/heads#program-several-groups-at-once) yourself.
+- A command of `unreal:remote` programs one head, one group, one truss, one set of projectors, one set of strobes, one stretch of the pixel lines or one picture on the screens, or stores one drawing. For several at once, send [the request](/docs/lights/heads#program-several-groups-at-once) yourself.
 - `set-show` has flags for the fields a person sets by hand. The Cue, the bar and the Phrase have none.

@@ -10,6 +10,7 @@ Perihelion is a concert stage in Unreal Engine 5.9 that renders on a Mac with Ap
 - [`packages/launcher-cli/`](packages/launcher-cli/README.md): `@microeinhundert/perihelion-launcher-cli`, the command line that fetches the Launcher's voice, packages the Launcher and signs what it downloads. It is private.
 - [`packages/remote-control/`](packages/remote-control/README.md): `@microeinhundert/perihelion-remote-control`, the typed client of the stage's Remote Control. It is private.
 - [`packages/stage-cli/`](packages/stage-cli/README.md): `@microeinhundert/perihelion-stage-cli`, the command line that builds, runs and drives the stage. It is private.
+- [`packages/stage-files/`](packages/stage-files/README.md): `@microeinhundert/perihelion-stage-files`, the server that gives the stage its announcements, music and Scores by ID. It is private.
 - [`packages/typeface/`](packages/typeface/README.md): `@microeinhundert/perihelion-typeface`, the typeface of the Launcher and the stage, in one font file. It is private.
 
 ## Usage

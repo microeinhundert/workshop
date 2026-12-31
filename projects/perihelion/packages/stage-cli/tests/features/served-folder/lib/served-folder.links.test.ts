@@ -1,0 +1,102 @@
+import { NodeHttpClient, NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { Effect, FileSystem, Layer } from 'effect';
+
+import { serveFolder } from '#src/features/served-folder/lib/served-folder.ts';
+import { idOf } from '#tests/helpers/served-files.ts';
+import { printedLines, SERVED_FILES, serving } from '#tests/helpers/served-folders.ts';
+
+// A test console per case, so each reads only what its own run printed.
+layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
+  buildPerTest: true,
+})('A folder with links that is served to a Stage', (it) => {
+  it.effect('follows none of its files and its Tracks out of the folder', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const outside = yield* temporaryDirectory({
+        'secret.json': 'a secret',
+        'track/sound.wav': 'a secret sound',
+      });
+
+      const folder = yield* temporaryDirectory({
+        ...SERVED_FILES,
+        'tracks/linked/music.json': 'music',
+      });
+
+      yield* fileSystem.symlink(`${outside}/secret.json`, `${folder}/scores/secret.json`);
+      yield* fileSystem.symlink(`${outside}/track`, `${folder}/tracks/secret`);
+      yield* fileSystem.symlink(`${outside}/track/sound.wav`, `${folder}/tracks/linked/sound.wav`);
+
+      const { fetched } = yield* serving(folder);
+      const secret = yield* idOf('a secret');
+      const sound = yield* idOf('a secret sound');
+      const score = yield* fetched(`/scores/${secret}.json`);
+      const track = yield* fetched(`/tracks/${sound}/sound.wav`);
+      const printed = yield* printedLines;
+
+      assert.deepStrictEqual([score, track], ['404', '404']);
+      assert.lengthOf(printed, 2);
+    });
+  });
+
+  it.effect('follows none in place of its own two folders', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const outside = yield* temporaryDirectory(SERVED_FILES);
+
+      const linked = yield* temporaryDirectory({
+        'notes.txt': 'notes',
+      });
+
+      yield* fileSystem.symlink(`${outside}/scores`, `${linked}/scores`);
+      yield* fileSystem.symlink(`${outside}/tracks`, `${linked}/tracks`);
+
+      const failure = yield* serveFolder(linked).pipe(Effect.scoped, Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ServedFolderEmpty');
+    });
+  });
+
+  it.effect.each([
+    {
+      moved: 'tracks/nightdrive',
+    },
+    {
+      moved: 'tracks',
+    },
+  ])('gives nothing through one that took the place of $moved', ({ moved }) => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const outside = yield* temporaryDirectory({});
+      const folder = yield* temporaryDirectory(SERVED_FILES);
+      const { fetched } = yield* serving(folder);
+      const track = yield* idOf('the sound');
+
+      yield* fileSystem.rename(`${folder}/${moved}`, `${outside}/moved`);
+      yield* fileSystem.symlink(`${outside}/moved`, `${folder}/${moved}`);
+
+      const sound = yield* fetched(`/tracks/${track}/sound.wav`);
+      const music = yield* fetched(`/tracks/${track}/music.json`);
+
+      assert.deepStrictEqual([sound, music], ['404', '404']);
+    });
+  });
+
+  it.effect('may itself be named by one', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const outside = yield* temporaryDirectory({});
+      const folder = yield* temporaryDirectory(SERVED_FILES);
+
+      yield* fileSystem.symlink(folder, `${outside}/show`);
+
+      const { fetched } = yield* serving(`${outside}/show`);
+      const track = yield* idOf('the sound');
+      const sound = yield* fetched(`/tracks/${track}/sound.wav`);
+
+      assert.strictEqual(sound, 'the sound');
+    });
+  });
+});

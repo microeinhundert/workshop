@@ -30,6 +30,7 @@
     "@microeinhundert/effect-router": "*",
     "@microeinhundert/perihelion-launcher-cli": "*",
     "@microeinhundert/perihelion-remote-control": "*",
+    "@microeinhundert/perihelion-stage-files": "*",
     "@microeinhundert/perihelion-typeface": "*",
     "@microeinhundert/sentry": "*",
     "@microeinhundert/updates": "*",

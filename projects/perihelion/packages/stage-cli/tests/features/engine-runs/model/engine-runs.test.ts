@@ -159,6 +159,7 @@ describe('Engine runs', () => {
     const { args } = gameRun(STAND_IN_ENGINE, STAGE, {
       isWarned: false,
       resolution: QHD,
+      variables: {},
     });
 
     assert.deepStrictEqual(args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', ...OFFLINE, '-game', '-windowed', '-ResX=2560', '-ResY=1440', '-RCWebControlEnable']);

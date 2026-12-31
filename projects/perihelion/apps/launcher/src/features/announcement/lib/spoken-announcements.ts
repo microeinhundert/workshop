@@ -1,5 +1,6 @@
 import { thrownText } from '@microeinhundert/effect-kit';
 import type { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
+import { type AnnouncementPart, STAGE_PORT_VARIABLE } from '@microeinhundert/perihelion-stage-files';
 import { Context, Effect, Fiber, FiberMap, FileSystem, Layer, Option, Path, pipe, Record, Semaphore } from 'effect';
 import { Digest } from 'effect/crypto';
 
@@ -10,15 +11,10 @@ import { bring, idOf, logFailure, servedFor } from '#src/features/announcement/l
 import { type TellVoice, voiceTeller } from '#src/features/announcement/lib/voice-telling.ts';
 import type { AnnouncedArtist } from '#src/features/announcement/model/announced-artist.ts';
 import type { AnnouncementNotKept } from '#src/features/announcement/model/announcement-failures.ts';
-import { type AnnouncementPart, type AnnouncementWords, announcementWords, type MadeAnnouncement, unsaidName } from '#src/features/announcement/model/announcement.ts';
+import { type AnnouncementWords, announcementWords, type MadeAnnouncement, unsaidName } from '#src/features/announcement/model/announcement.ts';
 import { type AnnouncedShow, Announcements } from '#src/features/announcement/model/announcements.ts';
 import { AnnouncerVoice } from '#src/features/announcement/model/announcer-voice.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
-
-/**
- * The variable that tells the Stage on which port of the loopback address the announcements are.
- */
-const PORT_VARIABLE = 'PERIHELION_ANNOUNCEMENTS_PORT';
 
 /**
  * What the announcements are made and kept with.
@@ -56,7 +52,7 @@ const servedTo = Effect.fnUntraced(
   function* (find: Parameters<typeof serveAnnouncements>[0]) {
     const port = yield* serveAnnouncements(find);
 
-    return Record.singleton(PORT_VARIABLE, `${port}`);
+    return Record.singleton(STAGE_PORT_VARIABLE, `${port}`);
   },
   Effect.catchTag('ServeError', ({ cause }) => {
     return Effect.logWarning('announcements_not_served').pipe(Effect.annotateLogs('reason', thrownText(cause)), Effect.as(Record.empty<string, string>()));
@@ -143,7 +139,7 @@ const openAnnouncements = Effect.gen(function* () {
     return Effect.provideContext(find(id, part), services);
   });
 
-  const { changes, tell } = yield* voiceTeller(Record.has(stageVariables, PORT_VARIABLE));
+  const { changes, tell } = yield* voiceTeller(Record.has(stageVariables, STAGE_PORT_VARIABLE));
 
   /**
    * Has Shows begin one after the other, whether they are announced or not.

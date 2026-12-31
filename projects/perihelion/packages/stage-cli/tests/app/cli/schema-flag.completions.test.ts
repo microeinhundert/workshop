@@ -4,9 +4,9 @@ import { commandRuns, printedBy, printedText } from '@microeinhundert/test-kit';
 import { Effect, pipe, Schema, String } from 'effect';
 import { Command } from 'effect/cli';
 
-import { fileFlag, fileNameFlag, pathArgument } from '#src/app/cli/schema-flag.ts';
+import { fileFlag, fileNameFlag, folderFlag, pathArgument } from '#src/app/cli/schema-flag.ts';
 
-layer(NodeServices.layer)('A flag or an argument that takes a file', (it) => {
+layer(NodeServices.layer)('A flag or an argument that takes a path', (it) => {
   it.effect.each([
     {
       offers: '-f "$cur"',
@@ -47,6 +47,33 @@ layer(NodeServices.layer)('A flag or an argument that takes a file', (it) => {
       );
 
       assert.deepStrictEqual(offered, [true, true, true]);
+    });
+  });
+
+  it.effect.each([
+    {
+      offers: '-d "$cur"',
+      shell: 'bash',
+    },
+    {
+      offers: ':directory:_directories',
+      shell: 'zsh',
+    },
+    {
+      offers: '-l serve -r -F',
+      shell: 'fish',
+    },
+  ])('offers the names of folders for a flag that takes one in the completions of $shell', ({ offers, shell }) => {
+    return Effect.gen(function* () {
+      const { logLines } = yield* printedBy(
+        commandRuns(
+          Command.make('draw', {
+            folder: folderFlag('serve'),
+          }),
+        )(['--completions', shell]),
+      );
+
+      assert.include(printedText(logLines), offers);
     });
   });
 });

@@ -51,7 +51,7 @@ If the docs find a schema of an unknown kind, their build fails ([what keeps the
 
 Two more entries load less than the main one. They also work while the client does not load, for example during an edit:
 
-- `@microeinhundert/perihelion-remote-control/stage-terms`: the moments and the Views of the stage, for a program that names them and does not drive the stage.
+- `@microeinhundert/perihelion-remote-control/stage-terms`: the moments, the Views and the announcements of the stage, for a program that names them and does not drive the stage.
 - `@microeinhundert/perihelion-remote-control/stage-reference`: `STAGE_FUNCTIONS` and `requireStageFields`, from which the API reference is made.
 
 ### Failures
