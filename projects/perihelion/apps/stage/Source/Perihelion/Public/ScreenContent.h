@@ -476,6 +476,11 @@ namespace Perihelion
 		 * Red, green and blue drawn `Size` picture units apart, in the direction `Angle`, degrees.
 		 */
 		Split,
+
+		/**
+		 * How many there are.
+		 */
+		Count
 	};
 
 	/**

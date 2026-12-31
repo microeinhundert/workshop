@@ -579,7 +579,7 @@ void FPhasedChannelsSpec::Define()
 		});
 
 		It(TEXT("does so in every kind of effect that reads it"), [this]() {
-			for (int32 Kind = 0; Kind <= static_cast<int32>(EScreenEffect::Split); ++Kind)
+			for (int32 Kind = 0; Kind < static_cast<int32>(EScreenEffect::Count); ++Kind)
 			{
 				FPerihelionScreenEffect Asked;
 				Asked.Kind = static_cast<EPerihelionScreenEffectKind>(Kind);

@@ -34,7 +34,7 @@ namespace Perihelion
 			{.Kind = EScreenEffect::Split, .Angle = Turn, .Size = Share},
 		};
 
-		static_assert(UE_ARRAY_COUNT(Fields) == static_cast<int32>(EScreenEffect::Split) + 1, "Every effect says what it reads.");
+		static_assert(UE_ARRAY_COUNT(Fields) == static_cast<int32>(EScreenEffect::Count), "Every effect says what it reads.");
 	}
 
 	const FScreenEffectFields& FScreenEffectFields::Of(const EScreenEffect Kind)
