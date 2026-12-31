@@ -6,8 +6,9 @@ This app is the documentation for people who program the Perihelion stage: guide
 
 - `npm run dev` serves the site with hot reload.
 - `npm run build` writes the sub-site into `dist/pages/`.
+- `npx vp preview dist --outDir pages --base /perihelion/` serves the built sub-site as it is deployed. If you reload a page, put a `/` at the end of its address first: without it, this server shows the landing page.
 
-Both commands generate the reference pages first. They need no engine and no running stage.
+The first two commands generate the reference pages first. No command needs an engine or a running stage.
 
 ## Development
 
