@@ -1,0 +1,32 @@
+name: Restore the task results
+description: >-
+  Restores what `vp run` kept of the tasks of earlier runs, so that it answers for those whose inputs are unchanged.
+  Runs after the install, which replaces node_modules; `save-task-results` keeps what the job adds.
+
+# The results travel between runs through the Actions cache: a run that adds some saves an entry of its own, and a run
+# restores the newest one of its branch, falling back to the default branch's. The runner never drops a result, so the
+# key holds the week: each week starts from an empty cache, which keeps the entry small and no result older than that.
+# The restored files keep the times they were written at, so the mark tells the results a job adds from the restored
+# ones. It holds the week, so that a job that runs into the next one saves its results under the week they belong to.
+inputs:
+  job:
+    description: The job whose results these are. Each keeps an entry of its own, so that it restores what it runs.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Read the week
+      id: week
+      shell: bash
+      run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+    - name: Restore the results
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: node_modules/.vite/task-cache
+        key: task-cache-${{ runner.os }}-${{ inputs.job }}-${{ steps.week.outputs.week }}-${{ github.sha }}-${{ github.run_attempt }}
+        restore-keys: task-cache-${{ runner.os }}-${{ inputs.job }}-${{ steps.week.outputs.week }}-
+    - name: Mark the restore
+      shell: bash
+      env:
+        WEEK: ${{ steps.week.outputs.week }}
+      run: echo "$WEEK" > "$RUNNER_TEMP/task-cache-restored"
