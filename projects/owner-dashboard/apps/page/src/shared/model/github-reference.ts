@@ -58,14 +58,26 @@ export const GithubReferenceSchema = StoredReferenceSchema.pipe(
 );
 
 /**
+ * Reads what is stored as its number alone.
+ */
+const numberedReference = (kind: 'issues' | 'pull', name: string) => {
+  return Schema.Union([Schema.Int, DigitsNumberSchema]).pipe(
+    Schema.check(Schema.isGreaterThan(0)),
+    Schema.decodeTo(ShownReferenceSchema, {
+      decode: SchemaGetter.transform((number) => {
+        return shownReference(kind, number, `${name} ${number}`);
+      }),
+      encode: SchemaGetter.forbidden(Function.constant('The page only reads references')),
+    }),
+  );
+};
+
+/**
+ * Reads an issue that is stored as its number alone.
+ */
+export const IssueSchema = numberedReference('issues', 'Issue');
+
+/**
  * Reads a pull request that is stored as its number alone.
  */
-export const PullRequestSchema = Schema.Union([Schema.Int, DigitsNumberSchema]).pipe(
-  Schema.check(Schema.isGreaterThan(0)),
-  Schema.decodeTo(ShownReferenceSchema, {
-    decode: SchemaGetter.transform((number) => {
-      return shownReference('pull', number, `Pull request ${number}`);
-    }),
-    encode: SchemaGetter.forbidden(Function.constant('The page only reads references')),
-  }),
-);
+export const PullRequestSchema = numberedReference('pull', 'Pull request');

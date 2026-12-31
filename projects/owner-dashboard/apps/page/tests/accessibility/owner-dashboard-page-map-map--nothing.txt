@@ -1,0 +1,5 @@
+- region "Map of the work":
+  - heading "Map of the work" [level=2]
+  - paragraph: Blue is at work now, yellow is where you come in. One session at a time can use the engine, so most of the work stands in one line.
+  - heading "No work is planned" [level=3]
+  - paragraph: I notify you when there is something new.

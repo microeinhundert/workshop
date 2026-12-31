@@ -2,7 +2,7 @@
 
 This app is the Dashboard's page, built with Effect and React. It is a static page: its build is a folder of files that need no server of their own and reach no other host. It reads its documents from the database that Claude gives an artifact.
 
-![The page in a wide window: a yellow top with how much waits for the owner and the next thing to do, then the merges, the steps, the decisions and the log.](tests/pictures/owner-dashboard-page-page-main.png)
+![The page in a wide window: a yellow top with how much waits for the owner and the next thing to do, then the merges, the steps, the decisions, the map of the work and the log.](tests/pictures/owner-dashboard-page-page-main.png)
 
 The app is private.
 

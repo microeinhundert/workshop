@@ -14,6 +14,7 @@ import { DocumentIdSchema } from '#src/shared/model/document-store.ts';
  * One that can be merged now.
  */
 const BASKET: Merge = {
+  after: Option.none(),
   expected: Option.none(),
   id: DocumentIdSchema.make('basket'),
   kind: Option.none(),

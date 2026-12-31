@@ -3,6 +3,7 @@ import { Array, Record } from 'effect';
 import type { Decision } from '#src/features/decisions/model/decision.ts';
 import type { LogEntry } from '#src/features/log/model/log-entry.ts';
 import type { Session } from '#src/features/map/model/session.ts';
+import type { WorkStream } from '#src/features/map/model/work-stream.ts';
 import type { Merge } from '#src/features/merges/model/merge.ts';
 import type { Status } from '#src/features/overview/model/status.ts';
 import type { Task } from '#src/features/tasks/model/task.ts';
@@ -17,6 +18,7 @@ export interface Dashboard {
   readonly merges: Collection<Merge>;
   readonly sessions: Collection<Session>;
   readonly status: Collection<Status>;
+  readonly streams: Collection<WorkStream>;
   readonly tasks: Collection<Task>;
 }
 
@@ -29,6 +31,7 @@ export const LOADING_DASHBOARD: Dashboard = {
   merges: Collection.Loading(),
   sessions: Collection.Loading(),
   status: Collection.Loading(),
+  streams: Collection.Loading(),
   tasks: Collection.Loading(),
 };
 

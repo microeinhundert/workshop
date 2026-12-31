@@ -1,0 +1,30 @@
+- region "Map of the work":
+  - heading "Map of the work" [level=2]
+  - paragraph: Blue is at work now, yellow is where you come in. One session at a time can use the engine, so most of the work stands in one line.
+  - heading "Ordering" [level=3]
+  - paragraph: 1 of 3 done
+  - paragraph: Whoever orders in the morning has their bread at noon.
+  - button "Show 3 tickets"
+  - heading "Photographs of cakes" [level=4]
+  - paragraph: "Needed for: Orders for the same day"
+  - paragraph:
+    - link "Issue 12":
+      - /url: https://github.com/example/bakery/issues/12
+      - text: "12"
+  - paragraph: Has the engine, last active 11:26
+  - heading "The basket on a phone" [level=4]
+  - paragraph: Trying the basket with a hundred kinds of bread.
+  - paragraph: "Then: the basket on a phone without a network"
+  - paragraph: 1 h 25 min on it, usual is 1 h 30 min.
+  - paragraph: "Needed for: Orders for the same day"
+  - paragraph:
+    - link "Issue 12":
+      - /url: https://github.com/example/bakery/issues/12
+      - text: "12"
+  - paragraph: Your turn later
+  - button "Taste the new cakes"
+  - heading "Orders for the same day" [level=4]
+  - paragraph:
+    - link "Issue 12":
+      - /url: https://github.com/example/bakery/issues/12
+      - text: "12"

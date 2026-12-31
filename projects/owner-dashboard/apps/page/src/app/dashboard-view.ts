@@ -1,7 +1,9 @@
 import { Array, Data, Option, pipe, Predicate } from 'effect';
 
 import { type Dashboard, isLoading, isLost } from '#src/app/dashboard.ts';
+import { gatesOf } from '#src/app/gates.ts';
 import { isWorking } from '#src/features/map/model/session.ts';
+import { type WorkMap, workMap } from '#src/features/map/model/work-map.ts';
 import { mergeGroups } from '#src/features/merges/model/merge-groups.ts';
 import { isReady, isTicked, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import { type Appointment, nextAppointment } from '#src/features/overview/model/appointment.ts';
@@ -36,6 +38,7 @@ interface DashboardView {
   readonly dueMerges: readonly Merge[];
   readonly dueTasks: readonly Task[];
   readonly headline: Headline;
+  readonly map: WorkMap;
   readonly next: Option.Option<NextThing>;
   readonly status: Option.Option<Status>;
 }
@@ -135,13 +138,24 @@ const nextOf = ({ dueMerges, dueTasks }: Pick<DashboardView, 'dueMerges' | 'dueT
  */
 export const dashboardView = (dashboard: Dashboard): DashboardView => {
   const due = dueThings(dashboard);
-  const taskAppointments = Array.map(documentsOf(dashboard.tasks), taskAppointment);
-  const mergeAppointments = Array.map(documentsOf(dashboard.merges), mergeAppointment);
+  const merges = documentsOf(dashboard.merges);
+  const tasks = documentsOf(dashboard.tasks);
+  const taskAppointments = Array.map(tasks, taskAppointment);
+  const mergeAppointments = Array.map(merges, mergeAppointment);
 
   return {
     ...due,
     appointment: nextAppointment(Array.getSomes([...taskAppointments, ...mergeAppointments])),
     headline: headlineOf(dashboard),
+    map: workMap({
+      gates: gatesOf({
+        ...due,
+        merges,
+        tasks,
+      }),
+      sessions: documentsOf(dashboard.sessions),
+      streams: documentsOf(dashboard.streams),
+    }),
     next: nextOf(due),
     status: Array.findFirst(documentsOf(dashboard.status), ({ id }) => {
       return id === 'now';

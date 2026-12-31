@@ -1,5 +1,9 @@
 .band {
   padding: var(--space-section) var(--space-page);
+
+  &[data-tinted='true'] {
+    background: var(--color-ground-tinted);
+  }
 }
 
 .band-content {

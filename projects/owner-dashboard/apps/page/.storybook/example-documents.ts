@@ -1,3 +1,4 @@
+import { EXAMPLE_SESSIONS, EXAMPLE_STREAMS } from '#.storybook/example-work.ts';
 import type { StoredCollections } from '#.storybook/stored-documents.ts';
 
 /**
@@ -85,6 +86,7 @@ export const EXAMPLE_DOCUMENTS: StoredCollections = {
       why: 'Whoever comes back finds what they had chosen.',
     },
     'cake-pictures': {
+      after: 'photographs',
       expected: {
         from: '2026-04-15T12:00:00Z',
         to: '2026-04-15T14:00:00Z',
@@ -97,6 +99,7 @@ export const EXAMPLE_DOCUMENTS: StoredCollections = {
       why: 'A cake sells by its look.',
     },
     'closing-time': {
+      after: 'basket',
       order: 2,
       pullRequest: 36,
       state: 'ready',
@@ -112,20 +115,7 @@ export const EXAMPLE_DOCUMENTS: StoredCollections = {
       why: 'Brings the basket to every shop.',
     },
   },
-  sessions: {
-    basket: {
-      state: 'working',
-      title: 'The basket on a phone',
-    },
-    oven: {
-      state: 'waiting',
-      title: 'Orders for the same day',
-    },
-    receipts: {
-      state: 'working',
-      title: 'Receipts as a file',
-    },
-  },
+  sessions: EXAMPLE_SESSIONS,
   status: {
     now: {
       checkedAt: '2026-04-15T09:12:00Z',
@@ -140,6 +130,7 @@ export const EXAMPLE_DOCUMENTS: StoredCollections = {
       },
     },
   },
+  streams: EXAMPLE_STREAMS,
   tasks: {
     'awning-colour': {
       group: 'now',
@@ -200,10 +191,12 @@ export const EXAMPLE_DOCUMENTS: StoredCollections = {
       why: 'Ice cream needs a page of its own.',
     },
     'taste-session': {
-      after: 'cake-pictures',
+      after: 'ovens',
       group: 'later',
+      holds: 'the cakes in the shop',
       order: 7,
       title: 'Taste the new cakes',
+      why: 'Only you know how they should taste.',
     },
   },
 };

@@ -28,6 +28,8 @@
     - /url: "#tasks"
   - link "Decisions":
     - /url: "#decisions"
+  - link "Map":
+    - /url: "#map"
   - link "Log":
     - /url: "#log"
 - main:
@@ -104,6 +106,71 @@
         - paragraph: You objected. I look at it at my next check.
         - paragraph: The dough for the next day is made then.
         - 'button "Take back: Orders close at six in the evening."': Take back
+  - region "Map of the work":
+    - heading "Map of the work" [level=2]
+    - paragraph: Blue is at work now, yellow is where you come in. One session at a time can use the engine, so most of the work stands in one line.
+    - heading "Everything else" [level=3]
+    - paragraph: These belong to none of the streams.
+    - heading "Answers to the first letters" [level=4]
+    - paragraph: Whenever nothing else waits.
+    - paragraph:
+      - link "Issue 30":
+        - /url: https://github.com/microeinhundert/workshop/issues/30
+        - text: "30"
+    - heading "Ordering" [level=3]
+    - paragraph: 1 of 4 done
+    - paragraph: Whoever orders in the morning has their bread at noon.
+    - button "Show 4 tickets"
+    - heading "Photographs of cakes" [level=4]
+    - paragraph: "Needed for: Orders for the same day"
+    - paragraph:
+      - link "Issue 18":
+        - /url: https://github.com/microeinhundert/workshop/issues/18
+        - text: "18"
+    - paragraph: Your turn later
+    - 'button "Merge: Pictures of cakes"'
+    - paragraph: Has the engine, last active 11:26
+    - heading "The basket on a phone" [level=4]
+    - paragraph: Trying the basket with a hundred kinds of bread.
+    - paragraph: "Then: the basket on a phone without a network"
+    - paragraph: 5 h 25 min on it, usual is 1 h 30 min.
+    - paragraph: Takes much longer than usual
+    - paragraph: "Needed for: Orders for the same day"
+    - paragraph:
+      - link "Issue 12":
+        - /url: https://github.com/microeinhundert/workshop/issues/12
+        - text: "12"
+      - link "Pull request 34":
+        - /url: https://github.com/microeinhundert/workshop/pull/34
+        - text: "34"
+    - paragraph: Your turn
+    - 'button "Merge: Orders close at six"'
+    - heading "Orders for the same day" [level=4]
+    - paragraph:
+      - link "Issue 21":
+        - /url: https://github.com/microeinhundert/workshop/issues/21
+        - text: "21"
+    - paragraph: Your turn later
+    - button "Taste the new cakes"
+    - heading "Receipts" [level=3]
+    - paragraph: 0 of 2 done
+    - paragraph: A receipt that an office accepts.
+    - button "Show 2 tickets"
+    - paragraph: At work, last active 10:58
+    - heading "Receipts as a file" [level=4]
+    - paragraph: Writing a receipt as a file.
+    - paragraph: 7 h on it, usual is 1 h.
+    - paragraph: Takes much longer than usual
+    - paragraph: "Needed for: Taxes on a receipt"
+    - paragraph:
+      - link "Issue 25":
+        - /url: https://github.com/microeinhundert/workshop/issues/25
+        - text: "25"
+    - heading "Taxes on a receipt" [level=4]
+    - paragraph:
+      - link "Issue 26":
+        - /url: https://github.com/microeinhundert/workshop/issues/26
+        - text: "26"
   - region "Log":
     - heading "Log" [level=2]
     - list:
