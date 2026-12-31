@@ -68,6 +68,23 @@ describe('page meta', () => {
     );
   });
 
+  it('gives a description that quotes code to a search engine and a link preview without the backticks', () => {
+    const tags = pageMeta({
+      description: 'Answers with a `ReturnValue` alone.',
+      path: 'docs/reference/set-show',
+      title: 'SetShow',
+    });
+
+    assert.deepInclude(tags, {
+      content: 'Answers with a ReturnValue alone.',
+      name: 'description',
+    });
+    assert.deepInclude(tags, {
+      content: 'Answers with a ReturnValue alone.',
+      property: 'og:description',
+    });
+  });
+
   it("titles the landing page with the site's name alone, as a website", () => {
     const tags = pageMeta({
       description: 'Guardrails.',

@@ -2,12 +2,13 @@ import { assert, describe, it } from '@effect/vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { CodeText, LandingText } from '#src/shared/ui/landing-text.tsx';
+import { CodeText } from '#src/shared/ui/landing-text.tsx';
+import { SentenceText } from '#src/shared/ui/sentence-text.tsx';
 
 describe('The texts of the landing page', () => {
   it('sets what a sentence quotes as code, in its place among the words', () => {
     const markup = renderToStaticMarkup(
-      createElement(LandingText, {
+      createElement(SentenceText, {
         text: 'Run `sync`, then `sync` again.',
       }),
     );

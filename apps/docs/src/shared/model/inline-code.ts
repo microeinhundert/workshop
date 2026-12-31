@@ -14,7 +14,7 @@ interface InlineCodePart {
 const QUOTED_CODE = /`([^`]+)`/u;
 
 /**
- * A sentence of a project's landing page in parts, its words and what it
+ * A sentence of a project in parts, its words and what it
  * quotes as code, in order. A backtick that closes nothing stays as it is.
  */
 export const inlineCodeParts = (sentence: string): readonly InlineCodePart[] => {
@@ -34,5 +34,18 @@ export const inlineCodeParts = (sentence: string): readonly InlineCodePart[] => 
         },
       ];
     }),
+  );
+};
+
+/**
+ * A sentence of a project in its words alone, without the backticks round what it
+ * quotes as code, for a place that sets no code, such as the tags of a page's head.
+ */
+export const plainSentence = (sentence: string) => {
+  return Array.join(
+    Array.map(inlineCodeParts(sentence), ({ text }) => {
+      return text;
+    }),
+    '',
   );
 };
