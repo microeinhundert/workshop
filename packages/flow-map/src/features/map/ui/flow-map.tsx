@@ -1,6 +1,7 @@
 import { Array, Option, Record } from 'effect';
 import { type PropsWithChildren, type ReactElement, useId } from 'react';
 
+import { TIP } from '#src/features/map/model/connection-path.ts';
 import { undrawnIn } from '#src/features/map/model/drawn-connections.ts';
 import { blocksOf, type FlowMapDescription, type MapBlock } from '#src/features/map/model/flow-map-description.ts';
 import type { FlowMapLayout, PlacedConnection } from '#src/features/map/model/flow-map-layout.ts';
@@ -61,8 +62,8 @@ const Connections = ({ connections }: { readonly connections: readonly PlacedCon
   return (
     <svg aria-hidden="true" className="flow-map-connections">
       <defs>
-        <marker id={tip} markerHeight="8" markerUnits="userSpaceOnUse" markerWidth="8" orient="auto" refX="6" refY="4" viewBox="0 0 8 8">
-          <path d="M1 0.8L7 4L1 7.2Z" />
+        <marker id={tip} markerHeight={TIP.size} markerUnits="userSpaceOnUse" markerWidth={TIP.size} orient="auto" refX={TIP.pointX} refY={TIP.pointY} viewBox={`0 0 ${TIP.size} ${TIP.size}`}>
+          <path d={TIP.path} />
         </marker>
       </defs>
       {Array.map(connections, ({ from, path, to }) => {

@@ -4,6 +4,7 @@ import { drawnAttachment } from '#src/features/map/lib/drawn-attachment.ts';
 import { drawnBlock } from '#src/features/map/lib/drawn-block.ts';
 import { drawnGroup } from '#src/features/map/lib/drawn-group.ts';
 import { type Frame, narrower } from '#src/features/map/lib/frame.ts';
+import { TIP } from '#src/features/map/model/connection-path.ts';
 import { undrawnIn } from '#src/features/map/model/drawn-connections.ts';
 import { blocksOf, type FlowMapDescription, type MapBlock } from '#src/features/map/model/flow-map-description.ts';
 import { type FlowMapLayout, flowMapLayout } from '#src/features/map/model/flow-map-layout.ts';
@@ -24,7 +25,7 @@ interface DrawnMap {
 /**
  * The name of the arrow at the end of a line.
  */
-const TIP = 'flow-map-tip';
+const TIP_NAME = 'flow-map-tip';
 
 /**
  * Room for the shadows around the map.
@@ -138,7 +139,7 @@ const piecesOf = (description: FlowMapDescription, frame: Frame): readonly Place
  */
 const linesOf = ({ color, size }: Look, { connections }: FlowMapLayout) => {
   const paths = Array.map(connections, ({ path }) => {
-    return `<path d="${path}" marker-end="url(#${TIP})"/>`;
+    return `<path d="${path}" marker-end="url(#${TIP_NAME})"/>`;
   });
 
   return `<g fill="none" ${paint('stroke', color('color-line-strong'))} stroke-linejoin="round" stroke-width="${size('stroke-control')}">${Array.join(paths, '')}</g>`;
@@ -148,7 +149,7 @@ const linesOf = ({ color, size }: Look, { connections }: FlowMapLayout) => {
  * What the shapes refer to: the arrow of a line and the blur of a shadow.
  */
 const definitionsOf = ({ color, shadows }: Look) => {
-  const tip = `<marker id="${TIP}" markerHeight="8" markerUnits="userSpaceOnUse" markerWidth="8" orient="auto" refX="6" refY="4" viewBox="0 0 8 8"><path ${paint('fill', color('color-line-strong'))} stroke="none" d="M1 0.8L7 4L1 7.2Z"/></marker>`;
+  const tip = `<marker id="${TIP_NAME}" markerHeight="${TIP.size}" markerUnits="userSpaceOnUse" markerWidth="${TIP.size}" orient="auto" refX="${TIP.pointX}" refY="${TIP.pointY}" viewBox="0 0 ${TIP.size} ${TIP.size}"><path ${paint('fill', color('color-line-strong'))} stroke="none" d="${TIP.path}"/></marker>`;
 
   return `<defs>${tip}${blursOf([...shadows('shadow-block'), ...shadows('shadow-working')])}</defs>`;
 };
