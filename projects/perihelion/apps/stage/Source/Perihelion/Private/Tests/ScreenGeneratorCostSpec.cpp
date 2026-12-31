@@ -155,7 +155,7 @@ void FScreenGeneratorCostSpec::Define()
 {
 	using namespace Perihelion;
 
-	for (int32 Number = 0; Number < static_cast<int32>(EScreenGenerator::ProgrammedCount); ++Number)
+	for (int32 Number = 0; Number < ProgrammedGeneratorCount; ++Number)
 	{
 		const EScreenGenerator Generator = static_cast<EScreenGenerator>(Number);
 

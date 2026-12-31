@@ -209,14 +209,10 @@ namespace Perihelion
 		Drawing,
 
 		/**
-		 * How many a programmer may use, all above. The opening's own go on from here.
+		 * The star's surface close by, veins of fire over ember: the first of the opening's own, which no programmer
+		 * may use (`ProgrammedGeneratorCount`).
 		 */
-		ProgrammedCount,
-
-		/**
-		 * The star's surface close by, veins of fire over ember.
-		 */
-		Skin = ProgrammedCount,
+		Skin,
 
 		/**
 		 * The star's limb as a line across the hall, with fire standing on it.
@@ -248,6 +244,11 @@ namespace Perihelion
 		 */
 		Blast,
 	};
+
+	/**
+	 * How many generators a programmer may use: all before the opening's own.
+	 */
+	inline constexpr int32 ProgrammedGeneratorCount = static_cast<int32>(EScreenGenerator::Skin);
 
 	/**
 	 * How a layer's light goes over what lies beneath it.

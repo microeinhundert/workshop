@@ -27,9 +27,9 @@ namespace Perihelion::Mirrors
 		 * Whether an enumerator of a mirror enum is the last of the model's
 		 * enum, whose enumerators end at a count: the mirror then lacks none.
 		 */
-		template <typename TMirror, typename TModel> constexpr bool IsLast(const TMirror Mirror, const TModel Count)
+		template <typename TMirror, typename TCount> constexpr bool IsLast(const TMirror Mirror, const TCount Count)
 		{
-			return static_cast<uint8>(Mirror) + 1 == static_cast<uint8>(Count);
+			return static_cast<int32>(Mirror) + 1 == static_cast<int32>(Count);
 		}
 
 		static_assert(IsSame(EPerihelionCueFocus::Open, ECueFocus::Open) && IsSame(EPerihelionCueFocus::Cross, ECueFocus::Cross) && IsSame(EPerihelionCueFocus::Halo, ECueFocus::Halo) && IsSame(EPerihelionCueFocus::Relay, ECueFocus::Relay) &&
@@ -71,7 +71,7 @@ namespace Perihelion::Mirrors
 						  IsSame(EPerihelionScreenGenerator::Vortex, EScreenGenerator::Vortex) && IsSame(EPerihelionScreenGenerator::Scanner, EScreenGenerator::Scanner) && IsSame(EPerihelionScreenGenerator::Barcode, EScreenGenerator::Barcode) &&
 						  IsSame(EPerihelionScreenGenerator::Static, EScreenGenerator::Static) && IsSame(EPerihelionScreenGenerator::Flash, EScreenGenerator::Flash) && IsSame(EPerihelionScreenGenerator::PanelChase, EScreenGenerator::PanelChase) &&
 						  IsSame(EPerihelionScreenGenerator::Blinders, EScreenGenerator::Blinders) && IsSame(EPerihelionScreenGenerator::Waveform, EScreenGenerator::Waveform) && IsSame(EPerihelionScreenGenerator::Beams, EScreenGenerator::Beams) &&
-						  IsSame(EPerihelionScreenGenerator::Horizon, EScreenGenerator::Horizon) && IsSame(EPerihelionScreenGenerator::Drawing, EScreenGenerator::Drawing) && IsLast(EPerihelionScreenGenerator::Drawing, EScreenGenerator::ProgrammedCount),
+						  IsSame(EPerihelionScreenGenerator::Horizon, EScreenGenerator::Horizon) && IsSame(EPerihelionScreenGenerator::Drawing, EScreenGenerator::Drawing) && IsLast(EPerihelionScreenGenerator::Drawing, ProgrammedGeneratorCount),
 			"EPerihelionScreenGenerator mirrors EScreenGenerator.");
 		static_assert(IsSame(EPerihelionScreenDrawingPaint::Own, EScreenDrawingPaint::Own) && IsSame(EPerihelionScreenDrawingPaint::Palette, EScreenDrawingPaint::Palette) && IsSame(EPerihelionScreenDrawingPaint::Luminance, EScreenDrawingPaint::Luminance),
 			"EPerihelionScreenDrawingPaint mirrors EScreenDrawingPaint.");

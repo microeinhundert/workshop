@@ -188,7 +188,7 @@ void FScreenMaskSpec::Define()
 	It(TEXT("cuts every generator, and leaves what lies beneath as it was where the drawing is not"), [this]() {
 		const UEnum* const Names = StaticEnum<EPerihelionScreenGenerator>();
 
-		for (int32 Generator = 0; Generator < static_cast<int32>(EScreenGenerator::ProgrammedCount); ++Generator)
+		for (int32 Generator = 0; Generator < ProgrammedGeneratorCount; ++Generator)
 		{
 			FScreenLayer Layer = Drawn(static_cast<EScreenGenerator>(Generator));
 			// Some of them are dark at one moment.

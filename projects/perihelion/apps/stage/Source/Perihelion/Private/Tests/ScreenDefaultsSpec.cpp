@@ -117,7 +117,7 @@ void FScreenDefaultsSpec::Define()
 	It(TEXT("give each generator a layer of its own that a command could give too"), [this]() {
 		const UEnum* const Generators = StaticEnum<EPerihelionScreenGenerator>();
 
-		for (int32 Place = 0; Place < static_cast<int32>(EScreenGenerator::ProgrammedCount); ++Place)
+		for (int32 Place = 0; Place < ProgrammedGeneratorCount; ++Place)
 		{
 			const FString Name = Generators->GetNameStringByValue(Place);
 			const FScreenLayer& Layer = ScreenDefaults::LayerOf(static_cast<EScreenGenerator>(Place));
@@ -148,7 +148,7 @@ void FScreenDefaultsSpec::Define()
 	It(TEXT("give each generator a picture that plays through the show under the limit on flicker"), [this]() {
 		TMap<EPerihelionScreenGenerator, TFuture<int32>> HeldBack;
 
-		for (int32 Place = 0; Place < static_cast<int32>(EScreenGenerator::ProgrammedCount); ++Place)
+		for (int32 Place = 0; Place < ProgrammedGeneratorCount; ++Place)
 		{
 			const EPerihelionScreenGenerator Generator = static_cast<EPerihelionScreenGenerator>(Place);
 
