@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Function, Option, Schema, SchemaRepresentation } from 'effect';
+import { Array, Function, Option, Schema, SchemaRepresentation } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { wireFields } from '#tests/helpers/wire-fields.ts';
@@ -75,6 +75,28 @@ describe('The client’s side of the drift check, where it cannot read a check',
         what: 'a check of a text with no representation',
       },
     ]);
+  });
+
+  it.each([
+    {
+      check: SchemaRepresentation.isMaxCodePointsReviver.id,
+      field: Schema.String.check(Schema.isMaxCodePoints(8)),
+      what: 'a text’s length in code points',
+    },
+    {
+      check: SchemaRepresentation.isMultipleOfReviver.id,
+      field: Schema.Finite.check(Schema.isMultipleOf(5)),
+      what: 'the multiples a number takes',
+    },
+  ])('names a check it does not know, of $what', ({ check, field }) => {
+    assert.deepStrictEqual(
+      Array.last(fieldsOf(field)),
+      Option.some<WireField>({
+        kind: 'unreadable',
+        path: 'Probe.Command.Value',
+        what: `a check ${check}, which is not compared`,
+      }),
+    );
   });
 
   it('names a bounding check whose representation does not decode as that check’s', () => {

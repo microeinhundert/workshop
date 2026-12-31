@@ -167,15 +167,28 @@ export const callsOf = (text: string, name: string) => {
 };
 
 /**
- * The names of a `UENUM` of the stage's C++, in its order.
+ * An enumerator, beside the display name an answer over HTTP gives it where that is another: the engine
+ * makes one of the enumerator, its words apart, where it has none (`UEnum::GetDisplayNameTextByIndex`).
+ */
+const enumeratorShown = ({ displayName, enumerator = '' }: Dictionary<string>) => {
+  const shown = displayName ?? String.replaceAll(enumerator, /(?<=[a-z\d])(?=[A-Z])/gu, ' ');
+
+  if (shown === enumerator) {
+    return enumerator;
+  }
+
+  return `${enumerator} (shown as ${shown})`;
+};
+
+/**
+ * The names of a `UENUM` of the stage's C++, in its order: the enumerators, which a request and a
+ * push carry, each with its display name where that is another, so that such a one equals no name.
  */
 export const requireEnumNames = (file: string, header: string, name: string) => {
   return Result.map(requireBody(file, header, `enum class ${name}`), (body) => {
     const code = pipe(body, String.replaceAll(/\/\*[\s\S]*?\*\//gu, ''), String.replaceAll(/\/\/.*$/gmu, ''));
 
-    return Array.map(groupsOf(code, /^\s*(?<entry>\w+)\s*(?:UMETA\([^)]*\))?\s*(?:=\s*[^,]+)?,?\s*$/gmu), ({ entry = '' }) => {
-      return entry;
-    });
+    return Array.map(groupsOf(code, /^\s*(?<enumerator>\w+)\s*(?:UMETA\((?:[^)]*\bDisplayName\s*=\s*"(?<displayName>[^"]*)")?[^)]*\))?\s*(?:=\s*[^,]+)?,?\s*$/gmu), enumeratorShown);
   });
 };
 

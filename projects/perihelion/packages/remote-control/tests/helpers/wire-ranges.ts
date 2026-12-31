@@ -3,7 +3,8 @@ import { Array, Function, Match, Option, Order, pipe, Predicate, Result, Schema,
 import { upToComposedLengthReviver } from '#src/shared/model/measure-range.ts';
 
 /**
- * One end of the range a number is checked within, and whether the end itself is left out (`isGreaterThan`).
+ * One end of the range a number or a text's length is checked
+ * within, and whether the end itself is left out (`isGreaterThan`).
  */
 export interface End {
   readonly exclusive: boolean;
@@ -11,7 +12,7 @@ export interface End {
 }
 
 /**
- * The range a number is checked within.
+ * The range a number, or how many characters a text has, is checked within.
  */
 export interface Range {
   readonly highest: End;
@@ -19,7 +20,7 @@ export interface Range {
 }
 
 /**
- * The ends one check bounds a number by, either left open where the check gives none.
+ * The ends one check bounds a number or a text's length by, either left open where the check gives none.
  */
 interface Bounds {
   readonly highest?: End;
@@ -37,14 +38,14 @@ export const endAt = (value: number, exclusive: boolean | undefined): End => {
 };
 
 /**
- * What one check of a number gives: the ends it bounds the number by, or what about it the check cannot read.
+ * What one check of a number or a text gives: the ends it bounds it by, or what about it the check cannot read.
  */
 type Reading = Result.Result<Bounds, string>;
 
 /**
- * Reads the ends one kind of Effect's checks bounds a number by, from the representation it keeps, by the reviver that
- * restores it: its id and the schema of its payload. None where the representation is another check's; a payload under
- * the check's id that does not decode is named, since the check could bound the number in a way not read.
+ * Reads the ends one kind of check bounds a number or a text's length by, from the representation it keeps, by the
+ * reviver that restores it: its id and the schema of its payload. None where the representation is another check's; a
+ * payload under the check's id that does not decode is named, since the check could bound the value in a way not read.
  */
 const boundsBy = <Payload>(reviver: SchemaRepresentation.FilterReviver<Payload>, boundsOf: (payload: Payload) => Bounds) => {
   const decode = Schema.decodeUnknownOption(reviver.payloadSchema);
@@ -100,7 +101,8 @@ const BOUNDING_CHECKS = [
 ];
 
 /**
- * Every kind of Effect's checks that bounds how many characters a text has, each read by its reviver.
+ * Every kind of check that bounds how many characters a text has (UTF-16 code units, as the stage counts them, a
+ * composed text's once it is composed), each read by its reviver. A check that counts code points is none of them.
  */
 const LENGTH_CHECKS = [
   boundsBy(SchemaRepresentation.isBetweenLengthReviver, ({ maximum, minimum }) => {
@@ -128,35 +130,63 @@ const LENGTH_CHECKS = [
 ];
 
 /**
- * What to read of the checks of a kind of value: the checks that bound it, and what is said of a check that keeps no
- * representation, which could bound the value in a way not read.
+ * What to read of the checks of a kind of value: the checks that bound it, the ids of those that
+ * give no end to compare here, and what is said of a check that keeps no representation.
  */
 interface BoundedKind {
   readonly bounding: typeof BOUNDING_CHECKS;
+  readonly endless: readonly string[];
   readonly unrepresented: string;
 }
 
 /**
- * A number, bounded by its ends.
+ * A number, bounded by its ends. That it is finite the wire says by itself, since JSON
+ * has no other number, and whether it is whole {@link refusesFractions} reads.
  */
 const NUMBER: BoundedKind = {
   bounding: BOUNDING_CHECKS,
+  endless: [SchemaRepresentation.isFiniteReviver.id, SchemaRepresentation.isIntReviver.id],
   unrepresented: 'a check of a number with no representation',
 };
 
 /**
- * A text, bounded by how many characters it has.
+ * A text, bounded by how many characters it has. A pattern bounds it too, which is not compared
+ * with the stage's: the tests of the schema that has one hold it against texts alone.
  */
 const TEXT: BoundedKind = {
   bounding: LENGTH_CHECKS,
+  endless: [SchemaRepresentation.isPatternReviver.id],
   unrepresented: 'a check of a text with no representation',
 };
 
 /**
- * What every check of a value of a kind gives, a group's checks each read in turn: a check whose representation is no
- * bounding check's (`isFinite`, `isInt`, a text's pattern) gives nothing.
+ * What a check that keeps a representation gives: its ends, nothing where it has none,
+ * and a failure where it is no check known here, since it could bound the value unread.
  */
-const readingsOf = (checks: readonly SchemaAST.Check<unknown>[], { bounding, unrepresented }: BoundedKind): readonly Reading[] => {
+const readingsOfRepresentation = (representation: SchemaRepresentation.RepresentationAnnotation, { bounding, endless }: BoundedKind): readonly Reading[] => {
+  if (Array.contains(endless, representation.id)) {
+    return [];
+  }
+
+  const readings = Array.getSomes(
+    Array.map(bounding, (read) => {
+      return read(representation);
+    }),
+  );
+
+  return Array.match(readings, {
+    onEmpty: () => {
+      return [Result.fail(`a check ${representation.id}, which is not compared`)];
+    },
+    onNonEmpty: Function.identity,
+  });
+};
+
+/**
+ * What every check of a value of a kind gives, a group's checks each read in turn. A check that keeps
+ * no representation is named, since it could bound the value in a way not read.
+ */
+const readingsOf = (checks: readonly SchemaAST.Check<unknown>[], kind: BoundedKind): readonly Reading[] => {
   /**
    * What one check gives.
    */
@@ -168,14 +198,10 @@ const readingsOf = (checks: readonly SchemaAST.Check<unknown>[], { bounding, unr
       Match.tag('Filter', (filter) => {
         return Option.match(Option.fromNullishOr(filter.annotations?.representation), {
           onNone: () => {
-            return [Result.fail(unrepresented)];
+            return [Result.fail(kind.unrepresented)];
           },
           onSome: (representation) => {
-            return Array.getSomes(
-              Array.map(bounding, (read) => {
-                return read(representation);
-              }),
-            );
+            return readingsOfRepresentation(representation, kind);
           },
         });
       }),
@@ -256,7 +282,7 @@ export const rangeWorded = (range: Option.Option<Range>) => {
 };
 
 /**
- * The range bounds give, each end the tightest any of them gives; none where none bounds the number.
+ * The range bounds give, each end the tightest any of them gives; none where there are no bounds.
  */
 const rangeOf = (bounds: readonly Bounds[]): Option.Option<Range> => {
   return pipe(
@@ -299,9 +325,8 @@ const refusesFractions = (check: SchemaAST.Check<unknown>): boolean => {
 };
 
 /**
- * What the checks of a text give: how many characters they take (`isBetweenLength`, `isMinLength`, `isMaxLength`), none
- * where none bounds it, and what about any of them the check cannot read. A pattern bounds a text too, in a way that is
- * not read here: a name's is compared by the tests of its schema.
+ * What the checks of a text give: how many characters they take (see {@link LENGTH_CHECKS}),
+ * none where none bounds it, and what about any of them the check cannot read.
  */
 export const lengthRead = (checks: readonly SchemaAST.Check<unknown>[]) => {
   const readings = readingsOf(checks, TEXT);
