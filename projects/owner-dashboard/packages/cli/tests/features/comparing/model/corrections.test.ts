@@ -1,14 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, HashMap, Option, type Schema } from 'effect';
 
-import { correctionsOf } from '#src/features/comparing/model/corrections.ts';
+import { correctionsOf, namedNumbers } from '#src/features/comparing/model/corrections.ts';
 import type { GithubRecord, GithubState } from '#src/features/comparing/model/github-record.ts';
 import { savedFrom } from '#tests/helpers/shared-page.ts';
 
 /**
- * What is found on a page with this one document, by these records.
+ * What is found on a page with this one document, by the records of the numbers that GitHub is asked about.
  */
-const foundOn = (path: string, data: Schema.JsonObject, github: Partial<GithubState>) => {
+const foundOn = (path: string, data: Schema.JsonObject, { open = [], records = HashMap.empty() }: Partial<GithubState>) => {
   const page = HashMap.make([
     path,
     {
@@ -17,10 +17,14 @@ const foundOn = (path: string, data: Schema.JsonObject, github: Partial<GithubSt
     },
   ]);
 
-  return correctionsOf(savedFrom(page), {
-    open: [],
-    records: HashMap.empty(),
-    ...github,
+  const saved = savedFrom(page);
+  const asked = namedNumbers(saved);
+
+  return correctionsOf(saved, {
+    open,
+    records: HashMap.filter(records, (_record, number) => {
+      return Array.contains(asked, number);
+    }),
   });
 };
 
@@ -80,7 +84,7 @@ describe('What the Dashboard says otherwise than GitHub', () => {
     assert.deepStrictEqual(found, []);
   });
 
-  it('keeps every other field of a ticket it puts right', () => {
+  it('keeps every other field of a ticket it puts right, and what is no ticket', () => {
     const found = foundOn(
       'streams/bread',
       {
@@ -93,6 +97,7 @@ describe('What the Dashboard says otherwise than GitHub', () => {
           {
             title: 'No ticket yet',
           },
+          'Bake',
         ],
       },
       {
@@ -115,6 +120,7 @@ describe('What the Dashboard says otherwise than GitHub', () => {
                 {
                   title: 'No ticket yet',
                 },
+                'Bake',
               ],
             },
             ifVersion: 4,
