@@ -7,7 +7,7 @@ import { takeOnStage } from '#src/app/cli/take-on-stage.ts';
 import { frameFile } from '#src/features/captures/model/capture-file-names.ts';
 import { type ConsoleSetting, requireDistinctSettings } from '#src/features/placement/model/console-setting.ts';
 import type { Resolution } from '#src/features/placement/model/resolution.ts';
-import { OPENING_SECOND } from '#src/features/placement/model/stage-opening.ts';
+import { LAUNCH_SECOND } from '#src/features/placement/model/stage-launch.ts';
 import { type CameraFlags, requireCameraPlacement, type StagePlacement } from '#src/features/placement/model/stage-placement.ts';
 import { plannedPictures, SittingPlan } from '#src/features/sitting/model/sitting-plan.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
@@ -30,7 +30,7 @@ const sittingPlacement = (camera: StagePlacement['camera'], settings: StagePlace
     camera,
     isPlaying: false,
     opening: Option.none(),
-    seconds: Option.some(OPENING_SECOND),
+    seconds: Option.some(LAUNCH_SECOND),
     settings,
     viewName: Option.none(),
   };

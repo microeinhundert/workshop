@@ -16,7 +16,7 @@ import { type RunEnd, runUnattended } from '#src/features/engine-runs/api/engine
 import { cleanGame } from '#src/features/engine-runs/api/game-run.ts';
 import { captureRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import type { Resolution } from '#src/features/placement/model/resolution.ts';
-import { OPENING_VIEW } from '#src/features/placement/model/stage-opening.ts';
+import { LAUNCH_VIEW } from '#src/features/placement/model/stage-launch.ts';
 import { readFrameTimes } from '#src/features/profile/lib/read-profile.ts';
 import { type LongFrame, longFrameText, requireLongestFrames } from '#src/features/profile/model/longest-frames.ts';
 import { requireRequestable } from '#src/features/sitting/model/requested-capture.ts';
@@ -56,7 +56,7 @@ const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlag
     perfSeconds: flags.perf,
     resolution: flags.resolution,
     sequence: yield* Effect.fromResult(requireSequence(flags)),
-    view: Option.getOrElse(flags.view, Function.constant(OPENING_VIEW)),
+    view: Option.getOrElse(flags.view, Function.constant(LAUNCH_VIEW)),
     warning: flags.warning,
   };
 
