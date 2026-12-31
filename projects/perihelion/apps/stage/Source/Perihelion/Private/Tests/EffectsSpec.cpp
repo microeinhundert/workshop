@@ -672,6 +672,32 @@ void FEffectsSpec::Define()
 			}
 		});
 
+		It(TEXT("burns a shot the desk asks for by its age on from there, through the show's play, a pause and its start over"), [this, FlameShot, HeldAt, Run]() {
+			FDesk Desk;
+			HeldAt(Desk, 88.0, true);
+			Run(Desk, 6);
+			FPerihelionShowParameters Show;
+			Show.Effects.Flames.bIsRunning = true;
+			Show.Effects.Flames.Elapsed = 0.1;
+			Show.Effects.Flames.DurationSeconds = 4.0;
+			Desk.SetShow(Show);
+			TestNearlyEqual(TEXT("its age as it is asked for, s"), FlameShot(Desk).SinceFiredSeconds, 0.1, 1e-6);
+			Run(Desk, 30);
+			TestNearlyEqual(TEXT("half a second on, s"), FlameShot(Desk).SinceFiredSeconds, 0.6, 1e-6);
+
+			// A command to a show that ran on asks for the shot again, and one to a show that stands does not.
+			Desk.SetTransport({.bIsPlaying = false});
+			TestNearlyEqual(TEXT("asked for again by the pause, s"), FlameShot(Desk).SinceFiredSeconds, 0.1, 1e-6);
+			Run(Desk, 30);
+			Desk.SetTransport({.bIsPlaying = true});
+			Run(Desk, 30);
+			TestNearlyEqual(TEXT("through the pause and on, s"), FlameShot(Desk).SinceFiredSeconds, 1.1, 1e-6);
+
+			Run(Desk, 90);
+			TestTrue(TEXT("the show started over"), Desk.Seconds() < 10.0);
+			TestNearlyEqual(TEXT("through the start over, s"), FlameShot(Desk).SinceFiredSeconds, 2.6, 1e-6);
+		});
+
 		It(TEXT("records the firings while the show plays, as a jump to the moment has them"), [this, HeldAt, Run]() {
 			// From before the flames' second shot to after it, with no command on the way.
 			FDesk Played;

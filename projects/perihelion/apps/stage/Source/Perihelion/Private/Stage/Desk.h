@@ -416,8 +416,8 @@ namespace Perihelion
 
 		/**
 		 * Hands the effect devices' memories the devices as the show has them at the transport's moment. Where the
-		 * show may be another than the one they followed, after a jump or a command to a show that
-		 * runs, the devices' firings are read from it anew; the show at its moment is followed otherwise.
+		 * show may be another than the one they followed, after a jump or a command once the show ran
+		 * on, the devices' firings are read from it anew; the show at its moment is followed otherwise.
 		 */
 		void TakeDevices(bool bIsAnew);
 
@@ -570,6 +570,11 @@ namespace Perihelion
 		 * What the effect devices fired up to the transport's moment.
 		 */
 		FDeviceHistory Firings;
+
+		/**
+		 * Whether the show ran on since the last command or jump that had the firings read anew.
+		 */
+		bool bHasShowRun = false;
 
 		/**
 		 * The confetti cannons' last shots, which outlive the show's start over.

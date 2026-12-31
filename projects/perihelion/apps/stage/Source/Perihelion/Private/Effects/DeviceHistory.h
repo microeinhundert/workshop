@@ -62,7 +62,8 @@ namespace Perihelion
 
 		/**
 		 * Takes the devices as the show has them at a moment it ran on to or still stands at, and a reading of the
-		 * devices' clock then. Of the show before the moment it asks no more than it has not taken yet.
+		 * devices' clock then. Of the show before the moment it asks no more than it has not taken yet. A shot as old
+		 * as it was taken burns on, though the show ran on: the desk asked for it by its age (`FEffectCue::Elapsed`).
 		 */
 		void Follow(const FEffectDevicesState& Devices, const FShowMoment& Moment, FDeviceSeconds DeviceSeconds, const FDevicesAt& DevicesAt);
 

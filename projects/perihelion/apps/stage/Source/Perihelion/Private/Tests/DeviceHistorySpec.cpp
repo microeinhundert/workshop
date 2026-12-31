@@ -153,7 +153,7 @@ void FDeviceHistorySpec::Define()
 		TestNearlyEqual(TEXT("just before the new burst"), Asked.IsEmpty() ? 0.0 : Asked[0], 6.0, 1e-5);
 	});
 
-	It(TEXT("takes a shot whose age the desk holds for one shot, not for one at every moment"), [this]() {
+	It(TEXT("takes a shot the desk asks for by its age for one that burns on, not for one at every moment"), [this]() {
 		for (const double Age : {0.0, 0.3})
 		{
 			int32 Asked = 0;
@@ -175,7 +175,7 @@ void FDeviceHistorySpec::Define()
 			History.Follow(Holding(60.5), {.Seconds = 60.5}, FDeviceSeconds(60.5), Holding);
 			const FString What = FString::Printf(TEXT("held at %.1f s: "), Age);
 			TestTrue(What + FString::Printf(TEXT("%d moments asked for"), Asked), Asked < 10);
-			TestNearlyEqual(What + TEXT("the latest firing"), History.FiringsOf(Flame).LatestFiredAt.Value, 60.5 - Age, 1e-6);
+			TestNearlyEqual(What + TEXT("the latest firing"), History.FiringsOf(Flame).LatestFiredAt.Value, 60.0 - Age, 1e-6);
 			TestEqual(What + TEXT("the earlier shots' time, s"), History.FiringsOf(Flame).EarlierOnSeconds, 0.0);
 		}
 	});

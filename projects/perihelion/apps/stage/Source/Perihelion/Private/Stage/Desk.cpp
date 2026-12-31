@@ -371,6 +371,7 @@ namespace Perihelion
 		if (bIsShowMoving)
 		{
 			TakeDevices(false);
+			bHasShowRun |= Moved > 0.0;
 
 			// A picture that comes in as the opening plays waits for the show's first beat too.
 			if (Programmer.Holds(EPerihelionChannel::Screens) && !Now().IsOpening())
@@ -686,7 +687,7 @@ namespace Perihelion
 		// The heads and the hoists take their new targets with the desk's next frame, as real ones do: where one is and
 		// how fast it moves carries on through a command. Until that step runs, it counts as moving.
 		bIsRigMoving = true;
-		TakeDevices(IsShowMoving());
+		TakeDevices(bHasShowRun);
 	}
 
 	void FDesk::TakeDevices(const bool bIsAnew)
@@ -705,6 +706,7 @@ namespace Perihelion
 		if (bIsAnew)
 		{
 			Firings.Rebuild(Devices, Moment, Clock, DevicesAt);
+			bHasShowRun = false;
 
 			if (Confetti.IsJump(Moment.Seconds, Playback.LengthSeconds()))
 			{

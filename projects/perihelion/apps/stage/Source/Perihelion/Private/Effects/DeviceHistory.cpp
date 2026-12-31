@@ -111,16 +111,17 @@ namespace Perihelion
 
 	void FDeviceHistory::Follow(const FEffectDevicesState& Devices, const FShowMoment& Moment, const FDeviceSeconds DeviceSeconds, const FDevicesAt& DevicesAt)
 	{
-		const double Moved = Moment.Position() - TakenPosition.Get(0.0);
-
-		// Where the devices' clock ran on without the show, or the show
-		// went elsewhere, the shots taken are not those the show fired.
-		if (!TakenPosition || (Moved != 0.0 && FMath::Abs(DeviceSeconds - TakenAt - Moved) >= SameReadingSeconds))
+		if (!TakenPosition)
 		{
 			Rebuild(Devices, Moment, DeviceSeconds, DevicesAt);
 
 			return;
 		}
+
+		const double Moved = Moment.Position() - *TakenPosition;
+		// Where the devices' clock ran on without the show, or the show
+		// started over, the shots taken are not those the show fired.
+		const bool bRanAlong = FMath::Abs(DeviceSeconds - TakenAt - Moved) < SameReadingSeconds;
 
 		const TStaticArray<const FDeviceShot*, ShotCount> Shots = EffectDevices::ShotsOf(Devices);
 		const TStaticArray<const FDeviceShot*, ShotCount> Before = EffectDevices::ShotsOf(AsConst(Taken));
@@ -131,7 +132,9 @@ namespace Perihelion
 			const FDeviceShot& Latest = *Shots[Shot];
 			FDeviceFirings& Record = Firings[Shot];
 
-			if (!Latest.bHasFired)
+			// As old as it was taken, though the show may have run on, a shot is
+			// one that the desk asked for by its age, and burns on from there.
+			if (EffectDevices::IsSameShot(Latest, *Before[Shot]))
 			{
 				continue;
 			}
@@ -140,7 +143,7 @@ namespace Perihelion
 
 			if (Moved == 0.0)
 			{
-				if (!EffectDevices::IsSameShot(Latest, *Before[Shot]))
+				if (Latest.bHasFired)
 				{
 					// A new shot ends the one before it: its valve stood open until then, or for its time.
 					Record.BeforeFiredAt = Record.LatestFiredAt;
@@ -149,9 +152,13 @@ namespace Perihelion
 					Record.LatestFiredAt = FiredAt;
 				}
 			}
-			else if (!Before[Shot]->bHasFired || FMath::Abs(FiredAt - Record.LatestFiredAt) >= SameReadingSeconds)
+			else if (!Latest.bHasFired)
 			{
-				Record = FiringsUpTo(Latest, Shot, Moment.Seconds, DeviceSeconds, Show, Before[Shot]->bHasFired ? &Record : nullptr);
+				Record = FDeviceFirings();
+			}
+			else if (const bool bIsKnown = bRanAlong && Before[Shot]->bHasFired; !bIsKnown || FMath::Abs(FiredAt - Record.LatestFiredAt) >= SameReadingSeconds)
+			{
+				Record = FiringsUpTo(Latest, Shot, Moment.Seconds, DeviceSeconds, Show, bIsKnown ? &Record : nullptr);
 			}
 		}
 
