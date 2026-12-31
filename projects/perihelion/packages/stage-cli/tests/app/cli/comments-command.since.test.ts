@@ -112,6 +112,28 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('--fix writes a doc comment as a block again whose last line alone has changed, where that took its closer in', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* stageRepository({
+        'Shaders/Beats.ush': DOCUMENTED,
+        'Source/Beats.h': DOCUMENTED,
+      });
+
+      yield* writeFiles(root, {
+        'Source/Beats.h': '/**\n * The beats of a bar. */\nconstexpr int32 Beats = 4;\n',
+      });
+
+      const { value: result } = yield* printedBy(runComments(root, ['--fix', '--since', 'HEAD']));
+      const text = yield* fileSystem.readFileString(path.join(root, 'Source/Beats.h'));
+
+      assertSuccess(result, undefined);
+      assert.strictEqual(text, DOCUMENTED);
+    });
+  });
+
   it.effect('lists what is wrong by the lines it is told at, where a comment is wide before and on the lines changed', () => {
     return Effect.gen(function* () {
       const wide = String.repeat('the light that falls on the haze and ', 4);

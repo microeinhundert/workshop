@@ -1,4 +1,4 @@
-import { Array, Option, Tuple } from 'effect';
+import { Array, Function, Option, Tuple } from 'effect';
 
 import { haveChanged, type LineRange } from '#src/features/comments/model/changed-lines.ts';
 
@@ -14,12 +14,15 @@ export const COMMENT_RULES = Tuple.make('unreadable', 'missing-doc', 'stray-doc'
 export type CommentRule = (typeof COMMENT_RULES)[number];
 
 /**
- * The rules on how a comment is laid out, which the whole source keeps: `--fix` settles them in every language but C#.
+ * The rules on how a comment is laid out, which the whole source keeps: `--fix` settles
+ * them in every language but C#, all but the first. A file that cannot be read on is
+ * among them, since nobody can say how the comments below that place are laid out.
  */
-const LAYOUT_RULES: readonly CommentRule[] = ['doc-form', 'comment-width', 'comment-balance'];
+const LAYOUT_RULES: readonly CommentRule[] = ['unreadable', 'doc-form', 'comment-width', 'comment-balance'];
 
 /**
- * Whether a finding is of a comment's layout, and not of what it says or that there is none.
+ * Whether a finding is of a comment's layout, or keeps it from
+ * being checked, and not of what it says or that there is none.
  */
 export const isOfLayout = ({ rule }: CommentFinding) => {
   return Array.contains(LAYOUT_RULES, rule);
@@ -46,9 +49,29 @@ export interface CommentFinding {
 }
 
 /**
- * A finding as it concerns some changes of its file, at the first line of it that has changed: none where none has. A
- * file that cannot be read on concerns every change, and the balance of a comment none but one of the whole comment,
- * since a change of one line is not to blame for how the others are broken.
+ * Whether some changes on the lines of a finding made it. The balance of a comment that `--fix`
+ * lays out is made by none but one of the whole comment, since a change of one line is not to blame
+ * for how the others are broken. That of one laid out by hand is made by a change of its stray line
+ * alone, so one that another line of the paragraph made is told only without the changes.
+ */
+const isMadeBy = (changes: readonly LineRange[]) => {
+  return ({ fixable, rule }: CommentFinding) => {
+    if (rule !== 'comment-balance') {
+      return true;
+    }
+
+    return Option.match(fixable, {
+      onNone: Function.constTrue,
+      onSome: (comment) => {
+        return haveChanged(changes, comment);
+      },
+    });
+  };
+};
+
+/**
+ * A finding as it concerns some changes of its file, at the first line of it that has changed: none
+ * where none has, or where they did not make it. A file that cannot be read on concerns every change.
  */
 export const findingAmong = (changes: readonly LineRange[]) => {
   return (finding: CommentFinding): Option.Option<CommentFinding> => {
@@ -66,17 +89,7 @@ export const findingAmong = (changes: readonly LineRange[]) => {
       };
     });
 
-    const blamed = Option.filter(among, ({ fixable, rule }) => {
-      if (rule !== 'comment-balance') {
-        return true;
-      }
-
-      return Option.exists(fixable, (comment) => {
-        return haveChanged(changes, comment);
-      });
-    });
-
-    return Option.orElse(blamed, () => {
+    return Option.orElse(Option.filter(among, isMadeBy(changes)), () => {
       return Option.liftPredicate(finding, ({ rule }) => {
         return rule === 'unreadable';
       });
