@@ -192,11 +192,6 @@ void APerihelionStage::BeginPlay()
 		if (const TOptional<FTrack> Track = Tracks->Wait())
 		{
 			PlayTrack(*Track);
-
-			if (Switches.Seconds && *Switches.Seconds > Track->Seconds)
-			{
-				UE_LOGFMT(LogPerihelionStage, Error, "The command line asks for the moment {Moment} s of a Show that lasts {Seconds} s.", *Switches.Seconds, Track->Seconds);
-			}
 		}
 		else
 		{
@@ -206,6 +201,11 @@ void APerihelionStage::BeginPlay()
 	}
 
 	Desk->SetTransport({.Seconds = Switches.Seconds, .bIsPlaying = !Switches.bIsPaused});
+
+	if (const FPerihelionStageState State = Desk->State(); Switches.Seconds && State.Phase == EPerihelionPhase::Over)
+	{
+		UE_LOGFMT(LogPerihelionStage, Error, "The command line asks for the moment {Moment} s of a Show that is over at {Seconds} s.", *Switches.Seconds, State.LengthSeconds);
+	}
 
 	if (Switches.OpeningSeconds)
 	{

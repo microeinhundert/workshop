@@ -40,9 +40,10 @@ namespace Perihelion
 	 * Gets the Score of a Track and the music it lies over: fetches the two documents by their IDs, reads them
 	 * away from the game thread and makes one Score of them that is ready to be played, or says why there is none.
 	 *
-	 * One Score is made ready at a time, and the newest is next: one that has not begun as another is asked for is
-	 * dropped, and the one that is being made still comes, so that whoever drags a Clip sees it move however fast
-	 * they ask. What was made ready of the last Score is kept, and of the next only what differs is made ready.
+	 * One Score is made ready at a time, and the newest is next: one that has not begun as another is
+	 * asked for is dropped, even while it is fetched, and the one that is being made still comes. So
+	 * whoever drags a Clip sees it move, as long as they leave each Score the time of its fetch. What
+	 * was made ready of the last Score is kept, and of the next only what differs is made ready.
 	 */
 	class FScoreLoader
 	{

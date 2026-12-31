@@ -329,13 +329,16 @@ void FStageScoreSpec::Define()
 		TestTrue(TEXT("None plays"), Stage->GetState().Track.Score.IsEmpty());
 	});
 
-	It(TEXT("fails a run whose command line names a moment past its end"), [this]() {
-		AddExpectedMessagePlain(TEXT("asks for the moment 800"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, 1);
-		ServeShow(ScoreExamples::Json(TEXT("moments.music.json")), ScoreExamples::Json(TEXT("moments.score.json")), 19.5);
-		BeginWith(TEXT("-PerihelionTime=800"));
+	for (const TCHAR* const Moment : {TEXT("19.5"), TEXT("800")})
+	{
+		It(FString::Printf(TEXT("fails a run whose command line names a moment at which it is over, %s s"), Moment), [this, Moment]() {
+			AddExpectedMessagePlain(FString::Printf(TEXT("asks for the moment %s"), Moment), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, 1);
+			ServeShow(ScoreExamples::Json(TEXT("moments.music.json")), ScoreExamples::Json(TEXT("moments.score.json")), 19.5);
+			BeginWith(*FString::Printf(TEXT("-PerihelionTime=%s"), Moment));
 
-		TestEqual(TEXT("The Score is loaded"), Stage->GetState().Track.Score, IdOf(0));
-	});
+			TestEqual(TEXT("The Score is loaded"), Stage->GetState().Track.Score, IdOf(0));
+		});
+	}
 }
 
 #endif

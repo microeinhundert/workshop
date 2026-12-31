@@ -236,8 +236,9 @@ namespace Perihelion
 			Come = MoveTemp(Making);
 		}
 
-		// One whose files do not come is there without having been made.
-		if (Newest && Newest->bIsThere)
+		// One whose files do not come is there without having been made. One that is still being made
+		// is not asked again: it may have ended since, and would be let go here before it has come.
+		if (Newest && Newest != Making && Newest->bIsThere)
 		{
 			Come = Newest;
 			Drop();

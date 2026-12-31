@@ -30,6 +30,10 @@ namespace Perihelion
 		 */
 		const FMusic& Music() const override;
 		/**
+		 * As the score does: its own state takes no held beat before it has ended.
+		 */
+		void FollowBeat(FShowState& State) const override;
+		/**
 		 * Its own rise to the first pose of the score while it plays, and the score's trusses after it.
 		 */
 		void Hang(FShowFrame& Frame) const override;

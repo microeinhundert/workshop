@@ -344,8 +344,7 @@ namespace Perihelion
 	{
 		if (State.bIsProgrammable)
 		{
-			State.Clock.Tempo *= Rate;
-			Mirrors::LayOver(Show, Presets, State);
+			Mirrors::LayOver(Show, Presets, Rate, State);
 		}
 
 		return State;

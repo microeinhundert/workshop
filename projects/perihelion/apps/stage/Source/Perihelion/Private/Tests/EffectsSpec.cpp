@@ -403,7 +403,7 @@ void FEffectsSpec::Define()
 			FShowState State = Score::FrameAt(20.0).Show;
 			TestFalse(TEXT("the score fires no flame at 20 s"), State.Effects.Devices.FlameUnits[0].Shot.bHasFired);
 
-			Mirrors::LayOver(Held, FColorPresets(), State);
+			Mirrors::LayOver(Held, FColorPresets(), 1.0, State);
 
 			for (const FFlameUnitState& Unit : State.Effects.Devices.FlameUnits)
 			{
@@ -418,7 +418,7 @@ void FEffectsSpec::Define()
 			Held.Effects.Flames.StartSeconds = 89.5;
 			Held.Effects.Flames.DurationSeconds = 1.0;
 			FShowState State = Score::StateAt(20.0);
-			Mirrors::LayOver(Held, FColorPresets(), State);
+			Mirrors::LayOver(Held, FColorPresets(), 1.0, State);
 
 			TestTrue(TEXT("the flames burn"), State.Effects.Flames.bIsRunning);
 			TestEqual(TEXT("for how long by the show's last step, s"), State.Effects.Flames.Elapsed, 0.5 - 1.0 / 44.0, 1e-9);
@@ -437,7 +437,7 @@ void FEffectsSpec::Define()
 			Held.Effects.SmokeBed.StartSeconds = StartSeconds;
 			Held.Effects.Confetti.StartSeconds = StartSeconds;
 			FShowState State = Score::StateAt(20.0);
-			Mirrors::LayOver(Held, FColorPresets(), State);
+			Mirrors::LayOver(Held, FColorPresets(), 1.0, State);
 
 			return State.Effects;
 		};

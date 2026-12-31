@@ -77,8 +77,9 @@ namespace Perihelion::Mirrors
 	 * Writes the held fields over the show's state, a clock past the end of its music as the last act, bar, phrase,
 	 * beat and second; an effect fired at a held start runs on the state's show time. A held palette that
 	 * names the key or the accent takes the state's own, and every other colour the held palette's.
+	 * The tempo is that of the music at the rate the show plays at, unless it is held itself.
 	 */
-	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, FShowState& State);
+	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, double Rate, FShowState& State);
 
 	/**
 	 * Writes the held fields over a truss's.

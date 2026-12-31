@@ -11,6 +11,7 @@
 #include "Score.h"
 #include "Score/KeyLight.h"
 #include "Score/LoadedScore.h"
+#include "Score/Opening.h"
 #include "Stage/Desk.h"
 #include "Stage/NamedPlaces.h"
 #include "Tests/ScoreExamples.h"
@@ -453,6 +454,33 @@ void FLoadedScoreSpec::Define()
 		Held.Clock.Act = 0;
 		Desk->SetShow(Held);
 		TestEqual(TEXT("An Act that is held too stays"), Desk->Targets().Show.Clock.Act, 0);
+	});
+
+	It(TEXT("shows the Act of a held beat while the Opening rings on too"), [this]() {
+		const TSharedRef<const FLoadedScore> Score = ScoreExamples::LoadPair(TEXT("short"));
+		FDesk Desk(Score);
+		Desk.SetTransport({.bIsPlaying = false});
+		Desk.StartShow({.OpeningSeconds = Opening::LengthSeconds + 1.0});
+		FPerihelionShowParameters Held;
+		Held.Clock.Beat = 29.0;
+		Desk.SetShow(Held);
+		const FShowState There = Desk.Targets().Show;
+
+		TestTrue(TEXT("It rings"), There.Screens.OpeningBeat.IsSet());
+		TestEqual(TEXT("The Act"), There.Clock.Act, 1);
+		TestEqual(TEXT("The key"), There.Palette.Primary, Score->StateAt(Score->Music().SecondsAt(29.0)).Palette.Primary);
+	});
+
+	It(TEXT("says the tempo of a held beat at the rate it plays at"), [this]() {
+		const TSharedRef<const FLoadedScore> Score = ScoreExamples::LoadPair(TEXT("short"));
+		const TUniquePtr<FDesk> Desk = DeskAt(Score, Score->Music().SecondsAt(4.0));
+		FPerihelionShowParameters Held;
+		Held.Clock.Beat = 29.0;
+		Desk->SetShow(Held);
+		const double Tempo = Desk->State().Tempo;
+		Desk->SetTransport({.bIsPlaying = false, .Rate = 0.5});
+
+		TestEqual(TEXT("At half the rate"), Desk->State().Tempo, 0.5 * Tempo, 1e-9);
 	});
 
 	It(TEXT("takes a step of the desk under 3 ms with 15 minutes and 2,000 Clips"), [this]() {

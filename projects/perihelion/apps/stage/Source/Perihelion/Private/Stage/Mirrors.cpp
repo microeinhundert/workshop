@@ -426,7 +426,7 @@ namespace Perihelion::Mirrors
 		return IsAnyHeld(Held);
 	}
 
-	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, FShowState& State)
+	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, const double Rate, FShowState& State)
 	{
 		// Each mirror is written to the model's field of its own name. The bindings only
 		// count the model's fields, so one added or removed stops the build here; whether the
@@ -447,6 +447,8 @@ namespace Perihelion::Mirrors
 			KeepWithin(Source.Music(), State.Clock);
 			Source.FollowBeat(State);
 		}
+
+		State.Clock.Tempo *= Rate;
 
 		Lay(Held.Clock.Seconds, State.Clock.Seconds);
 		Lay(Held.Clock.Tempo, State.Clock.Tempo);
