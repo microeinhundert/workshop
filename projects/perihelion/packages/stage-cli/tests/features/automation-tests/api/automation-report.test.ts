@@ -49,7 +49,7 @@ layer(NodeServices.layer)('Automation report files', (it) => {
               },
               {
                 event: {
-                  message: "Expected 'It is upstage' to be true.",
+                  message: "Expected 'It is upstage' to be true.\r\n",
                   type: 'Error',
                 },
                 filename: '/stage/Source/Perihelion/Private/Tests/StageSpaceSpec.cpp',

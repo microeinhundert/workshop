@@ -177,7 +177,8 @@ export const wireNumbers = (fields: readonly WireField[]) => {
 };
 
 /**
- * The nodes among the fields that could hold a number the check cannot read, by their paths and what they are.
+ * What among the fields the check cannot read (a node that could hold a
+ * number, or a check of a number or a text), by their paths and what they are.
  */
 export const wireUnreadable = (fields: readonly WireField[]) => {
   return Array.filter(fields, (field) => {

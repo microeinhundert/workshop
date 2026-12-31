@@ -21,19 +21,31 @@ interface Programmed {
 }
 
 /**
- * Whether what a command sets a channel to is one the stage takes, or
- * why not: values beside a phaser, or neither of them and no swing.
+ * The check that what a command sets a channel to is one the stage takes: not values beside a phaser,
+ * and not nothing at all, which is refused with `taken`, what the channel's kind takes.
  */
-export const programmedRefusal = ({ phaser, swing, values }: Programmed) => {
-  if (Predicate.isNotUndefined(values) && Predicate.isNotUndefined(phaser)) {
-    return {
-      issue: 'a channel takes values or a phaser, not both',
-      path: ['phaser'],
-    };
-  }
+const programmedAs = (taken: string) => {
+  return Schema.makeFilter(({ phaser, swing, values }: Programmed) => {
+    if (Predicate.isNotUndefined(values) && Predicate.isNotUndefined(phaser)) {
+      return {
+        issue: 'a channel takes values or a phaser, not both',
+        path: ['phaser'],
+      };
+    }
 
-  return Array.some([phaser, swing, values], Predicate.isNotUndefined) || 'a channel takes values, a phaser or a swing';
+    return Array.some([phaser, swing, values], Predicate.isNotUndefined) || taken;
+  });
 };
+
+/**
+ * The check of what a channel of numbers is set to.
+ */
+export const PROGRAMMED_NUMBERS = programmedAs('a channel takes values, a phaser or a swing');
+
+/**
+ * The check of what a channel of whole numbers is set to.
+ */
+export const PROGRAMMED_COUNTS = programmedAs('a channel of whole numbers takes values or a phaser');
 
 /**
  * The values of a spread, one at least.
@@ -78,7 +90,7 @@ const programmedNumbers = <Measure extends Schema.Top>({ measure, swing }: Swung
       })
       .pipe(Schema.optionalKey),
     values: spreadOf(measure),
-  }).check(Schema.makeFilter(programmedRefusal));
+  }).check(PROGRAMMED_NUMBERS);
 };
 
 /**
@@ -93,7 +105,7 @@ const programmedCounts = <Measure extends Schema.Top>(measure: Measure) => {
       })
       .pipe(Schema.optionalKey),
     values: spreadOf(measure),
-  }).check(Schema.makeFilter(programmedRefusal));
+  }).check(PROGRAMMED_COUNTS);
 };
 
 /**
@@ -107,7 +119,7 @@ const ProgrammedColours = Schema.Struct({
     })
     .pipe(Schema.optionalKey),
   values: spreadOf(StageColour),
-}).check(Schema.makeFilter(programmedRefusal));
+}).check(programmedAs('a channel of colour takes values or a phaser'));
 
 /**
  * What a command sets a channel of numbers to: a value for the whole selection, or a spread, a phaser or a swing.

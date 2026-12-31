@@ -1,7 +1,9 @@
 import { Array, Function, Number, Option, pipe, Result, Schema, String } from 'effect';
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
+import type { TestPart } from '#src/features/automation-tests/model/test-parts.ts';
 import { counted } from '#src/shared/model/counted.ts';
+import { spokenList } from '#src/shared/model/spoken-list.ts';
 
 /**
  * The states of a test that passed: without warnings or with them (`EAutomationState` of the engine).
@@ -85,12 +87,45 @@ export const mergedReport = (reports: readonly AutomationReport[]): AutomationRe
 };
 
 /**
+ * The report of one part of a shared-out run.
+ */
+export interface PartReport {
+  readonly report: AutomationReport;
+  readonly testPart: TestPart;
+}
+
+/**
+ * What is wrong with the parts of a run that ran no test where another ran some,
+ * each named, none where there is no such part: the stage gives a part no tests
+ * only where there are none at all, so the engine left out those it was given.
+ */
+export const idleParts = (parts: readonly PartReport[]): Option.Option<AutomationTestsFailed> => {
+  const [busy, idle] = Array.partition(parts, ({ report, testPart }) => {
+    if (Array.isReadonlyArrayNonEmpty(report.tests)) {
+      return Result.succeed(testPart);
+    }
+
+    return Result.fail(`part ${testPart.part + 1} of ${testPart.parts}`);
+  });
+
+  if (!Array.isReadonlyArrayNonEmpty(idle) || Array.isReadonlyArrayEmpty(busy)) {
+    return Option.none();
+  }
+
+  return Option.some(
+    AutomationTestsFailed.make({
+      message: `No Automation test ran in ${spokenList(idle)}, though the stage shares out its tests to every part: the engine found none of those it was given there. Run them again with --parts 1.`,
+    }),
+  );
+};
+
+/**
  * An error of a test in words, indented below the test's name, with its file and line where the engine has them.
  */
 const errorInWords = ({ event, filename, lineNumber }: typeof TestEntry.Type) => {
   const place = String.isEmpty(filename) ? '' : ` [${filename}(${lineNumber})]`;
 
-  return `\n  ${String.replaceAll(event.message, '\n', '\n  ')}${place}`;
+  return `\n  ${String.replaceAll(String.trimEnd(event.message), /\r?\n/gu, '\n  ')}${place}`;
 };
 
 /**
