@@ -7,7 +7,7 @@ import { type WorkMap, workMap } from '#src/features/map/model/work-map.ts';
 import { isMergeDue, isOver, isReady, type Merge, mergeName } from '#src/features/merges/model/merge.ts';
 import { type Appointment, nextAppointment } from '#src/features/overview/model/appointment.ts';
 import { Headline } from '#src/features/overview/model/headline.ts';
-import type { Status } from '#src/features/overview/model/status.ts';
+import { currentStatus, type Status } from '#src/features/overview/model/status.ts';
 import { isDone, isTaskDue, type Task, taskName } from '#src/features/tasks/model/task.ts';
 import { documentsOf, hasDocuments } from '#src/shared/model/collection.ts';
 import { inOrder } from '#src/shared/model/in-order.ts';
@@ -161,8 +161,6 @@ export const dashboardView = (dashboard: Dashboard): DashboardView => {
       streams: documentsOf(dashboard.streams),
     }),
     next: nextOf(due),
-    status: Array.findFirst(documentsOf(dashboard.status), ({ id }) => {
-      return id === 'now';
-    }),
+    status: currentStatus(documentsOf(dashboard.status)),
   };
 };
