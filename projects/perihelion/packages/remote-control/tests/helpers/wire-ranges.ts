@@ -131,7 +131,7 @@ const LENGTH_CHECKS = [
 
 /**
  * What to read of the checks of a kind of value: the checks that bound it, the ids of those that
- * give no end and are held elsewhere, and what is said of a check that keeps no representation.
+ * give no end to compare here, and what is said of a check that keeps no representation.
  */
 interface BoundedKind {
   readonly bounding: typeof BOUNDING_CHECKS;
@@ -150,8 +150,8 @@ const NUMBER: BoundedKind = {
 };
 
 /**
- * A text, bounded by how many characters it has. A pattern bounds it too:
- * the tests of the schema that has one compare it with the stage's.
+ * A text, bounded by how many characters it has. A pattern bounds it too, which is not compared
+ * with the stage's: the tests of the schema that has one hold it against texts alone.
  */
 const TEXT: BoundedKind = {
   bounding: LENGTH_CHECKS,

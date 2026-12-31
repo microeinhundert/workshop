@@ -220,33 +220,36 @@ layer(StageCpp.layer)('The drift check against a changed stage', (it) => {
     });
   });
 
-  it.effect('reads a renamed value of an enum as a difference', () => {
+  it.effect.each([
+    {
+      from: 'FrontRow UMETA',
+      name: 'an enumerator renamed under its old display name, which a request no longer finds',
+      named: 'Barricade (shown as FrontRow)',
+      to: 'Barricade UMETA',
+    },
+    {
+      from: 'DisplayName = "FrontRow"',
+      name: 'a display name changed alone, which an answer over HTTP gives',
+      named: 'FrontRow (shown as Barricade)',
+      to: 'DisplayName = "Barricade"',
+    },
+    {
+      from: 'FrontRow UMETA(DisplayName = "FrontRow")',
+      name: 'a display name left out, for which the engine makes one of several words',
+      named: 'FrontRow (shown as Front Row)',
+      to: 'FrontRow',
+    },
+  ])('reads as a difference of a View $name', ({ from, named, to }) => {
     return Effect.gen(function* () {
       const { headers } = yield* StageCpp;
 
       const renamed = Array.map(headers, (header) => {
-        return String.replaceAll(header, 'GapColumns', 'Columns');
+        return String.replace(header, from, to);
       });
 
       const differences = yield* Effect.fromResult(requireEnumDifferences(renamed));
 
-      assert.deepStrictEqual(differences, [
-        'SetFixtures.Command.Fixtures[].Group: the stage names Apron, RearTruss, Rails, Ladders, BackRow, FlownFront, FlownSecond, FlownThird, FlownRear, Columns, the client Apron, RearTruss, Rails, Ladders, BackRow, FlownFront, FlownSecond, FlownThird, FlownRear, GapColumns',
-      ]);
-    });
-  });
-
-  it.effect('reads a View’s display name changed alone, the name a command carries, as a difference that names the enumerator', () => {
-    return Effect.gen(function* () {
-      const { headers } = yield* StageCpp;
-
-      const renamed = Array.map(headers, (header) => {
-        return String.replace(header, 'DisplayName = "FrontRow"', 'DisplayName = "Barricade"');
-      });
-
-      const differences = yield* Effect.fromResult(requireEnumDifferences(renamed));
-
-      assert.deepStrictEqual(differences, ['SetView.Command.View: the stage names Floor, InCrowd, Crane, Booth, Stage, Hall, Barricade (FrontRow), the client Floor, InCrowd, Crane, Booth, Stage, Hall, FrontRow']);
+      assert.deepStrictEqual(differences, [`SetView.Command.View: the stage names Floor, InCrowd, Crane, Booth, Stage, Hall, ${named}, the client Floor, InCrowd, Crane, Booth, Stage, Hall, FrontRow`]);
     });
   });
 });

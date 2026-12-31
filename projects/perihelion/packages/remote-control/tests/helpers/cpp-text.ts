@@ -167,41 +167,29 @@ export const callsOf = (text: string, name: string) => {
 };
 
 /**
- * A value of a `UENUM`: its enumerator, and the name a command carries it
- * by, which is its display name, or the enumerator's own where it gives none.
+ * An enumerator, beside the display name an answer over HTTP gives it where that is another: the engine
+ * makes one of the enumerator, its words apart, where it has none (`UEnum::GetDisplayNameTextByIndex`).
  */
-export interface EnumValue {
-  readonly enumerator: string;
-  readonly name: string;
-}
+const enumeratorShown = ({ displayName, enumerator = '' }: Dictionary<string>) => {
+  const shown = displayName ?? String.replaceAll(enumerator, /(?<=[a-z\d])(?=[A-Z])/gu, ' ');
 
-/**
- * The values of a `UENUM` of the stage's C++, in its order.
- */
-export const requireEnumValues = (file: string, header: string, name: string) => {
-  return Result.map(requireBody(file, header, `enum class ${name}`), (body) => {
-    const code = pipe(body, String.replaceAll(/\/\*[\s\S]*?\*\//gu, ''), String.replaceAll(/\/\/.*$/gmu, ''));
-    const values = groupsOf(code, /^\s*(?<enumerator>\w+)\s*(?:UMETA\((?:[^)]*\bDisplayName\s*=\s*"(?<displayName>[^"]*)")?[^)]*\))?\s*(?:=\s*[^,]+)?,?\s*$/gmu);
+  if (shown === enumerator) {
+    return enumerator;
+  }
 
-    return Array.map(values, ({ enumerator = '', displayName = enumerator }): EnumValue => {
-      return {
-        enumerator,
-        name: displayName,
-      };
-    });
-  });
+  return `${enumerator} (shown as ${shown})`;
 };
 
 /**
- * The names a command carries the values of a `UENUM` of the stage's C++ by, in its order.
+ * The names of a `UENUM` of the stage's C++, in its order: the enumerators, which a request and a
+ * push carry, each with its display name where that is another, so that such a one equals no name.
  */
 export const requireEnumNames = (file: string, header: string, name: string) => {
-  return Result.map(
-    requireEnumValues(file, header, name),
-    Array.map((value) => {
-      return value.name;
-    }),
-  );
+  return Result.map(requireBody(file, header, `enum class ${name}`), (body) => {
+    const code = pipe(body, String.replaceAll(/\/\*[\s\S]*?\*\//gu, ''), String.replaceAll(/\/\/.*$/gmu, ''));
+
+    return Array.map(groupsOf(code, /^\s*(?<enumerator>\w+)\s*(?:UMETA\((?:[^)]*\bDisplayName\s*=\s*"(?<displayName>[^"]*)")?[^)]*\))?\s*(?:=\s*[^,]+)?,?\s*$/gmu), enumeratorShown);
+  });
 };
 
 /**
