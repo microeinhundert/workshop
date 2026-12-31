@@ -7,3 +7,4 @@ The page is an artifact of Claude, so only a Claude session that is signed in as
 ## Workspaces
 
 - [`apps/page/`](apps/page/README.md): `@microeinhundert/owner-dashboard-page`, the page. It is private.
+- [`packages/cli/`](packages/cli/README.md): `@microeinhundert/owner-dashboard-cli`, the command line `dashboard`, which prepares an upload. It is private.
