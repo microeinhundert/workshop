@@ -15,7 +15,7 @@ const OWN_SOURCES: readonly string[] = ['src', 'vite.config.ts', 'tsconfig.decla
  * bundled-bin tests run, and what to do about a bundle that is missing or built from other sources.
  */
 export const BUNDLE: BundleConfig = {
-  buildAdvice: 'and the bundled-bin tests run the bundle, so run `npm run build` in projects/workspace-checks/packages/workspace-checks first (`npm run test` and turbo build it before the tests).',
+  buildAdvice: 'and the bundled-bin tests run the bundle, so run `npm run build` in projects/workspace-checks/packages/workspace-checks first (`npm run test` builds it before the tests).',
   bundledWorkspaces: BUNDLED_PACKAGES,
   entry: 'dist/cli.mjs',
   noBuildVariable: 'WORKSPACE_CHECKS_TEST_NO_BUILD',

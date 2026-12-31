@@ -6,7 +6,7 @@ import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comm
 import { type CommentFinding, findingAmong } from '#src/features/comments/model/comment-finding.ts';
 import { findingsOf, listedFindings } from '#src/features/comments/model/comment-findings.ts';
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
-import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines, withLayoutAlone } from '#src/features/comments/model/comment-report.ts';
+import { allFindings, type CheckedFile, failureMessage, findingLines, layoutHolds, withLayoutAlone } from '#src/features/comments/model/comment-report.ts';
 import { missingDocument, namedDocuments } from '#src/features/comments/model/document-paths.ts';
 import { namedSources, stageSources } from '#src/features/sources/lib/named-sources.ts';
 import { readSource, type SourceFile, writeSource } from '#src/features/sources/lib/source-files.ts';
@@ -25,7 +25,7 @@ interface CommentCheck {
   readonly root: string;
   /**
    * Whether a check of the whole source lists what it finds and fails
-   * on it, as a check of named files does, instead of counting it.
+   * on it, as a check of named files does, instead of on the layout alone.
    */
   readonly shouldFailOnWholeSource: boolean;
   readonly shouldFix: boolean;
@@ -227,7 +227,7 @@ const failOn = Effect.fnUntraced(function* (files: readonly CheckedFile[], since
 
 /**
  * Says what is wrong in the files checked, or that nothing is, and fails on it. Of the whole source
- * it fails on the layout alone and counts the rest, unless the whole source is held to every rule.
+ * it fails on the layout alone and names the command for the rest, unless the whole source is held to every rule.
  */
 const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], { names, shouldFailOnWholeSource, since }: CommentCheck) {
   const findings = allFindings(files);
@@ -240,7 +240,7 @@ const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], 
   if (isWhole && !shouldFailOnWholeSource) {
     const unbalanced = withLayoutAlone(files);
 
-    return yield* Array.isReadonlyArrayEmpty(allFindings(unbalanced)) ? printLines(summaryLines(files)) : failOn(unbalanced, since);
+    return yield* Array.isReadonlyArrayEmpty(allFindings(unbalanced)) ? Console.log(layoutHolds(files)) : failOn(unbalanced, since);
   }
 
   return yield* failOn(files, since);

@@ -26,7 +26,7 @@ A `files` target ships a workspace's **release files** as assets of its version'
 - **A file is identified by its asset name**, so names that GitHub would change or that differ only in case are refused.
 - **`file` or `pack`, written out.** `file` attaches one file as it is, `pack` packs files and folders into a `.tar.gz`. What an archive would lose, damage or break on another machine without an error (a link that leaves it, a socket, a `._` name, an entry with no file in it) is refused. Links, modes, extended attributes and so signatures stay; the packer's name does not.
 - **`builder` says where a file is built**: the build job, a runner of its own (`{ runsOn }`), or a person's machine (`'person'`).
-- **`buildScript` is a script of the manifest and no turbo task**, since a repository of one package need not have turbo.
+- **`buildScript` is a script of the manifest and no task of a task runner**, since a repository of one package need not have one.
 - **No Windows runner**, since release-kit runs on macOS and Linux only. A Windows program is cross-compiled there, or attached as a `file`.
 
 ### Lanes and approval

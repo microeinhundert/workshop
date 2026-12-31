@@ -4,8 +4,8 @@ import { FINDING_READERS, type FindingReader, type FindingReaderName, type Print
 import { type FoldLines, showAll } from '#src/features/scoped-check/model/output-limit.ts';
 
 /**
- * A task prefix such as turbo writes before each line of a task (`web:lint: `). Its last part is never a number, which
- * is what tells it from the place a finding starts with (`include/shared.h:4:10: `).
+ * A task prefix, which a task runner writes before each line of a task (`web:lint: `). Its last part is never a number,
+ * which is what tells it from the place a finding starts with (`include/shared.h:4:10: `).
  */
 const TASK_PREFIX = /^[^\s:()]+(?::[^\s:()]+)*:(?!\d+: )[^\s:()]+: /u;
 

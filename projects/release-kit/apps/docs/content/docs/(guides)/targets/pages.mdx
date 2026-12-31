@@ -8,7 +8,7 @@ A Pages target releases a static site. The build of each version is attached to 
 <Callout title="Before you start">
 
 - GitHub Pages is on, with **GitHub Actions** as its source: in the repository's settings, under **Pages → Build and deployment**.
-- [Turborepo](https://turborepo.com) builds the site: the workspace has a turbo task for it.
+- A script in the workspace's `package.json` builds the site, along with any other workspace the site needs.
 - The build reads the path it is served below from the environment variable `PAGES_BASE_PATH`. For `https://acme.github.io/widgets/`, that is `/widgets`.
 
 </Callout>
@@ -26,7 +26,7 @@ A Pages target releases a static site. The build of each version is attached to 
 | Key                 | What it does                                                                                        | Default |
 | ------------------- | --------------------------------------------------------------------------------------------------- | ------- |
 | `outputDirectory`   | The folder of the workspace the build writes the site to. Required.                                 |         |
-| `buildTask`         | The turbo task that builds the site.                                                                | `build` |
+| `buildScript`       | The script that builds the site, run with `npm run` in the workspace's folder.                      | `build` |
 | `includeDependents` | Counts the workspaces that depend on the site as well. Set it for a site that collects their pages. | `false` |
 
 If Pages is off, or builds from a branch, `release-kit setup` names the step to take:

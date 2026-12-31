@@ -1,4 +1,4 @@
-import { Array, Console, Effect, Option, Path, Predicate } from 'effect';
+import { Array, Console, Effect, Filter, Option, Path } from 'effect';
 
 import type { FoundClangTidy } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { ClangTidyFailed, type ClangTidyTimedOut } from '#src/features/source-lint/model/lint-failures.ts';
@@ -90,20 +90,13 @@ const analyseEach = Effect.fnUntraced(function* (setup: TidySetup, files: readon
 });
 
 /**
- * Whether clang-tidy ran out of time on a translation unit, and so may finish it in another run.
- */
-const isTimedOut = (failure: UnitFailure): failure is ClangTidyTimedOut => {
-  return Predicate.isTagged(failure, 'ClangTidyTimedOut');
-};
-
-/**
  * Analyses translation units: what clang-tidy found, and the units it did not finish. One it
  * ran out of time on is tried once more after the others, since a machine that other work keeps
  * busy stops units that are nothing but slow, and the whole lint would have to run again for them.
  */
 export const analyseUnits = Effect.fn('analyseUnits')(function* (setup: TidySetup, files: readonly string[]) {
   const first = yield* analyseEach(setup, files);
-  const slow = Array.filter(first.failed, isTimedOut);
+  const [slow, failed] = Array.partition(first.failed, Filter.tagged('ClangTidyTimedOut'));
 
   if (Array.isReadonlyArrayEmpty(slow)) {
     return first;
@@ -119,7 +112,7 @@ export const analyseUnits = Effect.fn('analyseUnits')(function* (setup: TidySetu
   );
 
   const analysed: UnitsOutcome = {
-    failed: Array.appendAll(Array.filter(first.failed, Predicate.not(isTimedOut)), again.failed),
+    failed: Array.appendAll(failed, again.failed),
     units: Array.appendAll(first.units, again.units),
   };
 

@@ -9,7 +9,7 @@ import { checkLog, failedTests } from '#tests/helpers/check-logs.ts';
  * A suite that failed at a limit of Vitest's and at one of the code.
  */
 const LIMITED = {
-  folder: '/repo/packages/kit',
+  folder: 'packages/kit',
   lines: [failedTests(2), ' FAIL  tests/a.test.ts > a', 'TestTimeoutError: Test timed out in 5000ms.', ' FAIL  tests/b.test.ts > b', 'ProcessUnfinished: had not finished after 15s'],
   task: '@house/kit#test',
 };
@@ -18,19 +18,18 @@ const LIMITED = {
  * A type check that failed.
  */
 const UNTYPED = {
-  folder: '/repo/packages/kit',
+  folder: 'packages/kit',
   lines: ['src/a.ts(1,1): error TS2322'],
   task: '@house/kit#typecheck',
 };
 
 /**
- * The report on a check in `/repo` on 12 cores.
+ * The report on a check on 12 cores.
  */
 const reportOn = (log: string, samples = 'load averages: 66.40 1.00 1.00') => {
   return failureReport({
     cores: 12,
     log,
-    root: '/repo',
     samples,
   });
 };
@@ -68,7 +67,7 @@ describe('failureReport', () => {
         checkLog([
           LIMITED,
           {
-            folder: '/repo/packages/site',
+            folder: 'packages/site',
             lines: [failedTests(1), ' FAIL  tests/c.test.ts > c', 'AssertionError: expected 1 to equal 2'],
             task: '@house/site#test',
           },
@@ -85,7 +84,7 @@ describe('failureReport', () => {
       reportOn(
         checkLog([
           {
-            folder: '/repo/packages/kit',
+            folder: 'packages/kit',
             lines: ['stdout | tests/a.test.ts > a', '[00:09:09.560] ERROR (#1): AssertionError: left behind', failedTests(1), ' FAIL   suites  tests/a.test.ts > a', 'TestTimeoutError: Test timed out in 5000ms.'],
             task: '@house/kit#test',
           },
@@ -114,7 +113,7 @@ describe('failureReport', () => {
       reportOn(
         checkLog([
           {
-            folder: '/repo/packages/kit',
+            folder: 'packages/kit',
             lines: [failedTests(1), ` FAIL  ${file} > a`, 'TestTimeoutError: Test timed out in 5000ms.'],
             task: `@house/kit#${task}`,
           },

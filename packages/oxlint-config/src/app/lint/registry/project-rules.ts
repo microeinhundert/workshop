@@ -3,6 +3,7 @@ import { declaredDependencies } from '../declared-dependencies.ts';
 import { noImportInPageFunction } from '../no-import-in-page-function.ts';
 import { noReExport } from '../no-re-export.ts';
 import { noRedundantConfigExemption } from '../no-redundant-config-exemption.ts';
+import { noUnlistedPackage } from '../no-unlisted-package.ts';
 import { packageLayout } from '../package-layout.ts';
 import { pagePlacement } from '../page-placement.ts';
 import { vendorModuleName } from '../vendor-module-name.ts';
@@ -27,6 +28,10 @@ export const projectRules: RuleTable = {
   'no-redundant-config-exemption': {
     level: 'error',
     rule: noRedundantConfigExemption,
+  },
+  'no-unlisted-package': {
+    level: 'error',
+    rule: noUnlistedPackage,
   },
   'package-layout': {
     level: 'error',

@@ -53,7 +53,6 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 - **Storybook reads `.storybook/` as text.** It takes `tags` only from a call of a function named `definePreview`, imported from a path with `storybook` in it, and only where the value is written there. So the shell's functions keep Storybook's names, and each preview writes `tags: ['autodocs']` itself.
 - **`storybook.lock`** in a `.storybook/` is written by Storybook and committed as it is.
 - **The build sets `NODE_ENV` itself.** Under a test run's, React's JSX writes the path of every source file into the pages, which are public.
-- **A build is never cached.** The contributors depend on the shell, so the shell's task cannot depend on them, and Turborepo would restore a Storybook of older stories. It takes about two seconds.
 - **`dist/sources.json`** records what the pages were built from, hashed before the build; the assembler of the site refuses pages whose sources have changed since. It knows the workspaces that took part then, so one that has joined since goes unnoticed; the site's own build always builds the Storybook first.
 
 ## Raising the version

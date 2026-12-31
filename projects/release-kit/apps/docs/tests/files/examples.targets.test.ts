@@ -34,7 +34,7 @@ const THEMES = {
 };
 
 /**
- * The website, which turbo builds.
+ * The website, which its `build` script builds.
  */
 const SITE = {
   'packages/widgets-site/package.json': manifest('@acme/widgets-site', '1.4.0', {

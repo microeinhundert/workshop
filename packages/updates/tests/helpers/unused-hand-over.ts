@@ -1,6 +1,7 @@
 import { Duration, Effect } from 'effect';
 
 import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts';
+import { plainCopier } from '#tests/helpers/plain-copier.ts';
 
 /**
  * The means of a change that comes to nothing: the test that begins it runs on, so the script
@@ -10,10 +11,7 @@ import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts
 const UNUSED_MEANS: typeof HandOverMeans.Service = {
   asking: Duration.seconds(1),
   confirming: Duration.seconds(1),
-  copier: {
-    options: ['-R'],
-    program: '/bin/cp',
-  },
+  copier: plainCopier,
   ended: Duration.seconds(1),
   opener: '/bin/echo',
   overdue: Duration.minutes(3),

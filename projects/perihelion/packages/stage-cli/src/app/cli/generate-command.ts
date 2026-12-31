@@ -87,7 +87,7 @@ const savedContent = Effect.fn('savedContent')(function* (stage: ProjectLayout) 
 /**
  * Runs the Generator once, cleanly, with no earlier run's list of saved files left to read for its own: fails with
  * `MaterialsBroken`, which holds the compiler's errors, where it ends because materials do not compile, with
- * `GeneratorFailed`, which names the step and its error, where it ends with another error of its own, and with
+ * `GeneratorFailed`, which says what stopped it, where it ends with another error of its own, and with
  * `ContentUnreadable`, naming the list and the cause, where an earlier run's list cannot be removed.
  */
 const runOnce = (run: UnattendedRun, stage: ProjectLayout) => {

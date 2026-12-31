@@ -17,7 +17,7 @@ On GitHub Actions, this file is enough:
 
 On another CI service, run the last two commands in a checkout of the repository, with Node.js 26 or later.
 
-If a task runner such as Turborepo caches the step, make every file of the repository an input of the task. With fewer inputs, a cached pass hides a new Violation.
+If a task runner caches the step, make every file of the repository an input of the task. With fewer inputs, a cached pass hides a new Violation.
 
 ## Tell a Violation from a failed run
 

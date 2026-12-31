@@ -45,7 +45,7 @@ export class RepositoryUnnamed extends Schema.TaggedError<
 }
 
 /**
- * A `files` target names a script to build a release file with that the workspace's manifest does not have.
+ * A target names a script to build a release file or its site with that the workspace's manifest does not have.
  */
 export class BuildScriptMissing extends Schema.TaggedError<
   BuildScriptMissing,

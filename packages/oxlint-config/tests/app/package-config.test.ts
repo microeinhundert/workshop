@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { Function } from 'effect';
 import { configDefaults } from 'vite-plus/test/config';
 
-import { type Exemptions, HOUSE_CHAI_CONFIG, HOUSE_COVERAGE, HOUSE_EXCLUDE, houseLint, houseTest, packageConfig, suitesApart } from '#src/app/package-config.ts';
+import { type Exemptions, HOUSE_CHAI_CONFIG, HOUSE_COVERAGE, HOUSE_EXCLUDE, HOUSE_WORKERS, houseLint, houseTest, houseWorkers, packageConfig, suitesApart } from '#src/app/package-config.ts';
 import { HOUSE_PRESET } from '#src/app/preset.ts';
 
 /**
@@ -48,6 +49,7 @@ describe('the package configuration', () => {
         testTimeout: 30_000,
       }),
       {
+        ...HOUSE_WORKERS,
         chaiConfig: HOUSE_CHAI_CONFIG,
         coverage: HOUSE_COVERAGE,
         exclude: [...HOUSE_EXCLUDE],
@@ -58,6 +60,20 @@ describe('the package configuration', () => {
         unstubGlobals: true,
       },
     );
+  });
+
+  it('limits the workers of a run to what the runner says, without making the number an input of the suite', () => {
+    const workers = houseWorkers((name, { tracked }) => {
+      return `${name} tracked: ${tracked}`;
+    });
+
+    assert.deepStrictEqual(workers, {
+      maxWorkers: 'VITEST_MAX_WORKERS tracked: false',
+    });
+  });
+
+  it('leaves the number of workers to Vitest where the runner names none', () => {
+    assert.deepStrictEqual(houseWorkers(Function.constUndefined), {});
   });
 
   it('leaves the suites that run apart out of the usual run, beside what Vitest leaves out', () => {

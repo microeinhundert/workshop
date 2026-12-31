@@ -17,7 +17,6 @@ layer(NodeServices.layer)('built-site', (it) => {
       assert.strictEqual(failure._tag, 'SiteNotBuilt');
       assert.include(failure.message, `${app}/dist/pages`);
       assert.include(failure.message, 'npm run build');
-      assert.include(failure.message, '...@microeinhundert/docs');
     });
   });
 

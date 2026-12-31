@@ -15,13 +15,13 @@ import { claudePluginFixture, mcpPluginFixture, pluginFixture } from '#tests/hel
 const NOISE = {
   '._plugin.json': 'apple double',
   '.DS_Store': 'finder',
-  '.turbo/cache.json': '{}',
+  '.vitest/blob.json': '{}',
   'node_modules/dependency/index.js': 'export default {};',
   'package.json': '{}',
   'skills/__MACOSX/example/SKILL.md': 'archived',
   'skills/example/.DS_Store': 'finder',
   'skills/example/references/._work.md': 'apple double',
-  'turbo.json': '{}',
+  'vite.config.ts': 'export default {};',
 };
 
 /**

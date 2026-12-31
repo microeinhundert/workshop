@@ -25,8 +25,8 @@ export interface FailedTest {
 }
 
 /**
- * A task of the root check that failed, by Turborepo's name for it (`<package>#<task>`): its package's folder, the
- * tests the log names, and whether they are all that failed in it.
+ * A task of the root check that failed, by the runner's name for it (`<package>#<script>`): its package's folder from
+ * the repository's, the tests the log names, and whether they are all that failed in it.
  */
 export interface FailedTask {
   readonly folder: string;
@@ -41,9 +41,15 @@ export interface FailedTask {
 const CONTROLS = /[^\P{C}\n\t]/gu;
 
 /**
- * Turborepo's list of the tasks that failed, at the end of its run.
+ * A line of the runner's details of its last run (`vp run --last-details`), which the root check
+ * ends with: a script that failed, and its package's folder from the root, none for the root's own.
  */
-const FAILED_TASKS = /^\s*Failed:\s+(?<tasks>\S.*)$/mu;
+const FAILED_TASK = /^\s*\[\d+\] (?<task>\S+#\S+): (?:~\/(?<folder>[^$\s]+))?\$ .*✗ \(exit code: \d+\)/u;
+
+/**
+ * The line over what a task wrote, which the runner holds back until the task has ended.
+ */
+const HEADING = /^── \[\S+#\S+\] ──$/u;
 
 /**
  * The line that names a failed test, with the name of its Vitest project where the
@@ -180,40 +186,25 @@ const onceEach = (tests: readonly FailedTest[]): readonly FailedTest[] => {
 };
 
 /**
- * The lines a task wrote, without its name before each.
+ * The lines a task wrote: those under each of its headings, up to
+ * the next one. The runner writes one for each command of a script.
  */
-const linesOf = (log: readonly string[], task: string) => {
-  const lead = `${String.replace(task, '#', ':')}: `;
-
-  return Array.filterMap(log, (line) => {
-    if (!String.startsWith(line, lead)) {
-      return Result.failVoid;
+const linesOf = (log: readonly string[], task: string): readonly string[] => {
+  const [, lines] = Array.mapAccum(log, false, (isOfTask, line) => {
+    if (HEADING.test(line)) {
+      return [line === `── [${task}] ──`, Option.none<string>()];
     }
 
-    return Result.succeed(pipe(line, String.slice(lead.length)));
+    return [isOfTask, isOfTask ? Option.some(line) : Option.none<string>()];
   });
-};
 
-/**
- * The folder Turborepo ran the failed task in.
- */
-const folderOf = (log: readonly string[], task: string) => {
-  return pipe(
-    log,
-    Array.findFirst((line) => {
-      return String.startsWith(line, `${task}: `) && String.includes(line, ' command (');
-    }),
-    Option.flatMap((line) => {
-      return partOf(line, / command \((?<folder>[^)]+)\)/u, 'folder');
-    }),
-    Option.getOrElse(Function.constant('.')),
-  );
+  return Array.getSomes(lines);
 };
 
 /**
  * What a failed task's lines tell.
  */
-const taskIn = (log: readonly string[], task: string): FailedTask => {
+const taskIn = (log: readonly string[], task: string, folder: string): FailedTask => {
   const lines = linesOf(log, task);
   const tests = onceEach(testsIn(lines));
 
@@ -228,7 +219,7 @@ const taskIn = (log: readonly string[], task: string): FailedTask => {
   });
 
   return {
-    folder: folderOf(log, task),
+    folder,
     isAccountedFor: !isMore && Array.isReadonlyArrayNonEmpty(counts) && Number.sumAll(counts) === tests.length,
     task,
     tests,
@@ -242,9 +233,11 @@ export const failedTasksIn = (log: string): readonly FailedTask[] => {
   const plain = String.replaceAll(stripVTControlCharacters(log), CONTROLS, '');
   const lines = String.split(plain, '\n');
 
-  const tasks = pipe(partOf(plain, FAILED_TASKS, 'tasks'), Option.map(String.split(',')), Option.getOrElse(Array.empty<string>), Array.map(String.trim));
-
-  return Array.map(tasks, (task) => {
-    return taskIn(lines, task);
-  });
+  return Array.getSomes(
+    Array.map(lines, (line) => {
+      return Option.map(partOf(line, FAILED_TASK, 'task'), (task) => {
+        return taskIn(lines, task, Option.getOrElse(partOf(line, FAILED_TASK, 'folder'), Function.constant('.')));
+      });
+    }),
+  );
 };

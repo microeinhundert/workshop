@@ -35,7 +35,7 @@ const decodeManifest = Schema.decodeEffect(Schema.fromJsonString(ManifestSchema)
  * What a run without the build prints: the missing entry, why the suites need it and the command that builds it first.
  */
 export const missingBuildMessage = (entry: string): string => {
-  return `${PACKAGE_NAME} is not built: ${entry} is missing, and the suites import the package from that build. Run the tests with \`npx turbo run test --filter=@microeinhundert/repository-checks\`, which builds it first.`;
+  return `${PACKAGE_NAME} is not built: ${entry} is missing, and the suites import the package from that build. Run the tests with \`npm run test\` in packages/repository-checks, which builds it first.`;
 };
 
 /**

@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { strayCommentLines } from '#src/shared/lib/stylesheet-comments.ts';
+import { strayCommentLines } from '#src/features/workspace/lib/stylesheet-comments.ts';
 
 describe('stylesheet comments', () => {
   it('accepts a doc comment of one line and of several, at the top level and indented inside a block', () => {

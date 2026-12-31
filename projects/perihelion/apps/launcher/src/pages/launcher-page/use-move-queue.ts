@@ -31,9 +31,10 @@ interface MoveQueue {
    */
   readonly isThere: boolean;
   /**
-   * Asks the Stage to pause, to play or to go to a moment, and settles once it has answered.
+   * Asks the Stage to pause, to play or to go to a moment, unless there is no Show
+   * to move as the turn of the move comes, and settles once it has answered.
    */
-  readonly move: (move: TransportMove) => Promise<void>;
+  readonly move: (move: TransportMove, isThere: () => boolean) => Promise<void>;
   readonly transport: Transport;
 }
 
@@ -104,7 +105,9 @@ const askedFor = (latest: MutableRef.MutableRef<MoveQueue>, done: MutableRef.Mut
 
   return Effect.andThen(
     crashOnRejection(() => {
-      return now.move(moveTo(goal));
+      return now.move(moveTo(goal), () => {
+        return MutableRef.get(latest).isThere;
+      });
     }),
     Effect.sync(() => {
       MutableRef.set(

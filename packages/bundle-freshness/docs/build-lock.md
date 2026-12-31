@@ -2,7 +2,8 @@
 
 Read this before changing `build-lock*.ts`, `staged-build.ts` or the model `tooling/models/BuildLock.tla`, which changes with them ([Tools of an agent](../../../docs/agents/tools.md#everystate)). The comments in those modules say how each step works; this is what they hold together.
 
-- **One lock for every build.** The build lock `dist.lock` is the one every kit's `pretest` step and global setup take around the build they start, and so does every kit's build. So a direct `npm run build`, turbo and a test run never swap `dist/` at once.
+- **One lock for every build.** The build lock `dist.lock` is the one every kit's `pretest` step and global setup take around the build they start, and so does every kit's build. So a direct `npm run build`, the root's build and a test run never swap `dist/` at once.
+  - A docs app takes it in its `pretest` step alone: steps that start at once build the site once, but its direct `npm run build` takes no lock.
 - **A build takes its parent's lock over.** It inherits the token (`BUNDLE_FRESHNESS_BUILD_LOCK_TOKEN`, trusted only while the lock names it) and writes its own process id into the record, so that the lock stays held if the parent is killed.
 - **`dist/` changes in one step.** A build writes into a folder beside `dist/`, checks that the lock is still its own and only then swaps the bundle in, the swap alone uninterruptible.
 - **The lock is removed, taken over or rewritten only under its guard**, `dist.lock.takeover`, so a take-over moves the lock it judged and no other. A guard whose holder lives on this host is never broken by age, so a holder that stalls keeps it.

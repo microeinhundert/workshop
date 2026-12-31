@@ -38,10 +38,9 @@ export interface ShowMover {
    */
   readonly isThere: boolean;
   /**
-   * Asks the Stage to pause, to play or to go to a moment, and settles
-   * once it has answered or another command took the place of this one.
+   * Asks the Stage to pause, to play or to go to a moment, and settles once it has answered.
    */
-  readonly move: (move: TransportMove) => Promise<void>;
+  readonly move: (move: TransportMove, isThere: () => boolean) => Promise<void>;
 }
 
 /**

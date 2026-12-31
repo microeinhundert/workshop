@@ -2,7 +2,7 @@ import { between } from '@microeinhundert/perihelion-remote-control/stage-terms'
 import { Schema } from 'effect';
 import { Argument, Command, Flag, Primitive } from 'effect/cli';
 
-import { schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { fileNameFlag, schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { DEFAULT_FRAME_RATE, FrameRate } from '#src/features/captures/model/capture-sequence.ts';
 import { filmFrames } from '#src/features/film/lib/film-frames.ts';
 import { FilmFile } from '#src/features/film/model/film.ts';
@@ -32,7 +32,7 @@ export const filmCommand = Command.make(
       Flag.withMetavar('megabits a second'),
       Flag.withDescription('How many million bits a second of the film takes on average, 1 to 200: at 12, ten seconds take about 15 MB'),
     ),
-    output: schemaFlag(Primitive.String, 'output', FilmFile).pipe(Flag.optional, Flag.withMetavar('file'), Flag.withDescription('The film to write, a .mp4; <name>.mp4 beside a folder <name>.frames where not given')),
+    output: fileNameFlag('output', FilmFile).pipe(Flag.optional, Flag.withDescription('The film to write, a .mp4; <name>.mp4 beside a folder <name>.frames where not given')),
   },
   filmFrames,
 ).pipe(Command.withDescription("Write the frames of a capture's sequence as a film (H.264 in an .mp4), which any player, a browser and GitHub play, with the Mac's own encoder or, on Linux, ffmpeg"));

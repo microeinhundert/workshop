@@ -1,6 +1,7 @@
 import { Effect, type Option } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
+import { pathArgument } from '#src/app/cli/schema-flag.ts';
 import { checkComments } from '#src/features/comments/lib/comment-check.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
@@ -41,9 +42,9 @@ const comments = Effect.fn('comments')(function* ({ names, shouldFix, since }: C
 export const commentsCommand = Command.make(
   'comments',
   {
-    names: Argument.String('file').pipe(
+    names: pathArgument('file').pipe(
       Argument.withDescription(
-        "A file or folder to check, from the stage's folder or the repository's, on whose problems it fails; a file in no language but C++, C# and HLSL is left out. Without one, Source/ and Shaders/ are checked: it fails on the layout of a comment, and counts what else is wrong",
+        "A file or folder to check, from the stage's folder or the repository's, on whose problems it fails; a file in no language but C++, C# and HLSL is left out. Without one, Source/ and Shaders/ are checked for the layout of their comments alone",
       ),
       Argument.variadic(),
     ),

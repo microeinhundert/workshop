@@ -173,7 +173,8 @@ export interface World {
    */
   readonly settings: WorldSettings;
   /**
-   * The Pages sites built, each as `<workspace>@<version> under <base path>`, which write nothing.
+   * The Pages sites built, each as
+   * `<workspace>@<version> by the <script or task> <name> under <base path>`, which write nothing.
    */
   readonly siteBuilds: readonly string[];
   readonly tags: { readonly [Name in string]: string };

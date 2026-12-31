@@ -1,15 +1,10 @@
-import { Array, Effect, FileSystem, Path, pipe, Predicate, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Path, pipe, Predicate, Schema, String } from 'effect';
 
 import { globsOf, RootManifestSchema } from './root-manifest.ts';
 
 // The workspace folders of the repository, for this package's own rules and scripts. This package lints the one that
 // shares workspace discovery with every other package (`@microeinhundert/workspaces`), so it cannot depend on it (a
 // dependency cycle between a package and its linter) and keeps this internal copy, which is not exported.
-
-/**
- * The end of a manifest's path below the root, which leaves the workspace's folder when removed.
- */
-const MANIFEST_SUFFIX = /\/package\.json$/u;
 
 /**
  * Decodes the text of a workspace's `package.json` into its name.
@@ -45,18 +40,39 @@ export const workspaceGlobs = Effect.fn('workspaceGlobs')(function* (root: strin
 const NEGATION = '!';
 
 /**
+ * Whether a path below the root is a folder with a `package.json`; a path below a file is a `BadResource`.
+ */
+const holdsManifest = Effect.fnUntraced(function* (root: string, folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  return yield* fileSystem.exists(path.join(root, folder, 'package.json')).pipe(Effect.catchReason('PlatformError', 'BadResource', Function.constant(Effect.succeed(false))));
+});
+
+/**
  * The folders, relative to the root, that a workspace glob names and that hold a `package.json`, sorted, leaving out
  * those the `!` rules of `exclude` name: a negated workspace glob (`!packages/sandbox`) is such a rule of
- * `FileSystem.glob`, which reads nothing inside a folder it excludes.
+ * `FileSystem.glob`, which reads nothing inside a folder it excludes. The glob names the folders and not the manifests,
+ * since it lists every folder it looks for a file in, and a cached task runs again when a folder it listed changes.
  */
 const workspaceFolders = Effect.fn('workspaceFolders')(function* (root: string, glob: string, exclude: readonly string[] = []) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const manifests = yield* fileSystem.glob([`${glob}/package.json`, ...exclude], {
+  const matches = yield* fileSystem.glob([glob, ...exclude], {
     root,
   });
 
-  return pipe(manifests, Array.map(String.replace(MANIFEST_SUFFIX, '')), Array.sort(String.Order));
+  const folders = yield* Effect.filter(
+    matches,
+    (folder) => {
+      return holdsManifest(root, folder);
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
+
+  return Array.sort(folders, String.Order);
 });
 
 /**

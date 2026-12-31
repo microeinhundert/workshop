@@ -42,7 +42,7 @@ Reports a package outside the places in `layout`. This one was added in `tools/l
 
 ### `nesting`
 
-Reports a package inside another package. Task runners such as Turborepo do not support this. Here, `packages/widgets` is a package too:
+Reports a package inside another package. A file of the inner package then belongs to both, so a tool that goes by package counts it twice or for the wrong one. Here, `packages/widgets` is a package too:
 
 <include lang="json" meta='title="packages/widgets/icons/package.json"'>
   ../../../../examples/built-in-checks/workspaces/nesting/broken/packages/widgets/icons/package.json.txt

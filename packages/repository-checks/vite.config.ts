@@ -6,7 +6,7 @@ import { defineConfig } from 'vite-plus';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // Turborepo and Vitest colour their log for a terminal; Node's own function
+    // Vite+ and Vitest colour their log for a terminal; Node's own function
     // removes the control characters, which Effect has no counterpart of.
     files: ['src/features/check-log/model/failed-tests.ts'],
     rules: {

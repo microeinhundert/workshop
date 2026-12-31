@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Duration, Effect, FileSystem, Path, String } from 'effect';
+import { Duration, Effect, Path, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { spawnedBinEnv } from '#tests/helpers/spawned-bin-env.ts';
@@ -23,17 +23,14 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(40));
 type Build = 'script' | 'site';
 
 /**
- * Builds with a shell command in a process of its own (`build-program.ts`), as a script of a
- * manifest or as a site's turbo task, for which the repository's `turbo` is the command itself; what
+ * Builds with a shell command, the `compile` script of a manifest, in a process of its own (`build-program.ts`); what
  * reached the process's two outputs, or a failure where it had not ended by {@link RUN_DEADLINE}.
  */
 const builtWith = Effect.fnUntraced(function* (build: Build, command: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const folder = yield* temporaryDirectory({
     'dist/index.html': 'built',
-    'node_modules/.bin/turbo': `#!/bin/sh\n${command}\n`,
     'package.json': {
       name: '@acme/widgets',
       scripts: {
@@ -41,8 +38,6 @@ const builtWith = Effect.fnUntraced(function* (build: Build, command: string) {
       },
     },
   });
-
-  yield* fileSystem.chmod(path.join(folder, 'node_modules/.bin/turbo'), 0o755);
 
   const program = path.join(import.meta.dirname, '..', '..', 'helpers', 'build-program.ts');
 
@@ -71,27 +66,24 @@ const builtWith = Effect.fnUntraced(function* (build: Build, command: string) {
 layer(NodeServices.layer)('What a build prints and leaves behind', (it) => {
   it.effect.each<{
     readonly build: Build;
-    readonly line: string;
     readonly title: string;
   }>([
     {
       build: 'script',
-      line: 'npm run --silent -- compile',
       title: 'a script',
     },
     {
       build: 'site',
-      line: 'npx --no-install turbo run build --filter=@acme/site',
       title: 'a site',
     },
   ])(
     'writes all $title prints to standard error, and points there where it fails',
-    ({ build, line }) => {
+    ({ build }) => {
       return Effect.gen(function* () {
         const { log, result } = yield* builtWith(build, 'echo an error; echo a warning >&2; exit 3');
 
         assert.strictEqual(log, 'an error\na warning\n');
-        assert.strictEqual(result, `\`${line}\` exited with 3. Anything it printed is above.`);
+        assert.strictEqual(result, '`npm run --silent -- compile` exited with 3. Anything it printed is above.');
       });
     },
     CASE_TIMEOUT,

@@ -154,19 +154,50 @@ export const schemaFlag = <Value, Parsed>(primitive: Primitive.Primitive<Parsed>
 };
 
 /**
- * The flag of the given name that takes a file, whose text is decoded with the schema. It is of
- * Effect's kind for a file, by which the shell completions offer the names of files, but gives the
- * path as typed, which the refusal echoes, where that kind would give the file's text at once.
+ * Effect's kind for a path, by which the shell completions offer the names of files, of
+ * folders or of both, but which gives the path as typed, where that kind makes it absolute:
+ * a refusal echoes the text, and a name may be one from the repository's root.
  */
-export const fileFlag = <Value>(name: string, schema: Schema.Codec<Value, string>, options?: SchemaAST.ParseOptions) => {
-  const typed = Param.makeSingle({
+const typedPath = (pathType: Primitive.PathType) => {
+  return {
+    ...Primitive.Path(pathType),
+    parse: Effect.succeed<string>,
+  };
+};
+
+/**
+ * The argument of the given name that takes the path of a file or a folder, as typed.
+ */
+export const pathArgument = (name: string) => {
+  return Param.makeSingle({
+    kind: Param.argumentKind,
+    name,
+    primitiveType: typedPath('either'),
+  });
+};
+
+/**
+ * A flag of the given name that gives the path of a file as typed.
+ */
+const typedFile = (name: string) => {
+  return Param.makeSingle({
     kind: Param.flagKind,
     name,
-    primitiveType: {
-      ...Primitive.FileText,
-      parse: Effect.succeed<string>,
-    },
+    primitiveType: typedPath('file'),
+    typeName: 'file',
   });
+};
 
-  return readFrom(typed, name, textReader(Primitive.FileText, schema, options)).pipe(Flag.withMetavar(Primitive.getTypeName(Primitive.FileText)));
+/**
+ * The flag of the given name that takes the path of a file, such as one to write, decoded with the schema.
+ */
+export const fileNameFlag = <Value>(name: string, schema: Schema.Codec<Value, string>) => {
+  return readFrom(typedFile(name), name, textReader(Primitive.String, schema));
+};
+
+/**
+ * The flag of the given name that takes a file, whose text is decoded with the schema.
+ */
+export const fileFlag = <Value>(name: string, schema: Schema.Codec<Value, string>, options?: SchemaAST.ParseOptions) => {
+  return readFrom(typedFile(name), name, textReader(Primitive.FileText, schema, options));
 };

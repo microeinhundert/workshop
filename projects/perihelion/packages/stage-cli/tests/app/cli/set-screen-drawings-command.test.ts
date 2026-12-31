@@ -71,6 +71,14 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('set-screen-drawings names a file that is not there as it was typed, and not by its whole path', () => {
+    return Effect.gen(function* () {
+      const { errored } = yield* againstStage(['set-screen-drawings', '--name', 'Logo', '--svg', 'gone.svg'], 200, PLAYED_AS_ASKED);
+
+      assert.deepStrictEqual(errored, ['\nERROR\n  Invalid value for flag --svg: "gone.svg". Expected the path of a file that can be read']);
+    });
+  });
+
   it.effect('set-screen-drawings prints the line and the element where the stage cannot draw the file', () => {
     return Effect.gen(function* () {
       const file = yield* drawingFile('<svg viewBox="0 0 2 2"><text id="word">P</text></svg>');

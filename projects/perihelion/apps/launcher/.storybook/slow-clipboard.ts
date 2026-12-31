@@ -1,4 +1,5 @@
 import { Duration, Effect, MutableRef } from 'effect';
+import { spyOn } from 'storybook/test';
 
 import type { CopyText } from '#src/shared/ui/use-copy.ts';
 
@@ -7,6 +8,13 @@ import type { CopyText } from '#src/shared/ui/use-copy.ts';
  */
 export const passing = (time: Duration.Input): Promise<void> => {
   return Effect.runPromise(Effect.sleep(time));
+};
+
+/**
+ * Notes every wait that begins on the page from now on, by its length.
+ */
+export const watchedWaits = () => {
+  return spyOn(Effect.runSync(Effect.clockWith(Effect.succeed)), 'sleep');
 };
 
 /**

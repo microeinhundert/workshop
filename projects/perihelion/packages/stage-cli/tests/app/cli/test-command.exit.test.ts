@@ -7,22 +7,22 @@ import { Effect, pipe, Runtime, String } from 'effect';
 
 import { AutomationTestsFailed, AutomationTestsUnreported } from '#src/features/automation-tests/model/automation-failures.ts';
 import { runFilesStem, withEngineResult, withRunLog } from '#tests/helpers/agent-runs.ts';
-import { UNCRASHED_TEST_LOG, UNMATCHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
+import { ASSERTION_CRASH_LOG, UNCRASHED_TEST_LOG, UNMATCHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
 import { CRASHED, SHORT_CRASHED_RESULT_TEXT, withCrashResult } from '#tests/helpers/crash-results.ts';
 import { passingTools } from '#tests/helpers/scripted-processes.ts';
 import { type EngineWrites, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
 import { AUTOMATION_REPORT_TEXT, withAutomationReport } from '#tests/helpers/written-files.ts';
 
 /**
- * What `test` prints and how it ends where the engine, whose log holds no
- * crash, ends with the given answer and has written what is given before.
+ * What `test` prints and how it ends where the engine, whose log holds no crash
+ * or is the given one, ends with the given answer and has written what is given before.
  */
-const endingWith = (answer: ProcessAnswer, engineWrites: EngineWrites) => {
+const endingWith = (answer: ProcessAnswer, engineWrites: EngineWrites, log = UNCRASHED_TEST_LOG) => {
   return printedBy(
     runStage(
       ['test'],
       (effect) => {
-        return engineWrites(withRunLog(UNCRASHED_TEST_LOG)(effect));
+        return engineWrites(withRunLog(log)(effect));
       },
       (line) => {
         if (pipe(line, String.includes('-AgentMode'))) {
@@ -51,6 +51,26 @@ layer(NodeServices.layer)('Test command, where the engine ends otherwise than it
         unindent`
           The engine crashed as it exited, after the tests had written their report: The Automation tests ended with exit code 3
           The run’s result: ${stem}.result.json
+          The run’s log: ${stem}.log
+        `,
+      );
+    });
+  });
+
+  it.effect('test tells of a crash as the engine exited by what the log alone says of it, and still passes on the report of the tests', () => {
+    return Effect.gen(function* () {
+      const { errorText, value } = yield* endingWith(CRASHED, passingReport, ASSERTION_CRASH_LOG);
+      const stem = yield* runFilesStem(value.project, 'automation-tests');
+
+      assertSuccess(value.result, undefined);
+      assert.strictEqual(
+        errorText,
+        unindent`
+          The engine crashed as it exited, after the tests had written their report: The Automation tests ended with exit code 3
+          Assertion failed: (Index >= 0) & (Index < ArrayNum) [File:Runtime/Core/Public/Containers/Array.h] [Line: 1311]
+          Array index out of bounds: 11 into an array of size 0
+          at FFlashWarningInputSpec::Click(TSharedRef<SWidget, (ESPMode)1> const&)
+          The run’s log: ${stem}.log
         `,
       );
     });
@@ -79,7 +99,7 @@ layer(NodeServices.layer)('Test command, where the engine ends otherwise than it
     });
   });
 
-  it.effect('test calls no end a crash that left no result file of one, and still passes on the report of the tests', () => {
+  it.effect('test calls no end a crash that neither a result file nor the log tells of, and still passes on the report of the tests', () => {
     return Effect.gen(function* () {
       const { errorText, value } = yield* endingWith(
         {
@@ -89,8 +109,16 @@ layer(NodeServices.layer)('Test command, where the engine ends otherwise than it
         passingReport,
       );
 
+      const stem = yield* runFilesStem(value.project, 'automation-tests');
+
       assertSuccess(value.result, undefined);
-      assert.strictEqual(errorText, 'The engine did not exit as it should, after the tests had written their report: The Automation tests ended with exit code 126');
+      assert.strictEqual(
+        errorText,
+        unindent`
+          The engine did not exit as it should, after the tests had written their report: The Automation tests ended with exit code 126
+          The run’s log: ${stem}.log
+        `,
+      );
     });
   });
 
