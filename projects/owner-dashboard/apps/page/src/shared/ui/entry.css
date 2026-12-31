@@ -1,0 +1,39 @@
+.entry {
+  align-items: start;
+  border-block-start: var(--stroke-line) solid var(--color-line);
+  display: flex;
+  gap: var(--space-entry);
+  padding-block: var(--space-entry);
+
+  &:first-child {
+    border-block-start: 0;
+  }
+
+  /**
+   * A button stands in the line of the name.
+   */
+  > .action-button {
+    margin-block: calc((var(--mark-size) - var(--control-height)) / 2);
+  }
+}
+
+.entry-content {
+  flex: 1;
+}
+
+.entry-name {
+  font-size: var(--text-name);
+  font-weight: 600;
+  letter-spacing: var(--spacing-name);
+  line-height: 1.35;
+  margin: 0;
+
+  .entry[data-state='done'] & {
+    color: var(--color-ink-quiet);
+    text-decoration: line-through var(--stroke-line);
+  }
+
+  .entry[data-state='objected'] & {
+    color: var(--color-warning);
+  }
+}

@@ -11,6 +11,7 @@
   min-block-size: var(--control-height);
   padding-inline: var(--space-part);
   position: relative;
+  text-decoration: none;
 
   &[data-hovered] {
     border-color: var(--color-ink);

@@ -1,4 +1,42 @@
 - main:
+  - region "Merge":
+    - heading "Merge" [level=2]
+    - list:
+      - listitem:
+        - 'checkbox "I merged: The basket keeps its bread"'
+        - heading "The basket keeps its bread" [level=3]
+        - paragraph: Whoever comes back finds what they had chosen.
+        - button "2 things not tested yet"
+        - 'link "Open 34, the pull request of: The basket keeps its bread"':
+          - /url: https://github.com/microeinhundert/workshop/pull/34
+          - text: "34"
+      - listitem:
+        - 'checkbox "I merged: Orders close at six"'
+        - heading "Orders close at six" [level=3]
+        - paragraph: Nobody orders bread that is not baked any more.
+        - 'link "Open 36, the pull request of: Orders close at six"':
+          - /url: https://github.com/microeinhundert/workshop/pull/36
+          - text: "36"
+    - heading "Later, in this order" [level=3]
+    - list:
+      - listitem:
+        - text: "1"
+        - heading "Pictures of cakes" [level=4]
+        - paragraph: "Waits for: the photographs."
+        - paragraph: Expected today, 14:00 to 16:00.
+        - paragraph: A cake sells by its look.
+        - 'link "Open 38, the pull request of: Pictures of cakes"':
+          - /url: https://github.com/microeinhundert/workshop/pull/38
+          - text: "38"
+    - heading "Releases, in any order. Merging one publishes it." [level=3]
+    - list:
+      - listitem:
+        - 'checkbox "I merged: Version 2 of the ordering page"'
+        - heading "Version 2 of the ordering page" [level=4]
+        - paragraph: Brings the basket to every shop.
+        - 'link "Open 40, the pull request of: Version 2 of the ordering page"':
+          - /url: https://github.com/microeinhundert/workshop/pull/40
+          - text: "40"
   - region "Decided without you":
     - heading "Decided without you" [level=2]
     - paragraph: If one is wrong, object. I read it at my next check.

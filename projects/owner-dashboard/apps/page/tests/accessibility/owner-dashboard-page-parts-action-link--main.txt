@@ -1,0 +1,3 @@
+- 'link "Open 34, the pull request of: The basket keeps its bread"':
+  - /url: https://github.com/example/bakery/pull/34
+  - text: Open 34

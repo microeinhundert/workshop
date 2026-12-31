@@ -75,4 +75,41 @@ export const EXAMPLE_DOCUMENTS: StoredCollections = {
       text: 'A receipt can be read aloud by a screen reader.',
     },
   },
+  merges: {
+    'basket-kept': {
+      order: 1,
+      pullRequest: 34,
+      state: 'ready',
+      title: 'The basket keeps its bread',
+      untested: ['With a hundred kinds of bread', 'On a phone without a network'],
+      why: 'Whoever comes back finds what they had chosen.',
+    },
+    'cake-pictures': {
+      expected: {
+        from: '2026-04-15T12:00:00Z',
+        to: '2026-04-15T14:00:00Z',
+      },
+      order: 3,
+      pullRequest: 38,
+      state: 'waiting',
+      title: 'Pictures of cakes',
+      waits: 'the photographs',
+      why: 'A cake sells by its look.',
+    },
+    'closing-time': {
+      order: 2,
+      pullRequest: 36,
+      state: 'ready',
+      title: 'Orders close at six',
+      why: 'Nobody orders bread that is not baked any more.',
+    },
+    'second-version': {
+      kind: 'release',
+      order: 4,
+      pullRequest: 40,
+      state: 'ready',
+      title: 'Version 2 of the ordering page',
+      why: 'Brings the basket to every shop.',
+    },
+  },
 };

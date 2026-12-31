@@ -4,7 +4,7 @@
   display: grid;
   padding-block: var(--space-part);
 
-  .shortened-list > &:first-child {
+  &:first-child {
     border-block-start: 0;
   }
 

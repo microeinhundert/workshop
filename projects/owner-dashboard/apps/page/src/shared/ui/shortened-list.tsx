@@ -1,9 +1,8 @@
-import { Array, pipe } from 'effect';
+import { Array } from 'effect';
 import type { ReactElement } from 'react';
 
+import { EntryList } from '#src/shared/ui/entry-list.tsx';
 import { Folded } from '#src/shared/ui/folded.tsx';
-
-import '#src/shared/ui/shortened-list.css';
 
 /**
  * What is seen of a list at once.
@@ -25,10 +24,10 @@ export const ShortenedList = ({ entries }: ShortenedListProps): ReactElement => 
 
   return (
     <>
-      <ul className="shortened-list">{pipe(entries, Array.take(SHOWN_COUNT))}</ul>
+      <EntryList entries={Array.take(entries, SHOWN_COUNT)} isOrdered={false} />
       {Array.isReadonlyArrayNonEmpty(earlier) && (
         <Folded label="Show earlier">
-          <ul className="shortened-list">{earlier}</ul>
+          <EntryList entries={earlier} isOrdered={false} />
         </Folded>
       )}
     </>

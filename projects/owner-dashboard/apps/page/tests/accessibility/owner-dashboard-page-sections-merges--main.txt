@@ -1,0 +1,38 @@
+- region "Merge":
+  - heading "Merge" [level=2]
+  - list:
+    - listitem:
+      - 'checkbox "I merged: The basket keeps its bread"'
+      - heading "The basket keeps its bread" [level=3]
+      - paragraph: Whoever comes back finds what they had chosen.
+      - button "2 things not tested yet"
+      - 'link "Open 34, the pull request of: The basket keeps its bread"':
+        - /url: https://github.com/example/bakery/pull/34
+        - text: Open 34
+    - listitem:
+      - 'checkbox "Not merged after all: Orders close at six" [checked]'
+      - heading "Orders close at six" [level=3]
+      - paragraph: I check it, then it leaves the list.
+      - 'link "Open 34, the pull request of: Orders close at six"':
+        - /url: https://github.com/example/bakery/pull/34
+        - text: Open 34
+  - heading "Later, in this order" [level=3]
+  - list:
+    - listitem:
+      - text: "1"
+      - heading "Pictures of cakes" [level=4]
+      - paragraph: "Waits for: the photographs."
+      - paragraph: Expected today, 14:00 to 16:00.
+      - paragraph: A cake sells by its look.
+      - 'link "Open 34, the pull request of: Pictures of cakes"':
+        - /url: https://github.com/example/bakery/pull/34
+        - text: Open 34
+  - heading "Releases, in any order. Merging one publishes it." [level=3]
+  - list:
+    - listitem:
+      - 'checkbox "I merged: Version 2 of the ordering page"'
+      - heading "Version 2 of the ordering page" [level=4]
+      - paragraph: Brings the basket to every shop.
+      - 'link "Open 34, the pull request of: Version 2 of the ordering page"':
+        - /url: https://github.com/example/bakery/pull/34
+        - text: Open 34

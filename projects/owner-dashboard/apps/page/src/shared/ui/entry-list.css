@@ -1,0 +1,12 @@
+.entry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entry-list-title {
+  color: var(--color-ink-quiet);
+  font-size: var(--text-detail);
+  font-weight: 500;
+  margin-block: var(--space-group) var(--space-word);
+}

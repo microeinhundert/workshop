@@ -6,6 +6,7 @@ import { useDashboard } from '#src/app/use-dashboard.ts';
 import { useOwnerChanges } from '#src/app/use-owner-changes.ts';
 import { DecisionSection } from '#src/features/decisions/ui/decision-section.tsx';
 import { LogSection } from '#src/features/log/ui/log-section.tsx';
+import { MergeSection } from '#src/features/merges/ui/merge-section.tsx';
 import { documentsOf } from '#src/shared/model/collection.ts';
 import type { DocumentStore } from '#src/shared/model/document-store.ts';
 import { ShortMessages } from '#src/shared/ui/short-messages.tsx';
@@ -29,6 +30,7 @@ export const DashboardPage = ({ documentStore, now }: DashboardPageProps): React
   return (
     <>
       <main aria-busy={isLoading(dashboard)}>
+        <MergeSection merges={dashboard.merges} now={now} onChange={onChange} />
         {Array.isReadonlyArrayNonEmpty(decisions) && <DecisionSection decisions={decisions} now={now} onChange={onChange} />}
         <LogSection entries={documentsOf(dashboard.log)} now={now} />
       </main>

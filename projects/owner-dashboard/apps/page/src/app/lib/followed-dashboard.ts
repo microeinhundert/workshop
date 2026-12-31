@@ -4,6 +4,7 @@ import { Array, Effect, Option, Schema, Stream } from 'effect';
 import type { Dashboard } from '#src/app/dashboard.ts';
 import { DecisionFieldsSchema } from '#src/features/decisions/model/decision.ts';
 import { LogFieldsSchema } from '#src/features/log/model/log-entry.ts';
+import { MergeFieldsSchema } from '#src/features/merges/model/merge.ts';
 import { Collection } from '#src/shared/model/collection.ts';
 import { CollectionLost } from '#src/shared/model/document-store-failures.ts';
 import { DocumentStore, type ReadDocument, type StoredDocument } from '#src/shared/model/document-store.ts';
@@ -74,11 +75,12 @@ const followedCollection = <Fields extends object, Encoded>(name: string, schema
 /**
  * The dashboard, at once and again after each change of what is stored. No collection waits for another one.
  */
-export const followedDashboard: Stream.Stream<Dashboard, never, DocumentStore> = Stream.zipLatestAll(followedCollection('decisions', DecisionFieldsSchema), followedCollection('log', LogFieldsSchema)).pipe(
-  Stream.map(([decisions, log]) => {
+export const followedDashboard: Stream.Stream<Dashboard, never, DocumentStore> = Stream.zipLatestAll(followedCollection('decisions', DecisionFieldsSchema), followedCollection('log', LogFieldsSchema), followedCollection('merges', MergeFieldsSchema)).pipe(
+  Stream.map(([decisions, log, merges]) => {
     return {
       decisions,
       log,
+      merges,
     };
   }),
 );
