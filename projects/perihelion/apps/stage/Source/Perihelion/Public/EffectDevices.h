@@ -597,45 +597,6 @@ namespace Perihelion::EffectDevices
 	PERIHELION_API bool IsSameShot(const FDeviceShot& Shot, const FDeviceShot& Other);
 
 	/**
-	 * A device's firings since the show's start, as the desk records them: when its latest shot fired on the
-	 * devices' clock (`FShowFrame::DeviceSeconds`), and how long its valve stood open in the shots before it. What a
-	 * device can still do may hang on them (a CO2 tank's pressure, a spark machine's charge, a flame unit's cycle).
-	 */
-	struct FDeviceFirings
-	{
-		/**
-		 * When the latest shot fired, on the devices' clock; nothing while the device has not fired.
-		 */
-		double LatestFiredAt = 0.0;
-
-		/**
-		 * The seconds the valve stood open in the shots before the latest.
-		 */
-		double EarlierOnSeconds = 0.0;
-
-		/**
-		 * When the shot before the latest fired, on the devices' clock.
-		 */
-		double BeforeFiredAt = 0.0;
-
-		/**
-		 * The seconds the valve stood open for it; 0 where there was none.
-		 */
-		double BeforeOnSeconds = 0.0;
-	};
-
-	/**
-	 * The shot before a device's latest at a reading of the devices' clock: none where the record holds none.
-	 */
-	PERIHELION_API FDeviceShot ShotBefore(const FDeviceFirings& Firings, double DeviceSeconds);
-
-	/**
-	 * The seconds a device's valve has stood open since the show's start at a reading
-	 * of the devices' clock: the earlier shots' time and the latest shot's so far.
-	 */
-	PERIHELION_API double OnSeconds(const FDeviceFirings& Firings, const FDeviceShot& Latest, double DeviceSeconds);
-
-	/**
 	 * The built-in show's program for the devices, from the score's cues: the jets of the blast (`BlastJets`, bit j for
 	 * jet j) blast 2 s of every blast, every flame unit fires 0.55 s at a flame burst (the fireball of the design,
 	 * rising in .19 s and dying by 1.06 s), every spark machine throws 0.5 s at full height with it, and the smoke

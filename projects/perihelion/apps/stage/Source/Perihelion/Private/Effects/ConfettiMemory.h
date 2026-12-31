@@ -16,14 +16,15 @@ namespace Perihelion
 	public:
 		/**
 		 * Takes the cannons as the show has them at a moment: their last shot so far in this run of the show, at a time
-		 * of the show and a reading of the devices' clock (`FShowFrame::DeviceSeconds`), both seconds.
+		 * of the show, seconds, and a reading of the devices' clock (`FShowFrame::DeviceSeconds`).
 		 */
-		void Follow(const FConfettiState& Cannons, double ShowSeconds, double DeviceSeconds);
+		void Follow(const FConfettiState& Cannons, double ShowSeconds, FDeviceSeconds DeviceSeconds);
 
 		/**
-		 * Whether the show stands so far from where the cannons were last taken that it jumped.
+		 * Whether the show stands so far from where the cannons were last taken that it jumped,
+		 * for a show that begins again after a length, seconds.
 		 */
-		bool IsJump(double ShowSeconds) const;
+		bool IsJump(double ShowSeconds, double LengthSeconds) const;
 
 		/**
 		 * Forgets every shot.
@@ -33,18 +34,18 @@ namespace Perihelion
 		/**
 		 * The cannons with their last two shots, aged to a reading of the devices' clock.
 		 */
-		FConfettiState Shown(FConfettiState Cannons, double DeviceSeconds) const;
+		FConfettiState Shown(FConfettiState Cannons, FDeviceSeconds DeviceSeconds) const;
 
 	private:
 		/**
 		 * When the last shot fired, on the devices' clock; none before the first.
 		 */
-		TOptional<double> FiredAt;
+		TOptional<FDeviceSeconds> FiredAt;
 
 		/**
 		 * When the one before it fired.
 		 */
-		TOptional<double> EarlierAt;
+		TOptional<FDeviceSeconds> EarlierAt;
 
 		/**
 		 * The moment of the show the last one fired at, seconds.

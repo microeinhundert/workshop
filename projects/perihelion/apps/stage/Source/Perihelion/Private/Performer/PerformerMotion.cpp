@@ -1,7 +1,7 @@
 #include "Performer/PerformerMotion.h"
 
 #include "Crowd/CrowdMotion.h"
-#include "Score.h"
+#include "Score/Music.h"
 
 namespace Perihelion::PerformerMotion
 {
@@ -14,19 +14,14 @@ namespace Perihelion::PerformerMotion
 		constexpr double CheerEnergy = 0.5;
 
 		/**
-		 * The phrase beat the performer starts riding a fader on, building into the drop.
+		 * How many beats before a drop the performer starts riding a fader, building into it.
 		 */
-		constexpr int32 RideStart = 4;
-
-		/**
-		 * The phrase beat the drop lands on, its ninth.
-		 */
-		constexpr int32 DropBeat = Score::BeatsPerPhrase / 2;
+		constexpr double RideBeats = 4.0;
 
 		/**
 		 * How many beats the performer looks up to the crowd for as the drop lands.
 		 */
-		constexpr int32 LookUpBeats = 2;
+		constexpr double LookUpBeats = 2.0;
 
 		/**
 		 * The share of a change in which the hand comes into the
@@ -35,12 +30,12 @@ namespace Perihelion::PerformerMotion
 		constexpr double RaiseJoin = 0.2;
 
 		/**
-		 * The beat a decision last changed at or before a show beat:
+		 * The beat a decision last changed at or before a beat of the music:
 		 * a whole beat, or the cheer's start or end within the act.
 		 */
-		double ChangedAt(const double ShowBeat)
+		double ChangedAt(const FMusic& Music, const double ShowBeat)
 		{
-			const double ActStart = FMath::FloorToDouble(ShowBeat / Score::BeatsPerAct) * Score::BeatsPerAct;
+			const double ActStart = ShowBeat - Music.MomentAt(ShowBeat).ActBeat;
 			double Changed = FMath::FloorToDouble(ShowBeat);
 
 			for (const double Edge : {ActStart + CheerStart, ActStart + CheerEnd})
@@ -60,14 +55,11 @@ namespace Perihelion::PerformerMotion
 		}
 	}
 
-	FDecision Decide(const double ShowBeat, const FCrowdState& Desk)
+	FDecision Decide(const FMusic& Music, const double ShowBeat, const FCrowdState& Desk)
 	{
-		const int32 Beat = FMath::FloorToInt32(ShowBeat);
-		const int32 Act = Beat / Score::BeatsPerAct;
-		const double ActBeat = ShowBeat - Act * Score::BeatsPerAct;
-		const int32 PhraseBeat = Beat % Score::BeatsPerPhrase;
-		const double Energy = CrowdMotion::EnergyAt(Beat, Desk);
-		const bool bIsCheer = Act != 1 && ActBeat >= CheerStart && ActBeat < CheerEnd && Energy >= CheerEnergy;
+		const FMusicMoment Moment = Music.MomentAt(ShowBeat);
+		const double Energy = CrowdMotion::EnergyAt(Music, FMath::FloorToInt32(ShowBeat), Desk);
+		const bool bIsCheer = Music.Act(Moment.Act).bIsCheered && Moment.ActBeat >= CheerStart && Moment.ActBeat < CheerEnd && Energy >= CheerEnergy;
 
 		FDecision Decision;
 		Decision.Hands = EPerihelionPerformerMove::NudgeJog;
@@ -76,22 +68,22 @@ namespace Perihelion::PerformerMotion
 		{
 			Decision.Hands = EPerihelionPerformerMove::HandUp;
 		}
-		else if (PhraseBeat >= RideStart && PhraseBeat < DropBeat)
+		else if (Moment.SinceDrop >= -RideBeats && Moment.SinceDrop < 0.0)
 		{
 			Decision.Hands = EPerihelionPerformerMove::RideFader;
 		}
 
-		Decision.bLooksUp = bIsCheer || (PhraseBeat >= DropBeat && PhraseBeat < DropBeat + LookUpBeats);
+		Decision.bLooksUp = bIsCheer || (Moment.SinceDrop >= 0.0 && Moment.SinceDrop < LookUpBeats);
 
 		return Decision;
 	}
 
-	TStaticArray<FPoseLayer, LayerCount> PoseAt(const double ShowSeconds, const FCrowdState& Desk)
+	TStaticArray<FPoseLayer, LayerCount> PoseAt(const FMusic& Music, const double ShowSeconds, const FCrowdState& Desk)
 	{
-		const double Beats = FMath::Fmod(ShowSeconds + Score::LoopSeconds, Score::LoopSeconds) * Score::Tempo / 60.0;
-		const double Changed = ChangedAt(Beats);
-		const FDecision Now = Decide(Beats, Desk);
-		const FDecision Before = Changed > 0.0 ? Decide(Changed - UE_KINDA_SMALL_NUMBER, Desk) : Now;
+		const double Beats = Music.BeatAt(ShowSeconds);
+		const double Changed = ChangedAt(Music, Beats);
+		const FDecision Now = Decide(Music, Beats, Desk);
+		const FDecision Before = Changed > 0.0 ? Decide(Music, Changed - UE_KINDA_SMALL_NUMBER, Desk) : Now;
 		const double Eased = FMath::InterpEaseInOut(0.0, 1.0, FMath::Clamp((Beats - Changed) / ChangeBeats, 0.0, 1.0), 2.0);
 		const bool bAreHandsChanging = Now.Hands != Before.Hands && Eased < 1.0;
 

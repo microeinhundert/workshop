@@ -10,7 +10,7 @@
 
 /**
  * One effect of a layer of the screens' content. A field left out takes its kind's
- * own default (`ScreenDefaults::EffectOf`). Remote Control refuses a field the
+ * own default (`FScreenEffectKind::Plain`). Remote Control refuses a field the
  * kind does not read. The numbers give one value or one phase, as a layer's do.
  */
 USTRUCT(BlueprintType)

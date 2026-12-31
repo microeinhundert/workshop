@@ -17,30 +17,25 @@ namespace Perihelion
 		constexpr int32 MostThreads = 4;
 	}
 
-	FPicturesAhead::FPicturesAhead(FProgrammer InProgrammer, FShowState InState, const int32 InFirst, const double InRate, const bool bInIsRinging)
-		: Programmer(MoveTemp(InProgrammer)), State(MoveTemp(InState)), First(InFirst), Rate(InRate), bIsRinging(bInIsRinging)
+	FPicturesAhead::FPicturesAhead(FProgrammer InProgrammer, FPlayback InPlayback, const FShowMoment& InFrom, const double InRate)
+		: Programmer(MoveTemp(InProgrammer)), Playback(MoveTemp(InPlayback)), From(InFrom), First(ShowSteps::Nearest(From.Seconds)), Rate(InRate),
+		  State(Programmer.StateOver(Playback.StateAt(From.OpeningSeconds ? Playback.MomentInShow(From, Opening::RingSeconds) : From), Rate))
 	{
 	}
 
 	bool FPicturesAhead::Serves(const int32 Step, const bool bDoesHitRing) const
 	{
-		const bool bHasSameHit = bDoesHitRing == bIsRinging || ShowSteps::MomentOf(Step) >= Opening::RingSeconds;
+		const bool bHasSameHit = bDoesHitRing == From.OpeningSeconds.IsSet() || ShowSteps::MomentOf(Step) >= Opening::RingSeconds;
 
 		return bHasSameHit && Step >= First && Step - First <= FRoomLights::StepsAhead(Rate);
 	}
 
 	FPanelsLight FPicturesAhead::LightAt(const int32 Step) const
 	{
-		const double Seconds = ShowSteps::MomentOf(Step);
+		const FShowMoment Moment = Playback.MomentInShow(From, ShowSteps::MomentOf(Step));
+		const FShowState Then = Programmer.StateOver(Playback.StateAt(Moment), Rate);
 
-		if (bIsRinging && Seconds < Opening::RingSeconds)
-		{
-			const FShowState Ringing = Programmer.StateAt({.Seconds = Seconds, .OpeningSeconds = Opening::LengthSeconds + Seconds}, Rate);
-
-			return Programmer.PicturesFrom(Ringing)(Ringing.Clock.Beat);
-		}
-
-		return PictureAt(Programmer.StateAt({.Seconds = ShowSteps::Wrapped(Seconds)}, Rate).Clock.Beat);
+		return Moment.OpeningSeconds ? Programmer.PicturesFrom(Then)(Then.Clock.Beat) : PictureAt(Then.Clock.Beat);
 	}
 
 	TOptional<FPanelsLight> FPicturesAhead::At(const int32 Step, const int32 Last, const std::atomic<bool>& bIsOvertaken)

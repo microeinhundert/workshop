@@ -174,7 +174,7 @@ bool IsSilentFrom(const int32 Frame) const
  */
 void Start(const double Seconds) const
 {
-	Desk->StartShow(Perihelion::FShowMoment{.OpeningSeconds = 0.0}.At(Seconds));
+	Desk->StartShow({.OpeningSeconds = Seconds});
 }
 
 /**

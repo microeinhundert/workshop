@@ -44,26 +44,6 @@ namespace Perihelion::CommandRanges
 		constexpr double ClosestZoom = 7.0;
 
 		/**
-		 * The end of the score, beats from its start.
-		 */
-		constexpr double LastBeat = Score::BeatsPerAct * ActCount;
-
-		/**
-		 * The score's last bar, counted from 0.
-		 */
-		constexpr int32 LastBar = ActCount * Score::BeatsPerAct / Score::BeatsPerBar - 1;
-
-		/**
-		 * The score's last phrase, counted from 0.
-		 */
-		constexpr int32 LastPhrase = ActCount * Score::BeatsPerAct / Score::BeatsPerPhrase - 1;
-
-		/**
-		 * The beats an answer cue lasts, and as many before it that its beat counts back over.
-		 */
-		constexpr double CueBeats = Score::BeatsPerPhrase / 2.0;
-
-		/**
 		 * The furthest a framing blade is asked to turn against its edge either way, degrees.
 		 */
 		constexpr double SteepestBlade = 30.0;
@@ -166,7 +146,7 @@ namespace Perihelion::CommandRanges
 		/**
 		 * The longest, beats: the show's loop.
 		 */
-		constexpr double LongestCycle = LastBeat;
+		constexpr double LongestCycle = Score::LastBeat;
 
 		/**
 		 * The longest the screens cross from one picture into another, beats.
@@ -197,7 +177,7 @@ namespace Perihelion::CommandRanges
 		 * The most pieces of confetti a shot throws, which is what the graphics card keeps room for.
 		 */
 		constexpr double MostConfetti = 1000000.0;
-		static_assert(MostConfetti == ConfettiLayout::ConfettiMost, "The guard lets through as much confetti as the stage can let fall.");
+		static_assert(MostConfetti == ConfettiLayout::ConfettiMost, "A command asks for as much confetti as the stage can let fall.");
 
 		/**
 		 * A field's declaration with a range.
@@ -356,7 +336,7 @@ namespace Perihelion::CommandRanges
 		/**
 		 * What a layer of the screens' content and the mask of one both have under a path: the drawing and how it
 		 * shows, the place, the level and the effects. An effect's strength, size and count are declared as wide as the
-		 * widest kind takes them; the guard holds each to its own kind's (`FScreenEffectFields`).
+		 * widest kind takes them; `ScreenStackRules` holds each to its own kind's.
 		 */
 		void AddDrawing(TArray<FDeclared>& Table, const FString& Path)
 		{
@@ -510,15 +490,15 @@ namespace Perihelion::CommandRanges
 
 				Ranged(TEXT("SetShow.Command.Clock.Seconds"), 0.0, Score::LoopSeconds),
 				Ranged(TEXT("SetShow.Command.Clock.Tempo"), 0.0, FastestTempo),
-				Ranged(TEXT("SetShow.Command.Clock.Beat"), 0.0, LastBeat),
+				Ranged(TEXT("SetShow.Command.Clock.Beat"), 0.0, Score::LastBeat),
 				Ranged(TEXT("SetShow.Command.Clock.Pulse"), 0.0, 1.0),
-				Ranged(TEXT("SetShow.Command.Clock.Bar"), 0.0, LastBar),
-				Ranged(TEXT("SetShow.Command.Clock.Phrase"), 0.0, LastPhrase),
-				Ranged(TEXT("SetShow.Command.Clock.PhraseBeat"), 0.0, Score::BeatsPerPhrase),
-				Ranged(TEXT("SetShow.Command.Clock.Act"), 0.0, ActCount - 1.0),
+				Ranged(TEXT("SetShow.Command.Clock.Bar"), 0.0, Score::LastBar),
+				Ranged(TEXT("SetShow.Command.Clock.Phrase"), 0.0, Score::LastPhrase),
+				Ranged(TEXT("SetShow.Command.Clock.PhraseBeat"), 0.0, Score::LastPhraseBeat),
+				Ranged(TEXT("SetShow.Command.Clock.Act"), 0.0, Score::LastAct),
 				Ranged(TEXT("SetShow.Command.Cue.Cue.BackdropLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Cue.Level"), 0.0, 1.0),
-				Ranged(TEXT("SetShow.Command.Cue.Beat"), -CueBeats, CueBeats),
+				Ranged(TEXT("SetShow.Command.Cue.Beat"), -Score::CueBeats, Score::CueBeats),
 				Ranged(TEXT("SetShow.Command.Screens.MotifLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Screens.BackdropLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0),

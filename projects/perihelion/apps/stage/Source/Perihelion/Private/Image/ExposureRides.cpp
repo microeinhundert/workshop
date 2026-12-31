@@ -1,7 +1,8 @@
 #include "Image/ExposureRides.h"
 
 #include "RigLights.h"
-#include "Score.h"
+#include "Score/Music.h"
+#include "Score/PlaybackSource.h"
 #include "Screens/ScreenPictures.h"
 #include "ViewExposure.h"
 
@@ -54,21 +55,10 @@ namespace Perihelion
 		constexpr double EyeCloses = 0.5;
 
 		/**
-		 * The beats before an act a hand starts closing for it: at the show's
-		 * tempo 3.75 s, so a ride of a stop is over by its first beat.
+		 * How long before an act a hand starts closing for it, seconds: a stop takes it three,
+		 * whatever the tempo, so a ride of one is over by the act's first beat.
 		 */
-		constexpr double CloseBeats = 8.0;
-
-		/**
-		 * How far open the acts ask for the cameras that look at the LED wall, stops: Floor and Crane. The finale's
-		 * first act is dark but for the wall, whose stripes are as bright as any act's.
-		 */
-		constexpr double WallRides[ActCount] = {0.0, 1.0, 0.0, 0.0, 0.5, 1.0};
-
-		/**
-		 * How far open they ask for the cameras that look at the audience and across the deck: Booth, Stage and Hall.
-		 */
-		constexpr double AudienceRides[ActCount] = {0.0, 1.0, 0.0, 0.0, 1.0, 1.0};
+		constexpr double CloseSeconds = 3.75;
 
 		/**
 		 * How far open the hall's working light asks for each View, stops, in `EPerihelionView`'s order: to EV100 3.9
@@ -92,24 +82,22 @@ namespace Perihelion
 		constexpr double Blackout = 0.01;
 
 		/**
-		 * The act a show plays a number of beats on.
+		 * How far open the acts of what plays ask for a camera, by one of their two rides: the act's stops, and
+		 * before a brighter act its already. An act the programmer holds is followed by none.
 		 */
-		int32 ActIn(const FShowClock& Clock, const double Beats)
+		double RiddenTo(double FMusicAct::* const Ride, const FShowState& Show)
 		{
-			constexpr double LoopBeats = ActCount * Score::BeatsPerAct;
+			const FMusic& Music = IPlaybackSource::Of(Show).Music();
+			const double Here = Music.Act(Show.Clock.Act).*Ride;
 
-			return FMath::FloorToInt32(FMath::Fmod(Clock.Beat + Beats, LoopBeats) / Score::BeatsPerAct);
-		}
+			if (Show.bIsActHeld)
+			{
+				return Here;
+			}
 
-		/**
-		 * How far open a table of the acts asks for a camera: the act's stops, and before
-		 * a brighter act its already. An act the programmer holds is followed by none.
-		 */
-		double RiddenTo(const double (&Rides)[ActCount], const FShowState& Show)
-		{
-			const double Here = Rides[Show.Clock.Act];
+			const double Ahead = Music.BeatAt(Music.SecondsAt(Show.Clock.Beat) + CloseSeconds);
 
-			return Show.bIsActHeld ? Here : FMath::Min(Here, Rides[ActIn(Show.Clock, CloseBeats)]);
+			return FMath::Min(Here, Music.Act(Music.MomentAt(Ahead).Act).*Ride);
 		}
 
 		/**
@@ -151,12 +139,12 @@ namespace Perihelion
 
 		for (const EPerihelionView View : {EPerihelionView::Floor, EPerihelionView::Crane})
 		{
-			Asked.Stops[static_cast<int32>(View)] = RiddenTo(WallRides, Frame.Show);
+			Asked.Stops[static_cast<int32>(View)] = RiddenTo(&FMusicAct::WallRide, Frame.Show);
 		}
 
 		for (const EPerihelionView View : {EPerihelionView::Booth, EPerihelionView::Stage, EPerihelionView::Hall})
 		{
-			Asked.Stops[static_cast<int32>(View)] = RiddenTo(AudienceRides, Frame.Show);
+			Asked.Stops[static_cast<int32>(View)] = RiddenTo(&FMusicAct::AudienceRide, Frame.Show);
 		}
 
 		return Asked;

@@ -8,8 +8,8 @@
 namespace Perihelion
 {
 	/**
-	 * Every preset and drawing the desk holds, by which the guard
-	 * knows the names a command may use, and who shows them.
+	 * Every preset and drawing the desk holds, by which the rules of
+	 * commands know the names one may use, and who shows them.
 	 */
 	struct FStoredPresets
 	{

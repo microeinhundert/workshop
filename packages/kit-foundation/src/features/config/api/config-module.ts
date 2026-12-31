@@ -16,7 +16,7 @@ const parseJson = Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown));
 /**
  * Reads a loaded module's default export, for the configuration's Schema to decode; its other exports are ignored.
  */
-const decodeConfigModule = Schema.decodeUnknownEffect(
+const decodeConfigModule = Schema.decodeEffect(
   Schema.Struct({
     default: Schema.Unknown,
   }),
@@ -142,7 +142,7 @@ const moduleValue = Effect.fn('moduleValue')(function* (tool: KitTool, file: Con
  * instead of being ignored. Its decoder is built once, when the tool calls this at module scope.
  */
 export const configModule = <Config>(tool: KitTool, schema: Schema.Decoder<Config>) => {
-  const decode = Schema.decodeUnknownEffect(schema, {
+  const decode = Schema.decodeEffect(schema, {
     onExcessProperty: 'error',
   });
 

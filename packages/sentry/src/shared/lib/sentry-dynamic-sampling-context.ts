@@ -47,7 +47,7 @@ const decodeContext = Schema.decodeUnknownOption(DynamicSamplingContextSchema);
 /**
  * Reads an encoded sampling context as the plain string map its baggage entries are written from.
  */
-const readEntries = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.String));
+const readEntries = Schema.decodeOption(Schema.Record(Schema.String, Schema.String));
 
 /**
  * Decodes a percent-encoded baggage key or value, or nothing when it is malformed.

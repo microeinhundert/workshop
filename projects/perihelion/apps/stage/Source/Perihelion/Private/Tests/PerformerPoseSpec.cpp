@@ -9,6 +9,7 @@
 #include "PerihelionPerformer.h"
 #include "PropsLayout.h"
 #include "StageSpace.h"
+#include "Tests/BuiltInMusic.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -52,7 +53,7 @@ TArray<FTransform> WorldTransforms(const double Seconds) const
 	const FReferenceSkeleton& Skeleton = Performer->Mesh->GetRefSkeleton();
 	TArray<FTransform> Bones;
 	Bones.SetNum(Skeleton.GetNum());
-	const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> Layers = PerformerMotion::PoseAt(Seconds, FollowsMusic);
+	const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> Layers = PerformerMotion::PoseAt(BuiltInMusic(), Seconds, FollowsMusic);
 	Pose.Evaluate(MakeArrayView(Layers.GetData(), Layers.Num()), false, Bones);
 
 	for (int32 Bone = 1; Bone < Bones.Num(); ++Bone)
@@ -130,30 +131,30 @@ void FPerformerPoseSpec::Define()
 
 	Describe(TEXT("The moves"), [this]() {
 		It(TEXT("ride a fader into each drop, nudge the jog wheel otherwise, and look up as the drop lands"), [this]() {
-			TestTrue(TEXT("Beat 2 nudges the jog"), PerformerMotion::Decide(2.5, FollowsMusic).Hands == EPerihelionPerformerMove::NudgeJog);
-			TestTrue(TEXT("Beat 5 rides a fader"), PerformerMotion::Decide(5.5, FollowsMusic).Hands == EPerihelionPerformerMove::RideFader);
-			TestTrue(TEXT("Beat 8, the drop, looks up"), PerformerMotion::Decide(8.5, FollowsMusic).bLooksUp);
-			TestFalse(TEXT("Beat 2 looks down at the decks"), PerformerMotion::Decide(2.5, FollowsMusic).bLooksUp);
+			TestTrue(TEXT("Beat 2 nudges the jog"), PerformerMotion::Decide(BuiltInMusic(), 2.5, FollowsMusic).Hands == EPerihelionPerformerMove::NudgeJog);
+			TestTrue(TEXT("Beat 5 rides a fader"), PerformerMotion::Decide(BuiltInMusic(), 5.5, FollowsMusic).Hands == EPerihelionPerformerMove::RideFader);
+			TestTrue(TEXT("Beat 8, the drop, looks up"), PerformerMotion::Decide(BuiltInMusic(), 8.5, FollowsMusic).bLooksUp);
+			TestFalse(TEXT("Beat 2 looks down at the decks"), PerformerMotion::Decide(BuiltInMusic(), 2.5, FollowsMusic).bLooksUp);
 		});
 
 		It(TEXT("throw a hand up through the act's cheer, from beat 12.4 to 22.3, but not in act 1 nor with the energy held low"), [this]() {
 			FCrowdState Still;
 			Still.bIsEnergyHeld = true;
 			Still.Energy = 0.0;
-			TestTrue(TEXT("Act 0, beat 12.3"), PerformerMotion::Decide(12.3, FollowsMusic).Hands != EPerihelionPerformerMove::HandUp);
-			TestTrue(TEXT("Act 0, beat 12.5"), PerformerMotion::Decide(12.5, FollowsMusic).Hands == EPerihelionPerformerMove::HandUp);
-			TestTrue(TEXT("Act 0, beat 22.2"), PerformerMotion::Decide(22.2, FollowsMusic).Hands == EPerihelionPerformerMove::HandUp);
-			TestTrue(TEXT("Act 0, beat 22.4"), PerformerMotion::Decide(22.4, FollowsMusic).Hands != EPerihelionPerformerMove::HandUp);
-			TestTrue(TEXT("Act 1, beat 16"), PerformerMotion::Decide(32.0 + 16.0, FollowsMusic).Hands != EPerihelionPerformerMove::HandUp);
-			TestTrue(TEXT("Act 3, beat 16"), PerformerMotion::Decide(96.0 + 16.0, FollowsMusic).Hands == EPerihelionPerformerMove::HandUp);
-			TestTrue(TEXT("Act 0, beat 16, held still"), PerformerMotion::Decide(16.0, Still).Hands != EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 0, beat 12.3"), PerformerMotion::Decide(BuiltInMusic(), 12.3, FollowsMusic).Hands != EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 0, beat 12.5"), PerformerMotion::Decide(BuiltInMusic(), 12.5, FollowsMusic).Hands == EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 0, beat 22.2"), PerformerMotion::Decide(BuiltInMusic(), 22.2, FollowsMusic).Hands == EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 0, beat 22.4"), PerformerMotion::Decide(BuiltInMusic(), 22.4, FollowsMusic).Hands != EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 1, beat 16"), PerformerMotion::Decide(BuiltInMusic(), 32.0 + 16.0, FollowsMusic).Hands != EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 3, beat 16"), PerformerMotion::Decide(BuiltInMusic(), 96.0 + 16.0, FollowsMusic).Hands == EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 0, beat 16, held still"), PerformerMotion::Decide(BuiltInMusic(), 16.0, Still).Hands != EPerihelionPerformerMove::HandUp);
 		});
 
 		It(TEXT("hold the same pose at the same time"), [this]() {
 			for (const double Seconds : {0.0, 5.7, 18.5, 45.46})
 			{
-				const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> First = PerformerMotion::PoseAt(Seconds, FollowsMusic);
-				const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> Second = PerformerMotion::PoseAt(Seconds, FollowsMusic);
+				const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> First = PerformerMotion::PoseAt(BuiltInMusic(), Seconds, FollowsMusic);
+				const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> Second = PerformerMotion::PoseAt(BuiltInMusic(), Seconds, FollowsMusic);
 
 				for (int32 Layer = 0; Layer < PerformerMotion::LayerCount; ++Layer)
 				{

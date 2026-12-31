@@ -2,6 +2,8 @@
 
 #include "Algo/Sort.h"
 
+#include "Light/CustomData.h"
+
 namespace Perihelion::Motes
 {
 	namespace
@@ -56,12 +58,10 @@ namespace Perihelion::Motes
 
 	void FMoteLights::Take(const RigLights::FHeadBeam& Beam, const TConstArrayView<float> Data)
 	{
-		constexpr int32 Intensity = 9;
-
 		if (Beam.TanHalfAngle > 0.0 && Crosses(Beam, Centre))
 		{
 			const double Along = FMath::Clamp((Centre - Beam.Apex) | Beam.Axis, Beam.Start, Beam.End);
-			Take(FLinearColor(Data[Intensity], Data[Intensity + 1], Data[Intensity + 2]).GetLuminance() / FMath::Max(Along * Along, 1.0), Data, false);
+			Take(FLinearColor(CustomData::Read(Data, RigLights::BeamIntensityData)).GetLuminance() / FMath::Max(Along * Along, 1.0), Data, false);
 		}
 	}
 
@@ -88,7 +88,9 @@ namespace Perihelion::Motes
 
 		if (bIsLaser)
 		{
-			Light.Row[RowFloats - 1] = -1.0f;
+			// What the shader tells the two apart by: no head has a number below 0.
+			static_assert(RigLights::BeamDataFloats == RowFloats && LaserBeams::InstanceDataFloats <= RigLights::BeamHeadData, "A row holds a beam, and a laser's numbers end before the head's.");
+			Light.Row[RigLights::BeamHeadData] = -1.0f;
 		}
 	}
 

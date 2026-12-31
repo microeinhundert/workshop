@@ -95,7 +95,7 @@ const isArgumentList = (scope: MakeScope, argument: ESTree.Node): boolean => {
 /**
  * Whether a node is the identifier `undefined`: an option given it is not set, and falls back to its default.
  */
-const isUndefinedValue = (node: ESTree.Node): boolean => {
+const isUndefinedValue = (node: ESTree.Node): node is IdentifierNode => {
   return node.type === 'Identifier' && node.name === 'undefined';
 };
 

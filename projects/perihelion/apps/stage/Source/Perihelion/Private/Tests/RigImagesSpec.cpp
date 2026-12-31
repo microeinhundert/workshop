@@ -5,7 +5,7 @@
 
 #include "FixtureOptics.h"
 #include "FixturePersonality.h"
-#include "Light/RigLightsPart.h"
+#include "Light/FrameLight.h"
 #include "PerihelionStage.h"
 #include "RigLights.h"
 #include "Score.h"
@@ -225,13 +225,7 @@ void FRigImagesSpec::Define()
 		FPerihelionTransport Transport;
 		Transport.bIsPlaying = false;
 		Stage->SetTransport(Transport);
-		const UPerihelionRigLightsPart* const Rig = Stage->FindComponentByClass<UPerihelionRigLightsPart>();
-
-		if (!TestNotNull(TEXT("The rig"), Rig))
-		{
-			return;
-		}
-
+		const UPerihelionFrameLight& Light = *Stage->FindComponentByClass<UPerihelionFrameLight>();
 		WithoutImageAfter(TurnedBy(5.0));
 		FPerihelionFixtures Apron;
 		FPerihelionFixture& Entry = Apron.Fixtures.AddDefaulted_GetRef();
@@ -242,7 +236,7 @@ void FRigImagesSpec::Define()
 
 		for (int32 Head = FirstOfTruss; Head < FirstOfTruss + TrussHeads; ++Head)
 		{
-			Plain += Rig->ShownImage(Head).Tile == INDEX_NONE ? 1 : 0;
+			Plain += Light.Heads()[Head].Image.Tile == INDEX_NONE ? 1 : 0;
 		}
 
 		TestEqual(TEXT("Heads of the truss past the atlas"), Without, TrussHeads - FixtureOptics::ImageCount);
@@ -255,13 +249,7 @@ void FRigImagesSpec::TestImagesShow(const FPerihelionFixtures& Command, const do
 	using namespace Perihelion;
 
 	constexpr double FramesASecond = 30.0;
-	UPerihelionRigLightsPart* const Rig = Stage->FindComponentByClass<UPerihelionRigLightsPart>();
-
-	if (!TestNotNull(TEXT("The rig"), Rig))
-	{
-		return;
-	}
-
+	UPerihelionFrameLight& Light = *Stage->FindComponentByClass<UPerihelionFrameLight>();
 	FDesk Desk;
 	FPerihelionTransport Transport;
 	Transport.Seconds = FromBeat * 60.0 / Score::Tempo;
@@ -275,7 +263,7 @@ void FRigImagesSpec::TestImagesShow(const FPerihelionFixtures& Command, const do
 	{
 		Desk.Advance(1.0 / FramesASecond);
 		const FShowFrame Frame = Desk.Frame();
-		Rig->ShowFrame(Frame);
+		Light.WorkOut(Frame, FTransform::Identity);
 		int32 Without = 0;
 
 		for (int32 Head = 0; Head < FixtureCount; ++Head)
@@ -285,7 +273,7 @@ void FRigImagesSpec::TestImagesShow(const FPerihelionFixtures& Command, const do
 			if (RigLights::Output(State) >= RigLights::DarkOutput && FixtureOptics::ImageFor(State, Personalities::Profile).bIsShaped)
 			{
 				++Shaped;
-				Without += Rig->ShownImage(Head).Tile == INDEX_NONE ? 1 : 0;
+				Without += Light.Heads()[Head].Image.Tile == INDEX_NONE ? 1 : 0;
 			}
 		}
 

@@ -148,7 +148,7 @@ void FSmokeMachinesSpec::Define()
 			{
 				const double Up = Fixture.PlanPosition.Y - Machine.Foot.Y;
 
-				if (Fixture.Carrier != ECarrier::Fixed || Up > ColumnHeight)
+				if (Fixture.Carrier.Kind != ECarrierKind::Fixed || Up > ColumnHeight)
 				{
 					continue;
 				}

@@ -4,7 +4,7 @@ import { type Context, defineRule, type ESTree, type SourceCode, type Variable }
 import { isKeyedArraySearch } from '../../shared/lib/effect/array-lookup-tables.ts';
 import { isKeyedUse, isListedUse } from '../../shared/lib/effect/keyed-reads.ts';
 import { hasOnlyLiteralValues } from '../../shared/lib/literal-values.ts';
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { type IdentifierNode, isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { isConstAssertion } from '../../shared/lib/type-assertions.ts';
@@ -132,7 +132,7 @@ const isTableType = (type: ESTree.Node): boolean => {
 /**
  * Whether a binding is named in SCREAMING_CASE.
  */
-const isScreamingName = (id: ESTree.Node): boolean => {
+const isScreamingName = (id: ESTree.Node): id is IdentifierNode => {
   return id.type === 'Identifier' && SCREAMING_CASE.test(id.name);
 };
 

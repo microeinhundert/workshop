@@ -142,7 +142,7 @@ export const typeReferences = ({ globals, packages, sourceCode }: References): R
 /**
  * Whether a node is an import specifier marked `type` (`import { type Record } from 'effect'`).
  */
-const isTypeSpecifier = (node: ESTree.Node): boolean => {
+const isTypeSpecifier = (node: ESTree.Node): node is ESTree.ImportSpecifier => {
   return node.type === 'ImportSpecifier' && node.importKind === 'type';
 };
 

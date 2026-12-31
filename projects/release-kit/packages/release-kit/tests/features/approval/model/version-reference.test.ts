@@ -6,7 +6,7 @@ import { type VersionReference, VersionReferenceSchema } from '#src/features/app
 /**
  * Decodes a `<package>@<version>` reference, none where it is malformed.
  */
-const decodeReference = Schema.decodeUnknownOption(VersionReferenceSchema);
+const decodeReference = Schema.decodeOption(VersionReferenceSchema);
 
 /**
  * A row of the reference table: the text, and the version it names (none where it is malformed).

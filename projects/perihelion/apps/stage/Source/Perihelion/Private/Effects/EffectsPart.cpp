@@ -178,12 +178,12 @@ void UPerihelionEffectsPart::Build()
 	UNiagaraSystem* const Co2System = LoadSystem(EffectDevices::Co2JetSystem);
 	UNiagaraSystem* const FlameSystem = LoadSystem(EffectDevices::FlameUnitSystem);
 	UNiagaraSystem* const SparkSystem = LoadSystem(EffectDevices::SparkFountainSystem);
-	const TArray<FVector> Nozzles = PropsLayout::Co2Nozzles();
+	const TArray<FVector> Outlets = PropsLayout::Co2Outlets();
 	const TArray<FVector> Units = PropsLayout::PyroJets();
 
-	for (int32 Jet = 0; Jet < Nozzles.Num(); ++Jet)
+	for (int32 Jet = 0; Jet < Outlets.Num(); ++Jet)
 	{
-		JetOutlets[Jet] = Nozzles[Jet] + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0);
+		JetOutlets[Jet] = Outlets[Jet];
 		Co2Jets.Add(&NewDevice(FString::Printf(TEXT("Co2Jet%d"), Jet), Co2System, JetOutlets[Jet], Jet));
 	}
 

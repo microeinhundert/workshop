@@ -2,6 +2,7 @@ import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../member-name.ts';
+import type { LiteralNode } from '../node-types.ts';
 import { isReferenceStartingWith, isReferenceTo, type References } from '../references.ts';
 import { unwrapParentheses } from '../typed-wrappers.ts';
 import { pipeCall } from './pipe-calls.ts';
@@ -118,14 +119,14 @@ export const isBooleanExpression = (references: References, expression: ESTree.N
 /**
  * Whether a node is a boolean literal.
  */
-const isBooleanLiteral = (node: ESTree.Node): boolean => {
+const isBooleanLiteral = (node: ESTree.Node): node is LiteralNode => {
   return node.type === 'Literal' && Predicate.isBoolean(node.value);
 };
 
 /**
  * Whether a pipeline step is a case: `Match.when(pattern, …)`.
  */
-const isCase = (references: References, step: ESTree.Node): boolean => {
+const isCase = (references: References, step: ESTree.Node): step is ESTree.CallExpression => {
   return step.type === 'CallExpression' && isReferenceTo(references, step.callee, MATCH_WHEN);
 };
 
@@ -173,7 +174,7 @@ const matchesBooleanValue = (references: References, source: ESTree.Node): boole
 /**
  * Whether a pipeline step closes the matcher with `Match.orElse`.
  */
-const isFallback = (references: References, step: ESTree.Node | undefined): boolean => {
+const isFallback = (references: References, step: ESTree.Node | undefined): step is ESTree.CallExpression => {
   return step?.type === 'CallExpression' && isReferenceTo(references, step.callee, MATCH_OR_ELSE);
 };
 

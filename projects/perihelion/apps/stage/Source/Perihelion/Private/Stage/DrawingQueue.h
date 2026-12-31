@@ -7,7 +7,7 @@
 
 #include "PerihelionAnswer.h"
 #include "PerihelionScreenDrawings.h"
-#include "Stage/GuardRefusal.h"
+#include "Stage/Refusal.h"
 #include "Stage/ScreenDrawings.h"
 #include "Svg/SvgLimits.h"
 
@@ -40,7 +40,7 @@ namespace Perihelion
 		/**
 		 * What a command comes to: the desk's answer, or why it is refused.
 		 */
-		using FOutcome = TValueOrError<FPerihelionAnswer, RemoteControlGuard::FRefusal>;
+		using FOutcome = TValueOrError<FPerihelionAnswer, FRefusal>;
 
 		/**
 		 * Stores the drawings of a command on the desk, or refuses all of them as the desk is then.
@@ -67,7 +67,7 @@ namespace Perihelion
 		/**
 		 * Takes a command, which is answered later; or says why it does not, and then forgets the answer.
 		 */
-		TOptional<RemoteControlGuard::FRefusal> Take(FPerihelionScreenDrawings Command, FAnswer Answer);
+		TOptional<FRefusal> Take(FPerihelionScreenDrawings Command, FAnswer Answer);
 
 		/**
 		 * Has the drawings of some names go again as they land, since a
@@ -95,7 +95,7 @@ namespace Perihelion
 		 * Reads and builds the drawings of a command, all or none; any thread may ask. It
 		 * stops within a drawing once it is told to, and what it gives then is of no use.
 		 */
-		static TValueOrError<TArray<FScreenDrawings::FBuilt>, RemoteControlGuard::FRefusal> Build(const FPerihelionScreenDrawings& Command, const std::atomic<bool>& bIsGivenUp);
+		static TValueOrError<TArray<FScreenDrawings::FBuilt>, FRefusal> Build(const FPerihelionScreenDrawings& Command, const std::atomic<bool>& bIsGivenUp);
 
 	private:
 		/**
@@ -111,7 +111,7 @@ namespace Perihelion
 			/**
 			 * What was built of it, written by the worker before its task ends.
 			 */
-			TOptional<TValueOrError<TArray<FScreenDrawings::FBuilt>, RemoteControlGuard::FRefusal>> Built;
+			TOptional<TValueOrError<TArray<FScreenDrawings::FBuilt>, FRefusal>> Built;
 
 			/**
 			 * Whether the stage has ended.

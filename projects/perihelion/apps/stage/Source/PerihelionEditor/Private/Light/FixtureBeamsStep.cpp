@@ -92,17 +92,20 @@ namespace Perihelion::FixtureBeamAssets
 			Reaches->AutoSetSampleType();
 
 			const FGraphValue Haze = Graph.ShowScalar(ShowParameters::Haze);
+			static_assert(RigLights::BeamStartData == RigLights::BeamTanHalfAngleData + 1 && RigLights::BeamEndData == RigLights::BeamTanHalfAngleData + 2, "The gate is read as three floats.");
+			static_assert(RigLights::BeamFlatShareData == RigLights::BeamTileData + 1 && RigLights::BeamFocusData == RigLights::BeamTileData + 2, "The image's shape is read as three floats.");
+			static_assert(RigLights::BeamCutToData == RigLights::BeamCutFromData + 1 && RigLights::BeamCutPassesData == RigLights::BeamCutFromData + 2, "The cut is read as three floats.");
 			TArray<TPair<FName, FGraphValue>> Inputs = {
-				{TEXT("Apex"), Graph.PerInstanceCustomData3(0, FLinearColor::Black)},
-				{TEXT("Axis"), Graph.PerInstanceCustomData3(3, FLinearColor::Black)},
-				{TEXT("Gate"), Graph.PerInstanceCustomData3(6, FLinearColor::Black)},
-				{TEXT("Intensity"), Graph.PerInstanceCustomData3(9, FLinearColor::Black)},
-				{TEXT("Right"), Graph.PerInstanceCustomData3(12, FLinearColor(0.0f, 1.0f, 0.0f))},
-				{TEXT("Shape"), Graph.PerInstanceCustomData3(15, FLinearColor(-1.0f, RigLights::FlatShare, 2000.0f))},
-				{TEXT("FrostShare"), Graph.PerInstanceCustomData(18, 0.0f)},
-				{TEXT("FrostSpread"), Graph.PerInstanceCustomData(19, 0.0f)},
-				{TEXT("Cut"), Graph.PerInstanceCustomData3(20, FLinearColor(0.0f, 1.0f, 1.0f))},
-				{TEXT("Head"), Graph.PerInstanceCustomData(23, 0.0f)},
+				{TEXT("Apex"), Graph.PerInstanceCustomData3(RigLights::BeamApexData, FLinearColor::Black)},
+				{TEXT("Axis"), Graph.PerInstanceCustomData3(RigLights::BeamAxisData, FLinearColor::Black)},
+				{TEXT("Gate"), Graph.PerInstanceCustomData3(RigLights::BeamTanHalfAngleData, FLinearColor::Black)},
+				{TEXT("Intensity"), Graph.PerInstanceCustomData3(RigLights::BeamIntensityData, FLinearColor::Black)},
+				{TEXT("Right"), Graph.PerInstanceCustomData3(RigLights::BeamImageRightData, FLinearColor(0.0f, 1.0f, 0.0f))},
+				{TEXT("Shape"), Graph.PerInstanceCustomData3(RigLights::BeamTileData, FLinearColor(-1.0f, RigLights::FlatShare, 2000.0f))},
+				{TEXT("FrostShare"), Graph.PerInstanceCustomData(RigLights::BeamFrostShareData, 0.0f)},
+				{TEXT("FrostSpread"), Graph.PerInstanceCustomData(RigLights::BeamFrostSpreadData, 0.0f)},
+				{TEXT("Cut"), Graph.PerInstanceCustomData3(RigLights::BeamCutFromData, FLinearColor(0.0f, 1.0f, 1.0f))},
+				{TEXT("Head"), Graph.PerInstanceCustomData(RigLights::BeamHeadData, 0.0f)},
 				{TEXT("Reaches"), FGraphValue{.Graph = &Graph, .Expression = Reaches}},
 				{TEXT("Images"), FGraphValue{.Graph = &Graph, .Expression = Images}},
 				{TEXT("LensRadius"), Graph.Constant(Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre)},

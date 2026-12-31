@@ -263,7 +263,7 @@ namespace
 	 */
 	double MeanOfAct(const FPlayedLoop& Loop, const int32 Act)
 	{
-		constexpr int32 ActSteps = LoopSteps / Perihelion::ActCount;
+		constexpr int32 ActSteps = LoopSteps / Perihelion::Score::ActCount;
 		double Sum = 0.0;
 
 		for (int32 Step = Act * ActSteps; Step < (Act + 1) * ActSteps; ++Step)
@@ -513,7 +513,7 @@ namespace
 			const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
 			const FFixtureState& State = Frame.Fixtures[Head];
 			const RigLights::FHeadLight Light = RigLights::LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), State.FocusDistance);
-			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLayout::CarrierState(Frame, Fixture.Carrier));
 			const FVector ToCamera = Camera - Pose.Pivot;
 			const double OffAxis = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ToCamera.GetSafeNormal() | Pose.Beam, -1.0, 1.0)));
 			Lux += Light.bIsLit && OffAxis < Light.OuterConeDegrees + 1.5 ? Light.Candelas / ToCamera.SizeSquared() : 0.0;
@@ -546,7 +546,7 @@ namespace
 
 			const FFixtureState& State = Frame.Fixtures[Head];
 			const RigLights::FHeadLight Light = RigLights::LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), State.FocusDistance);
-			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLayout::CarrierState(Frame, Fixture.Carrier));
 			const FVector ToFace = Face - Pose.Pivot;
 			const double OffAxis = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ToFace.GetSafeNormal() | Pose.Beam, -1.0, 1.0)));
 			Lux += Light.bIsLit && OffAxis < Light.OuterConeDegrees ? Light.Candelas / ToFace.SizeSquared() * FMath::Max(-(ToFace.GetSafeNormal() | Turned), 0.0) : 0.0;
@@ -643,7 +643,7 @@ namespace
 		for (int32 Head = 0; Head < FixtureCount; ++Head)
 		{
 			const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
-			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], RigLights::CarrierState(Frame, Fixture));
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], RigLayout::CarrierState(Frame, Fixture.Carrier));
 			const FVector ToMiddle = Middle - Pose.Pivot;
 			const bool bIsThrough = (ToMiddle | Pose.Beam) > 0.0 && (ToMiddle - Pose.Beam * (ToMiddle | Pose.Beam)).Size() < 0.8;
 			Heads += bIsThrough && ToMiddle.Z > 3.0 && RigLights::Output(Frame.Fixtures[Head]) >= 1.0 / 12.0 ? 1 : 0;

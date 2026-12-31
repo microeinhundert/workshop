@@ -76,7 +76,7 @@ layer(SESSION_STATE_LAYER)('tracker-fields fix texts', (it) => {
   });
 
   it('a field fix text with a placeholder the check does not fill is refused', () => {
-    const decode = Schema.decodeUnknownResult(TrackerFieldsOptionsSchema);
+    const decode = Schema.decodeResult(TrackerFieldsOptionsSchema);
 
     assert.isTrue(
       Result.isSuccess(

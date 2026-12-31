@@ -1,6 +1,7 @@
 #pragma once
 
 #include "/Project/Perihelion/LightReachLayout.ush"
+#include "/Project/Perihelion/StageBeamData.ush"
 #include "/Project/Perihelion/StageHaze.ush"
 #include "/Project/Perihelion/StageLens.ush"
 #include "/Project/Perihelion/StageOptics.ush"
@@ -306,36 +307,35 @@ struct FStageBeamLight
 
 /**
  * The light of one head's beam on a point: `Texels` are what the beam's instance holds
- * (`RigLights::BeamDataFloats`), in Unreal's world and centimetres as the point is, and
+ * (`StageBeamDataOf`), in centimetres and in the space the point is in, and
  * `Chance`, two numbers in [0, 1) of the point's own, spreads its reads over the image's blur.
  */
 FStageBeamLight StageBeamAt(float4 Texels[6], float3 Point, float LensRadius, float2 Chance, Texture2D Images, SamplerState ImagesSampler, Texture2D Reaches, float BeamExtinction)
 {
-	const float3 Apex = Texels[0].xyz;
-	const float3 Axis = normalize(float3(Texels[0].w, Texels[1].xy));
-	const float TanField = Texels[1].z;
-	const float Start = Texels[1].w;
-	const float3 Way = Point - Apex;
+	const FStageBeamData Beam = StageBeamDataOf(Texels);
+	const float3 Axis = normalize(Beam.Cone.Axis);
+	const float TanField = Beam.Cone.TanField;
+	const float Start = Beam.Cone.Start;
+	const float3 Way = Point - Beam.Cone.Apex;
 	const float Along = dot(Way, Axis);
 	const float3 Lateral = Way - Along * Axis;
 	FStageBeamLight Light = (FStageBeamLight)0;
 
-	if (Along <= Start || Along >= Texels[2].x || dot(Lateral, Lateral) >= Square(Along * TanField))
+	if (Along <= Start || Along >= Beam.Cone.End || dot(Lateral, Lateral) >= Square(Along * TanField))
 	{
 		return Light;
 	}
 
 	FStageBeamImage Image;
-	const float3 Right = Texels[3].xyz;
-	Image.Right = normalize(Right - dot(Right, Axis) * Axis);
-	Image.Tile = Texels[3].w;
-	Image.FlatShare = Texels[4].x;
-	Image.Focus = Texels[4].y;
-	Image.FrostShare = Texels[4].z;
-	Image.FrostSpread = Texels[4].w;
+	Image.Right = normalize(Beam.Right - dot(Beam.Right, Axis) * Axis);
+	Image.Tile = Beam.Tile;
+	Image.FlatShare = Beam.FlatShare;
+	Image.Focus = Beam.Focus;
+	Image.FrostShare = Beam.FrostShare;
+	Image.FrostSpread = Beam.FrostSpread;
 	Image.LensRadius = LensRadius;
 	Light.Field = float2(dot(Lateral, Image.Right), dot(Lateral, cross(Axis, Image.Right))) / (Along * TanField);
-	Light.Head = int(Texels[5].w + 0.5);
+	Light.Head = int(Beam.Head + 0.5);
 	Light.Distance = length(Way);
 
 	if (!StageBeamPasses(Reaches, Light.Head, Light.Field, Light.Distance, Chance))
@@ -353,9 +353,8 @@ FStageBeamLight StageBeamAt(float4 Texels[6], float3 Point, float LensRadius, fl
 		Shown += StageBeamShaft(Images, ImagesSampler, Image, Light.Field, Along, max(Along - Start, 1.0), TanField, frac(Chance + Read * float2(0.7548777, 0.5698403))) / Reads;
 	}
 
-	const float3 Cut = Texels[5].xyz;
-	const float Crossed = exp(-BeamExtinction * (Light.Distance - Start) * 0.01) * lerp(1.0, Cut.z, smoothstep(Cut.x, Cut.y, Along));
-	Light.Lux = Texels[2].yzw * Shown * Crossed / (Light.Distance * Light.Distance * 1e-4);
+	const float Crossed = exp(-BeamExtinction * (Light.Distance - Start) * 0.01) * lerp(1.0, Beam.Cut.z, smoothstep(Beam.Cut.x, Beam.Cut.y, Along));
+	Light.Lux = Beam.Intensity * Shown * Crossed / (Light.Distance * Light.Distance * 1e-4);
 	return Light;
 }
 

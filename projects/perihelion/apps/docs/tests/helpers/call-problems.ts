@@ -31,7 +31,7 @@ const requireFilled = (struct: StageStruct, command: Schema.Json): Result.Result
 const commandProblem = (struct: StageStruct, command: Schema.Json): Option.Option<string> => {
   const read = Result.flatMap(
     requireFilled(struct, command),
-    Schema.decodeUnknownResult(struct.wire, {
+    Schema.decodeResult(struct.wire, {
       onExcessProperty: 'error',
     }),
   );

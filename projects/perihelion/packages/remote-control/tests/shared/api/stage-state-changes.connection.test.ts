@@ -19,7 +19,7 @@ const SETTLING = Duration.seconds(3);
 /**
  * Reads a push as an object of its state's fields, to change one.
  */
-const decodePush = Schema.decodeUnknownEffect(
+const decodePush = Schema.decodeEffect(
   Schema.Struct({
     State: Schema.JsonObject,
   }),

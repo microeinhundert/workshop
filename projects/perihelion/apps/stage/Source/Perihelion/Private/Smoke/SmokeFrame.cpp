@@ -3,8 +3,11 @@
 #include "Algo/Sort.h"
 
 #include "EffectDevices.h"
+#include "Light/FrameLight.h"
 #include "PropsLayout.h"
 #include "ScreenAtlas.h"
+#include "ScreenLuminance.h"
+#include "StageHaze.h"
 #include "StrobeField.h"
 #include "VenueLayout.h"
 
@@ -129,6 +132,40 @@ namespace Perihelion::SmokeAir
 		}
 
 		/**
+		 * How many rays a group of the pass follows.
+		 */
+		constexpr int32 RaysPerGroup = 64;
+
+		/**
+		 * Two counts of texels in one number, as the shaders read them.
+		 */
+		uint32 Packed(const FIntPoint& Texels)
+		{
+			return static_cast<uint32>(Texels.X) | static_cast<uint32>(Texels.Y) << 16U;
+		}
+
+		/**
+		 * A colour's channels as the shaders take them.
+		 */
+		FVector3f Channels(const FLinearColor& Color)
+		{
+			return FVector3f(Color.R, Color.G, Color.B);
+		}
+
+		/**
+		 * Has the smoke of a frame follow a light's rays as well, in as many groups as they fill.
+		 */
+		void Follow(FSmokeFrame& Frame, const FLightRays& Light)
+		{
+			for (int32 From = 0; From < Light.Size.X * Light.Size.Y; From += RaysPerGroup)
+			{
+				Frame.Groups.Emplace(Frame.Rays.Num(), From);
+			}
+
+			Frame.Rays.Add({.Start = FVector3f(Light.Start), .Texel = Packed(Light.Texel), .First = FVector3f(Light.First), .Size = Packed(Light.Size), .Across = FVector3f(Light.Across), .Begins = static_cast<float>(Light.Begins), .Up = FVector3f(Light.Up)});
+		}
+
+		/**
 		 * Adds a screen's regions, so many across and up.
 		 */
 		void AddRegions(TArray<FSmokeRegion>& Regions, const ScreenAtlas::FFace& Face, const FIntPoint& Cells)
@@ -146,6 +183,49 @@ namespace Perihelion::SmokeAir
 				}
 			}
 		}
+	}
+
+	FSmokeFrame FrameOf(const FShowFrame& Frame, const UPerihelionFrameLight& Light, const FTransform& Stage)
+	{
+		const float Haze = static_cast<float>(StageHaze::Share());
+		FSmokeFrame Hung;
+		Hung.Lists = ListsOf(Light.Smoke());
+
+		for (const FLightRays& Rays : Light.LaserRays())
+		{
+			Follow(Hung, Rays);
+		}
+
+		for (const FShownHead& Head : Light.Heads())
+		{
+			if (Head.Light.bIsLit)
+			{
+				Follow(Hung, Head.Rays);
+			}
+		}
+
+		for (const JetLights::FJetLight& Head : Light.LitHeads())
+		{
+			Hung.Lights.Add({.Apex = FVector3f(Head.Beam.Apex),
+				.TanField = static_cast<float>(Head.Beam.TanHalfAngle),
+				.Axis = FVector3f(Head.Beam.Axis),
+				.Start = static_cast<float>(Head.Beam.Start),
+				.Candelas = Channels(Head.Candelas) * static_cast<float>(Head.Passes),
+				.FlatShare = static_cast<float>(Head.FlatShare),
+				.Right = FVector3f(Head.Image.Right),
+				.Texel = Packed(Light.Heads()[Head.Head].Rays.Texel)});
+		}
+
+		Hung.Lights.Append(FiresOf(Frame));
+		Hung.Lights.Append(FlashesOf(Frame, Hung.Lists.Bounds.GetCenter()));
+		Hung.HallNits = Light.HallNits();
+		Hung.WhiteNits = ScreenLuminance::LedWall * static_cast<float>(Frame.Show.Screens.WallLevel);
+		Hung.HazeDensities = StageHaze::Densities * Haze;
+		Hung.BeamExtinction = static_cast<float>(StageHaze::BeamExtinction) * Haze;
+		Hung.Seconds = static_cast<float>(Frame.Show.Clock.Seconds);
+		Hung.Stage = Stage;
+
+		return Hung;
 	}
 
 	FSmokeLists ListsOf(const TConstArrayView<SmokePlume::FPuff> Puffs)

@@ -57,7 +57,7 @@ void FScreenPlacesSpec::Define()
 
 		for (const FScreenPlace& Place : ScreenPlaces::All())
 		{
-			if (ScreenAtlas::Faces()[Place.Face].Carrier == ECarrier::FlownBatten)
+			if (ScreenAtlas::Faces()[Place.Face].Carrier.Kind == ECarrierKind::FlownBatten)
 			{
 				OnBattens.Add(Place.Within);
 				++Places;

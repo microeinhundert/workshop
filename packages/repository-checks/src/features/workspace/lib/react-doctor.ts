@@ -99,7 +99,7 @@ const PassSchema = Schema.Literal(true).pipe(Schema.optionalKey);
 /**
  * Reads a configuration's module, which may turn a rule off and no pass.
  */
-const decodeConfig = Schema.decodeUnknownEffect(
+const decodeConfig = Schema.decodeEffect(
   Schema.Struct({
     default: Schema.Struct({
       deadCode: PassSchema,

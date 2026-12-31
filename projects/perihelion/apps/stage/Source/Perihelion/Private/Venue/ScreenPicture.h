@@ -38,6 +38,11 @@ namespace Perihelion
 		FScreenState Screens;
 
 		/**
+		 * What plays them, whose pictures they are.
+		 */
+		TSharedPtr<const IPlaybackSource> Source;
+
+		/**
 		 * What the programmer has on the panels over the show's own picture.
 		 */
 		TArray<FScreenUse> Uses;

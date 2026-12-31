@@ -363,14 +363,9 @@ namespace Perihelion::VenueLayout
 		double RollDegrees = 0.0;
 
 		/**
-		 * What carries it: the hall (`ECarrier::Fixed`), a rail or a flown batten.
+		 * What carries it: the hall, a rail or a flown batten.
 		 */
-		ECarrier Carrier = ECarrier::Fixed;
-
-		/**
-		 * Which rail or flown batten; 0 in the hall.
-		 */
-		int32 CarrierIndex = 0;
+		FCarrier Carrier;
 	};
 
 	/**
@@ -402,12 +397,7 @@ namespace Perihelion::VenueLayout
 		/**
 		 * What it carries: a rail or a flown batten.
 		 */
-		ECarrier Carrier = ECarrier::Rail;
-
-		/**
-		 * Which rail or flown batten.
-		 */
-		int32 CarrierIndex = 0;
+		FCarrier Carrier;
 
 		/**
 		 * Where the cable is pinned, in the frame of what it carries, so it moves with it.
@@ -481,7 +471,7 @@ namespace Perihelion::VenueLayout
 	/**
 	 * The hoists: two on every rail and every flown batten.
 	 */
-	inline constexpr int32 HoistCount = 2 * (RailCount + FlownBattenCount);
+	inline constexpr int32 HoistCount = 2 * MovingCarrierCount;
 
 	/**
 	 * The height of the hoists' anchors under the roof.

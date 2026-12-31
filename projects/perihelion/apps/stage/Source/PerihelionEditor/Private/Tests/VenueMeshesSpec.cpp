@@ -226,7 +226,7 @@ void FVenueMeshesSpec::Define()
 
 			for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
 			{
-				Expected += Face.CarrierIndex == 0 ? Face.Texels.X * Face.Texels.Y : 0.0;
+				Expected += Face.Carrier.Index == 0 ? Face.Texels.X * Face.Texels.Y : 0.0;
 			}
 
 			TestEqual(TEXT("texels in all"), Texels, Expected, 1.0);

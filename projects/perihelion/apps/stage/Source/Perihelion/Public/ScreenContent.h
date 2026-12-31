@@ -204,12 +204,13 @@ namespace Perihelion
 		Horizon,
 
 		/**
-		 * An SVG: the last that a programmer may use.
+		 * An SVG.
 		 */
 		Drawing,
 
 		/**
-		 * The opening's own, as all below: the star's surface close by, veins of fire over ember.
+		 * The star's surface close by, veins of fire over ember: the first of the
+		 * opening's own, which no programmer may use (`ProgrammedGeneratorCount`).
 		 */
 		Skin,
 
@@ -243,6 +244,11 @@ namespace Perihelion
 		 */
 		Blast,
 	};
+
+	/**
+	 * How many generators a programmer may use: all before the opening's own.
+	 */
+	inline constexpr int32 ProgrammedGeneratorCount = static_cast<int32>(EScreenGenerator::Skin);
 
 	/**
 	 * How a layer's light goes over what lies beneath it.
@@ -283,6 +289,11 @@ namespace Perihelion
 		 * What lies beneath shows where the layer is light.
 		 */
 		Mask,
+
+		/**
+		 * How many there are.
+		 */
+		Count,
 	};
 
 	/**
@@ -476,6 +487,11 @@ namespace Perihelion
 		 * Red, green and blue drawn `Size` picture units apart, in the direction `Angle`, degrees.
 		 */
 		Split,
+
+		/**
+		 * How many there are.
+		 */
+		Count
 	};
 
 	/**
@@ -535,6 +551,37 @@ namespace Perihelion
 	};
 
 	/**
+	 * The cycle a layer runs in.
+	 */
+	struct FScreenLayerCycle
+	{
+		/**
+		 * How many beats it takes, 0 for a picture that stands still.
+		 */
+		double Beats = 4.0;
+
+		/**
+		 * How far ahead the layer is in it, degrees.
+		 */
+		double Phase = 0.0;
+
+		/**
+		 * Which way it runs.
+		 */
+		EScreenDirection Direction = EScreenDirection::Forward;
+
+		/**
+		 * How it runs through.
+		 */
+		EScreenCurve Curve = EScreenCurve::Linear;
+
+		/**
+		 * Whether two are the same, field for field.
+		 */
+		bool operator==(const FScreenLayerCycle& Other) const = default;
+	};
+
+	/**
 	 * One layer.
 	 */
 	struct FScreenLayer
@@ -560,24 +607,9 @@ namespace Perihelion
 		double PaletteShift = 0.0;
 
 		/**
-		 * How many beats one cycle takes, 0 for a picture that stands still.
+		 * The cycle it runs in.
 		 */
-		double Beats = 4.0;
-
-		/**
-		 * How far ahead it is in its cycle, degrees.
-		 */
-		double Phase = 0.0;
-
-		/**
-		 * Which way the cycle runs.
-		 */
-		EScreenDirection Direction = EScreenDirection::Forward;
-
-		/**
-		 * How it runs through.
-		 */
-		EScreenCurve Curve = EScreenCurve::Linear;
+		FScreenLayerCycle Cycle;
 
 		/**
 		 * How many forms there are, 1 to 64.
@@ -635,24 +667,9 @@ namespace Perihelion
 		double Contrast = 1.0;
 
 		/**
-		 * Where its centre lies.
+		 * Where it is.
 		 */
-		FVector2D Position = FVector2D::ZeroVector;
-
-		/**
-		 * How large it is, 1 as drawn.
-		 */
-		double Scale = 1.0;
-
-		/**
-		 * How much wider than high it is drawn.
-		 */
-		double Stretch = 1.0;
-
-		/**
-		 * How far it is turned, degrees, counter-clockwise.
-		 */
-		double Rotation = 0.0;
+		FScreenLayerPlace Place;
 
 		/**
 		 * Whether its left half mirrors its right.

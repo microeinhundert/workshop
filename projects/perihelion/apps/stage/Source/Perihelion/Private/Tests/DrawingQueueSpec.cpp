@@ -40,7 +40,7 @@ FString Send(const TArray<FString>& Names, const FString& Svg = Line)
 		Drawing.Svg = Svg;
 	}
 
-	const TOptional<Perihelion::RemoteControlGuard::FRefusal> Refusal = Queue->Take(Command, [this](const Perihelion::FDrawingQueue::FOutcome& Outcome) {
+	const TOptional<Perihelion::FRefusal> Refusal = Queue->Take(Command, [this](const Perihelion::FDrawingQueue::FOutcome& Outcome) {
 		Events.Add(TEXT("=") + (Outcome.HasError() ? Outcome.GetError().Message : FString(TEXT("stored"))));
 	});
 
@@ -81,7 +81,7 @@ void FDrawingQueueSpec::Define()
 
 			Events.Add(FString::Join(Names, TEXT("+")));
 
-			return Names.Contains(TEXT("Full")) ? FDrawingQueue::FOutcome(MakeError(RemoteControlGuard::FRefusal{TEXT("full"), {}})) : FDrawingQueue::FOutcome(MakeValue());
+			return Names.Contains(TEXT("Full")) ? FDrawingQueue::FOutcome(MakeError(FRefusal{TEXT("full"), {}})) : FDrawingQueue::FOutcome(MakeValue());
 		});
 	});
 
@@ -105,9 +105,9 @@ void FDrawingQueueSpec::Define()
 		Command.Drawings.SetNum(2);
 		Command.Drawings[0] = {TEXT("Good"), Line};
 		Command.Drawings[1] = {TEXT("Bad"), TEXT("<svg viewBox=\"0 0 8 8\">\n<path id=\"x\" stroke=\"red\" d=\"M1 1Q\"/></svg>")};
-		TOptional<RemoteControlGuard::FRefusal> Refusal;
+		TOptional<FRefusal> Refusal;
 		Queue->Take(Command, [&Refusal](const FDrawingQueue::FOutcome& Outcome) {
-			Refusal = Outcome.HasError() ? Outcome.GetError() : TOptional<RemoteControlGuard::FRefusal>();
+			Refusal = Outcome.HasError() ? Outcome.GetError() : TOptional<FRefusal>();
 		});
 		TestEqual(TEXT("Nothing lands"), Land(), FString());
 

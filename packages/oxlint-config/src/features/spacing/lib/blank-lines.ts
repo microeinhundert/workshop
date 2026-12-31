@@ -7,6 +7,16 @@ import type { Comment, ESTree, Fix, Fixer, Location, SourceCode, Token } from 'v
 type TokenOrComment = Comment | Token;
 
 /**
+ * A token that is punctuation.
+ */
+type PunctuatorToken = Extract<
+  Token,
+  {
+    readonly type: 'Punctuator';
+  }
+>;
+
+/**
  * Anything with a source location: a node, a token or a comment.
  */
 interface Located {
@@ -16,14 +26,14 @@ interface Located {
 /**
  * Whether a token is the punctuator `value`; comment text never counts as punctuation.
  */
-const isPunctuator = (token: TokenOrComment, value: string): boolean => {
+const isPunctuator = (token: TokenOrComment, value: string): token is PunctuatorToken => {
   return token.type === 'Punctuator' && token.value === value;
 };
 
 /**
  * Whether a token is a closing brace.
  */
-export const isClosingBrace = (token: TokenOrComment): boolean => {
+export const isClosingBrace = (token: TokenOrComment): token is PunctuatorToken => {
   return isPunctuator(token, '}');
 };
 

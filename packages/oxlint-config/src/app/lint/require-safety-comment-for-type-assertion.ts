@@ -85,7 +85,7 @@ const isJustifiedBefore = (check: SafetyCheck, owner: ESTree.Node): boolean => {
 /**
  * Whether a node is a named export of the given declaration.
  */
-const isExportOf = (node: ESTree.Node, declaration: ESTree.Node): boolean => {
+const isExportOf = (node: ESTree.Node, declaration: ESTree.Node): node is ESTree.ExportNamedDeclaration => {
   return node.type === 'ExportNamedDeclaration' && node.declaration === declaration;
 };
 

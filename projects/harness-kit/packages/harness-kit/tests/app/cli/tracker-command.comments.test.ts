@@ -51,7 +51,7 @@ const COMMENTS: readonly WireComment[] = [
 /**
  * Reads comments as the protocol sends them.
  */
-const decodeComments = Schema.decodeUnknownEffect(Schema.Array(IssueCommentSchema));
+const decodeComments = Schema.decodeEffect(Schema.Array(IssueCommentSchema));
 
 /**
  * A tracker that reads the issue and answers its comments with the given ones.

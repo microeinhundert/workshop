@@ -34,14 +34,14 @@ export const failureReferences = (sourceCode: SourceCode): References => {
  * Whether an import reads a module of failures (`#src/shared/model/command-failures.ts`),
  * the only ones that declare them (`house/failure-module-name`).
  */
-const isFailuresModule = (declaration: ESTree.Node): boolean => {
+const isFailuresModule = (declaration: ESTree.Node): declaration is ESTree.ImportDeclaration => {
   return declaration.type === 'ImportDeclaration' && pipe(declaration.source.value, String.replace(/\.ts$/u, ''), String.endsWith(FAILURES_SUFFIX));
 };
 
 /**
  * Whether an import reads a module of the package itself, by a relative path or a subpath (`#src/…`).
  */
-const isOwnModule = (declaration: ESTree.Node): boolean => {
+const isOwnModule = (declaration: ESTree.Node): declaration is ESTree.ImportDeclaration => {
   return declaration.type === 'ImportDeclaration' && /^[#.]/u.test(declaration.source.value);
 };
 

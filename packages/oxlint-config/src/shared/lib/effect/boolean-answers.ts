@@ -122,7 +122,7 @@ export const isAnswer = (references: References, expression: ESTree.Node): boole
 /**
  * Whether a type is `Predicate.Predicate<…>` or `Predicate.Refinement<…>`.
  */
-export const isPredicateType = (references: References, type: ESTree.TSType): boolean => {
+export const isPredicateType = (references: References, type: ESTree.TSType): type is ESTree.TSTypeReference => {
   return type.type === 'TSTypeReference' && isReferenceTo(typeReferences(references), type.typeName, PREDICATE_TYPES);
 };
 

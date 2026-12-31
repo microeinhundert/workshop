@@ -2,14 +2,11 @@
 
 #include "CoreMinimal.h"
 
-#include "JetLights.h"
-#include "ShowFrame.h"
 #include "StagePart.h"
 
 #include "JetFogPart.generated.h"
 
 class UMaterialInstanceDynamic;
-class UPerihelionLightReach;
 class UStaticMeshComponent;
 
 /**
@@ -30,9 +27,9 @@ public:
 	void BeginPlay() override;
 
 	/**
-	 * Reads `Show.Effects.Devices` and the heads that shine, with the images the rig shows of them in this frame.
+	 * Reads the plumes over the jets, the heads that shine on them and the hall's light.
 	 */
-	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
+	void ShowLight(const Perihelion::FShowFrame& Frame, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach) override;
 
 	/**
 	 * Shows every game world's jets again at their last frame, under the effects' settings as they now stand.
@@ -64,22 +61,8 @@ private:
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> Fogs;
 
 	/**
-	 * Each jet's outlet, metres in the stage plan.
+	 * The stage's light, which holds the last frame shown; none before the first.
 	 */
-	TArray<FVector> Outlets;
-
-	/**
-	 * The jets of the last frame shown.
-	 */
-	TStaticArray<Perihelion::FCo2JetState, Perihelion::JetCount> ShownJets;
-
-	/**
-	 * The heads that shone in the last frame shown, read only while there is fog for them to light.
-	 */
-	TArray<Perihelion::JetLights::FJetLight> ShownHeads;
-
-	/**
-	 * What the hall scatters of the heads' light onto the jets in the last frame shown, nits.
-	 */
-	FLinearColor ShownHall = FLinearColor::Black;
+	UPROPERTY(Transient)
+	TObjectPtr<const UPerihelionFrameLight> Shown;
 };

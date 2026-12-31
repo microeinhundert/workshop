@@ -59,7 +59,7 @@ const isPlainReplacement = (node: ESTree.Node): boolean => {
 /**
  * Whether a node's last argument passes a test; false for a node that is no call.
  */
-const hasLastArgument = (node: ESTree.Node, test: Predicate.Predicate<ESTree.Node>): boolean => {
+const hasLastArgument = (node: ESTree.Node, test: Predicate.Predicate<ESTree.Node>): node is ESTree.CallExpression => {
   return node.type === 'CallExpression' && Option.exists(Array.last(node.arguments), test);
 };
 

@@ -130,7 +130,11 @@ namespace Perihelion::ShowParameters
 		/**
 		 * Whether there is smoke in the air, the smoke's part's.
 		 */
-		Smoke
+		Smoke,
+		/**
+		 * How many there are.
+		 */
+		Count,
 	};
 
 	/**
@@ -174,7 +178,7 @@ namespace Perihelion::ShowParameters
 			}
 		}
 
-		return UE_ARRAY_COUNT(Scalars) == static_cast<int32>(EShowScalar::Smoke) + 1;
+		return UE_ARRAY_COUNT(Scalars) == static_cast<int32>(EShowScalar::Count);
 	}
 
 	static_assert(AreScalarsInOrder(), "Scalars holds every EShowScalar at its enumerator's place.");

@@ -188,7 +188,7 @@ void FGapColumnsSpec::Define()
 		});
 
 		It(TEXT("lights the columns in every act"), [this]() {
-			double Brightest[ActCount] = {};
+			double Brightest[Score::ActCount] = {};
 
 			for (int32 Sample = 0; Sample < SampleCount; ++Sample)
 			{
@@ -200,7 +200,7 @@ void FGapColumnsSpec::Define()
 				}
 			}
 
-			for (int32 Act = 0; Act < ActCount; ++Act)
+			for (int32 Act = 0; Act < Score::ActCount; ++Act)
 			{
 				TestTrue(FString::Printf(TEXT("Act %d lights a column head (brightest %.3f)"), Act, Brightest[Act]), Brightest[Act] > 0.015);
 			}
@@ -212,7 +212,7 @@ void FGapColumnsSpec::Define()
 
 			for (const FRigFixture* Head : ColumnHeads())
 			{
-				const FFixtureState Channels = Score::FixtureAt(State, *Head, nullptr);
+				const FFixtureState Channels = Score::FixtureAt(State, *Head, RigLayout::RestState(Head->Carrier));
 				const FVector Aim = FixtureAim::Direction(Head->Mounting, 0.0, {Channels.Pan, Channels.Tilt});
 				const FVector ToPerformer = PropsLayout::PerformerHead() - Head->PlanPosition;
 				const FVector Miss = Aim * FVector::DotProduct(ToPerformer, Aim) - ToPerformer;
@@ -229,7 +229,7 @@ void FGapColumnsSpec::Define()
 
 				for (const FRigFixture* Head : ColumnHeads())
 				{
-					const FFixtureState Channels = Score::FixtureAt(State, *Head, nullptr);
+					const FFixtureState Channels = Score::FixtureAt(State, *Head, RigLayout::RestState(Head->Carrier));
 					const FVector Aim = FixtureAim::Direction(Head->Mounting, 0.0, {Channels.Pan, Channels.Tilt});
 					const double OffAxis = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Aim.Z, -1.0, 1.0)));
 					// The fan is level between a column's third and fourth place.

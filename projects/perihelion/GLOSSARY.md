@@ -134,7 +134,7 @@ _Avoid_: Orientation, hang
 _In the docs_: left out
 
 **Carrier**:
-What a **Fixture** stands or hangs on: the **Stage** or a fixed truss, a **Rail** or a **Flown batten**. A moving **Carrier** takes its **Fixtures** with it, and its tilt turns their frame.
+What a **Fixture**, a screen or a truss stands or hangs on: the **Stage** or a fixed truss, a **Rail** or a **Flown batten**. A moving **Carrier** takes what it holds with it, and its tilt turns the frame of all of it.
 _Avoid_: Parent, mount, truss (for this sense)
 _In the docs_: left out
 
@@ -286,7 +286,7 @@ _Avoid_: Console, controller, mixer
 _In the docs_: with a capital
 
 **Playback**:
-The **Desk** playing the built-in **Score** from the transport's moment, on every channel the **Programmer** holds no value for.
+The **Desk** playing what is on at its moment, the **Score** or the **Opening** that leads into it, on every channel the **Programmer** holds no value for. During the **Opening** what the **Programmer** holds waits for the **Show**'s first beat.
 _Avoid_: Autopilot, show mode
 
 **Programmer**:
@@ -433,7 +433,7 @@ _In the docs_: left out
 - The **Design sheet** says what the **Stage** is, in the **Stage plan**; the engine's own systems decide how it is built.
 - The **Design sample** gives the **Design sheet**'s values at given moments of the **Score**.
 - A **Director** plays one **Show** at a time on one **Stage**; the **Show** follows one **Score**.
-- The **Desk** plays the **Score** as **Playback**; what the **Director** sets goes into the **Programmer**, which wins channel by channel until a **Release**.
+- The **Desk** plays what is on, the **Opening** and then the **Score**, as **Playback**; what the **Director** sets goes into the **Programmer**, which wins channel by channel until a **Release**.
 - A **Director** drives a **Stage** only where both hold one **API version**.
 - A **Fixture** has one **Mounting** and one **Carrier**; its **Pan** and **Tilt** turn in the frame they set.
 - A **Track** has one **Grid** and its **Onsets**; a **Track**'s **Score** lays **Clips** on **Lanes** at the **Grid**'s beats.

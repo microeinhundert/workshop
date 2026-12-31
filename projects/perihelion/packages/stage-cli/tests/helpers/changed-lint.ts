@@ -89,6 +89,13 @@ export const lintedStage = Effect.fnUntraced(function* (built: readonly string[]
 });
 
 /**
+ * Whether a command has the build tool write its database.
+ */
+const isDatabaseRun = (command: ChildProcess.Command): command is ChildProcess.StandardCommand => {
+  return ChildProcess.isStandardCommand(command) && Array.contains(command.args, '-Mode=GenerateClangDatabase');
+};
+
+/**
  * Has git run for real, and every other command as the spawner in context
  * starts it, the build tool once what happens while it runs has happened.
  */
@@ -99,9 +106,7 @@ const withRealGit = (childProcessSpawner: ChildProcessSpawner.ChildProcessSpawne
         return childProcessSpawner.spawn(command);
       }
 
-      const isDatabaseRun = ChildProcess.isStandardCommand(command) && Array.contains(command.args, '-Mode=GenerateClangDatabase');
-
-      return Effect.andThen(Effect.when(meanwhile, Effect.succeed(isDatabaseRun)), scripted.spawn(command));
+      return Effect.andThen(Effect.when(meanwhile, Effect.succeed(isDatabaseRun(command))), scripted.spawn(command));
     });
   });
 };

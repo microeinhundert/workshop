@@ -51,7 +51,7 @@ export const stableConstInitializer = (variable: Variable): Option.Option<ESTree
 /**
  * Whether a node is a `const` declaration.
  */
-const isConstDeclaration: Predicate.Predicate<ESTree.Node> = (node) => {
+const isConstDeclaration: Predicate.Predicate<ESTree.Node> = (node): node is ESTree.VariableDeclaration => {
   return node.type === 'VariableDeclaration' && node.kind === 'const';
 };
 

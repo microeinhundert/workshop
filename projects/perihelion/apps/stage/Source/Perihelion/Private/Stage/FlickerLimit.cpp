@@ -118,7 +118,7 @@ namespace Perihelion
 
 	double FFlickerLimit::LightOf(FPlayed& Source, const FSource& Asked)
 	{
-		if (Source.LeftOut && (!Asked.BeganAt || !FMath::IsNearlyEqual(*Source.LeftOut, *Asked.BeganAt, SameMoment)))
+		if (Source.LeftOut && (!Asked.BeganAt || !FMath::IsNearlyZero(*Source.LeftOut - *Asked.BeganAt, SameMoment)))
 		{
 			Source.LeftOut.Reset();
 		}

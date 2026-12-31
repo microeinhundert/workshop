@@ -19,11 +19,6 @@ namespace Perihelion::Score
 		constexpr double CueFadeOutBeat = 6.85;
 
 		/**
-		 * The beats a cue lasts, by the end of which it has faded out.
-		 */
-		constexpr double CueBeats = BeatsPerPhrase / 2.0;
-
-		/**
 		 * The beats the heads a cue takes have to reach their marks, in the dark before it.
 		 */
 		constexpr double MarkBeats = 6.0;

@@ -5,6 +5,7 @@
 #include "Screens/ScreenLight.h"
 #include "Screens/ScreenMoment.h"
 #include "Stage/ScreenDefaults.h"
+#include "Stage/ScreenEffects.h"
 #include "Svg/SvgBuild.h"
 #include "Svg/SvgReader.h"
 
@@ -187,7 +188,7 @@ void FScreenMaskSpec::Define()
 	It(TEXT("cuts every generator, and leaves what lies beneath as it was where the drawing is not"), [this]() {
 		const UEnum* const Names = StaticEnum<EPerihelionScreenGenerator>();
 
-		for (int32 Generator = 0; Generator <= static_cast<int32>(EScreenGenerator::Drawing); ++Generator)
+		for (int32 Generator = 0; Generator < ProgrammedGeneratorCount; ++Generator)
 		{
 			FScreenLayer Layer = Drawn(static_cast<EScreenGenerator>(Generator));
 			// Some of them are dark at one moment.
@@ -200,7 +201,7 @@ void FScreenMaskSpec::Define()
 	});
 
 	It(TEXT("cuts a layer in every blend"), [this]() {
-		for (int32 Blend = 0; Blend <= static_cast<int32>(EScreenBlend::Mask); ++Blend)
+		for (int32 Blend = 0; Blend < static_cast<int32>(EScreenBlend::Count); ++Blend)
 		{
 			FScreenLayer Layer = Drawn(EScreenGenerator::Plasma);
 			Layer.Blend = static_cast<EScreenBlend>(Blend);
@@ -209,13 +210,12 @@ void FScreenMaskSpec::Define()
 	});
 
 	It(TEXT("cuts a layer after every effect of its own, which leave the mask where it is"), [this]() {
-		for (int32 Kind = 0; Kind <= static_cast<int32>(EScreenEffect::Split); ++Kind)
+		for (int32 Kind = 0; Kind < static_cast<int32>(EScreenEffect::Count); ++Kind)
 		{
-			FScreenLayer Layer = With(Drawn(EScreenGenerator::Plasma), ScreenDefaults::EffectOf(static_cast<EScreenEffect>(Kind)));
+			FScreenLayer Layer = With(Drawn(EScreenGenerator::Plasma), FScreenEffectKind::Of(static_cast<EScreenEffect>(Kind)).Plain);
 			// A strobe is dark at one moment.
 			Layer.Blend = EScreenBlend::Normal;
-			Layer.Position = FVector2D(0.7, 0.3);
-			Layer.Rotation = 30.0;
+			Layer.Place = {.Position = FVector2D(0.7, 0.3), .Rotation = 30.0};
 			TestMasks(FString::Printf(TEXT("Effect %d"), Kind), Drawn(EScreenGenerator::Gradient), Layer);
 		}
 	});
@@ -226,14 +226,14 @@ void FScreenMaskSpec::Define()
 		White.Blend = EScreenBlend::Normal;
 		// Turned, so its edges cut texels.
 		FScreenLayer Turned = LayerOf(Mark);
-		Turned.Rotation = 20.0;
+		Turned.Place.Rotation = 20.0;
 		const TArray<FLinearColor> Cover = PictureOf({Masked(White, Turned)});
 		const FScreenLayer Beneath = Drawn(EScreenGenerator::Plasma);
 		const TArray<FLinearColor> Below = PictureOf({Beneath});
 		const FScreenLayer Paint = LayerOf(TEXT("<linearGradient id=\"g\" x2=\"1\" y2=\".4\"><stop/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect fill=\"url(#g)\" x=\"-8\" y=\"-8\" width=\"80\" height=\"80\"/>"));
 		FScreenLayer Ramp = ScreenDefaults::LayerOf(EScreenGenerator::Gradient);
 		Ramp.Palette = {FLinearColor::Black, FLinearColor::White};
-		Ramp.Rotation = 25.0;
+		Ramp.Place.Rotation = 25.0;
 
 		for (FScreenLayer Layer : {Paint, Ramp})
 		{
@@ -295,8 +295,7 @@ void FScreenMaskSpec::Define()
 		for (const double Scale : {0.3, 1.0, 4.0})
 		{
 			FScreenLayer Drawing = LayerOf(Mark);
-			Drawing.Scale = Scale;
-			Drawing.Rotation = 20.0;
+			Drawing.Place = {.Scale = Scale, .Rotation = 20.0};
 			TestEqual(FString::Printf(TEXT("Texels that differ at %g"), Scale), DifferingIn(PictureOf({Masked(White, Drawing)}), PictureOf({Drawing}), &IsAny, 1e-4f), 0);
 		}
 	});
@@ -311,15 +310,15 @@ void FScreenMaskSpec::Define()
 		FScreenLayer Traced = Lines;
 		Traced.DrawingLook.Trace = 0.3;
 		Moved.Emplace(TEXT("Trace"), Traced);
-		Moved.Emplace(TEXT("Echo"), With(Traced, ScreenDefaults::EffectOf(EScreenEffect::Echo)));
+		Moved.Emplace(TEXT("Echo"), With(Traced, FScreenEffectKind::Of(EScreenEffect::Echo).Plain));
 		Moved.Emplace_GetRef(TEXT("Reveal"), Lines).Value.DrawingLook.Reveal = 0.4;
 		FScreenDrawingLook& InTurn = Moved.Emplace_GetRef(TEXT("Draw in turn"), Lines).Value.DrawingLook;
 		InTurn.Draw = 0.6;
 		InTurn.DrawOrder = EScreenDrawOrder::InTurn;
-		Moved.Emplace(TEXT("Pixelate"), With(Lines, ScreenDefaults::EffectOf(EScreenEffect::Pixelate)));
-		Moved.Emplace(TEXT("Twirl"), With(Lines, ScreenDefaults::EffectOf(EScreenEffect::Twirl)));
-		Moved.Emplace(TEXT("Warp"), With(Lines, ScreenDefaults::EffectOf(EScreenEffect::Warp)));
-		Moved.Emplace(TEXT("ZoomPulse"), With(Lines, ScreenDefaults::EffectOf(EScreenEffect::ZoomPulse), PulsePhase));
+		Moved.Emplace(TEXT("Pixelate"), With(Lines, FScreenEffectKind::Of(EScreenEffect::Pixelate).Plain));
+		Moved.Emplace(TEXT("Twirl"), With(Lines, FScreenEffectKind::Of(EScreenEffect::Twirl).Plain));
+		Moved.Emplace(TEXT("Warp"), With(Lines, FScreenEffectKind::Of(EScreenEffect::Warp).Plain));
+		Moved.Emplace(TEXT("ZoomPulse"), With(Lines, FScreenEffectKind::Of(EScreenEffect::ZoomPulse).Plain, PulsePhase));
 
 		for (const TPair<FString, FScreenLayer>& Each : Moved)
 		{
@@ -331,11 +330,11 @@ void FScreenMaskSpec::Define()
 
 	It(TEXT("is thrown whole by a glitch, which parts no colours"), [this]() {
 		const FScreenLayer White = LayerOf(WholeFace);
-		FScreenEffect Glitch = ScreenDefaults::EffectOf(EScreenEffect::Glitch);
+		FScreenEffect Glitch = FScreenEffectKind::Of(EScreenEffect::Glitch).Plain;
 		Glitch.Amount = 1.0;
 		// Where a drawing's colours are at one place, green takes what red was given, whose slices beside it are thrown
 		// red's way. A split too small to see has each colour asked by itself.
-		FScreenEffect Split = ScreenDefaults::EffectOf(EScreenEffect::Split);
+		FScreenEffect Split = FScreenEffectKind::Of(EScreenEffect::Split).Plain;
 		Split.Size = 1e-4;
 		int32 Thrown = 0;
 
