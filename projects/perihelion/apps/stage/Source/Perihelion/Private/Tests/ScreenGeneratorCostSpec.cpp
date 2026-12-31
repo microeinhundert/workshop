@@ -7,6 +7,7 @@
 #include "Screens/ScreenPanels.h"
 #include "Screens/ScreenUses.h"
 #include "Stage/ScreenDefaults.h"
+#include "Stage/ScreenEffects.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -62,8 +63,9 @@ static double SecondsOf(const TFunctionRef<void()>& Work)
 static Perihelion::FScreenLayer Laden(Perihelion::FScreenLayer Layer)
 {
 	using Perihelion::EScreenEffect;
+	using Perihelion::FScreenEffectKind;
 
-	Layer.Effects = {Perihelion::ScreenDefaults::EffectOf(EScreenEffect::Twirl), Perihelion::ScreenDefaults::EffectOf(EScreenEffect::Warp), Perihelion::ScreenDefaults::EffectOf(EScreenEffect::Echo), Perihelion::ScreenDefaults::EffectOf(EScreenEffect::Split)};
+	Layer.Effects = {FScreenEffectKind::Of(EScreenEffect::Twirl).Plain, FScreenEffectKind::Of(EScreenEffect::Warp).Plain, FScreenEffectKind::Of(EScreenEffect::Echo).Plain, FScreenEffectKind::Of(EScreenEffect::Split).Plain};
 	Layer.Effects[2].Count = 2;
 	Layer.Palette = {FLinearColor::Red, FLinearColor::Blue};
 

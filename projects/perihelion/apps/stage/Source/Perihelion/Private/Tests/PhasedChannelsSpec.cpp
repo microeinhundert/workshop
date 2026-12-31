@@ -7,7 +7,7 @@
 #include "Stage/Desk.h"
 #include "Stage/HeldScreenEffect.h"
 #include "Stage/HeldScreenLayer.h"
-#include "Stage/ScreenEffectFields.h"
+#include "Stage/ScreenEffects.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -457,7 +457,7 @@ static TArray<TChannel<Perihelion::FScreenEffect>> ChannelsOf(FPerihelionScreenE
 {
 	using namespace Perihelion;
 
-	const FScreenEffectFields& Fields = FScreenEffectFields::Of(static_cast<EScreenEffect>(Asked.Kind));
+	const FScreenEffectFields& Fields = FScreenEffectKind::Of(static_cast<EScreenEffect>(Asked.Kind)).Fields;
 	const FString Kind = StaticEnum<EPerihelionScreenEffectKind>()->GetNameStringByValue(static_cast<int64>(Asked.Kind));
 	TArray<TChannel<FScreenEffect>> Channels;
 

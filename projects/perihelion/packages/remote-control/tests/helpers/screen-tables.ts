@@ -28,13 +28,45 @@ const pairsOf = (text: string, pattern: RegExp): Dictionary<string> => {
 };
 
 /**
- * The rows of the table for an enum in a text (`{.Kind = EScreenEffect::Twirl, .Amount = 90.0},`), in its order.
+ * The fields an initialiser gives (`.Amount = 90.0, .Size = FRange{0.05, 4.0}`), each as written.
  */
-const rowsOf = (text: string, enumName: string): readonly Row[] => {
-  return Array.map(groupsOf(text, new RegExp(`\\{\\.\\w+ = ${enumName}::(?<name>\\w+)(?<fields>.*)\\},\\n`, 'gu')), ({ fields = '', name = '' }) => {
+const givenIn = (text: string) => {
+  return pairsOf(text, /\.(?<name>\w+) = (?<value>FRange\{[^}]*\}|[\w.-]+)/gu);
+};
+
+/**
+ * The rows of the generators' table
+ * (`{.Generator = EScreenGenerator::Lines, .Cycle = {.Beats = 4.0}, .Count = 8},`), in its order.
+ */
+const generatorRows = (text: string): readonly Row[] => {
+  return Array.map(groupsOf(text, /\{\.Generator = EScreenGenerator::(?<name>\w+)(?<fields>.*)\},\n/gu), ({ fields = '', name = '' }) => {
     return {
-      fields: pairsOf(fields, /\.(?<name>\w+) = (?<value>FRange\{[^}]*\}|[\w.-]+)/gu),
+      fields: givenIn(fields),
       name,
+    };
+  });
+};
+
+/**
+ * A row of the table of the effects' kinds: what an effect of the
+ * kind starts with, and the fields the kind reads with their ranges.
+ */
+interface EffectRow {
+  readonly fields: Dictionary<string>;
+  readonly name: string;
+  readonly starts: Dictionary<string>;
+}
+
+/**
+ * The rows of the effects' table
+ * (`{.Plain = {.Kind = EScreenEffect::Pixelate, .Size = 0.1}, .Fields = {.Size = FRange{0.01, 1.0}}},`), in its order.
+ */
+const effectRows = (text: string): readonly EffectRow[] => {
+  return Array.map(groupsOf(text, /\{\.Plain = \{\.Kind = EScreenEffect::(?<name>\w+)(?<starts>[^}]*)\}(?:,\s*\.Fields = \{(?<fields>(?:[^{}]|\{[^}]*\})*)\})?/gu), ({ fields = '', name = '', starts = '' }) => {
+    return {
+      fields: givenIn(fields),
+      name,
+      starts: givenIn(starts),
     };
   });
 };
@@ -86,7 +118,7 @@ export const generatorTable = (sources: StageSources): Table => {
   const starts = layerStarts(sources);
 
   return Record.fromEntries(
-    Array.map(rowsOf(sources.screenDefaults, 'EScreenGenerator'), ({ fields, name }) => {
+    Array.map(generatorRows(sources.screenDefaults), ({ fields, name }) => {
       return [name, Struct.assign(starts, Record.map(fields, plain))];
     }),
   );
@@ -102,7 +134,7 @@ const namedRanges = (text: string) => {
 };
 
 /**
- * The field of an effect a field of the table of what each kind reads stands for (`bHasSeed` for `Seed`).
+ * The field of an effect that a field of what its kind reads stands for (`bHasSeed` for `Seed`).
  */
 const readField = (field: string) => {
   return String.replace(field, /^bHas/u, '');
@@ -110,14 +142,13 @@ const readField = (field: string) => {
 
 /**
  * What an effect of each kind takes for each field it reads and a request leaves
- * out, the kinds and their fields in the order of the table of what they read.
+ * out, the kinds and their fields in the order of their table.
  */
-export const effectDefaults = ({ screenContent, screenDefaults, screenEffectFields }: StageSources): Table => {
-  const starts = startsOf(screenContent, 'FScreenEffect');
-  const given = rowsOf(screenDefaults, 'EScreenEffect');
+export const effectDefaults = ({ screenContent, screenEffects }: StageSources): Table => {
+  const ofEach = startsOf(screenContent, 'FScreenEffect');
 
-  const kinds = Array.map(Array.zip(rowsOf(screenEffectFields, 'EScreenEffect'), given), ([{ fields, name }, row]) => {
-    const values = Struct.assign(starts, row.fields);
+  const kinds = Array.map(effectRows(screenEffects), ({ fields, name, starts }) => {
+    const values = Struct.assign(ofEach, starts);
 
     const read = Array.map(['Wet', ...Record.keys(fields)], (field) => {
       return Tuple.make(readField(field), plain(values[readField(field)] ?? ''));
@@ -132,10 +163,10 @@ export const effectDefaults = ({ screenContent, screenDefaults, screenEffectFiel
 /**
  * The range of each field an effect's kind reads in a range of its own (`-720 to 720`).
  */
-export const effectRanges = ({ screenEffectFields }: StageSources): Table => {
-  const ranges = namedRanges(screenEffectFields);
+export const effectRanges = ({ screenEffects }: StageSources): Table => {
+  const ranges = namedRanges(screenEffects);
 
-  const kinds = Array.map(rowsOf(screenEffectFields, 'EScreenEffect'), ({ fields, name }) => {
+  const kinds = Array.map(effectRows(screenEffects), ({ fields, name }) => {
     const own = Record.filter(fields, (_, field) => {
       return !String.startsWith(field, 'bHas');
     });

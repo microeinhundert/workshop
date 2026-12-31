@@ -9,7 +9,7 @@
 #include "Stage/CommandRanges.h"
 #include "Stage/Desk.h"
 #include "Stage/ScreenDefaults.h"
-#include "Stage/ScreenEffectFields.h"
+#include "Stage/ScreenEffects.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -172,9 +172,9 @@ void FScreenDefaultsSpec::Define()
 		{
 			const FString Name = Kinds->GetNameStringByValue(Place);
 			const EScreenEffect Kind = static_cast<EScreenEffect>(Place);
-			const FScreenEffect& Effect = ScreenDefaults::EffectOf(Kind);
-			const FScreenEffectFields& Fields = FScreenEffectFields::Of(Kind);
-			TestTrue(Name + TEXT("'s kind"), Effect.Kind == Kind && Fields.Kind == Kind);
+			const FScreenEffect& Effect = FScreenEffectKind::Of(Kind).Plain;
+			const FScreenEffectFields& Fields = FScreenEffectKind::Of(Kind).Fields;
+			TestTrue(Name + TEXT("'s kind"), Effect.Kind == Kind);
 			TestRead(Name + TEXT("'s Amount"), Effect.Amount, Fields.Amount);
 			TestRead(Name + TEXT("'s Angle"), Effect.Angle, Fields.Angle);
 			TestRead(Name + TEXT("'s Size"), Effect.Size, Fields.Size);

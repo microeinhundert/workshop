@@ -4,6 +4,7 @@
 #include "/Project/Perihelion/StageDrawingGradient.ush"
 #include "/Project/Perihelion/StageDrawingTypes.ush"
 #include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenEffects.ush"
 #include "/Project/Perihelion/StageScreenLayer.ush"
 #include "/Project/Perihelion/StageScreenTypes.ush"
 #endif

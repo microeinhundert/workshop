@@ -3,7 +3,7 @@
 #include "Algo/Transform.h"
 
 #include "Stage/CommandRanges.h"
-#include "Stage/ScreenEffectFields.h"
+#include "Stage/ScreenEffects.h"
 #include "Stage/ScreenLimits.h"
 #include "Stage/ScreenMasks.h"
 
@@ -151,7 +151,7 @@ namespace Perihelion::ScreenStackRules
 		{
 			const UEnum* const Kinds = StaticEnum<EPerihelionScreenEffectKind>();
 			TArray<FString> Names;
-			Algo::Transform(ScreenMasks::Effects, Names, [Kinds](const EPerihelionScreenEffectKind Kind) {
+			Algo::Transform(ScreenMasks::Effects(), Names, [Kinds](const EPerihelionScreenEffectKind Kind) {
 				return Kinds->GetNameStringByValue(static_cast<int64>(Kind));
 			});
 			const FString Last = Names.Pop();
@@ -217,7 +217,7 @@ namespace Perihelion::ScreenStackRules
 		}
 
 		const FString Kind = StaticEnum<EPerihelionScreenEffectKind>()->GetNameStringByValue(static_cast<int64>(Effect.Kind));
-		const FScreenEffectFields& Read = FScreenEffectFields::Of(static_cast<EScreenEffect>(Effect.Kind));
+		const FScreenEffectFields& Read = FScreenEffectKind::Of(static_cast<EScreenEffect>(Effect.Kind)).Fields;
 		TOptional<FRefusal> Refusal = RefusalOfChannel(Effect.Amount, Read.Amount, Path + TEXT(".Amount"), Kind);
 		Refusal = Refusal ? Refusal : RefusalOfChannel(Effect.Angle, Read.Angle, Path + TEXT(".Angle"), Kind);
 		Refusal = Refusal ? Refusal : RefusalOfChannel(Effect.Size, Read.Size, Path + TEXT(".Size"), Kind);
@@ -252,7 +252,7 @@ namespace Perihelion::ScreenStackRules
 		{
 			const EPerihelionScreenEffectKind Kind = Mask.Effects[Effect].Kind;
 
-			if (!MakeConstArrayView(ScreenMasks::Effects).Contains(Kind))
+			if (!ScreenMasks::Effects().Contains(Kind))
 			{
 				return Refused(FString::Printf(TEXT("%s.Effects[%d].Kind"), *Path, Effect),
 					FString::Printf(TEXT(" is %s, which works on colours or light, and a mask has neither. It takes %s."), *StaticEnum<EPerihelionScreenEffectKind>()->GetNameStringByValue(static_cast<int64>(Kind)), *EffectsOfMasks()));

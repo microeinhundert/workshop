@@ -1,6 +1,5 @@
 #include "Stage/ScreenStackCost.h"
 
-#include "Algo/AnyOf.h"
 #include "Algo/Count.h"
 #include "Algo/Transform.h"
 
@@ -8,10 +7,9 @@
 #include "Stage/NumberChannel.h"
 #include "Stage/RigOrder.h"
 #include "Stage/ScreenDefaults.h"
-#include "Stage/ScreenEffectFields.h"
+#include "Stage/ScreenEffects.h"
 #include "Stage/ScreenMasks.h"
 #include "Stage/Selections.h"
-#include "Svg/SvgCost.h"
 
 namespace Perihelion::ScreenStackCost
 {
@@ -20,15 +18,12 @@ namespace Perihelion::ScreenStackCost
 		using CommandRanges::FRange;
 
 		/**
-		 * The parts a layer is drawn in where its colours are apart, one for each of a screen's colours.
+		 * The row of an effect's kind.
 		 */
-		constexpr int32 ColorParts = 3;
-
-		/**
-		 * The places the desk asks for the colour of a posterised layer at: its own and two beside it, by which it
-		 * knows how wide the edge between two steps is (`StageLayerColour`).
-		 */
-		constexpr int32 StepPlaces = 3;
+		const FScreenEffectKind& KindOf(const FPerihelionScreenEffect& Effect)
+		{
+			return FScreenEffectKind::Of(static_cast<EScreenEffect>(Effect.Kind));
+		}
 
 		/**
 		 * The highest number an effect counts to.
@@ -47,7 +42,7 @@ namespace Perihelion::ScreenStackCost
 				Highest = FMath::Max(Highest, Step.Value);
 			}
 
-			return Highest > 0 ? Highest : ScreenDefaults::EffectOf(static_cast<EScreenEffect>(Effect.Kind)).Count;
+			return Highest > 0 ? Highest : KindOf(Effect).Plain.Count;
 		}
 
 		/**
@@ -56,34 +51,25 @@ namespace Perihelion::ScreenStackCost
 		int32 EchoesOf(const TConstArrayView<FPerihelionScreenEffect> Effects)
 		{
 			const int32 Echo = Effects.FindLastByPredicate([](const FPerihelionScreenEffect& Effect) {
-				return Effect.Kind == EPerihelionScreenEffectKind::Echo;
+				return KindOf(Effect).Cost.bRepeats;
 			});
 
 			return Echo == INDEX_NONE ? 1 : HighestCountOf(Effects[Echo]);
 		}
 
 		/**
-		 * The parts some effects draw a layer in.
+		 * How many times over some effects draw a layer in one way, however many of them do: what the dearest takes.
 		 */
-		int32 PartsOf(const TConstArrayView<FPerihelionScreenEffect> Effects)
+		int32 TimesOf(const TConstArrayView<FPerihelionScreenEffect> Effects, const int32 FScreenEffectCost::* const Way)
 		{
-			const bool bIsParted = Algo::AnyOf(Effects, [](const FPerihelionScreenEffect& Effect) {
-				return Effect.Kind == EPerihelionScreenEffectKind::Split || Effect.Kind == EPerihelionScreenEffectKind::Glitch;
-			});
+			int32 Times = 1;
 
-			return bIsParted ? ColorParts : 1;
-		}
+			for (const FPerihelionScreenEffect& Effect : Effects)
+			{
+				Times = FMath::Max(Times, KindOf(Effect).Cost.*Way);
+			}
 
-		/**
-		 * The places some effects have a layer's colour asked for at, however many of them posterise it.
-		 */
-		int32 PlacesOf(const TConstArrayView<FPerihelionScreenEffect> Effects)
-		{
-			const bool bIsPosterised = Algo::AnyOf(Effects, [](const FPerihelionScreenEffect& Effect) {
-				return Effect.Kind == EPerihelionScreenEffectKind::Posterise;
-			});
-
-			return bIsPosterised ? StepPlaces : 1;
+			return Times;
 		}
 
 		/**
@@ -237,8 +223,9 @@ namespace Perihelion::ScreenStackCost
 		 */
 		FDearest DearestOf(const FPerihelionScreenEffect& Asked)
 		{
-			FScreenEffect Effect = ScreenDefaults::EffectOf(static_cast<EScreenEffect>(Asked.Kind));
-			const FScreenEffectFields& Fields = FScreenEffectFields::Of(Effect.Kind);
+			const FScreenEffectKind& Kind = KindOf(Asked);
+			const FScreenEffectFields& Fields = Kind.Fields;
+			FScreenEffect Effect = Kind.Plain;
 			const FRange Wet = ReachOf({&Asked.Wet}, Effect.Wet, {0.0, 1.0});
 			Effect.Wet = Wet.Highest;
 
@@ -251,9 +238,8 @@ namespace Perihelion::ScreenStackCost
 
 			if (Fields.Size)
 			{
-				// The smaller its waves the more a warp bends, and the larger a block the more a texel shows of it.
 				const FRange Size = ReachOf({&Asked.Size}, Effect.Size, *Fields.Size);
-				Effect.Size = Effect.Kind == EScreenEffect::Pixelate ? Size.Highest : Size.Lowest;
+				Effect.Size = Kind.Cost.bShowsBlocks ? Size.Highest : Size.Lowest;
 			}
 
 			return {.Effect = Effect, .bCanGo = Wet.Lowest <= 0.0};
@@ -313,7 +299,7 @@ namespace Perihelion::ScreenStackCost
 			{
 				TArray<FScreenEffect> Effects;
 				Algo::Transform(Dearest, Effects, &FDearest::Effect);
-				Use.Effects = Effects;
+				Use.Bend = BendOf(Effects);
 				double Pictures = 0.0;
 				double Texels = 0.0;
 
@@ -326,7 +312,7 @@ namespace Perihelion::ScreenStackCost
 
 				Most = FMath::Max(Most, FMath::CeilToInt32(Pictures / Texels));
 				const int32 Blocks = Dearest.IndexOfByPredicate([](const FDearest& Each) {
-					return Each.Effect.Kind == EScreenEffect::Pixelate;
+					return FScreenEffectKind::Of(Each.Effect.Kind).Cost.bShowsBlocks;
 				});
 
 				if (Blocks == INDEX_NONE || !Dearest[Blocks].bCanGo)
@@ -356,6 +342,27 @@ namespace Perihelion::ScreenStackCost
 		}
 	}
 
+	SvgCost::FBend BendOf(const TConstArrayView<FScreenEffect> Effects)
+	{
+		SvgCost::FBend Bend;
+
+		for (const FScreenEffect& Effect : Effects)
+		{
+			const FScreenEffectCost& Cost = FScreenEffectKind::Of(Effect.Kind).Cost;
+
+			if (Cost.bShowsBlocks && Effect.Wet > 0.0)
+			{
+				return {.Block = Effect.Wet * Effect.Size};
+			}
+
+			const double Stretch = Cost.Stretch ? Cost.Stretch(Effect) : 1.0;
+			Bend.Stretch *= Stretch;
+			Bend.Times += Stretch > 1.0 ? 1 : 0;
+		}
+
+		return Bend;
+	}
+
 	TArray<int32> PicturesOf(const TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use, const FScreenDrawings& Drawings)
 	{
 		TArray<int32> Pictures;
@@ -381,7 +388,7 @@ namespace Perihelion::ScreenStackCost
 				return Other.Name.Equals(Layer.Name, ESearchCase::IgnoreCase);
 			});
 			const FLaid Laid{.Layer = Layer, .Override = Override};
-			const int32 Drawn = EchoesOf(Laid.Effects()) * PartsOf(Laid.Effects()) * PlacesOf(Laid.Effects()) * (Layer.Generator == EPerihelionScreenGenerator::Drawing ? CostOfDrawing(Laid) : 1);
+			const int32 Drawn = EchoesOf(Laid.Effects()) * TimesOf(Laid.Effects(), &FScreenEffectCost::Parts) * TimesOf(Laid.Effects(), &FScreenEffectCost::Places) * (Layer.Generator == EPerihelionScreenGenerator::Drawing ? CostOfDrawing(Laid) : 1);
 
 			const FPerihelionScreenLayerParameters Mask = ScreenMasks::AsLayer(Layer.Mask);
 			const FPerihelionScreenLayerParameters MaskOverride = ScreenMasks::AsLayer(Override ? Override->Mask : FPerihelionScreenMask());

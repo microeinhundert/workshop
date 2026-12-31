@@ -5,6 +5,7 @@
 #include "Stage/CarriedCycle.h"
 #include "Stage/NumberChannel.h"
 #include "Stage/ScreenDefaults.h"
+#include "Stage/ScreenEffects.h"
 #include "Stage/ScreenMasks.h"
 
 namespace Perihelion
@@ -358,7 +359,7 @@ namespace Perihelion
 	{
 		// Of two echoes the later is drawn.
 		const int32 Echo = EffectsNow.FindLastByPredicate([](const FScreenEffect& Effect) {
-			return Effect.Kind == EScreenEffect::Echo;
+			return FScreenEffectKind::Of(Effect.Kind).Cost.bRepeats;
 		});
 		const bool bDoesMove = Algo::AnyOf(Elements, &FHeldDrawingElement::IsRunning) || Algo::AnyOf(EarlierPlaces, [this](const int32 Place) {
 			return Numbers[Place].IsRunning();

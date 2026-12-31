@@ -2,8 +2,29 @@
 
 #include "UObject/UnrealType.h"
 
+#include "Stage/ScreenEffects.h"
+
 namespace Perihelion::ScreenMasks
 {
+	TConstArrayView<EPerihelionScreenEffectKind> Effects()
+	{
+		static const TArray<EPerihelionScreenEffectKind> Fitting = [] {
+			TArray<EPerihelionScreenEffectKind> Kinds;
+
+			for (int32 Kind = 0; Kind < static_cast<int32>(EScreenEffect::Count); ++Kind)
+			{
+				if (FScreenEffectKind::Of(static_cast<EScreenEffect>(Kind)).bFitsMask)
+				{
+					Kinds.Add(static_cast<EPerihelionScreenEffectKind>(Kind));
+				}
+			}
+
+			return Kinds;
+		}();
+
+		return Fitting;
+	}
+
 	FPerihelionScreenLayerParameters AsLayer(const FPerihelionScreenMask& Mask)
 	{
 		FPerihelionScreenLayerParameters Layer;

@@ -4,6 +4,7 @@
 #include "/Project/Perihelion/StageDrawing.ush"
 #include "/Project/Perihelion/StageDrawingTypes.ush"
 #include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenEffects.ush"
 #include "/Project/Perihelion/StageScreenLayer.ush"
 #include "/Project/Perihelion/StageScreenTypes.ush"
 #endif
@@ -235,20 +236,9 @@ FStageScreenLayer StageDrawingPlaced(FStageScreenLayer Drawn, FStageDrawingLook 
  */
 FStageDrawingLight StageDrawingUntinted(FStagePicturePoint Point, FStageScreenLayer Drawn, FStageAsks Asks, float Phase)
 {
-	int EchoCount = 1;
-	float EchoSpacing = 0.0;
-	float EchoKept = 1.0;
-
-	for (int Index = 0; Index < StageLayerEffects; ++Index)
-	{
-		const FStageEffect Effect = Drawn.Effects[Index];
-		// A drawing that stands still, with no light running along it, would only be drawn over itself.
-		const bool bIsEcho = Effect.Kind == StageEffectEcho && (StageDrawingLooks[0].Trace < 1.0 || StageDrawingLooks[0].EarlierCount > 0);
-		EchoCount = bIsEcho ? clamp(Effect.Count, 1, 8) : EchoCount;
-		EchoSpacing = bIsEcho ? Effect.Size : EchoSpacing;
-		EchoKept = bIsEcho ? Effect.Wet * Effect.Amount : EchoKept;
-	}
-
+	const FStageEchoes Echoes = StageLayerEchoes(Drawn);
+	// A drawing that stands still, with no light running along it, would only be drawn over itself.
+	const int EchoCount = StageDrawingLooks[0].Trace < 1.0 || StageDrawingLooks[0].EarlierCount > 0 ? Echoes.Count : 1;
 	FStageDrawingLight Light = StageDrawingDark();
 	FStageDrawingLight One = StageDrawingDark();
 	FStageDrawingInk Ink = StageDrawingNone();
@@ -266,7 +256,7 @@ FStageDrawingLight StageDrawingUntinted(FStagePicturePoint Point, FStageScreenLa
 		// Where two colours are at one place, what the first was given does for both.
 		if (Ask == 0 || Asked.Place.x != Before.x || Asked.Place.y != Before.y)
 		{
-			Ink = StageDrawingAt(Drawn, Asked, StageLayerAt(Drawn, Phase - float(Echo) * EchoSpacing).Cycle);
+			Ink = StageDrawingAt(Drawn, Asked, StageLayerAt(Drawn, Phase - float(Echo) * Echoes.Spacing).Cycle);
 			Before = Asked.Place;
 		}
 
@@ -276,7 +266,7 @@ FStageDrawingLight StageDrawingUntinted(FStagePicturePoint Point, FStageScreenLa
 
 		if (Ask == Asks.Count - 1)
 		{
-			const float Kept = Echo == 0 ? 1.0 : pow(max(EchoKept, 0.0001), float(Echo));
+			const float Kept = Echo == 0 ? 1.0 : pow(max(Echoes.Kept, 0.0001), float(Echo));
 			Light.Colour = StageDrawingMost(Light.Colour, Kept * One.Colour);
 			Light.Cover = StageDrawingMost(Light.Cover, Kept * One.Cover);
 			Light.Glow = StageDrawingMost(Light.Glow, Kept * One.Glow);

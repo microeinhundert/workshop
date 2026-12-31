@@ -2,6 +2,7 @@
 
 #include "Algo/Accumulate.h"
 
+#include "Stage/ScreenEffects.h"
 #include "Stage/ScreenMasks.h"
 #include "Stage/ScreenStackCost.h"
 
@@ -124,22 +125,36 @@ namespace Perihelion::ScreenStackAdvice
 			};
 
 			const UEnum& Kinds = *StaticEnum<EPerihelionScreenEffectKind>();
+			TArray<EPerihelionScreenEffectKind> Parting;
+			TArray<FString> PartingNames;
+			bool bDoesOneCount = false;
 
 			for (int32 Place = 0; Place < Kinds.NumEnums() - 1; ++Place)
 			{
-				if (IsLessWithout({static_cast<EPerihelionScreenEffectKind>(Kinds.GetValueByIndex(Place))}))
+				const EPerihelionScreenEffectKind Kind = static_cast<EPerihelionScreenEffectKind>(Kinds.GetValueByIndex(Place));
+				const FString Name = TEXT("the ") + Kinds.GetNameStringByIndex(Place);
+				const bool bParts = FScreenEffectKind::Of(static_cast<EScreenEffect>(Kind)).Cost.Parts > 1;
+				const bool bIsLess = IsLessWithout({Kind});
+
+				if (bIsLess)
 				{
-					Ways.Add(TEXT("the ") + Kinds.GetNameStringByIndex(Place));
+					Ways.Add(Name);
+				}
+
+				if (bParts)
+				{
+					// The sentence names the last of the enum first: "the Split and the Glitch".
+					Parting.Insert(Kind, 0);
+					PartingNames.Insert(Name, 0);
+					bDoesOneCount |= bIsLess;
 				}
 			}
 
-			constexpr EPerihelionScreenEffectKind Parting[] = {EPerihelionScreenEffectKind::Split, EPerihelionScreenEffectKind::Glitch};
-
-			// Each parts the colours that the other parts as well,
-			// so where a layer has both only the two together count.
-			if (IsLessWithout(Parting) && !IsLessWithout({Parting[0]}) && !IsLessWithout({Parting[1]}))
+			// Each parts the colours that the others part as well,
+			// so where a layer has several only all together count.
+			if (!bDoesOneCount && IsLessWithout(Parting))
 			{
-				Ways.Add(TEXT("the Split and the Glitch"));
+				Ways.Add(FString::Join(PartingNames, TEXT(" and ")));
 			}
 
 			return Ways;
@@ -185,7 +200,7 @@ namespace Perihelion::ScreenStackAdvice
 			});
 			Add(TEXT("the Mask"), Without(&FParameters::Mask));
 
-			for (const EPerihelionScreenEffectKind Kind : ScreenMasks::Effects)
+			for (const EPerihelionScreenEffectKind Kind : ScreenMasks::Effects())
 			{
 				Add(*FString::Printf(TEXT("the %s of the Mask"), *StaticEnum<EPerihelionScreenEffectKind>()->GetNameStringByValue(static_cast<int64>(Kind))), [Kind](FParameters& Parameters) {
 					Parameters.Mask.Effects.RemoveAll([Kind](const FPerihelionScreenEffect& Effect) {
